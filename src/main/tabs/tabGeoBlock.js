@@ -114,6 +114,7 @@ const geoBlockMethods = {
     try {
       tab.view.webContents.send('filo:broadcast', { type: T, url, country, countryLabel: label });
     } catch (_) {}
+    tab._geoInAttesa = { country: String(country || '').toLowerCase() };
     // I contatori (#1473): la risposta, o la pagina che se ne va senza (tabs.js); mai il sito né il paese.
     if (!tab._proposte) tab._proposte = {};
     ContatoriHomePagina.misura('propostaMostrata', tab._proposte, 'apri_da_altro_paese', {
@@ -128,9 +129,13 @@ const geoBlockMethods = {
 
   // L'utente ha accettato la proposta inline: instrada la tab dal paese indicato
   // (cookie jar separato → nella tab proxata non sarà loggato, come avvertito).
-  async geoProposeAccept(tabId, country) {
+  // `soloProposta`: chi accetta è la pagina (#1527), e vale solo la proposta mostrata a quella scheda, per quel paese.
+  async geoProposeAccept(tabId, country, { soloProposta = false } = {}) {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return { ok: false, error: 'no_tab' };
+    const inAttesa = tab._geoInAttesa;
+    if (soloProposta && !(inAttesa && inAttesa.country === String(country || '').toLowerCase())) return { ok: false, error: 'forbidden' };
+    tab._geoInAttesa = null;
     // Accettando, l'host esce dallo stato "settled/dismissed": è una scelta esplicita.
     let host = '';
     try { host = tab.geoBlock ? tab.geoBlock.host : (tab.url ? new URL(tab.url).hostname : ''); } catch (_) {}
@@ -147,6 +152,7 @@ const geoBlockMethods = {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return { ok: false, error: 'no_tab' };
     this._geoState(tab);
+    tab._geoInAttesa = null;
     let host = '';
     try { host = url ? new URL(url).hostname : (tab.geoBlock ? tab.geoBlock.host : ''); } catch (_) {}
     if (host) tab.geoDismissed.add(host);

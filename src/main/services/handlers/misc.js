@@ -3,7 +3,7 @@
 
 const siteBlock = require('../siteBlock');
 require('../../../shared/linkSospetto.js'); // SN_LINK_SOSPETTO su globalThis: l'avviso sui link, lo stesso del menu
-const { perContoDellaScheda } = require('../perContoDellaScheda');
+const { perContoDellaScheda, perUnSitoDopoIlMenu } = require('../perContoDellaScheda');
 const { avvisoNellaFinestra, avvisoQuandoPronta } = require('../avvisoFinestra');
 const { luogoDownload } = require('../contatoriFinestra');
 const Rimessa = require('../segnalazioneRimessa');
@@ -24,7 +24,8 @@ require('../../../shared/feedbackThread.js');
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
 const INATTIVITA_MS = 30000;
 
-async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop }) {
+// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto).
+async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
@@ -38,7 +39,7 @@ async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, 
     let res;
     try {
       res = await perContoDellaScheda(sender, url, {
-        credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, signal: ac.signal,
+        credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, signal: ac.signal, ...(perUnSito || {}),
         // Un Accept che dichiara solo immagini fa rispondere 406 ad alcuni server quando l'URL è un filmato.
         accetta: isMedia ? `${kind}/*,*/*;q=0.8` : 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
       });
@@ -136,7 +137,7 @@ function politicheDi(msg) {
 
 // I byte di un'immagine che la pagina mostra ma che il suo script non può leggere
 // (altra origine): stessa strada di «Salva immagine come…», in un file temporaneo.
-async function byteImmagineRemota({ sender, url, politiche }) {
+async function byteImmagineRemota({ sender, url, politiche, perUnSito = null }) {
   const fs = require('node:fs');
   const path = require('node:path');
   const { app } = require('electron');
@@ -145,7 +146,7 @@ async function byteImmagineRemota({ sender, url, politiche }) {
   let troppo = false;
   try {
     await fetchToFile({
-      sender, url, politiche, kind: 'image',
+      sender, url, politiche, kind: 'image', perUnSito,
       onHeaders: ({ totalBytes, contentType }) => {
         if (totalBytes > MAX_BYTE_PROVENIENZA) { troppo = true; throw new Error('troppo grande'); }
         tipo = contentType;
@@ -462,17 +463,29 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  on(MSG.IMAGE_BYTES, async (msg, sender) => {
+  // Per un sito le regole di perUnSitoDopoIlMenu; dalla pagina d'aiuto la domanda arriva da sola, il menu può arrivare
+  // un attimo dopo la domanda: un no senza i diritti del menu si riprova quando il menu c'è (#589.1, #1527).
+  on(MSG.IMAGE_BYTES, async (msg, sender, origin) => {
     const url = String((msg && msg.url) || '').trim();
     if (!/^https?:\/\//i.test(url)) return { ok: false, error: 'URL non scaricabile' };
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
-    return byteImmagineRemota({ sender, url, politiche: politicheDi(msg) });
+    const politiche = politicheDi(msg);
+    if (!require('./origine').daUnSito(origin, sender)) return byteImmagineRemota({ sender, url, politiche });
+    const A = require('../appuntiDaiSiti');
+    const dalMenu = () => A.mittenteInVista(sender) && A.menuApertoQui(sender);
+    const scarica = (menu) => byteImmagineRemota({ sender, url, politiche, perUnSito: perUnSitoDopoIlMenu(sender, menu) });
+    if (dalMenu()) return scarica(true);
+    const r = await scarica(false);
+    if (r.ok || r.tooBig || r.notImage) return r;
+    return (await A.menuEntro(sender, A.ATTESA_DEL_MENU_MS)) && dalMenu() ? scarica(true) : r;
   });
-  // #1623.1 — un'immagine presa da una pagina e lasciata in una chat: per conto della scheda da cui è partita.
-  on(MSG.IMMAGINE_TRASCINATA, async (msg, sender) => {
+  // #1623.1 — un'immagine presa da una pagina e lasciata in una chat: per conto della scheda da cui è partita. Chiesta da
+  // un sito (l'Aiuto dentro la pagina) vale la regola dei byte senza menu: per conto suo, niente cookie né rete di casa (#1822).
+  on(MSG.IMMAGINE_TRASCINATA, async (msg, sender, origin) => {
     const url = String((msg && msg.url) || '').trim();
-    return require('../../immagineTrascinata').scarica(url, sender);
+    const perUnSito = require('./origine').daUnSito(origin, sender) ? perUnSitoDopoIlMenu(sender, false) : null;
+    return require('../../immagineTrascinata').scarica(url, sender, { perUnSito });
   });
 
   // "Salva file" su un link a un file (#410.2). A differenza di
@@ -691,7 +704,21 @@ module.exports = function register(on, ctx) {
     if (partita) anticipi.push(ora);
     return { ok: true, partita };
   });
-  on(MSG.SUBMIT_FEEDBACK, async (msg, sender) => {
+  // Il segno dell'installazione si crea solo qui: il riquadro del feedback non lo legge né lo scrive, in nessuna pagina.
+  async function segnoDellInstallazione() {
+    const S = globalThis.SN_STORAGE;
+    let id = await S.getRaw('sn_feedback_client_id', null);
+    if (typeof id !== 'string' || !id) {
+      id = require('node:crypto').randomUUID();
+      await S.setRaw('sn_feedback_client_id', id);
+    }
+    const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
+    let clientIdHash = '';
+    try { if (H && H.hashClientId) clientIdHash = await H.hashClientId(id); } catch (_) {}
+    return { clientId: id, clientIdHash };
+  }
+
+  on(MSG.SUBMIT_FEEDBACK, async (msg, sender, origin) => {
     try {
       if (!globalThis.SN_FEEDBACK?.submit) {
         throw new Error('SN_FEEDBACK non caricato nel main process');
@@ -715,6 +742,8 @@ module.exports = function register(on, ctx) {
         };
       }
       const payload = msg.payload || {};
+      // Un sito non sceglie il segno (impostazioniPerOrigine.js); una pagina di Filo che non lo porta lo prende qui.
+      if (require('./origine').daUnSito(origin, sender) || !payload.clientId) Object.assign(payload, await segnoDellInstallazione());
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).

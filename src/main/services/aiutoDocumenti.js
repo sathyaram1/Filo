@@ -281,6 +281,8 @@ async function trascina(wc, chiave, da = wc) {
   const p = await fileDellaChiave(wc, chiave);
   if (p === null) return diRete;
   if (!p || !esiste(p)) return nonCe;
+  // Un trascinamento per pressione (#589.1): chiesto senza il tasto giù, startDrag chiude Filo.
+  if (!require('./permessiPagine').tastoGiu(wc)) return { ok: false, frase: 'Non sono riuscito a prendere il file: aprilo dalla sua cartella e trascinalo da lì' };
   try {
     da.startDrag({ file: p, icon: await iconaDi(p) });
     return { ok: true };

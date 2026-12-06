@@ -127,7 +127,7 @@ module.exports = function register(on, ctx) {
       return require('../fileDelComputer').apriDaUnClic(win, url);
     }
     if (/^filo:/i.test(url) && isFilo(origin)) contaPagina(url, msg.via, win);
-    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto } } : {});
+    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto }, mittente: sender.wc } : {});
     return { ok: true };
   });
 
@@ -242,7 +242,8 @@ module.exports = function register(on, ctx) {
     if (win?._filoTabs) {
       // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
       if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
-      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/');
+      const mittente = daPaginaNonDiFilo(sender) ? sender.wc : null;
+      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/', { mittente });
       if (msg.url) apri(); else contata('new-tab', apri);
     }
     return { ok: true };
@@ -316,10 +317,10 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   };
 
-  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender) => frameBridge(msg, sender, {
-    type: MSG.TOP_FRAME_COMMAND,
-    surface: String(msg?.surface || ''),
-  }));
+  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender, origin) => {
+    if (!require('../appuntiDaiSiti').sceltaDallUtenteQui(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return frameBridge(msg, sender, { type: MSG.TOP_FRAME_COMMAND, surface: String(msg?.surface || '') });
+  });
 
   on(MSG.CLOSE_OTHER_MENUS, async (msg, sender) => frameBridge(msg, sender, {
     type: MSG.CLOSE_OTHER_MENUS,

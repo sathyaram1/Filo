@@ -151,7 +151,7 @@ test('un save_path arrivato comunque non paga nessun modello e non mette niente 
         rawUserMessages: [domanda],
         success: true,
       } },
-    }, { url });
+    }, { url, wc: { _filoGestoUiAlle: Date.now() } }); // dal sito vuole il clic sul «Ha funzionato?» (#589.1)
     // la raccolta gira in sottofondo dopo la risposta: le si lascia il tempo
     await new Promise((r) => setTimeout(r, 1000));
     return {

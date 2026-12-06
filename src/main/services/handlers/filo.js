@@ -222,9 +222,14 @@ module.exports = function register(on, ctx) {
 
   // Il testo che l'assistente di pagina propone per un campo della pagina esce verso il sito: passa dalla porta
   // delle uscite prima di comparire (#810). Torna solo il verdetto e la frase, mai il segreto.
-  on(MSG.CONTROLLA_CAMPO, async (msg, sender) => {
+  // Da un sito solo un testo uscito da una risposta dell'Aiuto a quella scheda: uno scelto dalla pagina farebbe della
+  // porta un oracolo sui segreti letti altrove (#589.1).
+  on(MSG.CONTROLLA_CAMPO, async (msg, sender, origin) => {
     const testo = String((msg && msg.testo) || '');
     if (!testo.trim()) return { ok: true, blocca: false };
+    if (require('./origine').daUnSito(origin, sender) && !require('../risposteAiuto').proposto(sender && sender.wc, testo)) {
+      return { ok: true, blocca: true, frase: 'non ho scritto nel campo' };
+    }
     const u = await controllaUscita({ type: 'CAMPO_PAGINA', testo }, { sender, parole: paroleDa(msg) });
     return { ok: true, blocca: !!u.blocca, frase: u.blocca ? u.frase : '' };
   });

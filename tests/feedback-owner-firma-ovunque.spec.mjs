@@ -105,7 +105,8 @@ test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua pro
   const r = await app.evaluate(async () => {
     const { MSG } = globalThis.SN_MSG;
     const action = () => ({ type: 'INVIA_FEEDBACK', testo: 'Scritto dopo aver letto la pagina', titolo: 'Dal sito' });
-    const sender = { url: 'https://esempio.invalid/articolo' };
+    // L'Aiuto della scheda che l'utente guarda: le azioni di Filo un sito le chiede solo da lì (#589.1).
+    const sender = { url: 'https://esempio.invalid/articolo', tab: { id: 1, url: 'https://esempio.invalid/articolo' }, win: { _filoTabs: { activeId: 1, tabs: [] } } };
     const prima = await globalThis.SN_HANDLE_MESSAGE({ type: MSG.FILO_RUN_ACTION, assistente: true, action: action() }, sender);
     if (!prima.needsConfirm) return { prima };
     return globalThis.SN_HANDLE_MESSAGE({ type: MSG.FILO_CONFIRM_ACTION, assistente: true, action: action() }, sender);

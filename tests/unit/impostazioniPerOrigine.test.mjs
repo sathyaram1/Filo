@@ -448,7 +448,9 @@ test('sentinella: ogni scomparto del magazzino usato dai content script è fra q
     }
   }
   assert.ok([...usati].some((u) => u.startsWith('sn_personal_dict ')), 'la sentinella non vede più il dizionario del correttore');
-  const mancanti = [...usati].filter((u) => !W.CHIAVI_STORAGE_WEB.includes(u.split(' ')[0]));
+  // feedback.js legge il segno dell'installazione solo nelle pagine di Filo: a un sito lo mette il main (#589.1).
+  const soloNellePagineDiFilo = new Set(['sn_feedback_client_id']);
+  const mancanti = [...usati].filter((u) => !W.CHIAVI_STORAGE_WEB.includes(u.split(' ')[0]) && !soloNellePagineDiFilo.has(u.split(' ')[0]));
   assert.deepEqual(mancanti, [], 'scomparti usati sui siti ma non ammessi in impostazioniPerOrigine.js');
 });
 

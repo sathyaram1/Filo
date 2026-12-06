@@ -241,6 +241,7 @@ function seguiGesti(wc) {
   try {
     wc.on('input-event', (_e, input) => {
       const type = (input && input.type) || '';
+      segnaTastoGiu(wc, input);
       if (!GESTI.has(type) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
       const avvio = AVVII_DI_UN_GESTO.has(type);
       if (avvio) wc._filoGestoDiFilo = false;
@@ -406,6 +407,7 @@ function gestoSulloStrato(wc) {
 // ciò che Filo fa da lì (gli appunti, il suo menu), mai per le finestre e i permessi del sito sotto.
 function gestoNelloStrato(wc, input) {
   const type = (input && input.type) || '';
+  segnaTastoGiu(wc, input);
   if (!wc || !GESTI.has(type) || !AVVII_DI_UN_GESTO.has(type)) return;
   gestoDiFilo(wc);
   if (tastoDelMenu(input)) segnaMenu(wc, wc.mainFrame);
@@ -481,6 +483,32 @@ function origineDelReferrer(referrer) {
 function gestoDellUtente(wc, entro = GESTO_MS) {
   const t = wc && Math.max(wc._filoGestoAlle || 0, wc._filoGestoUiAlle || 0);
   return Boolean(t && Date.now() - t < entro);
+}
+
+// Le domande di Filo dentro un sito che vogliono un gesto (#589.1): il margine copre la scelta dal menu aperto in un
+// riquadro, dove conta solo il tasto destro, e una risposta del server (l'invio del Red-team); `unaVolta`: un gesto, una
+// risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js).
+const GESTO_FILO_MS = 30000;
+function gestoPerFilo(wc, unaVolta = null) {
+  if (!gestoDellUtente(wc, GESTO_FILO_MS)) return false;
+  if (!unaVolta) return true;
+  const t = Math.max(wc._filoGestoAlle || 0, wc._filoGestoUiAlle || 0);
+  const speso = wc._filoGestoSpeso || (wc._filoGestoSpeso = new Map());
+  if (speso.get(unaVolta) === t) return false;
+  speso.set(unaVolta, t);
+  return true;
+}
+
+// Il tasto del mouse giù sulla scheda o sui riquadri di Filo sopra di lei: startDrag senza chiude Filo (visto su Linux).
+function segnaTastoGiu(wc, input) {
+  const type = input && input.type;
+  if (!wc || (type !== 'mouseDown' && type !== 'mouseUp')) return;
+  wc._filoTastoGiuAlle = type === 'mouseDown' ? Date.now() : 0;
+}
+const TASTO_GIU_MS = 10000;
+function tastoGiu(wc) {
+  const t = wc && wc._filoTastoGiuAlle;
+  return Boolean(t && Date.now() - t < TASTO_GIU_MS);
 }
 
 // Il gesto vale anche per la navigazione che ha fatto partire, finché non arriva: un rinvio del sito resta del clic.
@@ -1071,7 +1099,7 @@ function siDato(ses, url, parte) {
 }
 
 module.exports = {
-  installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
+  installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, attivazioneDiFilo, ereditaGesto,
   SOLO_COL_GESTO, gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,

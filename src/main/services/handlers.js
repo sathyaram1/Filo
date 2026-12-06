@@ -5,8 +5,11 @@
 const { BrowserWindow } = require('electron');
 const Defaults = require('./defaultsStore');
 const { fillMovedSlots } = require('./resolveSupportModel');
-const { azioneAmmessaDa } = require('./impostazioniPerOrigine');
-const { origineDi, daPaginaNonDiFilo } = require('./handlers/origine');
+const {
+  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, DOMANDE_WEB_IN_VISTA, indirizziDelMittente,
+  rispostaPerUnSito,
+} = require('./impostazioniPerOrigine');
+const { origineDi, daPaginaNonDiFilo, daUnSito, inPrimoPiano, schedaInPrimoPiano } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
@@ -822,11 +825,29 @@ const handlerCtx = {
 
 require('./handlers/index')(on, handlerCtx);
 
+// Da una pagina che non è di Filo passano solo le domande della lista del confine, ognuna col suo (#589.1).
+function ammessaDaUnSito(msg, sender) {
+  const type = msg && msg.type;
+  // Per le foto «in vista» lo dice la regola delle foto: anche la finestrella di accesso che si vede fotografa sé stessa.
+  const fotoDiSe = DOMANDE_WEB_IN_VISTA.has(type) && Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender));
+  const ammessa = domandaAmmessaDaUnSito(type, {
+    inVista: inPrimoPiano(sender) || fotoDiSe,
+    schedaInVista: schedaInPrimoPiano(sender),
+    disegnoSullaBarra: Boolean(sender && sender.win && sender.win._filoDisegnoSullaBarra),
+    indirizzi: indirizziDelMittente(sender),
+  }, msg);
+  if (!ammessa || !vuoleUnGesto(type, msg)) return ammessa;
+  return require('./permessiPagine').gestoPerFilo(sender && sender.wc, DOMANDE_WEB_UNA_PER_GESTO.has(type) ? type : null);
+}
+
 async function handleMessage(msg, sender = {}) {
   const origin = origineDi(sender);
-  const fn = registry.get(msg.type);
+  const sito = daUnSito(origin, sender);
+  if (sito && !ammessaDaUnSito(msg, sender)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+  const fn = registry.get(msg && msg.type);
+  if (fn && sito) return rispostaPerUnSito(msg.type, await fn(msg, sender, origin), indirizziDelMittente(sender));
   if (fn) return fn(msg, sender, origin);
-  return { ok: false, error: `Tipo messaggio sconosciuto: ${msg.type}` };
+  return { ok: false, error: `Tipo messaggio sconosciuto: ${msg && msg.type}` };
 }
 
 Registro.collega({

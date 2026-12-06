@@ -2,7 +2,8 @@
 // servizi. Qui non c'è logica di dominio, solo smistamento e confini (chi può
 // chiedere cosa, in quale finestra, con quale storage).
 
-const { ipcMain, BrowserWindow, app } = require('electron');
+const elettrone = require('electron');
+const { BrowserWindow, app } = elettrone;
 const path = require('node:path');
 const { handleMessage, handleStream, broadcastToTabs, decisioneComandoAMano, contaSe } = require('./services/handlers');
 const { showPopupMenu } = require('./popup-menu');
@@ -24,6 +25,8 @@ const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
 const VociMenuUsate = require('./services/vociMenuUsate');
+const { CANALI_WEB } = require('./services/impostazioniPerOrigine');
+const { daFilo, origineDi } = require('./services/handlers/origine');
 
 const inFlightStreams = new Map(); // requestId → AbortController
 // Una shell PERSISTENTE per scheda, chiavata sull'id del WebContents che la
@@ -50,6 +53,43 @@ function provenienzaDi(info) {
     return { via: 'interfaccia', dove };
   }
   return { via: 'pagina' };
+}
+
+// Chi parla su ogni canale (#589.1, #1527): quelli di CANALI_WEB anche le pagine web, e guardano da sé il frame che
+// chiede; quelli di CANALI_DELLA_BARRA solo la barra della sua finestra; tutti gli altri la barra e le pagine di Filo.
+// In questo file `ipcMain` è quello di Electron col cancello davanti. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
+const CANALI_DELLA_BARRA = Object.freeze(new Set([
+  'tabs:open', 'tabs:close', 'tabs:activate', 'tabs:navigate', 'tabs:move', 'tabs:reserve-top', 'tabs:set-chrome-compact',
+  'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
+  'tabs:ci-sono-chiuse', 'tabs:scrivi-indirizzo', 'tabs:help', 'tabs:set-active-visible', 'tabs:snapshot',
+  'tabs:permesso-risposta', 'tabs:permessi', 'tabs:permessi-dimentica', 'tabs:open-blocked-popup', 'tabs:set-proxy',
+  'tabs:clear-proxy', 'tabs:resta-connesso', 'tabs:dimentica-sito', 'tabs:cookie-banners', 'tabs:proxy-status',
+  'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
+  'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori',
+  'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
+  'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
+  'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
+]));
+const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
+function passaDa(canale, event) {
+  if (CANALI_WEB.has(canale)) return true;
+  if (CANALI_DELLA_BARRA.has(canale)) return Boolean(finestraDellaBarra(event.sender));
+  const info = senderInfo(event);
+  return daFilo(origineDi(info), info);
+}
+const ipcMain = {
+  handle: (canale, fn) => elettrone.ipcMain.handle(canale, (event, ...args) => (passaDa(canale, event) ? fn(event, ...args) : RIFIUTO)),
+  on: (canale, fn) => elettrone.ipcMain.on(canale, (event, ...args) => {
+    if (passaDa(canale, event)) return fn(event, ...args);
+    try { event.returnValue = null; } catch (_) {}
+    return undefined;
+  }),
+};
+
+// L'indirizzo del frame che chiede, come lo vede il main: quello che il messaggio dichiara vale solo senza frame (#1527).
+function indirizzoDelFrame(event, dichiarato) {
+  try { if (event && event.senderFrame && event.senderFrame.url) return String(event.senderFrame.url); } catch (_) {}
+  return String(dichiarato || '');
 }
 
 // Le risposte che una pagina aspetta prima dei suoi script: finché non arrivano la pagina è ferma. Il frame
@@ -156,9 +196,9 @@ const RISPOSTE_DI_AVVIO = {
   },
 };
 
-function rispostaDiAvvio(canale, event, ...args) {
+function rispostaDiAvvio(canale, event, href, ...args) {
   const t0 = performance.now();
-  try { return RISPOSTE_DI_AVVIO[canale](event, ...args); } finally {
+  try { return RISPOSTE_DI_AVVIO[canale](event, indirizzoDelFrame(event, href), ...args); } finally {
     try {
       const C = globalThis.SN_CONTATORI_MAIN;
       if (C) C.ipcSincrono(canale, performance.now() - t0, { incognito: !!ambitoIncognitoDi({ win: null, wc: event.sender }) });
@@ -174,7 +214,7 @@ function registerIpcHandlers() {
   });
 
   // Un riquadro toccato mentre caricava riceve Filo da chi lo ospita, e parla passando da lui (#1438).
-  require('./services/riquadriOspitati').installa({ app, ipcMain, ...require('electron') });
+  require('./services/riquadriOspitati').installa({ app, ...elettrone });
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
@@ -186,14 +226,15 @@ function registerIpcHandlers() {
       gpc: rispostaDiAvvio('gpc', event, href),
     };
   });
-  for (const canale of Object.keys(RISPOSTE_DI_AVVIO)) {
+  // Da soli solo quelli che il preload chiede ancora uno per uno (CANALI_WEB).
+  for (const canale of Object.keys(RISPOSTE_DI_AVVIO).filter((c) => CANALI_WEB.has(`filo:${c}`))) {
     ipcMain.on(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
   }
 
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
     try {
-      event.returnValue = require('./services/bloccoYouTube').regolePer(String(href || ''), event.sender);
+      event.returnValue = require('./services/bloccoYouTube').regolePer(indirizzoDelFrame(event, href), event.sender);
     } catch (_) {
       event.returnValue = [];
     }
@@ -684,14 +725,8 @@ function registerIpcHandlers() {
     if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(event.sender.id); }
   });
 
-  const winFor = (event) => {
-    const wc = event.sender;
-    for (const w of BrowserWindow.getAllWindows()) {
-      if (w._filoShell?.webContents === wc) return w;
-      if (w._filoTabs?.tabs?.some((t) => t.view.webContents === wc)) return w;
-    }
-    return BrowserWindow.fromWebContents(wc) || BrowserWindow.getAllWindows()[0];
-  };
+  // Solo la barra parla su questi canali, e agisce sulla sua finestra: mai su un'altra per ripiego (#1527).
+  const winFor = (event) => finestraDellaBarra(event.sender);
   function contaPaginaDallaBarra(url, win) {
     const T = globalThis.SN_CONTATORI_STRADE;
     const incognito = !!win._filoIncognito;
@@ -831,7 +866,7 @@ function registerIpcHandlers() {
     if (!win?._filoTabs) return { activeId: null, tabs: [] };
     return win._filoTabs.snapshot();
   });
-  require('./services/microfonoDiFilo').registra({ ipcMain, BrowserWindow });
+  require('./services/microfonoDiFilo').registra({ ipcMain: elettrone.ipcMain, BrowserWindow });
   // Solo la cornice risponde a una domanda di permesso: è l'unico posto dove l'ha vista l'utente (#591.1).
   ipcMain.handle('tabs:permesso-risposta', (event, { id, si, fonte } = {}) => {
     if (!finestraDellaBarra(event.sender) || !id) return { ok: false };
@@ -1020,8 +1055,11 @@ function registerIpcHandlers() {
   // La shell ci dice se c'è un disegno sulla sua barra: lo rilanciamo ai content
   // script (box feedback) così "Cancella disegno" compare anche quando si è
   // disegnato SOLO sulla barra e l'invio allega lo screenshot annotato.
-  ipcMain.on('shell:feedback-draw-state', (_event, { has } = {}) => {
+  ipcMain.on('shell:feedback-draw-state', (event, { has } = {}) => {
     try {
+      // Il disegno è dell'utente sulla barra: solo con questo un sito ne riceve la foto (impostazioniPerOrigine.js).
+      const w = finestraDellaBarra(event.sender);
+      if (w) w._filoDisegnoSullaBarra = Boolean(has);
       const { MSG } = globalThis.SN_MSG;
       broadcastToTabs({ type: MSG.FEEDBACK_DRAW_STATE, topbar: !!has });
     } catch (_) {}

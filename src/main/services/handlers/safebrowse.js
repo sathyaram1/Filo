@@ -100,11 +100,11 @@ module.exports = function register(on, ctx) {
   }));
 
   // Geo-block accettato: instrada la tab dal paese indicato; il tabId arriva dal sender.
-  on(MSG.GEO_PROPOSE_ACCEPT, async (msg, sender) => {
+  on(MSG.GEO_PROPOSE_ACCEPT, async (msg, sender, origin) => {
     const win = winOf(sender);
     const tabId = sender?.tab?.id;
     if (!win || !win._filoTabs || !tabId) return { ok: false };
-    return win._filoTabs.geoProposeAccept(tabId, msg.country);
+    return win._filoTabs.geoProposeAccept(tabId, msg.country, { soloProposta: require('./origine').daUnSito(origin, sender) });
   });
 
   // Geo-block: proposta rifiutata o chiusa → non riproporla per questo dominio nel tab.

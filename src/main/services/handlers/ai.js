@@ -403,7 +403,10 @@ module.exports = function register(on, ctx) {
     const r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
     // `anticipo`: la risposta preparata prima che la persona la chieda è pronta; se la apre lo dice la pagina (#1461).
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
-    if (lettura) await lettura;
+    if (lettura) {
+      await lettura;
+      if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, r.text);
+    }
     return { ok: true, ...r, ...(senzaContesto ? { senzaContesto: true } : {}) };
   }
 
