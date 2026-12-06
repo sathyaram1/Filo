@@ -127,7 +127,6 @@
     const r = b && b._risultato;
     if (!r || r.k === 'significato' || r.k === 'nascosta' || mostrato === b) return;
     mostrato = b;
-    if (d.mostraFilo) d.mostraFilo();
     if (r.k === 'pagina') { if (d.coda.vaiAPagina) d.coda.vaiAPagina({ url: r.url, ts: r.ts }).catch(() => {}); return; }
     // La riga di pagine aperta da un risultato di prima si richiude anche passando a un messaggio.
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
