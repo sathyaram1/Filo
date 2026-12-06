@@ -147,7 +147,7 @@ function crea({
     if (timer && scade <= quando) return;
     if (timer) annulla(timer);
     scade = quando;
-    timer = aspetta(() => { timer = null; completa(); }, ms);
+    timer = aspetta(() => { timer = null; return completa(); }, ms);
     if (timer && timer.unref) timer.unref();
   }
 
