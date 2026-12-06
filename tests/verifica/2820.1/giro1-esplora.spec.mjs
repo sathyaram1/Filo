@@ -96,6 +96,36 @@ test('incognito, durata normale del velo: l\'editor chiuso appena compare, la ca
   }), { timeout: 8000 }).toBe(true);
 });
 
+for (const modo of ['normale', 'incognito']) {
+  test(`esplora ${modo}: editor chiuso appena compare, dove finisce il testo`, async ({ app, shell, openTab }) => {
+    test.setTimeout(90_000);
+    let h;
+    if (modo === 'incognito') h = await homeIncognito(app, shell, 'E');
+    else {
+      h = await openTab('filo://newtab/');
+      await h.evaluate(() => { document.documentElement.dataset.prova = 'E'; });
+      await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._provaEtichetta = 'E'; });
+      await expect(h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-stato')).toHaveText('nessun documento', { timeout: 15_000 });
+    }
+    const E = tabsDi(app, 'E');
+    await h.fill('#input', 'Chiuso subito');
+    await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
+    await expect.poll(() => E.haEditor(), { timeout: 8000, intervals: [10] }).toBe(true);
+    expect(await E.chiudiEditor()).toBe(true);
+    await h.waitForTimeout(3000);
+    const stato = await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-stato').innerText();
+    const campo = await h.locator('#input').inputValue();
+    await E.apri('filo://editor/editor.html');
+    const ed = await finestraCon(app, async (w) => w.url().startsWith('filo://editor/'));
+    await ed.waitForSelector('#doc');
+    await ed.waitForTimeout(1500);
+    const nelDoc = await ed.evaluate(() => {
+      try { return JSON.parse(localStorage.getItem('filo.editor.collection')).files.map((f) => JSON.stringify(f.content).slice(0, 200)); } catch (e) { return String(e); }
+    });
+    console.log(`[esplora ${modo}]`, JSON.stringify({ stato, campo, nelDoc }));
+  });
+}
+
 test('incognito: due documenti in fila dal campo, la carta li conta tutti e due senza cambiare scheda', async ({ app, shell }) => {
   test.setTimeout(90_000);
   const h = await homeIncognito(app, shell, 'D');
