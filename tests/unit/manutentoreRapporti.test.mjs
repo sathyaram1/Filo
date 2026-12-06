@@ -1,6 +1,7 @@
 // `npm run manutentore -- rapporti` (#2083): il costo di un feedback e di una finestra chiesto al server, le pagine col
 // cursore, il conto per area dalle schede locali, la cache per ruolo (#2121). La rete è finta (fetch sostituito); il server vero ha le sue prove.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
