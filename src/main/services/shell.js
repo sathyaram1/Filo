@@ -485,11 +485,11 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     pump();
   }
 
-  // Il testo va al comando in corso, mai alla shell: senza comando, o col comando già finito, lo leggerebbe lei come
-  // comando suo, fuori dai livelli di autonomia (#892.3). Vero se è partito.
+  // Il testo va al comando in corso, mai alla shell: senza comando, col comando già finito, o su una shell che non
+  // scarta le righe non lette (PowerShell, cmd), lo leggerebbe lei come comando suo, fuori dai livelli (#892.3).
   function write(text) {
     const cur = session.current;
-    if (session.dead || !cur || cur.drenando) return false;
+    if (session.dead || !cfg.drena || !cur || cur.drenando) return false;
     try { proc.stdin.write(String(text == null ? '' : text)); return true; } catch (_) { return false; }
   }
 
