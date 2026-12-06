@@ -2735,12 +2735,13 @@
     else threadHistory.push({ role: 'filo', text: voce.text, actions: [], spontaneo: true });
   }
 
-  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto l'ultima sua risposta in quella chat.
-  // Le bolle del filo portano la loro chat; quelle del turno in diretta sono della chat di questa scheda.
+  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto la risposta di quel turno, con la
+  // regola della chat riaperta (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del
+  // turno in diretta sono della chat di questa scheda.
   function lezioniImparate(msg) {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
       .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
-    const bolla = bolle[bolle.length - 1];
+    const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), String(msg.turno || ''))];
     if (!bolla) return;
     const righe = Att.lezioniImparate(msg.voci, { chat: msg.chat });
     if (!righe.length) return;
