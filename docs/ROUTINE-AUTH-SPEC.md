@@ -264,7 +264,16 @@ testo. Nei due giri stretti il diff dal commit del perimetro a `HEAD` si
 guarda: è l'unica eccezione alla riga qui sopra. Un ambito sconosciuto vale
 `pieno`, con un avviso nel log: un valore storto non deve mai dare meno
 verifica. In locale `verify-local.mjs start` fa lo stesso per la `chiusura`,
-leggendo `giroStretto` insieme ai bilanci.
+con la parte della classe irreparabile letta insieme ai bilanci: un giro
+locale non ha una consegna con la classe.
+
+Una classe con la parte «sguardo» (di partenza la visibile) non ha un
+biglietto di verifica: prima della messa in revisione chi lavora chiede lo
+sguardo (`routine-channel.mjs sguardo`), il server scrive il compito (la
+richiesta e le prove della consegna, mai il diff né il resoconto) e
+un'istanza nuova registra sì o no (`sguardo-esito`), legato al commit. Col sì
+sulla punta consegnata il lavoro va al controllo di sicurezza; dopo due no
+parte la verifica della classe nascosto.
 
 La riga che conta è `secaudit`: **il controllo di sicurezza non deve leggere
 testo scritto da sconosciuti**, o il testo può convincerlo. Senza chiave sulla
