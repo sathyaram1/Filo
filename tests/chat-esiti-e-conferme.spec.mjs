@@ -851,7 +851,9 @@ test('#1685 eliminazione dall\'archivio: un no resta un no, e una non riuscita l
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'NON ELIMINATE' }), 'il guasto torna al modello').toBeVisible({ timeout: 10_000 });
-    expect(ultimoMessaggio((await chiamateAlModello(app))[2])).toMatch(/NON riuscita: [^\n]*\(perché: l’archivio è rimasto com’era/);
+    const dopoIlGuasto = ultimoMessaggio((await chiamateAlModello(app))[2]);
+    expect(dopoIlGuasto, 'la domanda del pannello, non il nome interno (#2794.2)').toMatch(/NON riuscita: Svuotare l'archivio[^\n]*\(perché: l’archivio è rimasto com’era/);
+    expect(dopoIlGuasto).not.toMatch(/CANCELLA_ARCHIVIO/);
     await expect.poll(esiti, { timeout: 8_000 }).toEqual(['fallito:l’archivio è rimasto com’era']);
     expect(await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length)).toBe(2);
   } finally {
