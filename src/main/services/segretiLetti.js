@@ -217,11 +217,17 @@ function preparaConto(voce) {
   const regioni = prima ? regioniCambiate(prima.testo, voce.testo) : [[0, t.length]];
   return { t, prima, pezzi: new Set(prima ? prima.pezzi : []), finestre: finestre(t, regioni) };
 }
-function contaFinestra(conto, [da, a]) {
+// A passi anche dentro una finestra: una di un registro costava da sola quasi un decimo di secondo (#810.30).
+function* contaFinestra(conto, [da, a]) {
   let trovati = [];
-  try { trovati = globalThis.SN_GUARDIANO_STATICO.pezziScritti(conto.t.slice(da, a)); } catch (_) {}
-  for (const x of trovati) { const v = compatto(x && x.valore); if (v) conto.pezzi.add(v); }
+  try { trovati = yield* globalThis.SN_GUARDIANO_STATICO.pezziScrittiAPassi(conto.t.slice(da, a)); } catch (_) {}
+  for (let k = 0; k < trovati.length; k++) {
+    if (k % 2000 === 1999) yield;
+    const v = compatto(trovati[k] && trovati[k].valore);
+    if (v) conto.pezzi.add(v);
+  }
 }
+const finoInFondo = (passi) => { while (!passi.next().done); };
 function chiudiConto(voce, conto) {
   voce.pezzi = conto.pezzi;
   voce.compatto = undefined;
