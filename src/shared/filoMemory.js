@@ -254,8 +254,8 @@
     return trovate.length === 1 ? trovate[0] : null;
   }
 
-  // Le righe che il compattatore ha scritto da una lezione sola, anche con parole sue: la × di «Ho imparato» le toglie
-  // (#592.5). Una riga che l'ha unita ad altro non si toglie per lei.
+  // Le righe che il compattatore ha scritto dalla lezione, anche con parole sue o unendola ad altro: `sola` se viene
+  // solo da lei (#592.5).
   async function righeDellaLezione(lezione) {
     if (!Q() || !lezione) return [];
     const chiave = Q().chiaveLezione(lezione);
@@ -266,10 +266,68 @@
       if (typeof v !== 'string') continue;
       for (const riga of Q().righeDi(v)) {
         const m = Q().metaDi(meta, nome, riga);
-        if (m && Array.isArray(m.lezioni) && m.lezioni.length === 1 && m.lezioni[0] === chiave) sue.push({ modulo: nome, riga });
+        if (m && Array.isArray(m.lezioni) && m.lezioni.includes(chiave)) sue.push({ modulo: nome, riga, sola: m.lezioni.length === 1 });
       }
     }
     return sue;
+  }
+
+  // La × di una lezione già riordinata: le righe nate solo da lei vanno fra le nascoste; quella che l'ha unita ad altro
+  // torna a dire il resto, e la lezione va fra le nascoste da sola (#1835.1). Se una riga non sa più cosa ci ha unito
+  // (scritta prima dei pezzi) non si tocca niente: la lezione si toglie dal quaderno. Torna gli id delle nascoste.
+  async function hideLesson(lezione, { fonti = [] } = {}) {
+    if (!lezione || typeof lezione.text !== 'string') return [];
+    const buf = await getLessonsBuffer();
+    if (buf.some((l) => l && l.ts === lezione.ts && l.text === lezione.text)) {
+      const id = await hideLine({ lezione });
+      return id ? [id] : [];
+    }
+    const sue = await righeDellaLezione(lezione);
+    if (!sue.length) {
+      const e = await erede(lezione.text, fonti);
+      const id = e ? await hideLine(e) : null;
+      return id ? [id] : [];
+    }
+    const chiave = Q().chiaveLezione(lezione);
+    const meta0 = await getFonti();
+    const unite = sue.filter((r) => !r.sola).map((r) => ({ ...r, m: Q().metaDi(meta0, r.modulo, r.riga) }));
+    for (const u of unite) u.resto = Q().restoSenza(u.m, chiave, lezione.text);
+    if (unite.some((u) => !u.resto)) return [];
+    const ids = [];
+    for (const r of sue.filter((x) => x.sola)) {
+      const id = await hideLine(r);
+      if (id) ids.push(id);
+    }
+    if (!unite.length) return ids;
+    const ora = new Date().toISOString();
+    const lf = Q().unisci(fonti);
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const toccati = {};
+    for (const u of unite) {
+      const righe = String(toccati[u.modulo] ?? (typeof mem[u.modulo] === 'string' ? mem[u.modulo] : '')).split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === u.riga.trim());
+      if (i < 0) continue;
+      const m = Q().metaDi(meta, u.modulo, u.riga);
+      const resto = u.resto.filter((p) => !righe.some((r, j) => j !== i && Q().norma(r) === Q().norma(p.testo)));
+      righe.splice(i, 1, ...resto.map((p) => p.testo));
+      toccati[u.modulo] = righe.join('\n').trim();
+      const restoFonti = m ? m.fonti.filter((f) => !lf.includes(f)) : [];
+      meta.righe[u.modulo] = [
+        ...(meta.righe[u.modulo] || []).filter((x) => x !== m),
+        ...resto.map((p) => ({
+          testo: p.testo, fonti: restoFonti.length ? restoFonti : (m ? m.fonti : []), nata: p.nata || (m ? m.nata : null),
+          lezioni: [p.chiave], pezzi: { [p.chiave]: { testo: p.testo, nata: p.nata || null } },
+        })),
+      ];
+    }
+    await setMemory({ ...mem, ...toccati });
+    const n = { id: uuid(), testo: lezione.text, lezione: true, fonti: lf, nata: lezione.ts || null, tolta: ora, modulo: unite[0].modulo };
+    meta.nascoste.push(n);
+    await setFonti(toccata(meta));
+    await togliLezioniSimili(n.testo, n.fonti);
+    ids.push(n.id);
+    return ids;
   }
 
   // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
