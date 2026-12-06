@@ -292,7 +292,6 @@ for (const [forma, ridisegna] of [['premuto prima sul bordo e poi sulla scritta'
     const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
       <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#c84"><span id="s">Paga ora</span></div>';
         document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
-    await page.click('#testo');
     await dueVolte(app, page, 'PAGAMENTO', { primo: { selettore: '#a', position: { x: 5, y: 5 } }, secondo: '#s' });
   });
 }
