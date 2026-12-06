@@ -11,6 +11,7 @@
     {
       version: '0.3.2', date: '2026-12-06',
       fixes: [
+        { testo: 'Nella ricerca della home un risultato scelto subito dopo l\'ultima lettera, col clic o con Invio, resta al centro anche quando arrivano i risultati aggiornati.', segnalazione: 2821 },
         { testo: 'Nella home la conversazione arriva fino al campo di scrittura: la freccia che la ripiegava non c\'è più, perché le app stanno già nella griglia a destra.', segnalazione: 2872 },
         { testo: 'Una password che hai scritto resta tua anche se dopo incolli un lungo elenco di dati e riapri Filo, e così una piena di simboli attaccata a un\'etichetta come «wifi:…»: se un sito te la rimostra, Filo non la tiene fra i segreti letti. E non si blocca più un istante quando legge una pagina subito dopo che hai incollato un testo lungo.', segnalazione: 810 },
       ],
