@@ -219,12 +219,13 @@ async function summarizeTab(title, content) {
 // è di più.
 // Un messaggio dell'utente entra nella conversazione da qui, che parta col turno o resti a scheda chiusa (#1700).
 // Le immagini restano accanto al loro messaggio: ai turni dopo tornano al modello con lui (#1166).
-async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false, ref = null, schede = [] }, meta) {
+async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false, ref = null, schede = [], osservata = '' }, meta) {
   const archiviata = await appendToChatArchive(chatId, {
     role: 'user',
     text: String(testo || ''),
     images: immagini.length,
     ...(daModello ? { daModello: true } : {}),
+    ...(osservata ? { osservata } : {}),
     ...(ref ? { rispostaA: ref } : {}),
     ...(Array.isArray(schede) && schede.length ? { schede } : {}),
   }, meta);

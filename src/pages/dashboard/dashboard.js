@@ -602,6 +602,8 @@
           window.SN_SCHEDE_IN_CHAT.nellaBolla(b, testoSenzaRiferimenti(text), m.schede, azioniGettone);
           riferimentiNellaBolla(b, text);
         }
+        // #2876 — il testo di una scheda osservata l'hanno scritto altri: la bolla dice da dove (il segno sta nel CSS).
+        if (isUser && typeof m.osservata === 'string' && m.osservata) b.dataset.osservata = m.osservata;
         if (archiviati.righe) b.appendChild(archiviati.righe);
         if (m.spontaneo) b.dataset.spontaneo = '1';
         fotoViste.forEach((src, i) => {
@@ -1124,6 +1126,7 @@
     MOSTRA_SCHEDA: 'Ti porto sulla scheda…',
     BLOCCA_SCHEDA: 'Blocco la scheda…',
     SBLOCCA_SCHEDA: 'Sblocco la scheda…',
+    OSSERVA_SCHEDA: 'Cambio l\'osservazione della scheda…',
     SALVA_PER_DOPO: 'Salvo la pagina per dopo…',
     CERCA_IMMAGINE: 'Cerco l\'immagine…',
     LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',

@@ -1158,6 +1158,17 @@
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
+  // #2876 — accende o spegne l'osservazione; all'accensione dice dove si vede quello che Filo fa.
+  async function osserva(id) {
+    let r = null;
+    try { r = await api.tabs.osserva(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a osservare la scheda. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (r.acceso && !r.gia) showToast(`Filo osserva ${r.sito}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+  }
+
   async function dimenticaSito(id) {
     let r = null;
     try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
@@ -1236,6 +1247,7 @@
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
       else if (action === 'tab-dimentica-sito') dimenticaSito(id);
+      else if (action === 'tab-osserva') osserva(id);
       else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
         api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
       } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
@@ -1406,6 +1418,7 @@
     d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
     d.titolo = tabLabel(t);
     d.audio = t.muted ? 'muta' : suona ? 'suona' : '';
+    if (t.osservata) d.osservata = String(t.osservata);
     if (t.bloccata) d.bloccata = true;
     const pm = t.permessi;
     if (pm && ((pm.usati && pm.usati.length) || (pm.negati && pm.negati.length))) {
@@ -1462,7 +1475,7 @@
     cima.className = 'tab-cima';
     cima.setAttribute('aria-hidden', 'true');
     el.append(ico, title, close, cima);
-    el._parti = { ico, title, close, paese: null, audio: null, permessi: null };
+    el._parti = { ico, title, close, paese: null, audio: null, osserva: null, permessi: null };
     return el;
   }
 
@@ -1532,6 +1545,23 @@
         ? 'Audio mutato — clicca per riattivare'
         : 'Audio in riproduzione — clicca per silenziare');
       p.audio.innerHTML = muta ? MUTE_IND_SVG : AUDIO_IND_SVG;
+    }
+
+    if (d.osservata && !p.osserva) {
+      p.osserva = document.createElement('span');
+      p.osserva.setAttribute('role', 'button');
+      p.osserva.className = 'tab-alert tab-osserva';
+      // #2876 — la scheda che Filo osserva: l'occhio di guardia, sempre visibile; al clic smette.
+      setIcon(p.osserva, 'osserva', 13);
+      el.insertBefore(p.osserva, p.audio || p.close);
+    } else if (!d.osservata && p.osserva) {
+      p.osserva.remove();
+      p.osserva = null;
+    }
+    if (p.osserva && p.osserva.dataset.sito !== d.osservata) {
+      p.osserva.dataset.sito = d.osservata;
+      p.osserva.dataset.tip = `Filo osserva ${d.osservata}: quello che ci arriva scritto lo fa da solo e lo racconta nella home. Clic per smettere`;
+      p.osserva.setAttribute('aria-label', `Filo osserva ${d.osservata}: clicca per smettere`);
     }
 
     if (d.permessi && !p.permessi) {
@@ -1687,6 +1717,7 @@
     const s = schedaDellEvento(e);
     if (!s) return;
     if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
+    if (e.target.closest('.tab-osserva')) { osserva(s.t.id); return; }
     if (e.target.closest('.tab-alert')) { api.tabs.setMuted(s.t.id); return; }
     const zitto = clicZittito && clicZittito.gesto === gestoStriscia ? clicZittito : null;
     clicZittito = null;

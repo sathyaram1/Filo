@@ -762,6 +762,11 @@
   const eye =
     `<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/>` +
     `<circle cx="12" cy="12" r="2.8"/>`;
+  // #2876 — la scheda osservata: l'occhio con i raggi sopra, Filo che sta di guardia.
+  const osserva =
+    `<path d="M3 14s3.2-5.5 9-5.5 9 5.5 9 5.5-3.2 5.5-9 5.5S3 14 3 14z"/>` +
+    `<circle cx="12" cy="14" r="2.5"/>` +
+    `<path d="M12 3v2.5M5.5 5.5l1.5 2M18.5 5.5l-1.5 2"/>`;
   const redo =
     `<path d="M20 10H9a5 5 0 0 0 0 10h4"/>` +
     `<path d="M16 6l4 4-4 4"/>`;
@@ -1035,6 +1040,7 @@
     warning:      (size) => wrap(warning, { size }),
     blocked:      (size) => wrap(blocked, { size }),
     eye:          (size) => wrap(eye, { size }),
+    osserva:      (size) => wrap(osserva, { size }),
     redo:         (size) => wrap(redo, { size }),
     duplicate:    (size) => wrap(duplicate, { size }),
     move:         (size) => wrap(move, { size }),

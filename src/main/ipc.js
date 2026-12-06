@@ -893,6 +893,16 @@ function registerIpcHandlers() {
     if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
     return win._filoTabs.dimenticaSito(id);
   });
+  // #2876 — l'osservazione di una scheda, accesa o spenta dal menu o dall'occhio della linguetta. Solo dalla shell.
+  ipcMain.handle('tabs:osserva', async (event, { id } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
+    const tab = win._filoTabs.tabs.find((t) => t.id === id);
+    if (!tab) return { ok: false, motivo: 'La scheda non c\'è più.' };
+    const Osserva = require('./services/osservaScheda');
+    if (tab.osservata) return { ...(await Osserva.spegni(id)), acceso: false };
+    return { ...(await Osserva.accendi(id)), acceso: true };
+  });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.
   ipcMain.handle('tabs:cookie-banners', async (event, { id, show } = {}) => {

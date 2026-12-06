@@ -31,7 +31,7 @@ test('scheda di un sito senza permessi ricordati: niente Aiuto, nessuna riga dei
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
   const testi = senzaConnesso(voci);
-  expect(testi).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi']);
+  expect(testi).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi']);
   expect(voci.some((x) => x.hover)).toBe(false);
 });
 
@@ -44,7 +44,7 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
   // Nel menu a icone (#2555) le righe dei permessi stanno sotto la griglia, scritte: sono dati del sito.
-  expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi', 'Microfono: consentito', 'Notifiche: negate']);
+  expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi', 'Microfono: consentito', 'Notifiche: negate']);
   const righe = await app.evaluate(({ BrowserWindow }) => {
     const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
     return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item.riga')].map((b) => ({ testo: b.querySelector('.lbl').innerText.trim(), cella: b.classList.contains('cella') }))`);
@@ -68,7 +68,7 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   await expect.poll(() => ricordate(shell), { timeout: 8_000 }).toEqual(['audio:true', 'video:true']);
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const dopo = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica') && !v.some((x) => x.testo === 'Notifiche: negate'));
-  expect(senzaConnesso(dopo)).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi', 'Microfono: consentito']);
+  expect(senzaConnesso(dopo)).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi', 'Microfono: consentito']);
 });
 
 test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei permessi, e Invio toglie quella accesa', async ({ app, shell, testServer }) => {

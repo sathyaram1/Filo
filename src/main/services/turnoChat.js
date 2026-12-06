@@ -361,8 +361,13 @@ async function handleFiloChat(richiesta) {
   }
 }
 
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '' }, volo) {
   const inizioTurno = Date.now();
+  // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
+  // adesso, lezioni, segnalazioni) e sporca il compito da subito, come una lettura di pagina.
+  const sitoOsservato = !internal && typeof osservata === 'string' ? osservata.trim().slice(0, 200) : '';
+  if (sitoOsservato) daModello = true;
+  const turnoDellUtente = !internal && !daModello;
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
     : globalThis.SN_SCHEDE_IN_CHAT.allinea(String(userMessage || ''), schede).filter(Boolean);
@@ -405,7 +410,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (sender && sender.wc && !onbActive) affidaChat(chatId, sender.wc);
     if (onbActive) await archiviaAperturaAccoglienza(chatId, onbBefore);
     const { archiviata, domanda } = await archiviaDomanda(chatId, {
-      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni,
+      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato,
     }, { onboarding: onbActive });
     const eidDomanda = domanda && domanda.role === 'user' && archiviata.eids ? archiviata.eids[archiviata.eids.length - 1] : '';
     if (eidDomanda) fontiTurno.push(eidDomanda);
@@ -606,6 +611,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Gli indirizzi che il modello ha davanti, per la regola dell'indirizzo scritto (#553, src/main/services/pageRead.js).
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, paroleUtente);
+  // Un indirizzo scritto nella scheda osservata compare come quelli di una pagina letta (#2876).
+  if (sitoOsservato) PageRead.annotaLink(provenienza, String(userMessage || ''), { ripete: true });
   for (const a of azioniViste) PageRead.annotaAzione(provenienza, a);
   // Quello che la chat ha davanti e non ha scritto l'utente entra nel registro dei segreti letti (#810). Anche
   // le frasi di Filo: riaperta dalla Cronologia, la chat non ha più l'esito che aveva portato il codice.
@@ -619,6 +626,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Un'immagine incollata o trascinata in chat l'ha fatta qualcun altro: guardarla è una lettura (#1312).
   if (imageList.length && !internal) {
     await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' });
+  } else if (sitoOsservato) {
+    await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'osserva:testo-di-altri', motivo: `è arrivato un messaggio scritto da altri nella scheda che osservi (${sitoOsservato})` });
   } else if (!internal && (daFuori === true || daModello === true)) {
     // Così un testo incollato o trascinato nel campo, o un suggerimento scritto da un modello: la strada B lo conta (#1840).
     await segnaFonte(chatId, fontiLette, daFuori === true
@@ -684,7 +693,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const giaLetta = origineGiaLettaInChat(chatId);
   // #1373 — la ripresa dopo l'OK porta com'è andata, come il risultato di uno strumento: il registro lo scrive, non la scheda.
   const esitoDopoOk = dopoOk ? globalThis.SN_ESITO.perModello(globalThis.SN_ESITO.vociArchivio(dopoOk)) : '';
-  const domandaConCitazione = [FCx.conCitazioni(String(userMessage || ''), citazione.citata), esitoDopoOk].filter(Boolean).join('\n');
+  const domandaDelTurno = sitoOsservato ? globalThis.SN_OSSERVA.cornice(sitoOsservato, userMessage) : String(userMessage || '');
+  const domandaConCitazione = [FCx.conCitazioni(domandaDelTurno, citazione.citata), esitoDopoOk].filter(Boolean).join('\n');
   const gettoniLetti = notaDeiGettoni(lettureGettoni);
   // Le note di questo turno sulla domanda: tornano con lei nei turni dopo (src/main/services/contestoFilo.js).
   let origineImmagini = '';
@@ -1281,7 +1291,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
         : proposte.giaInAttesa(a) ? Promise.resolve(GiroAzioni.RIPETUTA)
         : executeFiloAction(a, {
-          sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste,
+          sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
           avanzamento: canPush ? (fatti, totali, dettaglio) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
@@ -1432,7 +1442,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       let res = null;
       try {
         res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true,
+          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente,
         });
       } catch (_) { res = null; }
       if (!res || !res.needsConfirm) continue;
@@ -1530,8 +1540,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #360 — Filo ha ammesso una mancanza e non ha proposto niente: la proposta di
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
-  let proposal = internal
-    ? null // turno di prosecuzione automatica: il "messaggio utente" è un nudge nostro
+  let proposal = internal || sitoOsservato
+    ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
     let versione = '';
@@ -1675,7 +1685,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno (#1312.2).
     const lessons = !intervistaLetta && await lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette });
     finishOnboarding({ userMessage, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno, lessons, ...imparatoQui });
-  } else if (!mutoDopoOk) {
+  } else if (!mutoDopoOk && !sitoOsservato) {
     // I seguiti letti sono parte della domanda a cui la risposta risponde.
     const domandaIntera = [String(userMessage || ''), ...testiDeiSeguiti].filter(Boolean).join('\n');
     lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette })
@@ -1688,7 +1698,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // quella anonima non parte: una sola segnalazione per lo stesso buco. Nemmeno dopo
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
-  if (!fermata) maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed: !!proposal, chatId }).catch(() => {});
+  if (!fermata && !sitoOsservato) maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed: !!proposal, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,

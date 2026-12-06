@@ -117,6 +117,8 @@
     shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
       'cambia la scorciatoia']),
     country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
+    // #2876: Filo fa da solo quello che arriva nella scheda.
+    observe: v('Osserva', 'osserva', 'o', 'osservare la scheda', ['osserva questa scheda', 'smetti di osservare']),
     stayLogged: v('Accesso', 'key', 'r', 'tenere l\'accesso', ['tieni l\'accesso', 'non tenere l\'accesso', 'resta connesso',
       'non restare connesso']),
     openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),

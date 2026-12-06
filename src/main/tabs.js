@@ -1508,6 +1508,7 @@ class TabManager {
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
     this._nelFilo('schedaChiusa', tab);
     EditorDalCampo.schedaChiusa(id);
+    try { globalThis.SN_OSSERVA_MAIN?.schedaChiusa(id); } catch (_) {}
     // Se la scheda che se ne va è quella che aveva chiesto il fullscreen al
     // sito (Ctrl+W funziona anche a tutto schermo), lo schermo intero resterebbe
     // acceso con la deroga dell'Esc appesa a una pagina che non esiste più:
@@ -5379,6 +5380,9 @@ class TabManager {
         canFwd: t.canFwd,
         muted: !!t.muted,
         bloccata: !!t.bloccata,
+        // Il sito che Filo osserva in questa scheda (#2876): il segno sulla linguetta e la voce del tasto destro.
+        osservata: t.osservata || null,
+        osservabile: !globalThis.SN_OSSERVA.nonOsservabile({ url: t.url, incognito: !!this.incognito, interna: !!t.isInternal }),
         color: t.color || null,
         identityColor: t.identityColor || null,
         openedAt: t.openedAt || null,

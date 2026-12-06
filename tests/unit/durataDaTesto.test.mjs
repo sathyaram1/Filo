@@ -65,6 +65,7 @@ const DURATE = {
   'pannelloDestro.uscitaMs': ['mezzo secondo', (p) => p.pannelloDestro.uscitaMs, 500],
   'avvisoSchermoPieno.durataMs': ['due secondi e mezzo', (p) => p.avvisoSchermoPieno.durataMs, 2500],
   'zoomPagina.riquadroMs': ['un secondo e mezzo', (p) => p.zoomPagina.riquadroMs, 1500],
+  'osserva.attesaMs': ['due secondi e mezzo', (p) => p.osserva.attesaMs, 2500],
   'doppioTocco.sogliaMs': ['mezzo secondo', (p) => p.doppioTocco.sogliaMs, 500],
   'doppioCtrl.sogliaMs': ['un secondo', (p) => p.doppioCtrl.sogliaMs, 1000],
   'ricercaFilo.pausaMs': ['un secondo e mezzo', (p) => p.ricercaFilo.pausaMs, 1500],

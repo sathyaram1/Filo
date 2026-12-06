@@ -819,6 +819,21 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border-bottom-right-radius: 6px;
   transition: background calc(0.25s * var(--sn-motion, 1)) ease, color calc(0.25s * var(--sn-motion, 1)) ease;
 }
+/* #2876 — il messaggio arrivato in una scheda osservata l'hanno scritto altri: a sinistra, un biglietto girato a Filo
+   col sito in testa, non inchiostro dell'utente. */
+.dash-bubble-user[data-osservata] {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--dash-ink);
+  box-shadow: inset 0 0 0 1px var(--dash-ink);
+}
+.dash-bubble-user[data-osservata]::before {
+  content: 'da ' attr(data-osservata);
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.65;
+  margin-bottom: 2px;
+}
 /* #1296 — il seguito scritto mentre Filo lavora, in attesa: un foglietto tratteggiato non ancora consegnato, che si
    riempie d'inchiostro quando Filo lo legge. */
 .dash-bubble-user.dash-bubble-attesa {

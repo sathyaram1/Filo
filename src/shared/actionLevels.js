@@ -1863,6 +1863,17 @@
         return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
       },
     },
+    // #2876 — come la voce del menu della linguetta. Accendere chiede il sì: da lì Filo fa da solo quello che scrivono
+    // altri. Spegnere toglie autonomia, costo 1. Un turno nato dalla scheda osservata non fa né l'uno né l'altro.
+    OSSERVA_SCHEDA: {
+      costo: (a) => (a && a.spegni === true ? 1 : 2),
+      campo: null,
+      describe: (a) => {
+        const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (a && a.spegni === true) return t ? ['Smettere di osservare ', cit(t)] : 'Smettere di osservare la scheda';
+        return t ? ['Osservare ', cit(t), ': quello che ci arriva scritto lo faccio da solo'] : 'Osservare questa scheda: quello che ci arriva scritto lo faccio da solo';
+      },
+    },
     // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
     // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite.
     SALVA_PER_DOPO: {
@@ -1968,6 +1979,7 @@
     MOSTRA_SCHEDA: fatta,
     BLOCCA_SCHEDA: fatta,
     SBLOCCA_SCHEDA: fatta,
+    OSSERVA_SCHEDA: fatta,
     RIAPRI_SCHEDA: senza('nonRaggiungibile'),
     SALVA_PER_DOPO: fatta,
     TOGLI_SALVATA: fatta,

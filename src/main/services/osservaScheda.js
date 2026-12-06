@@ -1,0 +1,254 @@
+// La scheda osservata (#2876): quando nella scheda compare testo nuovo, Filo fa partire da solo un turno della chat con
+// quel testo, marcato come scritto da altri, nella conversazione della scheda. Stato solo in memoria: al riavvio è spento.
+// Cosa è nuovo lo decide src/shared/osservaScheda.js; prove: tests/osserva-scheda.spec.mjs.
+
+'use strict';
+
+const { BrowserWindow } = require('electron');
+
+const O = () => globalThis.SN_OSSERVA;
+// Quanto spesso si chiede alla scheda se è cambiata: un numero dal mondo isolato, non una lettura.
+const GIRO_MS = 1000;
+// La seconda lettura che lascia indietro orologi e contatori.
+const STABILE_MS = 800;
+const ORA_MS = 3600_000;
+// Mondo isolato proprio: la pagina non vede il contatore e non lo tocca.
+const MONDO = 2876;
+const CONTA_JS = `(() => {
+  let s = window.__filoOsserva;
+  if (!s) {
+    s = window.__filoOsserva = { n: 0 };
+    try { new MutationObserver((l) => { s.n += l.length; }).observe(document, { subtree: true, childList: true, characterData: true }); } catch (_) {}
+  }
+  return s.n;
+})()`;
+
+const osservate = new Map();
+// Le conversazioni delle schede osservate, anche spente: un loro turno non accende né spegne niente.
+const chatDiOsservatore = new Set();
+
+function trova(id) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    const tm = win && !win.isDestroyed() ? win._filoTabs : null;
+    const tab = tm && tm.tabs.find((t) => t.id === id);
+    if (tab) return { win, tm, tab };
+  }
+  return null;
+}
+
+function wcDi(tab) {
+  try { const wc = tab && tab.view && tab.view.webContents; return wc && !wc.isDestroyed() ? wc : null; } catch (_) { return null; }
+}
+
+async function opzioni() {
+  let s = null;
+  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  const C = globalThis.SN_CONST;
+  return C && typeof C.opzioniOsserva === 'function' ? C.opzioniOsserva(s && s.osserva) : { attesaMs: 1500, turniOra: 60 };
+}
+
+function annuncia(chat) {
+  try { require('./broadcast').broadcastToTabs({ type: globalThis.SN_MSG.MSG.OSSERVA_AGGIORNATA, chat }, { soloNormali: true }); } catch (_) {}
+}
+
+async function chatPronta(st) {
+  if (st.chatAperta) return;
+  const Chats = globalThis.SN_FILO_CHATS;
+  await Chats.open({ id: st.chat });
+  await Chats.setUserTriage(st.chat, { title: O().titolo(st.sito) });
+  st.chatAperta = true;
+}
+
+// Una riga dell'osservatore nella sua conversazione: perché un messaggio non ha avuto seguito, o perché si è spento.
+async function riga(st, testo) {
+  try {
+    await chatPronta(st);
+    await globalThis.SN_FILO_CHATS.append(st.chat, { role: 'filo', text: testo, osservata: st.sito });
+    st.righe += 1;
+    annuncia(st.chat);
+  } catch (e) { console.warn('[Osserva] riga non scritta:', e?.message || e); }
+}
+
+async function leggi(st) {
+  const t = trova(st.id);
+  const wc = t && wcDi(t.tab);
+  if (!wc) return null;
+  try {
+    const r = await require('./pageRead').testoDellaScheda(wc);
+    return r && r.ok ? O().righe(r.testo) : null;
+  } catch (_) { return null; }
+}
+
+async function contatore(st) {
+  const t = trova(st.id);
+  const wc = t && wcDi(t.tab);
+  if (!wc) return null;
+  // Una pagina che sta caricando può non rispondere: il giro dopo riprova.
+  let timer = null;
+  const tace = new Promise((ok) => { timer = setTimeout(() => ok(NaN), 3000); });
+  try { return Number(await Promise.race([wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: CONTA_JS }]), tace])); } catch (_) { return NaN; } finally { clearTimeout(timer); }
+}
+
+async function accendi(id, { chiesto = 'menu' } = {}) {
+  const t = trova(id);
+  if (!t) return { ok: false, motivo: 'La scheda non c\'è più.' };
+  const no = O().nonOsservabile({ url: t.tab.url, incognito: !!t.tm.incognito, interna: !!t.tab.isInternal });
+  if (no) return { ok: false, motivo: no };
+  if (osservate.has(t.tab.id)) return { ok: true, gia: true, sito: osservate.get(t.tab.id).sito };
+  const sito = O().host(t.tab.url) || String(t.tab.url);
+  const st = {
+    id: t.tab.id, sito, chat: require('node:crypto').randomUUID(), chatAperta: false, chiesto,
+    viste: null, ultima: null, n: null, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [], righe: 0, misure: [], timer: null,
+  };
+  osservate.set(st.id, st);
+  chatDiOsservatore.add(st.chat);
+  t.tab.osservata = sito;
+  // In secondo piano la pagina non deve dormire: i messaggi arrivano anche con la scheda dietro.
+  try { wcDi(t.tab)?.setBackgroundThrottling(false); } catch (_) {}
+  try { t.tm._broadcast(); } catch (_) {}
+  // La lettura di adesso fa da base: quello che c'è già non si esegue.
+  st.occupata = true;
+  try {
+    st.n = await contatore(st);
+    const base = await leggi(st);
+    if (base) { st.viste = O().segna(null, base); st.ultima = base; }
+  } finally { st.occupata = false; }
+  if (!osservate.has(st.id)) return { ok: false, motivo: 'La scheda si è chiusa.' };
+  st.timer = setInterval(() => { giro(st).catch((e) => console.warn('[Osserva]', e?.message || e)); }, GIRO_MS);
+  st.timer.unref?.();
+  return { ok: true, sito, chat: st.chat };
+}
+
+async function spegni(id, { motivo = '' } = {}) {
+  const st = osservate.get(id);
+  if (!st) return { ok: true, gia: true };
+  osservate.delete(st.id);
+  clearInterval(st.timer);
+  const t = trova(st.id);
+  if (t) {
+    delete t.tab.osservata;
+    try { wcDi(t.tab)?.setBackgroundThrottling(true); } catch (_) {}
+    try { t.tm._broadcast(); } catch (_) {}
+  }
+  if (st.turni.length || st.righe) await riga(st, motivo ? `Ho smesso di osservare ${st.sito}: ${motivo}` : `Ho smesso di osservare ${st.sito}.`);
+  return { ok: true, sito: st.sito };
+}
+
+function schedaChiusa(id) {
+  if (osservate.has(id)) spegni(id, { motivo: 'la scheda è stata chiusa.' }).catch(() => {});
+}
+
+// Un giro alla volta per scheda: il turno compreso, così due turni della stessa scheda non si sovrappongono.
+async function giro(st) {
+  if (st.occupata || osservate.get(st.id) !== st) return;
+  st.occupata = true;
+  try { await giroOra(st); } finally { st.occupata = false; }
+}
+
+async function giroOra(st) {
+  const t = trova(st.id);
+  if (!t) { await spegni(st.id, { motivo: 'la scheda è stata chiusa.' }); return; }
+  const sito = O().host(t.tab.url);
+  if (sito && sito !== st.sito) { await spegni(st.id, { motivo: `la scheda è passata a ${sito}.` }); return; }
+  const n = await contatore(st);
+  const ora = Date.now();
+  if (n !== st.n) {
+    st.n = n;
+    st.ultimo = ora;
+    if (!st.primo) st.primo = ora;
+  }
+  if (!st.primo) return;
+  // I messaggi ravvicinati fanno un turno solo: si legge dopo un attimo di silenzio, o comunque dopo un tetto, così
+  // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
+  const { attesaMs } = await opzioni();
+  if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
+  const conTurno = await leggiEFai(st);
+  if (osservate.get(st.id) !== st) return;
+  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno sì,
+  // e dopo un turno si rilegge comunque.
+  st.n = await contatore(st);
+  st.primo = conTurno ? Date.now() : 0;
+  st.ultimo = st.primo;
+}
+
+async function leggiEFai(st) {
+  const arrivo = st.primo;
+  const prima = await leggi(st);
+  if (!prima) return;
+  const ultima = st.ultima || prima;
+  st.ultima = prima;
+  if (!st.viste) { st.viste = O().segna(null, prima); return; }
+  const candidate = O().senzaScorrevoli(O().nuove(st.viste, prima), ultima, prima);
+  if (!candidate.length) { st.viste = O().segna(st.viste, prima); return; }
+  await new Promise((ok) => setTimeout(ok, STABILE_MS));
+  const dopo = (await leggi(st)) || prima;
+  st.ultima = dopo;
+  const nuove = O().stabili(candidate, dopo);
+  st.viste = O().segna(O().segna(st.viste, prima), dopo);
+  if (!nuove.length || osservate.get(st.id) !== st) return;
+  if (O().troppe(nuove)) {
+    await riga(st, `La pagina di ${st.sito} è cambiata quasi tutta (${nuove.length} righe nuove insieme): la prendo come nuovo punto di partenza, senza fare niente.`);
+    return;
+  }
+  const { turniOra } = await opzioni();
+  const ora = Date.now();
+  st.turni = st.turni.filter((x) => ora - x < ORA_MS);
+  if (st.turni.length >= turniOra) {
+    const perche = `in un'ora ha già risposto ${turniOra} volte, il tetto scelto in Preferenze.`;
+    await spegni(st.id, { motivo: perche });
+    try {
+      require('./avvisoFinestra').avvisoNellaFinestra(`Filo ha smesso di osservare ${st.sito}: ${perche} Riaccendila dal tasto destro sulla scheda.`,
+        { chiave: `osserva:${st.id}`, durataSec: 15, tipo: 'osserva_tetto' });
+    } catch (_) {}
+    return;
+  }
+  st.turni.push(ora);
+  await turno(st, nuove.join('\n'), arrivo);
+  return true;
+}
+
+async function turno(st, testo, arrivo) {
+  const t = trova(st.id);
+  if (!t) return;
+  await chatPronta(st);
+  // Le schede le apre la finestra dei turni senza mittente: lì si guarda cosa ha aperto il turno.
+  const tm = require('./handlersComuni').winOf(null)?._filoTabs || t.tm;
+  const primaIds = new Set(tm.tabs.map((x) => x.id));
+  const inizio = Date.now();
+  let r = null;
+  let errore = '';
+  try {
+    r = await require('./turnoChat').handleFiloChat({
+      // Senza mittente: è il main che chiede, non una pagina (le azioni si aprono nella finestra principale).
+      userMessage: testo, osservata: st.sito, chatId: st.chat, threadHistory: [], sender: null,
+    });
+  } catch (e) { errore = String((e && e.message) || e || ''); console.warn('[Osserva] turno non riuscito:', errore); }
+  const fine = Date.now();
+  st.misure.push({ arrivo, inizio, fine, azioni: r && Array.isArray(r.actions) ? r.actions.map((a) => a && a.type) : [] });
+  if (st.misure.length > 50) st.misure.shift();
+  if (errore) await riga(st, 'Non sono riuscito a dare seguito a questo messaggio. Continuo a osservare: il prossimo che arriva lo provo di nuovo.');
+  else if (r && !String(r.text || '').trim() && !(Array.isArray(r.actions) && r.actions.length)) await riga(st, 'Non ho fatto niente: il modello non ha risposto.');
+  // Due audio insieme no: le schede aperte dalle richieste di prima si mettono in pausa quando un turno ne apre una.
+  const nuoveIds = tm.tabs.map((x) => x.id).filter((id) => !primaIds.has(id));
+  if (nuoveIds.length) {
+    for (const id of st.aperte) if (!nuoveIds.includes(id) && tm.tabs.some((x) => x.id === id)) { try { await tm.pausaAudio(id); } catch (_) {} }
+    st.aperte = nuoveIds;
+  }
+  annuncia(st.chat);
+}
+
+// Un turno che non ha scritto l'utente, nella conversazione di una scheda osservata o in un compito che ne ha letto il
+// testo. Quello che l'utente scrive lì dentro è suo: può dire «smetti» accanto a quello che Filo sta facendo.
+function daOsservatore({ chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
+  if (turnoDellUtente === true) return false;
+  if (chatId && chatDiOsservatore.has(String(chatId))) return true;
+  return (Array.isArray(fontiLette) ? fontiLette : []).some((f) => f && String(f.chiave || '').startsWith('osserva:'));
+}
+
+function stato() {
+  return [...osservate.values()].map((s) => ({ id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice() }));
+}
+
+const api = { accendi, spegni, schedaChiusa, daOsservatore, stato, GIRO_MS, STABILE_MS };
+globalThis.SN_OSSERVA_MAIN = api;
+module.exports = api;

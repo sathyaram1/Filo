@@ -74,6 +74,7 @@ async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false,
+  turnoDellUtente = false,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -81,6 +82,13 @@ async function eseguiAzioneFilo(action, {
   // barra d'aiuto, confermate o no. `sender` assente = chiamata interna del main.
   if (sender && !azioneAmmessaDa(action, sender?.tab?.url || sender?.url || '')) {
     return { executed: false, kept: false, rejected: true, code: 'forbidden' };
+  }
+  // #2876 — accendere o spegnere l'osservazione lo chiede solo l'utente (il suo messaggio o il suo clic sul sì): mai un
+  // turno nato da una scheda osservata. Il motivo sta in `error`, che è quello che il modello legge.
+  if (type === 'OSSERVA_SCHEDA' && confirmed !== true
+    && require('./osservaScheda').daOsservatore({ chatId, fontiLette, turnoDellUtente })) {
+    const error = 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
+    return { executed: false, kept: true, rejected: true, error, output: { error } };
   }
 
   // IMPOSTA_ESTETICA: il livello dipende dallo stato risultante, che solo il main conosce.
@@ -219,11 +227,11 @@ async function eseguiAzioneFilo(action, {
     if (b && (b.tab || b.chiusa)) action._titolo = (await nomeDellaScheda())(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
   }
   if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || (type === 'SALVA_PER_DOPO' && !linkDaSalvare)
-    || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') {
+    || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA') {
     const tm = winOf(sender)?._filoTabs;
     const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
       : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
-      : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
+      : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
         : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: require('./handlersComuni').targetWebTab(sender).tab };
     const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];
     if (tabs.length) { const nome = await nomeDellaScheda(); action._titolo = tabs.map(nome).join(', '); }
@@ -952,8 +960,9 @@ globalThis.SN_EXECUTE_FILO_ACTION = executeFiloAction;
 // #778 — le prove mettono un sistema finto sotto la cattura delle finestre (_perProve.usaSistema).
 globalThis.SN_SCHERMO = Schermo;
 globalThis.SN_SEGRETI_LETTI = SegretiLetti;
-// Idem per la chat della home: i test ne ispezionano il prompt costruito (#158).
+// Idem per la chat della home: i test ne ispezionano il prompt costruito (#158). Dal main la chiama la scheda osservata.
 globalThis.SN_HANDLE_FILO_CHAT = handleFiloChat;
+require('./osservaScheda');  // #2876 — SN_OSSERVA_MAIN: la chiusura di una scheda la spegne (tabs.js)
 // #525 — chiusura + classificazione di una chat archiviata: gli spec devono
 // poter chiudere una chat come fa la home, senza reinventare la sequenza.
 globalThis.SN_CLOSE_FILO_CHAT = closeAndTriageChat;
