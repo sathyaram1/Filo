@@ -61,7 +61,7 @@ async function dueLezioniRiordinate(app, page, openTab, riordino) {
   await scrivi(page, 'sono vegetariano');
   const veg = page.locator('.dash-imparato', { hasText: 'vegetariano' });
   await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
-  await app.evaluate((r) => { globalThis.__riordino = r; }, riordino);
+  await app.evaluate((_e, r) => { globalThis.__riordino = r; }, riordino);
   const q = await openTab('filo://quaderno/quaderno.html');
   await q.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
   await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 20_000 }).toMatch(/vegetariano/);
