@@ -524,12 +524,12 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
   // prototipo del nativo che sostituisce, anche quando è di un'altra finestra.
   var masked = new WeakMap();
   ${PULISCI}
+  ${TRAVESTI}
   function mask(fn, orig, name) {
     var m = fn;
     try {
       m = ({ [name]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
-      defP(m, 'length', { __proto__: null, value: orig.length, configurable: true });
-      setProto(m, getProto(orig));
+      travesti(m, orig);
       R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
     } catch (e) {}
     return m;
