@@ -17,8 +17,9 @@ const VERDE = [0x12, 0xab, 0x34];
 const ROSA = [0xe0, 0x40, 0xa0];
 
 // Le finestre delle altre app: ognuna del suo colore. Conta le richieste al sistema e le catture.
-async function finestreFinte(app) {
-  await app.evaluate(({ nativeImage }, { verde, rosa, esterna }) => {
+// `aVuoto`: una richiesta sì e una no il sistema risponde senza niente, come X11 nel contenitore (#778.1).
+async function finestreFinte(app, { aVuoto = false } = {}) {
+  await app.evaluate(({ nativeImage }, { verde, rosa, esterna, vuoto }) => {
     globalThis.__vs_fonti = 0;
     globalThis.__vs_catture = 0;
     const tinta = ([r, g, b], w = 640, h = 360) => {
