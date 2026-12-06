@@ -29,7 +29,8 @@ const schermoIntero = (app, on) => app.evaluate(({ BrowserWindow }, v) => {
 const popupVisibili = (app) => app.evaluate(async ({ BrowserWindow }) => {
   const out = [];
   for (const w of BrowserWindow.getAllWindows()) {
-    if (w._filoTabs || w.isDestroyed() || !w.isVisible()) continue;
+    // Una finestrella messa da parte fuori dallo schermo non è aperta.
+    if (w._filoTabs || w.isDestroyed() || !w.isVisible() || w.getBounds().x < -10000) continue;
     let menu = false;
     try { menu = await w.webContents.executeJavaScript("!!document.querySelector('.menu')"); } catch (_) {}
     out.push({ url: w.webContents.getURL().slice(0, 40), menu, b: w.getBounds() });
