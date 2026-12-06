@@ -1688,18 +1688,8 @@
         if (!ok) {
           // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
           // messaggio dopo, per non riproporla (#1373). I contatori lo contano (#1461).
-          a._rifiutata = true;
+          scriviIlNo(a, chat, { gruppo, activity });
           try { Promise.resolve(send({ type: MSG.FILO_CONFIRM_RIFIUTATA, action: a })).catch(() => {}); } catch (_) {}
-          // Il no resta nella conversazione del bottone e nel diario, al posto della domanda: riaperta, chat e modello lo
-          // sanno, e la riga in diretta è la sua (#2789).
-          let no = null;
-          try { no = global.SN_ESITO.voceArchivio(a); } catch (_) { no = null; }
-          if (no) {
-            a._voce = { ...no };
-            try { archiviaAzione(type, [], a, { chat, voce: { ...no, proposta: primaRigaConferma(a) } }); } catch (_) {}
-            rigaDellaRisposta(activity, a, no);
-          }
-          proseguiQuandoLibero(chat, no ? { ...no } : null, gruppo, a);
           return;
         }
         delete a._rifiutata;
