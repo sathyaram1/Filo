@@ -35,7 +35,7 @@ async function misura(page) {
   });
 }
 
-test('le due misure si cambiano dalle impostazioni e la home aperta le segue', async ({ app }) => {
+test('le due misure si cambiano dalle impostazioni e la home aperta le segue', async ({ app, shell }) => {
   await homeIntera(app);
   await app.evaluate(({ BrowserWindow }) => { for (const x of BrowserWindow.getAllWindows()) if (x._filoTabs) x.setContentSize(1280, 800); });
   const page = await home(app);
