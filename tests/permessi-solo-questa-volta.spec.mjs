@@ -115,6 +115,128 @@ test('la voce del tasto destro non concede mentre i pulsanti della striscia sono
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
 });
 
+test('due schede dello stesso sito chiedono insieme: Solo questa volta in una non risponde all\'altra', async ({ shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const prima = await openTab(testServer.html(FOTOCAMERA));
+  await expect(barra).toBeVisible({ timeout: 10_000 });
+  const idPrima = await attiva(shell);
+  const seconda = await openTab(testServer.html(FOTOCAMERA));
+  await expect(barra).toBeVisible({ timeout: 10_000 });
+  const unaVolta = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(unaVolta).toBeEnabled();
+  await unaVolta.click();
+  await expect.poll(() => esitiDi(seconda), { timeout: 10_000 }).toEqual(['concesso']);
+  await prima.waitForTimeout(1500);
+  expect(await esitiDi(prima), 'la prima scheda aspetta ancora la sua risposta').toEqual([]);
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), idPrima);
+  await expect(barra).toBeVisible({ timeout: 10_000 });
+  await expect(barra).toContainText('vuole usare la fotocamera');
+});
+
+// File e cartelle (#1069.2 con #586.1): il sì di una volta vale per quell'oggetto e quella pagina. Il controllo di Chromium
+// su file e cartelle arriva senza la scheda: queste prove aprono Filo per davvero, un controllo di logica non lo vede.
+const CARICA = `<title>Carica foto</title>
+<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}</style>
+<div id="zona">trascina qui</div><button id="carica">Carica</button>
+<script>
+  window.__esiti = [];
+  const m = (x) => window.__esiti.push(x);
+  let h = null;
+  const zona = document.getElementById('zona');
+  zona.addEventListener('dragover', (e) => e.preventDefault());
+  zona.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    try { h = await e.dataTransfer.items[0].getAsFileSystemHandle(); m('dato:' + h.name); } catch (err) { m('dato:' + err.name); }
+  });
+  document.getElementById('carica').addEventListener('click', async () => {
+    const x = await h.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + h.name + ':' + x);
+    if (x !== 'granted') return;
+    const f = h.kind === 'directory' ? await h.getFileHandle('lasciato.txt', { create: true }) : h;
+    const w = await f.createWritable(); await w.write('scritto'); await w.close();
+    m('scritto:' + h.name);
+  });
+</script>`;
+
+// Il trascinamento vero del sistema, via DevTools; nella cartella personale perché Chromium nasconde ai siti le temporanee.
+async function dai(page, percorso) {
+  const prima = (await esitiDi(page)).length;
+  const s = await page.context().newCDPSession(page);
+  const data = { items: [], files: [percorso], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x: 60, y: 60, data });
+  await expect.poll(async () => (await esitiDi(page)).slice(prima), { timeout: 10_000 }).toEqual([`dato:${basename(percorso)}`]);
+}
+
+// La riga che dice a cosa serve il permesso sta tutta dentro il riquadro: niente tagliato sotto il bordo.
+const rigaIntera = (menu, testo) => menu.evaluate((t) => {
+  const el = [...document.querySelectorAll('body *')].find((e) => e.textContent.includes(t) && ![...e.children].some((c) => c.textContent.includes(t)));
+  if (!el) return 'manca';
+  const r = el.getBoundingClientRect();
+  if (r.bottom > window.innerHeight + 0.5) return 'fuori dalla finestra';
+  for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if ((s.overflowY !== 'visible' || s.overflow !== 'visible') && r.bottom > a.getBoundingClientRect().bottom + 0.5) return 'tagliata';
+  }
+  return 'intera';
+}, testo);
+
+test('Solo questa volta su una cartella: il sito ci scrive, e la pagina ricaricata chiede di nuovo', async ({ shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const A = join(cartellaInCasa('filo-una-volta-'), 'esportazioni');
+  mkdirSync(A, { recursive: true });
+  const page = await openTab(testServer.html(CARICA));
+  const barra = shell.locator('#permesso-bar');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+  const b = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(b).toBeEnabled();
+  await b.click();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:esportazioni', 'scrittura:esportazioni:granted', 'scritto:esportazioni']);
+  expect(readFileSync(join(A, 'lasciato.txt'), 'utf8')).toBe('scritto');
+  expect(await scelteDi(shell, await attiva(shell)), 'niente fra le scelte del sito').toEqual([]);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+});
+
+test('Consenti solo questa volta dal tasto destro sulla domanda di una cartella: la spiegazione si legge intera, e il sito ci scrive', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const A = join(cartellaInCasa('filo-una-volta-'), 'esportazioni');
+  mkdirSync(A, { recursive: true });
+  const page = await openTab(testServer.html(CARICA));
+  const barra = shell.locator('#permesso-bar');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+  await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
+  await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+  const spiegazione = 'Il sito potrà creare, cambiare e cancellare file qui dentro';
+  const menu = await popupCon(app, spiegazione);
+  expect(await rigaIntera(menu, spiegazione)).toBe('intera');
+  await premi(menu, 'Consenti solo questa volta');
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:esportazioni', 'scrittura:esportazioni:granted', 'scritto:esportazioni']);
+});
+
+test('Solo questa volta su un file singolo: il sito lo modifica', async ({ shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const F = join(cartellaInCasa('filo-una-volta-'), 'nota.txt');
+  writeFileSync(F, 'prima');
+  const page = await openTab(testServer.html(CARICA));
+  const barra = shell.locator('#permesso-bar');
+  await dai(page, F);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('nota.txt', { timeout: 10_000 });
+  const b = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(b).toBeEnabled();
+  await b.click();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:nota.txt', 'scrittura:nota.txt:granted', 'scritto:nota.txt']);
+  expect(readFileSync(F, 'utf8')).toBe('scritto');
+});
+
 test('«Gestisci i permessi di questo sito» apre Sicurezza sulle scelte di quel sito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
