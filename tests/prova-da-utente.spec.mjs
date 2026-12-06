@@ -106,10 +106,11 @@ test('al tetto dei passi si ferma e dice dove è arrivato', async () => {
 
 test('un modello che non risponde più ferma la prova al tetto dei minuti, e l\'esito dice dove era arrivata', async () => {
   const t0 = Date.now();
-  const r = await prova([{ azione: 'aspetta', secondi: 1 }, { muto: true }], ['--compito', 'aspetta', '--minuti', '0.5']);
+  // Il tetto conta anche l'accensione di Filo e la pagina di partenza: sotto carico mezzo minuto finiva prima del passo 1.
+  const r = await prova([{ azione: 'aspetta', secondi: 1 }, { muto: true }], ['--compito', 'aspetta', '--minuti', '0.75']);
   expect([r.codice, r.esito.esito], r.uscita).toEqual([1, 'fermo']);
-  expect(r.esito.riga).toMatch(/tetto dei 0\.5 minuti al passo 2/);
-  expect(Date.now() - t0).toBeLessThan(60_000);
+  expect(r.esito.riga).toMatch(/tetto dei 0\.75 minuti al passo 2/);
+  expect(Date.now() - t0).toBeLessThan(75_000);
   togliCartella(r.cartella);
 });
 
