@@ -223,14 +223,8 @@ async function apriColValore(app, openTab, testServer, html) {
 }
 const intorno = (b) => ({ x: Math.round(b.x) - 2, y: Math.round(b.y) - 2, width: Math.round(b.width) + 4, height: Math.round(b.height) + 4 });
 
-for (const [nome, html, scorri, dove] of [
-  ['sotto un\'intestazione fissa', CON_INTESTAZIONE(TA_ALTA),
-    (page) => page.evaluate(() => window.scrollBy(0, document.getElementById('f').getBoundingClientRect().top - 30)), 'intestazione'],
-  ['in una colonna che scorre', IN_COLONNA(TA_ALTA),
-    (page) => page.evaluate(() => { document.getElementById('colonna').scrollTop = 70; }), 'barra'],
-]) {
-  test(`il valore di un segnaposto ${nome}: sparisce con le x e non prende il clic della pagina`, async ({ app, openTab, testServer }) => {
-    test.setTimeout(60_000);
+async function valoreCoperto(app, openTab, testServer, html, scorri, dove) {
+  {
     const { page, v } = await apriColValore(app, openTab, testServer, html);
     expect(await caldi(app, page, intorno(await v.boundingBox())), 'il valore si vede sul campo').toBeGreaterThan(5);
 
