@@ -27,11 +27,9 @@ const menuChiuso = async (app) => (await menuAperto(app, { tetto: 300 })) === nu
 const allaShell = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
   BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).webContents.sendInputEvent(e);
 }, ev);
-// Un passaggio sopra la pagina, come quello del puntatore che va dalla fila alla finestrella attraversandola.
-const sullaPagina = (app, x, y) => app.evaluate(({ BrowserWindow }, p) => {
-  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-  tm.tabs.find((t) => t.id === tm.activeId).view.webContents.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
-}, { x, y });
+// Un passaggio sopra la pagina, come quello del puntatore che va dalla fila alla finestrella attraversandola: il mouse
+// di Playwright arriva senza tasti premuti (sendInputEvent li darebbe per premuti).
+const sullaPagina = (page, x, y) => page.mouse.move(x, y);
 
 async function tastoDestroSuMemorie(app) {
   const barra = await barraPage(app);
