@@ -6,6 +6,15 @@
   'use strict';
 
   const CAMPO = 'roleModels';
+  // Spesa di verifica per classe di rischio nella settimana 7-14/11/2026, misurata dall'owner (#2506), a sforzo high:
+  // [classe, nome della fase, dollari di verifiche, lavori]. La prima verifica di un lavoro, in media: 268 $ su 132.
+  const DATI_CLASSI = Object.freeze([
+    Object.freeze(['visibile', 'Verifica, classe visibile', 156, 8]),
+    Object.freeze(['nascosto', 'Verifica, classe nascosto', 470, 68]),
+    Object.freeze(['irreparabile', 'Verifica, classe irreparabile', 780, 56]),
+  ]);
+  const PRIMA_VERIFICA = Object.freeze({ dollari: 268, lavori: 132 });
+  const SETTIMANE_AL_MESE = 52 / 12;
   // L'ordine è quello in cui la fase arriva a un cambio di codice.
   const RUOLI = Object.freeze([
     // Prima del primo lavoro di un feedback non fidato, col manutentore acceso (#2337).
