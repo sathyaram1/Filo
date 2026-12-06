@@ -173,10 +173,9 @@ sottofondo e continua, ma l'attesa fino a lì ha già fatto scadere la cache
 (#2793: nelle verifiche di #2555 le riscritture erano il 60% della spesa). In
 sottofondo invece il timeout è quanto il comando può girare: si dimensiona
 sulla **durata vera**, mai sotto, perché uno fermato a metà va rifatto da capo.
-Lunghi di sicuro, oltre alle prove: `npm run finish:check` (mezzo minuto per
-ogni spec delle aree toccate, più qualche minuto di unit: un ramo largo passa
-l'ora; la durata prevista la stampa prima di partire, e in sottofondo gli dai
-il tetto più largo), l'installazione di Electron.
+`finish:check` stampa la durata prevista prima di partire (mezzo minuto per ogni
+spec delle aree toccate, più gli unit: un ramo largo passa l'ora), e gli dai il
+tetto più largo. Lunga di sicuro anche l'installazione di Electron.
 
 Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
 del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
