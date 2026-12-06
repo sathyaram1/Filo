@@ -25,6 +25,11 @@ async function sito() {
     } else if (host === 'dietro-portale.test' && stato.portale) {
       res.writeHead(302, { location: `http://login.portale.test:${porta}/accedi` });
       res.end();
+    } else if (host === 'rimanda-home.test') {
+      // Un sito senza icona che rimanda tutto alla sua home: ha risposto, l'icona non c'è.
+      if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>Home</title>'); return; }
+      res.writeHead(302, { location: `http://rimanda-home.test:${porta}/` });
+      res.end();
     } else if (req.url === '/favicon.ico') {
       res.writeHead(200, { 'content-type': 'image/png' });
       res.end(PNG);
