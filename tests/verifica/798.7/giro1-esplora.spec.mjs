@@ -1,5 +1,5 @@
-// Verifica #798.7 giro 1: un riquadro della stessa origine dentro un'ombra ha il rumore della pagina; i sostituti di
-// Filo in un riquadro vuoto hanno il prototipo delle funzioni di quel riquadro, come i nativi.
+// Verifica #798.7 giro 1 (porte del feedback, riprovate e chiuse): un riquadro della stessa origine dentro un'ombra ha
+// il rumore della pagina; i sostituti di Filo in un riquadro vuoto hanno il prototipo delle funzioni di quel riquadro.
 import { test, expect } from '../../fixtures/electron.mjs';
 
 async function setFpMode(openTab, mode) {
