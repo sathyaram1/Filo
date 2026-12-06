@@ -178,7 +178,7 @@ function sorgenteSonda(nome) {
       try { e.stopImmediatePropagation(); if (chiAscolta(e.composedPath())) e.preventDefault(); } catch (x) {}
     }, true);
     oAdd.call(window, FALLITO, function (e) {
-      try { e.stopImmediatePropagation(); var nodo = chiAscolta(e.composedPath()); if (nodo) falliti.add(nodo); } catch (x) {}
+      try { e.stopImmediatePropagation(); var c = e.composedPath(), nodo = chiAscolta(c); if (nodo) segnaFallito(nodo, c[0]); } catch (x) {}
     }, true);
   }
   rispondi();
