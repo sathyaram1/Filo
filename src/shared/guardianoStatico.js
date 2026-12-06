@@ -687,6 +687,12 @@
       metti(intera.replace(BORDI, ''));
       // I pezzi di un indirizzo o di una mail non sono valori: le loro impronte direbbero dove l'utente è andato.
       if (indirizzoOEmail(intera.replace(BORDI, ''))) continue;
+      for (const t of p.tagli) {
+        const capi = [];
+        if (p.seg[p.n] - p.seg[t] > MAX_SEGNI_PEZZO && p.off[p.n] - p.off[t] <= MAX_PEZZO_SPEZZATO) capi.push(intera.slice(p.off[t]));
+        if (p.seg[t] > MAX_SEGNI_PEZZO && p.off[t] <= MAX_PEZZO_SPEZZATO) capi.push(intera.slice(0, p.off[t]));
+        for (const v of capi) { metti(v); metti(v.replace(BORDI, '')); }
+      }
       for (let ia = 0; ia < p.tagli.length - 1; ia++) {
         const a = p.tagli[ia];
         let prima = '';
