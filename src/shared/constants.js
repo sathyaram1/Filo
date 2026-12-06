@@ -1496,6 +1496,18 @@
       : `La lingua del testo non si capisce ancora: un refuso si corregge nella lingua della parola, mai tradotto, e una parola straniera non è un errore. Il motivo resta in italiano.\n`;
   };
 
+  // Le date senza anno che il correttore lascia al modello (#1115.2): src/content/coerenza.js le prepara e il prompt del
+  // controllo ragionato le scrive, tutti e due da qui. `anniMax` sono gli anni scritti intorno mandati per ogni lettura.
+  const GIORNI_IT = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const MESI_IT = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  const DATE_DA_GIUDICARE = Object.freeze({
+    anniMax: 8,
+    // «Il 9 ottobre», «L'8 ottobre», «Il 1° ottobre».
+    ilGiorno: (n, mese) => `${n === 8 || n === 11 ? 'L\'' : 'Il '}${n === 1 ? '1°' : n} ${MESI_IT[mese]}`,
+    // Il giorno della settimana, o '' dove il mese quel giorno non l'ha.
+    giornoDellaSettimana: (n, mese, anno) => (n <= new Date(anno, mese + 1, 0).getDate() ? GIORNI_IT[new Date(anno, mese, n).getDay()] : ''),
+  });
+
   // Prompt di sistema. Tutti centralizzati qui per evitare prompt sparsi nel codice.
   const PROMPTS = {
     // #593 — selezione e frase sono testo di una pagina web: chi possiede il
