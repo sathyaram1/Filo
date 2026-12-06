@@ -181,7 +181,6 @@ class SchedeInAlto {
     this.visibili = false;
     this.premuto = false;
     this.trascinaSulBordo = false;
-    this.cimaSulloSchermo = null;
   }
 
   nascondi() {
