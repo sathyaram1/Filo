@@ -10,6 +10,7 @@ import { espandiInclusioni } from './lib/role-text.mjs';
 import './lib/freno-letture.mjs';
 import '../src/shared/schede.js';
 import { RIFIUTI_DEFINITIVI } from './lib/feedback-cloud.mjs';
+import { pinnedRepoRoot } from './lib/tools-pin.mjs';
 
 const SS = globalThis.SN_SCHEDE;
 
