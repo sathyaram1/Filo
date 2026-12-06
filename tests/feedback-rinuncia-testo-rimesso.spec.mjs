@@ -51,7 +51,7 @@ test('pagina di Filo: il .tsv si allega dal selettore; buttata la segnalazione, 
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 4_000 });
 
-  expect(await cifraturaRottaESvuota(app), 'detto l\'avviso, la voce esce dalla coda').toBe(0);
+  await expect.poll(() => cifraturaRottaESvuota(app), { message: 'detto l\'avviso, la voce esce dalla coda', timeout: 15_000 }).toBe(0);
   const avviso = shell.locator('.shell-notif').filter({ hasText: /non ho mandato niente/i });
   await expect(avviso).toHaveCount(1, { timeout: 10_000 });
   await expect(avviso).toContainText('Quello che avevi scritto è di nuovo nel riquadro dei feedback, pronto da rimandare. Gli allegati vanno rimessi.');
