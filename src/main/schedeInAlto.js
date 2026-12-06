@@ -9,8 +9,6 @@ const Finestrelle = require('./finestrelle');
 const BORDO_PX = 2;
 // Appena scese, la pagina si sposta sotto il puntatore: un movimento arrivato in quell'istante non è un'uscita.
 const ASSESTAMENTO_MS = 150;
-// Il mondo isolato in cui si chiede alla pagina dove comincia sullo schermo: la pagina non lo vede.
-const MONDO = 1343;
 // Un trascinamento si segue sul puntatore del sistema quando la pagina tace: sopra un riquadro di un altro sito i suoi
 // eventi possono non arrivare a nessuno (#1343). La pagina ne parla ogni 100 ms finché lo vede; oltre, decide il puntatore.
 const TRASCINA_OGNI_MS = 50;
