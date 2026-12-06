@@ -1189,8 +1189,18 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   await expect(pagina).toHaveTitle('Pagina salvata', { timeout: 10_000 });
   const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '').startsWith(u)).map((x) => ({ id: x.id, file: x.partition })), u);
 
+  await tm(app, (t, i) => {
+    globalThis.__dbg = [];
+    const tab = t.tabs.find((x) => x.id === i);
+    tab.view.webContents.on('will-navigate', (_e, u) => globalThis.__dbg.push(['nav', u, tab.view.webContents._filoGestoAlle, Date.now()]));
+    tab.view.webContents.on('input-event', (_e, inp) => { if (/Mouse/.test(inp.type)) globalThis.__dbg.push(['in', inp.type]); });
+    const o = t._webDaFile.bind(t);
+    t._webDaFile = (...a) => { globalThis.__dbg.push(['web', a[1], JSON.stringify(a[2])]); return o(...a); };
+  }, id);
   const t0 = Date.now();
   await pagina.locator('#sito').click({ noWaitAfter: true });
+  await new Promise((ok) => setTimeout(ok, 1500));
+  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)));
   let aperte = [];
   await expect.poll(async () => (aperte = await schedeSul(sito)).length, { timeout: 10_000, message: 'il clic apre il sito' }).toBe(1);
   console.log(`collegamento al sito aperto in ${Date.now() - t0} ms`);
