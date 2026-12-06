@@ -1770,7 +1770,7 @@ export function controllaFusione(root, sha, { ref = 'origin/main' } = {}) {
 }
 
 // Quante parole vogliono questi comandi DOPO il biglietto (che sta sempre davanti).
-const POSIZIONALI_DOPO_BIGLIETTO = { work: 0, heartbeat: 0, release: 0, compare: 2, deliver: 1 };
+const POSIZIONALI_DOPO_BIGLIETTO = { work: 0, heartbeat: 0, release: 0, compare: 2, deliver: 1, sguardo: 0, 'sguardo-esito': 0 };
 
 /** «Manca l'intento, o è scritto storto»: il testo è uno, per chi passa il biglietto a mano e per chi no. PURA. */
 export function testoIntentoNonCapito(parola) {
