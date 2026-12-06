@@ -574,7 +574,9 @@ test.describe('utente nuovo', () => {
 
     await riga.getByRole('button', { name: 'Annulla' }).click();
     await expect(riga).toContainText('Non me lo ricordo più.');
-    await expect(riga.getByRole('button')).toBeHidden();
+    await expect(riga.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    // Tolta per sbaglio, si rimette da lì (#1835.1).
+    await expect(riga.getByRole('button', { name: 'Rimetti' })).toBeFocused();
     await expect.poll(() => lezioni(app), { timeout: 10_000 }).not.toContain(ANNA);
     // Tolta come «dimentica»: resta fra le nascoste del quaderno, da dove si rimette.
     const nascoste = await app.evaluate(() => globalThis.SN_FILO_MEMORY.quaderno().then((q) => q.nascoste.map((n) => n.testo)));
