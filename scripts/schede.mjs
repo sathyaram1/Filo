@@ -505,7 +505,7 @@ function diMandate(r) {
   console.log(`Schede della cartella che il feedback non aveva: ${r.mandate} salvate adesso${restano}${rifiutate}.`);
 }
 
-async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dryRun }) {
+export async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dryRun }) {
   if (!voci.length) { console.log('Niente da fare.'); return 0; }
   if (dryRun) { console.log(`(prova a vuoto) ${voci.length} agenti ${modello}, ${paralleli} alla volta: ${voci.map((v) => `#${v.num}`).join(', ')}`); return 0; }
   const { trovaClaude, argomentiClaude, leggiUscitaClaude, envFiglio, accessoDaStatus, SENZA_ACCESSO, esegui } = await import('./orchestratore-locale.mjs');
