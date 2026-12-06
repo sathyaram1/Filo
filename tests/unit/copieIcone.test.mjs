@@ -361,7 +361,7 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
   assert.deepEqual(chieste.sort(), [...attese].sort(), 'il sito che ha risposto «non c’è» non si richiede');
   for (const v of [await voce('g1'), await link(), await voce('g3')]) {
     assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url} senza icona dopo il ritorno del server`);
-    for (const k of ['iconaTentativi', 'iconaRiprova', 'faviconDaChiedere', 'iconaMancante']) assert.equal(v[k], undefined, `${v.url}.${k}`);
+    for (const k of ['iconaTentativi', 'iconaRiprova', 'faviconDaChiedere', 'iconaAssente', 'iconaMancante']) assert.equal(v[k], undefined, `${v.url}.${k}`);
   }
   // Un sito morto non si chiede più spesso di una volta a settimana.
   const lontano = IconeVecchie.esitoIcona({ iconaTentativi: 30 }, { passeggero: true, adesso: 0 });
