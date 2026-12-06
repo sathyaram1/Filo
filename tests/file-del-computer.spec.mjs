@@ -1190,7 +1190,7 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   await attiva(app, id);
   const pagina = await paginaFile(app, id, 'collegamenti.html');
   await expect(pagina).toHaveTitle('Pagina salvata', { timeout: 10_000 });
-  const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '').startsWith(u)).map((x) => ({ id: x.id, file: x.partition })), u);
+  const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '') === u).map((x) => ({ id: x.id, file: x.partition })), u);
 
   // Prima il target=_blank, che non tocca la pagina; il salto fermato dopo lascia Playwright in attesa di una
   // navigazione, quindi quel clic passa dal mouse, che non aspetta.
