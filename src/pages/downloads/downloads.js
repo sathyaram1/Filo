@@ -143,10 +143,9 @@
   }
   async function redownload(r) {
     if (!isHttp(r.url)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
-    // L'indirizzo di un video in streaming è la sua pagina: lo rifà chi l'aveva salvato, non un download del link.
-    if (r.via === 'streaming') { await riprova(r); return; }
-    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: r.url });
-    if (res && res.ok === false) flash('Ri-scaricamento non avviato');
+    // Il main lo rifà nella sessione del file, e un video in streaming da chi l'aveva salvato (#2817.1).
+    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RISCARICA, id: r.id });
+    if (res && res.ok === false) flashErrore(res.error || 'Ri-scaricamento non avviato', 'download_failed');
     else flash('Ri-scaricamento avviato');
     // Il nuovo download comparirà via broadcast; ricarichiamo comunque subito.
     setTimeout(reload, 150);
