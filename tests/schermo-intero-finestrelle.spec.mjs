@@ -84,7 +84,7 @@ test('sonda', async ({ app, openTab, testServer }) => {
   });
   await page.mouse.move(300, 7);
   await new Promise((res) => setTimeout(res, 300));
-  console.log('SONDA', JSON.stringify(r));
+  console.log('SONDA', JSON.stringify(r), JSON.stringify(await app.evaluate(() => globalThis.__ev)));
 });
 
 // Le schede scoperte: due schede, così la fila ha una scheda su cui aprire il menu.
