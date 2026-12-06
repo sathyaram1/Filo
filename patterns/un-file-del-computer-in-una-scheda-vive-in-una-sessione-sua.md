@@ -17,6 +17,13 @@ nella stessa scheda, in una nuova (target, Ctrl/Cmd+clic, clic centrale, `window
 popup bloccato), e lì la scheda nuova o la copia nasce con la stessa concessione di quella da cui viene, così un
 capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2).
 
+La concessione ricorda il file da cui è nata (`base`, `baseDi`): chiusa la scheda, pila, archivio e sessione salvata
+lo tengono, e riaperta (Ctrl+Shift+T, archivio, riavvio) la scheda riprende la concessione della base se copre il
+file, mai una più larga. La cronologia della scheda tiene le pagine del computer (`storia.js`), e Indietro da una vista
+ricreata ci torna nella sessione della scheda; un file della cronologia che la concessione non copre ne ha una sua
+(`_recreateView`, solo dalla cronologia). Una scheda senza concessione sta in `senzaConcessione()`: la sessione c'è e
+ogni file risponde 403 (#1905.11).
+
 ## La pagina del computer non ha rete
 
 Quello che una pagina legge non deve avere dove andare. Tre strati, perché ognuno ha buchi che l'altro chiude:
