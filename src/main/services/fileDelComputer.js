@@ -250,31 +250,34 @@ function motivoDelFileNonCaricato(url) {
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 // `base`: il file da cui la scheda chiusa aveva la concessione (baseDi), che riaperta riprende se copre il file (#1905.11).
 function concedi(input, { come = null, base = null } = {}) {
-  const DR = require('./documentRead');
   const percorso = percorsoDi(input);
-  if (!percorso || DR.percorsoDiRete(percorso)) return null;
-  const madre = come ? concessioni.get(come) : null;
-  let c = madre && permesso(madre, percorso) ? { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base } : null;
-  const pb = !c && base ? percorsoDi(base) : null;
-  if (pb && pb !== percorso && !DR.percorsoDiRete(pb)) {
-    const daBase = concessioneDi(pb);
-    if (permesso(daBase, percorso)) c = daBase;
-  }
+  if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
   progressivo += 1;
   const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, c || concessioneDi(percorso));
+  concessioni.set(partizione, concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base }));
   preparaSessione(partizione);
   return partizione;
 }
 
-// Il file da cui viene la concessione della scheda, se non è `url` stesso: chiusa, la scheda lo ricorda (pila,
-// archivio, sessione salvata) e riaperta vede ancora la cartella dell'indice, e Indietro ci torna.
-function baseDi(partizione, url) {
-  const c = partizione ? concessioni.get(partizione) : null;
+// Quella della madre se legge il file, quella della base se lo copre, altrimenti la sua: mai più larga di una delle tre.
+function concessionePer(percorso, { madre = null, base = null } = {}) {
+  if (madre && permesso(madre, percorso)) return { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base };
+  const pb = base ? percorsoDi(base) : null;
+  if (pb && pb !== percorso && !require('./documentRead').percorsoDiRete(pb)) {
+    const daBase = concessioneDi(pb);
+    if (permesso(daBase, percorso)) return daBase;
+  }
+  return concessioneDi(percorso);
+}
+
+// Il file da cui viene la concessione, se non è `url` stesso: chiusa, la scheda lo ricorda (pila, archivio, sessione
+// salvata) e riaperta vede ancora la cartella dell'indice, e Indietro ci torna.
+function baseDella(c, url) {
   if (!c || !c.base) return null;
   const p = percorsoDi(url);
   return p && chiave(p) === chiave(c.base) ? null : indirizzoDi(c.base);
 }
+const baseDi = (partizione, url) => baseDella(partizione ? concessioni.get(partizione) : null, url);
 
 function revoca(partizione) {
   if (partizione) concessioni.delete(partizione);
