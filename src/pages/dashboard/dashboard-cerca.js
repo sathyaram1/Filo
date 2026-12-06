@@ -106,7 +106,7 @@
     }
     if (typeof q === 'string' && q.trim()) {
       campo.value = q.trim();
-      ultimaBattuta = Date.now();
+      battuta();
       cerca().catch(() => {});
     }
     campo.focus({ preventScroll: true });
