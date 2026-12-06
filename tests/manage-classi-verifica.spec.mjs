@@ -55,9 +55,9 @@ test('per classe si vede cosa parte coi bilanci e la stima; una scelta scrive la
   expect(Date.now() - t0, 'la scelta si salva in meno di un secondo').toBeLessThan(1000);
   await expect(stime.nth(1)).toHaveText(/^Verifiche in catena: circa \d+ \$ al mese/);
 
-  await bilancio(page, 'visibile', 'cap3').fill('1');
-  await bilancio(page, 'visibile', 'cap3').press('Enter');
-  await expect(page.locator('#mgClassiMsg')).toHaveText('Visibile: salvato.');
+  await bilancio(page, 'irreparabile', 'cap3').fill('1');
+  await bilancio(page, 'irreparabile', 'cap3').press('Enter');
+  await expect(page.locator('#mgClassiMsg')).toHaveText('Irreparabile: salvato.');
 
   await bilancio(page, 'nascosto', 'cap1').fill('');
   await bilancio(page, 'nascosto', 'cap1').press('Enter');
@@ -65,13 +65,13 @@ test('per classe si vede cosa parte coi bilanci e la stima; una scelta scrive la
 
   const doc = await sulServer(app);
   expect(doc.classiVerifica).toEqual({
-    visibile: { parte: 'sguardo', cap3: 1 }, nascosto: { parte: 'catena', cap3: 2, cap2: 1, cap1: null }, irreparabile: { parte: 'catena' },
+    visibile: { parte: 'sguardo' }, nascosto: { parte: 'catena', cap3: 2, cap2: 1, cap1: null }, irreparabile: { parte: 'catena', cap3: 1 },
   });
-  expect(await app.evaluate(() => globalThis.__g1193.maschere)).toEqual([['classiVerifica.nascosto.parte'], ['classiVerifica.visibile.cap3'], ['classiVerifica.nascosto.cap1']]);
+  expect(await app.evaluate(() => globalThis.__g1193.maschere)).toEqual([['classiVerifica.nascosto.parte'], ['classiVerifica.irreparabile.cap3'], ['classiVerifica.nascosto.cap1']]);
 
   page = await riapri(page);
   await expect(parte(page, 'nascosto').locator('.sn-select-value')).toHaveText('Verifiche in catena');
-  await expect(bilancio(page, 'visibile', 'cap3')).toHaveValue('1');
+  await expect(bilancio(page, 'irreparabile', 'cap3')).toHaveValue('1');
   await expect(bilancio(page, 'nascosto', 'cap1')).toHaveValue('');
   await expect(bilancio(page, 'nascosto', 'cap1')).toHaveAttribute('placeholder', '0');
 
