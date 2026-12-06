@@ -205,9 +205,20 @@ class SchedeInAlto {
     this.tabs.layout();
   }
 
+  // Una finestrella di Filo aperta (menu, barra laterale) è quello che l'utente sta usando: la fila che salisse se la
+  // porterebbe via da sotto il puntatore (#1343.2, #1343.5). L'uscita aspetta che si chiuda.
+  _trattenute() {
+    return Finestrelle.inUso(this.win) || !!(this.tabs.barra && this.tabs.barra.aperta);
+  }
+
   _programmaUscita() {
     if (this.timer.uscita) return;
-    this.timer.uscita = setTimeout(() => { this.timer.uscita = null; if (!this.premuto) this.nascondi(); }, this._opzioni().uscitaMs);
+    this.timer.uscita = setTimeout(() => {
+      this.timer.uscita = null;
+      if (this.premuto || !this.visibili) return;
+      if (this._trattenute()) this._programmaUscita();
+      else this.nascondi();
+    }, this._opzioni().uscitaMs);
   }
 
   _ferma(nome) {
