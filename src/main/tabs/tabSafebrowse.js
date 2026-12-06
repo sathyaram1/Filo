@@ -589,7 +589,9 @@ const safebrowseMethods = {
   },
 
   // Ogni navigazione della pagina intera: da dove parte e se l'ha chiesta un clic. Le aperture di Filo (indirizzo
-  // scritto, link da un'altra scheda, pagine sue) lasciano l'origine in `tab._sbOrigine` prima di caricare.
+  // scritto, link da un'altra scheda, pagine sue) lasciano l'origine in `tab._sbOrigine` prima di caricare. Il clic o il
+  // tasto vero sull'interfaccia di Filo vale per la pagina che apre quanto il clic sul sito (#814.12): ogni porta di Filo
+  // dice `gesto` (sentinella tests/unit/origineDiFiloColGesto.test.mjs).
   _sbInizioNavigazione(tab, wc, details) {
     if (!details || details.isMainFrame === false || details.isSameDocument) return;
     let da = '';
