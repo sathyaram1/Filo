@@ -3035,6 +3035,7 @@ class TabManager {
     }
     if (this._maybeBlockNavigation(tab, target)) return;
     this._rinviataPresa(tab);
+    if (origine) tab._sbOrigine = origine;
     // La WebContentsView va RICREATA (non basta un loadURL) quando cambia la
     // partizione (privacy, fra siti diversi) oppure quando si attraversa il
     // confine di fiducia interno↔esterno: il preload e contextIsolation sono
