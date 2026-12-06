@@ -166,6 +166,9 @@
   // Dopo due «no» dello sguardo il lavoro passa alla verifica della classe «nascosto» (decisione dell'owner, #2506).
   const SGUARDI_NO = 2;
   const CLASSE_DI_RIPIEGO = 'nascosto';
+  // Le prove dello sguardo, per lo strumento di chi lavora e per il server: larghe, e oltre si rifiuta col numero.
+  const SGUARDO_SCHERMATE_MAX = 40;
+  const SGUARDO_PERCORSO_MAX = 20000;
   // Un bilancio assente vale quello generale di Automazioni (cap3/cap2/cap1), cioè i giri di oggi.
   const PARTENZA_CLASSI = Object.freeze({
     visibile: Object.freeze({ parte: 'sguardo' }),
