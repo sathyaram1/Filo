@@ -16,6 +16,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
+const { noteDellaVoce } = require('./schermo');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
