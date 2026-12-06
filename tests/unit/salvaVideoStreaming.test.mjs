@@ -98,6 +98,71 @@ test('una diretta lo dice invece di scaricare per ore', async () => {
   assert.equal(r.motivo, 'diretta');
 });
 
+async function fermato(pid) {
+  for (let i = 0; i < 40; i++) {
+    try { process.kill(pid, 0); } catch (_) { return true; }
+    await new Promise((x) => setTimeout(x, 50));
+  }
+  return false;
+}
+
+// Su Windows l'albero lo ferma taskkill: qui uno finto, o nessuno (PATH senza System32).
+const TASKKILL_FINTO = {
+  fallisce: '#!/bin/sh\necho "ERRORE: accesso negato." >&2\nexit 1\n',
+};
+async function comeSuWindows(taskkill, fn) {
+  const dir = join(base, `taskkill-${taskkill}`);
+  mkdirSync(dir, { recursive: true });
+  if (TASKKILL_FINTO[taskkill]) {
+    writeFileSync(join(dir, 'taskkill'), TASKKILL_FINTO[taskkill]);
+    chmodSync(join(dir, 'taskkill'), 0o755);
+  }
+  const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
+  const PATH = process.env.PATH;
+  process.env.PATH = [dir, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter);
+  Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
+  try {
+    return await fn();
+  } finally {
+    Object.defineProperty(process, 'platform', piattaforma);
+    process.env.PATH = PATH;
+  }
+}
+const SOLO_FUORI = { skip: process.platform === 'win32' && 'il taskkill finto è uno script di sh' };
+
+async function annullaMentreScarica(titolo) {
+  ilCaso({ titolo, pausaMs: 150, passi: 200 });
+  const corsa = SV.salva({ url: URL_SEGNALATO, titolo, scegli: async () => new Promise(() => {}), sposta });
+  let id = '';
+  for (let i = 0; i < 200 && !id; i++) {
+    await new Promise((r) => setTimeout(r, 25));
+    const v = ultima();
+    if (v && v.state === 'progressing' && v.receivedBytes > 0) id = v.id;
+  }
+  assert.ok(id, 'il salvataggio è partito');
+  const { pid } = JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]);
+  DL.cancel(id);
+  const r = await corsa;
+  assert.equal(r.cancelled, true);
+  assert.equal(voce(id).state, 'cancelled');
+  assert.equal(await fermato(pid), true, 'il programma non continua in sottofondo');
+  assert.deepEqual(lavoriRimasti(), []);
+}
+
+for (const [taskkill, come] of [['manca', 'non parte'], ['fallisce', 'non riesce']]) {
+  test(`su Windows «Annulla» ferma il programma anche se taskkill ${come}`, SOLO_FUORI, () =>
+    comeSuWindows(taskkill, () => annullaMentreScarica(`Annullato senza taskkill ${taskkill}`)));
+
+  test(`su Windows all'uscita di Filo il programma si ferma anche se taskkill ${come}`, SOLO_FUORI, async () => {
+    const figlio = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    await new Promise((ok) => figlio.once('spawn', ok));
+    await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));
+    const ok = await fermato(figlio.pid);
+    if (!ok) figlio.kill('SIGKILL');
+    assert.equal(ok, true, 'il programma resta vivo dopo l\'uscita');
+  });
+}
+
 test('«Annulla» ferma il programma e non lascia niente sul disco', async () => {
   ilCaso({ titolo: 'Lungo', pausaMs: 150, passi: 200 });
   const corsa = SV.salva({ url: URL_SEGNALATO, titolo: 'Lungo', scegli: async () => new Promise(() => {}), sposta });
