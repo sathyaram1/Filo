@@ -490,12 +490,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
-  // Un file dell'Editor ha il tetto della chat dell'Editor (#1475.1): nel suo turno non si impagina col tetto di un esito,
-  // lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per i turni dopo, sì (`fileInteri`).
+  // Un file dell'Editor o un documento dal disco ha il tetto della chat dell'Editor (#1475.1, #2885): nel suo turno non si
+  // impagina col tetto di un esito, lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per
+  // i turni dopo, sì (`fileInteri`).
   const fileInteri = new Map();
   const testoDellEsito = (x, giro) => {
     const testo = toolResultText(x, giro);
-    if (String((x.action && x.action.type) || '').toUpperCase() !== 'LEGGI_FILE') return esitoNelTetto(testo, x.rendered || x.action);
+    if (!LETTURE_COL_TETTO_DELL_EDITOR.has(String((x.action && x.action.type) || '').toUpperCase())) return esitoNelTetto(testo, x.rendered || x.action);
     fileInteri.set(String(x.action._callId || ''), x.rendered || x.action);
     return testo;
   };
