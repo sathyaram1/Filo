@@ -144,6 +144,7 @@
   function battuta() {
     ultimaBattuta = Date.now();
     sceltoDopoLaBattuta = false;
+    fermoDopoLaScelta = null;
   }
   // Dopo una pausa nello scrivere il centro va sul primo risultato, il più probabile.
   function seguiDopoLaPausa() {
