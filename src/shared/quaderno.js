@@ -67,6 +67,37 @@
   const chiaveLezione = (l) => `L${impronta(`${l && l.ts}|${l && l.text}`)}`;
   const chiaveRiga = (testo) => `R${impronta(norma(testo))}`;
 
+  // Il testo di ogni origine (`pezzi`, chiave → { testo, nata }): tolta una lezione unita ad altro, la riga torna a dire
+  // il resto con le parole di prima (#1835.1). Un pezzo per chiave di `lezioni`, e mai più di quelle.
+  const PEZZO_MAX = 2000;
+  function pezziDi(pezzi, chiavi) {
+    const out = {};
+    if (!pezzi || typeof pezzi !== 'object') return out;
+    for (const k of Array.isArray(chiavi) ? chiavi : []) {
+      const p = pezzi[k];
+      if (!p || typeof p.testo !== 'string' || !p.testo.trim() || p.testo.length > PEZZO_MAX) continue;
+      out[k] = { testo: p.testo.trim(), nata: typeof p.nata === 'string' ? p.nata : null };
+    }
+    return out;
+  }
+
+  // Le righe che restano togliendo da `m` la lezione `chiave`: una per origine, senza quelle che dicono la lezione
+  // stessa. null se la riga non viene da lei, o se un'origine non ha il suo testo (una riga di prima dei pezzi).
+  function restoSenza(m, chiave, testoLezione) {
+    const lezioni = m && Array.isArray(m.lezioni) ? m.lezioni : [];
+    if (!lezioni.includes(chiave)) return null;
+    const altre = lezioni.filter((k) => k !== chiave);
+    const pezzi = pezziDi(m.pezzi, altre);
+    if (altre.some((k) => !pezzi[k])) return null;
+    const viste = new Set();
+    return altre.map((k) => ({ chiave: k, ...pezzi[k] })).filter((p) => {
+      const n = norma(p.testo);
+      if (viste.has(n) || stessoSenso(p.testo, testoLezione)) return false;
+      viste.add(n);
+      return true;
+    });
+  }
+
   // Una riga tolta dall'utente non torna dallo stesso tratto: torna solo se qualcosa di nuovo nel filo la ridice.
   // Senza fonti (una riga riscritta a memoria dal compattatore) la tiene fuori il testo uguale.
   function tornaDaTolta(riga, fonti, tolte) {
