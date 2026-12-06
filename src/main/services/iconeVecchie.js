@@ -143,12 +143,12 @@ function crea({
 
   // Tiene il giro più vicino: una voce nuova non aspetta il riprovo di un guasto lontano.
   function pianifica(ms = ATTESA_NUOVA_MS) {
-    const quando = Date.now() + ms;
+    const quando = adesso() + ms;
     if (timer && scade <= quando) return;
-    if (timer) clearTimeout(timer);
+    if (timer) annulla(timer);
     scade = quando;
-    timer = setTimeout(() => { timer = null; completa(); }, ms);
-    if (timer.unref) timer.unref();
+    timer = aspetta(() => { timer = null; completa(); }, ms);
+    if (timer && timer.unref) timer.unref();
   }
 
   // All'avvio: prima le icone da completare, poi via i file che nessuna voce nomina più.
