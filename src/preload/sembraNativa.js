@@ -133,4 +133,4 @@ const SORGENTE = `${PULISCI}
     }, oStr, 'toString');
   }`;
 
-module.exports = { SORGENTE, PULISCI, MARCA, firmato };
+module.exports = { SORGENTE, PULISCI, TRAVESTI, MARCA, firmato };
