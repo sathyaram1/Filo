@@ -231,7 +231,7 @@ test('rapporti --cache divide per comando di prova i rewarm dopo un’attesa olt
   const report = (voci) => ({ role: 'verifier', costUsd: 30, turns: 100, tokens: { cacheWrite: 1 }, rewarm: { perCausa: {}, voci } });
   const c = M.contoCache([
     { ruolo: 'verifier', report: report([
-      voce('Bash', 'npx playwright test tests/verifica/2555 (spostata in sottofondo)', 501, 1.2),
+      voce('Bash', 'npx playwright test tests/verifica/2555 (spostata)', 501, 1.2),
       voce('Bash', 'npx playwright test tests/verifica/2555', 300, 1),
       voce('Bash', 'npm run finish:check', 280, 2),
       // Sotto il tetto non si conta: la cache non era a rischio.
