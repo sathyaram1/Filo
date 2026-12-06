@@ -89,7 +89,7 @@ test('col menu di una scheda aperto la fila resta anche se il puntatore passa su
   const menu = await menuAperto(app);
   expect(menu, 'il menu della scheda si apre').not.toBeNull();
   await allaShell(app, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 20) });
-  await sullaPagina(app, Math.round(box.x + box.width / 2), 30);
+  await sullaPagina(page, Math.round(box.x + box.width / 2), 30);
   await menu.mouse.move(20, 20);
   await menu.mouse.move(30, 40, { steps: 3 });
   await pausa(1200);
