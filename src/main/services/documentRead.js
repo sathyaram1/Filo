@@ -34,9 +34,10 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 
-// Tetto sul testo restituito: un contratto intero ci sta, il prompt non esplode.
-// Oltre il tetto si tronca, e il troncamento si DICHIARA.
-const MAX_TEXT_CHARS = 16000;
+if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
+// Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
+// modello (#2885). Oltre, il seguito si chiede con `da`, e lo dice Filo sotto la risposta.
+const MAX_TEXT_CHARS = globalThis.SN_EDITOR_SUMMARY.TESTO_AL_MODELLO_MAX;
 
 // Tetto sul FILE prima di aprirlo: un PDF da mezzo giga bloccherebbe il main per minuti.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
