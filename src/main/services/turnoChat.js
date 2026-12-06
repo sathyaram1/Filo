@@ -456,7 +456,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const lessons = !messaggioDaFuori && !Onboarding.haTestoDiAltri(closed)
       && await lezioniAutomaticheConsentite({ sender, fontiLette: chatId ? await fontiDellaChat(chatId) : [] });
     finishOnboarding({ userMessage, filoReply: bye, lessons, chat: chatId, turno: congedoTs || '' });
-    return { text: bye, actions: [], onboardingClosed: true };
+    return { text: bye, actions: [], onboardingClosed: true, ...(congedoTs ? { ts: congedoTs } : {}) };
   }
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
