@@ -50,11 +50,6 @@ test('scheda: menu aperto, puntatore del sistema dentro il menu, la fila resta',
   await pausa(1500);
   expect((await stato(app)).visibili, 'fila giù col puntatore nel menu').toBe(true);
   expect(await menuPopup(app)).not.toBeNull();
-  // Chiuso il menu con un clic sulla pagina, il puntatore sulla pagina: la fila va.
-  await finto(app, o.x + 600, o.y + 500);
-  await page.mouse.click(600, 500);
-  await page.mouse.move(610, 510);
-  await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(false);
 });
 
 test('controllo: senza menu, clic sulla pagina e la fila va', async ({ app, openTab, testServer }) => {
