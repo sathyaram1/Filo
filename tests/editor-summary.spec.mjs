@@ -214,13 +214,18 @@ async function prepara(app) {
     });
     globalThis.__richieste = [];
     const P = globalThis.SN_PROVIDERS;
+    // Il documento dell'Aiuto viaggia nel contesto del passo, in testa all'ultimo messaggio e accanto allo screenshot
+    // (#1098): il modello finto legge il testo di tutti i messaggi, parti comprese.
+    const testo = (m) => (!m ? '' : typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
     const risposta = ({ attempts, messages }) => {
       const fatto = (text) => ({ text, finishReason: 'stop', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] });
-      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
-      const utente = String((messages.find((m) => m.role === 'user') || {}).content || '');
-      const vede = (sistema + utente).includes(fondo);
+      const sistema = testo(messages.find((m) => m.role === 'system'));
+      const utente = testo(messages.find((m) => m.role === 'user'));
+      const visto = messages.map(testo).join('\n');
+      const vede = visto.includes(fondo);
       if (sistema.includes('# Protocollo di risposta')) {
-        globalThis.__richieste.push({ tipo: 'chat', sistema });
+        globalThis.__richieste.push({ tipo: 'chat', visto });
         return fatto(JSON.stringify({ text: vede ? 'Sotto il vaso di gerani.' : 'Nel documento non lo trovo.' }));
       }
       if (sistema.includes('Genera un TITOLO')) {
@@ -312,7 +317,7 @@ test('oltre il tetto il taglio si dice: sotto la risposta, nell\'avviso del tito
   await expect(chat.locator('.sn-sidebar-msg-assistant').last()).toHaveText('Nel documento non lo trovo.', { timeout: 15_000 });
   await expect(notaTaglio(chat)).toContainText(nota);
   const [domanda] = await richieste(app, 'chat');
-  expect(domanda.sistema).toContain('Il resto non lo vedi');
+  expect(domanda.visto).toContain('Il resto non lo vedi');
   mkdirSync(SHOTS, { recursive: true });
   await chat.screenshot({ path: `${SHOTS}/1475-editor-taglio-chiaro.png` });
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ theme: 'dark' }));
@@ -343,8 +348,11 @@ test('con un modello da 32.000 token il documento lungo si rilegge dentro la fin
     });
     globalThis.__rifiuti = 0;
     const P = globalThis.SN_PROVIDERS;
+    // Il documento dell'Aiuto sta in un messaggio fatto di parti, accanto allo screenshot (#1098): si conta il testo.
+    const testo = (m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
     const risposta = ({ attempts, messages }) => {
-      const tutto = messages.map((m) => String(m.content || '')).join('\n');
+      const tutto = messages.map(testo).join('\n');
       if (tutto.length > 100_000) {
         globalThis.__rifiuti += 1;
         const chiesti = Math.round(tutto.length / 3);

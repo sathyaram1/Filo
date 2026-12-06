@@ -350,11 +350,14 @@ test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__aiutoVisto = [];
+    // Il documento sta nel contesto del passo, in testa all'ultimo messaggio accanto allo screenshot (#1098).
+    const tuttoIlTesto = (messages) => messages.map((m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''))).join('\n');
     const risponde = async ({ attempts, messages }) => {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
-      globalThis.__aiutoVisto.push(sistema);
+      globalThis.__aiutoVisto.push(tuttoIlTesto(messages));
       return { ...base, text: JSON.stringify({ text: 'Fatto: più breve.', formatta: [{ op: 'riscrivi', target: 'selection', testo: 'Ci vediamo giovedì.' }] }) };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risponde;
@@ -407,11 +410,13 @@ test('«riscrivi» su più paragrafi tiene il testo intorno, e una selezione tro
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__aiutoVisto = [];
+    const tuttoIlTesto = (messages) => messages.map((m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''))).join('\n');
     const risponde = async ({ attempts, messages }) => {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
-      globalThis.__aiutoVisto.push(sistema);
+      globalThis.__aiutoVisto.push(tuttoIlTesto(messages));
       return { ...base, text: JSON.stringify({ text: 'Fatto.', formatta: [{ op: 'riscrivi', target: 'selection', testo: globalThis.__riscritto }] }) };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risponde;
