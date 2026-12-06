@@ -615,13 +615,13 @@ export async function navigate(app, shell, url) {
     if (active) await window.filoShell.tabs.navigate(active.id, u);
   }, url);
   await aspettaSchedaDavanti(app);
-  await sleep(500);
+  await sleep(250);
 }
 
 export async function openTab(app, shell, url) {
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
   await aspettaSchedaDavanti(app);
-  await sleep(500);
+  await sleep(250);
 }
 
 export { sleep };
