@@ -96,6 +96,7 @@ export async function sulServer(app) {
     if ('stringValue' in v) return v.stringValue;
     if ('booleanValue' in v) return v.booleanValue;
     if ('integerValue' in v) return Number(v.integerValue);
+    if ('nullValue' in v) return null;
     const out = {};
     for (const [k, x] of Object.entries(v.mapValue.fields || {})) out[k] = daFs(x);
     return out;
