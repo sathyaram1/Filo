@@ -478,8 +478,6 @@ test('#2711.2 importo un backup con dei siti e la home aperta li mostra subito f
   test.setTimeout(90_000);
   const page = await home(app);
   await expect(collegamenti(page)).toHaveCount(0);
-  const { createRequire } = await import('node:module');
-  const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
   const zip = path.join(cartellaTemporanea('filo-imp-siti-'), 'siti.zip');
   fs.writeFileSync(zip, buildExportZip({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia', icona: '' }] }));
   const sicurezza = await openTab('filo://security/security.html');
