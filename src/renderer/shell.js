@@ -554,9 +554,9 @@
   setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
   // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343).
-  function quadratoPerSchermoIntero(on) {
+  function quadratoPerSchermoIntero(on, nomeUscita) {
     if (!winMaxBtn) return;
-    const testo = on ? 'Esci da schermo intero' : 'Massimizza';
+    const testo = on ? (nomeUscita || 'Esci da schermo intero') : 'Massimizza';
     setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
