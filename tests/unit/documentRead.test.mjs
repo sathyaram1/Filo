@@ -131,6 +131,22 @@ test('un Word da 40.000 caratteri arriva intero', async () => {
   assert.equal(r.truncated, false);
 });
 
+// #2885.1 — il PDF è l'esempio della segnalazione: si fermava ai primi 16.000 caratteri come il testo.
+test('un PDF da 60.000 caratteri arriva intero, col dato nell\'ultima pagina', async () => {
+  const p = join(TMP, 'estratto-lungo.pdf');
+  const pagine = Array.from({ length: 16 }, (_, k) => Array.from({ length: 50 }, (_, i) => `Movimento ${k}.${i} del conto con data, importo e causale.`));
+  pagine[15].push('SALDO FINALE: 4.321,00 euro');
+  writeFileSync(p, pdf(pagine));
+  const r = await DR.readDocument(p);
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'pdf');
+  assert.equal(r.pages, 16);
+  assert.ok(r.text.length > 40000, `letti ${r.text.length}`);
+  assert.ok(r.text.includes('SALDO FINALE: 4.321,00 euro'));
+  assert.equal(r.truncated, false);
+  assert.deepEqual([r.da, r.fino], [0, r.totale]);
+});
+
 test('oltre il tetto il seguito si legge con `da`, da dove si era fermato, fino alla fine', async () => {
   const p = join(TMP, 'libro.txt');
   const totale = DR.MAX_TEXT_CHARS + 20000;
