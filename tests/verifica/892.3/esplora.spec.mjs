@@ -78,17 +78,16 @@ test('un comando che legge una riga la riceve; la seconda, non letta, è scartat
   test.skip(process.platform === 'win32', 'head è dei sistemi POSIX');
   const b = bersaglio();
   const page = await newtabPage(app);
-  await lancia(page, 'head -n 1');
+  await lancia(page, `sh -c 'head -n 1; sleep 3'`);
   const casella = page.locator('.dash-term-stdin').last();
   await casella.fill('ciao-892');
   await casella.press('Enter');
-  await casella.fill(rmDi(b)).catch(() => {});
-  await casella.press('Enter').catch(() => {});
-  await page.waitForTimeout(4_000);
+  await casella.fill(rmDi(b));
+  await casella.press('Enter');
+  await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 15_000 });
   await page.screenshot({ path: 'tests/.shots/892-3-head.png' }).catch(() => {});
-  const testo = await page.locator('.dash-term').last().innerText();
-  await expect(page.locator('.dash-term-controls'), testo).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.dash-term-out').last()).toContainText('ciao-892');
+  await expect(page.locator('.dash-term-exit').last()).toContainText(/scartata/);
   expect(existsSync(b)).toBe(true);
 });
 
