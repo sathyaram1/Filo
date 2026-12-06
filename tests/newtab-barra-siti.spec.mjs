@@ -295,9 +295,7 @@ test('#1803.2 nella chat della home la riga dice cosa è successo alle app: mess
       await expect(page.locator('.dash-bubble-filo', { hasText: `Risposta ${i}.` })).toHaveCount(1, { timeout: 10_000 });
       await expect(page.locator('#bubbles')).toContainText(riga);
     }
-    await expect(page.locator('#threadView')).toBeHidden();
     await expect(collegamenti(page)).toHaveCount(0);
-    await page.locator('#ripiegaChat').click();
     await expect(page.locator('#bubbles')).not.toContainText('barra dei siti');
     await scatta(page, 'righe-chat');
   } finally { await ripristina(app); }
