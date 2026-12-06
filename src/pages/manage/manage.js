@@ -694,6 +694,7 @@
       ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
       if (el) el.disabled = !isAdmin;
     }
+    bloccaInutili();
   }
 
   // ── I bilanci dei giri di correzione, uno per livello (tab Automazioni) ──
