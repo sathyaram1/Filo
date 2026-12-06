@@ -378,17 +378,19 @@ function ricordaPresto() {
   ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
   if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
 }
-function prendiImpronte(voci) {
+// Anche le impronte a passi: le decine di migliaia di pezzi di un registro sono altrettante impronte da calcolare.
+function* prendiImpronteAPassi(voci) {
   if (!voci.length) return;
   carica();
-  let giaLetti = null;
+  // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
+  const giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
   const ora = Date.now();
   let cambiato = false;
-  voci.forEach((voce) => {
+  let n = 0;
+  for (const voce of voci) {
     const lotto = `${ora}.${++ultimoLottoSuo}`;
     for (const v of pezziDi(voce)) {
-      // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
-      if (!giaLetti) giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
+      if (++n % 1000 === 0) yield;
       if (giaLetti.has(v)) continue;
       const k = impronta(v);
       const prima = suoi.get(k);
@@ -396,10 +398,11 @@ function prendiImpronte(voci) {
       mettiSuo(k, ora, lotto);
       cambiato = true;
     }
-  });
+  }
   sfoltisciPerLotti(suoi, lottiSuoi, MAX_SUOI);
   if (cambiato) salvaPresto();
 }
+const prendiImpronte = (voci) => finoInFondo(prendiImpronteAPassi(voci));
 
 // Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
 // si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno. `interi`: i suoi, compatti.
