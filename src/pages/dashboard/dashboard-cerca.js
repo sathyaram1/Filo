@@ -467,7 +467,7 @@
       fermoDopoLaScelta = null;
       // Il mouseenter del risultato sotto il puntatore è già passato mentre era fermo: lo si mostra adesso.
       const b = e.target && e.target.closest ? e.target.closest('.dash-cerca-voce') : null;
-      if (b && pannello.contains(b)) passaSopra(b);
+      if (b && pannello.contains(b) && !stessoRisultato(b._risultato, f.r)) passaSopra(b);
     }, { passive: true });
     // Lo scorrimento a mano del centro ferma il centro che segue la battitura.
     for (const n of [d.bubblesEl].filter(Boolean)) {
