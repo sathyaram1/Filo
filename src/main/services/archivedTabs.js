@@ -155,6 +155,8 @@
     // Da dove il sito ha preso le sue copie in cache: cancellando la scheda, anche dopo un riavvio, vanno via anche quelle.
     let terzi = [];
     try { terzi = global.SN_CACHE_SITI?.terziDi(u.testo) || []; } catch (_) {}
+    // Senza le pagine dei siti tolti mentre la scheda era aperta.
+    const storia = storiaSenza(meta.storia, dimenticate.filter((r) => r.sito || r.url));
     const entry = {
       id: uuid(),
       url: u.testo,
