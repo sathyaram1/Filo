@@ -26,7 +26,7 @@ export function datiSguardo({ consegna, schermate, prova } = {}, { cwd = process
   }
   if (!c || typeof c !== 'object' || Array.isArray(c)) return { errore: `la consegna ${consegna} non è un oggetto JSON` };
   delete c.provaTest;
-  const file = lista(schermate).map((p) => resolve(cwd, p));
+  const file = [...new Set(lista(schermate).map((p) => resolve(cwd, p)))];
   const mancanti = file.filter((p) => !existsSync(p));
   if (mancanti.length) return { errore: `schermata che non c'è: ${mancanti[0]}` };
   let percorso = '';
