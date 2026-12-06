@@ -55,7 +55,7 @@ test('r1 il clic sul gettone di una scheda chiusa nella chat della home: la pagi
   // La strada che funziona: la ricerca della home che riapre per indirizzo.
   await casa.mouse.click(40, 300);
   await casa.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage(
-    { type: 'reopen_archived_tab', url: 'https://programmi-cerca.it/grazie', perIndirizzo: true }, ok)));
+    { type: 'reopen_archived_tab', url: 'https://programmi-cerca.it/grazie' }, ok)));
   await expect.poll(() => statoDi(shell, 'cerca.exe'), { timeout: 10000 }).toBe('pending');
   await new Promise((ok) => setTimeout(ok, 2500));
   expect((await livelloDi(app, 'programmi-cerca.it')).level).toBe('safe');
