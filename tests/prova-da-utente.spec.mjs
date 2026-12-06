@@ -23,10 +23,14 @@ test.beforeAll(async () => {
   server = createServer((q, r) => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/salva') salvati.push(u.searchParams.get('nome'));
-    r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    r.end('<!doctype html><title>Modulo</title><h1>Modulo</h1><a href="/altro">Un collegamento</a>'
-      + '<input aria-label="Nome" placeholder="Nome"> <button onclick="fetch(\'/salva?nome=\'+encodeURIComponent(document.querySelector(\'input\').value))'
-      + '.then(()=>{document.getElementById(\'m\').textContent=\'Salvato\'})">Salva</button><p id="m"></p>');
+    const rispondi = () => {
+      r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      r.end('<!doctype html><title>Modulo</title><h1>Modulo</h1><a href="/altro">Un collegamento</a>'
+        + '<input aria-label="Nome" placeholder="Nome"> <button onclick="fetch(\'/salva?nome=\'+encodeURIComponent(document.querySelector(\'input\').value))'
+        + '.then(()=>{document.getElementById(\'m\').textContent=\'Salvato\'})">Salva</button><p id="m"></p>');
+    };
+    // `/lenta`: la pagina di partenza che sotto carico arriva dopo il primo passo (#2694).
+    if (u.pathname === '/lenta') setTimeout(rispondi, 4000); else rispondi();
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${server.address().port}`;
