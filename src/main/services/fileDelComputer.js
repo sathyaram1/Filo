@@ -209,6 +209,12 @@ function preparaSessione(partizione = PARTIZIONE) {
   return s;
 }
 
+// La sessione di un file senza concessione: Filo la serve lo stesso, e ogni file risponde 403, mai il disco intero.
+function senzaConcessione() {
+  preparaSessione(PARTIZIONE);
+  return PARTIZIONE;
+}
+
 // Vero per una pagina della sessione di un file: lei e quello che apre restano senza rete, WebRTC compreso, che
 // esce per UDP senza passare né dalla CSP né dal proxy (_applySecurity in tabs.js lo manda solo al proxy).
 function inSessioneDiFile(wc) {
