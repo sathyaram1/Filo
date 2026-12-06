@@ -89,6 +89,7 @@ test('il tasto destro sulla domanda apre il suo riquadro: Consenti solo questa v
   const menu = await popupCon(app, 'Il microfono serve per');
   const voci = await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
   expect(voci).toEqual(expect.arrayContaining(['Consenti solo questa volta', 'Gestisci i permessi di questo sito']));
+  expect(await rigaIntera(menu, 'Il microfono serve per'), 'la spiegazione non resta tagliata sotto il bordo').toBe('intera');
   await menu.screenshot({ path: 'tests/.shots/permesso-tasto-destro.png' });
   await premi(menu, 'Consenti solo questa volta');
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
