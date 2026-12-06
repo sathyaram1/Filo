@@ -1274,6 +1274,12 @@ export function sommaSottoAgente(rep, sub) {
   for (const [nome, n] of Object.entries(st.byName || {})) rep.tools.byName[nome] = (rep.tools.byName[nome] || 0) + (Number(n) || 0);
   for (const [sforzo, n] of Object.entries(sub.effort || {})) rep.effort[sforzo] = (rep.effort[sforzo] || 0) + (Number(n) || 0);
   for (const [modello, n] of Object.entries(sub.oltreSoglia || {})) rep.oltreSoglia[modello] = (rep.oltreSoglia[modello] || 0) + (Number(n) || 0);
+  rep.perModello = rep.perModello || {};
+  for (const [modello, g] of Object.entries(sub.perModello || {})) {
+    const d = rep.perModello[modello] || (rep.perModello[modello] = { usd: 0, turni: 0 });
+    d.usd = arrotonda(d.usd + (Number(g && g.usd) || 0));
+    d.turni += Number(g && g.turni) || 0;
+  }
   rep.subagents += Number(sub.subagents) || 0;
   rep.longestToolS = Math.max(rep.longestToolS, Number(sub.longestToolS) || 0);
   for (const m of Array.isArray(sub.models) ? sub.models : []) if (!rep.models.includes(m)) rep.models.push(m);
