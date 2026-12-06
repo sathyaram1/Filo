@@ -956,7 +956,7 @@
       if (s) { s.textContent = stima ? stima.testo : ''; s.title = stima ? stima.perche : ''; }
     }
     bloccaInutili();
-    if (typeof aggiornaStime === 'function') aggiornaStime();
+    aggiornaStime();
   }
 
   // Una manopola che non cambia niente resta al suo posto, grigia, col motivo nell'hover: i giri di una classe a sguardo
