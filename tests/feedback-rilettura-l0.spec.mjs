@@ -242,8 +242,21 @@ test('un log allegato con una password: il riquadro si riapre con l\'avviso e il
   expect(await app.evaluate(() => globalThis.__invii.map((p) => (p.files || []).map((f) => f.name)))).toEqual([['note.txt', 'filo.log']]);
 });
 
+// Il passo più lungo fra due giri del processo principale, da misuraFermo a fermoMisurato.
+const misuraFermo = (app) => app.evaluate(() => {
+  const l = { max: 0, ultimo: performance.now() };
+  l.t = setInterval(() => { const ora = performance.now(); l.max = Math.max(l.max, ora - l.ultimo); l.ultimo = ora; }, 10);
+  globalThis.__fermo = l;
+});
+async function fermoMisurato(app) {
+  const fermo = await app.evaluate(() => { clearInterval(globalThis.__fermo.t); return globalThis.__fermo.max; });
+  test.info().annotations.push({ type: 'fermo', description: `${Math.round(fermo)} ms` });
+  return fermo;
+}
+
 // #1403.2 — la colonna «password» di un CSV, nel formato normale, dà l'avviso come quella a tabulazioni.
-test('un CSV allegato con la colonna password a punti e virgola: il riquadro si riapre con l\'avviso e il file segnato', async ({ app, shell }) => {
+// #2844 — la prima rilettura di Filo appena aperto compila le regole: non nel processo di finestre e schede.
+test('un CSV allegato con la colonna password a punti e virgola: il riquadro si riapre con l\'avviso e il file segnato, e Filo non si ferma', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
   await finti(app);
@@ -251,12 +264,14 @@ test('un CSV allegato con la colonna password a punti e virgola: il riquadro si 
   await page.locator('.sn-fb-text').fill('Allego l\'esportazione: il login fallisce sempre');
   await page.locator('.sn-fb-file').setInputFiles([{ name: 'utenti.csv', mimeType: 'text/csv', buffer: Buffer.from('utente;password\nmario.rossi;hunter22\n') }]);
   await expect(page.locator('.sn-fb-file-chip')).toHaveCount(1);
+  await misuraFermo(app);
   await page.locator('.sn-fb-send').click();
   const avviso = page.locator('.sn-fb-l0');
   await expect(avviso).toBeVisible({ timeout: 12_000 });
   await expect(avviso).toContainText('In un file allegato c’è una password');
   await expect(page.locator('.sn-fb-file-chip--l0')).toContainText('utenti.csv');
   expect(await invii(app)).toEqual([]);
+  expect(await fermoMisurato(app), 'il processo di finestre e schede non resta fermo mentre si rilegge').toBeLessThan(250);
 });
 
 // #1403.2 — il controllo senza modello legge gli allegati fuori dal processo che tiene finestre e schede.
