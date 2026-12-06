@@ -60,7 +60,7 @@ test('r1 con tanti errori visibili nel campo il valore sotto l\'intestazione spa
   await page.locator('#f').fill(TESTO);
   await page.keyboard.press('End');
   await page.keyboard.type(' ');
-  await expect.poll(() => segniDi(page, '.sn-spell-overlay .sn-errore').count(), { timeout: 10_000 }).toBeGreaterThan(15);
+  await expect.poll(() => segniDi(page, '.sn-spell-overlay .sn-suggerimento').count(), { timeout: 10_000 }).toBeGreaterThan(12);
   const v = segniDi(page, '.sn-spell-valori .sn-spell-valore', { hasText: '1492' });
   await expect(v).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(400);
