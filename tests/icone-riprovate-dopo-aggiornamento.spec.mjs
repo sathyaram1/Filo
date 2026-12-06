@@ -10,7 +10,7 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const NOMI = ['tornato.test', 'dietro-portale.test', 'login.portale.test'];
+const NOMI = ['tornato.test', 'dietro-portale.test', 'login.portale.test', 'rimanda-home.test'];
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC', 'base64');
 
 async function sito() {
