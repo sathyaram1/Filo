@@ -1065,6 +1065,29 @@ test('aperto un PDF del computer, «riassumimi il PDF che ho aperto» riceve il 
   expect(letto.output).toMatchObject({ ok: true, fonte: 'scheda', tipo: 'pdf' });
 });
 
+// #2885.1 — il PDF di una scheda si legge dal suo file con la lettura dei documenti: si fermava ai primi 16.000 caratteri.
+test('un PDF lungo aperto in una scheda si legge fino all\'ultima pagina, non solo i primi 16.000 caratteri', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { dir } = preparaReport();
+  const file = join(dir, 'bilancio lungo.pdf');
+  const pagine = Array.from({ length: 16 }, (_, k) => Array.from({ length: 50 }, (_, i) => `Voce ${k}.${i} del bilancio con importo, data e causale.`));
+  pagine[15].push('TOTALE ATTIVO: 98.765 euro');
+  writeFileSync(file, pdf(pagine));
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'bilancio%20lungo.pdf')), { timeout: 10_000 }).toBeTruthy();
+  const numero = await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.findIndex((t) => t.id === i) + 1, id);
+  let primo = null;
+  await expect.poll(async () => {
+    primo = await execAction(app, { type: 'LEGGI_PAGINA', scheda: numero }, { parole: 'quanto fa il totale attivo nel PDF che ho aperto?' });
+    return primo.output.totale || 0;
+  }, { timeout: 10_000, message: 'il modello riceve tutto il testo del PDF' }).toBeGreaterThan(40000);
+  expect(primo.output).toMatchObject({ ok: true, fonte: 'scheda', tipo: 'pdf', scaricataInParte: false });
+  const fondo = await execAction(app, { type: 'LEGGI_PAGINA', scheda: numero, da: primo.output.totale - 2000 }, { parole: 'leggi il seguito' });
+  expect(fondo.output.testo).toContain('TOTALE ATTIVO: 98.765 euro');
+});
+
 // #1905.3 — il percorso com'era incollato porta alla scheda aperta, senza l'OK dei dati verso un sito.
 test('aperto un report col percorso incollato, la lettura con lo stesso percorso legge la scheda senza chiedere niente', async ({ app }) => {
   const { dir } = preparaReport();
