@@ -109,3 +109,24 @@ test('lo sforzo di chi verifica, per classe, sta fra i modelli per fase, alto di
     await expect(t.locator('.sn-select-value')).toHaveText('high (partenza)');
   }
 });
+
+const dollari = (t) => Number((String(t).match(/circa ([\d.]+) \$/) || [])[1]);
+
+test('manopole e stime seguono cosa parte: con lo sguardo i giri sono spenti, e lo sforzo per classe costa quello che parte', async ({ app, openTab }) => {
+  await preparaServer(app, { routines: { enabled: true, cap3: 3, cap2: 1, cap1: 0, classiVerifica: PARTENZE } });
+  const page = await apri(openTab);
+  for (const k of ['cap3', 'cap2', 'cap1']) {
+    await expect(bilancio(page, 'visibile', k)).toBeDisabled();
+    await expect(bilancio(page, 'visibile', k)).toHaveAttribute('title', /dopo due «no» valgono quelli di Nascosto/);
+  }
+  const fase = (classe) => page.locator(`.mg-role-stima[data-ruolo="verifier-${classe}"]`);
+  await expect(fase('visibile')).toHaveText(/^Con lo sguardo questa fase non parte/);
+  const classe = dollari(await page.locator('#mgClassi .mg-role-stima').nth(1).textContent());
+  await expect(fase('nascosto')).toHaveText(/più i controlli stretti/);
+  expect(dollari(await fase('nascosto').textContent()), 'a sforzo alto, la stessa spesa del riquadro delle classi').toBe(classe);
+
+  await scegli(page, 'visibile', 'Una verifica');
+  await expect(page.locator('#mgClassiMsg')).toHaveText('Visibile: salvato.');
+  await expect(bilancio(page, 'visibile', 'cap3')).toBeEnabled();
+  await expect(fase('visibile')).toHaveText(/^Sforzo high: circa \d+ \$ al mese più i controlli stretti/);
+});
