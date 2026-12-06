@@ -63,6 +63,8 @@ function crea({
   archivio = () => globalThis.SN_ARCHIVED_TABS,
   regole = ProxyTab.leggiRegole,
   adesso = () => Date.now(),
+  aspetta = (fn, ms) => setTimeout(fn, ms),
+  annulla = (t) => clearTimeout(t),
 } = {}) {
   let corsa = null;
   let seguente = null;
