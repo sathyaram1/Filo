@@ -18,7 +18,9 @@ module.exports = function creaFiloApiShell(ipcRenderer, nuovoNumero) {
       ipcRenderer.on(`shell:${execId}:data`, offData);
       ipcRenderer.on(`shell:${execId}:exit`, offExit);
       ipcRenderer.on(`shell:${execId}:error`, offError);
-      ipcRenderer.invoke('shell:start', { execId, command, cwd, shell, chat, gettone, daFuori: daFuori === true });
+      ipcRenderer.invoke('shell:start', { execId, command, cwd, shell, chat, gettone, daFuori: daFuori === true })
+        .then((r) => { if (r && r.ok && onStart) onStart({ testoAlComando: r.testoAlComando === true }); })
+        .catch(() => {});
       return {
         sendInput: (text) => ipcRenderer.send('shell:input', { execId, text }),
         abort: () => { ipcRenderer.send('shell:abort', { execId }); cleanup(); },
