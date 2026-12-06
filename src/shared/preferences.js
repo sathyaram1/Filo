@@ -1617,8 +1617,8 @@
       costo: 2,
       allenta: (r) => r.partial.terminal.enabled === true,
       risk: 'Questa impostazione decide se Filo può eseguire comandi nella shell del tuo computer, cioè nel terminale. '
-        + 'Da acceso, quello che legge parte subito, quello che cambia qualcosa ti chiede prima un OK, '
-        + 'e per cancellare o per un comando che non riconosce devi scrivere «conferma». '
+        + 'Da acceso, quello che legge parte subito; con il livello Normale quello che cambia qualcosa o che Filo non '
+        + 'riconosce ti chiede prima un OK, e per cancellare senza cestino devi scrivere «conferma». '
         + 'Da spento, Filo non esegue nessun comando.',
       build(v) {
         const b = parsePrefBool(v);
