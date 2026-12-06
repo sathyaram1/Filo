@@ -718,14 +718,14 @@ async function getRoutineClassi(idToken) {
 }
 
 // Si scrive la SOLA foglia scelta: cambiare cosa parte per una classe non riscrive i suoi bilanci né le altre classi.
-// Un bilancio vuoto esce dalla maschera senza valore, e Firestore lo toglie: vale quello generale.
+// Un bilancio vuoto si scrive vuoto (null), non si toglie: tolto varrebbe di nuovo la partenza, non quello generale.
 async function setRoutineClasse(patch, idToken) {
   if (!idToken) throw new Error('Serve un ID token admin per cambiare le classi di rischio.');
   const C = globalThis.SN_CONSEGNA;
   const esito = C.validaSceltaClasse(patch);
   if (!esito.ok) throw new Error(esito.testo);
   const { classe, campo, valore } = esito;
-  const fields = valore === null ? {} : { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
+  const fields = { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
   await patchDoc(ROUTINES_DOC, fields, [C.percorsoClasse(classe, campo)], idToken);
   const scritto = { classe, campo, valore };
   try {
