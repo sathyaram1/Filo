@@ -141,6 +141,22 @@ test('pagina che si riscrive e ferma l\'Esc: a schermo intero il primo Esc chiud
   expect(await page.evaluate(() => window.__escDelSito)).toBe(prima + 1);
 });
 
+test('pagina che si riscrive e ferma l\'Esc, schermo pieno chiesto dal suo pulsante: il primo Esc chiude il menu, il secondo esce (#859.1)', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, riscritta(PULSANTE));
+  await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await page.locator('#fs').click();
+  await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(true);
+  expect((await stato(app)).pageFs, 'lo schermo pieno è della pagina').toBe(true);
+  await apriMenu(page);
+
+  await esc(app);
+  expect(await menuAperto(page), 'il primo Esc doveva chiudere il menu').toBe(false);
+  expect(await schermoIntero(app), 'la modalità resta').toBe(true);
+  await esc(app);
+  expect(await schermoIntero(app), 'il secondo Esc esce subito, come il browser').toBe(false);
+});
+
 // La modalità presa dal SITO col suo pulsante: lì l'Esc lo consegna il main alla pagina, e il sito che lo ferma
 // sulla finestra arrivava prima del menu anche così.
 test('schermo pieno del sito col suo pulsante, sito che ferma l\'Esc: il primo Esc chiude il menu, non la modalità', async ({ app, openTab, testServer }) => {
