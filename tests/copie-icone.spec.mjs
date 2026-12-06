@@ -309,9 +309,10 @@ test.describe('dal proxy', () => {
         }] });
       }, { chiave: STORAGE_KEYS.SAVED_PAGES, porta: siti.porta });
 
-      await openTab(`http://blog.test:${siti.porta}/`);
+      const blog = await openTab(`http://blog.test:${siti.porta}/`);
       const M = await app.evaluate(() => globalThis.SN_MSG.MSG);
-      const dalBlog = (msg) => app.evaluate(async ({ BrowserWindow }, m) => {
+      // Da un sito il salvataggio di un link vuole un clic vero e recente, uno per salvataggio (#1822), come la voce del menu.
+      const dalBlog = async (msg) => { await blog.locator('h1').click(); return app.evaluate(async ({ BrowserWindow }, m) => {
         const tab = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url || '').includes('blog.test'));
         return tab.view.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: `chrome.runtime.sendMessage(${JSON.stringify(m)})` }]);
       }, msg);
