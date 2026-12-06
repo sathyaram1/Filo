@@ -33,6 +33,7 @@ async function finestreFinte(app, { aVuoto = false } = {}) {
       permessoMac: () => 'granted',
       fonti: async ({ lato = 0 } = {}) => {
         globalThis.__vs_fonti += 1;
+        if (vuoto && globalThis.__vs_fonti % 2 === 1) return [];
         if (lato > 0) globalThis.__vs_catture += 1;
         return [
           { id: 'window:4242:0', nome: esterna, tipo: 'finestra', displayId: '', immagine: lato > 0 ? tinta(verde) : null },
