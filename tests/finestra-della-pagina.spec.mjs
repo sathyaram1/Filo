@@ -247,6 +247,87 @@ test('la finestra della pagina che si porta davanti da sola resta dietro quando 
   expect((await schede(app)).find((s) => s.attiva)?.titolo, 'il clic sul testo dell\'articolo resta sull\'articolo').toBe('ARTICOLO');
 });
 
+// #737.14 — come nei browser la richiesta della pagina vale per qualche secondo dopo il clic, non solo durante.
+const attiva = async (app) => (await schede(app)).find((s) => s.attiva)?.titolo;
+async function dueVolte(app, page, atteso, { primo = '#a', secondo = '#a', dentro = page } = {}) {
+  await dentro.click(primo, typeof primo === 'string' ? undefined : primo);
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === atteso)?.attiva, { timeout: 8000 }).toBe(true);
+  const n = (await schede(app)).length;
+  await davanti(app, page.url());
+  await page.waitForTimeout(400);
+  await dentro.click(secondo);
+  await expect.poll(() => attiva(app), { timeout: 6000 }).toBe(atteso);
+  expect((await schede(app)).length, 'la stessa finestra di prima').toBe(n);
+}
+
+for (const [forma, pagina, pubblico] of [
+  ['l\'aiuto dello stesso sito, riportato davanti un attimo dopo il clic', (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},100);return;}w=window.open(${JSON.stringify(dest)},'aiuto');}</script>`, false],
+  ['l\'aiuto dello stesso sito aperto senza nome, riportato davanti dopo la risposta del sito', (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},1200);return;}w=window.open(${JSON.stringify(dest)});}</script>`, false],
+  ['il pagamento su un altro sito aperto un attimo dopo il clic', (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){w.focus();return;}setTimeout(function(){w=window.open(${JSON.stringify(dest)},'pagamento')},300);}</script>`, true],
+]) {
+  test(`${forma}: il secondo clic lo riporta davanti`, async ({ app, openTab, testServer }) => {
+    const dest = testServer.html('<title>AIUTO</title>', { pubblico });
+    const page = await openTab(testServer.html(`<title>ELENCO</title>${pagina(dest)}${pulsante('a', 'Aiuto', 'apri()')}${testo}`));
+    await dueVolte(app, page, 'AIUTO');
+  });
+}
+
+test('la pagina che riporta davanti la sua finestra parecchi secondi dopo il clic la lascia dietro', async ({ app, openTab, testServer }) => {
+  const dest = testServer.html('<title>AIUTO</title>');
+  const page = await openTab(testServer.html(`<title>ELENCO</title><script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},6000);return;}w=window.open(${JSON.stringify(dest)},'aiuto');}</script>${pulsante('a', 'Aiuto', 'apri()')}`));
+  await page.click('#a');
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'AIUTO')?.attiva, { timeout: 8000 }).toBe(true);
+  await davanti(app, page.url());
+  await page.waitForTimeout(400);
+  await page.click('#a');
+  await page.waitForTimeout(7000);
+  expect(await attiva(app), 'oltre i secondi del clic la richiesta non è più dell\'utente').toBe('ELENCO');
+});
+
+// Il pulsante fatto di un riquadro con la scritta dentro, e quello che il sito ridisegna dopo il clic.
+for (const [forma, ridisegna] of [['premuto prima sul bordo e poi sulla scritta', false], ['ridisegnato dal sito dopo il primo clic', true]]) {
+  test(`«paga» fatto di un riquadro con la scritta, ${forma}, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
+    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+    const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
+      <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#c84"><span id="s">Paga ora</span></div>';
+        document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+    await page.click('#testo');
+    await dueVolte(app, page, 'PAGAMENTO', { primo: { selettore: '#a', position: { x: 5, y: 5 } }, secondo: '#s' });
+  });
+}
+
+// Dentro un riquadro: il pagamento incorporato apre la finestra del suo sito, o quella di un altro.
+for (const [forma, suoSito] of [['la finestra del sito del riquadro', true], ['la finestra di un altro sito', false]]) {
+  test(`il pulsante di un riquadro premuto di nuovo riporta davanti ${forma}`, async ({ app, openTab, testServer }) => {
+    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: suoSito });
+    const riquadro = testServer.html(`${classico(dest)}${pulsante('a', 'Paga', 'paga()')}`, { pubblico: true });
+    const page = await openTab(testServer.html(`<title>NEGOZIO</title><iframe src="${riquadro}" width="300" height="120"></iframe>${testo}`));
+    await expect.poll(() => page.frames().some((f) => f.url() === riquadro), { timeout: 8000 }).toBe(true);
+    const fr = page.frames().find((f) => f.url() === riquadro);
+    await dueVolte(app, page, 'PAGAMENTO', { dentro: fr });
+  });
+}
+
+test('il riquadro che chiede di continuo il primo piano per la sua finestra lo ottiene solo col clic su di lui', async ({ app, openTab, testServer }) => {
+  const dest = testServer.html('<title>CHAT</title>', { pubblico: true });
+  const riquadro = testServer.html(`${pulsante('a', 'Chat', `window.w=window.open(${JSON.stringify(dest)},'chat');setInterval(function(){window.w.focus()},200)`)}
+    <p id="vuoto" style="width:200px;height:30px">.</p>`, { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><iframe src="${riquadro}" width="300" height="160"></iframe>${testo}`));
+  await expect.poll(() => page.frames().some((f) => f.url() === riquadro), { timeout: 8000 }).toBe(true);
+  const fr = page.frames().find((f) => f.url() === riquadro);
+  await fr.click('#a');
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'CHAT')?.attiva, { timeout: 8000 }).toBe(true);
+  await davanti(app, page.url());
+  await page.waitForTimeout(5500);
+  expect(await attiva(app), 'da solo il riquadro non la riporta davanti').toBe('NEGOZIO');
+  await page.click('#testo');
+  await page.waitForTimeout(1500);
+  expect(await attiva(app), 'il clic sulla pagina non vale per il riquadro').toBe('NEGOZIO');
+  await page.waitForTimeout(4000);
+  await fr.click('#vuoto');
+  await expect.poll(() => attiva(app), { timeout: 6000 }).toBe('CHAT');
+});
+
 test('la pagina chiude la ricevuta che ha scritto, e Filo resta aperto', async ({ app, openTab, testServer }) => {
   const page = await openTab(testServer.html(`${pulsante('b', 'Stampa', "window.__w=window.open('');window.__w.document.write('<title>RICEVUTA</title>');window.__w.document.close();")}${pulsante('c', 'Chiudi', 'window.__w.close()')}`));
   const prima = (await schede(app)).length;
