@@ -333,16 +333,20 @@ function finestraDellaPagina(wc) {
 }
 
 // Un collegamento a un'app dell'elenco (src/shared/appEsterne.js, #482.1): la domanda nella striscia, al sì il sistema
-// apre l'indirizzo come l'ha letto il parser. Falso per ogni altro schema, che resta fermato con l'avviso.
+// apre l'indirizzo come l'ha letto il parser. Falso per ogni altro schema, che resta fermato con l'avviso. Il sistema senza
+// l'app (Mac e Linux rifiutano in silenzio) non lascia l'utente davanti a un pulsante che sembra rotto.
 function appDallaPagina(wc, url, gesto, win) {
+  const avvisa = (testo, unica) => {
+    if (!win || win.isDestroyed?.()) return;
+    try { win.webContents.send('shell:toast', { text: testo, opts: { unica, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+  };
+  const assente = (app) => avvisa(`${app.nome} non si è aperto: forse non è installato su questo computer. Installalo e clicca di nuovo il collegamento.`, `app-assente:${app.id}`);
   return Permessi.chiediApp(wc, url, {
     gesto,
-    apri: (u) => { try { Promise.resolve(shell.openExternal(u)).catch(() => {}); } catch (_) {} },
-    rifiutata: (app) => {
-      if (!win || win.isDestroyed?.()) return;
-      const testo = `Hai scelto di non aprire ${app.nome} da questo sito. Lo cambi dal tasto destro sulla scheda.`;
-      try { win.webContents.send('shell:toast', { text: testo, opts: { unica: `app-negata:${app.id}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+    apri: (u, app) => {
+      try { Promise.resolve(shell.openExternal(u)).catch(() => { if (app) assente(app); }); } catch (_) { if (app) assente(app); }
     },
+    rifiutata: (app) => avvisa(`Hai scelto di non aprire ${app.nome} da questo sito. Lo cambi dal tasto destro sulla scheda.`, `app-negata:${app.id}`),
   });
 }
 
