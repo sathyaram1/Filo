@@ -1825,6 +1825,8 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
   'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna',
+  // Lo sguardo (#2506).
+  'schermate', 'codice', 'esito', 'manca',
   ...CAMPI_PERIZIA,
 ]);
 
