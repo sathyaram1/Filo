@@ -1079,7 +1079,7 @@ Com'è fatto dal #1153:
   un compito settimanale, e a suite verde la versione si segna «stabile»).
 - **Stabile** (nuovo): una versione minor il lunedì alle 00:00. Esce solo se non
   c'è nessun feedback di sicurezza a priorità 3 aperto. La domenica l'audit
-  apre i suoi rilievi al più a priorità 2, come ogni automazione (#2713): la 3
+  apre i suoi rilievi al più a priorità 2 (tetto delle routine, #2713): la 3
   la decide l'owner leggendo il rilievo, e solo allora scatta il freno. Le
   routine hanno le ore che restano fra la sua decisione e il lunedì alle 00:00.
   Se ne resta uno aperto, quella settimana la minor non esce: nessuna domanda,
