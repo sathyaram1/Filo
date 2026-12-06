@@ -63,8 +63,6 @@ test('Altro: un dominio escluso e Ctrl+W subito, riaprendo la pagina c\'è', asy
   await expect(riaperta.locator('#blocklist')).toHaveValue('primo.it\nsecondo.it', { timeout: 8000 });
 });
 
-// Le categorie di Altro non ci sono più (#979, tolte col #1282): le loro due prove sono uscite con loro.
-
 test('Modelli: il limite di spesa scritto e un clic su un\'altra scheda è quello nuovo, e a metà non parte', async ({ shell, openTab }) => {
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { monthlyLimitEur: 5 } }));
   const modelli = await openTab('filo://options/options.html');
