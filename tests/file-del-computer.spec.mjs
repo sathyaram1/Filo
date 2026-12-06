@@ -1202,7 +1202,9 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   expect(await schedaFile(app, 'collegamenti.html'), 'la pagina del file resta dov\'era').toBe(id);
 
   await attiva(app, id);
-  await pagina.locator('#nuova').click({ noWaitAfter: true });
+  // Il salto fermato lascia Playwright in attesa di una navigazione: il clic passa dal mouse, che non aspetta.
+  const box = await pagina.locator('#nuova').boundingBox();
+  await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect.poll(async () => (await schedeSul(`${sito}?n=2`)).length, { timeout: 10_000, message: 'target=_blank apre il sito' }).toBe(1);
 
   // La pagina da sola, passato il clic, non porta da nessuna parte.
