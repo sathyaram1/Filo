@@ -1111,7 +1111,7 @@ function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
     callback: (si) => {
       const u = attesa.get(parte);
       attesa.delete(parte);
-      if (si && u) { segnaUsati(wc, origine, [parte]); apri(u); }
+      if (si && u) { segnaUsati(wc, origine, [parte]); apri(u, app); }
     },
   });
   return true;
