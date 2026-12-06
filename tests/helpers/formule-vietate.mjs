@@ -125,5 +125,8 @@ export const ESEMPI = {
     'dopo la tua critica, chi corregge riceve i rilievi',
     'dopo di te chi corregge',
     'il verificatore registra la critica. Il correttore la riceve dal server',
+    'chi corregge consegna, poi un altro verificatore riprova',
+    'un rilievo col punto di domanda si corregge con l\'opzione consigliata dal verificatore',
+    'chi verifica riceve le correzioni del giro',
   ],
 };
