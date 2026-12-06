@@ -10,11 +10,14 @@ import { espandiInclusioni } from './lib/role-text.mjs';
 import './lib/freno-letture.mjs';
 import '../src/shared/schede.js';
 import { RIFIUTI_DEFINITIVI } from './lib/feedback-cloud.mjs';
+import { pinnedRepoRoot } from './lib/tools-pin.mjs';
 
 const SS = globalThis.SN_SCHEDE;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const CARTELLA_PREDEFINITA = resolve(ROOT, '..', 'filo-schede');
+const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Il repo del lavoro, come per manutentore.mjs: dalla copia fissata degli strumenti è il clone, non la copia (#2841).
+const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot(QUI) || QUI);
+export const CARTELLA_PREDEFINITA = resolve(QUI, '..', 'filo-schede');
 export const INDICE = 'indice.json';
 // I non fidati aperti, fuori dall'indice, con la loro perizia: li scrive elenca, li leggono rami e incroci (#2337.3).
 export const NON_FIDATI = 'non-fidati.json';
@@ -511,7 +514,7 @@ async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dry
   const env = envFiglio(process.env, { cwd: ROOT });
   const auth = await esegui(bin, ['auth', 'status'], { env, timeoutMs: 60_000 });
   if (!accessoDaStatus(auth.stdout)) { console.error(SENZA_ACCESSO); return 3; }
-  const dirRuoli = join(ROOT, 'routines', 'roles');
+  const dirRuoli = join(QUI, 'routines', 'roles');
   const ruolo = espandiInclusioni(readFileSync(join(dirRuoli, 'scheda.md'), 'utf8'), dirRuoli);
   let costo = 0;
   let falliti = 0;

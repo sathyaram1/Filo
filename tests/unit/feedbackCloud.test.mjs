@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -907,4 +907,45 @@ test('elenca dopo aver mandato il censimento non dice che i feedback sono senza 
   const ferma = await scena(() => { n += 1; return n === 3 ? { status: 403, body: { ok: false, reason: 'fuori_ambito' } } : null; });
   assert.equal(ferma.code, 3, ferma.out);
   assert.match(ferma.out, new RegExp(`2 salvate adesso, ${quanti - 2} ancora fuori \\(fuori_ambito: rilancia lo stesso comando\\)`));
+});
+
+// #2841/#2868: il manutentore lancia schede.mjs dalla copia degli strumenti, col biglietto solo nel marcatore del clone.
+test('elenca dalla copia fissata degli strumenti trova il biglietto nel clone e va al server; senza, dice che manca', async () => {
+  const { pinTools } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'tools-pin.mjs')).href);
+  const { writeTicket } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'routine-ticket.mjs')).href);
+  const dir = cartellaTemporanea('schede-dalla-copia-');
+  const clone = join(dir, 'lavoro');
+  const copia = join(dir, 'strumenti');
+  mkdirSync(join(clone, '.claude'), { recursive: true });
+  assert.ok(pinTools(clone, { dest: copia, da: ROOT }).ok);
+  const biglietti = [];
+  const canale = await canaleFinto((b) => { biglietti.push(b.ticket); return { body: { ok: true, resto: [], voci: [] } }; });
+  const env = { ...process.env, FILO_ROUTINE: '1', FILO_ROUTINE_API: canale.url };
+  delete env.FILO_ROUTINE_TICKET; delete env.FILO_REPO_ROOT; delete env.FILO_TOOLS_ROOT;
+  const lancia = (cartella = join(dir, 'schede')) => new Promise((ok) => {
+    const f = spawn(process.execPath, [join(copia, 'scripts', 'schede.mjs'), 'elenca', '--cartella', cartella], { cwd: clone, env });
+    let out = '';
+    f.stdout.on('data', (d) => { out += d; });
+    f.stderr.on('data', (d) => { out += d; });
+    f.on('close', (code) => ok({ code, out }));
+  });
+  try {
+    writeTicket(clone, 'biglietto-del-marcatore');
+    const con = await lancia();
+    assert.equal(con.code, 0, con.out);
+    assert.deepEqual(biglietti, ['biglietto-del-marcatore'], con.out);
+    assert.match(con.out, /0 feedback aperti su 0 letti/);
+    const nelClone = await lancia(join(clone, 'schede'));
+    assert.equal(nelClone.code, 1, 'il repo pubblico è il clone, non la copia');
+    assert.match(nelClone.out, /dentro il repo pubblico non le scrivo/);
+
+    rmSync(join(clone, '.claude', 'routine-ticket.json'));
+    const senza = await lancia();
+    assert.notEqual(senza.code, 0);
+    assert.equal(biglietti.length, 1, 'senza biglietto il server non si chiama');
+    assert.ok(senza.out.includes(FC.AVVISO_SENZA_BIGLIETTO), senza.out);
+  } finally {
+    await canale.chiudi();
+    togliCartella(dir);
+  }
 });
