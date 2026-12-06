@@ -155,33 +155,7 @@ async function prototipi() {
   return out;
 }
 
-async function vecchiPrototipi() {
-  const f = document.createElement('iframe');
-  document.body.appendChild(f);
-  const w = f.contentWindow;
-  const D = Object.getOwnPropertyDescriptor;
-  const casi = {
-    contentWindow: D(w.HTMLIFrameElement.prototype, 'contentWindow').get,
-    contentDocument: D(w.HTMLIFrameElement.prototype, 'contentDocument').get,
-    appendChild: w.Node.prototype.appendChild,
-    append: w.Element.prototype.append,
-    innerHTML: D(w.Element.prototype, 'innerHTML').set,
-    attachShadow: w.Element.prototype.attachShadow,
-    toString: w.Function.prototype.toString,
-    open: w.open,
-    getContext: w.HTMLCanvasElement.prototype.getContext,
-    toDataURL: w.HTMLCanvasElement.prototype.toDataURL,
-    push: w.Array.prototype.push,
-  };
-  const out = {};
-  for (const k of Object.keys(casi)) {
-    const g = casi[k];
-    out[k] = typeof g === 'function' && Object.getPrototypeOf(g) === w.Function.prototype && g instanceof w.Function;
-  }
-  return out;
-}
-
-test('r2 i sostituti di Filo in un riquadro vuoto sono funzioni di quel riquadro, come i nativi', async ({ openTab, testServer }) => {
+test('i sostituti di Filo in un riquadro vuoto sono funzioni di quel riquadro, come i nativi', async ({ openTab, testServer }) => {
   test.setTimeout(90_000);
   const pagina = testServer.html('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
   const page = await openTab(pagina);
