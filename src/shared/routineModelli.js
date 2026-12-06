@@ -78,17 +78,34 @@
    * Costo al mese e durata di una fase con lo sforzo scelto ('' = la partenza): { testo, perche }, o null per una fase
    * senza stima. Si legge dove si decide (filo_design.txt § GESTIONE DEI MODELLI).
    */
-  function stimaDi(ruolo, effort) {
+  function stimaDi(ruolo, effort, parte = '') {
     const r = RUOLI.find((x) => x.id === ruolo) || {};
     const s = r.stima;
     const sforzo = effort || (r.partenza && r.partenza.effort) || '';
     if (!s || !s.sforzi[sforzo]) return null;
-    const mese = (k) => Math.round((s.dollariAVerifica * s.sforzi[k][0] * s.aSettimana * 52 / 12) / 10) * 10;
+    // La fase di una classe costa quello che parte per lei (#2506): niente con lo sguardo, la sola prima verifica col
+    // mandato corto, la catena misurata altrimenti. La stessa base del riquadro delle classi (stimaParte).
+    if (r.classe && parte === 'sguardo') {
+      return { testo: `Con lo sguardo questa fase non parte: dopo due «no» vale la ${nomeRuolo('verifier-nascosto')}.`, perche: stimaParte(r.classe, 'sguardo').perche };
+    }
+    const corto = r.classe && parte === 'verifica';
+    const aVerifica = corto ? PRIMA_VERIFICA.dollari / PRIMA_VERIFICA.lavori : s.dollariAVerifica;
+    const mese = (k) => Math.round((aVerifica * s.sforzi[k][0] * s.aSettimana * SETTIMANE_AL_MESE) / 10) * 10;
     return {
-      testo: `Sforzo ${sforzo}: circa ${mese(sforzo)} $ al mese, una verifica in circa ${s.sforzi[sforzo][1]} minuti.`,
-      perche: `Stima con ${s.aSettimana} verifiche a settimana. Base: ${s.base}; gli altri sforzi in proporzione. `
+      testo: `Sforzo ${sforzo}: circa ${mese(sforzo)} $ al mese${corto ? ' più i controlli stretti' : ''}, una verifica in circa ${s.sforzi[sforzo][1]} minuti.`,
+      perche: `Stima con ${s.aSettimana} ${corto ? 'lavori' : 'verifiche'} a settimana. Base: ${corto ? `la prima verifica di un lavoro, ${PRIMA_VERIFICA.dollari} $ su ${PRIMA_VERIFICA.lavori} lavori dal 7 al 14 novembre, Opus a sforzo high` : s.base}; gli altri sforzi in proporzione. `
         + `Al mese: ${Object.keys(s.sforzi).map((k) => `${k} circa ${mese(k)} $`).join(', ')}.`,
     };
+  }
+
+  /**
+   * Il motivo per cui un campo di una fase non conta, o '': ogni fase che vale «come» lei ha la sua partenza per quel
+   * campo, che il server applica sopra (la Verifica e lo sforzo, #2506). PURA.
+   */
+  function sostituitoDalleFasi(ruolo, campo) {
+    const fasi = RUOLI.filter((x) => x.come === ruolo);
+    if (!fasi.length || !fasi.every((x) => x.partenza && x.partenza[campo])) return '';
+    return `${NOME_CAMPO[campo] || campo} di ${nomeRuolo(ruolo)}: non conta, ogni fase qui sotto ha il suo.`;
   }
 
   const tondo = (n) => Math.round(n / 10) * 10;
