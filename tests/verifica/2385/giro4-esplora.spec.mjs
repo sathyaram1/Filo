@@ -85,7 +85,9 @@ setTimeout(() => { window.__esiti.prima = 1; window.print(); window.__esiti.aler
     await new Promise((r) => setTimeout(r, 2000));
     const { execFileSync } = await import('node:child_process');
     try { execFileSync('import', ['-window', 'root', 'tests/.shots/giro4-stampa-schermo.png']); } catch (e) { console.log('[esplora] import:', e.message); }
-    await new Promise((r) => setTimeout(r, 2000));
+    await new Promise((r) => setTimeout(r, 7000));
+    try { execFileSync('import', ['-window', 'root', 'tests/.shots/giro4-stampa-dopo.png']); } catch (e) { console.log('[esplora] import:', e.message); }
+    console.log('[esplora] ferme:', await page.locator('.dash-pagina-ferma').count());
     const r = await esiti(app, id);
     console.log('[esplora] dialoghi:', JSON.stringify(r), 'aperte:', JSON.stringify(await aperte(app)));
     expect(r && r.alert, 'alert non resta appeso a una finestra di dialogo').toBe(1);
