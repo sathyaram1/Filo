@@ -1083,6 +1083,9 @@
     FILO_PAGINE_CAMBIATE: 'filo_pagine_cambiate',
     // ANNUNCIO (main → schede): Filo ha scritto di sua iniziativa. { chat, i, ts, testo, fuso }.
     FILO_PARLA: 'filo_parla',
+    // ANNUNCIO (main → pagine di Filo): la conversazione di una scheda osservata ha un turno o una riga nuova (#2876).
+    // { chat }; la home rilegge la coda del filo.
+    OSSERVA_AGGIORNATA: 'osserva_aggiornata',
     // Una riga scritta in chat senza passare da un modello: la risposta a un
     // comando con lo slash (l'elenco dei comandi, la conferma di un timer, il
     // resoconto del riordino), il comando di terminale che l'utente ha digitato

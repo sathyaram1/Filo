@@ -125,6 +125,11 @@
       description: 'toglie il blocco.',
       properties: { scheda: I() }, required: [],
     },
+    OSSERVA_SCHEDA: {
+      via: ['scheda', 'osserva'],
+      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette.',
+      properties: { scheda: I(), spegni: B() }, required: [],
+    },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],
       description: 'chiude schede per numero, sito o tutte, meno tranne; tutte e sito lasciano aperta questa chat.',

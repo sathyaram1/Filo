@@ -645,6 +645,7 @@
     MOSTRA_SCHEDA: () => 'portato su una scheda',
     BLOCCA_SCHEDA: (n) => (n > 1 ? `bloccato ${n} schede` : 'bloccato una scheda'),
     SBLOCCA_SCHEDA: (n) => (n > 1 ? `sbloccato ${n} schede` : 'sbloccato una scheda'),
+    OSSERVA_SCHEDA: () => 'cambiato l\'osservazione di una scheda',
     SALVA_PER_DOPO: (n) => (n > 1 ? `salvato ${n} pagine per dopo` : 'salvato una pagina per dopo'),
     CERCA_IMMAGINE: (n) => (n > 1 ? `cercato ${n} immagini` : 'cercato un\'immagine'),
     RINOMINA_FILE: () => 'dato un nome ai file',
@@ -1632,7 +1633,7 @@
       // partirebbe a nome dell'utente. Il popup non invia nulla: mostra il testo
       // e aspetta l'OK, esattamente come nella sidebar (che già fa così).
       // Le azioni distruttive (livello 3) e i comandi restano a click esplicito.
-      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE'];
+      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA'];
       // Una difesa abbassata (#530) vuole la parola, ma non è distruttiva: il box si apre da solo come il popup.
       if (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso)) {
         btn.dataset.autoConfirm = '1';

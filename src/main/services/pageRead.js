@@ -1036,8 +1036,19 @@ function urlConParole(modulo, parole) {
   return u.href;
 }
 
+// Il testo intero di una scheda aperta, con la stessa lettura di LEGGI_PAGINA ma senza la rete: chi osserva una scheda
+// (#2876) lo confronta con la lettura prima. → { ok, url, titolo, testo } | { ok: false }; lancia se la scheda tace.
+async function testoDellaScheda(wc) {
+  if (!wc || (wc.isDestroyed && wc.isDestroyed())) return { ok: false };
+  const url = wc.getURL();
+  const l = await leggiLaScheda(wc, `${wc.id}|osserva`, url, 0);
+  const e = l && (l.esito || l.vuota);
+  return e ? { ok: true, url: e.url || url, titolo: e.titolo || '', testo: String(e.testo || '') } : { ok: false };
+}
+
 const api = {
   leggiPagina,
+  testoDellaScheda,
   contestoChat,
   annotaLink,
   linkNelTesto,

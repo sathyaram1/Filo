@@ -24,6 +24,7 @@
     MOSTRA_SCHEDA: ['_titolo'],
     BLOCCA_SCHEDA: ['_titolo'],
     SBLOCCA_SCHEDA: ['_titolo'],
+    OSSERVA_SCHEDA: ['_titolo'],
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
   };

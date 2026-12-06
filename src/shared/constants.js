@@ -2840,6 +2840,9 @@
     avvisoSchermoPieno: { durataMs: 3000 },
     // Quanto resta il riquadro con la percentuale dopo Ctrl +/−, Ctrl+rotella, pizzico o la chat (#1284).
     zoomPagina: { riquadroMs: 2000 },
+    // La scheda osservata (#2876): quanto silenzio dopo l'ultimo cambio prima di leggere (i messaggi ravvicinati fanno
+    // un turno solo) e quanti turni in un'ora prima di smettere con un avviso. Preferenze → Avanzate e IMPOSTA_PREFERENZA.
+    osserva: { attesaMs: 1500, turniOra: 60 },
     // La home (#2372): le lettere che col doppio tocco lanciano un'azione (di serie nessuna, src/shared/doppioTocco.js)
     // e la pausa nello scrivere prima che la ricerca nella colonna porti il filo sul risultato più probabile.
     doppioTocco: { sogliaMs: 350, lettere: [] },
@@ -3346,6 +3349,15 @@
     const o = v && typeof v === 'object' ? v : {};
     return { riquadroMs: durataDentro(o.riquadroMs, ZOOM_PAGINA_LIMITI.riquadroMs, DEFAULT_SETTINGS.zoomPagina.riquadroMs) };
   }
+  const OSSERVA_LIMITI = Object.freeze({ attesaMs: Object.freeze([300, 10000]), turniOra: Object.freeze([1, 600]) });
+  function opzioniOsserva(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    const d = DEFAULT_SETTINGS.osserva;
+    return {
+      attesaMs: durataDentro(o.attesaMs, OSSERVA_LIMITI.attesaMs, d.attesaMs),
+      turniOra: durataDentro(o.turniOra, OSSERVA_LIMITI.turniOra, d.turniOra),
+    };
+  }
   const RICERCA_FILO_LIMITI = Object.freeze({ pausaMs: Object.freeze([0, 3000]) });
   function opzioniRicercaFilo(v) {
     const o = v && typeof v === 'object' ? v : {};
@@ -3794,6 +3806,8 @@
     opzioniAvvisoSchermoPieno,
     ZOOM_PAGINA_LIMITI,
     opzioniZoomPagina,
+    OSSERVA_LIMITI,
+    opzioniOsserva,
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
     ANTEPRIMA_SCHEDE_LIMITI,

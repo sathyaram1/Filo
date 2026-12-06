@@ -157,6 +157,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `check` | Spunta: fatto (stato) |
 | `warning` | Triangolo con "!": avviso (stato) |
 | `blocked` | Cerchio barrato: bloccato (stato) |
+| `osserva` | Occhio con tre raggi sopra: Filo di guardia su una scheda, che fa da solo quello che ci arriva |
 
 ### Icone delle azioni dell'agente
 

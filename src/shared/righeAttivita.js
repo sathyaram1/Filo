@@ -251,6 +251,12 @@
       const o = a._output || {};
       return aPezzi('🔓', [o.gia ? 'Non era bloccata ' : 'Sbloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
+    OSSERVA_SCHEDA: (a) => {
+      const o = a._output || {};
+      const nome = fra(o.titolo || a._titolo) || '«la scheda»';
+      if (a.spegni === true) return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
+      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', nome]);
+    },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
       return aPezzi('🔖', ['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
@@ -583,6 +589,7 @@
     RIPRENDI_AUDIO: 'Musica non ripartita',
     PAUSA_AUDIO: 'Niente messo in pausa', MOSTRA_SCHEDA: 'Scheda non trovata',
     BLOCCA_SCHEDA: 'Scheda non bloccata', SBLOCCA_SCHEDA: 'Scheda non sbloccata',
+    OSSERVA_SCHEDA: 'Osservazione non cambiata',
     SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata',
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
     LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto',

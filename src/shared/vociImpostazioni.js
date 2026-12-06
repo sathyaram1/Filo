@@ -68,6 +68,8 @@
         pannelloUscita: 'pannelloDestro.uscitaMs',
         avvisoSchermoPienoDurata: 'avvisoSchermoPieno.durataMs',
         zoomRiquadroDurata: 'zoomPagina.riquadroMs',
+        osservaAttesa: 'osserva.attesaMs',
+        osservaTurniOra: 'osserva.turniOra',
         aggiornamentiAutomatici: 'aggiornamenti.automatici',
         aggiornamentiInstalla: 'aggiornamenti.installa',
         propostaEmailAttiva: 'propostaEmail.attiva',

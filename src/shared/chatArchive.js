@@ -537,6 +537,9 @@
     if (rispostaA) out.rispostaA = rispostaA;
     // Scritto nell'Aiuto sopra un sito: riletto è testo da fuori (#1508, src/shared/filoContesto.js → daFuoriDi).
     if (role === 'user' && turn.daPagina === true) out.daPagina = true;
+    // Della conversazione di una scheda osservata (#2876): dell'utente è il testo scritto da altri su quel sito, riletto
+    // è testo da fuori come sopra; di Filo è una riga dell'osservatore (spenta, saltata).
+    if (typeof turn.osservata === 'string' && turn.osservata.trim()) out.osservata = turn.osservata.trim().slice(0, 200);
     // Le schede lasciate nel messaggio (#2085): il filo ridisegna i gettoni anche a scheda chiusa.
     const G = global.SN_SCHEDE_IN_CHAT;
     if (role === 'user' && G && Array.isArray(turn.schede) && turn.schede.length) {

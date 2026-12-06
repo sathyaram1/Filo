@@ -883,6 +883,16 @@
     });
     try {
       global.chrome.runtime.onMessage.addListener((m) => {
+        // #2876 — un turno della scheda osservata è scritto da un'altra strada: entra al suo posto, anche se la home sta
+        // rispondendo adesso (allora appena ha finito).
+        if (m && m.type === MSG.OSSERVA_AGGIORNATA) {
+          const prova = (n) => {
+            if (d && d.occupata() && n > 0) { setTimeout(() => prova(n - 1), 1000); return; }
+            allinea({ daAltrove: true }).catch(() => {});
+          };
+          prova(120);
+          return;
+        }
         if (m && m.type === MSG.FILO_PAGINE_CAMBIATE) {
           // Una visita e il titolo che la pagina si dà subito dopo: una rilettura sola.
           clearTimeout(attesaPagine);
