@@ -1405,7 +1405,7 @@
     for (const [id, s] of roleStime) {
       // Non letta, la scelta non ha ancora un costo da mostrare: sarebbe già una risposta.
       const v = roleScelta(`${id}.effort`);
-      const stima = v === null ? null : RM.stimaDi(id, v);
+      const stima = v === null ? null : RM.stimaDi(id, v, parteDellaFase(id));
       s.textContent = stima ? stima.testo : '';
       s.title = stima ? stima.perche : '';
     }
