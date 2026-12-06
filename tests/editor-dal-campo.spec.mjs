@@ -298,7 +298,7 @@ test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
-      globalThis.__aiutoVisto.push(sistema);
+      globalThis.__aiutoVisto.push(tuttoIlTesto(messages));
       return { ...base, text: JSON.stringify({ text: 'Fatto: più breve.', formatta: [{ op: 'riscrivi', target: 'selection', testo: 'Ci vediamo giovedì.' }] }) };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risponde;
