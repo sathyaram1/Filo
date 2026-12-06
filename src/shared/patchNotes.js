@@ -34,6 +34,7 @@
         { testo: 'La protezione fingerprinting vale anche nei riquadri che un sito nasconde dentro i suoi componenti. E un riquadro vuoto creato da un sito non lascia più capire che stai usando Filo, nemmeno con la protezione spenta.', segnalazione: 798 },
         { testo: '«Salva per dopo» col tasto o chiesto a Filo mette di nuovo da parte la pagina anche se non ci avevi ancora cliccato sopra.', segnalazione: 2927 },
         { testo: 'Nel terminale della home, il testo che mandi a un comando in corso e che lui non legge viene scartato quando il comando finisce, invece di partire come un comando nuovo, e sotto il comando lo leggi. Con PowerShell e il Prompt dei comandi la casella per scrivere al comando non c\'è, perché lì non si può scartare.', segnalazione: 892 },
+        { testo: 'Nella home la conversazione arriva fino al campo di scrittura: la freccia che la ripiegava non c\'è più, perché le app stanno già nella griglia a destra.', segnalazione: 2872 },
       ],
     },
     {
