@@ -8,8 +8,25 @@ const MAX_LETTI = 50000;
 const GIORNI_RICORDO = 30;
 const inizioRicordo = (ora = Date.now()) => ora - GIORNI_RICORDO * 24 * 3600 * 1000;
 
-// Pieno, il registro toglie dalla lettura che ha portato più voci: una pagina che nasconde migliaia di codici finti
-// consuma solo il proprio posto, e il codice vero letto altrove resta. Prova: tests/unit/usciteSegreti.test.mjs.
+// Pieno, si toglie dal lotto che ha portato più voci: una pagina che nasconde migliaia di codici finti, o un elenco di
+// dati incollato, consuma solo il proprio posto, e quello arrivato altrove resta. Vale per i segreti letti e per le
+// impronte di quello che l'utente ha scritto (#810.30). Prova: tests/unit/usciteSegreti.test.mjs.
+// `voci`: chiave → { lotto }; `lotti`: lotto → Set delle chiavi, nell'ordine in cui sono arrivate.
+function sfoltisciPerLotti(voci, lotti, max) {
+  const pieno = voci.size > max;
+  while (voci.size > max) {
+    let piu = null;
+    for (const [lotto, chiavi] of lotti) if (!piu || chiavi.size > piu.chiavi.size) piu = { lotto, chiavi };
+    for (const k of piu.chiavi) {
+      if (voci.size <= max) break;
+      voci.delete(k);
+      piu.chiavi.delete(k);
+    }
+    if (!piu.chiavi.size) lotti.delete(piu.lotto);
+  }
+  return pieno;
+}
+
 // `saturo`: il registro ha tolto voci, o è arrivato un testo con più segreti di quanti se ne raccolgano (#1474).
 function registro(max = MAX_LETTI, { cambiato = () => {}, saturo = () => {} } = {}) {
   const voci = new Map();
