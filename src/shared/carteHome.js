@@ -94,7 +94,8 @@
   // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
   // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
   const PREFISSO_COLLEGAMENTO = 'sito:';
-  const collegamento = (id) => typeof id === 'string' && /^sito:\S{1,200}$/.test(id);
+  const COLLEGAMENTO = new RegExp(`^${PREFISSO_COLLEGAMENTO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\S{1,200}$`);
+  const collegamento = (id) => typeof id === 'string' && COLLEGAMENTO.test(id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
   const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
