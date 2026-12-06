@@ -59,13 +59,6 @@ test('r1 una scheda chiusa mentre il server dell\'icona era giù, e una pagina c
 
     // Una pagina salvata che la 0.3.0 aveva segnato «senza icona» dopo un guasto passeggero: quel segno toglieva anche
     // l'indirizzo dichiarato.
-    await app.evaluate(async () => {
-      const { STORAGE_KEYS } = globalThis.SN_CONST;
-      const chiave = STORAGE_KEYS.SAVED_PAGES;
-      const r = await chrome.storage.local.get(chiave);
-      const p = Number(globalThis.__portaR1);
-      return p;
-    }).catch(() => {});
     const { STORAGE_KEYS } = await app.evaluate(() => globalThis.SN_CONST);
     await app.evaluate(async (_e, { chiave, p }) => {
       const r = await chrome.storage.local.get(chiave);
