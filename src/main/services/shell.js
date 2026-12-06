@@ -175,9 +175,14 @@ function comandoPerPosix(command) {
 // stdout e stderr sono due tubi: l'errore di un comando poteva arrivare dopo il suo marcatore e finire sotto il comando
 // dopo. Il segno su stderr chiude anche quel tubo; chi ha chiuso lo stderr della shell lo aspetta al più ATTESA_ERR_MS.
 // Una riga sola: bash legge lo stdin a byte, e un comando che chiede (`cp -i`) si prendeva i marcatori come risposta.
+// #892.3 — il testo mandato al comando che lui non ha letto la shell lo eseguirebbe come comando suo: finito il comando
+// la shell legge e scarta tutto fino al segno FINEIN, che la sessione scrive quando vede DRENA, e conta le righe scartate.
 function righePosix(command, sid, n) {
-  return `${comandoPerPosix(command)}; __filo_s=$?; printf 'FILO_EFINE_${sid}:${n}\\n' >&2; `
-    + `printf 'FILO_META_${sid}:%s:%s\\n' "$__filo_s" "$PWD"\n`;
+  return `${comandoPerPosix(command)}; __filo_s=$?; printf 'FILO_DRENA_${sid}:${n}\\n'; __filo_d=0; `
+    + `while IFS= read -r __filo_l; do [ "$__filo_l" = 'FILO_FINEIN_${sid}:${n}' ] && break; `
+    + `[ -n "$__filo_l" ] && __filo_d=$((__filo_d + 1)); done; `
+    + `[ "$__filo_d" -gt 0 ] && printf 'FILO_AVANZI_${sid}:%s\\n' "$__filo_d"; `
+    + `printf 'FILO_EFINE_${sid}:${n}\\n' >&2; printf 'FILO_META_${sid}:%s:%s\\n' "$__filo_s" "$PWD"\n`;
 }
 const ATTESA_ERR_MS = 800;
 
@@ -198,6 +203,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
+      drena: true,
     };
   }
   if (shell === 'cmd') {
@@ -240,6 +246,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
+      drena: true,
     };
   }
   // PowerShell (default). `-Command -` legge ed esegue da stdin in modo
@@ -282,6 +289,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     sid,
     cwd: startCwd,
     dead: false,
+    // La casella «Invio testo al comando…» c'è solo dove il testo non letto si scarta (write).
+    testoAlComando: cfg.drena === true,
     ready: false,
     proc: null,
     queue: [],        // comandi in attesa: { command, cb }
@@ -292,6 +301,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   };
 
   const META_PREFIX = `FILO_META_${sid}:`;
+  const DRENA_PREFIX = `FILO_DRENA_${sid}:`;
+  const AVANZI_PREFIX = `FILO_AVANZI_${sid}:`;
   const RDY_LINE = `FILO_RDY_${sid}`;
   const ERR_PREFIX = `FILO_EFINE_${sid}:`;
   const ERR_RE = new RegExp(`${ERR_PREFIX}(\\d+)\\n`);
@@ -370,7 +381,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     inAttesa = null;
     const cur = session.current;
     session.current = null;
-    if (cur && cur.cb.onExit) cur.cb.onExit({ code: attesa.code, cwd: attesa.cwd });
+    if (cur && cur.cb.onExit) cur.cb.onExit({ code: attesa.code, cwd: attesa.cwd, ...(cur.avanzi ? { avanzi: cur.avanzi } : {}) });
     pump();
   }
 
@@ -410,6 +421,21 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
       return;
     }
     if (!session.ready) return; // rumore pre-pronto (es. prompt iniziale di cmd)
+
+    const iDrena = line.indexOf(DRENA_PREFIX);
+    if (iDrena !== -1) {
+      const before = line.slice(0, iDrena);
+      if (before) { flushBlanks(); emitOut(before); }
+      session._pendingBlank = 0;
+      if (session.current) session.current.drenando = true;
+      // L'a capo davanti chiude un testo mandato senza: il segno deve stare su una riga sua.
+      try { proc.stdin.write(`\nFILO_FINEIN_${sid}:${line.slice(iDrena + DRENA_PREFIX.length)}\n`); } catch (_) {}
+      return;
+    }
+    if (line.startsWith(AVANZI_PREFIX)) {
+      if (session.current) session.current.avanzi = parseInt(line.slice(AVANZI_PREFIX.length), 10) || 0;
+      return;
+    }
 
     // Marcatore di fine comando: può arrivare "incollato" a output senza newline.
     const idx = line.indexOf(META_PREFIX);
@@ -461,8 +487,12 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     pump();
   }
 
+  // Il testo va al comando in corso, mai alla shell: senza comando, col comando già finito, o su una shell che non
+  // scarta le righe non lette (PowerShell, cmd), lo leggerebbe lei come comando suo, fuori dai livelli (#892.3).
   function write(text) {
-    try { proc.stdin && proc.stdin.write(String(text == null ? '' : text)); } catch (_) {}
+    const cur = session.current;
+    if (session.dead || !cfg.drena || !cur || cur.drenando) return false;
+    try { proc.stdin.write(String(text == null ? '' : text)); return true; } catch (_) { return false; }
   }
 
   function chiudi() {

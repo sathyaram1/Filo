@@ -258,7 +258,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   } catch (_) {}
   const dove = displayCwd(cartellaDelComando(cwd));
   const parti = [
-    'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
+    daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
     ...(dove ? ['\nCartella di lavoro:\n', { citazione: dove, nuda: true }] : []),
     ...(motivo ? [`\nPerché te lo chiedo: ${motivo}`] : []),
     ...(d.perche ? [`\n\n${d.perche}`] : []),
