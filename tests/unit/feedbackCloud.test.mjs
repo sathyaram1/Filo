@@ -922,8 +922,8 @@ test('elenca dalla copia fissata degli strumenti trova il biglietto nel clone e 
   const canale = await canaleFinto((b) => { biglietti.push(b.ticket); return { body: { ok: true, resto: [], voci: [] } }; });
   const env = { ...process.env, FILO_ROUTINE: '1', FILO_ROUTINE_API: canale.url };
   delete env.FILO_ROUTINE_TICKET; delete env.FILO_REPO_ROOT; delete env.FILO_TOOLS_ROOT;
-  const lancia = () => new Promise((ok) => {
-    const f = spawn(process.execPath, [join(copia, 'scripts', 'schede.mjs'), 'elenca', '--cartella', join(dir, 'schede')], { cwd: clone, env });
+  const lancia = (cartella = join(dir, 'schede')) => new Promise((ok) => {
+    const f = spawn(process.execPath, [join(copia, 'scripts', 'schede.mjs'), 'elenca', '--cartella', cartella], { cwd: clone, env });
     let out = '';
     f.stdout.on('data', (d) => { out += d; });
     f.stderr.on('data', (d) => { out += d; });
