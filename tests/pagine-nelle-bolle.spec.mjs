@@ -668,8 +668,6 @@ document.getElementById('leggi').onclick = async () => { window.__esiti.leggi = 
   const aperta = (url) => app.evaluate(({ BrowserWindow }, m) => BrowserWindow.getAllWindows()
     .some((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === m)), url);
   try {
-    // La lettura di un indirizzo della rete locale si rifiuta: l'articolo la porta lo legge dalla sua scheda aperta.
-    await app.evaluate(({ BrowserWindow }, url) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.openTab(url, { activate: false }), articolo);
     await modelloFinto(app, giri(pagina('p1', NOTIZIE, 'Notizie')));
     await chiedi(page, 'una pagina di notizie');
     await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
