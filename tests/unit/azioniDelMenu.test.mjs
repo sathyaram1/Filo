@@ -132,7 +132,7 @@ const FORME = [
   new RegExp(String.raw`\{\s*etichetta:\s*${S},(?:\s*\w+:\s*[^,{}]+,)*?\s*fai:`, 'g'),
   new RegExp(String.raw`\b(?:actions|azioni):\s*\[\s*\{\s*label:\s*${S}`, 'g'),
 ];
-// `etichetta: cond ? 'Riapri la chat' : 'Ripiega la chat'` con la sua azione sulla stessa riga: tutte e due le voci.
+// `etichetta: cond ? 'Mostra X' : 'Nascondi X'` con la sua azione sulla stessa riga: tutte e due le voci.
 const DUE = /\{\s*etichetta:\s*[^'"`{}\n]+\?\s*(['"`])((?:(?!\1).)+?)\1\s*:\s*(['"`])((?:(?!\3).)+?)\3,\s*fai:/g;
 const DOVE = ['pages', 'renderer', 'main', 'shared', 'content'].map((d) => join(ROOT, 'src', d));
 function sorgenti(dir) {
