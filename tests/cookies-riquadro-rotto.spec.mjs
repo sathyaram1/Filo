@@ -46,7 +46,9 @@ async function serve() {
       return;
     }
     if (u.pathname === '/due') {
-      const ri = (id) => `<iframe id="${id}" width="400" height="220" style="border:0" src="http://b.localhost:${porta}/post?n=${id}"></iframe>`;
+      const h = u.searchParams.get('h') || 'b';
+      const p = u.searchParams.get('p') || 'post';
+      const ri = (id) => `<iframe id="${id}" width="400" height="220" style="border:0" src="http://${h}.localhost:${porta}/${p}?n=${id}"></iframe>`;
       html(`<p>articolo</p>${ri('r1')}<p>mezzo</p>${ri('r2')}`);
       return;
     }
