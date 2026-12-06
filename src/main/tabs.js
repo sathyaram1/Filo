@@ -3939,6 +3939,14 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-frame-navigate', (event) => this._sbRiquadro(tab, wc, event));
+    // Un collegamento al web dentro la cornice di una pagina del computer: la cornice legge solo file, quindi col clic il
+    // sito si apre in una scheda normale, come dalla pagina principale (#1905.12, #2886.2).
+    wc.on('will-frame-navigate', (event) => {
+      const url = String((event && event.url) || '');
+      if (!event || event.isMainFrame !== false || !WEB.test(url) || !FileDelComputer.inSessioneDiFile(wc)) return;
+      event.preventDefault();
+      this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
+    });
     // Un riquadro che arriva al sito passando da un rimando del server (il contatore di clic di un annuncio) si giudica a ogni tappa.
     wc.on('will-redirect', (event) => { if (event && event.isMainFrame === false) this._sbRiquadro(tab, wc, event); });
     wc.on('will-navigate', (event, url) => {
