@@ -25,6 +25,7 @@
         { testo: 'La correzione automatica funziona anche su Discord, su X e negli editor di articoli come CKEditor, e corregge l\'ultima parola quando vai a capo. Ctrl+Z la annulla anche lì.', segnalazione: 1447 },
         { testo: 'Il tasto destro offre Incolla e Detta in tutti i campi dove scrivi, anche in quelli dove prima il menu era ridotto. «Menu di …» compare su più siti che hanno un loro menu, e se lo scegli dove il sito non ne ha uno resta nel resto della pagina.', segnalazione: [471, 589, 975] },
         { testo: 'I documenti che Filo trova in una cartella di rete aggiunta da te hanno di nuovo il bottone e si aprono, in chat come nell\'Aiuto. Nell\'Aiuto, dopo più ricerche, il bottone apre sempre il documento di cui parla Filo, e un nome lungo si legge intero passandoci sopra.', segnalazione: [1499, 947] },
+        { testo: 'A schermo intero menu, schede e barra laterale restano al loro posto mentre li usi. Esc chiude il menu di Filo anche sui siti che si tengono il tasto, e un video che entra ed esce di colpo dallo schermo intero non lascia più Filo bloccato lì.', segnalazione: [1715, 858, 859, 1343, 1461] },
       ],
     },
     {
