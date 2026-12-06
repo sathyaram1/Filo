@@ -120,7 +120,10 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   canvas, WebGL e audio: una pagina che crea un `iframe` vuoto e ne usa le
   funzioni legge senza la guardia. Le regole, provate negli spec:
   il preload entra in `srcdoc`, `data:`, `blob:` e negli indirizzi veri, non in
-  `about:blank`; il riquadro vuoto lo prepara la finestra che lo contiene,
+  `about:blank`, e l'elenco sta in un posto solo (`CON_PRELOAD` in
+  `vie-dei-riquadri.js`): chi avvia il preload lo legge, chi prepara da fuori
+  prende tutto il resto. Due elenchi darebbero a un documento due guardie, che
+  annullano il rumore, o nessuna (#798.7). Il riquadro vuoto lo prepara la finestra che lo contiene,
   dall'elemento (`contentWindow`, `contentDocument`) e, per indice o per nome,
   appena entra nel documento: dalle funzioni che inseriscono (nodi e testo
   HTML, anche nelle ombre) nella stessa riga, dall'osservatore per ciò che
