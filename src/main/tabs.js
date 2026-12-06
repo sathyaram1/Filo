@@ -845,6 +845,7 @@ class TabManager {
     this.contentFullscreen = on;
     this.schedeInAlto.azzera();
     this.strato.nascondi();
+    Finestrelle.chiudiTutte(this.win);
     this.layout();
     try {
       if (typeof this.win.setFullScreen === 'function') this.win.setFullScreen(on);
