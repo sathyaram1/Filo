@@ -53,19 +53,3 @@ test('r1 cliccato subito e poi un tremito di due pixel sul risultato cliccato, l
   const { vai, da } = await page.evaluate(() => ({ vai: window.__vai, da: window.__sceltaVai }));
   expect(vai.slice(da).filter((v) => v.chat !== 'c190'), 'il centro resta su quello cliccato').toEqual([]);
 });
-
-test('esplora: frecce premute subito dopo l\'ultima lettera, poi l\'elenco nuovo', async ({ app, openTab }) => {
-  test.setTimeout(90_000);
-  const { page } = await prepara(app, openTab);
-  const t0 = await page.evaluate(() => {
-    const campo = document.querySelector('#cercaInput');
-    campo.value = 'orche';
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
-    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
-    window.__vai = [];
-    return Date.now();
-  });
-  await expect(page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'orchidee' })).toHaveCount(0, { timeout: 8_000 });
-  await page.waitForTimeout(Math.max(0, t0 + PAUSA + 800 - Date.now()));
-  console.log('FRECCE', JSON.stringify(await page.evaluate(() => window.__vai)));
-});
