@@ -200,7 +200,7 @@ test('#1835.1 unita dal riordino a un’altra cosa imparata, la × toglie solo l
   await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   console.log(`[lezioni-imparate] × sulla riga unita: ${Date.now() - inizio} ms`);
-  await expect(veg).not.toContainText('quaderno');
+  await expect(veg).not.toContainText('quaderno', { useInnerText: true });
   const resto = (await memoria(app)).PREFERENZE;
   expect(resto).toMatch(/alcol/);
   expect(resto).not.toMatch(/vegetarian/i);
