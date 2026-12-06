@@ -115,6 +115,7 @@
       if (n !== t) nuove.set(t.id, n);
     }
     if (nuove.size) d.riscrivi((t) => nuove.get(t.id) || t);
+    if (d.tutti().some((t) => /^data:/i.test(typeof t.favicon === 'string' ? t.favicon : ''))) riordinaIcone();
   }
 
   async function list() {
