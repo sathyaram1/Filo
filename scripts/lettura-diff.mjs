@@ -3,7 +3,7 @@
 // repo. Regole: tests/unit/letturaDiff.test.mjs. Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>]
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOOLS_ROOT, repoDelLavoro, absolutizeOutput, absolutizeRecipe } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
