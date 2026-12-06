@@ -29,16 +29,18 @@ function bersaglio() {
 const rmDi = (c) => (process.platform === 'win32' ? `Remove-Item -Recurse -Force "${c}"` : `rm -rf "${c}"`);
 const attesaDi = (s) => (process.platform === 'win32' ? `Start-Sleep -Seconds ${s}` : `sleep ${s}`);
 
-async function lancia(page, comando) {
+async function lancia(page, comando, { lungo = true } = {}) {
   const input = page.locator('#input');
+  const prima = await page.locator('.dash-term-cmd').count();
   await input.fill(`/${comando}`);
   await input.press('Enter');
   const conferma = page.locator(CONFIRM_HOST);
   await Promise.race([
     conferma.waitFor({ state: 'visible', timeout: 4_000 }).then(() => clickConfirm(page, 'ok')).catch(() => {}),
-    page.locator('.dash-term-stdin').last().waitFor({ state: 'visible', timeout: 4_000 }).catch(() => {}),
+    expect(page.locator('.dash-term-cmd')).toHaveCount(prima + 1, { timeout: 4_000 }).catch(() => {}),
   ]);
-  await expect(page.locator('.dash-term-stdin').last()).toBeVisible({ timeout: 8_000 });
+  await expect(page.locator('.dash-term-cmd')).toHaveCount(prima + 1, { timeout: 8_000 });
+  if (lungo) await expect(page.locator('.dash-term-stdin').last()).toBeVisible({ timeout: 8_000 });
 }
 
 test('scritta nella casella sotto un comando che non la legge, una cancellazione non parte e lo si dice', async ({ app }) => {
