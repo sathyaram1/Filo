@@ -377,7 +377,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     inAttesa = null;
     const cur = session.current;
     session.current = null;
-    if (cur && cur.cb.onExit) cur.cb.onExit({ code: attesa.code, cwd: attesa.cwd });
+    if (cur && cur.cb.onExit) cur.cb.onExit({ code: attesa.code, cwd: attesa.cwd, ...(cur.avanzi ? { avanzi: cur.avanzi } : {}) });
     pump();
   }
 
