@@ -54,7 +54,6 @@ test('r1 un riquadro della stessa origine dentro un\'ombra esporta il canvas del
   await page.goto(pagina + '?off');
   await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
   const off = await page.evaluate(letture, urls);
-  console.log(JSON.stringify({ on, off }));
   expect(on.pagina).not.toBe(off.pagina);
   expect(on.fuori, 'fuori dall\'ombra').toBe(on.pagina);
   for (const k of ['scritto', 'aggiunto', 'dopo', 'srcdoc']) expect.soft(on[k], `${k}: col rumore della pagina`).toBe(on.pagina);
