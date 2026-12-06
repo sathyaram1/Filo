@@ -399,8 +399,9 @@ export function dentroBudget(voci, max = ELENCO_MAX_BYTE, maxVoci = ELENCO_MAX_V
 }
 
 // ─── I rifiuti di scrittura (#2188) ─────────────────────────────────────────
-// Un Edit o un Write che Claude Code rifiuta è un turno pagato per niente. Il conto viaggia nella nota NOTA_RIFIUTI
-// perché il server rifiuta un rapporto con un campo che non conosce; `rapporti --rifiuti` la rilegge con leggiNotaRifiuti.
+// Un Edit o un Write che Claude Code rifiuta è un turno pagato per niente. Il conto viaggia solo nella nota NOTA_RIFIUTI,
+// che l'owner legge com'è (il server non guarda le chiavi del rapporto, solo i suoi 64 KB): un campo accanto la
+// duplicherebbe. `rapporti --rifiuti` la rilegge con leggiNotaRifiuti.
 export const STRUMENTI_SCRITTURA = Object.freeze(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 export const NOTA_RIFIUTI = 'rifiuti di scrittura';
 export const RIFIUTO_NON_LETTO = /has not been read yet/i;
