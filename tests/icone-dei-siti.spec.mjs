@@ -115,6 +115,7 @@ test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'
     const vera = S.getSettings;
     globalThis.__impostazioniLente = true;
     S.getSettings = async (...a) => {
+      globalThis.__chiamate = (globalThis.__chiamate || 0) + 1;
       if (globalThis.__impostazioniLente) await new Promise((ok) => setTimeout(ok, 2000));
       return vera.apply(S, a);
     };
