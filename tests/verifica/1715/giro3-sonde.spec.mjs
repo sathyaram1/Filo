@@ -421,7 +421,13 @@ test('giro3 pagina riscritta, F11 poi menu poi Esc: menu chiuso, resta a schermo
 
 test('giro3 pagina riscritta due volte di fila: Esc col menu aperto a schermo intero lo chiude', async ({ app, openTab, testServer }) => {
   const page = await openTab(testServer.html(`<!doctype html><html><body><p>prima</p><script>
-    setTimeout(() => { document.open(); document.write('<!doctype html><body><p>seconda</p><script>setTimeout(() => { document.open(); document.write(\\'<!doctype html><body style="height:1200px"><p id="t">parola dentro una frase riscritta</p></body>\\'); document.close(); ${CONTA.replace(/'/g, "\\\\'")} }, 300);<\\/script></body>'); document.close(); }, 300);
+    setTimeout(() => {
+      document.open(); document.write('<!doctype html><body><p>seconda</p></body>'); document.close();
+      setTimeout(() => {
+        document.open(); document.write('<!doctype html><body style="height:1200px"><p id="t">parola dentro una frase riscritta</p></body>'); document.close();
+        ${CONTA}
+      }, 400);
+    }, 300);
   </script></body></html>`));
   await page.waitForFunction(() => !!document.getElementById('t'), null, { timeout: 8000 });
   await pausa(800);
