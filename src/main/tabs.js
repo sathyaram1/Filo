@@ -3879,15 +3879,12 @@ class TabManager {
         event.preventDefault();
         return;
       }
-      const escRiscritta = EscAiPezziDiFilo.tasto(wc, input);
-      if (escRiscritta === 'preso') {
+      // Sullo schermo pieno del video l'Esc che Filo non usa è l'uscita, come per il browser che se lo prende.
+      if (EscAiPezziDiFilo.tasto(wc, input, (w) => {
+        if (this.schermoPienoDi(w)) this.setContentFullscreen(false);
+        else EscAiPezziDiFilo.allaPagina(w);
+      })) {
         event.preventDefault();
-        return;
-      }
-      // Senza niente di Filo aperto l'Esc è della modalità, e la pagina che lo ferma non deve farla aspettare: si esce
-      // subito e il tasto resta del sito, come decide la pagina quando i nostri ascolti lo vedono prima (#859.1).
-      if (escRiscritta === 'riscritta' && this.contentFullscreen && tab.id === this.activeId) {
-        this.setContentFullscreen(false);
         return;
       }
       if (input.type === 'keyDown' && input.key === 'Escape') {
