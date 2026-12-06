@@ -1,5 +1,5 @@
-// #2711 — i siti e i programmi dell'utente (#1803) sono app della griglia della home, accanto a quelle di Filo, e la
-// freccia sopra il campo ripiega la chat (#1662). Ogni prova rifà i gesti dell'utente: un collegamento che c'era sopra
+// #2711 — i siti e i programmi dell'utente (#1803) sono app della griglia della home, accanto a quelle di Filo; la
+// freccia che ripiegava la chat non c'è più (#2872). Ogni prova rifà i gesti dell'utente: un collegamento che c'era sopra
 // il campo ora sta nella griglia; una scheda trascinata sulla griglia diventa un'app che resta al riavvio, si apre col
 // clic, si elimina e si rimette; Filo la cambia a parole; un programma lasciato lì parte al clic. Foto in tests/.shots/.
 
