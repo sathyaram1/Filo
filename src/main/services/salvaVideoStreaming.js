@@ -294,7 +294,10 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
           // I primi byte vogliono dire che il video c'è: da qui si chiede dove salvarlo, intanto continua a scendere.
           if (!destinazione) {
             voce.nota('');
-            chiedi().then((d) => { if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); } });
+            chiedi().then((d) => {
+              if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); }
+              else if (d && d.filePath && !scaricato) voce.annunciaVia(() => !scaricato);
+            });
           }
           const s = avanzamento.stato();
           voce.progress(s.ricevuti, s.totale);
