@@ -722,9 +722,11 @@ async function extractPdf(buf) {
  * Esito sempre nella stessa forma, anche in caso di rifiuto: chi formatta
  * l'osservazione per il modello non deve indovinare niente.
  */
-async function readDocument(input, { cwd } = {}) {
+async function readDocument(input, { cwd, da = 0 } = {}) {
   const base = {
     ok: false, path: '', name: '', kind: '', text: '', truncated: false,
+    // Quale pezzo del testo è `text`: dal carattere `da` a `fino`, su `totale` (#2885).
+    da: 0, fino: 0, totale: 0,
     pages: 0, empty: false, bytes: 0, error: null, detail: '',
     // Valorizzato SOLO quando il percorso chiesto non esisteva e si è aperto un
     // file dal nome quasi uguale: chi legge deve sapere che ha in mano un altro
