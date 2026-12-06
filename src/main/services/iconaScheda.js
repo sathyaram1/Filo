@@ -80,9 +80,8 @@ async function scarica(ses, url, cookie) {
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
     const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    if (!res.ok || !res.body) {
-      return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) || await portataAltrove(ses, url, res, cookie) };
-    }
+    // Un portale risponde con la sua pagina: un rifiuto (404, 403) è del sito, e non vale una seconda richiesta.
+    if (!res.ok || !res.body) return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) || (!!res.redirected && !!res.url && !stessoSito(url, res.url)) };
     if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
     const lettore = res.body.getReader();
     const pezzi = [];
