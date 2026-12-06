@@ -745,7 +745,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   background: var(--dash-accent);
 }
 /* I collegamenti dell'utente nella griglia delle app (#2711): l'icona del sito alla misura delle altre, o la lettera. */
-.dash-collegamento-icona { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
+.dash-collegamento-icona { width: var(--dash-app-icona); height: var(--dash-app-icona); display: inline-flex; align-items: center; justify-content: center; }
 .dash-collegamento-icona img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 .dash-collegamento-lettera {
   width: 100%;
