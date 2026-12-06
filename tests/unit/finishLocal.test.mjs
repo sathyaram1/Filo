@@ -118,22 +118,35 @@ describe('quali spec lanciare', () => {
       assert.deepEqual(specsForChangedFiles(['src/shared/constructor.js', 'src/shared/toString.js'], conAutonomia), []);
     });
 
-    // #600.2: il punto del main che chiede se un'azione parte non portava nessuna prova nell'app. Un file nuovo che
-    // prende la stessa decisione fa rosso qui finché non entra nella mappa.
-    test('chi decide se un’azione parte, chiede o è rifiutata porta le prove dell’autonomia, sui file veri', () => {
-      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
-      const sorgenti = (dir) => readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
-        d.isDirectory() ? sorgenti(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []);
-      const decidono = sorgenti('src').filter((f) => {
-        const s = readFileSync(resolve(ROOT, f), 'utf8');
-        return f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s);
+    // #600.2 e #600.3: chi decide se un'azione parte, chiede o è rifiutata (livelli, classificatore dei comandi, freno
+    // sui collegamenti) non portava nessuna prova nell'app. Un file nuovo che prende la stessa decisione fa rosso qui
+    // finché non entra nella mappa.
+    const veri = () => readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+    const sorgenti = (dir) => readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
+      d.isDirectory() ? sorgenti(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []);
+    const chiDecide = [
+      { cosa: 'il livello di un’azione', prove: ['autonomia', 'filo-action-levels'], sicuro: 'src/main/services/autonomiaFonti.js',
+        decide: (f, s) => f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s) },
+      { cosa: 'il livello di un comando del terminale', prove: ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'],
+        sicuro: 'src/shared/cmdSovrascritture.js', decide: (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s) },
+      { cosa: 'il freno sui collegamenti che portano fuori i dati', prove: ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'],
+        sicuro: 'src/main/services/porteUscita.js', decide: (f, s) => /global\.SN_URL_EXFIL\s*=|\.valutaUscita\(/.test(s) },
+    ];
+    for (const { cosa, prove, sicuro, decide } of chiDecide) {
+      test(`chi decide ${cosa} porta le sue prove nell’app, sui file veri`, () => {
+        const decidono = sorgenti('src').filter((f) => decide(f, readFileSync(resolve(ROOT, f), 'utf8')));
+        assert.ok(decidono.includes(sicuro), decidono.join(','));
+        for (const f of decidono) assert.deepEqual(PROVE_DI_CHI_DECIDE.get(f), prove, `${f} manca nella mappa`);
       });
-      assert.ok(decidono.includes('src/main/services/autonomiaFonti.js'), decidono.join(','));
-      for (const f of new Set([...decidono, ...PROVE_DI_CHI_DECIDE.keys()])) {
+    }
+
+    test('ogni voce della mappa esiste e lancia le sue prove col nome esatto', () => {
+      const tutti = veri();
+      for (const [f, prove] of PROVE_DI_CHI_DECIDE) {
         assert.ok(existsSync(resolve(ROOT, f)), `${f} non c’è più: la mappa punta a un file che non esiste`);
-        const out = specsForChangedFiles([f], veri);
-        assert.ok(out.includes('tests/autonomia') && out.includes('tests/filo-action-levels'), `${f} → ${out.join(',')}`);
-        assert.deepEqual(out.filter((s) => s.startsWith('tests/filo-')), ['tests/filo-action-levels'],
+        const out = specsForChangedFiles([f], tutti);
+        for (const p of prove) assert.ok(out.includes(`tests/${p}`), `${f} → ${out.join(',')}: manca ${p}`);
+        assert.deepEqual(out.filter((s) => s.startsWith('tests/filo-')), prove.filter((p) => p.startsWith('filo-')).map((p) => `tests/${p}`),
           'il nome esatto, non la famiglia filo-*');
       }
     });
