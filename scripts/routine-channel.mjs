@@ -1824,7 +1824,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'branch', 'sha', 'verdict', 'critique', 'summary', 'findings', 'report',
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
-  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova',
+  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna',
   ...CAMPI_PERIZIA,
 ]);
 
@@ -1869,7 +1869,7 @@ if (isMain) {
   const CAMPI_TESTO = new Set([
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
-    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', ...CAMPI_PERIZIA,
+    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', ...CAMPI_PERIZIA,
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
@@ -1925,8 +1925,8 @@ if (isMain) {
       // parte vuoto mentre la risposta dice OK (feedback #565).
       if (CAMPI_TESTO.has(key)) {
         // `--piano` vuole un FILE, non un testo: dirgli «un testo» lo mandava a passarlo sulla riga di comando.
-        console.error(key === 'segnala' ? SEGNALA_TOLTA : key === 'piano'
-          ? `--${key} vuole il percorso di un file subito dopo di sé (un .md scritto prima): non ho consegnato niente.`
+        console.error(key === 'segnala' ? SEGNALA_TOLTA : key === 'piano' || key === 'consegna'
+          ? `--${key} vuole il percorso di un file subito dopo di sé (un ${key === 'piano' ? '.md' : '.json'} scritto prima): non ho consegnato niente.`
           : key === 'prova' ? '--prova vuole la cartella della prova da utente subito dopo di sé (tests/agent/.out/prova-…): non ho consegnato niente.'
             : `--${key} vuole un testo dopo di sé — non ho consegnato niente.`);
         process.exit(1);
@@ -2546,6 +2546,16 @@ if (isMain) {
       const p = leggiPiano(data.piano);
       if (!p.ok) { console.error(p.errore); process.exit(1); }
       data.piano = p.testo;
+    }
+    // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
+    const inRevisione = intento === 'status' && data.status === 'revision_capability';
+    if (data.consegna !== undefined || (inRevisione && !(data.domanda && data.domanda.blocca !== false))) {
+      const { FORMA_CONSEGNA, leggiConsegna } = await import('./lib/consegna.mjs');
+      if (!inRevisione) { console.error('--consegna vale solo con deliver status --status revision_capability (la ripresa la porta su dispatch --record-fixed): non ho consegnato niente.'); process.exit(1); }
+      if (typeof data.consegna !== 'string') { console.error(`La messa in revisione vuole --consegna <file.json>, ${FORMA_CONSEGNA}: non ho consegnato niente.`); process.exit(1); }
+      const l = leggiConsegna(data.consegna, ROOT);
+      if (l.errore) { console.error(`${l.errore}\nNon ho consegnato niente.`); process.exit(1); }
+      data.consegna = l.consegna;
     }
     // Già risolto su main: chiude senza ramo, con la fusione che lo prova, il report e la frase.
     // Un doppione (#2046) porta il numero dell'originale. Quale fusione è dell'originale lo decide solo il server, che

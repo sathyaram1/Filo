@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { fileConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const {
   writeBranchState, withCheckpoint, writeExpectation, readBranchState, ensureSessionExcludes,
@@ -25,7 +26,7 @@ const REPORT = 'Corretto il salvataggio col titolo vuoto: ora salva anche senza 
 
 // Le quattro consegne che valgono per un commit; le altre non guardano il ramo.
 const CONSEGNE = {
-  revisione: ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ora va'],
+  revisione: ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ora va', '--consegna', fileConsegna()],
   correzione: ['fixed', '--report', REPORT],
   critica: ['verdict', '--critique', REPORT],
   sicurezza: ['secaudit', '--verdict', 'pass'],
