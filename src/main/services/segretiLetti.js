@@ -238,7 +238,66 @@ function pezziDi(voce) {
   }
   return voce.pezzi;
 }
-const copre = (voce, x) => { const v = compatto(x && x.valore); return !!v && pezziDi(voce).has(v); };
+// La posizione nel testo di ogni indice del suo compatto (`punti` in ordine crescente).
+function nelTesto(t, punti) {
+  const out = [];
+  let n = 0;
+  let k = 0;
+  for (let i = 0; i < t.length && k < punti.length;) {
+    const ch = String.fromCodePoint(t.codePointAt(i));
+    if (!/[\s-]/.test(ch)) {
+      const l = ch.toLowerCase().length;
+      while (k < punti.length && punti[k] < n + l) out[k++] = i;
+      n += l;
+    }
+    i += ch.length;
+  }
+  while (k < punti.length) out[k++] = t.length;
+  return out;
+}
+// Una domanda che arriva prima del conto non lo fa tutto adesso: con un testo lungo appena incollato una lettura fermava
+// l'app quasi due secondi (#810.30). Un pezzo è un tratto del testo compatto: si conta solo attorno a dove il valore
+// compare, con lo stesso margine delle finestre, e sempre tutto solo se quei tratti coprono quasi tutto il testo.
+function pezzoVicino(voce, v) {
+  const t = voce.testo.replace(/\u0001/g, '\n');
+  if (voce.compatto === undefined) voce.compatto = compatto(t);
+  const c = voce.compatto;
+  const dove = [];
+  for (let i = c.indexOf(v); i >= 0; i = c.indexOf(v, i + 1)) dove.push(i);
+  if (!dove.length) return false;
+  const punti = [...new Set(dove.flatMap((i) => [i, i + v.length - 1]))].sort((a, b) => a - b);
+  const pos = new Map(nelTesto(t, punti).map((p, k) => [punti[k], p]));
+  const tratti = [];
+  for (const i of dove) {
+    const da = bordoIndietro(t, Math.max(0, pos.get(i) - MARGINE));
+    const a = bordoAvanti(t, Math.min(t.length, pos.get(i + v.length - 1) + 1 + MARGINE));
+    const ultimo = tratti[tratti.length - 1];
+    if (ultimo && da <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], a);
+    else tratti.push([da, a]);
+  }
+  if (tratti.reduce((s, [da, a]) => s + a - da, 0) > t.length / 2) return pezziDi(voce).has(v);
+  for (const [da, a] of tratti) {
+    let trovati = [];
+    try { trovati = globalThis.SN_GUARDIANO_STATICO.pezziScritti(t.slice(da, a)); } catch (_) {}
+    if (trovati.some((x) => compatto(x && x.valore) === v)) return true;
+  }
+  return false;
+}
+const MAX_VICINI = 1000;
+function copre(voce, x) {
+  const v = compatto(x && x.valore);
+  if (!v) return false;
+  if (voce.pezzi) return voce.pezzi.has(v);
+  // I pezzi del testo tolto restano suoi, come nel conto.
+  const prima = calcolati.get(voce.chiave);
+  if (prima && prima.pezzi.has(v)) return true;
+  if (!voce.vicini) voce.vicini = new Map();
+  if (!voce.vicini.has(v)) {
+    if (voce.vicini.size >= MAX_VICINI) voce.vicini.clear();
+    voce.vicini.set(v, pezzoVicino(voce, v));
+  }
+  return voce.vicini.get(v);
+}
 
 // Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, un'impronta col sale di questa
 // cartella dati: una bozza o un modulo che il sito gli rimette davanti dopo un riavvio non li fa letti (#810.24). Il sale
