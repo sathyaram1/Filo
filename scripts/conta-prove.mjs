@@ -19,7 +19,7 @@ export function testoDelServer({ ramo = '', base = '', head = '', conto, codice,
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
-  const root = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+  const root = repoDelLavoro();
   absolutizeOutput(root);
   const argv = process.argv.slice(2);
   const o = { json: false };
