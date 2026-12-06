@@ -124,14 +124,15 @@
     if (m.righe && typeof m.righe === 'object') {
       for (const [nome, l] of Object.entries(m.righe)) {
         if (!Array.isArray(l)) continue;
-        out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string')
-          .map((r) => ({ testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
+        out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string').map((r) => {
+          const lezioni = Array.isArray(r.lezioni) && r.lezioni.length ? unisci(r.lezioni) : [];
+          const pezzi = pezziDi(r.pezzi, lezioni);
+          return {
+            testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
             ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}),
-            ...(Array.isArray(r.lezioni) && r.lezioni.length ? { lezioni: unisci(r.lezioni) } : {}) }))
-          .map((r) => {
-            const pezzi = r.lezioni ? pezziDi(l.find((x) => x && x.testo === r.testo)?.pezzi, r.lezioni) : {};
-            return Object.keys(pezzi).length ? { ...r, pezzi } : r;
-          });
+            ...(lezioni.length ? { lezioni } : {}), ...(Object.keys(pezzi).length ? { pezzi } : {}),
+          };
+        });
       }
     }
     if (Array.isArray(m.nascoste)) {
