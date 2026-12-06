@@ -206,18 +206,11 @@
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg && msg.type === MSG.BARRA_SITI_CAMBIATA && Array.isArray(msg.voci)) aggiorna(msg.voci);
     });
-    guardaRisposte();
     carica().catch(() => {});
   }
 
   global.SN_DASH_BARRA_SITI = {
     init,
-    applicaImpostazioni,
-    ripiegata: () => ripiegata,
-    ripiega,
-    // Chi scrive a chat ripiegata la riapre: la risposta arriva dove la si vede.
-    perInvio() { if (ripiegata) ripiega(false); },
-    pronta() { pronta = true; },
     // I collegamenti per la griglia delle app (dashboard-carte.js).
     voce,
     idGriglia,
