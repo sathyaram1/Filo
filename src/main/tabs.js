@@ -5537,9 +5537,11 @@ class TabManager {
     const visioni = kept.map((t) => letturaValida(visioneNota(t)) || null);
     // #2086 — il blocco sopravvive al riavvio.
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
+    // Il capitolo di un indice torna con la cartella dell'indice (#1905.11).
+    const basi = kept.map((t) => FileDelComputer.baseDi(t._fileConcesso, t.url));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}), activeIndex };
   }
 
   _sessionKey() {
