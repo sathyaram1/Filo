@@ -34,7 +34,7 @@ test('riavvio vero: la scheda in vista e quella in attesa tornano con Indietro',
   try {
     await primaFinestra(app);
     for (const [a, b] of [[a1, b1], [a2, b2]]) {
-      await tm(app, (t, u) => t.createTab(u), a);
+      await tm(app, (t, u) => t.openTab(u), a);
       let id = null;
       await expect.poll(async () => (id = await schedaSu(app, a)), { timeout: 15_000 }).toBeTruthy();
       await expect.poll(() => tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).title, id), { timeout: 15_000 }).toBe(a === a1 ? 'A uno' : 'A due');
@@ -111,12 +111,14 @@ test('cornici: target _blank, _top e window.open verso un sito aprono il sito', 
   await expect.poll(() => tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).title, id), { timeout: 10_000 }).toBe('Documentazione');
   const esiti = {};
   for (const sel of ['blank', 'top', 'parent', 'wo']) {
-    await tm(app, async (t, { i, sel }) => {
-      const wc = t.tabs.find((x) => x.id === i).view.webContents;
-      const fr = wc.mainFrame.frames.find((f) => /indice\.html$/.test(f.url));
-      await fr.executeJavaScript(`document.getElementById('${sel}').click()`, true);
-    }, { i: id, sel });
-    await new Promise((r) => setTimeout(r, 2500));
+    let pagina = null;
+    await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => /main\.html$/.test(p.url()))), { timeout: 10_000 }).toBe(true);
+    let cornice = null;
+    await expect.poll(() => Boolean(cornice = pagina.frames().find((f) => f.url().endsWith('indice.html'))), { timeout: 10_000 }).toBe(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    const box = await cornice.locator(`#${sel}`).boundingBox();
+    await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await new Promise((r) => setTimeout(r, 3000));
     const urls = await tm(app, (t) => t.tabs.map((x) => x.url));
     esiti[sel] = urls.some((u) => String(u).includes(`?${sel}`));
     // torna alla pagina se _top l'ha portata via
