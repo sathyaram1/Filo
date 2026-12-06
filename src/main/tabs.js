@@ -848,9 +848,7 @@ class TabManager {
     this.strato.nascondi();
     Finestrelle.chiudiTutte(this.win);
     this.layout();
-    try {
-      if (typeof this.win.setFullScreen === 'function') this.win.setFullScreen(on);
-    } catch (_) {}
+    this._allaFinestra(on);
     // Uscita per una strada diversa dall'Esc sulla pagina che aveva chiesto lo schermo pieno:
     // lei resterebbe convinta di averlo, col lettore dentro una vista tornata sotto la barra.
     if (!on && this.pageFullscreen) this._exitPageFullscreen();
