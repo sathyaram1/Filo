@@ -931,6 +931,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       if (!tratti.has(id)) {
         tratti.set(id, Object.assign(tratto, { daMs: fineTurnoMs, aMs: Number.isFinite(tratto.ultimoMs) ? tratto.ultimoMs : ms }));
         tratto = nuovoTratto();
+        if (ruoloArrivato && !idDopoRuolo) idDopoRuolo = id;
       }
       if (Number.isFinite(ms)) fineTurnoMs = ms;
       if (u) usi.set(id,{ u, model: msg.model, effort: typeof e.effort === 'string' && e.effort ? e.effort : (usi.get(id) || {}).effort });
