@@ -2691,7 +2691,7 @@ if (isMain) {
     const reply = r.reply || {};
     if (typeof reply.compito !== 'string' || !reply.compito) { console.error('Il server non ha mandato il compito dello sguardo (server vecchio?): non c\'è niente da passare.'); process.exit(3); }
     const { writeFileSync, mkdtempSync } = await import('node:fs');
-    const file = join(mkdtempSync(join(os.tmpdir(), 'filo-sguardo-')), 'compito.md');
+    const file = join(mkdtempSync(join(os.tmpdir(), 'filo-sguardo-')), 'sguardo.md');
     writeFileSync(file, `${reply.compito}\n`, 'utf8');
     console.log(S.testoCompitoPronto(reply, file.split('\\').join('/')));
     process.exit(0);
