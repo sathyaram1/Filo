@@ -125,7 +125,7 @@ test('la riga del nome dice nome, oggetto e tasto senza ritardo, e il tasto sing
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
 });
 
-test('il messaggio della chat nel filo: rispondi, copia, nascondi e togli come icone, e copia copia il messaggio', async ({ app }) => {
+test('il messaggio della chat nel filo: rispondi, copia, nascondi e cancella come icone, e copia copia il messaggio', async ({ app }) => {
   test.setTimeout(90_000);
   await modelloFinto(app, [{ text: 'Il capitolo sui licheni va accorciato.' }]);
   const casa = await home(app);
