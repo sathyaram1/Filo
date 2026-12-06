@@ -443,7 +443,7 @@ test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasc
   await conCollegamenti(app, Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' })));
   const { page, url, sorgente } = await homeConScheda(app, shell, openTab, testServer, 'Ricette di casa');
   await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0);
-  const app_ = (id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
+  const cellaDi = (id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
   const memorie = Number(await cellaDi('cronologia').getAttribute('data-cella'));
   await lasciaSullaGriglia(app, shell, page, sorgente, `${GRIGLIA} > .dash-altro-cella[data-cella="${memorie}"]`);
   await expect.poll(() => postoDi(page, 'Ricette di casa'), { timeout: 8000 }).toBe(memorie);
