@@ -164,9 +164,15 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   dire intercettare ogni modo di dare un indirizzo a un riquadro, un elenco che
   per tre giri non ha tenuto. **Un preambolo per albero della stessa
   origine**: il preload di un riquadro della stessa origine chiede la guardia
-  alla finestra che lo contiene con un evento sull'elemento, il cui tipo è un
-  segreto della sessione; se nessuno risponde la inietta da sé. Senza, un canvas
-  annotato da uno e letto con le funzioni dell'altro uscirebbe pulito. **Nessun
+  alla finestra che lo contiene con un evento mandato a lei, che porta la
+  finestra del riquadro e il cui tipo è un segreto della sessione; se nessuno
+  risponde la inietta da sé. Senza, un canvas annotato da uno e letto con le
+  funzioni dell'altro uscirebbe pulito. Mandato all'elemento, da un'ombra
+  arrivava con l'ospite dell'ombra al posto del riquadro, e il riquadro restava
+  con una guardia sua (#798.7). **I sostituti hanno il prototipo del nativo che
+  sostituiscono** (`travesti` in `sembraNativa.js`, per la guardia, i riquadri
+  vuoti e i loro corpi): nati nella pagina e messi in un riquadro, chiesti al
+  riquadro sarebbero funzioni d'altri, e un sito riconoscerebbe Filo anche in Off. **Nessun
   segno sulla finestra**: una proprietà della guardia la vede ogni sito, e dice
   che lì c'è Filo; chi è già preparato lo sa la guardia, i test guardano il
   rumore (`tests/helpers/guardia.mjs`). **Ciò che il preambolo usa dopo l'avvio si prende all'avvio**
