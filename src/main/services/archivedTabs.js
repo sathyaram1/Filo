@@ -329,7 +329,8 @@
     return entrati.length;
   }
 
-  // `esiti`: id → { prima, a }, come in SN_SAVED_PAGES.aggiornaIcone. Una riscrittura sola: l'indirizzo chiesto non resta nei file.
+  // `esiti`: come in SN_SAVED_PAGES.aggiornaIcone. Una riscrittura sola: l'indirizzo chiesto resta nei file solo finché un
+  // guasto passeggero lo lascia da riprovare.
   async function aggiornaIcone(esiti) {
     if (Disco.inIncognito()) return 0;
     const d = await apri();
@@ -338,9 +339,7 @@
       const e = esiti.get(t.id);
       if (!e || Vecchie().statoIcona(t) !== e.prima) return t;
       cambiate++;
-      const { faviconDaChiedere, iconaMancante, ...resto } = t;
-      const esito = Vecchie().esitoIcona(t, e.a);
-      return { ...resto, favicon: esito.favicon, ...(esito.iconaMancante ? { iconaMancante: true } : {}) };
+      return Vecchie().conEsito(t, e);
     });
     return cambiate;
   }

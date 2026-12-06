@@ -5,6 +5,7 @@
 'use strict';
 
 const { stessoSitoWeb } = require('./perContoDellaScheda');
+const { stessoSito } = require('../../shared/stessoSito');
 
 // Una favicon vera sta sotto i 400 KB (un .ico col 256 px non compresso): oltre, la scheda resta senza icona.
 const TETTO_BYTE = 1024 * 1024;
@@ -45,13 +46,43 @@ function bytesDaDataUrl(url) {
   return /;\s*base64\s*$/i.test(m[1]) ? Buffer.from(grezzo, 'base64') : Buffer.from(grezzo, 'latin1');
 }
 
+// Solo una risposta del sito dice che l'icona non c'è; rete, tempo scaduto, troppe richieste o un server in difficoltà sono
+// guasti passeggeri (`passeggero`), che chi chiede una volta sola riprova (iconeVecchie.js, #1273.2).
+// Un rimando a un altro sito che non dà un'immagine (`altrove`) è il portale d'accesso di un Wi-Fi, non la risposta del sito.
+const STATI_PASSEGGERI = new Set([408, 425, 429]);
+
+// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` resta falso): il primo salto si chiede a parte,
+// e solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
+function primoRimando(ses, url, cookie) {
+  return new Promise((risolvi) => {
+    let req;
+    try {
+      req = require('electron').net.request({ url, session: ses, redirect: 'manual', useSessionCookies: !!cookie });
+    } catch (_) { risolvi(''); return; }
+    let timer = null;
+    const fine = (dove) => { clearTimeout(timer); try { req.abort(); } catch (_) {} risolvi(dove); };
+    timer = setTimeout(() => fine(''), ATTESA_MS);
+    req.on('redirect', (_stato, _metodo, dove) => fine(String(dove || '')));
+    req.on('response', () => fine(''));
+    req.on('error', () => fine(''));
+    try { req.end(); } catch (_) { fine(''); }
+  });
+}
+
+// Il passaggio da http a https, o alla home, dentro lo stesso sito non è un portale.
+async function portataAltrove(ses, url, res, cookie) {
+  const dove = res.redirected && res.url ? res.url : await primoRimando(ses, url, cookie);
+  return !!dove && !stessoSito(url, dove);
+}
+
 async function scarica(ses, url, cookie) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
     const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    if (!res.ok || !res.body) return null;
-    if (Number(res.headers.get('content-length')) > TETTO_BYTE) return null;
+    // Un portale risponde con la sua pagina: un rifiuto (404, 403) è del sito, e non vale una seconda richiesta.
+    if (!res.ok || !res.body) return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) || (!!res.redirected && !!res.url && !stessoSito(url, res.url)) };
+    if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
     const lettore = res.body.getReader();
     const pezzi = [];
     let tot = 0;
@@ -59,12 +90,13 @@ async function scarica(ses, url, cookie) {
       const { done, value } = await lettore.read();
       if (done) break;
       tot += value.length;
-      if (tot > TETTO_BYTE) return null;
+      if (tot > TETTO_BYTE) return {};
       pezzi.push(Buffer.from(value));
     }
-    return Buffer.concat(pezzi);
+    const buf = Buffer.concat(pezzi);
+    return { buf, altrove: !tipoImmagine(buf) && await portataAltrove(ses, url, res, cookie) };
   } catch (_) {
-    return null;
+    return { passeggero: true };
   } finally {
     clearTimeout(timer);
     ctrl.abort();
@@ -74,9 +106,9 @@ async function scarica(ses, url, cookie) {
 // Una pagina web può dichiarare come icona un indirizzo qualunque: file: e i protocolli interni non si seguono.
 function bytesDi(ses, url, { interna, cookie }) {
   const schema = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase() || '';
-  if (schema === 'data') return Promise.resolve(bytesDaDataUrl(url));
+  if (schema === 'data') return Promise.resolve({ buf: bytesDaDataUrl(url) });
   if (schema === 'http' || schema === 'https' || (schema === 'filo' && interna)) return scarica(ses, url, cookie);
-  return Promise.resolve(null);
+  return Promise.resolve({});
 }
 
 // `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
@@ -84,13 +116,15 @@ function bytesDi(ses, url, { interna, cookie }) {
 // I cookie vanno solo a un'icona del sito di `pagina`: a un altro la pagina darebbe i soli SameSite=None, inutili a un'icona.
 async function iconaPer(ses, candidati, { interna = false, vivo = () => true, cookie = true, pagina = '' } = {}) {
   const lista = (Array.isArray(candidati) ? candidati : []).filter((u) => typeof u === 'string' && u).slice(0, MAX_CANDIDATI);
+  let passeggero = false;
   for (const url of lista) {
     if (!vivo()) break;
-    const buf = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
+    const { buf, passeggero: guasto, altrove } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
     const tipo = buf && buf.length <= TETTO_BYTE ? tipoImmagine(buf) : '';
     if (tipo) return { url, dato: `data:${tipo};base64,${buf.toString('base64')}` };
+    if (guasto || altrove) passeggero = true;
   }
-  return { url: '', dato: '' };
+  return passeggero ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
 }
 
 module.exports = { iconaPer, tipoImmagine, bytesDaDataUrl, TETTO_BYTE, TIPI };
