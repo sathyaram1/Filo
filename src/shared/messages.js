@@ -1119,10 +1119,10 @@
     FILO_MEMORY_VIEW: 'filo_memory_view',
     // Toglie UNA riga: { modulo, riga } oppure { lezione: { ts, text }, fonti? } (`fonti` ritrova la riga in cui la
     // lezione è già stata riordinata). La riga resta nascosta nel quaderno (#872).
-    // Solo pagine filo://. Risposta: { ok, tolta } (false: non c'era più).
+    // Solo pagine filo://. Risposta: { ok, tolta, id, ids? (la lezione: tutte le sue nascoste), giaTolta? }.
     FILO_MEMORY_FORGET: 'filo_memory_forget',
-    // main → home: lezioni che Filo si è scritto da solo dopo un turno (#592.5). { chat, voci } (voci d'archivio
-    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta con la loro ×.
+    // main → home: lezioni che Filo si è scritto da solo (#592.5). { chat, turno, voci } (voci d'archivio
+    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta delle ore `turno` con la loro ×.
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
