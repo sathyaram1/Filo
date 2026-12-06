@@ -1795,6 +1795,7 @@ class TabManager {
       ...(/^data:image\//.test(tab.favicon || '') ? { icona: tab.favicon } : {}),
       ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab) } : {}),
       ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
+      ...(FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
     });
   }
 
