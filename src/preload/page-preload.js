@@ -187,6 +187,38 @@ function escPrimaAFilo(e, ascolto, UI) {
   } catch (_) {}
 }
 
+// Riscritto il documento, i suoi ascolti vengono prima dei nostri e il primo qui sopra non è più primo (#859.1): finché un
+// pezzo di Filo è aperto lo si dice al main, che prende l'Esc prima della pagina e lo consegna ai nostri ascolti.
+const escDalMain = (() => {
+  let detto = false;
+  let timer = null;
+  let seguito = false;
+  function guarda() {
+    clearTimeout(timer);
+    timer = null;
+    const UI = globalThis.SN_FILO_UI;
+    if (!seguito && UI && typeof UI.onMark === 'function') {
+      seguito = true;
+      UI.onMark(() => { setTimeout(guarda, 0); setTimeout(guarda, 100); });
+    }
+    let si = false;
+    try { si = !!UI && UI.aperti().length > 0; } catch (_) { si = false; }
+    if (si !== detto) { detto = si; try { ipcRenderer.send('filo:pezzi-di-filo-aperti', si); } catch (_) {} }
+    // Chi si chiude non lo dice: finché c'è qualcosa di aperto si riguarda.
+    if (si) timer = setTimeout(guarda, 250);
+  }
+  ipcRenderer.on('filo:esc-dal-main', () => {
+    try {
+      const UI = globalThis.SN_FILO_UI;
+      const tasto = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true });
+      if (UI && typeof UI.nostro === 'function') UI.nostro(tasto);
+      if (riscrittura && typeof riscrittura.anticipa === 'function') riscrittura.anticipa(tasto, null);
+    } catch (_) {}
+    setTimeout(guarda, 0);
+  });
+  return { accendi: guarda };
+})();
+
 // Il clic destro si rigioca, in copia, quando l'handler vero è pronto; un gesto dato intanto lo scarta senza menu.
 // L'ascolto dei gesti nasce qui, prima degli script del sito, che in cattura potrebbero fermarli.
 let tastoDestroInAttesa = null;
