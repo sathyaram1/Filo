@@ -1818,7 +1818,7 @@ class TabManager {
     const url = voce && typeof voce.url === 'string' ? voce.url : '';
     if (!url) return null;
     const prima = new Set(this.tabs.map((t) => t.id));
-    // Per il giudizio sui siti la riapertura è di Filo (#814).
+    // Per il giudizio sui siti la riapertura è di Filo (#814), e ogni sua porta è un comando dell'utente (#814.12).
     const id = this.openTab(url, {
       activate,
       rinvia,
