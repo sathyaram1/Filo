@@ -36,7 +36,8 @@ async function prepara(app) {
       if (tutto.includes('preparare la dashboard')) return fatto('{"message":"","suggestions":[]}');
       if (/CARTE CANDIDATE/.test(ultimo)) return fatto(JSON.stringify({ keep: (ultimo.match(/^\d+(?=\. )/gm) || []).map(Number) }));
       if (sistema.includes('# Protocollo di risposta')) {
-        const nellEditor = sistema.includes('Il documento aperto nell\'Editor');
+        // Il documento dell'Editor arriva nel passo, in testa all'ultimo messaggio, non nel sistema (#1098).
+        const nellEditor = tutto.includes('Il documento aperto nell\'Editor');
         return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui licheni va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
       }
       if (sistema.includes('deck builder per Magic')) return fatto(JSON.stringify({ reply: 'Per questo mazzo servono più pescate.' }));

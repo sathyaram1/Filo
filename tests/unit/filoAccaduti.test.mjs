@@ -467,6 +467,13 @@ test('un tasto respinto dal main non lascia niente; uno riuscito o fallito lasci
   assert.deepEqual(f.action, { type: 'INVIA_FEEDBACK', testo: 'non salva', pagina: 'https://a.it/x' });
 });
 
+test('le voci del computer che la home colloca da sé non sono un gesto dell\'utente; una carta spostata sì', () => {
+  const ok = { ok: true, layout: {} };
+  assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora', 'rete'], assenti: ['batteria'] } }, ok), null);
+  assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'sposta', carta: 'rete', cella: 15 } }, ok),
+    { action: { tipo: 'sposta', carta: 'rete', cella: 15, type: 'CARTA_HOME' }, res: { executed: true } });
+});
+
 // #1561.2, #1561.7 — la porta vera (src/main/services/accaduti.js) senza Electron: disco e provenienza finti, il filo
 // della prova. Le richieste che accaduti.js fa dopo il suo caricamento passano di qui per tutta la vita del file.
 function portaDegliAccaduti() {

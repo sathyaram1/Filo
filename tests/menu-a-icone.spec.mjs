@@ -125,7 +125,7 @@ test('la riga del nome dice nome, oggetto e tasto senza ritardo, e il tasto sing
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
 });
 
-test('il messaggio della chat nel filo: rispondi, copia, nascondi e togli come icone, e copia copia il messaggio', async ({ app }) => {
+test('il messaggio della chat nel filo: rispondi, copia, nascondi e cancella come icone, e copia copia il messaggio', async ({ app }) => {
   test.setTimeout(90_000);
   await modelloFinto(app, [{ text: 'Il capitolo sui licheni va accorciato.' }]);
   const casa = await home(app);
@@ -138,7 +138,8 @@ test('il messaggio della chat nel filo: rispondi, copia, nascondi e togli come i
   const s = await statoMenu(menu);
   expect(s.testo, 'nessuna riga di testo').toEqual([]);
   expect(new Set(verbi(s)).size).toBe(verbi(s).length);
-  expect(verbi(s)).toEqual(expect.arrayContaining(['reply', 'copy', 'hide', 'remove']));
+  // La voce che toglie la conversazione la cancella, e lo dice (#1295.1): il suo verbo è «delete».
+  expect(verbi(s)).toEqual(expect.arrayContaining(['reply', 'copy', 'hide', 'delete']));
   const copia = menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]');
   await copia.hover();
   await expect(menu.locator('.sn-menu-nome')).toHaveText('Copia · il messaggio · C');
