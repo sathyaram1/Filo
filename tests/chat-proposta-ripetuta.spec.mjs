@@ -95,7 +95,7 @@ test('la proposta insieme alla stessa lettura a ogni giro: il turno si chiude al
 test('la stessa proposta due volte nella stessa risposta: un pulsante, un nodo nel diario', async ({ app }) => {
   test.setTimeout(120_000);
   const r = await turno(app, [
-    { text: FRASE, toolCalls: [proposta('d1', 'spento'), proposta('d2', 'off')] },
+    { text: FRASE, toolCalls: [proposta('d1', 'spento'), proposta('d2', 'off'), proposta('d3', 'spento')] },
     { text: 'Ti ho chiesto conferma: il pulsante è qui sopra.' },
   ]);
   expect(r.chiamate, 'una proposta e la sua copia: il modello riparte una volta per rispondere').toBeLessThanOrEqual(2);
