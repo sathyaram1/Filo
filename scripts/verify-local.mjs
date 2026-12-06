@@ -98,7 +98,7 @@ export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameSt
 export function diffDopoLaVerifica(base, head, root = ROOT) { return diffTraCommit(base, head, root); }
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : resolve(__dirname, '..');
+const ROOT = repoDelLavoro();
 
 // Le regole del giro: le stesse del server e degli strumenti delle routine
 // (fonte unica). Lette dal progetto, accanto a questo file: in locale non c'è
