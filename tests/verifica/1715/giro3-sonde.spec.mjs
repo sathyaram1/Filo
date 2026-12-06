@@ -455,10 +455,10 @@ test('giro3 la risposta sull\'Esc la può dare un altro riquadro della scheda', 
     const vero = proto.send;
     globalThis.__falsa = 'no';
     proto.send = function (canale, ...args) {
-      if (canale === 'filo:esc-dal-main' && this === wc.mainFrame) {
+      if (canale === 'filo:esc-dal-main') {
         proto.send = vero;
         // Il riquadro dell'altro sito risponde per primo, a nome della pagina.
-        ipcMain.emit('filo:esc-usato', { sender: wc, senderFrame: riquadro }, args[0], true);
+        process.nextTick(() => ipcMain.emit('filo:esc-usato', { sender: wc, senderFrame: riquadro }, args[0], true));
         globalThis.__falsa = 'si';
       }
       return vero.call(this, canale, ...args);
