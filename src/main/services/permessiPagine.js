@@ -619,6 +619,7 @@ function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente, unaVo
   if (unaVolta) {
     ricorda = false;
     if (si) segnaUnaVolta(p.wc, p.origine, p.parti);
+    console.log('DIAG-UNA', JSON.stringify({ id: p.wc && p.wc.id, origine: p.origine, parti: p.parti, tipo: p.tipo }));
   }
   if (utente && !si) segnaNegati(p.wc, p.origine, p.parti);
   // Il no ferma anche la scheda: la pagina che salta da sola su un altro sito non torna a chiedere.
