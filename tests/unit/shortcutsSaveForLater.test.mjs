@@ -194,7 +194,9 @@ test('Alt+S e la chat su una pagina mai toccata: il salvataggio che la pagina ch
   assert.equal(gestoPerFilo(wc), true, 'e la miniatura che segue');
 
   const daChat = makeTab({ id: 'T3', url: 'https://altro.example.com/' }, 'presa');
-  await require(join(ROOT, 'src', 'main', 'shortcuts.js')).saveForLater(makeWin(daChat), daChat, { attendiConferma: false });
+  const salvata = require(join(ROOT, 'src', 'main', 'shortcuts.js')).saveForLater(makeWin(daChat), daChat, { attendiConferma: false });
+  await scorri(20);
+  await salvata;
   assert.equal(gestoPerFilo(daChat.view.webContents, 'save_page'), true, 'la chat vale come il tasto');
 });
 
