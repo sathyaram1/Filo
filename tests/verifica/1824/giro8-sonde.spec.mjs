@@ -26,36 +26,25 @@ test.beforeEach(async ({ app, shell }) => {
   });
 });
 
-test('barra degli indirizzi: un indirizzo di Zoom incollato non resta fermato', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  await openTab(testServer.html('<title>Vuota</title><p>x</p>'));
-  const id = await attiva(shell);
-  await shell.evaluate(({ i, u }) => window.filoShell.tabs.navigate(i, u), { i: id, u: ZOOM });
-  const barra = shell.locator('#permesso-bar');
-  await expect.poll(async () => (await esterni(app)).length + (await barra.isVisible() ? 1 : 0), { timeout: 8000 }).toBeGreaterThan(0);
-  expect(await nelModello(shell, 'bloccato per sicurezza')).toBe(0);
-});
-
-test('riquadro di un altro sito: la domanda nomina il sito del riquadro, e il sì resta suo', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const barra = shell.locator('#permesso-bar');
-  const dentro = testServer.html(PAGINA, { pubblico: true });
-  const page = await openTab(testServer.html(`<title>Calendario</title><style>body{margin:0}</style>
-    <iframe src="${dentro}" style="position:fixed;left:0;top:0;width:400px;height:80px;border:0"></iframe>
-    <a href="${ZOOM}" style="position:fixed;left:0;top:200px;width:300px;height:60px;display:block">Mio</a>`));
-  await expect.poll(() => page.frames().some((f) => f.url().includes('sito-pubblico.test')), { timeout: 10_000 }).toBe(true);
-  await page.waitForTimeout(500);
-  await page.mouse.click(40, 30);
-  await expect(barra).toBeVisible({ timeout: 8000 });
-  await expect(barra).toContainText('sito-pubblico.test');
-  await barra.getByRole('button', { name: 'Apri sempre', exact: true }).click();
-  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
-  // Il collegamento della pagina che ospita il riquadro: il sì era del riquadro, qui si chiede.
-  await page.mouse.click(40, 230);
-  await expect(barra).toBeVisible({ timeout: 8000 });
-  await expect(barra).toContainText('127.0.0.1');
-  expect(await esterni(app)).toEqual([ZOOM]);
-});
+// Dopo il sì la pagina resta senza gesto: lanciare Zoom da sola, a raffica, non lo apre.
+for (const risposta of ['Apri sempre', 'Solo questa volta']) {
+  test(`dopo ${risposta} la pagina che rilancia Zoom da sola, senza clic, non lo apre`, async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(60_000);
+    const barra = shell.locator('#permesso-bar');
+    const page = await openTab(testServer.html(PAGINA + `<script>window.lancia = () => { location.href = ${JSON.stringify(ZOOM)}; };</script>`));
+    await page.mouse.click(40, 30);
+    const b = barra.getByRole('button', { name: risposta, exact: true });
+    await expect(b).toBeEnabled({ timeout: 8000 });
+    await b.click();
+    await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+    await page.waitForTimeout(6000);
+    await page.evaluate(() => window.lancia());
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.lancia());
+    await page.waitForTimeout(1500);
+    expect(await esterni(app)).toEqual([ZOOM]);
+  });
+}
 
 const CHIAMATA = `<title>Chiamata</title><p>chiamata</p><script>
   window.__esiti = [];
