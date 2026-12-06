@@ -182,7 +182,7 @@
       ...(/^file:/i.test(u.testo) && typeof meta.fileBase === 'string' && /^file:/i.test(meta.fileBase) && !taglia(meta.fileBase, MISURA.url).tagliato
         ? { fileBase: meta.fileBase } : {}),
       // La cronologia di Indietro e Avanti: riaperta da chat, pagine o dopo un riavvio torna come con Ctrl+Shift+T (#2886.3).
-      ...(perConservare(meta.storia) ? { storia: perConservare(meta.storia) } : {}),
+      ...(storiaSenza(meta.storia, dimenticate.filter((r) => r.sito || r.url)) ? { storia: storiaSenza(meta.storia, dimenticate.filter((r) => r.sito || r.url)) } : {}),
       // URL delle altre tab aperte nello stesso momento (contesto di lavoro).
       coOpenUrls: insieme.map((x) => x.testo),
       ...(insiemeTagliati.length ? { coOpenUrlsTagliati: insiemeTagliati } : {}),
