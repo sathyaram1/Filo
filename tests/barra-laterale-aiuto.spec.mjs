@@ -102,9 +102,7 @@ async function chiedi(app, page, testo) {
   await ta.click();
   await ta.fill(testo);
   await strato.keyboard.press('Enter');
-  const t0 = Date.now();
   await expect.poll(() => app.evaluate(() => globalThis.__aiuto.chiamate), { timeout: 8_000 }).toBeGreaterThan(prima);
-  console.log(`[aiuto] chiamata al modello dopo ${Date.now() - t0} ms`);
 }
 
 test('in cima alla barra: un clic apre l\'Aiuto, il secondo detta nella sua casella, il terzo ferma', async ({ app, shell, openTab, testServer }) => {
