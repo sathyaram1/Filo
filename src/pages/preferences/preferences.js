@@ -1844,6 +1844,20 @@
       rip.hidden = s.diSerie;
       mostraErroreScorciatoia(s.id, '');
     }
+    // La colonna dei tasti è larga almeno quanto l'attesa (#1265.1): una riga che comincia ad ascoltare non la allarga.
+    const misura = box.querySelector('.sc-misura') || creaAttesa(document.createElement('span'));
+    misura.className = 'sc-tasti sc-misura';
+    misura.setAttribute('aria-hidden', 'true');
+    box.appendChild(misura);
+  }
+
+  function creaAttesa(el) {
+    el.textContent = '';
+    const s = document.createElement('span');
+    s.className = 'sc-attesa';
+    s.textContent = 'Premi i tasti…';
+    el.appendChild(s);
+    return el;
   }
 
   function creaRigaScorciatoia(box, s) {
