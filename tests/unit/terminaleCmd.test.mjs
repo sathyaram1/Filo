@@ -2,7 +2,7 @@
 // `cmd /c` esegue solo la prima riga della stringa: era il preludio UTF-8, e il comando risultava riuscito senza
 // partire. Le prove vere girano con cmd su Windows (cancello della pubblicazione) e con sh altrove.
 
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
