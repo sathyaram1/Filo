@@ -104,7 +104,7 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
   assert.equal(O.toccaIFreni(['osserva']), true);
   assert.equal(O.toccaIFreni(['osservazioni.x', 'theme']), false);
   assert.equal(O.toccaIFreni(undefined), false);
-  const cifre = (n) => Number(n).toLocaleString('it-IT');
+  const cifre = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
   for (const [chiave, campo] of [['attesa della scheda osservata', 'attesaMs'], ['tetto della scheda osservata', 'turniOra']]) {
     const s = P.setterDellaChiave(chiave);
     assert.ok(O.toccaIFreni(s.scrive));
