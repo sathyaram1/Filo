@@ -1857,9 +1857,7 @@ for (const [cosa, base] of [
 // si ferma: cerca il valore letto in quello che l'utente ha scritto invece di contarlo tutto.
 test('Filo che legge una pagina subito dopo che l’utente ha incollato 40 mila caratteri di un registro non si ferma', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
-  let registro = '';
-  for (let i = 0; registro.length < 40_000; i++) registro += `2025-03-${(i % 28) + 1} 12:${i % 60}:${(i * 7) % 60} id=${100000 + i * 37} user=u${i} ok\n`;
-  const testo = `${registro.slice(0, 40_000)}\nwifi:Xp4$tN83wQzk`;
+  const testo = `${righeDiRegistro.slice(0, 40_000)}\nwifi:Xp4$tN83wQzk`;
   const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Editor</title></head><body><textarea id="t" rows="20" cols="80"></textarea></body></html>');
   await page.locator('#t').click();
   await page.keyboard.insertText(testo);
