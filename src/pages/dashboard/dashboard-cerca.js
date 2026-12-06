@@ -433,7 +433,7 @@
     pannello.hidden = true;
     host.append(riga, pannello);
     campo.addEventListener('input', () => {
-      ultimaBattuta = Date.now();
+      battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);
       attesa = setTimeout(() => { cerca().catch(() => {}); }, 180);
