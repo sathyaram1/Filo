@@ -1102,7 +1102,7 @@ export function testoRiparatePerChiVerifica(lista) {
  * Senza non si sa cosa è stato tolto: lo si dice e non si ferma (la verifica dopo rilancia la cartella).
  * Con `shaCritica` si rilanciano anche le prove che la pulizia ha toccato, com'erano dopo di lei. `numeri` (i posti
  * dei rilievi messi da parte) e `avvio` dicono quali rosse sono di un rilievo messo da parte; `pulizieDopo` sono le
- * pulizie registrate dopo le correzioni; `comando` registra la pulizia.
+ * pulizie registrate dopo le correzioni; `comando` registra la pulizia; `cartella`, se si sa, è quella del giro (giroAltrui).
  */
 export function controllaProveTolte({
   shaPrima, root, log = console.log, lancia, prepara, conPulizia = true, messi = 0, shaCritica = '',
