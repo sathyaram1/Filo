@@ -57,6 +57,17 @@ test('lo sforzo della verifica dopo un riallineamento porta la sua stima: costo 
   assert.equal(RM.stimaDi('verifier-riallineamento', 'inventato'), null);
 });
 
+test('cosa parte dopo la consegna porta la sua stima accanto: catena e verifica dai dati, lo sguardo col trattino (#2506)', () => {
+  const mese = (t) => Number(/circa (\d+) \$/.exec(t)[1]);
+  const catena = RM.stimaParte('nascosto', 'catena');
+  assert.equal(mese(catena.testo), 2040, '470 $ a settimana');
+  assert.ok(mese(RM.stimaParte('nascosto', 'verifica').testo) < mese(catena.testo));
+  assert.match(RM.stimaParte('visibile', 'sguardo').testo, /costo – \(non ancora misurato\)/);
+  assert.match(RM.stimaParte('irreparabile', 'catena').perche, /56 lavori di questa classe, 780 \$/);
+  assert.equal(RM.stimaParte('altro', 'catena'), null);
+  assert.equal(RM.stimaParte('nascosto', 'tutto'), null);
+});
+
 // Lo sforzo di chi verifica, per classe di rischio (#2506): alto per tutte finché il rigioco a sforzo medio non è misurato.
 test('ogni classe di rischio ha la sua fase di verifica, alta di partenza, con la stima dai dati della settimana', () => {
   for (const [classe, lavori] of [['visibile', 8], ['nascosto', 68], ['irreparabile', 56]]) {
