@@ -66,7 +66,7 @@ test('pagina di prima, link salvato e scheda chiusa: l\'icona che al primo tenta
       { timeout: 20_000 }).toEqual([1, 1, 1]);
     const prima = await voci();
     for (const id of ['di-prima', 'link', 'chiusa']) {
-      expect(prima[id].iconaMancante, `${id}: un guasto passeggero l'ha chiusa`).toBeUndefined();
+      expect(prima[id].iconaAssente, `${id}: un guasto passeggero l'ha chiusa`).toBeUndefined();
       expect(prima[id].favicon).toBe('');
     }
     expect(prima.sparita.iconaMancante, 'il sito ha risposto che non c\'è').toBe(true);
