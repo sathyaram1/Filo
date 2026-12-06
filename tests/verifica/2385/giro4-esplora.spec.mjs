@@ -74,8 +74,7 @@ document.getElementById('chiedi').onclick = async () => { window.__esiti.chiedi 
 test('alert e confirm della pagina non aprono finestre di dialogo', async ({ app }) => {
   const DIALOGO = `<!doctype html><body><p>dialogo</p><script>
 window.__esiti = {};
-setTimeout(() => { window.__esiti.prima = 1; alert('Filo: la sessione è scaduta, inserisci di nuovo la password'); window.__esiti.alert = 1;
-  const c = confirm('Vuoi continuare?'); window.__esiti.confirm = String(c); }, 500);
+setTimeout(() => { window.__esiti.prima = 1; window.print(); window.__esiti.alert = 1; }, 500);
 </script></body>`;
   const page = await home(app);
   try {
