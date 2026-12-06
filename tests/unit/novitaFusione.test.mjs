@@ -155,6 +155,21 @@ test('il motivo di un rifiuto dice dove, senza testi scritti dal ramo: il server
   assert.doesNotMatch(doppia, /ordineSegreto/);
 });
 
+// #2900: la riga di un pacchetto porta l'elenco dei numeri (CLAUDE.md § Consegna), e si unisce come quella col numero.
+test('segnalazione come elenco di numeri: è un dato, e niente dentro le quadre che non sia un numero', () => {
+  for (const ok of ["{ testo: 'x', segnalazione: [586, 1069, 482] }", "{ testo: 'x', segnalazione: [12] }", "{ testo: 'x', segnalazione: [ 1,2 , 3, ] }"]) assert.equal(rigaDiDati(ok), true, ok);
+  for (const no of ["{ testo: 'x', segnalazione: [] }", "{ testo: 'x', segnalazione: [1, f()] }", "{ testo: 'x', segnalazione: [1, '2'] }", "{ testo: 'x', segnalazione: [1].map(f) }", "{ testo: 'x', segnalazione: [1, [2]] }", "{ testo: 'x', segnalazione: [1,, 2] }"]) assert.equal(rigaDiDati(no), false, no);
+});
+
+test('main apre righe nello stesso blocco di una riga del ramo con più segnalazioni: la fusione le tiene tutte, senza mano', () => {
+  const base = registro(blocco('0.2.321', { fixes: ["'a'"] }), blocco('0.2.320', { features: ["'vecchia'"] }));
+  const ramo = registro(blocco('0.2.321', { fixes: ["'a'", "{ testo: 'il pacchetto', segnalazione: [586, 1069, 482] }"] }), blocco('0.2.320', { features: ["'vecchia'"] }));
+  const main = registro(blocco('0.2.321', { fixes: ["'a'", "'di main'"] }), blocco('0.2.320', { features: ["'vecchia'"] }));
+  const r = uniscaNovita({ base, main, ramo, manifesto: { version: '0.2.320' }, oggi: OGGI });
+  assert.equal(r.ok, true, r.motivo);
+  assert.deepEqual(dati(r.src)[0].fixes, ['a', 'di main', { testo: 'il pacchetto', segnalazione: [586, 1069, 482] }]);
+});
+
 test('sul registro vero: una riga del ramo sotto il secondo blocco va in cima, e il resto resta byte per byte', () => {
   const vero = readFileSync(join(ROOT, 'src', 'shared', 'patchNotes.js'), 'utf8');
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
