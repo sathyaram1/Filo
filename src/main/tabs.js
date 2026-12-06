@@ -4897,6 +4897,16 @@ class TabManager {
     return /^file:/i.test(da) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
   }
 
+  // Un collegamento al web da una pagina del computer (#1905.12): col clic vero dell'utente si apre in una scheda
+  // normale nuova, fuori dalla sessione del file, che resta senza rete; senza clic non porta da nessuna parte. La
+  // pagina non legge i file accanto (#1905.1): l'indirizzo porta solo quello che porterebbe in un browser.
+  _webDaFile(tab, url, { gesto = false, sfondo = false } = {}) {
+    if (!gesto) { this._senzaRete(tab, url); return; }
+    let da = '';
+    try { da = tab._urlNavigato || tab.view.webContents.getURL(); } catch (_) {}
+    this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
+  }
+
   // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
   _apriFileDaFile(tab, url, { activate = true } = {}) {
     let da = '';
