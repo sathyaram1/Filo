@@ -881,26 +881,86 @@
     btn.className = 'dash-action-btn';
     btn.textContent = 'Annulla';
     btn.title = 'Non ricordarlo';
+    const lezione = { ts: o.ricordo.ts, text: o.ricordo.text };
+    const dopo = dopoLaLezioneTolta(a, chat, lezione, 'dimenticato', () => { mostra(); btn.focus(); });
     const mostra = () => {
       testo.textContent = o.dimenticato === 'si' ? 'Non me lo ricordo più.'
-        : (o.dimenticato === 'tardi' ? 'Ormai è nel tuo profilo: lo togli dal quaderno delle memorie.'
+        : (o.dimenticato === 'tardi' ? `${RA.LEZIONE_UNITA}.`
           : `Mi ricorderò: «${o.ricordo.text.trim()}»`);
       btn.hidden = !!o.dimenticato;
+      dopo.mostra();
     };
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       const prima = firmaDelBottone(a);
       let r = null;
-      try { r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: o.ricordo.ts, text: o.ricordo.text }, da: 'chat' }); } catch (_) { r = null; }
+      try { r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione, da: 'chat' }); } catch (_) { r = null; }
       btn.disabled = false;
-      if (r && r.ok) { o.dimenticato = r.tolta || r.giaTolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
+      if (r && r.ok) { dopo.tolta(r); mostra(); ricordaIlBottone(a, chat, prima); dopo.fuoco(); return; }
       btn.textContent = 'Annulla non riuscito: riprova';
       btn.title = (r && r.error) || '';
     });
     mostra();
-    riga.append(testo, btn);
+    riga.append(testo, btn, ...dopo.bottoni);
     return riga;
+  }
+
+  // #1835.1 — tolta dalla chat, una lezione si rimette da lì: «Rimetti» al posto del bottone che l'ha tolta, col fuoco
+  // sopra; unita ad altro da un riordino di prima, «Apri il quaderno» porta dove si toglie. `campo` è lo stato in
+  // `_output` ('si', 'tardi' o niente), `ids` le nascoste da rimettere.
+  function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa) {
+    const o = a._output;
+    const rimetti = document.createElement('button');
+    rimetti.type = 'button';
+    rimetti.className = 'dash-action-btn';
+    rimetti.textContent = 'Rimetti';
+    rimetti.title = 'Ricordalo di nuovo';
+    const quaderno = document.createElement('button');
+    quaderno.type = 'button';
+    quaderno.className = 'dash-action-btn';
+    quaderno.textContent = 'Apri il quaderno';
+    quaderno.title = 'Il quaderno delle memorie';
+    quaderno.addEventListener('click', () => { send({ type: MSG.OPEN_URL, url: 'filo://quaderno/quaderno.html', via: 'chat' }).catch(() => {}); });
+    const ids = () => (Array.isArray(o.ids) ? o.ids.filter((x) => typeof x === 'string' && x) : []);
+    rimetti.addEventListener('click', async () => {
+      if (rimetti.disabled) return;
+      rimetti.disabled = true;
+      const prima = firmaDelBottone(a);
+      let ok = true;
+      let perSempre = false;
+      for (const id of ids()) {
+        let r = null;
+        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, da: 'chat' }); } catch (_) { r = null; }
+        if (!r || !r.ok) { ok = false; break; }
+        if (r.perSempre) perSempre = true;
+      }
+      rimetti.disabled = false;
+      if (!ok) {
+        rimetti.textContent = 'Non rimessa: riprova';
+        return;
+      }
+      rimetti.textContent = 'Rimetti';
+      // Cancellata per sempre dal quaderno nel frattempo: non c'è più niente da rimettere, e la riga non lo promette.
+      if (perSempre) o.perSempre = true;
+      else { delete o[campo]; delete o.ids; }
+      ricordaIlBottone(a, chat, prima);
+      rimessa();
+    });
+    return {
+      bottoni: [rimetti, quaderno],
+      tolta(r) {
+        o[campo] = r.tolta || r.giaTolta ? 'si' : 'tardi';
+        const nuovi = Array.isArray(r.ids) ? r.ids.filter((x) => typeof x === 'string' && x).slice(0, 20) : [];
+        if (nuovi.length) o.ids = nuovi; else delete o.ids;
+        delete o.perSempre;
+      },
+      mostra() {
+        rimetti.hidden = !(o[campo] === 'si' && ids().length && !o.perSempre);
+        quaderno.hidden = o[campo] !== 'tardi';
+      },
+      fuoco() { if (!rimetti.hidden) rimetti.focus(); },
+    };
   }
 
   // #592.5 (D101) — la lezione che Filo si è scritto da solo: «Ho imparato: …» nel diario, con la × che la toglie dalla
