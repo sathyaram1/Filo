@@ -97,7 +97,7 @@
     return SERVE[b] || '';
   }
 
-  const api = Object.freeze({ PARTI, nome, esito, etichetta, base, dettaglio, aCosaServe });
+  const api = Object.freeze({ PARTI, nome, esito, etichetta, base, dettaglio, percorso, parteFile, parteApp, aCosaServe });
   global.SN_NOMI_PERMESSI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
