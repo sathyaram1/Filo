@@ -363,27 +363,7 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
       actions.appendChild(b);
     };
-    if (r.state === 'pending') {
-      addBtn('Scarica', () => confirmExe(r, true));
-      addBtn('Non scaricare', () => confirmExe(r, false));
-    } else if (isActive(r)) {
-      if (r.canPause !== false) {
-        if (r.state === 'paused') addBtn('Riprendi', () => resume(r));
-        else addBtn('Pausa', () => pause(r));
-      }
-      addBtn('Annulla', () => cancel(r));
-    } else if (r.state === 'completed' && !r.missing) {
-      addBtn('Apri file', () => openFile(r));
-      addBtn('Apri cartella', () => openFolder(r));
-    } else if (r.missing) {
-      // Senza il file la cosa utile è riaverlo; la cartella resta a portata dal tasto destro.
-      if (isHttp(r.url)) addBtn('Ri-scarica', () => redownload(r));
-    } else if (r.state === 'interrupted' && isHttp(r.url)) {
-      addBtn('Riprova', () => riprova(r));
-    } else if (isHttp(r.url)) {
-      addBtn('Ri-scarica', () => redownload(r));
-    }
-    addBtn('Rimuovi', () => removeItem(r));
+    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn);
     row.appendChild(actions);
 
     // #588.8 — il file si trascina dalla sua riga dove serve: un campo per caricare file, la chat, il desktop.
