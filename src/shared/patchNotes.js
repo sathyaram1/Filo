@@ -14,6 +14,7 @@
         { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
       ],
       fixes: [
+        { testo: 'Su un computer lento, chiedendo a Filo di una pagina enorme che hai aperto, legge la prima parte e ti dice che il resto non l\'ha visto, invece di rispondere che il sito non risponde.', segnalazione: 1130 },
         { testo: 'Chiedendo a Filo di portare una carta di sinistra «all\'inizio» o «alla fine» la sposta, come già per le app. E nella cronologia di Filo non risulta più che hai spostato tu una carta quando è la home a sistemarla da sé.', segnalazione: [2711, 2836, 2837, 2839, 2847, 2862, 2863, 2870] },
         { testo: 'A schermo intero menu, schede e barra laterale restano al loro posto mentre li usi. Esc chiude il menu di Filo anche sui siti che si tengono il tasto, e un video che entra ed esce di colpo dallo schermo intero non lascia più Filo bloccato lì.', segnalazione: [1715, 858, 859, 1343, 1461] },
         { testo: 'Copiato un link o un codice una seconda volta, la scritta «Copiato» torna al testo di prima anche se lasci il puntatore sul pulsante.', segnalazione: [2858, 2860] },
