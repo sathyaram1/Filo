@@ -2408,7 +2408,7 @@
       `Filo è un browser. In alto la fila delle schede. Dal bordo sinistro si apre la barra laterale (Aiuto, Indietro, Avanti, Ricarica, Home, Traduci, Screenshot, Salva per dopo e le altre, più «Altro…»; in fondo Memorie, App, Impostazioni, Profilo). Il tasto destro è centrale: cambia con quello che c'è sotto il mouse, e in cima ha una fila di icone con le azioni più probabili e un «+» con le altre.\n` +
       `Non c'è barra degli indirizzi: un indirizzo si apre chiedendolo a te.\n` +
       `La home, pagina di ogni scheda nuova, e cosa fa il clic:\n` +
-      `- al centro il filo, la coda della linea del tempo dell'utente con te (di tutte le schede e i giorni): una riga ripiegata (Editor, Mazzi, Aiuto) si apre sullo scambio, la freccia sopra il campo ripiega la chat. In basso il campo dove ti scrive, con invio («Ferma» mentre lavori) e microfono;\n` +
+      `- al centro il filo, la coda della linea del tempo dell'utente con te (di tutte le schede e i giorni): una riga ripiegata (Editor, Mazzi, Aiuto) si apre sullo scambio. In basso il campo dove ti scrive, con invio («Ferma» mentre lavori) e microfono;\n` +
       `${mappaDelleColonne()}\n` +
       `- in alto, sopra la home, solo la fila delle schede.\n` +
       `Carte e app si trascinano: l'ordine è dell'utente. Prima di un parere su una schermata, o se te ne descrive una che non riconosci, guardala con computer(guarda) (finestra «Filo»: la pagina che ha davanti).\n` +
@@ -2822,8 +2822,6 @@
     textScale: 1,
     // Il commento proattivo al centro della home, per chi preferisce una home più sobria.
     showHomeMessage: true,
-    // `chatRipiegata` (#1803): la freccia ha nascosto la conversazione al centro; resta al riavvio.
-    chatRipiegata: false,
     // Una pagina può far partire un download al secondo mentre l'utente non c'è (#2294): Filo ne scrive al più ogni
     // `downloadOgniMin` minuti (valori in FILO_PARLA_DOWNLOAD_MIN). Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     filoParla: { downloadOgniMin: 10 },

@@ -127,7 +127,6 @@
     const r = b && b._risultato;
     if (!r || r.k === 'significato' || r.k === 'nascosta' || mostrato === b) return;
     mostrato = b;
-    if (d.mostraFilo) d.mostraFilo();
     if (r.k === 'pagina') { if (d.coda.vaiAPagina) d.coda.vaiAPagina({ url: r.url, ts: r.ts }).catch(() => {}); return; }
     // La riga di pagine aperta da un risultato di prima si richiude anche passando a un messaggio.
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
@@ -201,7 +200,6 @@
       return;
     }
     mostrato = null;
-    if (d.mostraFilo) d.mostraFilo();
     await d.coda.vaiA({ chat: r.chat, i: r.i, app: !!r.app, ts: r.ts });
   }
 
@@ -210,7 +208,6 @@
     const res = await d.send({ type: MSG.FILO_CHAT_NASCONDI, id: r.chat, nascosta: false });
     if (!res || !res.ok) return;
     if (d.coda.rimettiChat) await d.coda.rimettiChat(r.chat);
-    if (d.mostraFilo) d.mostraFilo();
     await d.coda.vaiA({ chat: r.chat, i: r.i, ts: r.ts });
     if (aperta && campo.value.trim().length >= 2) await cerca();
   }

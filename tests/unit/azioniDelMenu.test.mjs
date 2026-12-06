@@ -107,7 +107,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
     'Riapri la pagina', 'Mostra le pagine', 'Chiudi lo scambio', 'Vai a questo punto del filo', 'Collega', 'Scollega',
     'Dimentica la rete', 'Togli la chiave', 'Rimetti di serie', 'Spiega cosa fa', 'Cambia la scorciatoia di «Cerca»',
     'Tienila', 'Non tenerla', 'Cancella per sempre', 'Mostra nella cartella', 'Metti nel messaggio', 'Rinomina',
-    'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Ripiega la chat', 'Riapri la chat', 'Rileggi dal server',
+    'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Rileggi dal server',
     'Tieni aperto il pannello', 'Sblocca il pannello', 'Regola il pannello…', 'Spiegami di più', 'Duplica', 'Esporta…',
     'Elimina…', 'Svuota la chat…', 'Rimuovi', 'Imposta come commander', 'Rimanda', 'Scarica', 'Non scaricare', 'Pausa',
     'Apri cartella', 'Rigenera titolo', 'Storico versioni', 'Cestino (2)', 'Regala crediti', 'Ricarica il conto…',
@@ -132,7 +132,7 @@ const FORME = [
   new RegExp(String.raw`\{\s*etichetta:\s*${S},(?:\s*\w+:\s*[^,{}]+,)*?\s*fai:`, 'g'),
   new RegExp(String.raw`\b(?:actions|azioni):\s*\[\s*\{\s*label:\s*${S}`, 'g'),
 ];
-// `etichetta: cond ? 'Riapri la chat' : 'Ripiega la chat'` con la sua azione sulla stessa riga: tutte e due le voci.
+// `etichetta: cond ? 'Mostra X' : 'Nascondi X'` con la sua azione sulla stessa riga: tutte e due le voci.
 const DUE = /\{\s*etichetta:\s*[^'"`{}\n]+\?\s*(['"`])((?:(?!\1).)+?)\1\s*:\s*(['"`])((?:(?!\3).)+?)\3,\s*fai:/g;
 const DOVE = ['pages', 'renderer', 'main', 'shared', 'content'].map((d) => join(ROOT, 'src', d));
 function sorgenti(dir) {
@@ -185,7 +185,7 @@ test('una voce scritta prende il verbo che fa, non quello di una prima parola si
     'Guarda questa finestra': 'show', 'Restringi la finestra a questo periodo': 'narrow', 'Torna all’ultimo': 'back',
     // #2555.2: la pastiglia non è «Spegni Filo», la pausa non è «Ferma», riaprire non è aprire.
     'Spegni: tema scuro': 'switchOff', 'Accendi: terminale': 'switchOn', 'Spegni Filo su questo sito': 'filoOff', 'Pausa': 'pause',
-    'Riapri': 'reopen', 'Riapri la pagina': 'openTab', 'Riapri la chat': 'show', 'Annulla il compito': 'cancel',
+    'Riapri': 'reopen', 'Riapri la pagina': 'openTab','Annulla il compito': 'cancel',
     'Preferenze': 'settings', 'Preferenze sugli aggiornamenti': 'settings', 'Apri la voce in Preferenze': 'settings',
     'Installa': 'install', 'Riavvia e aggiorna': 'install', 'Decidi': 'decide', 'Cartella': 'folder',
     'Assegna una lettera': 'shortcut', 'Cambia lettera (AA)': 'shortcut', 'Chiudi tutti': 'closeAll', 'Riduci': 'narrow',

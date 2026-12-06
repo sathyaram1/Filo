@@ -1,5 +1,5 @@
-// #2711 — i siti e i programmi dell'utente (#1803) sono app della griglia della home, accanto a quelle di Filo, e la
-// freccia sopra il campo ripiega la chat (#1662). Ogni prova rifà i gesti dell'utente: un collegamento che c'era sopra
+// #2711 — i siti e i programmi dell'utente (#1803) sono app della griglia della home, accanto a quelle di Filo; la
+// freccia che ripiegava la chat non c'è più (#2872). Ogni prova rifà i gesti dell'utente: un collegamento che c'era sopra
 // il campo ora sta nella griglia; una scheda trascinata sulla griglia diventa un'app che resta al riavvio, si apre col
 // clic, si elimina e si rimette; Filo la cambia a parole; un programma lasciato lì parte al clic. Foto in tests/.shots/.
 
@@ -88,7 +88,7 @@ test('#2711 un sito che stava sopra il campo della chat ora è un\'app della gri
   await expect(yt).toBeVisible();
   // Nella stessa griglia delle app di Filo, non sopra il campo.
   await expect(page.locator(`${GRIGLIA} .dash-altro-app[data-id="impostazioni"]`)).toBeVisible();
-  await expect(page.locator('#barraRiga [data-collegamento], #barraRiga img')).toHaveCount(0);
+  await expect(page.locator('#center [data-collegamento]')).toHaveCount(0);
   await expect(yt).toHaveAttribute('title', 'YouTube\nhttps://www.youtube.com/');
   await expect(yt.locator('.dash-altro-nome')).toHaveText('YouTube');
   // Ha il suo posto nella disposizione salvata, come ogni app.
@@ -211,57 +211,35 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   expect((await salvate(app)).map((v) => v.nome)).toEqual(['wikipedia.org', '<b>Esempio</b>']);
 });
 
-test('#1662 la freccia ripiega la chat: resta il campo; resta al riavvio; scrivere la riapre', async ({ app }) => {
-  test.setTimeout(90_000);
+test('#2872 sopra il campo non c\'è più la freccia: la chat si vede sempre, anche a chi l\'aveva ripiegata', async ({ app }) => {
+  test.setTimeout(60_000);
   let p = await conCollegamenti(app, [{ id: 'b', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube', icona: '' }]);
-  const freccia = p.locator('#ripiegaChat');
-  await expect(freccia).toHaveAttribute('title', 'Ripiega la chat');
-  await expect(p.locator('#threadView')).toBeVisible();
-  const sopraIlCampo = async (q) => {
-    const f = await q.locator('#ripiegaChat').boundingBox();
-    const c = await q.locator('#input').boundingBox();
-    return f.y + f.height <= c.y + 1 && c.y - (f.y + f.height) < 60;
-  };
-  expect(await sopraIlCampo(p)).toBe(true);
-
-  // Clic: la conversazione non si vede, il campo sì, la freccia resta sopra il campo; le app restano nella griglia.
-  await freccia.click();
-  await expect(p.locator('#threadView')).toBeHidden();
-  await expect(p.locator('#input')).toBeVisible();
-  await expect(freccia).toHaveAttribute('title', 'Riapri la chat');
-  expect(await sopraIlCampo(p)).toBe(true);
-  await expect(collegamento(p, 'YouTube')).toBeVisible();
-  await scatta(p, 'ripiegata');
-
-  // Riavvio: resta ripiegata.
-  await p.reload();
-  p = await home(app);
-  await expect(p.locator('#threadView')).toBeHidden();
-
-  // Tema scuro, ripiegata.
-  await imposta(p, { theme: 'dark' });
-  await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
-  await scatta(p, 'ripiegata-scura');
-  await imposta(p, { theme: 'light' });
-
-  // Clic di nuovo: la conversazione torna.
-  await p.locator('#ripiegaChat').click();
-  await expect(p.locator('#threadView')).toBeVisible();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata)).toBe(false);
-
-  // Ripiegata e scrivo: la chat si riapre e la risposta si vede.
-  await p.locator('#ripiegaChat').click();
-  await expect(p.locator('#threadView')).toBeHidden();
   await modelloFinto(app, [{ text: 'Eccomi, ti sento.' }]);
   try {
     await p.locator('#input').fill('ci sei?');
     await p.locator('#sendBtn').click();
-    await expect(p.locator('#threadView')).toBeVisible();
     await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
   } finally { await ripristina(app); }
+  // Chi aveva ripiegato la chat con la versione di prima ha l'impostazione salvata: riaperta la home, la vede lo stesso.
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ chatRipiegata: true }); });
+  await p.reload();
+  p = await home(app);
+  await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
+  // Fra la conversazione e il campo nessun tasto: la freccia è sparita, le app restano nella griglia.
+  await expect(p.locator('#ripiegaChat, .dash-ripiega')).toHaveCount(0);
+  await expect(collegamento(p, 'YouTube')).toBeVisible();
+  // La conversazione scende fino al campo: la fila della freccia ne teneva lontana 36 px in più.
+  const chat = await p.locator('#threadView').boundingBox();
+  const campo = await p.locator('#inputForm').boundingBox();
+  expect(campo.y - (chat.y + chat.height)).toBeLessThan(40);
+  await scatta(p, 'senza-freccia');
+  await imposta(p, { theme: 'dark' });
+  await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
+  await scatta(p, 'senza-freccia-scura');
+  await imposta(p, { theme: 'light' });
 });
 
-test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto, e ripiega la chat', async ({ app }) => {
+test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   await modelloFinto(app, [
@@ -271,8 +249,6 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     { text: 'In cima.' },
     { toolCalls: [{ id: 'b3', name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'YouTube', posto: 5 }) }] },
     { text: 'Al quinto posto.' },
-    { toolCalls: [{ id: 'b4', name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'ripiega' }) }] },
-    { text: 'Ripiegata.' },
   ]);
   try {
     await page.locator('#input').fill('aggiungi youtube alle app');
@@ -296,17 +272,11 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     const viste = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
     expect(viste).toContain('YouTube');
     expect(viste).not.toMatch(/sito:/);
-    // Ripiegare chiesto a Filo è la stessa impostazione della freccia; la risposta arrivata intanto accende la freccia.
-    await page.locator('#input').fill('ripiega la chat');
-    await page.locator('#sendBtn').click();
-    await expect(page.locator('#threadView')).toBeHidden({ timeout: 10_000 });
-    await expect(page.locator('#ripiegaChat')).toHaveAttribute('data-nuovo', '1');
-    expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata)).toBe(true);
   } finally { await ripristina(app); }
 });
 
 // La riga la scrive la home mentre Filo lavora, coi moduli che la pagina carica: qui, non nel main, si legge il sinonimo.
-test('#1803.2 nella chat della home la riga dice cosa è successo alle app: messo, già lì, letti, tolto, ripiegata', async ({ app }) => {
+test('#1803.2 nella chat della home la riga dice cosa è successo alle app: messo, già lì, letti, tolto', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   const metti = { operazione: 'metti', elemento: 'youtube.com', nome: 'YouTube' };
@@ -315,7 +285,6 @@ test('#1803.2 nella chat della home la riga dice cosa è successo alle app: mess
     ['rimettilo', metti, 'È già fra le app della home · YouTube'],
     ['quali siti ho?', { operazione: 'leggi' }, 'Letti i collegamenti della home'],
     ['toglilo', { operazione: 'rimuovi', elemento: 'YouTube' }, 'Tolto dalle app della home · YouTube'],
-    ['ripiega la chat', { operazione: 'ripiega' }, 'Chat della home ripiegata'],
   ];
   await modelloFinto(app, turni.flatMap(([, args], i) => [
     { toolCalls: [{ id: `r${i}`, name: 'BARRA_SITI', arguments: JSON.stringify(args) }] },
@@ -328,9 +297,7 @@ test('#1803.2 nella chat della home la riga dice cosa è successo alle app: mess
       await expect(page.locator('.dash-bubble-filo', { hasText: `Risposta ${i}.` })).toHaveCount(1, { timeout: 10_000 });
       await expect(page.locator('#bubbles')).toContainText(riga);
     }
-    await expect(page.locator('#threadView')).toBeHidden();
     await expect(collegamenti(page)).toHaveCount(0);
-    await page.locator('#ripiegaChat').click();
     await expect(page.locator('#bubbles')).not.toContainText('barra dei siti');
     await scatta(page, 'righe-chat');
   } finally { await ripristina(app); }
@@ -618,45 +585,4 @@ test('#1803.1 un server locale scritto in «Aggiungi sito…» si apre in http, 
   const aperte = async () => (await schede(shell)).filter((t) => t.url === url).length;
   await voce.click();
   await expect.poll(aperte, { timeout: 8000 }).toBe(1);
-});
-
-test('#1803.1 arrivare nella home per leggere una conversazione riapre la chat ripiegata: chat riaperta, punto del filo, intervista', async ({ app, openTab }) => {
-  test.setTimeout(120_000);
-  const page = await home(app);
-  await modelloFinto(app, [{ text: 'La carbonara vuole guanciale e pecorino.' }]);
-  try {
-    await page.locator('#input').fill('come si fa la carbonara?');
-    await page.locator('#sendBtn').click();
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'guanciale' })).toBeVisible({ timeout: 10_000 });
-  } finally { await ripristina(app); }
-  const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).find((c) => JSON.stringify(c.messages || []).includes('carbonara')).id);
-  const evento = await app.evaluate(async (_e, c) => globalThis.SN_IL_FILO.ultimaDomanda(c), id);
-  expect(evento).toBeTruthy();
-  const ripiegata = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata);
-  const ripiega = async () => {
-    await imposta(page, { chatRipiegata: true });
-    await expect.poll(ripiegata).toBe(true);
-  };
-
-  // Una chat riaperta dall'archivio: la conversazione si vede, e la chat resta aperta anche nelle altre home.
-  await ripiega();
-  const riaperta = await openTab(`filo://newtab/?chat=${encodeURIComponent(id)}`);
-  await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'guanciale' })).toBeVisible({ timeout: 15_000 });
-  await expect(riaperta.locator('#threadView')).toBeVisible();
-  await expect.poll(ripiegata).toBe(false);
-
-  // Un punto del filo (dal quaderno delle memorie): il messaggio si illumina dove lo si vede.
-  await ripiega();
-  const punto = await openTab(`filo://newtab/?evento=${encodeURIComponent(evento)}`);
-  await expect(punto.locator('.dash-trovato')).toContainText('carbonara', { timeout: 15_000 });
-  await expect(punto.locator('#threadView')).toBeVisible();
-  await expect.poll(ripiegata).toBe(false);
-
-  // L'intervista di benvenuto rifatta dalle Preferenze.
-  await ripiega();
-  await page.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_RESTART_ONBOARDING }, ok)));
-  const intervista = await openTab('filo://newtab/?accoglienza=1');
-  await expect(intervista.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
-  await expect(intervista.locator('#threadView')).toBeVisible();
-  await expect.poll(ripiegata).toBe(false);
 });

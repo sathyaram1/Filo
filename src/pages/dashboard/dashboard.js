@@ -126,7 +126,7 @@
   //   SN_DASH_COMANDI     i comandi con lo slash e la colorazione dell'input
   //   SN_DASH_TERMINALE   cartella corrente, colori ANSI, comandi di shell
   //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
-  //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia e la chat ripiegata (#1803, #2711)
+  //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia (#1803, #2711)
   //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
   //   SN_DASH_TASTIERA    un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
   //
@@ -231,8 +231,6 @@
   Cerca.init({
     send, coda: Coda, host: $('cercaFilo'), colonna: $('right'), chat: inputEl, bubblesEl,
     pausaMs: () => self.SN_CONST.opzioniRicercaFilo(impostazioniHome && impostazioniHome.ricercaFilo).pausaMs,
-    // A chat ripiegata il risultato non si vedrebbe: la chat si riapre.
-    mostraFilo: () => self.SN_DASH_BARRA_SITI?.perInvio?.(),
   });
   // #590 — una pagina aperta da Filo che si è spostata da sé su un sito bloccato dopo la risposta.
   if (window.filo?.onAperturaFermata) {
@@ -414,14 +412,11 @@
     impostazioni: () => impostazioniHome,
     usa: (id) => Carte.usa(id),
   });
-  // I collegamenti dell'utente, app della griglia (#2711), e la freccia che ripiega la chat (#1803).
+  // I collegamenti dell'utente, app della griglia (#2711).
   const BarraSiti = self.SN_DASH_BARRA_SITI;
   BarraSiti.init({
     send,
-    dash: $('dash'),
     griglia: $('altro'),
-    freccia: $('ripiegaChat'),
-    bubbles: $('bubbles'),
     iconaDelSito: (url) => iconaDelSito(url),
   });
   // La riga del ripiego conta come detta solo con la home davanti (#662.2): arrivata con la home dietro, si ridice
@@ -1694,7 +1689,6 @@
     daModello = daModello || !!c.daModello;
     sending = true;
     scrittoQui = true;
-    BarraSiti.perInvio();
     Comandi.lasciaNonRisolto();
     Coda.fineRisali();
     // Chi scrive altro dopo aver fermato non vuole più riprendere: l'offerta finisce qui.
@@ -2878,7 +2872,6 @@
       if (msg.settings) impostazioniHome = msg.settings;
       applySavedTheme().catch(() => {});
       if (msg.settings) Sistema.applicaImpostazioni(msg.settings);
-      if (msg.settings) BarraSiti.applicaImpostazioni(msg.settings);
       if (msg.settings && msg.settings.terminal) Term.applySettings(msg.settings.terminal);
       if (msg.settings && msg.settings.autonomia) Accoglienza.aggiornaSceltaAutonomia(msg.settings.autonomia.livello);
       if (msg.settings && msg.settings.contatori) Accoglienza.aggiornaSceltaContatori(msg.settings.contatori.attivi !== false);
@@ -3525,7 +3518,6 @@
       const settings = await self.SN_STORAGE?.getSettings?.();
       impostazioniHome = settings || null;
       Sistema.applicaImpostazioni(settings);
-      BarraSiti.applicaImpostazioni(settings);
       Term.setEnabled(!!settings?.terminal?.enabled);
       Term.setShell(settings?.terminal?.shell || 'powershell');
     } catch (_) {}
@@ -3543,8 +3535,6 @@
     const reopenId = onbState ? null : chatIdFromUrl();
     const eventoId = onbState ? null : eventoFromUrl();
     if (!onbState) contaQuandoVista();
-    // Si arriva per leggere una conversazione (l'intervista, una chat riaperta, un punto del filo): la chat si riapre.
-    if (onbState || reopenId || eventoId) BarraSiti.ripiega(false);
     // Suggerimenti, stato vivo e coda del filo insieme: niente di questo chiama il modello (#869).
     await Promise.all([
       onbState ? Promise.resolve() : loadDashboard().catch((e) => console.warn('[Filo] dashboard load', e)),
@@ -3558,7 +3548,6 @@
     // Nessuna intervista aperta: se l'ultima si era chiusa a metà, la home lo
     // dice — finché l'utente non risponde a quella riga.
     else Accoglienza.refreshOnboardingNotice().catch(() => {});
-    BarraSiti.pronta();
     richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
     riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
     // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap

@@ -34,7 +34,7 @@ test('la mappa dice la forma vera della griglia e le zone che la home ha', () =>
   assert.ok(numeri[C.COLONNE] && m.includes(`${numeri[C.COLONNE]} colonne`), 'colonne della griglia');
   assert.ok(numeri[C.CELLE] && m.includes(`${numeri[C.CELLE]} posti`), 'posti della griglia');
   const html = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.html'), 'utf8');
-  for (const id of ['left', 'center', 'right', 'altro', 'tieni', 'cercaFilo', 'inputForm', 'ripiegaChat']) {
+  for (const id of ['left', 'center', 'right', 'altro', 'tieni', 'cercaFilo', 'inputForm']) {
     assert.match(html, new RegExp(`id="${id}"`), `la home ha #${id}`);
   }
   assert.match(m, /a sinistra le carte/);
