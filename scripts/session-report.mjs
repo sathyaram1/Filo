@@ -1595,7 +1595,7 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
         rep.notes.push(`thread principale illeggibile: ${String((e && e.message) || e)}`);
       }
     }
-    return rep;
+    return conNoteDeiConti(rep);
   } catch (e) {
     const rep = rapportoVuoto({ role, ticket });
     rep.notes.push(`transcript illeggibile (${trovato.file}): ${String((e && e.message) || e)}`);
