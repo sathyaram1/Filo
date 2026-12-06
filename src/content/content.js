@@ -1387,6 +1387,32 @@
     return isBlocked() ? { featureFlags: { spellcheck: false, spellcheckContext: false }, sitoSpento: true } : settings;
   }
 
+  // Il campo dentro un blocco sigillato (shadow root chiuso, #471): la pagina vede solo l'ospite, col fuoco addosso;
+  // che sotto ci sia un campo lo dice il browser col suo `context-menu` (tabs.js), subito dopo il clic.
+  function ospiteSigillato(target) {
+    let el = document.activeElement;
+    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+    if (!el || el === document.body || el === document.documentElement || el.shadowRoot || isEditable(el)) return null;
+    if (self.SN_FILO_UI?.inside?.(el)) return null;
+    return el === target || (el.contains && target && el.contains(target)) ? el : null;
+  }
+  let campoNativo = { alle: 0, scrivibile: false };
+  const attendonoIlCampo = new Set();
+  function riceviCampoNativo(msg) {
+    campoNativo = { alle: Date.now(), scrivibile: msg.scrivibile === true };
+    for (const fn of [...attendonoIlCampo]) { try { fn(campoNativo); } catch (_) {} }
+  }
+  // Il tetto copre un main lento; di solito la risposta arriva prima della cronologia degli appunti, chiesta insieme.
+  const ATTESA_CAMPO_NATIVO_MS = 400;
+  function campoNativoDopo(dal) {
+    if (campoNativo.alle >= dal) return Promise.resolve(campoNativo);
+    return new Promise((risolvi) => {
+      const fine = (v) => { clearTimeout(timer); attendonoIlCampo.delete(fine); risolvi(v); };
+      const timer = setTimeout(() => fine(null), ATTESA_CAMPO_NATIVO_MS);
+      attendonoIlCampo.add(fine);
+    });
+  }
+
   async function openNormalMenuAt(e, sito = null) {
     // Timestamp del click destro: serve a onNextNativeSuggestion per decidere
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
@@ -1397,14 +1423,21 @@
     // window.getSelection() non vede la selezione dentro <input>/<textarea>:
     // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
     if (!selInfo) selInfo = getInputSelectionInfo(target);
+    const contesto = detectContext(target, e.clientX, e.clientY);
     const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
-    } = detectContext(target, e.clientX, e.clientY);
+      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
+    } = contesto;
+    let { editable } = contesto;
     selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     if (editable) capturePasteContext(target);
     else pasteContext = null;
-    const clipboardHistory = await primaDelMenu(sito);
+    const ospite = editable ? null : ospiteSigillato(target);
+    const [clipboardHistory, nativo] = await Promise.all([primaDelMenu(sito), ospite ? campoNativoDopo(openedAt) : null]);
+    if (ospite && nativo && nativo.scrivibile && ospite.isConnected) {
+      editable = true;
+      pasteContext = { kind: 'sigillato', el: ospite };
+    }
+    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     const items = buildMenuItems({
       selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
     });
@@ -1560,6 +1593,8 @@
       try { el.setSelectionRange(pasteContext.start, pasteContext.end); } catch (_) {}
       return true;
     }
+    // Il campo sta oltre il confine del blocco: dentro non si entra, si scrive finché il fuoco è ancora lì (#471).
+    if (kind === 'sigillato') return document.activeElement === el;
     if (kind === 'ce') {
       el.focus();
       if (pasteContext.range) {
@@ -2924,7 +2959,10 @@
     if (contesto.img) { out.immagine = rett(contesto.img); out.indirizzoImmagine = out.immagine; }
     if (contesto.link) { out.link = rett(contesto.link); out.file = out.link; }
     if (contesto.media) { out.media = rett(contesto.media); out.indirizzoMedia = out.media; }
-    if (contesto.editable) out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')));
+    if (contesto.editable) {
+      const sigillato = pasteContext && pasteContext.kind === 'sigillato' ? pasteContext.el : null;
+      out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')) || sigillato);
+    }
     // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
     if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
@@ -3115,6 +3153,7 @@
       TTS.handleBroadcast(msg);
       return;
     }
+    if (msg?.type === MSG.CAMPO_SOTTO_IL_CLIC) { riceviCampoNativo(msg); return; }
     if (msg?.type === MSG.SETTINGS_UPDATED) {
       settings = msg.settings;
       seguiSpento();

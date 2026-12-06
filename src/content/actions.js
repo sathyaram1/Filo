@@ -226,6 +226,13 @@
       deps.restorePasteContext();
       const ctx = deps.getPasteContext();
       const targetKind = ctx?.kind;
+      // Nel blocco sigillato si scrive solo testo (#471).
+      if (targetKind === 'sigillato') {
+        if (!text) { Popup.toastErrore('toast_cannot_paste_image'); return; }
+        insertTextAtSelection(text);
+        pushClipboardEntry({ type: 'text', text }, 'paste');
+        return;
+      }
       if (targetKind === 'input') {
         // input/textarea non supportano immagini: prova a delegare ad
         // un handler custom (es. il modal feedback) via evento bubbling.
@@ -375,6 +382,10 @@
       try { el.setSelectionRange(caret, caret); } catch (_) {}
       ctx.start = caret;
       ctx.end = caret;
+    } else if (kind === 'sigillato') {
+      // Il campo di un blocco sigillato (#471) non si raggiunge: si scrive dove sta il fuoco, come la correzione di #438.
+      if (document.activeElement !== el) { Popup.toastErrore('toast_paste_failed'); return; }
+      try { document.execCommand('insertText', false, text); } catch (_) {}
     } else if (kind === 'ce') {
       el.focus();
       // La selezione va ripristinata PRIMA di inserire: il click sul bottone sposta il fuoco,

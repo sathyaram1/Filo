@@ -111,6 +111,43 @@ test('la pagina Altro accetta un indirizzo incollato, lo mostra ridotto al sito,
   }
 });
 
+test('scritto nella pagina Altro, il sito già aperto perde subito il menu di Filo, e tolto lo riprende, senza ricaricare (#589.2)', async ({ app, shell, openTab, testServer }) => {
+  const page = await apriSu(openTab, testServer, ALTRO);
+  const scheda = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await page.evaluate(() => { window.__nonRicaricata = 589; });
+  await tastoDestro(page);
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible({ timeout: 5000 });
+  await page.keyboard.press('Escape');
+
+  const altro = await openTab('filo://options/altro.html');
+  const casella = altro.locator('#blocklist');
+  await expect(casella).toHaveValue('', { timeout: 8000 });
+  const scrivi = async (testo) => {
+    await casella.fill(testo);
+    await altro.locator('#h-blocklist').click();
+  };
+  const tornaAllaScheda = async () => {
+    await shell.evaluate((i) => window.filoShell.tabs.activate(i), scheda);
+    await page.waitForTimeout(300);
+  };
+
+  await scrivi(ALTRO);
+  await expect.poll(() => esclusi(app), { timeout: 5000 }).toEqual([ALTRO]);
+  await tornaAllaScheda();
+  await tastoDestro(page);
+  await expect.poll(() => finestraDiRiserva(app), { timeout: 5000 }).toContain('Riaccendi Filo su questo sito');
+  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await shell.evaluate(async () => window.filoShell.tabs.activate((await window.filoShell.tabs.snapshot()).tabs.find((t) => /altro\.html/.test(t.url)).id));
+  await scrivi('');
+  await expect.poll(() => esclusi(app), { timeout: 5000 }).toEqual([]);
+  await tornaAllaScheda();
+  await tastoDestro(page);
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible({ timeout: 5000 });
+  expect(await page.evaluate(() => window.__nonRicaricata), 'la scheda si è ricaricata').toBe(589);
+});
+
 test('la pagina Altro accetta più siti incollati sulla stessa riga e li mostra uno per riga', async ({ app, openTab }) => {
   const altro = await openTab('filo://options/altro.html');
   const casella = altro.locator('#blocklist');

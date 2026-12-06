@@ -13,10 +13,12 @@ const DISCENDENTI = 60;
 
 // Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` (una
 // sostituta di addEventListener che a chi la ispeziona sembra nativa, come nella guardia anti-fingerprint) e risponde
-// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «quello che
-// ascoltava qui non ha mostrato niente» (da lì in poi non conta). React iscrive la sua radice a tutti gli eventi:
-// conta solo se un elemento sul cammino ha davvero un onContextMenu. Lo stesso ascoltatore messo su finestra o documento
-// per tanti eventi diversi (registratori di sessione, gli strumenti dei test) guarda i clic, non apre menu.
+// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «in questo
+// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì).
+// React iscrive la sua radice a tutti gli eventi: conta solo se un elemento sul cammino ha davvero un onContextMenu.
+// Lo stesso ascoltatore messo su finestra o documento per tanti eventi (registratori di sessione, gli strumenti dei test,
+// jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo o i
+// registri della libreria, mai il numero di eventi.
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
   return `(function(){
@@ -25,8 +27,9 @@ function sorgenteSonda(nome) {
   var EP = typeof EventTarget === 'function' && EventTarget.prototype;
   if (!EP || typeof EP.addEventListener !== 'function') return;
   var oAdd = EP.addEventListener, oRem = EP.removeEventListener;
+  var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
   var ascolti = new WeakMap();
-  var falliti = new WeakSet();
+  var falliti = new WeakMap();
   var tipiDi = new WeakMap();
   var TIPI_GENERICO = 8;
   var DOC = typeof document !== 'undefined' ? document : null;
@@ -48,6 +51,56 @@ function sorgenteSonda(nome) {
   function generico(f) {
     var v = tipiDi.get(f);
     return !!v && typeof v !== 'string' && v.size >= TIPI_GENERICO;
+  }
+  // Il testo vero del gestore, anche se la pagina ha riscritto toString.
+  function testoDi(f) {
+    try {
+      var g = typeof f === 'function' ? f : (f && typeof f.handleEvent === 'function' ? f.handleEvent : null);
+      return g ? String(aTesto.call(g)) : '';
+    } catch (e) { return ''; }
+  }
+  // jQuery e zone.js (Angular) iscrivono un gestore solo per ogni tipo e tengono a parte quelli del sito, per tipo.
+  function libreriaSulTastoDestro(t, f) {
+    try {
+      var z = t.__zone_symbol__contextmenufalse || t.__zone_symbol__contextmenutrue;
+      if (z && z.length) return true;
+      var ns = nomiDi(t);
+      for (var i = 0; i < ns.length; i++) {
+        if (ns[i].indexOf('jQuery') !== 0) continue;
+        var d = t[ns[i]];
+        if (typeof d === 'number') { var jq = window.jQuery; d = jq && jq.cache ? jq.cache[d] : null; }
+        if (d && typeof d === 'object' && d.handle === f && d.events && d.events.contextmenu && d.events.contextmenu.length) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  // Sul tasto destro annulla il menu del browser: un registratore di sessione guarda e basta.
+  function annullaIlMenu(t, f) {
+    if (libreriaSulTastoDestro(t, f)) return true;
+    var s = testoDi(f);
+    return /contextmenu/i.test(s) && /preventDefault|returnValue|return\\s*(?:false|!1)\\b/.test(s);
+  }
+  // Il tipo di un punto: tag e classi suoi e del contenitore (le righe di una posta, i paragrafi di un messaggio).
+  function tipoDi(el) {
+    function uno(x) {
+      if (!x || x.nodeType !== 1) return '';
+      var c = '';
+      try { c = typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
+      return x.localName + (c ? '.' + c : '');
+    }
+    return uno(el) + '<' + uno(el.parentNode);
+  }
+  function segnaFallito(nodo, punto) {
+    if (!punto || typeof punto !== 'object') return;
+    var s = falliti.get(nodo);
+    if (!s) { s = { punti: new WeakSet(), tipi: new Set() }; falliti.set(nodo, s); }
+    s.punti.add(punto);
+    if (punto.nodeType === 1) s.tipi.add(tipoDi(punto));
+  }
+  function fallitoQui(nodo, punto) {
+    var s = falliti.get(nodo);
+    if (!s || !punto || typeof punto !== 'object') return false;
+    return s.punti.has(punto) || (punto.nodeType === 1 && s.tipi.has(tipoDi(punto)));
   }
   function segna(t, tipo, f, o) {
     contaTipo(t, tipo, f);
@@ -103,13 +156,13 @@ function sorgenteSonda(nome) {
     var react = null;
     for (var i = 0; i < cammino.length; i++) {
       var nodo = cammino[i];
-      if (!nodo || falliti.has(nodo)) continue;
+      if (!nodo || fallitoQui(nodo, cammino[0])) continue;
       if (gestore(nodo)) return nodo;
       var m = ascolti.get(nodo);
       if (!m || !m.size) continue;
       if (nodo === window || nodo === DOC) {
         var proprio = false;
-        m.forEach(function (_b, f) { if (!generico(f)) proprio = true; });
+        m.forEach(function (_b, f) { if (!proprio && (!generico(f) || annullaIlMenu(nodo, f))) proprio = true; });
         if (!proprio) continue;
       }
       if (radiceReact(nodo)) {
@@ -125,7 +178,7 @@ function sorgenteSonda(nome) {
       try { e.stopImmediatePropagation(); if (chiAscolta(e.composedPath())) e.preventDefault(); } catch (x) {}
     }, true);
     oAdd.call(window, FALLITO, function (e) {
-      try { e.stopImmediatePropagation(); var nodo = chiAscolta(e.composedPath()); if (nodo) falliti.add(nodo); } catch (x) {}
+      try { e.stopImmediatePropagation(); var c = e.composedPath(), nodo = chiAscolta(c); if (nodo) segnaFallito(nodo, c[0]); } catch (x) {}
     }, true);
   }
   rispondi();
@@ -283,7 +336,7 @@ function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome
 
     // «Menu di <sito>» (#975): lo stesso tasto destro, ora per la pagina, nello stesso punto. Se il sito lo annulla
     // e un menu suo compare → 'menu'. Altrimenti la pagina non ha un menu suo lì: compare quello del browser, come
-    // con Shift, e chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
+    // con Shift, e in quel punto (e su quelli dello stesso tipo) chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
     async apri(s) {
       const d = doc();
       let nodo = s && s.nodo && s.nodo.isConnected ? s.nodo : null;
