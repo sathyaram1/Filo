@@ -211,7 +211,9 @@ test('g: chat nuova, le pagine della chat di prima si chiudono', async ({ app })
     await page.locator('#input').fill('/clear');
     await page.locator('#input').press('Enter');
     await new Promise((r) => setTimeout(r, 2500));
-    console.log('[esplora] dopo /clear', await page.locator('.dash-bubble').count(), await page.locator('.dash-pagina').count(), await visibile(app, id), JSON.stringify(await aperte(app)), await page.locator('#bubbles').innerText().catch(() => '?'));
+    console.log('[esplora] posto dopo /clear', JSON.stringify(await page.locator('.dash-pagina').first().boundingBox()), await page.locator('.dash-pagina').first().isVisible(), JSON.stringify(await cornice(app, id)));
+    await page.screenshot({ path: 'tests/.shots/giro3-dopo-clear-home.png' });
+    console.log('[esplora] dopo /clear',await page.locator('.dash-bubble').count(), await page.locator('.dash-pagina').count(), await visibile(app, id), JSON.stringify(await aperte(app)), await page.locator('#bubbles').innerText().catch(() => '?'));
     await expect(page.locator('.dash-pagina')).toHaveCount(0, { timeout: 10000 });
     await new Promise((r) => setTimeout(r, 1500));
     expect(await visibile(app, id)).toBe(false);
