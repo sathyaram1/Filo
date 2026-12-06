@@ -754,9 +754,9 @@ function registerIpcHandlers() {
     if ((!url || url === 'filo://newtab/') && ['pulsante_scheda', 'scorciatoia'].includes(via) && finestraDellaBarra(event.sender)) {
       Strade.misura('azione', 'newTab', via, { incognito: !!win._filoIncognito });
     }
-    // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
+    // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo, che apre schede solo a un clic o a un tasto.
     const daShell = Boolean(finestraDellaBarra(event.sender));
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', daShell ? { origine: { tipo: 'filo' } } : {});
+    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', daShell ? { origine: { tipo: 'filo', gesto: true } } : {});
     // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
     const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
     return { ok: true, id };
