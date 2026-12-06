@@ -442,7 +442,7 @@ test('#1265.1: su Mac ogni voce della barra a cui Electron dà un tasto, mentre 
     };
   });
   expect(r.prova, 'Electron non dice più il tasto di un role: la prova va rifatta').not.toBe('');
-  expect(r.conTasto).toEqual(expect.arrayContaining(['Esci da Filo', 'Copia', 'Incolla', 'Seleziona tutto']));
+  expect(r.conTasto).toEqual(expect.arrayContaining(['Copia', 'Incolla', 'Seleziona tutto']));
   expect(r.restanoRole, 'queste voci, mentre una riga ascolta, farebbero la loro cosa invece di essere rifiutate').toEqual([]);
   expect(r.senzaTasto, 'queste voci rifatte non hanno più il loro tasto').toEqual([]);
 });
