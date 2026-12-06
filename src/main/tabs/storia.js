@@ -2,7 +2,8 @@
 // siti, proxy, crash) non cancella la strada del ritorno. Pura, senza Electron: tabs.js la applica alla vista.
 // Sentinella: tests/unit/storiaScheda.test.mjs.
 
-const tornabile = (url) => /^(https?|filo):/i.test(String(url || ''));
+// Un file del computer torna nella sessione della sua scheda (tabs.js, _recreateView), come dopo Ctrl+Shift+T (#1905.11).
+const tornabile = (url) => /^(https?|filo|file):/i.test(String(url || ''));
 
 function nuova() { return { prima: [], dopo: [] }; }
 
