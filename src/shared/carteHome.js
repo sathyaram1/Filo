@@ -456,9 +456,16 @@
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
-  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
+  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
+  // «prima» da sola è un passo indietro nella griglia (il menu «Sposta prima»): vuol dire «in cima» solo con qualcosa
+  // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
   function versoDi(v) {
-    const s = String(v == null ? '' : v).trim().toLowerCase().replace(/^(?:verso\s+|in\s+)?(?:all['’]\s*|alla\s+|al\s+|l['’]\s*|la\s+|il\s+|in\s+)/, '');
+    const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
+      .replace(/ (?:posto|di tutt[eio]|fra tutt[eio])$/, '');
+    if (intero === 'prima') return 'prima';
+    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
+    if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
     return SINONIMI_VERSO[s] || s || undefined;
   }
 
