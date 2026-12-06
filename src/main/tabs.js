@@ -3832,9 +3832,7 @@ class TabManager {
       // Davanti può già esserci la scheda che la pagina ha aperto con lo stesso clic: la pillola è per chi si vede.
       this._avvisaSchermoPieno();
     });
-    wc.on('leave-html-full-screen', () => {
-      if (process.env.FILO_SONDA_FS) console.log('[SONDA] leave-html', this.contentFullscreen, this.pageFullscreen, Date.now() % 100000);
-      // Solo la scheda che l'aveva chiesto spegne la modalità: l'uscita di una pagina appena
+    wc.on('leave-html-full-screen', () => {      // Solo la scheda che l'aveva chiesto spegne la modalità: l'uscita di una pagina appena
       // rifiutata non deve portarsi via lo schermo intero acceso dall'utente.
       if (!this.pageFullscreen || this.pageFullscreenTabId !== tab.id) return;
       this.pageFullscreen = false;
