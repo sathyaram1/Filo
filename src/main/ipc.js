@@ -264,7 +264,7 @@ function registerIpcHandlers() {
     try {
       const sito = sitoDelRiquadro(event);
       const url = sito === null ? '' : sito || (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
-      event.returnValue = require('./services/permessiPagine').siDato(event.sender.session, url, parte);
+      event.returnValue = require('./services/permessiPagine').siDato(event.sender.session, url, parte, event.sender);
     } catch (_) {
       event.returnValue = false;
     }
@@ -272,10 +272,12 @@ function registerIpcHandlers() {
 
   // Scrivere su un file o una cartella che la pagina ha già (#1069): la domanda, regole in services/permessiPagine.js.
   // Anche da un riquadro della stessa origine, che legge come la pagina (#1057.4).
-  ipcMain.handle('filo:permessi-scrittura', (event) => {
+  ipcMain.handle('filo:permessi-scrittura', (event, chi) => {
     const wc = event.sender;
     if (!event.senderFrame || sitoDelRiquadro(event) === null) return null;
-    return require('./services/permessiPagine').chiediScrittura(wc);
+    const c = chi && typeof chi === 'object' ? chi : {};
+    const nome = typeof c.nome === 'string' ? c.nome.slice(0, 1024) : null;
+    return require('./services/permessiPagine').chiediScrittura(wc, nome === null ? null : { nome, cartella: c.cartella === true });
   });
 
   // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
@@ -868,9 +870,9 @@ function registerIpcHandlers() {
   });
   require('./services/microfonoDiFilo').registra({ ipcMain: elettrone.ipcMain, BrowserWindow });
   // Solo la cornice risponde a una domanda di permesso: è l'unico posto dove l'ha vista l'utente (#591.1).
-  ipcMain.handle('tabs:permesso-risposta', (event, { id, si, fonte } = {}) => {
+  ipcMain.handle('tabs:permesso-risposta', (event, { id, si, fonte, unaVolta } = {}) => {
     if (!finestraDellaBarra(event.sender) || !id) return { ok: false };
-    return { ok: require('./services/permessiPagine').rispondi(String(id), si === true, typeof fonte === 'string' ? fonte.slice(0, 200) : undefined) };
+    return { ok: require('./services/permessiPagine').rispondi(String(id), si === true, typeof fonte === 'string' ? fonte.slice(0, 200) : undefined, { unaVolta: unaVolta === true }) };
   });
   // Le scelte ricordate per il sito di una scheda: il suo menu le mostra e le toglie (#591.1).
   const paginaDiScheda = (event, id) => {
@@ -888,7 +890,8 @@ function registerIpcHandlers() {
   // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087).
   ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte } = {}) => {
     const wc = paginaDiScheda(event, id);
-    const una = typeof parte === 'string' && parte ? parte.slice(0, 40) : undefined;
+    // Intera, senza accorciarla: quella di una cartella porta il percorso (#1069.2), e accorciata non trova più niente.
+    const una = typeof parte === 'string' && parte ? parte : undefined;
     return wc ? require('./services/permessiPagine').dimentica(wc, una) : { tolte: 0, cera: false };
   });
   ipcMain.handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {

@@ -119,11 +119,7 @@ function percorsoDelFile(v, { win = process.platform === 'win32', casa = os.home
   const full = normalizePath(p, '', { path: P, casa });
   if (!full) return '';
   if (!percorsoDiRete(p, { win, reti }) && !percorsoDiRete(full, { win, reti })) return full;
-  const sotto = (c) => {
-    if (typeof c !== 'string' || !c || !P.isAbsolute(c)) return false;
-    const r = P.relative(P.resolve(c), full);
-    return r === '' || (!!r && r !== '..' && !r.startsWith(`..${P.sep}`) && !P.isAbsolute(r));
-  };
+  const sotto = (c) => typeof c === 'string' && P.isAbsolute(c) && require('./dentroCartella').dentro(c, full, { path: P });
   return (Array.isArray(elenco) ? elenco : []).some(sotto) ? full : null;
 }
 

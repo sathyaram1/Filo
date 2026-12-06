@@ -5,7 +5,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, utimesSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
@@ -725,7 +725,8 @@ test('leggere la cartella o il file scelti nel selettore passa senza domanda: la
   assert.equal(ses.controllo(null, 'fileSystem', 'https://carica-foto.example/', {}), false);
 });
 
-test('scrivere nella cartella data da leggere si chiede col nome della cartella; il no resta per il sito, la lettura no', () => {
+// #1069.2 (decisione owner D-32): il sì e il no valgono per la cartella o il file nominati e per ciò che contengono.
+test('scrivere nella cartella data da leggere si chiede col nome della cartella; il no vale per quella cartella, la lettura passa', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://carica-foto.example/album');
   wc.session = ses;
@@ -733,42 +734,67 @@ test('scrivere nella cartella data da leggere si chiede col nome della cartella;
   assert.deepEqual(esiti, [], 'nessuna scrittura prima della risposta');
   const domanda = ses.avvisi.find((a) => a.evento === 'chiedi').dati;
   assert.equal(domanda.tipo, 'file');
-  assert.deepEqual(domanda.parti, ['file']);
+  // La chiave è il percorso risolto dal sistema: su Windows «/home/anna/…» diventa «<disco>:\home\anna\…».
+  const parte = `file:${encodeURIComponent(resolve('/home/anna/foto da caricare'))}`;
+  assert.deepEqual(domanda.parti, [parte]);
   assert.equal(domanda.host, 'carica-foto.example');
   assert.deepEqual(domanda.oggetto, { nome: 'foto da caricare', percorso: '/home/anna/foto da caricare', cartella: true });
   Permessi.rispondi(domanda.id, false);
   assert.deepEqual(esiti, [false]);
-  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/Documenti')), [false], 'il no vale per il sito');
-  assert.equal(ses.avvisi.filter((a) => a.evento === 'chiedi').length, 1);
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/foto da caricare/estate')), [false], 'il no vale anche dentro');
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/Documenti')), [], 'un\'altra cartella chiede');
+  assert.equal(ses.avvisi.filter((a) => a.evento === 'chiedi').length, 2);
   assert.equal(ses.controllo(wc, 'fileSystem', 'https://carica-foto.example', { fileAccessType: 'writable' }), false);
   assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('readable')), [true], 'leggere resta concesso');
-  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte: 'file', si: false }]);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte, si: false }]);
   assert.deepEqual(Permessi.dimentica(wc), { tolte: 1, ricarica: false });
   assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable')), [], 'azzerato: si richiede');
 });
 
-test('il sì alla scrittura vale per il sito; due richieste insieme fanno una domanda sola; un altro sito chiede di nuovo', () => {
+test('il sì alla scrittura vale per la cartella e ciò che contiene; un\'altra cartella dello stesso sito chiede di nuovo', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://editor.example/');
   const a = chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto'));
   const b = chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto/nuovo.txt', false));
-  assert.equal(ses.avvisi.filter((x) => x.evento === 'chiedi').length, 1);
-  Permessi.rispondi(ses.avvisi.at(-1).dati.id, true);
-  assert.deepEqual([a, b], [[true], [true]]);
-  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/altro')), [true]);
-  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', { fileAccessType: 'writable' }), true);
-  assert.deepEqual(chiedi(ses, wcFinto('https://altro.example/'), 'fileSystem', cartella('writable')), []);
+  const c = chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto-due'));
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi').map((x) => x.dati);
+  assert.deepEqual(domande.map((d) => d.oggetto.nome), ['progetto', 'nuovo.txt', 'progetto-due'], 'una domanda per oggetto, ognuna col suo nome');
+  Permessi.rispondi(domande[0].id, true);
+  assert.deepEqual([a, b, c], [[true], [true], []], 'il sì alla cartella vale per il file dentro, non per la cartella accanto');
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto/sotto/x.txt', false)), [true]);
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/altro')), []);
+  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', cartella('writable', '/home/anna/progetto/sotto')), true);
+  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', cartella('writable', '/home/anna/altro')), false);
+  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', { fileAccessType: 'writable' }), false, 'senza oggetto niente sì');
+  assert.deepEqual(chiedi(ses, wcFinto('https://altro.example/'), 'fileSystem', cartella('writable', '/home/anna/progetto')), []);
 });
 
-test('la scrittura su un file aperto per leggerlo si chiede col nome del file; senza dettagli si chiede lo stesso', () => {
+test('la scrittura su un file aperto per leggerlo si chiede col nome del file; un accesso senza oggetto non passa', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://appunti.example/');
   chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/nota.txt', false));
   assert.deepEqual(ses.avvisi.at(-1).dati.oggetto, { nome: 'nota.txt', percorso: '/home/anna/nota.txt', cartella: false });
   const wc2 = wcFinto('https://vago.example/');
-  assert.deepEqual(chiedi(ses, wc2, 'fileSystem', {}), [], 'un accesso che non dice cos\'è non passa da lettura');
-  assert.deepEqual(ses.avvisi.at(-1).dati.oggetto, { nome: '', percorso: '', cartella: false });
+  const prima = ses.avvisi.length;
+  assert.deepEqual(chiedi(ses, wc2, 'fileSystem', {}), [false], 'un accesso che non dice su cosa non ha una domanda da fare');
+  assert.equal(ses.avvisi.length, prima);
   assert.deepEqual(chiedi(ses, wcFinto('filo://editor/'), 'fileSystem', cartella('writable')), [true], 'Filo stesso non si chiede');
+});
+
+test('le scelte vecchie sulla modifica dei file per tutto il sito non valgono più per le cartelle', async () => {
+  let scritto = null;
+  Permessi._usaDisco({
+    get: async () => ({ sitePermissions: { 'https://vecchio.example|file': true, 'https://vecchio.example|audio': true } }),
+    set: async (o) => { scritto = o; },
+  });
+  await Permessi.carica();
+  const disco = sessioneFinta();
+  disco.isPersistent = () => true;
+  const wc = wcFinto('https://vecchio.example/');
+  assert.deepEqual(chiedi(disco, wc, 'fileSystem', cartella('writable', '/home/anna/qualunque')), [], 'il sito chiede di nuovo');
+  assert.ok(scritto && !Object.hasOwn(scritto.sitePermissions, 'https://vecchio.example|file'), 'la scelta vecchia esce dal disco');
+  assert.equal(scritto.sitePermissions['https://vecchio.example|audio'], true, 'le altre restano');
+  Permessi.togliScelta('https://vecchio.example', 'audio');
 });
 
 test('dalla chat la risposta sulla modifica dei file si toglie come le altre', async () => {
@@ -778,10 +804,60 @@ test('dalla chat la risposta sulla modifica dei file si toglie come le altre', a
   const wc = wcFinto('https://www.carica-foto.example/');
   chiedi(disco, wc, 'fileSystem', cartella('writable'));
   Permessi.rispondi(disco.avvisi.at(-1).dati.id, false);
-  assert.ok(Permessi.righeRicordate().some((r) => /carica-foto\.example · Modifica dei file: negata/.test(r)));
+  assert.ok(Permessi.righeRicordate().some((r) => /carica-foto\.example · Modifica di foto da caricare: negata/.test(r)));
   const r = Permessi.togliPerChat('carica-foto.example', 'cartelle');
   assert.equal(r.tolte.length, 1);
   assert.deepEqual(chiedi(disco, wc, 'fileSystem', cartella('writable')), [], 'tolta: si richiede');
+});
+
+test('#482.1 dalla chat la scelta su un\'app si toglie per nome dell\'app o per «app», e le altre restano', () => {
+  Permessi._usaDisco({ get: async () => ({}), set: async () => {} });
+  const disco = sessioneFinta();
+  disco.isPersistent = () => true;
+  const wc = wcFinto('https://riunioni-chat.example/');
+  wc.session = disco;
+  const apri = () => {};
+  for (const u of ['zoommtg://zoom.us/join?confno=1', 'msteams:/l/meetup-join/x', 'spotify:track:1']) {
+    Permessi.chiediApp(wc, u, { gesto: true, apri });
+    Permessi.rispondi(disco.avvisi.at(-1).dati.id, true);
+  }
+  const app = () => Permessi.righeRicordate().filter((r) => r.startsWith('riunioni-chat.example · Apertura di'));
+  assert.equal(app().length, 3);
+  const zoom = Permessi.togliPerChat('riunioni-chat.example', 'Zoom');
+  assert.equal(zoom.errore, undefined);
+  assert.equal(zoom.tolte.length, 1);
+  assert.match(zoom.tolte[0], /Apertura di Zoom/);
+  assert.equal(Permessi.togliPerChat('riunioni-chat.example', 'apertura di Microsoft Teams').tolte.length, 1);
+  assert.equal(Permessi.togliPerChat('riunioni-chat.example', 'app').tolte.length, 1, '«app» toglie quelle rimaste');
+  assert.deepEqual(app(), []);
+  assert.ok(Permessi.togliPerChat('riunioni-chat.example', 'microsoft').errore, 'una parola a metà non sceglie un\'app');
+});
+
+test('#1069.2 #482.1 il menu della scheda mostra una riga per la cartella e per l\'app decise, e la toglie col nome intero', () => {
+  const ipc = readFileSync(new URL('../../src/main/ipc.js', import.meta.url), 'utf8');
+  const da = ipc.indexOf("'tabs:permessi-dimentica'");
+  const corpo = ipc.slice(da, ipc.indexOf('});', da));
+  assert.ok(da > 0, 'il gestore c\'è');
+  assert.doesNotMatch(corpo, /parte\.slice\(/, 'un percorso accorciato non trova più la scelta e niente si toglie');
+  Permessi._usaDisco({ get: async () => ({}), set: async () => {} });
+  const disco = sessioneFinta();
+  disco.isPersistent = () => true;
+  const wc = wcFinto('https://cartella-lunga.example/');
+  wc.session = disco;
+  chiedi(disco, wc, 'fileSystem', cartella('writable', '/home/anna/Documenti/esportazioni'));
+  Permessi.rispondi(disco.avvisi.at(-1).dati.id, true);
+  Permessi.chiediApp(wc, 'zoommtg://zoom.us/join?confno=1', { gesto: true, apri: () => {} });
+  Permessi.rispondi(disco.avvisi.at(-1).dati.id, false);
+  // Le scelte come le passa il main alla cornice (tabs:permessi), date al menu che la cornice apre.
+  require('../../src/shared/menuLinguetta.js');
+  const menu = globalThis.SN_MENU_LINGUETTA.voci({ id: 1 }, { permessi: Permessi.scelteDi(wc).scelte.map(({ parte, si }) => ({ parte, si })) });
+  const righe = menu.filter((v) => String(v.action || '').startsWith('tab-permesso-togli:'));
+  assert.deepEqual(righe.map((v) => v.label), ['Modifica di esportazioni: consentita', 'Apertura di Zoom: negata']);
+  const parte = righe[0].action.slice('tab-permesso-togli:'.length);
+  assert.ok(parte.length > 40);
+  assert.equal(Permessi.dimentica(wc, parte).tolte, 1);
+  assert.equal(Permessi.dimentica(wc, righe[1].action.slice('tab-permesso-togli:'.length)).tolte, 1);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, []);
 });
 
 // Electron 39+ non manda più la richiesta di scrittura su una maniglia che il sito ha già: la fa partire la pagina.
@@ -977,4 +1053,124 @@ test('il segno sulla scheda: cosa la pagina usa, cosa si è vista negare, e una 
   assert.deepEqual(Permessi.segniDi(altro), { usati: [], negati: ['posizione'] });
   wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
   assert.equal(Permessi.segniDi(wc), null, 'la pagina nuova non ha ancora niente');
+});
+
+test('#586.1 «Solo questa volta» vale per la pagina aperta in quella scheda: non si ricorda, non passa alle altre schede, una navigazione lo toglie', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://mappe.example/percorso');
+  wc.session = ses;
+  const primo = chiedi(ses, wc, 'geolocation');
+  Permessi.rispondi(ses.avvisi.at(-1).dati.id, true, undefined, { unaVolta: true });
+  assert.deepEqual(primo, [true]);
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'la stessa pagina non richiede');
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [], 'niente fra le scelte ricordate');
+  const altra = wcFinto('https://mappe.example/altro');
+  altra.session = ses;
+  const prima = ses.avvisi.length;
+  assert.deepEqual(chiedi(ses, altra, 'geolocation'), [], 'un\'altra scheda dello stesso sito chiede');
+  assert.equal(ses.avvisi.length, prima + 1);
+  wc.emetti('did-navigate-in-page', {}, 'https://mappe.example/percorso#tappa');
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'un cambio di ancora resta la stessa pagina');
+  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'una navigazione fermata (un collegamento a un\'app) lascia la pagina com\'è');
+  wc.emetti('did-navigate', {}, 'https://mappe.example/percorso', 200);
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [], 'dopo una navigazione o un ricaricamento si chiede di nuovo');
+});
+
+test('#586.1 «Solo questa volta» non lo prende lo schermo, che si sceglie già ogni volta, e un no non diventa una volta', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://notifiche.example/');
+  wc.session = ses;
+  const esiti = chiedi(ses, wc, 'geolocation');
+  Permessi.rispondi(ses.avvisi.at(-1).dati.id, false, undefined, { unaVolta: true });
+  assert.deepEqual(esiti, [false]);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte: 'posizione', si: false }], 'il no resta quello di sempre');
+});
+
+test('#1069.2 due scritture chieste insieme dalla pagina sono due domande col nome della loro maniglia; la risposta a una non vale per l\'altra', async () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://editor.example/');
+  wc.session = ses;
+  Permessi.seguiGesti(wc);
+  wc.emetti('input-event', {}, { type: 'mouseDown' });
+  const O = 'https://editor.example';
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false);
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/Documenti')), false);
+  const a = Permessi.chiediScrittura(wc, { nome: 'esportazioni', cartella: true });
+  const b = Permessi.chiediScrittura(wc, { nome: 'Documenti', cartella: true });
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi').map((x) => x.dati);
+  assert.deepEqual(domande.map((d) => d.oggetto.nome), ['esportazioni', 'Documenti']);
+  Permessi.rispondi(domande[1].id, true, undefined, { unaVolta: true });
+  assert.equal(await b, true);
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/Documenti/nota.txt', false)), true, 'una volta, dentro Documenti');
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false, 'la risposta a Documenti non vale per esportazioni');
+  const altra = wcFinto('https://editor.example/');
+  altra.session = ses;
+  assert.equal(ses.controllo(altra, 'fileSystem', O, cartella('writable', '/home/anna/Documenti')), false, 'un\'altra scheda non la eredita');
+  Permessi.rispondi(domande[0].id, false);
+  assert.equal(await a, false);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte.map((s) => s.si), [false], 'si ricorda solo il no');
+});
+
+test('#1824 il controllo di Chromium su file e cartelle arriva senza la scheda: vale il sì di una volta della pagina ancora aperta', async () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://editor.example/');
+  wc.session = ses;
+  Permessi.seguiGesti(wc);
+  wc.emetti('input-event', {}, { type: 'mouseDown' });
+  const O = 'https://editor.example';
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false);
+  const si = Permessi.chiediScrittura(wc, { nome: 'esportazioni', cartella: true });
+  Permessi.rispondi(ses.avvisi.filter((x) => x.evento === 'chiedi').at(-1).dati.id, true, undefined, { unaVolta: true });
+  assert.equal(await si, true);
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), true, 'senza scheda, la pagina aperta ha il sì');
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni/a.txt', false)), true, 'anche dentro');
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/Documenti')), false, 'un\'altra cartella no');
+  assert.equal(ses.controllo(null, 'fileSystem', 'https://altro.example', cartella('writable', '/home/anna/esportazioni')), false, 'un altro sito no');
+  wc.emetti('did-navigate');
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false, 'cambiata pagina, il sì se ne va');
+});
+
+test('#482.1 un collegamento a Zoom dopo un clic chiede «vuole aprire Zoom»; al sì si apre, al no no; senza clic niente; gli schemi di sistema mai', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://riunioni.example/invito');
+  wc.session = ses;
+  const aperti = [];
+  const apri = (u) => aperti.push(u);
+  const zoom = 'zoommtg://zoom.us/join?confno=123';
+  assert.equal(Permessi.chiediApp(wc, zoom, { gesto: false, apri }), true, 'l\'app è nell\'elenco');
+  assert.equal(ses.avvisi.length, 0, 'senza un clic nessuna domanda');
+  for (const u of ['search-ms:query=x', 'SEARCH-MS:query=x', ' search-ms:query=x', 'ms-msdt:/id x', 'ms-officecmd:{}', 'sconosciuta:x']) {
+    assert.equal(Permessi.chiediApp(wc, u, { gesto: true, apri }), false, u);
+  }
+  assert.equal(ses.avvisi.length, 0);
+  Permessi.chiediApp(wc, zoom, { gesto: true, apri });
+  Permessi.chiediApp(wc, `${zoom}4`, { gesto: true, apri });
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi').map((x) => x.dati);
+  assert.equal(domande.length, 1, 'due clic prima della risposta sono una domanda');
+  assert.equal(domande[0].tipo, 'app');
+  assert.deepEqual(domande[0].oggetto, { nome: 'Zoom' });
+  assert.equal(domande[0].dominio, 'riunioni.example');
+  Permessi.rispondi(domande[0].id, false);
+  assert.deepEqual(aperti, []);
+  let detto = '';
+  assert.equal(Permessi.chiediApp(wc, zoom, { gesto: true, apri, rifiutata: (a) => { detto = a.nome; } }), true);
+  assert.equal(detto, 'Zoom', 'il no ricordato si dice');
+  assert.deepEqual(aperti, []);
+
+  const wc2 = wcFinto('https://scuola.example/');
+  wc2.session = ses;
+  Permessi.chiediApp(wc2, 'msteams:/l/meetup-join/x', { gesto: true, apri });
+  Permessi.rispondi(ses.avvisi.at(-1).dati.id, true);
+  assert.deepEqual(aperti, ['msteams:/l/meetup-join/x']);
+  const n = ses.avvisi.length;
+  Permessi.chiediApp(wc2, 'msteams:/l/meetup-join/y', { gesto: true, apri });
+  assert.equal(ses.avvisi.length, n, 'il sì ricordato apre senza chiedere');
+  assert.deepEqual(aperti, ['msteams:/l/meetup-join/x', 'msteams:/l/meetup-join/y']);
+  assert.ok(Permessi.scelteDi(wc2).scelte.some((s) => s.parte === 'app:teams' && s.si === true));
+
+  const senzaStriscia = sessioneFinta({ conScheda: false });
+  const wc3 = wcFinto('https://finestrella.example/');
+  wc3.session = senzaStriscia;
+  assert.equal(Permessi.chiediApp(wc3, zoom, { gesto: true, apri }), false, 'senza la striscia resta l\'avviso');
 });

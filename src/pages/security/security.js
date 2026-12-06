@@ -470,6 +470,30 @@
     }
   }
 
+  // «Gestisci i permessi di questo sito» dal tasto destro sulla domanda di un sito (#586.1) arriva con #permessi=<origine>:
+  // le sue righe si evidenziano e la lista viene in vista, una volta.
+  const sitoDellIndirizzo = () => {
+    const m = /^#permessi=(.+)$/.exec(location.hash);
+    try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; }
+  };
+  let sitoDaIndirizzo = sitoDellIndirizzo();
+  // La pagina già aperta riceve l'indirizzo nuovo come cambio di hash.
+  window.addEventListener('hashchange', () => {
+    sitoDaIndirizzo = sitoDellIndirizzo();
+    if (sitoDaIndirizzo) renderSitePerms();
+  });
+  function portaAlSito(list) {
+    if (!sitoDaIndirizzo) return;
+    const sue = [...list.querySelectorAll('li.sec-perm-sito')];
+    sitoDaIndirizzo = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    (sue[0] || list).scrollIntoView({ block: 'center' });
+    for (const li of sue) {
+      li.classList.add('sn-card-highlight');
+      li.addEventListener('animationend', () => li.classList.remove('sn-card-highlight'), { once: true });
+    }
+  }
+
   // Le risposte date ai siti che restano fra un avvio e l'altro: si vedono tutte qui e si tolgono una per una.
   async function renderSitePerms() {
     const list = $('sec-perm-list');
@@ -485,6 +509,7 @@
       li.style.border = 'none';
       li.textContent = I18n.t('options_site_perms_empty');
       list.appendChild(li);
+      portaAlSito(list);
       return;
     }
     for (const s of scelte) {
@@ -504,8 +529,10 @@
         renderSitePerms();
       });
       li.append(testo, btn);
+      if (sitoDaIndirizzo && s.origine === sitoDaIndirizzo) li.classList.add('sec-perm-sito');
       list.appendChild(li);
     }
+    portaAlSito(list);
   }
 
   // ─── cronologia appunti (#256) ────────────────────────────────────────────

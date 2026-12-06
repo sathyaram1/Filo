@@ -61,6 +61,8 @@ const ICON_PATHS = {
     '<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/><path d="M12 19.25h.01"/>',
   pencil:
     '<path d="M4 20l4.5-1L19 8.5a2 2 0 0 0-3-3L5.5 15.5z"/><path d="M14 7.5l3 3"/>',
+  openTab:
+    '<path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7"/><path d="M14 4h6v6"/><path d="M20 4l-9 9"/>',
 
   transparency:
     '<path d="M12 6.6C10.4 5.1 8.3 4.6 4 4.6v12.6c4.3 0 6.4.5 8 2 1.6-1.5 3.7-2 8-2V4.6c-4.3 0-6.4.5-8 2z"/>' +
@@ -598,6 +600,7 @@ const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => 
 // righe che informano (`info: true`) e i dati (`dato: true`, o con `hint`). Regole: patterns/il-tasto-destro-e-a-icone.md.
 const RIGA_NOME_H = 28;
 const RIGA_INFO_H = 26;
+const RIGA_INFO_A_CAPO_H = 15;
 let aspetto = null;
 // Le Preferenze del tasto destro (grandezza delle icone, icone per riga): le segue a ogni cambio, come il movimento.
 function segui(settings) {
@@ -695,8 +698,11 @@ function misuraGriglia(entries) {
     ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
-  return { larghezza: Math.min(MENU_MAX_W, larghezza),
-    altezza: p.file * (p.m.cella + 2) + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
+  const larga = Math.min(MENU_MAX_W, larghezza);
+  // Una riga che informa più lunga del menu va a capo (a cosa serve un permesso, #586.1): l'altezza conta ogni sua riga.
+  const aCapo = p.info.reduce((n, e) => n + Math.max(0, Math.ceil((String(e.label || '').length * 7.2) / (larga - 28)) - 1), 0);
+  return { larghezza: larga,
+    altezza: p.file * (p.m.cella + 2) + RIGA_NOME_H + p.info.length * RIGA_INFO_H + aCapo * RIGA_INFO_A_CAPO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
   const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);

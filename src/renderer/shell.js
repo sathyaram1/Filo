@@ -1184,8 +1184,7 @@
     let r = null;
     try { r = await api.tabs.dimenticaPermessi(id, parte); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
-    const p = window.SN_MENU_LINGUETTA.PARTI[parte];
-    const nome = p ? p.nome : 'Permesso';
+    const nome = window.SN_NOMI_PERMESSI.nome(parte) || 'Permesso';
     showToast(r.ricarica
       ? `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.`
       : `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo.`, 'permesso_tolto');
@@ -3163,14 +3162,16 @@
 
   // ─── Domande dei permessi (#591.1) ──────────────────────────────────────
   // Microfono, fotocamera, appunti, posizione: la pagina chiede, risponde l'utente qui, nella cornice, dove la pagina
-  // non la copre e non la può imitare. Si vede solo la domanda della scheda in primo piano; le altre aspettano il loro turno.
+  // non la copre e non la può imitare. Si vedono le domande della scheda in primo piano, una riga ciascuna (#1069.2: due
+  // cartelle chieste insieme sono due righe col loro nome); quelle delle altre schede aspettano il loro turno.
   if (api.tabs.onPermesso && api.tabs.rispondiPermesso) {
     const domande = [];
     let bar = null;
-    let mostrata = null;
+    let mostrate = [];
     let attiva = null;
-
-    let timerArma = null;
+    // La domanda → la sua riga, che resta ferma (e armata) mentre si risponde alle altre.
+    const righe = new Map();
+    let domandaDelMenu = null;
 
     const COSA = (d) => {
       if (d.tipo === 'appunti') return { testo: 'vuole leggere quello che hai copiato', icone: ['clipboard'] };
@@ -3182,6 +3183,7 @@
       if (d.tipo === 'strumenti') return { testo: 'vuole comandare gli strumenti musicali collegati', icone: ['readAloud'] };
       if (d.tipo === 'rete') return { testo: 'vuole collegarsi agli apparecchi della tua rete', icone: ['wifi'] };
       if (d.tipo === 'scaricamenti') return { testo: 'vuole scaricare più file senza un tuo clic', icone: ['download'] };
+      if (d.tipo === 'app') return { testo: 'vuole aprire', nome: String((d.oggetto && d.oggetto.nome) || ''), icone: ['openTab'] };
       if (d.tipo === 'file') {
         const o = d.oggetto || {};
         const nome = String(o.nome || '');
@@ -3207,21 +3209,23 @@
       return bar;
     };
 
-    const rispondiA = (d, si, fonte) => {
+    // `unaVolta`: «Solo questa volta», il sì per la pagina aperta (#586.1).
+    const rispondiA = (d, si, fonte, unaVolta) => {
       const i = domande.indexOf(d);
       if (i >= 0) domande.splice(i, 1);
-      api.tabs.rispondiPermesso(d.id, si, fonte).catch(() => {});
+      api.tabs.rispondiPermesso(d.id, si, fonte, unaVolta === true).catch(() => {});
       mostraDomanda();
     };
 
-    const creaConsenti = (d) => {
-      const si = document.createElement('button');
-      si.type = 'button';
-      si.className = 'permesso-btn permesso-si';
-      si.textContent = 'Consenti';
-      si.addEventListener('click', () => rispondiA(d, true));
-      return si;
+    const bottone = (classe, testo, fai) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `permesso-btn ${classe}`;
+      b.textContent = testo;
+      b.addEventListener('click', fai);
+      return b;
     };
+    const creaConsenti = (d) => bottone('permesso-si', d.tipo === 'app' ? 'Apri sempre' : 'Consenti', () => rispondiA(d, true));
 
     const fontiDelloSchermo = (d) => (Array.isArray(d.fonti) ? d.fonti : []).map((f) => {
       const bt = document.createElement('button');
@@ -3248,20 +3252,39 @@
       return bt;
     });
 
-    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
-    const mostraDomanda = () => {
-      const d = domande.find((x) => x.tabId === attiva) || null;
-      if (d === mostrata) return;
-      mostrata = d;
-      const b = ensureBar();
-      clearTimeout(timerArma);
-      if (!d) {
-        b.hidden = true;
-        b.replaceChildren();
-        document.documentElement.style.removeProperty('--sopra-permessi');
-        riservaSopra('permessi', 0);
-        return;
+    // Il tasto destro sulla domanda (#586.1): il sì per la pagina aperta, i permessi del sito, a cosa serve.
+    const menuDellaDomanda = (d, x, y) => {
+      const N = window.SN_NOMI_PERMESSI;
+      const cartella = !(d.tipo === 'file' && d.oggetto && d.oggetto.cartella === false);
+      const serve = [...new Set((Array.isArray(d.parti) ? d.parti : []).map((p) => (N ? N.aCosaServe(p, { cartella }) : '')).filter(Boolean))];
+      const voci = [{ type: 'griglia', oggetto: 'domandaPermesso' }];
+      if (d.tipo !== 'schermo') {
+        voci.push(d.tipo === 'app'
+          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta' }
+          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta' });
       }
+      if (d.origine) voci.push({ label: 'Gestisci i permessi di questo sito', verbo: 'settings', action: 'permesso-gestisci' });
+      for (const s of serve) voci.push({ label: s, info: true });
+      domandaDelMenu = d;
+      api.popupMenu(voci, Math.round(x), Math.round(y));
+    };
+    // La voce del menu vale quanto il pulsante: spento dall'armamento contro le raffiche, non concede (#586.1).
+    const armata = (d) => {
+      const r = righe.get(d);
+      return Boolean(r && r.consensi.length && r.consensi.every((c) => !c.disabled));
+    };
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        if (action !== 'permesso-una-volta' && action !== 'permesso-gestisci') return;
+        const d = domandaDelMenu;
+        domandaDelMenu = null;
+        if (!d) return;
+        if (action === 'permesso-gestisci') api.tabs.open(`filo://security/security.html#permessi=${encodeURIComponent(d.origine)}`);
+        else if (domande.includes(d) && armata(d)) rispondiA(d, true, undefined, true);
+      });
+    }
+
+    const creaRiga = (d) => {
       const cosa = COSA(d);
       const icone = document.createElement('span');
       icone.className = 'permesso-icone';
@@ -3301,29 +3324,49 @@
         msg.append(' ', n);
       }
       // Lo schermo (#586): ogni cosa che si può mostrare è il suo «Consenti», e la scelta vale per questa volta.
-      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d) : [creaConsenti(d)];
-      // Consenti si arma dopo ARMA_MS senza clic sulla striscia: una raffica che continua lo tiene spento (#591, giro 20).
-      const arma = () => {
+      // Gli altri hanno anche «Solo questa volta» (#586.1), il sì per la pagina aperta.
+      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d)
+        : [bottone('permesso-una-volta', 'Solo questa volta', () => rispondiA(d, true, undefined, true)), creaConsenti(d)];
+      const r = { el: document.createElement('div'), consensi, timer: null };
+      // I sì si armano dopo ARMA_MS senza clic sulla striscia: una raffica che continua li tiene spenti (#591, giro 20).
+      r.arma = () => {
         for (const c of consensi) c.disabled = true;
-        clearTimeout(timerArma);
-        timerArma = setTimeout(() => { if (mostrata === d) for (const c of consensi) c.disabled = false; }, ARMA_MS);
+        clearTimeout(r.timer);
+        r.timer = setTimeout(() => { if (righe.get(d) === r) for (const c of consensi) c.disabled = false; }, ARMA_MS);
       };
-      arma();
-      b.onpointerdown = () => { if (consensi.some((c) => c.disabled)) arma(); };
-      const no = document.createElement('button');
-      no.type = 'button';
-      no.className = 'permesso-btn permesso-no';
-      no.textContent = 'Non consentire';
-      no.addEventListener('click', () => rispondiA(d, false));
-      b.classList.toggle('permesso-schermo', d.tipo === 'schermo');
+      r.arma();
+      const no = bottone('permesso-no', d.tipo === 'app' ? 'Non aprire' : 'Non consentire', () => rispondiA(d, false));
+      r.el.className = 'permesso-riga';
+      r.el.classList.toggle('permesso-schermo', d.tipo === 'schermo');
       if (d.tipo === 'schermo') {
         const fila = document.createElement('div');
         fila.className = 'permesso-fonti';
         fila.append(...consensi);
-        b.replaceChildren(icone, msg, no, fila);
+        r.el.append(icone, msg, no, fila);
       } else {
-        b.replaceChildren(icone, msg, no, ...consensi);
+        r.el.append(icone, msg, no, ...consensi);
       }
+      r.el.addEventListener('contextmenu', (e) => { e.preventDefault(); menuDellaDomanda(d, e.clientX, e.clientY); });
+      return r;
+    };
+
+    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
+    const mostraDomanda = () => {
+      const qui = domande.filter((x) => x.tabId === attiva);
+      if (qui.length === mostrate.length && qui.every((d, i) => d === mostrate[i])) return;
+      mostrate = qui;
+      const b = ensureBar();
+      for (const [d, r] of [...righe]) if (!qui.includes(d)) { clearTimeout(r.timer); righe.delete(d); }
+      if (!qui.length) {
+        b.hidden = true;
+        b.replaceChildren();
+        document.documentElement.style.removeProperty('--sopra-permessi');
+        riservaSopra('permessi', 0);
+        return;
+      }
+      for (const d of qui) if (!righe.has(d)) righe.set(d, creaRiga(d));
+      b.onpointerdown = () => { for (const r of righe.values()) if (r.consensi.some((c) => c.disabled)) r.arma(); };
+      b.replaceChildren(...qui.map((d) => righe.get(d).el));
       b.hidden = false;
       requestAnimationFrame(() => {
         const h = Math.ceil(b.getBoundingClientRect().height);

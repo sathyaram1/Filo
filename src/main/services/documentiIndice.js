@@ -10,6 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 
 const Ricerca = require('./documentiRicerca');
+const DentroCartella = require('./dentroCartella');
 const { tipoDi } = require('./documentiTesto');
 
 // Le cartelle di serie, come le chiama l'impostazione (documenti.cartelle) e come le dice la pagina.
@@ -69,10 +70,7 @@ function nomeDellaVoce(voce) {
   return path.basename(voce) || voce;
 }
 
-function dentro(figlio, padre) {
-  const r = path.relative(padre, figlio);
-  return r === '' || (!!r && !r.startsWith('..') && !path.isAbsolute(r));
-}
+const dentro = (figlio, padre) => DentroCartella.dentro(padre, figlio);
 
 // Le cartelle che la lettura di un file tratta da private (la Libreria del Mac, AppData) la ricerca non le percorre,
 // se non è dentro una di loro che l'utente ha chiesto di cercare: la regola è quella della lettura, in cmdClassify.

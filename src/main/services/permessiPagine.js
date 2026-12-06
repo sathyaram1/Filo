@@ -10,6 +10,7 @@ const path = require('node:path');
 const Psl = require('./safebrowse/psl');
 const { tastoPremuto } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
+const { dentro } = require('./dentroCartella');
 
 // Ciò che Chrome chiede all'utente: si chiede anche qui. Ogni nome che Electron può mandare sta in uno dei gruppi sotto,
 // e la sentinella in tests/unit/permessiPagine.test.mjs lo confronta con quelli che Electron dichiara.
@@ -140,10 +141,88 @@ function oggettoDi(tipo, details) {
   return { nome: path.basename(percorso) || percorso, percorso, cartella: Boolean(details && details.isDirectory) };
 }
 
-// Il file o la cartella su cui il sito ha appena chiesto di scrivere: è quello che la domanda nomina (chiediScrittura).
+// Il sì a modificare vale per la cartella o il file che la domanda nomina e per ciò che contiene, come in Chrome (#1069.2,
+// decisione owner D-32): come si scrive la parte lo decide NomiPermessi. Le scelte vecchie per tutto il sito non valgono più.
+function parteFile(percorso) {
+  return NomiPermessi.parteFile(path.resolve(String(percorso)));
+}
+const diFile = (parte) => NomiPermessi.base(parte) === 'file';
+const percorsoDi = NomiPermessi.percorso;
+
+// I file su cui il sito ha appena chiesto di scrivere: la domanda nomina quello della maniglia che chiede (chiediScrittura).
+const FILE_RECENTI = 16;
 function segnaFile(ses, origine, details) {
   if (!details || !details.filePath) return;
-  (ses._filoUltimoFile ||= new Map()).set(origine, { percorso: String(details.filePath), cartella: Boolean(details.isDirectory), alle: Date.now() });
+  const tutti = (ses._filoUltimoFile ||= new Map());
+  const ora = Date.now();
+  const percorso = String(details.filePath);
+  const lista = (tutti.get(origine) || []).filter((f) => ora - f.alle <= GESTO_MS && f.percorso !== percorso).slice(-(FILE_RECENTI - 1));
+  lista.push({ percorso, cartella: Boolean(details.isDirectory), alle: ora });
+  tutti.set(origine, lista);
+}
+
+// «Solo questa volta» (#586.1, decisione owner D102): il sì vale per la pagina aperta in questa scheda, non per le altre
+// schede dello stesso sito né dopo un riavvio; una navigazione della pagina intera o la chiusura della scheda lo tolgono.
+function unaVoltaHa(wc, origine, parte, ses = null) {
+  // Il controllo di Chromium su file e cartelle arriva senza la scheda: vale il sì di una scheda la cui pagina è ancora
+  // quella che l'ha avuto. Distinguere due schede dello stesso sito con la stessa cartella lì non si può.
+  if (!wc && ses && ses._filoUnaVoltaSchede && diFile(parte)) {
+    for (const w of ses._filoUnaVoltaSchede) if (unaVoltaHa(w, origine, parte)) return true;
+    return false;
+  }
+  const tutte = wc && wc._filoUnaVolta;
+  // Sui file senza clic il sì vale per il sito, come quello ricordato (sceltaScaricamenti): anche per un suo sottodominio.
+  if (tutte && parte === SCARICAMENTI) {
+    const sito = sitoDegliScaricamenti(origine);
+    for (const [o, parti] of tutte) if (parti.has(SCARICAMENTI) && sitoDegliScaricamenti(o) === sito) return true;
+    return false;
+  }
+  const s = tutte && tutte.get(origine);
+  if (!s) return false;
+  if (s.has(parte)) return true;
+  if (!diFile(parte)) return false;
+  const chiesto = percorsoDi(parte);
+  for (const p of s) if (diFile(p) && dentro(percorsoDi(p), chiesto)) return true;
+  return false;
+}
+
+function segnaUnaVolta(wc, origine, parti) {
+  if (!wc || !origine) return;
+  try { if (wc.isDestroyed()) return; } catch (_) { return; }
+  // Vale finché la pagina resta: la toglie un documento nuovo arrivato davvero (anche il ricaricamento), non un
+  // tentativo che Filo ferma o che diventa uno scaricamento (il clic su «Partecipa» a Zoom parte come navigazione).
+  if (!wc._filoUnaVoltaSeguita) {
+    wc._filoUnaVoltaSeguita = true;
+    try { wc.on('did-navigate', () => { wc._filoUnaVolta = null; }); } catch (_) {}
+    try {
+      const ses = wc.session;
+      (ses._filoUnaVoltaSchede ||= new Set()).add(wc);
+      wc.once('destroyed', () => ses._filoUnaVoltaSchede.delete(wc));
+    } catch (_) {}
+  }
+  if (!wc._filoUnaVolta) wc._filoUnaVolta = new Map();
+  const s = wc._filoUnaVolta.get(origine) || new Set();
+  for (const p of parti) s.add(p);
+  wc._filoUnaVolta.set(origine, s);
+}
+
+// La risposta che vale per una parte: il «solo questa volta» della pagina, poi quella ricordata; per file e cartelle
+// quella dell'oggetto più vicino che contiene ciò che si chiede.
+function decisione(ses, wc, origine, parte) {
+  if (unaVoltaHa(wc, origine, parte, ses)) return true;
+  if (parte === SCARICAMENTI) return sceltaScaricamenti(ses, origine);
+  const scelte = sceltePer(ses);
+  if (!diFile(parte)) return scelte.get(`${origine}|${parte}`);
+  const chiesto = percorsoDi(parte);
+  const pre = `${origine}|`;
+  let trovata;
+  let lunga = -1;
+  for (const [k, si] of scelte) {
+    if (!k.startsWith(pre) || !diFile(k.slice(pre.length))) continue;
+    const p = percorsoDi(k.slice(pre.length));
+    if (p.length > lunga && dentro(p, chiesto)) { trovata = si; lunga = p.length; }
+  }
+  return trovata;
 }
 
 // Un file scelto per salvarci è scrivibile come in Chrome, anche dopo un no alla modifica dei file del sito.
@@ -166,6 +245,7 @@ function partiNote(details) {
 }
 
 function partiDi(tipo, details) {
+  if (tipo === 'file') return [parteFile(details.filePath)];
   if (tipo !== 'media') return [tipo];
   const noti = partiNote(details);
   return noti.length ? noti : ['audio', 'video'];
@@ -201,7 +281,14 @@ async function carica() {
   try {
     const v = ((await disco().get(CHIAVE_DISCO)) || {})[CHIAVE_DISCO];
     if (!v || typeof v !== 'object') return;
-    for (const [k, si] of Object.entries(v)) if (typeof si === 'boolean' && k.includes('|')) sceltePersistenti.set(k, si);
+    let vecchie = false;
+    for (const [k, si] of Object.entries(v)) {
+      if (typeof si !== 'boolean' || !k.includes('|')) continue;
+      // Il sì o il no dato prima per tutte le cartelle del sito (#1069.2): il sito chiederà di nuovo, cartella per cartella.
+      if (k.endsWith('|file')) { vecchie = true; continue; }
+      sceltePersistenti.set(k, si);
+    }
+    if (vecchie) salva();
   } catch (_) {}
 }
 
@@ -534,10 +621,16 @@ function registrabileDi(host) {
 }
 
 // `decisa` (terzo argomento di chi aspetta): la risposta viene da una scelta dell'utente, non da una domanda ritirata.
-function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente } = {}) {
+// `unaVolta`: il sì vale per la pagina aperta in quella scheda, e non si ricorda.
+function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente, unaVolta = false } = {}) {
   const p = inAttesa.get(id);
   if (!p) return false;
   inAttesa.delete(id);
+  if (p.tipo === 'schermo') unaVolta = false;
+  if (unaVolta) {
+    ricorda = false;
+    if (si) segnaUnaVolta(p.wc, p.origine, p.parti);
+  }
   if (utente && !si) segnaNegati(p.wc, p.origine, p.parti);
   // Il no ferma anche la scheda: la pagina che salta da sola su un altro sito non torna a chiedere.
   if (utente && !si && p.tipo === SCARICAMENTI && p.wc) {
@@ -554,12 +647,12 @@ function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente } = {}
   }
   for (const cb of p.callbacks) { try { cb(Boolean(si), fonte, Boolean(decisa)); } catch (_) {} }
   try { p.avvisa('fine', { id }); } catch (_) {}
-  if (ricorda) {
+  if (ricorda || (unaVolta && si)) {
     for (const [altro, q] of [...inAttesa]) {
-      if (q.ses !== p.ses || q.tipo === 'schermo') continue;
+      if (q.ses !== p.ses || q.tipo === 'schermo' || (!ricorda && q.wc !== p.wc)) continue;
       const piuFile = q.tipo === SCARICAMENTI && p.tipo === SCARICAMENTI;
       if (piuFile ? sitoDegliScaricamenti(q.origine) !== sitoDegliScaricamenti(p.origine) : q.origine !== p.origine) continue;
-      const decise = q.parti.map((parte) => (parte === SCARICAMENTI ? sceltaScaricamenti(q.ses, q.origine) : sceltePer(q.ses).get(`${q.origine}|${parte}`)));
+      const decise = q.parti.map((parte) => decisione(q.ses, q.wc, q.origine, parte));
       if (decise.every((x) => x === true)) chiudi(altro, true, { ricorda: false, decisa: true });
       else if (decise.some((x) => x === false)) chiudi(altro, false, { ricorda: false, utente: true });
     }
@@ -597,12 +690,13 @@ function chiedi({ ses, wc, origine, tipo, parti, oggetto, fonti, callback, sched
   const { sotto, dominio } = nomeDaMostrare(origine);
   let host = origine;
   try { host = new URL(origine).host; } catch (_) {}
-  dove.avvisa('chiedi', { id, tabId: dove.tabId, host, sotto, dominio, tipo, parti, ...(oggetto ? { oggetto } : {}), ...(fonti ? { fonti } : {}) });
+  dove.avvisa('chiedi', { id, tabId: dove.tabId, origine, host, sotto, dominio, tipo, parti, ...(oggetto ? { oggetto } : {}), ...(fonti ? { fonti } : {}) });
 }
 
 // `schedaDi(wc)` → { tabId, avvisa(evento, dati) } della finestra che mostra la pagina, o null.
 // `esterno(url)` → true per gli indirizzi di altre applicazioni che una pagina può aprire (la stessa lista delle schede).
-function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
+// `app(wc, url, gesto)` → true se l'indirizzo è di un'app dell'elenco e l'ha preso in mano (chiediApp).
+function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
   if (!ses || ses._filoPermessi) return;
   ses._filoPermessi = true;
   ses._filoSchedaDi = schedaDi;
@@ -623,18 +717,22 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
       if (!origine) { callback(false); return; }
       if (permission === 'openExternal') {
         const url = details && details.externalURL;
+        // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1). Il clic
+        // nel riquadro di un altro sito lo riferisce il suo preload (gestoPer), o il «Partecipa» del widget resta muto.
+        if (!(typeof esterno === 'function' && esterno(url)) && typeof app === 'function' && app(wc, url, gestoPer(wc, details && details.requestingUrl))) { callback(false); return; }
         callback(Boolean(typeof esterno === 'function' && esterno(url) && gestoRecente(wc)));
         return;
       }
       const tipo = tipoDi(permission, details);
       if (!tipo) { callback(senzaTipoPassa(permission)); return; }
+      if (tipo === 'file' && !(details && details.filePath)) { callback(false); return; }
       // Una richiesta di media senza microfono né fotocamera è lo schermo.
       if (tipo === 'media' && !partiNote(details).length) {
         chiediLoSchermo({ ses, wc, origine, chiede: details && details.requestingUrl, callback, schedaDi: schedaDi || (() => null) });
         return;
       }
       const parti = partiDi(tipo, details);
-      const decise = parti.map((parte) => sceltePer(ses).get(`${origine}|${parte}`));
+      const decise = parti.map((parte) => decisione(ses, wc, origine, parte));
       if (decise.every((x) => x === true)) { segnaUsati(wc, origine, parti); callback(true); return; }
       if (decise.some((x) => x === false)) { segnaNegati(wc, origine, parti.filter((_, i) => decise[i] === false)); callback(false); return; }
       if (SOLO_CONTROLLO.has(permission)) { callback(false); return; }
@@ -659,13 +757,16 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
       // ogni sito (#1524): come in Chrome solo dopo un sì vero a quella parte. permissions.query arriva senza securityOrigin.
       if (permission === 'media' && d.securityOrigin) {
         const noti = partiNote(d);
-        return noti.length > 0 && noti.every((parte) => sceltePer(ses).get(`${origine}|${parte}`) === true);
+        return noti.length > 0 && noti.every((parte) => decisione(ses, wc, origine, parte) === true);
       }
       const tipo = tipoDi(permission, details);
       if (!tipo) return senzaTipoPassa(permission);
-      if (tipo === 'file') segnaFile(ses, origine, details);
+      if (tipo === 'file') {
+        if (!d.filePath) return false;
+        segnaFile(ses, origine, details);
+      }
       const parti = partiDi(tipo, details);
-      const decise = parti.map((parte) => sceltePer(ses).get(`${origine}|${parte}`));
+      const decise = parti.map((parte) => decisione(ses, wc, origine, parte));
       if (CONTROLLO_SOLO_COL_SI.has(permission)) return decise.every((x) => x === true) || (tipo === 'file' && salvataggio(ses, origine, details));
       return !decise.some((x) => x === false);
     });
@@ -795,11 +896,14 @@ function segniPer(wc, origine) {
   return wc._filoSegni;
 }
 
+// Sulla linguetta un segno per tipo: la cartella o l'app precisa la dicono la domanda e il menu della scheda.
+const delSegno = (parti) => [...new Set(parti.map((p) => NomiPermessi.base(p)))];
+
 function segnaUsati(wc, origine, parti) {
   const s = origine && origineWeb(urlDi(wc)) === origine ? segniPer(wc, origine) : null;
   if (!s) return;
   let cambiato = false;
-  for (const p of parti) {
+  for (const p of delSegno(parti)) {
     if (s.negati.delete(p)) cambiato = true;
     if (IN_USO.has(p) && !s.usati.has(p)) { s.usati.add(p); cambiato = true; }
   }
@@ -810,7 +914,7 @@ function segnaNegati(wc, origine, parti) {
   const s = origine && origineWeb(urlDi(wc)) === origine ? segniPer(wc, origine) : null;
   if (!s) return;
   let cambiato = false;
-  for (const p of parti) if (!s.negati.has(p) && !s.usati.has(p)) { s.negati.add(p); cambiato = true; }
+  for (const p of delSegno(parti)) if (!s.negati.has(p) && !s.usati.has(p)) { s.negati.add(p); cambiato = true; }
   if (cambiato) { try { aggiornaScheda(wc); } catch (_) {} }
 }
 
@@ -857,7 +961,7 @@ function scaricamentoSenzaGesto(wc, gesto, adesso = Date.now()) {
     wc._filoSenzaGestoAlle = adesso;
     return { esito: 'via', origine };
   }
-  const scelta = sceltaScaricamenti(ses, origine);
+  const scelta = decisione(ses, wc, origine, SCARICAMENTI);
   if (scelta === true) return { esito: 'via', origine };
   if (scelta === false || dopoUltimoGesto(wc, wc._filoScaricamentiNoAlle)) {
     segnaNegati(wc, origine, [SCARICAMENTI]);
@@ -946,27 +1050,71 @@ function chiediScaricamenti(wc, callback) {
   const ses = wc && wc.session;
   const origine = wc ? origineDi(wc).origine : null;
   if (!ses || !origine) { callback(false, undefined, false); return; }
-  const scelta = sceltaScaricamenti(ses, origine);
+  const scelta = decisione(ses, wc, origine, SCARICAMENTI);
   if (typeof scelta === 'boolean') { callback(scelta, undefined, true); return; }
   chiedi({ ses, wc, origine, tipo: SCARICAMENTI, parti: [SCARICAMENTI], callback, schedaDi: ses._filoSchedaDi || (() => null) });
 }
 
 // La pagina che vuole scrivere su ciò che ha già lo chiede da qui (preload/stato-permessi.js): Chromium non chiama più il
 // gestore delle richieste. Vale dopo un gesto vero e per il file su cui il controllo ha appena detto no; null = non chiesto.
-function chiediScrittura(wc) {
+// `chi` = { nome, cartella } della maniglia che chiede: con più richieste insieme ognuna ha la sua domanda (#1069.2). Lo
+// dice la pagina, quindi sceglie solo fra i file che Chromium ha appena controllato per lei; senza, vale l'ultimo.
+function chiediScrittura(wc, chi = null) {
   return new Promise((ok) => {
     const ses = wc && wc.session;
     const origine = origineWeb(urlDi(wc));
-    const ultimo = origine && ses && ses._filoUltimoFile && ses._filoUltimoFile.get(origine);
-    if (!ultimo || Date.now() - ultimo.alle > GESTO_MS || typeof ses._filoRichiesta !== 'function' || !gestoRecente(wc)) { ok(null); return; }
+    const ora = Date.now();
+    const recenti = ((origine && ses && ses._filoUltimoFile && ses._filoUltimoFile.get(origine)) || []).filter((f) => ora - f.alle <= GESTO_MS);
+    const nome = chi && typeof chi.nome === 'string' ? chi.nome : null;
+    const cartella = chi && typeof chi.cartella === 'boolean' ? chi.cartella : null;
+    const suoi = nome === null ? [] : recenti.filter((f) => path.basename(f.percorso) === nome && (cartella === null || f.cartella === cartella));
+    const ultimo = (suoi.length ? suoi : recenti).at(-1);
+    if (!ultimo || typeof ses._filoRichiesta !== 'function' || !gestoRecente(wc)) { ok(null); return; }
     ses._filoRichiesta(wc, 'fileSystem', (si) => ok(Boolean(si)), {
       fileAccessType: 'writable', filePath: ultimo.percorso, isDirectory: ultimo.cartella, requestingUrl: urlDi(wc),
     });
   });
 }
 
-function rispondi(id, si, fonte) {
-  return chiudi(id, si, { ricorda: true, utente: true, fonte: typeof fonte === 'string' ? fonte : undefined });
+// `unaVolta`: «Solo questa volta», il sì per la pagina aperta (#586.1).
+function rispondi(id, si, fonte, { unaVolta = false } = {}) {
+  return chiudi(id, si, { ricorda: true, utente: true, fonte: typeof fonte === 'string' ? fonte : undefined, unaVolta: unaVolta === true && si === true });
+}
+
+// ── Le app esterne note (#482.1, decisione owner D-22): un collegamento a Zoom, Teams, Spotify… dopo un gesto vero sulla
+// pagina chiede «<sito> vuole aprire Zoom» nella striscia, con le stesse tre risposte degli altri permessi; al sì lo apre
+// `apri`. Vero se l'indirizzo è di un'app dell'elenco (chiesto, deciso o taciuto), falso se no: chi chiama lo ferma con
+// l'avviso. Senza gesto la pagina resta muta, come per le finestre.
+function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
+  const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
+  const app = A.appDi(url);
+  const ses = wc && wc.session;
+  const origine = app && ses ? origineDi(wc).origine : null;
+  // Dove non c'è la striscia (la finestrella di un accesso) resta l'avviso di sempre.
+  if (!origine || !(ses._filoSchedaDi && ses._filoSchedaDi(wc))) return false;
+  if (!gesto) return true;
+  const parte = NomiPermessi.parteApp(app.id);
+  const scelta = decisione(ses, wc, origine, parte);
+  if (scelta === true) { segnaUsati(wc, origine, [parte]); apri(app.url, app); return true; }
+  if (scelta === false) {
+    segnaNegati(wc, origine, [parte]);
+    if (typeof rifiutata === 'function') rifiutata(app);
+    return true;
+  }
+  // Due clic prima della risposta sono una domanda sola: al sì si apre l'ultimo indirizzo, una volta.
+  const attesa = (wc._filoAppDaAprire ||= new Map());
+  const chiesta = attesa.has(parte);
+  attesa.set(parte, app.url);
+  if (chiesta) return true;
+  chiedi({
+    ses, wc, origine, tipo: 'app', parti: [parte], oggetto: { nome: app.nome }, schedaDi: ses._filoSchedaDi || (() => null),
+    callback: (si) => {
+      const u = attesa.get(parte);
+      attesa.delete(parte);
+      if (si && u) { segnaUsati(wc, origine, [parte]); apri(u, app); }
+    },
+  });
+  return true;
 }
 
 // Quello che l'utente ha deciso per il sito di una pagina: si vede e si toglie dal menu della scheda.
@@ -1005,7 +1153,7 @@ function dimentica(wc, parte) {
   for (const s of scelte) if (!s.scheda) mappa.delete(s.chiave || `${origine}|${s.parte}`);
   if (mappa === sceltePersistenti) salva();
   const negati = wc._filoSegni && wc._filoSegni.negati;
-  if (negati && negati.size && (parte ? negati.delete(parte) : (negati.clear(), true))) {
+  if (negati && negati.size && (parte ? negati.delete(NomiPermessi.base(parte)) : (negati.clear(), true))) {
     try { aggiornaScheda(wc); } catch (_) {}
   }
   return { tolte: scelte.length, ricarica: scelte.some((s) => s.si || s.parte === 'notifiche') };
@@ -1044,9 +1192,22 @@ const PAROLE_PARTE = {
   file: 'file', cartella: 'file', cartelle: 'file', 'modifica dei file': 'file', 'modificare i file': 'file', scrittura: 'file',
   scaricamenti: SCARICAMENTI, download: SCARICAMENTI, 'download automatici': SCARICAMENTI, 'scaricamenti automatici': SCARICAMENTI,
   'scaricare più file': SCARICAMENTI, 'più file': SCARICAMENTI,
+  app: 'app', 'app esterne': 'app', applicazioni: 'app', programmi: 'app', 'apertura di app': 'app',
 };
 // I nomi che la chat riconosce, come li legge il modello nello strumento: una sentinella li confronta.
-const PERMESSI_DA_CHAT = Object.freeze(['microfono', 'fotocamera', 'appunti', 'posizione', 'notifiche', 'schermi', 'presenza', 'strumenti', 'rete', 'file', 'scaricamenti']);
+const PERMESSI_DA_CHAT = Object.freeze(['microfono', 'fotocamera', 'appunti', 'posizione', 'notifiche', 'schermi', 'presenza', 'strumenti', 'rete', 'file', 'scaricamenti', 'app']);
+// «zoom», «apertura di Microsoft Teams», «msteams» → la scelta su quell'app sola (#482.1); `app` le toglie tutte.
+function parteDaParola(p) {
+  if (PAROLE_PARTE[p] || TIPI[p]) return PAROLE_PARTE[p] || TIPI[p];
+  const nome = p.replace(/^(?:l'|la )?(?:apertura (?:di |dell'|della )?|aprire |apri )/, '').trim();
+  if (PAROLE_PARTE[nome] === 'app') return 'app';
+  const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
+  for (const [id, a] of Object.entries(A.APP)) {
+    const nomi = [id, a.nome.toLowerCase(), ...a.nome.toLowerCase().split(' '), ...a.schemi.map((s) => s.slice(0, -1))];
+    if (nomi.includes(nome) && nome !== 'microsoft') return NomiPermessi.parteApp(id);
+  }
+  return '';
+}
 function rigaScelta(s) {
   return `${s.sotto ? `${s.sotto}.` : ''}${s.dominio} · ${NomiPermessi.etichetta(s)}`;
 }
@@ -1067,7 +1228,7 @@ function togliPerChat(sito, permesso) {
   if (!host) return { errore: `«${String(sito || '').slice(0, 60)}» non è un sito: scrivilo come meet.google.com` };
   const p = String(permesso || '').trim().toLowerCase();
   const tutti = !p || /^(tutt[oiea]|ogni|qualsiasi|all)$/.test(p);
-  const parte = tutti ? '' : (PAROLE_PARTE[p] || (TIPI[p] ? TIPI[p] : ''));
+  const parte = tutti ? '' : parteDaParola(p);
   if (!tutti && !parte) return { errore: `«${p.slice(0, 40)}» non è un permesso che un sito chiede (${PERMESSI_DA_CHAT.join(', ')})` };
   // La risposta sui file senza clic vale per tutto il sito (sceltaScaricamenti): si toglie da qualunque suo indirizzo.
   const registrato = registrabileDi(host);
@@ -1077,7 +1238,8 @@ function togliPerChat(sito, permesso) {
     if (s.parte === SCARICAMENTI && dominioDegliScaricamenti(s.origine) === registrato) return true;
     return h === host || h.endsWith(`.${host}`);
   });
-  const prese = delSito.filter((s) => tutti || s.parte === parte);
+  // «file» toglie il sì o il no di ogni cartella del sito (#1069.2), «app» quello di ogni app (#482.1).
+  const prese = delSito.filter((s) => tutti || s.parte === parte || NomiPermessi.base(s.parte) === parte);
   for (const s of prese) togliScelta(s.origine, s.parte);
   return { tolte: prese.map(rigaScelta), restano: righeRicordate(), host, ricarica: prese.some((s) => s.si || s.parte === 'notifiche') };
 }
@@ -1093,15 +1255,16 @@ function statoNotifiche(ses, url) {
 // Il controllo di Chromium dice concessi fotocamera, microfono, posizione e strumenti musicali anche a chi nessuno ha
 // risposto: la pagina li legge «da chiedere» finché qui non c'è un sì (preload/stato-permessi.js, #1057).
 const PARTI_CON_SI = new Set(['audio', 'video', 'posizione', 'strumenti']);
-function siDato(ses, url, parte) {
+function siDato(ses, url, parte, wc = null) {
   const origine = origineWeb(url);
-  return Boolean(origine && ses && PARTI_CON_SI.has(parte) && sceltePer(ses).get(`${origine}|${parte}`) === true);
+  return Boolean(origine && ses && PARTI_CON_SI.has(parte) && decisione(ses, wc, origine, parte) === true);
 }
 
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, attivazioneDiFilo, ereditaGesto,
   SOLO_COL_GESTO, gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
+  chiediApp, parteFile,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },

@@ -180,6 +180,7 @@ function installaPermessi(ses) {
     },
     schedaDi: schedaPerPermessi,
     esterno: isOsDelegatedScheme,
+    app: (wc, url, gesto) => appDallaPagina(wc, url, gesto, finestraDellaPagina(wc)),
     aggiorna: (wc) => {
       for (const w of BrowserWindow.getAllWindows()) {
         const tm = w._filoTabs;
@@ -321,7 +322,36 @@ function invitoFermato(rawUrl, { win = null, wc = null } = {}) {
   try { globalThis.SN_WALLET_MAIN?.portaDentroInvito?.(W.inviteCodeFromDeepLink(rawUrl), win); } catch (_) {}
   return true;
 }
-// Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo, niente «Apri comunque».
+function finestraDellaPagina(wc) {
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((x) => x && x.view && x.view.webContents === wc)) return w;
+    }
+  } catch (_) {}
+  return null;
+}
+
+// Un collegamento a un'app dell'elenco (src/shared/appEsterne.js, #482.1): la domanda nella striscia, al sì il sistema
+// apre l'indirizzo come l'ha letto il parser. Falso per ogni altro schema, che resta fermato con l'avviso. Il sistema senza
+// l'app (Mac e Linux rifiutano in silenzio) non lascia l'utente davanti a un pulsante che sembra rotto.
+function appDallaPagina(wc, url, gesto, win) {
+  const avvisa = (testo, unica) => {
+    if (!win || win.isDestroyed?.()) return;
+    try { win.webContents.send('shell:toast', { text: testo, opts: { unica, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+  };
+  const assente = (app) => avvisa(`${app.nome} non si è aperto: forse non è installato su questo computer. Installalo e clicca di nuovo il collegamento.`, `app-assente:${app.id}`);
+  return Permessi.chiediApp(wc, url, {
+    gesto,
+    apri: (u, app) => {
+      try { Promise.resolve(shell.openExternal(u)).catch(() => { if (app) assente(app); }); } catch (_) { if (app) assente(app); }
+    },
+    rifiutata: (app) => avvisa(`Hai scelto di non aprire ${app.nome} da questo sito. Lo cambi dal tasto destro sulla scheda.`, `app-negata:${app.id}`),
+  });
+}
+
+// Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo: le app note passano prima
+// dalla domanda (appDallaPagina), qui arriva ciò che non ha un modo sicuro di aprirsi.
 function avvisaIndirizzoFermato(rawUrl, win) {
   const a = avvisoIndirizzoFermato(rawUrl);
   if (!a || !win || win.isDestroyed?.()) return;
@@ -4777,6 +4807,7 @@ class TabManager {
       // Il clic dell'utente su un indirizzo fermato (zoommtg:, ms-teams:…) lo dice (#482); la pagina da sola resta muta.
       const dalClic = Permessi.perUnaFinestra(wc, url, referrer)
         || (navigazione && (Permessi.gestoPerLaNavigazione(wc) || Permessi.navigazioneDaGesto(wc)));
+      if (appDallaPagina(wc, url, Boolean(dalClic), this.win)) return;
       if (dalClic) avvisaIndirizzoFermato(url, this.win);
       return;
     }
@@ -4977,7 +5008,12 @@ class TabManager {
   // `daScheda`: la pagina dove l'utente ha scelto il link (menu di riserva, una pagina di Filo, l'assistente sopra una
   // pagina), dove compare l'avviso che lo precede (#965).
   apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '', azioneMisurata = null } = {}) {
-    if (isWebUnsafeNav(url)) return fermaNavigazione(url, { win: this.win });
+    if (isWebUnsafeNav(url)) {
+      // Un'app dell'elenco scelta su una pagina dal menu (quello di Filo o di riserva) chiede come il clic (#482.1).
+      const pwc = daScheda && daScheda.isInternal === false && this.tabs.includes(daScheda) && daScheda.view && daScheda.view.webContents;
+      if (pwc && !pwc.isDestroyed() && appDallaPagina(pwc, url, Boolean(gesto), this.win)) return true;
+      return fermaNavigazione(url, { win: this.win });
+    }
     if (this._maybeBlockNavigation(null, url)) return false;
     const origine = paginaNonDiFilo(fromUrl) ? { tipo: 'link', da: String(fromUrl), gesto: !!gesto } : { tipo: 'filo', gesto: !!gesto };
     // Un collegamento da una pagina di Filo a un'altra, in una scheda nuova (#1468).

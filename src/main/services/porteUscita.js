@@ -694,11 +694,9 @@ function motivoEliminazione(p, perimetro) {
   if (!C) return 'non si sa dove sta';
   const m = C.fuoriPerimetro(p, perimetro);
   if (m) return fraseFuori(m);
-  const nodePath = require('node:path');
   const full = String(C.pulisciPercorso(p));
-  if (perimetro.home && nodePath.isAbsolute(full)) {
-    const rel = nodePath.relative(full, perimetro.home);
-    if (!rel || (!rel.startsWith('..') && !nodePath.isAbsolute(rel))) return 'è la tua cartella personale, o la contiene';
+  if (perimetro.home && require('node:path').isAbsolute(full) && require('./dentroCartella').dentro(full, perimetro.home)) {
+    return 'è la tua cartella personale, o la contiene';
   }
   return '';
 }

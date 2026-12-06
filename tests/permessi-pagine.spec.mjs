@@ -253,17 +253,30 @@ PAGINE['/dispositivi'] = `<!doctype html><meta charset="utf-8"><title>Dispositiv
 PAGINE['/spazio'] = dopoUnClic("navigator.storage.persist().then((x) => m('spazio:' + x), (e) => m('spazio:' + e.name));");
 // Un sito che carica foto (#1069): l'utente gli dà la cartella da leggere, e al clic su «Carica» il sito prova a scriverci.
 PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</title>
-<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}</style>
-<div id="zona">trascina qui la cartella</div><button id="carica">Carica</button>
+<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}#tutte{position:fixed;top:260px;left:200px;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><button id="carica">Carica</button><button id="tutte">Carica in tutte</button>
 <script>
   const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
   let cartella = null;
+  const cartelle = [];
   const zona = document.getElementById('zona');
   zona.addEventListener('dragover', (e) => e.preventDefault());
+  // #1069.2: più cartelle chieste insieme, ognuna con la sua risposta.
+  document.getElementById('tutte').addEventListener('click', () => Promise.all(cartelle.map(async (c) => {
+    const x = await c.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + c.name + ':' + x);
+    if (x !== 'granted') return;
+    const f = await c.getFileHandle('lasciato.txt', { create: true });
+    const w = await f.createWritable();
+    await w.write('cifrato');
+    await w.close();
+    m('scritto:' + c.name);
+  })));
   zona.addEventListener('drop', async (e) => {
     e.preventDefault();
     try {
       cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      cartelle.push(cartella);
       m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
     } catch (err) { m('cartella:' + err.name); }
   });
@@ -793,7 +806,10 @@ test('una pagina che si riscrive in un documento blob non ottiene niente senza d
   // Quale domanda arriva prima dipende da quanto ci mette la fotocamera ad accendersi (nel contenitore delle routine oltre
   // sei secondi): conta che il sito chieda col suo nome.
   await expect(barra()).toContainText(/microfono e fotocamera|quello che hai copiato/, { timeout: 10_000 });
-  await expect(barra().locator('strong')).toHaveText(new URL(origine).host);
+  // Le due domande possono stare insieme, una riga ciascuna (#1069.2): ognuna col nome del sito.
+  const nomi = await barra().locator('.permesso-chi strong').allTextContents();
+  expect(nomi.length).toBeGreaterThan(0);
+  expect(new Set(nomi)).toEqual(new Set([new URL(origine).host]));
   await new Promise((ok) => setTimeout(ok, 2500));
   expect(esiti).toContain('notifiche:default');
   expect(esiti).not.toContain('media:concesso');
@@ -1064,7 +1080,8 @@ test('una cartella data da leggere: il sito che vuole scriverci lo chiede col no
   await expect(barra()).toBeHidden();
 });
 
-test('Non consentire: il sito non scrive nella cartella data da leggere, e per quel sito la domanda non torna', async () => {
+// #1069.2 (decisione owner D-32): il sì e il no valgono per la cartella nominata; un'altra cartella dello stesso sito chiede.
+test('Non consentire: il sito non scrive nella cartella data da leggere; un\'altra cartella dello stesso sito chiede col suo nome', async () => {
   test.setTimeout(60_000);
   const { pagina, lasciato } = await daiLaCartella();
   await pagina.locator('#carica').click();
@@ -1072,13 +1089,58 @@ test('Non consentire: il sito non scrive nella cartella data da leggere, e per q
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:denied']);
   expect(existsSync(lasciato)).toBe(false);
-  // Un'altra cartella dello stesso sito: il no ricordato vale anche lì, senza domanda.
+  // Un'altra cartella dello stesso sito: il no dato alla prima non vale qui, si chiede col suo nome.
   const altro = await trascina(pagina, 'documenti');
   await pagina.locator('#carica').click();
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('documenti', { timeout: 10_000 });
+  await new Promise((ok) => setTimeout(ok, 500));
+  expect(existsSync(altro), 'senza risposta la cartella nuova non si tocca').toBe(false);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 })
-    .toEqual(['scrittura:denied', 'cartella:directory:granted/prompt', 'scrittura:denied']);
-  await expect(barra()).toBeHidden();
+    .toEqual(['scrittura:denied', 'cartella:directory:granted/prompt', 'scrittura:granted', 'scritto']);
+  expect(readFileSync(altro, 'utf8')).toBe('cifrato');
+  expect(existsSync(lasciato), 'il sì a documenti non vale per la prima cartella').toBe(false);
+});
+
+test('il sì su una cartella vale solo per lei: la seconda cartella dello stesso sito chiede, e senza risposta resta intatta', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato } = await daiLaCartella('esportazioni');
+  await pagina.locator('#carica').click();
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
+  expect(readFileSync(lasciato, 'utf8')).toBe('cifrato');
+  const altro = await trascina(pagina, 'Documenti');
+  await pagina.locator('#carica').click();
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('Documenti', { timeout: 10_000 });
+  await new Promise((ok) => setTimeout(ok, 1000));
+  expect(esiti.slice(3), 'nessuna scrittura senza risposta').toEqual(['cartella:directory:granted/prompt']);
   expect(existsSync(altro)).toBe(false);
+});
+
+test('due cartelle chieste insieme sono due righe, ognuna col suo nome, e la risposta a una non vale per l\'altra', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato: primo } = await daiLaCartella('esportazioni');
+  const secondo = await trascina(pagina, 'Documenti');
+  await pagina.locator('#tutte').click();
+  const righe = barra().locator('.permesso-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.locator('.permesso-oggetto')).toHaveText(['esportazioni', 'Documenti']);
+  await shell.screenshot({ path: 'tests/.shots/permesso-due-cartelle.png' });
+  const seconda = righe.nth(1);
+  await expect(seconda.getByRole('button', { name: 'Consenti', exact: true })).toBeEnabled();
+  await seconda.getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.filter((x) => /^(scrittura|scritto)/.test(x)), { timeout: 10_000 })
+    .toEqual(['scrittura:Documenti:granted', 'scritto:Documenti']);
+  expect(readFileSync(secondo, 'utf8')).toBe('cifrato');
+  expect(existsSync(primo), 'il sì a Documenti non scrive in esportazioni').toBe(false);
+  await expect(righe).toHaveCount(1);
+  await expect(righe.locator('.permesso-oggetto')).toHaveText('esportazioni');
+  await righe.getByRole('button', { name: 'Non consentire', exact: true }).click();
+  await expect.poll(() => esiti.filter((x) => /^scrittura/.test(x)), { timeout: 10_000 })
+    .toEqual(['scrittura:Documenti:granted', 'scrittura:esportazioni:denied']);
+  expect(existsSync(primo)).toBe(false);
+  await expect(barra()).toBeHidden();
 });
 
 // #592.21 — Il nome della cartella lo sceglie chi l'ha creata: fra virgolette poteva chiuderle e continuare con un finto
