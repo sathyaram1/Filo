@@ -15,6 +15,7 @@
       ],
       fixes: [
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
+        { testo: 'Il tasto destro offre Incolla e Detta in tutti i campi dove scrivi, anche in quelli dove prima il menu era ridotto. «Menu di …» compare su più siti che hanno un loro menu, e se lo scegli dove il sito non ne ha uno resta nel resto della pagina.', segnalazione: [471, 589, 975] },
       ],
     },
     {
