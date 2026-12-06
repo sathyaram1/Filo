@@ -1,6 +1,6 @@
 // Modello e sforzo del worker per ogni fase di un cambio di codice (doc config/routines, campo `roleModels`).
 // Logica pura: pagina di gestione e main rifiutano gli stessi valori. Una scelta assente vale la definizione
-// dell'agente; l'unica fase con una partenza sua è la verifica dopo un riallineamento, che la prende dal server.
+// dell'agente; le fasi della verifica (riallineamento, classi di rischio) hanno una partenza, che applica il server.
 
 (function (global) {
   'use strict';
