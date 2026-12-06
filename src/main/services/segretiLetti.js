@@ -8,8 +8,25 @@ const MAX_LETTI = 50000;
 const GIORNI_RICORDO = 30;
 const inizioRicordo = (ora = Date.now()) => ora - GIORNI_RICORDO * 24 * 3600 * 1000;
 
-// Pieno, il registro toglie dalla lettura che ha portato più voci: una pagina che nasconde migliaia di codici finti
-// consuma solo il proprio posto, e il codice vero letto altrove resta. Prova: tests/unit/usciteSegreti.test.mjs.
+// Pieno, si toglie dal lotto che ha portato più voci: una pagina che nasconde migliaia di codici finti, o un elenco di
+// dati incollato, consuma solo il proprio posto, e quello arrivato altrove resta. Vale per i segreti letti e per le
+// impronte di quello che l'utente ha scritto (#810.30). Prova: tests/unit/usciteSegreti.test.mjs.
+// `voci`: chiave → { lotto }; `lotti`: lotto → Set delle chiavi, nell'ordine in cui sono arrivate.
+function sfoltisciPerLotti(voci, lotti, max) {
+  const pieno = voci.size > max;
+  while (voci.size > max) {
+    let piu = null;
+    for (const [lotto, chiavi] of lotti) if (!piu || chiavi.size > piu.chiavi.size) piu = { lotto, chiavi };
+    for (const k of piu.chiavi) {
+      if (voci.size <= max) break;
+      voci.delete(k);
+      piu.chiavi.delete(k);
+    }
+    if (!piu.chiavi.size) lotti.delete(piu.lotto);
+  }
+  return pieno;
+}
+
 // `saturo`: il registro ha tolto voci, o è arrivato un testo con più segreti di quanti se ne raccolgano (#1474).
 function registro(max = MAX_LETTI, { cambiato = () => {}, saturo = () => {} } = {}) {
   const voci = new Map();
@@ -27,20 +44,7 @@ function registro(max = MAX_LETTI, { cambiato = () => {}, saturo = () => {} } = 
     return true;
   }
 
-  function sfoltisci() {
-    const pieno = voci.size > max;
-    while (voci.size > max) {
-      let piu = null;
-      for (const [lotto, chiavi] of lotti) if (!piu || chiavi.size > piu.chiavi.size) piu = { lotto, chiavi };
-      for (const k of piu.chiavi) {
-        if (voci.size <= max) break;
-        voci.delete(k);
-        piu.chiavi.delete(k);
-      }
-      if (!piu.chiavi.size) lotti.delete(piu.lotto);
-    }
-    return pieno;
-  }
+  const sfoltisci = () => sfoltisciPerLotti(voci, lotti, max);
   const avvisa = () => { try { saturo(); } catch (_) {} };
 
   return {
@@ -111,7 +115,7 @@ let inAttesa = null;
 function salvaOra() {
   if (inAttesa) { clearTimeout(inAttesa); inAttesa = null; }
   if (!deposito) return;
-  const voci = [...letti.esporta(), ...(suoi.size ? [{ sale }] : []), ...[...suoi].map(([suo, at]) => ({ suo, at }))];
+  const voci = [...letti.esporta(), ...(suoi.size ? [{ sale }] : []), ...[...suoi].map(([suo, { at, lotto }]) => ({ suo, at, lotto }))];
   try { deposito.scrivi(JSON.stringify(voci)); } catch (e) { console.warn('[Filo] segreti letti non salvati', e?.message || e); }
 }
 
@@ -143,8 +147,11 @@ function carica() {
   sale = s.sale;
   const limite = inizioRicordo();
   for (const x of lista) {
-    if (x && typeof x.suo === 'string' && Number(x.at) >= limite && !suoi.has(x.suo)) suoi.set(x.suo, Number(x.at));
+    if (!x || typeof x.suo !== 'string' || !(Number(x.at) >= limite) || suoi.has(x.suo)) continue;
+    // Le impronte salvate prima dei lotti: quelle prese insieme hanno la stessa ora.
+    mettiSuo(x.suo, Number(x.at), typeof x.lotto === 'string' && x.lotto ? x.lotto : String(Number(x.at)));
   }
+  sfoltisciPerLotti(suoi, lottiSuoi, MAX_SUOI);
 }
 
 function ricorda(testo, fonte) {
@@ -210,13 +217,21 @@ function preparaConto(voce) {
   const regioni = prima ? regioniCambiate(prima.testo, voce.testo) : [[0, t.length]];
   return { t, prima, pezzi: new Set(prima ? prima.pezzi : []), finestre: finestre(t, regioni) };
 }
-function contaFinestra(conto, [da, a]) {
+// A passi anche dentro una finestra: una di un registro costava da sola quasi un decimo di secondo (#810.30).
+function* contaFinestra(conto, [da, a]) {
   let trovati = [];
-  try { trovati = globalThis.SN_GUARDIANO_STATICO.pezziScritti(conto.t.slice(da, a)); } catch (_) {}
-  for (const x of trovati) { const v = compatto(x && x.valore); if (v) conto.pezzi.add(v); }
+  try { trovati = yield* globalThis.SN_GUARDIANO_STATICO.pezziScrittiAPassi(conto.t.slice(da, a)); } catch (_) {}
+  for (let k = 0; k < trovati.length; k++) {
+    if (k % 2000 === 1999) yield;
+    const v = compatto(trovati[k] && trovati[k].valore);
+    if (v) conto.pezzi.add(v);
+  }
 }
+const finoInFondo = (passi) => { while (!passi.next().done); };
 function chiudiConto(voce, conto) {
   voce.pezzi = conto.pezzi;
+  voce.compatto = undefined;
+  voce.vicini = null;
   if (immessi.has(voce.chiave) && calcolati.get(voce.chiave) === conto.prima) {
     calcolati.set(voce.chiave, { testo: voce.testo, pezzi: conto.pezzi });
   }
@@ -224,19 +239,92 @@ function chiudiConto(voce, conto) {
 function pezziDi(voce) {
   if (!voce.pezzi) {
     const conto = preparaConto(voce);
-    for (const f of conto.finestre) contaFinestra(conto, f);
+    for (const f of conto.finestre) finoInFondo(contaFinestra(conto, f));
     chiudiConto(voce, conto);
   }
   return voce.pezzi;
 }
-const copre = (voce, x) => { const v = compatto(x && x.valore); return !!v && pezziDi(voce).has(v); };
+// La posizione nel testo di ogni indice del suo compatto (`punti` in ordine crescente).
+function nelTesto(t, punti) {
+  const out = [];
+  let n = 0;
+  let k = 0;
+  for (let i = 0; i < t.length && k < punti.length;) {
+    const ch = String.fromCodePoint(t.codePointAt(i));
+    if (!/[\s-]/.test(ch)) {
+      const l = ch.toLowerCase().length;
+      while (k < punti.length && punti[k] < n + l) out[k++] = i;
+      n += l;
+    }
+    i += ch.length;
+  }
+  while (k < punti.length) out[k++] = t.length;
+  return out;
+}
+// Una domanda che arriva prima del conto non lo fa tutto adesso: con un testo lungo appena incollato una lettura fermava
+// l'app quasi due secondi (#810.30). Un pezzo è un tratto del testo compatto: si conta solo attorno a dove il valore
+// compare, con lo stesso margine delle finestre; tutto solo se quei tratti coprono più di metà del testo.
+function pezzoVicino(voce, v) {
+  const t = voce.testo.replace(/\u0001/g, '\n');
+  if (voce.compatto === undefined) voce.compatto = compatto(t);
+  const c = voce.compatto;
+  const dove = [];
+  for (let i = c.indexOf(v); i >= 0; i = c.indexOf(v, i + 1)) dove.push(i);
+  if (!dove.length) return false;
+  const punti = [...new Set(dove.flatMap((i) => [i, i + v.length - 1]))].sort((a, b) => a - b);
+  const pos = new Map(nelTesto(t, punti).map((p, k) => [punti[k], p]));
+  const tratti = [];
+  for (const i of dove) {
+    const da = bordoIndietro(t, Math.max(0, pos.get(i) - MARGINE));
+    const a = bordoAvanti(t, Math.min(t.length, pos.get(i + v.length - 1) + 1 + MARGINE));
+    const ultimo = tratti[tratti.length - 1];
+    if (ultimo && da <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], a);
+    else tratti.push([da, a]);
+  }
+  if (tratti.reduce((s, [da, a]) => s + a - da, 0) > t.length / 2) return pezziDi(voce).has(v);
+  for (const [da, a] of tratti) {
+    let trovati = [];
+    try { trovati = globalThis.SN_GUARDIANO_STATICO.pezziScritti(t.slice(da, a)); } catch (_) {}
+    if (trovati.some((x) => compatto(x && x.valore) === v)) return true;
+  }
+  return false;
+}
+const MAX_VICINI = 1000;
+function copre(voce, x) {
+  const v = compatto(x && x.valore);
+  if (!v) return false;
+  if (voce.pezzi) return voce.pezzi.has(v);
+  // I pezzi del testo tolto restano suoi, come nel conto.
+  const prima = calcolati.get(voce.chiave);
+  if (prima && prima.pezzi.has(v)) return true;
+  if (voce.vicini && voce.vicini.has(v)) return voce.vicini.get(v);
+  const si = pezzoVicino(voce, v);
+  if (voce.pezzi) return si;
+  if (!voce.vicini || voce.vicini.size >= MAX_VICINI) voce.vicini = new Map();
+  voce.vicini.set(v, si);
+  return si;
+}
 
 // Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, un'impronta col sale di questa
 // cartella dati: una bozza o un modulo che il sito gli rimette davanti dopo un riavvio non li fa letti (#810.24). Il sale
 // sta nello stesso file: un valore corto si ritrova provando, e la pagina della privacy lo dice (#810.28).
 const MAX_SUOI = 20000;
 const ATTESA_SUOI_MS = 2000;
+// impronta → { at, lotto }: un lotto è un testo contato in una volta, e pieno si toglie dal più grosso (sfoltisciPerLotti).
 const suoi = new Map();
+const lottiSuoi = new Map();
+let ultimoLottoSuo = 0;
+function mettiSuo(k, at, lotto) {
+  const prima = suoi.get(k);
+  if (prima) {
+    const chiavi = lottiSuoi.get(prima.lotto);
+    if (chiavi) { chiavi.delete(k); if (!chiavi.size) lottiSuoi.delete(prima.lotto); }
+    suoi.delete(k);
+  }
+  suoi.set(k, { at, lotto });
+  if (!lottiSuoi.has(lotto)) lottiSuoi.set(lotto, new Set());
+  lottiSuoi.get(lotto).add(k);
+}
 let sale = '';
 const daRicordare = new Map();
 let ricordoInAttesa = null;
@@ -264,9 +352,10 @@ function ricordaSuoi(subito = false) {
     for (const [, voce] of voci) {
       if (voce.pezzi) continue;
       const conto = preparaConto(voce);
-      for (const f of conto.finestre) { contaFinestra(conto, f); yield; if (voce.pezzi) break; }
+      for (const f of conto.finestre) { yield* contaFinestra(conto, f); yield; if (voce.pezzi) break; }
       if (!voce.pezzi) chiudiConto(voce, conto);
     }
+    yield* prendiImpronteAPassi(voci.map(([, voce]) => voce));
   }());
   const stato = { giro: null };
   contoInCorso = stato;
@@ -277,7 +366,6 @@ function ricordaSuoi(subito = false) {
       if (!passi.next().done) continue;
       contoInCorso = null;
       for (const [chiave, voce] of voci) if (daRicordare.get(chiave) === voce) daRicordare.delete(chiave);
-      prendiImpronte(voci.map(([, voce]) => voce));
       if (daRicordare.size) ricordaPresto();
       return;
     }
@@ -290,29 +378,35 @@ function ricordaPresto() {
   ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
   if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
 }
-function prendiImpronte(voci) {
+// Anche le impronte a passi: le decine di migliaia di pezzi di un registro sono altrettante impronte da calcolare.
+function* prendiImpronteAPassi(voci) {
   if (!voci.length) return;
   carica();
-  let giaLetti = null;
+  // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
+  const giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
   const ora = Date.now();
   let cambiato = false;
+  let n = 0;
   for (const voce of voci) {
+    const lotto = `${ora}.${++ultimoLottoSuo}`;
     for (const v of pezziDi(voce)) {
-      // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
-      if (!giaLetti) giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
+      if (++n % 1000 === 0) yield;
       if (giaLetti.has(v)) continue;
       const k = impronta(v);
-      const at = suoi.get(k);
-      if (at !== undefined && ora - at < 24 * 3600 * 1000) continue;
-      suoi.delete(k);
-      suoi.set(k, ora);
+      const prima = suoi.get(k);
+      if (prima && ora - prima.at < 24 * 3600 * 1000) continue;
+      mettiSuo(k, ora, lotto);
       cambiato = true;
     }
   }
-  while (suoi.size > MAX_SUOI) suoi.delete(suoi.keys().next().value);
+  sfoltisciPerLotti(suoi, lottiSuoi, MAX_SUOI);
   if (cambiato) salvaPresto();
 }
+const prendiImpronte = (voci) => finoInFondo(prendiImpronteAPassi(voci));
 
+// Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
+// si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno. `interi`: i suoi, compatti.
+const pezzoDiUnSuo = (x, interi) => { const v = compatto(x && x.valore); return !!v && interi.some((u) => u.includes(v)); };
 function dellUtente(x, fonte) {
   if ((!immessi.size && !suoi.size) || !daPagina(fonte)) return false;
   for (const r of immessi.values()) if (copre(r, x)) return true;
@@ -333,10 +427,17 @@ function tieni(chiave, voce, desde = 0) {
     calcolati.delete(k);
     caratteriImmessi -= v.testo.length;
   }
-  // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso.
+  // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso, coi pezzi letti insieme.
   carica();
   const da = Number.isFinite(desde) ? desde : 0;
-  letti.togli((v) => daPagina(v.fonte) && (Number(v.at) || 0) >= da && copre(voce, v));
+  const tolti = new Map();
+  letti.togli((v) => {
+    if (!daPagina(v.fonte) || (Number(v.at) || 0) < da || !copre(voce, v)) return false;
+    if (!tolti.has(v.lotto)) tolti.set(v.lotto, []);
+    tolti.get(v.lotto).push(compatto(v.valore));
+    return true;
+  });
+  if (tolti.size) letti.togli((v) => tolti.has(v.lotto) && pezzoDiUnSuo(v, tolti.get(v.lotto)));
   return voce;
 }
 // `chiave` è l'elemento della pagina: il suo testo cresce mentre l'utente scrive, e sostituisce il precedente.
@@ -401,20 +502,18 @@ function aggiungiTutti(lista, fonte) {
     if (dellUtente(x, fonte)) interi.push(compatto(x && x.valore));
     else altri.push(x);
   }
-  // Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
-  // si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno.
-  const resto = altri.filter((x) => { const v = compatto(x && x.valore); return !v || !interi.some((u) => u.includes(v)); });
+  const resto = altri.filter((x) => !pezzoDiUnSuo(x, interi));
   if (lista.saturo) Object.defineProperty(resto, 'saturo', { value: true });
   letti.aggiungiTutti(resto, fonte);
 }
 // Come a un riavvio: la memoria si svuota e alla prossima lettura torna quello che era salvato.
-function svuota() { ricordaSuoi(true); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); sale = ''; caricato = false; }
+function svuota() { ricordaSuoi(true); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); lottiSuoi.clear(); sale = ''; caricato = false; }
 // Per gli unit test, come un avvio nuovo su un deposito finto (null = nessuno).
 function usaDeposito(d) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
   if (contoInCorso) { clearImmediate(contoInCorso.giro); contoInCorso = null; }
   deposito = d; caricato = false; letti.svuota(); immessi.clear(); caratteriImmessi = 0;
-  suoi.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
+  suoi.clear(); lottiSuoi.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
 }
 
 module.exports = {
