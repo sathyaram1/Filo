@@ -364,3 +364,106 @@ test('1461.6 il pulsante del video premuto due volte: Filo segue la pagina', asy
   const s = await stato(app);
   expect({ pagina: fsEl, filo: s.schermoIntero || s.finestra }).toEqual({ pagina: false, filo: false });
 });
+
+// Giro 3: la porta del giro 2 (Esc sulla pagina riscritta) e i suoi dintorni.
+const CONTA = "window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { window.__esc = (window.__esc||0)+1; e.stopImmediatePropagation(); e.preventDefault(); } }, true);";
+async function apriRiscritta(openTab, testServer, extra = '') {
+  const page = await openTab(testServer.html(RISCRITTA(CONTA).replace('riscritta</p>', `riscritta</p>${extra}`)));
+  await page.waitForFunction(() => !!document.getElementById('t'), null, { timeout: 8000 });
+  await pausa(800);
+  return page;
+}
+const escDaMain = (app, n) => app.evaluate(({ BrowserWindow }, quanti) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  const wc = tm.tabs.find((x) => x.id === tm.activeId).view.webContents;
+  for (let i = 0; i < quanti; i++) {
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  }
+}, n);
+
+test('giro3 pagina riscritta a finestra normale, niente di Filo aperto: un Esc arriva al sito una volta', async ({ app, openTab, testServer }) => {
+  const page = await apriRiscritta(openTab, testServer);
+  await escDaMain(app, 1);
+  await pausa(800);
+  expect(await page.evaluate(() => window.__esc || 0)).toBe(1);
+});
+
+test('giro3 pagina riscritta a finestra normale: due Esc di fila arrivano al sito tutti e due', async ({ app, openTab, testServer }) => {
+  const page = await apriRiscritta(openTab, testServer);
+  await escDaMain(app, 2);
+  await pausa(1000);
+  expect(await page.evaluate(() => window.__esc || 0)).toBe(2);
+});
+
+test('giro3 pagina riscritta: menu aperto a finestra normale, Esc lo chiude e il sito non lo riceve', async ({ app, openTab, testServer }) => {
+  const page = await apriRiscritta(openTab, testServer);
+  await page.locator('#t').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await escDaMain(app, 1);
+  await expect.poll(() => menuDi(page).locator('.sn-menu').count(), { timeout: 3000 }).toBe(0);
+  await pausa(500);
+  expect(await page.evaluate(() => window.__esc || 0)).toBe(0);
+});
+
+test('giro3 pagina riscritta, F11 poi menu poi Esc: menu chiuso, resta a schermo intero; secondo Esc esce', async ({ app, openTab, testServer }) => {
+  const page = await apriRiscritta(openTab, testServer);
+  await premi(app, 'scheda', 'F11');
+  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 5000 }).toBe(true);
+  await pausa(700);
+  await page.locator('#t').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await escDaMain(app, 1);
+  await expect.poll(() => menuDi(page).locator('.sn-menu').count(), { timeout: 3000 }).toBe(0);
+  await pausa(500);
+  expect((await stato(app)).schermoIntero, 'resta a schermo intero').toBe(true);
+});
+
+test('giro3 pagina riscritta due volte di fila: Esc col menu aperto a schermo intero lo chiude', async ({ app, openTab, testServer }) => {
+  const page = await openTab(testServer.html(`<!doctype html><html><body><p>prima</p><script>
+    setTimeout(() => { document.open(); document.write('<!doctype html><body><p>seconda</p><script>setTimeout(() => { document.open(); document.write(\\'<!doctype html><body style="height:1200px"><p id="t">parola dentro una frase riscritta</p></body>\\'); document.close(); ${CONTA.replace(/'/g, "\\\\'")} }, 300);<\\/script></body>'); document.close(); }, 300);
+  </script></body></html>`));
+  await page.waitForFunction(() => !!document.getElementById('t'), null, { timeout: 8000 });
+  await pausa(800);
+  await schermoIntero(app, true);
+  await pausa(700);
+  await page.locator('#t').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await escDaMain(app, 1);
+  await pausa(900);
+  expect(await menuDi(page).locator('.sn-menu').count(), 'menu chiuso').toBe(0);
+  expect((await stato(app)).schermoIntero, 'resta a schermo intero').toBe(true);
+});
+
+test('giro3 la risposta sull\'Esc la può dare un altro riquadro della scheda', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<!doctype html><body>riquadro</body>', { pubblico: true });
+  const page = await apriRiscritta(openTab, testServer, `<iframe id="r" src="${dentro}"></iframe>`);
+  await expect.poll(() => page.frames().length, { timeout: 8000 }).toBeGreaterThan(1);
+  await pausa(500);
+  const esito = await app.evaluate(({ BrowserWindow, ipcMain }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const wc = tm.tabs.find((x) => x.id === tm.activeId).view.webContents;
+    const riquadro = wc.mainFrame.frames.find((f) => f !== wc.mainFrame);
+    if (!riquadro) return 'nessun riquadro';
+    const proto = Object.getPrototypeOf(wc.mainFrame);
+    const vero = proto.send;
+    globalThis.__falsa = 'no';
+    proto.send = function (canale, ...args) {
+      if (canale === 'filo:esc-dal-main' && this === wc.mainFrame) {
+        proto.send = vero;
+        // Il riquadro dell'altro sito risponde per primo, a nome della pagina.
+        ipcMain.emit('filo:esc-usato', { sender: wc, senderFrame: riquadro }, args[0], true);
+        globalThis.__falsa = 'si';
+      }
+      return vero.call(this, canale, ...args);
+    };
+    wc.focus();
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    return 'ok';
+  });
+  expect(esito).toBe('ok');
+  await pausa(1000);
+  expect(await app.evaluate(() => globalThis.__falsa), 'la domanda è partita').toBe('si');
+  expect(await page.evaluate(() => window.__esc || 0), 'l\'Esc della pagina non se lo tiene un altro riquadro').toBe(1);
+});
