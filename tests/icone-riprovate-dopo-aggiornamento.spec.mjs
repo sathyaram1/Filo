@@ -79,13 +79,19 @@ test('un link salvato mentre il Wi-Fi porta al portale d\'accesso riprende l\'ic
   const userData = cartellaTemporanea('filo-v1273-2-r2-');
   mkdirSync(userData, { recursive: true });
   writeFileSync(join(userData, 'storage.json'), JSON.stringify({
-    savedPages: [{ id: 'p2', url: `http://dietro-portale.test:${s.porta}/ricetta`, title: 'Salvato dal treno', favicon: '', savedAt: '2026-12-01T10:00:00.000Z' }],
+    savedPages: [
+      { id: 'p2', url: `http://dietro-portale.test:${s.porta}/ricetta`, title: 'Salvato dal treno', favicon: '', savedAt: '2026-12-01T10:00:00.000Z' },
+      { id: 'p3', url: `http://rimanda-home.test:${s.porta}/pagina`, title: 'Senza icona', favicon: '', savedAt: '2026-12-01T10:00:00.000Z' },
+    ],
   }), 'utf8');
   let app = null;
   try {
     app = await avvia(userData);
     await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
     expect(s.stato.richieste.some((r) => r.startsWith('login.portale.test')), 'la richiesta dell\'icona doveva finire sul portale').toBe(true);
+    const voce = (id) => app.evaluate(async (_, i) => (await globalThis.SN_SAVED_PAGES.list()).find((p) => p.id === i), id);
+    expect((await voce('p3')).iconaAssente, 'il rimando alla home dello stesso sito è la sua risposta').toBe(true);
+    expect((await voce('p2')).iconaAssente).toBeUndefined();
     // Il portale sparisce, e passa più di una settimana: il tetto dei riprovi.
     s.stato.portale = false;
     await app.evaluate(() => globalThis.__filoIconeVecchie.crea({ adesso: () => Date.now() + 8 * 24 * 60 * 60 * 1000 }).completa());
