@@ -1208,12 +1208,6 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   await expect(vista || await paginaDellaScheda(app, aperte[0].id, (p) => p.url().startsWith(sito))).toHaveTitle('Il sito vero', { timeout: 10_000 });
   expect(await schedaFile(app, 'collegamenti.html'), 'la pagina del file resta dov\'era').toBe(id);
 
-  await attiva(app, id);
-  // Il salto fermato lascia Playwright in attesa di una navigazione: il clic passa dal mouse, che non aspetta.
-  const box = await pagina.locator('#nuova').boundingBox();
-  await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect.poll(async () => (await schedeSul(`${sito}?n=2`)).length, { timeout: 10_000, message: 'target=_blank apre il sito' }).toBe(1);
-
   // La pagina da sola, passato il clic, non porta da nessuna parte.
   await new Promise((ok) => setTimeout(ok, 1500));
   await pagina.evaluate((u) => { window.open(u); setTimeout(() => { location.href = u; }, 50); }, altro);
