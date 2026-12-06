@@ -34,7 +34,8 @@ async function prepara(app, porta) {
       if (!sistema.includes('# Protocollo di risposta')) return fatto('{}');
       const tutto = JSON.stringify(messages);
       const ultimo = JSON.stringify((messages[messages.length - 1] || {}).content || '');
-      globalThis.__aiuto.push({ ultimo: ultimo.slice(0, 4000), fermato: tutto.includes('Filo ti ha fermato') });
+      // L'ultimo messaggio intero: la richiesta sta dopo il contesto del passo, che cresce con l'outline e coi cambi.
+      globalThis.__aiuto.push({ ultimo, fermato: tutto.includes('Filo ti ha fermato') });
       const n = globalThis.__aiuto.length;
       if (n > globalThis.__fineDopo) return fatto(JSON.stringify({ text: 'Fatto.', status: 'done' }));
       if (porta === 'ricerca') return fatto(JSON.stringify({ action: 'web_search', query: 'sezione successiva' }));
