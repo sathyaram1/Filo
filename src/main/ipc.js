@@ -989,7 +989,8 @@ function registerIpcHandlers() {
       } else if (value) {
         // I menu App e Impostazioni stanno nella barra laterale: una pagina di Filo scelta lì parte dalla barra (#1468).
         if (/^filo:/i.test(value) && finestraDellaBarra(event.sender)) contaPaginaDallaBarra(value, win);
-        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo' } } : {});
+        // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
+        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
     });
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);
