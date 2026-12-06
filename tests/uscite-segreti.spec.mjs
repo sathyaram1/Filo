@@ -1823,9 +1823,14 @@ test('la password scritta un attimo prima di lasciare la pagina resta dell’ute
 
 // #810.29 giro 1 — chi scrive molto codice o molti dati in una pagina non sente Filo fermarsi a scatti: il conto di quello
 // che ha scritto gira nel processo che muove tutta l'app, e si fa a passi.
+// #810.30 — un registro, con un numero diverso a ogni riga, fa decine di pezzi per riga: il conto va a passi anche dentro
+// una finestra di testo.
+let righeDiRegistro = '';
+for (let i = 0; righeDiRegistro.length < 40_000; i++) righeDiRegistro += `2025-03-${(i % 28) + 1} 12:${i % 60}:${(i * 7) % 60} id=${100000 + i * 37} user=u${i} ok\n`;
 for (const [cosa, base] of [
   ['codice', 'const a=b.c(d,e)[f]?.g||h;if(x.y===z){w(q,r);}else{t=u.v(1,2,3);} // a-b/c.d:e=f\n'],
   ['dati con i separatori', '12,34;56.78|90-11/22:33 '],
+  ['un registro', righeDiRegistro],
 ]) {
   test(`scritti 40 mila caratteri di ${cosa} in una pagina, Filo non si ferma per più di un decimo di secondo`, async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);
