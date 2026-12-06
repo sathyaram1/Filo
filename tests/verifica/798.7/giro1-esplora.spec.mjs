@@ -165,7 +165,6 @@ test('i sostituti di Filo in un riquadro vuoto sono funzioni di quel riquadro, c
   await page.goto(pagina + '?off');
   await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
   const off = await page.evaluate(prototipi);
-  console.log(JSON.stringify({ on, off }));
   for (const [modo, r] of [['acceso', on], ['Off', off]]) {
     for (const k of Object.keys(r)) expect.soft(r[k], `${modo}: ${k} è una funzione del riquadro`).toBe(true);
   }
