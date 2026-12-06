@@ -841,9 +841,7 @@ class TabManager {
   // Idempotente; porta anche la finestra a tutto schermo di sistema, o i due
   // stati divergono. Ritorna lo stato risultante.
   setContentFullscreen(on) {
-    on = !!on;
-    if (process.env.FILO_SONDA_FS) console.log('[SONDA] set', on, 'cf', this.contentFullscreen, 'pf', this.pageFullscreen, Date.now() % 100000, new Error().stack.split('\n')[2]);
-    if (!on) this.schermoPieno.nascondi();
+    on = !!on;    if (!on) this.schermoPieno.nascondi();
     // La modalità è cambiata: un'uscita ancora in attesa parla di un momento
     // che non c'è più.
     this.annullaUscitaSchermoIntero();
