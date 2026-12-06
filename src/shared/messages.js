@@ -712,8 +712,12 @@
     //   cap3/cap2/cap1  giri per i rilievi di livello 3/2/1 (come si
     //         spendono: decideRound in verifierRound.js).
     // Li applica il SERVER quando registra la critica. Owner-only.
-    AUTOMATION_CAPS_GET: 'automation_caps_get',    // → { ok, cap3, cap2, cap1, fixInstructions, giroStretto } | { ok:false, error }
-    AUTOMATION_CAPS_SET: 'automation_caps_set',    // { cap3?, cap2?, cap1?, fixInstructions?, giroStretto? } → come GET | { ok:false, error }
+    AUTOMATION_CAPS_GET: 'automation_caps_get',    // → { ok, cap3, cap2, cap1, fixInstructions, tettoVerifiche } | { ok:false, error }
+    AUTOMATION_CAPS_SET: 'automation_caps_set',    // { cap3?, cap2?, cap1?, fixInstructions?, tettoVerifiche? } → come GET | { ok:false, error }
+    // Cosa parte dopo la consegna, per classe di rischio (#2506; doc config/routines, campo `classiVerifica`, regole in
+    // src/shared/consegna.js). Una scrittura tocca UNA foglia; un bilancio vuoto vale quello generale. Owner-only.
+    AUTOMATION_CLASSI_GET: 'automation_classi_get', // → { ok, classi, scritte } | { ok:false, error }
+    AUTOMATION_CLASSI_SET: 'automation_classi_set', // { classe, campo, valore } → { ok, letto, scritto, classi? } | { ok:false, error }
     // Come partono le sessioni delle routine (doc config/routines):
     //   maxSessions      il freno d'emergenza: il massimo di sessioni insieme
     //                    (intero 1–20; campo assente = 20), sopra la N del manutentore;
