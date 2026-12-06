@@ -6,6 +6,8 @@
 // Il repo ha già la sua sentinella; questa prova è la memoria del giro, perché
 // la porta si è aperta una volta.
 
+// prova riparata: il suo stesso titolo diceva come prosegue il giro, e la regola dei titoli allargata in #794.2 lo prende.
+
 import { test, expect } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
