@@ -23,11 +23,20 @@
   });
   const FINE = { ms: 'o', fs: 'a', mp: 'i', fp: 'e' };
 
-  // Le scelte che valgono per un oggetto solo: `file:<percorso codificato>` (#1069.2) e `app:<id>` (#482.1).
+  // Le scelte che valgono per un oggetto solo: `file:<percorso codificato>` (#1069.2) e `app:<id>` (#482.1). Le scrive e
+  // le rilegge solo questo modulo, per i permessi delle pagine e per i nomi: tests/unit/nomiPermessi.test.mjs.
   const COMPOSTA = /^(file|app):(.+)$/;
+  const parteFile = (percorso) => `file:${encodeURIComponent(String(percorso))}`;
+  const parteApp = (id) => `app:${id}`;
   function base(parte) {
     const m = COMPOSTA.exec(String(parte || ''));
     return m ? m[1] : parte;
+  }
+  // Il percorso intero di una parte `file:`; '' per le altre.
+  function percorso(parte) {
+    const m = COMPOSTA.exec(String(parte || ''));
+    if (!m || m[1] !== 'file') return '';
+    try { return decodeURIComponent(m[2]); } catch (_) { return ''; }
   }
   // Il percorso intero della cartella o del file, o il nome dell'app; '' per una parte semplice.
   function dettaglio(parte) {
@@ -37,7 +46,7 @@
       const A = global.SN_APP_ESTERNE || (typeof require === 'function' ? require('./appEsterne.js') : null);
       return (A && A.nome(m[2])) || m[2];
     }
-    try { return decodeURIComponent(m[2]); } catch (_) { return m[2]; }
+    return percorso(parte) || m[2];
   }
 
   // Il nome, o null per una parte che Filo non conosce.
