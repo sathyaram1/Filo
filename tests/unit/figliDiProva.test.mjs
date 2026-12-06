@@ -46,7 +46,7 @@ for (const segnale of ['SIGTERM', 'SIGKILL']) {
 }
 
 test('la prova che esce da sé, anche rossa e senza chiudere i figli: il figlio esce con lei', async () => {
-  const { pid, uscita } = await provaConFiglio('process.exitCode = 1; setTimeout(() => { throw new Error(\'rossa\'); }, 100);');
+  const { pid, uscita } = await provaConFiglio('setTimeout(() => process.exit(1), 100);');
   try {
     const [codice] = await uscita;
     assert.equal(codice, 1);
