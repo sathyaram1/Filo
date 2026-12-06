@@ -3931,10 +3931,10 @@ class TabManager {
         try { wc.loadURL(riprovaFile); } catch (_) {}
         return;
       }
-      // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
+      // Una pagina del computer resta senza rete: il web si apre in una scheda normale, solo col clic (#1905.12).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
-        this._senzaRete(tab, url);
+        this._webDaFile(tab, url, { gesto: Permessi.gestoRecente(wc) });
         return;
       }
       // SICUREZZA: niente schemi non-web in cima. mailto/tel/sms non sono
