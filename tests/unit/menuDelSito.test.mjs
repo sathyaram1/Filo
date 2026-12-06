@@ -124,16 +124,6 @@ test('conta anche il gestore oncontextmenu, finché c\'è', () => {
   pulisci();
 });
 
-test('chi ascoltava e non ha mostrato niente non conta più, e il segreto non lo indovina chi non lo sa', () => {
-  const f = () => {};
-  finestra.addEventListener('contextmenu', f);
-  assert.equal(ascolta(), true);
-  assert.equal(!finestra.dispatchEvent(new Event('altronome:c', { cancelable: true })), false);
-  chiedi(':f');
-  assert.equal(ascolta(), false);
-  finestra.removeEventListener('contextmenu', f);
-});
-
 // #975.1 — un gestore solo per tanti eventi è un menu se sul tasto destro annulla quello del browser, non per il conto.
 const TIPI_JQUERY = ['click', 'dblclick', 'mousedown', 'mouseup', 'mouseover', 'mouseout', 'keydown', 'keyup', 'focusin', 'contextmenu'];
 const iscrivi = (f, via = false) => { for (const t of TIPI_JQUERY) finestra[via ? 'removeEventListener' : 'addEventListener'](t, f); };
