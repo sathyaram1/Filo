@@ -132,7 +132,8 @@ test('il tema messo dalla chat e dalle Preferenze lascia lo stesso cambio nel fi
   expect('filo_cambi' in await storageGrezzo(app)).toBe(false);
 
   // Dalla chat resta anche l'azione: cosa è stato chiesto, com'è andata e quale cambio ha fatto.
-  await expect.poll(async () => (await accaduti(app, ['azione'])).map((a) => `${a.nome} ${JSON.stringify(a.parametri)} ${a.via}`)).toEqual(['x']);
+  // Le voci del computer che la home colloca da sé all'avvio non sono un'azione dell'utente.
+  await expect.poll(async () => (await accaduti(app, ['azione'])).map((a) => a.nome)).toEqual(['IMPOSTA_PREFERENZA']);
   const [azione] = await accaduti(app, ['azione']);
   expect(azione).toMatchObject({ nome: 'IMPOSTA_PREFERENZA', parametri: { chiave: 'tema', valore: 'scuro' }, autore: 'filo', via: 'chat' });
   expect(azione.esito.eseguita).toBe(true);
