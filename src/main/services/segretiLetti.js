@@ -377,20 +377,20 @@ function prendiImpronte(voci) {
   let giaLetti = null;
   const ora = Date.now();
   let cambiato = false;
-  for (const voce of voci) {
+  voci.forEach((voce, n) => {
+    const lotto = `${ora}.${n}`;
     for (const v of pezziDi(voce)) {
       // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
       if (!giaLetti) giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
       if (giaLetti.has(v)) continue;
       const k = impronta(v);
-      const at = suoi.get(k);
-      if (at !== undefined && ora - at < 24 * 3600 * 1000) continue;
-      suoi.delete(k);
-      suoi.set(k, ora);
+      const prima = suoi.get(k);
+      if (prima && ora - prima.at < 24 * 3600 * 1000) continue;
+      mettiSuo(k, ora, lotto);
       cambiato = true;
     }
-  }
-  while (suoi.size > MAX_SUOI) suoi.delete(suoi.keys().next().value);
+  });
+  sfoltisciPerLotti(suoi, lottiSuoi, MAX_SUOI);
   if (cambiato) salvaPresto();
 }
 
