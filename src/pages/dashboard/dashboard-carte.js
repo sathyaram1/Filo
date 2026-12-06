@@ -1509,8 +1509,8 @@
       const t = e.target && e.target.closest ? e.target : null;
       const nelPiu = t && (t.closest('.dash-altro-piu') || t.closest('#altroFuori'));
       if (nelPiu) return presa.colonna === 'destra' || presa.colonna === 'tasti' ? { via: true, el: altroEl.querySelector('#altroPiu') } : null;
-      const cella = t && t.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
-      if (cella && entraInGriglia()) return { cella: Number(cella.dataset.cella), el: cella };
+      const sotto = cellaSotto(t);
+      if (sotto.el && entraInGriglia()) return sotto;
       return presa.colonna === 'destra' ? { via: true, el: null } : null;
     };
     const pulisci = () => {
