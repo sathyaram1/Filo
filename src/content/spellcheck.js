@@ -1166,8 +1166,12 @@
     const el = state.el;
     const u = state.riquadro;
     if (!o || !el || !u) return;
-    if (!state.inVista.length) {
+    // Lo strato dei valori dei segnaposti e dei lampi sta fuori dallo specchio, ma si taglia uguale: sopra l'intestazione
+    // si vedrebbe e prenderebbe il clic diretto a lei (#1115.7, #1115.8).
+    const valori = state.valori && state.valori.isConnected && state.valori.childElementCount ? state.valori : null;
+    if (!state.inVista.length && !valori) {
       if (state.ritaglio) { state.ritaglio = ''; o.style.clipPath = ''; }
+      if (state.valori && state.ritaglioValori) { state.ritaglioValori = ''; state.valori.style.clipPath = ''; }
       return;
     }
     const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + SPORGENZA_SEGNI };
