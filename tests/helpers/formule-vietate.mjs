@@ -80,7 +80,7 @@ export function svela(testo) {
       const coppia = corr.find((c) => {
         const [a, b] = c.index < v.index ? [c, v] : [v, c];
         const inMezzo = frase.slice(a.index + a[0].length, b.index);
-        if (inMezzo.length < 0 || ALTRO_SOGGETTO.test(inMezzo)) return false;
+        if (ALTRO_SOGGETTO.test(inMezzo)) return false;
         return !(RUOLO.test(a[0]) && RUOLO.test(b[0]) && ELENCO_DI_RUOLI.test(inMezzo));
       });
       if (coppia) {
