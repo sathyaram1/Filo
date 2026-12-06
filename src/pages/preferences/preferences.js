@@ -2303,7 +2303,16 @@
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
-    for (const [id, chiave] of [['osservaAttesa', 'attesaMs'], ['osservaTurniOra', 'turniOra']]) {
+    // Limiti ed etichette dalla regola dei freni, come quelli del tasto destro a icone qui sopra.
+    const mille = (n) => Number(n).toLocaleString('it-IT');
+    for (const [id, chiave, testo] of [
+      ['osservaAttesa', 'attesaMs', 'Quanto silenzio aspettare dopo l\'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da %1 a %2)'],
+      ['osservaTurniOra', 'turniOra', 'Quanti turni in un\'ora al massimo: oltre, Filo smette di osservare e te lo dice (da %1 a %2; ogni turno è una risposta della chat)']]) {
+      const [min, max] = window.SN_CONST.OSSERVA_LIMITI[chiave];
+      $(id).min = String(min);
+      $(id).max = String(max);
+      const etichetta = document.querySelector(`label[for="${id}"]`);
+      if (etichetta) etichetta.textContent = testo.replace('%1', mille(min)).replace('%2', mille(max));
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
     }
