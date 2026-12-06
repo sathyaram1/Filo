@@ -352,7 +352,7 @@ function ricordaSuoi(subito = false) {
     for (const [, voce] of voci) {
       if (voce.pezzi) continue;
       const conto = preparaConto(voce);
-      for (const f of conto.finestre) { contaFinestra(conto, f); yield; if (voce.pezzi) break; }
+      for (const f of conto.finestre) { yield* contaFinestra(conto, f); yield; if (voce.pezzi) break; }
       if (!voce.pezzi) chiudiConto(voce, conto);
     }
   }());
