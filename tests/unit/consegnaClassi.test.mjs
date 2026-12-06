@@ -60,6 +60,18 @@ test('ambito: mandato corto al primo giro della verifica, chiusura dopo una corr
   assert.equal(C.ambitoDellaVerifica('catena', 'correzione'), 'pieno');
 });
 
+test('una scelta in Automazioni: valida una foglia per volta; un bilancio vuoto torna a quello generale', () => {
+  assert.deepEqual(C.validaSceltaClasse({ classe: 'nascosto', campo: 'parte', valore: 'catena' }), { ok: true, classe: 'nascosto', campo: 'parte', valore: 'catena' });
+  assert.deepEqual(C.validaSceltaClasse({ classe: 'nascosto', campo: 'cap3', valore: '4' }), { ok: true, classe: 'nascosto', campo: 'cap3', valore: 4 });
+  assert.deepEqual(C.validaSceltaClasse({ classe: 'visibile', campo: 'cap1', valore: '' }), { ok: true, classe: 'visibile', campo: 'cap1', valore: null });
+  assert.equal(C.validaSceltaClasse({ classe: 'nascosto', campo: 'cap3', valore: '11' }).ok, false);
+  assert.equal(C.validaSceltaClasse({ classe: 'nascosto', campo: 'cap3', valore: '1.5' }).ok, false);
+  assert.equal(C.validaSceltaClasse({ classe: 'nascosto', campo: 'parte', valore: 'tutto' }).ok, false);
+  assert.equal(C.validaSceltaClasse({ classe: 'altro', campo: 'parte', valore: 'catena' }).ok, false);
+  assert.equal(C.validaSceltaClasse({ classe: 'nascosto', campo: 'sforzo', valore: 'high' }).ok, false, 'lo sforzo è una fase dei modelli');
+  assert.equal(C.percorsoClasse('nascosto', 'cap3'), 'classiVerifica.nascosto.cap3');
+});
+
 test('anche una classe messa allo sguardo dall\'owner, quando arriva alla verifica, verifica', () => {
   assert.equal(C.regolaDelGiro({ nascosto: { parte: 'sguardo' } }, C.classeDelGiro({}, 'visibile'), GENERALI).parte, 'verifica');
 });
