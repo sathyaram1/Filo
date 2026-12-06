@@ -313,6 +313,8 @@
     stdinInput.type = 'text';
     stdinInput.className = 'dash-term-stdin';
     stdinInput.placeholder = 'Invio testo al comando…';
+    // Compare solo se la shell scarta il testo che il comando non legge (#892.3): nascosta, tiene fermo lo Stop.
+    stdinInput.style.visibility = 'hidden';
     const stopBtn = document.createElement('button');
     stopBtn.type = 'button';
     stopBtn.className = 'dash-term-stop';
