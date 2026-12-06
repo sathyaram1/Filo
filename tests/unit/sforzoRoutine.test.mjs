@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(resolve(ROOT, ...p), 'utf8');
 
-const SFORZI = { 'routine-nuovo-lavoro': 'xhigh', 'routine-worker': 'high', 'routine-secaudit': 'high', 'routine-lettura': 'high', 'routine-manutentore': 'high' };
+// Lo sguardo (#2506): Opus, una chiamata sola; del giudizio di Haiku non ci si fida.
+const SFORZI = { 'routine-nuovo-lavoro': 'xhigh', 'routine-worker': 'high', 'routine-secaudit': 'high', 'routine-lettura': 'high', 'routine-manutentore': 'high', 'routine-sguardo': 'high' };
 
 for (const [nome, sforzo] of Object.entries(SFORZI)) {
   test(`${nome}: effort ${sforzo} nell'intestazione, e la descrizione non dice altro`, () => {
