@@ -236,8 +236,8 @@
 
   global.SN_CONSEGNA = Object.freeze({
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
-    PARTI, SFORZI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, SGUARDI_NO, CLASSE_DI_RIPIEGO, PARTENZA_CLASSI,
+    PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, SGUARDI_NO, CLASSE_DI_RIPIEGO, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
-    regoleClassi, classeDelLavoro, sguardoAncoraValido, regolaDellaVerifica, ambitoDellaVerifica,
+    regoleClassi, classeDelLavoro, sguardoAncoraValido, classeDelGiro, regolaDelGiro, ambitoDellaVerifica,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
