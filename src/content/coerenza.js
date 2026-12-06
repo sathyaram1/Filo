@@ -249,8 +249,31 @@
     return tabella.get(k);
   }
 
+  // Le letture di una data senza anno: `proprie` gli anni vicini a oggi che il codice sa giudicare, `altri` quelli
+  // scritti intorno che solo chi legge la frase attribuisce. Un anno della pagina conta anche quando è quello di oggi:
+  // a novembre «Diario 2026» dice che «lunedì 2 marzo» è del marzo passato, non di quello che arriva (#1115.7).
+  function lettureDi(parti, n, mese) {
+    const { inizio, testo, oggi } = parti;
+    const fine = inizio + testo.length;
+    const letture = lettureSenzaAnno(n, mese, oggi);
+    const lontana = letture.length > 0 && letture[0].dist > VICINA_GIORNI * GIORNO_MS;
+    const proprie = (lontana ? letture : letture.slice(0, 1)).map((l) => l.a);
+    const intero = typeof parti.intero === 'string' ? parti.intero : '';
+    const vicini = anniVicini(parti.detti, inizio, fine, intero.length);
+    const attaccato = ANNO_ATTACCATO.exec(intero.slice(fine, fine + 12));
+    if (attaccato) vicini.unshift({ anno: dueCifre(Number(attaccato[1]), oggi.getFullYear()), dove: 'campo', riga: rigaDi(intero, inizio, fine + attaccato[0].length), dist: 0 });
+    const altri = [];
+    for (const d of vicini) {
+      if (proprie.includes(d.anno) || altri.some((x) => x.anno === d.anno)) continue;
+      if (altri.length < DATE().anniMax) altri.push(d);
+    }
+    return { letture, lontana, proprie, altri };
+  }
+  // Quello che il modello riceve di una lettura: il calendario lo scrive il prompt, da numero, mese e anni.
+  const perIlModello = (n, mese, { proprie, altri }) => ({ numero: n, mese, vicini: proprie, anni: altri.map((d) => ({ anno: d.anno, dove: d.dove, riga: d.riga })) });
+
   // Una data scritta con il suo giorno della settimana: torna il segno se non tornano, altrimenti null. Senza anno e con
-  // un altro anno scritto intorno torna la data `daGiudicare`, senza segno, col calendario per il controllo ragionato.
+  // un altro anno scritto intorno torna la data `daGiudicare`, senza segno, con le sue letture per il controllo ragionato.
   // `parti`: { inizio, testo, intero (il testo del campo), detti (anniDetti), giorno: [testo, posizione], numero: [testo, posizione, suffisso], mese, anno, oggi, motore }
   function verifica(parti) {
     const { motore, testo, inizio, oggi } = parti;
