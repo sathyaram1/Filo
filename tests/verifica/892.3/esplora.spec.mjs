@@ -55,7 +55,7 @@ test('scritta nella casella sotto un comando che non la legge, una cancellazione
   expect(existsSync(b), 'la cartella c\'è ancora').toBe(true);
   await expect(page.locator('.dash-term-exit').last()).toContainText(/scartata/);
   // La shell non ha in pancia niente: il comando dopo stampa solo il suo.
-  await lancia(page, 'echo dopo-892');
+  await lancia(page, 'echo dopo-892', { lungo: false });
   await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator('.dash-term-out').last()).toHaveText(/^\s*dopo-892\s*$/);
   expect(existsSync(b)).toBe(true);
