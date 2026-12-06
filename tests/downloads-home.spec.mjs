@@ -133,8 +133,9 @@ async function apriServerLento() {
   const inCorso = [];
   const srv = createServer((req, res) => {
     const nome = (String(req.url || '').split('?')[0].split('/').pop()) || 'grosso.bin';
+    const tipo = nome.endsWith('.mp4') ? 'video/mp4' : (nome.endsWith('.mp3') ? 'audio/mpeg' : 'application/octet-stream');
     res.writeHead(200, {
-      'Content-Type': 'application/octet-stream',
+      'Content-Type': tipo,
       'Content-Length': GROSSO,
       'Content-Disposition': `attachment; filename="${nome}"`,
     });
