@@ -90,6 +90,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       pages: r.pages || 0,
       empty: !!r.empty,
       truncated: !!r.truncated,
+      da: r.da || 0, fino: r.fino || 0, totale: r.totale || 0,
       // Con quale tabella il testo è stato letto e quanti byte il file
       // aveva rotti: un documento bucato non deve arrivare al modello
       // come se fosse intero (#551, sesto giro).
