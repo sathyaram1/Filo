@@ -1186,7 +1186,7 @@ function parteDaParola(p) {
   const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
   for (const [id, a] of Object.entries(A.APP)) {
     const nomi = [id, a.nome.toLowerCase(), ...a.nome.toLowerCase().split(' '), ...a.schemi.map((s) => s.slice(0, -1))];
-    if (nomi.includes(nome) && nome !== 'microsoft') return `app:${id}`;
+    if (nomi.includes(nome) && nome !== 'microsoft') return NomiPermessi.parteApp(id);
   }
   return '';
 }
