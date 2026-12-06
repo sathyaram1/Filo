@@ -1518,7 +1518,7 @@
     {
       scrive: ['osserva.turniOra'],
       costo: 1,
-      aiuto: 'numero 1-600 (quanti turni in un\'ora la scheda osservata può far partire prima di spegnersi con un avviso)',
+      get aiuto() { return `numero ${limitiOsserva('turniOra')} (quanti turni in un'ora la scheda osservata può far partire prima di spegnersi con un avviso)`; },
       keys: ['turni_ora_osserva', 'tetto della scheda osservata', 'turni all\'ora della scheda osservata', 'tetto osservazione', 'turni osservazione'],
       build(v) {
         const [min, max] = global.SN_CONST.OSSERVA_LIMITI.turniOra;
