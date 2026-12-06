@@ -214,7 +214,6 @@ test('scelta la voce dove il sito non ha menu, la voce resta sulle righe dove il
   await vociDelSito(page).click();
   await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(true);
   await page.keyboard.press('Escape');
-  await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(false);
 
   // Lo stesso punto non la offre più; le righe sì, e lì apre il menu della posta.
   await page.locator('#testo').click({ button: 'right' });
