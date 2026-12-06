@@ -214,13 +214,18 @@ async function prepara(app) {
     });
     globalThis.__richieste = [];
     const P = globalThis.SN_PROVIDERS;
+    // Il documento dell'Aiuto viaggia nel contesto del passo, in testa all'ultimo messaggio e accanto allo screenshot
+    // (#1098): il modello finto legge il testo di tutti i messaggi, parti comprese.
+    const testo = (m) => (!m ? '' : typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
     const risposta = ({ attempts, messages }) => {
       const fatto = (text) => ({ text, finishReason: 'stop', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] });
-      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
-      const utente = String((messages.find((m) => m.role === 'user') || {}).content || '');
-      const vede = (sistema + utente).includes(fondo);
+      const sistema = testo(messages.find((m) => m.role === 'system'));
+      const utente = testo(messages.find((m) => m.role === 'user'));
+      const visto = messages.map(testo).join('\n');
+      const vede = visto.includes(fondo);
       if (sistema.includes('# Protocollo di risposta')) {
-        globalThis.__richieste.push({ tipo: 'chat', sistema });
+        globalThis.__richieste.push({ tipo: 'chat', visto });
         return fatto(JSON.stringify({ text: vede ? 'Sotto il vaso di gerani.' : 'Nel documento non lo trovo.' }));
       }
       if (sistema.includes('Genera un TITOLO')) {
