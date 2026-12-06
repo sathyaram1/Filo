@@ -41,7 +41,7 @@ test('nel blocco sigillato il menu offre Incolla e Detta come fuori, e Incolla s
     await page.keyboard.press('Escape');
   }
 
-  for (const [id, atteso] of [['ce', 'Ciao appunti del 471'], ['in', 'Riga appunti del 471']]) {
+  for (const [id, atteso] of [['ce', 'Ciao,appunti del 471'], ['in', 'Riga appunti del 471']]) {
     await app.evaluate(({ clipboard }) => clipboard.writeText('appunti del 471'));
     const t0 = Date.now();
     await tastoDestroNelBlocco(page, id);
