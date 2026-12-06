@@ -16,6 +16,7 @@
       ],
       fixes: [
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
+        { testo: 'La correzione automatica funziona anche su Discord, su X e negli editor di articoli come CKEditor, e corregge l\'ultima parola quando vai a capo. Ctrl+Z la annulla anche lì.', segnalazione: 1447 },
       ],
     },
     {

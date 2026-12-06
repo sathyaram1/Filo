@@ -437,18 +437,19 @@
     while (campiValutati.size > CAMPI_MAX) campiValutati.delete(campiValutati.keys().next().value);
     return id;
   }
-  function campo(a) {
+  // Un editor che scrive dal suo modello dà l'esito di una sostituzione al giro dopo: si aspetta.
+  async function campo(a) {
     const el = campiValutati.get(String(a.id || ''));
     const SC = global.SN_SPELLCHECK;
     if (!el || !el.isConnected || !SC) return { sparito: true };
     if (a.cosa === 'testo') return { testo: String(SC.testoDelCampo?.(el) || '') };
     const testo = (v) => (typeof v === 'string' ? v : undefined);
     if (a.cosa === 'sostituisci') {
-      const r = SC.sostituisciNelCampo(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), Number(a.vicinoA) || 0) || {};
+      const r = (await SC.sostituisciNelCampo(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), Number(a.vicinoA) || 0)) || {};
       return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, tolto: testo(r.tolto), sx: testo(r.sx), dx: testo(r.dx) };
     }
     if (a.cosa === 'rimetti') {
-      const r = SC.rimettiNelCampo?.(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), Number(a.vicinoA) || 0) || {};
+      const r = (await SC.rimettiNelCampo?.(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), Number(a.vicinoA) || 0)) || {};
       return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca };
     }
     return null;
@@ -459,7 +460,7 @@
     let esito = null;
     try {
       if (m.op === 'stato') esito = !!global.SN_SIDEBAR?.dalloStrato?.(args);
-      else if (m.op === 'campo') esito = campo(args);
+      else if (m.op === 'campo') esito = await campo(args);
       else if (m.op === 'leggi') esito = await leggi(args);
       else if (m.op === 'azione') esito = await azione(args.page);
       else if (m.op === 'evidenzia') {
