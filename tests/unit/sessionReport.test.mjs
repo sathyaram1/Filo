@@ -20,6 +20,7 @@ const {
   NOTA_RIFIUTI, leggiNotaRifiuti, causaNonLetto, conNoteDeiConti,
 } = await import('../../scripts/session-report.mjs');
 const { registrazioniDelRapporto } = await import('../../scripts/routine-channel.mjs');
+const { contoSessioni } = await import('../../scripts/manutentore.mjs');
 
 const T = (s) => `2026-09-16T10:${s}.000Z`;
 const assistant = (id, model, usage, content, ts) => JSON.stringify({
