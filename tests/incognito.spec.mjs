@@ -230,7 +230,8 @@ test('Alt+S in incognito su una pagina ancora in caricamento la salva nella sess
     await apriIncognitoCon(app, shell, url);
     await expect.poll(() => apertaInIncognito(app, url), { timeout: 8000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 800));
-    await altSInIncognitoSalvaNellaSessione(app, url, 'Segreta lenta');
+    // Su una macchina carica il titolo può non essere ancora arrivato: allora la carta porta l'indirizzo (#2934).
+    await altSInIncognitoSalvaNellaSessione(app, url, /Segreta lenta|localhost/);
   } finally {
     for (const res of attese.splice(0)) { try { res.end(''); } catch (_) {} }
     server.closeAllConnections?.();
