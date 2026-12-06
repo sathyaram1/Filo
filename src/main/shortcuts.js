@@ -316,6 +316,9 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const title = tab.title;
   // L'icona già scaricata con la sessione della scheda (proxy compreso): la voce ne tiene la copia (#1273).
   const favicon = tab.favicon || '';
+  // Chiesto a Filo (tasto, barra dei menu, chat) vale come la voce del menu: senza, il salvataggio che la pagina fa
+  // per lui da un sito si rifiuta per mancanza di gesto (#2927).
+  require('./services/permessiPagine').gestoSulloStrato(tab.view && tab.view.webContents);
   const presa = await consegnaConRicevuta(tab, 'save-for-later', ATTESA_RICEVUTA_MS, raffica ? { raffica: true } : undefined);
   if (presa === AVANTI) return AVANTI;
   if (presa) return null;
