@@ -860,32 +860,23 @@ function documentReadsForPrompt(actions) {
     // aver dato chi gliel'ha mandato: passa dalla rete del canale di sistema.
     // #1596.1 — più documenti nello stesso turno si accorciano insieme alle pagine per stare nella finestra del modello.
     const lettura = conTenuti(out, out.text);
-    const rileggi = `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`;
     // #2885 — un esito di prima, col tetto vecchio, non porta `totale`: dice solo che è troncato.
     const totale = Number(out.totale) > 0 ? Number(out.totale) : 0;
-    const da = totale ? Number(out.da) || 0 : 0;
-    const conDa = (n) => (n > 0 ? `${rileggi} e da: ${n}` : rileggi);
-    if (lettura.fuori) {
-      blocks.push(`[Documento "${etichetta}" letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
-        + 'del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerlo in questo turno; '
-        + `sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi da solo con ${conDa(da)}.]`);
+    const righe = globalThis.SN_EDITOR_SUMMARY.righePezzo({
+      soggetto: `Documento "${etichetta}"`, cosa: 'documento',
+      chiamata: `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`,
+      da: totale ? Number(out.da) || 0 : 0, totale, letti: lettura.testo.length, fuori: lettura.fuori, parziale: lettura.parziale,
+    });
+    if (righe.fuori || righe.finito) {
+      blocks.push(righe.fuori || righe.finito);
       continue;
     }
-    if (totale && da >= totale) {
-      blocks.push(`[Documento "${etichetta}": è lungo ${totale} caratteri, e dal carattere ${da} non c'è altro da leggere. Il documento finisce prima.]`);
-      continue;
-    }
-    const fino = da + lettura.testo.length;
-    if (totale && !(da === 0 && fino >= totale)) meta.push(`caratteri da ${da} a ${fino} su ${totale}`);
+    if (righe.intervallo) meta.push(righe.intervallo);
     blocks.push(
       `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
       + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo || '(vuoto)', conIntestazione: true })
-      + (lettura.parziale ? `\n[Letto fino al carattere ${fino}${totale ? ` su ${totale}` : ''}: il resto non stava nella memoria `
-        + 'del modello insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non '
-        + `rileggerlo in questo turno: se l'utente lo chiede, il seguito lo leggi da solo con ${conDa(fino)}.]`
-        : totale && fino < totale ? `\n[Il documento continua oltre quello che Filo legge in una volta: il seguito con ${conDa(fino)}. `
-          + 'Sotto la tua risposta Filo dice all\'utente quanto hai letto.]'
-          : !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
+      + (righe.coda ? `\n${righe.coda}`
+        : !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
     );
   }
   return blocks.join('\n\n').trim();
