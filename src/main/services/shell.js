@@ -483,8 +483,12 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     pump();
   }
 
+  // Il testo va al comando in corso, mai alla shell: senza comando, o col comando già finito, lo leggerebbe lei come
+  // comando suo, fuori dai livelli di autonomia (#892.3). Vero se è partito.
   function write(text) {
-    try { proc.stdin && proc.stdin.write(String(text == null ? '' : text)); } catch (_) {}
+    const cur = session.current;
+    if (session.dead || !cur || cur.drenando) return false;
+    try { proc.stdin.write(String(text == null ? '' : text)); return true; } catch (_) { return false; }
   }
 
   function chiudi() {
