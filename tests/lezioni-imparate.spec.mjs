@@ -109,14 +109,15 @@ test('dopo il turno «Ho imparato: …» compare sotto la risposta, e la × la t
   expect(accaduti).toMatch(/l'utente: DIMENTICA[^\n]*L’utente è vegetariano/);
   expect(ultimo.replace(/<<<FILO_ACCADUTI>>>[\s\S]*?<<<FINE_FILO_ACCADUTI>>>/g, '')).not.toContain(LEZIONE);
 
-  // Riaperta dall'archivio, la riga dice com'è finita, senza una × da ripremere.
+  // Riaperta dall'archivio, la riga dice com'è finita, senza una × da ripremere ma col suo «Rimetti».
   const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))) || {}).id || ''));
   expect(chat).not.toBe('');
   await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
   const riaperta = page.locator('.dash-imparato');
   await expect(riaperta).toHaveCount(1, { timeout: 15_000 });
   await expect(riaperta).toContainText(`Non lo ricordo più: ${LEZIONE}`);
-  await expect(riaperta.getByRole('button')).toBeHidden();
+  await expect(riaperta.getByRole('button', { name: 'Non ricordarlo' })).toBeHidden();
+  await expect(riaperta.getByRole('button', { name: 'Rimetti' })).toBeVisible();
   // Ed è sotto la risposta del turno che l'ha insegnata, non dopo il messaggio seguente.
   await expect(page.locator('.dash-bubble-filo', { has: riaperta })).toContainText('Ne terrò conto.');
   expect(await page.locator('.dash-bubble-filo').filter({ has: page.locator('.dash-imparato') }).count()).toBe(1);
