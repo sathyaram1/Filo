@@ -1480,8 +1480,9 @@
     state.inVista = segniInVista(state);
     disegnaSpecchio(state);
     allineaScorrimento(state);
-    ritaglia(state);
+    // Prima i valori: il ritaglio guarda anche dove stanno adesso.
     disegnaValori(state);
+    ritaglia(state);
     seguiIlCampo();
     passaggiInCorso(state);
     allineaProposte(state);
