@@ -1,6 +1,7 @@
 // Lo sguardo (#2506), la parte di chi lavora: le prove dai file, la riga dell'esito, i testi; e il mandato corto della
 // verifica di classe «nascosto», che riceve la tabella della consegna. Il compito lo scrive il server (sguardo.js).
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
