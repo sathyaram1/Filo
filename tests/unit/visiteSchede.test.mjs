@@ -285,6 +285,12 @@ test('un gesto vale per la pagina che segue, non per i cambi che la pagina fa do
   assert.deepEqual(scritte.map((s) => s.url), ['https://giostra.test/scelta']);
 }));
 
+// #2791 — un clic è un gesto solo: col tasto ancora giù il cambio è della pagina, e il credito resta per quello del rilascio.
+test('per il filo un clic conta al rilascio e un tasto alla pressione, una volta sola', () => {
+  for (const t of ['mouseUp', 'rawKeyDown', 'keyDown', 'mouseWheel', 'gestureTap', 'touchEnd', 'contextMenu']) assert.equal(gestoCompiuto(t), true, t);
+  for (const t of ['mouseDown', 'keyUp', 'char', 'touchStart', 'touchMove', 'gestureTapDown', 'gestureShowPress', '']) assert.equal(gestoCompiuto(t), false, t);
+});
+
 test('un rinvio del sito dopo il caricamento resta una visita sua; quello prima del caricamento porta la visita dov’è arrivata', () => conOrologioFinto(async () => {
   const { v, scritte } = preparaTitoli();
   const wc = schedaFinta();
