@@ -4963,8 +4963,8 @@ class TabManager {
     const eredita = this._siteAllowedIn(origine, url);
     if (apriComunque) this._contaApriComunque(url);
     // Per il giudizio sui siti il popup resta chiesto dalla pagina: il clic su «Apri» è sulla notifica, non sul sito.
-    // Senza una scheda di partenza è l'«Apri comunque» della chat.
-    const da = (!origine || origine.isInternal) ? { tipo: 'filo' }
+    // Senza una scheda di partenza è l'«Apri comunque» della chat; da una pagina di Filo il clic su «Apri» è suo.
+    const da = (!origine || origine.isInternal) ? { tipo: 'filo', gesto: true }
       : { tipo: 'link', da: origine._urlNavigato || origine.view.webContents.getURL(), gesto: false };
     this.openTab(url, {
       activate: true,
