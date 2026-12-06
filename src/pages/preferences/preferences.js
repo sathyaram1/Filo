@@ -1919,11 +1919,7 @@
     const el = registrando.tasti;
     delete el.dataset.etichetta;
     if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
-    el.textContent = '';
-    const s = document.createElement('span');
-    s.className = 'sc-attesa';
-    s.textContent = 'Premi i tasti…';
-    el.appendChild(s);
+    creaAttesa(el);
   }
 
   function fermaRegistrazione() {
