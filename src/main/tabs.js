@@ -3879,8 +3879,15 @@ class TabManager {
         event.preventDefault();
         return;
       }
-      if (EscAiPezziDiFilo.tasto(wc, input)) {
+      const escRiscritta = EscAiPezziDiFilo.tasto(wc, input);
+      if (escRiscritta === 'preso') {
         event.preventDefault();
+        return;
+      }
+      // Senza niente di Filo aperto l'Esc è della modalità, e la pagina che lo ferma non deve farla aspettare: si esce
+      // subito e il tasto resta del sito, come decide la pagina quando i nostri ascolti lo vedono prima (#859.1).
+      if (escRiscritta === 'riscritta' && this.contentFullscreen && tab.id === this.activeId) {
+        this.setContentFullscreen(false);
         return;
       }
       if (input.type === 'keyDown' && input.key === 'Escape') {
