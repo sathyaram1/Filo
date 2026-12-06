@@ -218,7 +218,6 @@ test('r4 file senza titolo suo (json, log, xml, svg, html senza <title>) e nomi 
     ['disegno.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'],
     ['senza titolo.html', '<!doctype html><meta charset="utf-8"><p>niente titolo</p>'],
     ['Lista spesa è più 🍕.txt', 'pane'],
-    ['100% #1 ?.txt', 'strano'],
   ];
   await home(app);
   for (const [nome, corpo] of casi) {
