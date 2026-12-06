@@ -44,20 +44,7 @@ function registro(max = MAX_LETTI, { cambiato = () => {}, saturo = () => {} } = 
     return true;
   }
 
-  function sfoltisci() {
-    const pieno = voci.size > max;
-    while (voci.size > max) {
-      let piu = null;
-      for (const [lotto, chiavi] of lotti) if (!piu || chiavi.size > piu.chiavi.size) piu = { lotto, chiavi };
-      for (const k of piu.chiavi) {
-        if (voci.size <= max) break;
-        voci.delete(k);
-        piu.chiavi.delete(k);
-      }
-      if (!piu.chiavi.size) lotti.delete(piu.lotto);
-    }
-    return pieno;
-  }
+  const sfoltisci = () => sfoltisciPerLotti(voci, lotti, max);
   const avvisa = () => { try { saturo(); } catch (_) {} };
 
   return {
