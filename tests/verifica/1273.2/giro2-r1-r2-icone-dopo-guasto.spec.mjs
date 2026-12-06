@@ -80,7 +80,7 @@ test('r1 una scheda chiusa mentre il server dell\'icona era giù, e una pagina c
       chiusa: (await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.url === url),
       segnata: (await globalThis.SN_SAVED_PAGES.list()).find((x) => x.id === 'segnata-r1'),
     }), url);
-    expect(voci.chiusa.favicon, `scheda chiusa col globo: ${JSON.stringify(voci.chiusa)}`).toMatch(/^filo:\/\/icone\//);
+    expect.soft(voci.chiusa.favicon, `scheda chiusa col globo: ${JSON.stringify(voci.chiusa)}`).toMatch(/^filo:\/\/icone\//);
     expect(voci.segnata.favicon, `pagina segnata col globo: ${JSON.stringify(voci.segnata)}`).toMatch(/^filo:\/\/icone\//);
   } finally {
     await siti.close();
