@@ -104,3 +104,23 @@ test('un\'icona superata da una più nuova smette di cercare', async () => {
   assert.deepEqual(await giro, { url: '', dato: '' });
   assert.ok(ses.chiesti.length <= 1);
 });
+
+// #1273.2: chi chiede l'icona una volta sola deve sapere se il sito ha risposto «non c'è» o se la richiesta non è riuscita.
+test('il sito che risponde «non c\'è» chiude la domanda; rete giù, server in difficoltà o troppe richieste sono un guasto passeggero', async () => {
+  const HTML = Buffer.from('<!doctype html><title>pagina</title>');
+  const definitivi = { 'https://a.test/404': { status: 404 }, 'https://a.test/410': { status: 410 }, 'https://a.test/403': { status: 403 }, 'https://a.test/html': { body: HTML } };
+  const ses = sessione(Object.fromEntries(Object.entries(definitivi).map(([u, r]) => [u, { body: r.body || 'no', status: r.status }])));
+  for (const u of Object.keys(definitivi)) assert.deepEqual(await iconaPer(ses, [u]), { url: '', dato: '' }, u);
+
+  for (const status of [500, 502, 503, 504, 408, 425, 429]) {
+    assert.deepEqual(await iconaPer(sessione({ 'https://b.test/i.png': { body: 'giù', status } }), ['https://b.test/i.png']),
+      { url: '', dato: '', passeggero: true }, String(status));
+  }
+  const senzaRete = { fetch: async () => { throw new TypeError('net::ERR_INTERNET_DISCONNECTED'); } };
+  assert.deepEqual(await iconaPer(senzaRete, ['https://c.test/favicon.ico']), { url: '', dato: '', passeggero: true });
+  const interrotta = { fetch: async () => new Response(new ReadableStream({ pull(c) { c.error(new Error('connessione chiusa')); } })) };
+  assert.deepEqual(await iconaPer(interrotta, ['https://c.test/favicon.ico']), { url: '', dato: '', passeggero: true });
+  // Un guasto su un candidato non nasconde l'icona trovata dopo.
+  const mista = sessione({ 'https://d.test/1.png': { body: 'giù', status: 503 }, 'https://d.test/2.png': { body: PNG } });
+  assert.match((await iconaPer(mista, ['https://d.test/1.png', 'https://d.test/2.png'])).dato, /^data:image\/png/);
+});
