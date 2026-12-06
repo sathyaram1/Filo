@@ -394,6 +394,9 @@
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+  // Il rifiuto dice le parole buone, così chi l'ha chiesto (di solito il modello) riprova con una di quelle.
+  const VERSO_SCONOSCIUTO = 'verso sconosciuto: su, giu, cima o fondo';
+  const VERSO_SCONOSCIUTO_GRIGLIA = 'verso sconosciuto: su, giu, prima, dopo, cima o fondo';
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
