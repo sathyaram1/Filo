@@ -1071,7 +1071,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo CS] tipiImmagine', e); } // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo CS] indirizziTrascinati', e); } // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'riferimentiChat.js')); } catch (e) { console.error('[Filo CS] riferimentiChat', e); } // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
-  try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo CS] allegatiSegnalazione', e); } // #1664 — le immagini di una segnalazione dell'Aiuto: PRIMA di sidebar.js
+  suRichiesta(['SN_ALLEGATI_SEGNALAZIONE'], () => { try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo CS] allegatiSegnalazione', e); } }); // #1664 — le immagini di una segnalazione dell'Aiuto
   try { require(path.join(SHARED_DIR, 'contenutoEsterno.js')); } catch (e) { console.error('[Filo CS] contenutoEsterno', e); } // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js e spellcheck.js
   // Per primo fra i moduli che toccano il DOM: chi disegna un pezzo di UI di
   // Filo dentro la pagina lo marca alla nascita, e chi cammina sulla pagina
