@@ -758,23 +758,18 @@ function fileReadsForPrompt(actions) {
     const id = E.perCanaleSistema(out.fileRead);
     const campi = { Titolo: out.title || '(senza titolo)' };
     const lettura = conTenuti(out, pezzo.testo);
-    const seguito = (da) => `file(leggi_editor) col fileId ${id} e da: ${da}`;
-    if (lettura.fuori) {
-      blocks.push(`[File dell'Editor ${id} letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
-        + 'del modello. Il testo non lo hai davanti: non inventarlo. Non rileggerlo in questo turno; sotto la tua risposta Filo '
-        + `dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi con ${seguito(pezzo.da)}.]\n`
-        + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi }));
+    const righe = globalThis.SN_EDITOR_SUMMARY.righePezzo({
+      soggetto: `File dell'Editor ${id}`, cosa: 'file', chiamata: `file(leggi_editor) col fileId ${id}`,
+      da: pezzo.da, totale: pezzo.totale, letti: lettura.testo.length, fuori: lettura.fuori, parziale: lettura.parziale,
+    });
+    if (righe.fuori || righe.finito) {
+      blocks.push(`${righe.fuori || righe.finito}\n${E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi })}`);
       continue;
     }
-    const fino = pezzo.da + lettura.testo.length;
-    const intero = pezzo.da === 0 && fino >= pezzo.totale;
-    blocks.push(`[${intero ? 'Contenuto completo' : `Caratteri da ${pezzo.da} a ${fino} su ${pezzo.totale}`} del file ${id}]\n`
+    const intervallo = righe.intervallo ? righe.intervallo[0].toUpperCase() + righe.intervallo.slice(1) : 'Contenuto completo';
+    blocks.push(`[${intervallo} del file ${id}]\n`
       + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' })
-      + (lettura.parziale ? `\n[Letto fino al carattere ${fino} su ${pezzo.totale}: il resto non stava nella memoria del modello `
-        + 'insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in '
-        + `questo turno: se l'utente lo chiede, il seguito si legge con ${seguito(fino)}.]`
-        : fino < pezzo.totale ? `\n[Il file continua oltre quello che Filo legge in una volta: il seguito con ${seguito(fino)}. `
-          + 'Sotto la tua risposta Filo dice all\'utente quanto hai letto.]' : ''));
+      + (righe.coda ? `\n${righe.coda}` : ''));
   }
   return blocks.join('\n\n').trim();
 }
