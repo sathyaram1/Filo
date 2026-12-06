@@ -126,10 +126,8 @@ async function filoHandler(request) {
       fsPath = path.join(SRC, 'pages', host, rel || `${host}.html`);
     }
 
-    // Il confine include il separatore: senza, una cartella sorella che inizia
-    // con la stessa stringa ("Filo-altro" accanto a "Filo") passerebbe.
     const resolved = path.resolve(fsPath);
-    if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+    if (!dentro(ROOT, resolved)) {
       return new Response('Forbidden', { status: 403 });
     }
 
