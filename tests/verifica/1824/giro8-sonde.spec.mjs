@@ -1,13 +1,11 @@
-// Verifica #1824 giro 8: sonde sulle strade non ancora provate (barra degli indirizzi, riquadro di un altro sito,
-// pagine che cambiano indirizzo senza ricaricare, stato letto dalla pagina dopo «Solo questa volta").
+// Verifica #1824 giro 8: porte provate e chiuse (il sì non dà a Zoom un lancio senza clic, «Solo questa volta» tiene
+// sulla pagina che cambia indirizzo senza ricaricarsi e cade su una pagina nuova, due clic in fretta fanno una domanda).
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
 
 const esterni = (app) => app.evaluate(() => globalThis.__esterni || []);
-const nelModello = (shell, testo) => shell.evaluate((t) => [...document.querySelectorAll('#shell-notifs > .shell-notif')]
-  .filter((c) => c.dataset.closing !== '1' && c.textContent.includes(t)).length, testo);
 const attiva = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
 const scelteDi = (shell, id) => shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
 const esitiDi = (page) => page.evaluate(() => window.__esiti || []);
