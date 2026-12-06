@@ -138,7 +138,8 @@ test('il messaggio della chat nel filo: rispondi, copia, nascondi e togli come i
   const s = await statoMenu(menu);
   expect(s.testo, 'nessuna riga di testo').toEqual([]);
   expect(new Set(verbi(s)).size).toBe(verbi(s).length);
-  expect(verbi(s)).toEqual(expect.arrayContaining(['reply', 'copy', 'hide', 'remove']));
+  // La voce che toglie la conversazione la cancella, e lo dice (#1295.1): il suo verbo è «delete».
+  expect(verbi(s)).toEqual(expect.arrayContaining(['reply', 'copy', 'hide', 'delete']));
   const copia = menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]');
   await copia.hover();
   await expect(menu.locator('.sn-menu-nome')).toHaveText('Copia · il messaggio · C');
