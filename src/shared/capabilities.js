@@ -968,7 +968,8 @@
           (_, nome, si, no) => (aperto(aperti, nome) ? si : (no || '')))
         .replace(/\{tasto:([a-z-]+)\}/g, (_, id) => tastoInUso(id))
         .replace(/\{tetto:(elimina|rinomina)\}/g, (_, n) => tetto(n))
-        .replace(/\{tipiAllegato\}/g, tipiAllegato);
+        .replace(/\{tipiAllegato\}/g, tipiAllegato)
+        .replace(/\{carteSinistra\}/g, carteSinistra);
     }
     return out;
   }
