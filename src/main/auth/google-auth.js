@@ -331,10 +331,12 @@ function segnaOwnerCaduto(caduto) {
 function restore() {
   const saved = store.load();
   if (saved?.refreshToken) {
+    const prima = session;
     session = { ...saved, idToken: null, idTokenExp: 0 };
     ricordata = store.canEncrypt();
     // Una sessione di prima del #1273 ha solo l'indirizzo della foto: la copia si fa una volta, adesso.
     try { aggiornaFoto(); } catch (_) {}
+    avvisaSeAltroAccount(prima);
   }
   return getProfile();
 }
