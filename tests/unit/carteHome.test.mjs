@@ -35,6 +35,14 @@ test('una carta nuova del catalogo compare in fondo a chi aveva già salvato; to
   assert.ok(!doppia.destra.includes('editor'), 'una carta tolta non resta anche a destra');
 });
 
+test('le parole del verso dette come le dice l’utente: «all’inizio», «alla fine», «in cima», «primo»', () => {
+  for (const [parole, verso] of [['all\'inizio', 'cima'], ['all’inizio', 'cima'], ['Primo', 'cima'], ['in cima', 'cima'], ['alla fine', 'fondo'],
+    ['in fondo', 'fondo'], ['l\'ultimo', 'fondo'], ['giù', 'giu'], ['su', 'su'], ['', undefined], [null, undefined]]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'all\'inizio' }).layout), 'rapide,editor,mazzi,suggerimenti');
+});
+
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
   const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
   assert.equal(r.cambiato, true);
