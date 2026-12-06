@@ -99,18 +99,17 @@ test('#1835.1 «non bevo alcol» e «sono vegetariano» unite in una riga: la ×
   assert.doesNotMatch((await M.getMemory()).PREFERENZE, /vegetarian/i);
 });
 
-test('#1835.1 il riordino non rimette la lezione tolta, e la cancellazione per sempre non lascia il suo testo', async () => {
+test('#1835.1 tolta, la lezione è fra quelle che non tornano, e la cancellazione per sempre non lascia il suo testo', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
   await lezione('L\'utente non beve alcol.', ['ev-1']);
   const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
   await compatta('PREFERENZE:\nÈ vegetariano e non beve alcol (fonti: L1, L2)');
   const [id] = await M.hideLesson(veg, { fonti: ['ev-2'] });
-  // Il compattatore che riprova a scriverla dallo stesso tratto viene scartato.
-  const meta = await M.getFonti();
-  const { rif } = Q.perCompattatore(await M.getMemory(), meta, []);
-  const letto = Q.leggiCompattatore({ PREFERENZE: 'Non beve alcol (fonti: R1)\nÈ vegetariano (fonti: R1)' }, { rif, meta, tolte: meta.nascoste });
-  assert.deepEqual(letto.scartate, ['È vegetariano']);
+  // Compattatore e creatore di lezioni la ricevono fra le tolte; ridetta dallo stesso tratto non rientra.
+  assert.ok((await M.righeTolte()).some((t) => t.testo === 'L\'utente è vegetariano.' && t.fonti.includes('ev-2')));
+  const w = await M.scriviLezione('L\'utente è vegetariano', { fonti: ['ev-2'] });
+  assert.equal(w.scritta, false);
   assert.ok(await M.forgetHiddenForever(id));
   assert.ok(!JSON.stringify(await M.getFonti()).includes('vegetariano'));
   assert.equal(await M.lezioneGiaTolta(veg), true);
