@@ -229,6 +229,15 @@ function persist() {
 const copie = () => require('../services/copieIcone');
 const ascoltaFoto = new Set();
 function suFoto(fn) { ascoltaFoto.add(fn); return () => ascoltaFoto.delete(fn); }
+
+// Chi tiene una copia per account (la voce «Invia attacco», #991.1) sente qui ogni cambio di chi usa Filo, da qualunque
+// porta: accesso, uscita, rinnovo rifiutato, sessione ricaricata.
+const ascoltaAccount = new Set();
+function suAccount(fn) { if (typeof fn === 'function') ascoltaAccount.add(fn); return () => ascoltaAccount.delete(fn); }
+function avvisaSeAltroAccount(prima) {
+  if ((prima ? prima.email : null) === (session ? session.email : null)) return;
+  for (const fn of ascoltaAccount) { try { fn(); } catch (_) {} }
+}
 let fotoInCorso = null;
 let fotoPer = null;
 // L'account vale per tutte le finestre: la copia va su disco anche se l'accesso è partito da una finestra in incognito.
