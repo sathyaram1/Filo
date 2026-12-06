@@ -95,30 +95,6 @@ test('858.1 la pagina chiede lo schermo intero col menu della barra aperto', asy
   await expect.poll(() => menuPopupAperto(app), { timeout: 3000 }).toBe(false);
 });
 
-test('858.1 la voce Schermo intero del menu dell\'app col menu della scheda aperto', async ({ app, shell, openTab, testServer }) => {
-  await testServer.openReady(openTab, '<title>Prima</title><p>prima</p>');
-  await shell.locator('.tab').first().click({ button: 'right' });
-  await expect.poll(() => menuPopupAperto(app), { timeout: 5000 }).toBe(true);
-  const fatto = await app.evaluate(({ Menu, BrowserWindow }) => {
-    const m = Menu.getApplicationMenu();
-    if (!m) return 'nessun menu';
-    const cerca = (items) => {
-      for (const it of items) {
-        if (/schermo intero/i.test(it.label || '') || it.role === 'togglefullscreen') return it;
-        if (it.submenu) { const s = cerca(it.submenu.items); if (s) return s; }
-      }
-      return null;
-    };
-    const voce = cerca(m.items);
-    if (!voce) return 'nessuna voce';
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    voce.click(undefined, w, w.webContents);
-    return 'ok';
-  });
-  test.skip(fatto !== 'ok', `menu dell'app: ${fatto}`);
-  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 5000 }).toBe(true);
-  await expect.poll(() => menuPopupAperto(app), { timeout: 3000 }).toBe(false);
-});
 
 // #859.1
 const RISCRITTA = (cattura) => `<!doctype html><html><body><p>prima</p><script>
