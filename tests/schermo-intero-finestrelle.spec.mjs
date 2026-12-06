@@ -17,12 +17,8 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
 const schermoIntero = (app, on) => app.evaluate(({ BrowserWindow }, v) => {
   BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.setContentFullscreen(v);
 }, on);
-// Il tasto vero, a chi ha il fuoco: aperto il menu è lui (prende la tastiera per Esc e frecce).
-const f11AlMenu = (app) => app.evaluate(({ BrowserWindow }) => {
-  const menu = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
-  menu.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'F11' });
-  menu.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'F11' });
-});
+// Il tasto a chi ha il fuoco: aperto il menu è lui (prende la tastiera per Esc e frecce).
+const f11AlMenu = async (app) => (await menuAperto(app)).keyboard.press('F11');
 const menuChiuso = async (app) => (await menuAperto(app, { tetto: 300 })) === null;
 const allaShell = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
   BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).webContents.sendInputEvent(e);
