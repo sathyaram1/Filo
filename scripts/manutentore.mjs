@@ -813,13 +813,13 @@ export function contoSessioni(rapporti) {
   const contesti = new Map();
   const lente = [];
   // Le parti di un biglietto (la sessione, l'orchestratore) divise per modello; senza `perModello` vale l'unico modello.
-  const dividi = (parte, usd, f, ticket) => {
+  const dividi = (parte, usd, ticket) => {
     const per = parte.perModello && typeof parte.perModello === 'object' ? Object.entries(parte.perModello) : [];
     const modelliParte = Array.isArray(parte.models) ? parte.models : [];
-    const voci = per.length ? per.map(([m, g]) => [m, (Number(g && g.usd) || 0) * f]) : (modelliParte.length === 1 ? [[modelliParte[0], usd * f]] : []);
-    out.usd += usd * f;
+    const voci = per.length ? per.map(([m, g]) => [m, Number(g && g.usd) || 0]) : (modelliParte.length === 1 ? [[modelliParte[0], usd]] : []);
+    out.usd += usd;
     if (!voci.length) {
-      if (usd > 0) { out.senzaDettaglio.usd += usd * f; out.senzaDettaglio.parti += 1; }
+      if (usd > 0) { out.senzaDettaglio.usd += usd; out.senzaDettaglio.parti += 1; }
       return;
     }
     for (const [m, v] of voci) {
