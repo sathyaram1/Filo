@@ -2,7 +2,7 @@
 // processo, stdout/stderr troncati se enormi perché la chat non esploda.
 // La classificazione di sicurezza la fa prima il gate dei livelli, non questo file.
 
-const { spawn, execFile, execFileSync } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 
 const { fermaAlbero } = require('./alberoProcessi');
 
