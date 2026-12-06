@@ -18,7 +18,7 @@ import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
-import { docx } from '../helpers/documentiFinti.mjs';
+import { docx, pdf } from '../helpers/documentiFinti.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
