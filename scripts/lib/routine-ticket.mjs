@@ -22,6 +22,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { pinnedRepoRoot } from './tools-pin.mjs';
 
 // Oltre questa età il marcatore non è più credibile: il semaforo lato server
 // dura al massimo otto ore, quindi un biglietto più vecchio è certamente morto
