@@ -184,10 +184,12 @@ test('due finestre normali sullo stesso sito: lo zoom dato in una passa subito a
   }, [b, altro]);
   await expect.poll(() => percentualeSu(app, b), { timeout: 10_000 }).toBe(100);
   await expect.poll(() => percentualeSu(app, altro), { timeout: 10_000 }).toBe(100);
-  expect(await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows()
-    .filter((w) => w._filoTabs && !w._filoIncognito)
-    .filter((w) => w._filoTabs.tabs.some((t) => t.view && t.view.webContents.getURL() === u)).length, b),
-  'la seconda scheda sta in un\'altra finestra').toBe(1);
+  expect(await app.evaluate(({ BrowserWindow }, [ua, ub]) => {
+    const dove = (u) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs && !w._filoIncognito
+      && w._filoTabs.tabs.some((t) => t.view && t.view.webContents.getURL() === u)).map((w) => w.id);
+    const [fa, fb] = [dove(ua), dove(ub)];
+    return fa.length === 1 && fb.length === 1 && fa[0] !== fb[0];
+  }, [a.url, b]), 'le due schede del sito stanno in due finestre normali').toBe(true);
 
   await a.page.bringToFront();
   await a.page.locator('body').click();
