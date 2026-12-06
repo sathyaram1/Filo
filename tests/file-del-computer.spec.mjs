@@ -1365,22 +1365,21 @@ test('in una pagina del computer il clic su un collegamento a un sito dentro una
   const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '') === u).map((x) => ({ id: x.id, file: x.partition })), u);
   await new Promise((ok) => setTimeout(ok, 1500));
   const t0 = Date.now();
-  await tm(app, (t, i) => { const wc = t.tabs.find((x) => x.id === i).view.webContents; globalThis.__dbg = []; wc.on('will-frame-navigate', (e) => globalThis.__dbg.push({ u: e.url, m: e.isMainFrame, f: e.frame && e.frame.url, g: wc._filoGestoAlle })); wc.on('did-frame-navigate', (_e, u, c, s, m) => globalThis.__dbg.push({ dfn: u, c, m })); wc.on('did-fail-load', (_e, c, d, u, m) => globalThis.__dbg.push({ fail: u, c, d, m, n: wc.navigationHistory.length() })); wc.on('did-fail-provisional-load', (_e, c, d, u, m) => globalThis.__dbg.push({ prov: u, c, d, m })); wc.on('did-start-navigation', (e) => globalThis.__dbg.push({ start: e.url, m: e.isMainFrame })); wc.on('console-message', (e) => globalThis.__dbg.push({ log: String(e.message).slice(0, 200) })); }, id);
-  await cornice.evaluate(() => { document.addEventListener('click', (e) => { document.title = 'CLIC ' + e.isTrusted; }); });
   await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await new Promise((ok) => setTimeout(ok, 2000));
-  console.log('DBG titolo', await cornice.evaluate(() => document.title).catch((e) => String(e)));
-  await cornice.evaluate(() => document.getElementById('sito').click()).catch(() => {});
-  await new Promise((ok) => setTimeout(ok, 1000));
-  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)), JSON.stringify(box));
   let aperte = [];
   await expect.poll(async () => (aperte = await schedeSul(sito)).length, { timeout: 10_000, message: 'il clic nella cornice apre il sito' }).toBe(1);
   console.log(`[misura] collegamento nella cornice aperto in ${Date.now() - t0} ms`);
   expect(aperte[0].id, 'in una scheda nuova').not.toBe(id);
   expect(String(aperte[0].file || ''), 'fuori dalla sessione del file').not.toMatch(/file-del-computer/);
   expect(await schedaFile(app, 'documentazione.html'), 'la pagina del file resta').toBe(id);
+  const menuInCornice = async () => {
+    const f = pagina.frames().find((x) => x.url().endsWith('menu.html'));
+    return f ? f.evaluate(() => Boolean(document.getElementById('sito'))).catch(() => false) : false;
+  };
+  await expect.poll(menuInCornice, { timeout: 10_000, message: 'la cornice torna sul suo menu, non su una pagina d\'errore' }).toBe(true);
   // La cornice da sola, senza clic, non porta da nessuna parte.
   await new Promise((ok) => setTimeout(ok, 1500));
+  cornice = pagina.frames().find((f) => f.url().endsWith('menu.html'));
   await cornice.evaluate((u) => { location.href = u; }, altro).catch(() => {});
   await new Promise((ok) => setTimeout(ok, 1500));
   expect(await schedeSul(altro), 'senza clic nessuna scheda').toEqual([]);
