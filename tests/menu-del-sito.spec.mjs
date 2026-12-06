@@ -155,6 +155,82 @@ test('su un sito che blocca il tasto destro senza un menu suo, la voce apre quel
   await expect(vociDelSito(page)).toHaveCount(0);
 });
 
+// #975.1 — Un gestore solo sul documento per una decina di eventi, tasto destro compreso, come quello di jQuery: se sul
+// tasto destro annulla il menu del browser è il menu del sito; se guarda e basta (un registratore di sessione) no.
+const TIPI_GESTORE_UNICO = "['click', 'dblclick', 'mousedown', 'mouseup', 'mouseover', 'mouseout', 'keydown', 'keyup', 'focusin', 'contextmenu']";
+const GESTORE_UNICO = MENU_SUO
+  .replace("document.addEventListener('contextmenu', function (e) {", 'function tutto(e) {\n    if (e.type !== \'contextmenu\') return;')
+  .replace("    window.aperture++;\n  });", `    window.aperture++;\n  }\n  ${TIPI_GESTORE_UNICO}.forEach(function (t) { document.addEventListener(t, tutto); });`);
+const SOLO_REGISTRA = `<!doctype html><html><head><script>
+  window.visti = 0;
+  function registra(e) { window.visti++; return [e.type, e.clientX, e.clientY]; }
+  ${TIPI_GESTORE_UNICO}.forEach(function (t) { document.addEventListener(t, registra, true); });
+</script></head><body style="padding:40px;font:16px sans-serif">
+  <p id="testo" style="width:300px">Una pagina che registra i gesti e basta.</p>
+</body></html>`;
+
+test('un gestore solo per tanti eventi che annulla il menu del browser ha la voce; uno che registra e basta no', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, GESTORE_UNICO);
+  await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Sito di prova']);
+  expect(await page.evaluate(() => window.aperture)).toBe(0);
+  await vociDelSito(page).click();
+  await expect(page.locator('#menu-suo')).toBeVisible();
+  expect(await page.evaluate(() => window.aperture)).toBe(1);
+
+  const registra = await testServer.openReady(openTab, SOLO_REGISTRA, { pubblico: true });
+  await registra.locator('#testo').click({ button: 'right' });
+  await expect(menuDi(registra).locator('.sn-menu')).toBeVisible();
+  await expect(vociDelSito(registra)).toHaveCount(0);
+  expect(await registra.evaluate(() => window.visti)).toBeGreaterThan(0);
+});
+
+// Una posta che mostra il suo menu solo sulle righe: un clic sulla voce fuori da una riga vale per quel punto.
+const SOLO_RIGHE = `<!doctype html><html><head><meta charset="utf-8"><meta property="og:site_name" content="Posta di prova">
+<style>#menu-suo { position: fixed; width: 160px; height: 120px; background: #eee; border: 1px solid #999 }
+.riga { width: 420px; padding: 8px; border-bottom: 1px solid #ccc }</style>
+<script>
+  document.addEventListener('contextmenu', function (e) {
+    if (!(e.target.closest && e.target.closest('.riga'))) return;
+    e.preventDefault();
+    var m = document.getElementById('menu-suo');
+    m.style.left = e.clientX + 'px';
+    m.style.top = e.clientY + 'px';
+    m.hidden = false;
+  });
+  document.addEventListener('click', function () { document.getElementById('menu-suo').hidden = true; });
+</script></head>
+<body style="margin:0;padding:40px;font:16px sans-serif">
+  <div class="riga" id="riga1">Mario · Riunione di domani</div>
+  <div class="riga" id="riga2">Lucia · Le foto della gita</div>
+  <p id="testo" style="width:420px">Il testo del messaggio aperto: qui il sito lascia il menu del browser.</p>
+  <div id="menu-suo" hidden>menu della posta</div>
+</body></html>`;
+
+test('scelta la voce dove il sito non ha menu, la voce resta sulle righe dove il menu c\'è', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SOLO_RIGHE);
+  await page.locator('#testo').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta di prova']);
+  await vociDelSito(page).click();
+  await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(false);
+
+  // Lo stesso punto non la offre più; le righe sì, e lì apre il menu della posta.
+  await page.locator('#testo').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(vociDelSito(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  for (const riga of ['#riga1', '#riga2']) {
+    await page.locator(riga).click({ button: 'right' });
+    await expect(vociDelSito(page), riga).toHaveText(['Menu di Posta di prova']);
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('#riga2').click({ button: 'right' });
+  await vociDelSito(page).click();
+  await expect(page.locator('#menu-suo')).toBeVisible();
+});
+
 test('scelto tre volte, Filo propone una volta il menu del sito; accettato, il tasto destro apre quello e Shift quello di Filo', async ({ app, openTab, testServer, avvisi }) => {
   const page = await testServer.openReady(openTab, MENU_SUO, { pubblico: true });
   for (let i = 1; i <= 3; i++) {
