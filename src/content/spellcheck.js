@@ -1228,19 +1228,23 @@
 
   // Si chiede alla pagina chi sta in cima nei punti dei segni (la parola e i suoi puntini), dentro il campo: quello che
   // non è il campo lo copre, con tutto il suo strato.
-  function copertiSuiSegni(state, v, fondo) {
+  function copertiSuiSegni(state, v, fondo, valori) {
     const el = state.el;
     const radice = el.getRootNode();
     const q = radice && typeof radice.elementFromPoint === 'function' ? radice : document;
     const UI = global.SN_FILO_UI;
     const coperti = [];
     let punti = 0;
-    const prova = (x, y) => {
+    // `sotto`: il punto sta sotto un valore, che risponde al mouse; si guarda cosa c'è sotto di lui.
+    const prova = (x, y, sotto) => {
       if (punti >= PUNTI_RITAGLIO_MAX || x < v.l || x >= v.r || y < v.t || y >= Math.min(v.b, fondo)) return;
       if (coperti.some((c) => x >= c.l && x < c.r && y >= c.t && y < c.b)) return;
       punti++;
       let h = null;
-      try { h = q.elementFromPoint(x, y); } catch (_) { h = null; }
+      try {
+        h = sotto ? [...q.elementsFromPoint(x, y)].find((e) => !(UI && UI.inside(e)) && e !== ombraDegliStrati?.host) || null
+          : q.elementFromPoint(x, y);
+      } catch (_) { h = null; }
       if (!h || contiene(el, h) || contiene(h, el) || (UI && UI.inside(h))) {
         const velo = veli.find((w) => x >= w.l && x < w.r && y >= w.t && y < w.b);
         if (velo) dubbi.push({ x, y, velo });
