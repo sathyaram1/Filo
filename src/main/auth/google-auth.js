@@ -298,6 +298,7 @@ function setSession(fb) {
     fotoDi: stessaFoto ? prima.fotoDi : '',
   };
   segnaOwnerCaduto(false);
+  avvisaSeAltroAccount(prima);
 }
 
 // #912: l'owner buttato fuori da un rinnovo fallito resta l'owner per i feedback che manda dopo (aspettano che
