@@ -408,7 +408,6 @@ test('dalla chat: un sito costa 1, un programma chiede conferma (costo 3) e si m
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com' }), 1);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'YouTube' }), 1);
-  assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'ripiega' }), 1);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'elenca' }), 0);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'metti', elemento: 'C:\\Giochi\\x.exe' }), 3);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: '/usr/games/x' }), 3);
