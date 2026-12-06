@@ -1,4 +1,4 @@
-// Verifica #892.3, giro 2, rilievo 2: le Preferenze e la descrizione che usa Filo dicono che con Normale, per cambiare
+// Verifica #892.3, giro 2, rilievo 1: le Preferenze e la descrizione che usa Filo dicono che con Normale, per cambiare
 // qualcosa, dopo testi di altri serve la parola «conferma», e che un comando incollato conta come scritto da altri.
 // Un comando incollato che cambia qualcosa (crea una cartella) chiede invece solo un OK: frasi e comportamento divergono.
 
