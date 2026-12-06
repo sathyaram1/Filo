@@ -55,24 +55,40 @@
     return out;
   }
 
-  const forma = (r) => String(r).replace(/\d+/g, '#');
+  // Un'ora relativa scritta a parole: «adesso» che diventa «1 minuto fa» e poi «2 minuti fa» è la stessa riga.
+  const UNITA = 'second[oi]|seconds?|sec|minut[oi]|minutes?|min|or[ae]|hours?|giorn[oi]|days?|settiman[ae]|weeks?|mes[ei]|months?|ann[oi]|years?';
+  const TEMPO = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:#|un|una|uno|un'|a|an|pochi|poche|qualche|alcuni|few|a few)\\s*(?:${UNITA})\\s+(?:fa|ago)`
+    + '|proprio ora|proprio adesso|poco fa|adesso|ora|ieri|just now|right now|now|yesterday)(?![\\p{L}\\p{N}])', 'giu');
+  const forma = (r) => String(r).replace(/\d+/g, '#').replace(TEMPO, '⏱');
+  const scorrevole = (r) => forma(r) !== String(r);
 
   // Delle righe nuove toglie quelle che prendono il posto di una riga sparita dalla lettura prima, uguale a meno delle
-  // cifre: un contatore che sale o un orologio a minuti, lenti abbastanza da restare fermi fra due letture.
+  // cifre e delle ore relative: un contatore che sale, un orologio a minuti, un «2 minuti fa» che scorre da solo.
   function senzaScorrevoli(candidate, prima, adesso) {
     const restano = conta(adesso);
     const sparite = new Map();
     for (const [r, n] of conta(prima || [])) {
       const k = n - (restano.get(r) || 0);
-      if (k > 0 && /\d/.test(r)) sparite.set(forma(r), (sparite.get(forma(r)) || 0) + k);
+      if (k > 0 && scorrevole(r)) sparite.set(forma(r), (sparite.get(forma(r)) || 0) + k);
     }
     const out = [];
     for (const r of candidate) {
-      const n = /\d/.test(r) ? sparite.get(forma(r)) || 0 : 0;
+      const n = scorrevole(r) ? sparite.get(forma(r)) || 0 : 0;
       if (n > 0) sparite.set(forma(r), n - 1);
       else out.push(r);
     }
     return out;
+  }
+
+  // Dopo la seconda lettura: le righe nuove ancora lì vanno al modello, e si segna visto solo quello che si è guardato.
+  // Una riga arrivata fra le due letture (il messaggio dopo «sta scrivendo…») resta da vedere: `rileggi` la fa leggere
+  // al giro dopo, invece di perderla.
+  function dopoLaRilettura(viste, prima, dopo, candidate) {
+    const vistePrima = segna(viste, prima);
+    const arrivate = senzaScorrevoli(nuove(vistePrima, dopo), prima, dopo);
+    const daSegnare = dopo.slice();
+    for (const r of arrivate) daSegnare.splice(daSegnare.lastIndexOf(r), 1);
+    return { nuove: stabili(candidate, dopo), viste: segna(vistePrima, daSegnare), rileggi: arrivate.length > 0 };
   }
 
   function troppe(lista) {
