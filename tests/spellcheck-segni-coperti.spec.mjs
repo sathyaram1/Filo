@@ -224,27 +224,25 @@ async function apriColValore(app, openTab, testServer, html) {
 const intorno = (b) => ({ x: Math.round(b.x) - 2, y: Math.round(b.y) - 2, width: Math.round(b.width) + 4, height: Math.round(b.height) + 4 });
 
 async function valoreCoperto(app, openTab, testServer, html, scorri, dove) {
-  {
-    const { page, v } = await apriColValore(app, openTab, testServer, html);
-    expect(await caldi(app, page, intorno(await v.boundingBox())), 'il valore si vede sul campo').toBeGreaterThan(5);
+  const { page, v } = await apriColValore(app, openTab, testServer, html);
+  expect(await caldi(app, page, intorno(await v.boundingBox())), 'il valore si vede sul campo').toBeGreaterThan(5);
 
-    await scorri(page);
-    await expect.poll(async () => { const b = await v.boundingBox(); return b ? b.y + b.height : 999; }, { timeout: 3000 }).toBeLessThan(85);
-    const b = await v.boundingBox();
-    await expect.poll(() => caldi(app, page, BARRA), { timeout: 3000 }).toBe(0);
-    await page.waitForTimeout(300);
-    expect(await caldi(app, page, BARRA), `nessun valore sopra la ${dove}`).toBe(0);
-    await page.screenshot({ path: `tests/.shots/1115-8-valore-${dove}.png` }).catch(() => {});
-    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-    await expect.poll(() => page.evaluate(() => window.__clicBarra)).toBe(1);
-    expect(await page.locator('#f').inputValue(), 'il clic sulla barra non mette il valore').toBe("l'America l'hanno scoperta nel 14xx. ");
+  await scorri(page);
+  await expect.poll(async () => { const b = await v.boundingBox(); return b ? b.y + b.height : 999; }, { timeout: 3000 }).toBeLessThan(85);
+  const b = await v.boundingBox();
+  await expect.poll(() => caldi(app, page, BARRA), { timeout: 3000 }).toBe(0);
+  await page.waitForTimeout(300);
+  expect(await caldi(app, page, BARRA), `nessun valore sopra la ${dove}`).toBe(0);
+  await page.screenshot({ path: `tests/.shots/1115-8-valore-${dove}.png` }).catch(() => {});
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect.poll(() => page.evaluate(() => window.__clicBarra)).toBe(1);
+  expect(await page.locator('#f').inputValue(), 'il clic sulla barra non mette il valore').toBe("l'America l'hanno scoperta nel 14xx. ");
 
-    // Tornato giù, il valore si vede e si mette col clic.
-    await page.evaluate(() => { window.scrollTo(0, 0); const c = document.getElementById('colonna'); if (c) c.scrollTop = 0; });
-    await expect.poll(async () => caldi(app, page, intorno(await v.boundingBox())), { timeout: 3000 }).toBeGreaterThan(5);
-    await v.click();
-    await expect(page.locator('#f')).toHaveValue("l'America l'hanno scoperta nel 1492. ");
-  }
+  // Tornato giù, il valore si vede e si mette col clic.
+  await page.evaluate(() => { window.scrollTo(0, 0); const c = document.getElementById('colonna'); if (c) c.scrollTop = 0; });
+  await expect.poll(async () => caldi(app, page, intorno(await v.boundingBox())), { timeout: 3000 }).toBeGreaterThan(5);
+  await v.click();
+  await expect(page.locator('#f')).toHaveValue("l'America l'hanno scoperta nel 1492. ");
 }
 
 test('il valore di un segnaposto sotto un\'intestazione fissa: sparisce con le x e non prende il clic della pagina', async ({ app, openTab, testServer }) => {
