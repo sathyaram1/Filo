@@ -696,10 +696,6 @@ async function setRoutineCaps(patch, idToken) {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
   }
-  if (typeof p.giroStretto === 'boolean') {
-    fields.giroStretto = toFsValue(p.giroStretto);
-    mask.push('giroStretto');
-  }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   try {
     return await getRoutineCaps(idToken);
@@ -707,8 +703,35 @@ async function setRoutineCaps(patch, idToken) {
     // Scritto ma non riletto: un salvataggio riuscito non deve sembrare fallito. Tornano i soli campi scritti.
     if (!mask.length) throw e;
     const scritto = capsVuoti();
-    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : k === 'tettoVerifiche' ? clampTetto(p[k]) : clampCap(p[k]));
+    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k]) : clampCap(p[k]);
     return scritto;
+  }
+}
+
+// Cosa parte dopo la consegna, per classe di rischio (#2506): config/routines.classiVerifica, che il server legge a
+// ogni biglietto. Regole in SN_CONSEGNA; un campo assente vale la partenza, come sul server.
+async function getRoutineClassi(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Classi di rischio non raggiungibili.');
+  const C = globalThis.SN_CONSEGNA;
+  return { classi: C.regoleClassi(doc && doc[C.CAMPO_CLASSI]), scritte: !!doc && !!doc[C.CAMPO_CLASSI] };
+}
+
+// Si scrive la SOLA foglia scelta: cambiare cosa parte per una classe non riscrive i suoi bilanci né le altre classi.
+// Un bilancio vuoto esce dalla maschera senza valore, e Firestore lo toglie: vale quello generale.
+async function setRoutineClasse(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le classi di rischio.');
+  const C = globalThis.SN_CONSEGNA;
+  const esito = C.validaSceltaClasse(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const { classe, campo, valore } = esito;
+  const fields = valore === null ? {} : { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
+  await patchDoc(ROUTINES_DOC, fields, [C.percorsoClasse(classe, campo)], idToken);
+  const scritto = { classe, campo, valore };
+  try {
+    return Object.assign({ letto: true, scritto }, await getRoutineClassi(idToken));
+  } catch (_) {
+    return { letto: false, scritto };
   }
 }
 
