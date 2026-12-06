@@ -1397,10 +1397,11 @@
     // window.getSelection() non vede la selezione dentro <input>/<textarea>:
     // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
     if (!selInfo) selInfo = getInputSelectionInfo(target);
+    const contesto = detectContext(target, e.clientX, e.clientY);
     const {
       linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
-    } = detectContext(target, e.clientX, e.clientY);
-    let { editable } = detectContext(target, e.clientX, e.clientY);
+    } = contesto;
+    let { editable } = contesto;
     selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
     if (editable) capturePasteContext(target);
     else pasteContext = null;
