@@ -861,6 +861,29 @@ class TabManager {
     return on;
   }
 
+  // La finestra cambia quando il sistema conferma, e una richiesta che contraddice un cambio ancora in corso può cadere
+  // (su Linux un'uscita chiesta mentre entra): si tiene l'eco atteso dell'ultima richiesta che cambia qualcosa.
+  _allaFinestra(on) {
+    const w = this.win;
+    try {
+      if (!w || w.isDestroyed() || typeof w.setFullScreen !== 'function') return;
+      if (w.isFullScreen() !== on) this._ecoFinestra = { on, fino: Date.now() + ECO_FINESTRA_MS };
+      w.setFullScreen(on);
+    } catch (_) {}
+  }
+
+  // La finestra è entrata o uscita (window.js). L'eco di una nostra richiesta superata dalla successiva non cambia la
+  // modalità: si richiede quella voluta (#1461.6). Un cambio che non abbiamo chiesto è del sistema, e si adotta.
+  finestraCambiata(on) {
+    const eco = this._ecoFinestra;
+    const nostro = !!eco && eco.on === on && Date.now() <= eco.fino;
+    if (nostro) this._ecoFinestra = null;
+    if (this.contentFullscreen === on) { this.layout(); return; }
+    if (!nostro) { this.setContentFullscreen(on); return; }
+    this._allaFinestra(this.contentFullscreen);
+    this.layout();
+  }
+
   toggleContentFullscreen() {
     return this.setContentFullscreen(!this.contentFullscreen);
   }
