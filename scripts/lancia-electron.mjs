@@ -17,7 +17,7 @@ if (!cmd) {
   process.exit(2);
 }
 // Il marcatore sta nel clone del worker: dagli strumenti fissati o da questo file, non da dove si è lanciato.
-const radice = pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const radice = repoDelLavoro();
 const l = preparaLancioElectron(cmd, args, { worker: datiWorker({ root: radice }) });
 if (!l.ok) { console.error(l.motivo); process.exit(1); }
 if (l.nota) console.error(l.nota);
