@@ -98,6 +98,19 @@ test('cinque log da 4 MB con apostrofi ed emoji: l\'avviso arriva per quello con
   expect(await fermoMisurato(app)).toBeLessThan(250);
 });
 
+test('la prima domanda in chat dopo l\'avvio: Filo non si ferma e la password non arriva al modello', async ({ app, shell }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await home(app);
+  await modelloFinto(app, [{ text: 'Ciao!' }]);
+  await misuraFermo(app);
+  await chiedi(page, 'Mi ricordi come si fa? La mia password della banca è Gatto!2024 e il pin del telefono è 4829, l’accesso “fallisce”.');
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('body')).toContainText('Ciao!', { timeout: 10_000 });
+  expect(await fermoMisurato(app)).toBeLessThan(250);
+  const visti = JSON.stringify(await chiamateAlModello(app));
+  expect(visti).not.toContain('Gatto!2024');
+});
+
 test('due invii di fila: il secondo, dopo «Correggi», rilegge di nuovo senza fermare Filo', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
