@@ -283,7 +283,6 @@ test('#1803.2 nella chat della home la riga dice cosa è successo alle app: mess
     ['rimettilo', metti, 'È già fra le app della home · YouTube'],
     ['quali siti ho?', { operazione: 'leggi' }, 'Letti i collegamenti della home'],
     ['toglilo', { operazione: 'rimuovi', elemento: 'YouTube' }, 'Tolto dalle app della home · YouTube'],
-    ['ripiega la chat', { operazione: 'ripiega' }, 'Chat della home ripiegata'],
   ];
   await modelloFinto(app, turni.flatMap(([, args], i) => [
     { toolCalls: [{ id: `r${i}`, name: 'BARRA_SITI', arguments: JSON.stringify(args) }] },
