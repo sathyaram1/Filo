@@ -38,8 +38,8 @@ function buildRiquadriVuotiSource(corpi) {
   var finestreDi = CORNICI.map(function (c) {
     return ((window[c] && D(window[c].prototype, 'contentWindow')) || {}).get;
   }).filter(Boolean);
-  // Un documento a about:blank non ha un preload suo: il riquadro appena nato, o rimandato lì dalla pagina.
-  var VUOTO = /^about:blank([?#]|$)/i;
+  // Un documento senza preload suo (about:blank): il riquadro appena nato, o rimandato lì dalla pagina.
+  var senzaPreload = ${V.sorgenteSenzaPreload()};
   var visti = new WeakSet();
   var fuori = new WeakSet();
   var sistemate = [];
