@@ -333,7 +333,10 @@ async function leggiDallaScheda(wc) {
   require('./segretiLetti').primaDiLeggere(wc);
   const r = await conMisuraVera(wc, () => {
     // La scadenza si fissa qui, non nella pagina: conta anche l'attesa di una pagina ancora occupata a fare altro.
-    const opz = { scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2 };
+    // Il limite lascia un quinto della scadenza esterna per riportare quello che si è letto.
+    const opz = {
+      scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2, limite: Date.now() + tempi.scadenzaScheda * 0.8,
+    };
     const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)})`;
     return conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), tempi.scadenzaScheda);
   });
