@@ -39,15 +39,22 @@ test('riavvio vero: la scheda in vista e quella in attesa tornano con Indietro',
       let id = null;
       await expect.poll(async () => (id = await schedaSu(app, a)), { timeout: 15_000 }).toBeTruthy();
       await expect.poll(() => tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).title, id), { timeout: 15_000 }).toBe(a === a1 ? 'A uno' : 'A due');
-      await tm(app, (t, { i, b }) => t.tabs.find((x) => x.id === i).view.webContents.loadURL(b), { i: id, b });
+      let p = null;
+      await expect.poll(async () => Boolean(p = await paginaDellaScheda(app, id, (x) => x.url() === a)), { timeout: 10_000 }).toBe(true);
+      await p.click('#v');
       await expect.poll(() => schedaSu(app, b), { timeout: 15_000 }).toBeTruthy();
+      await expect.poll(() => tm(app, (t, i) => t.puoTornare(t.tabs.find((x) => x.id === i), 'indietro'), id)).toBe(true);
     }
     await new Promise((r) => setTimeout(r, 3000));
+    console.log('[esplora] prima di chiudere', JSON.stringify(await tm(app, (t) => t.sessionState().storie)));
+    console.log('[esplora] salvata', JSON.stringify(await tm(app, async (t) => ((await globalThis.SN_STORAGE.getRaw(t._sessionKey(), null)) || {}).storie)));
   } finally { await chiudiApp(app); }
 
   app = await avvia(userData);
   try {
     await primaFinestra(app);
+    await new Promise((r) => setTimeout(r, 3000));
+    console.log('[esplora] dopo il riavvio', JSON.stringify(await tm(app, (t) => t.tabs.map((x) => ({ url: x.url, storia: x.storia, attesa: !!x._rinviata })))));
     for (const [a, b] of [[a2, b2], [a1, b1]]) {
       let r = null;
       await expect.poll(async () => (r = await schedaSu(app, b)), { timeout: 20_000, message: `la scheda ${b} torna` }).toBeTruthy();
