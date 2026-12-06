@@ -57,7 +57,7 @@ test('r1 con tanti errori visibili nel campo il valore sotto l\'intestazione spa
     document.getElementById('barra').addEventListener('click', () => { window.__clicBarra++; });
   });
   await page.locator('#f').click();
-  await page.keyboard.type(`${TESTO}. `);
+  await batti(page, `${TESTO}. `);
   await page.screenshot({ path: 'tests/.shots/2925-g1-r1-prima.png' }).catch(() => {});
   await expect.poll(() => segniDi(page, '.sn-spell-overlay .sn-suggerimento').count(), { timeout: 10_000 }).toBeGreaterThan(12);
   const v = segniDi(page, '.sn-spell-valori .sn-spell-valore', { hasText: '1492' });
