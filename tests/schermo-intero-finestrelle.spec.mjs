@@ -103,7 +103,7 @@ test('col menu di una scheda aperto la fila resta anche se il puntatore passa su
 });
 
 test('la barra laterale aperta dalla fila tiene giù la fila: Home resta sotto il puntatore fermo (#1343.5)', async ({ app, shell, openTab, testServer }) => {
-  await scopri(app, openTab, testServer);
+  const page = await scopri(app, openTab, testServer);
   const maniglia = shell.locator('#barra-maniglia');
   const box = await maniglia.boundingBox();
   await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
