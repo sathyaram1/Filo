@@ -24,6 +24,7 @@
         { testo: 'Anche in una finestra in incognito la carta dell\'Editor nella home mostra subito i documenti nuovi.', segnalazione: 2820 },
         { testo: 'Anche un video, un audio o un\'immagine salvati dal tasto destro ti dicono che stanno scendendo: scelta la cartella, compare l\'avviso con «Vedi nella home», come per i file presi da un link.', segnalazione: 941 },
         { testo: 'La prima domanda a Filo dopo l\'avvio, e il controllo di un feedback prima che parta, non bloccano più finestre e schede per mezzo secondo.', segnalazione: 2844 },
+        { testo: 'Premendo di nuovo il pulsante dell\'aiuto o del pagamento torni alla sua scheda anche quando il sito ci mette un attimo a rispondere, quando premi la scritta invece del bordo e quando il pulsante sta in un riquadro della pagina.', segnalazione: 737 },
       ],
     },
     {

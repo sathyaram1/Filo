@@ -4585,9 +4585,9 @@ class TabManager {
     if (da && da !== wc) this._richiamata(tab, da, chiede);
   }
 
-  // Le richieste che non caricano una pagina nuova le segnala il preload della pagina che tiene la finestra, mai la
-  // finestra stessa (#737.13): un nome, il focus di una finestra del suo sito chiesto dentro il clic, o il pulsante che
-  // l'aveva aperta premuto di nuovo, dove il focus di una finestra di un altro sito non si vede.
+  // Le richieste che non caricano una pagina nuova le segnala un preload: quello della pagina che tiene la finestra per
+  // un nome o per il pulsante che l'aveva aperta premuto di nuovo; quello della finestra per il focus, che vede chi
+  // l'ha chiamato e lo dice in `origine` (#737.14). Il clic lo vuole sempre sulla pagina che la tiene.
   richiamataDallaPagina(wc, frame, richiesta) {
     let chiede = '';
     try { chiede = (frame && frame.url) || ''; } catch (_) {}
@@ -4596,19 +4596,23 @@ class TabManager {
       if (tab) this._richiamata(tab, wc, chiede);
       return;
     }
-    if (!richiesta || typeof richiesta !== 'object' || !(richiesta.focus === true || richiesta.ripetuto === true)) return;
+    if (!richiesta || typeof richiesta !== 'object') return;
+    if (richiesta.focus === true) {
+      if (frame && frame.parent) return;
+      const tab = this.tabs.find((t) => t.view.webContents === wc);
+      if (tab && tab._chiestaDa && tab._chiestaDa !== wc) this._richiamata(tab, tab._chiestaDa, typeof richiesta.origine === 'string' ? richiesta.origine : '');
+      return;
+    }
+    if (richiesta.ripetuto !== true) return;
     let sito = '';
     try { sito = (frame && frame.origin) || ''; } catch (_) {}
     const origine = (t) => { try { return t.view.webContents.mainFrame.origin || ''; } catch (_) { return ''; } };
     const nome = typeof richiesta.nome === 'string' ? richiesta.nome : '';
     const url = typeof richiesta.url === 'string' ? richiesta.url : '';
     // Una finestra dello stesso sito dice da sé quando le chiedono il focus: lì il pulsante ripetuto non conta.
-    const tenute = this.tabs.filter((t) => t._chiestaDa === wc && Boolean(sito) && (origine(t) === sito) === (richiesta.focus === true));
-    const quella = richiesta.focus === true
-      ? (nome && tenute.find((t) => t._nomeFinestra === nome)) || tenute.find((t) => { try { return t.view.webContents.getURL() === url; } catch (_) { return false; } })
-      : (nome && tenute.find((t) => t._nomeFinestra === nome)) || tenute.filter((t) => t._apertaPer === (url || 'about:blank')).pop();
+    const tenute = this.tabs.filter((t) => t._chiestaDa === wc && Boolean(sito) && origine(t) !== sito);
     // Il pulsante ripetuto nomina la sua finestra: un riquadro di un altro sito non porta davanti quelle della pagina.
-    const tab = quella || (richiesta.focus === true && tenute.length === 1 ? tenute[0] : null);
+    const tab = (nome && tenute.find((t) => t._nomeFinestra === nome)) || tenute.filter((t) => t._apertaPer === (url || 'about:blank')).pop();
     if (tab) this._richiamata(tab, wc, chiede);
   }
 
