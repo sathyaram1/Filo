@@ -363,9 +363,9 @@ const BIGLIETTI_SESSIONI = [
     strumentiFalliti: [{ nome: 'Bash: npm ci', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/3/package.json' }],
     attese: [{ cosa: 'Grep', secondi: 45 }],
   },
-  // Il rapporto conta anche il biglietto prima nello stesso contenitore: si divide il netto.
-  { ticket: 'c', role: 'resolver', num: '#102', createdAtMs: 3, costoNetto: { usd: 3, cumulatoUsd: 6 },
-    report: { costUsd: 6, models: ['claude-opus-5-5'], perModello: { 'claude-opus-5-5': { usd: 6, turni: 9 } }, contestoIniziale: { primo: 50000, ruolo: 80000 } } },
+  // Un server che conservasse i due campi: valgono come le note.
+  { ticket: 'c', role: 'resolver', num: '#102', createdAtMs: 3,
+    report: { costUsd: 3, models: ['claude-opus-5-5'], perModello: { 'claude-opus-5-5': { usd: 3, turni: 9 } }, contestoIniziale: { primo: 50000, ruolo: 80000 } } },
   // Nato prima del campo, con più modelli: la sua spesa non si divide, e si dice quanta è.
   { ticket: 'd', role: 'resolver', num: '#103', createdAtMs: 4, report: { costUsd: 2, models: ['claude-opus-5-5', 'claude-haiku-5-5'], contestoIniziale: { primo: 42000, ruolo: 62000 } } },
   { ticket: 'e', role: 'resolver', num: '#104', createdAtMs: 5, report: { costUsd: 0, contestoIniziale: { primo: 60000, ruolo: 90000 } } },
