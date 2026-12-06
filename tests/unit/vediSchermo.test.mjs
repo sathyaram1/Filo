@@ -361,11 +361,16 @@ test('il sistema che risponde a vuoto una volta non fa sparire le finestre: elen
   const chiusa = await S.guarda({ type: 'VEDI_SCHERMO', _finestra: { id: 'window:7:0', nome: 'Vecchia', tipo: 'finestra' } }, { chiave: 't', leggi });
   assert.match(chiusa.output.errore, /non è più aperta/);
   assert.equal(sis.conti.fonti - prima, 1, 'una risposta vera non si richiede');
-  // Due risposte vuote di fila: si dice, senza insistere oltre.
+  // Vuota anche la prima richiesta rifatta: la seconda la trova.
+  sis.vuote = 2;
+  const seconda = { type: 'VEDI_SCHERMO', finestra: 'Errore di Word' };
+  await S.prepara(seconda, { settings: ACCESA, chiave: 't' });
+  assert.equal(seconda._finestra.id, 'window:102:0');
+  // Tre risposte vuote di fila: lo si dice, senza insistere oltre.
   sis.vuote = 5;
-  const due = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word' }, { settings: ACCESA, chiave: 't' });
-  assert.equal(due.esito.output.nessuna, true);
-  assert.equal(sis.vuote, 3);
+  const tre = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word' }, { settings: ACCESA, chiave: 't' });
+  assert.equal(tre.esito.output.nessuna, true);
+  assert.equal(sis.vuote, 2);
 });
 
 test('una richiesta nuova torna a chiedere; nella stessa la finestra già guardata parte da sola', async () => {
