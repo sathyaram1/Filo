@@ -61,6 +61,15 @@ function daUnSito(origin, sender) {
   return daPaginaNonDiFilo(sender) || Boolean(origin) || Boolean(sender && (sender.wc || sender.tab || sender.frame));
 }
 
+function finestrellaInUso(sender) {
+  if (!require('../appuntiDaiSiti').mittenteInVista(sender)) return false;
+  let attiva = false;
+  try { attiva = Boolean(sender.finestrella.isFocused && sender.finestrella.isFocused()); } catch (_) { attiva = false; }
+  if (attiva) return true;
+  const P = require('../permessiPagine');
+  return Boolean(sender.wc && P.gestoDellUtente(sender.wc, P.GESTO_FILO_MS));
+}
+
 /** Chi chiede sta nella scheda in primo piano della sua finestra, pagina o riquadro che sia? */
 function schedaInPrimoPiano(sender) {
   // La finestrella di accesso non ha schede: è davanti se l'utente la sta usando, attiva o appena toccata (il menu di
