@@ -614,12 +614,14 @@ export async function navigate(app, shell, url) {
     const active = tabs.find?.((t) => t.active) || tabs[0];
     if (active) await window.filoShell.tabs.navigate(active.id, u);
   }, url);
-  await sleep(1000);
+  await aspettaSchedaDavanti(app);
+  await sleep(500);
 }
 
 export async function openTab(app, shell, url) {
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  await sleep(1000);
+  await aspettaSchedaDavanti(app);
+  await sleep(500);
 }
 
 export { sleep };
