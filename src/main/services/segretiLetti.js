@@ -304,7 +304,20 @@ function copre(voce, x) {
 // sta nello stesso file: un valore corto si ritrova provando, e la pagina della privacy lo dice (#810.28).
 const MAX_SUOI = 20000;
 const ATTESA_SUOI_MS = 2000;
+// impronta → { at, lotto }: un lotto è un testo contato in una volta, e pieno si toglie dal più grosso (sfoltisciPerLotti).
 const suoi = new Map();
+const lottiSuoi = new Map();
+function mettiSuo(k, at, lotto) {
+  const prima = suoi.get(k);
+  if (prima) {
+    const chiavi = lottiSuoi.get(prima.lotto);
+    if (chiavi) { chiavi.delete(k); if (!chiavi.size) lottiSuoi.delete(prima.lotto); }
+    suoi.delete(k);
+  }
+  suoi.set(k, { at, lotto });
+  if (!lottiSuoi.has(lotto)) lottiSuoi.set(lotto, new Set());
+  lottiSuoi.get(lotto).add(k);
+}
 let sale = '';
 const daRicordare = new Map();
 let ricordoInAttesa = null;
