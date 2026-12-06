@@ -2040,8 +2040,8 @@ class TabManager {
       const tab = e && id ? this.tabs.find((t) => t.id === id) : null;
       const storia = tab ? SchedeChiuse.daArchivio(e).storia : null;
       // Solo su una scheda che non ha ancora una strada sua: una già aperta e usata tiene la propria.
-      const vuota = !(tab && tab.storia && (tab.storia.prima.length || tab.storia.dopo.length)) && this._vociDellaVista(tab).voci.length <= 1;
-      if (storia && vuota) tab.storia = storia;
+      if (!storia || (tab.storia && (tab.storia.prima.length || tab.storia.dopo.length))) return;
+      if (this._vociDellaVista(tab).voci.length <= 1) tab.storia = storia;
     } catch (_) {}
   }
 
