@@ -106,7 +106,7 @@ test('testo senza a capo, e un secondo comando accodato subito dopo: niente arri
   }), { attesa: attesaDi(2), rm: rmDi(b) });
   expect(esito.errore, JSON.stringify(esito)).toBeUndefined();
   expect(existsSync(b), JSON.stringify(esito)).toBe(true);
-  await lancia(page, 'echo poi-892');
+  await lancia(page, 'echo poi-892', { lungo: false });
   await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 15_000 });
   expect(existsSync(b)).toBe(true);
 });
