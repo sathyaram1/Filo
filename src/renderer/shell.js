@@ -2691,51 +2691,56 @@
       return row;
     }
 
-    // Le azioni di una riga per il suo stato: i pulsanti e il tasto destro le prendono da qui (#2555.7). `si`: la
-    // risposta che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
+    // Le azioni di una riga per il suo stato e i loro nomi li decide SN_AZIONI_SCARICAMENTO, per i pulsanti e il tasto
+    // destro, come nella pagina Scaricamenti (#2555.7, #2817.1): qui ogni azione ha la sua funzione. `si`: la risposta
+    // che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
     function siArmato() { return Date.now() - elencoFermoDa >= ARMA_MS; }
+    function fareRiga(r) {
+      const dopo = (res) => { if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Non riuscito'); if (res && res.items) syncFromList(res); else if (panelOpen) renderPanel(); };
+      // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la possibilità di rispondere (#588).
+      const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
+        if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
+        if (res && res.items) syncFromList(res);
+        else if (panelOpen) renderPanel();
+      }).catch(() => {});
+      const allaDomanda = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
+      return {
+        scarica: () => rispondi(true),
+        nonScaricare: () => rispondi(false),
+        riprendi: () => api.downloads.resume(r.id).catch(() => {}),
+        pausa: () => api.downloads.pause(r.id).catch(() => {}),
+        annulla: () => api.downloads.cancel(r.id).catch(() => {}),
+        apriComunque: () => allaDomanda(() => openDownloadFile(r.id, true)),
+        // Chiude la domanda senza aprire niente.
+        lasciaStare: () => allaDomanda(null),
+        apriFile: () => openDownloadFile(r.id),
+        apriCartella: () => (domandeApri.has(r.id) ? allaDomanda(() => openDownloadFolder(r.id)) : openDownloadFolder(r.id)),
+        // Porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
+        daiNome: () => { api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`); closePanel(); },
+        rimettiNome: () => api.downloads.rimettiNome(r.id).then((res) => {
+          avvisiRiga.set(r.id, res && res.ok
+            ? (res.cambiato ? `Il nome di prima era occupato: ora è «${res.nome}»` : `Nome di prima rimesso: ${res.nome}`)
+            : ((res && res.frase) || 'Non sono riuscito a rimettere il nome di prima'));
+          if (panelOpen) renderPanel();
+        }).catch(() => {}),
+        copiaPercorso: () => navigator.clipboard.writeText(String(r.savePath || '')).then(
+          () => avvisiRiga.set(r.id, 'Percorso copiato'), () => avvisiRiga.set(r.id, 'Copia non riuscita'),
+        ).then(() => { if (panelOpen) renderPanel(); }),
+        riprova: () => riprovaDownload(r.id),
+        riscarica: () => api.downloads.riscarica(r.id).then(dopo).catch(() => {}),
+        rimuovi: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}),
+      };
+    }
+    function legaRiga(r, voci) {
+      const fai = fareRiga(r);
+      return voci.filter((v) => fai[v.id]).map((v) => ({ ...v, fn: fai[v.id] }));
+    }
     function azioniRiga(r, apri) {
-      const rimuovi = { label: 'Rimuovi', fn: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}) };
-      if (r.state === 'pending') {
-        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la possibilità di rispondere (#588).
-        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
-          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
-          if (res && res.items) syncFromList(res);
-          else if (panelOpen) renderPanel();
-        }).catch(() => {});
-        return [{ label: 'Scarica', fn: () => rispondi(true), si: true }, { label: 'Non scaricare', fn: () => rispondi(false) }];
-      }
-      if (isActive(r)) {
-        const a = [];
-        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
-        if (r.canPause !== false) {
-          a.push(r.state === 'paused'
-            ? { label: 'Riprendi', fn: () => api.downloads.resume(r.id).catch(() => {}) }
-            : { label: 'Pausa', fn: () => api.downloads.pause(r.id).catch(() => {}) });
-        }
-        a.push({ label: 'Annulla', verbo: 'cancel', fn: () => api.downloads.cancel(r.id).catch(() => {}) });
-        return a;
-      }
-      if (apri) {
-        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
-        return [
-          { label: 'Apri comunque', fn: () => rispondi(() => openDownloadFile(r.id, true)), si: true },
-          { label: 'Apri cartella', fn: () => rispondi(() => openDownloadFolder(r.id)) },
-          // Chiude la domanda senza aprire niente.
-          { label: 'Annulla', verbo: 'close', fn: () => rispondi(null) },
-        ];
-      }
-      if (r.state === 'completed') {
-        return [...(r.missing ? [] : [{ label: 'Apri file', fn: () => openDownloadFile(r.id) }]),
-          { label: 'Apri cartella', fn: () => openDownloadFolder(r.id) }, rimuovi];
-      }
-      return [...(r.state === 'interrupted' && /^https?:/i.test(String(r.url || ''))
-        ? [{ label: 'Riprova', fn: () => riprovaDownload(r.id) }] : []), rimuovi];
+      return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r, { domandaApri: !!apri }));
     }
 
-    // #950 — il tasto destro su un file del pannello: le azioni della sua riga in ogni stato (#2555.7) e, a file
-    // arrivato, il nome sensato, a icone nel menu di Filo (#2555.4): è una finestra sopra la pagina.
-    // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
+    // #950 — il tasto destro su un file del pannello: le stesse voci della riga nella pagina Scaricamenti (#2817.1), a
+    // icone nel menu di Filo (#2555.4): è una finestra sopra la pagina.
     // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
     const menuRiga = { giro: 0, voci: [] };
     async function apriMenuRiga(riga, x, y) {
@@ -2744,29 +2749,12 @@
       // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito, scaricamento finito): conta quello di adesso.
       const r = dls.get(riga.id) || riga;
       const apri = r.state === 'completed' && !r.missing ? domandeApri.get(r.id) : null;
-      const voci = azioniRiga(r, apri);
-      const nome = [];
       const N = window.SN_NOMI_FILE;
+      let rinominabile = false;
       if (r.state === 'completed' && !apri && !r.missing && !r.exe && N && N.tipoDi(r.filename)) {
-        let disp = false;
-        try { disp = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { disp = false; }
-        if (disp) {
-          nome.push({ label: 'Dai un nome sensato', fn: () => {
-            api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`);
-            closePanel();
-          } });
-        }
+        try { rinominabile = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { rinominabile = false; }
       }
-      if (r.state === 'completed' && !apri && !r.missing && r.nomeOriginale) {
-        nome.push({ label: 'Rimetti il nome di prima', fn: () => api.downloads.rimettiNome(r.id).then((res) => {
-          avvisiRiga.set(r.id, res && res.ok
-            ? (res.cambiato ? `Il nome di prima era occupato: ora è «${res.nome}»` : `Nome di prima rimesso: ${res.nome}`)
-            : ((res && res.frase) || 'Non sono riuscito a rimettere il nome di prima'));
-          if (panelOpen) renderPanel();
-        }).catch(() => {}) });
-      }
-      // Il nome prima di «Rimuovi», che resta in fondo.
-      if (nome.length) voci.splice(voci.length - 1, 0, ...nome);
+      const voci = legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { domandaApri: !!apri, rinominabile }));
       if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
       api.popupMenu([{ type: 'griglia', oggetto: 'scaricamento' }, ...voci.map((a, i) => ({
