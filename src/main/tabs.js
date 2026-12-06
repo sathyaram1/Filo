@@ -3021,6 +3021,11 @@ class TabManager {
     }
   }
 
+  // Un clic o un tasto vero sulla barra della finestra appena prima: vale per la pagina che la barra apre (#814.12).
+  gestoSullaBarra() {
+    return Date.now() - (this._gestoBarraAlle || 0) < Permessi.GESTO_MS;
+  }
+
   // `origine`: come in openTab, per il giudizio sui siti; senza, la pagina d'arrivo non porta un clic.
   navigate(id, url, { origine = null } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
