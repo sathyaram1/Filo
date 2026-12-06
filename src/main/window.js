@@ -148,14 +148,8 @@ function wireWindowCommon(win, tabs) {
   // invece di limitarci al layout: altrimenti resterebbe uno schermo intero che
   // Filo non sa di avere, e l'Esc non avrebbe niente da spegnere. Le due cose
   // sono la stessa cosa nei due versi — l'uscita era già simmetrica qui sotto.
-  win.on('enter-full-screen', () => {
-    if (!tabs.contentFullscreen) tabs.setContentFullscreen(true);
-    else tabs.layout();
-  });
-  win.on('leave-full-screen', () => {
-    if (tabs.contentFullscreen) tabs.setContentFullscreen(false);
-    else tabs.layout();
-  });
+  win.on('enter-full-screen', () => tabs.finestraCambiata(true));
+  win.on('leave-full-screen', () => tabs.finestraCambiata(false));
   // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
   // sposta la finestra, è delle schede (#2382.1).
   const diBordo = () => {
