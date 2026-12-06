@@ -372,7 +372,7 @@ const BIGLIETTI_SESSIONI = [
   { ticket: 'f', role: 'verifier', num: '#105', createdAtMs: 6, nonFidato: true },
 ];
 
-test('rapporti --sessioni: spesa per modello netta nel contenitore, falliti per causa e strumento, le più lente, contesto iniziale per ruolo', () => {
+test('rapporti --sessioni: spesa per modello dalle note o dai campi, falliti per causa e strumento, le più lente, contesto iniziale per ruolo', () => {
   const c = M.contoSessioni(BIGLIETTI_SESSIONI);
   assert.equal(c.biglietti, 6);
   assert.equal(c.conRapporto, 5);
