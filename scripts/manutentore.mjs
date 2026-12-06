@@ -926,7 +926,7 @@ export function righeSessioni(conto, finestra = null) {
   out.push(...f.perStrumento.slice(0, SESSIONI_RIGHE_MAX).map((x) => `  ${x.strumento}: ${x.n} (${pct(x.n, f.elencati)}) in ${x.biglietti} biglietti (${ruoli(x.ruoli)})`));
   out.push(...altre(f.perStrumento.length - SESSIONI_RIGHE_MAX, 'voci'));
   if (!f.perStrumento.length) out.push('  nessuna');
-  out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre 30 s):`);
+  out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre ${ATTESA_MIN_S} s):`);
   out.push(...c.lente.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${x.cosa.slice(0, 80)}`));
   if (!c.lente.length) out.push('  nessuna');
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '–');
