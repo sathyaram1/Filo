@@ -2,6 +2,8 @@
 // le consegna le schede che chiude e riapre quello che lei restituisce; finita la pila si scende nell'archivio.
 // Sentinella: tests/unit/schedeChiuse.test.mjs.
 
+const { perConservare } = require('./storia');
+
 // Le più vecchie oltre il tetto restano nell'archivio, e la discesa le ritrova nello stesso ordine.
 const TETTO = 500;
 
