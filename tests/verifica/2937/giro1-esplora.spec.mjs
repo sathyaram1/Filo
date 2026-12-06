@@ -8,6 +8,7 @@ import { test, expect, argomentiScala, chiudiApp } from '../../fixtures/electron
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { primaFinestra } from '../../helpers/primaFinestra.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
+import { paginaDellaScheda } from '../../helpers/schede.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
