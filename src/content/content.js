@@ -2944,6 +2944,7 @@
     }
     // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
     if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
+    else if (inRiquadroDelWeb()) out.riquadro = [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }];
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
     return out;
   }
