@@ -4791,7 +4791,7 @@ class TabManager {
         this._esternoDallaPagina(pwc, origine ? origine.id : null, url, undefined, { navigazione: true });
         return;
       }
-      if (this._maybeBlockNavigation(origine, url)) ferma(event);
+      if (this._maybeBlockNavigation(permesso, url)) ferma(event);
     });
     // SICUREZZA (#309) — come per le schede: will-navigate non copre i redirect
     // lato server, e un fornitore d'identità ostile potrebbe rimbalzare qui.
