@@ -816,9 +816,11 @@ e la prova la dichiarava lui al server. Adesso:
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
   sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
   non è più quella della fila (main mosso per un'altra strada, una precedente
-  uscita) fa ripartire la prova nello stesso giro, senza contare un tentativo;
-  main o punta mossi fra la lettura e la fusione → la prova si rifà, al più tre
-  volte, poi la riprende il recupero fra un'ora. Un blocco L5 va all'owner con la spiegazione
+  uscita) fa ripartire la prova nello stesso giro, senza contare un tentativo,
+  e così main o punta mossi fra la lettura del giro e la fusione (#2940: un
+  verde superato non è un guasto). Contano i tentativi solo le prove superate
+  da main fuori dalla fila, come quella che trova il cancello del server: al
+  terzo la riprende il recupero fra un'ora. Un blocco L5 va all'owner con la spiegazione
   composta dal server dai blocchi. Un'azione che non parte, non finisce o non
   scrive la riga si riaccende; alla terza di fila si fonde senza prova, come
   quando la prova non si poteva fare, e la riga del registro in Gestione lo conta;
