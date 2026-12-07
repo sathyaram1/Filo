@@ -580,6 +580,7 @@ module.exports = {
   funzioneDi: actionLabelForSettings,
   erroreModello: modelConfigError,
   riportaSceltePerse,
+  seminaProntezza,
   righeModelli,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };
