@@ -1,6 +1,7 @@
 // Le scorciatoie di Filo con davanti una finestrella di accesso (#2866): mai sulla finestra dell'altro tipo, e Spiega,
 // Traduci, Salva e lo schermo intero non toccano la scheda dietro (come la barra dei menu, #2031). L'Aiuto va alla
-// finestra da cui la finestrella è nata, portata davanti. Electron e ./window sono finti: niente finestre vere.
+// finestra da cui la finestrella è nata, portata davanti. Le lettere del doppio Ctrl seguono la stessa regola.
+// Electron, ./window e il box delle lettere sono finti: niente finestre vere.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
