@@ -98,7 +98,7 @@ test('con le notifiche concesse alla pagina, quella del riquadro srcdoc esce com
 
 // Un annuncio d'altro sito che si scrive un suo srcdoc dentro (comune nei riquadri pubblicitari) non deve togliere al
 // srcdoc della pagina la domanda di Filo.
-test('con un annuncio d\'altro sito che ha un suo srcdoc, le notifiche chieste dal srcdoc della pagina passano dalla domanda di Filo', async () => {
+for (const suoSrcdoc of [true, false]) test(`con un annuncio d'altro sito ${suoSrcdoc ? 'che ha un suo srcdoc' : 'senza srcdoc'}, le notifiche chieste dal srcdoc della pagina passano dalla domanda di Filo`, async () => {
   test.setTimeout(90_000);
   await shell.evaluate((u) => window.filoShell.tabs.open(u), `${origine}/posta`);
   await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
