@@ -152,7 +152,7 @@ test('le rupie si convertono anche al primo uso con la rete giù', () => {
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   return Fx.get().then((dati) => {
     const riga = Fx.formatForPrompt(dati);
-    assert.ok(Fx.stimatiIn(riga), 'un cambio inventato si dichiara tale');
+    assert.ok(stimati(riga), 'un cambio inventato si dichiara tale');
     for (const sigla of ['INR', 'BRL', 'MXN', 'TRY', 'PLN', 'HUF', 'CZK', 'KRW', 'ZAR', 'THB']) {
       assert.ok(riga.includes(` ${sigla}`), `il ripiego non ha ${sigla}: ${riga}`);
     }
