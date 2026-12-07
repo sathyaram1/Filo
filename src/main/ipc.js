@@ -756,7 +756,8 @@ function registerIpcHandlers() {
     }
     // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
     const daShell = Boolean(finestraDellaBarra(event.sender));
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', daShell ? { origine: { tipo: 'filo' } } : {});
+    const origine = daShell ? { tipo: 'filo', gesto: win._filoTabs.gestoSullaBarra() } : null;
+    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', origine ? { origine } : {});
     // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
     const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
     return { ok: true, id };
@@ -989,7 +990,8 @@ function registerIpcHandlers() {
       } else if (value) {
         // I menu App e Impostazioni stanno nella barra laterale: una pagina di Filo scelta lì parte dalla barra (#1468).
         if (/^filo:/i.test(value) && finestraDellaBarra(event.sender)) contaPaginaDallaBarra(value, win);
-        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo' } } : {});
+        // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
+        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
     });
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);

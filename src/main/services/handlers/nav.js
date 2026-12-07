@@ -114,8 +114,10 @@ module.exports = function register(on, ctx) {
       const parole = (Array.isArray(msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').join('\n');
       // `parole` le manda solo la barra della home, con quello che l'utente ha scritto: per il giudizio sui siti è un
       // indirizzo scritto a mano.
-      // Un clic su un collegamento di Filo vale per la pagina d'arrivo come un clic su un sito; l'Invio di chi scrive no.
-      const origine = parole.trim() ? { tipo: 'scritto' } : { tipo: 'filo', gesto: require('../permessiPagine').gestoDellUtente(sender?.wc) };
+      // Il clic o l'Invio dell'utente su Filo vale per la pagina d'arrivo come un clic sul sito (#814.12); fra l'Invio e
+      // l'apertura la barra può aspettare il controllo che il sito esista.
+      const P = require('../permessiPagine');
+      const origine = parole.trim() ? { tipo: 'scritto', gesto: P.gestoDellUtente(sender?.wc, P.GESTO_FILO_MS) } : { tipo: 'filo', gesto: P.gestoDellUtente(sender?.wc) };
       const r = await apriDaFilo(url, { wc: sender?.wc, parole, apri: () => win._filoTabs.openTab(url, { origine }) });
       return { ok: true, ...r };
     }

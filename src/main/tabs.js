@@ -707,7 +707,9 @@ class TabManager {
     this._lastAppInteractionAt = Date.now();
     try {
       this.win.webContents.on('input-event', (_e, input) => {
-        if (GESTI_DELLA_BARRA.has(input && input.type)) this._lastAppInteractionAt = Date.now();
+        const tipo = input && input.type;
+        if (GESTI_DELLA_BARRA.has(tipo)) this._lastAppInteractionAt = Date.now();
+        if (tipo !== 'mouseWheel' && GESTI_DELLA_BARRA.has(tipo)) this._gestoBarraAlle = Date.now();
       });
     } catch (_) {}
     this._triageRunning = false;
@@ -1818,7 +1820,7 @@ class TabManager {
     const url = voce && typeof voce.url === 'string' ? voce.url : '';
     if (!url) return null;
     const prima = new Set(this.tabs.map((t) => t.id));
-    // Per il giudizio sui siti la riapertura è di Filo (#814).
+    // Per il giudizio sui siti la riapertura è di Filo (#814), e ogni sua porta è un comando dell'utente (#814.12).
     const id = this.openTab(url, {
       activate,
       rinvia,
@@ -1826,7 +1828,7 @@ class TabManager {
       fileBase: fileDelComputer && typeof voce.fileBase === 'string' ? voce.fileBase : null,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
-      origine: { tipo: 'filo' },
+      origine: { tipo: 'filo', gesto: true },
     });
     // Una pagina di Filo già aperta riporta lì (#252): quella scheda non prende posto né cronologia della chiusa.
     const tab = id && !prima.has(id) ? this.tabs.find((t) => t.id === id) : null;
@@ -3019,7 +3021,13 @@ class TabManager {
     }
   }
 
-  navigate(id, url) {
+  // Un clic o un tasto vero sulla barra della finestra appena prima: vale per la pagina che la barra apre (#814.12).
+  gestoSullaBarra() {
+    return Date.now() - (this._gestoBarraAlle || 0) < Permessi.GESTO_MS;
+  }
+
+  // `origine`: come in openTab, per il giudizio sui siti; senza, la pagina d'arrivo non porta un clic.
+  navigate(id, url, { origine = null } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
     tab._gestoFiloAt = Date.now();
@@ -3034,6 +3042,7 @@ class TabManager {
     }
     if (this._maybeBlockNavigation(tab, target)) return;
     this._rinviataPresa(tab);
+    if (origine) tab._sbOrigine = origine;
     // La WebContentsView va RICREATA (non basta un loadURL) quando cambia la
     // partizione (privacy, fra siti diversi) oppure quando si attraversa il
     // confine di fiducia interno↔esterno: il preload e contextIsolation sono
@@ -4514,7 +4523,7 @@ class TabManager {
         daGesto,
         azioneMisurata,
         // `daSito`: l'indirizzo l'ha scelto la pagina, non un collegamento cliccato dall'utente (#985).
-        origine: tab.isInternal ? { tipo: 'filo' } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id, daSito: !scelta },
+        origine: tab.isInternal ? { tipo: 'filo', gesto: daGesto } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id, daSito: !scelta },
       };
       // Un blob: aperto dalla pagina si giudica come lei (src/main/tabs/tabSafebrowse.js).
       const daLei = (aperta) => {
@@ -4963,8 +4972,8 @@ class TabManager {
     const eredita = this._siteAllowedIn(origine, url);
     if (apriComunque) this._contaApriComunque(url);
     // Per il giudizio sui siti il popup resta chiesto dalla pagina: il clic su «Apri» è sulla notifica, non sul sito.
-    // Senza una scheda di partenza è l'«Apri comunque» della chat.
-    const da = (!origine || origine.isInternal) ? { tipo: 'filo' }
+    // Senza una scheda di partenza è l'«Apri comunque» della chat; da una pagina di Filo il clic su «Apri» è suo.
+    const da = (!origine || origine.isInternal) ? { tipo: 'filo', gesto: true }
       : { tipo: 'link', da: origine._urlNavigato || origine.view.webContents.getURL(), gesto: false };
     this.openTab(url, {
       activate: true,
@@ -5704,8 +5713,8 @@ class TabManager {
       const perIndice = urls.map((url, i) => {
         // Una scheda su un sito della lista torna sulla pagina «Sito bloccato»:
         // non sparisce dalla sessione e il sito non si riapre da solo (#590).
-        // Un file del computer nella sessione salvata l'aveva aperto l'utente: torna com'era.
-        const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo' }, idRimessa: ids[i], fileDelComputer: true, fileBase: basi[i], restoreScrollPct: letture[i] });
+        // Un file del computer nella sessione salvata l'aveva aperto l'utente: torna com'era. Nessuno l'ha chiesta adesso.
+        const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo', gesto: false }, idRimessa: ids[i], fileDelComputer: true, fileBase: basi[i], restoreScrollPct: letture[i] });
         const nata = id ? this.tabs.find((t) => t.id === id) : null;
         if (!nata) return null;
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
