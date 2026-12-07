@@ -124,6 +124,7 @@ function firma(el) {
   return {
     tag: el.localName,
     vero: vero(el),
+    ospita: (() => { try { return ospita(el, null); } catch (_) { return false; } })(),
     testo: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
     x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height,
   };
