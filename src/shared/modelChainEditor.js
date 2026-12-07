@@ -259,13 +259,15 @@
     // segmento a metà passato dallo stesso controllo del clic, così le due uscite salvano la stessa cosa (#590.5).
     let confermati = refs.slice();
     const conferme = [];
+    // Segmento → valore in attesa del giudizio del main: chi legge la fila intanto vede l'ultimo accettato.
+    const inVerifica = new Map();
 
     // `scrivendo`: il segmento è a metà, non ancora confermato né validato.
     function emit(scrivendo) { if (typeof onChange === 'function') onChange(!!scrivendo); }
     function getValue() {
       return refs.map((s, i) => {
         const v = s.trim();
-        if (!v || !validate || validate(v).ok) return v;
+        if (!inVerifica.has(i) && (!v || !validate || validate(v).ok)) return v;
         return String(confermati[i] || '').trim();
       }).filter(Boolean).join(', ');
     }
