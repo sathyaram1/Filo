@@ -24,6 +24,8 @@ try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo
 // Prima di ogni ascoltatore: una pagina che si riscrive non spegne Filo (#686.1).
 let riscrittura = null;
 try { riscrittura = require('./riscrittura.js')(); } catch (e) { console.error('[Filo CS] riscrittura', e); }
+let pezziAperti = null;
+try { pezziAperti = require('./pezziAperti.js')((si) => ipcRenderer.send('filo:pezzi-aperti', si)); } catch (e) { console.error('[Filo CS] pezzi aperti', e); }
 
 // Prima che nasca un riquadro: chi lo tocca mentre carica il suo indirizzo gli toglie il preload (#1560).
 try {
