@@ -449,17 +449,17 @@ test('#1698.1 — nella riga il ripiego del predefinito messo primo si salva una
 test('#1698.1 — l’owner toglie o rinomina il solo ripiego: la scelta resta col modello scelto, senza avviso', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const { registry, models } = await predefinitiConKimi(app);
-  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi, gemma' } }));
+  // Un ripiego che i modelli delle prove non hanno già: lo tiene solo il documento dell'owner.
+  const riserva = { provider: 'openrouter', model: 'google/gemma-4-31b-it', weights: 'open' };
+  await pubblica(app, { models: { ...models, filo_chat: 'deepseek, riserva' }, registry: { ...registry, riserva } });
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi, riserva' } }));
   const page = await openTab(OPTIONS_URL);
   await expect(page.locator('.sn-scelta-row[data-action="filo_chat"] .sn-chain-input')).toHaveCount(2, { timeout: 15_000 });
   await page.evaluate(() => {
     window.__avvisi = [];
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.SHOW_TOAST) window.__avvisi.push(m.text); });
   });
-  const rinominato = { ...registry, gemma3: registry.gemma };
-  delete rinominato.gemma;
-  const conGemma3 = Object.fromEntries(Object.entries(models).map(([a, c]) => [a, String(c).replace(/\bgemma\b/g, 'gemma3')]));
-  await pubblica(app, { models: conGemma3, registry: rinominato });
+  await pubblica(app, { models: { ...models, filo_chat: 'deepseek, riserva2' }, registry: { ...registry, riserva2: riserva } });
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi');
   expect((await effettive(app)).filo_chat).toBe('kimi');
   await expect(page.locator('.sn-scelta-row[data-action="filo_chat"] .sn-chain-input')).toHaveCount(1, { timeout: 8_000 });
