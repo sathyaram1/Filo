@@ -111,9 +111,8 @@ const metodi = {
       const p = document.createElement('p'); p.textContent = ${JSON.stringify(d.hint || '')};
       document.body.replaceChildren(t, p);
     } catch (e) {} })()`, false)).catch(() => {});
-    const ses = wc.session;
     Promise.resolve()
-      .then(() => inizioDaRete(ses, url))
+      .then(() => inizioDaRete(wc, url, pagina))
       .then((inizio) => Categorie.giudica(url, inizio))
       .catch(() => null)
       .then(() => this._catDopoCopertura(tab, wc, url, copertura));
