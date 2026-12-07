@@ -136,7 +136,9 @@ test('«metti qualcosa di più veloce sul correttore» senza nome: Filo legge i 
     { text: 'Fatto.' },
   ]);
   await scrivi(chat, 'metti qualcosa di più veloce sul correttore');
-  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/registro dei modelli/);
+  // Con le righe arriva come usarle: dire il modello di adesso e proporne uno dell'elenco (#1804.1).
+  await expect.poll(() => visto(app), { timeout: 10_000 })
+    .toMatch(/Nella riga «registro dei modelli» qui sopra ci sono i modelli che si possono usare adesso\. Prima di cambiare il modello di una funzione di' all'utente quello di adesso/);
   const tutto = await visto(app);
   // Il modello di adesso di ogni funzione e, per ogni modello usabile, prezzo e chi lo serve.
   expect(tutto).toMatch(/Dettatura \(trascrizione audio dal microfono\): /);
