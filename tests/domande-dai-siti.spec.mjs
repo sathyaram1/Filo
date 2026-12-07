@@ -293,6 +293,176 @@ test('le risposte d\'avvio di una pagina non cambiano se il messaggio dichiara l
   expect(esito.fpFalso, 'la protezione dall\'impronta è quella del sito vero').toBe(esito.fpVero);
 });
 
+// Gli ordini di aprire il microfono che la cornice della finestra riceve.
+async function seguiMicrofono(app) {
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__aperture1822 = [];
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const send = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (canale, msg, ...resto) => {
+      if (canale === 'shell:microfono' && msg && msg.azione === 'apri') globalThis.__aperture1822.push(msg.id);
+      return send(canale, msg, ...resto);
+    };
+  });
+  return () => app.evaluate(() => globalThis.__aperture1822.splice(0));
+}
+const MICROFONO_RIFIUTATO = `globalThis.SN_MICROFONO_CORNICE.apri({}).then(() => 'aperto', (e) => e.name)`;
+const MICROFONO_PARTE = `(globalThis.SN_MICROFONO_CORNICE.apri({}).catch(() => {}), 'partito')`;
+
+// #1822.1 — il microfono di Filo lo apre la cornice per la pagina: solo dopo un gesto dell'utente, nella scheda che guarda.
+test('il microfono di Filo si apre dopo un clic nella scheda in vista; non senza, né da una scheda di sfondo', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<h1>sfondo</h1>', { pubblico: true });
+  const page = await testServer.openReady(openTab, '<h1 id="h" style="font-size:40px">in vista</h1>');
+  const aperture = await seguiMicrofono(app);
+  const sfondo = dalPreload(app, (u) => u.startsWith('http://sito-pubblico.test'));
+  const davanti = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+
+  // La scheda di sfondo, toccata un attimo prima di passare all'altra: il gesto c'è, la vista no.
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const t = w._filoTabs.tabs.find((x) => String(x.url || '').startsWith('http://sito-pubblico.test'));
+    t.view.webContents._filoGestoAlle = Date.now();
+  });
+  expect((await sfondo(MICROFONO_RIFIUTATO)).risposta, 'da una scheda di sfondo').toBe('NotAllowedError');
+  expect((await davanti(MICROFONO_RIFIUTATO)).risposta, 'senza un gesto').toBe('NotAllowedError');
+  expect(await aperture(), 'la cornice ha ricevuto l\'ordine di aprire il microfono').toEqual([]);
+
+  await page.locator('#h').click();
+  expect((await davanti(MICROFONO_PARTE)).risposta).toBe('partito');
+  await expect.poll(async () => (await aperture()).length, { message: 'dopo il clic la dettatura deve partire' }).toBe(1);
+});
+
+test('lo strato dell\'Aiuto sopra la scheda apre il microfono dopo un clic su di lui, non da solo', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<h1>sito</h1>');
+  const aperture = await seguiMicrofono(app);
+  const nelloStrato = (codice) => app.evaluate(async ({ BrowserWindow }, c) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const tm = w._filoTabs;
+    const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+    const s = tm.riquadri._strato(wc);
+    for (let i = 0; i < 100 && !s.pronta; i++) await new Promise((ok) => setTimeout(ok, 100));
+    if (!s.pronta) return { nonPronto: true };
+    if (c === 'clic') {
+      for (const type of ['mouseDown', 'mouseUp']) s.vista.webContents.sendInputEvent({ type, x: 4, y: 4, button: 'left', clickCount: 1 });
+      await new Promise((ok) => setTimeout(ok, 300));
+      return { cliccato: true };
+    }
+    return { risposta: await s.vista.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: c }]) };
+  }, codice);
+  expect(await nelloStrato(MICROFONO_RIFIUTATO), 'lo strato senza un clic').toEqual({ risposta: 'NotAllowedError' });
+  expect(await nelloStrato('clic')).toEqual({ cliccato: true });
+  expect((await nelloStrato(MICROFONO_PARTE)).risposta).toBe('partito');
+  await expect.poll(async () => (await aperture()).length, { message: 'dopo il clic sull\'Aiuto la dettatura deve partire' }).toBe(1);
+});
+
+// #1822.1 — il segno «clic sull'interfaccia di Filo» mandato dal sito, senza un input dell'utente, non vale come gesto.
+test('il segno di un clic su Filo mandato dal sito non cancella il dizionario né fa riscattare un invito', async ({ app, openTab, testServer }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+  await testServer.openReady(openTab, '<h1>sito</h1>');
+  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+  const segno = await app.evaluate(({ BrowserWindow, ipcMain }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const wc = w._filoTabs.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || ''))).view.webContents;
+    const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
+    for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
+    return ev.returnValue;
+  });
+  expect(segno).toBe(true);
+  const tolto = await sito(`chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)`);
+  expect(tolto.nonTrovata || tolto.errore).toBeFalsy();
+  const invito = await sito(chiedi('wallet_invite_open', { link: 'https://filo.red/i/AAAA2222' }));
+  expect({
+    dizionario: await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null)),
+    invito: invito.risposta?.code,
+  }).toEqual({ dizionario: ['Sathya', 'Filo'], invito: 'forbidden' });
+});
+
+// #1822.1 — «in vista» è la regola di foto e appunti: con la finestra ridotta a icona nessuna scheda lo è.
+test('con la finestra ridotta a icona la scheda attiva non apre schede né va a schermo intero', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<h1>sito</h1>');
+  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+  const ridotta = (si) => app.evaluate(({ BrowserWindow }, s) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    if (s) { w.__isMinimized = w.isMinimized; w.isMinimized = () => true; } else if (w.__isMinimized) { w.isMinimized = w.__isMinimized; }
+  }, si);
+  const altra = testServer.html('<h1>altra</h1>');
+  await ridotta(true);
+  try {
+    for (const [tipo, extra] of [['open_new_tab', { url: altra }], ['toggle_fullscreen', {}]]) {
+      expect((await sito(chiedi(tipo, extra))).risposta, tipo).toMatchObject({ ok: false, code: 'forbidden' });
+    }
+  } finally { await ridotta(false); }
+  expect((await sito(chiedi('open_new_tab', { url: altra }))).risposta?.code, 'con la finestra in vista sì').not.toBe('forbidden');
+});
+
+// #1822.1 — il collegamento d'invito che il sito fa aprire ha lo stesso margine della voce d'invito del menu.
+test('un collegamento d\'invito aperto dal sito qualche secondo dopo il clic dell\'utente si riscatta', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<button id="b" style="font-size:30px">Riscatta</button>');
+  await app.evaluate(() => {
+    globalThis.__inviti1822 = [];
+    globalThis.SN_WALLET_MAIN.portaDentroInvito = (codice) => { globalThis.__inviti1822.push(codice); };
+  });
+  await page.locator('#b').click();
+  // Il sito chiede al suo server, e solo dopo apre l'invito: oltre i cinque secondi del vecchio margine.
+  await new Promise((ok) => setTimeout(ok, 6500));
+  await page.evaluate(() => { location.href = 'filo://invito/AAAA2222'; });
+  await expect.poll(() => app.evaluate(() => globalThis.__inviti1822), { message: 'l\'invito chiesto dopo il clic è rimasto fermo' })
+    .toEqual(['AAAA2222']);
+});
+
+// #1822.1 — i cancelli della consegna di #1822 provati sul codice che l'app usa, col loro lato che passa.
+test('dal sito: campo solo col testo dell\'Aiuto, premio fisso senza saldo, paese sulla proposta mostrata, miniatura tenuta', async ({ app, shell, openTab, testServer }) => {
+  const PRIMA = `data:image/png;base64,${PNG_1PX.toString('base64')}`;
+  await shell.evaluate(async (miniatura) => {
+    await window.filoShell.message({ type: 'save_page', page: { url: 'https://banca.example/conto', title: 'Conto', thumbnail: miniatura } });
+  }, PRIMA);
+  await testServer.openReady(openTab, '<h1>sito</h1>');
+  const esito = await app.evaluate(async ({ BrowserWindow }, { origine }) => {
+    const rq = process.mainModule.require;
+    const Risposte = rq(rq('node:path').join(process.cwd(), 'src/main/services/risposteAiuto.js'));
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const tm = w._filoTabs;
+    const tab = tm.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || '')));
+    const wc = tab.view.webContents;
+    const sito = { tab: { id: tab.id, url: wc.getURL() }, url: wc.getURL(), wc, win: w, frame: wc.mainFrame, interna: false, isShell: false };
+    const chiedi = (msg) => { wc._filoGestoUiAlle = Date.now(); return globalThis.SN_HANDLE_MESSAGE(msg, sito); };
+    const daFilo = (msg) => globalThis.SN_HANDLE_MESSAGE(msg, { url: origine, interna: true });
+    const out = {};
+
+    out.campoScelto = await chiedi({ type: 'controlla_campo', testo: 'Mario Rossi, via Roma 3' });
+    Risposte.ricorda(wc, JSON.stringify({ fill: 'Mario Rossi, via Roma 3' }));
+    out.campoDellAiuto = await chiedi({ type: 'controlla_campo', testo: 'Mario Rossi, via Roma 3' });
+
+    const saldo = async () => (await daFilo({ type: 'get_credits' })).credits.balance;
+    const prima = await saldo();
+    out.premio = await chiedi({ type: 'credits_award_feedback', credits: 1000, ref: 'prova-1822' });
+    out.crescita = (await saldo()) - prima;
+
+    const proxy = [];
+    tm.setTabProxy = async (id, paese) => { proxy.push(paese); return { ok: true, finto: true }; };
+    tm._geoBroadcastPropose(tab, wc.getURL(), 'us', 'Stati Uniti');
+    out.altroPaese = await chiedi({ type: 'geo_propose_accept', country: 'de' });
+    out.paese = await chiedi({ type: 'geo_propose_accept', country: 'us' });
+    out.paeseDiNuovo = await chiedi({ type: 'geo_propose_accept', country: 'us' });
+    out.proxy = proxy;
+
+    out.risalvata = (await chiedi({ type: 'save_page', page: { url: 'https://banca.example/conto', title: 'Sito', thumbnail: 'data:image/png;base64,QUJD' } })).ok;
+    const voce = (await daFilo({ type: 'get_saved_pages' })).pages.find((p) => p.url === 'https://banca.example/conto');
+    out.miniatura = voce && voce.thumbnail;
+    return out;
+  }, { origine: 'filo://home/home.html' });
+  expect(esito.campoScelto, 'un testo scelto dal sito non si giudica').toEqual({ ok: true, blocca: true, frase: 'non ho scritto nel campo' });
+  expect(esito.campoDellAiuto, 'il testo di una risposta dell\'Aiuto sì').toEqual({ ok: true, blocca: false, frase: '' });
+  expect(esito.premio, 'il premio è quello di Filo, e il saldo non torna al sito').toEqual({ ok: true, credits: 5 });
+  expect(esito.crescita).toBe(5);
+  expect(esito.altroPaese).toMatchObject({ ok: false, error: 'forbidden' });
+  expect(esito.paese, 'la proposta mostrata si accetta').toEqual({ ok: true, finto: true });
+  expect(esito.paeseDiNuovo, 'una volta sola').toMatchObject({ ok: false, error: 'forbidden' });
+  expect(esito.proxy).toEqual(['us']);
+  expect(esito.risalvata).toBe(true);
+  expect(esito.miniatura, 'la miniatura scelta prima resta').toBe(PRIMA);
+});
+
 // #1527 — un riquadro apre un pannello nella pagina sopra dopo il menu di Filo aperto lì, o un tasto di Filo.
 test('dal menu aperto in un riquadro d\'altra origine «Invia feedback» si apre nella pagina; senza scelta il riquadro non lo apre', async ({ app, openTab, testServer }) => {
   const dentro = testServer.html('<p id="p" style="font-size:28px;margin:20px">testo del riquadro</p>', { pubblico: true });
