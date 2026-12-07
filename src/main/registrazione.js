@@ -35,11 +35,11 @@ function cartellaLavoro() {
 
 function piattaforma() { return (sistema && sistema.piattaforma) || process.platform; }
 
-// Il selettore del sistema c'è da macOS 15 (Darwin 24): lì lo schermo si sceglie nella finestra di macOS.
-function selettoreDiSistema() {
-  if (sistema && 'selettore' in sistema) return !!sistema.selettore;
-  if (process.platform !== 'darwin') return false;
-  return Number(String(os.release()).split('.')[0]) >= 24;
+const Fonti = () => require('./services/fontiSchermo');
+// 'mac' | 'wayland' | '': chi sceglie lo schermo (fontiSchermo.js).
+function selettore() {
+  if (sistema && 'selettore' in sistema) return sistema.selettore || '';
+  return Fonti().selettore();
 }
 
 function statoPermesso(tipo) {
