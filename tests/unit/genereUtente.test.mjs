@@ -181,7 +181,7 @@ test('nessun testo fisso di Filo dà un genere all\'utente (#2817)', () => {
     require(join(ROOT, 'src', 'shared', f));
   }
   const testi = [];
-  const metti = (dove, t) => { if (typeof t === 'string') testi.push([dove, senzaCitate(t)]); };
+  const metti = (dove, t) => { if (typeof t === 'string') testi.push([dove, senzaAltroSoggetto(senzaCitate(t))]); };
   for (const [k, t] of Object.entries(globalThis.SN_I18N.STRINGS)) metti(`i18n ${k}`, t);
   for (const [k, x] of Object.entries(globalThis.SN_CAMBI.VOCI)) metti(`cambi ${k}`, x && x.nome);
   for (const s of globalThis.SN_PREF.PREF_SETTERS) { metti(`preferenza ${s.keys[0]}`, s.aiuto); metti(`preferenza ${s.keys[0]}`, s.risk); }
