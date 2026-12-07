@@ -156,6 +156,7 @@
       ...(u.tagliato ? { urlTagliato: true } : {}),
       ...(t.tagliato ? { titleTagliato: true } : {}),
       favicon,
+      ...(dichiarata ? { faviconDaChiedere: dichiarata } : {}),
       // Colore identità del sito (§1.2): serve all'ordine cromatico in archivio.
       identityColor: meta.identityColor || null,
       openedAt: meta.openedAt || null,
