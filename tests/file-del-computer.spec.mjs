@@ -915,7 +915,7 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
     return ultimo;
   };
 
-  const word = await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/);
+  const word = await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/m);
   expect(word.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
   const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /lettera\.docx/ });
   await expect(carta).toBeVisible({ timeout: 8000 });
