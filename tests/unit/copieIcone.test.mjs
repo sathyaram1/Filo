@@ -719,4 +719,15 @@ test('risalvata da una scheda che ha visto dichiarare l’icona, la voce chiusa 
   const r4 = (await S.list()).find((p) => p.id === 'r4');
   assert.equal(r4.faviconDaChiedere, undefined);
   assert.equal(r4.iconaAssente, IconeVecchie.ASSENTE);
+
+  // La scorciatoia, quando la pagina non prende il salvataggio, chiama dal main senza mittente: icona, indirizzo dichiarato e
+  // proxy li porta lei, e non vanno persi.
+  const { handleMessage } = require(join(ROOT, 'src', 'main', 'services', 'handlers.js'));
+  await handleMessage({ type: MSG.SAVE_PAGE, page: { url: 'https://scorciatoia.test/p', title: 'Bloccata', favicon: dato(PNG), faviconDaChiedere: '' } });
+  await handleMessage({ type: MSG.SAVE_PAGE, page: { url: 'https://scorciatoia-senza.test/p', title: 'Senza', favicon: '', faviconDaChiedere: 'https://scorciatoia-senza.test/i.png' } });
+  await handleMessage({ type: MSG.SAVE_PAGE, page: { url: 'https://scorciatoia-proxy.test/p', title: 'Proxy', favicon: '' }, proxy: { country: 'us' } });
+  const dopo = await S.list();
+  assert.match(dopo.find((p) => p.url === 'https://scorciatoia.test/p').favicon, /^filo:\/\/icone\//, 'la copia della scheda è andata persa');
+  assert.equal(dopo.find((p) => p.url === 'https://scorciatoia-senza.test/p').faviconDaChiedere, 'https://scorciatoia-senza.test/i.png');
+  assert.equal(dopo.find((p) => p.url === 'https://scorciatoia-proxy.test/p').proxy?.country, 'us', 'la voce dal proxy si chiederebbe fuori dal proxy');
 });
