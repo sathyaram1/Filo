@@ -104,6 +104,6 @@ async function nascondiRiquadro(url, selettore, nota) {
 }
 
 module.exports = {
-  configureFromSettings, pubblicitaConsentita, popupConsentito, cssRiquadri, sitoDi, inElenco, sitoInElenco, nascondiRiquadro,
+  configureFromSettings, pubblicitaConsentita, popupConsentito, cssRiquadri, testiRiquadri, sitoDi, inElenco, sitoInElenco, nascondiRiquadro,
   togliRiquadro, bloccoDeiSiti,
 };
