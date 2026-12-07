@@ -190,10 +190,14 @@ function escPrimaAFilo(e, ascolto, UI) {
 // Riscritto il documento, i suoi ascolti vengono prima dei nostri e il primo qui sopra non è più primo (#859.1): l'Esc lo
 // prende il main e lo manda qui, ai nostri ascolti; se nessuno lo ferma torna alla pagina (src/main/escAiPezziDiFilo.js).
 // Non è segnato come nostro: il primo ascolto, che lo anticiperebbe una seconda volta, lo lascia passare.
-ipcRenderer.on('filo:esc-dal-main', (_event, giro) => {
+ipcRenderer.on('filo:esc-dal-main', (_event, giro, mod) => {
   let usato = false;
   try {
-    const tasto = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true });
+    const con = new Set(Array.isArray(mod) ? mod : []);
+    const tasto = new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true,
+      shiftKey: con.has('shift'), ctrlKey: con.has('control'), altKey: con.has('alt'), metaKey: con.has('meta'),
+    });
     if (riscrittura && typeof riscrittura.anticipa === 'function') usato = riscrittura.anticipa(tasto, null);
   } catch (_) {}
   try { ipcRenderer.send('filo:esc-usato', giro, !!usato); } catch (_) {}

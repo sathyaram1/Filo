@@ -957,13 +957,7 @@ class TabManager {
     const wc = tab?.view?.webContents;
     if (!wc || wc.isDestroyed?.()) return false;
     const type = globalThis.SN_MSG?.MSG?.ESC_INOLTRATO || 'esc_inoltrato';
-    // Al frame con cui l'utente sta interagendo (#405): un menu aperto dentro un riquadro
-    // incorporato vive lì, e mandarlo al frame principale lo lascerebbe aperto.
-    let frame = null;
-    try {
-      const attivo = wc._filoActiveFrame;
-      frame = (attivo && !attivo.detached ? attivo : null) || wc.focusedFrame || wc.mainFrame;
-    } catch (_) { frame = null; }
+    const frame = EscAiPezziDiFilo.frameDellEsc(wc);
     try {
       if (frame && !frame.detached) frame.send('filo:broadcast', { type });
       else wc.send('filo:broadcast', { type });
@@ -3894,10 +3888,11 @@ class TabManager {
         event.preventDefault();
         return;
       }
-      // Sullo schermo pieno del video l'Esc che Filo non usa è l'uscita, come per il browser che se lo prende.
-      if (EscAiPezziDiFilo.tasto(wc, input, (w) => {
+      // Solo a schermo intero: fuori l'Esc resta della pagina, subito e coi suoi tasti (#1715.1). Sullo schermo pieno
+      // del video l'Esc che Filo non usa è l'uscita, come per il browser che se lo prende.
+      if (this.contentFullscreen && EscAiPezziDiFilo.tasto(wc, input, (w, mod) => {
         if (this.schermoPienoDi(w)) this.setContentFullscreen(false);
-        else EscAiPezziDiFilo.allaPagina(w);
+        else EscAiPezziDiFilo.allaPagina(w, mod);
       })) {
         event.preventDefault();
         return;
