@@ -136,7 +136,7 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     listino: l,
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
     catalogoPesi: ultimo ? ultimo.pesi : null,
-    pesiCondivisi: pesiCondivisi(d),
+    pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
     predefiniti: predefiniti(d),
   };
 }
