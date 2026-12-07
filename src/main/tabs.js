@@ -1837,7 +1837,7 @@ class TabManager {
     if (s && (s.prima.length || s.dopo.length)) tab.storia = { prima: s.prima.slice(), dopo: s.dopo.slice() };
     if (voce.colore) this.setTabIdentityColor(id, voce.colore);
     if (tab._rinviata) {
-      if (voce.titolo) { tab.title = voce.titolo; tab._titoloInAttesa = false; }
+      if (voce.titolo) tab.title = voce.titolo;
       if (/^data:image\//.test(voce.icona || '')) tab.favicon = voce.icona;
     }
     // Tornata aperta resta la musica che suonava: «rimettimi la musica» riprende lei, non ne riapre una copia (#1686).
