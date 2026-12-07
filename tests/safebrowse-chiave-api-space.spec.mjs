@@ -76,3 +76,18 @@ test('lo Space aperto al suo indirizzo: la chiave sola ha l\'avviso leggero; la 
   expect((await copertura(app)).coperta).toBe(true);
   expect(await striscia(app)).toHaveLength(1);
 });
+
+test('uno Space con la sola chiave API che dopo un pulsante chiede la password dell\'account: dall\'avviso leggero a quello pieno', async ({ app, openTab }) => {
+  await servi(app);
+  await openTab('https://qualcuno-poi729.hf.space/');
+  await expect.poll(() => striscia(app), { timeout: 12_000 }).toHaveLength(1);
+  await finite(app);
+  expect((await copertura(app)).coperta).toBe(false);
+  expect(await livello(app)).not.toBe('sospetto');
+
+  const t0 = Date.now();
+  await clicVero(app, '#entra');
+  await expect.poll(() => livello(app), { timeout: 12_000 }).toBe('sospetto');
+  await expect.poll(async () => (await copertura(app)).coperta, { timeout: 5000 }).toBe(true);
+  console.log(`[misura] avviso pieno dopo la password comparsa: ${Date.now() - t0} ms`);
+});
