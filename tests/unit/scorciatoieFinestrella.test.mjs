@@ -99,8 +99,55 @@ function scena() {
   BrowserWindowStub.getAllWindows = () => [normale.win, incognito.win, finestrella];
   BrowserWindowStub.getFocusedWindow = () => finestrella;
   portateDavanti.length = 0;
+  ridai.finestra = normale.win;
+  ridai.ridate = 0;
   return { normale, incognito, finestrella, premi: vistaNellaFinestrella(finestrella) };
 }
+
+// Una voce della barra dei menu, cliccata.
+function voceDellaBarra(etichetta) {
+  const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const piatte = (vv) => vv.flatMap((v) => [v, ...(Array.isArray(v.submenu) ? piatte(v.submenu) : [])]);
+  const voce = piatte(template('win32')).find((v) => v.label === etichetta);
+  assert.ok(voce && typeof voce.click === 'function', `manca la voce «${etichetta}»`);
+  return () => voce.click(voce, null, {});
+}
+
+const aiuti = (tab) => tab.ricevuti.filter((m) => m.command === 'open-help-sidebar').length;
+
+// #2934.1 — tasto e barra dei menu seguono la stessa regola anche quando la finestra d'origine non c'è più.
+test('chiusa la finestra in incognito, dalla sua finestrella né Alt+H né le voci della barra toccano la normale', async () => {
+  const { normale, incognito, finestrella, premi } = scena();
+  incognito.win.distrutta = true;
+  BrowserWindowStub.getAllWindows = () => [normale.win, finestrella];
+  assert.equal(premi(lettera('h')), true, 'Alt+H resta di Filo, non va al sito');
+  await voceDellaBarra('Assistente laterale')();
+  await voceDellaBarra('Barra laterale')();
+  await attesa();
+  assert.equal(aiuti(normale.tab), 0, 'l\'Aiuto non si apre nella normale');
+  assert.equal(normale.win._filoTabs.barra.aperte, 0, 'la barra laterale della normale resta com\'era');
+  assert.deepEqual(portateDavanti, [], 'la normale non viene portata davanti');
+  assert.equal(ridai.ridate, 0, 'e non viene ridata');
+});
+
+test('chiusa la finestra normale, Alt+H dalla sua finestrella fa quello che fa la voce della barra: l\'Aiuto nella normale ridata', async () => {
+  const { normale, finestrella: diIncognito } = scena();
+  const vecchia = finestraConSchede('vecchia');
+  const finestrella = finestrellaDi(vecchia.win);
+  vecchia.win.distrutta = true;
+  BrowserWindowStub.getAllWindows = () => [diIncognito._filoOrigine, finestrella];
+  BrowserWindowStub.getFocusedWindow = () => finestrella;
+  const premi = vistaNellaFinestrella(finestrella);
+  assert.equal(premi(lettera('h')), true);
+  await attesa();
+  assert.equal(aiuti(normale.tab), 1, 'il tasto apre l\'Aiuto nella normale ridata');
+  assert.equal(aiuti(diIncognito._filoOrigine._filoTabs.tabs[0]), 0, 'mai nell\'incognito');
+  await voceDellaBarra('Assistente laterale')();
+  await attesa();
+  assert.equal(aiuti(normale.tab), 2, 'la voce della barra fa lo stesso');
+  assert.equal(aiuti(diIncognito._filoOrigine._filoTabs.tabs[0]), 0);
+  assert.ok(portateDavanti.includes(normale.win), 'la normale torna davanti');
+});
 
 test('Alt+S, Alt+E e Alt+T da una finestrella in incognito non toccano nessuna scheda dietro', async () => {
   const { normale, incognito, premi } = scena();
