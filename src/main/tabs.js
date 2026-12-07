@@ -395,10 +395,11 @@ function avvisaIndirizzoFermato(rawUrl, win) {
 // e allora lo dice. Un'app chiesta da un sito passa dalla sua domanda, col suo gesto; quella chiesta da Filo dall'avviso.
 function fermaNavigazione(rawUrl, ctx) {
   if (invitoFermato(rawUrl, ctx) || openExternalScheme(rawUrl)) return true;
-  const wc = ctx && ctx.wc;
+  const wc = ctx && ctx.wc && !ctx.wc.isDestroyed?.() ? ctx.wc : null;
   const win = ctx && ctx.win;
-  if (wc && !wc.isDestroyed?.() && appDallaPagina(wc, rawUrl, Permessi.gestoDellUtente(wc), win)) return true;
-  if (!(wc && Permessi.classifica(urlDi(wc)).origine) && chiediAppDaFilo(rawUrl, win)) return true;
+  let daFilo = !wc;
+  try { daFilo = daFilo || Permessi.classifica(wc.getURL()).filo === true; } catch (_) {}
+  if (daFilo ? chiediAppDaFilo(rawUrl, win) : appDallaPagina(wc, rawUrl, Permessi.gestoDellUtente(wc), win)) return true;
   avvisaIndirizzoFermato(rawUrl, win);
   return false;
 }
