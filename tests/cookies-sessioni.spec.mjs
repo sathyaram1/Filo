@@ -361,8 +361,7 @@ test('i riquadri srcdoc leggono GPC dal loro primo script', async ({ openTab, te
     String(g.contentWindow.navigator.globalPrivacyControl);
   </script></body></html>`);
   const page = await openTab(url);
-  await page.waitForFunction(() => window.__s && Object.keys(window.__s).length === 5, null, { timeout: 10_000 });
-  expect(await page.evaluate(() => window.__s)).toEqual({
+  await expect.poll(() => page.evaluate(() => window.__s), { timeout: 10_000 }).toEqual({
     html: 'true', toccato: 'true', toccatoDaFuori: 'true', script: 'true', scriptToccato: 'true',
   });
 });
