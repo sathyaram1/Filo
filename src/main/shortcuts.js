@@ -127,6 +127,18 @@ function finestraDiFilo(ripiego) {
   try { return (BrowserWindow.getAllWindows?.() || []).find(viva) || null; } catch (_) { return null; }
 }
 
+// La finestra su cui agisce un gesto (tasto o lettera del doppio Ctrl) nato in `da`. Da una finestrella le azioni della
+// scheda e lo schermo intero non fanno niente: la scheda dietro aspetta l'accesso, come nella barra dei menu (#2031,
+// #1066). Quelle della finestra vanno alla sua d'origine, portata davanti; quelle del computer ci vanno e basta (#2866).
+// `portata`: 'scheda' | 'schermo' | 'finestra' | 'sistema'.
+function finestraDelGesto(da, portata) {
+  if (!eFinestrella(da)) return finestraDiFilo(da);
+  if (portata !== 'finestra' && portata !== 'sistema') return null;
+  const origine = origineDellaFinestrella(da);
+  if (origine && portata === 'finestra') { try { require('./window').portaDavanti(origine); } catch (_) {} }
+  return origine;
+}
+
 // L'Aiuto laterale e Salva per dopo si contano qui, dove arrivano il tasto, la barra dei menu e chi altro li chiede
 // (#1461): la stessa azione dell'icona del tasto destro.
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
