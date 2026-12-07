@@ -345,11 +345,12 @@ test('riquadri vuoti scritti o creati dalla pagina leggono GPC come la pagina', 
 
 // Un riquadro col contenuto scritto nella pagina (srcdoc) ha il preload suo: il suo primo script legge il segnale, che
 // il riquadro sia nell'HTML o creato da uno script, toccato dalla pagina prima del load o no (#1805.2).
-test('i riquadri srcdoc leggono GPC dal loro primo script', async ({ openTab, testServer }) => {
+test('i riquadri srcdoc leggono GPC dal loro primo script, anche in incognito e in Privacy massima', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(120_000);
   const dentro = (nome) => `<script>parent.postMessage({ srcdoc: '${nome}', gpc: String(navigator.globalPrivacyControl) }, '*')</script>`;
   const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const js = (s) => JSON.stringify(s).replace(/<\//g, '<\\/');
-  const url = testServer.html(`<!doctype html><html><head><script>
+  const pagina = () => testServer.html(`<!doctype html><html><head><script>
     window.__s = {};
     addEventListener('message', (e) => { if (e.data && e.data.srcdoc) window.__s[e.data.srcdoc] = e.data.gpc; });
   </script></head><body>
@@ -361,10 +362,31 @@ test('i riquadri srcdoc leggono GPC dal loro primo script', async ({ openTab, te
     var g = document.createElement('iframe'); g.srcdoc = ${js(dentro('scriptToccato'))}; document.body.appendChild(g);
     String(g.contentWindow.navigator.globalPrivacyControl);
   </script></body></html>`);
-  const page = await openTab(url);
-  await expect.poll(() => page.evaluate(() => window.__s), { timeout: 10_000 }).toEqual({
-    html: 'true', toccato: 'true', toccatoDaFuori: 'true', script: 'true', scriptToccato: 'true',
-  });
+  const tutti = { html: 'true', toccato: 'true', toccatoDaFuori: 'true', script: 'true', scriptToccato: 'true' };
+  const letti = async (url) => {
+    let v = null;
+    await expect.poll(async () => {
+      for (const p of app.windows().filter((w) => { try { return !w.isClosed() && w.url() === url; } catch (_) { return false; } })) {
+        try { v = await p.evaluate(() => window.__s); if (v && Object.keys(v).length === 5) return true; } catch (_) {}
+      }
+      return false;
+    }, { timeout: 15_000 }).toBe(true);
+    return v;
+  };
+
+  const normale = pagina();
+  await openTab(normale);
+  expect(await letti(normale), 'finestra normale').toEqual(tutti);
+  await apriIncognito(app, shell);
+  const inc = pagina();
+  await apriInIncognito(app, inc);
+  expect(await letti(inc), 'incognito').toEqual(tutti);
+  await modalita(app, shell, 'privacy');
+  const priv = pagina();
+  await apriInIncognito(app, priv);
+  expect(await letti(priv), 'incognito con Privacy massima').toEqual(tutti);
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoIncognito)._filoTabs.tabs
+    .map((t) => t.partition || '')), 'la pagina in Privacy sta nel jar del suo sito').toContainEqual(expect.stringMatching(/-priv-/));
 });
 
 // Il preambolo arriva prima del primo script a ogni caricamento, non quasi sempre (#753: uno su trenta leggeva spento).
