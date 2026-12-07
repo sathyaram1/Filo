@@ -21,6 +21,8 @@ export const HOSTS = [
   'xn--mnchen-3ya.de', 'xn--80aswg.xn--p1ai',
   // Le due schede dello stesso sito dell'Aiuto di una scheda (#826).
   'example.org',
+  // Due nomi dello stesso sito: la lista dei bloccati vale per il nome, le eccezioni per il sito intero (#1813.1).
+  'm.sito.test', 'www.sito.test',
 ];
 
 export const test = filoTest.extend({
