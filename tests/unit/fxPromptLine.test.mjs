@@ -54,7 +54,7 @@ test('quello che il servizio scrive al posto della data non entra nel prompt', (
 
 test('i cambi stimati restano dichiarati stimati', () => {
   const riga = Fx.formatForPrompt({ rates: { USD: 1.08 }, date: '2026-01-01', stale: true });
-  assert.ok(Fx.stimatiIn(riga));
+  assert.ok(stimati(riga));
 });
 
 // #1260 — coi cambi di riserva la riga cominciava con «Cambi attuali»: chi selezionava «3000 rupie» leggeva
