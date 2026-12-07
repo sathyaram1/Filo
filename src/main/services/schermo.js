@@ -489,10 +489,10 @@ function crea({ sistema = null } = {}) {
     };
     // Le finestre tornate vuote si richiedono solo se la scelta non c'è: lo schermo e le pagine di Filo non aspettano
     // le riprove (#778.2).
-    let elencate = tutto ? await elenca({ finestre: { volte: 1 } }) : elencaFilo();
+    let elencate = tutto ? await elenca({ finestre: { volte: 1 }, da: da || {} }) : elencaFilo(da || {});
     let trovata = scegliIn(elencate);
     if (elencate.senzaFinestre && !trovata.scelta.voce) {
-      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true } });
+      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true }, da: da || {} });
       trovata = scegliIn(elencate);
     }
     const { nota, permesso } = elencate;
