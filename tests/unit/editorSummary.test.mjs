@@ -418,4 +418,42 @@ test('le letture di file dell\'Editor e di documenti scrivono le loro righe al m
       assert.ok(!c.includes(frase), `${nome} non riscrive «${frase}»`);
     }
   }
+  // #1702.1 — le pagine erano la terza copia degli avvisi della ripartizione.
+  const pagine = corpo('pageReadsForPrompt');
+  assert.match(pagine, /SN_FILO_CONTESTO\.avvisoRipartizione\(/, 'pageReadsForPrompt usa avvisoRipartizione');
+  for (const frase of ['non stava nella memoria', 'lasciata fuori', 'letta ma']) {
+    assert.ok(!pagine.includes(frase), `pageReadsForPrompt non riscrive «${frase}»`);
+  }
+  // L'avviso della copia scaricata dice la prima parte vuota con l'avviso di sempre, non con una frase sua.
+  const copia = corpo('avvisoCopiaScaricata');
+  assert.match(copia, /avvisoLettaInParte\(/);
+  assert.ok(!copia.includes('prima parte'), 'avvisoCopiaScaricata non riscrive la frase della prima parte');
+});
+
+// #1702.1 — un testo solo per pagine, documenti e file dell'Editor: cambia solo il soggetto, il genere e come rileggere.
+test('avvisoRipartizione: lo stesso avviso per pagine, documenti e file dell\'Editor', () => {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const pagina = (p) => FC.avvisoRipartizione({ soggetto: 'Pagina web', femminile: true, rileggi: (n) => `web(leggi) con lo stesso url e da: ${n}`, ...p });
+  const doc = (p) => FC.avvisoRipartizione({ soggetto: 'Documento "a.pdf"', rileggi: (n) => `file(leggi) e il percorso "a.pdf" e da: ${n}`, ...p });
+  const comune = (s) => s.replace(/web\(leggi\) con lo stesso url|file\(leggi\) e il percorso "a\.pdf"/g, 'Z')
+    .replace(/Pagina web|Documento "a\.pdf"/g, 'X').replace(/letta ma lasciata|letto ma lasciato/g, 'L')
+    .replace(/rileggerla|rileggerlo/g, 'R').replace(/\b(la|lo) rileggi\b/g, 'P');
+  for (const p of [{ da: 700, fuori: true }, { fino: 3000, totale: 9000 }]) assert.equal(comune(pagina(p)), comune(doc(p)), JSON.stringify(p));
+  assert.match(pagina({ da: 0, fuori: true }), /^\[Pagina web letta ma lasciata fuori: [\s\S]*Non rileggerla in questo turno; [\s\S]*la rileggi da solo con web\(leggi\)/);
+  assert.match(doc({ fino: 3000, totale: 9000 }), /^\[Letto fino al carattere 3000 su 9000: [\s\S]*non rileggerlo in questo turno[\s\S]*e da: 3000\.\]$/);
+});
+
+// #1702.1 — il taglio dell'inizio (chat dell'Editor, titolo, riassunto) e quello del seguito (chat di Filo) erano due
+// copie della stessa cura per le emoji: ora il primo è il secondo da 0.
+test('testoAlModello è il primo pezzo di pezzoAlModello, emoji al confine comprese', async () => {
+  for (const [testo, max] of [['abc', 10], ['a'.repeat(9) + '😀' + 'b', 10], ['a'.repeat(10) + '😀', 10], ['  ciao  ', 2]]) {
+    const t = SUM.testoAlModello(testo, max);
+    const p = SUM.pezzoAlModello(testo, 0, max);
+    assert.deepEqual(t, { testo: p.testo, letti: p.fino, totale: p.totale, tagliato: p.fino < p.totale }, JSON.stringify([testo, max]));
+  }
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(join(SHARED, 'editorSummary.js'), 'utf8');
+  const corpo = src.slice(src.indexOf('function testoAlModello('), src.indexOf('\n  }\n', src.indexOf('function testoAlModello(')));
+  assert.match(corpo, /pezzoAlModello\(/, 'testoAlModello taglia con pezzoAlModello');
+  assert.equal(src.split('0xD800').length - 1, 1, 'la cura delle emoji tagliate sta in un posto solo');
 });
