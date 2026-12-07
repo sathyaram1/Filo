@@ -55,6 +55,7 @@ documento.
   `tests/unit/proveRiconosconoFinestre.test.mjs`.
 - **Le finestrelle le conosce `src/main/finestrelle.js`.** Al cambio di schermo
   intero si chiudono tutte (resterebbero dov'erano, staccate da chi le aveva
-  aperte, #858.1); finché una dove si sceglie è aperta, la fila delle schede scesa
+  aperte, #858.1), e con loro il menu del tasto destro dentro le pagine e i loro
+  riquadri, dove F11 non arriva (#1715.1); finché una dove si sceglie è aperta, la fila delle schede scesa
   dal bordo non risale (#1343.2). Una finestrella nuova si aggiunge lì. Prova:
   `tests/schermo-intero-finestrelle.spec.mjs`.
