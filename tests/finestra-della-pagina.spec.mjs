@@ -250,13 +250,13 @@ test('la finestra della pagina che si porta davanti da sola resta dietro quando 
 // #737.14 — come nei browser la richiesta della pagina vale per qualche secondo dopo il clic, non solo durante.
 const attiva = async (app) => (await schede(app)).find((s) => s.attiva)?.titolo;
 async function dueVolte(app, page, atteso, { primo = '#a', secondo = '#a', dentro = page } = {}) {
-  if (typeof primo === 'string') await dentro.click(primo);
-  else await dentro.click(primo.selettore, { position: primo.position });
+  const premi = (dove) => (typeof dove === 'string' ? dentro.click(dove) : dentro.click(dove.selettore, { position: dove.position }));
+  await premi(primo);
   await expect.poll(async () => (await schede(app)).find((s) => s.titolo === atteso)?.attiva, { timeout: 8000 }).toBe(true);
   const n = (await schede(app)).length;
   await davanti(app, page.url());
   await page.waitForTimeout(400);
-  await dentro.click(secondo);
+  await premi(secondo);
   await expect.poll(() => attiva(app), { timeout: 6000 }).toBe(atteso);
   expect((await schede(app)).length, 'la stessa finestra di prima').toBe(n);
 }
