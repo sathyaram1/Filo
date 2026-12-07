@@ -223,6 +223,53 @@ test('sito: un’icona presa dalla pagina e lasciata sulla pagina resta sua, anc
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(prima + 1);
 });
 
+// #2890.2 — la pagina e i suoi riquadri incorporati sono documenti diversi: il gesto partito vale per tutta la scheda.
+// `sparisce`: il gioco toglie la pedina appena parte, e la fine del gesto non arriva a nessun frame.
+async function giocoConRiquadro(testServer, openTab, { sparisce = false } = {}) {
+  const url = testServer.asset(PNG, 'image/png');
+  const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh">
+    <img id="pedina" src="${url}" style="position:absolute;left:20px;top:20px;width:48px;height:48px">
+    ${sparisce ? `<script>document.getElementById('pedina').addEventListener('dragstart', (e) => {
+      setTimeout(() => e.target.remove(), 0);
+    });</script>` : ''}</body></html>`);
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
+    <body style="margin:0;height:100vh"><img id="fuori" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
+    <iframe src="${dentro}" style="position:fixed;left:300px;top:0;width:400px;height:400px;border:0"></iframe></body></html>`);
+  await expect.poll(() => page.frames().some((f) => f.url() === dentro && f !== page.mainFrame())).toBe(true);
+  await page.frames().find((f) => f.url() === dentro).waitForLoadState('domcontentloaded');
+  return { page, url };
+}
+
+test('sito con un riquadro: un’immagine che passa fra la pagina e il riquadro resta alla pagina; una da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const { page, url } = await giocoConRiquadro(testServer, openTab);
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, '#fuori', { x: 500, y: 200, files: [foto] });
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 500, y: 200, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+});
+
+test('sito con un riquadro: la pedina che sparisce mentre la trascini resta al gioco, e dopo un’immagine da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const { page, url } = await giocoConRiquadro(testServer, openTab, { sparisce: true });
+  const fr = page.frames().find((f) => f !== page.mainFrame());
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
+  await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  // Il mouse torna a muoversi sulla pagina, poi arriva un'immagine da un altro browser, lasciata nel riquadro.
+  await page.mouse.move(120, 300);
+  await page.mouse.move(140, 320);
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 500, y: 200, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+});
+
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"></head>
     <body style="margin:0;height:100vh"><input id="carica" type="file" style="position:fixed;left:0;top:0;width:400px;height:300px"></body></html>`);
