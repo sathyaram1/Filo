@@ -241,8 +241,8 @@ test('#1813.1: un annuncio in un riquadro incorporato, dello stesso sito o di un
   const nelRiquadro = async (suffisso) => {
     let f = null;
     await expect.poll(() => Boolean(f = tab.frames().find((x) => x.url().endsWith(suffisso))), { timeout: 8000 }).toBe(true);
-    await f.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-    await tab.waitForTimeout(800);
+    // I content script di un riquadro si montano al primo gesto: il tasto destro li sveglia e si rigioca.
+    await f.locator('#ad').waitFor();
     return f;
   };
   const stesso = await nelRiquadro('sito.test/banner');
