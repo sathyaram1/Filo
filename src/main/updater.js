@@ -249,7 +249,7 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     if (d.avvisa) contaAggiornamento('installazione_fallita_secondo_avviso', d.pronto.versione);
   }
   // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
-  const sparita = d.azione !== 'installa' && base.pronto && base.pronto.file && !fs.existsSync(base.pronto.file)
+  const sparita = d.azione !== 'installa' && base.pronto && installatoreSparito(base.pronto.versione, base.pronto.file)
     ? base.pronto.versione : null;
   const fallita = d.avvisa && d.pronto ? d.pronto.versione : null;
   if (sparita) d = { ...d, pronto: null };
