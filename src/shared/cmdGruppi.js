@@ -655,8 +655,14 @@
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
-    const righe = psCerta(c) ? unisciRighe : (l) => l;
+    const righe = psCerta(c) ? (l) => graffeSemplici(unisciRighe(l)) : (l) => l;
     return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+  }
+
+  // In PowerShell `${d}` è la variabile `$d`, scritta così per farle seguire `:` o lettere (`"${d}: …"`), e vale quanto
+  // `$($d)`, che si misura già (#1799.1). Gli altri `${…}` (`${env:x}`, `${C:\f}` che legge un file) restano com'erano.
+  function graffeSemplici(s) {
+    return s.replace(/'[^']*'|(?<!\$)\$\{([A-Za-z_]\w*)\}/g, (m, nome) => (nome ? `$($${nome})` : m));
   }
 
   // Istruzioni in fila con dei tubi (`$f | Measure-Object` dopo `$f = gci`, #1314), dove la shell è PowerShell: ognuna
