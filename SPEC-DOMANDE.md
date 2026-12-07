@@ -1078,9 +1078,12 @@ Com'è fatto dal #1153:
   prove importanti e gli unit verdi (#2501; la suite completa la riporta verde
   un compito settimanale, e a suite verde la versione si segna «stabile»).
 - **Stabile** (nuovo): una versione minor il lunedì alle 00:00. Esce solo se non
-  c'è nessun feedback di sicurezza a priorità 3 aperto. La domenica l'audit li
-  cerca; le routine hanno 24 ore per chiuderli. Se ne resta uno aperto, quella
-  settimana la minor non esce: nessuna domanda, lo dice la gestione del lavoro.
+  c'è nessun feedback di sicurezza a priorità 3 aperto. La domenica l'audit
+  apre i suoi rilievi al più a priorità 2 (tetto delle routine, #2713): la 3
+  la decide l'owner leggendo il rilievo, e solo allora scatta il freno. Le
+  routine hanno le ore che restano fra la sua decisione e il lunedì alle 00:00.
+  Se ne resta uno aperto, quella settimana la minor non esce: nessuna domanda,
+  lo dice la gestione del lavoro.
 
 L'utente sceglie il canale nelle impostazioni. Il canale stabile è per chi
 preferisce un'esperienza più ferma, con le verifiche fatte poco prima.
