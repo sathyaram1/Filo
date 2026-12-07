@@ -1034,7 +1034,6 @@
   // volo si aspetta che sia scritta (la bolla che la aspetta vive in questa memoria), poi si rilegge.
   function onChatChangedElsewhere(msg) {
     if (!msg || msg.type !== MSG.DECKS_CHAT_CHANGED || msg.clientId === chatClientId) return;
-    const deckId = String(msg.deckId || '');
     rileggiChat(String(msg.deckId || ''));
   }
 
