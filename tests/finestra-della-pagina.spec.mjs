@@ -310,19 +310,25 @@ test('«paga» fatto di un riquadro con la scritta, ridisegnato dal sito dopo il
 
 // #737.15 — la scritta su un'etichetta con un suo sfondo e il bordo arancione attorno sono un pulsante solo.
 const bordo = { selettore: '#a', position: { x: 5, y: 5 } };
-for (const [forma, { primo, secondo, ridisegna = false }] of [
-  ['prima sul bordo e poi sull\'etichetta', { primo: bordo, secondo: '#s' }],
-  ['prima sull\'etichetta e poi sul bordo', { primo: '#s', secondo: bordo }],
-  ['prima sull\'etichetta e poi sul bordo, ridisegnato dal sito dopo il clic', { primo: '#s', secondo: bordo, ridisegna: true }],
-]) {
-  test(`«paga» con la scritta su un'etichetta bianca, premuto ${forma}, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
-    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
-    const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
-      <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span></div>';
-        document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
-    await dueVolte(app, page, 'PAGAMENTO', { primo, secondo });
-  });
+async function conEtichetta(app, openTab, testServer, { primo, secondo, ridisegna = false }) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
+    <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span></div>';
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+  await dueVolte(app, page, 'PAGAMENTO', { primo, secondo });
 }
+
+test('«paga» con la scritta su un\'etichetta bianca, premuto prima sul bordo e poi sull\'etichetta, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await conEtichetta(app, openTab, testServer, { primo: bordo, secondo: '#s' });
+});
+
+test('«paga» con la scritta su un\'etichetta bianca, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await conEtichetta(app, openTab, testServer, { primo: '#s', secondo: bordo });
+});
+
+test('«paga» con la scritta su un\'etichetta bianca, ridisegnato dal sito dopo il clic sull\'etichetta, riporta davanti il pagamento premuto sul bordo', async ({ app, openTab, testServer }) => {
+  await conEtichetta(app, openTab, testServer, { primo: '#s', secondo: bordo, ridisegna: true });
+});
 
 test('un pulsante vero dentro il riquadro di «paga», che non paga, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
