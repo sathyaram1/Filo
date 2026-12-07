@@ -19,6 +19,11 @@ const RIPROVA_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 const ritardo = (tentativi) => Math.min(RIPROVA_MAX_MS, RIPROVA_PRIMA_MS * 4 ** Math.max(0, tentativi - 1));
 // Un indirizzo più lungo non è un'icona: la voce chiede quello solito del sito.
 const MAX_INDIRIZZO = 4096;
+// `iconaAssente` vale ASSENTE quando il sito ha detto «non c'è» anche nella sua home; il `true` della 0.3.1 non l'aveva letta,
+// e quella voce si richiede una volta (#1273.11).
+const ASSENTE = 2;
+// I siti che dicono se a mancare è la connessione: più d'uno, perché anche un sito che rispondeva può morire.
+const MAX_CONTROLLI = 3;
 
 const fuoriIncognito = (fn) => { try { return require('../shim/storage').runNormale(fn); } catch (_) { return fn(); } };
 
