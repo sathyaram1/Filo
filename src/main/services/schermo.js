@@ -390,16 +390,14 @@ function crea({ sistema = null } = {}) {
     return !!(s && s.has(String(id)));
   }
 
-  // Su Linux (X11) il sistema a volte risponde a vuoto (#778.1): uno schermo c'è sempre, e la finestra cercata era appena
-  // nell'elenco. Una risposta senza niente non è vera: si richiede, con una pausa, prima di dire che la finestra non c'è.
-  // Due volte: nel contenitore una richiesta rifatta subito è tornata vuota anche lei una volta su due.
-  async function fontiVere(opzioni) {
-    const tipi = opzioni.tipi || ['window', 'screen'];
-    const vera = (l) => (tipi.includes('screen') ? l.some((f) => f.tipo === 'schermo') : l.length > 0);
-    let l = await S().fonti(opzioni);
-    for (let i = 0; i < RIPROVE_FONTI && !vera(l); i++) {
-      await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
-      l = await S().fonti(opzioni);
+  // Un tipo per richiesta (#778.2): su X11 schermi e finestre chiesti insieme tornavano vuoti quasi una volta su due,
+  // lo schermo da solo mai. Una risposta vuota non è vera (le finestre di Filo ci sono sempre): si richiede con una pausa.
+  async function fontiVere(tipo, lato, { volte = 1 + RIPROVE_FONTI, pausaPrima = false } = {}) {
+    const suo = tipo === 'screen' ? 'schermo' : 'finestra';
+    let l = [];
+    for (let i = 0; i < volte && !l.length; i++) {
+      if (i > 0 || pausaPrima) await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
+      l = (await S().fonti({ tipi: [tipo], lato })).filter((f) => f.tipo === suo);
     }
     return l;
   }
