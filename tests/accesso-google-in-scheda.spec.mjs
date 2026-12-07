@@ -467,6 +467,7 @@ async function passaDallAzienda(app, pagina, azienda, torna = null) {
 }
 const salvateFra = (app) => app.evaluate(async () => ((await globalThis.SN_STORAGE.getRaw('sn_open_tabs', null)) || {}).tabs || []);
 const attiva = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activeId);
+const esiste = (app, id) => app.evaluate(({ BrowserWindow }, i) => !!BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === i), id);
 
 test('la scheda d\'accesso portata sulla home di Filo è dell\'utente: l\'icona del profilo non la riporta davanti, chiusa non annulla', async ({ app, shell, testServer }) => {
   const pagina = await googleFinto(app, testServer);
