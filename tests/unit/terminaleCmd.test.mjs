@@ -85,7 +85,7 @@ test('le altre shell restano sulla loro strada', () => {
 const CMD_FINTO = `#!/usr/bin/env node
 const fs = require('fs'); const path = require('path');
 let eco = !process.argv.slice(2).some((a) => a.toLowerCase() === '/q');
-let prompt = '$P$G'; let livello = 0; let resto = '';
+let prompt = '$P$G'; let livello = 0; let resto = ''; let occupato = false;
 const mostraPrompt = () => { if (eco) process.stdout.write('\\r\\n' + prompt.replace(/\\$_/g, '\\r\\n').replace(/\\$P/g, process.cwd()).replace(/\\$G/g, '>')); };
 function esegui(riga) {
   if (eco) process.stdout.write(riga + '\\r\\n');
