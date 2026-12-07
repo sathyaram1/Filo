@@ -742,12 +742,12 @@
   }
 
   // Il costo di un uso accanto a ogni modello (#819), come nelle Opzioni. Senza avviso: qui si decide il predefinito,
-  // che è proprio il metro dell'avviso.
+  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: i crediti.
   let stimaCtx = null;
   async function caricaStime() {
     let ctx = null;
     try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI });
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, perPredefiniti: true });
       if (r && r.ok && r.contesto) ctx = r.contesto;
     } catch (_) { ctx = null; }
     stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
