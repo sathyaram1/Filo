@@ -498,7 +498,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const testoDellEsito = (x, giro) => {
     const testo = toolResultText(x, giro);
     if (!LETTURE_COL_TETTO_DELL_EDITOR.has(String((x.action && x.action.type) || '').toUpperCase())) return esitoNelTetto(testo, x.rendered || x.action);
-    fileInteri.set(String(x.action._callId || ''), x.rendered || x.action);
+    fileInteri.set(GiroAzioni.perIlModello(x.action), x.rendered || x.action);
     return testo;
   };
   const conFileNelTetto = (m) => (m && m.role === 'tool' && fileInteri.has(m.tool_call_id)
@@ -739,8 +739,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     push('filo:answer', cambiStimati.length ? { ...payload, cambiStimati } : payload);
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
+  const idChiamate = GiroAzioni.idDelleChiamate();
   const onToolCall = canPush
-    ? (c) => push('filo:action', { kind: 'start', type: String(c.name || '').toUpperCase(), callId: c.id || '' })
+    ? (c) => push('filo:action', { kind: 'start', type: String(c.name || '').toUpperCase(), callId: idChiamate.id(c.id) })
     : null;
 
   // Indice COMPATTO delle capacità, sempre in contesto: l'agente sa SE Filo fa una cosa
@@ -1019,7 +1020,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (nuova.transcript.length >= String(o.transcript || '').length) continue;
       delete o.intera;
       Object.assign(o, nuova);
-      threadMessages[y.i] = Tools.toolMessage(y.x.action._callId, `${testoDellEsito(y.x, y.giro)}${y.coda}`);
+      threadMessages[y.i] = Tools.toolMessage(GiroAzioni.perIlModello(y.x.action),`${testoDellEsito(y.x, y.giro)}${y.coda}`);
       stretta = true;
     }
     return stretta;
@@ -1054,7 +1055,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const resta = tenere[k] ? visibile - (prima - tenere[k]) : 0;
       // Sotto il minimo un pezzo di pagina non serve al modello: resta il rimando.
       o.tenuti = resta >= globalThis.SN_FILO_CONTESTO.PAGINA_MIN / 2 ? resta : 0;
-      threadMessages[p.i] = Tools.toolMessage(p.x.action._callId, `${testoDellEsito(p.x, p.giro)}${p.coda}`);
+      threadMessages[p.i] = Tools.toolMessage(GiroAzioni.perIlModello(p.x.action),`${testoDellEsito(p.x, p.giro)}${p.coda}`);
       stretta = true;
     });
     return stretta;
@@ -1251,7 +1252,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // citare LO STESSO id, e la scheda ci riconosce l'azione già raccontata in diretta.
       const toolCalls = (Array.isArray(r.toolCalls) ? r.toolCalls : [])
         .map((c, i) => ({ ...c, id: String(c.id || '') || `call_${round}_${i}` }));
-      let actions = Tools ? Tools.toolCallsToActions(toolCalls) : [];
+      let actions = Tools ? Tools.toolCallsToActions(toolCalls).map(idChiamate.assegna) : [];
       // Il tetto ha tagliato gli argomenti di un'azione: il modello lo sa, e il turno si ferma con «Continua» invece di
       // rifare la stessa azione troppo lunga a ogni giro.
       const tagliataInAzione = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) && actions.some((a) => a._argsError);
@@ -1361,6 +1362,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
       });
+      idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
@@ -1393,7 +1395,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (chiude) {
         giroChiusura = [
           Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }),
-          ...results.map((x) => Tools.toolMessage(x.action._callId, testoDellEsito(x, { risposta: diRisposta }))),
+          ...results.map((x) => Tools.toolMessage(GiroAzioni.perIlModello(x.action), testoDellEsito(x, { risposta: diRisposta }))),
         ];
         exhausted = false;
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
@@ -1415,7 +1417,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       results.forEach((x, i) => {
         const giro = { risposta: diRisposta };
         const coda = fraLeNote && i === results.length - 1 ? ` ${RISPOSTA_FRA_LE_NOTE}` : '';
-        threadMessages.push(Tools.toolMessage(x.action._callId, `${testoDellEsito(x, giro)}${coda}`));
+        threadMessages.push(Tools.toolMessage(GiroAzioni.perIlModello(x.action), `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });
         const tipo = letturaRipartita(x);
