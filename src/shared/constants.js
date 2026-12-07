@@ -3797,6 +3797,7 @@
     pesiDichiaratiPer,
     registroConPesiCondivisi,
     hasOwnOpenrouterKey,
+    ownKeyFreedProviders,
     ownKeyExcludedProviders,
     excludedProvidersForKey,
     servedViolationOf,
