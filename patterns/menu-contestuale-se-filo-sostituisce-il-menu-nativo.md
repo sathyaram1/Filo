@@ -204,9 +204,10 @@ quello di Filo sta a Shift).
   aperto). Il sito annulla e un menu compare vicino al cursore: è suo. Non lo
   annulla, o lo annulla e basta (i siti che bloccano il tasto destro): compare il
   menu del browser, come con Shift, e chi ascoltava non conta più in quel punto e
-  sugli elementi dello stesso tipo (tag e classi suoi e del contenitore), non in
-  tutta la pagina: una posta mostra il menu sulle righe e non sul testo del
-  messaggio (#975.1).
+  sugli elementi dello stesso tipo, non in tutta la pagina: una posta mostra il
+  menu sulle righe e non sul testo del messaggio (#975.1). Il tipo è il cammino
+  intero fino al body (tag e classi, e gli id dei contenitori): due soli livelli
+  confondevano le righe di un elenco a tabella con la mail a tabella (#1707.1).
 - **Dove:** `src/preload/menu-del-sito.js`, il ponte in `src/preload/page-preload.js`,
   la voce in `src/content/content.js` (`statoMenuDelSito`, `conMenuDelSito`), la
   scelta per sito in `menuDelSito.siti` (`src/main/services/menuDelSito.js`).
