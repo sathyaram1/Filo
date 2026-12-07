@@ -93,20 +93,27 @@ function sorgenteSonda(nome) {
   }
   // Il ramo del tasto destro in uno smistamento (switch, if sul tipo): chi chiama lì, metodo dell'oggetto o funzione
   // globale, annulla il menu del browser? Le chiamate fuori da quel ramo non contano: una chiusura sui tasti annulla anche lei.
+  // Due passi di chiamate: il metodo del tasto destro di solito ne chiama un altro che disegna il menu.
   function chiamataCheAnnulla(s, su) {
-    var re = /contextmenu['"]/gi, m;
-    while ((m = re.exec(s))) {
-      var ramo = s.slice(m.index, m.index + 300).split(/\\bcase\\b|\\bbreak\\b|\\bdefault\\s*:/)[0];
+    var re = /contextmenu['"]/gi, m, visti = new Set();
+    function chiamati(testo, prof) {
       var c = /(?:\\bthis\\.|[^\\w$.]|^)([A-Za-z_$][\\w$]*)\\s*\\(/g, k;
-      while ((k = c.exec(ramo))) {
-        var nome = k[1], daThis = k[0].indexOf('this.') === 0, g = null;
-        if (/^(?:if|for|while|switch|return|function|typeof|new)$/.test(nome)) continue;
+      while ((k = c.exec(testo))) {
+        var nome = k[1], g = null;
+        if (/^(?:if|for|while|switch|return|function|typeof|new|catch)$/.test(nome)) continue;
         try {
-          if (daThis) g = su ? su[nome] : null;
+          if (k[0].indexOf('this.') === 0) g = su ? su[nome] : null;
           else if (Object.prototype.hasOwnProperty.call(window, nome)) g = window[nome];
         } catch (e) { g = null; }
-        if (typeof g === 'function' && ANNULLA.test(testoDi(g))) return true;
+        if (typeof g !== 'function' || visti.has(g) || visti.size > 40) continue;
+        visti.add(g);
+        var t = testoDi(g);
+        if (ANNULLA.test(t) || (prof > 1 && chiamati(t, prof - 1))) return true;
       }
+      return false;
+    }
+    while ((m = re.exec(s))) {
+      if (chiamati(s.slice(m.index, m.index + 300).split(/\\bcase\\b|\\bbreak\\b|\\bdefault\\s*:/)[0], 2)) return true;
     }
     return false;
   }
