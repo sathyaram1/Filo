@@ -258,7 +258,7 @@ function crea({
     // Senza risposta non si sa se i siti sono morti o manca la rete (Filo aperto su un portale, il risveglio dopo giorni):
     // le voci rimandate e quelle da forzare ripartono una volta, alla prima rete vista.
     if ((richieste.length || saltate) && reteViva !== true) attendiRete(ora, forza);
-    else if (reteViva === true) reteTornata();
+    else if (reteViva === true) reteTornata({ risposta: true });
     return { chieste: perChiave.size, cambiate, prossimo };
   }
 
