@@ -4274,6 +4274,7 @@ class TabManager {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = FileDelComputer.titoloDelFile(nuovo, url);
+        tab._titoloInAttesa = false;
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
