@@ -763,7 +763,7 @@
     if (vicino && vicino.isConnected && !nodi.includes(vicino)) nodi.unshift(vicino);
     // Chi l'ha nascosta da tastiera ritrova il fuoco su «Rimetti», non sulla pagina.
     const daTastiera = nodi.some((n) => n.contains(document.activeElement));
-    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0]) : null;
+    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0], appDi(nodi)) : null;
     const b = riga && riga.querySelector('button');
     if (riga) riga.hidden = true;
     let res = null;
