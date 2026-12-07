@@ -1284,7 +1284,7 @@ function parteDaParola(p) {
   return '';
 }
 function rigaScelta(s) {
-  return `${s.sotto ? `${s.sotto}.` : ''}${s.dominio} · ${NomiPermessi.etichetta(s)}`;
+  return `${sitoDaMostrare(s.origine)} · ${NomiPermessi.etichetta(s)}`;
 }
 function righeRicordate() {
   return scelteRicordate().map(rigaScelta);
