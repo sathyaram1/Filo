@@ -324,6 +324,20 @@ for (const [forma, { primo, secondo, ridisegna = false }] of [
   });
 }
 
+test('un pulsante vero dentro il riquadro di «paga», che non paga, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}
+    <div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c">Paga ora <button id="x">Togli il buono</button></div>
+    <script>document.getElementById('a').addEventListener('click', paga);document.getElementById('x').addEventListener('click', function (e) { e.stopPropagation(); });</script>`));
+  await page.click('#a', { position: { x: 5, y: 5 } });
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
+  await davanti(app, page.url());
+  await page.waitForTimeout(400);
+  await page.click('#x');
+  await page.waitForTimeout(1500);
+  expect(await attiva(app), 'il pulsante dentro fa la sua cosa, non è «paga»').toBe('NEGOZIO');
+});
+
 // Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.
 const icona = '<svg id="i" width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="#555"/></svg>';
 for (const [forma, attributi] of [
