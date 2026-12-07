@@ -754,6 +754,7 @@ const handlerCtx = {
   filoWin,
   broadcastToTabs,
   broadcastToFiloPages,
+  annunciaAlLato,
   annunciaCarteHome,
   annunciaBarraSiti,
   ambitoDellaFinestra,
