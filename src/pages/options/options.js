@@ -219,7 +219,8 @@
     const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain); }, {
       // Le regole della chat prima dell'OK (#1698.1): un nome che il registro non ha, e un modello che non partirebbe.
       validate: (ref) => { const v = adatto(ref); return v.ok ? nomeNoto(ref) : v; },
-      verifica: (ref) => partirebbe(action, ref),
+      // Chi serve il modello non si è saputo adesso (`incerto`): resta l'avviso sotto la fila, la scelta passa.
+      verifica: (ref) => partirebbe(action, ref).then((v) => (v.incerto ? { ok: true } : v)),
       isKnown: ModelChain.makeKnownCheck(regPredefinito),
       avvisoDi: (ref) => partirebbe(action, ref).then((v) => (v.ok ? '' : v.frase)),
       costoDi: (ref) => costoPredefinito(action, ref),
