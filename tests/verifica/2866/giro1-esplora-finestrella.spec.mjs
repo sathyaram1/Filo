@@ -1,4 +1,5 @@
-// #2866, verifica giro 1: le scorciatoie di Filo con davanti una finestrella di accesso nata da una finestra incognito.
+// #2866, verifica giro 1: le lettere del doppio Ctrl da una vista di Filo dentro la finestrella di accesso seguono le
+// stesse regole dei tasti (#2031, #1066): niente sulla scheda che aspetta l'accesso, niente schermo intero dietro.
 import { test, expect } from '../../fixtures/electron.mjs';
 
 function sitoConAccesso(testServer, marca) {
