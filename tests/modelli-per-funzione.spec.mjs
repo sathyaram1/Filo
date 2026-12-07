@@ -476,7 +476,7 @@ test('#1698.1 — confermato, si salva la catena che il main ha controllato, non
     type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: predefinito',
     _cateneModello: { filo_chat: 'gemma-lite' },
   }, { confirmed: true });
-  expect(r.executed, JSON.stringify(r.output)).toBe(true);
+  expect(r.executed, JSON.stringify(r)).toBe(true);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
   expect((await effettive(app)).filo_chat).toBe('deepseek, gemma');
 });
