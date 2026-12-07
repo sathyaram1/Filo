@@ -106,7 +106,7 @@ test('senza unità dichiarata il vicinato resta un ripiego, non sparisce', () =>
 });
 
 test('un\'unità che Filo non conosce non toglie le cifre né rompe il conto', () => {
-  assert.equal(risolvi('[[calc: 3*1.609 | km]] km'), '4,827 km');
+  assert.equal(risolvi('[[calc: 3*1.6093 | km]] km'), '4,8279 km');
   assert.equal(risolvi('[[calc: nonsenso | eur]]'), '—');
 });
 
