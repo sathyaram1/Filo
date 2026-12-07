@@ -74,7 +74,8 @@ module.exports = function register(on, ctx) {
     if (!web(url)) return { ok: false, error: 'Questa pagina non ha un sito' };
     const { sito, cambiata } = await Eccezioni.sitoInElenco(chi, url, dentro);
     if (!sito) return { ok: false, error: 'Questa pagina non ha un sito' };
-    if (cambiata && conAvviso) avvisa(win, chi, dentro, sito, { chi, url, dentro: !dentro });
+    // Già così: il clic non è muto, l'avviso dice com'è.
+    if (conAvviso) avvisa(win, chi, dentro, sito, cambiata ? { chi, url, dentro: !dentro } : null);
     return { ok: true, sito, cambiata };
   });
 
@@ -83,7 +84,7 @@ module.exports = function register(on, ctx) {
       ? indirizzoDellaScheda(msg.tabId) : String((sender && sender.tab && sender.tab.url) || '');
     if (!web(url)) return { web: false };
     let bloccato = false;
-    try { bloccato = !!require('../siteBlock').shouldBlockNavigation(url).block; } catch (_) {}
+    try { bloccato = await Eccezioni.inElenco('bloccati', url); } catch (_) {}
     return { web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato };
   });
 
