@@ -463,10 +463,10 @@
       try { await navigator.clipboard.writeText(testo); } catch (_) {}
       btn.textContent = 'Copiato';
       btn.classList.add('is-copied');
-      window.SN_AVVISI.aTempo(btn, 1200, () => {
+      window.SN_AVVISI.conferma(btn, () => {
         btn.textContent = etichetta;
         btn.classList.remove('is-copied');
-      }, { etichetta: true });
+      });
     });
   }
 
