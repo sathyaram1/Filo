@@ -652,7 +652,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   function riarmaPassaggio() {
     fermaTimerPassaggio();
     if (!passaggio || inModifica) return;
-    try { timerPassaggio = setTimeout(nascondiPassaggio, durataPassaggio); } catch (_) {}
+    try { timerPassaggio = setTimeout(nascondiPassaggio, durataInUso()); } catch (_) {}
   }
 
   function mostraDiPassaggio() {
