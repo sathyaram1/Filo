@@ -464,33 +464,42 @@ function crea({ sistema = null } = {}) {
     delete action._approvata;
     const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
-    const elencate = tutto ? await elenca() : elencaFilo();
-    const { nota, permesso } = elencate;
-    // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
-    const sua = scegliFilo(elencate.voci, 'filo', da || {});
-    const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
-    const soloFilo = tutto ? {} : { soloFilo: true };
-    let scelta;
-    if (mostrata && mostrata.id) {
-      const v = voci.find((x) => x.id === String(mostrata.id));
-      if (!v) {
-        return { esito: { executed: false, kept: false, output: { finestra: String(mostrata.nome || richiesta), errore: 'non è più aperta' } } };
+    const scegliIn = (elencate) => {
+      // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
+      const sua = scegliFilo(elencate.voci, 'filo', da || {});
+      const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
+      if (mostrata && mostrata.id) {
+        const v = voci.find((x) => x.id === String(mostrata.id));
+        return { voci, scelta: v ? { voce: v } : { persa: true } };
       }
-      scelta = { voce: v };
-    } else {
       const trova = (q) => {
         const s = scegliFilo(voci, q, da || {}) || scegli(voci, q);
         // Lo stesso titolo davanti e in una scheda dietro (una finestra che ripristina le schede): vale quella in vista.
         const inVista = s.ambigue ? s.ambigue.filter((v) => !v.dietro) : [];
         return inVista.length === 1 ? { voce: inVista[0] } : s;
       };
-      scelta = trova(richiesta);
+      let scelta = trova(richiesta);
       // Il nome vero vince: le note si tolgono solo se così non c'è, per una finestra che si chiamasse «… (schermo)».
       const pulita = scelta.nessuna ? senzaNote(richiesta) : richiesta;
       if (pulita && pulita !== richiesta) {
         const s = trova(pulita);
         if (!s.nessuna) scelta = s;
       }
+      return { voci, scelta };
+    };
+    // Le finestre tornate vuote si richiedono solo se la scelta non c'è: lo schermo e le pagine di Filo non aspettano
+    // le riprove (#778.2).
+    let elencate = tutto ? await elenca({ finestre: { volte: 1 } }) : elencaFilo();
+    let trovata = scegliIn(elencate);
+    if (elencate.senzaFinestre && !trovata.scelta.voce) {
+      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true } });
+      trovata = scegliIn(elencate);
+    }
+    const { nota, permesso } = elencate;
+    const { voci, scelta } = trovata;
+    const soloFilo = tutto ? {} : { soloFilo: true };
+    if (scelta.persa) {
+      return { esito: { executed: false, kept: false, output: { finestra: String(mostrata.nome || richiesta), errore: 'non è più aperta' } } };
     }
     if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
