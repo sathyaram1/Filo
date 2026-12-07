@@ -175,6 +175,11 @@ function bytesDi(ses, url, { interna, cookie, sonda }) {
   return Promise.resolve({});
 }
 
+// L'ultima volta che un sito ha dato un'icona vera dalla rete, da qualunque scheda o giro: dice a iconeVecchie.js che la
+// connessione c'era. Un portale non dà immagini, quindi non la tiene viva.
+let reteVista = 0;
+const reteVistaAlle = () => reteVista;
+
 // `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
 // `cookie: false` per chi chiede l'icona senza avere il sito aperto: a quel sito non si dice chi la vuole.
 // I cookie vanno solo a un'icona del sito di `pagina`: a un altro la pagina darebbe i soli SameSite=None, inutili a un'icona.
