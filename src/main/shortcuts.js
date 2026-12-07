@@ -347,10 +347,10 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   if (presa === AVANTI) return AVANTI;
   if (presa) return null;
   // Pagina che non l'ha presa (ancora in caricamento, bloccata): si salva comunque, prima della miniatura.
-  // Il sito che non ha ancora risposto lascia alla scheda «Nuova scheda» (tabs.js): la carta prende il titolo arrivato
+  // Il sito che non ha ancora risposto lascia alla scheda il titolo di Filo (tabs.js): la carta prende il titolo arrivato
   // intanto o l'indirizzo, e niente foto di una scheda vuota (#2934).
   const senzaTitolo = (t) => !t || t === 'Nuova scheda';
-  const arrivato = tab.url === url && !senzaTitolo(tab.title) ? tab.title : '';
+  const arrivato = tab.url === url && !tab._titoloInAttesa && !senzaTitolo(tab.title) ? tab.title : '';
   const titolo = senzaTitolo(title) ? arrivato : title;
   const entry = await comeLaFinestra(win, async () => {
     const faviconDaChiedere = favicon ? '' : require('./services/iconeVecchie').dichiarataDa(tab, url);
