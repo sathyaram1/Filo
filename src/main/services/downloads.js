@@ -1241,7 +1241,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     if (rec._final) return Promise.resolve(false);
     const n = safeName(nome || rec.filename);
     const exe = marca(() => ESE().eEseguibile(n), true);
-    if (!exe || rec._consenso || !chiedeConferma(rec.site, false, servedFrom)) return Promise.resolve(true);
+    if (!exe || rec._consenso || !chiedeConferma(indirizzo || rec.site, false, servedFrom)) return Promise.resolve(true);
     return new Promise((resolve) => {
       attese.push(resolve);
       if (rec.state === 'pending') return;
