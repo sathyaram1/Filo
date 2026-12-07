@@ -681,7 +681,7 @@ function chiudiIncognito(finestra) {
   for (const [p, j] of [...jarIncognito]) {
     if (j.finestra !== finestra) continue;
     jarIncognito.delete(p);
-    Promise.resolve().then(() => j.ses.clearData ? j.ses.clearData() : j.ses.clearStorageData()).catch(() => {});
+    svuotaSessione(j.ses);
   }
 }
 
