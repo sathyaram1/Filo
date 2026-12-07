@@ -3521,10 +3521,14 @@
         const sotto = frazione ? ultima : UNITA_SOTTO[ultima];
         if (!sotto) return NaN;
         ms += pendente * MS_DI[sotto];
-      } else if (ambigua) ms += pendente * MS_DI[ambigua];
+      } else if (ambigua === '?') return NaN;
+      else if (ambigua) ms += pendente * MS_DI[ambigua];
       else ms += nuda(pendente);
       letto = true;
-    } else if (!letto && ambigua) { ms += MS_DI[ambigua]; letto = true; }
+    } else if (!letto && ambigua) {
+      if (ambigua === '?') return NaN;
+      ms += MS_DI[ambigua]; letto = true;
+    }
     return letto ? ms / verso : null;
   }
   // In Privacy massima, quanto aspetta Filo prima di dimenticare un sito lasciato (#756.1): subito, qualche minuto, un'ora.
