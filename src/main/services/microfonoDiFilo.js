@@ -136,7 +136,7 @@ function registra({ ipcMain, BrowserWindow }) {
     const k = String(id || '');
     if (!aperti.has(k) || !dallaCornice(event, k)) return;
     const a = aperti.get(k);
-    if (!vivo(a.wc)) { chiudi(k); return; }
+    if (!vivo(a.wc) || !schedaInVista(a)) { chiudi(k); return; }
     try { a.wc.send('microfono:dati', { id: k, dati }); } catch (_) {}
   });
   ipcMain.on('shell:microfono-fine', (event, { id } = {}) => {
