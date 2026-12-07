@@ -107,7 +107,8 @@
       savedAt: new Date().toISOString(),
     };
     pages.unshift(entry);
-    await scriviNelTetto(pages);
+    await scriviNelTetto(pages, tolta ? { [KT]: tolte.filter((p) => p.url !== page.url) } : {});
+    if (tolta && tolta.favicon !== entry.favicon) Copie.togliSeOrfane(tolta.favicon);
     if (!icona && !dalProxy) riordinaIcone();
     return entry;
   }
