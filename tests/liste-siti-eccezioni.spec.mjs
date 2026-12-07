@@ -247,7 +247,12 @@ test('#1813.1: un annuncio in un riquadro incorporato, dello stesso sito o di un
   };
   const stesso = await nelRiquadro('sito.test/banner');
   await stesso.locator('#ad').click({ button: 'right' });
-  await menuDi(stesso).scegli('Nascondi questo riquadro');
+  const menu = menuDi(stesso);
+  await menu.locator('.sn-menu-griglia .sn-menu-row-overflow').first().click();
+  await menu.locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn', { hasText: 'Nascondi questo riquadro' }).first().hover();
+  await tab.waitForTimeout(400);
+  await tab.screenshot({ path: 'tests/.shots/1813-1-menu-riquadro.png' });
+  await menu.scegli('Nascondi questo riquadro');
   await expect(tab.locator('#f')).toBeHidden({ timeout: 5000 });
   const altro = await nelRiquadro('articolo.test/banner');
   await altro.locator('#ad').click({ button: 'right' });
