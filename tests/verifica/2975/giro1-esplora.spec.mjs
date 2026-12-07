@@ -82,7 +82,6 @@ test('due Duplica di fila sulla stessa scheda, e l\'ultima scheda', async ({ she
   await shell.evaluate((id) => Promise.all([window.filoShell.tabs.duplicate(id), window.filoShell.tabs.duplicate(id)]), orig);
   await expect.poll(async () => (await snap(shell)).tabs.length).toBe(prima.tabs.length + 2);
   let s = await snap(shell);
-  console.log('doppio', JSON.stringify(s.tabs.map((t) => t.url.slice(-2))));
   expect(s.tabs[idx].id).toBe(orig);
   expect(s.tabs[idx + 1].url).toBe(urls[0]);
   expect(s.tabs[idx + 2].url).toBe(urls[0]);
