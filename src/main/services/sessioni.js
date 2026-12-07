@@ -21,7 +21,11 @@ function creaNascita({ app, sessioneDefault } = {}) {
   function nasce(ses) {
     if (!ses || nate.has(ses)) return;
     // Il marchio va messo prima delle protezioni: sono loro a leggerlo.
-    if (inCorso.length) tipi.set(ses, inCorso[inCorso.length - 1]);
+    const marchio = inCorso[inCorso.length - 1];
+    if (marchio) {
+      tipi.set(ses, marchio.tipo);
+      if (marchio.ambito) ambiti.set(ses, marchio.ambito);
+    }
     nate.add(ses);
     for (const p of protezioni) applica(p, ses);
   }
