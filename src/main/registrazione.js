@@ -340,6 +340,13 @@ function mostraAvviso(mio, traccia) {
   vai().catch(() => chiudi());
 }
 
+// L'utente ha detto no nella scelta (di Filo o del sistema): niente da dire, si chiude.
+function annullata(mio) {
+  if (st !== mio) return;
+  if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' });
+  chiudi();
+}
+
 function fallita(mio, { frase }) {
   if (st !== mio) return;
   segna({}, { eseguita: false, errore: frase });
