@@ -179,7 +179,7 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
   const a0 = azioni[0];
   let inUso = null;
   try { inUso = await require('./impostazioniEffettive').modelliInUso(); } catch (_) {}
-  const attuale = inUso && V && V.modelloLeggibile ? [...new Set(azioni.map((a) => V.modelloLeggibile(a, inUso)))].join('; ') : '';
+  const attuale = inUso && V && V.modelliLeggibili ? V.modelliLeggibili(azioni, inUso, nomi) : '';
   const scelti = settings.modelliScelti || {};
   const sceltaDi = (a) => String(scelti[a] || '').trim();
   const chi = nome ? `«${nome}» usa` : 'questa funzione usa';
