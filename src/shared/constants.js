@@ -1526,7 +1526,7 @@
   const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
   // per «3,141» o «1.609», che valgono uno o mille (calcMarkers.js, leggiNumero); un fattore a memoria è spesso così.
-  const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), mai esattamente tre decimali (1.6093 o 1.6090, non 1.609), percentuali come 150*20%';
+  const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), mai tre decimali (1.6093, non 1.609), percentuali come 150*20%';
   // La regola dei conti delle chat (home, Aiuto della pagina, chat dell'editor: #724.1, #724.5); `cerca` dice come
   // quella chat trova una valuta che non è fra i cambi. Sta nella parte fissa della home: ogni parola pesa sul tetto.
   const CONTI_IN_CHAT = (cerca) =>
