@@ -27,7 +27,7 @@
   // quel file adesso.
   function tasto(r, o = {}) {
     if (r.state === 'pending') return ['scarica', 'nonScaricare', 'rimuovi'];
-    if (attivo(r)) return [...pausa(r), 'annulla', 'rimuovi'];
+    if (attivo(r)) return [...pausa(r), 'annulla', ...percorso(r), 'rimuovi'];
     if (o.domandaApri) return ['apriComunque', 'apriCartella', 'lasciaStare'];
     const presente = r.state === 'completed' && !r.missing;
     return [
@@ -35,7 +35,7 @@
       'apriCartella',
       ...(presente && o.rinominabile && !r.exe ? ['daiNome'] : []),
       ...(presente && r.nomeOriginale ? ['rimettiNome'] : []),
-      ...(r.savePath ? ['copiaPercorso'] : []),
+      ...percorso(r),
       ...dinuovo(r),
       'rimuovi',
     ];
