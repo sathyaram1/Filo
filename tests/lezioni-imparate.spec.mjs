@@ -333,13 +333,10 @@ test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e 
   const rimetti = veg.getByRole('button', { name: 'Rimetti' });
   await expect(rimetti).toBeVisible();
 
-  // Intanto dal quaderno la cancella per sempre.
-  const q = await openTab(QUADERNO);
+  // Intanto la cancella per sempre, con il messaggio del quaderno.
   const ids = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.map((n) => n.id)));
   expect(ids.length).toBe(1);
-  expect(await q.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_memory_forever', id }), ids[0])).toMatchObject({ ok: true });
-  await q.close();
-  await page.bringToFront();
+  expect(await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_memory_forever', id }), ids[0])).toMatchObject({ ok: true });
 
   await rimetti.click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
