@@ -1339,7 +1339,7 @@ module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
   SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
-  chiediApp, parteFile, comeLaPagina, riquadroDiAltri,
+  chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },
