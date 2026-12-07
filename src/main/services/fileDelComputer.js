@@ -176,10 +176,9 @@ const cartelleDi = (cartella) => [...new Set([chiave(cartella), chiave(vero(cart
 
 // Sotto la cartella concessa: niente cartelle e file nascosti (.git, .ssh, .env), e solo tipi da pagina, così un file
 // senza estensione con dentro HTML non si apre come pagina.
+const nascosto = (cartella, p) => path.relative(cartella, p).split(/[\\/]/).some((s) => s.startsWith('.'));
 function permessoNellaCartella(cartella, p) {
-  const rel = path.relative(cartella, p);
-  if (rel.split(/[\\/]/).some((s) => s.startsWith('.'))) return false;
-  return RISORSE.has(path.extname(p).slice(1).toLowerCase());
+  return !nascosto(cartella, p) && RISORSE.has(path.extname(p).slice(1).toLowerCase());
 }
 
 // Il nome e il file vero devono stare tutti e due nella concessione: un «foto.png» che punta fuori non passa.
