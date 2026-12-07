@@ -240,7 +240,7 @@ test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non d
   await occhioFinto(app);
   const giri = [];
   for (let i = 0; i < 3; i++) {
-    giri.push(vedi(`s${i}a`, { finestra: 'Schermo intero' }), { text: 'Aspetto il tuo OK per guardarlo.' }, vedi(`s${i}b`, { finestra: 'Schermo intero' }), { eco: `${NOTO}[^»"\\\\]*` });
+    giri.push(vedi(`s${i}`, { finestra: 'Schermo intero' }), { eco: `${NOTO}[^»"\\\\]*` });
   }
   await chatFinta(app, giri);
   const page = await home(app);
