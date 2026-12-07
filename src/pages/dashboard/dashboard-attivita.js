@@ -928,12 +928,12 @@
       rimetti.disabled = true;
       const prima = firmaDelBottone(a);
       let ok = true;
-      let perSempre = false;
+      let ricordata = false;
       for (const id of ids()) {
         let r = null;
-        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, da: 'chat' }); } catch (_) { r = null; }
+        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, ...(Array.isArray(fonti) ? { fonti } : {}), da: 'chat' }); } catch (_) { r = null; }
         if (!r || !r.ok) { ok = false; break; }
-        if (r.perSempre) perSempre = true;
+        if (r.ricordata) ricordata = true;
       }
       rimetti.disabled = false;
       if (!ok) {
@@ -941,9 +941,9 @@
         return;
       }
       rimetti.textContent = 'Rimetti';
-      // Cancellata per sempre dal quaderno nel frattempo: non c'è più niente da rimettere, e la riga non lo promette.
-      if (perSempre) o.perSempre = true;
-      else { delete o[campo]; delete o.ids; }
+      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Ho imparato», con la
+      // sua ×; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
+      if (ricordata) { delete o[campo]; delete o.ids; delete o.perSempre; } else o.perSempre = true;
       ricordaIlBottone(a, chat, prima);
       rimessa();
     });
