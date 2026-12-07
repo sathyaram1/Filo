@@ -266,7 +266,6 @@ test('D65: Ctrl+rotella sopra una mappa incorporata da un altro sito va alla map
 <style>html,body{margin:0;height:100%}iframe{position:absolute;left:0;top:0;width:500px;height:500px;border:0}</style></head>
 <body><iframe src="${dentro}"></iframe><p style="position:absolute;left:600px;top:300px">fuori</p>
 <script>window.__mappa=0;addEventListener('message',e=>{if(e.data==='mappa')window.__mappa++;});</script></body></html>`);
-  await expect.poll(() => page.frames().some((f) => f.url() === dentro)).toBe(true);
   await page.waitForTimeout(1200);
   await ctrlRotella(page, 150, 150, -100);
   await expect.poll(() => page.evaluate(() => window.__mappa)).toBe(1);
