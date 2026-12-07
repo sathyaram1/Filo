@@ -327,8 +327,15 @@
   // Un marker che Filo non sa calcolare (o che legge in due modi) non arriva mai com'è scritto, né come un
   // numero che sembri un risultato: è un numero che non si conosce, e si scrive come trattino (#1260).
   const IGNOTO = '—';
-  // Quel che resta di un marker dopo i conti: con parentesi annidate, chiuso male o tagliato in fondo.
-  const MARKER_ROTTO_RE = /\[\[\s*calc\s*:[^\n]*?(?:\]{2,}|\](?!\])|$)/gim;
+  // Quel che resta di un marker dopo i conti (chiuso male, mai chiuso, tagliato in fondo) finisce dove finisce
+  // l'espressione: nell'Aiuto la risposta è JSON su una riga, e arrivare alla fine riga mangiava tutto (#1801.1).
+  const PAROLE_ESPR = 'a?sin|a?cos|a?tan|sqrt|cbrt|log|ln|exp|abs|floor|ceil|round|pi|e|di|of';
+  const CORPO_ESPR = `(?:\\d+(?:[.,]\\d+)*|\\.\\d+|[ \\t\\u00A0,+\\-*/^%()!;×÷−–—∕√π²³]|\\b(?:${PAROLE_ESPR})\\b)*`;
+  const UNITA_ESPR = '(?:\\|[ \\t\\u00A0]*[a-zA-Z€$£¥₹]*)?';
+  const MARKER_ROTTO_RE = new RegExp(`\\[\\[\\s*calc\\s*:${CORPO_ESPR}${UNITA_ESPR}(?:[ \\t\\u00A0]*\\]+)?`, 'gi');
+  // In streaming un marker ancora aperto in coda sta arrivando: «…», anche a metà di un nome di funzione.
+  const IN_ARRIVO_RE = new RegExp(
+    `\\[\\[\\s*(?:c(?:a(?:l(?:c\\s*(?::${CORPO_ESPR}[a-zA-Z]*${UNITA_ESPR}[ \\t\\u00A0]*\\]?)?)?)?)?)?$`, 'i');
   // La conversione fatta coi cambi di riserva lo dice dov'è scritta (#1260): il segnaposto sta dopo il
   // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
   const SEGNO = '';
