@@ -38,7 +38,7 @@ async function verdetto(entry, { action, eff = {}, routing, filoPays, pesi = tru
   if (pesi && C.openWeightsBlockKind(eff.openWeightsOnly === true, e)) return { ok: false, motivo: 'pesi' };
   if ((e.provider || 'openrouter') !== 'openrouter') return { ok: true };
   const apiKey = (eff.apiKeys && eff.apiKeys.openrouter) || '';
-  const paga = filoPays === true || (filoPays !== false && await pagaFilo(apiKey));
+  const paga = typeof filoPays === 'boolean' ? filoPays : await pagaFiloPer(eff);
   if (paga && !(await C.creditsAllowModelLetto(e.model, e.weights))) return { ok: false, motivo: 'crediti' };
   const audio = audioDi(action);
   // Per il testo il router evita da sé gli host esclusi: non parte solo se lo servono soltanto loro.
