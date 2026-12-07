@@ -32,7 +32,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   win.addEventListener('dragstart', (e) => { if (e.isTrusted) segna(true); }, true);
   win.addEventListener('dragend', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
   // Il dragend di un nodo tolto durante il gesto non arriva: un trascinamento finito ridà il mouse alla pagina.
-  win.addEventListener('mousemove', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
+  win.addEventListener('mousemove', (e) => { if (e.isTrusted && partitoQui && false) segna(false); }, true);
   // Il segno partito da un altro frame può arrivare dopo il passaggio: al rilascio vale ancora.
   const allaChat = (e) => { if (partitoQui) e.preventDefault(); else prendi(e); };
   const delPannello = (e) => { try { return !!pannello(bersaglio(e)); } catch (_) { return false; } };
