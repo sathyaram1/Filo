@@ -70,7 +70,7 @@ for (const [nome, opz] of [['ctrl', { modifiers: ['Control'] }], ['centrale', { 
       expect.soft(nuova && nuova.title, 'nome nella barra').toBe(lento.host);
       if (nuova) {
         await shell.evaluate((x) => window.filoShell.tabs.close(x), nuova.id);
-        await expect.soft.poll?.(async () => (await archiviate(app)).filter((e) => e.url.includes('e3' + nome)).map((e) => e.title), { timeout: 5000 }).toEqual([lento.host]);
+        await expect.configure({ soft: true }).poll(async () => (await archiviate(app)).filter((e) => e.url.includes('e3' + nome)).map((e) => e.title), { timeout: 5000 }).toEqual([lento.host]);
         console.log(`E3 ${nome} archivio`, JSON.stringify(await archiviate(app)));
       }
     } finally { await lento.chiudi(); }
