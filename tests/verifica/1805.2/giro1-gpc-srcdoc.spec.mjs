@@ -7,7 +7,8 @@ test.use({ hostInPiu: ['sito-a.test'] });
 
 // Ogni riquadro manda al padre quello che il suo primo script legge; il padre non tocca i riquadri.
 const SCRIPT_FIGLIO = (chi) => `<script>parent.postMessage({ chi: '${chi}', gpc: navigator.globalPrivacyControl }, '*')<\/script>`;
-const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const js = (s) => JSON.stringify(s).replace(/<\//g, '<\\/');
+const attr = (s) =>s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const ATTESI = ['html', 'htmlSandbox', 'annidato', 'creatoPrima', 'creatoDopo', 'scrittoBlank'];
 
 async function apriSito() {
