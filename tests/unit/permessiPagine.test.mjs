@@ -643,10 +643,8 @@ test('un modificatore da solo o una scorciatoia di Filo non sono un gesto dato a
 });
 
 test('il riquadro di un altro sito scarta gli stessi tasti della pagina', () => {
-  const preload = readFileSync(new URL('../../src/preload/page-preload.js', import.meta.url), 'utf8');
-  const m = /const SENZA_GESTO = new Set\((\[[^\]]*\])\)/.exec(preload);
-  assert.ok(m, 'la lista nel preload del riquadro');
-  assert.deepEqual(JSON.parse(m[1].replace(/'/g, '"')), [...Permessi.TASTI_SENZA_GESTO]);
+  const { SENZA_GESTO } = require('../../src/preload/presenza.js');
+  assert.deepEqual([...SENZA_GESTO], [...Permessi.TASTI_SENZA_GESTO], 'la lista dei preload');
 });
 
 // #737.1 giro 3 — il gesto vale per il frame che l'ha ricevuto e i suoi antenati, non per i riquadri di altri siti.
