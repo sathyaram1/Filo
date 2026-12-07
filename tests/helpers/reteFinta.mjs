@@ -24,7 +24,7 @@ export const HOSTS = [
   // Due nomi dello stesso sito: la lista dei bloccati vale per il nome, le eccezioni per il sito intero (#1813.1).
   'm.sito.test', 'www.sito.test',
   // Due siti di una piattaforma che ospita i siti di chiunque: per l'«Apri comunque» sono due (#1811.1).
-  'uno.zohosites.com', 'due.zohosites.com',
+  'uno.zohosites.com', 'due.zohosites.com', 'uno.mystrikingly.com', 'uno.godaddysites.com', 'uno.jimdofree.com', 'uno.weeblysite.com', 'uno.mybluehost.me',
 ];
 
 export const test = filoTest.extend({
