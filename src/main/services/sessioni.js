@@ -93,10 +93,11 @@ module.exports = {
   installa: () => nascita().installa(),
   allaNascita: (nome, fn) => nascita().allaNascita(nome, fn),
   diServizio: (crea) => nascita().diServizio(crea),
-  diIncognito: (crea) => nascita().diIncognito(crea),
+  diIncognito: (crea, finestra) => nascita().diIncognito(crea, finestra),
   nate: () => nascita().nate(),
   protezioni: () => nascita().protezioni(),
   eNata: (ses) => nascita().eNata(ses),
   eDiServizio: (ses) => nascita().eDiServizio(ses),
   eDiIncognito: (ses) => nascita().eDiIncognito(ses),
+  finestraIncognito: (ses) => nascita().finestraIncognito(ses),
 };
