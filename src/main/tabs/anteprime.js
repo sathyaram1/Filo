@@ -7,6 +7,7 @@ const QUALITA = 78;
 // Una scheda nata in secondo piano non si è mai disegnata: la si allarga sotto quella davanti e la si aspetta.
 const ATTESA_DISEGNO = 350;
 const TETTO_DISEGNO = 2500;
+const PASSO_DISEGNO = 150;
 const RITENTA = 4000;
 const TENTATIVI = 3;
 // Feed, posta, video: il contenuto arriva dopo il caricamento, e alla prima foto la pagina è ancora vuota.
