@@ -4,7 +4,8 @@ import { test, expect } from '../../fixtures/electron.mjs';
 const esterni = (app) => app.evaluate(() => globalThis.__esterni || []);
 const ZOOM = 'zoommtg://zoom.us/join?confno=8123456789&pwd=abc';
 
-test.beforeEach(async ({ app }) => {
+test.beforeEach(async ({ app, shell }) => {
+  expect(shell).toBeTruthy();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoPronta);
   await app.evaluate(({ shell }) => {
     globalThis.__esterni = [];
