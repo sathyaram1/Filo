@@ -391,7 +391,11 @@ test('la finestra guardata parte con la segnalazione chiesta dopo, vista prima i
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect(page.locator('.dash-action-btn', { hasText: 'Ho guardato la finestra' })).toBeVisible({ timeout: 30_000 });
+  // Dopo l'OK la chat riprende da sola, appena l'archivio ha scritto l'esito (#2930): il modello finto si cambia solo a
+  // ripresa finita, o la ripresa prende il giro della segnalazione e il suo popup copre il campo.
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Chiede di salvare le modifiche.' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__vs_chat.length)).toBe(2);
 
   await chatFinta(app, [
     { toolCalls: [{ id: 'f1', name: 'INVIA_FEEDBACK', arguments: JSON.stringify({ titolo: 'Dialogo strano', testo: 'Il programma di prova chiede di salvare.', allegati: ['schermata'] }) }] },
