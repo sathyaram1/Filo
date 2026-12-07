@@ -950,7 +950,7 @@
 
   // «Copia» sotto ogni risposta: una traduzione si chiede quasi sempre per usarla altrove (#846). Nasce a risposta
   // finita, quindi non copia mai un pezzo, e copia il testo come si legge, senza marcature né note sotto.
-  const COPIATO_MS = 1600;
+  const tempoCopiato = () => (global.SN_AVVISI ? global.SN_AVVISI.tempoConferma() : 2200);
   // Gli appunti li scrive il main, che mette il testo anche in cronologia come il «Copia» del tasto destro: in un
   // riquadro incorporato di un altro sito la pagina non ne ha il permesso. Se il main dice no, ci prova la pagina.
   async function copiaTesto(testo) {
