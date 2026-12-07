@@ -997,6 +997,12 @@ test('da un file aperto, un capitolo della stessa cartella trascinato sul «+» 
   await expect((await avvisi()).locator('.shell-notif.show', { hasText: /File del computer bloccato per sicurezza: .*fuori\.html/ })).toBeVisible({ timeout: 8000 });
   expect(await schedeFile(app)).toBe(n);
   expect(await schedaFile(app, 'fuori.html')).toBeNull();
+
+  // Al centro della scheda da cui parte, il capitolo si apre lì, come col clic.
+  await attiva(app, id);
+  await trascinaSullaFila(shell, pathToFileURL(join(dir, 'capitoli', 'cap1.html')).href, await centroDi(shell.locator(`.tab[data-id="${id}"]`)));
+  await expect.poll(() => urlDellaScheda(app, id), { timeout: 10_000, message: 'l\'indice mostra il capitolo' }).toMatch(/cap1\.html$/);
+  expect(await schedeFile(app)).toBe(n);
 });
 
 test('un percorso fra virgolette, come lo copia «Copia come percorso», si apre come senza e non diventa una ricerca', async ({ app }) => {
