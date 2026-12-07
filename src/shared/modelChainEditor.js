@@ -278,6 +278,7 @@
       el.innerHTML = '';
       confermati = refs.slice();
       conferme.length = 0;
+      inVerifica.clear();
       refs.forEach((ref, i) => {
         if (i > 0) {
           const sep = document.createElement('span');
