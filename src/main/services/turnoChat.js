@@ -498,7 +498,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const testoDellEsito = (x, giro) => {
     const testo = toolResultText(x, giro);
     if (!LETTURE_COL_TETTO_DELL_EDITOR.has(String((x.action && x.action.type) || '').toUpperCase())) return esitoNelTetto(testo, x.rendered || x.action);
-    fileInteri.set(String(x.action._callId || ''), x.rendered || x.action);
+    fileInteri.set(GiroAzioni.perIlModello(x.action), x.rendered || x.action);
     return testo;
   };
   const conFileNelTetto = (m) => (m && m.role === 'tool' && fileInteri.has(m.tool_call_id)
