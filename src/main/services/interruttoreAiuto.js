@@ -15,14 +15,9 @@ function acceso(settings) {
   return !(settings && settings.featureFlags && settings.featureFlags.help === false);
 }
 
-// L'ultimo valore che il registro ha visto dare all'interruttore; undefined se non l'ha mai visto cambiare.
 function sceltaRegistrata(registro) {
-  let ultima;
-  for (const e of Array.isArray(registro) ? registro : []) {
-    if (!e || e.tipo !== 'impostazioni' || !Array.isArray(e.cambi)) continue;
-    for (const c of e.cambi) if (c && c.chiave === PERCORSO) ultima = c.dopo;
-  }
-  return ultima;
+  if (!globalThis.SN_CAMBI) require('../../shared/cambi.js');
+  return globalThis.SN_CAMBI.ultimoValore(registro, PERCORSO);
 }
 
 // `dati`: lo storage intero, o un backup. Vero se il suo `false` è il vecchio valore di serie.
