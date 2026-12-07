@@ -71,4 +71,4 @@ function frase(v, label, action) {
   return I18n.t(key, label, fn, new Intl.ListFormat('it', { type: 'conjunction' }).format(esclusi));
 }
 
-module.exports = { verdetto, frase, pagaFilo, ATTESA_HOST_MS };
+module.exports = { verdetto, frase, pagaFilo, pagaFiloPer, ATTESA_HOST_MS };
