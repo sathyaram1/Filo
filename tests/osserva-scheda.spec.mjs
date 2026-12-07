@@ -309,7 +309,16 @@ async function spiaLetture(app) {
     const PR = rq(rq('node:path').join(process.cwd(), 'src/main/services/pageRead.js'));
     const orig = PR.testoDellaScheda;
     globalThis.__letture = [];
-    PR.testoDellaScheda = async (wc) => { const r = await orig(wc); globalThis.__letture.push(String((r && r.testo) || '')); return r; };
+    globalThis.__dopoLettura = null;
+    PR.testoDellaScheda = async (wc) => {
+      const r = await orig(wc);
+      const t = String((r && r.testo) || '');
+      globalThis.__letture.push(t);
+      // Una modifica della pagina appena finita la lettura che contiene `se`: prima che Filo riconti i cambi.
+      const f = globalThis.__dopoLettura;
+      if (f && t.includes(f.se)) { globalThis.__dopoLettura = null; await wc.executeJavaScript(f.js); }
+      return r;
+    };
   });
 }
 const lettoUnTesto = (app, pezzo) => expect.poll(() => app.evaluate((_e, p) => globalThis.__letture.some((t) => t.includes(p)), pezzo),
