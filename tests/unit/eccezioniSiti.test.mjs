@@ -21,10 +21,23 @@ const C = globalThis.SN_CONST;
 test('un riquadro nascosto si salva col sito della pagina e si ritrova solo lì', () => {
   const v = R.voce('https://www.sito.test/articolo?x=1', 'div.box:nth-of-type(2) > aside', 'Offerta\tdel\ngiorno');
   assert.equal(v, 'sito.test\tdiv.box:nth-of-type(2) > aside\tOfferta del giorno');
-  assert.deepEqual(R.selettoriPer([v], 'https://m.sito.test/altra'), ['div.box:nth-of-type(2) > aside']);
-  assert.deepEqual(R.selettoriPer([v], 'https://articolo.test/'), []);
+  const id = R.voce('https://www.sito.test/', '#promo', 'Offerta');
+  assert.deepEqual(R.selettoriPer([v, id], 'https://m.sito.test/altra'), ['#promo']);
+  assert.deepEqual(R.selettoriPer([v, id], 'https://articolo.test/'), []);
+  assert.deepEqual(R.testiPer([v, id], 'https://articolo.test/'), []);
   assert.equal(R.leggibile(v), 'sito.test: «Offerta del giorno»');
   assert.deepEqual(R.senzaSiti([v, R.voce('https://altro.test/', '#ad', '')], ['sito.test']), ['altro.test\t#ad\t']);
+});
+
+test('#1813.1: un riquadro scelto per posizione e con un testo si ritrova dal testo, non dal posto', () => {
+  const v = R.voce('https://sito.test/', 'section.feed > div.card:nth-of-type(2)', 'Offerta del giorno');
+  // Il foglio non lo nasconde per posizione: alla visita dopo al secondo posto c'è un'altra notizia.
+  assert.deepEqual(R.selettoriPer([v], 'https://sito.test/'), []);
+  assert.deepEqual(R.testiPer([v], 'https://sito.test/'), [{ selettore: 'section.feed > div.card', nota: 'Offerta del giorno' }]);
+  // Senza testo resta la posizione, l'unico segno che c'è.
+  const muto = R.voce('https://sito.test/', 'section.feed > div.card:nth-of-type(2)', '');
+  assert.deepEqual(R.selettoriPer([muto], 'https://sito.test/'), ['section.feed > div.card:nth-of-type(2)']);
+  assert.deepEqual(R.testiPer([muto], 'https://sito.test/'), []);
 });
 
 test('un selettore che uscirebbe dalla sua regola non entra nel foglio di stile', () => {
