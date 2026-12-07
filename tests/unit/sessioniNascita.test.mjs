@@ -310,9 +310,10 @@ test('ogni partizione di incognito nasce marcata, e solo il controllo profondo c
       }
     }
   }
-  assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\)\)/);
-  assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\)\)/);
-  assert.match(file('src/main/tabs.js'), /this\.incognito \? Sessioni\.diIncognito\(crea\)/, 'il proxy di una finestra incognito segue il profilo normale');
+  // Col marchio va la finestra incognito a cui la sessione appartiene (#1805.2): chi la cerca la chiede a lui.
+  assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), partition\)/);
+  assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), finestra\)/);
+  assert.match(file('src/main/tabs.js'), /this\.incognito \? Sessioni\.diIncognito\(crea, this\.partition\)/, 'il proxy di una finestra incognito segue il profilo normale');
   const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
   assert.deepEqual(usano, ['src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
 });
