@@ -76,6 +76,13 @@ async function aSchermoPieno(app) {
   await expect.poll(() => visibile(app), { timeout: 8000 }).toBe(true);
 }
 
+// L'uscita la decide il main e il documento la vede un attimo dopo: un clic in mezzo lo trova ancora a schermo pieno, e
+// la sua richiesta vale già soddisfatta e si perde (#2902). Prima di rientrare si aspetta che anche la pagina sia uscita.
+async function uscito(app, page) {
+  await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+  await expect.poll(() => page.evaluate(() => !document.fullscreenElement), { timeout: 8000 }).toBe(true);
+}
+
 test('a un clic la pagina va a schermo pieno e Filo, fuori dal suo documento, dice chi è e come uscire', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await aSchermoPieno(app);
