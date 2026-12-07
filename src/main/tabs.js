@@ -1719,6 +1719,8 @@ class TabManager {
           title: tab.title || url,
           // I byte che la scheda ha già scaricato con la sua sessione, proxy compreso: l'archivio ne tiene la copia (#1273).
           favicon: tab.favicon || '',
+          // Senza, l'icona che la pagina dichiarava: il riordino la chiede quando il sito torna (#1273.11).
+          ...(tab.favicon ? {} : { faviconDaChiedere: require('./services/iconeVecchie').dichiarataDa(tab, url) }),
           identityColor: tab.identityColor || null,
           openedAt: tab.openedAt || null,
           closedAt: new Date().toISOString(),
