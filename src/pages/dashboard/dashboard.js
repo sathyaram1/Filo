@@ -1287,7 +1287,7 @@
           if (streamBubble) scriviInDiretta(streamBubble, rispostaPrima);
           return;
         }
-        if (data.cambiStimati === true) cambiStimati = true;
+        if (Array.isArray(data.cambiStimati)) cambiStimati = data.cambiStimati;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
