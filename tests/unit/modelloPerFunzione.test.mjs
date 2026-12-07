@@ -203,3 +203,41 @@ test('a parole si salva quello che salverebbe la riga della pagina: ripieghi del
   assert.equal(C.sceltaSopraPredefinito('kimi', ''), 'kimi');
   assert.equal(C.sceltaSopraPredefinito('', 'deepseek'), '');
 });
+
+// ── #1698.1: una regola sola per «questo modello non partirebbe» ────────────
+
+test('#1698.1 — il verdetto di avvio: pesi aperti, crediti, e chi serve il modello per testo e per voce', async () => {
+  const Parte = require(join(ROOT, 'src', 'main', 'services', 'modelloParte.js'));
+  const orig = { wm: globalThis.SN_WALLET_MAIN, gate: globalThis.SN_MODEL_GATE };
+  let host = { ok: true };
+  globalThis.SN_MODEL_GATE = { hostVerdict: async () => host };
+  const gpt = { provider: 'openrouter', model: 'openai/gpt-4o' };
+  const kimi = { provider: 'openrouter', model: 'moonshotai/kimi-k2' };
+  try {
+    globalThis.SN_WALLET_MAIN = { keySourceOf: async () => 'own' };
+    const eff = { apiKeys: { openrouter: 'k' } };
+    // «Solo pesi aperti» acceso: un proprietario non parte, anche con la chiave propria.
+    const pesi = await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff: { ...eff, openWeightsOnly: true } });
+    assert.deepEqual(pesi, { ok: false, motivo: 'pesi' });
+    assert.match(Parte.frase(pesi, 'gpt', A.FILO_CHAT), /^Con «gpt» questa funzione non parte con «solo modelli a pesi aperti» acceso/);
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff })).ok, true, 'con la chiave propria paga lui');
+    // Servito solo da fornitori esclusi: non parte nemmeno per il testo; con host misti il testo parte, la voce no.
+    host = { ok: false, reason: 'excluded', excluded: ['DeepInfra'] };
+    const esclusi = await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff });
+    assert.equal(Parte.frase(esclusi, 'kimi', A.FILO_CHAT), 'Con «kimi» questa funzione non parte: lo serve solo DeepInfra, che Filo esclude.');
+    host = { ok: false, reason: 'mixed', excluded: ['DeepInfra'] };
+    assert.equal((await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff })).ok, true);
+    assert.equal((await Parte.verdetto(kimi, { action: A.TTS, eff })).motivo, 'host');
+    // L'avviso della griglia chiede chi lo serve solo per voce e dettatura.
+    host = { ok: false, reason: 'excluded', excluded: ['DeepInfra'] };
+    assert.equal((await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff, hostSempre: false })).ok, true);
+    // Coi crediti di Filo un modello che la politica non paga non parte; senza nessuna chiave pagherebbe Filo.
+    host = { ok: true };
+    globalThis.SN_WALLET_MAIN = { keySourceOf: async () => 'personal' };
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff })).motivo, 'crediti');
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff: {} })).motivo, 'crediti');
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff, filoPays: false })).ok, true, 'la chiave propria scritta nella pagina');
+  } finally {
+    globalThis.SN_WALLET_MAIN = orig.wm; globalThis.SN_MODEL_GATE = orig.gate;
+  }
+});
