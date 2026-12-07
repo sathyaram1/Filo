@@ -160,8 +160,8 @@ test('pagina che si riscrive e ferma l\'Esc, schermo pieno chiesto dal suo pulsa
 // #1715.1 — il menu aperto dentro un riquadro incorporato, col fuoco rimasto sulla pagina: l'Esc va al documento
 // dell'ultimo gesto, anche sulla pagina riscritta, e il riquadro, che non vede lo schermo pieno della pagina, fa
 // prendere il tasto al frame principale: senza, il browser lo usava per uscire.
-for (const caso of ['riscritta', 'normale']) {
-  test(`pagina ${caso}, menu aperto nel suo riquadro e fuoco sulla pagina: nello schermo pieno il primo Esc chiude il menu e la modalità resta (#1715.1)`, async ({ app, openTab, testServer }) => {
+{
+  const menuNelRiquadro = async ({ app, openTab, testServer }, caso) => {
     const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:30px">parola dentro il riquadro</p></body>', { pubblico: true });
     const extra = `${PULSANTE}<iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`;
     const page = await testServer.openReady(openTab, caso === 'riscritta' ? riscritta(extra) : sito('tutto', extra));
