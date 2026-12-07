@@ -53,10 +53,10 @@ const decodifica = (app, file) => app.evaluate(async ({ BrowserWindow }, b64) =>
 }, readFileSync(file).toString('base64'));
 
 // Schermo scelto dall'elenco di Filo (nel contenitore non c'è il selettore di macOS), pillola, tre secondi, stop.
-async function registraTreSecondi(app, p, { ferma } = {}) {
+async function registraTreSecondi(app, p, { ferma, fonte = '#fonti .fonte[data-tipo="schermo"]' } = {}) {
   await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
   const t0 = Date.now();
-  await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
+  await p.locator(fonte).first().click();
   await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
   const avvio = Date.now() - t0;
   await expect.poll(async () => (await stato(app))?.fase).toBe('registra');
