@@ -689,12 +689,12 @@ test('se il primo sito di controllo è morto ne risponde un altro: il sito morto
     'i controlli si provano in ordine, fino al primo che risponde');
   assert.equal(await tentativi(), 1, 'il sito morto è stato preso per una connessione che manca');
 
-  // Una scheda ha appena avuto la sua icona: la rete c'è, e i controlli non servono.
+  // Una scheda ha appena avuto la sua icona: può essere quella del portale, e i controlli dicono se la rete c'è.
   await avanti();
   vista = ora - 1000;
   chieste.length = 0;
   await R.completa();
-  assert.deepEqual(chieste.filter((u) => /controllo/.test(u)), []);
+  assert.ok(chieste.includes('https://controllo-vivo.test/favicon.ico'));
   assert.equal(await tentativi(), 2);
 
   // Il solo controllo rimasto è morto anche lui: senza aver visto la rete da più di un giorno il guasto conta lo stesso.
