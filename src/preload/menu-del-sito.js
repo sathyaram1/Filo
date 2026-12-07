@@ -26,9 +26,11 @@ function sorgenteSonda(nome) {
   var CHIEDI = ${n} + ':c', FALLITO = ${n} + ':f';
   var EP = typeof EventTarget === 'function' && EventTarget.prototype;
   if (!EP || typeof EP.addEventListener !== 'function') return;
-  var oAdd = EP.addEventListener, oRem = EP.removeEventListener;
+  var oAdd = EP.addEventListener, oRem = EP.removeEventListener, oLega = Function.prototype.bind;
   var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
+  var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf;
   var ascolti = new WeakMap();
+  var legati = new WeakMap();
   var falliti = new WeakMap();
   var tipiDi = new WeakMap();
   var TIPI_GENERICO = 8;
