@@ -47,6 +47,8 @@ DB3 esistente), poi "Risolti".
 **Campi ortogonali (NON stati):** `starred` (bool), `priority` (0–3), `statusReason`
 (string breve opzionale per il sottotesto in dashboard, MAI per la logica: `clarify`,
 `loop`, `decisione`, `secaudit`, `l5`, `arenato`, `attesa_chiusa`, `guasto`, `locale`, `in_correzione` (§4c),
+`branch` (il ramo di lavoro è sparito da GitHub dopo delle spinte: la fermata lo slega, e «riprendi» rifà da capo;
+un ramo mai spinto non si ferma, si slega e riparte come primo lavoro, #2960),
 `fidato` (§5, §4b), `worker` (attacco o spam giudicato da chi lavorava, §3),
 `attesa_origine`, `origine_bloccata`, `origine_chiusa`, `origine_mancante` (§4c),
 `legacy-ignored` (§8);
