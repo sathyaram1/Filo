@@ -1153,20 +1153,20 @@ function finalizeManual(rec, state, savePath) {
   persist();
   broadcast(state === 'completed' ? 'done' : 'error', rec);
   contaFine(rec);
-  // Nessun avviso a fine corsa: chi salva dal menu ha già la conferma nella pagina. Un video in streaming fa
-  // eccezione (#1488): ci mette minuti, e la fine si dice nella finestra, dovunque sia l'utente in quel momento.
+  // Chi salva dal menu ha la conferma nella pagina, a meno che la finestra non gli abbia già detto il via: allora la
+  // fine prende il posto di quell'avviso (#941.4), e la pagina tace (`annunciato()`). Un video in streaming la dice
+  // sempre nella finestra (#1488): ci mette minuti, e l'utente può essere dovunque.
   if (rec.via === 'streaming') annunciaStreaming(rec, state);
   else if (rec._annuncia && state === 'completed') annunciaArrivato(rec);
   else if (rec._annuncia && state === 'interrupted') { contaNonRiuscito(rec); avvisaNonRiuscito(rec); }
+  else if (rec._viaDetto && state === 'completed') avvisaArrivato(rec);
+  else if (rec._viaDetto && state === 'interrupted') avvisaNonRiuscito(rec);
   return marca;
 }
 
 function annunciaStreaming(rec, state) {
   if (state === 'completed') {
-    shellToast(`Scaricato: ${shortName(rec.filename)}`, {
-      ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 8, tipo: 'download_finito', indirizzo: rec.url,
-      actions: [{ label: 'Apri file', openDownloadId: rec.id }, { label: 'Apri cartella', revealDownloadId: rec.id }],
-    }, scopeOf(rec));
+    avvisaArrivato(rec);
   } else if (state === 'interrupted') {
     // «Riprova» solo dove riprovare può servire: un limite d'età non cambia ripetendo.
     shellToast(rec.nota || `Video non salvato: ${shortName(rec.filename)}`, {
