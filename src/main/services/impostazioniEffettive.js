@@ -97,6 +97,7 @@ function withDefaults(settings) {
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
     openWeightsOnly,
     excludedProviders,
+    excludedProviderReasons,
     excludedProvidersOwnKey,
     providerSort,
     apiKeys,
