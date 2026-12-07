@@ -240,7 +240,7 @@ test('il clic accanto alla pillola va alla pagina; quello sulla pillola esce, e 
   expect(celle.map((c) => c.detto)).toEqual(['Esci da schermo intero · R', 'Quanto resta questo avviso… · J']);
   await fotoDelMenu(app, 'tests/.shots/menu-pillola-schermo-intero.png');
   await scegli(app, 'Esci da schermo intero');
-  await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+  await uscito(app, page);
 
   // Il clic sulla pillola fa lo stesso.
   await aSchermoPieno(app);
