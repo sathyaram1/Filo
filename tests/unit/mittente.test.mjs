@@ -40,6 +40,7 @@ Module._load = function (request, parent, isMain) {
 
 require('../../src/shared/constants.js');
 const Mittente = require('../../src/main/mittente.js');
+const Sessioni = require('../../src/main/services/sessioni.js');
 const { winOf } = require('../../src/main/services/handlersComuni.js');
 const Disco = require('../../src/main/shim/storage.js');
 require('../../src/main/shim/chrome-api.js');
