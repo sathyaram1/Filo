@@ -1451,11 +1451,19 @@ class TabManager {
     try { fn(evento, dati); } catch (_) {}
   }
 
+  // `daPagina`: la navigazione l'ha chiesta la pagina (link, modulo, script, i loro redirect), non Filo (barra,
+  // home, cronologia, avanti e indietro). `_inArrivo`: dove sta andando, prima che la pagina arrivi.
   _seguiPercorso(tab, wc) {
-    const avvisa = (url, principale) => { if (principale && url) this._avvisaSorvegliante(tab, 'naviga', { url }); };
+    const avvisa = (e, url, principale) => {
+      if (!principale || !url) return;
+      tab._inArrivo = url;
+      let daPagina = false;
+      try { daPagina = !!(e && e.initiator); } catch (_) {}
+      this._avvisaSorvegliante(tab, 'naviga', { url, daPagina });
+    };
     try {
-      wc.on('did-start-navigation', (_e, url, _inPagina, principale) => avvisa(url, principale));
-      wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => avvisa(url, principale));
+      wc.on('did-start-navigation', (e, url, _inPagina, principale) => avvisa(e, url, principale));
+      wc.on('did-redirect-navigation', (e, url, _inPagina, principale) => avvisa(e, url, principale));
       wc.on('did-fail-load', (_e, code, _desc, url, principale) => {
         if (principale && code !== -3) this._avvisaSorvegliante(tab, 'fallita', { url, code });
       });
