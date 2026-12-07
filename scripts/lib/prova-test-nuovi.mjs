@@ -214,7 +214,7 @@ export function testoDellaProva(p, etichetta = '') {
 /** Il secondo esito di un caso riprovato coi moduli di prova di main, fra parentesi; '' se non riprovato. PURA. */
 export function notaDeiModuli(c) {
   if (c && c.coiModuliDelRamo) return ` coi moduli di prova di main (${c.coiModuliDelRamo} con quelli del ramo)`;
-  if (c && c.coiModuliDiMain) return ` anche coi moduli di prova di main (lì ${c.coiModuliDiMain})`;
+  if (c && c.coiModuliDiMain) return c.coiModuliDiMain === 'verde' ? ' anche coi moduli di prova di main' : ` (coi moduli di prova di main: ${c.coiModuliDiMain})`;
   return '';
 }
 
