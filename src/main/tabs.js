@@ -5068,10 +5068,12 @@ class TabManager {
     });
   }
 
-  // Il tasto destro «Apri in nuova tab» su un collegamento della pagina di un file: null se la scheda non lo legge.
+  // Il tasto destro «Apri in nuova tab» su un collegamento della pagina di un file: l'id della scheda nuova, vero se
+  // un avviso ha detto perché non si apre (una cartella, un Word), null se non è un file della sua cartella.
   apriFileDallaScheda(tabId, url) {
     const tab = this.tabs.find((t) => t.id === tabId);
-    return this._fileDaFile(tab, url) ? this._apriFileDaFile(tab, url) : null;
+    if (this._fileDaFile(tab, url)) return this._apriFileDaFile(tab, url);
+    return this._daUnFile(tab, url) && FileDelComputer.motivoDaLink(tab._fileConcesso, url) ? this._avvisaFermato(tab, url) : null;
   }
 
   // Il lasciapassare che «Apri» dà alla finestra di accesso che la pagina richiede su suo ordine: una volta, subito.
