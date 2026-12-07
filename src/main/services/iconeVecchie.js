@@ -129,9 +129,8 @@ function crea({
   function reteTornata({ risposta = false } = {}) {
     if (risposta) ripartenze = 0;
     if (!silenzio) return;
-    if (risposta) { /* la rete c'è davvero: si riparte subito */ }
-    else if (ripartenze >= MAX_RIPARTENZE) { ripartenze = 0; chiudiAttesa(); return; }
-    else {
+    if (!risposta) {
+      if (ripartenze >= MAX_RIPARTENZE) { ripartenze = 0; chiudiAttesa(); return; }
       const fra = ultimaRipartenza + PAUSA_RIPARTENZE_MS - adesso();
       if (fra > 0) {
         if (!rinvio) { rinvio = aspetta(() => { rinvio = null; reteTornata(); }, fra); rinvio?.unref?.(); }
