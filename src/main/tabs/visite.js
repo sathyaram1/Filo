@@ -94,6 +94,7 @@ class VisiteSchede {
     freno.f.aperta = true;
     if (!freno.conGesto) freno.f.fila += 1;
     const v = { wc, url, scheda, ts: new Date().toISOString(), titolo: '', inPagina, nota: `${Date.now()}-${++this.numero}` };
+    if (freno.conGesto) v.finoA = Date.now() + FRENO.scelta;
     v.timer = setTimeout(() => this.scrivi(wc), inPagina ? ATTESA_TITOLO_IN_PAGINA : TETTO_CARICAMENTO);
     if (v.timer && v.timer.unref) v.timer.unref();
     this.inAttesa.set(wc, v);
