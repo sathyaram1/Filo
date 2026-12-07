@@ -155,6 +155,12 @@ function testiDeiSorgenti() {
       for (const m of corpo.matchAll(/\s[\w-]+="([^"]*)"/g)) out.push([rel, rel, m[1]]);
     } else if (p.endsWith('.md')) {
       s.split('\n').forEach((t, i) => out.push([`${rel}:${i + 1}`, rel, t]));
+    } else if (p.endsWith('.txt')) {
+      let riga = 1;
+      for (const par of s.split(/\n[ \t]*\n/)) {
+        out.push([`${rel}:${riga + (par.match(/^\s*\n/) || [''])[0].split('\n').length - 1}`, rel, par.replace(/\s+/g, ' ').trim()]);
+        riga += par.split('\n').length + 1;
+      }
     } else if (p.endsWith('.json')) {
       const tutte = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(tutte) : []);
       for (const t of tutte(JSON.parse(s))) out.push([rel, rel, t]);
