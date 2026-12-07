@@ -108,7 +108,6 @@
       aperta = true;
       manuale = false;
       sceltoDopoLaBattuta = false;
-      fermoDopoLaScelta = null;
       host.hidden = false;
       if (d.colonna) d.colonna.classList.add('in-ricerca');
     }
