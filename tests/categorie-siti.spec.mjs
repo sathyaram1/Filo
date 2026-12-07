@@ -333,6 +333,83 @@ test('#985: di una pagina delicata al modello va solo l\'indirizzo', async ({ ap
   expect(chiamata.testo).not.toContain('Il mio conto');
 });
 
+test('#1811.1: spenta la casella in Sicurezza, il sito che il modello aveva bloccato si riapre e le sue pagine si aprono', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['tracker.test'], 300);
+  await apri(app, shell, rete.pagina('tracker.test', '/a', '<h1>PRIMA PAGINA</h1>'));
+  await expect.poll(async () => (await schede(app)).some((u) => PAGINA_BLOCCATA.test(u) && u.includes('tracker.test')), { timeout: 12_000 }).toBe(true);
+
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://security/security.html'));
+  let sicurezza = null;
+  await expect.poll(() => { sicurezza = app.windows().find((w) => w.url().startsWith('filo://security/')); return !!sicurezza; }, { timeout: 8000 }).toBe(true);
+  await expect(sicurezza.locator('#sec-cat-pagine')).toBeChecked({ timeout: 8000 });
+  await sicurezza.locator('#sec-cat-pagine').uncheck();
+  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).security.siteBlock.categoriePagine, { timeout: 8000 }).toBe(false);
+
+  // La scheda ferma torna sulla sua pagina, e un'altra pagina dello stesso sito si apre e resta.
+  await expect.poll(async () => !!(await finestraCon(app, 'PRIMA PAGINA')), { timeout: 10_000 }).toBe(true);
+  await apri(app, shell, rete.pagina('tracker.test', '/b', '<h1>SECONDA PAGINA</h1>'));
+  await expect.poll(async () => !!(await finestraCon(app, 'SECONDA PAGINA')), { timeout: 8000 }).toBe(true);
+  await shell.waitForTimeout(1500);
+  expect((await schede(app)).filter((u) => PAGINA_BLOCCATA.test(u))).toEqual([]);
+});
+
+test('#1811.1: un popup che il server rimanda verso un sito sconosciuto bloccato resta coperto finché il modello decide', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['accorcia.test'], 800);
+  rete.pagina('accorcia.test', '/film', '<title>Scene forti</title><h1>FILM DOPO IL RINVIO</h1>');
+  const passaggio = rete.rimbalzo('libero.test', '/vai', 'http://accorcia.test/film');
+  const pagina = rete.pagina('sito.test', '/', `<button id="b" onclick="window.open('${passaggio}')">guarda</button>`);
+  await apri(app, shell, pagina);
+  const viste = await seguiHost(app, 'accorcia.test');
+  await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 15_000 }).toBe(true);
+  await shell.waitForTimeout(500);
+  expect(await viste(), 'la pagina dopo il rinvio non è mai arrivata a schermo').toEqual([]);
+  // Il sito del rinvio si giudica col suo inizio; quello di passaggio non prende il contenuto dell'altro.
+  const chiamate = await app.evaluate(() => globalThis.__catChiamate);
+  expect(chiamate.find((c) => c.testo.includes('Indirizzo: http://accorcia.test/film')).testo).toContain('Scene forti');
+  expect(chiamate.find((c) => c.testo.includes('Indirizzo: http://libero.test/vai')).testo).not.toContain('Scene forti');
+});
+
+test('#1811.1: in Privacy massima il popup verso un sito sconosciuto bloccato nasce coperto e si ferma', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { cookies: { mode: 'privacy' } } } }));
+  await expect.poll(() => app.evaluate(() => globalThis.__filoCookies.currentMode(false)), { timeout: 5000 }).toBe('privacy');
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['accorcia.test'], 800);
+  const bersaglio = rete.pagina('accorcia.test', '/pop', '<title>Scene forti</title><h1>POPUP IN PRIVACY</h1>');
+  const pagina = rete.pagina('sito.test', '/', `<button id="b" onclick="window.open('${bersaglio}')">film</button>`);
+  await apri(app, shell, pagina);
+  const viste = await seguiHost(app, 'accorcia.test');
+  const coperte = await seguiCopertura(app);
+  await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 15_000 }).toBe(true);
+  await shell.waitForTimeout(500);
+  expect(await viste(), 'il popup non è mai arrivato a schermo').toEqual([]);
+  // La copertura di una scheda nata staccata dalla pagina, non quella della finestra tenuta dalla pagina.
+  expect((await coperte()).some((u) => u.includes('accorcia.test'))).toBe(true);
+  const chiamate = await app.evaluate(() => globalThis.__catChiamate);
+  expect(chiamate.find((c) => c.testo.includes('accorcia.test')).testo).toContain('Scene forti');
+});
+
+test('#1811.1: «Apri comunque» su un sito di una piattaforma vale per quel sito, non per gli altri della piattaforma', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['uno.zohosites.com', 'due.zohosites.com'], 300);
+  rete.pagina('due.zohosites.com', '/', '<h1>SECONDO SITO</h1>');
+  await apri(app, shell, rete.pagina('uno.zohosites.com', '/', '<h1>PRIMO SITO</h1><a id="l" href="http://due.zohosites.com/">vicino</a>'));
+  let bloccata = null;
+  await expect.poll(() => { bloccata = app.windows().find((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('uno.zohosites.com')); return !!bloccata; }, { timeout: 12_000 }).toBe(true);
+  await bloccata.click('#err-retry');
+  let primo = null;
+  await expect.poll(async () => { primo = await finestraCon(app, 'PRIMO SITO'); return !!primo; }, { timeout: 10_000 }).toBe(true);
+  await primo.click('#l');
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('due.zohosites.com')), { timeout: 12_000 }).toBe(true);
+});
+
 test('#984: un sito fermato da una categoria non lascia errori visti né notifiche contate, a differenza della lista', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   await categorie(app, shell, { enabled: true, blacklist: ['libero.test'], categorie: ['siti porno'], categorieElenchi: { 'siti porno': 'porn' }, categoriePagine: false }, { porn: ['blocked.test'] });
