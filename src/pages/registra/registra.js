@@ -120,8 +120,10 @@
     });
     // I pezzi vanno al main in ordine: arrayBuffer() è asincrono, e due pezzi vicini potrebbero scavalcarsi.
     rec.catene[sorgente] = Promise.resolve();
+    r._primo = new Promise((ok) => { r._conPezzo = ok; });
     r.ondataavailable = (e) => {
       if (!e.data || !e.data.size) return;
+      r._conPezzo();
       rec.catene[sorgente] = rec.catene[sorgente].then(() => e.data.arrayBuffer()).then((b) => api.pezzo(sorgente, new Uint8Array(b))).catch(() => {});
     };
     r._fine = new Promise((ok) => { r.onstop = () => ok(); });
