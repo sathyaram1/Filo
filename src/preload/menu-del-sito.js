@@ -133,18 +133,18 @@ function sorgenteSonda(nome) {
       return SMISTA_PER_NOME.test(s);
     } catch (e) { return false; }
   }
-  // Il tipo di un punto: il suo cammino fino al body (tag e classi, e gli id dei contenitori). Le righe di un elenco e il
-  // testo di un messaggio fatti allo stesso modo restano diversi se stanno in contenitori diversi (#1707.1).
+  // Il tipo di un punto: tag e classi suoi e del contenitore, poi i soli tag fino al body. Le righe di un elenco e il
+  // testo di un messaggio fatti allo stesso modo restano diversi se stanno in contenitori diversi; id e classi più su
+  // cambiano a ogni messaggio o stato della pagina, e il tipo no (#1707.1).
   function tipoDi(el) {
-    function uno(x, conId) {
-      var c = '', id = '';
-      try { c = typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
-      try { id = conId && typeof x.id === 'string' && x.id ? '#' + x.id : ''; } catch (e) {}
-      return x.localName + id + (c ? '.' + c : '');
+    function uno(x, conClassi) {
+      var c = '';
+      try { c = conClassi && x !== DOC.body && typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
+      return x.localName + (c ? '.' + c : '');
     }
     var parti = [];
     for (var x = el, i = 0; x && x.nodeType === 1 && i < 64; i++) {
-      parti.push(uno(x, i > 0));
+      parti.push(uno(x, i < 2));
       if (DOC && x === DOC.body) break;
       var su = x.parentNode;
       x = su && su.nodeType === 11 ? su.host : su;
