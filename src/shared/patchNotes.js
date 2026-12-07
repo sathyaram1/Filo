@@ -38,6 +38,7 @@
         { testo: 'Una scheda chiusa riaperta dalla chat, dal filo della home o dopo aver riavviato Filo torna con Indietro e Avanti, come con Ctrl+Shift+T. I file del computer col cancelletto o la percentuale nel nome hanno il nome giusto sulla linguetta, anche prima di caricarsi, e un collegamento a un sito dentro una cornice di una pagina del computer apre il sito.', segnalazione: 2886 },
         { testo: 'Quando chiedi a Filo il seguito di un documento lungo, dell\'Editor o del tuo computer, riprende da dove si era fermato invece di ricominciare dall\'inizio. Se una risposta su un documento lungo si interrompe, al messaggio dopo Filo non si blocca per il troppo testo.', segnalazione: 1702 },
         { testo: 'Anche le lettere del doppio Ctrl, premute nella finestrella con cui ti colleghi a un sito, non salvano né chiudono la pagina che aspetta dietro e non mettono a schermo intero la finestra dietro. Cerca, Aiuto e Riapri scheda chiusa agiscono sulla finestra da cui è nata la finestrella, che torna davanti.', segnalazione: 2866 },
+        { testo: 'Una registrazione dello schermo fermata appena partita tiene anche schermo e telecamera, e il riquadro finale offre solo quello che c\'è davvero. Se il disco quasi pieno la ferma, c\'è ancora posto per salvare tutto. Su Linux con Wayland lo schermo da registrare si sceglie nel selettore del sistema. Chiesto a Filo, il doppio Ctrl sa che R registra lo schermo.', segnalazione: 2373 },
       ],
     },
     {
