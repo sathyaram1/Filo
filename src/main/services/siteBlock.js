@@ -137,14 +137,20 @@ function status() {
 }
 
 // Il sito su cui valgono un «Apri comunque» (#590) e un verdetto del modello (#985): il blog di una piattaforma che ospita
-// i siti di chiunque (wordpress.com, medium.com) è suo, non di tutta la piattaforma. null fuori dal web.
+// i siti di chiunque (wordpress.com, medium.com) è suo, non di tutta la piattaforma.
+function sitoDellHost(host) {
+  return Sito.sitoDi(host, { tutteLePiattaforme: true }) || null;
+}
+
+// Lo stesso, da un indirizzo: null fuori dal web.
 function sitoDi(url) {
   const s = String(url || '');
-  return /^https?:\/\//i.test(s) ? (Sito.sitoDi(s, { tutteLePiattaforme: true }) || null) : null;
+  return /^https?:\/\//i.test(s) ? sitoDellHost(s) : null;
 }
 
 module.exports = {
   sitoDi,
+  sitoDellHost,
   configureFromSettings,
   shouldBlockNavigation,
   isBlacklistedHost,
