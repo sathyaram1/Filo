@@ -36,11 +36,11 @@ async function computerFinto(app, { negato = null, elenchiFermi = false } = {}) 
         } else pc.bluetooth = { acceso: p.acceso, dispositivi: [] };
         return { ok: true, acceso: p.acceso };
       },
-      async btElenco() { return { ok: true, acceso: pc.bluetooth.acceso, dispositivi: [] }; },
-      async wifiElenco() { return { ok: true, acceso: pc.wifi.acceso, reti: [], attuale: null }; },
+      btElenco() { return elenco({ ok: true, acceso: pc.bluetooth.acceso, dispositivi: [] }); },
+      wifiElenco() { return elenco({ ok: true, acceso: pc.wifi.acceso, reti: [], attuale: null }); },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
-  }, { stato: PARTENZA, negato });
+  }, { stato: PARTENZA, negato, elenchiFermi });
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate.filter((c) => !/Elenco$/.test(c[0])));
