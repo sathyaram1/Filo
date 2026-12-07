@@ -272,17 +272,14 @@
     return sue;
   }
 
-  // La × di una lezione riordinata: la riga che l'ha unita ad altro torna a dire il resto, e lei va fra le nascoste
-  // (#1835.1); una riga che non sa cosa ci ha unito (di prima dei pezzi) non si tocca. Torna gli id delle nascoste.
+  // La × di una lezione dalla chat la toglie da ogni posto dove vive: fra quelle da riordinare e nelle righe fatte da lei,
+  // anche insieme dopo un «Rimetti» (#1835.2). La riga che l'ha unita ad altro torna a dire il resto (#1835.1); se una non
+  // sa cosa ci ha unito (di prima dei pezzi) non si tocca niente. Torna gli id delle nascoste.
   async function hideLesson(lezione, { fonti = [] } = {}) {
     if (!lezione || typeof lezione.text !== 'string') return [];
-    const buf = await getLessonsBuffer();
-    if (buf.some((l) => l && l.ts === lezione.ts && l.text === lezione.text)) {
-      const id = await hideLine({ lezione });
-      return id ? [id] : [];
-    }
+    const daRiordinare = (await getLessonsBuffer()).find((l) => l && l.ts === lezione.ts && l.text === lezione.text);
     const sue = await righeDellaLezione(lezione);
-    if (!sue.length) {
+    if (!daRiordinare && !sue.length) {
       const e = await erede(lezione.text, fonti);
       const id = e ? await hideLine(e) : null;
       return id ? [id] : [];
@@ -293,6 +290,10 @@
     for (const u of unite) u.resto = Q().restoSenza(u.m, chiave, lezione.text);
     if (unite.some((u) => !u.resto)) return [];
     const ids = [];
+    if (daRiordinare) {
+      const id = await hideLine({ lezione });
+      if (id) ids.push(id);
+    }
     for (const r of sue.filter((x) => x.sola)) {
       const id = await hideLine(r);
       if (id) ids.push(id);
