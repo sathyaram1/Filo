@@ -245,7 +245,7 @@
   const MARGINE_SOPRA_RIGA = 8;
 
   global.SN_AVVISI = {
-    STANDARD_SEC, RIPRESA_MS, ESEMPIO_BREVE_MS, ESEMPIO_PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
-    imposta, durata, classe, esempi, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo,
+    STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
+    imposta, durata, classe, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
