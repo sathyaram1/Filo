@@ -1487,8 +1487,8 @@ test('#1314 SICUREZZA — una variabile vale il suo valore: il perimetro lo vede
   ]) {
     assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
   }
-  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable, una seconda
-  // assegnazione) non si sostituisce: resta una variabile ignota.
+  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable) non si sostituisce: resta
+  // una variabile ignota. Riassegnata in fila vale l'ultimo valore, che il perimetro vede (#1799.1).
   for (const cmd of [
     '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -OutVariable n; Get-Content $n',
     '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -ov n; Get-Content $n',
