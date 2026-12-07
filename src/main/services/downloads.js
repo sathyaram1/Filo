@@ -1450,6 +1450,20 @@ function prendiRiprova(scope, url) {
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
 
+// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
+// dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), con la pagina da cui
+// partiva. Con la pagina i byte li prende il main (#1684.1): a un download partito da qui Chromium toglie il Referer da
+// ogni strada, e i siti protetti rispondono 403. `riusa`: la riga che riparte, vuoto per una copia nuova.
+function rifacimento(rec, riusa) {
+  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
+  if (!/^https?:/i.test(indirizzo)) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
+  const ses = sessioneDi(rec);
+  if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
+  if (!rec._pagina) return { ses, indirizzo };
+  require('./riprovaConPagina').riprova({ id: riusa, scope: scopeOf(rec), ses, indirizzo, pagina: rec._pagina, nome: rec.filename });
+  return { ses, indirizzo, conPagina: true };
+}
+
 function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
