@@ -987,7 +987,7 @@
       const ok = await copiaTesto(testo);
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
-      timer = setTimeout(() => mostra(null), COPIATO_MS);
+      timer = setTimeout(() => mostra(null), tempoCopiato());
     });
     const riga = document.createElement('div');
     riga.className = 'sn-msg-azioni';
