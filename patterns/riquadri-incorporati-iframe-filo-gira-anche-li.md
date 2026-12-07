@@ -43,8 +43,10 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   **Chi tocca comunque** (la pagina, un messaggio, uno script in ogni frame) non
   spegne più Filo per sempre (#1438, #1560.1): Electron non lancia il preload sul
   documento vuoto di un sottoframe, e la finestra riusata tiene quel mondo
-  isolato vuoto. A caricamento finito il main lo dice a chi lo ospita
-  (`did-frame-finish-load`), che guarda nel mondo isolato del figlio e, se Filo
+  isolato vuoto. Appena il documento c'è il main lo dice a chi lo ospita
+  (`did-frame-navigate`, e di nuovo al load per chi al commit non aveva ancora
+  Filo): aspettare il load lasciava il riquadro muto finché arrivava l'ultima
+  immagine, o per sempre (#1726.1). Chi lo ospita guarda nel mondo isolato del figlio e, se Filo
   manca, ve lo fa partire col suo IPC in prestito: `src/preload/riquadri-ospitati.js`,
   lato main `src/main/services/riquadriOspitati.js` (i messaggi portano il segno
   del riquadro, `frame.send` al riquadro passa dal genitore). Lì dentro Filo
