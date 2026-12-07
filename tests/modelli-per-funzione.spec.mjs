@@ -471,11 +471,18 @@ test('#1698.1 — confermato, si salva la catena che il main ha controllato, non
   test.setTimeout(60_000);
   await predefinitiConKimi(app);
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi, gemma' } }));
-  // «Torna al predefinito» con una catena infilata nell'azione: l'OK ha detto «quello predefinito».
-  const r = await esegui(app, {
-    type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: predefinito',
-    _cateneModello: { filo_chat: 'gemma-lite' },
-  }, { confirmed: true });
+  // «Torna al predefinito»: chiesto l'OK su «quello predefinito», fra la domanda e la conferma l'azione porta un'altra catena.
+  const r = await app.evaluate(async () => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    const { eseguiAzioneFilo } = req('./services/handlers');
+    const action = { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: predefinito' };
+    const domanda = await eseguiAzioneFilo(action);
+    action._cateneModello = { filo_chat: 'gemma-lite' };
+    return { domanda, ...(await eseguiAzioneFilo(action, { confirmed: true })) };
+  });
+  expect(r.domanda.needsConfirm, JSON.stringify(r.domanda)).toBeTruthy();
   expect(r.executed, JSON.stringify(r)).toBe(true);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
   expect((await effettive(app)).filo_chat).toBe('deepseek, gemma');
