@@ -452,6 +452,118 @@ test('«Collega anche i prodotti Google» da incognito: arrivo YouTube, niente d
   expect(normale.filter((u) => u.includes('visto-in-incognito')), 'nessun indirizzo dell\'incognito fra le schede normali').toEqual([]);
 });
 
+// #1806.1 — la scheda è dell'utente appena Filo la porta altrove, anche su una sua pagina; i passaggi che fanno le
+// pagine dell'accesso (il login di un'azienda, Microsoft o Okta) restano dell'accesso.
+function loginAziendale(testServer) {
+  return testServer.html(`<title>Login aziendale</title><button id="entra">Entra</button>
+<script>document.getElementById('entra').onclick = () => { location.href = new URLSearchParams(location.search).get('torna'); };</script>`)
+    .replace('127.0.0.1', 'blocked.test');
+}
+// Dalla pagina di Google al login dell'azienda, che poi rimanda a `torna` (di solito di nuovo Google).
+async function passaDallAzienda(app, pagina, azienda, torna = null) {
+  const google = await paginaDi(app, pagina);
+  await google.evaluate(([a, t]) => { location.href = a + '?torna=' + encodeURIComponent(t || location.href); }, [azienda, torna]);
+  return paginaDi(app, azienda);
+}
+const salvateFra = (app) => app.evaluate(async () => ((await globalThis.SN_STORAGE.getRaw('sn_open_tabs', null)) || {}).tabs || []);
+const attiva = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activeId);
+
+test('la scheda d\'accesso portata sulla home di Filo è dell\'utente: l\'icona del profilo non la riporta davanti, chiusa non annulla', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  await shell.evaluate((id) => window.filoShell.tabs.navigate(id, 'filo://newtab/'), scheda.id);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, id) => {
+    const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === id);
+    return t ? String(t.url || '') : 'chiusa';
+  }, scheda.id), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab/);
+
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://history/history.html'));
+  await expect.poll(() => attiva(app)).not.toBe(scheda.id);
+  const storia = await attiva(app);
+  await vociMenuAccount(app, shell);
+  await new Promise((r) => setTimeout(r, 800));
+  expect(await attiva(app), 'il clic sul profilo non riporta davanti la home come se fosse Google').toBe(storia);
+
+  await shell.evaluate(() => { window.__chiuso = null; window.__esito.then((r) => { window.__chiuso = r; }); });
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), scheda.id);
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await shell.evaluate(() => window.__chiuso), 'una scheda che mostra la home non annulla l\'accesso').toBe(null);
+});
+
+test('un account di lavoro passa dal login della sua azienda: la scheda resta dell\'accesso, che riesce e la chiude', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await risposteFinte(app, EMAIL);
+  const prima = (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.length;
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  const azienda = loginAziendale(testServer);
+  const login = await passaDallAzienda(app, pagina, azienda);
+
+  // Sul login dell'azienda la scheda è ancora dell'accesso: non si salva, e chiedere l'accesso la riporta davanti.
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://history/history.html'));
+  await expect.poll(() => attiva(app)).not.toBe(scheda.id);
+  await shell.evaluate(() => { window.__secondo = window.filoShell.auth.signIn(); });
+  await expect.poll(() => attiva(app), { timeout: 5_000 }).toBe(scheda.id);
+  expect((await salvateFra(app)).filter((u) => String(u).startsWith(azienda)), 'il login dell\'azienda non si riapre al prossimo avvio').toEqual([]);
+
+  await login.locator('#entra').click();
+  await (await paginaDi(app, pagina)).locator('#continua').click();
+  const r = await esito(shell);
+  expect(r.ok, r.error).toBe(true);
+  expect((await shell.evaluate(() => window.__secondo)).ok).toBe(true);
+  await expect.poll(() => shell.evaluate(() => window.filoShell.tabs.snapshot().then((s) => s.tabs.map((t) => t.url || ''))), { message: 'la scheda dell\'accesso resta sul ritorno a Filo' })
+    .not.toContainEqual(expect.stringMatching(/127\.0\.0\.1:\d+\/\?code=/));
+  const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
+  expect(snap.tabs.length, 'resta solo la cronologia aperta durante l\'attesa').toBe(prima + 1);
+  expect((await salvateFra(app)).filter((u) => /127\.0\.0\.1:\d+\/\?code=/.test(String(u)))).toEqual([]);
+});
+
+test('dopo il login dell\'azienda Google rifiuta la scheda: Filo se ne accorge e l\'accesso passa al browser di sistema', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const azienda = loginAziendale(testServer);
+  const login = await passaDallAzienda(app, pagina, azienda, `${new URL(pagina).origin}/v3/signin/rejected?rrk=46`);
+  await login.locator('#entra').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__aperture.length), { timeout: 10_000 }).toBe(1);
+  expect((await app.evaluate(() => globalThis.__aperture[0])).startsWith(pagina + '?')).toBe(true);
+  const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
+  expect(snap.tabs.some((t) => /signin\/rejected/.test(t.url || '')), 'la pagina del rifiuto è rimasta in una scheda').toBe(false);
+});
+
+test('collegare i prodotti Google passando dal login dell\'azienda: un rifiuto di Google dopo si vede ancora', async ({ app, shell, testServer, avvisi }) => {
+  const pagina = await googleFinto(app, testServer);
+  expect((await shell.evaluate(() => window.filoShell.message({ type: 'auth_collega_google' }))).ok).toBe(true);
+  await indirizzoDellAccesso(app, pagina);
+  const azienda = loginAziendale(testServer);
+  const login = await passaDallAzienda(app, pagina, azienda, `${new URL(pagina).origin}/v3/signin/rejected?rrk=46`);
+  await login.locator('#entra').click();
+  const vista = await avvisi();
+  await expect(vista.locator('.shell-notif-msg', { hasText: 'YouTube, Gmail e Drive nelle schede restano scollegati' })).toBeVisible({ timeout: 8_000 });
+  const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
+  expect(snap.tabs.some((t) => /signin\/rejected/.test(t.url || '')), 'la pagina del rifiuto è rimasta in una scheda').toBe(false);
+});
+
+test('la scheda presa dall\'utente e riportata sull\'accesso: arrivata al ritorno a Filo si chiude lo stesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await risposteFinte(app, EMAIL);
+  await avviaAccesso(shell);
+  const url = await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  const altro = testServer.html('<title>Altro</title><p>un altro sito</p>').replace('127.0.0.1', 'blocked.test');
+  await shell.evaluate(([id, u]) => window.filoShell.tabs.navigate(id, u), [scheda.id, altro]);
+  await expect.poll(() => schedeSu(app, altro).then((s) => s.length)).toBe(1);
+  await shell.evaluate(([id, u]) => window.filoShell.tabs.navigate(id, u), [scheda.id, url]);
+  await (await paginaDi(app, pagina)).locator('#continua').click();
+  expect((await esito(shell)).ok).toBe(true);
+  await expect.poll(() => shell.evaluate(() => window.filoShell.tabs.snapshot().then((s) => s.tabs.map((t) => t.url || ''))), { message: 'la scheda resta sul ritorno a Filo' })
+    .not.toContainEqual(expect.stringMatching(/127\.0\.0\.1:\d+\/\?code=/));
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, id) => !!BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === id), scheda.id)).toBe(false);
+});
+
 test('con l\'accesso in attesa, il clic sull\'icona del profilo riporta davanti la scheda di Google e apre il menu', async ({ app, shell, testServer }) => {
   const pagina = await googleFinto(app, testServer);
   const { popup } = await vociMenuAccount(app, shell);
