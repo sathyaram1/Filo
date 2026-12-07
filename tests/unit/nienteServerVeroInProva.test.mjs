@@ -45,11 +45,12 @@ test('dispatch --record-verifier e --record-secaudit dentro una prova: niente ar
     const NOTA = resolve(fuori, 'nota.md');
     writeFileSync(NOTA, 'Letto il diff riga per riga: solo CSS e un test. Niente di sospetto.', 'utf8');
     // Il gancio registra ogni richiesta che il processo figlio manda, e risponde come il server vero a un biglietto finto.
+    // Si chiama «fetch» come quello di Node: per dispatch è il fetch della sessione.
     const LOG = resolve(fuori, 'richieste.log');
     const GANCIO = resolve(fuori, 'gancio.mjs');
     writeFileSync(GANCIO, [
       "import { appendFileSync } from 'node:fs';",
-      'globalThis.fetch = async (url) => {',
+      'globalThis.fetch = async function fetch(url) {',
       `  appendFileSync(${JSON.stringify(LOG)}, String(url) + '\\n');`,
       "  return new Response('{\"ok\":false,\"reason\":\"bad_ticket\"}', { status: 401, headers: { 'content-type': 'application/json' } });",
       '};',
