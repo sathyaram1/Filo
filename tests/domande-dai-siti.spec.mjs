@@ -408,6 +408,109 @@ test('un collegamento d\'invito aperto dal sito qualche secondo dopo il clic del
   await page.evaluate(() => { location.href = 'filo://invito/AAAA2222'; });
   await expect.poll(() => app.evaluate(() => globalThis.__inviti1822), { message: 'l\'invito chiesto dopo il clic è rimasto fermo' })
     .toEqual(['AAAA2222']);
+  // L'altra strada: il sito chiede a Filo di aprire l'invito in una scheda nuova.
+  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+  expect((await sito(chiedi('open_new_tab', { url: 'filo://invito/BBBB3333' }))).risposta?.code).not.toBe('forbidden');
+  await expect.poll(() => app.evaluate(() => globalThis.__inviti1822), { message: 'l\'invito aperto in una scheda nuova è rimasto fermo' })
+    .toEqual(['AAAA2222', 'BBBB3333']);
+});
+
+// #1822.1 giro 1 — il gesto per Filo resta alla pagina dove è nato: quella in cui si arriva con un collegamento non lo
+// eredita, né col segno del clic su Filo mandato appena arrivata.
+function allArrivo(app, { segno }) {
+  return app.evaluate(async ({ BrowserWindow, ipcMain }, { segno: s, codice }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const fine = Date.now() + 8000;
+    let wc = null;
+    while (Date.now() < fine && !wc) {
+      for (const t of w._filoTabs.tabs) {
+        const x = t.view && t.view.webContents;
+        if (!x || !String(x.getURL() || '').startsWith('http://sito-pubblico.test')) continue;
+        try { if (await x.executeJavaScriptInIsolatedWorld(999, [{ code: 'typeof chrome' }]) === 'object') wc = x; } catch (_) {}
+      }
+      if (!wc) await new Promise((ok) => setTimeout(ok, 15));
+    }
+    if (!wc) return { nonArrivata: true };
+    const dalClic = Date.now() - (wc._filoGestoVeroAlle || 0);
+    if (s) {
+      const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
+      for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
+    }
+    await wc.executeJavaScriptInIsolatedWorld(999, [{ code: codice }]);
+    return { dalClic };
+  }, { segno, codice: `chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)` });
+}
+
+test('la pagina d\'arrivo di un collegamento non eredita il gesto: né il clic sul collegamento col segno, né il menu di Filo', async ({ app, openTab, testServer }) => {
+  const arrivo = testServer.html('<h1>arrivo</h1>', { pubblico: true });
+  const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+  for (const conMenu of [false, true]) {
+    await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+    const page = await testServer.openReady(openTab, `<a id="l" href="${arrivo}" style="font-size:40px">vai</a>`);
+    // Una voce scelta sullo strato del menu di Filo sopra la pagina di partenza, poi il collegamento.
+    if (conMenu) {
+      await app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+        const rq = process.mainModule.require;
+        rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js')).gestoSulloStrato(wc);
+      });
+    }
+    await page.locator('#l').click();
+    const esito = await allArrivo(app, { segno: !conMenu });
+    expect(esito.nonArrivata, 'la pagina d\'arrivo non si è caricata').toBeFalsy();
+    if (!conMenu) expect(esito.dalClic, 'il segno parte entro i due secondi dal clic sulla pagina di prima').toBeLessThan(2000);
+    expect(await dizionario(), conMenu ? 'dopo il menu di Filo sulla pagina di prima' : 'col segno appena arrivata').toEqual(['Sathya', 'Filo']);
+    await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+      for (const t of tm.tabs.filter((x) => String(x.url || '').startsWith('http://sito-pubblico.test'))) tm.closeTab?.(t.id);
+    });
+  }
+});
+
+// #1822.1 giro 1 — il microfono di Filo resta della scheda in vista: passata a un'altra, la pagina non riceve più l'audio.
+test('il microfono aperto per la scheda in vista si chiude quando l\'utente passa a un\'altra scheda', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<h1>altra</h1>', { pubblico: true });
+  const page = await testServer.openReady(openTab, '<h1 id="h" style="font-size:40px">in vista</h1>');
+  // La cornice risponde «aperto» come col microfono vero, che nel contenitore non c'è.
+  await app.evaluate(({ BrowserWindow, ipcMain }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    globalThis.__mic1822 = { id: null, dati: 0, chiusi: [] };
+    const send = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (canale, msg, ...resto) => {
+      if (canale === 'shell:microfono' && msg && msg.azione === 'apri') {
+        globalThis.__mic1822.id = msg.id;
+        setTimeout(() => { for (const f of ipcMain.listeners('shell:microfono-esito')) f({ sender: w.webContents }, { id: msg.id, ok: true, rate: 16000 }); }, 20);
+        return undefined;
+      }
+      if (canale === 'shell:microfono' && msg && msg.azione === 'chiudi') globalThis.__mic1822.chiusi.push(msg.id);
+      return send(canale, msg, ...resto);
+    };
+  });
+  await page.locator('#h').click();
+  const davanti = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+  expect((await davanti(`globalThis.SN_MICROFONO_CORNICE.apri({}).then(() => 'aperto', (e) => e.name)`)).risposta).toBe('aperto');
+
+  const esito = await app.evaluate(async ({ BrowserWindow, ipcMain }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const tm = w._filoTabs;
+    const tab = tm.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || '')));
+    const wc = tab.view.webContents;
+    const sendPagina = wc.send.bind(wc);
+    wc.send = (canale, msg, ...resto) => {
+      if (canale === 'microfono:dati' && msg && msg.dati) globalThis.__mic1822.dati++;
+      return sendPagina(canale, msg, ...resto);
+    };
+    const dato = () => { for (const f of ipcMain.listeners('shell:microfono-dati')) f({ sender: w.webContents }, { id: globalThis.__mic1822.id, dati: [0.1, 0.2] }); };
+    dato();
+    const inVista = globalThis.__mic1822.dati;
+    tm.activate(tm.tabs.find((t) => String(t.url || '').startsWith('http://sito-pubblico.test')).id);
+    dato(); dato();
+    return { inVista, dati: globalThis.__mic1822.dati, chiuso: globalThis.__mic1822.chiusi.includes(globalThis.__mic1822.id) };
+  });
+  expect(esito.inVista, 'davanti agli occhi l\'audio arriva').toBe(1);
+  expect(esito.dati, 'la scheda di sfondo non riceve l\'audio').toBe(1);
+  expect(esito.chiuso, 'e il microfono della cornice si spegne').toBe(true);
 });
 
 // #1822.1 — i cancelli della consegna di #1822 provati sul codice che l'app usa, col loro lato che passa.
