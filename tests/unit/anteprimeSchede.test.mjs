@@ -203,6 +203,7 @@ test('lo scatto dell\'assistente su una scheda dietro si rifà finché si disegn
   assert.equal(scatti, 4);
   assert.equal(dietro.view.bounds, 'zero', 'dopo lo scatto la scheda torna a zero');
 
+  m.anteprime.chiudi();
   const corto = new AnteprimeSchede(m, { tettoDisegno: 40 });
   m.anteprime = corto;
   let tentati = 0;
