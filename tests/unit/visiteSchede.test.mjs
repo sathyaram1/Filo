@@ -134,7 +134,8 @@ test('il titolo di passaggio dopo un cambio d’indirizzo interno lascia il post
   wc.push('https://video.test/42');
   v.navigata(wc, 1, 'https://video.test/42', { inPagina: true, ...gesto() });
   v.titolo(wc, titoloPagina);
-  await attendi(5);
+  // Oltre la finestra della scelta (#2791): dentro, la visita si scriverebbe già col titolo vero.
+  await attendi(60);
   titoloPagina = 'Orche al tramonto';
   v.titolo(wc, titoloPagina);
   await attendi(80);
