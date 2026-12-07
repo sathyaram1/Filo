@@ -3,6 +3,7 @@
 // di Filo (i titoli delle schede). Senza il lavoro ogni prova è rossa: la riga non c'era e il titolo entrava nel prompt.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { clickConfirm } from './helpers/confirm.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 const LEZIONE = 'L’utente è vegetariano.';
