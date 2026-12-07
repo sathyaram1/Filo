@@ -31,6 +31,21 @@ test('quello che non si legge con certezza è un rifiuto, mai un numero preso a 
   for (const testo of ['', 'predefinito', 'finché non li chiudo', 'boh']) assert.equal(C.durataDaTesto(testo, 's'), null, `«${testo}»`);
 });
 
+test('una parola che la lettura non conosce non fa valere uno l\'unità dopo; «metà» è mezzo e «2d» due giorni (#1689.1)', () => {
+  const giusti = [['metà giornata', 'h', 12], ['archivia dopo metà giornata', 'h', 12], ['un giorno e metà', 'h', 36],
+    ['2d', 'h', 48], ['2 d', 'h', 48], ['1d12h', 'h', 36], ['un quarto d\'ora', 'min', 15], ['ogni giorno', 'h', 24],
+    ['dopo una settimana', 'h', 168], ['metti ora 5 secondi', 's', 5]];
+  for (const [testo, unita, atteso] of giusti) assert.equal(C.durataDaTesto(testo, unita), atteso, `«${testo}» in ${unita}`);
+  for (const testo of ['fine settimana', 'il fine settimana', 'fine della settimana', 'qualche giorno', 'qualche ora',
+    'una volta al giorno', 'archivia dopo qualche giornata']) {
+    assert.ok(Number.isNaN(C.durataDaTesto(testo, 'h')), `«${testo}» si rifiuta (${C.durataDaTesto(testo, 'h')})`);
+  }
+  const ore = (v) => P.buildPreferencePartial('ore_inattivita', v);
+  assert.equal(ore('Archivia dopo metà giornata').partial.autoArchive.idleHours, 12);
+  assert.equal(ore('2d').partial.autoArchive.idleHours, 48);
+  for (const v of ['fine settimana', 'qualche giorno']) assert.match(ore(v).rifiuto, /non si legge come una durata/, `«${v}»`);
+});
+
 test('gli esempi della segnalazione, detti alle voci: valore giusto o rifiuto, mai quelli sbagliati di prima', () => {
   const ore = (v) => P.buildPreferencePartial('ore_inattivita', v);
   const attese = { 'due giorni': 48, 'dodici ore': 12, 'due ore e mezza': 3, 'un giorno e mezzo': 36, '1 giorno e 6 ore': 30, '2 giorni e 12 ore': 60 };
