@@ -252,3 +252,48 @@ test('#737.10 — un «scrivici» che apre una scheda nuova e passa da un indiri
   await page.locator('#n').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esterni), { timeout: 8000 }).toEqual(['mailto:tenuta@esempio.it', 'mailto:staccata@esempio.it']);
 });
+
+// #1727.1 — le altre strade da cui il gesto passa alla scheda nuova: il clic in un riquadro di un altro sito, e i
+// collegamenti che Filo apre per conto di una pagina (l'assistente sopra un sito, una pagina di Filo; il menu di
+// riserva passa dalla stessa porta).
+const registraPosta = (app) => app.evaluate(({ shell }) => { globalThis.__esterni = []; shell.openExternal = async (u) => { globalThis.__esterni.push(u); }; });
+const versoLaPosta = (testServer, chi) => testServer.html(`<title>ponte</title><script>setTimeout(function(){location.href="mailto:${chi}@esempio.it"},200)</script>`);
+const posta = (app) => app.evaluate(() => globalThis.__esterni);
+
+test('#1727.1 — un «scrivici» dentro un riquadro di un altro sito apre una scheda che arriva alla posta', async ({ app, openTab, testServer }) => {
+  await registraPosta(app);
+  const ponte = versoLaPosta(testServer, 'riquadro');
+  // Un pulsante, non un collegamento: il gesto lo porta solo il clic nel riquadro.
+  const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO.replace('</body>',
+    `<button id="scrivi" onclick="window.open('${ponte}')" style="font-size:30px">scrivici</button></body>`));
+  await page.frameLocator('#riq').locator('#scrivi').click();
+  await expect.poll(() => posta(app), { timeout: 8000 }).toEqual(['mailto:riquadro@esempio.it']);
+});
+
+test('#1727.1 — il collegamento che l\'assistente apre sopra una pagina, dopo il clic, arriva alla posta', async ({ app, openTab, testServer }) => {
+  await registraPosta(app);
+  const page = await testServer.openReady(openTab, '<p id="t" style="font-size:30px">articolo</p>');
+  await page.locator('#t').click();
+  const r = await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.executeJavaScriptInIsolatedWorld(999, [{
+      code: `new Promise((ok) => chrome.runtime.sendMessage(${JSON.stringify({ type: 'apri_collegamento_filo', url: u })}, ok))`,
+    }]);
+  }, versoLaPosta(testServer, 'assistente'));
+  expect(r && r.aperto).toBe(true);
+  await expect.poll(() => posta(app), { timeout: 8000 }).toEqual(['mailto:assistente@esempio.it']);
+});
+
+test('#1727.1 — un collegamento a una scheda nuova da una pagina di Filo arriva alla posta', async ({ app, openTab, testServer }) => {
+  await registraPosta(app);
+  const page = await openTab('filo://credits/credits.html');
+  await page.waitForLoadState('domcontentloaded');
+  await page.evaluate((u) => {
+    const a = document.createElement('a');
+    Object.assign(a, { id: 'scrivi', href: u, target: '_blank', textContent: 'scrivici' });
+    a.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99999;font-size:30px;background:#fff';
+    document.body.appendChild(a);
+  }, versoLaPosta(testServer, 'filo'));
+  await page.locator('#scrivi').click();
+  await expect.poll(() => posta(app), { timeout: 8000 }).toEqual(['mailto:filo@esempio.it']);
+});
