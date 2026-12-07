@@ -226,20 +226,16 @@
       deps.restorePasteContext();
       const ctx = deps.getPasteContext();
       const targetKind = ctx?.kind;
-      // Nel blocco sigillato si scrive solo testo (#471).
-      if (targetKind === 'sigillato') {
-        if (!text) { Popup.toastErrore('toast_cannot_paste_image'); return; }
-        insertTextAtSelection(text);
-        pushClipboardEntry({ type: 'text', text }, 'paste');
-        return;
-      }
-      if (targetKind === 'input') {
+      // Una casella del blocco sigillato (#471) prende il testo, come una fuori; un campo ricco l'immagine.
+      if (targetKind === 'input' || (targetKind === 'sigillato' && !sigillatoRicco(ctx))) {
         // input/textarea non supportano immagini: prova a delegare ad
         // un handler custom (es. il modal feedback) via evento bubbling.
-        const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
-          bubbles: true, cancelable: true, detail: { blob },
-        }));
-        if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
+        if (targetKind === 'input') {
+          const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
+            bubbles: true, cancelable: true, detail: { blob },
+          }));
+          if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
+        }
         if (text) {
           insertTextAtSelection(text);
           pushClipboardEntry({ type: 'text', text }, 'paste');
