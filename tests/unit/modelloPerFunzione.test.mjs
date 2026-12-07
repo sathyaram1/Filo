@@ -70,8 +70,8 @@ test('a parole: coi predefiniti accesi «chat: kimi» scrive la scelta della sol
 
 function conMain({ settings, defaults, fonte = 'own' }, fn) {
   const orig = { storage: globalThis.SN_STORAGE, wm: globalThis.SN_WALLET_MAIN, fetch: global.fetch };
-  globalThis.SN_STORAGE = { getSettings: async () => settings };
-  globalThis.SN_WALLET_MAIN = { keySource: async () => fonte };
+  globalThis.SN_STORAGE = { getSettings: async () => ({ apiKeys: { openrouter: 'k-prova' }, ...settings }) };
+  globalThis.SN_WALLET_MAIN = { keySource: async () => fonte, keySourceOf: async () => fonte };
   global.fetch = async () => ({ ok: true, status: 200, async json() { return { data: CATALOGO }; } });
   const Defaults = { get: () => defaults, getSubito: async () => defaults };
   return Promise.resolve().then(() => fn(Defaults)).finally(() => {
