@@ -97,7 +97,7 @@ function primaDelBox(event, input, da) {
   event.preventDefault();
   Box.chiudi(win, 'scelta');
   tocchi.chiuso();
-  esegui(v.id, win);
+  esegui(v.id, da);
   return true;
 }
 
