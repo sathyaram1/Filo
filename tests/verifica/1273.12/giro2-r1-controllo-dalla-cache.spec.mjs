@@ -34,7 +34,8 @@ async function rete(cacheControllo) {
 
 test.use({ hostInPiu: NOMI });
 
-for (const [nome, cache] of [['r1 ', 'public, max-age=86400'], ['esplora no-store ', 'no-store']]) {
+// Con 'no-store' al posto dell'intestazione la stessa prova è verde: il rosso è la memoria, non il portale.
+for (const [nome, cache] of [['r1 ', 'public, max-age=86400']]) {
   test(`${nome}il controllo con l’icona tenuta un giorno: dietro il portale il guasto non conta, e tornata la rete il link prende la sua`, async ({ app, openTab }) => {
     test.setTimeout(150_000);
     const s = await rete(cache);
