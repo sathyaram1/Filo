@@ -306,14 +306,7 @@ function sistemaVero() {
     // Una scheda dietro si disegna, sotto quella davanti e per il tempo dello scatto, come per la sua anteprima.
     fotografa: async (w, scatta) => {
       if (!w.dietro || !w.tm || !w.tm.anteprime || typeof w.tm.anteprime.sottoPer !== 'function') return scatta();
-      return w.tm.anteprime.sottoPer(w.tab, async () => {
-        const fine = Date.now() + 2500;
-        for (;;) {
-          const r = await scatta();
-          if (r.ok || r.code !== 'vuota' || Date.now() > fine) return r;
-          await new Promise((ok) => setTimeout(ok, 150));
-        }
-      });
+      return w.tm.anteprime.sottoPer(w.tab, scatta, (r) => !r.ok && r.code === 'vuota');
     },
     // Tutto quello di Filo che lo schermo può mostrare: la scheda in vista di ogni finestra e le finestrelle di accesso.
     // `dentro`: dove la pagina sta nella sua finestra; `vista`: dove sta sul desktop.
