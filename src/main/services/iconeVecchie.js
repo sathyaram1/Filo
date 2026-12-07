@@ -116,13 +116,32 @@ function crea({
   // Da quando i giri non hanno avuto risposta, e le finestre che dovevano forzare (#1273.12): ripartono alla prima rete vista.
   let silenzio = null;
   let staccaRete = null;
+  let ripartenze = 0;
+  let ultimaRipartenza = -Infinity;
+  let rinvio = null;
 
-  function reteTornata() {
-    if (!silenzio) return;
-    // Fino a questo istante compreso: con l'orologio fermo delle prove il giro e il ritorno cadono nello stesso millisecondo.
-    const finestre = [...silenzio.finestre, [silenzio.da, adesso() + 1]];
+  const chiudiAttesa = () => {
     silenzio = null;
     if (staccaRete) { staccaRete(); staccaRete = null; }
+    if (rinvio) { annulla(rinvio); rinvio = null; }
+  };
+  // `risposta`: un sito del giro ha risposto davvero; senza, è l'icona di una scheda, che può essere quella del portale.
+  function reteTornata({ risposta = false } = {}) {
+    if (!silenzio) return;
+    if (risposta) ripartenze = 0;
+    else if (ripartenze >= MAX_RIPARTENZE) { ripartenze = 0; chiudiAttesa(); return; }
+    else {
+      const fra = ultimaRipartenza + PAUSA_RIPARTENZE_MS - adesso();
+      if (fra > 0) {
+        if (!rinvio) { rinvio = aspetta(() => { rinvio = null; reteTornata(); }, fra); rinvio?.unref?.(); }
+        return;
+      }
+      ripartenze += 1;
+      ultimaRipartenza = adesso();
+    }
+    // Fino a questo istante compreso: con l'orologio fermo delle prove il giro e il ritorno cadono nello stesso millisecondo.
+    const finestre = [...silenzio.finestre, [silenzio.da, adesso() + 1]];
+    chiudiAttesa();
     completa({ forza: finestre }).catch(() => {});
   }
   // Una rete che va e viene non allunga l'elenco: le finestre che si toccano diventano una.
