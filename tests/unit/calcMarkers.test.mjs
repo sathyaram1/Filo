@@ -312,21 +312,28 @@ test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () =>
     '10000 corone sono 400,00 € (stima, cambio non aggiornato)');
 });
 
-// #1801.2 — il modello che nel conto arrotonda il tasso (92 al posto di 92,4) converte lo stesso con un cambio vecchio.
-test('un tasso arrotondato dal modello è ancora una conversione', () => {
-  const stima = { cambiStimati: [92.4, 1.0815, 17215.5, 0.8492, 4.0215, 19.83, 11.23] };
+// #1801.2 — il conto che converte lo dichiara con la valuta di partenza: anche col tasso arrotondato dal modello
+// (92 al posto di 92,4) è una stima, e un numero che somiglia a un tasso non basta a farne una.
+test('una conversione si riconosce dalla valuta di partenza, non da un numero vicino a un tasso', () => {
+  const stima = { cambiStimati: [92.4, 1.0815, 17215.5, 0.8492, 4.0215, 19.83, 11.72, 24.32, 400] };
   const nota = ' (stima, cambio non aggiornato)';
-  assert.equal(risolvi('[[calc: 3000/92 | eur]] €', stima), `32,61 €${nota}`);
-  assert.equal(risolvi('[[calc: 50/1.08 | eur]] €', stima), `46,30 €${nota}`);
-  assert.equal(risolvi('[[calc: 50/(1.1) | eur]] €', stima), `45,45 €${nota}`);
-  assert.equal(risolvi('[[calc: 1000000/17200 | eur]] €', stima), `58,14 €${nota}`);
-  assert.equal(risolvi('[[calc: 100/0.85 | eur]] €', stima), `117,65 €${nota}`);
-  assert.equal(risolvi('50 € sono [[calc: 50*92 | valuta]] INR', stima), `50 € sono 4.600,00 INR${nota}`);
-  // Un divisore con una cifra sola, o tondo alle decine, è un conto fra amici: mai un cambio.
-  assert.equal(risolvi('[[calc: 150/4 | eur]] €', stima), '37,50 €');
-  assert.equal(risolvi('[[calc: 200/20 | eur]] €', stima), '10,00 €');
-  assert.equal(risolvi('[[calc: 120/2 | eur]] €', stima), '60,00 €');
-  // Lontano dal tasso più di mezza unità dell'ultima cifra scritta non è lui.
-  assert.equal(risolvi('[[calc: 120/12 | eur]] €', stima), '10,00 €');
-  assert.equal(risolvi('[[calc: 3000/93 | eur]] €', stima), '32,26 €');
+  assert.equal(risolvi('[[calc: 3000/92 | eur da INR]] €', stima), `32,61 €${nota}`);
+  assert.equal(risolvi('[[calc: 50/1.08 | eur da USD]] €', stima), `46,30 €${nota}`);
+  assert.equal(risolvi('[[calc: 1000000/17200 | EUR da IDR]] €', stima), `58,14 €${nota}`);
+  assert.equal(risolvi('50 € sono [[calc: 50*92 | valuta da EUR]] INR', stima), `50 € sono 4.600,00 INR${nota}`);
+  assert.equal(risolvi('[[calc: 100/1.08*92 | valuta da USD]] INR', stima), `8.518,52 INR${nota}`);
+  // Coi cambi del giorno la dichiarazione non fa nessuna nota.
+  assert.equal(risolvi('[[calc: 3000/92 | eur da INR]] €'), '32,61 €');
+  // Un numero vicino a un tasso, senza dichiarazione, non è un cambio: rate, IVA, conti in un'altra valuta.
+  assert.equal(risolvi('[[calc: 1200/12 | eur]] € al mese', stima), '100,00 € al mese');
+  assert.equal(risolvi('[[calc: 1200/24 | eur]] €', stima), '50,00 €');
+  assert.equal(risolvi('Senza IVA [[calc: 110/1.1 | eur]] €', stima), 'Senza IVA 100,00 €');
+  assert.equal(risolvi('[[calc: 12*3 | valuta]] USD', stima), '36,00 USD');
+  assert.equal(risolvi('[[calc: 400/4]] $', stima), '100,00 $');
+  // Il tasso copiato tale e quale resta una conversione anche senza dichiarazione, anche se è tondo.
+  assert.equal(risolvi('80000 fiorini sono [[calc: 80000/400 | eur]] €', stima), `80000 fiorini sono 200,00 €${nota}`);
+  assert.equal(risolvi('[[calc: 50*92.4 | valuta]] INR', stima), `4.620,00 INR${nota}`);
+  // Il marker con la dichiarazione, rotto o ancora in arrivo, non lascia pezzi nel testo.
+  assert.equal(risolvi('Costa [[calc: 3000/92 | eur da INR. Fine'), 'Costa —. Fine');
+  assert.equal(risolvi('Costa [[calc: 3000/92 | eur da I', { streaming: true }), 'Costa …');
 });
