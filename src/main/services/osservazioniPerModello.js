@@ -926,14 +926,13 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 // La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
 // solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
 function avvisoCopiaScaricata(out) {
+  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
+    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
+  if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
   const scheda = out.schedaNonRisponde
-    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n'
-    : out.schedaInParte ? '[Della scheda aperta Filo ha solo la prima parte, perché è troppo grande per leggerla tutta: la parte '
-      + 'letta non contiene testo, ma la pagina continua oltre.]\n'
-      : '';
-  return `${scheda}[Il testo qui sopra non viene dalla scheda aperta dell'utente: è stato scaricato a parte, senza il suo accesso, `
-    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati. '
-    + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
+    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n' : '';
+  return `${scheda}${copia} Se il dato non c'è, dillo all'utente invece di concludere che la pagina non lo contiene.]`;
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
