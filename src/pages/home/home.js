@@ -306,7 +306,7 @@
   async function copiaLink(page) {
     try {
       await navigator.clipboard.writeText(page.url);
-      avviso(I18n.t('home_link_copied'), 1600);
+      avviso(I18n.t('home_link_copied'));
     } catch (_) {
       avviso(I18n.t('home_link_copy_failed'));
     }
