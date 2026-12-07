@@ -27,8 +27,9 @@ async function giro(app, nome, giri, domanda = 'non aggiornarti da solo') {
   await livelloAutonomia(app, 'conservativo');
   await modelloFinto(app, giri);
   await chiedi(page, domanda);
-  await expect(page.locator('.dash-bubble-filo').last()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.dash-activity').last()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 60_000 });
+  await page.waitForTimeout(1500);
   const ch = await chiamateAlModello(app);
   console.log(`[${nome}] chiamate=${ch.length}`, JSON.stringify(await diario(page)));
   const ultima = ch[ch.length - 1];
