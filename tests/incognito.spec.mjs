@@ -308,9 +308,10 @@ test('Alt+S da una finestrella di accesso in incognito non salva né chiude le s
     .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
   const prima = await schede();
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const tutte = BrowserWindow.getAllWindows().map((w) => `${!!w._filoTabs}/${!!w._filoOrigine}/${!!(w._filoOrigine && w._filoOrigine._filoIncognito)}/${!!w._filoStrato}/${!!(w._filoStrato && w._filoStrato.vista)}`);
     const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
     const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
-    if (!wc || wc.isLoading()) return false;
+    if (!wc || wc.isLoading()) return tutte.join(' ');
     wc.sendInputEvent({ type: 'keyDown', keyCode: 'S', modifiers: ['alt'] });
     wc.sendInputEvent({ type: 'keyUp', keyCode: 'S', modifiers: ['alt'] });
     return true;
