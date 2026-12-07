@@ -34,8 +34,9 @@ async function preparaFinestrella(app, shell, openTab, testServer) {
   }), { timeout: 10000 }).toBe(true);
 }
 
+// La home toglie da sé `?cerca` dall'indirizzo dopo aver aperto la ricerca.
 const schede = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
-  .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+  .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => String(t.url).replace('?cerca', '')).join(' ')}`).sort());
 
 const salvate = (app) => app.evaluate(async () => ({
   disco: (await globalThis.SN_SAVED_PAGES.list()).length,
