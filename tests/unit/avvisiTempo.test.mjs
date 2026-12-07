@@ -303,7 +303,7 @@ test('nessuna conferma «Copiato» sceglie un tempo suo', () => {
   for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer')), ...visita(join(ROOT, 'src/content')), ...visita(join(ROOT, 'src/shared'))]) {
     if (f.endsWith('avvisiTempo.js')) continue;
     const src = readFileSync(f, 'utf8');
-    if (/aTempo\([^;]*etichetta: true/.test(src.replace(/\n\s*/g, ' '))) trovati.push(`${f.slice(ROOT.length + 1)}: aTempo con etichetta`);
+    if (/etichetta:\s*true/.test(src) && /aTempo\(/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: aTempo con etichetta`);
     if (/COPIATO_MS|showToast\??\.?\(\s*'Copiat[oa]'\s*,\s*\{\s*duration/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: un tempo suo per «Copiato»`);
   }
   assert.deepEqual(trovati, [], 'passa da SN_AVVISI.conferma o SN_AVVISI.tempoConferma');
