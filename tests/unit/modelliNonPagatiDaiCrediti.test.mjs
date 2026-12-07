@@ -14,7 +14,8 @@ globalThis.self = globalThis;
 for (const m of ['constants', 'i18n', 'chatErrors', 'stimaCosto']) require(join(ROOT, 'src', 'shared', `${m}.js`));
 const S = globalThis.SN_STIMA_COSTO;
 const CE = globalThis.SN_CHAT_ERRORS;
-const { ACTIONS: A } = globalThis.SN_CONST;
+const C = globalThis.SN_CONST;
+const { ACTIONS: A } = C;
 const { fraseCosto } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
 
 const CATALOGO = [
