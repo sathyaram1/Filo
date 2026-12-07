@@ -527,7 +527,20 @@
       return { icon: '🧰', text: testo };
     },
   };
-  const GIA_ACCOUNT = { dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
+  // #2887.1 — l'app che la mossa ha mandato nel «+» a griglia piena: la riga lo dice con la frase dell'avviso della home,
+  // il nome di un collegamento nel suo riquadro.
+  for (const tipo of ['CARTA_HOME', 'BARRA_SITI']) {
+    const riga = ACTIVITY_ROWS[tipo];
+    ACTIVITY_ROWS[tipo] = (a) => {
+      const r = riga(a);
+      const C = global.SN_CARTE_HOME;
+      const finite = a && a._output && Array.isArray(a._output.finiteNelPiu) ? a._output.finiteNelPiu.filter((x) => x && x.nome) : [];
+      const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(x.nome) : String(x.nome)))) : [];
+      if (!r || !coda.length) return r;
+      return aPezzi(r.icon, [...(r.parti || [r.text]), ' · ', ...coda], r.failed ? { failed: true } : {});
+    };
+  }
+  const GIA_ACCOUNT ={ dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
   // Un esito per ogni riga di una mossa senza effetto: le chat salvate prima che la voce la marcasse ne tengono la
   // frase solo come perché, e riaperte la riconoscono da lì (#553.16). Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const PROVE_SENZA_EFFETTO = {
