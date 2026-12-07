@@ -424,9 +424,10 @@
       // Senza virgolette, come le legge la shell: `c""d` è `cd`.
       if (CD_RE.test(unquote(testo))) { spostato = true; mosso = true; }
     };
+    // `@()` e `$()` vuoti (la lista da riempire) non eseguono niente; `()` vuoto non è PowerShell, e resta da misurare.
     const gruppo = (a) => {
       const j = chiusura(s, a);
-      if (j > a) aggiungi(s.slice(a + 1, j), false);
+      if (j > a && (s.slice(a + 1, j).trim() || !/[@$]/.test(s[a - 1]))) aggiungi(s.slice(a + 1, j), false);
       return j;
     };
     const sostituibili = ps ? variabiliSostituibili(s) : new Set();
