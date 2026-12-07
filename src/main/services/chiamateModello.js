@@ -39,7 +39,7 @@ const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAI
 function conIContiFatti(action, messages, text) {
   const Calc = globalThis.SN_CALC;
   if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
-  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.stimatiIn(messages) });
+  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.tassiStimatiIn(messages) });
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
