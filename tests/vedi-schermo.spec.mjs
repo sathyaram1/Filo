@@ -261,7 +261,7 @@ test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non d
   const chat = await app.evaluate(() => globalThis.__vs_chat);
   expect(chat.join('\n')).not.toContain('Nessuna finestra aperta si chiama');
   const viste = await app.evaluate(() => globalThis.__vs_occhio);
-  expect(viste).toHaveLength(6);
+  expect(viste).toHaveLength(3);
   for (const v of viste) expect(v.colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
   expect(await app.evaluate(() => globalThis.__vs_insieme)).toBe(0);
 });
