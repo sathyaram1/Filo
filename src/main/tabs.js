@@ -1700,7 +1700,7 @@ class TabManager {
       if (!tab || this.incognito || tab._passaggio) return;
       const Archive = globalThis.SN_ARCHIVED_TABS;
       if (!Archive) return;
-      const url = tab.url || '';
+      const url = this._indirizzoDaRicordare(tab);
       if (!url || tab.isInternal || url.startsWith('filo://')) return;
       // Un file del computer si archivia per tornare (Ctrl+Shift+T dopo un riavvio, «riaprimi il report»), ma il suo
       // contenuto non va al modello che arricchisce l'archivio: lo legge solo chi lo chiede.
