@@ -314,14 +314,18 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
       };
       const pages = await globalThis.SN_STORAGE.getRaw('savedPages', []);
       const cats = await globalThis.SN_STORAGE.getRaw('categories', []);
+      const tolte = await globalThis.SN_STORAGE.getRaw('savedPagesTolte', []);
+      const conMisura = (p) => ({ ...p, thumbnail: undefined, misura: misura(p.thumbnail), uguale: p.thumbnail });
       return {
-        pages: pages.map((p) => ({ ...p, thumbnail: undefined, misura: misura(p.thumbnail), uguale: p.thumbnail })),
+        pages: pages.map(conMisura),
+        tolte: tolte.map(conMisura),
         cats: cats.map((c) => ({ ...c, thumbnailUrl: undefined, misura: misura(c.thumbnailUrl) })),
       };
     });
 
     let stato = null;
-    await expect.poll(async () => { stato = await leggi(); return stato.pages[0].misura?.mime; }, { timeout: 20000 }).toBe('image/jpeg');
+    await expect.poll(async () => { stato = await leggi(); return [stato.pages[0].misura?.mime, stato.tolte[0]?.misura?.mime]; }, { timeout: 20000 })
+      .toEqual(['image/jpeg', 'image/jpeg']);
 
     expect(stato.pages.map((p) => p.id)).toEqual(['g1', 'p2', 'n3']);
     pagine.forEach((orig, i) => {
