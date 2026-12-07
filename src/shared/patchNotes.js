@@ -11,6 +11,7 @@
     {
       version: '0.3.3', date: '2026-12-07',
       fixes: [
+        { testo: 'Anche una durata vaga come «qualche mezz\'ora» o «un paio di quarti d\'ora» fa chiedere a Filo un numero, invece di diventare mezz\'ora o un quarto d\'ora.', segnalazione: 1689 },
         { testo: 'Su Windows, un\'immagine che porti da una pagina a un riquadro dentro la stessa pagina, come un editor o un gioco, resta al sito e non apre più l\'Aiuto, anche al contrario.', segnalazione: 2890 },
         { testo: 'In Preferenze, mentre una scorciatoia aspetta i tasti, il ↺ accanto resta fermo e lo prendi al primo clic. Su Mac le voci della barra dei menu cliccate col mouse fanno la loro cosa anche in quel momento: «Esci da Filo» chiude, «Copia» copia.', segnalazione: 1265 },
         { testo: 'In incognito con Privacy massima, «Dimentica questo sito adesso» fa dimenticare al sito anche il microfono o la fotocamera che gli avevi permesso: come nelle finestre normali, dovrà chiederli di nuovo.', segnalazione: 1805 },
