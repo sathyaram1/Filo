@@ -461,30 +461,47 @@ async function legatoAlPulsante(app, openTab, testServer, { pulsante, barra = fa
 }
 
 const etichetta = (stileRiquadro, stileEtichetta) => `<div id="a" style="padding:20px;background:#e8711c;${stileRiquadro}"><span id="s" style="background:#fff;padding:6px 12px;${stileEtichetta}">Paga ora</span></div>`;
-for (const [come, pulsante] of [
-  ['in una fila centrata', etichetta('width:240px;height:60px;display:flex;align-items:center;justify-content:center', '')],
-  ['scritta come un blocco', etichetta('width:240px;height:60px', 'display:block')],
-]) {
-  for (const ridisegna of [false, true]) {
-    test(`«paga» con l'etichetta bianca ${come}${ridisegna ? ', ridisegnato dal sito' : ''}, premuto prima sull'etichetta e poi sul bordo, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
-      const page = await legatoAlPulsante(app, openTab, testServer, { pulsante, ridisegna });
-      await dueVolte(app, page, 'PAGAMENTO', { primo: '#s', secondo: bordo });
-    });
-  }
+const filaCentrata = etichetta('width:240px;height:60px;display:flex;align-items:center;justify-content:center', '');
+const aBlocco = etichetta('width:240px;height:60px', 'display:block');
+async function etichettaPoiBordo(app, openTab, testServer, opzioni) {
+  const page = await legatoAlPulsante(app, openTab, testServer, opzioni);
+  await dueVolte(app, page, 'PAGAMENTO', { primo: '#s', secondo: bordo });
 }
 
-for (const ridisegna of [false, true]) {
-  test(`dopo il pagamento aperto da «paga» impaginato in riga${ridisegna ? ' e ridisegnato dal sito' : ''}, un clic sul margine della barra che lo contiene soltanto lo lascia dietro`, async ({ app, openTab, testServer }) => {
-    const page = await legatoAlPulsante(app, openTab, testServer, { pulsante: etichetta('display:inline-block', ''), barra: true, ridisegna });
-    await page.click('#a', { position: { x: 5, y: 5 } });
-    await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
-    await davanti(app, page.url());
-    await page.waitForTimeout(400);
-    await page.click('#barra', { position: { x: 5, y: 5 } });
-    await page.waitForTimeout(1500);
-    expect(await attiva(app), 'il clic sulla barra resta sul negozio').toBe('NEGOZIO');
-  });
+test('«paga» con l\'etichetta bianca in una fila centrata, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaCentrata });
+});
+
+test('«paga» con l\'etichetta bianca in una fila centrata, ridisegnato dal sito, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaCentrata, ridisegna: true });
+});
+
+test('«paga» con l\'etichetta bianca scritta come un blocco, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: aBlocco });
+});
+
+test('«paga» con l\'etichetta bianca scritta come un blocco, ridisegnato dal sito, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: aBlocco, ridisegna: true });
+});
+
+async function bordoPoiBarra(app, openTab, testServer, ridisegna) {
+  const page = await legatoAlPulsante(app, openTab, testServer, { pulsante: etichetta('display:inline-block', ''), barra: true, ridisegna });
+  await page.click('#a', { position: { x: 5, y: 5 } });
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
+  await davanti(app, page.url());
+  await page.waitForTimeout(400);
+  await page.click('#barra', { position: { x: 5, y: 5 } });
+  await page.waitForTimeout(1500);
+  expect(await attiva(app), 'il clic sulla barra resta sul negozio').toBe('NEGOZIO');
 }
+
+test('dopo il pagamento aperto da «paga» impaginato in riga, un clic sul margine della barra che lo contiene soltanto lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await bordoPoiBarra(app, openTab, testServer, false);
+});
+
+test('dopo il pagamento aperto da «paga» impaginato in riga e ridisegnato dal sito, un clic sul margine della barra che lo contiene soltanto lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await bordoPoiBarra(app, openTab, testServer, true);
+});
 
 // Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.
 const icona = '<svg id="i" width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="#555"/></svg>';
