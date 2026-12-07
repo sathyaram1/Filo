@@ -659,9 +659,19 @@ test('una nascosta cancellata a parole o da un’altra scheda toglie dalla home 
   await nascondi('c-kant');
   await nascondi('c-hegel');
 
-  // A parole: «cancellala per sempre», confermata.
-  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'c-kant', per_sempre: true }, { confirmed: true, richiesta: 'cancella per sempre la chat su Kant' }));
-  expect(r.executed, JSON.stringify(r)).toBe(true);
+  // A parole, nella chat di un'altra home: «cancella per sempre la chat su Kant», con la parola «conferma».
+  await modello(app, { titoli: { Kant: 'Kant', Hegel: 'Hegel' }, chiede: 'per sempre', chiamata: { name: 'TOGLI_CHAT', args: { id: 'c-kant', per_sempre: true } } });
+  const chat = await openTab(HOME);
+  await expect(chat.locator('#input')).toBeVisible({ timeout: 15_000 });
+  await chat.locator('#input').fill('cancella per sempre la chat su Kant');
+  await chat.locator('#input').press('Enter');
+  const bottone = chat.locator('.dash-action-btn-primary').last();
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  await bottone.click();
+  await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await chat.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  expect(await accetta(chat)).toBe(true);
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 20_000 }).not.toContain('c-kant');
   await expect(home.locator('.dash-nascosta[data-nascosta="c-kant"]')).toHaveCount(0, { timeout: 10_000 });
   await expect(home.locator('.dash-nascosta[data-nascosta="c-hegel"]')).toHaveCount(1);
 
