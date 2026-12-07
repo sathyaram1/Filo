@@ -472,13 +472,13 @@ test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richie
     globalThis.__richieste = 0;
     globalThis.__reg._perProve.sistema({
       selettore: 'wayland',
-      // Il selettore vero: qui (X) torna l'elenco, e se ne prende il primo come farebbe quello di Wayland. X a volte
-      // risponde a vuoto (#778.1): qui si richiede, dove l'utente sceglierebbe.
+      // Il selettore di Wayland qui (X) non c'è: torna lo schermo, come se l'utente l'avesse scelto. La richiesta unica
+      // del selettore vero la prova tests/unit/fontiSchermo.test.mjs; X a volte risponde a vuoto (#778.1), e si richiede.
       dalSelettore: async () => {
         globalThis.__richieste++;
         for (let i = 0; i < 4; i++) {
-          const f = await F.dalSelettore();
-          if (f) return f;
+          const { schermi } = await F.elenca({ anteprima: { width: 1, height: 1 } });
+          if (schermi[0]) return schermi[0].sorgente;
           await new Promise((ok) => setTimeout(ok, 500));
         }
         return null;
