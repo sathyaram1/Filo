@@ -39,21 +39,38 @@ async function scrivi(cambia) {
   return true;
 }
 
+// `copre(url, voci)`: le voci che valgono per `url`, con la regola di chi usa l'elenco. Pubblicità e finestre valgono per
+// il sito intero; la lista dei bloccati per il nome e i suoi sottodomini (#1813.1: m.sito.it in lista non ferma www).
+const perSito = (url, voci) => voci.filter((x) => Sito.voceSalvata(url, [x]));
+const ELENCHI = {
+  pubblicita: { leggi: (sec) => elenco(sec.adblock && sec.adblock.eccezioni), pezzo: (v) => ({ adblock: { eccezioni: v } }), copre: perSito },
+  popup: { leggi: (sec) => elenco(sec.popupConsentiti), pezzo: (v) => ({ popupConsentiti: v }), copre: perSito },
+  bloccati: {
+    leggi: (sec) => elenco(sec.siteBlock && sec.siteBlock.blacklist),
+    pezzo: (v) => ({ siteBlock: { blacklist: v } }),
+    copre: (url, voci) => require('./siteBlock').vociCheBloccano(url, voci),
+  },
+};
+
+// La pagina `url` è già nell'elenco `chi`? La stessa domanda che si fa chi scrive.
+async function inElenco(chi, url) {
+  const dove = ELENCHI[chi];
+  if (!dove || !web(url)) return false;
+  const s = await globalThis.SN_STORAGE.getSettings();
+  return dove.copre(url, dove.leggi((s && s.security) || {})).length > 0;
+}
+
 // Aggiunge o toglie il sito della pagina `url` dall'elenco `chi` ('pubblicita' | 'popup' | 'bloccati'). Torna il sito
 // ('' se la pagina non ne ha uno) e se l'elenco è cambiato.
 async function sitoInElenco(chi, url, dentro) {
   const sito = sitoDi(url);
   if (!sito) return { sito: '', cambiata: false };
-  const dove = {
-    pubblicita: { leggi: (sec) => elenco(sec.adblock && sec.adblock.eccezioni), pezzo: (v) => ({ adblock: { eccezioni: v } }) },
-    popup: { leggi: (sec) => elenco(sec.popupConsentiti), pezzo: (v) => ({ popupConsentiti: v }) },
-    bloccati: { leggi: (sec) => elenco(sec.siteBlock && sec.siteBlock.blacklist), pezzo: (v) => ({ siteBlock: { blacklist: v } }) },
-  }[chi];
+  const dove = ELENCHI[chi];
   if (!dove) return { sito: '', cambiata: false };
   const cambiata = await scrivi((sec) => {
     const ora = dove.leggi(sec);
-    // Una voce più larga già in elenco (sito.it per www.sito.it) vale per lo stesso sito: si toglie anche lei.
-    const c = ora.filter((x) => Sito.voceSalvata(url, [x]));
+    // Una voce più larga già in elenco (sito.it per www.sito.it) vale per la stessa pagina: si toglie anche lei.
+    const c = dove.copre(url, ora);
     if (dentro && c.length) return null;
     if (!dentro && !c.length) return null;
     return dove.pezzo(dentro ? ora.concat(sito) : ora.filter((x) => !c.includes(x)));
