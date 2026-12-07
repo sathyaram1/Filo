@@ -29,13 +29,7 @@ test('contano solo le prove raccolte dentro una cartella di giro', () => {
   ]), ['tests/verifica/679/giro1-a.spec.mjs', 'tests/verifica/locale-x/sub/b.spec.js']);
 });
 
-test('la copia rimessa sta alla stessa profondità, così gli import relativi risolvono uguali', () => {
-  const p = percorsoRipristino('tests/verifica/679/sub/a.spec.mjs', '42');
-  assert.equal(p, `tests/verifica/${PREFISSO_RIPRISTINO}679-42/sub/a.spec.mjs`);
-  assert.equal(p.split('/').length, 'tests/verifica/679/sub/a.spec.mjs'.split('/').length);
-});
-
-test('la cartella delle copie è gitignorata: il salvataggio automatico non la committa', () => {
+test('le cartelle lasciate dai rilanci di prima sono gitignorate: il salvataggio automatico non le committa', () => {
   const out = execFileSync('git', ['check-ignore', '-q', '--no-index', `tests/verifica/${PREFISSO_RIPRISTINO}679-1/a.spec.mjs`], { cwd: ROOT, stdio: 'ignore' });
   assert.equal(out, null);
 });
