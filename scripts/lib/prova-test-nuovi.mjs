@@ -39,9 +39,24 @@ export function testNuoviDelRamo(root, base, head, { prove = PROVE_APP } = {}) {
   return voci;
 }
 
-/** I file sotto la cartella delle prove che il ramo aggiunge o cambia: nella copia senza il lavoro vanno com'erano sulla punta. */
-function proveDellaPunta(root, base, head, cartella) {
-  return git(root, ['diff', '--name-only', '--diff-filter=ACMR', '-z', base, head, '--', cartella]).split('\0').filter(Boolean);
+/**
+ * I file sotto la cartella delle prove che il ramo aggiunge o cambia, divisi: `prove` (spec, unit, giri) e `moduli` (piloti,
+ * aiutanti, fixture), che possono essere il lavoro stesso (#2946). → { prove: [file], moduli: [file] }
+ */
+export function fileDiProvaDelRamo(root, base, head, { prove = PROVE_APP } = {}) {
+  const tutti = git(root, ['diff', '--name-only', '--diff-filter=ACMR', '-z', base, head, '--', prove.cartella]).split('\0').filter(Boolean);
+  return { prove: tutti.filter((f) => prove.tipo(f)), moduli: tutti.filter((f) => !prove.tipo(f)) };
+}
+
+/** La copia senza il lavoro: la base coi file `daPunta` com'erano sulla punta. */
+function copiaSenza(root, base, head, daPunta, moduli) {
+  const copia = apriCopia(root, base, { moduli });
+  for (const f of daPunta) {
+    const dest = join(copia.dir, f);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, execFileSync('git', ['show', `${head}:${f}`], { cwd: root, maxBuffer: 1 << 28 }));
+  }
+  return copia;
 }
 
 /** Una copia staccata di `sha` con le dipendenze collegate e i file generati che git ignora. { dir, chiudi } */
