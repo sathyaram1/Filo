@@ -1781,7 +1781,7 @@ class TabManager {
     tab._inUscita = true;
     if (tab._gruppoChiusura) tab._gruppoChiusura.posto = indice;
     if (tab._passaggio) return null;
-    const url = typeof tab.url === 'string' ? tab.url : '';
+    const url = this._indirizzoDaRicordare(tab);
     let storia = null;
     try { storia = Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', url); } catch (_) {}
     if (!SchedeChiuse.daRicordare(url, storia)) return null;
