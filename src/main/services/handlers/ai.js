@@ -843,7 +843,7 @@ module.exports = function register(on, ctx) {
     const audio = msg.action === A.TTS || msg.action === A.TRANSCRIBE_AUDIO;
     const interna = daFilo(origin, sender);
     if (!audio && (!interna || !Object.values(A).includes(msg.action))) return { ok: true, verdict: 'na' };
-    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : 'audio_host_fn_altra');
+    const completo = interna && msg.completo === true;
     const s = await getEffectiveSettings();
     let routing = providerRouting(s);
     let filoPays;
