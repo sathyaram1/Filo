@@ -77,9 +77,11 @@ test('Solo questa volta dà il microfono alla pagina aperta, non si ricorda, e l
   await expect(unaVolta).toBeEnabled();
   await unaVolta.click();
   await expect.poll(() => esitiDi(seconda), { timeout: 10_000 }).toEqual(['concesso']);
+  expect(await statoPermesso(seconda, 'camera'), 'la fotocamera di questa volta si legge concessa').toBe('granted');
   const terza = await openTab(testServer.html(FOTOCAMERA));
   await expect(barra).toBeVisible({ timeout: 10_000 });
   expect(await esitiDi(terza), 'un\'altra scheda dello stesso sito chiede').toEqual([]);
+  expect(await statoPermesso(terza, 'camera'), 'nell\'altra scheda resta da chiedere').toBe('prompt');
 });
 
 test('il tasto destro sulla domanda apre il suo riquadro: Consenti solo questa volta, i permessi del sito, a cosa serve', async ({ app, shell, openTab, testServer }) => {
