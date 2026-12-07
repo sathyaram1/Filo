@@ -136,4 +136,4 @@ function rispostaFraLeNote(note, finale) {
   return String(finale || '').trim().length < lunga.length * FINALE_CHE_NON_LA_RIPORTA ? lunga : '';
 }
 
-module.exports = { eseguiGiro, chiudeIlTurno, rispostaFraLeNote, RIPETUTA, proposteInAttesa };
+module.exports = { eseguiGiro, chiudeIlTurno, rispostaFraLeNote, RIPETUTA, proposteInAttesa, idDelleChiamate, perIlModello };
