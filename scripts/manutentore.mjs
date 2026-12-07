@@ -1601,6 +1601,7 @@ export function righeL5(x) {
     for (const f of r.file || []) righe.push(`    ${f}`);
     if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
     if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
+    if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
