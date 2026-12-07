@@ -452,7 +452,7 @@
       const pct = Math.round(p);
       if (pct === lastSentMedia) return;
       lastSentMedia = pct;
-      send({ mediaPct: pct }, false);
+      send({ mediaPct: pct });
     }
     // Gli eventi dei media non risalgono: si prendono in cattura.
     for (const tipo of ['timeupdate', 'pause', 'seeked', 'ended']) {
