@@ -707,9 +707,9 @@
       ultimeImpronte = k;
       invia({ type: MSG.TAB_ACTIVITY, impronte: imp });
     }
-    function aggiorna(daUtente) {
+    function aggiorna() {
       const ora = stato();
-      if (ora !== ultimoMandato) manda(ora, daUtente);
+      if (ora !== ultimoMandato) manda(ora);
     }
 
     const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
