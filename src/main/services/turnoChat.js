@@ -1055,7 +1055,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const resta = tenere[k] ? visibile - (prima - tenere[k]) : 0;
       // Sotto il minimo un pezzo di pagina non serve al modello: resta il rimando.
       o.tenuti = resta >= globalThis.SN_FILO_CONTESTO.PAGINA_MIN / 2 ? resta : 0;
-      threadMessages[p.i] = Tools.toolMessage(p.x.action._callId, `${testoDellEsito(p.x, p.giro)}${p.coda}`);
+      threadMessages[p.i] = Tools.toolMessage(GiroAzioni.perIlModello(p.x.action),`${testoDellEsito(p.x, p.giro)}${p.coda}`);
       stretta = true;
     });
     return stretta;
