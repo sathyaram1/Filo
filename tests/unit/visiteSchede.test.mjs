@@ -82,12 +82,12 @@ test('pushState è una pagina nuova, anche a cronologia piena; tornare indietro 
     v.navigata(wc, 1, `https://video.test/watch?v=${i}`, { inPagina: i > 0, ...gesto() });
     v.titolo(wc, `Video ${i}`);
     v.caricata(wc);
-    await attendi(100);
+    await scorri(100);
   }
   wc.back();
   v.navigata(wc, 1, 'https://video.test/watch?v=53', { inPagina: true, ...gesto() });
   v.titolo(wc, 'Video 53');
-  await attendi(100);
+  await scorri(100);
   assert.equal(scritte.length, 56);
 }));
 
