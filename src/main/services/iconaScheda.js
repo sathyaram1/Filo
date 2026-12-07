@@ -111,13 +111,14 @@ async function conAttesa(fn) {
   }
 }
 
-function scarica(ses, url, cookie) {
+// `sonda`: chi riprova solo i guasti passeggeri chiede dove porta il rimando; la barra non ne ha bisogno.
+function scarica(ses, url, cookie, sonda) {
   return conAttesa(async (signal) => {
     const res = await ses.fetch(url, { signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    if (!res.ok || !res.body) return { passeggero: await rifiutoPasseggero(ses, url, res, cookie) };
+    if (!res.ok || !res.body) return { passeggero: await rifiutoPasseggero(ses, url, res, cookie, sonda) };
     const { buf, troppo } = await leggi(res, TETTO_BYTE);
     if (troppo) return {};
-    if (tipoImmagine(buf)) return { buf };
+    if (tipoImmagine(buf) || !sonda) return { buf };
     // Una pagina al posto dell'icona è la risposta del sito solo se un suo rimando ce l'ha portata: senza rimando può essere
     // il portale che intercetta la richiesta, con un rimando a un altro sito lo è.
     const dove = await primoRimando(ses, url, cookie);
