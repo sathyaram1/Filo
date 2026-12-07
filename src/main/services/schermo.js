@@ -599,8 +599,7 @@ function crea({ sistema = null } = {}) {
     const prima = sulloSchermo();
     let sc = null;
     const { img, pagine } = await Foto.copertureIntorno(prima.map((w) => w.wc), async () => {
-      const fonti = await fontiVere({ tipi: ['screen'], lato: latoCattura() });
-      sc = fonti.find((x) => x.id === f.id);
+      sc = (await fontiVere('screen', latoCattura())).find((x) => x.id === f.id);
       return sc ? sc.immagine : null;
     });
     if (!sc) return { errore: 'non è più aperta' };
