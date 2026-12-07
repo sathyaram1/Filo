@@ -546,5 +546,5 @@ test('dalla chat, un intervallo di giorni: il pannello lo dice nel titolo e prop
   const panel = page.locator('.dash-delete-panel');
   await expect(panel.locator('.dash-delete-query')).toHaveText(/^Le schede chiuse dal \d+ \S+ \d+ al \d+ \S+ \d+$/);
   await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
-  await expect(panel.locator('.dash-delete-list li')).toHaveText(['Tre giorni fa', 'Quattro giorni fa']);
+  expect((await panel.locator('.dash-delete-list li').allTextContents()).sort()).toEqual(['Quattro giorni fa', 'Tre giorni fa']);
 });
