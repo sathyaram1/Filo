@@ -1,5 +1,5 @@
 // Verifica #1698.1, giro 1: la riga di una funzione cambiata sopra i predefiniti, con le uscite in fretta (clic su «+»,
-// Ctrl+W) e un soprannome con la maiuscola. Il documento dei predefiniti e il listino sono un fetch finto nel main.
+// Ctrl+W: r1) e un soprannome con la maiuscola (r2). Il documento dei predefiniti e il listino sono un fetch finto nel main.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
