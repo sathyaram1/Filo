@@ -323,10 +323,12 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
     iconaPer: async (s, l) => {
       chieste.push(l[0]);
       if (/sparita/.test(l[0])) return { url: '', dato: '' };
-      return giu ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) };
+      // Giù sono solo i siti del guasto: gli altri, il sito di controllo compreso, rispondono.
+      return giu && /guasto/.test(l[0]) ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) };
     },
     sessione: () => ({}), inLinea: () => true, adesso: () => ora,
   });
+  const delGuasto = () => chieste.filter((u) => /guasto/.test(u)).sort();
   const voce = async (id) => (await S.list()).find((p) => p.id === id) || (await A.list()).find((t) => t.id === id);
   const link = async () => (await S.list()).find((p) => p.url === 'https://link-guasto.test/x');
   const attese = ['https://img.guasto.test/g.png', 'https://link-guasto.test/favicon.ico', 'https://chiusa-guasto.test/favicon.ico'];
