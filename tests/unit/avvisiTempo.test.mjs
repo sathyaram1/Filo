@@ -426,7 +426,7 @@ test('nessuna pagina toglie un avviso o una conferma «Copiato» con un tempo fi
     const src = readFileSync(f, 'utf8');
     for (const [re, cosa] of fissi) if (re.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: ${cosa}`);
   }
-  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.aTempo (con { etichetta: true } per un testo scritto su un pulsante)');
+  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.aTempo (da SN_AVVISI.conferma per un testo scritto su un pulsante)');
 });
 
 // Le Preferenze promettono un tempo e un tetto: li devono prendere da dove nascono (#1877.4, #1877.3).
