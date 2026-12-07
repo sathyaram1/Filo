@@ -891,29 +891,29 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   const mandati = await registraAvvisi(app);
   const prima = await schedeFile(app);
   const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
-  // Col mouse e coi punti presi prima: dopo il primo clic un locator aspetterebbe per sempre la navigazione che il main
-  // ha fermato.
+  // Col mouse e coi punti presi prima, e il clic semplice per ultimo: dopo, un locator della pagina aspetterebbe per
+  // sempre la navigazione che il main ha fermato.
   const punti = {};
   for (const sel of ['#lettera', '#capitoli', '#privata']) {
     const b = await indice.locator(sel).boundingBox();
     punti[sel] = [b.x + b.width / 2, b.y + b.height / 2];
   }
   const clic = (sel, opzioni) => indice.mouse.click(...punti[sel], opzioni);
-  const strade = (sel) => [
-    ['clic', () => clic(sel)],
-    [`${tasto}+clic`, async () => {
-      await indice.keyboard.down(tasto);
-      try { await clic(sel); } finally { await indice.keyboard.up(tasto); }
-    }],
-    ['clic centrale', () => clic(sel, { button: 'middle' })],
-    ['tasto destro', async () => {
+  const strade = (sel) => ({
+    'tasto destro': async () => {
       await clic(sel, { button: 'right' });
       await menuDi(indice).scegli('Apri in nuova tab');
-    }],
-  ];
-  const prova = async (sel, atteso) => {
+    },
+    [`${tasto}+clic`]: async () => {
+      await indice.keyboard.down(tasto);
+      try { await clic(sel); } finally { await indice.keyboard.up(tasto); }
+    },
+    'clic centrale': () => clic(sel, { button: 'middle' }),
+    clic: () => clic(sel),
+  });
+  const prova = async (sel, atteso, { semplice = false } = {}) => {
     let ultimo = null;
-    for (const [strada, fai] of strade(sel)) {
+    for (const [strada, fai] of Object.entries(strade(sel)).filter(([s]) => (s === 'clic') === semplice)) {
       await attiva(app, id);
       const arrivati = [];
       await fai();
