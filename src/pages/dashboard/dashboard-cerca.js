@@ -192,7 +192,7 @@
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', () => { usa(r).catch(() => {}); });
     // Un passaggio veloce sopra l'elenco non trascina il centro avanti e indietro.
-    b.addEventListener('mouseenter', () => { if (!fermoDopoLaScelta) passaSopra(b); });
+    b.addEventListener('mouseenter', () => { if (!fermoAlDisegno) passaSopra(b); });
     b.addEventListener('mouseleave', () => clearTimeout(passaggio));
     return b;
   }
