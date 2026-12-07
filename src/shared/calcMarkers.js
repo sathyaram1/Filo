@@ -384,7 +384,7 @@
       const vicina = dichiarata ? null : (dopo.match(VALUTA_DOPO) || full.slice(0, offset).match(VALUTA_PRIMA));
       const valuta = dichiarata || !!vicina;
       const inEuro = dichiarata ? euro : !!vicina && EURO_RE.test(vicina[0]);
-      const conversione = valuta && tassi.length > 0 && usaUnCambio(r, inEuro, tassi);
+      const conversione = valuta && tassi.length > 0 && (cambio || usaUnCambio(r, inEuro, tassi));
       return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
     if (streaming) out = out.replace(IN_ARRIVO_RE, '…');
