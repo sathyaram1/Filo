@@ -19,7 +19,7 @@
         { testo: 'Quando Filo non riesce a scaricare i cambi del giorno, un conto in euro come il prezzo di tre biglietti o una cena divisa fra amici non viene più chiamato stima. La nota resta sulle conversioni da altre valute. Nell\'Aiuto della pagina e nella chat dell\'editor un conto scritto male dal modello non cancella più il resto della risposta.', segnalazione: 1801 },
         { testo: 'Con davanti la finestrella con cui ti colleghi a un sito, le scorciatoie di Filo non salvano né chiudono più la pagina che aspetta dietro e non toccano un\'altra finestra: l\'Aiuto si apre nella finestra da cui è nata la finestrella.', segnalazione: 2866 },
         { testo: 'Appena Filo salta la pubblicità di un video incorporato in un sito, i tuoi clic funzionano al primo colpo: lo schermo intero del sito, la copia, Spiega e Traduci sul testo che hai appena scelto.', segnalazione: 1727 },
-        { testo: 'Le pagine salvate e le schede chiuse prendono l\'icona anche dai siti che la tengono in un posto loro, e la ricevono anche dopo un Wi-Fi che non portava fuori o che chiedeva ancora di accedere: appena la connessione torna, o alla prossima apertura di Filo.', segnalazione: 1273 },
+        { testo: 'Le pagine salvate e le schede chiuse prendono l\'icona anche dai siti che la tengono in un posto loro. Dopo un Wi-Fi che non portava fuori, o che chiedeva ancora di accedere, l\'icona arriva appena la connessione torna o alla prossima apertura di Filo.', segnalazione: 1273 },
       ],
     },
     {
