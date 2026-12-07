@@ -110,7 +110,7 @@ function sessioneDellaRegistrazione() {
       if (st) st.fonte = null;
       cb(fonte ? { video: fonte } : {});
     } catch (_) { try { cb({}); } catch (_e) {} }
-  }, { useSystemPicker: selettoreDiSistema() });
+  }, { useSystemPicker: selettore() === 'mac' });
   sessione = ses;
   return ses;
 }
