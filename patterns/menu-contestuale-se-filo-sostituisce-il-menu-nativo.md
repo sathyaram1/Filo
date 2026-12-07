@@ -210,9 +210,11 @@ quello di Filo sta a Shift).
   annulla, o lo annulla e basta (i siti che bloccano il tasto destro): compare il
   menu del browser, come con Shift, e chi ascoltava non conta più in quel punto e
   sugli elementi dello stesso tipo, non in tutta la pagina: una posta mostra il
-  menu sulle righe e non sul testo del messaggio (#975.1). Il tipo è il cammino
-  intero fino al body (tag e classi, e gli id dei contenitori): due soli livelli
-  confondevano le righe di un elenco a tabella con la mail a tabella (#1707.1).
+  menu sulle righe e non sul testo del messaggio (#975.1). Il tipo è tag e classi
+  del punto e del suo contenitore, poi i soli tag fino al body: due soli livelli
+  confondevano le righe di un elenco a tabella con la mail a tabella, e gli id o
+  le classi più in su cambiano a ogni messaggio aperto e a ogni stato della
+  pagina, così la voce scelta a vuoto tornava sul messaggio dopo (#1707.1).
 - **Dove:** `src/preload/menu-del-sito.js`, il ponte in `src/preload/page-preload.js`,
   la voce in `src/content/content.js` (`statoMenuDelSito`, `conMenuDelSito`), la
   scelta per sito in `menuDelSito.siti` (`src/main/services/menuDelSito.js`).
