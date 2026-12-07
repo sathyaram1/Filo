@@ -158,7 +158,7 @@ async function stimaFunzione(action, { Defaults } = {}) {
 // senza, col registro personale. Una famiglia («i mazzi») si controlla funzione per funzione.
 // → { rifiuto, perModello } oppure { costo, attuale } (la frase del costo e dell'avviso, o perché manca).
 const ATTESA_CHAT_MS = 4000;
-async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { Defaults } = {}) {
+async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {}, { Defaults } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
   const Caps = globalThis.SN_MODEL_CAPS;
