@@ -179,6 +179,7 @@ test('interrotto: il tasto destro del pannello offre «Riprova», e il file ripa
       res.end('<!doctype html><html><body style="padding:40px"><a id="l" download href="/rotto.pdf">Scarica</a></body></html>');
       return;
     }
+    if (p !== '/rotto.pdf') { res.writeHead(404); res.end(); return; }
     // La prima volta il server è occupato: lo scaricamento resta interrotto. Riprovando arriva.
     if (++richieste === 1) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length, 'Content-Disposition': 'attachment; filename="rotto.pdf"' });
