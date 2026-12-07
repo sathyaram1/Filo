@@ -2316,12 +2316,19 @@
     $('avvisoSchermoPienoDurata').addEventListener('blur', () => {
       $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs);
     });
+    const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
+    {
+      const [min, max] = window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs;
+      $('zoomRiquadroDurata').min = String(min);
+      $('zoomRiquadroDurata').max = String(max);
+      const etichetta = document.querySelector('label[for="zoomRiquadroDurata"]');
+      if (etichetta) etichetta.textContent = `Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da ${mille(min)} a ${mille(max)})`;
+    }
     $('zoomRiquadroDurata').addEventListener('change', persist);
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
     // Limiti ed etichette dalla regola dei freni, come quelli del tasto destro a icone qui sopra.
-    const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
     for (const [id, chiave, testo] of [
       ['osservaAttesa', 'attesaMs', 'Quanto silenzio aspettare dopo l\'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da %1 a %2)'],
       ['osservaTurniOra', 'turniOra', 'Quanti turni in un\'ora al massimo: oltre, Filo smette di osservare e te lo dice (da %1 a %2; ogni turno è una risposta della chat)']]) {
