@@ -456,7 +456,8 @@ function crea({ sistema = null } = {}) {
   }
 
   // Prima del gate: la finestra nominata, scelta dal main. `mostrata` è quella del popup: all'OK vale lei, non ciò che lo
-  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina».
+  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina», e se è
+  // in incognito.
   // Spenta, si guardano solo le pagine di Filo (#2363): l'impostazione tiene fuori le altre app e lo schermo, che
   // non si elencano nemmeno, e le pagine delicate, che non partono.
   async function prepara(action, { settings = null, chiave = '', mostrata = null, da = {} } = {}) {
