@@ -311,7 +311,7 @@ test('sentinella: i canali dei siti sono quelli che il preload delle pagine web 
 
 // Fuori da ipc.js restano canali che riconoscono da sé chi parla.
 const CANALI_CHE_CONTROLLANO_CHI_PARLA = new Map([
-  ['src/main/services/microfonoDiFilo.js', 'il microfono risponde solo alla cornice o alla scheda che l\'ha aperto'],
+  ['src/main/services/microfonoDiFilo.js', 'il microfono si apre solo dopo un gesto nella scheda in vista, e risponde solo alla cornice o alla scheda che l\'ha aperto'],
   ['src/main/services/riquadriOspitati.js', 'vuole il gettone del riquadro, e riemette sui canali di ipc.js, che passano dai loro cancelli'],
   ['src/main/services/domandaAllaPagina.js', 'l\'eco vale solo dal frame principale della scheda a cui si è chiesto'],
 ]);
