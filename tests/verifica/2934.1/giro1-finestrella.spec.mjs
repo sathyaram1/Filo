@@ -108,13 +108,11 @@ for (const strada of ['tasto', 'barra dei menu']) {
   });
 }
 
-test('la barra laterale dalla barra dei menu e dal suo tasto, con davanti la finestrella, agisce sulla finestra d\'origine', async ({ app, openTab, testServer }) => {
+test('la barra laterale dalla barra dei menu, con davanti la finestrella, agisce sulla finestra d\'origine', async ({ app, openTab, testServer }) => {
   const sito = sitoConAccesso(testServer, 'h2934b');
   await openTab(sito);
   await apriFinestrella(app, sito, 'h2934b');
   const prima = (await finestre(app))[0].barra;
-  await premiNellaFinestrella(app, 'h2934b', 'B', ['control', 'shift']);
-  await expect.poll(async () => (await finestre(app))[0].barra, { timeout: 5000, message: 'Ctrl+Maiusc+B dalla finestrella' }).toBe(!prima);
   await vociDelMenu(app, 'Barra laterale', 'h2934b');
-  await expect.poll(async () => (await finestre(app))[0].barra, { timeout: 5000, message: 'la voce della barra dei menu' }).toBe(prima);
+  await expect.poll(async () => (await finestre(app))[0].barra, { timeout: 5000, message: 'la voce della barra dei menu' }).toBe(!prima);
 });
