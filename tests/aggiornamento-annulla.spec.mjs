@@ -147,7 +147,7 @@ async function annullaAScaricamentoFinito(app, shell, caso) {
     await expect(carte.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' })).toHaveCount(0);
     await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1);
     await expect.poll(() => richiestaSalvata(app)).toBe(null);
-  });
+  }
 }
 
 test('installatore della versione pronta sparito: la carta smette di dire «pronto», subito e all\'apertura dopo', async ({ app, shell }) => {
