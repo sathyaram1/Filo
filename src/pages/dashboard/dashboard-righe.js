@@ -174,13 +174,12 @@
 
   async function togli(r) {
     const C = global.SN_CONFIRM_UI;
-    const a = global.SN_FILO_APP && global.SN_FILO_APP.APP[r.vista.app];
-    // L'Aiuto non tiene la sua conversazione: il filo è l'unica copia. Editor e Mazzi la tengono.
-    const resta = a && r.vista.app !== 'aiuto' ? ` ${a.nel[0].toUpperCase()}${a.nel.slice(1)} la conversazione resta.` : '';
+    const c = global.SN_FILO_APP.perCancellare(r.vista.app);
+    const resta = c.resta ? ` ${c.resta}` : '';
     const testo = `«${r.vista.testo}» sparisce dal filo, e Filo non la ritrova più cercando.${resta}`;
     // Il soggetto lo scrive chi ha dato il nome alla conversazione (per l'Aiuto, il sito): nel suo riquadro (#592.7).
     const parti = ['La conversazione', { citazione: String(r.vista.testo || '') }, `sparisce dal filo, e Filo non la ritrova più cercando.${resta}`];
-    const ok = C ? await C.confirm({ title: resta ? 'Cancellare la conversazione dal filo per sempre?' : 'Cancellare la conversazione per sempre?', text: testo, parti, okLabel: 'Cancella' }) : false;
+    const ok = C ? await C.confirm({ title: c.titolo, text: testo, parti, okLabel: 'Cancella' }) : false;
     if (!ok) return;
     await d.send({ type: MSG.FILO_CHAT_DELETE, id: r.vista.id });
     inVista(r, false);
