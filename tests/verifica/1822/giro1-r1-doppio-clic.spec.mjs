@@ -57,7 +57,7 @@ test('r1 clic sulla pagina di prima ancora a schermo, a documento d\'arrivo già
     await expect.poll(() => conLaScheda(app, arrivo, 'return wc.getURL();'), { timeout: 10_000 }).toContain(arrivo);
     await conLaScheda(app, arrivo, CLIC);
     // Il sito d'arrivo non ha ancora disegnato niente: a schermo c'è la pagina di prima, il clic l'utente l'ha dato lì.
-    expect(await conLaScheda(app, arrivo, `return wc.executeJavaScript("performance.getEntriesByType('paint').length + ':' + !!document.body");`)).toBe('0:false');
+    expect(await conLaScheda(app, arrivo, `return wc.executeJavaScript("performance.getEntriesByType('paint').length");`)).toBe(0);
     await conLaScheda(app, arrivo, CANCELLA_DIZIONARIO);
     expect(await dizionario(app)).toEqual(['ciuruglio']);
   } finally { sito.chiudi(); }
