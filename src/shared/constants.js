@@ -3463,7 +3463,9 @@
       return n * (MS_DI[u] || verso);
     };
     if (typeof raw === 'number') return Number.isFinite(raw) ? nuda(raw) / verso : NaN;
-    const s = String(raw == null ? '' : raw).toLowerCase().replace(/[’`´']/g, ' ').trim();
+    // «2d» sono due giorni: dopo l'apostrofo (d'ora) la d resta una preposizione.
+    const s = String(raw == null ? '' : raw).toLowerCase().replace(/(\d)\s*d\b(?![’`´'])/g, '$1 giorni')
+      .replace(/[’`´']/g, ' ').trim();
     if (!s) return null;
     if (/%|per\s*cento/.test(s) || /\d\s*[-–]\s*\d/.test(s)) return /\d/.test(s) ? NaN : null;
     const parti = s.replace(/(\d)([a-zà-ù])/g, '$1 $2').replace(/([a-zà-ù])(\d)/g, '$1 $2')
