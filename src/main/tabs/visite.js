@@ -65,6 +65,7 @@ class VisiteSchede {
       return;
     }
     const freno = this.freno(wc, gesto, inPagina, chiave);
+    // Nata da un gesto, la visita prende l'indirizzo dei cambi a ridosso: è dove il gesto ha portato (FRENO.scelta).
     const nataDaGesto = this.inAttesa.get(wc);
     if (nataDaGesto && nataDaGesto.finoA && registrabile(url)) {
       const limite = Math.max(nataDaGesto.finoA, (Number(gesto) || 0) + FRENO.scelta);
