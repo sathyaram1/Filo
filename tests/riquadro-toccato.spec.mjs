@@ -105,9 +105,77 @@ for (const [modo, nome, strade] of [['default', 'Automatico', STRADE], ['off', '
       try {
         const page = await apri(app, openTab, sito, strada);
         await filoNelRiquadro(app, page);
+        // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
+        if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
       } finally { await sito.chiudi(); }
     });
   }
+}
+
+async function ospitatiNellaScheda(app, url) {
+  return app.evaluate(({ webContents }, u) => {
+    const wc = webContents.getAllWebContents().find((x) => x.getURL() === u);
+    return wc && wc._filoRiquadriOspitati ? wc._filoRiquadriOspitati.size : 0;
+  }, url);
+}
+
+// Un sito il cui riquadro dello stesso sito arriva in fretta col testo, toccato appena creato, con una risorsa lenta o
+// con regole strette sugli script.
+async function sitoConRiquadro({ immagineMs = 0, csp = '' } = {}) {
+  const corpo = RIQUADRO.replace('</body>', immagineMs ? `<img src="/immagine" width="10" height="10"></body>` : '</body>');
+  const server = createServer((req, res) => {
+    const rispondi = (html, intestazioni = {}) => {
+      try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...intestazioni }); res.end(html); } catch (_) {}
+    };
+    if (req.url === '/immagine') { setTimeout(() => rispondi(''), immagineMs).unref?.(); return; }
+    if (req.url.startsWith('/riquadro')) {
+      setTimeout(() => rispondi(corpo, csp ? { 'Content-Security-Policy': csp } : {}), 500).unref?.();
+      return;
+    }
+    rispondi(CORNICE('contentWindow'));
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/`,
+    chiudi: () => new Promise((ok) => { server.closeAllConnections?.(); server.close(ok); }),
+  };
+}
+
+const statoDelRiquadro = (page) => page.frames().find((f) => f.url().includes('/riquadro'))
+  ?.evaluate(() => document.readyState).catch(() => '') ?? '';
+
+// #1726.1 — Filo arriva quando il documento c'è, non quando l'ultima risorsa è arrivata (o mai, se non arriva).
+for (const [come, ms] of [['lenta (12 secondi)', 12_000], ['che non arriva mai', 600_000]]) {
+  test(`riquadro toccato con un'immagine ${come}: il menu di Filo c'è mentre l'immagine carica`, async ({ openTab }) => {
+    test.setTimeout(60_000);
+    const sito = await sitoConRiquadro({ immagineMs: ms });
+    try {
+      const page = await openTab(sito.url);
+      await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('interactive');
+      const frame = page.frameLocator('#embed');
+      await frame.locator('#dentro').click({ button: 'right' });
+      await expect(menuDi(frame).locator('.sn-menu')).toBeVisible({ timeout: 4000 });
+      expect(await statoDelRiquadro(page), 'l\'immagine è ancora in arrivo').toBe('interactive');
+    } finally { await sito.chiudi(); }
+  });
+}
+
+// #1726.1 — Chi ospita compila Filo da testo nel riquadro: le regole strette dei riquadri di posta ed editor non lo fermano.
+const REGOLE = {
+  'senza codice scritto come testo': "script-src 'self'",
+  'con i tipi fidati': "script-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'",
+};
+for (const [nome, csp] of Object.entries(REGOLE)) {
+  test(`riquadro toccato ${nome}: dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
+    test.setTimeout(60_000);
+    const sito = await sitoConRiquadro({ csp });
+    try {
+      const page = await openTab(sito.url);
+      await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('complete');
+      await filoNelRiquadro(app, page);
+      expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
+    } finally { await sito.chiudi(); }
+  });
 }
 
 // Il riquadro toccato ne tocca uno suo, anch'esso in arrivo: Filo arriva anche lì, passando da due genitori.
