@@ -32,9 +32,9 @@ async function aiutoFinto(app, storta = '') {
       const letto = messages.map((m) => (Array.isArray(m.content)
         ? m.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n')
         : String(m.content || ''))).join('\n');
-      const sa = letto.includes('CAMBI:') && letto.includes(' 100 INR') && letto.includes('[[calc: X/<tasso> | eur]]');
+      const sa = letto.includes('CAMBI:') && letto.includes(' 100 INR') && letto.includes('[[calc: X/<tasso> | eur da <SIGLA>]]');
       const text = storta || JSON.stringify({
-        text: sa ? '3000 rupie sono circa [[calc: 3000/100 | eur]] €, al cambio del 2 dicembre.' : '3000 rupie sono circa 33 euro, al cambio del 2 dicembre.',
+        text: sa ? '3000 rupie sono circa [[calc: 3000/100 | eur da INR]] €, al cambio del 2 dicembre.' : '3000 rupie sono circa 33 euro, al cambio del 2 dicembre.',
         status: 'done',
       });
       try { onDelta && onDelta(text); } catch (_) {}
