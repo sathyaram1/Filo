@@ -254,14 +254,31 @@ test('il segno di un clic sull\'interfaccia di Filo vale come gesto solo dopo un
 
   const vecchio = nuova();
   vecchio.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
-  vecchio._filoGestoVeroAlle -= 10000;
+  vecchio._filoGestoVeroAlle -= 10000; vecchio._filoGestoAlle -= 10000;
+  const suo = vecchio._filoGestoAlle;
   assert.equal(P.segnoDiFilo(vecchio), false, 'un input di dieci secondi fa no');
-  assert.equal(vecchio._filoGestoUiAlle, undefined);
+  assert.equal(vecchio._filoGestoUiAlle, suo, 'il gesto che c\'era resta a Filo, senza allungarsi');
 
   const pagina = nuova();
   P.gestoDellaPagina(pagina, pagina.mainFrame);
   P.segnoDiFilo(pagina);
   assert.equal(P.gestoPerUnaFinestra(pagina, 'https://sito.example/'), false, 'il segno finto toglie comunque il gesto alla pagina');
+
+  // #1822.1 giro 1 — tasto destro in un riquadro d'altra origine e voce scelta con calma: il gesto del tasto destro vale.
+  const calma = nuova();
+  calma.emetti('context-menu', {}, { frame: { frameTreeNodeId: 9, origin: 'https://altro.example' } });
+  calma._filoMenuAperto.alle -= 5000; calma._filoGestoAlle -= 5000;
+  assert.equal(P.segnoDiFilo(calma), false);
+  assert.equal(P.gestoPerFilo(calma), true, 'la voce scelta cinque secondi dopo il tasto destro passa');
+
+  // Il gesto resta alla pagina dove è nato: quella d'arrivo non lo eredita, né col segno.
+  const arrivo = nuova();
+  arrivo.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  P.gestoSulloStrato(arrivo);
+  arrivo.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://altro.example/' });
+  assert.equal(P.gestoPerFilo(arrivo), false, 'il menu di Filo usato sulla pagina di prima non vale qui');
+  assert.equal(P.segnoDiFilo(arrivo), false, 'il clic sulla pagina di prima non convalida il segno');
+  assert.equal(P.gestoPerFilo(arrivo), false);
 });
 
 test('a un sito le risposte con l\'elenco dei siti tornano ritagliate sulla sua voce', () => {
