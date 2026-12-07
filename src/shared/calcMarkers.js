@@ -355,22 +355,12 @@
   const GIA_DETTO_RE = new RegExp(FRASE_CAMBIO.split(' ')
     .map((p) => (p.length > 3 ? `${p.slice(0, -1)}\\p{L}*` : p)).join('\\s+(?:\\p{L}+\\s+)?'), 'iu');
 
-  // Una conversione è un conto che usa un cambio: un prezzo per tre o diviso fra amici no (#1801.1). In euro si
-  // arriva dividendo per il tasso, quindi conta solo il divisore: «150 € diviso 4» non usa la corona a 150 (#1801.2).
+  // Una conversione è un conto che usa un cambio: un prezzo per tre o diviso fra amici no (#1801.1). Senza la
+  // dichiarazione resta il ripiego: il tasso copiato tale e quale, mai uno vicino (12 rate non sono la corona a
+  // 11,72). In euro si arriva dividendo per il tasso; altrove il primo numero è l'importo (#1801.2).
   function usaUnCambio(r, inEuro, tassi) {
-    return (inEuro ? r.divisori : r.numeri).some((n) => tassi.some((t) => eIlTasso(n, t)));
-  }
-
-  // Il tasso copiato o arrotondato dal modello (92 per 92,4): vale alla precisione con cui è scritto, con almeno
-  // due cifre significative, così un «diviso 4» o «diviso 20» fra amici non è mai un cambio.
-  function eIlTasso(n, t) {
-    const s = String(Math.abs(n));
-    if (/e/i.test(s)) return false;
-    const [intera, dec = ''] = s.split('.');
-    const zeri = dec ? 0 : intera.match(/0*$/)[0].length;
-    if ((intera + dec).replace(/^0+/, '').length - zeri < 2) return false;
-    const passo = dec ? 10 ** -dec.length : 10 ** zeri;
-    return Math.abs(n - t) <= passo / 2 + t * 1e-9;
+    const candidati = inEuro ? r.divisori : r.numeri.slice(1);
+    return candidati.some((n) => tassi.some((t) => Math.abs(n - t) <= t * 1e-9));
   }
 
   // `cambiStimati`: i tassi di riserva che il modello ha letto al posto di quelli del giorno (SN_FX.tassiStimatiIn).
