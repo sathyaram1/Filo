@@ -206,7 +206,8 @@ test('un gestore unico che passa il tasto destro a un metodo del suo oggetto con
 test('uno smistamento con switch conta per quello che chiama nel ramo del tasto destro; per nome, anche da una freccia', () => {
   class Switch {
     handleEvent(e) { switch (e.type) { case 'contextmenu': this.apriMenu(e); break; case 'keydown': this.chiudi(e); break; } }
-    apriMenu(e) { e.preventDefault(); }
+    apriMenu(e) { this.disegna(e); }
+    disegna(e) { e.preventDefault(); }
     chiudi() {}
   }
   class SoloTasti {
