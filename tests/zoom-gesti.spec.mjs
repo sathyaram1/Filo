@@ -227,7 +227,35 @@ test('D65: Ctrl+rotella sopra una mappa va alla mappa, fuori zooma la pagina; Ct
   expect(await page.evaluate(() => window.__mappa)).toBe(1);
 });
 
-const SPEGNE_PRESSIONI = `<!doctype html><html><head><meta charset="utf-8"><title>lavagna</title>
+// Il caso più comune di mappa: incorporata in un riquadro da un altro sito, che annulla il gesto lì dentro (#1720.1).
+const MAPPA_DI_UN_ALTRO_SITO = `<!doctype html><html><head><meta charset="utf-8"><title>mappa</title>
+<style>html,body{margin:0;height:100%}#mappa{position:absolute;left:0;top:0;width:300px;height:300px;background:#cde}</style></head>
+<body><div id="mappa"></div>
+<script>document.getElementById('mappa').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();parent.postMessage('mappa','*');},{passive:false});</script>
+</body></html>`;
+
+test('D65: Ctrl+rotella sopra una mappa incorporata da un altro sito va alla mappa, fuori zooma la pagina', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html(MAPPA_DI_UN_ALTRO_SITO, { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>con mappa</title>
+<style>html,body{margin:0;height:100%}iframe{position:absolute;left:0;top:0;width:500px;height:500px;border:0}</style></head>
+<body><iframe src="${dentro}"></iframe><p style="position:absolute;left:600px;top:300px">fuori</p>
+<script>window.__mappa=0;addEventListener('message',e=>{if(e.data==='mappa')window.__mappa++;});</script></body></html>`);
+  await expect.poll(() => page.frames().some((f) => f.url() === dentro)).toBe(true);
+  await page.waitForTimeout(1200);
+  await ctrlRotella(page, 150, 150, -100);
+  await expect.poll(() => page.evaluate(() => window.__mappa)).toBe(1);
+  await page.waitForTimeout(700);
+  expect(await percentuale(app, page)).toBe(100);
+  await expect(badge(page)).toHaveCount(0);
+
+  await page.waitForTimeout(800);
+  await ctrlRotella(page, 400, 400, -100, () => expect.poll(() => percentuale(app, page)).toBe(110));
+  await page.waitForTimeout(800);
+  await ctrlRotella(page, 700, 400, -100, () => expect.poll(() => percentuale(app, page)).toBe(120));
+  expect(await page.evaluate(() => window.__mappa)).toBe(1);
+});
+
+const SPEGNE_PRESSIONI =`<!doctype html><html><head><meta charset="utf-8"><title>lavagna</title>
 <style>html,body{margin:0;height:100%}</style></head>
 <body><canvas width="600" height="500"></canvas><a id="link" href="/altrove" style="position:absolute;left:650px;top:100px">un link</a>
 <script>for (const t of ['pointerdown','pointerup']) addEventListener(t, e => e.preventDefault(), true);
