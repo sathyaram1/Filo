@@ -388,7 +388,7 @@ test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'
   // Oltre il tetto: il seguito riprende da dove finisce il pezzo.
   const primo = doc({ da: 0, totale: 400000, letti: 350000 });
   assert.equal(primo.intervallo, 'caratteri da 0 a 350000 su 400000');
-  assert.match(primo.coda, /^\[Il documento continua oltre quello che Filo legge in una volta: il seguito con file\(leggi\) e il percorso "a\.pdf" e da: 350000\./);
+  assert.match(primo.avviso, /^\[Il documento continua oltre quello che Filo legge in una volta: il seguito con file\(leggi\) e il percorso "a\.pdf" e da: 350000\./);
   // Accorciato dalla ripartizione del turno: si riprende da dove il modello ha smesso di leggere, non dalla fine del pezzo.
   const corto = file({ da: 1000, totale: 400000, letti: 2000, parziale: true });
   assert.equal(corto.fino, 3000);
