@@ -391,7 +391,7 @@ test('#1835.3 un posto cancellato per sempre dal quaderno, «Rimetti» riporta l
   test.setTimeout(150_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
-  const veg = await tolta(app, page, openTab);
+  const veg = await tolta(app, page);
   await nelQuaderno(openTab, async (q) => {
     const r = rigaQ(q, 'È vegetariano');
     await r.hover();
@@ -419,7 +419,7 @@ test('#1835.3 un posto rimesso dal quaderno, poi «Rimetti» in chat: tornano tu
   test.setTimeout(150_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
-  const veg = await tolta(app, page, openTab);
+  const veg = await tolta(app, page);
   await nelQuaderno(openTab, async (q) => {
     const r = rigaQ(q, 'È vegetariano');
     await r.hover();
@@ -439,7 +439,7 @@ test('#1835.3 la × del quaderno sulla lezione da riordinare toglie solo quella:
   test.setTimeout(150_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
-  const veg = await tolta(app, page, openTab);
+  const veg = await tolta(app, page);
   await veg.getByRole('button', { name: 'Rimetti' }).click();
   await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
   expect((await lezioni(app)).map((l) => l.text)).toContain(LEZIONE);
