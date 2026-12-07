@@ -48,7 +48,7 @@ test('E2 clic su un collegamento nella stessa scheda verso un sito lento, chiusa
   try {
     const page = await testServer.openReady(openTab, `<title>Pagina B</title><a id="l" href="${lento.url('e2')}" style="font-size:40px">vai</a>`);
     const b = (await schede(shell)).find((t) => t.title === 'Pagina B');
-    await page.click('#l');
+    await page.click('#l', { noWaitAfter: true }).catch(() => {});
     await attesa(1500);
     console.log('E2 barra', JSON.stringify((await schede(shell)).find((t) => t.id === b.id)));
     await shell.evaluate((x) => window.filoShell.tabs.close(x), b.id);
