@@ -129,7 +129,8 @@ function crea({
         // Un sito con la regola del paese esce solo dal proxy, da qualunque scheda sia nata la voce; la voce resta com'è,
         // da chiedere se la regola cade.
         if (!v.proxy && (!leRegole || ProxyTab.regolaPer(v.url, leRegole))) continue;
-        if (!controllo && !v.proxy && Copie.eCopia(v.favicon) && origine(v.url)) controllo = `${origine(v.url)}/favicon.ico`;
+        const tipo = Copie.eCopia(v.favicon) ? 'copia' : chiusa(v) ? 'assente' : '';
+        if (tipo && !v.proxy && origine(v.url) && controlli[tipo].size < MAX_CONTROLLI) controlli[tipo].add(`${origine(v.url)}/favicon.ico`);
         const attesa = Number(v.iconaRiprova) || 0;
         const inAttesa = attesa > ora && !v.iconaAssente && !v.proxy;
         if (inAttesa && !(forza && diPrima(v))) { prossimo = Math.min(prossimo, attesa); continue; }
