@@ -661,7 +661,7 @@ test('una nascosta cancellata a parole o da un’altra scheda toglie dalla home 
 
   // A parole: «cancellala per sempre», confermata.
   const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'c-kant', per_sempre: true }, { confirmed: true, richiesta: 'cancella per sempre la chat su Kant' }));
-  expect(r.executed).toBe(true);
+  expect(r.executed, JSON.stringify(r)).toBe(true);
   await expect(home.locator('.dash-nascosta[data-nascosta="c-kant"]')).toHaveCount(0, { timeout: 10_000 });
   await expect(home.locator('.dash-nascosta[data-nascosta="c-hegel"]')).toHaveCount(1);
 
