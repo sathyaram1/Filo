@@ -1092,4 +1092,4 @@ function installSafebrowse(TabManager) {
   };
 }
 
-module.exports = { installSafebrowse };
+module.exports = { installSafebrowse, avviataDa };
