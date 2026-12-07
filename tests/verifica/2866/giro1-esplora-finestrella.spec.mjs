@@ -79,7 +79,7 @@ test.describe('finestrella', () => {
     expect(await schede(app)).toEqual(prima);
   });
 
-  test('Ctrl, Ctrl, F dal menu di Filo nella finestrella non manda a schermo intero la finestra dietro, come F11', async ({ app, shell, openTab, testServer }) => {
+  test('r1 Ctrl, Ctrl, F dal menu di Filo nella finestrella non manda a schermo intero la finestra dietro, come F11', async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
     await preparaFinestrella(app, shell, openTab, testServer);
     await expect.poll(() => premi(app, ['tocco', 'tocco', ['F']], 'strato'), { timeout: 10000 }).toBe(true);
