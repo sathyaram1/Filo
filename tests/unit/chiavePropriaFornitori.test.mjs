@@ -101,6 +101,25 @@ test('#962.1: il segno «inaffidabile» viene dalla lista in vigore, col tipo sc
   assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google'], []), []);
 });
 
+test('#1800.1: una voce dell’owner col tipo «Non scritto» resta esclusa anche con la chiave propria', () => {
+  const lista = ['Google', 'HostMuto', 'HostStrano'];
+  const motivi = [{ name: 'HostMuto', kind: '', note: '' }, { name: 'HostStrano', kind: 'boh' }];
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, motivi), ['HostMuto', 'HostStrano']);
+  assert.deepEqual(C.ownKeyFreedProviders(false, lista, motivi), ['Google'], 'toglie solo chi produce modelli');
+});
+
+test('#1800.1: ownKeyFreedProviders è la regola sola: con «solo pesi aperti» o senza produttori non toglie nessuno', () => {
+  assert.deepEqual(C.ownKeyFreedProviders(true), []);
+  assert.deepEqual(C.ownKeyFreedProviders(false, ['Novita', 'HostLento'], [{ name: 'HostLento', kind: 'unreliable' }]), []);
+  assert.deepEqual(C.ownKeyFreedProviders(false), PRODUTTORI, 'di serie: i produttori');
+  // La lista della chiave propria è la lista meno quelli che toglie, sempre.
+  for (const ow of [false, true]) {
+    const tolte = C.ownKeyFreedProviders(ow);
+    const tenute = C.ownKeyExcludedProviders(SALVATE_ACCESO, ow);
+    assert.deepEqual([...tenute, ...tolte].sort(), C.effectiveExcludedProviders(C.DEFAULT_EXCLUDED_PROVIDERS, ow).sort());
+  }
+});
+
 test('#962.2: con «solo pesi aperti» la chiave propria tiene tutta la lista, produttori compresi', () => {
   const ow = C.ownKeyExcludedProviders(SALVATE_ACCESO, true);
   for (const p of ['DeepSeek', 'Alibaba', 'Mistral', 'Novita', 'Anthropic']) assert.ok(haNome(ow, p), `${p}: ${JSON.stringify(ow)}`);
