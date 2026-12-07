@@ -24,13 +24,15 @@ const W = globalThis.SN_WALLET;
 // La regola sola per ogni testo fisso rivolto all'utente (#1593, #2817): il saluto («il benvenuto» è il nome, non lui),
 // un aggettivo che apre la frase, il tu con un participio o un aggettivo («sei entrato», «eri arrivato», «sei libero»),
 // «essere/restare» dopo un verbo al tu («non vuoi essere profilato»: con un altro soggetto, «può essere salvato», è
-// passivo e non parla dell'utente), i participi dell'accesso dopo «restare/essere» senza un soggetto davanti («il
-// sito resta connesso» non è l'utente) e dopo un «resta» che apre la frase, «da loggato».
+// passivo e non parla dell'utente), «essere» senza soggetto dopo «dopo/prima di/senza/per» («dopo essere passato»;
+// le frasi dove il soggetto è un'altra cosa stanno in ALTRO_SOGGETTO), i participi dell'accesso dopo «restare/essere»
+// senza un soggetto davanti («il sito resta connesso» non è l'utente) e dopo un «resta» che apre la frase, «come appena
+// arrivato», «da loggato».
 const AGG = 'pront|sicur|stanc|liber|sol|brav|pien|conness|accolt|entrat|arrivat';
 const ACCESSO = String.raw`(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`;
 const NON_AGG = String.raw`(?!(?:sott|sopr|dentr|tant|quant|molt|tutt|soltant|spess|ancor|quest|quell|cert|cos)[oa]\b)`;
 const PARTICIPIO = String.raw`${NON_AGG}(?:[a-zàèéìòù]+(?:at|it|ut|tt|ss|st|rs|rt|nt|s)|${AGG})[oa]\b`;
-const INTANTO = String.raw`(?:(?:già|non|ancora|più|sempre|davvero|stat[oa])\s+)?`;
+const INTANTO = String.raw`(?:(?:già|non|ancora|appena|più|sempre|davvero|stat[oa])\s+)?`;
 const GENERATE = new RegExp([
   String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b(?![:_/-]\w)`,
   String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa](?=\s*[?!,]|\s+(?:a|ad|per|di)\b)`,
