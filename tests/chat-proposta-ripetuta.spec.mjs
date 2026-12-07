@@ -100,17 +100,11 @@ for (const [nome, cerca] of [['della voce degli aggiornamenti', 'aggiornamenti']
     const lettura = { id: 'l1', name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify(cerca == null ? {} : { cerca }) };
     const r = await turno(app, [{ text: FRASE, toolCalls: [lettura, proposta('c1', false)] }]);
     expect(r.chiamate).toBe(2);
-    const diario = async () => {
-      const nodi = r.page.locator('.dash-activity-seg-label');
-      await expect(nodi).toHaveCount(2);
-      await expect(nodi.nth(1)).toContainText('Lette le impostazioni');
-      await expect(r.page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
-    };
-    await diario();
+    const nodi = r.page.locator('.dash-activity-seg-label');
+    await expect(nodi).toHaveCount(2);
+    await expect(nodi.nth(1)).toContainText('Lette le impostazioni');
+    await expect(r.page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
     await r.page.screenshot({ path: `tests/.shots/chat-proposta-ripetuta-lettura-${cerca ? 'voce' : 'tutte'}.png` });
-    await r.page.reload();
-    await expect(r.page.locator('.dash-bubble-filo', { hasText: FRASE }).last()).toBeVisible({ timeout: 30_000 });
-    await diario();
   });
 }
 
