@@ -11,17 +11,25 @@ const ATTESA_DEL_MENU_MS = 1000;
 // Una copia d'immagine si registra dopo la sua descrizione, che chiede secondi a un modello: largo apposta.
 const SCRITTURA_DOPO_IL_GESTO_MS = 60000;
 
-// Chi chiede sta in ciò che l'utente guarda: la scheda in vista della sua finestra, o la finestrella di accesso mentre
-// la usa, attiva o appena toccata (coperta varrebbe come una scheda di sfondo, #2934). La regola sola per foto, appunti,
-// microfono e le domande dei siti che cambiano ciò che si guarda (#1822.1).
+// «Chi chiede sta in ciò che l'utente guarda» vive qui, per foto, appunti, microfono e il filtro dei siti (#1822.1).
+/** Chi chiede sta nella scheda in vista della sua finestra (o in una finestra aperta da un sito, se si vede)? */
 function mittenteInVista(sender) {
   const win = sender && (sender.finestrella || sender.win);
   try {
     if (!win || (win.isDestroyed && win.isDestroyed())) return false;
     if (win._filoTabs) return Boolean(sender.tab && win._filoTabs.inVista(sender.tab.id));
-    if (!(win.isVisible && win.isVisible()) || (win.isMinimized && win.isMinimized())) return false;
-    return Boolean((win.isFocused && win.isFocused()) || Permessi.gestoPerFilo(sender.wc));
+    return Boolean(win.isVisible && win.isVisible() && !(win.isMinimized && win.isMinimized()));
   } catch (_) { return false; }
+}
+
+// Per cambiare ciò che l'utente guarda (schede, schermo intero, l'ombra del feedback) la finestrella che si vede deve
+// anche essere in uso, attiva o appena toccata: coperta varrebbe come una scheda di sfondo (#2934).
+function mittenteInUso(sender) {
+  if (!mittenteInVista(sender)) return false;
+  const win = sender.finestrella || (sender.win && !sender.win._filoTabs ? sender.win : null);
+  if (!win) return true;
+  try { if (win.isFocused && win.isFocused()) return true; } catch (_) { return false; }
+  return Permessi.gestoPerFilo(sender.wc);
 }
 
 /** Il menu vero (non un evento della pagina) è stato aperto da poco proprio nel riquadro, e nel documento, che chiede? */
