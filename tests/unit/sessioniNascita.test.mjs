@@ -267,6 +267,7 @@ test('#756.1: «dimentica adesso» butta solo un jar effimero, mai quello di un 
   Cookies.configureFromSettings(privacyCon(5));
   const p = Cookies.partitionForTab('https://via.example/', { mode: 'privacy', trusted: [] }).partition;
   assert.equal(Cookies.jarEffimero(p), true);
+  E.fromPartition(p)._filoScelte = new Map([['http://via.example|media', true]]);
   assert.equal(await Cookies.dimenticaJar(p), true);
   assert.notEqual(Cookies.partitionForTab('https://via.example/', { mode: 'privacy', trusted: [] }).partition, p);
   const fid = Cookies.partitionForTab('https://fidato.example/', { mode: 'privacy', trusted: ['fidato.example'] }).partition;
