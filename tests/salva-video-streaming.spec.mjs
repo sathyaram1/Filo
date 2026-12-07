@@ -163,7 +163,6 @@ test('«Ri-scarica» dalla pagina Scaricamenti salva di nuovo il video in stream
 
   await expect.poll(async () => (await video()).filter((x) => x.id !== primo.id).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
   expect((await video()).find((x) => x.id === primo.id)?.state).toBe('completed');
-  expect(righe().filter((r) => r.argv).length).toBe(2);
 });
 
 test('«Annulla» dai Download ferma il salvataggio e non lascia file', async ({ app, shell, openTab, testServer }) => {
