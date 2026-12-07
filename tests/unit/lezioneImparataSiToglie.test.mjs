@@ -126,12 +126,14 @@ test('#1835.2 riga sua e riga unita: ×, «Rimetti», di nuovo ×, e la lezione 
 test('#1835.2 la × del quaderno sulla lezione da riordinare toglie quella e non la riga che il quaderno mostra a sé', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+  await lezione('L\'utente non beve alcol.', ['ev-1']);
   const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
-  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
+  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon mangia carne e non beve alcol (fonti: L1, L2)');
   for (const id of await M.hideLesson(veg, { fonti: ['ev-2'] })) await M.restoreHidden(id);
   assert.ok((await M.getLessonsBuffer()).some((l) => l.text === veg.text));
   assert.ok(await M.hideLine({ lezione: veg }));
-  assert.equal((await M.getMemory()).PREFERENZE, 'È vegetariano');
+  assert.ok(!(await M.getLessonsBuffer()).some((l) => l.text === veg.text));
+  assert.match((await M.getMemory()).PREFERENZE, /^È vegetariano$/m);
 });
 
 test('#1835.1 tolta, la lezione è fra quelle che non tornano, e la cancellazione per sempre non lascia il suo testo', async () => {
