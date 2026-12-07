@@ -1,5 +1,5 @@
-// Verifica #737.15 giro 2. r1: «paga» con la scritta sull'arancione e il prezzo su un fondo bianco, premuto una volta
-// sul bordo e una sul prezzo, è un pulsante solo. r2: la barra col suo sfondo che contiene soltanto «paga» non è «paga».
+// Verifica #737.15 giro 2, rilievo 1: «paga» con la scritta sull'arancione e il prezzo su fondo bianco, premuto una volta
+// sul bordo e una sul prezzo, è un pulsante solo; la barra col suo sfondo che contiene soltanto «paga» non è «paga».
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const schede = (app) => app.evaluate(({ BrowserWindow }) => {
