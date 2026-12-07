@@ -4954,7 +4954,7 @@ class TabManager {
       const dalClic = Permessi.perUnaFinestra(wc, url, referrer)
         || (navigazione && (Permessi.gestoPerLaNavigazione(wc) || Permessi.navigazioneDaGesto(wc)));
       if (appDallaPagina(wc, url, Boolean(dalClic), this.win)) return;
-      if (dalClic) avvisaIndirizzoFermato(url, this.win);
+      if (dalClic) this._avvisaFermato(this.tabs.find((t) => t.id === tabId), url);
       return;
     }
     // Per l'invito il clic che ha fatto partire la navigazione lo conta `invitoFermato`, che lo spegne all'arrivo (#664).
