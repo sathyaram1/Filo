@@ -354,13 +354,21 @@ async function fuoriDaPaga(app, openTab, testServer, { ridisegna = false, dove, 
 
 // #737.16 — ridisegnato dopo il clic sull'etichetta, il riepilogo col suo sfondo che contiene «paga» resta un contenitore,
 // sia che il sito ascolti il clic sul pulsante sia che lo ascolti sull'intera pagina.
-for (const pagina of [false, true]) {
-  for (const [cosa, dove] of [['sul totale', '#totale'], ['sul margine', '#riepilogo']]) {
-    test(`«paga» ridisegnato dopo il clic sull'etichetta${pagina ? ', col clic ascoltato dalla pagina' : ''}: un clic ${cosa} del riepilogo lascia dietro il pagamento`, async ({ app, openTab, testServer }) => {
-      await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, primo: '#s', dove, pagina });
-    });
-  }
-}
+test('«paga» ridisegnato dopo il clic sull\'etichetta: un clic sul totale del riepilogo lascia dietro il pagamento', async ({ app, openTab, testServer }) => {
+  await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, primo: '#s', dove: '#totale' });
+});
+
+test('«paga» ridisegnato dopo il clic sull\'etichetta: un clic sul margine del riepilogo lascia dietro il pagamento', async ({ app, openTab, testServer }) => {
+  await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, primo: '#s', dove: '#riepilogo' });
+});
+
+test('«paga» ridisegnato dopo il clic sull\'etichetta, col clic ascoltato dalla pagina: un clic sul totale del riepilogo lascia dietro il pagamento', async ({ app, openTab, testServer }) => {
+  await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, primo: '#s', dove: '#totale', pagina: true });
+});
+
+test('«paga» ridisegnato dopo il clic sull\'etichetta, col clic ascoltato dalla pagina: un clic sul margine del riepilogo lascia dietro il pagamento', async ({ app, openTab, testServer }) => {
+  await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, primo: '#s', dove: '#riepilogo', pagina: true });
+});
 
 for (const [cosa, dove] of [['sul vuoto della pagina', 'vuoto'], ['sul margine del carrello', '#carrello'], ['sul totale del riepilogo col suo sfondo', '#totale'], ['sul margine del riepilogo', '#riepilogo']]) {
   test(`dopo il pagamento aperto da «paga» con l'etichetta, un clic ${cosa} lo lascia dietro`, async ({ app, openTab, testServer }) => {
