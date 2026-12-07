@@ -97,7 +97,7 @@ test('#962.1: il segno «inaffidabile» viene dalla lista in vigore, col tipo sc
   const motivi = [{ name: 'HostLento', kind: 'unreliable', note: 'risposte mescolate' }];
   assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, motivi), ['Novita', 'HostLento'], 'di serie + owner');
   // L'owner che toglie il segno a Novita (o la toglie dalla lista) la fa usare con la chiave propria.
-  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, [{ name: 'Novita', kind: 'producer' }]), []);
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google', 'Novita'], [{ name: 'Novita', kind: 'producer' }]), []);
   assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google'], []), []);
 });
 
