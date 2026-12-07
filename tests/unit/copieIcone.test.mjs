@@ -879,3 +879,74 @@ test('il riprovo dell’avvio che arriva durante un giro (una scheda chiusa nei 
   assert.ok(chieste.includes('https://accodata-vecchia.test/favicon.ico'), 'il riprovo dell’avvio accodato si è perso');
   assert.match((await S.list()).find((p) => p.id === 'x1').favicon, /^filo:\/\/icone\//);
 });
+
+// La pagina d'accesso del Wi-Fi ha la sua icona: la scheda che la mostra annuncia una rete che non c'è.
+async function portaleConIcona() {
+  const icona = await Copie.conserva(dato(PNG));
+  let ora = Date.now();
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'h1', url: 'https://hotel-link.test/ricetta', title: 'Rimandato tre volte', favicon: '', iconaTentativi: 3, iconaRiprova: ora - 1000, savedAt: '2026-11-09T00:00:00Z' },
+    { id: 'h0', url: 'https://hotel-controllo.test/', title: 'Controllo', favicon: icona, savedAt: '2026-11-09T00:00:00Z' },
+  ] });
+  const stato = { portale: true, chieste: [], timer: [], vista: 0 };
+  const ascolta = new Set();
+  const R = creaFinta({
+    iconaPer: async (s, l) => { stato.chieste.push(l[0]); return stato.portale ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) }; },
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora, archivio: () => null,
+    reteVista: () => stato.vista, quandoRete: (fn) => { ascolta.add(fn); return () => ascolta.delete(fn); },
+    aspetta: (fn, ms) => { const t = { fn, ms }; stato.timer.push(t); return t; }, annulla: () => {},
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id);
+  // Una scheda riceve un'icona, e il giro che fa partire finisce.
+  const iconaScheda = async () => { stato.vista = ora; for (const fn of [...ascolta]) fn(stato.vista); await R.completa(); };
+  const avanti = (ms) => { ora += ms; };
+  await R.completa();
+  assert.equal((await voce('h1')).iconaTentativi, 4, 'senza aver visto la rete il guasto conta');
+  return { R, stato, voce, iconaScheda, avanti, ascolta };
+}
+
+test('l’icona della pagina d’accesso del Wi-Fi non spende la ripartenza: dopo l’accesso il link rimandato prende la sua', async () => {
+  const { stato, voce, iconaScheda, avanti } = await portaleConIcona();
+  avanti(60 * 1000);
+  stato.chieste.length = 0;
+  await iconaScheda();
+  assert.ok(stato.chieste.includes('https://hotel-link.test/favicon.ico'), 'l’icona di una scheda fa ripartire le voci rimandate');
+  assert.ok(stato.chieste.includes('https://hotel-controllo.test/favicon.ico'), 'subito dopo l’icona di una scheda i controlli dicono se la rete c’è');
+  const h1 = await voce('h1');
+  assert.equal(h1.iconaTentativi, 4, 'ripartita dietro il portale, la voce resta com’era');
+
+  // L'utente accede al Wi-Fi e apre un sito con la sua icona.
+  avanti(2 * 60 * 1000);
+  stato.portale = false;
+  await iconaScheda();
+  assert.match((await voce('h1')).favicon, /^filo:\/\/icone\//, 'dopo l’accesso il link aspetta ancora le sue ore');
+});
+
+test('le icone ravvicinate delle pagine del portale fanno una ripartenza sola, e dopo dieci a vuoto l’attesa si chiude', async () => {
+  const { stato, voce, iconaScheda, avanti, ascolta } = await portaleConIcona();
+  avanti(60 * 1000);
+  await iconaScheda();
+  // Due secondi dopo, un'altra pagina del portale: niente giro adesso, uno solo alla fine della pausa.
+  avanti(2000);
+  stato.chieste.length = 0;
+  const prima = stato.timer.length;
+  await iconaScheda();
+  assert.ok(!stato.chieste.some((u) => /hotel-link/.test(u)), 'ogni pagina del portale fa ripartire le voci');
+  const rinvio = stato.timer.slice(prima).find((t) => t.ms === 8000);
+  assert.ok(rinvio, 'la ripartenza rimandata non è in calendario');
+  await iconaScheda();
+  assert.equal(stato.timer.slice(prima).filter((t) => t.ms <= 10000).length, 1, 'una ripartenza rimandata, non una per icona');
+  avanti(8000);
+  rinvio.fn();
+  await iconaScheda();
+  assert.ok(stato.chieste.includes('https://hotel-link.test/favicon.ico'));
+
+  // Sempre dietro il portale (o coi siti tutti morti): dopo dieci ripartenze a vuoto Filo smette di aspettare la rete.
+  for (let i = 0; i < 12 && ascolta.size; i++) { avanti(60 * 1000); await iconaScheda(); }
+  assert.equal(ascolta.size, 0, 'ogni pagina aperta richiederebbe per sempre i siti che non rispondono');
+  stato.chieste.length = 0;
+  avanti(60 * 1000);
+  await iconaScheda();
+  assert.ok(!stato.chieste.some((u) => /hotel-link/.test(u)));
+  assert.equal((await voce('h1')).iconaTentativi, 4);
+});
