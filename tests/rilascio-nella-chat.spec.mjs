@@ -171,11 +171,12 @@ test('sito che il rilascio lo gestisce (preventDefault): il file va alla pagina 
 });
 
 // Un'immagine della pagina presa col mouse: il dragstart parte davvero nella pagina, e Chromium consegna i dati che
-// poi si lasciano. Su Windows Chromium ci aggiunge il file dell'immagine: `files` lo mette a mano.
+// poi si lasciano. Su Windows Chromium ci aggiunge il file dell'immagine: `files` lo mette a mano. `sel` è un selettore
+// della pagina o un locator, anche dentro un riquadro.
 async function trascinaDallaPagina(page, sel, { x, y, files }) {
   const s = await page.context().newCDPSession(page);
   await s.send('Input.setInterceptDrags', { enabled: true });
-  const r = await page.locator(sel).boundingBox();
+  const r = await (typeof sel === 'string' ? page.locator(sel) : sel).boundingBox();
   const px = r.x + r.width / 2;
   const py = r.y + r.height / 2;
   const preso = new Promise((ok) => s.once('Input.dragIntercepted', (e) => ok(e.data)));
