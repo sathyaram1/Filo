@@ -23,6 +23,7 @@
         { testo: 'Una durata detta come «metà giornata» o «2d» si legge giusta, e una vaga come «qualche giorno» o «fine settimana» fa chiedere a Filo un numero invece di indovinarlo. Importando un backup, la chat del mazzo che hai aperto mostra subito i messaggi arrivati.', segnalazione: 1689 },
         { testo: 'F11 chiude il menu del tasto destro aperto su una pagina, come Esc. Su alcuni siti, Maiusc+Esc e le altre combinazioni con Esc arrivano al sito come le premi, senza ritardo.', segnalazione: 1715 },
         { testo: 'Nei contenuti incorporati nelle pagine, come i riquadri di posta e degli editor, il tasto destro di Filo funziona appena vedi il testo, anche se un\'immagine è ancora in arrivo o non arriva mai. Le notifiche di un sito valgono anche per i riquadri che il sito si scrive da sé.', segnalazione: 1726 },
+        { testo: 'Un video, un audio o un\'immagine salvati dal tasto destro che ti avevano detto «Scaricamento avviato» a fine corsa ti dicono «Scaricato», con «Apri file», nello stesso avviso, invece di lasciarlo lì accanto a un secondo messaggio.', segnalazione: 941 },
       ],
     },
     {
