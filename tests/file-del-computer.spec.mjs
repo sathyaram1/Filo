@@ -938,7 +938,7 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
 
   // Una cartella nascosta resta chiusa: lì il perché è proprio la sicurezza.
   await attiva(app, id);
-  await indice.locator('#privata').click({ noWaitAfter: true });
+  await clic('#privata');
   const arrivati = [];
   await expect.poll(async () => { arrivati.push(...await mandati()); return arrivati.map((a) => a.text).join('\n'); }, { timeout: 8000 })
     .toMatch(/File del computer bloccato per sicurezza: .*conti\.docx/);
