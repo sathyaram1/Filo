@@ -28,6 +28,7 @@
         { testo: 'Nel riepilogo di cosa ha fatto Filo, un controllo rifatto in un passo successivo compare con il suo esito, invece di «Non partita».', segnalazione: 2796 },
         { testo: 'Chiedendo a Filo di mettere una carta o un\'app «per prima», «per ultima» o «al primo posto», la sposta davvero.', segnalazione: 2914 },
         { testo: 'Se all\'apertura Filo scopre che hai raggiunto il limite di spesa del mese, l\'avviso che il controllo AI dei siti è fermo compare appena apri una scheda. Se poi togli la tua chiave per usare i crediti di Filo, il controllo riparte subito.', segnalazione: 1821 },
+        { testo: 'Se togli una cosa da «Ho imparato», la rimetti e poi ci ripensi, la seconda × la toglie davvero: Filo smette di tenerne conto dal messaggio dopo.', segnalazione: 1835 },
       ],
     },
     {

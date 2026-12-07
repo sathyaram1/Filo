@@ -260,3 +260,90 @@ test('#1835.1 una memoria scritta dal riassunto del filo compare in chat con «H
   await expect(riga).toContainText('Non lo ricordo più: L’utente ha un cane, Fido.');
   expect((await lezioni(app)).map((l) => l.text)).not.toContain('L’utente ha un cane, Fido.');
 });
+
+// «non bevo alcol», «sono vegetariano», poi il riordino con `riordino` come risposta. Torna la riga di «vegetariano».
+async function dueLezioniRiordinate(app, page, openTab, riordino) {
+  await configura(app);
+  await scrivi(page, 'non bevo alcol');
+  await expect(page.locator('.dash-imparato', { hasText: 'alcol' })).toContainText('Ho imparato', { timeout: 15_000 });
+  await scrivi(page, 'sono vegetariano');
+  const veg = page.locator('.dash-imparato', { hasText: 'vegetariano' });
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
+  await app.evaluate((_e, r) => { globalThis.__riordino = r; }, riordino);
+  const q = await openTab(QUADERNO);
+  await q.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 20_000 }).toMatch(/vegetariano/);
+  await q.close();
+  await page.bringToFront();
+  return veg;
+}
+
+test('#1835.2 riga sua e riga unita: ×, «Rimetti», di nuovo ×, e la lezione non arriva più al modello', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  const veg = await dueLezioniRiordinate(app, page, openTab,
+    'PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon mangia carne e non beve alcol (fonti: L1, L2)');
+  const x = veg.getByRole('button', { name: 'Non ricordarlo' });
+  await x.click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  await veg.getByRole('button', { name: 'Rimetti' }).click();
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
+
+  // Ripensamento: la × di nuovo. La riga dice che non la ricorda più, e il messaggio dopo non la porta al modello.
+  await x.click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  const resta = `${(await memoria(app)).PREFERENZE}\n${(await lezioni(app)).map((l) => l.text).join('\n')}`;
+  expect(resta).not.toMatch(/vegetarian/i);
+  expect(resta).toMatch(/alcol/);
+  await scrivi(page, 'cosa mangio stasera?');
+  const ultimo = await app.evaluate(() => globalThis.__chat[globalThis.__chat.length - 1]);
+  expect(memoriaNelPrompt(ultimo)).toMatch(/alcol/);
+  expect(memoriaNelPrompt(ultimo)).not.toMatch(/vegetarian/i);
+});
+
+test('#1835.2 unita ad altro prima dell’aggiornamento: la riga lo dice e «Apri il quaderno» apre il quaderno', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  const veg = await dueLezioniRiordinate(app, page, openTab, 'PREFERENZE:\nÈ vegetariano e non beve alcol (fonti: L1, L2)');
+  // Una riga unita da un riordino di prima: sa da quali lezioni viene, non il testo di ognuna.
+  await app.evaluate(async () => {
+    const meta = await globalThis.SN_FILO_MEMORY.getFonti();
+    for (const l of Object.values(meta.righe)) for (const r of l) delete r.pezzi;
+    await globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_MEMORY_FONTI]: meta });
+  });
+  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(veg).toContainText('L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie');
+  await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeHidden();
+  expect((await memoria(app)).PREFERENZE).toBe('È vegetariano e non beve alcol');
+
+  await veg.getByRole('button', { name: 'Apri il quaderno' }).click();
+  await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 8_000 });
+  await expect.poll(() => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.url)), { timeout: 10_000 })
+    .toContainEqual(expect.stringContaining('filo://quaderno/'));
+});
+
+test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e la memoria resta senza', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  const veg = await dueLezioniRiordinate(app, page, openTab, 'PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon beve alcol (fonti: L1)');
+  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  const rimetti = veg.getByRole('button', { name: 'Rimetti' });
+  await expect(rimetti).toBeVisible();
+
+  // Intanto la cancella per sempre, con il messaggio del quaderno.
+  const ids = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.map((n) => n.id)));
+  expect(ids.length).toBe(1);
+  expect(await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_memory_forever', id }), ids[0])).toMatchObject({ ok: true });
+
+  await rimetti.click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  await expect(veg).not.toContainText('Ho imparato');
+  await expect(rimetti).toBeHidden();
+  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeHidden();
+  const resta = `${(await memoria(app)).PREFERENZE}\n${(await lezioni(app)).map((l) => l.text).join('\n')}`;
+  expect(resta).not.toMatch(/vegetarian/i);
+});
