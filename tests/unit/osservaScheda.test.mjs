@@ -98,6 +98,22 @@ test('una riga arrivata fra le due letture non si segna vista: resta da leggere,
   assert.deepEqual(O.nuove(r4.viste, ['Ora: 21:06', 'Anna: ciao']), []);
 });
 
+test('un cambio arrivato durante o subito dopo una lettura fa rileggere; una pagina che cambia per la lettura stessa non rilegge per sempre', () => {
+  // Niente durante la lettura: il conto resta quello.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 7, dopo: 7 }), { n: 7, seguito: false });
+  // Un messaggio dopo la lettura: si tiene il conto di prima, e il giro dopo vede il cambio.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 7, dopo: 9 }), { n: 7, seguito: true });
+  // La rilettura nata così ha trovato altro testo: si continua a seguire.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 9, dopo: 11, seguito: true, stessoTesto: false }), { n: 9, seguito: true });
+  // Ha ritrovato lo stesso testo: i cambi erano della lettura, il giro si chiude.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 9, dopo: 11, seguito: true, stessoTesto: true }), { n: 11, seguito: false });
+  // Lo stesso testo senza essere una rilettura nata dai cambi (l'orologio fermo) non chiude niente.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 9, dopo: 11, seguito: false, stessoTesto: true }), { n: 9, seguito: true });
+  assert.equal(O.stessoTesto(['a', 'b'], ['a', 'b']), true);
+  assert.equal(O.stessoTesto(['a', 'b'], ['a', 'c']), false);
+  assert.equal(O.stessoTesto(null, ['a']), false);
+});
+
 test('il segno del compito che ha letto una scheda osservata: chi lo scrive e chi lo riconosce usano lo stesso', () => {
   const f = O.fonteLetta('web.whatsapp.com');
   assert.equal(f.classe, 5);
