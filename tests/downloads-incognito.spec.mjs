@@ -135,3 +135,41 @@ test('in incognito un programma chiede prima di scendere e la voce resta alla su
     await srv.close();
   }
 });
+
+// #2817.3 — «Ri-scarica» dalla pagina Scaricamenti dell'incognito rifà il file nella sessione dell'incognito: la copia
+// nuova resta a quella finestra, porta i suoi cookie e non finisce nella cronologia su disco.
+test('in incognito «Ri-scarica» dalla pagina Scaricamenti rifà il file nella sessione dell\'incognito', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const biscotti = [];
+  const srv = await apriServer(biscotti);
+  try {
+    await shell.evaluate(() => window.filoShell.openIncognito());
+    const incog = await trovaPagina(app, (u) => u.includes('incognito=1'));
+    await incog.waitForFunction(() => document.documentElement.dataset.incognito === '1', null, { timeout: 10000 });
+    await app.evaluate(({ BrowserWindow }, url) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(url);
+    }, srv.base + '/');
+    const page = await trovaPagina(app, (u) => u.startsWith(srv.base));
+    await page.locator('#pdf').waitFor({ timeout: 15000 });
+    await page.locator('#pdf').click();
+    await expect.poll(() => statoDi(incog, 'report.pdf'), { timeout: 20000 }).toBe('completed');
+    const primo = (await elenco(incog)).find((it) => it.filename === 'report.pdf');
+    expect(biscotti).toEqual(['finestra=sua']);
+
+    await incog.locator('#dl-panel').getByText('Vedi tutti').click();
+    const pagina = await trovaPagina(app, (u) => u.startsWith('filo://downloads'));
+    const riga = pagina.locator('.dl-item', { has: pagina.locator('.dl-name', { hasText: 'report.pdf' }) }).first();
+    await expect(riga).toBeVisible({ timeout: 15000 });
+    await riga.click({ button: 'right' });
+    await menuDi(pagina).voce('Ri-scarica').click();
+
+    const copie = async () => (await elenco(incog)).filter((it) => it.id !== primo.id && /^report/.test(it.filename));
+    await expect.poll(async () => (await copie()).map((it) => it.state), { timeout: 20000 }).toEqual(['completed']);
+    expect(biscotti).toEqual(['finestra=sua', 'finestra=sua']);
+    expect((await elenco(incog)).find((it) => it.id === primo.id)?.state).toBe('completed');
+    expect((await elenco(shell)).filter((it) => /^report/.test(it.filename))).toEqual([]);
+    expect((await suDisco(app)).filter((n) => /^report/.test(n))).toEqual([]);
+  } finally {
+    await srv.close();
+  }
+});
