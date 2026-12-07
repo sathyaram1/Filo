@@ -38,13 +38,16 @@ function spentoSu(wc) {
   try { return require('./services/handlers/filoSpento').vociCheSpengono(blocklist, [url]).length > 0; } catch (_) { return false; }
 }
 
-const finestra = (f) => require('./shortcuts').finestraDiFilo(typeof f === 'function' ? f() : f);
+const finestra = (da) => require('./shortcuts').finestraDiFilo(da);
+// Dove è nato il box aperto: le lettere battute lì valgono come nate in quel punto (una finestrella resta tale, #2866).
+let daDelBox = null;
 
 // Da before-input-event: true se il tasto era del gesto e la pagina non deve vederlo.
 function tasto(wc, event, input, f) {
   if (!cfg.acceso || !input || (input.type !== 'keyDown' && input.type !== 'keyUp')) return false;
   const delBox = Box.eDelBox(wc);
   if (!delBox && spentoSu(wc)) return false;
+  const da = (delBox && daDelBox) || (typeof f === 'function' ? f() : f);
   const t = Date.now();
   const delTocco = input.key === 'Control' || (MAC && input.key === 'Meta');
   let e = null;
