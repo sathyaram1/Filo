@@ -574,6 +574,113 @@ test('una nascosta trovata cercando, o la sua riga nel filo, si cancella per sem
   await expect(riga).toHaveCount(0);
 });
 
+// #1711.1 — una conversazione dell'Editor nascosta si cancella con la voce e la conferma della sua riga visibile, da
+// tutte e tre le strade: la riga «Conversazione nascosta», l'elenco delle nascoste, i risultati della ricerca.
+const CONFERMA = (page) => page.evaluate(() => {
+  const s = window.SN_CONFIRM_UI._test.state();
+  return s ? { title: s.title, text: s.text } : null;
+});
+const rifiuta = (page) => page.evaluate(() => window.SN_CONFIRM_UI._test.click('cancel'));
+
+test('una conversazione dell’Editor nascosta si cancella «dal filo», e la conferma dice che nell’Editor resta', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  await configura(app);
+  await modello(app);
+  const id = await app.evaluate(async () => (await globalThis.SN_CONVERSAZIONI_APP.annota({
+    app: 'editor', rif: 'doc-tesi|chat', soggetto: 'tesi',
+    messaggi: [{ role: 'user', text: 'Accorcia il capitolo sui licheni' }, { role: 'filo', text: 'Ecco la versione corta.' }],
+  })).id);
+  const home = await openTab(HOME);
+  const rigaApp = home.locator('.dash-riga-app').first();
+  await expect(rigaApp).toBeVisible({ timeout: 15_000 });
+  await ferma(rigaApp);
+  await rigaApp.click({ button: 'right' });
+  await menuDi(home).scegli('Nascondi la conversazione');
+  const riga = home.locator('.dash-nascosta');
+  await expect(riga).toHaveCount(1, { timeout: 10_000 });
+
+  const promessa = async (dove) => {
+    await expect.poll(() => menuDi(home).haVoce('Cancella dal filo per sempre'), { message: dove }).toBe(true);
+    expect(await menuDi(home).haVoce('Cancella la conversazione per sempre'), dove).toBe(false);
+    await menuDi(home).scegli('Cancella dal filo per sempre');
+    await expect.poll(() => CONFERMA(home), { message: dove }).not.toBeNull();
+    const c = await CONFERMA(home);
+    expect(c.title, dove).toBe('Cancellare la conversazione dal filo per sempre?');
+    expect(c.text, dove).toContain('Nell\'Editor la conversazione resta.');
+    expect(c.text, dove).not.toMatch(/computer/);
+  };
+
+  // La riga lasciata nel filo.
+  await ferma(riga);
+  await riga.click({ button: 'right' });
+  await home.screenshot({ path: 'tests/.shots/1711-1-nascosta-editor.png' });
+  await promessa('riga «Conversazione nascosta»');
+  await rifiuta(home);
+  await expect.poll(() => CONFERMA(home)).toBeNull();
+
+  // L'elenco delle nascoste, dal tasto destro sul campo.
+  const campo = await campoRicerca(home);
+  await campo.click({ button: 'right' });
+  await menuDi(home).scegli('Mostra le conversazioni nascoste');
+  const voce = home.locator('#cercaRisultati .dash-cerca-nascosta');
+  await expect(voce).toHaveCount(1, { timeout: 10_000 });
+  await voce.click({ button: 'right' });
+  await promessa('elenco delle nascoste');
+  await rifiuta(home);
+  await expect.poll(() => CONFERMA(home)).toBeNull();
+  expect((await tutte(app)).map((c) => c.id)).toContain(id);
+
+  // I risultati della ricerca: qui si accetta, e sparisce dal filo con la sua riga.
+  await campo.fill('licheni');
+  await expect(voce).toHaveCount(1, { timeout: 10_000 });
+  await voce.click({ button: 'right' });
+  await promessa('risultati della ricerca');
+  expect(await accetta(home)).toBe(true);
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain(id);
+  await expect(riga).toHaveCount(0);
+});
+
+// #1711.1 — cancellata altrove (a parole, da un'altra scheda), della nascosta non resta la riga col suo «Rimetti» morto.
+test('una nascosta cancellata a parole o da un’altra scheda toglie dalla home anche la riga «Conversazione nascosta»', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  await configura(app);
+  await modello(app, { titoli: { Kant: 'Kant', Hegel: 'Hegel' } });
+  await chatPronta(app, 'c-kant', 'Parliamo di Kant e della ragion pura');
+  await chatPronta(app, 'c-hegel', 'Parliamo di Hegel e della dialettica');
+  const home = await openTab(HOME);
+  const nascondi = async (chat) => {
+    const bolla = home.locator(`.dash-bubble[data-chat="${chat}"]`).first();
+    await expect(bolla).toBeVisible({ timeout: 15_000 });
+    await ferma(bolla);
+    await bolla.click({ button: 'right' });
+    await menuDi(home).scegli('Nascondi la conversazione');
+    await expect(home.locator(`.dash-nascosta[data-nascosta="${chat}"]`)).toHaveCount(1, { timeout: 10_000 });
+  };
+  await nascondi('c-kant');
+  await nascondi('c-hegel');
+
+  // A parole: «cancellala per sempre», confermata.
+  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'c-kant', per_sempre: true }, { confirmed: true, richiesta: 'cancella per sempre la chat su Kant' }));
+  expect(r.executed).toBe(true);
+  await expect(home.locator('.dash-nascosta[data-nascosta="c-kant"]')).toHaveCount(0, { timeout: 10_000 });
+  await expect(home.locator('.dash-nascosta[data-nascosta="c-hegel"]')).toHaveCount(1);
+
+  // Da un'altra home, fra le nascoste del suo campo.
+  const altra = await openTab(HOME);
+  const campo = await campoRicerca(altra);
+  await expect(campo).toBeVisible({ timeout: 15_000 });
+  await campo.click({ button: 'right' });
+  await menuDi(altra).scegli('Mostra le conversazioni nascoste');
+  const voce = altra.locator('#cercaRisultati .dash-cerca-nascosta');
+  await expect(voce).toHaveCount(1, { timeout: 10_000 });
+  await voce.click({ button: 'right' });
+  await menuDi(altra).scegli('Cancella la conversazione per sempre');
+  await expect.poll(() => TITOLO_CONFERMA(altra)).toBe('Cancellare la conversazione per sempre?');
+  expect(await accetta(altra)).toBe(true);
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain('c-hegel');
+  await expect(home.locator('.dash-nascosta'), 'nella prima home non resta nessuna riga «Conversazione nascosta»').toHaveCount(0, { timeout: 10_000 });
+});
+
 test('nel menu di una bolla la voce che cancella dice che cancella: nessuna voce che cancella dice «Togli»', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await configura(app);
