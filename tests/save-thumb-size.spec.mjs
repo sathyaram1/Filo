@@ -292,7 +292,12 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     { id: 'n3', url: 'https://c.example/', title: 'Senza miniatura', favicon: '', thumbnail: '', savedAt: '2026-05-03T09:00:00.000Z', category: 'Da leggere', categoryId: 'c1', categoryConfidence: 0.5 },
   ];
   const categorie = [{ id: 'c1', name: 'Da leggere', createdAt: '2026-05-01T08:00:00.000Z', thumbnailUrl: grande }];
-  writeFileSync(join(profilo, 'storage.json'), JSON.stringify({ savedPages: pagine, categories: categorie }), 'utf8');
+  // #2934.1 — anche le pagine tolte da «Aperti per dopo», che tornano con la loro miniatura quando si rimettono.
+  const tolte = [
+    { id: 't1', url: 'https://d.example/tolta', title: 'Tolta', favicon: '', thumbnail: grande, savedAt: '2026-05-02T08:00:00.000Z', toltaAt: '2026-05-06T08:00:00.000Z', indice: 1 },
+    { id: 't2', url: 'https://e.example/', title: 'Tolta piccola', favicon: '', thumbnail: piccola, savedAt: '2026-05-01T08:00:00.000Z', toltaAt: '2026-05-06T07:00:00.000Z', indice: 0 },
+  ];
+  writeFileSync(join(profilo, 'storage.json'), JSON.stringify({ savedPages: pagine, categories: categorie, savedPagesTolte: tolte }), 'utf8');
 
   const app = await electron.launch({
     args: [...argomentiScala, '.'],
