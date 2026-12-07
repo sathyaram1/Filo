@@ -1115,6 +1115,25 @@ test('una cartella data da leggere: il sito che vuole scriverci lo chiede col no
   await expect(barra()).toBeHidden();
 });
 
+test('una cartella data alla pagina: l\'editor in un riquadro della stessa origine che vuole scriverci lo chiede, e con Consenti salva', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato } = await daiLaCartella('appunti', '/cartella-riquadro');
+  const riquadro = pagina.frames().find((f) => f.url().endsWith('/editor-nel-riquadro'));
+  await expect.poll(() => riquadro.evaluate(() => cartella !== null).catch(() => false), { timeout: 10_000 }).toBe(true);
+  await pagina.frameLocator('#editor').locator('#salva').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await expect(barra().locator('.permesso-cosa')).toHaveText('vuole creare, modificare e cancellare file in');
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('appunti');
+  await new Promise((ok) => setTimeout(ok, 500));
+  expect(esiti.slice(1), 'nessuna scrittura prima della risposta').toEqual([]);
+  expect(existsSync(lasciato)).toBe(false);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
+  expect(readFileSync(lasciato, 'utf8')).toBe('dal riquadro');
+  await expect(barra()).toBeHidden();
+});
+
 // #1069.2 (decisione owner D-32): il sì e il no valgono per la cartella nominata; un'altra cartella dello stesso sito chiede.
 test('Non consentire: il sito non scrive nella cartella data da leggere; un\'altra cartella dello stesso sito chiede col suo nome', async () => {
   test.setTimeout(60_000);
