@@ -420,7 +420,10 @@
   // «Cerca nel filo» (SN_FILO_CODA.cerca), che devono trovare le stesse chat (#1711.1).
   function combaciaStretta(forti) {
     const nomi = new Map((Array.isArray(forti) ? forti : []).filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
-    return (p, t) => (nomi.has(t) ? contieneTermine(p, nomi.get(t)) : pagliaio(p).basso.includes(t));
+    return (testo, t) => {
+      const p = pagliaio(testo);
+      return nomi.has(t) ? contieneTermine(p, nomi.get(t)) : p.basso.includes(t);
+    };
   }
 
   function filtraPerTipo(chats, o) {
