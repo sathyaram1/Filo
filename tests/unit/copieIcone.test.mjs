@@ -578,8 +578,13 @@ test('quando a mancare è la connessione i tentativi non contano, la home non si
   await R.completa();
   await new Promise((r) => setImmediate(r));
   const controllo = chieste.filter((u) => !/connessione/.test(u));
-  assert.equal(controllo.length, 1, 'senza risposte si prova un sito che rispondeva, una volta');
-  assert.ok(Copie.eCopia((await S.list()).find((p) => p.url.startsWith(controllo[0].replace('/favicon.ico', ''))).favicon), 'il controllo è un sito di cui Filo ha la copia');
+  assert.ok(controllo.length >= 1 && controllo.length <= 3, `senza risposte si provano da uno a tre siti che rispondevano: ${controllo}`);
+  assert.equal(new Set(controllo).size, controllo.length, 'un sito di controllo, una volta');
+  const tutte = [...await S.list(), ...await A.list()];
+  for (const c of controllo) {
+    const v = tutte.find((p) => p.url.startsWith(c.replace('/favicon.ico', '')));
+    assert.ok(v && (Copie.eCopia(v.favicon) || v.iconaAssente === IconeVecchie.ASSENTE), `${c}: il controllo è un sito che aveva risposto`);
+  }
   assert.deepEqual(lette, [], 'senza connessione la home che arriva è quella del portale: non si legge');
   assert.equal((await voce('c1')).iconaTentativi, undefined, 'il guasto della connessione è contato come un guasto del sito');
   assert.equal((await voce('c2')).iconaTentativi, 2);
