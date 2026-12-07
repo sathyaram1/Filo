@@ -192,9 +192,11 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
     if (azioni.some((a) => !catenaDiSerie(a, settings, d))) return { rifiuto: 'i Modelli predefiniti non hanno un modello per questa funzione' };
     return { costo: '', attuale };
   }
-  const adesso = predefiniti
-    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a0] || '')[0]
-    : C.parseModelRefs((settings.models || {})[a0] || '')[0];
+  const adessoDi = (a) => (predefiniti
+    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a] || '')[0]
+    : C.parseModelRefs((settings.models || {})[a] || '')[0]);
+  // Una famiglia su modelli diversi non ha un «modello di adesso» solo: niente confronto, lo dice «Adesso» per ognuna.
+  const adesso = new Set(azioni.map(adessoDi)).size > 1 ? null : adessoDi(a0);
   // Coi predefiniti si salva quello che salverebbe la riga della pagina: un modello uguale al predefinito non è una scelta.
   const catene = predefiniti ? Object.fromEntries(azioni.map((a) => [a, C.sceltaSopraPredefinito(lista, (d.models || {})[a])])) : null;
   if (predefiniti && azioni.every((a) => !catene[a] && !sceltaDi(a))) return { rifiuto: `${chi} già questo modello, quello predefinito: non cambia niente` };
