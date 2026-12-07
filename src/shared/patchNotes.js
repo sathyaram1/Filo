@@ -31,6 +31,7 @@
         { testo: 'Se togli una cosa da «Ho imparato», la rimetti e poi ci ripensi, la seconda × la toglie davvero: Filo smette di tenerne conto dal messaggio dopo.', segnalazione: 1835 },
         { testo: 'Altre frasi comuni col conteggio dei tuoi file partono subito invece di chiederti «conferma»: col numero messo in un modello di frase, con un elenco che si riempie una cartella alla volta, o contando prima Download e poi Documenti.', segnalazione: 1799 },
         { testo: 'Su Linux, quando chiedi a Filo di guardare lo schermo, lo trova ogni volta e il riquadro per dargli l\'OK arriva subito. Prima, ogni tanto, diceva che lo schermo non c\'era, dopo una decina di secondi.', segnalazione: 778 },
+        { testo: 'Quando chiedi a Filo il seguito di un documento lungo, dell\'Editor o del tuo computer, riprende da dove si era fermato invece di ricominciare dall\'inizio. Se una risposta su un documento lungo si interrompe, al messaggio dopo Filo non si blocca per il troppo testo.', segnalazione: 1702 },
       ],
     },
     {
