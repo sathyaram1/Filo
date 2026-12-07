@@ -377,10 +377,10 @@ module.exports = function register(on, ctx) {
     const cancelled = entry.cancelled() || !!(dest && dest.cancelled);
 
     if (cancelled) { await dropPart(); return { ok: false, cancelled: true }; }
-    if (downloadError) { entry.fail(); await dropPart(); return { ok: false, error: downloadError.message || 'download fallito' }; }
+    if (downloadError) { entry.fail(); await dropPart(); return esito({ ok: false, error: downloadError.message || 'download fallito' }); }
     if (!dest || dest.error || !dest.filePath) {
       entry.fail(); await dropPart();
-      return { ok: false, error: (dest && dest.error) || 'destinazione non disponibile' };
+      return esito({ ok: false, error: (dest && dest.error) || 'destinazione non disponibile' });
     }
     // Conta il nome scelto nel dialogo: un nome da programma scritto lì chiede anche lui, e un sì già dato vale.
     if (!(await entry.permesso(path.basename(dest.filePath)))) { await dropPart(); return { ok: false, cancelled: true }; }
@@ -389,10 +389,10 @@ module.exports = function register(on, ctx) {
       await moveInto(result.partPath, dest.filePath);
     } catch (e) {
       entry.fail(); await dropPart();
-      return { ok: false, error: e?.message || 'scrittura fallita' };
+      return esito({ ok: false, error: e?.message || 'scrittura fallita' });
     }
     await entry.done(dest.filePath);
-    return { ok: true, path: dest.filePath, filename: path.basename(dest.filePath) };
+    return esito({ ok: true, path: dest.filePath, filename: path.basename(dest.filePath) });
   };
 
   on(MSG.DOWNLOAD_IMAGE, handleDownload);
