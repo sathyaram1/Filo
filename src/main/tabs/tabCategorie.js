@@ -5,6 +5,9 @@
 'use strict';
 
 const Categorie = require('../services/categorieSiti');
+const PageText = require('../services/pageText');
+const { perContoDellaScheda } = require('../services/perContoDellaScheda');
+const { leggiTesto } = require('../services/safe-fetch');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 // L'inizio della pagina che si legge dalla rete per un popup ancora coperto: basta per titolo, descrizione e prime righe.
