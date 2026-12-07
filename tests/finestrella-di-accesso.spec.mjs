@@ -88,7 +88,7 @@ test('Alt+H scritto nel campo del sito dentro la finestrella apre l\'Aiuto nella
     return f.webContents.executeJavaScript(c);
   }, codice);
   await expect.poll(() => nelSito('document.getElementById("nome").focus(); document.activeElement && document.activeElement.id'), { timeout: 8000 }).toBe('nome');
-  const tasti = await app.evaluate(({ BrowserWindow }) => {
+  await app.evaluate(({ BrowserWindow }) => {
     const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && !w.isDestroyed() && w.webContents.getURL().startsWith('https://accounts.google.com/'));
     f.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'H', modifiers: ['alt'] });
     f.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'H', modifiers: ['alt'] });
