@@ -110,16 +110,28 @@ test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «att
   globalThis.chrome = { storage: { local: { get: async () => ({ sn_fx_rates: ieri }), set: async () => {} } } };
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   const vecchia = Fx.formatForPrompt(await fxNuovo().get());
-  assert.ok(Fx.stimatiIn(vecchia) && vecchia.includes('99.5 INR') && vecchia.includes('2026-11-30'), vecchia);
+  assert.ok(stimati(vecchia) && vecchia.includes('99.5 INR') && vecchia.includes('2026-11-30'), vecchia);
 });
 
 test('nessun cambio esce con tre decimali che la calcolatrice leggerebbe come migliaia', () => {
-  require(join(ROOT, 'src', 'shared', 'calcMarkers.js'));
-  const riga = Fx.formatForPrompt({ rates: { USD: 1.08, DKK: 7.46, RON: 4.97, CHF: 0.94, GBP: 0.8512, NOK: 11.5 } });
-  for (const [, n] of riga.matchAll(/(\d+(?:\.\d+)?) [A-Z]{3}/g)) {
-    assert.ok(!/\.\d{2}0$/.test(n), `${n} si leggerebbe come migliaia`);
-    assert.equal(globalThis.SN_CALC.tryMathEval(`${n}*1`).value, Number(n));
+  const rates = { USD: 1.08, DKK: 7.46, RON: 4.97, CHF: 0.94, GBP: 0.8512, NOK: 11.5, SGD: 1.085, ILS: 4.0215, BGN: 1.9558 };
+  const riga = Fx.formatForPrompt({ rates });
+  for (const [, n, sigla] of riga.matchAll(/(\d+(?:\.\d+)?) ([A-Z]{3})/g)) {
+    if (sigla === 'EUR') continue;
+    const letto = globalThis.SN_CALC.tryMathEval(`${n}*1`);
+    assert.ok(letto.ok, `${n} ${sigla} la calcolatrice non lo legge come un numero sicuro`);
+    assert.ok(Math.abs(letto.value - rates[sigla]) < 1e-9, `${n} ${sigla} letto ${letto.value}`);
   }
+});
+
+// #1801.1 — coi cambi di riserva un conto in euro non deve somigliare a una conversione: un tasso tondo
+// («ISK 150», «ILS 4») dentro «150 € diviso 4» farebbe dire «stima, cambio non aggiornato» a un conto esatto.
+test('i cambi di riserva non sono numeri tondi', async () => {
+  globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
+  globalThis.fetch = async () => { throw new Error('rete giù'); };
+  const tassi = Fx.tassiStimatiIn(Fx.formatForPrompt(await fxNuovo().get()));
+  assert.ok(tassi.length >= 20, `${tassi}`);
+  for (const t of tassi) assert.ok(!Number.isInteger(t * 10), `${t} è tondo`);
 });
 
 // #724 — con dieci sigle scelte a mano, «3000 rupie» il modello lo convertiva
