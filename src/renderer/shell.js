@@ -2758,7 +2758,7 @@
       if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
       api.popupMenu([{ type: 'griglia', oggetto: 'scaricamento' }, ...voci.map((a, i) => ({
-        label: a.label, action: `dl-riga:${giro}:${i}`, ...(a.verbo ? { verbo: a.verbo } : {}), ...(a.si && !siArmato() && false ? { disabled: true } : {}),
+        label: a.label, action: `dl-riga:${giro}:${i}`, ...(a.verbo ? { verbo: a.verbo } : {}), ...(a.si && !siArmato() ? { disabled: true } : {}),
       }))], Math.round(x), Math.round(y));
     }
     if (api.onMenuAction) {
