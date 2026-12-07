@@ -388,6 +388,12 @@ function registerIpcHandlers() {
   ipcMain.on('filo:trascino-immagine', (event, url) => {
     try { require('./immagineTrascinata').ricorda(senderInfo(event), url); } catch (_) {}
   });
+  // #2890.2 — un trascinamento partito o finito in un frame vale per tutta la sua scheda (src/preload/rilascio-file.js).
+  ipcMain.on('filo:gesto-trascinamento', (event, partito) => {
+    let frames = [];
+    try { frames = event.sender.mainFrame.framesInSubtree || []; } catch (_) { frames = []; }
+    for (const f of frames) { try { f.send('filo:gesto-in-scheda', partito === true); } catch (_) {} }
+  });
   // #2393 — un collegamento lasciato sulla fila delle schede: solo dalla barra della sua finestra.
   ipcMain.on('shell:link-su-scheda', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
