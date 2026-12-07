@@ -4,13 +4,11 @@ import { test, expect } from './fixtures/electron.mjs';
 
 const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
 
+// Senza un modello i suggerimenti della home sono le pagine salvate per dopo.
+const salva = (app, url, title) => app.evaluate((_e, p) => globalThis.SN_SAVED_PAGES.save(p), { url, title });
+
 async function homeConSuggerimento(app, openTab) {
-  await app.evaluate(async () => {
-    await globalThis.SN_FILO_MEMORY.setDashboardCache({
-      message: '',
-      suggestions: [{ icon: 'web', text: 'Riprendi la tesi', action: { type: 'NAVIGA', url: 'https://tesi.test/' }, importance: 3 }],
-    });
-  });
+  await salva(app, 'https://tesi.test/', 'Riprendi la tesi');
   const home = await openTab('filo://newtab/');
   await expect(home.locator(`${CARTA} .dash-carta-voce`, { hasText: 'Riprendi la tesi' })).toBeVisible({ timeout: 15_000 });
   // Da qui si annota ogni carta dei suggerimenti tolta e ogni stato che la carta mostra.
