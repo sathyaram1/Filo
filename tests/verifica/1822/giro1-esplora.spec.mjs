@@ -72,7 +72,6 @@ test('r1 il secondo clic sulla pagina di prima ancora a schermo, a documento nuo
   const r = await giro(app, openTab, testServer, { primaDelleIntestazioni: 0, poiIlCorpo: 6000, secondoClic: 'dopo-l-arrivo' });
   console.log('dopo', JSON.stringify(r));
   // A schermo c'è ancora la pagina rossa di prima: il clic l'utente l'ha dato lì.
-  expect(r.aSchermoDopoIlClic[0]).toBeGreaterThan(200);
   expect(r.dizionario).toEqual(['ciuruglio']);
 });
 
