@@ -93,10 +93,7 @@ function collegaScorciatoie(wc, finestra) {
 // (tranne la pagina che s'è presa lo schermo pieno col suo pulsante: `schermoPienoDi`).
 function tastoSchermoIntero(wc, event, input, finestra) {
   if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoSchermoIntero(input)) return false;
-  const f = typeof finestra === 'function' ? finestra() : finestra;
-  // Come la voce di menu (#1066): la finestrella non va a schermo intero, e la finestra dietro nemmeno.
-  if (eFinestrella(f)) return false;
-  const tabs = finestraDiFilo(f)?._filoTabs;
+  const tabs = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'schermo')?._filoTabs;
   if (!tabs || tabs.schermoPienoDi(wc)) return false;
   event.preventDefault();
   // Tenuto premuto non lampeggia: entra una volta sola. È la stessa azione contata della voce di menu (#1461).
