@@ -341,14 +341,24 @@
   // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
   const SEGNO = '';
   const SEGNO_RE = new RegExp(`${SEGNO}((?:[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA})?)`, 'g');
-  const NOTA_STIMA = ' (stima, cambio non aggiornato)';
-  const GIA_DETTO_RE = /cambi[oi]\s+non\s+(?:è\s+|sono\s+)?aggiornat/i;
+  // La frase la chiedono anche le istruzioni dei cambi di riserva (fxRates.js): da qui, così la nota non si doppia.
+  const FRASE_CAMBIO = 'cambio non aggiornato';
+  const NOTA_STIMA = ` (stima, ${FRASE_CAMBIO})`;
+  // Riconosce la frase anche al plurale o con un verbo in mezzo: «i cambi non sono aggiornati».
+  const GIA_DETTO_RE = new RegExp(FRASE_CAMBIO.split(' ')
+    .map((p) => (p.length > 3 ? `${p.slice(0, -1)}\\p{L}*` : p)).join('\\s+(?:\\p{L}+\\s+)?'), 'iu');
 
-  // `cambiStimati`: le istruzioni che il modello ha letto avevano i cambi di riserva, non quelli del giorno.
+  // Una conversione è un conto che usa un cambio: un prezzo per tre o diviso fra amici no (#1801.1).
+  function usaUnCambio(numeri, tassi) {
+    return numeri.some((n) => tassi.some((t) => Math.abs(n - t) <= t * 1e-9));
+  }
+
+  // `cambiStimati`: i tassi di riserva che il modello ha letto al posto di quelli del giorno (SN_FX.tassiStimatiIn).
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
-    const stimati = !!(opts && opts.cambiStimati);
+    const tassi = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
+      .filter((t) => Number.isFinite(t) && t > 0);
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
       const { espr, valuta: dichiarata } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
