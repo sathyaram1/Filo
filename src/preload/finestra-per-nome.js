@@ -199,17 +199,8 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     veri.push({ ev: e, percorso });
     if (veri.length > 12) veri.shift();
     if (e.type !== 'click' || !aperte.length) return;
-    const el = pulsanteDi(percorso);
-    if (!el) return;
-    let a = aperte.find((x) => stessoRiquadro(x.el.deref(), el));
-    if (!a) {
-      let qui = null;
-      try { qui = firma(el); } catch (_) {}
-      a = aperte.find((x) => { const p = x.el.deref(); return !(p && p.isConnected) && stessoPulsante(x.firma, qui); });
-      if (!a) return;
-      a.el = new WeakRef(el);
-      a.firma = qui;
-    }
+    const a = aperte.find((x) => ripremuto(x, percorso));
+    if (!a) return;
     const questo = { annullato: false };
     ripetuto = questo;
     setTimeout(() => {
