@@ -734,7 +734,7 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
     if (perCaso) rapporti = mkdtempSync(join(tmpdir(), 'filo-casi-'));
     copia = codice ? copiaConAiutiDi(codice, [], root, codice) : copiaConAiutiDi(aiutiDi, fuori, root);
     const base = join(copia, 'albero');
-    if (!codice && fuori.length) log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, nella copia del ramo: ${fuori.join(', ')}.`);
+    if (!codice && fuori.length) log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
     for (const c of cartelle) {
       // La cartella intera com'era: un file aggiunto dopo può fare ombra a un aiuto (#746).
       rmSync(resolve(base, c), { recursive: true, force: true });
