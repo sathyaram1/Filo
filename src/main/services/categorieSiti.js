@@ -348,8 +348,9 @@ function risolviMancanti() {
 
 // ─── impostazioni ──────────────────────────────────────────────────────────
 
+// Cambia anche col riconoscimento acceso o spento: i verdetti si azzerano, e uno in volo non si scrive.
 function firmaDi(cats) {
-  return cats.map((c) => `${C().chiave(c.testo)}=${c.lista}`).join('|');
+  return `${pagineAccese ? 1 : 0}:${cats.map((c) => `${C().chiave(c.testo)}=${c.lista}`).join('|')}`;
 }
 
 function configura(sb) {
