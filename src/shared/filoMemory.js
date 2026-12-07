@@ -300,7 +300,7 @@
     }
     if (!unite.length) return ids;
     const ora = new Date().toISOString();
-    const lf = Q().unisci(fonti);
+    const lf = Q().unisci(fonti, daRiordinare && daRiordinare.fonti);
     const mem = await getMemory();
     const meta = await getFonti();
     const toccati = {};
