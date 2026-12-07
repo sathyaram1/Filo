@@ -278,7 +278,8 @@ async function azioneLeggiImpostazioni(action) {
   let effettive = null;
   try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
   // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
-  if (effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli')) {
+  const conRegistro = !!effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli');
+  if (conRegistro) {
     try {
       // #1602 — i modelli che non partirebbero adesso non si propongono: la stessa regola del controllo prima dell'OK.
       const CM = require('../costoModelli');
