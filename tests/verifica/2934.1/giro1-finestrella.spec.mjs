@@ -102,7 +102,7 @@ for (const strada of ['tasto', 'barra dei menu']) {
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).close(); });
     await expect.poll(async () => (await finestre(app)).length, { timeout: 8000 }).toBe(0);
     if (strada === 'tasto') await premiNellaFinestrella(app, 'h2934c', 'H', ['alt']);
-    else await vociDelMenu(app, 'assistente-laterale');
+    else await vociDelMenu(app, 'assistente-laterale', 'h2934c');
     await expect.poll(async () => (await finestre(app)).map((f) => ({ incognito: f.incognito, visibile: f.visibile })), { timeout: 15000 })
       .toEqual([{ incognito: false, visibile: true }]);
   });
