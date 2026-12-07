@@ -218,7 +218,7 @@ test('un documento dal disco oltre il tetto: lo dice Filo sotto la risposta, e c
     posto: 900000,
     piani: [
       { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso } }] }, { finale: 'PRIMA PARTE' },
-      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso, da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso }, daDa: 'libro\\.txt" e da: (\\d+)' }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
     ],
   });
   await chiedi(page, 'come finisce il libro?');
