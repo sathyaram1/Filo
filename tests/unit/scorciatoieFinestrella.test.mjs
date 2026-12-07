@@ -63,6 +63,7 @@ function finestraConSchede(nome, { incognito = false } = {}) {
       closeTab(id) { this.chiuse.push(id); },
       schermoPienoDi: () => false,
       toggleContentFullscreen() { this.schermiInteri += 1; },
+      barra: { aperte: 0, commuta() { this.aperte += 1; } },
     },
   };
   if (incognito) win._filoIncognito = true;
