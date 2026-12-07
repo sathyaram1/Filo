@@ -339,7 +339,7 @@
   const PAROLE_ESPR = 'a?sin|a?cos|a?tan|sqrt|cbrt|log|ln|exp|abs|floor|ceil|round|pi|e|di|of';
   // Un carattere o una parola intera per passo: un solo modo di leggere la coda, niente ritorni esponenziali.
   const CORPO_ESPR = `(?:[\\d. \\t\\u00A0,+\\-*/^%()!;×÷−–—∕√π²³]|\\b(?:${PAROLE_ESPR})\\b)*`;
-  const UNITA_ESPR = '(?:\\|[ \\t\\u00A0]*[a-zA-Z€$£¥₹]*)?';
+  const UNITA_ESPR = '(?:\\|[ \\t\\u00A0]*[a-zA-Z€$£¥₹]*(?:[ \\t\\u00A0]+(?:da?(?:[ \\t\\u00A0]+[a-zA-Z€$£¥₹]*)?)?)?)?';
   const MARKER_ROTTO_RE = new RegExp(`\\[\\[\\s*calc\\s*:${CORPO_ESPR}${UNITA_ESPR}(?:[ \\t\\u00A0]*\\]+)?`, 'gi');
   // In streaming un marker ancora aperto in coda sta arrivando: «…», anche a metà di un nome di funzione.
   const IN_ARRIVO_RE = new RegExp(
