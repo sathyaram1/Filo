@@ -660,9 +660,10 @@
   }
 
   // In PowerShell `${d}` è la variabile `$d`, scritta così per farle seguire `:` o lettere (`"${d}: …"`), e vale quanto
-  // `$($d)`, che si misura già (#1799.1). Gli altri `${…}` (`${env:x}`, `${C:\f}` che legge un file) restano com'erano.
+  // `$($d)`, che si misura già (#1799.1). Gli altri `${…}` (`${env:x}`, `${C:\f}` che legge un file) restano com'erano,
+  // e così dopo un tipo (`[ref]${d}` passa la variabile, non il suo valore).
   function graffeSemplici(s) {
-    return s.replace(/'[^']*'|(?<!\$)\$\{([A-Za-z_]\w*)\}/g, (m, nome) => (nome ? `$($${nome})` : m));
+    return s.replace(/'[^']*'|(?<!\$|\]\s*)\$\{([A-Za-z_]\w*)\}/g, (m, nome) => (nome ? `$($${nome})` : m));
   }
 
   // Istruzioni in fila con dei tubi (`$f | Measure-Object` dopo `$f = gci`, #1314), dove la shell è PowerShell: ognuna
