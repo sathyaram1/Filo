@@ -11,8 +11,7 @@ import { diffDopoLaVerifica, soloProveTolte, vociNameStatus } from './solo-tolte
 
 const PROVE_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{7,40}$/i;
-// Stessa profondità della cartella d'origine, così gli import `../../fixtures/…` risolvono uguali.
-// Gitignorata: il salvataggio automatico non deve mai committarla.
+// Le cartelle dove i rilanci di prima rimettevano le prove: gitignorate, se ne resta una non è del giro.
 export const PREFISSO_RIPRISTINO = '_tolte-';
 
 // Nelle risposte alla critica, in cloud e in locale: chi corregge legge «Expected to fail, but passed» proprio quando ha chiuso la porta.
