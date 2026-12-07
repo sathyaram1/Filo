@@ -40,7 +40,7 @@ for (const clic of [1, 2]) test(`r1 ${clic === 2 ? 'il secondo clic sul collegam
     const x = box.x + box.width / 2; const y = box.y + box.height / 2;
     await page.mouse.click(x, y);
     await new Promise((ok) => setTimeout(ok, 400));
-    await page.mouse.click(x, y);
+    if (clic === 2) await page.mouse.click(x, y);
     const esito = await dallArrivo(app);
     expect(esito.nonArrivata, 'la pagina d\'arrivo non si è caricata').toBeFalsy();
     expect(await dizionario(app), 'il sito d\'arrivo ha cancellato il dizionario col clic dato alla pagina di prima').toEqual(['Sathya', 'Filo']);
