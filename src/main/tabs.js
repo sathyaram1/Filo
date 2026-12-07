@@ -5443,6 +5443,13 @@ class TabManager {
     try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
     const Eccezioni = require('./services/eccezioniSiti');
     const url = wc.getURL();
+    // Quelli che si riconoscono dal testo li nasconde la pagina (#1813.1): a una pagina nuova li chiede lei.
+    const testi = Eccezioni.testiRiquadri(url);
+    const firmaTesti = JSON.stringify(testi);
+    if (!rifai && tab._riquadriTesti && tab._riquadriTesti.wc === wc && tab._riquadriTesti.firma !== firmaTesti) {
+      try { wc.mainFrame.send('filo:broadcast', { type: globalThis.SN_MSG?.MSG?.RIQUADRI_PER_TESTO || 'riquadri_per_testo', regole: testi }); } catch (_) {}
+    }
+    tab._riquadriTesti = { wc, firma: firmaTesti };
     const firma = Eccezioni.cssRiquadri(url);
     const prima = rifai ? null : tab._riquadriCss;
     if (prima && prima.wc === wc && prima.firma === firma) return;
