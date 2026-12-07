@@ -111,7 +111,7 @@ function scrittoDallUtente(percorso, parole) {
   if (!testo || !p) return false;
   const casa = norma(os.homedir());
   const forme = [p];
-  if (casa && p.startsWith(`${casa}/`)) forme.push(`~${p.slice(casa.length)}`);
+  if (casa && dentro(casa, p, { path: path.posix, stretto: true })) forme.push(`~/${path.posix.relative(casa, p)}`);
   return forme.some((f) => testo.includes(f));
 }
 
