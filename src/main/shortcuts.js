@@ -347,7 +347,8 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const arrivato = tab.url === url && !senzaTitolo(tab.title) ? tab.title : '';
   const titolo = senzaTitolo(title) ? arrivato : title;
   const entry = await comeLaFinestra(win, async () => {
-    const res = await handleMessage({ type: MSG.SAVE_PAGE, page: { url, title: titolo, favicon }, proxy: tab.proxy || null });
+    const faviconDaChiedere = favicon ? '' : require('./services/iconeVecchie').dichiarataDa(tab, url);
+    const res = await handleMessage({ type: MSG.SAVE_PAGE, page: { url, title: titolo, favicon, faviconDaChiedere }, proxy: tab.proxy || null });
     const thumbnail = titolo ? await dallaScheda(tab.view.webContents) : '';
     if (thumbnail && res?.entry?.id) await globalThis.SN_SAVED_PAGES.setThumbnail(res.entry.id, thumbnail);
     return res?.entry;

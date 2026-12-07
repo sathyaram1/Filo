@@ -144,6 +144,8 @@
     const d = await apri();
     // `meta.favicon`: il data: URL che la scheda ha scaricato con la sua sessione (col proxy, se ce l'aveva).
     const favicon = await Copie.conserva(meta.favicon);
+    // Senza copia, l'icona che la pagina dichiarava (#1273.11): il riordino la chiede prima di quella solita del sito.
+    const dichiarata = !favicon && !(meta.proxy && meta.proxy.country) ? Vecchie().indirizzoWeb(meta.faviconDaChiedere) : '';
     // Da dove il sito ha preso le sue copie in cache: cancellando la scheda, anche dopo un riavvio, vanno via anche quelle.
     let terzi = [];
     try { terzi = global.SN_CACHE_SITI?.terziDi(u.testo) || []; } catch (_) {}
@@ -154,6 +156,7 @@
       ...(u.tagliato ? { urlTagliato: true } : {}),
       ...(t.tagliato ? { titleTagliato: true } : {}),
       favicon,
+      ...(dichiarata ? { faviconDaChiedere: dichiarata } : {}),
       // Colore identità del sito (§1.2): serve all'ordine cromatico in archivio.
       identityColor: meta.identityColor || null,
       openedAt: meta.openedAt || null,
