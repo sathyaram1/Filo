@@ -120,36 +120,60 @@ function attorno(fuori, dentro) {
   return (vero(fuori) || sembraPulsante(fuori, s)) && (parte(dentro) || (!vero(dentro) && puntatoreProprio(fuori, s)));
 }
 
-// Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
+// Com'è e dov'è un elemento: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
 function firma(el) {
   const r = el.getBoundingClientRect();
-  const s = getComputedStyle(el);
-  const pagina = el === document.body || el === document.documentElement;
   return {
     tag: el.localName,
-    vero: vero(el),
-    parte: parte(el),
-    proprio: puntatoreProprio(el, s),
-    pulsante: !pagina && !troppoGrande(el) && (vero(el) || sembraPulsante(el, s)),
     testo: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
     x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height,
   };
 }
 
-const contiene = (f, p) => p.x >= f.x - 1 && p.y >= f.y - 1 && p.x + p.w <= f.x + f.w + 1 && p.y + p.h <= f.y + f.h + 1;
+const segna = (el) => { let f = null; try { f = firma(el); } catch (_) {} return { el: new WeakRef(el), firma: f }; };
+const centroIn = (a, b) => { const cx = a.x + a.w / 2; const cy = a.y + a.h / 2; return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h; };
 
-// Ridisegnato, la stessa regola di stessoRiquadro sulle firme: dentro conta, attorno solo intorno a un pezzo.
-function stessoPulsante(prima, ora) {
-  if (!prima || !ora) return false;
-  if (prima.tag === ora.tag && prima.testo === ora.testo) {
-    const cx = ora.x + ora.w / 2;
-    const cy = ora.y + ora.h / 2;
-    return cx >= prima.x && cx <= prima.x + prima.w && cy >= prima.y && cy <= prima.y + prima.h;
+// L'elemento segnato, o quello uguale che il sito ha ridisegnato al suo posto: così la regola del secondo clic è una
+// sola per il pulsante rimasto e per quello ridisegnato (#737.16).
+function ritrova(rif) {
+  if (!rif) return null;
+  const n = rif.el.deref();
+  if (n && n.isConnected) return n;
+  const f = rif.firma;
+  if (!f) return null;
+  let sotto = [];
+  try { sotto = document.elementsFromPoint(f.x + f.w / 2 - window.scrollX, f.y + f.h / 2 - window.scrollY); } catch (_) {}
+  for (const m of sotto) {
+    try {
+      const g = firma(m);
+      if (g.tag !== f.tag || g.testo !== f.testo || !centroIn(g, f) || !centroIn(f, g)) continue;
+      rif.el = new WeakRef(m);
+      rif.firma = g;
+      return m;
+    } catch (_) {}
   }
-  if (prima.vero || ora.vero) return false;
-  if (contiene(prima, ora)) return Boolean(!ora.proprio && ora.testo && prima.testo.includes(ora.testo));
-  if (contiene(ora, prima)) return Boolean(ora.pulsante && (prima.parte || ora.proprio) && prima.testo && ora.testo.includes(prima.testo));
-  return false;
+  return null;
+}
+
+// L'elemento a cui il sito ha legato il clic che ha aperto la finestra dice dov'è il pulsante meglio della sua forma;
+// non la pagina né un contenitore grande, dove il sito ascolta tutti i clic (#737.16).
+function legatoDi(ev) {
+  const n = ev && ev.eventPhase !== 0 ? ev.currentTarget : null;
+  if (!n || n.nodeType !== 1 || n === document.body || n === document.documentElement) return null;
+  try { return troppoGrande(n) ? null : n; } catch (_) { return null; }
+}
+
+// Il secondo clic è il pulsante che ha aperto la finestra `a` se cade dentro l'elemento legato (o dentro il pulsante
+// vero che il primo clic ha premuto lì dentro), salvo un altro pulsante vero in mezzo; senza, decide la forma.
+function ripremuto(a, percorso) {
+  const legato = ritrova(a.legato);
+  if (legato) {
+    const primo = ritrova(a.pulsante);
+    const fuori = primo && primo !== legato && vero(primo) && legato.contains(primo) ? primo : legato;
+    const i = percorso.indexOf(fuori);
+    return i >= 0 && percorso.slice(0, i).every((n) => !vero(n));
+  }
+  return stessoRiquadro(ritrova(a.pulsante), pulsanteDi(percorso));
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
