@@ -343,6 +343,30 @@ test('riquadri vuoti scritti o creati dalla pagina leggono GPC come la pagina', 
   });
 });
 
+// Un riquadro col contenuto scritto nella pagina (srcdoc) ha il preload suo: il suo primo script legge il segnale, che
+// il riquadro sia nell'HTML o creato da uno script, toccato dalla pagina prima del load o no (#1805.2).
+test('i riquadri srcdoc leggono GPC dal loro primo script', async ({ openTab, testServer }) => {
+  const dentro = (nome) => `<script>parent.postMessage({ srcdoc: '${nome}', gpc: String(navigator.globalPrivacyControl) }, '*')<\/script>`;
+  const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const url = testServer.html(`<!doctype html><html><head><script>
+    window.__s = {};
+    addEventListener('message', (e) => { if (e.data && e.data.srcdoc) window.__s[e.data.srcdoc] = e.data.gpc; });
+  </script></head><body>
+  <iframe srcdoc="${attr(dentro('html'))}"></iframe>
+  <iframe id="toccato" srcdoc="${attr(dentro('toccato'))}"></iframe>
+  <script>
+    window.__s.toccatoDaFuori = String(document.getElementById('toccato').contentWindow.navigator.globalPrivacyControl);
+    var f = document.createElement('iframe'); f.srcdoc = ${JSON.stringify(dentro('script'))}; document.body.appendChild(f);
+    var g = document.createElement('iframe'); g.srcdoc = ${JSON.stringify(dentro('scriptToccato'))}; document.body.appendChild(g);
+    String(g.contentWindow.navigator.globalPrivacyControl);
+  </script></body></html>`);
+  const page = await openTab(url);
+  await page.waitForFunction(() => window.__s && Object.keys(window.__s).length === 5, null, { timeout: 10_000 });
+  expect(await page.evaluate(() => window.__s)).toEqual({
+    html: 'true', toccato: 'true', toccatoDaFuori: 'true', script: 'true', scriptToccato: 'true',
+  });
+});
+
 // Il preambolo arriva prima del primo script a ogni caricamento, non quasi sempre (#753: uno su trenta leggeva spento).
 test('lo script in testa alla pagina legge GPC a ogni caricamento', async ({ openTab, testServer }) => {
   test.setTimeout(120_000);
