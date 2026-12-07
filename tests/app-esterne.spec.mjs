@@ -132,10 +132,11 @@ test('un «Partecipa» dentro il riquadro di un altro sito (il widget di un cale
   await sempre.click();
   await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
   await expect(barra).toBeHidden();
-  const ricordate = await app.evaluate(() => require('./services/permessiPagine').righeRicordate()).catch(() => null)
-    ?? await shell.evaluate(async () => (await window.filoShell.tabs.permessi((await window.filoShell.tabs.snapshot()).activeId)).scelte);
-  expect(JSON.stringify(ricordate)).toContain('sito-pubblico.test');
-  expect(JSON.stringify(ricordate)).not.toContain('127.0.0.1');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  const ricordate = await shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
+  expect(ricordate, 'il sì è del widget, nessuna riga per la pagina').toEqual([
+    { parte: 'app:zoom', si: true, riquadro: expect.stringContaining('sito-pubblico.test'), sito: 'sito-pubblico.test' },
+  ]);
 
   // Il widget apre al clic dopo, senza domanda; la pagina che lo ospita chiede ancora col suo nome.
   await page.mouse.click(40, 30);
