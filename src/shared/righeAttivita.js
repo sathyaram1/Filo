@@ -354,8 +354,16 @@
     // Il nome è quello della carta toccata davvero (#870): a sinistra lo dice l'esito, a destra lo si risolve come il
     // main. Le parole del modello da sole ingannano: «l'avviso del documento» contiene un nome dell'Editor.
     CARTA_HOME: (a) => {
-      const C = global.SN_CARTE_HOME;
-      const o = a._output || {};
+      const riga = rigaCartaHome(a);
+      const coda = codaNelPiu(a._output);
+      return coda.length ? aPezzi(riga.icon, [...(riga.parti || [riga.text]), ' · ', ...coda], riga.failed ? { failed: true } : {}) : riga;
+    },
+    BARRA_SITI: (a) => {
+      const riga = rigaBarraSiti(a);
+      const coda = codaNelPiu(a._output);
+      return coda.length ? aPezzi(riga.icon, [...(riga.parti || [riga.text]), ' · ', ...coda], riga.failed ? { failed: true } : {}) : riga;
+    },
+    CANCELLA_PAGINE: (a) => {
       const corto = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 60 ? `${x.slice(0, 59)}…` : x; };
       let nome = '';
       const toccate = Array.isArray(o.tolte) && o.tolte.length ? o.tolte : (Array.isArray(o.rimesse) && o.rimesse.length ? o.rimesse : null);
