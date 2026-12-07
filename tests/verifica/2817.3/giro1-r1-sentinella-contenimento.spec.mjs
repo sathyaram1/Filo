@@ -35,6 +35,7 @@ for (const [nome, sorgente] of Object.entries(COPIE)) {
   });
 }
 
-test('controllo: senza copie la sentinella isolata è verde', () => {
+test('controllo: senza copie la sentinella isolata è verde, con la copia più semplice è rossa', () => {
   expect(sentinellaCon('vuota', 'module.exports = 1;\n')).toBe(0);
+  expect(sentinellaCon('semplice', "const path = require('node:path');\nmodule.exports = (c, p) => p.startsWith(c + path.sep);\n")).not.toBe(0);
 });
