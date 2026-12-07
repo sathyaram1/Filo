@@ -24,6 +24,9 @@ const MAX_INDIRIZZO = 4096;
 const ASSENTE = 2;
 // I siti che dicono se a mancare è la connessione: più d'uno, perché anche un sito che rispondeva può morire.
 const MAX_CONTROLLI = 3;
+// Il loro silenzio scusa i tentativi solo se la rete si è vista da meno di un giorno: senza, anche i controlli possono
+// essere morti, e un sito morto si richiederebbe ogni dieci minuti per sempre.
+const FIDUCIA_MS = 24 * 60 * 60 * 1000;
 
 const fuoriIncognito = (fn) => { try { return require('../shim/storage').runNormale(fn); } catch (_) { return fn(); } };
 
