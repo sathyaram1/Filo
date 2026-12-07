@@ -101,6 +101,9 @@ const A_FILO = {
   'src/pages/dashboard/dashboard.js': ['da dove ti eri fermato'],
   'src/shared/constants.js': ['anche se non sei sicuro', 'o non ne sei sicuro', 'solo se sei sicuro'],
 };
+// Frasi passive dove chi «è» qualcosa non è l'utente («troppo lungo per essere salvato»). Ognuna deve esistere ancora.
+const ALTRO_SOGGETTO = {
+};
 // Le parole con cui l'utente chiede una cosa a Filo, riconosciute in ogni genere: sono sue, come fra «».
 const PAROLE_DELL_UTENTE = /^(?:non )?resta(?:re)? conness[oa](?: su| qui)?$/;
 
