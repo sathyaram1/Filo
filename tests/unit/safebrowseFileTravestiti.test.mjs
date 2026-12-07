@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const SB = require('../../src/main/services/safebrowse/index.js');
-const { segnaliDi, eTravestito } = require('../../src/main/services/safebrowse/engine.js');
+const { segnaliDi, eTravestito, eDiFile, SEGNALI_DI_FILE, SOLO_SITO } = require('../../src/main/services/safebrowse/engine.js');
 const { installSafebrowse } = require('../../src/main/tabs/tabSafebrowse.js');
 
 globalThis.SN_SAFEBROWSE = SB;
@@ -80,6 +80,33 @@ test('«Continua» su un file travestito vale per quel file: un altro dello stes
   assert.equal(tab.sbAvviso.level, 'sospetto');
   // Come una posta via web: l'allegato della mail dopo, con un altro nome, arriva dallo stesso indirizzo di servizio.
   assert.ok(s._sbVerdettoLink(tab, 'https://forum-esempio.it/allegato?id=9', 'ricevuta.jpg.scr', true));
+});
+
+// L'avviso a schermo di un solo file chiuso con «Continua»: quello che la scheda ricorda del sito.
+function chiusoSulFile(segnale) {
+  const { s, tab } = scheda();
+  const url = 'https://forum-esempio.it/';
+  tab.sbAvviso = { url, level: 'sospetto', diPagina: true, segnali: [segnale], message: null };
+  s.safebrowseDismiss(tab.id, url);
+  return tab.sbDismissed.get(SB.scopeOf(url));
+}
+
+test('«Continua» sul file partito da solo tace quel file, non il sito', () => {
+  const chiusi = chiusoSulFile('auto_download:setup.exe');
+  assert.ok(chiusi.has('auto_download:setup.exe'));
+  assert.equal(chiusi.has(SOLO_SITO), false);
+});
+
+test('quali segnali sono di un file lo dice un elenco solo: un segnale di file nuovo non fa tacere il sito al «Continua»', () => {
+  for (const k of SEGNALI_DI_FILE) assert.equal(eDiFile(`${k}:fattura.pdf.exe`), true, k);
+  assert.equal(eDiFile(SOLO_SITO), false);
+  assert.equal(eDiFile('broad_impersonation'), false);
+  SEGNALI_DI_FILE.push('file_nuovo');
+  try {
+    assert.equal(chiusoSulFile('file_nuovo:setup.exe').has(SOLO_SITO), false);
+  } finally { SEGNALI_DI_FILE.pop(); }
+  // Un avviso che parla anche del sito, chiuso, lo tace.
+  assert.equal(chiusoSulFile('broad_impersonation').has(SOLO_SITO), true);
 });
 
 test('la conferma data al sito intero non copre i suoi file travestiti', () => {

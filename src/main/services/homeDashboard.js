@@ -216,7 +216,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
   else if (verso === 'fondo') dove = ordine.length;
   else if (verso === 'su') dove = Math.max(0, at - 1);
   else if (verso === 'giu') dove = Math.min(ordine.length, at + 1);
-  else return no('verso sconosciuto');
+  else return no(CH.VERSO_SCONOSCIUTO);
   ordine.splice(dove, 0, v.chiave);
   const esito = await Carte.modifica({ tipo: 'ordina-sinistra', ordine, chiave: v.chiave });
   if (esito.errore) return no(esito.errore);

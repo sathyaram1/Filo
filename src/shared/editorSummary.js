@@ -21,16 +21,15 @@
   // risposta. Oltre si taglia, e lo si dice a tutti e due.
   const TESTO_AL_MODELLO_MAX = 350000;
 
+  // L'inizio che leggono la chat dell'Editor, il titolo e il riassunto: il primo pezzo, col taglio della chat di Filo, così
+  // le due chat leggono lo stesso documento allo stesso modo (#1702.1).
   function testoAlModello(testo, max = TESTO_AL_MODELLO_MAX) {
-    const t = String(testo == null ? '' : testo).trim();
-    if (t.length <= max) return { testo: t, letti: t.length, totale: t.length, tagliato: false };
-    let n = max;
-    const ultimo = t.charCodeAt(n - 1);
-    if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
-    return { testo: t.slice(0, n), letti: n, totale: t.length, tagliato: true };
+    const p = pezzoAlModello(testo, 0, max);
+    return { testo: p.testo, letti: p.fino, totale: p.totale, tagliato: p.fino < p.totale };
   }
 
-  // Il pezzo di un file dell'Editor che legge la chat di Filo: lo stesso tetto, dal carattere `da` per il seguito.
+  // Il pezzo di un file dell'Editor o di un documento che legge la chat di Filo: lo stesso tetto, dal carattere `da` per
+  // il seguito, senza spezzare un'emoji a nessuno dei due capi.
   function pezzoAlModello(testo, da = 0, max = TESTO_AL_MODELLO_MAX) {
     const t = String(testo == null ? '' : testo).trim();
     let inizio = Math.min(t.length, Math.max(0, Math.floor(Number(da) || 0)));
@@ -76,6 +75,28 @@
   function avvisoTaglio(letto) {
     if (!letto || !letto.tagliato) return '';
     return `(Il documento è più lungo: qui ci sono i primi ${numero(letto.letti)} caratteri su ${numero(letto.totale)}. Il resto non lo vedi: se la richiesta lo riguarda, dillo.)`;
+  }
+
+  // Per il modello, attorno a un pezzo letto dalla chat (file dell'Editor e documento dal disco): un posto solo per dove
+  // riprendere e per come lo si dice, così i due non ricevono indicazioni diverse (#2885.1). `letti`: quanto del pezzo
+  // resta davanti al modello; `fuori`/`parziale`: la ripartizione delle letture del turno l'ha tolto o accorciato.
+  // `avviso` va subito sotto l'intestazione, prima del testo: nei turni dopo l'esito arriva a pagine, e il modello che ha
+  // davanti solo la prima deve trovarci da dove riprendere (#1702.1).
+  function righePezzo({ soggetto, cosa, chiamata, da = 0, totale = 0, letti = 0, fuori = false, parziale = false }) {
+    const rileggi = (n) => (n > 0 ? `${chiamata} e da: ${n}` : chiamata);
+    if (fuori) return { fuori: global.SN_FILO_CONTESTO.avvisoRipartizione({ soggetto, rileggi, da, fuori: true }) };
+    if (totale > 0 && da >= totale) {
+      return { finito: `[${soggetto}: è lungo ${totale} caratteri, e dal carattere ${da} non c'è altro da leggere: il ${cosa} finisce prima.]` };
+    }
+    const fino = da + letti;
+    const intervallo = totale > 0 && !(da === 0 && fino >= totale) ? `caratteri da ${da} a ${fino} su ${totale}` : '';
+    const avviso = parziale
+      ? global.SN_FILO_CONTESTO.avvisoRipartizione({ soggetto, rileggi, fino, totale })
+      : totale > 0 && fino < totale
+        ? `[Il ${cosa} continua oltre quello che Filo legge in una volta: il seguito con ${rileggi(fino)}. `
+          + 'Sotto la tua risposta Filo dice all\'utente quanto hai letto.]'
+        : '';
+    return { intervallo, avviso, fino };
   }
 
   // Albero PM-like (doc → paragraph/heading/list… → text), blocchi separati da newline.
@@ -256,6 +277,7 @@
     notaTaglio,
     notaPezzo,
     avvisoTaglio,
+    righePezzo,
     plainText,
     fileText,
     countWords,

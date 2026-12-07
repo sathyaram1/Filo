@@ -490,11 +490,27 @@ test('storage.json: la lettura dice il suo esito, ogni scrittura la sua durata e
   await S.get('a');
   assert.deepEqual(S.contiDisco(), { lettura_ok: 1 });
   assert.equal(S.dimensioneDisco(), JSON.stringify({ a: 1 }).length);
-  await S.set({ 'settings.apiKeys': 'mario' });
-  await S.whenSettled();
-  const conti = S.contiDisco();
-  assert.deepEqual(Object.keys(conti), ['flush_ms500']);
-  assert.deepEqual(S.contiDisco(), {}, 'ritirati, si azzerano');
+  // La durata la decide l'orologio finto, non il disco: un fsync lento (Windows in GitHub) cambiava fascia (#2963).
+  const vera = Disco.scrivi;
+  const veroNow = Date.now;
+  let orologio = veroNow();
+  let durata = 0;
+  Date.now = () => orologio;
+  Disco.scrivi = async (...a) => { const r = await vera(...a); orologio += durata; return r; };
+  try {
+    durata = 300;
+    await S.set({ 'settings.apiKeys': 'mario' });
+    await S.whenSettled();
+    assert.deepEqual(Object.keys(S.contiDisco()), ['flush_ms500']);
+    assert.deepEqual(S.contiDisco(), {}, 'ritirati, si azzerano');
+    durata = 1500;
+    await S.set({ b: 2 });
+    await S.whenSettled();
+    assert.deepEqual(S.contiDisco(), { flush_s2: 1 }, 'una scrittura lenta cade nella sua fascia');
+  } finally {
+    Disco.scrivi = vera;
+    Date.now = veroNow;
+  }
 
   S = avvio();
   await S.get('a');

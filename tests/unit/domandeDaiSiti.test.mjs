@@ -100,7 +100,7 @@ test('ciò che cambia la vista dell\'utente lo chiede solo la scheda in primo pi
     assert.ok(W.DOMANDE_WEB.has(t), `${t} deve essere prima di tutto una domanda ammessa`);
     const msg = { type: t, on: true, op: 'apri' };
     assert.equal(W.domandaAmmessaDaUnSito(t, { schedaInVista: true }, msg), true, `${t} da un riquadro della scheda in vista`);
-    assert.equal(W.domandaAmmessaDaUnSito(t, { inVista: true }, msg), true, `${t} dalla pagina in vista`);
+    assert.equal(W.domandaAmmessaDaUnSito(t, { inVista: true }, msg), false, `${t} da una finestrella che si vede ma non si usa (#2934)`);
     assert.equal(W.domandaAmmessaDaUnSito(t, { schedaInVista: false }, msg), false, `${t} da una scheda di sfondo`);
   }
   assert.equal(W.domandaAmmessaDaUnSito(MSG.FEEDBACK_ANNOTATE, {}, { type: MSG.FEEDBACK_ANNOTATE, on: false }), true,
@@ -187,18 +187,153 @@ test('chi è un sito: conta la vista, non l\'indirizzo che porta', () => {
   ]) assert.equal(O.daUnSito(origine, mittente), true, `${origine} / ${JSON.stringify(mittente)}`);
 });
 
-test('la scheda in primo piano vale da ogni suo riquadro; il frame principale solo lui', () => {
-  const principale = { frameTreeNodeId: 1 };
-  const wc = { isDestroyed: () => false, mainFrame: principale };
-  const win = { _filoTabs: { activeId: 7 } };
-  assert.equal(O.schedaInPrimoPiano({ win, tab: { id: 7 } }), true);
-  assert.equal(O.schedaInPrimoPiano({ win, tab: { id: 8 } }), false, 'scheda di sfondo');
-  assert.equal(O.schedaInPrimoPiano({ win: {}, tab: { id: 7 } }), false, 'finestra senza schede (popup)');
-  assert.equal(O.inPrimoPiano({ win, wc, tab: { id: 7 }, frame: principale }), true);
-  assert.equal(O.inPrimoPiano({ win, wc, tab: { id: 7 }, frame: { frameTreeNodeId: 2 } }), false, 'riquadro');
-  assert.equal(O.inPrimoPiano({ win, wc, tab: { id: 8 }, frame: principale }), false, 'scheda di sfondo');
-  assert.equal(O.inPrimoPiano(undefined), false);
+test('la finestrella di accesso è in uso solo mentre l\'utente la usa: attiva o appena toccata (#2934)', () => {
+  const A = require(join(ROOT, 'src', 'main', 'services', 'appuntiDaiSiti.js'));
+  const finestrella = (visibile, { ridotta = false, attiva = true } = {}) => ({
+    isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva,
+  });
+  const win = { _filoTabs: { activeId: 7, inVista: () => true } };
+  const wc = {};
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true) }), true);
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(false) }), false, 'nascosta');
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true, { ridotta: true }) }), false, 'ridotta a icona');
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'coperta da un\'altra finestra');
+  assert.equal(A.mittenteInUso({ win, wc: { _filoGestoUiAlle: Date.now() }, tab: null, finestrella: finestrella(true, { attiva: false }) }), true, 'appena scelta una voce del menu di Filo');
+  assert.equal(A.mittenteInUso({ win, wc: { _filoGestoAlle: Date.now() - 60000 }, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'toccata un minuto fa');
+  assert.equal(W.domandaAmmessaDaUnSito('open_url', { schedaInVista: A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true) }) }), true);
+  assert.equal(W.domandaAmmessaDaUnSito('toggle_fullscreen', { schedaInVista: A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }) }), false);
+  // La scheda: in uso è in vista, che la finestra ridotta a icona spegne (tabs.js inVista).
+  const tm = { activeId: 7, inVista: (id) => id === 7 && !tm.ridotta, ridotta: false };
+  const scheda = { win: { _filoTabs: tm, isDestroyed: () => false }, wc, tab: { id: 7 } };
+  assert.equal(A.mittenteInUso(scheda), true);
+  tm.ridotta = true;
+  assert.equal(A.mittenteInUso(scheda), false, 'finestra ridotta a icona');
 });
+
+// #1822.1 — «chi chiede sta in ciò che l'utente guarda» stava due volte, e le due rispondevano diverso (finestra ridotta a
+// icona, finestrella): ora il filtro dei siti, le foto, gli appunti e il microfono chiedono allo stesso modulo.
+test('sentinella (#1822.1): una regola sola per «in vista»', () => {
+  const handlers = leggi('src/main/services/handlers.js');
+  const corpo = handlers.slice(handlers.indexOf('function ammessaDaUnSito'), handlers.indexOf('async function handleMessage'));
+  assert.match(corpo, /schedaInVista: require\('\.\/appuntiDaiSiti'\)\.mittenteInUso\(sender\)/);
+  assert.match(corpo, /inVista: Boolean\(require\('\.\/fotoDellaPagina'\)\.paginaDaFotografare\(sender\)\)/);
+  assert.match(leggi('src/main/services/microfonoDiFilo.js'), /mittenteInVista\(info\)/);
+  for (const f of fileJs('src/main')) {
+    assert.doesNotMatch(leggi(f), /function (?:schedaInPrimoPiano|inPrimoPiano|finestrellaInUso)\b/, `${f} tiene una sua regola di «in vista»`);
+  }
+});
+
+// #1822.1 — il segno «clic sull'interfaccia di Filo» lo manda il preload, e un sito che ne rompe il confine lo manderebbe
+// da solo: dà il gesto a Filo solo dopo un input che il main ha visto davvero su quella scheda.
+test('il segno di un clic sull\'interfaccia di Filo vale come gesto solo dopo un input vero visto dal main', () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const nuova = () => {
+    const ascolti = {};
+    const wc = {
+      isDestroyed: () => false, getURL: () => 'https://sito.example/', mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
+      on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
+      emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
+    };
+    P.seguiGesti(wc);
+    return wc;
+  };
+
+  const finto = nuova();
+  assert.equal(P.segnoDiFilo(finto), false, 'senza input il segno non è un gesto');
+  assert.equal(P.gestoPerFilo(finto), false, 'e niente passa per lui');
+  assert.equal(P.gestoPerFilo(finto, 'save_page'), false);
+
+  const clic = nuova();
+  clic.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  assert.equal(P.segnoDiFilo(clic), true, 'il clic vero sull\'interfaccia di Filo vale');
+  assert.equal(P.gestoPerFilo(clic), true);
+
+  const destro = nuova();
+  destro.emetti('context-menu', {}, { frame: { frameTreeNodeId: 9, origin: 'https://altro.example' } });
+  assert.equal(P.segnoDiFilo(destro), true, 'il tasto destro in un riquadro d\'altra origine vale');
+
+  const vecchio = nuova();
+  vecchio.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  vecchio._filoGestoVeroAlle -= 10000; vecchio._filoGestoAlle -= 10000;
+  const suo = vecchio._filoGestoAlle;
+  assert.equal(P.segnoDiFilo(vecchio), false, 'un input di dieci secondi fa no');
+  assert.equal(vecchio._filoGestoUiAlle, suo, 'il gesto che c\'era resta a Filo, senza allungarsi');
+
+  const pagina = nuova();
+  P.gestoDellaPagina(pagina, pagina.mainFrame);
+  P.segnoDiFilo(pagina);
+  assert.equal(P.gestoPerUnaFinestra(pagina, 'https://sito.example/'), false, 'il segno finto toglie comunque il gesto alla pagina');
+
+  // #1822.1 giro 1 — tasto destro in un riquadro d'altra origine e voce scelta con calma: il gesto del tasto destro vale.
+  const calma = nuova();
+  calma.emetti('context-menu', {}, { frame: { frameTreeNodeId: 9, origin: 'https://altro.example' } });
+  calma._filoMenuAperto.alle -= 5000; calma._filoGestoAlle -= 5000;
+  assert.equal(P.segnoDiFilo(calma), false);
+  assert.equal(P.gestoPerFilo(calma), true, 'la voce scelta cinque secondi dopo il tasto destro passa');
+
+  // Il gesto resta alla pagina dove è nato: quella d'arrivo non lo eredita, né col segno.
+  const arrivo = nuova();
+  arrivo.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  P.gestoSulloStrato(arrivo);
+  arrivo.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://altro.example/' });
+  assert.equal(P.gestoPerFilo(arrivo), false, 'il menu di Filo usato sulla pagina di prima non vale qui');
+  assert.equal(P.segnoDiFilo(arrivo), false, 'il clic sulla pagina di prima non convalida il segno');
+  assert.equal(P.gestoPerFilo(arrivo), false);
+});
+
+// #1822.2 — mentre la pagina d'arrivo carica a schermo c'è ancora quella di prima: il clic dato lì resta suo.
+test('il clic dato alla pagina di prima mentre quella d\'arrivo carica non passa alla pagina d\'arrivo', () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const wc = schedaFinta(P);
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://lento.example/' });
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  P.gestoDellaPagina(wc, wc.mainFrame);
+  P.gestoSulloStrato(wc);
+  assert.equal(P.gestoPerFilo(wc), true, 'finché la pagina di prima è a schermo il suo clic vale per lei');
+  wc.emetti('did-navigate', {}, 'https://lento.example/', 200);
+  assert.equal(P.gestoPerFilo(wc), false, 'la pagina d\'arrivo non ha il secondo clic');
+  assert.equal(P.gestoPerUnaFinestra(wc, 'https://lento.example/'), false, 'né per aprire una finestra');
+  assert.equal(P.segnoDiFilo(wc), false, 'né per convalidare il segno');
+  assert.equal(P.gestoPerFilo(wc), false);
+
+  // La scheda nata da un clic tiene il gesto ereditato per la sua catena (#664 giro 2), anche dopo l'arrivo.
+  const nata = schedaFinta(P);
+  P.ereditaGesto(nata);
+  nata.emetti('did-navigate', {}, 'about:blank', 200);
+  assert.equal(P.gestoDellUtente(nata), true);
+});
+
+// #1822.2 — il segno «clic sull'interfaccia di Filo» ripetuto dopo un clic solo non dà un gesto nuovo a ogni invio.
+test('il segno ripetuto dopo un clic solo cade sullo stesso gesto: una domanda «una volta» passa una volta', async () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const wc = schedaFinta(P);
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  const passate = { save_page: 0, save_path: 0 };
+  for (let i = 0; i < 4; i++) {
+    assert.equal(P.segnoDiFilo(wc), true);
+    for (const k of Object.keys(passate)) if (P.gestoPerFilo(wc, k)) passate[k]++;
+    await new Promise((ok) => setTimeout(ok, 5));
+  }
+  assert.deepEqual(passate, { save_page: 1, save_path: 1 });
+  wc.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
+  assert.equal(P.gestoPerFilo(wc, 'save_page'), false, 'il tasto rilasciato sull\'interfaccia di Filo non è un gesto nuovo');
+  await new Promise((ok) => setTimeout(ok, 5));
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  P.segnoDiFilo(wc);
+  assert.equal(P.gestoPerFilo(wc, 'save_page'), true, 'un clic nuovo, un salvataggio nuovo');
+});
+
+function schedaFinta(P) {
+  const ascolti = {};
+  const wc = {
+    isDestroyed: () => false, getURL: () => 'https://sito.example/', mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
+    on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
+    emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
+  };
+  P.seguiGesti(wc);
+  return wc;
+}
 
 test('a un sito le risposte con l\'elenco dei siti tornano ritagliate sulla sua voce', () => {
   const indirizzi = ['https://www.sito.example/pagina', 'https://sito.example/'];
@@ -253,7 +388,7 @@ test('sentinella: i canali dei siti sono quelli che il preload delle pagine web 
 
 // Fuori da ipc.js restano canali che riconoscono da sé chi parla.
 const CANALI_CHE_CONTROLLANO_CHI_PARLA = new Map([
-  ['src/main/services/microfonoDiFilo.js', 'il microfono risponde solo alla cornice o alla scheda che l\'ha aperto'],
+  ['src/main/services/microfonoDiFilo.js', 'il microfono si apre solo dopo un gesto nella scheda in vista, e risponde solo alla cornice o alla scheda che l\'ha aperto'],
   ['src/main/services/riquadriOspitati.js', 'vuole il gettone del riquadro, e riemette sui canali di ipc.js, che passano dai loro cancelli'],
   ['src/main/services/domandaAllaPagina.js', 'l\'eco vale solo dal frame principale della scheda a cui si è chiesto'],
 ]);

@@ -19,7 +19,7 @@ const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { BrowserWindow: { getAllWindows: () => [] } };
   if (request === './broadcast') {
-    return { broadcastToFiloPages: (m) => annunci.push({ normale: m(''), incognito: m('incognito') }) };
+    return { annunciaAlLato: (incognito, messaggio) => annunci.push({ incognito, messaggio }) };
   }
   if (request === '../shim/storage') return { inIncognito: () => incognito };
   if (request === './avvisoFinestra') return { avvisoNellaFinestra: (testo, o) => avvisi.push({ testo, ...o }) };
@@ -171,15 +171,11 @@ test('ogni cambio dell\'elenco si annuncia alle pagine di Filo, l\'incognito sol
   await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'a' });
   await chiedi(MSG.CONSUME_SAVED_PAGE, { id: 'b' });
   assert.equal(annunci.length, 4);
-  for (const a of annunci) {
-    assert.deepEqual(a.normale, { type: MSG.PAGINE_SALVATE_CAMBIATE });
-    assert.equal(a.incognito, null);
-  }
+  for (const a of annunci) assert.deepEqual(a, { incognito: false, messaggio: { type: MSG.PAGINE_SALVATE_CAMBIATE } });
   incognito = true;
   try {
     await SP().save({ url: 'https://privata.example/', title: 'Privata' });
   } finally { incognito = false; }
-  const ultimo = annunci[annunci.length - 1];
-  assert.equal(ultimo.normale, null);
-  assert.deepEqual(ultimo.incognito, { type: MSG.PAGINE_SALVATE_CAMBIATE });
+  // Quali finestre stanno dal lato dell'incognito lo decide il punto comune: tests/unit/annunciaAlLato.test.mjs.
+  assert.deepEqual(annunci[annunci.length - 1], { incognito: true, messaggio: { type: MSG.PAGINE_SALVATE_CAMBIATE } });
 });

@@ -1409,7 +1409,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
 }
 .dash-imparato-togli:hover, .dash-imparato-togli:focus-visible { opacity: 1; background: var(--dash-ink); color: var(--dash-paper); }
-.dash-stile-accoglienza .dash-action-btn { padding: 3px 10px; font-size: 12.5px; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
+.dash-stile-accoglienza .dash-action-btn, .dash-imparato .dash-action-btn { flex: none; padding: 3px 10px; font-size: 12.5px; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* La frase della prima volta: una riga a sé sopra i bottoni, discreta come una nota. */
 .dash-cmd-primavolta {
   flex-basis: 100%;

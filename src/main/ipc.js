@@ -109,14 +109,13 @@ function paginaInCima(event, ripiego) {
   try { return (event && event.sender && event.sender.getURL()) || String(ripiego || ''); } catch (_) { return String(ripiego || ''); }
 }
 
-// Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
-// frame principale, null per un riquadro d'altra origine.
+// Per un riquadro che vale come la pagina (`comeLaPagina`), l'indirizzo della pagina: le scelte sui permessi sono sue. ''
+// per il frame principale, null per gli altri riquadri.
 function sitoDelRiquadro(event) {
   const fr = event && event.senderFrame;
   if (!fr || !fr.parent) return '';
   try {
-    const cima = event.sender.mainFrame;
-    return cima && fr.origin === cima.origin && fr.origin !== 'null' ? event.sender.getURL() : null;
+    return require('./services/permessiPagine').comeLaPagina(event.sender, fr.origin) ? event.sender.getURL() : null;
   } catch (_) { return null; }
 }
 
@@ -281,10 +280,12 @@ function registerIpcHandlers() {
   });
 
   // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
-  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1).
+  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1). È
+  // l'unica porta dell'orologio dell'attività (src/preload/presenza.js): lo strato sopra una pagina vale per lei.
   const gestoVeroNelFrame = (event, proprio) => {
-    const wc = event.sender;
+    let wc = event.sender;
     if (proprio) { try { wc._filoActiveFrame = event.senderFrame || null; } catch (_) {} }
+    try { wc = require('./stratoDeiRiquadri').paginaDelloStrato(wc)?.wc || wc; } catch (_) {}
     try {
       for (const w of BrowserWindow.getAllWindows()) {
         const tm = w._filoTabs;
@@ -293,7 +294,7 @@ function registerIpcHandlers() {
       }
     } catch (_) {}
   };
-  ipcMain.on('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
+  ipcMain.on('filo:presenza', (event) => { gestoVeroNelFrame(event, false); });
 
   // #810.8 — il testo che l'utente ha immesso in un elemento della pagina: lo manda il preload da eventi veri.
   ipcMain.on('filo:immesso-utente', (event, n, testo, desde) => {
@@ -323,8 +324,9 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio) => {
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto);
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
+    const p = punto && typeof punto === 'object' ? { x: Number(punto.x), y: Number(punto.y) } : null;
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
@@ -334,7 +336,7 @@ function registerIpcHandlers() {
     event.returnValue = true;
   });
   ipcMain.on('filo:gesto-di-filo', (event) => {
-    require('./services/permessiPagine').gestoDiFilo(event.sender);
+    require('./services/permessiPagine').segnoDiFilo(event.sender);
     gestoVeroNelFrame(event, true);
     event.returnValue = true;
   });
@@ -384,6 +386,12 @@ function registerIpcHandlers() {
   // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
   ipcMain.on('filo:trascino-immagine', (event, url) => {
     try { require('./immagineTrascinata').ricorda(senderInfo(event), url); } catch (_) {}
+  });
+  // #2890.2 — un trascinamento partito o finito in un frame vale per tutta la sua scheda (src/preload/rilascio-file.js).
+  ipcMain.on('filo:gesto-trascinamento', (event, partito) => {
+    let frames = [];
+    try { frames = event.sender.mainFrame.framesInSubtree || []; } catch (_) { frames = []; }
+    for (const f of frames) { try { f.send('filo:gesto-in-scheda', partito === true); } catch (_) {} }
   });
   // #2393 — un collegamento lasciato sulla fila delle schede: solo dalla barra della sua finestra.
   ipcMain.on('shell:link-su-scheda', (event, dati) => {
@@ -756,7 +764,8 @@ function registerIpcHandlers() {
     }
     // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
     const daShell = Boolean(finestraDellaBarra(event.sender));
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', daShell ? { origine: { tipo: 'filo' } } : {});
+    const origine = daShell ? { tipo: 'filo', gesto: win._filoTabs.gestoSullaBarra() } : null;
+    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', origine ? { origine } : {});
     // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
     const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
     return { ok: true, id };
@@ -989,7 +998,8 @@ function registerIpcHandlers() {
       } else if (value) {
         // I menu App e Impostazioni stanno nella barra laterale: una pagina di Filo scelta lì parte dalla barra (#1468).
         if (/^filo:/i.test(value) && finestraDellaBarra(event.sender)) contaPaginaDallaBarra(value, win);
-        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo' } } : {});
+        // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
+        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
     });
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);

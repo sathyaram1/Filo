@@ -278,16 +278,25 @@ test('una pagina che finisce di caricarsi con la home davanti entra nel suo grup
   const riga = page.locator('.dash-pagine').last();
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui delfini');
   await riga.locator('.dash-pagine-testa').click();
+  // Le righe che restano sono gli stessi elementi a ogni ridisegno del gruppo: chi ci ha sopra il puntatore o il fuoco
+  // non lo perde (#1812.1).
+  await riga.evaluate((r) => { for (const a of r.querySelectorAll('.dash-pagina')) a._segnata = a.textContent.includes('balene') ? 'balene' : 'resta'; });
+  const restano = () => riga.evaluate((r) => [...r.querySelectorAll('.dash-pagina')].filter((a) => a._segnata === 'resta').length);
   await riga.locator('.dash-pagina', { hasText: 'balene' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('2 pagine, fra cui delfini');
+  expect(await restano()).toBe(2);
   const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.registraVisita({ url: 'https://esempio.test/1', titolo: 'Caricamento…' })).id);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui Caricamento…');
+  expect(await restano()).toBe(2);
+  await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => { a._segnata = 'nuova'; });
   await app.evaluate((_e, visita) => globalThis.SN_IL_FILO.aggiornaTitolo({ visita, titolo: 'balene' }), id);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui balene');
   await expect(page.locator('.dash-pagine')).toHaveCount(1);
   await expect(riga).toHaveClass(/dash-pagine-aperte/);
   await expect(riga.locator(`.dash-pagina[data-id="${id}"]`)).toContainText('balene');
+  expect(await restano()).toBe(2);
+  expect(await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => a._segnata)).toBe('nuova');
 });
 
 test('con la home vuota davanti, una pagina che finisce di caricarsi entra nel filo', async ({ app }) => {

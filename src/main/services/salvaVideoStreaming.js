@@ -6,8 +6,9 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const Y = require('./ytdlp');
+const alberoProcessi = require('./alberoProcessi');
 
 const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
 
@@ -89,14 +90,7 @@ function comandoDiProva() {
 // yt-dlp per Windows e macOS è un lanciatore che apre un secondo processo: si ferma tutto l'albero, ffmpeg compreso.
 // `subito`: Filo sta uscendo, e la cartella si toglie appena il comando torna.
 function fermaAlbero(figlio, { subito = false } = {}) {
-  if (!figlio || figlio.exitCode !== null || figlio.signalCode) return;
-  if (process.platform === 'win32') {
-    const a = ['/pid', String(figlio.pid), '/T', '/F'];
-    try { (subito ? spawnSync : spawn)('taskkill', a, { windowsHide: true, stdio: 'ignore' }); } catch (_) {}
-  } else {
-    const segnale = subito ? 'SIGKILL' : 'SIGTERM';
-    try { process.kill(-figlio.pid, segnale); } catch (_) { try { figlio.kill(segnale); } catch (_) {} }
-  }
+  alberoProcessi.fermaAlbero(figlio, { subito, gruppo: true, segnale: subito ? 'SIGKILL' : 'SIGTERM' });
 }
 
 function eseguiYtdlp(comando, argomenti, { suEvento, fermato, cartella, proxy = '' }) {
@@ -260,7 +254,6 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   let noAlDialogo = false;
   let titoloVero = '';
   let annunciato = false;
-  let scaricato = false;
   const chiedi = () => {
     if (!destinazione) destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext));
     return destinazione;
@@ -297,7 +290,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
             voce.nota('');
             chiedi().then((d) => {
               if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); }
-              else if (d && d.filePath && !scaricato) voce.annunciaVia(() => !scaricato);
+              else voce.cartellaScelta(d);
             });
           }
           const s = avanzamento.stato();
@@ -306,7 +299,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
       },
     },
   });
-  scaricato = true;
+  voce.trasferito();
   if (!r.uscito) {
     if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
     return fallisci(r.motivo, r.dettaglio);
@@ -376,4 +369,4 @@ function indirizzoPerScheda(sender, delVideo = '') {
   return indirizzoDaSalvare(pagina, typeof delVideo === 'string' ? delVideo.slice(0, 4000) : '');
 }
 
-module.exports = { salva, audioDaTrascrivere, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare, indirizzoPerScheda };
+module.exports = { salva, audioDaTrascrivere, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare, indirizzoPerScheda, fermaAlbero };

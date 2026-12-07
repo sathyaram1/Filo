@@ -98,13 +98,19 @@ voleva.
   non arriva un gesto dell'utente, il main li nega (`SOLO_COL_GESTO`). Electron non risponde alla pagina a cui nega lo
   schermo intero: la sua promessa resta in sospeso e quel documento non lo riottiene fino al prossimo caricamento. Un
   potere che non passa dai permessi (il selettore dei file) resta al sito.
+- **Il clic di Filo si riconosce dal punto e dall'istante** (#1727.1): chi preme segna dove cade, in ogni misura in cui
+  può tornare (il riquadro, la pagina, la vista ingrandita), subito prima di premere; per un secondo e mezzo un clic in
+  quel punto è suo. Il clic dell'utente altrove, anche subito dopo, è un gesto: oscurare ogni clic per quel tempo
+  toglieva all'utente schermo intero, appunti, Spiega e l'orologio dell'attività.
 - **Lo stesso segnale dice dove lavora l'utente** (#592.20, #775.3, #1618.1): il gesto vero che il preload riferisce
   segna il frame delle scorciatoie sulla selezione e dell'Esc, subito a ogni gesto, e tiene sveglio l'orologio
   dell'attività; la rotella vera lo tiene sveglio senza essere un gesto. Il fuoco spostato da codice e gli eventi
-  fabbricati non contano.
+  fabbricati non contano. È l'unica porta dell'orologio (#1727.1): le pagine di Filo e lo strato dei riquadri mandano
+  la stessa presenza (`src/preload/presenza.js`), i content script contano solo lo scorrimento.
 - **La scheda nata da un clic eredita il gesto** (#737.10): il collegamento cliccato, la scelta dal menu di Filo e il
   gesto in un riquadro valgono per tutta la catena di navigazioni della scheda nuova (documento vuoto, rinvii, rinvio da
-  script) finché la posta lo spende o passano cinque secondi.
+  script) finché la posta lo spende o passano cinque secondi. Anche i collegamenti che Filo apre per conto di una pagina
+  (menu di riserva, assistente, pagine di Filo) passano il gesto, dalla stessa porta.
 
 Prove: `tests/unit/gestoNonRegalato.test.mjs` (nessuno script di Filo nelle pagine porta il gesto),
 `tests/gesti-veri-e-finti.spec.mjs` (scorciatoie, Esc, attività, posta dalla scheda nuova),

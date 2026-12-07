@@ -67,9 +67,10 @@ const GESTI = new Set(['mouseDown', 'mouseUp', 'rawKeyDown', 'keyDown', 'char', 
 // tasto non ne aprono un'altra (#737.1 giro 2). Due ascolti dello stesso input, a pochi ms, sono un gesto solo.
 const AVVII_DI_UN_GESTO = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'touchEnd']);
 const STESSO_GESTO_MS = 50;
-// Il clic che Filo dà da sé a una pagina (il «Salta» delle pubblicità) non è un gesto di nessuno: l'input che ne segue,
-// anche quello che il riquadro riferisce dopo, si ignora per questo tempo.
+// Il clic che Filo dà da sé a una pagina (il «Salta» delle pubblicità) non è un gesto di nessuno: si riconosce dal punto
+// dove cade, entro questo tempo (il riquadro lo può riferire dopo). Il clic dell'utente altrove intanto conta (#1727.1).
 const CLIC_DI_FILO_MS = 1500;
+const CLIC_DI_FILO_PX = 3;
 const APERTURA_SCELTA_MS = 2000;
 const TASTI_SENZA_GESTO = new Set(['Escape', 'Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'OS', 'Super', 'Hyper', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Symbol', 'SymbolLock']);
 // Solo le pagine di Filo sono Filo: ogni altro documento è una pagina web, anche un blob, un data: o un about:.
@@ -121,8 +122,28 @@ const SOLO_DALLA_PAGINA = new Set(['notifications']);
 function riquadroDiAltri(wc, details, altro) {
   const d = details || {};
   if (d.isMainFrame !== false) return false;
-  const chi = origineWeb(d.requestingUrl || altro);
-  return !chi || chi !== origineWeb(urlDi(wc));
+  return !comeLaPagina(wc, origineDelRiquadro(wc, d.requestingUrl, altro));
+}
+
+// Un riquadro vale come la pagina solo se ne ha l'origine (#1057.4): la regola sola per ciò che la pagina legge
+// (ipc.js, `sitoDelRiquadro`) e per chi decide qui.
+function comeLaPagina(wc, origine) {
+  const o = origineWeb(origine);
+  if (!o) return false;
+  try { return o === origineWeb(wc.mainFrame ? wc.mainFrame.origin : urlDi(wc)); } catch (_) { return false; }
+}
+
+// L'origine vera di chi chiede: il controllo la porta (`altro`), la richiesta no. Un riquadro srcdoc ha l'origine di chi
+// l'ha scritto e l'indirizzo non la dice: la dicono i frame con quell'indirizzo, se sono d'accordo (#1726.1).
+function origineDelRiquadro(wc, url, altro) {
+  if (altro) return String(altro);
+  const u = String(url || '');
+  const origini = new Set();
+  try {
+    for (const f of wc.mainFrame.framesInSubtree) if (f.parent && String(f.url || '') === u) origini.add(String(f.origin || 'null'));
+  } catch (_) {}
+  if (origini.size) return origini.size === 1 ? [...origini][0] : null;
+  return origineWeb(u);
 }
 
 function tipoDi(permission, details) {
@@ -309,7 +330,7 @@ function segnaMenu(wc, frame) {
 function inputDellUtente(wc, input) {
   const type = String((input && input.type) || '');
   if (/key|char/i.test(type)) return !TASTI_SENZA_GESTO.has(String(input.key || ''));
-  return !clicDiFiloInCorso(wc);
+  return !delClicDiFilo(wc, input);
 }
 
 // Come in Chromium un modificatore da solo o una combinazione che il browser si tiene non attivano la pagina (#737.1).
@@ -366,11 +387,23 @@ function seguiGesti(wc) {
       wc._filoGestoNavigazione = t && t > (wc._filoGestoUsatoAlle || 0) ? t : 0;
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
       wc._filoNavDaGesto = gestoRecente(wc) || Boolean(ereditato);
-      wc._filoGestoAlle = 0; wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
+      gestiDellaPaginaNuova(wc);
     });
-    wc.on('did-navigate', () => { wc._filoNavDaGesto = false; });
+    // Mentre la pagina d'arrivo carica a schermo resta quella di prima: un clic dato lì (il secondo di un doppio clic) è
+    // suo, e il conto riparte quando la nuova arriva davvero (#1822.2). Quello ereditato dalla scheda resta alla catena.
+    wc.on('did-navigate', () => {
+      wc._filoNavDaGesto = false;
+      gestiDellaPaginaNuova(wc, { ereditato: wc._filoGestoEreditatoAlle && wc._filoGestoAlle === wc._filoGestoEreditatoAlle });
+    });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
   } catch (_) {}
+}
+
+// Il gesto resta alla pagina dove è nato, anche quello per Filo: quella d'arrivo non lo eredita, né col segno (#1822.1).
+function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
+  if (!ereditato) wc._filoGestoAlle = 0;
+  wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
+  wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
 }
 
 function gestoRecente(wc) {
@@ -404,11 +437,12 @@ function gestoPer(wc, chiede) {
 // Il gesto per le finestre lo dice solo il preload del frame toccato, prima della pagina: il main vede
 // l'input prima di sapere se è caduto sull'interfaccia di Filo, e una pagina che chiede di continuo passerebbe in
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
-function gestoDellaPagina(wc, frame, tasto) {
+// `punto`: dove è caduto il clic, nel frame che lo riferisce.
+function gestoDellaPagina(wc, frame, tasto, punto = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
-    if (!wc || (!daTastiera && clicDiFiloInCorso(wc)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
+    if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
     return true;
   } catch (_) { return false; }
@@ -437,10 +471,22 @@ function segnaGestoPerFinestra(wc, origini = []) {
   wc._filoGestoOrigini = new Set(origini);
 }
 
-function clicDiFilo(wc) {
+// Da chiamare subito prima di premere. `punti`: dove cade il clic in ogni misura in cui l'input può tornare (il frame che
+// lo riceve, la pagina, la vista ingrandita): ogni ascolto riferisce il punto nella sua.
+function clicDiFilo(wc, punti = []) {
   if (!wc) return;
   wc._filoClicDiFiloAlle = Date.now();
-  wc._filoClicDiFiloFino = wc._filoClicDiFiloAlle + CLIC_DI_FILO_MS;
+  wc._filoClicDiFiloPunti = (Array.isArray(punti) ? punti : [])
+    .filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map((p) => ({ x: p.x, y: p.y }));
+}
+
+// Un input senza punto (un tasto, un tocco) non l'ha dato Filo.
+function delClicDiFilo(wc, punto) {
+  const t = (wc && wc._filoClicDiFiloAlle) || 0;
+  if (!t || Date.now() - t >= CLIC_DI_FILO_MS || !punto) return false;
+  const x = Number(punto.x); const y = Number(punto.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  return (wc._filoClicDiFiloPunti || []).some((p) => Math.abs(p.x - x) <= CLIC_DI_FILO_PX && Math.abs(p.y - y) <= CLIC_DI_FILO_PX);
 }
 
 // Il clic di Filo è input vero per Chromium, che ne fa un'attivazione per il riquadro e i suoi antenati per tutta la sua
@@ -449,10 +495,6 @@ function attivazioneDiFilo(wc) {
   const t = (wc && wc._filoClicDiFiloAlle) || 0;
   if (!t || Date.now() - t >= GESTO_MS) return false;
   return Math.max(wc._filoGestoVeroAlle || 0, wc._filoGestoFinestraAlle || 0) <= t;
-}
-
-function clicDiFiloInCorso(wc) {
-  return Boolean(wc && wc._filoClicDiFiloFino && Date.now() < wc._filoClicDiFiloFino);
 }
 
 function gestoSullaScheda(wc) {
@@ -475,13 +517,29 @@ function gestoPerUnaFinestra(wc, chiede, { spendi = true } = {}) {
 
 // Un clic o un tasto dato all'interfaccia di Filo disegnata sulla pagina (menu, risposte, assistente) è di Filo, non
 // della pagina: come una scorciatoia, non le apre finestre né permessi. Lo riferisce il preload, prima della pagina.
-function gestoDiFilo(wc) {
+function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
   if (!wc) return;
   wc._filoGestoUsatoAlle = Math.max(wc._filoGestoUsatoAlle || 0, wc._filoGestoFinestraAlle || 0);
   wc._filoGestoAlle = 0;
   wc._filoGestoDiFilo = true;
   // Vale invece per ciò che Filo fa da quel menu (gli appunti di Filo, services/appuntiDaiSiti.js).
-  wc._filoGestoUiAlle = Date.now();
+  if (perFilo) wc._filoGestoUiAlle = Math.max(wc._filoGestoUiAlle || 0, alle);
+}
+
+// Il segno del preload «clic sull'interfaccia di Filo» un sito che ne rompe il confine lo manda da solo (#1822.1): toglie
+// sempre i poteri alla pagina, e vale come gesto per Filo solo se il main ha appena visto un input vero su quella scheda.
+// Un clic in un riquadro di un altro sito il main non lo vede: lì contano il tasto destro e la tastiera, e il gesto che
+// la scheda aveva già resta a Filo per il suo margine (la voce scelta con calma), senza allungarsi.
+// Il gesto è datato all'input visto, non al segno: i segni ripetuti cadono sullo stesso gesto, già speso (#1822.2).
+const SEGNO_DOPO_L_INPUT_MS = 2000;
+function segnoDiFilo(wc) {
+  if (!wc) return false;
+  const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
+  const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
+  const gia = wc._filoGestoAlle || 0;
+  gestoDiFilo(wc, { perFilo: vero, alle: Math.max(visto, gia) });
+  if (!vero && gia > (wc._filoGestoUiAlle || 0)) wc._filoGestoUiAlle = gia;
+  return vero;
 }
 
 // Il clic vero su una voce dello strato del menu (src/main/stratoDelMenu.js) è sull'interfaccia di Filo sopra la scheda:
@@ -575,7 +633,8 @@ function gestoDellUtente(wc, entro = GESTO_MS) {
 
 // Le domande di Filo dentro un sito che vogliono un gesto (#589.1): il margine copre la scelta dal menu aperto in un
 // riquadro, dove conta solo il tasto destro, e una risposta del server (l'invio del Red-team); `unaVolta`: un gesto, una
-// risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js).
+// risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js), per un
+// collegamento d'invito (tabs.js) e per il microfono di Filo (microfonoDiFilo.js).
 const GESTO_FILO_MS = 30000;
 function gestoPerFilo(wc, unaVolta = null) {
   if (!gestoDellUtente(wc, GESTO_FILO_MS)) return false;
@@ -1263,9 +1322,9 @@ function siDato(ses, url, parte, wc = null) {
 
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
-  carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, attivazioneDiFilo, ereditaGesto,
-  SOLO_COL_GESTO, gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
-  chiediApp, parteFile,
+  carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
+  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
+  chiediApp, parteFile, comeLaPagina, riquadroDiAltri,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },

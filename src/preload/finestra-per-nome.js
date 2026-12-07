@@ -61,46 +61,94 @@ const leggi = (e) => {
   } catch (_) { return null; }
 };
 
+const vero = (n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } };
+
 // Il pulsante che il clic ha premuto: quello vero, o senza un vero pulsante il riquadro che si vede attorno alla
 // scritta (sfondo, bordo, ombra, la manina), così il bordo e la scritta sono lo stesso pulsante (#737.14).
 function pulsanteDi(percorso) {
   const el = percorso.filter((n) => n && n.nodeType === 1);
-  const vero = el.find((n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } });
-  if (vero) return vero;
-  const tutta = (window.innerWidth || 0) * (window.innerHeight || 0);
+  const pulsante = el.find(vero);
+  if (pulsante) return pulsante;
   for (const n of el) {
     if (n === document.body || n === document.documentElement) break;
     try {
-      const r = n.getBoundingClientRect();
-      if (r.width * r.height * 4 > tutta) break;
-      const s = getComputedStyle(n);
-      if (riquadro(s)) return n;
-      if (s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer')) return n;
+      if (troppoGrande(n)) break;
+      if (sembraPulsante(n, getComputedStyle(n))) return n;
     } catch (_) { break; }
   }
   return el[0] || null;
 }
+
+// Un riquadro grande più di un quarto della finestra è la pagina o una sua sezione, non un pulsante.
+const troppoGrande = (n) => { const r = n.getBoundingClientRect(); return r.width * r.height * 4 > (window.innerWidth || 0) * (window.innerHeight || 0); };
+const puntatoreProprio = (n, s) => s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer');
+const sembraPulsante = (n, s) => riquadro(s) || puntatoreProprio(n, s);
 
 function riquadro(s) {
   if (!/^(?:transparent|rgba\([^)]*,\s*0\))$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none') return true;
   return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
 }
 
+// Un pezzo del pulsante (l'etichetta, il prezzo) sta in riga dentro di lui e non ha una sua manina; un riquadro a
+// blocco o con la sua manina è un pulsante intero, e chi lo contiene è solo un contenitore (#737.15, giro 2).
+function parte(n) {
+  const s = getComputedStyle(n);
+  return !vero(n) && s.display.startsWith('inline') && !puntatoreProprio(n, s);
+}
+
+// Premuto la prima volta `prima`, adesso `ora`: dentro `prima` è lo stesso pulsante salvo un altro pulsante in mezzo;
+// attorno lo è solo il riquadro più vicino a un suo pezzo, mai la pagina, la barra o il carrello che lo contengono.
+function stessoRiquadro(prima, ora) {
+  if (prima === ora) return true;
+  if (!prima || !ora) return false;
+  try {
+    if (prima.contains(ora)) {
+      for (let n = ora; n && n !== prima; n = n.parentElement) if (vero(n) || puntatoreProprio(n, getComputedStyle(n))) return false;
+      return true;
+    }
+    return ora.contains(prima) && attorno(ora, prima);
+  } catch (_) { return false; }
+}
+
+function attorno(fuori, dentro) {
+  if (fuori === document.body || fuori === document.documentElement || troppoGrande(fuori)) return false;
+  let n = dentro.parentElement;
+  while (n && n !== fuori && !vero(n) && !sembraPulsante(n, getComputedStyle(n))) n = n.parentElement;
+  if (n !== fuori) return false;
+  const s = getComputedStyle(fuori);
+  return (vero(fuori) || sembraPulsante(fuori, s)) && (parte(dentro) || (!vero(dentro) && puntatoreProprio(fuori, s)));
+}
+
 // Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
 function firma(el) {
   const r = el.getBoundingClientRect();
+  const s = getComputedStyle(el);
+  const pagina = el === document.body || el === document.documentElement;
   return {
     tag: el.localName,
+    vero: vero(el),
+    parte: parte(el),
+    proprio: puntatoreProprio(el, s),
+    pulsante: !pagina && !troppoGrande(el) && (vero(el) || sembraPulsante(el, s)),
     testo: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
     x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height,
   };
 }
 
-function stessoPulsante(a, b) {
-  if (!a || !b || a.tag !== b.tag || a.testo !== b.testo) return false;
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
-  return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h;
+const contiene = (f, p) => p.x >= f.x - 1 && p.y >= f.y - 1 && p.x + p.w <= f.x + f.w + 1 && p.y + p.h <= f.y + f.h + 1;
+
+// Ridisegnato, la stessa regola di stessoRiquadro sulle firme: dentro conta, attorno solo intorno a un pezzo.
+function stessoPulsante(prima, ora) {
+  if (!prima || !ora) return false;
+  if (prima.tag === ora.tag && prima.testo === ora.testo) {
+    const cx = ora.x + ora.w / 2;
+    const cy = ora.y + ora.h / 2;
+    return cx >= prima.x && cx <= prima.x + prima.w && cy >= prima.y && cy <= prima.y + prima.h;
+  }
+  if (prima.vero || ora.vero) return false;
+  if (contiene(prima, ora)) return Boolean(!ora.proprio && ora.testo && prima.testo.includes(ora.testo));
+  if (contiene(ora, prima)) return Boolean(ora.pulsante && (prima.parte || ora.proprio) && prima.testo && ora.testo.includes(prima.testo));
+  return false;
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
@@ -128,7 +176,7 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     if (e.type !== 'click' || !aperte.length) return;
     const el = pulsanteDi(percorso);
     if (!el) return;
-    let a = aperte.find((x) => x.el.deref() === el);
+    let a = aperte.find((x) => stessoRiquadro(x.el.deref(), el));
     if (!a) {
       let qui = null;
       try { qui = firma(el); } catch (_) {}
@@ -161,7 +209,7 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     if (!r || !el) return;
     let f = null;
     try { f = firma(el); } catch (_) {}
-    const i = aperte.findIndex((x) => x.el.deref() === el);
+    const i = aperte.findIndex((x) => stessoRiquadro(x.el.deref(), el));
     if (i >= 0) aperte.splice(i, 1);
     aperte.push({ el: new WeakRef(el), firma: f, nome: r.nome, url: r.url });
     if (aperte.length > 16) aperte.shift();

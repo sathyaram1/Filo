@@ -230,7 +230,8 @@ test('Alt+S in incognito su una pagina ancora in caricamento la salva nella sess
     await apriIncognitoCon(app, shell, url);
     await expect.poll(() => apertaInIncognito(app, url), { timeout: 8000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 800));
-    await altSInIncognitoSalvaNellaSessione(app, url, 'Segreta lenta');
+    // Su una macchina carica il titolo può non essere ancora arrivato: allora la carta porta l'indirizzo (#2934).
+    await altSInIncognitoSalvaNellaSessione(app, url, /Segreta lenta|localhost/);
   } finally {
     for (const res of attese.splice(0)) { try { res.end(''); } catch (_) {} }
     server.closeAllConnections?.();
@@ -283,11 +284,85 @@ async function finestrellaInIncognito(app, shell, openTab, testServer) {
 
 test('«Salva immagine» da una finestrella di accesso in incognito va fra gli scaricamenti dell\'incognito, non della normale', async ({ app, shell, openTab, testServer }) => {
   const { foto, dallaFinestrella, incShell } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  // Il tasto destro dell'utente sulla foto: da un sito lo scaricamento vuole un gesto (#1822).
+  await app.evaluate(async ({ webContents }) => {
+    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes('client_id=filo1806&'));
+    const b = await wc.executeJavaScript('(() => { const r = document.getElementById("foto").getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()');
+    const p = { x: b.x, y: b.y, button: 'right', clickCount: 1 };
+    wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
+    wc.sendInputEvent({ type: 'mouseDown', ...p });
+    wc.sendInputEvent({ type: 'mouseUp', ...p });
+  });
   const r = await dallaFinestrella({ type: 'download_image', url: foto, kind: 'image' });
   expect(r && r.ok, JSON.stringify(r)).toBe(true);
   const elenco = (p) => p.evaluate(async () => ((await window.filoShell.message({ type: 'downloads_list' })).items || []).map((x) => x.url));
   await expect.poll(() => elenco(incShell), { timeout: 10000, message: 'lo scaricamento dell\'incognito deve mostrarla' }).toContain(foto);
   expect(await elenco(shell), 'la finestra normale non vede lo scaricamento dell\'incognito').not.toContain(foto);
+});
+
+// #2866 — Alt+S premuto in una vista di Filo dentro la finestrella (lo strato del menu, collegato come i riquadri) non
+// salva e non chiude niente dietro: né nella finestra normale né la scheda in incognito che aspetta l'accesso.
+test.describe('scorciatoie dalla finestrella', () => {
+  test.use({ stratoDelMenu: true });
+  test('Alt+S da una finestrella di accesso in incognito non salva né chiude le schede dietro', async ({ app, shell, openTab, testServer }) => {
+    await finestrellaInIncognito(app, shell, openTab, testServer);
+    const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+    const prima = await schede();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+      const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+      const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
+      if (!wc || wc.isLoading()) return false;
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'S', modifiers: ['alt'] });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'S', modifiers: ['alt'] });
+      return true;
+    }), { timeout: 10000 }).toBe(true);
+    // Oltre l'attesa della pagina (3,5 s) dopo cui il main salva da sé.
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await schede()).toEqual(prima);
+    const salvate = await app.evaluate(async () => ({
+      disco: (await globalThis.SN_SAVED_PAGES.list()).length,
+      sessione: await globalThis.__filoStorage.runIncognito(async () => (await globalThis.SN_SAVED_PAGES.list()).length),
+    }));
+    expect(salvate).toEqual({ disco: 0, sessione: 0 });
+  });
+
+  // #2866.1 — le lettere del doppio Ctrl battute nello stesso punto seguono la regola dei tasti.
+  test('Ctrl, Ctrl e A o F da una finestrella di accesso in incognito non salvano la scheda dietro né mettono la finestra a schermo intero', async ({ app, shell, openTab, testServer }) => {
+    await finestrellaInIncognito(app, shell, openTab, testServer);
+    const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+    const prima = await schede();
+    const doppioCtrl = (lettera) => app.evaluate(async ({ BrowserWindow }, k) => {
+      const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+      const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
+      if (!wc || wc.isLoading()) return false;
+      const pausa = () => new Promise((r) => setTimeout(r, 40));
+      for (let i = 0; i < 2; i++) {
+        wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] });
+        await pausa();
+        wc.sendInputEvent({ type: 'keyUp', keyCode: 'Control' });
+        await pausa();
+      }
+      wc.sendInputEvent({ type: 'keyDown', keyCode: k });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: k });
+      return true;
+    }, lettera);
+    await expect.poll(() => doppioCtrl('A'), { timeout: 10000 }).toBe(true);
+    await new Promise((r) => setTimeout(r, 800));
+    expect(await doppioCtrl('F')).toBe(true);
+    // Oltre l'attesa della pagina (3,5 s) dopo cui il main salva da sé.
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await schede()).toEqual(prima);
+    const salvate = await app.evaluate(async () => ({
+      disco: (await globalThis.SN_SAVED_PAGES.list()).length,
+      sessione: await globalThis.__filoStorage.runIncognito(async () => (await globalThis.SN_SAVED_PAGES.list()).length),
+    }));
+    expect(salvate).toEqual({ disco: 0, sessione: 0 });
+    const aSchermoIntero = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .filter((w) => w.isFullScreen()).map((w) => (w._filoTabs ? (w._filoIncognito ? 'incognito' : 'normale') : 'finestrella')));
+    expect(aSchermoIntero).toEqual([]);
+  });
 });
 
 // Le due direzioni: quale finestra venga prima nell'elenco di Electron cambia a runtime, e il ripiego sbagliato ne

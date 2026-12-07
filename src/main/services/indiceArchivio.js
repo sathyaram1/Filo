@@ -10,11 +10,6 @@ const RIPRESA_MAX_MS = 15 * 60_000;
 // Un errore irrisolvibile non si riprova da solo prima di questo: niente ciclo, ma i crediti ricaricati si vedono.
 const FERMO_MS = 60 * 60_000;
 
-function statoDi(err) {
-  const s = Number(err && err.status);
-  return Number.isFinite(s) ? s : 0;
-}
-
 require('./modelGate');
 
 // Riprovare o fermarsi lo decide la regola del cancello dei modelli, la stessa delle altre code: qui solo i crediti.
@@ -24,13 +19,16 @@ function tipoErrore(err, { crediti = null } = {}) {
 }
 
 // Perché si è fermato, per l'avviso: 'crediti', 'modello' (non esiste più), 'limite' (di spesa), 'politica' (nessun
-// fornitore ammesso lo serve), 'rifiuto'.
+// fornitore ammesso dalle regole di Filo), 'fornitori' (li esclude l'account, per esempio la sua privacy), 'rifiuto'.
+// Lo dice l'etichetta che il collegamento col fornitore mette sull'errore, mai il testo (#1812.1).
+const DAI_FORNITORI = new Set(['DATA_POLICY', 'NO_PROVIDER_ALLOWED']);
 function motivoFermo(err, { crediti = null } = {}) {
   if (crediti && crediti(err)) return 'crediti';
-  if (err && err.code === 'LIMIT_REACHED') return 'limite';
-  if (err && err.code === 'NO_ALLOWED_HOST') return 'politica';
-  const s = statoDi(err);
-  if (s === 404 || /model.{0,40}(not (found|exist)|does not exist|unknown|invalid)|no endpoints/i.test(String((err && err.message) || ''))) return 'modello';
+  const codice = err && err.code;
+  if (codice === 'LIMIT_REACHED') return 'limite';
+  if (codice === 'NO_ALLOWED_HOST') return 'politica';
+  if (codice === 'MODEL_UNAVAILABLE') return 'modello';
+  if (DAI_FORNITORI.has(codice)) return 'fornitori';
   return 'rifiuto';
 }
 

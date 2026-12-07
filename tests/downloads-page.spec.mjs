@@ -71,7 +71,7 @@ test('la pagina Scaricamenti elenca un download recente con le sue azioni', asyn
     await expect(menu.principale).toBeVisible();
     await expect(menu.voce('Copia percorso')).toBeVisible();
     await expect(menu.voce('Ri-scarica')).toBeVisible();
-    await expect(menu.voce('Rimuovi dalla lista')).toBeVisible();
+    await expect(menu.voce('Rimuovi')).toBeVisible();
     // Chiudi il menu (clic fuori) per non interferire col passo dopo.
     await dl.locator('h1').click();
     await expect(menu.pannelli).toHaveCount(0);

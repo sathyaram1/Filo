@@ -162,33 +162,37 @@ async function giroOra(st) {
   // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
   const { attesaMs } = await opzioni();
   if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
-  const conTurno = await leggiEFai(st);
+  const rileggi = await leggiEFai(st);
   if (osservate.get(st.id) !== st) return;
-  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno sì,
-  // e dopo un turno si rilegge comunque.
+  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno o fra
+  // le due letture sì: dopo si rilegge comunque.
   st.n = await contatore(st);
-  st.primo = conTurno ? Date.now() : 0;
+  st.primo = rileggi ? Date.now() : 0;
   st.ultimo = st.primo;
 }
 
+// true = c'è da rileggere: dopo un turno, o con righe arrivate mentre Filo guardava.
 async function leggiEFai(st) {
   const arrivo = st.primo;
   const prima = await leggi(st);
-  if (!prima) return;
+  if (!prima) return false;
   const ultima = st.ultima || prima;
   st.ultima = prima;
-  if (!st.viste) { st.viste = O().segna(null, prima); return; }
+  if (!st.viste) { st.viste = O().segna(null, prima); return false; }
   const candidate = O().senzaScorrevoli(O().nuove(st.viste, prima), ultima, prima);
-  if (!candidate.length) { st.viste = O().segna(st.viste, prima); return; }
+  if (!candidate.length) { st.viste = O().segna(st.viste, prima); return false; }
   await new Promise((ok) => setTimeout(ok, STABILE_MS));
   const dopo = (await leggi(st)) || prima;
   st.ultima = dopo;
-  const nuove = O().stabili(candidate, dopo);
-  st.viste = O().segna(O().segna(st.viste, prima), dopo);
-  if (!nuove.length || osservate.get(st.id) !== st) return;
+  const esito = O().dopoLaRilettura(st.viste, prima, dopo, candidate);
+  const { nuove } = esito;
+  st.viste = esito.viste;
+  if (osservate.get(st.id) !== st) return false;
+  if (!nuove.length) return esito.rileggi;
   if (O().troppe(nuove)) {
+    st.viste = O().segna(st.viste, dopo);
     await riga(st, `La pagina di ${st.sito} è cambiata quasi tutta (${nuove.length} righe nuove insieme): la prendo come nuovo punto di partenza, senza fare niente.`);
-    return;
+    return false;
   }
   const { turniOra } = await opzioni();
   const ora = Date.now();
@@ -242,13 +246,45 @@ async function turno(st, testo, arrivo) {
 function daOsservatore({ chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
   if (turnoDellUtente === true) return false;
   if (chatId && chatDiOsservatore.has(String(chatId))) return true;
-  return (Array.isArray(fontiLette) ? fontiLette : []).some((f) => f && String(f.chiave || '').startsWith('osserva:'));
+  return O().haLettoUnaScheda(fontiLette);
+}
+
+// Le impostazioni che l'azione scriverebbe toccano i freni dell'osservazione? Una preferenza, l'annullo di un cambio,
+// il ripristino di serie: le tre strade della chat che scrivono `osserva`.
+async function frenaLOsservazione(action, type) {
+  if (type === 'IMPOSTA_PREFERENZA') {
+    const s = globalThis.SN_PREF.setterDellaChiave(action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza);
+    return !!s && O().toccaIFreni(s.scrive);
+  }
+  if (type === 'ANNULLA_CAMBIO') {
+    const b = await require('./registroCambi').livelloDi(require('./porteUscita').idDelCambio(action));
+    return !!b && O().toccaIFreni(b.chiavi);
+  }
+  if (type === 'PULSANTE_PREFERENZE' && globalThis.SN_PULSANTI_PREFERENZE?.pulsanteDi(action) === 'ripristina_tutto') {
+    const C = globalThis.SN_CONST;
+    const ora = await opzioni();
+    const serie = C.opzioniOsserva(undefined);
+    return ora.attesaMs !== serie.attesaMs || ora.turniOra !== serie.turniOra;
+  }
+  return false;
+}
+
+// Il no a un turno nato dall'osservatore che accende, spegne o frena l'osservazione; '' = passa.
+async function negatoAllOsservatore(action, { chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
+  const type = String((action && action.type) || '').toUpperCase();
+  if (!['OSSERVA_SCHEDA', 'IMPOSTA_PREFERENZA', 'ANNULLA_CAMBIO', 'PULSANTE_PREFERENZE'].includes(type)) return '';
+  if (!daOsservatore({ chatId, fontiLette, turnoDellUtente })) return '';
+  if (type === 'OSSERVA_SCHEDA') return 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
+  try {
+    if (!(await frenaLOsservazione(action, type))) return '';
+  } catch (_) { /* non si sa giudicare: vale come un freno toccato */ }
+  return 'un messaggio arrivato in una scheda osservata non cambia i freni dell\'osservazione (attesa e turni in un\'ora): lo fa solo l\'utente';
 }
 
 function stato() {
   return [...osservate.values()].map((s) => ({ id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice() }));
 }
 
-const api = { accendi, spegni, schedaChiusa, daOsservatore, stato, GIRO_MS, STABILE_MS };
+const api = { accendi, spegni, schedaChiusa, daOsservatore, negatoAllOsservatore, stato, GIRO_MS, STABILE_MS };
 globalThis.SN_OSSERVA_MAIN = api;
 module.exports = api;

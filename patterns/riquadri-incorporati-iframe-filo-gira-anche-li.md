@@ -43,12 +43,16 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   **Chi tocca comunque** (la pagina, un messaggio, uno script in ogni frame) non
   spegne più Filo per sempre (#1438, #1560.1): Electron non lancia il preload sul
   documento vuoto di un sottoframe, e la finestra riusata tiene quel mondo
-  isolato vuoto. A caricamento finito il main lo dice a chi lo ospita
-  (`did-frame-finish-load`), che guarda nel mondo isolato del figlio e, se Filo
+  isolato vuoto. Appena il documento c'è il main lo dice a chi lo ospita
+  (`did-frame-navigate`, e di nuovo al load per chi al commit non aveva ancora
+  Filo): aspettare il load lasciava il riquadro muto finché arrivava l'ultima
+  immagine, o per sempre (#1726.1). Chi lo ospita guarda nel mondo isolato del figlio e, se Filo
   manca, ve lo fa partire col suo IPC in prestito: `src/preload/riquadri-ospitati.js`,
   lato main `src/main/services/riquadriOspitati.js` (i messaggi portano il segno
   del riquadro, `frame.send` al riquadro passa dal genitore). Lì dentro Filo
-  arriva dopo gli script del riquadro: la regola del non toccare resta. Sentinella
+  arriva dopo gli script del riquadro: la regola del non toccare resta. Con regole
+  strette sugli script (niente codice da testo, tipi fidati: posta, editor) la
+  compilazione di chi ospita passa lo stesso, e la prova lo tiene. Sentinella
   `tests/unit/riquadriInArrivo.test.mjs`; prove `tests/riquadro-in-arrivo.spec.mjs`,
   `tests/riquadro-toccato.spec.mjs` e `tests/iframe-context-menu.spec.mjs`.
 
@@ -149,13 +153,14 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   documento senza preload può essere uno di quelli: lì al load si preparano solo
   i vuoti. Uno che va su un'altra origine sì: avrà una
   finestra nuova. Restano scoperti, per indice, gli script di un documento della
-  stessa origine (`srcdoc` compreso) che girano prima del suo `load`, e un
+  stessa origine (`srcdoc` compreso) che girano prima del suo `load`, anche per
+  GPC e gli altri corpi dei riquadri vuoti (lì vale l'header, #1805.2), e un
   indirizzo che non arriva mai (un 204) o è lento: coprirli toglie a quei
-  riquadri il preload, e Filo vi arriva solo a caricamento finito da chi li
-  ospita. In Automatico restano aperti per scelta dell'owner (Automatico
+  riquadri il preload, e Filo vi arriva solo da chi li ospita, quando il loro
+  documento c'è. In Automatico restano aperti per scelta dell'owner (Automatico
   promette nessun impatto). In Privacy massima (D-221) un riquadro inserito da uno
   script si copre appena entra, fuori dai siti con accessi esenti: Filo vi arriva
-  a caricamento finito. Uno scritto nell'HTML resta scoperto finché carica
+  da chi lo ospita, al commit del documento. Uno scritto nell'HTML resta scoperto finché carica
   (coprirlo varrebbe per ogni riquadro del sito, costo che l'owner non ha scelto),
   e uno ancora vuoto dopo qualche secondo si copre. Scoperti per scelta dell'owner anche gli script di un
   documento che un riquadro già nella pagina riceve da un indirizzo `javascript:`

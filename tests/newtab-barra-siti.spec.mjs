@@ -440,6 +440,83 @@ test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasc
   await expect(page.locator('#dashFlash')).toContainText('Download è nel «+»');
 });
 
+const PIENI = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' }));
+const cellaApp = (page, id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
+// Col mouse, dentro la home: presa in `presa` (dall'angolo in alto a sinistra, di serie il centro) e lasciata al centro di `a`.
+async function trascinaInHome(page, da, a, presa) {
+  await da.scrollIntoViewIfNeeded();
+  const s = await da.boundingBox();
+  const t = await a.boundingBox();
+  const x0 = s.x + (presa ? presa.x : s.width / 2);
+  const y0 = s.y + (presa ? presa.y : s.height / 2);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + ((t.x + t.width / 2) - x0) * i / 8, y0 + ((t.y + t.height / 2) - y0) * i / 8);
+  await page.mouse.up();
+}
+
+// #2887.1 — dentro la home, a griglia piena, un'app presa dal «+» o una carta di destra lasciate sopra un'app ne prendono il
+// posto: quell'app va nel «+», e l'avviso lo dice.
+test('#2887.1 a griglia piena un sito preso dal «+» lasciato su Memorie e l\'Editor lasciato su Cerca: l\'avviso nomina l\'app finita nel «+»', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await conCollegamenti(app, PIENI);
+  await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0, { timeout: 10_000 });
+  const memorie = Number(await cellaApp(page, 'cronologia').getAttribute('data-cella'));
+  await page.locator('#altroPiu').click();
+  const dalPiu = page.locator('#altroFuori .dash-altro-app[aria-label="Pieno 19"]');
+  await expect(dalPiu).toBeVisible();
+  await trascinaInHome(page, dalPiu, cellaApp(page, 'cronologia'));
+  await expect.poll(() => postoDi(page, 'Pieno 19'), { timeout: 8000 }).toBe(memorie);
+  await expect(cellaApp(page, 'cronologia')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Memorie è nel «+»: le app della home sono piene');
+  await scatta(page, 'griglia-piena-dal-piu');
+  if (await page.locator('#altroFuori').isVisible()) await page.locator('#altroPiu').click();
+
+  const cerca = Number(await cellaApp(page, 'cerca').getAttribute('data-cella'));
+  await trascinaInHome(page, page.locator('#tieni .dash-carta[data-chiave="editor"]'), cellaApp(page, 'cerca'), { x: 40, y: 12 });
+  await expect.poll(async () => Number(await cellaApp(page, 'editor').getAttribute('data-cella')), { timeout: 8000 }).toBe(cerca);
+  await expect(cellaApp(page, 'cerca')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Cerca nel filo è nel «+»: le app della home sono piene');
+});
+
+// #2887.1 — a parole, a griglia piena: un sito del «+» messo al posto di un'app la manda nel «+». La riga della chat lo dice
+// con la frase dell'avviso, e Filo legge il nome per dirlo nella risposta.
+const ultimoEsito = async (app) => {
+  const c = await chiamateAlModello(app);
+  const t = [...(c[c.length - 1] || [])].reverse().find((m) => m.role === 'tool');
+  return String(t && t.content);
+};
+async function aParoleNelPiu(app, nome, chiamata, spinta, titolo) {
+    const page = await conCollegamenti(app, PIENI);
+    await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0, { timeout: 10_000 });
+    await modelloFinto(app, [{ toolCalls: [{ id: 'c1', ...chiamata }] }, { text: 'Fatto.' }]);
+    try {
+      await page.locator('#input').fill('metti il sito al posto di quell\'app');
+      await page.locator('#sendBtn').click();
+      await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toHaveCount(1, { timeout: 15_000 });
+      await expect.poll(async () => (await app.evaluate(async () => (await chrome.storage.local.get('filo_carte_home')).filo_carte_home)).riposti).toContain(spinta);
+      await expect(cellaApp(page, spinta)).toHaveCount(0);
+      const esito = await ultimoEsito(app);
+      expect(esito).toContain('è nel «+»: le app della home sono piene');
+      expect(esito).toContain(titolo);
+      // Aperto il blocco del turno, la riga dell'azione lo dice con la frase dell'avviso della home.
+      await page.locator('.dash-activity-head').last().click();
+      const riga = page.locator('#bubbles').getByRole('button', { name: `· ${titolo} è nel «+»: le app della home sono piene` });
+      await expect(riga).toBeVisible();
+      // Il blocco si apre con un'animazione: la foto aspetta la riga ferma.
+      await riga.hover();
+      await scatta(page, `chat-nel-piu-${nome}`);
+    } finally { await ripristina(app); }
+}
+test('#2887.1 a parole (CARTA_HOME) a griglia piena: Cerca nel filo mandato nel «+» lo dicono la riga della chat e Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await aParoleNelPiu(app, 'CARTA_HOME', { name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'Pieno 18', posto: 1 }) }, 'cerca', 'Cerca nel filo');
+});
+test('#2887.1 a parole (BARRA_SITI) a griglia piena: Memorie mandata nel «+» la dicono la riga della chat e Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await aParoleNelPiu(app, 'BARRA_SITI', { name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'sposta', voce: 'Pieno 19', prima_di: 'Memorie' }) }, 'cronologia', 'Memorie');
+});
+
 // #2711.2 — un backup importato con la home aperta: i suoi siti sono subito fra le app, senza ricaricare.
 test('#2711.2 importo un backup con dei siti e la home aperta li mostra subito fra le app', async ({ app, openTab }) => {
   test.setTimeout(90_000);
