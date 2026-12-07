@@ -1028,7 +1028,7 @@ const TUTTI = '*';
 // Quello di un solo file no: accettato il file, il sito avvisa ancora (#965.2).
 function chiudi(mappa, scope, segnali) {
   const elenco = Array.isArray(segnali) && segnali.length ? segnali : [TUTTI];
-  const soloFile = elenco.every((s) => /^(double_extension|auto_download):/.test(String(s)));
+  const soloFile = elenco.every(eDiFile);
   if (!mappa.has(scope)) mappa.set(scope, new Set());
   if (!soloFile) mappa.get(scope).add(SOLO_SITO);
   for (const s of elenco) mappa.get(scope).add(s);
