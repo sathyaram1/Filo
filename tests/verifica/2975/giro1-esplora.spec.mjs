@@ -60,10 +60,10 @@ test('dal tasto destro su una scheda non attiva: la copia nasce subito dopo, att
   expect(dopo.activeId).toBe(dopo.tabs[idx + 1].id);
   // La barra disegna lo stesso ordine.
   await expect.poll(async () => (await shell.evaluate(() => document.querySelectorAll('.tab').length))).toBe(dopo.tabs.length);
-  const titoli = await shell.evaluate(() => [...document.querySelectorAll('.tab')].map((el) => el.textContent.trim()));
-  console.log('titoli', JSON.stringify(titoli));
-  expect(titoli[idx + 1]).toContain('P2');
-  expect(titoli[idx + 2]).toContain('P3');
+  const titoli = () => shell.evaluate(() => [...document.querySelectorAll('.tab')].map((el) => el.textContent.trim()));
+  await expect.poll(async () => (await titoli())[idx + 1], { timeout: 10_000 }).toContain('P2');
+  console.log('titoli', JSON.stringify(await titoli()));
+  expect((await titoli())[idx + 2]).toContain('P3');
   await shell.screenshot({ path: 'tests/.shots/verifica-2975-barra.png' }).catch(() => {});
   // L'ordine resta dopo il caricamento della copia, e la sessione salvata lo tiene.
   await sleep(1500);
