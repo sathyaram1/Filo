@@ -229,6 +229,6 @@ function crea({
 
 module.exports = {
   crea, daChiedere, indirizziDi, dichiarataDa, indirizzoWeb, statoIcona, esitoIcona, conEsito,
-  RIPROVA_PRIMA_MS, RIPROVA_MAX_MS, ...crea(),
+  RIPROVA_PRIMA_MS, RIPROVA_MAX_MS, ASSENTE, ...crea(),
 };
 if (process.env.NODE_ENV === 'test') globalThis.__filoIconeVecchie = module.exports;
