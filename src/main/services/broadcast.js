@@ -94,6 +94,7 @@ module.exports = {
   broadcastToTabs,
   broadcastToFiloPages,
   ambitoDellaFinestra,
+  annunciaAlLato,
   annunciaCarteHome,
   annunciaBarraSiti,
   annunciaIconaScheda,
