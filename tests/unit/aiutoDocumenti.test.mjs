@@ -223,6 +223,6 @@ test('il file dell\'Aiuto si trascina solo col tasto del mouse giù', async () =
   } finally {
     if (prima) require.cache[elettrone] = prima; else delete require.cache[elettrone];
     Aiuto.configura({ fileDaAprire: (p) => require('../../src/main/services/documentiIndice.js').fileDaAprire(p) });
-    rmSync(cartella, { recursive: true, force: true });
+    togliCartella(cartella);
   }
 });
