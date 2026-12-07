@@ -19,6 +19,7 @@ const MICROFONO = chiama({ audio: true });
 const FOTOCAMERA = chiama({ video: true });
 
 const esitiDi = (page) => page.evaluate(() => window.__esiti || []);
+const statoPermesso = (page, nome) => page.evaluate((n) => navigator.permissions.query({ name: n }).then((s) => s.state), nome);
 const attiva = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
 const scelteDi = (shell, id) => shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
 
