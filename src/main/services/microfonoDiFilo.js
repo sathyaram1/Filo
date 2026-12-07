@@ -89,8 +89,18 @@ async function apri(wc, BrowserWindow) {
     return { ok: false, errore: String((esito && esito.errore) || 'NotAllowedError').slice(0, 40) };
   }
   if (!vivo(wc)) { const cc = cornice(win); if (cc) cc.send('shell:microfono', { azione: 'chiudi', id }); return { ok: false, errore: 'AbortError' }; }
-  aperti.set(id, { wc, win });
+  aperti.set(id, { wc, win, scheda: sotto ? sotto.wc : wc });
   return { ok: true, id, rate: Number(esito.rate) || 16000 };
+}
+
+// L'audio va alla pagina solo finché l'utente guarda la sua scheda: passata a un'altra, o con la finestra ridotta a
+// icona, l'ascolto si chiude al primo campione (#1822.1).
+function schedaInVista(a) {
+  try {
+    const tm = a.win && !a.win.isDestroyed() && a.win._filoTabs;
+    const tab = tm && tm.tabs.find((t) => t && t.view && t.view.webContents === a.scheda);
+    return Boolean(tab && tm.inVista(tab.id));
+  } catch (_) { return false; }
 }
 
 function dallaCornice(event, id) {
