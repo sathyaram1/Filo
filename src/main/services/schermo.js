@@ -541,8 +541,7 @@ function crea({ sistema = null } = {}) {
       return immagineDa(r.ok ? r.img : null);
     }
     if (f.tipo === SELETTORE || f.tipo === 'schermo') return catturaConFilo(f);
-    const fonti = await fontiVere({ tipi: ['window'], lato: latoCattura() });
-    const trovata = fonti.find((x) => x.id === f.id);
+    const trovata = (await fontiVere('window', latoCattura())).find((x) => x.id === f.id);
     if (!trovata) return { errore: 'non è più aperta' };
     return immagineDa(trovata.immagine);
   }
