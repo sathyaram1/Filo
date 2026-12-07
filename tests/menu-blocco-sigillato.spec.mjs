@@ -98,6 +98,11 @@ test('un\'immagine negli appunti entra nel campo ricco del blocco sigillato come
   await tastoDestroNelBlocco(page, 'ce');
   await menu.incolla.click();
   await expect.poll(() => page.evaluate(() => window.__dentro().html), { timeout: 5000 }).toContain('<img');
+  // La stessa immagine dalla cronologia degli appunti, come la sceglie la sua voce del menu.
+  await tastoDestroNelBlocco(page, 'ce');
+  await page.keyboard.press('Escape');
+  await nelMondoDiFilo(app, page, (u) => globalThis.SN_ACTIONS.pasteHistoryEntry({ type: 'image', dataUrl: u, description: 'quadrato' }, { giaInCima: true }), PNG);
+  await expect.poll(() => page.evaluate(() => (window.__dentro().html.match(/<img/g) || []).length), { timeout: 5000 }).toBe(2);
 
   // Una casella non prende immagini, dentro come fuori: il rifiuto si vede e il campo resta com'era.
   await tastoDestroNelBlocco(page, 'in');
