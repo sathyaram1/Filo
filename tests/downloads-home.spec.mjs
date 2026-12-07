@@ -244,46 +244,45 @@ async function salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tag, 
     const home = await finestraCon(app, 'filo://newtab');
     await expect(home.locator('.dash-carta[data-tipo="download"]', { hasText: nome })).toBeVisible({ timeout: 15_000 });
 
-    // #941.4 — Il file arriva mentre l'avviso di via è ancora a schermo: diventa «Scaricato», e la pagina non aggiunge
-    // il suo «salvato» in un altro angolo.
     srv.finisci();
     await expect.poll(() => statoDi(shell, nome), { timeout: 30_000 }).toBe('completed');
-    const fatto = vista.locator('.shell-notif', { hasText: `Scaricato: ${nome}` });
-    await expect(fatto).toBeVisible({ timeout: 8000 });
-    await expect(fatto.locator('.shell-notif-action', { hasText: 'Apri file' })).toBeVisible();
-    await expect(vista.locator('.shell-notif', { hasText: nome })).toHaveCount(1, { timeout: 1000 });
-    await page.waitForTimeout(1500);
-    await expect(page.locator('.sn-toast')).toHaveCount(0);
   } finally {
     await srv.close();
   }
 }
 
-// #941.4 — Se il trasferimento cade dopo il via, è lo stesso avviso a dirlo, con «Riprova»; la pagina non ripete l'errore.
-test('un video salvato dal tasto destro che cade dopo il via lo dice al posto dell’avviso di via', async ({ shell, openTab, testServer, avvisi }) => {
-  test.setTimeout(120_000);
-  const srv = await apriServerLento();
-  try {
-    const nome = 'filmato-caduto.mp4';
-    const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Pagina col video</title></head><body style="padding:40px">
-      <video id="m" src="${srv.base}/${nome}" preload="none" controls width="320" height="180" style="display:block;width:320px;height:180px;background:#333"></video></body></html>`);
-    await page.locator('#m').click({ button: 'right', position: { x: 20, y: 20 } });
-    await menuDi(page).locator('.sn-menu button', { hasText: 'Salva video come' }).click();
-    const vista = await avvisi();
-    await expect(avvisoDiVia(vista, nome)).toBeVisible({ timeout: 20_000 });
+// #941.4 — Il file arriva, o cade, mentre l'avviso di via è ancora a schermo: lo stesso avviso diventa «Scaricato» o
+// l'errore con «Riprova», e la pagina non aggiunge il suo messaggio in un altro angolo.
+for (const [come, nome, chiudi, stato, fine, azione] of [
+  ['arriva', 'filmato-arrivato.mp4', (srv) => srv.finisci(), 'completed', 'Scaricato: filmato-arrivato.mp4', 'Apri file'],
+  ['cade', 'filmato-caduto.mp4', (srv) => srv.rompi(), 'interrupted', 'Scaricamento non riuscito: filmato-caduto.mp4', 'Riprova'],
+]) {
+  test(`un video salvato dal tasto destro che ${come} dopo il via lo dice al posto dell’avviso di via`, async ({ shell, openTab, testServer, avvisi }) => {
+    test.setTimeout(120_000);
+    const srv = await apriServerLento();
+    try {
+      const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Pagina col video</title></head><body style="padding:40px">
+        <video id="m" src="${srv.base}/${nome}" preload="none" controls width="320" height="180" style="display:block;width:320px;height:180px;background:#333"></video></body></html>`);
+      await page.locator('#m').click({ button: 'right', position: { x: 20, y: 20 } });
+      await menuDi(page).locator('.sn-menu button', { hasText: 'Salva video come' }).click();
+      const vista = await avvisi();
+      await expect(avvisoDiVia(vista, nome)).toBeVisible({ timeout: 20_000 });
 
-    srv.rompi();
-    await expect.poll(() => statoDi(shell, nome), { timeout: 30_000 }).toBe('interrupted');
-    const caduto = vista.locator('.shell-notif', { hasText: `Scaricamento non riuscito: ${nome}` });
-    await expect(caduto).toBeVisible({ timeout: 8000 });
-    await expect(caduto.locator('.shell-notif-action', { hasText: 'Riprova' })).toBeVisible();
-    await expect(vista.locator('.shell-notif', { hasText: nome })).toHaveCount(1, { timeout: 1000 });
-    await page.waitForTimeout(1500);
-    await expect(page.locator('.sn-toast')).toHaveCount(0);
-  } finally {
-    await srv.close();
-  }
-});
+      chiudi(srv);
+      await expect.poll(() => statoDi(shell, nome), { timeout: 30_000 }).toBe(stato);
+      const finito = vista.locator('.shell-notif', { hasText: fine });
+      await expect(finito).toBeVisible({ timeout: 8000 });
+      await expect(finito.locator('.shell-notif-action', { hasText: azione })).toBeVisible();
+      await expect(vista.locator('.shell-notif', { hasText: nome })).toHaveCount(1, { timeout: 1000 });
+      if (come === 'arriva') await vista.locator('.shell-notif').screenshot({ path: join(SHOTS, 'download-941.4-scaricato-video.png') });
+      // La risposta alla pagina arriva subito dopo la fine: un suo «Video salvato» o errore sarebbe già a schermo.
+      await page.waitForTimeout(1500);
+      await expect(page.locator('.sn-toast')).toHaveCount(0);
+    } finally {
+      await srv.close();
+    }
+  });
+}
 
 // #941.2 — «Riprova» con la pagina di provenienza prende i byte dal main come un «Salva come…»: anche lì il via si dice.
 test('«Riprova» su un file grosso fermato dice di nuovo che è partito', async ({ shell, openTab, testServer, avvisi }) => {
