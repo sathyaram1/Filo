@@ -322,6 +322,11 @@
       ];
     }
     await setMemory({ ...mem, ...toccati });
+    // Tolta da quelle da riordinare, fra le nascoste c'è già: una seconda copia la rimetterebbe due volte.
+    if (daRiordinare) {
+      await setFonti(toccata(meta));
+      return ids;
+    }
     const n = { id: uuid(), testo: lezione.text, lezione: true, fonti: lf, nata: lezione.ts || null, tolta: ora, modulo: unite[0].modulo };
     meta.nascoste.push(n);
     await setFonti(toccata(meta));
