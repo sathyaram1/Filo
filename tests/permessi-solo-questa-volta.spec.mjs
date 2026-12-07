@@ -55,9 +55,12 @@ test('Solo questa volta dà il microfono alla pagina aperta, non si ricorda, e l
   await shell.screenshot({ path: 'tests/.shots/permesso-solo-questa-volta.png' });
   await expect(unaVolta).toBeEnabled();
   expect(await esitiDi(page), 'la pagina aspetta la risposta').toEqual([]);
+  expect(await statoPermesso(page, 'microphone'), 'prima della risposta è da chiedere').toBe('prompt');
   await unaVolta.click();
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
   await expect(barra).toBeHidden();
+  // #1824.1 — la pagina che chiede se ha già il microfono si sente dire sì, come in Chrome.
+  expect(await statoPermesso(page, 'microphone')).toBe('granted');
   const id = await attiva(shell);
   expect(await scelteDi(shell, id), 'niente fra le scelte del sito').toEqual([]);
 
