@@ -38,3 +38,18 @@ test('r1 Editor: cinque scatti di rotella da 53 (Linux) danno gli stessi valori 
   const rotella = await scattiSinteticiNelFoglio(page, 53, 5);
   expect(rotella).toEqual(tasti);
 });
+
+test('pizzico lento nel foglio', async ({ openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForTimeout(1500);
+  const v = await page.evaluate(() => {
+    const doc = document.getElementById('doc');
+    const r = doc.getBoundingClientRect();
+    for (let i = 0; i < 30; i++) {
+      doc.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -3, clientX: r.left + 50, clientY: r.top + 50 }));
+    }
+    return { zoom: doc.style.zoom, sn: typeof window.SN_ZOOM };
+  });
+  expect(v).toEqual({ zoom: '', sn: 'object' });
+});
