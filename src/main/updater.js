@@ -149,10 +149,10 @@ function fileDi(v) {
 }
 // Le versioni dimenticate in questa sessione: la loro carta resta nascosta anche prima che la fila la chiuda.
 const senzaInstallatore = new Set();
-function installatoreSparito(v) {
+// L'unica risposta a «l'installatore di `v` non c'è più?» per sessione, carta e apertura: `f` lo passa chi ha già il ricordo.
+function installatoreSparito(v, f = fileDi(v)) {
   if (!v) return false;
   if (senzaInstallatore.has(v)) return true;
-  const f = fileDi(v);
   if (!f) return false;
   try { return !fs.statSync(f).isFile(); } catch (_) { return true; }
 }
