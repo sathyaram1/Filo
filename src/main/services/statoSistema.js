@@ -903,7 +903,7 @@ function radioLetta(voce, acceso) {
 // Il lettore dorme quando nessuno guarda (home chiusa, o l'utente fermo davanti): la rete che cade, e su Linux la
 // batteria, si vedono senza processi; il resto con una lettura intera che poi si spegne, e quando la decide solo
 // guardiaPeriodica. Ogni dieci minuti, alla corrente come a batteria e su ogni sistema (il Bluetooth non dà segnali
-// senza leggerlo, D-176); ogni minuto con una home in vista, perché l'utente fermo veda la batteria scendere e salire (#873.1).
+// senza leggerlo, D-176); ogni minuto con una home in vista e una batteria, perché l'utente fermo la veda scendere e salire (#873.1).
 const GUARDIA_MS = 30 * 1000;
 const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
 const LETTURA_RADA_MS = 60 * 1000;
@@ -912,7 +912,12 @@ let letturaRadaMs = LETTURA_RADA_MS;
 let guardia = null;
 let ultimaGuardia = 0;
 let guardiaInProva = false;
-// `homeInVista`: una home in vista con lo schermo sbloccato e la batteria che non si legge già da file.
+// La lettura al minuto serve solo a mostrare una batteria che c'è e non si legge già da file: un fisso resta ai dieci minuti (#1696.2).
+function letturaRada(inVista, batteria, daFile) {
+  const c = (x) => !!x && Number.isFinite(x.livello);
+  return !!inVista && c(batteria) && !c(daFile);
+}
+// `homeInVista`: vero quando letturaRada lo dice.
 function guardiaPeriodica(ora, ultimaLettura, { homeInVista = false } = {}) {
   return ora - (Number(ultimaLettura) || 0) >= (homeInVista ? letturaRadaMs : GUARDIA_PERIODICA_MS);
 }
@@ -949,7 +954,7 @@ function guarda() {
       ritocca({ ...stato, batteria: { ...stato.batteria, livello: daFile.livello, inCarica: daFile.inCarica } });
     }
   }
-  const homeInVista = inVista && !(daFile && Number.isFinite(daFile.livello));
+  const homeInVista = letturaRada(inVista, b, daFile);
   if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0), { homeInVista })) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
@@ -1208,6 +1213,7 @@ globalThis.SN_SISTEMA_MAIN = api;
 module.exports = {
   ...api,
   guardiaPeriodica,
+  letturaRada,
   GUARDIA_PERIODICA_MS,
   LETTURA_RADA_MS,
   GIRO_MS,

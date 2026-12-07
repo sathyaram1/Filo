@@ -84,6 +84,17 @@ test('home dietro un\'altra scheda e utente fermo: nessuna lettura al minuto', a
   expect(await app.evaluate(() => globalThis.__lettureFinte), 'senza una home in vista si legge ogni dieci minuti').toBe(lettePrima);
 });
 
+test('fisso senza batteria, utente fermo davanti alla home: nessuna lettura al minuto (#1696.2)', async ({ app, openTab }) => {
+  await computerFinto(app, { ...LETTURA(0), batteria: null });
+  const page = await openTab(NEWTAB);
+  await expect(voce(page, 'rete')).toBeVisible({ timeout: 10_000 });
+  await expect(voce(page, 'batteria')).toHaveCount(0);
+  const giro = await utenteFermo(app);
+  const lettePrima = await app.evaluate(() => globalThis.__lettureFinte);
+  await new Promise((r) => setTimeout(r, giro * 2));
+  expect(await app.evaluate(() => globalThis.__lettureFinte), 'senza batteria si legge ogni dieci minuti').toBe(lettePrima);
+});
+
 test('Linux: col livello letto dal file la home si aggiorna senza nessuna lettura del sistema', async ({ app, openTab }) => {
   await computerFinto(app, LETTURA(30));
   const page = await openTab(NEWTAB);
