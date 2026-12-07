@@ -31,6 +31,17 @@ const pausa = Number(caso.pausaMs) || 60;
 const passi = Number(caso.passi) || 8;
 const audioSolo = argv.includes('ba[ext=m4a]/ba/b');
 
+// `caso.aspetta`: dopo i primi byte il video resta a metà finché la prova non crea quel file; `caso.erroreDopo`: lì
+// cade con quell'errore, come una rete che si stacca a metà.
+let lasciato = !caso.aspetta;
+async function aspettaLaProva() {
+  while (!lasciato) { if (existsSync(caso.aspetta)) lasciato = true; else await attesa(50); }
+  if (caso.erroreDopo) {
+    process.stderr.write(`ERROR: [youtube] AOi9E5_T8Xc: ${caso.erroreDopo}\n`);
+    process.exit(1);
+  }
+}
+
 // Prima di scaricare, l'elenco dei pezzi col modello `before_dl:` nel file indicato.
 function stampaPezzi(campi) {
   const i = argv.indexOf('--print-to-file');
