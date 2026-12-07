@@ -41,7 +41,7 @@ require(join(ROOT, 'src', 'main', 'services', 'archivedTabs.js'));
 const Copie = require(join(ROOT, 'src', 'main', 'services', 'copieIcone.js'));
 const IconeVecchie = require(join(ROOT, 'src', 'main', 'services', 'iconeVecchie.js'));
 // La home dei siti finti non dichiara icone, salvo dove la prova dice altro.
-const creaFinta = (opz) => IconeVecchie.crea({ dichiarate: async () => ({ candidati: [] }), ...opz });
+const creaFinta = (opz) => creaFinta({ dichiarate: async () => ({ candidati: [] }), ...opz });
 const S = globalThis.SN_SAVED_PAGES;
 const A = globalThis.SN_ARCHIVED_TABS;
 const { MSG } = globalThis.SN_MSG;
@@ -191,7 +191,7 @@ test('le voci di prima: l’indirizzo dichiarato non arriva a nessuna pagina, si
 
 test('senza rete il tentativo non conta; un link salvato si chiede una volta, da una scheda col proxy mai', async () => {
   const chieste = [];
-  const finta = (inLinea) => IconeVecchie.crea({ iconaPer: async (s, l) => { chieste.push(l[0]); return { url: l[0], dato: dato(PNG) }; }, sessione: () => ({}), inLinea: () => inLinea });
+  const finta = (inLinea) => creaFinta({ iconaPer: async (s, l) => { chieste.push(l[0]); return { url: l[0], dato: dato(PNG) }; }, sessione: () => ({}), inLinea: () => inLinea });
   await registro.get(MSG.SAVE_LINK)({ type: MSG.SAVE_LINK, url: 'https://link.test/x', title: 'Link' }, daScheda({ id: 3, url: 'https://da.test/' }), 'https://da.test/');
   await registro.get(MSG.SAVE_LINK)({ type: MSG.SAVE_LINK, url: 'https://link-proxy.test/x', title: 'Link proxy' }, daScheda({ id: 4, url: 'https://da.test/', proxy: { country: 'us', tier: 'datacenter' } }), 'https://da.test/');
   await finta(false).completa();
@@ -219,7 +219,7 @@ test('un sito con la regola del paese: né il link salvato da una scheda normale
     await A.importa([{ id: 'r2', url: 'https://video.regola.test/', title: 'Archiviata', favicon: 'https://video.regola.test/i.png', closedAt: '2026-01-02T00:00:00Z' }]);
     const chieste = [];
     const iconaPer = async (s, l) => { chieste.push(l[0]); return { url: l[0], dato: dato(PNG2) }; };
-    const R = IconeVecchie.crea({ iconaPer, sessione: () => ({}), inLinea: () => true });
+    const R = creaFinta({ iconaPer, sessione: () => ({}), inLinea: () => true });
     await R.completa();
     assert.ok(!chieste.some((u) => /regola\.test|piattaforma\.test/.test(u)), `chieste fuori dal proxy: ${chieste.join(', ')}`);
     const r1 = (await S.list()).find((p) => p.id === 'r1');
@@ -228,7 +228,7 @@ test('un sito con la regola del paese: né il link salvato da una scheda normale
 
     // Senza poter leggere le regole non si sa chi esce solo dal proxy: niente rete.
     await FM.removeProxyRule('regola.test');
-    const cieca = IconeVecchie.crea({ iconaPer, sessione: () => ({}), inLinea: () => true, regole: async () => { throw new Error('storage'); } });
+    const cieca = creaFinta({ iconaPer, sessione: () => ({}), inLinea: () => true, regole: async () => { throw new Error('storage'); } });
     await cieca.completa();
     assert.ok(!chieste.some((u) => /regola\.test|piattaforma\.test/.test(u)));
 
@@ -319,7 +319,7 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
   let giu = true;
   let ora = Date.now();
   const chieste = [];
-  const R = IconeVecchie.crea({
+  const R = creaFinta({
     iconaPer: async (s, l) => {
       chieste.push(l[0]);
       if (/sparita/.test(l[0])) return { url: '', dato: '' };
@@ -378,7 +378,7 @@ test('un’icona che il disco non scrive resta da fare: il data: rimasto non si 
     { id: 'd2', url: 'https://disco-pieno.test/b', title: 'Da chiedere', favicon: 'https://disco-pieno.test/i.gif', savedAt: '2026-01-01T00:00:00Z' },
   ] });
   let ora = Date.now();
-  const R = IconeVecchie.crea({ iconaPer: async (s, l) => ({ url: l[0], dato: gif(2) }), sessione: () => ({}), inLinea: () => true, adesso: () => ora });
+  const R = creaFinta({ iconaPer: async (s, l) => ({ url: l[0], dato: gif(2) }), sessione: () => ({}), inLinea: () => true, adesso: () => ora });
   const voce = async (id) => (await S.list()).find((p) => p.id === id);
   const daParte = `${cartella}.da-parte`;
   renameSync(cartella, daParte);
@@ -409,7 +409,7 @@ test('le voci segnate «senza icona» dalla versione di prima si richiedono una 
   ] });
   await A.importa([{ id: 's3', url: 'https://segnata-chiusa.test/', title: 'Chiusa', favicon: '', iconaMancante: true, closedAt: quando }]);
   const chieste = [];
-  const R = IconeVecchie.crea({
+  const R = creaFinta({
     iconaPer: async (s, l) => { chieste.push(l[0]); return /senza/.test(l[0]) ? { url: '', dato: '' } : { url: l[0], dato: dato(PNG2) }; },
     sessione: () => ({}), inLinea: () => true,
   });
@@ -439,7 +439,7 @@ test('a Filo aperto il riprovo parte da solo alla sua ora, e una voce nuova anti
   let giu = true;
   let ora = Date.now();
   const timer = [];
-  const R = IconeVecchie.crea({
+  const R = creaFinta({
     iconaPer: async (s, l) => (/da-solo/.test(l[0]) && giu ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) }),
     sessione: () => ({}), inLinea: () => true, adesso: () => ora,
     aspetta: (fn, ms) => { const t = { fn, ms, annullato: false }; timer.push(t); return t; },
