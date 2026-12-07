@@ -120,7 +120,9 @@ for (const suoSrcdoc of [true, false]) test(`con un annuncio d'altro sito ${suoS
   await alClic(p, `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
     await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
     return 'notifiche:' + (await f.contentWindow.Notification.requestPermission());`);
-  await expect(barra(), `esiti: ${JSON.stringify(esiti)}`).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await expect.poll(async () => esiti.length > 0 || await barra().isVisible(), { timeout: 10_000 }).toBe(true);
+  expect(esiti, 'il sito ha avuto la risposta senza domanda').toEqual([]);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted']);
 });
