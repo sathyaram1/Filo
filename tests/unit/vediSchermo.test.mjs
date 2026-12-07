@@ -237,7 +237,7 @@ test('una finestra in incognito e una normale non si vedono le pagine fra loro, 
       assert.equal(g.output.testo, 'vista', caso);
     }
   }
-  assert.deepEqual([...new Set(catturate)].sort(), ['filo:1:a', 'filo:2:b'], 'ognuna fotografata solo dalla sua parte');
+  assert.deepEqual(catturate, ['filo:1:a', 'filo:2:b', 'filo:1:a', 'filo:2:b'], 'ognuna fotografata solo dalla sua parte');
   // Senza sapere da dove arriva la richiesta vale la parte normale: l'incognito non esce.
   const senza = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: {}, chiave: 't' });
   assert.deepEqual(senza.esito.output.elenco.map((v) => v.nome), ['Filo: Ricetta normale']);
