@@ -6,10 +6,9 @@ const { BrowserWindow } = require('electron');
 const Defaults = require('./defaultsStore');
 const { fillMovedSlots } = require('./resolveSupportModel');
 const {
-  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, DOMANDE_WEB_IN_VISTA, indirizziDelMittente,
-  rispostaPerUnSito,
+  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daPaginaNonDiFilo, daUnSito, inPrimoPiano, schedaInPrimoPiano } = require('./handlers/origine');
+const { origineDi, daPaginaNonDiFilo, daUnSito } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
