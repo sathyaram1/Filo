@@ -95,3 +95,30 @@ test('con le notifiche concesse alla pagina, quella del riquadro srcdoc esce com
   const pagina = esiti[1].split(':')[1];
   expect(esiti[2], `la pagina dà «${pagina}»`).toBe(`riquadro:${pagina}`);
 });
+
+// Un annuncio d'altro sito che si scrive un suo srcdoc dentro (comune nei riquadri pubblicitari) non deve togliere al
+// srcdoc della pagina la domanda di Filo.
+test('con un annuncio d\'altro sito che ha un suo srcdoc, le notifiche chieste dal srcdoc della pagina passano dalla domanda di Filo', async () => {
+  test.setTimeout(90_000);
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), `${origine}/posta`);
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const p = paginaDi(origine);
+  await p.waitForLoadState('load');
+  const annuncio = origine.replace('127.0.0.1', 'localhost') + '/annuncio';
+  await p.evaluate((src) => new Promise((ok) => {
+    const a = document.createElement('iframe');
+    a.src = src; a.addEventListener('load', ok, { once: true }); document.body.appendChild(a);
+  }), annuncio);
+  const ad = p.frames().find((f) => f.url().includes('/annuncio'));
+  await ad.evaluate(() => new Promise((ok) => {
+    const f = document.createElement('iframe'); f.srcdoc = '<p>annuncio</p>';
+    f.addEventListener('load', ok, { once: true }); document.body.appendChild(f);
+  }));
+  expect(p.frames().filter((f) => f.url() === 'about:srcdoc').length).toBe(1);
+  await alClic(p, `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
+    await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
+    return 'notifiche:' + (await f.contentWindow.Notification.requestPermission());`);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted']);
+});
