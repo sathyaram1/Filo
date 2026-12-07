@@ -89,6 +89,7 @@ function crea({
   sessione = () => require('electron').session.defaultSession,
   inLinea = () => require('electron').net.isOnline(),
   reteVista = IconaScheda.reteVistaAlle,
+  quandoRete = IconaScheda.quandoRete,
   salvate = () => globalThis.SN_SAVED_PAGES,
   archivio = () => globalThis.SN_ARCHIVED_TABS,
   regole = ProxyTab.leggiRegole,
