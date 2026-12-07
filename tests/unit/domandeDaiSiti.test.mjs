@@ -187,29 +187,35 @@ test('chi è un sito: conta la vista, non l\'indirizzo che porta', () => {
   ]) assert.equal(O.daUnSito(origine, mittente), true, `${origine} / ${JSON.stringify(mittente)}`);
 });
 
-test('la finestrella di accesso è in vista solo mentre l\'utente la usa: attiva o appena toccata (#2934)', () => {
+test('la finestrella di accesso è in uso solo mentre l\'utente la usa: attiva o appena toccata (#2934)', () => {
   const A = require(join(ROOT, 'src', 'main', 'services', 'appuntiDaiSiti.js'));
   const finestrella = (visibile, { ridotta = false, attiva = true } = {}) => ({
     isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva,
   });
   const win = { _filoTabs: { activeId: 7, inVista: () => true } };
   const wc = {};
-  assert.equal(A.mittenteInVista({ win, wc, tab: null, finestrella: finestrella(true) }), true);
-  assert.equal(A.mittenteInVista({ win, wc, tab: null, finestrella: finestrella(false) }), false, 'nascosta');
-  assert.equal(A.mittenteInVista({ win, wc, tab: null, finestrella: finestrella(true, { ridotta: true }) }), false, 'ridotta a icona');
-  assert.equal(A.mittenteInVista({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'coperta da un\'altra finestra');
-  assert.equal(A.mittenteInVista({ win, wc: { _filoGestoUiAlle: Date.now() }, tab: null, finestrella: finestrella(true, { attiva: false }) }), true, 'appena scelta una voce del menu di Filo');
-  assert.equal(A.mittenteInVista({ win, wc: { _filoGestoAlle: Date.now() - 60000 }, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'toccata un minuto fa');
-  assert.equal(W.domandaAmmessaDaUnSito('open_url', { schedaInVista: A.mittenteInVista({ win, wc, tab: null, finestrella: finestrella(true) }) }), true);
-  assert.equal(W.domandaAmmessaDaUnSito('toggle_fullscreen', { schedaInVista: A.mittenteInVista({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }) }), false);
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true) }), true);
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(false) }), false, 'nascosta');
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true, { ridotta: true }) }), false, 'ridotta a icona');
+  assert.equal(A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'coperta da un\'altra finestra');
+  assert.equal(A.mittenteInUso({ win, wc: { _filoGestoUiAlle: Date.now() }, tab: null, finestrella: finestrella(true, { attiva: false }) }), true, 'appena scelta una voce del menu di Filo');
+  assert.equal(A.mittenteInUso({ win, wc: { _filoGestoAlle: Date.now() - 60000 }, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'toccata un minuto fa');
+  assert.equal(W.domandaAmmessaDaUnSito('open_url', { schedaInVista: A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true) }) }), true);
+  assert.equal(W.domandaAmmessaDaUnSito('toggle_fullscreen', { schedaInVista: A.mittenteInUso({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }) }), false);
+  // La scheda: in uso è in vista, che la finestra ridotta a icona spegne (tabs.js inVista).
+  const tm = { activeId: 7, inVista: (id) => id === 7 && !tm.ridotta, ridotta: false };
+  const scheda = { win: { _filoTabs: tm, isDestroyed: () => false }, wc, tab: { id: 7 } };
+  assert.equal(A.mittenteInUso(scheda), true);
+  tm.ridotta = true;
+  assert.equal(A.mittenteInUso(scheda), false, 'finestra ridotta a icona');
 });
 
 // #1822.1 — «chi chiede sta in ciò che l'utente guarda» stava due volte, e le due rispondevano diverso (finestra ridotta a
-// icona, finestrella): ora il filtro dei siti, le foto, gli appunti e il microfono chiedono alla stessa.
+// icona, finestrella): ora il filtro dei siti, le foto, gli appunti e il microfono chiedono allo stesso modulo.
 test('sentinella (#1822.1): una regola sola per «in vista»', () => {
   const handlers = leggi('src/main/services/handlers.js');
   const corpo = handlers.slice(handlers.indexOf('function ammessaDaUnSito'), handlers.indexOf('async function handleMessage'));
-  assert.match(corpo, /schedaInVista: require\('\.\/appuntiDaiSiti'\)\.mittenteInVista\(sender\)/);
+  assert.match(corpo, /schedaInVista: require\('\.\/appuntiDaiSiti'\)\.mittenteInUso\(sender\)/);
   assert.match(corpo, /inVista: Boolean\(require\('\.\/fotoDellaPagina'\)\.paginaDaFotografare\(sender\)\)/);
   assert.match(leggi('src/main/services/microfonoDiFilo.js'), /mittenteInVista\(info\)/);
   for (const f of fileJs('src/main')) {
