@@ -550,17 +550,23 @@ test('cancellata una chat dalla Cronologia, il suo testo sparisce anche dalle ri
 });
 
 // #1525 — una pagina lasciata aperta che cambia indirizzo da sola non riempie il filo: senza un gesto i cambi restano
-// una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto. Il cambio che la pagina
-// fa col tasto ancora premuto non prende il posto del clic (#2791): prima ci finiva a caso, quando un giro cadeva lì.
+// una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto. Un giro che cade fra il
+// rilascio e il clic, o fra il tasto e il collegamento, non prende il posto della pagina scelta (#2791): i giri lì li fa la
+// pagina a un istante noto; quello che la pagina apre alla pressione resta sul filo.
 test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 visite; un clic vero seguito da un cambio ne aggiunge una', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
-  // La giostra si ferma quando la si preme, come un carosello: il cambio a tasto giù lo fa la prova, a un istante noto.
+  const giro = (dove) => `history.pushState(null,"","/giro/${dove}");document.title="Giro ${dove}"`;
+  const vai = (dove) => `history.pushState(null,"","/${dove}");document.title="${dove}";return false`;
   const url = testServer.html('<!doctype html><title>Giostra</title><p>giostra</p>'
-    + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a><script>'
+    + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a>'
+    + '<a id="tasto" href="/scelta-tasto" style="display:block;padding:20px">tasto</a>'
+    + '<a id="premi" href="/premuta" style="display:block;padding:20px">premi</a><script>'
     + 'let i=0;window.giro=setInterval(()=>{i++;history.pushState(null,"","/giro/"+i);document.title="Giro "+i},40);'
-    + 'document.getElementById("scegli").onmousedown=()=>clearInterval(window.giro);'
-    + 'document.getElementById("scegli").onclick=()=>{history.pushState(null,"","/scelta");document.title="Scelta";return false};'
+    + 'const a=(id)=>document.getElementById(id);'
+    + `a("scegli").onmousedown=()=>clearInterval(window.giro);a("scegli").onmouseup=()=>{${giro('rilascio')}};a("scegli").onclick=()=>{${vai('scelta')}};`
+    + `a("tasto").onkeydown=()=>{${giro('tasto')}};a("tasto").onclick=()=>{${vai('scelta-tasto')}};`
+    + `a("premi").onmousedown=()=>{${vai('premuta')}};a("premi").onclick=()=>false;`
     + '</script>');
   const origine = new URL(url).origin;
   const visite = () => eventi(userData).filter((e) => e.tipo === 'navigazione' && e.url.startsWith(origine));
