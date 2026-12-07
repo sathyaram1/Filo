@@ -108,7 +108,8 @@ const ALTRO_SOGGETTO = {
 const PAROLE_DELL_UTENTE = /^(?:non )?resta(?:re)? conness[oa](?: su| qui)?$/;
 
 // Ogni testo fisso dei sorgenti: le stringhe dei .js (una somma di pezzi letta intera, perché una frase spezzata su due
-// righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti.
+// righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti, i paragrafi delle guide che
+// accompagnano l'installazione (build/*.txt, una frase va a capo a metà).
 function testiDeiSorgenti() {
   const file = [];
   const giu = (d) => {
