@@ -23,13 +23,18 @@ const W = globalThis.SN_WALLET;
 
 // La regola sola per ogni testo fisso rivolto all'utente (#1593, #2817): il saluto («il benvenuto» è il nome, non lui),
 // un aggettivo che apre la frase, il tu con un participio o un aggettivo («sei entrato», «eri arrivato», «sei libero»),
-// «resta/restare/essere» coi participi dell'accesso (un soggetto davanti, «il sito resta connesso», non è l'utente),
-// «da loggato».
-const AGG = 'pront|sicur|stanc|liber|sol|conness|accolt|entrat|arrivat';
+// «essere/restare» dopo un verbo al tu («non vuoi essere profilato»: con un altro soggetto, «può essere salvato», è
+// passivo e non parla dell'utente), «resta/restare/essere» coi participi dell'accesso fuori dal «il sito resta
+// connesso», «da loggato».
+const AGG = 'pront|sicur|stanc|liber|sol|brav|pien|conness|accolt|entrat|arrivat';
+const NON_AGG = String.raw`(?!(?:sott|sopr|dentr|tant|quant|molt|tutt|soltant|spess|ancor|quest|quell|cert|cos)[oa]\b)`;
+const PARTICIPIO = String.raw`${NON_AGG}(?:[a-zàèéìòù]+(?:at|it|ut|tt|ss|st|rs|rt|nt|s)|${AGG})[oa]\b`;
+const INTANTO = String.raw`(?:(?:già|non|ancora|più|sempre|davvero|stat[oa])\s+)?`;
 const GENERATE = new RegExp([
   String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
   String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa]\b`,
-  String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Rr]esti|[Rr]imani)\s+(?:già\s+)?(?:[a-zàèéìòù]+(?:at|it|ut)|${AGG})[oa]\b`,
+  String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Ss]aresti|[Rr]esti|[Rr]imani|[Rr]estavi)\s+${INTANTO}${PARTICIPIO}`,
+  String.raw`\b(?:[Vv]uoi|[Pp]uoi|[Dd]evi|[Pp]otresti|[Dd]ovresti|[Vv]orresti|[Pp]referisci|[Rr]ischi|[Ee]viti|[Ss]metti|[Ss]peri|[Tt]emi|[Aa]ccetti|[Ss]cegli)\s+(?:di\s+)?(?:non\s+)?(?:più\s+)?(?:essere|esser|restare|rimanere|stare|sentirti)\s+${INTANTO}${PARTICIPIO}`,
   String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
   String.raw`\bda\s+(?:loggat|sloggat)[oa]\b`,
 ].join('|'));
