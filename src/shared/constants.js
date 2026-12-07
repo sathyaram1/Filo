@@ -3490,7 +3490,7 @@
       } else if (Number.isFinite(numero)) {
         if (pendente != null) return NaN;
         pendente = numero; frazione = false;
-      } else if (t === 'mezzo' || t === 'mezza' || t === 'mezz') {
+      } else if (MEZZI.has(t)) {
         if (pendente != null) {
           if (prima === 'e') pendente += 0.5;
           else if (pendente === 1) pendente = 0.5;
