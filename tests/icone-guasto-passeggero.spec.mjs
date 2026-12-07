@@ -69,7 +69,7 @@ test('pagina di prima, link salvato e scheda chiusa: l\'icona che al primo tenta
       expect(prima[id].iconaAssente, `${id}: un guasto passeggero l'ha chiusa`).toBeUndefined();
       expect(prima[id].favicon).toBe('');
     }
-    expect(prima.sparita.iconaAssente, 'il sito ha risposto che non c\'è').toBe(true);
+    expect(prima.sparita.iconaAssente, 'il sito ha risposto che non c\'è').toBe(2);
     // L'indirizzo solito e la home (#1273.11), ognuno con la domanda sul rimando.
     const sparita = siti.quante('sparita-guasto.test');
     expect(sparita).toBeGreaterThan(0);
