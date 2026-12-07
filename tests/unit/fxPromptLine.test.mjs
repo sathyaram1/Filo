@@ -16,8 +16,10 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+require(join(ROOT, 'src', 'shared', 'calcMarkers.js'));
 require(join(ROOT, 'src', 'main', 'services', 'fxRates.js'));
 const Fx = globalThis.SN_FX;
+const stimati = (x) => Fx.tassiStimatiIn(x).length > 0;
 // Un'istanza appena avviata: il servizio ricorda i guasti di rete visti prima
 // (#724.1), e un test sulla rete non deve ereditare quelli di un altro.
 function fxNuovo() {
