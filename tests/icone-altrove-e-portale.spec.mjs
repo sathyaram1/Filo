@@ -64,6 +64,7 @@ test('scheda chiusa e link salvato di siti che tengono l’icona altrove, e due 
       return t ? { id: t.id, favicon: t.favicon || '', dichiarate: t._iconeDichiarate || null } : null;
     }, pagina);
     const aperta = await scheda();
+    console.log('DEBUG', JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((x) => x._filoTabs).map((x) => x._filoTabs.tabs.map((t) => ({ url: t.url, d: t._iconeDichiarate || null, g: t._giroIcona, o: t._origineIcona }))))));
     expect(aperta.favicon, 'col server giù la scheda non doveva avere l’icona').toBe('');
     expect(aperta.dichiarate?.lista).toEqual([`http://altrove-icona.test:${p}/statico/logo.png`]);
     await shell.evaluate((i) => window.filoShell.tabs.close(i), aperta.id);
