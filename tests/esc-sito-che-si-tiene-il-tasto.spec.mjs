@@ -228,6 +228,69 @@ test('pagina che si riscrive, a finestra normale: Maiusc+Esc arriva al sito com\
   expect(await page.evaluate(() => window.__tasti)).toEqual(['giu+maiusc', 'su']);
 });
 
+// #1715.2 — a finestra normale, sulla pagina riscritta che si tiene l'Esc, il tasto passa da Filo solo mentre un suo menu o
+// riquadro è aperto: lo chiude col primo Esc, e chiuso quello l'Esc torna del sito, subito e coi suoi tasti.
+const riscrittaCheFermaERegistra = () => `<!doctype html><html><body><p>prima della riscrittura</p><script>
+  setTimeout(function () {
+    document.open();
+    document.write(${JSON.stringify(`<!doctype html><html><head><script>
+      window.__tasti = [];
+      window.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        window.__tasti.push('giu' + (e.shiftKey ? '+maiusc' : ''));
+        e.preventDefault(); e.stopImmediatePropagation();
+      }, true);
+      window.addEventListener('keyup', function (e) { if (e.key === 'Escape') window.__tasti.push('su'); }, true);
+    </script></head><body style="margin:0;height:1200px"><p id="t">parola dentro una frase</p></body></html>`).replace(/<\//g, '<\\/')});
+    document.close();
+  }, 300);
+</script></body></html>`;
+
+async function riscrittaPronta(openTab, testServer) {
+  const page = await testServer.openReady(openTab, riscrittaCheFermaERegistra());
+  await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await new Promise((r) => setTimeout(r, 300));
+  return page;
+}
+
+test('pagina che si riscrive e ferma l\'Esc, a finestra normale: il primo Esc chiude il menu, poi Maiusc+Esc è del sito com\'è (#1715.2)', async ({ app, openTab, testServer }) => {
+  const page = await riscrittaPronta(openTab, testServer);
+  await apriMenu(page);
+  expect(await schermoIntero(app), 'a finestra normale').toBe(false);
+  const t0 = Date.now();
+  await esc(app, 0);
+  await expect.poll(() => menuAperto(page), { timeout: 3000, message: 'il primo Esc doveva chiudere il menu di Filo' }).toBe(false);
+  console.log(`[#1715.2] menu chiuso dal primo Esc in ${Date.now() - t0} ms`);
+  expect(await page.evaluate(() => window.__tasti.filter((x) => x.startsWith('giu'))), 'l\'Esc usato da Filo non arriva al sito').toEqual([]);
+
+  await page.evaluate(() => { window.__tasti.length = 0; });
+  await maiuscEsc(app);
+  await expect.poll(() => page.evaluate(() => window.__tasti.length), { timeout: 3000 }).toBe(2);
+  expect(await page.evaluate(() => window.__tasti), 'chiuso il menu, il sito ha il tasto subito e con Maiusc').toEqual(['giu+maiusc', 'su']);
+});
+
+test('pagina che si riscrive e ferma l\'Esc, a finestra normale: il riquadro del QR si chiude col primo Esc (#1715.2)', async ({ app, openTab, testServer }) => {
+  const page = await riscrittaPronta(openTab, testServer);
+  await premiNellaBarra(app, 'qrCode');
+  await expect(page.locator('.sn-qr-overlay')).toBeVisible({ timeout: 8000 });
+  await new Promise((r) => setTimeout(r, 300));
+  await esc(app, 0);
+  await expect(page.locator('.sn-qr-overlay')).toHaveCount(0, { timeout: 3000 });
+});
+
+test('pagina che si riscrive e ferma l\'Esc, menu chiuso col clic fuori: l\'Esc dopo è del sito, subito (#1715.2)', async ({ app, openTab, testServer }) => {
+  const page = await riscrittaPronta(openTab, testServer);
+  await apriMenu(page);
+  await page.mouse.click(600, 600);
+  await expect.poll(() => menuAperto(page), { timeout: 3000 }).toBe(false);
+  await new Promise((r) => setTimeout(r, 600));
+  await page.evaluate(() => { window.__tasti.length = 0; });
+  await maiuscEsc(app);
+  await expect.poll(() => page.evaluate(() => window.__tasti.length), { timeout: 3000 }).toBe(2);
+  expect(await page.evaluate(() => window.__tasti)).toEqual(['giu+maiusc', 'su']);
+});
+
 test('pagina che si riscrive, a schermo intero e niente di Filo aperto: Maiusc+Esc arriva al sito con Maiusc (#1715.1)', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, riscrittaCheRegistra());
   await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
