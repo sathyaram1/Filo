@@ -94,8 +94,10 @@ async function filoNelRiquadro(app, page) {
 }
 
 const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc', 'inUnComponente'];
-for (const [modo, nome] of [['default', 'Automatico'], ['off', 'Off']]) {
-  for (const strada of STRADE) {
+// In Privacy massima Filo stesso tocca ogni riquadro inserito da uno script (#1726.1).
+const STRADE_PRIVACY = ['soloInserito', 'contentWindow', 'srcdoc'];
+for (const [modo, nome, strade] of [['default', 'Automatico', STRADE], ['off', 'Off', STRADE], ['privacy', 'Privacy massima', STRADE_PRIVACY]]) {
+  for (const strada of strade) {
     test(`protezione ${nome}: riquadro dello stesso sito toccato con ${strada} prima che arrivi, dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
       test.setTimeout(60_000);
       if (modo !== 'default') await protezione(openTab, modo);
