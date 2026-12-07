@@ -54,8 +54,8 @@ test('r1 la pagina d’accesso del Wi-Fi con la sua icona non spende il riprovo:
     await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
     expect((await voce('attesa')).iconaRiprova - Date.now()).toBeGreaterThan(10 * 60 * 60 * 1000);
 
-    // Per accedere l'utente apre una pagina: arriva quella dell'albergo, con la sua icona.
-    await openTab(`http://rete-tornata.test:${p}/`);
+    // Per accedere l'utente apre la pagina dell'albergo, con la sua icona (ci arriverebbe da qualunque indirizzo).
+    await openTab(`http://accedi.wifi-hotel.test:${p}/`);
     await expect.poll(() => iconaScheda('accedi\\.wifi-hotel\\.test'), { timeout: 15_000 }).toBe(true);
     // Il giro che quell'icona può aver fatto partire finisce prima che l'utente accéda.
     await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
