@@ -121,8 +121,7 @@ function fermoOra() {
   return giudizioFermo;
 }
 function cambiaFermo(nuovo) {
-  const uguale = !nuovo || !giudizioFermo ? !nuovo === !giudizioFermo : nuovo.mese === giudizioFermo.mese && nuovo.limite === giudizioFermo.limite;
-  if (uguale) return;
+  if (!nuovo === !giudizioFermo) return;
   giudizioFermo = nuovo;
   try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
 }
