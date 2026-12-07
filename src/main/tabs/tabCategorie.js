@@ -95,6 +95,7 @@ const metodi = {
   _catCopriFinestra(tab, url) {
     if (!this._catDaCoprire(tab, url)) return false;
     const wc = tab.view.webContents;
+    const pagina = paginaDiPartenza(tab, wc);
     const copertura = `finestra:${url}`;
     tab.url = url;
     tab._catCopertura = copertura;
