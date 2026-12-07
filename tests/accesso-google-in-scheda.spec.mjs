@@ -591,7 +591,9 @@ async function cercaEApriRisultato(app, shell, testServer, pagina) {
   const ricerca = testServer.html(`<title>Ricerca</title><a id="r" href="${risultato}">Primo risultato</a>`, { pubblico: true });
   const [scheda] = await schedeSu(app, pagina);
   await shell.evaluate(([id, u]) => window.filoShell.tabs.navigate(id, u), [scheda.id, ricerca]);
-  await (await paginaDi(app, ricerca, '')).locator('#r').click();
+  const suRicerca = () => app.windows().find((w) => { try { return w.url() === ricerca; } catch (_) { return false; } });
+  await expect.poll(() => !!suRicerca(), { timeout: 10_000 }).toBe(true);
+  await suRicerca().locator('#r').click();
   await expect.poll(() => schedeSu(app, risultato).then((s) => s.length)).toBe(1);
   return { scheda, risultato };
 }
