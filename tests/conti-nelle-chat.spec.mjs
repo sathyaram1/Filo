@@ -117,6 +117,106 @@ test('la chat dell\'editor converte coi cambi del giorno e il conto lo fa Filo',
   try { await editor.screenshot({ path: join(SHOTS, 'conti-chat-editor.png') }); } catch (_) {}
 });
 
+// #1801.2 — con la fonte dei cambi bloccata l'Aiuto e la chat dell'editor mettono la nota sulla stima solo alla
+// conversione: la ricavano dai tassi scritti nel messaggio che il modello legge, e se quel messaggio cambia forma la
+// nota sparisce. Il modello finto converte col tasso che trova nel prompt, come quello vero.
+async function aiutoSenzaCambi(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const vera = globalThis.fetch;
+    globalThis.fetch = (url, o) => (String(url).includes('frankfurter')
+      ? Promise.reject(new Error('rete bloccata')) : vera(url, o));
+    globalThis.__lettoDallAiuto = '';
+    const risposta = async ({ attempts, messages, onDelta }) => {
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{}' };
+      const letto = messages.map((m) => (Array.isArray(m.content)
+        ? m.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n')
+        : String(m.content || ''))).join('\n');
+      globalThis.__lettoDallAiuto = letto;
+      const tasso = (letto.match(/ ([\d.]+) INR/) || [])[1] || '?';
+      const text = JSON.stringify({
+        text: `Tre tè da 12,50 € fanno [[calc: 3*12.5 | eur]] €; 3000 rupie sono [[calc: 3000/${tasso} | eur]] €. Fine.`,
+        status: 'done',
+      });
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { ...base, text };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = risposta;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = risposta;
+  });
+}
+
+const CON_LA_STIMA = 'Tre tè da 12,50 € fanno 37,50 €; 3000 rupie sono 32,47 € (stima, cambio non aggiornato). Fine.';
+
+test('con la fonte dei cambi bloccata l\'Aiuto della pagina dice stima la conversione delle rupie, non il prezzo per tre', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoSenzaCambi(app);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Negozio</title><h1>Tè, 3000 rupie</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'quanto costano tre tè, e 3000 rupie in euro?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText(CON_LA_STIMA);
+  expect(await app.evaluate(() => globalThis.__lettoDallAiuto)).toContain('NON aggiornati');
+  try { await aiuto.locator('.sn-sidebar').screenshot({ path: join(SHOTS, 'conti-aiuto-cambi-bloccati.png') }); } catch (_) {}
+});
+
+test('con la fonte dei cambi bloccata la chat dell\'editor dice stima la conversione delle rupie, non il prezzo per tre', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoSenzaCambi(app);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, 'quanto costano tre tè, e 3000 rupie in euro?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText(CON_LA_STIMA);
+  expect(await app.evaluate(() => globalThis.__lettoDallAiuto)).toContain('NON aggiornati');
+});
+
+// #1801.2 — i cambi veri salvati ieri, con la fonte che oggi non risponde: nel prompt la corona a 150,04 si legge
+// 150, e la cena da 150 € divisa in quattro non è una conversione.
+test('coi cambi di ieri un conto in euro che ha un tasso tondo come prezzo non si dichiara stima', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({
+      base: 'EUR', date: '2026-12-01', rates: { INR: 92.41, ISK: 150.04, HUF: 400.02 }, stale: true,
+    });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const text = 'La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa, due notti a 400 € fanno [[calc: 400*2 | eur]] €, 3000 rupie [[calc: 3000/92 | eur]] €.';
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.locator('#input').fill('dividiamo la cena da 150 euro in quattro');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'a testa' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('fa 37,50 € a testa, due notti a 400 € fanno 800,00 €, 3000 rupie 32,61 € (stima, cambio non aggiornato).');
+});
+
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
