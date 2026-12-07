@@ -158,12 +158,12 @@ function crea({
         if (tipo && !v.proxy && origine(v.url) && controlli[tipo].size < MAX_CONTROLLI) controlli[tipo].add(`${origine(v.url)}/favicon.ico`);
         const attesa = Number(v.iconaRiprova) || 0;
         const inAttesa = attesa > ora && !v.iconaAssente && !v.proxy;
-        if (inAttesa && !(forza && diPrima(v))) { prossimo = Math.min(prossimo, attesa); continue; }
-        const lista = indirizziDi(v, forza ? Infinity : ora);
+        if (inAttesa && !forzata(v, forza)) { prossimo = Math.min(prossimo, attesa); continue; }
+        const lista = indirizziDi(v, inAttesa ? Infinity : ora);
         // Un indirizzo di prima di una scheda passata dal proxy non si segue: si toglie, e resta l'icona generica.
         if (!lista.length) { if (v.faviconDaChiedere) esiti.set(v.id, { prima, a: '' }); continue; }
         // Senza rete il tentativo non vale e non conta: resta da fare al prossimo giro.
-        if (!online) { prossimo = Math.min(prossimo, inAttesa ? attesa : ora + RIPROVA_PRIMA_MS); continue; }
+        if (!online) { saltate += 1; prossimo = Math.min(prossimo, inAttesa ? attesa : ora + RIPROVA_PRIMA_MS); continue; }
         const pagina = origine(v.url) ? `${origine(v.url)}/` : '';
         const chiave = JSON.stringify([lista, pagina]);
         if (!perChiave.has(chiave)) perChiave.set(chiave, { lista, pagina, voci: [] });
