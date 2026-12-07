@@ -455,10 +455,9 @@ Cookies.permettiRichieste((d) => {
   return !!sito && siteBlockSiteOf(d.url) === sito;
 });
 
-// Il sito su cui vale un «Apri comunque» (#590): dominio registrabile, solo web.
+// Il sito su cui vale un «Apri comunque» (#590): lo stesso di un verdetto del modello (siteBlock.sitoDi).
 function siteBlockSiteOf(url) {
-  const s = String(url || '');
-  return /^https?:\/\//i.test(s) ? (Cookies.registrableOf(s) || null) : null;
+  return require('./services/siteBlock').sitoDi(url);
 }
 
 // Una pagina di una categoria bloccata (#984) non lascia tracce: niente contatori, errori visti né notifiche contate.
