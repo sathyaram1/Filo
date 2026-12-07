@@ -891,13 +891,20 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   const mandati = await registraAvvisi(app);
   const prima = await schedeFile(app);
   const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
+  // Col mouse, non col locator: Playwright aspetterebbe per sempre la navigazione che il main ferma.
+  const clic = async (sel, opzioni) => {
+    const b = await indice.locator(sel).boundingBox();
+    await indice.mouse.click(b.x + b.width / 2, b.y + b.height / 2, opzioni);
+  };
   const strade = (sel) => [
-    // La navigazione fermata non finisce mai: Playwright non la aspetta.
-    ['clic', () => indice.locator(sel).click({ noWaitAfter: true })],
-    [`${tasto}+clic`, () => indice.locator(sel).click({ modifiers: [tasto] })],
-    ['clic centrale', () => indice.locator(sel).click({ button: 'middle' })],
+    ['clic', () => clic(sel)],
+    [`${tasto}+clic`, async () => {
+      await indice.keyboard.down(tasto);
+      try { await clic(sel); } finally { await indice.keyboard.up(tasto); }
+    }],
+    ['clic centrale', () => clic(sel, { button: 'middle' })],
     ['tasto destro', async () => {
-      await indice.locator(sel).click({ button: 'right' });
+      await clic(sel, { button: 'right' });
       await menuDi(indice).scegli('Apri in nuova tab');
     }],
   ];
