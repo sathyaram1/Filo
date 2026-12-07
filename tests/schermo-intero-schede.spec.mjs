@@ -267,6 +267,16 @@ test('il quadrato fra le schede scoperte dice «Esci da schermo intero» e ne es
   await expect(max).toHaveAttribute('data-tip', 'Massimizza');
 });
 
+// #2817.3 — il nome dell'uscita è quello dell'azione, scritto in un posto solo: se l'azione cambia nome il quadrato lo
+// segue, senza una frase sua di riserva.
+test('il quadrato fra le schede si chiama come l\'azione che esce dallo schermo intero, anche quando quel nome cambia', async ({ app, shell, openTab, testServer }) => {
+  await app.evaluate(() => { globalThis.SN_I18N.STRINGS.menu_exit_fullscreen = 'Torna alla finestra'; });
+  await scopri(app, openTab, testServer);
+  const max = shell.locator('#win-max');
+  await expect(max).toHaveAttribute('aria-label', 'Torna alla finestra');
+  await expect(max).toHaveAttribute('data-tip', 'Torna alla finestra');
+});
+
 for (const [nome, dove] of [['di una scheda', '.tab:has-text("Prima")'], ['della linguetta della barra', '#barra-maniglia']]) {
   test(`col menu ${nome} aperto dalla fila le schede restano finché il menu è aperto (#1343)`, async ({ app, shell, openTab, testServer }) => {
     await scopri(app, openTab, testServer);
