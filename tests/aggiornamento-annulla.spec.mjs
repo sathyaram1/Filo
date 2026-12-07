@@ -113,11 +113,16 @@ function cacheFinta({ impronta = true } = {}) {
 }
 
 // #1696.1 — chi ha già scaricato ritira la richiesta dalla carta disegnata, nei due stati a scaricamento finito.
-for (const caso of [
-  { nome: '«la versione è pronta»', impronta: false, stato: /La versione 0\.2\.234 è pronta/, pulsante: 'principale' },
-  { nome: '«Riavvia e aggiorna»', impronta: true, stato: null, pulsante: 'secondaria' },
-]) {
-  test(`«Installa», scaricamento finito, poi «Annulla» sulla carta ${caso.nome}: la carta torna a «Installa»`, async ({ app, shell }) => {
+test('«Installa», scaricamento finito, poi «Annulla» sulla carta «la versione è pronta»: la carta torna a «Installa»', async ({ app, shell }) => {
+  await annullaAScaricamentoFinito(app, shell, { impronta: false, stato: /La versione 0\.2\.234 è pronta/, pulsante: 'principale' });
+});
+
+test('«Installa», scaricamento finito, poi «Annulla» sulla carta «Riavvia e aggiorna»: la carta torna a «Installa»', async ({ app, shell }) => {
+  await annullaAScaricamentoFinito(app, shell, { impronta: true, stato: null, pulsante: 'secondaria' });
+});
+
+async function annullaAScaricamentoFinito(app, shell, caso) {
+  {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const home = await trovaHome(app);
     const { dati, file } = cacheFinta({ impronta: caso.impronta });
