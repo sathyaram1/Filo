@@ -1,6 +1,7 @@
-// #2934.1 giro 1 — dalla finestrella di accesso, col cursore nel campo del sito, Alt+H apre l'Aiuto come la voce della
-// barra dei menu; chiusa la finestra d'origine, tasto e barra dei menu scelgono la stessa finestra (o nessuna).
-import { test, expect } from '../../fixtures/electron.mjs';
+// #2934.1 — dalla finestrella di accesso, col cursore nel campo del sito, Alt+H apre l'Aiuto come la voce della barra
+// dei menu; chiusa la finestra d'origine, tasto e barra dei menu scelgono la stessa finestra (o nessuna); il doppio Ctrl
+// non agisce sulla finestra dietro.
+import { test, expect } from './fixtures/electron.mjs';
 
 function sitoConAccesso(testServer, marca) {
   const login = `${testServer.html('<h1>accedi</h1><input id="nome" style="font-size:30px">')}?client_id=${marca}&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
