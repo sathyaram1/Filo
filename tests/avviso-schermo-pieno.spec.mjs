@@ -302,6 +302,6 @@ test('la pillola nel tema chiaro e scuro', async ({ app, openTab, testServer }) 
       .schermoPieno.vista.webContents.executeJavaScript('[document.documentElement.dataset.snTheme, getComputedStyle(document.getElementById("pillola")).color]'));
     expect(colori[0]).toBe(tema);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.setContentFullscreen(false));
-    await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+    await uscito(app, page);
   }
 });
