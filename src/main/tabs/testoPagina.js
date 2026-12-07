@@ -25,11 +25,19 @@ function estraiTestoVisibile(doc, limite, inOrdine = false) {
       else { out += c; spazio = false; }
     }
   };
+  // checkVisibility dice «no» anche a un contenitore senza riquadro suo (display: contents, il corpo delle app
+  // SvelteKit): i suoi figli si vedono, quindi si attraversa (#1812.1).
+  const senzaRiquadro = (el) => {
+    try {
+      const cs = doc.defaultView && doc.defaultView.getComputedStyle ? doc.defaultView.getComputedStyle(el) : null;
+      return !!cs && cs.display === 'contents' && cs.visibility === 'visible';
+    } catch (e) { return false; }
+  };
   const visibile = (el) => {
     if (SALTA[el.tagName]) return false;
     if (el.hidden) return false;
     if (typeof el.checkVisibility === 'function') {
-      try { return el.checkVisibility({ visibilityProperty: true }); } catch (e) { return true; }
+      try { return el.checkVisibility({ visibilityProperty: true }) || senzaRiquadro(el); } catch (e) { return true; }
     }
     return true;
   };
