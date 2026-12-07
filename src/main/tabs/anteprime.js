@@ -449,7 +449,7 @@ class AnteprimeSchede {
           return true;
         }
         if (Date.now() > fine) return false;
-        await pausa(150);
+        await pausa(PASSO_DISEGNO);
       }
       return false;
     } finally {
