@@ -115,6 +115,6 @@ test('la barra laterale dalla barra dei menu e dal suo tasto, con davanti la fin
   const prima = (await finestre(app))[0].barra;
   await premiNellaFinestrella(app, 'h2934b', 'B', ['control', 'shift']);
   await expect.poll(async () => (await finestre(app))[0].barra, { timeout: 5000, message: 'Ctrl+Maiusc+B dalla finestrella' }).toBe(!prima);
-  await vociDelMenu(app, 'Barra laterale');
+  await vociDelMenu(app, 'Barra laterale', 'h2934b');
   await expect.poll(async () => (await finestre(app))[0].barra, { timeout: 5000, message: 'la voce della barra dei menu' }).toBe(prima);
 });
