@@ -38,8 +38,46 @@ async function aiutoFinto(app, storta = '') {
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risposta;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = risposta;
-  });
+  }, storta);
 }
+
+// #1801.1 — la risposta dell'Aiuto è JSON su una riga: un marker che il modello non chiude si portava via il resto
+// della frase e la chiusura del JSON, e nella bolla arrivava il codice.
+const MARKER_MAI_CHIUSO = JSON.stringify({
+  text: 'Il tè costa [[calc: 3000/100 | eur €. Il pulsante per comprarlo si chiama Aggiungi.',
+  status: 'done',
+});
+
+test('nell\'Aiuto della pagina un conto che il modello non chiude non si porta via il resto della risposta', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MARKER_MAI_CHIUSO);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Negozio</title><h1>Tè, 3000 rupie</h1><button>Aggiungi</button>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'quanto costa il tè e come lo compro?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: 'Il tè costa' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('Il tè costa — €. Il pulsante per comprarlo si chiama Aggiungi.');
+  await expect(aiuto.locator('.sn-sidebar')).not.toContainText('[[calc');
+  await expect(aiuto.locator('.sn-sidebar')).not.toContainText('{"text"');
+});
+
+test('nella chat dell\'editor un conto che il modello non chiude non si porta via il resto della risposta', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MARKER_MAI_CHIUSO);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, 'quanto costa il tè e come lo compro?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: 'Il tè costa' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('Il tè costa — €. Il pulsante per comprarlo si chiama Aggiungi.');
+  await expect(editor.locator('.sn-sidebar')).not.toContainText('[[calc');
+  await expect(editor.locator('.sn-sidebar')).not.toContainText('{"text"');
+});
 
 test('l\'Aiuto della pagina converte coi cambi del giorno e il conto lo fa Filo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
