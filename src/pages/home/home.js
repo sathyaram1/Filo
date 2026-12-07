@@ -27,7 +27,7 @@
   }
 
   const send = (msg) => chrome.runtime.sendMessage(msg);
-  const avviso = (testo, ms = 2200) => { try { window.SN_POPUP?.showToast?.(testo, { duration: ms }); } catch (_) {} };
+  const avviso = (testo, ms) => { try { window.SN_POPUP?.showToast?.(testo, { duration: ms }); } catch (_) {} };
 
   async function load() {
     const settings = await Storage.getSettings();
