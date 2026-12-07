@@ -28,6 +28,7 @@ if (IS_FILO_ORIGIN) { try { require('./presenza.js').ascolta(window, ipcRenderer
 if (IS_FILO_ORIGIN) {
   try {
     require('./rilascio-file.js')(window, {
+      ipc: ipcRenderer,
       pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
       consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
       pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
