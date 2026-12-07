@@ -192,6 +192,9 @@ test('lo scatto dell\'assistente su una scheda dietro si rifà finché si disegn
   const dietro = scheda('b');
   const m = manager([davanti, dietro], 'd');
   m.anteprime = new AnteprimeSchede(m, { tettoDisegno: 5000 });
+  // Le pause delle anteprime non tengono vivo il processo: qui lo tiene vivo la prova.
+  const acceso = setInterval(() => {}, 50);
+  t.after(() => clearInterval(acceso));
   let scatti = 0;
   const vuota = (r) => r === 'vuota';
   const r = await m.anteprime.sottoPer(dietro, async () => {
