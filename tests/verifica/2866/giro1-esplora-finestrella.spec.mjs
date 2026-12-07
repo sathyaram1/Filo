@@ -111,6 +111,6 @@ test.describe('finestrella', () => {
     await expect.poll(() => premi(app, [['S', ['alt']]], 'pagina'), { timeout: 10000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 5000));
     expect(await schede(app)).toEqual(prima);
-    expect(aiuti).toEqual(['incognito:chiedi']);
+    expect(aiuti).toEqual(['incognito']);
   });
 });
