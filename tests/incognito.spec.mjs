@@ -326,6 +326,43 @@ test.describe('scorciatoie dalla finestrella', () => {
     }));
     expect(salvate).toEqual({ disco: 0, sessione: 0 });
   });
+
+  // #2866.1 — le lettere del doppio Ctrl battute nello stesso punto seguono la regola dei tasti.
+  test('Ctrl, Ctrl e A o F da una finestrella di accesso in incognito non salvano la scheda dietro né mettono la finestra a schermo intero', async ({ app, shell, openTab, testServer }) => {
+    await finestrellaInIncognito(app, shell, openTab, testServer);
+    const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+    const prima = await schede();
+    const doppioCtrl = (lettera) => app.evaluate(async ({ BrowserWindow }, k) => {
+      const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+      const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
+      if (!wc || wc.isLoading()) return false;
+      const pausa = () => new Promise((r) => setTimeout(r, 40));
+      for (let i = 0; i < 2; i++) {
+        wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] });
+        await pausa();
+        wc.sendInputEvent({ type: 'keyUp', keyCode: 'Control' });
+        await pausa();
+      }
+      wc.sendInputEvent({ type: 'keyDown', keyCode: k });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: k });
+      return true;
+    }, lettera);
+    await expect.poll(() => doppioCtrl('A'), { timeout: 10000 }).toBe(true);
+    await new Promise((r) => setTimeout(r, 800));
+    expect(await doppioCtrl('F')).toBe(true);
+    // Oltre l'attesa della pagina (3,5 s) dopo cui il main salva da sé.
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await schede()).toEqual(prima);
+    const salvate = await app.evaluate(async () => ({
+      disco: (await globalThis.SN_SAVED_PAGES.list()).length,
+      sessione: await globalThis.__filoStorage.runIncognito(async () => (await globalThis.SN_SAVED_PAGES.list()).length),
+    }));
+    expect(salvate).toEqual({ disco: 0, sessione: 0 });
+    const aSchermoIntero = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .filter((w) => w.isFullScreen()).map((w) => (w._filoTabs ? (w._filoIncognito ? 'incognito' : 'normale') : 'finestrella')));
+    expect(aSchermoIntero).toEqual([]);
+  });
 });
 
 // Le due direzioni: quale finestra venga prima nell'elenco di Electron cambia a runtime, e il ripiego sbagliato ne
