@@ -352,6 +352,40 @@ test('cliccato un risultato subito dopo l’ultima lettera, l’elenco nuovo sot
   await expect(page.locator('.dash-bubble-user', { hasText: titolo })).toHaveClass(/dash-trovato/);
 });
 
+// #2821.2 — conta il movimento sopra l'elenco nuovo, non quello fatto prima che arrivasse.
+test('cliccato subito e poi un tremito sul risultato, l’elenco nuovo non sposta il centro; il primo movimento dopo sì', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  await seminaOrchidee(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: 2500 } }));
+  const page = await casa(app);
+  await tasto(page, 'cerca').click();
+  await page.locator('#cercaInput').fill('orch');
+  const orchidee = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'orchidee' });
+  await expect(orchidee).toBeVisible();
+  const r = await orchidee.boundingBox();
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  await page.mouse.move(x, y);
+  const bolla = page.locator('.dash-bubble-user', { hasText: 'quando annaffio le orchidee?' });
+  await expect(bolla).toHaveClass(/dash-trovato/);
+  await page.locator('#cercaInput').press('e');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.mouse.move(x + 2, y + 1);
+  await expect(orchidee).toHaveCount(0);
+  const sotto = page.locator('#cercaRisultati .dash-cerca-msg').first();
+  await expect(sotto).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.locator('.dash-bubble-user.dash-trovato')).toHaveText(['quando annaffio le orchidee?']);
+  await expect(bolla).toBeInViewport();
+
+  // Il risultato comparso sotto il puntatore diventa un passaggio col primo movimento, anche restando sulla riga.
+  const titolo = (await sotto.locator('.dash-cerca-titolo').textContent()).trim();
+  await page.mouse.move(x + 5, y + 1);
+  await expect(page.locator('.dash-bubble-user', { hasText: titolo })).toHaveClass(/dash-trovato/);
+  await expect(page.locator('.dash-bubble-user', { hasText: titolo })).toBeInViewport();
+});
+
 // #2821.1 — la scelta ferma il seguire solo fino alla lettera dopo, o alla frase chiesta a parole.
 test('dopo una scelta, una lettera nuova o «cerca nel filo …» rimettono il centro a seguire la ricerca', async ({ app }) => {
   test.setTimeout(60_000);
