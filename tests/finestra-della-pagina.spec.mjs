@@ -308,6 +308,36 @@ test('«paga» fatto di un riquadro con la scritta, ridisegnato dal sito dopo il
   await riquadroConScritta(app, openTab, testServer, true);
 });
 
+// #737.15 — la scritta su un'etichetta con un suo sfondo e il bordo arancione attorno sono un pulsante solo.
+const bordo = { selettore: '#a', position: { x: 5, y: 5 } };
+for (const [forma, { primo, secondo, ridisegna = false }] of [
+  ['prima sul bordo e poi sull\'etichetta', { primo: bordo, secondo: '#s' }],
+  ['prima sull\'etichetta e poi sul bordo', { primo: '#s', secondo: bordo }],
+  ['prima sull\'etichetta e poi sul bordo, ridisegnato dal sito dopo il clic', { primo: '#s', secondo: bordo, ridisegna: true }],
+]) {
+  test(`«paga» con la scritta su un'etichetta bianca, premuto ${forma}, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
+    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+    const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
+      <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span></div>';
+        document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+    await dueVolte(app, page, 'PAGAMENTO', { primo, secondo });
+  });
+}
+
+// Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.
+const icona = '<svg id="i" width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="#555"/></svg>';
+for (const [forma, attributi] of [
+  ['riconosciuto solo dalla manina', 'style="cursor:pointer"'],
+  ['raggiungibile col tasto Tab', 'tabindex="0"'],
+]) {
+  test(`«paga» scritto come una parola con l'icona, ${forma}, premuto sull'icona e poi sulla parola riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
+    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+    const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}<span id="a" ${attributi}>${icona} <span id="s">paga</span></span>${testo}
+      <script>document.getElementById('a').addEventListener('click', paga)</script>`));
+    await dueVolte(app, page, 'PAGAMENTO', { primo: '#i', secondo: '#s' });
+  });
+}
+
 // Dentro un riquadro: il pagamento incorporato apre la finestra del suo sito, o quella di un altro.
 async function dalRiquadro(app, openTab, testServer, suoSito) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: suoSito });
