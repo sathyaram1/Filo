@@ -137,13 +137,19 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
   }
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
-  for (const id of ['osservaAttesa', 'osservaTurniOra']) {
+  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
+  for (const id of ['osservaAttesa', 'osservaTurniOra', 'menuIconeIcona', 'menuIconeColonne']) {
     const campo = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
     assert.doesNotMatch(campo, /\b(min|max)=/, `${id}: i limiti li mette la pagina dalla regola`);
-    assert.doesNotMatch(html.match(new RegExp(`<label for="${id}"[^>]*>([^<]*)`))[1], /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
+    const etichetta = html.match(new RegExp(`<label for="${id}"[^>]*>(.*?)</label>`))[1];
+    assert.doesNotMatch(etichetta.replace(/<[^>]*>/g, ''), /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
+    assert.match(etichetta, /data-limite="min"[\s\S]*data-limite="max"/, `${id}: i due posti dei limiti`);
+    // La frase sta solo nella pagina (#2876.3): lo script che mette i numeri non ne tiene una copia.
+    const frase = etichetta.replace(/<[^>]*>/g, '').split(/[(:]/)[0].trim();
+    assert.ok(frase.length > 8 && !js.includes(frase.replace(/'/g, '\\\'')) && !js.includes(frase), `${id}: «${frase}» copiata nello script`);
   }
-  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
   assert.match(js, /SN_CONST\.OSSERVA_LIMITI\[chiave\]/);
+  assert.equal((js.match(/toLocaleString\('it-IT', \{ useGrouping: true \}\)/g) || []).length, 1, 'una copia sola del modo di scrivere i numeri');
 });
 
 test('quali schede si osservano: solo pagine dei siti, niente incognito', () => {
