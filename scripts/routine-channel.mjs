@@ -190,8 +190,10 @@ const ROOT = repoDelLavoro();
 
 // L'indirizzo del canale. `FILO_ROUTINE_API` esiste per i test e per un
 // eventuale ambiente di prova: NON è un segreto, è solo dove sta il server.
-const BASE = process.env.FILO_ROUTINE_API
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const PRODUZIONE = 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const BASE = process.env.FILO_ROUTINE_API || PRODUZIONE;
+// Dentro una prova il server vero non si tocca: un biglietto finto mandato lì era un 401 bad_ticket nel registro (#2855).
+const IN_PROVA = 'IN_PROVA';
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
