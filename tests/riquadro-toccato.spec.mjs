@@ -109,7 +109,12 @@ for (const [modo, nome] of [['default', 'Automatico'], ['off', 'Off']]) {
   for (const strada of STRADE) {
     test(`protezione ${nome}: riquadro dello stesso sito toccato con ${strada} prima che arrivi, dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
       test.setTimeout(60_000);
-      await toccatoConProtezione(app, openTab, modo, strada);
+      if (modo !== 'default') await protezione(openTab, modo);
+      const sito = await riquadriInRitardo(CORNICE(strada), RIQUADRO);
+      try {
+        const page = await apri(app, openTab, sito, strada);
+        await filoNelRiquadro(app, page);
+      } finally { await sito.chiudi(); }
     });
   }
 }
