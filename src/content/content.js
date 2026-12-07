@@ -3108,7 +3108,6 @@
       TTS.handleBroadcast(msg);
       return;
     }
-    if (msg?.type === MSG.CAMPO_SOTTO_IL_CLIC) { riceviCampoNativo(msg); return; }
     if (msg?.type === MSG.SETTINGS_UPDATED) {
       settings = msg.settings;
       seguiSpento();
