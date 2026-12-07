@@ -139,29 +139,38 @@
     if (!data.stale) return `Cambi attuali${date ? ` al ${date}` : ''}: ${elenco}`;
     // Cambi di riserva (#1260): non sono «attuali», e chi converte con questi lo deve dire.
     return `${INIZIO_STIMATI}${date ? `, fermi al ${date}` : ''} (la fonte dei cambi non risponde): ${elenco} `
-      + 'Una conversione fatta con questi è una stima: scrivilo accanto al risultato («circa, cambio non aggiornato»).';
+      + `Una conversione fatta con questi è una stima: scrivilo accanto al risultato («circa, ${global.SN_CALC.FRASE_CAMBIO}»).`;
   }
 
-  // L'inizio della riga dei cambi di riserva: chi risolve i marker lo cerca nelle istruzioni che il modello
-  // ha letto davvero, così la nota «cambio non aggiornato» segue i cambi usati, anche in una domanda dopo.
+  // L'inizio della riga dei cambi di riserva: chi risolve i marker la cerca nelle istruzioni che il modello ha letto
+  // davvero e ne prende i tassi, così la nota sulla stima va ai conti che li usano, anche in una domanda dopo.
   const INIZIO_STIMATI = 'Cambi NON aggiornati, solo indicativi';
-  function stimatiIn(cosa) {
-    if (typeof cosa === 'string') return cosa.includes(INIZIO_STIMATI);
-    if (!Array.isArray(cosa)) return false;
-    return cosa.some((m) => {
-      const c = m && m.content;
-      if (typeof c === 'string') return c.includes(INIZIO_STIMATI);
-      return Array.isArray(c) && c.some((p) => p && typeof p.text === 'string' && p.text.includes(INIZIO_STIMATI));
-    });
+  const RIGA_STIMATI_RE = new RegExp(`${INIZIO_STIMATI}[^\\n]*?1 EUR = ([^\\n]*?)\\.(?: |$)`, 'g');
+  const TASSO_RE = /(\d+(?:\.\d+)?) [A-Z]{3}\b/g;
+  function tassiStimatiIn(cosa) {
+    const testi = typeof cosa === 'string' ? [cosa]
+      : (Array.isArray(cosa) ? cosa : []).flatMap((m) => {
+        const c = m && m.content;
+        if (typeof c === 'string') return [c];
+        return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
+      });
+    const tassi = new Set();
+    for (const t of testi) {
+      for (const riga of t.matchAll(RIGA_STIMATI_RE)) {
+        for (const [, n] of riga[1].matchAll(TASSO_RE)) tassi.add(Number(n));
+      }
+    }
+    return [...tassi];
   }
 
-  // Mai tre decimali che finiscono per zero: «1.080» copiato nel conto la calcolatrice lo legge mille e ottanta
-  // (calcMarkers.js, leggiNumero); gli zeri in fondo non dicono niente e si tolgono.
+  // Mai un numero da uno a 999 con tre decimali: «1.085» o «1.080» copiati nel conto la calcolatrice non li legge
+  // come decimali (calcMarkers.js, leggiNumero). Gli zeri in fondo si tolgono, salvo quello che lo evita.
   function trimNum(n) {
     if (!Number.isFinite(n)) return String(n);
     const cifre = n >= 100 ? 1 : (n >= 10 ? 2 : 4);
-    return String(parseFloat(n.toFixed(cifre)));
+    const s = String(parseFloat(n.toFixed(cifre)));
+    return /^[1-9]\d*\.\d{3}$/.test(s) ? `${s}0` : s;
   }
 
-  global.SN_FX = { get, formatForPrompt, stimatiIn };
+  global.SN_FX = { get, formatForPrompt, tassiStimatiIn };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
