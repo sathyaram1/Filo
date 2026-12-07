@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 
 function sitoConAccesso(testServer, marca) {
-  const login = `${testServer.html('<!doctype html><title>Accedi</title><h1>accedi</h1><input id="nome" style="font-size:30px"><input id="pw" type="password">')}?client_id=${marca}&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
+  const login = `${testServer.html('<h1>accedi</h1><input id="nome" style="font-size:30px">')}?client_id=${marca}&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
   return testServer.html(`<!doctype html><title>Sito ${marca}</title><p>testo della pagina</p>
     <button id="accedi" style="width:220px;height:60px" onclick='window.open(${JSON.stringify(login)}, "_blank", "width=480,height=600")'>Accedi con…</button>`);
 }
