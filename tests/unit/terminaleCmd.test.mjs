@@ -93,7 +93,7 @@ function esegui(riga) {
   if (!r) return;
   if (/^chcp\\b/i.test(r)) { livello = 0; return; }
   if (/^prompt\\s/i.test(r)) { prompt = r.slice(7); return; }
-  // Un comando lungo: come cmd vero, finché gira non legge lo stdin e chiuderlo non lo ferma.
+  // Un comando che non finisce: come cmd vero, finché gira non legge lo stdin e chiuderlo non lo ferma.
   if (/^pausa\\b/i.test(r)) { occupato = true; process.stdout.write('occupato\\r\\n'); setInterval(() => {}, 500); return; }
   if (/^echo[\\s.]/i.test(r)) {
     const testo = r.slice(5).replace(/%errorlevel%/gi, String(livello)).replace(/%cd%/gi, process.cwd());
