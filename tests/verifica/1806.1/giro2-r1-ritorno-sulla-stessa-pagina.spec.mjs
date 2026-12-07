@@ -66,6 +66,27 @@ test('r1 Indietro dalla pagina di Google al login dell\'azienda, la scheda resta
   await chiusaAnnulla(shell, scheda.id);
 });
 
+test('r1 Indietro fra due passi della pagina di Google, la scheda resta dell\'accesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  const base = new URL(pagina).origin + '/';
+  const passo = (t) => base + testServer.html(`<!doctype html><meta charset="utf-8"><p>${t}</p>`).split('/').pop();
+  const scelta = passo('Scegli un account');
+  const consenso = passo('Consenso');
+  await shell.evaluate(() => { window.__esito = window.filoShell.auth.signIn(); });
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  await expect.poll(() => !!finestraSu(app, pagina + '?')).toBe(true);
+  await finestraSu(app, pagina + '?').evaluate((a) => { location.href = a; }, scelta);
+  await expect.poll(() => urlDellaScheda(app, scheda.id)).toBe(scelta);
+  await finestraSu(app, scelta).evaluate((a) => { location.href = a; }, consenso);
+  await expect.poll(() => urlDellaScheda(app, scheda.id)).toBe(consenso);
+  expect(await tornaAllaScheda(app)).toBe(true);
+  await shell.evaluate((id) => window.filoShell.tabs.back(id), scheda.id);
+  await expect.poll(() => urlDellaScheda(app, scheda.id)).toBe(scelta);
+  expect(await tornaAllaScheda(app), 'tornata al passo prima, è ancora la scheda dell\'accesso').toBe(true);
+  await chiusaAnnulla(shell, scheda.id);
+});
+
 test('r1 «Riprova» sulla pagina d\'errore del login dell\'azienda, la scheda resta dell\'accesso', async ({ app, shell, testServer }) => {
   // Il login dell'azienda non risponde (porta chiusa): Filo mette la sua pagina d'errore.
   const azienda = `http://${AZIENDA}:1/login`;
