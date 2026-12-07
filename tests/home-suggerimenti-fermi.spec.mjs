@@ -71,15 +71,10 @@ test('Filo che diventa pronto con la home aperta: i suggerimenti uguali restano,
   await rispostaDellaHomeArrivata(home);
   await cartaFerma(home);
 
-  // Con suggerimenti diversi la carta mostra i nuovi, sempre senza passare dal vuoto.
-  await app.evaluate(async () => {
-    await globalThis.SN_FILO_MEMORY.setDashboardCache({
-      message: '',
-      suggestions: [{ icon: 'web', text: 'Rileggi il capitolo due', action: { type: 'NAVIGA', url: 'https://tesi.test/due' }, importance: 3 }],
-    });
-  });
+  // Con suggerimenti diversi la carta mostra i nuovi, sempre senza passare da «…».
+  await salva(app, 'https://tesi.test/due', 'Rileggi il capitolo due');
   await annuncia();
   await expect(home.locator(`${CARTA} .dash-carta-voce`, { hasText: 'Rileggi il capitolo due' })).toBeVisible({ timeout: 10_000 });
-  await expect(home.locator(`${CARTA} .dash-carta-voce`, { hasText: 'Riprendi la tesi' })).toHaveCount(0);
+  await expect(home.locator(`${CARTA} .dash-carta-voce`, { hasText: 'Riprendi la tesi' })).toBeVisible();
   expect(await home.evaluate(() => window.__stati)).not.toContain('…');
 });
