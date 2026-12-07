@@ -553,10 +553,11 @@
   setIcon(winMinBtn, 'minimize', 16);
   setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
-  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343).
+  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome
+  // dell'uscita arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
   function quadratoPerSchermoIntero(on, nomeUscita) {
     if (!winMaxBtn) return;
-    const testo = on ? (nomeUscita || 'Esci da schermo intero') : 'Massimizza';
+    const testo = on ? nomeUscita : 'Massimizza';
     setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
