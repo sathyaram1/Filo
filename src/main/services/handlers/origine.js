@@ -44,8 +44,7 @@ function daFilo(origin, sender) {
 // di Filo che la pagina non può fingere (#1506): lo stesso margine delle domande di Filo che vogliono un gesto.
 function filoNegatoAllaPagina(url, sender, origin) {
   if (daFilo(origin, sender) || !navigazioneVersoFilo(url)) return false;
-  const P = require('../permessiPagine');
-  return !P.gestoDellUtente(sender && sender.wc, P.GESTO_FILO_MS);
+  return !require('../permessiPagine').gestoPerFilo(sender && sender.wc);
 }
 
 function soloFilo(handler) {
