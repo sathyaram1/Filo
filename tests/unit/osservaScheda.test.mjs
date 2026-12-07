@@ -65,6 +65,10 @@ test('un\'ora relativa che scorre da sola («adesso», «1 minuto fa», «2 minu
   // Senza una riga sparita al suo posto, un messaggio con dentro un'ora relativa arriva.
   assert.deepEqual(O.senzaScorrevoli(['Anna: arrivo adesso'], ['Marco: ciao'], ['Marco: ciao', 'Anna: arrivo adesso']), ['Anna: arrivo adesso']);
   assert.deepEqual(O.senzaScorrevoli(['Anna: ciao'], ['adesso'], ['Anna: ciao']), ['Anna: ciao']);
+  // Un post nuovo con la sua ora corta, accanto a quello di prima che resta, arriva.
+  assert.deepEqual(O.senzaScorrevoli(['Luca: foto nuova', 'Adesso'], ['Marco: ciao', '1 min'], ['Luca: foto nuova', 'Adesso', 'Marco: ciao', '1 min']),
+    ['Luca: foto nuova', 'Adesso']);
+  assert.deepEqual(O.senzaScorrevoli(['Anna: metti la traccia 5'], ['Anna: 5 min'], ['Anna: metti la traccia 5']), ['Anna: metti la traccia 5']);
 });
 
 test('una riga arrivata fra le due letture non si segna vista: resta da leggere, e il giro dopo la porta al modello', () => {
