@@ -9,7 +9,7 @@ import { delimiter, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  proveTolte, percorsoRipristino, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
+  proveTolte, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
   PREFISSO_RIPRISTINO, testoPuliziaFuoriNumero, numeriDelNome, nomeNumeratoStorto, numeraRilievi, puliziaDelPass,
   giroAltrui, proveAltruiDelRamo, testoProveAltrui,
 } from '../../scripts/lib/prove-tolte.mjs';
