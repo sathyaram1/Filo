@@ -1386,14 +1386,12 @@
     } = contesto;
     let { editable } = contesto;
     selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    if (editable) capturePasteContext(target);
-    else pasteContext = null;
     const ospite = editable ? null : ospiteSigillato(target);
-    const [clipboardHistory, nativo] = await Promise.all([primaDelMenu(sito), ospite ? campoNativoDopo(openedAt) : null]);
-    if (ospite && nativo && nativo.scrivibile && ospite.isConnected) {
-      editable = true;
-      pasteContext = { kind: 'sigillato', el: ospite };
-    }
+    if (ospite) editable = true;
+    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
+    else if (editable) capturePasteContext(target);
+    else pasteContext = null;
+    const clipboardHistory = await primaDelMenu(sito);
     contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     const items = buildMenuItems({
       selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
