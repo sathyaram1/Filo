@@ -1515,7 +1515,8 @@
   (async () => {
     try {
       const v = (await chrome.storage.local.get(CHIAVE_ORDINE))[CHIAVE_ORDINE];
-      if (ORDINI[v] && v !== ordine) { ordine = v; disegna(); }
+      // Una scelta fatta mentre la lettura era in volo vince su quella ricordata.
+      if (ORDINI[v] && v !== ordine && !ordineScelto) { ordine = v; disegna(); }
     } catch (_) { /* resta l'ordine predefinito */ }
   })();
 
