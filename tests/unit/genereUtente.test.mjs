@@ -188,7 +188,7 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
   // Le due frasi di #2817.2 erano fuori dalla lettura: la riga della home in chat e la descrizione del cookie Automatico.
   assert.ok(letti('src/pages/dashboard/dashboard.js', 'Leggo le tue impostazioni'), 'la home');
   assert.ok(letti('src/shared/i18n.js', 'chiede ai siti di non profilarti e carica i video YouTube'), 'una frase spezzata fra due pezzi');
-  assert.ok(letti('src/pages/options/options.html', 'Impostazioni'), 'il testo di una pagina .html');
+  assert.ok(letti('src/pages/security/security.html', 'Categorie bloccate'), 'il testo di una pagina .html');
   assert.ok(letti('transparency/privacy.md', 'Filo'), 'un documento');
   assert.ok(DAI_SORGENTI.some(([, r]) => r.startsWith('src/main/')) && DAI_SORGENTI.some(([, r]) => r.startsWith('src/content/')));
   for (const [rel, frasi] of Object.entries(A_FILO)) {
