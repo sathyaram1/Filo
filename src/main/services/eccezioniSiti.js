@@ -25,6 +25,7 @@ function configureFromSettings(settings) {
 function pubblicitaConsentita(url) { return web(url) && !!Sito.voceSalvata(url, pubblicita); }
 function popupConsentito(url) { return web(url) && !!Sito.voceSalvata(url, popup); }
 function cssRiquadri(url, cancello = '') { return web(url) ? Riquadri.css(Riquadri.selettoriPer(riquadri, url), cancello) : ''; }
+function testiRiquadri(url) { return web(url) ? Riquadri.testiPer(riquadri, url) : []; }
 
 // Il sito di una pagina come entra in un elenco: quello registrabile, mai l'host intero.
 function sitoDi(url) { return web(url) ? Sito.sitoDi(url) || '' : ''; }
