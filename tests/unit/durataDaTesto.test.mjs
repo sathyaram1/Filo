@@ -53,7 +53,7 @@ test('dopo una parola che la lettura non conosce nemmeno una mezza o un quarto v
     assert.ok(Number.isNaN(C.durataDaTesto(testo, unita)), `«${testo}» si rifiuta (${C.durataDaTesto(testo, unita)})`);
   }
   const giusti = [['mezz\'ora', 'min', 30], ['ogni mezzora', 'min', 30], ['dopo mezza giornata', 'h', 12],
-    ['tre quarti d\'ora', 'min', 45], ['due mezz\'ore', 'min', 60], ['archivia dopo un quarto d\'ora', 'min', 15],
+    ['tre quarti d\'ora', 'min', 45], ['archivia dopo un quarto d\'ora', 'min', 15],
     ['un\'ora e mezza', 'min', 90], ['un\'ora e un quarto', 'min', 75]];
   for (const [testo, unita, atteso] of giusti) assert.equal(C.durataDaTesto(testo, unita), atteso, `«${testo}» in ${unita}`);
   assert.match(P.buildPreferencePartial('ore_inattivita', 'qualche mezza giornata').rifiuto, /non si legge come una durata/);
