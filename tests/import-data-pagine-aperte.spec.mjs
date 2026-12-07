@@ -59,9 +59,10 @@ test('la chat del mazzo aperto e quella di un altro mazzo mostrano i messaggi de
   await mazzi.locator(`#screenLibrary .sn-card[data-deck-id="${aperto}"]`).click();
   await expect(mazzi.locator('.dk-msg-user')).toHaveText(['la mia domanda']);
 
+  const allora = Date.now() - 60_000;
   await importa(app, openTab, { deckChats: {
-    [aperto]: [{ who: 'user', text: 'domanda dal backup' }],
-    [altro]: [{ who: 'user', text: 'domanda sull\'altro mazzo' }],
+    [aperto]: { messages: [{ who: 'user', text: 'domanda dal backup' }], updatedAt: allora },
+    [altro]: { messages: [{ who: 'user', text: 'domanda sull\'altro mazzo' }], updatedAt: allora },
   } });
 
   await mazzi.bringToFront();
