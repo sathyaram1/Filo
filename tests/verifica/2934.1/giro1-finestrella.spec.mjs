@@ -83,11 +83,11 @@ for (const strada of ['tasto', 'barra dei menu']) {
     await expect.poll(() => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoIncognito)), { timeout: 15000 }).toBe(true);
     await app.evaluate(({ BrowserWindow }, u) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito); w._filoTabs.openTab(u); w.show(); w.focus(); }, sito);
     await apriFinestrella(app, sito, 'h2934i');
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoIncognito).destroy(); });
-    await expect.poll(async () => (await finestre(app)).map((f) => f.incognito), { timeout: 5000 }).toEqual([false]);
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().filter((x) => x._filoTabs && x._filoIncognito).forEach((w) => w.close()); });
+    await expect.poll(async () => (await finestre(app)).map((f) => f.incognito), { timeout: 10000 }).toEqual([false]);
     const prima = await finestre(app);
     if (strada === 'tasto') await premiNellaFinestrella(app, 'h2934i', 'H', ['alt']);
-    else await vociDelMenu(app, 'assistente-laterale');
+    else await vociDelMenu(app, 'assistente-laterale', 'h2934i');
     await new Promise((r) => setTimeout(r, 3000));
     expect(await finestre(app)).toEqual(prima);
     expect(await tastiArrivatiAlSito(app, 'h2934i')).not.toContain('Alt+H');
