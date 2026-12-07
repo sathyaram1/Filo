@@ -163,12 +163,12 @@ const HOME = /^filo:\/\/(newtab|dashboard)\//i;
 
 // Le azioni: ognuna è la funzione del suo tasto o del suo menu.
 const AZIONI = {
-  cerca(win) {
+  cerca(win, { daFinestrella = false } = {}) {
     const t = attivaDi(win);
     // Nella home si apre la ricerca della colonna; da un'altra scheda la si porta alla home, con la ricerca aperta
-    // (come il tasto Home della barra).
+    // (come il tasto Home della barra). Da una finestrella in una scheda nuova: quella davanti aspetta l'accesso.
     if (t && HOME.test(t.url || '')) { try { t.view.webContents.send('shortcut:triggered', { command: 'cerca-nel-filo' }); } catch (_) {} return; }
-    if (t) win._filoTabs.navigate(t.id, 'filo://newtab/?cerca');
+    if (t && !daFinestrella) win._filoTabs.navigate(t.id, 'filo://newtab/?cerca');
     else win._filoTabs.openTab('filo://newtab/?cerca');
   },
   impostazioni(win) {
