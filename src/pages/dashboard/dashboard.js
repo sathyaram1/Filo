@@ -3004,7 +3004,7 @@
     span.dataset.label = prev;
     span.textContent = 'Copiato!';
     btn.classList.add('is-copied');
-    window.SN_AVVISI.aTempo(btn, 1600, () => { span.textContent = prev; btn.classList.remove('is-copied'); }, { etichetta: true });
+    window.SN_AVVISI.conferma(btn, () => { span.textContent = prev; btn.classList.remove('is-copied'); });
   }
 
   async function shareRecap(btn, data) {
