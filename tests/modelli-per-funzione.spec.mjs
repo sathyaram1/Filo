@@ -30,8 +30,15 @@ async function reteFinta(app) {
       if (v && typeof v === 'object') return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fs(x)])) } };
       return { nullValue: null };
     };
+    globalThis.__hostsFinti = globalThis.__hostsFinti || {};
     globalThis.fetch = async (input, init) => {
       const url = String((input && input.url) || input);
+      // Chi serve un modello (`__hostsFinti[id]` = nomi dei fornitori): gli altri modelli non lo dicono.
+      const ep = url.match(/^https:\/\/openrouter\.ai\/api\/v1\/models\/(.+)\/endpoints/);
+      if (ep && globalThis.__hostsFinti[decodeURIComponent(ep[1])]) {
+        const endpoints = globalThis.__hostsFinti[decodeURIComponent(ep[1])].map((n) => ({ provider_name: n, tag: n.toLowerCase() }));
+        return new Response(JSON.stringify({ data: { endpoints } }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
       if (url.includes('firestore.googleapis.com') && url.includes('config/models')) {
         const d = globalThis.__docModelli;
         d.letture += 1;
