@@ -337,7 +337,7 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const { MSG } = globalThis.SN_MSG;
   // I dati della scheda si fotografano prima di ogni attesa: un redirect intanto farebbe salvare la pagina sbagliata (#334).
   const url = tab.url;
-  const title = tab.title;
+  const title = tab._titoloInAttesa ? '' : tab.title;
   // L'icona già scaricata con la sessione della scheda (proxy compreso): la voce ne tiene la copia (#1273).
   const favicon = tab.favicon || '';
   // Chiesto a Filo (tasto, barra dei menu, chat) vale come la voce del menu: senza, il salvataggio che la pagina fa
