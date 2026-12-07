@@ -275,39 +275,17 @@ function chiServe(catena, registry, settings = {}) {
   }).filter(Boolean).join('; ');
 }
 
-// Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '' (#1698): coi crediti di
-// Filo girano solo i modelli che la politica ammette, «solo pesi aperti» spegne i proprietari, e un modello servito
-// soltanto da fornitori esclusi non ha chi lo serva. Lo stesso giudizio della chiamata vera, detto prima dell'OK.
-const ATTESA_HOST_MS = 3000;
-async function nonParte(ref, registry) {
-  const S = globalThis.SN_STIMA_COSTO;
-  const C = globalThis.SN_CONST;
-  const voce = S.voceDi(ref, registry);
-  if (!voce || voce.provider !== 'openrouter') return '';
+// Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '': la regola di
+// modelloParte.js, detta prima dell'OK con le parole della riga della pagina (#1698.1).
+async function nonParte(ref, registry, action) {
+  const voce = globalThis.SN_STIMA_COSTO.voceDi(ref, registry);
+  if (!voce) return '';
   const reg = (registry || {})[String(ref).trim()];
-  const weights = reg && reg.weights;
   let eff = {};
   try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = {}; }
-  if (C.openWeightsBlockKind && C.openWeightsBlockKind(eff.openWeightsOnly === true, { ...voce, weights })) {
-    return 'non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni quell\'interruttore nella pagina Modelli';
-  }
-  let fonte = '';
-  try { fonte = globalThis.SN_WALLET_MAIN ? await globalThis.SN_WALLET_MAIN.keySource() : ''; } catch (_) { fonte = ''; }
-  const coiCrediti = fonte === 'personal' || fonte === 'factory';
-  if (coiCrediti && !(await C.creditsAllowModelLetto(voce.model, weights))) {
-    return 'non parte coi crediti di Filo: Filo paga solo i modelli di Anthropic, quelli a pesi aperti e pochi altri. Per usarlo serve una tua chiave OpenRouter, nella pagina Crediti; altrimenti scegli un altro modello';
-  }
-  const Gate = globalThis.SN_MODEL_GATE;
-  if (!Gate || typeof Gate.hostVerdict !== 'function') return '';
-  const apiKey = (eff.apiKeys && eff.apiKeys.openrouter) || '';
-  const v = await Promise.race([
-    Gate.hostVerdict({ provider: 'openrouter', apiKey, model: voce.model, providerRouting: C.providerRoutingFor(eff, undefined, weights), filoPays: coiCrediti }).catch(() => null),
-    new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_HOST_MS); if (t.unref) t.unref(); }),
-  ]);
-  if (v && v.ok === false && v.reason === 'excluded') {
-    return `non parte: lo servono solo fornitori che Filo esclude (${(v.excluded || []).join(', ')}). Scegli un altro modello`;
-  }
-  return '';
+  const Parte = require('./modelloParte');
+  const v = await Parte.verdetto({ ...voce, weights: reg && reg.weights }, { action, eff });
+  return v.ok ? '' : Parte.frase(v, String(ref).trim(), action);
 }
 // I modelli del registro che adesso non partirebbero, col perché (#1602): la chat propone solo gli altri.
 async function nonPartonoSubito(registry) {
