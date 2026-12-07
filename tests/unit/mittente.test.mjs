@@ -76,7 +76,7 @@ function finestrella(origine, { segno = true, conOrigine = true } = {}) {
 const dip = {
   finestre: () => finestre,
   finestraDi: (wc) => finestre.find((w) => w.webContents === wc) || null,
-  sessioneDi,
+  finestraIncognitoDi: (s) => Sessioni.finestraIncognito(s),
   paginaDelloStrato: () => null,
   riserveDi: () => [],
 };
