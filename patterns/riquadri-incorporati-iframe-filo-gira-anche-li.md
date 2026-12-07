@@ -155,11 +155,11 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   finestra nuova. Restano scoperti, per indice, gli script di un documento della
   stessa origine (`srcdoc` compreso) che girano prima del suo `load`, e un
   indirizzo che non arriva mai (un 204) o è lento: coprirli toglie a quei
-  riquadri il preload, e Filo vi arriva solo a caricamento finito da chi li
-  ospita. In Automatico restano aperti per scelta dell'owner (Automatico
+  riquadri il preload, e Filo vi arriva solo da chi li ospita, quando il loro
+  documento c'è. In Automatico restano aperti per scelta dell'owner (Automatico
   promette nessun impatto). In Privacy massima (D-221) un riquadro inserito da uno
   script si copre appena entra, fuori dai siti con accessi esenti: Filo vi arriva
-  a caricamento finito. Uno scritto nell'HTML resta scoperto finché carica
+  da chi lo ospita, al commit del documento. Uno scritto nell'HTML resta scoperto finché carica
   (coprirlo varrebbe per ogni riquadro del sito, costo che l'owner non ha scelto),
   e uno ancora vuoto dopo qualche secondo si copre. Scoperti per scelta dell'owner anche gli script di un
   documento che un riquadro già nella pagina riceve da un indirizzo `javascript:`
