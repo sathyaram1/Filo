@@ -2567,8 +2567,7 @@
     // src/shared/zoomPagina.js (#686.7), qui solo il passo del foglio.
     e.preventDefault();
     const scatto = window.SN_ZOOM ? window.SN_ZOOM.scattoRotella(e, 1) : e.deltaY;
-    zoomLevel -= (scatto / 100) * 0.1;
-    applyZoom();
+    zoomPassi(-scatto / 100);
   }, { passive: false });
 
   // GRIGLIA & MODULI
