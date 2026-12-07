@@ -565,8 +565,8 @@ test('#1278 — dopo il clic di Filo lo schermo intero e gli altri poteri del ge
     Permessi.seguiGesti(wc);
     for (const p of Permessi.SOLO_COL_GESTO) assert.ok(Permessi.INNOCUI.has(p), `${p} è fra quelli che Chrome concede`);
     assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'senza il clic di Filo passa');
-    Permessi.clicDiFilo(wc);
-    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 40, y: 30 });
     ora += 2500;
     for (const p of Permessi.SOLO_COL_GESTO) {
       assert.deepEqual(chiedi(ses, wc, p, { requestingUrl: 'https://blog.example/' }), [false], `${p} dopo il «Salta»`);
