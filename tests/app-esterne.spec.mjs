@@ -153,10 +153,10 @@ test('un «Partecipa» dentro il riquadro di un altro sito (il widget di un cale
 
   // Il tasto destro sulla scheda mostra le due scelte, quella del widget col suo nome, e toglie quella sola.
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
-  const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'sito-pubblico.test · Apertura di Zoom: consentita'));
+  const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === riga));
   expect(voci.map((x) => x.testo)).toContain('Apertura di Zoom: negata');
   await fotoDelMenu(app, 'tests/.shots/menu-scheda-app-riquadro.png');
-  await scegli(app, 'sito-pubblico.test · Apertura di Zoom: consentita');
+  await scegli(app, riga);
   await expect.poll(() => nelModello(shell, 'Apertura di Zoom: scelta tolta'), { timeout: 6000 }).toBe(1);
   const scelte = await shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
   expect(scelte).toEqual([{ parte: 'app:zoom', si: false }]);
