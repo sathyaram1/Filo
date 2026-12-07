@@ -438,6 +438,7 @@ test('una finestra invece dello schermo intero; il file salvato si apre col clic
     await expect(p.locator('#menu')).toBeHidden();
   } finally {
     await app.evaluate(() => {
+      globalThis.__reg._perProve.sistema(null);
       Object.assign(globalThis.__dl, globalThis.__dlVeri || {});
       try { globalThis.__daRegistrare.destroy(); } catch (_) {}
     });
