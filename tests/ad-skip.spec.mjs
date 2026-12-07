@@ -393,7 +393,7 @@ async function ospiteConSchermo(openTab, testServer, suYouTube, { subito }) {
   // Il gesto di Playwright che apre la scheda deve essere scaduto.
   await page.waitForTimeout(5500);
   await frame.evaluate(() => window.__mostra());
-  await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000 }).toBe(true);
+  await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000, intervals: [50] }).toBe(true);
   expect((await frame.evaluate(() => window.__clic)).every((c) => c.vero)).toBe(true);
   return page;
 }
