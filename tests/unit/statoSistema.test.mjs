@@ -858,6 +858,13 @@ test('a home chiusa la lettura intera passa ogni dieci minuti, alla corrente e a
   assert.equal(L.LETTURA_RADA_MS, 60 * 1000);
   assert.equal(L.guardiaPeriodica(60 * 1000, 0, { homeInVista: true }), true);
   assert.equal(L.guardiaPeriodica(60 * 1000 - 1, 0, { homeInVista: true }), false);
+  // Al minuto solo con una batteria da mostrare che il file non dà già: un fisso resta ai dieci minuti (#1696.2).
+  const bat = { livello: 40, inCarica: false, collegata: false };
+  assert.equal(L.letturaRada(true, bat, null), true);
+  assert.equal(L.letturaRada(true, null, null), false, 'un fisso senza batteria');
+  assert.equal(L.letturaRada(true, { livello: null }, null), false, 'una batteria senza livello');
+  assert.equal(L.letturaRada(true, bat, bat), false, 'Linux la legge dal file');
+  assert.equal(L.letturaRada(false, bat, null), false, 'nessuna home in vista');
   assert.doesNotMatch(SORGENTE, /isOnBatteryPower/, 'la lettura di guardia non guarda più l\'alimentazione');
   for (const piattaforma of ['win32', 'darwin', 'linux']) {
     for (const batteria of [false, true]) {
