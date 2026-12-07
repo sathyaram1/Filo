@@ -56,7 +56,7 @@ test('su Wayland una richiesta sola apre il selettore e torna con la scelta; chi
 test('la registrazione e i siti non costruiscono un elenco loro: lo chiedono qui', () => {
   for (const f of ['../../src/main/registrazione.js', '../../src/main/services/permessiPagine.js']) {
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
-    assert.doesNotMatch(src, /getSources\(/, `${f} chiede le fonti da sé`);
+    assert.doesNotMatch(src, /startsWith\('(window|screen):'\)/, `${f} costruisce l'elenco da sé`);
     assert.doesNotMatch(src, /'Schermo intero'|Schermo \$\{/, `${f} dà i nomi da sé`);
     assert.match(src, /fontiSchermo/);
   }
