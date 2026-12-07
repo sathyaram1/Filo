@@ -56,6 +56,25 @@ test('la chat legge e cambia i tre elenchi nuovi', () => {
   assert.ok(r2.some((r) => /sito\.test: «Offerta»/.test(r)), r2.join('\n'));
 });
 
+test('#1813.1: la chat salva pubblicità e finestre per sito intero, come il tasto destro, e toglie anche le voci di prima', () => {
+  for (const [chiave, percorso] of [['pubblicita_consentita', 'security.adblock.eccezioni'], ['finestre_consentite', 'security.popupConsentiti']]) {
+    const S = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
+    const add = P.buildPreferencePartial(chiave, 'aggiungi m.sito.it', { attuali: S });
+    assert.deepEqual(add.elenco.voci, ['sito.it'], chiave);
+    const seg = percorso.split('.');
+    const metti = (v) => { seg.slice(0, -1).reduce((o, k) => (o[k] = o[k] || {}), S)[seg[seg.length - 1]] = v; };
+    const leggi = (p) => seg.reduce((o, k) => o && o[k], p);
+    // Dal tasto destro su m.sito.it la voce è sito.it: «togli m.sito.it» la trova.
+    metti(['sito.it', 'altro.test']);
+    const via = P.applicaElenco(P.buildPreferencePartial(chiave, 'togli m.sito.it', { attuali: S }).elenco, S);
+    assert.deepEqual(leggi(via.partial), ['altro.test'], chiave);
+    // Una voce salvata dalla chat prima, col nome intero, si toglie lo stesso.
+    metti(['m.sito.it']);
+    const vecchia = P.applicaElenco(P.buildPreferencePartial(chiave, 'togli www.sito.it', { attuali: S }).elenco, S);
+    assert.deepEqual(leggi(vecchia.partial), [], chiave);
+  }
+});
+
 test('menu della scheda: su un sito del web pubblicità e «Blocca questo sito», su una pagina di Filo niente', () => {
   const etichette = (v) => v.filter((x) => x.label).map((x) => x.label);
   assert.ok(!etichette(M.voci({ id: 1 }, { eccezioni: { web: false } })).includes('Blocca questo sito'));
