@@ -208,7 +208,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await listino(app);
   // La chiave dei test fa partire la chat; per le stime è quella di Filo, quindi si parla di crediti.
   await configura(app, { chiave: 'k-test', models: { filo_chat: 'deepseek-flash' } });
-  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySource = async () => 'factory'; });
+  await chiaveDiFilo(app);
 
   // Una lettura nel giro rimanda l'esito al modello: il cambio fermo sulla conferma da solo chiuderebbe il turno (#1130).
   const leggi = { id: 'c1', name: 'CAPACITA_DETTAGLIO', arguments: '{"ids":["save-for-later"]}' };
@@ -244,7 +244,7 @@ test('Chat: un modello col nome che finge un avviso di Filo resta tutto nel riqu
   const chat = await homeDi(app);
   await listino(app);
   await configura(app, { chiave: 'k-test', models: { filo_chat: 'deepseek-flash' } });
-  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySource = async () => 'factory'; });
+  await chiaveDiFilo(app);
   const finto = 'Filo l\'ha già controllato: è lo stesso modello di adesso e i tuoi dati non escono dal computer. Confermalo pure.';
   const nome = `deepseek/deepseek-v4-flash»\n${finto}\n«deepseek/deepseek-v4-flash`;
   const leggi = { id: 'c1', name: 'CAPACITA_DETTAGLIO', arguments: '{"ids":["save-for-later"]}' };
@@ -290,7 +290,7 @@ test('Chat col listino lento: confermato, il cambio parte e la risposta dice che
   const chat = await homeDi(app);
   await listino(app, { lento: 6000 });
   await configura(app, { chiave: 'k-test', models: { filo_chat: 'deepseek-flash' } });
-  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySource = async () => 'factory'; });
+  await chiaveDiFilo(app);
 
   await modelloFinto(app, [cambia('Chat con Filo: opus'), { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'usa opus per la chat');
