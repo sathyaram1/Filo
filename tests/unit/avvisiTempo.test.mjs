@@ -266,6 +266,49 @@ test('le durate proprie spostano una classe sola, e la durata standard non le to
   }
 });
 
+// #1877.2: le Preferenze dicono «Copiato 4,4 s» e «Annulla 14 s» con la durata a 10; ogni pagina deve mantenerlo.
+test('ogni avviso con un pulsante parte almeno dal tempo promesso, e chi chiede di più lo tiene', () => {
+  assert.equal(A.durata(5000, { sec: 10, pulsante: true }), 14000, 'l’avviso con un pulsante della finestra non resta 10 s');
+  assert.equal(A.durata(2600, { sec: 10, pulsante: true }), 14000);
+  assert.equal(A.durata(undefined, { sec: 10, pulsante: true }), 14000);
+  assert.equal(A.durata(15000, { sec: 10, pulsante: true }), 30000, 'un avviso col tasto per un’altra pagina resta di più');
+  assert.equal(A.durata(0, { sec: 10, pulsante: true }), 0, 'chi chiede che resti, resta');
+  assert.equal(A.durata(3400, { sec: 10 }), 6800, 'senza pulsante niente minimo');
+});
+
+test('conferma(): ogni «Copiato» dura quello che dicono le Preferenze, qualunque pagina lo mostri', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  try {
+    A.imposta({ durationSec: 10, breviSec: null, pulsanteSec: null });
+    assert.equal(A.tempoConferma(), A.esempi({ durationSec: 10 }).breve);
+    const btn = elemento();
+    let tornata = 0;
+    A.conferma(btn, () => { tornata++; });
+    t.mock.timers.tick(4399);
+    assert.equal(tornata, 0, 'a 4,3 s dice ancora «Copiato»');
+    t.mock.timers.tick(1);
+    assert.equal(tornata, 1);
+    A.imposta({ durationSec: 10, breviSec: 3 });
+    assert.equal(A.tempoConferma(), 3000, 'una durata propria delle conferme vale anche qui');
+    A.imposta({ durationSec: 0, breviSec: null });
+    assert.equal(A.tempoConferma(), A.CONFERMA_MS, 'con gli avvisi che restano il tasto torna lo stesso');
+  } finally {
+    A.imposta({ durationSec: 5, breviSec: null, pulsanteSec: null });
+  }
+});
+
+test('nessuna conferma «Copiato» sceglie un tempo suo', () => {
+  const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  const trovati = [];
+  for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer')), ...visita(join(ROOT, 'src/content')), ...visita(join(ROOT, 'src/shared'))]) {
+    if (f.endsWith('avvisiTempo.js')) continue;
+    const src = readFileSync(f, 'utf8');
+    if (/aTempo\([^;]*etichetta: true/.test(src.replace(/\n\s*/g, ' '))) trovati.push(`${f.slice(ROOT.length + 1)}: aTempo con etichetta`);
+    if (/COPIATO_MS|showToast\??\.?\(\s*'Copiat[oa]'\s*,\s*\{\s*duration/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: un tempo suo per «Copiato»`);
+  }
+  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.conferma o SN_AVVISI.tempoConferma');
+});
+
 test('esempi(): quello che le Preferenze dicono accanto al campo', () => {
   assert.deepEqual(A.esempi({ durationSec: 10 }), { breve: 4400, pulsante: 14000, inProporzione: { breve: 4400, pulsante: 14000 } });
   const e = A.esempi({ durationSec: 10, breviSec: 1, pulsanteSec: 20 });
