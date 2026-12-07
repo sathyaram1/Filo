@@ -117,9 +117,9 @@ test('#1602: chi serve un modello e quanto ragiona, con le regole della politica
 test('#1804.1: «mazzi: di serie» con catene diverse dice il modello di ogni funzione e chi serve ognuno', () => {
   const CM = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
   const registro = {
-    deepseek: { model: 'deepseek/deepseek-v4-pro', weights: 'open' },
-    'deepseek-flash': { model: 'deepseek/deepseek-v4-flash', weights: 'open' },
-    gemma: { model: 'google/gemma-3-27b-it', weights: 'open' },
+    deepseek: { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro', weights: 'open' },
+    'deepseek-flash': { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash', weights: 'open' },
+    gemma: { provider: 'openrouter', model: 'google/gemma-3-27b-it', weights: 'open' },
   };
   const [chat, parere, etichette, filtro] = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
   const modelli = { [chat]: 'deepseek, gemma', [parere]: 'deepseek, gemma', [etichette]: 'deepseek-flash, gemma', [filtro]: 'deepseek-flash, gemma' };
