@@ -380,10 +380,7 @@
     if (!voci.length) return;
     scelta = (i + voci.length) % voci.length;
     voci.forEach((b, j) => b.classList.toggle('scelta', j === scelta));
-    const prima = pannello.scrollTop;
     voci[scelta].scrollIntoView({ block: 'nearest' });
-    // L'elenco scorso dalle frecce porta un altro risultato sotto il puntatore: come un disegno, non è un passaggio.
-    if (pannello.scrollTop !== prima) disegnato();
     clearTimeout(seguiTimer);
     mostra(voci[scelta]);
   }
