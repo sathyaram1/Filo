@@ -677,17 +677,36 @@ test('se il primo sito di controllo è morto ne risponde un altro: il sito morto
   const R = creaFinta({
     // Risponde solo il sito vivo: tutto il resto è giù.
     iconaPer: async (s, l) => { chieste.push(l[0]); return /controllo-vivo/.test(l[0]) ? { url: l[0], dato: dato(PNG2) } : { url: '', dato: '', passeggero: true }; },
-    sessione: () => ({}), inLinea: () => true, adesso: () => ora,
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora, reteVista: () => vista,
     aspetta: () => null, annulla: () => {},
   });
+  const tentativi = async () => (await S.list()).find((p) => p.id === 'k3').iconaTentativi;
+  const avanti = async () => { ora = (await S.list()).find((p) => p.id === 'k3').iconaRiprova + 1; };
+  let vista = ora - 60 * 60 * 1000;
   await R.completa();
   assert.deepEqual(chieste.filter((u) => /controllo/.test(u)), ['https://controllo-morto.test/favicon.ico', 'https://controllo-vivo.test/favicon.ico'],
     'i controlli si provano in ordine, fino al primo che risponde');
-  const k3 = (await S.list()).find((p) => p.id === 'k3');
-  assert.equal(k3.iconaTentativi, 1, 'il sito morto è stato preso per una connessione che manca');
-  ora = k3.iconaRiprova + 1;
+  assert.equal(await tentativi(), 1, 'il sito morto è stato preso per una connessione che manca');
+
+  // Una scheda ha appena avuto la sua icona: la rete c'è, e i controlli non servono.
+  await avanti();
+  vista = ora - 1000;
+  chieste.length = 0;
   await R.completa();
-  assert.equal((await S.list()).find((p) => p.id === 'k3').iconaTentativi, 2);
+  assert.deepEqual(chieste.filter((u) => /controllo/.test(u)), []);
+  assert.equal(await tentativi(), 2);
+
+  // Il solo controllo rimasto è morto anche lui: senza aver visto la rete da più di un giorno il guasto conta lo stesso.
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: (await S.list()).filter((p) => p.id !== 'k2') });
+  await avanti();
+  vista = ora - 25 * 60 * 60 * 1000;
+  await R.completa();
+  assert.equal(await tentativi(), 3, 'un controllo morto scusa il sito morto per sempre');
+  // E da quando Filo è aperto nessun sito ha dato un'icona: non si sa, e il guasto conta.
+  await avanti();
+  vista = 0;
+  await R.completa();
+  assert.equal(await tentativi(), 4);
 });
 
 // #1273.11 giro 1 r3: risalvare dalla scheda una pagina già chiusa «senza icona» la riapre all'indirizzo che la scheda ha visto.
