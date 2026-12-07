@@ -272,7 +272,7 @@ test('«mazzi: di serie» coi modelli propri: la risposta e l\'attività dicono 
 
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Impostazione applicata: Modello per «Mazzi/);
   const esito = ((await visto(app)).match(/[^\n]*Impostazione applicata: Modello per «Mazzi[^\n]*/) || [''])[0];
-  expect(esito).toMatch(/chat di ricerca carte, parere su una carta: deepseek, ripiego gemma \(nella tua configurazione\); etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma-lite/);
+  expect(esito).toMatch(/chat di ricerca carte, parere su una carta: deepseek, ripiego gemma; etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma-lite \(nella tua configurazione\)/);
   for (const m of veri) expect(esito, `l'esito non nomina ${m}`).toContain(`${m} servito da`);
   // La riga sta nell'attività del messaggio, che a risposta finita si ripiega: conta il testo che ci si legge aprendola.
   const riga = chat.locator('.dash-activity-row', { hasText: 'Impostato · ' }).last();
