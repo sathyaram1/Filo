@@ -78,6 +78,11 @@ async function sitoInElenco(chi, url, dentro) {
   return { sito, cambiata };
 }
 
+// «Riaccendi» sull'avviso di un sito messo in lista col blocco dei siti spento.
+async function bloccoDeiSiti(acceso) {
+  return scrivi((sec) => ((sec.siteBlock && sec.siteBlock.enabled !== false) === !!acceso ? null : { siteBlock: { enabled: !!acceso } }));
+}
+
 async function togliRiquadro(voce) {
   return scrivi((sec) => {
     const ora = elenco(sec.riquadriNascosti);
