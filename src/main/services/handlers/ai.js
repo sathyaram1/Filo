@@ -863,29 +863,17 @@ module.exports = function register(on, ctx) {
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
     }
     if (!entry || !entry.model) return { ok: true, verdict: 'na' };
-    const apiKey = (s.apiKeys && s.apiKeys[entry.provider]) || '';
-    const I18n = globalThis.SN_I18N;
+    // La riga scritta con una chiave propria non ancora salvata: paga chi l'ha scritta.
+    if (completo && msg.chiavePropria === true) filoPays = false;
     const label = String((typeof msg.label === 'string' && msg.label.trim()) || msg.nickname || entry.model).slice(0, 120);
-    // Un modello che i crediti di Filo non pagano (#830) si dice mentre lo si sceglie, prima di chi lo ospita.
-    if (!(await SN_CONST.creditsAllowModelLetto(entry.model, entry.weights)) && (filoPays === true || await pagaFilo(apiKey))) {
-      return { ok: true, verdict: 'crediti', hosts: [], warning: I18n ? I18n.t('audio_host_warn_crediti', label, I18n.t(fn)) : 'crediti' };
-    }
-    if (!audio) return { ok: true, verdict: 'ok' };
-    const v = await modelGate.hostVerdict({ provider: entry.provider, apiKey, model: entry.model, providerRouting: routing, filoPays });
+    const Parte = require('../modelloParte');
+    const v = await Parte.verdetto(entry, {
+      action: msg.action, eff: s, routing, filoPays, pesi: completo, hostSempre: completo, tettoHostMs: completo ? Parte.ATTESA_HOST_MS : 0,
+    });
     if (v.ok) return { ok: true, verdict: 'ok' };
-    const many = v.excluded.length > 1 ? '_many' : '';
-    const key = v.reason === 'unknown' ? 'audio_host_warn_unknown' : `audio_host_warn_${v.reason}${many}`;
-    const nomi = new Intl.ListFormat('it', { type: 'conjunction' }).format(v.excluded);
-    const warning = I18n ? I18n.t(key, label, I18n.t(fn), nomi) : key;
-    return { ok: true, verdict: v.reason, hosts: v.excluded, warning };
+    const verdict = v.motivo === 'host' ? v.reason : v.motivo;
+    return { ok: true, verdict, hosts: v.excluded || [], warning: Parte.frase(v, label, msg.action) };
   });
-
-  // La chiave spende i crediti di Filo (la personale o quella di fabbrica)? Senza chi tiene le chiavi non si sa: no.
-  async function pagaFilo(apiKey) {
-    const K = globalThis.SN_WALLET_MAIN;
-    if (!apiKey || !K || typeof K.keySourceOf !== 'function') return false;
-    try { return ['personal', 'factory'].includes(await K.keySourceOf(apiKey)); } catch (_) { return false; }
-  }
 
   // La chiave è di chi usa Filo: la sua o la personale dei crediti, non quella di fabbrica.
   async function chiaveDellUtente(apiKey) {
