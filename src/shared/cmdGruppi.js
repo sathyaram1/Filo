@@ -107,15 +107,31 @@
   const TESTA_VALORE_RE = /^(?:['"]|-?\d|\$[A-Za-z_])/;
   const UN_LETTERALE_RE = new RegExp(`^(?:${LETTERALE})$`, 'i');
 
-  // Si sostituisce solo una variabile che la riga assegna una volta sola, con `=`.
+  // Si sostituisce una variabile che la riga assegna una volta sola, con `=`, o solo con `$x = …` in testa a
+  // un'istruzione della fila (dopo `;`): lì ogni istruzione la legge col valore dell'ultima assegnazione (#1799.1).
   function variabiliSostituibili(s) {
     if (IMPOSTA_VARIABILI_RE.test(s)) return new Set();
+    const inFila = istruzioniInFila(s);
     const conte = new Map();
     for (const m of s.matchAll(ASSEGNAZIONI_RE)) {
       const n = (m[1] || m[2] || m[3]).toLowerCase();
-      conte.set(n, (conte.get(n) || 0) + 1);
+      const [k, fila] = conte.get(n) || [0, true];
+      conte.set(n, [k + 1, fila && inFila.has(m.index) && /^\$\w+\s*=$/.test(m[0])]);
     }
-    return new Set([...conte].filter(([n, k]) => k === 1 && !riservata(n)).map(([n]) => n));
+    return new Set([...conte].filter(([n, [k, fila]]) => (k === 1 || fila) && !riservata(n)).map(([n]) => n));
+  }
+
+  // Dove comincia ogni istruzione che la riga esegue di sicuro, in ordine: in testa o dopo un `;` fuori da stringhe,
+  // gruppi e blocchi. Dopo `&&` e `||` l'istruzione può non partire.
+  function istruzioniInFila(s) {
+    const inizi = new Set();
+    for (let k = saltaSpazi(s, 0); k < s.length;) {
+      inizi.add(k);
+      const f = fineIstruzione(s, k);
+      if (f < 0 || s[f] !== ';') break;
+      k = saltaSpazi(s, f + 1);
+    }
+    return inizi;
   }
 
   // Una lista di soli letterali, anche fra `@( )` o `( )` (`@("a","b")`): il loro testo; null se no.
