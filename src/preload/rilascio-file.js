@@ -5,11 +5,7 @@
 'use strict';
 
 // L'elenco dei tipi lo carica page-preload.js prima di questo file (src/shared/tipiImmagine.js).
-require('../shared/indirizziTrascinati.js');
-// Un'immagine presa da una pagina e lasciata su una pagina resta a lei, come in Chromium (#2890): un gioco che si
-// trascina le sue icone non apre l'Aiuto. Va alla chat solo lasciata sul pannello, sulla barra o sulla fila.
-const conImmagini = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.inArrivo(dt)
-  && !globalThis.SN_INDIRIZZI_TRASCINATI.daUnaPagina(dt);
+const conImmagini = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.inArrivo(dt);
 
 const bersaglio = (e) => {
   const t = typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target;
@@ -27,6 +23,13 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // '' non è nostro, 'subito' lo prende Filo prima della pagina, 'dopo' solo se la pagina al drop non lo vuole.
   let nostro = '';
   let inAttesa = null;
+  // Partito in questo documento resta suo anche col file che Windows aggiunge (#2890). Decide da dove parte, non il
+  // formato: un'immagine da un altro programma porta lo stesso HTML, e un gioco può riscrivere i dati al via.
+  let partitoQui = false;
+  win.addEventListener('dragstart', (e) => { if (e.isTrusted) partitoQui = true; }, true);
+  win.addEventListener('dragend', () => { partitoQui = false; }, true);
+  // Il dragend di un nodo tolto durante il gesto non arriva qui: un trascinamento finito ridà il mouse alla pagina.
+  win.addEventListener('mousemove', () => { partitoQui = false; }, true);
   const delPannello = (e) => { try { return !!pannello(bersaglio(e)); } catch (_) { return false; } };
   // Nessuno ha accettato il passaggio: lo accetta Filo, e il drop la pagina non lo vede.
   const dopoLaPagina = (e) => {
@@ -38,7 +41,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // Aggiunto mentre l'evento scende, l'ascolto in bolla arriva dopo quelli della pagina.
   const sopra = (e) => {
     nostro = '';
-    if (!e.isTrusted || !conImmagini(e.dataTransfer) || campoFile(bersaglio(e))) return;
+    if (!e.isTrusted || partitoQui || !conImmagini(e.dataTransfer) || campoFile(bersaglio(e))) return;
     try { if (!pronta()) return; } catch (_) { return; }
     nostro = 'dopo';
     win.addEventListener(e.type, dopoLaPagina, { once: true });
