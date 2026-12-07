@@ -144,6 +144,28 @@ test('un video con limite d\'età dice perché non si salva, e da «Riprova» ri
   expect((await elenco(shell)).filter((x) => x.via === 'streaming').length).toBe(prima);
 });
 
+// #2817.3 — «Ri-scarica» dalla pagina Scaricamenti su un video salvato: il video non ha un file da riscaricare, lo rifà
+// chi l'aveva salvato, in una riga nuova; quella di prima resta.
+test('«Ri-scarica» dalla pagina Scaricamenti salva di nuovo il video in streaming, in una riga nuova', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  ilCaso({ titolo: 'Canzone della segnalazione', pausaMs: 20 });
+  const page = await testServer.openReady(openTab, PAGINA);
+  await salvaDalMenu(page);
+  const video = async () => (await elenco(shell)).filter((x) => x.via === 'streaming');
+  await expect.poll(async () => (await video()).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
+  const [primo] = await video();
+
+  const dl = await openTab('filo://downloads/downloads.html');
+  const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'Canzone della segnalazione' }) }).first();
+  await expect(riga).toBeVisible({ timeout: 10000 });
+  await riga.click({ button: 'right' });
+  await menuDi(dl).voce('Ri-scarica').click();
+
+  await expect.poll(async () => (await video()).filter((x) => x.id !== primo.id).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
+  expect((await video()).find((x) => x.id === primo.id)?.state).toBe('completed');
+  expect(righe().filter((r) => r.argv).length).toBe(2);
+});
+
 test('«Annulla» dai Download ferma il salvataggio e non lascia file', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   ilCaso({ titolo: 'Video lunghissimo', pausaMs: 200, passi: 300 });
