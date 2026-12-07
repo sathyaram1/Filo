@@ -1214,10 +1214,11 @@ function scelteDi(wc) {
 }
 
 // La pagina già aperta tiene quello che ha ottenuto, e un no alle notifiche lo legge finché non si ricarica.
-// Con `parte` toglie quella scelta sola (le righe del menu della scheda, #2087), senza tutte.
-function dimentica(wc, parte) {
+// Con `parte` toglie quella scelta sola (le righe del menu della scheda, #2087), senza tutte; con `riquadro` quella del
+// riquadro di un altro sito nella pagina. Senza `parte` toglie le scelte del sito della pagina, non dei suoi riquadri.
+function dimentica(wc, parte, riquadro = null) {
   const { origine, scelte: tutte } = scelteDi(wc);
-  const scelte = parte ? tutte.filter((s) => s.parte === parte) : tutte;
+  const scelte = tutte.filter((s) => (parte ? s.parte === parte && (s.riquadro || null) === (riquadro || null) : !s.riquadro));
   if (!scelte.length) return { tolte: 0, ricarica: false };
   if (!parte || parte === SCARICAMENTI) {
     wc._filoScaricamentiNoAlle = 0;
