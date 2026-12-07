@@ -955,7 +955,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // quarantena e ci restano finché l'utente non risponde (#588). Il resto dei
   // file non cambia di una virgola: l'attrito va solo dove serve.
   // Gli indirizzi interi: su una piattaforma il percorso dice di quale utente è il file (#1427).
-  const attesaExe = exe && chiedeConferma(sito, incerto, ESE().sito(url));
+  const attesaExe = exe && chiedeConferma(cliccatoDi({ site: sito, siteUncertain: incerto, _primo: primo }), incerto, url);
   // Un programma ha già la sua domanda, più precisa: quella sul sito che scarica da solo non si aggiunge.
   const perPiuFile = !attesaExe && piuFile ? piuFile : '';
   const attesa = attesaExe || !!perPiuFile;
