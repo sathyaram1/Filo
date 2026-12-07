@@ -190,6 +190,7 @@ test(`pagina ${caso}, menu aperto nel suo riquadro e fuoco sulla pagina: nello s
   await esc(app, 1200);
   await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(false);
 });
+}
 
 // #1715.1 — fuori dallo schermo intero l'Esc di una pagina riscritta resta suo com'era: subito, e coi tasti tenuti insieme.
 const REGISTRA = `<script>
