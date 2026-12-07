@@ -375,6 +375,53 @@ test('un pulsante vero dentro il riquadro di «paga», che non paga, lascia il p
   expect(await attiva(app), 'il pulsante dentro fa la sua cosa, non è «paga»').toBe('NEGOZIO');
 });
 
+// La scritta sull'arancione e il prezzo su fondo bianco: il prezzo è un pezzo di «paga», non un pulsante suo.
+async function conPrezzo(app, openTab, testServer, { primo, secondo, ridisegna = false }) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
+    <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c;color:#fff">Paga ora <span id="s" style="background:#fff;color:#333;padding:6px 12px">39,90 €</span></div>';
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+  await dueVolte(app, page, 'PAGAMENTO', { primo, secondo });
+}
+
+test('«paga» col prezzo su fondo bianco, premuto prima sul bordo e poi sul prezzo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await conPrezzo(app, openTab, testServer, { primo: bordo, secondo: '#s' });
+});
+
+test('«paga» col prezzo su fondo bianco, premuto prima sul prezzo e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await conPrezzo(app, openTab, testServer, { primo: '#s', secondo: bordo });
+});
+
+test('«paga» col prezzo su fondo bianco, ridisegnato dal sito dopo il clic sul prezzo, riporta davanti il pagamento premuto sul bordo', async ({ app, openTab, testServer }) => {
+  await conPrezzo(app, openTab, testServer, { primo: '#s', secondo: bordo, ridisegna: true });
+});
+
+// La barra col suo sfondo che contiene soltanto «paga», e il pulsante vero accanto all'etichetta: nessuno dei due è «paga».
+async function dopoPaga(app, openTab, testServer, { ridisegna = false, dentro = '', poi }) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="barra" style="width:400px;padding:30px;background:#f3ece4"><div id="box"></div></div>
+    <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span>${dentro}</div>';
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});
+      var x=document.getElementById('x');if(x)x.addEventListener('click',function(e){e.stopPropagation();});}disegna();</script>`));
+  await page.click('#a', { position: { x: 5, y: 5 } });
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
+  await davanti(app, page.url());
+  await page.waitForTimeout(400);
+  await page.click(poi.selettore, { position: poi.position });
+  await page.waitForTimeout(1500);
+  expect(await attiva(app), 'il clic fuori da «paga» resta sul negozio').toBe('NEGOZIO');
+}
+
+test('dopo il pagamento aperto da «paga», un clic sul margine della barra che contiene soltanto «paga» lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await dopoPaga(app, openTab, testServer, { poi: { selettore: '#barra', position: { x: 5, y: 5 } } });
+});
+
+for (const ridisegna of [false, true]) {
+  test(`un pulsante vero accanto all'etichetta di «paga»${ridisegna ? ', ridisegnato dal sito,' : ''} lascia il pagamento dietro`, async ({ app, openTab, testServer }) => {
+    await dopoPaga(app, openTab, testServer, { ridisegna, dentro: ' <button id="x">Togli il buono</button>', poi: { selettore: '#x' } });
+  });
+}
+
 // Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.
 const icona = '<svg id="i" width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="#555"/></svg>';
 async function parolaConIcona(app, openTab, testServer, attributi) {
