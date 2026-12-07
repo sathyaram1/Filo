@@ -1,6 +1,6 @@
 // Che cosa conta come «campo di testo», in un posto solo: lì Ctrl/Cmd+Z annulla quello che
 // si scrive, altrimenti torna alla pagina precedente (#267). Il main manda la SORGENTE da
-// valutare nella pagina, mai una copia. `campoDiTesto` e `scriveQui` sono autosufficienti.
+// valutare nella pagina, mai una copia. Le funzioni non citano niente fuori da questo file.
 
 (function (global) {
   'use strict';
