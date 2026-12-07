@@ -822,14 +822,22 @@
     return typeof k === 'string' && k.trim() !== '';
   }
 
+  // Chi l'interruttore della chiave propria (#962) toglie dalla lista: solo chi è escluso perché produce modelli. Un
+  // host che serve male o senza tipo scritto resta fuori (#962.1, #1800.1), e con «solo pesi aperti» nessuno (#962.2).
+  // È l'unica regola: Opzioni e frase «nessun host» la chiedono qui per dire se accenderlo cambia qualcosa. PURA.
+  function ownKeyFreedProviders(openWeightsOnly, lista = DEFAULT_EXCLUDED_PROVIDERS, motivi = []) {
+    if (openWeightsOnly) return [];
+    return excludedProviderReasons(lista, motivi, DEFAULT_EXCLUDED_PROVIDER_REASONS)
+      .filter((r) => r.kind === 'producer')
+      .map((r) => r.name);
+  }
+
   // La lista delle richieste pagate con la chiave propria (#962), dalle impostazioni SALVATE; null quando vale la
-  // lista intera. L'interruttore toglie solo le esclusioni di principio: gli host segnati 'unreliable' (dall'owner in
-  // `motivi`, se no di serie) restano fuori (#962.1), e con «solo pesi aperti» resta tutta la lista (#962.2). PURA.
+  // lista intera. `motivi`: i tipi scritti dall'owner, sopra quelli di serie. PURA.
   function ownKeyExcludedProviders(salvate, openWeightsOnly, lista = DEFAULT_EXCLUDED_PROVIDERS, motivi = []) {
     if (!salvate || salvate.ownKeyAllProviders !== true || !hasOwnOpenrouterKey(salvate)) return null;
-    const tenute = excludedProviderReasons(lista, motivi, DEFAULT_EXCLUDED_PROVIDER_REASONS)
-      .filter((r) => openWeightsOnly || r.kind === 'unreliable')
-      .map((r) => r.name);
+    const libere = new Set(ownKeyFreedProviders(openWeightsOnly, lista, motivi));
+    const tenute = providerIgnoreList(lista).filter((n) => !libere.has(n));
     return effectiveExcludedProviders(tenute, openWeightsOnly);
   }
 
