@@ -721,29 +721,26 @@ export function rilanciaProveTolte(prove, shaPrima, root, opzioni = {}) {
 // Ogni prova nella sua cartella com'era a `sha`, col codice di adesso: `{ esiti: Map<prova, { rossa, casi, attesi }>, motivo }`.
 // Con `perCaso` anche l'esito di ogni caso (casiDalReport), null se Playwright non l'ha scritto. `versioni`: le prove
 // da prendere a un altro commit (quelle a cui una pulizia dopo le correzioni ha tolto un caso). `codice`: il commit
-// del codice su cui girano, in una copia a parte (vuoto: quello di adesso). `aiutiDi`: il commit a cui si rimettono i `fuori`.
-function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, etichetta = `${process.pid}`, fuori = [], versioni = {}, codice = '', aiutiDi = sha } = {}) {
+// del codice su cui girano (vuoto: HEAD). `aiutiDi`: il commit a cui si rimettono i `fuori`.
+// Sempre in una copia del ramo, al percorso di sempre: una prova che legge il proprio (#2753) altrove è rossa per costruzione.
+function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, fuori = [], versioni = {}, codice = '', aiutiDi = sha } = {}) {
   const esiti = new Map();
   const schermo = prepara('npx', []);
   if (!schermo.ok) return { esiti, motivo: schermo.motivo };
   const cartelle = [...new Set(prove.map(cartellaDi))];
   let rapporti = '';
   let copia = '';
-  let base = root;
   try {
     if (perCaso) rapporti = mkdtempSync(join(tmpdir(), 'filo-casi-'));
-    if (codice) {
-      copia = copiaConAiutiDi(codice, [], root, codice);
-      base = join(copia, 'albero');
-    } else if (fuori.length) {
-      copia = copiaConAiutiDi(aiutiDi, fuori, root);
-      base = join(copia, 'albero');
-      log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
-    }
+    copia = codice ? copiaConAiutiDi(codice, [], root, codice) : copiaConAiutiDi(aiutiDi, fuori, root);
+    const base = join(copia, 'albero');
+    if (!codice && fuori.length) log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, nella copia del ramo: ${fuori.join(', ')}.`);
     for (const c of cartelle) {
+      // La cartella intera com'era: un file aggiunto dopo può fare ombra a un aiuto (#746).
+      rmSync(resolve(base, c), { recursive: true, force: true });
       const files = gitOut(['ls-tree', '-r', '-z', '--name-only', sha, '--', `${c}/`], root).split('\0').filter(Boolean);
       for (const f of files) {
-        const dest = resolve(base, percorsoRipristino(f, etichetta));
+        const dest = resolve(base, f);
         mkdirSync(dirname(dest), { recursive: true });
         const da = versioni && SHA.test(String(versioni[f] || '')) ? versioni[f] : sha;
         writeFileSync(dest, execFileSync('git', ['show', `${da}:${f}`], { cwd: root, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }));
