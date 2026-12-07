@@ -294,7 +294,8 @@ async function azioneLeggiImpostazioni(action) {
     } catch (_) {}
   }
   const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
-  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
+  // `modelliUsabili`: fra le righe c'è il registro dei modelli, e la chat riceve con lui come proporne uno (#1602).
+  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale, ...(conRegistro ? { modelliUsabili: true } : {}) } };
 }
 
 async function azioneTogliPermessoSito(action) {
