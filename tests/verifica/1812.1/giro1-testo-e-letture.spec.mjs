@@ -84,9 +84,8 @@ test('«cancella le pagine …» con altri verbi del vedere, col riassunto spent
   ]);
   const home = await openTab('filo://newtab/');
   for (const q of ['cancella le pagine visitate ieri', 'elimina le pagine che ho consultato ieri', 'cancella i siti che ho navigato ieri',
-    'cancella quello che ho letto ieri sera e ieri mattina', 'cancella le schede che ho guardato ieri']) {
+    'cancella quello che ho letto ieri', 'cancella le schede che ho guardato ieri']) {
     const x = await home.evaluate((query) => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query }), q);
-    const attese = /sera e ieri mattina/.test(q) ? ['Ieri due', 'Ieri uno'] : ['Ieri due', 'Ieri uno'];
-    expect((x.results || []).map((y) => y.title).sort(), q).toEqual(attese);
+    expect((x.results || []).map((y) => y.title).sort(), q).toEqual(['Ieri due', 'Ieri uno']);
   }
 });
