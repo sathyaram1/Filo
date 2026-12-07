@@ -125,7 +125,7 @@ function crea({
         if (!controllo && !v.proxy && Copie.eCopia(v.favicon) && origine(v.url)) controllo = `${origine(v.url)}/favicon.ico`;
         const attesa = Number(v.iconaRiprova) || 0;
         const inAttesa = attesa > ora && !v.iconaAssente && !v.proxy;
-        if (inAttesa && !forza) { prossimo = Math.min(prossimo, attesa); continue; }
+        if (inAttesa && !(forza && diPrima(v))) { prossimo = Math.min(prossimo, attesa); continue; }
         const lista = indirizziDi(v, forza ? Infinity : ora);
         // Un indirizzo di prima di una scheda passata dal proxy non si segue: si toglie, e resta l'icona generica.
         if (!lista.length) { if (v.faviconDaChiedere) esiti.set(v.id, { prima, a: '' }); continue; }
