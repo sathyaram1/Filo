@@ -22,7 +22,8 @@
   // SEGNAPOSTO al posto del gruppo. Una forma che `smonta` non riconosce è 3.
   const PROF_MAX = 8;
   const CD_RE = /(^|[^\w-])(cd|chdir|set-location|sl|pushd|popd)(?![\w-])/i;
-  const LETTERALE = String.raw`'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|\$(?:env:)?[A-Za-z_]\w*`;
+  // Fra virgolette doppie `$( )` esegue: una stringa che lo contiene non è un letterale, ovunque lo si chieda (#1799.1).
+  const LETTERALE = String.raw`'[^']*'|"(?:[^"$]|\$(?!\())*"|-?\d+(?:\.\d+)?|\$(?:env:)?[A-Za-z_]\w*`;
   const LETTERALI_RE = new RegExp(`^\\s*(?:${LETTERALE})(?:\\s*,\\s*(?:${LETTERALE}))*\\s*$`, 'i');
   const LETTERALE_G = new RegExp(LETTERALE, 'gi');
   const TERMINE_RE = /^(?:'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?(?:kb|mb|gb|tb|pb)?|\$(?:env:)?[A-Za-z_]\w*)/i;
