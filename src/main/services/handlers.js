@@ -486,7 +486,7 @@ async function eseguiAzioneFilo(action, {
         incognito: !!(sender && (sender.isIncognito || (sender.win && sender.win._filoIncognito))) || require('../shim/storage').inIncognito(),
       };
     } catch (_) { da = {}; }
-    const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da: { incognito: da.incognito } });
+    const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da });
     if (pre.esito) return pre.esito;
   }
 
