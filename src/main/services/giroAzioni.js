@@ -92,6 +92,38 @@ function proposteInAttesa(firma) {
   };
 }
 
+// Alcuni modelli ripetono l'id di una chiamata a ogni giro (`functions.LEGGI:0`), e diario, archivio e scheda riconoscono
+// un'azione dal suo `_callId`: nel turno ogni giro ha i suoi, o il diario scrive l'esito sul giro prima e dice «Non
+// partita» di questo (#2796.3). Al modello torna l'id che ha scritto lui (`perIlModello`).
+function idDelleChiamate() {
+  const usati = new Set();
+  let giro = new Map();
+  const id = (x) => {
+    const s = String(x || '');
+    if (!s) return s;
+    if (!giro.has(s)) {
+      let v = s;
+      for (let n = 2; usati.has(v) || [...giro.values()].includes(v); n++) v = `${s}~${n}`;
+      giro.set(s, v);
+    }
+    return giro.get(s);
+  };
+  return {
+    // L'id che vedono la scheda e il diario: lo stesso per l'avvio in diretta e per l'esito del giro.
+    id,
+    // Sull'azione nata dalla chiamata: `_callId` unico nel turno, `_idModello` quello del modello se diverso.
+    assegna(a) {
+      if (!a || !a._callId) return a;
+      const v = id(a._callId);
+      if (v !== a._callId) { a._idModello = a._callId; a._callId = v; }
+      return a;
+    },
+    // Dopo gli esiti del giro: i suoi id sono presi. Un tentativo rifatto nello stesso giro tiene i suoi.
+    chiudiGiro() { for (const [k, v] of giro) { usati.add(k); usati.add(v); } giro = new Map(); },
+  };
+}
+const perIlModello = (a) => String((a && (a._idModello || a._callId)) || '');
+
 // La risposta scritta insieme alle azioni, finita fra le note e non riscritta dall'ultimo giro (#1921.1): GLM a volte
 // chiude con la sola battuta che segue («Torniamo a noi: chi sei?»). Misurato con GLM: le riscritte stavano sopra il
 // 90% della nota, le battute sole sotto il 15%; le note di lavoro vere («Guardo il documento…») sotto i 100 caratteri.
