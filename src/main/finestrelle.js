@@ -1,4 +1,4 @@
-// Le finestrelle di Filo sopra una finestra (menu a comparsa, box delle lettere, carta e suggerimento della fila): chi
+// Le finestrelle di Filo sopra una finestra (menu a comparsa e nelle pagine, box delle lettere, carta e suggerimento): chi
 // le chiude al cambio di schermo intero (#858.1) e chi chiede se l'utente ne sta usando una (#1343.2) passano di qui.
 // Una finestrella nuova si aggiunge qui. Prove: tests/schermo-intero-finestrelle.spec.mjs.
 
