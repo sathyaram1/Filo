@@ -111,6 +111,16 @@ test('r2 scelto un modello nella riga e chiusa subito la pagina con Ctrl+W, la s
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat || '', { timeout: 6_000 }).toBe('kimi, gemma');
 });
 
+test('CONTROLLO kimi con Tab e pagina aperta si salva', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await predefiniti(app, { ritardoHostMs: 1200 });
+  const page = await openTab(OPTIONS_URL);
+  const riga = await apriRigaChat(page);
+  await riga.locator('.sn-chain-input').first().fill('kimi');
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat || '', { timeout: 8_000 }).toBe('kimi, gemma');
+});
+
 test('r3 nella riga «Kimi» con la maiuscola vale kimi: non è un nome sbagliato', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await predefiniti(app);
