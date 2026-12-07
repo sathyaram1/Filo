@@ -330,6 +330,37 @@ test('«paga» con la scritta su un\'etichetta bianca, ridisegnato dal sito dopo
   await conEtichetta(app, openTab, testServer, { primo: '#s', secondo: bordo, ridisegna: true });
 });
 
+// Fuori da «paga» il clic non è «paga»: la pagina, il carrello e il riepilogo col suo sfondo lo contengono soltanto.
+async function fuoriDaPaga(app, openTab, testServer, { ridisegna = false, dove }) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="carrello" style="padding:40px">
+    <div id="riepilogo" style="width:320px;padding:16px;background:#f3ece4"><p id="totale">Totale 39,90 euro</p><div id="box"></div></div>
+    <p style="width:300px">Il riepilogo dell'ordine.</p></div>
+    <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span></div>';
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+  await page.click('#a', { position: { x: 5, y: 5 } });
+  await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
+  await davanti(app, page.url());
+  await page.waitForTimeout(400);
+  if (dove === 'vuoto') {
+    const p = await page.evaluate(() => ({ x: window.innerWidth - 20, y: window.innerHeight - 20 }));
+    expect(['html', 'body'], 'il punto è il vuoto della pagina').toContain(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).localName, p));
+    await page.mouse.click(p.x, p.y);
+  } else await page.click(dove, { position: { x: 5, y: 5 } });
+  await page.waitForTimeout(1500);
+  expect(await attiva(app), 'il clic fuori da «paga» resta sul negozio').toBe('NEGOZIO');
+}
+
+for (const [cosa, dove] of [['sul vuoto della pagina', 'vuoto'], ['sul margine del carrello', '#carrello'], ['sul totale del riepilogo col suo sfondo', '#totale'], ['sul margine del riepilogo', '#riepilogo']]) {
+  test(`dopo il pagamento aperto da «paga» con l'etichetta, un clic ${cosa} lo lascia dietro`, async ({ app, openTab, testServer }) => {
+    await fuoriDaPaga(app, openTab, testServer, { dove });
+  });
+}
+
+test('dopo il pagamento aperto da «paga» ridisegnato dal sito, un clic sul vuoto della pagina lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, dove: 'vuoto' });
+});
+
 test('un pulsante vero dentro il riquadro di «paga», che non paga, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
   const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}
