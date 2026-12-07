@@ -146,7 +146,8 @@ function doppioCtrl(premi, l) {
 test('Ctrl, Ctrl e A, F o L da una finestrella non toccano la scheda che aspetta l\'accesso né la finestra dietro', async () => {
   const { normale, incognito, premi } = scena();
   for (const l of ['a', 'f', 'l']) assert.equal(doppioCtrl(premi, l), true, `la ${l} è del gesto, non del sito`);
-  await new Promise((r) => setTimeout(r, 4000));
+  // Salva per dopo chiede subito alla scheda: la chiusura che seguirebbe non serve aspettarla.
+  await attesa();
   for (const w of [normale, incognito]) {
     assert.deepEqual(w.tab.ricevuti, [], `${w.win.nome}: la scheda non riceve niente`);
     assert.deepEqual(w.win._filoTabs.chiuse, [], `${w.win.nome}: nessuna scheda salvata e chiusa`);
