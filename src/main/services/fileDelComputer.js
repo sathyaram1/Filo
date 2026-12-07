@@ -309,8 +309,8 @@ function concessoDaLink(partizione, input) {
 
 // Perché un collegamento da un file aperto non si segue, quando non è la sicurezza (#1905.15): sta nella cartella che
 // la scheda legge, ma è una cartella, un tipo che la scheda non mostra, o non c'è. null: resta fermato per sicurezza.
-function motivoDaLink(partizione, input) {
-  const c = concessioni.get(partizione);
+const motivoDaLink = (partizione, input) => motivoNella(concessioni.get(partizione), input);
+function motivoNella(c, input) {
   const p = percorsoDi(input);
   if (!c || !p) return null;
   const nella = (x) => c.cartelle.some((d) => dentro(d, x) && !nascosto(d, x));
