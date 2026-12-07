@@ -74,7 +74,7 @@ test('dal tasto destro su una scheda non attiva: la copia nasce subito dopo, att
   }), { timeout: 10_000 }).toEqual(fermo.tabs.map((t) => t.url));
 });
 
-test('due Duplica di fila sulla stessa scheda, l\'ultima, e la chiusura della copia', async ({ shell, openTab, testServer }) => {
+test('due Duplica di fila sulla stessa scheda, e l\'ultima scheda', async ({ shell, openTab, testServer }) => {
   const urls = await cinqueSchede(shell, openTab, testServer);
   const prima = await snap(shell);
   const idx = prima.tabs.findIndex((t) => t.url === urls[0]);
