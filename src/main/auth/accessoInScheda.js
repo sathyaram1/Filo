@@ -24,10 +24,12 @@ function finestraNormale() {
   return BrowserWindow.getAllWindows().find(buona) || null;
 }
 
+const origineDi = (url) => { try { return new URL(String(url)).origin; } catch (_) { return ''; } };
+
 // `hostAccesso`: dove Google mostra i suoi rifiuti. `fino(url)`: vero quando la scheda è arrivata dove l'accesso
-// finisce, e da lì non si segue più. `finestra`: quella da cui è partito il gesto, se è normale.
-// Torna null se nessuna finestra normale può aprire la scheda.
-function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, finestra = null } = {}) {
+// finisce, e da lì non si segue più. `ritorno`: l'indirizzo del ritorno a Filo. `finestra`: quella da cui è partito
+// il gesto, se è normale. Torna null se nessuna finestra normale può aprire la scheda.
+function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritorno = '', finestra = null } = {}) {
   let win = finestra;
   try { if (!win || win.isDestroyed() || !win._filoTabs || win._filoIncognito) win = finestraNormale(); } catch (_) { win = finestraNormale(); }
   if (!win) return null;
