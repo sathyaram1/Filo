@@ -77,10 +77,16 @@
     const n = notifications && typeof notifications === 'object' ? notifications : {};
     const o = { sec: secondi(n.durationSec), brevi: n.breviSec, conPulsante: n.pulsanteSec };
     return {
-      breve: durata(ESEMPIO_BREVE_MS, o),
-      pulsante: durata(ESEMPIO_PULSANTE_MS, { ...o, pulsante: true }),
-      inProporzione: { breve: durata(ESEMPIO_BREVE_MS, { sec: o.sec, brevi: null }), pulsante: durata(ESEMPIO_PULSANTE_MS, { sec: o.sec, pulsante: true, conPulsante: null }) },
+      breve: durata(CONFERMA_MS, o),
+      pulsante: durata(PULSANTE_MS, { ...o, pulsante: true }),
+      inProporzione: { breve: durata(CONFERMA_MS, { sec: o.sec, brevi: null }), pulsante: durata(PULSANTE_MS, { sec: o.sec, pulsante: true, conPulsante: null }) },
     };
+  }
+
+  // Quanto resta una conferma «Copiato» con le impostazioni di adesso; con la durata 0 la sua di serie, perché un tasto
+  // fermo su «Copiato» non direbbe più cosa fa.
+  function tempoConferma() {
+    return durata(CONFERMA_MS) || CONFERMA_MS;
   }
 
   // I tempi di una pila aspettano tutti insieme finché il puntatore sta su uno dei suoi avvisi: uno
