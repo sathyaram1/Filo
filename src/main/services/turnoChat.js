@@ -736,7 +736,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const onText = canPush ? (payload) => {
     if (payload && payload.reset) scrittoNelGiro = '';
     else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
-    push('filo:answer', cambiStimati ? { ...payload, cambiStimati } : payload);
+    push('filo:answer', cambiStimati.length ? { ...payload, cambiStimati } : payload);
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
   const onToolCall = canPush
