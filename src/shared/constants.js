@@ -880,39 +880,66 @@
     };
   }
 
-  // I modelli per funzione con «usa modelli predefiniti» acceso, più le scelte di chi usa Filo per una funzione sola
-  // (#818: il modello più economico proposto quando i crediti stanno per finire). PURA. Una scelta vale solo se ogni
-  // nickname esiste nel registro predefinito (o è un id grezzo): un modello tolto dall'owner non resta acceso da una scelta vecchia.
-  function sceltaValida(catena, registry) {
-    const refs = parseModelRefs(catena);
-    const reg = registry || {};
-    return refs.length > 0 && refs.every((r) => Object.prototype.hasOwnProperty.call(reg, r) || isRawModelId(r));
+  // Un nome che una funzione può citare: un soprannome del registro o un id grezzo. PURA.
+  function riferimentoNoto(ref, registry) {
+    const r = String(ref == null ? '' : ref).trim();
+    return Boolean(r) && (Object.prototype.hasOwnProperty.call(registry || {}, r) || isRawModelId(r));
   }
+  // Il rifiuto di nomi che il registro non ha, coi nomi che ha: la riga della pagina e la chat lo dicono uguale
+  // (#1698.1). '' se ci sono tutti. PURA.
+  function rifiutoNomiIgnoti(refs, registry, dove) {
+    const ignoti = parseModelRefs(refs).filter((r) => !riferimentoNoto(r, registry));
+    if (!ignoti.length) return '';
+    const nomi = Object.keys(registry || {});
+    return `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono' : 'è'} ${dove}: `
+      + `${nomi.length ? `ci sono ${nomi.join(', ')}` : 'non ce n\'è nessuno'}`;
+  }
+  // La catena che vale di una scelta per una funzione sopra i predefiniti: il primo modello è quello scelto, e se il
+  // registro non l'ha più la scelta non vale ('', #1346); un ripiego tolto o rinominato cade da solo (#1698.1). PURA.
+  function sceltaNelRegistro(catena, registry) {
+    const refs = parseModelRefs(catena);
+    if (!refs.length || !riferimentoNoto(refs[0], registry)) return '';
+    return refs.filter((r) => riferimentoNoto(r, registry)).join(', ');
+  }
+  // I modelli per funzione con «usa modelli predefiniti» acceso, più le scelte di chi usa Filo per una funzione sola
+  // (#818: il modello più economico proposto quando i crediti stanno per finire). PURA.
   function effectiveModels(predefiniti, scelti, registry) {
     const out = { ...(predefiniti || {}) };
     for (const [azione, catena] of Object.entries(scelti && typeof scelti === 'object' ? scelti : {})) {
-      if (sceltaValida(catena, registry)) out[azione] = parseModelRefs(catena).join(', ');
+      const vale = sceltaNelRegistro(catena, registry);
+      if (vale) out[azione] = vale;
     }
     return out;
   }
-  // La scelta da salvare quando si chiede un modello per una funzione sopra i predefiniti (#1698): come la riga della pagina,
-  // un modello solo prende il posto del primo e i ripieghi del predefinito restano dietro; uguale al predefinito → '' (segue
-  // l'owner). PURA.
+  // Quello che si salva di una fila scelta sopra il predefinito, dalla pagina o a parole: senza doppioni, e uguale al
+  // predefinito non è una scelta ('': segue l'owner). PURA.
+  function sceltaDaSalvare(catena, predefinita) {
+    const refs = [...new Set(parseModelRefs(catena))];
+    return refs.join(', ') === parseModelRefs(predefinita).join(', ') ? '' : refs.join(', ');
+  }
+  // A parole (#1698) un modello solo prende il posto del primo e i ripieghi del predefinito restano dietro, com'è la riga
+  // della pagina quando si cambia il primo modello. PURA.
   function sceltaSopraPredefinito(chiesti, predefinita) {
     const refs = parseModelRefs(chiesti);
-    const pred = parseModelRefs(predefinita);
     if (!refs.length) return '';
-    const catena = refs.length === 1 ? [refs[0], ...pred.slice(1).filter((r) => r !== refs[0])] : refs;
-    return catena.join(', ') === pred.join(', ') ? '' : catena.join(', ');
+    return sceltaDaSalvare(refs.length === 1 ? [refs[0], ...parseModelRefs(predefinita).slice(1)] : refs, predefinita);
   }
-  // Le scelte per una funzione che non valgono più (#1346): il registro predefinito non ha più quel modello. Con un
-  // registro vuoto (config non ancora letta) non si giudica niente. → [{ azione, catena }].
-  function sceltePerse(scelti, registry) {
-    if (!registry || !Object.keys(registry).length) return [];
-    return Object.entries(scelti && typeof scelti === 'object' ? scelti : {})
-      .filter(([, catena]) => parseModelRefs(catena).length && !sceltaValida(catena, registry))
-      .map(([azione, catena]) => ({ azione, catena: String(catena) }));
+  // Le scelte da riscrivere quando cambia il registro predefinito. `perse`: il modello scelto non c'è più, la funzione
+  // torna al predefinito e si dice. `ripulite`: è caduto solo un ripiego, e si salva la catena che vale già (#1698.1).
+  // Con un registro vuoto (config non ancora letta) non si giudica niente. PURA.
+  function scelteDaRiallineare(scelti, registry, predefiniti) {
+    const out = { perse: [], ripulite: [] };
+    if (!registry || !Object.keys(registry).length) return out;
+    for (const [azione, catena] of Object.entries(scelti && typeof scelti === 'object' ? scelti : {})) {
+      const refs = parseModelRefs(catena);
+      if (!refs.length) continue;
+      const vale = sceltaNelRegistro(refs, registry);
+      if (!vale) out.perse.push({ azione, catena: String(catena) });
+      else if (vale !== refs.join(', ')) out.ripulite.push({ azione, catena: sceltaDaSalvare(vale, (predefiniti || {})[azione]) });
+    }
+    return out;
   }
+  const sceltePerse = (scelti, registry) => scelteDaRiallineare(scelti, registry).perse;
 
   // Cosa sanno masticare i sostituti, per nickname. Sta qui accanto alla tabella
   // delle sostituzioni perché è la stessa curatela: il registry personale di chi
