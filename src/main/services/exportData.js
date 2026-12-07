@@ -614,6 +614,7 @@ const REGOLE_ALTRE_CHIAVI = {
   sn_qr_in_primary_migrated: 'stato',
   sn_aiuto_di_serie_migrated: 'stato',
   sn_correttore_due_segni_migrated: 'stato',
+  sn_suoneria_di_serie_migrated: 'stato',
 };
 
 let regolePerChiave = null;
