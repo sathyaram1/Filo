@@ -233,6 +233,27 @@
     if (tab === 'domande-smistamento') return D.ordina(mie).map((d) => ({ priorita: d.priorita, gruppo: '', domande: [d] }));
     return D.raggruppa(mie);
   }
+  // Un ordine scelto dal ⇅ (#2976) vale per tutte le schede e scioglie i gruppi: il gruppo è un blocco dell'ordine
+  // predefinito. Il sort è stabile, quindi a parità resta l'ordine predefinito, come nei feedback.
+  function blocchi(tab) {
+    const base = blocchiPredefiniti(tab, diScheda(tab));
+    if (ordine === 'smart') return base;
+    const lista = base.flatMap((b) => b.domande);
+    const num = (d) => (Number.isInteger(d.numero) ? d.numero : D.numeroDi(d.id));
+    const perNumero = (verso) => (a, b) => {
+      const na = num(a), nb = num(b);
+      if (na === null || nb === null) return (na === null) - (nb === null);
+      return verso * (na - nb);
+    };
+    const rango = (d) => { const i = Object.keys(PRIORITA).indexOf(d.priorita); return i < 0 ? 3 : i; };
+    if (ordine === 'num') lista.sort(perNumero(-1));
+    else if (ordine === 'numVecchie') lista.sort(perNumero(1));
+    else if (ordine === 'priority') lista.sort((a, b) => rango(a) - rango(b));
+    else if (ordine === 'fare') lista.sort((a, b) => Number(D.daFare(b)) - Number(D.daFare(a)));
+    return lista.map((d) => ({ priorita: ordine === 'priority' ? d.priorita : '', gruppo: '', domande: [d] }));
+  }
+  // Le intestazioni di priorità solo dove la lista è davvero divisa per priorità.
+  function conTeste(tab) { return ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
   function inOrdine(tab) { return blocchi(tab).flatMap((b) => b.domande); }
 
   function el(tag, cls, testo) {
