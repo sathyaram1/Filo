@@ -213,7 +213,8 @@
     avviso.setAttribute('role', 'status');
     avviso.hidden = true;
     const rifiuto = document.createElement('div');
-    rifiuto.className = 'sn-chain-warn sn-chain-msg';
+    // Classe sua: chi cerca l'avviso (`.sn-chain-warn`) ne trova uno solo.
+    rifiuto.className = 'sn-chain-msg';
     rifiuto.setAttribute('role', 'status');
     rifiuto.hidden = true;
     let giroAvviso = 0;
