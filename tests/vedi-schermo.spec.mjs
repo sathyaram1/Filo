@@ -9,6 +9,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { bersaglioDi } from './helpers/schede.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 const ESTERNA = 'Errore - Programma di prova';
