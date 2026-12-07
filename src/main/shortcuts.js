@@ -139,6 +139,16 @@ function finestraDelGesto(da, portata) {
   return origine;
 }
 
+// Dove agisce ciò che una finestrella chiede per la finestra (Aiuto, barra laterale), da tasto o da barra dei menu
+// (#2934.1): quella da cui è nata; chiusa quella, la normale che la barra ridà anche su Mac senza finestre, ma da un
+// incognito nessuna. Senza finestrella (`null`) è la normale ridata. Può essere appena nata: si aspetta `quandoPronta`.
+function finestraPerLaFinestrella(finestrella) {
+  const origine = origineDellaFinestrella(finestrella);
+  if (origine) return origine;
+  if (finestrella && finestrella._filoIncognito) return null;
+  try { return require('./window').ridaiFinestraNormale(); } catch (_) { return null; }
+}
+
 // L'Aiuto laterale e Salva per dopo si contano qui, dove arrivano il tasto, la barra dei menu e chi altro li chiede
 // (#1461): la stessa azione dell'icona del tasto destro.
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
