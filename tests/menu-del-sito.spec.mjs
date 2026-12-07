@@ -337,6 +337,33 @@ test('posta a tabelle: scelta la voce a vuoto sul testo della mail, sulle righe 
   await expect(page.locator('#menu-suo')).toBeVisible();
 });
 
+// Il messaggio aperto sta in un contenitore con l'id del messaggio, e la pagina cambia classe al body: il tipo resta.
+const POSTA_ID = SOLO_RIGHE.replace('<meta property="og:site_name" content="Posta di prova">', '<meta property="og:site_name" content="Posta id">')
+  .replace(/<p id="testo"[^]*?<\/p>/, '<div id="lettura"></div>')
+  .replace('</script></head>', `  window.apri = function (n) {
+    document.body.className = 'aperto-' + n;
+    document.getElementById('lettura').innerHTML = '<div id="msg-' + n + '" class="messaggio"><div class="corpo"><p class="testo">Testo del messaggio ' + n + ', da leggere con calma.</p></div></div>';
+  };
+</script></head>`)
+  .replace('</body>', '<script>apri(1)</script></body>');
+
+test('posta coi messaggi a id: scelta la voce a vuoto sul testo di un messaggio, sul messaggio dopo non torna e sulle righe resta', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, POSTA_ID);
+  await page.locator('.testo').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta id']);
+  await vociDelSito(page).click();
+  await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(true);
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => window.apri(2));
+  await page.locator('.testo').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(vociDelSito(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('#riga2').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta id']);
+});
+
 test('scelto tre volte, Filo propone una volta il menu del sito; accettato, il tasto destro apre quello e Shift quello di Filo', async ({ app, openTab, testServer, avvisi }) => {
   const page = await testServer.openReady(openTab, MENU_SUO, { pubblico: true });
   for (let i = 1; i <= 3; i++) {
