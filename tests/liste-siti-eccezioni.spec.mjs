@@ -194,6 +194,178 @@ test('#1276.2: «Consenti sempre su questo sito» apre la finestra e lascia apri
   expect(await aperte()).toBe(2);
 });
 
+const pronta = (tab) => tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+const cardVisibili = (tab) => tab.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => c.offsetParent !== null).map((c) => c.textContent));
+
+test('#1813.1: in una lista che cambia «Nascondi questo riquadro» ritrova l\'annuncio dal testo, e un riquadro col suo nome senza posizione', async ({ app, shell, rete }) => {
+  const card = (t, extra = '', cls = 'card') => `<div class="${cls}" style="width:360px;height:80px;margin:8px;${extra}">${t}</div>`;
+  const ad = card('Offerta del giorno, sponsorizzato', 'background:#fc0');
+  const url = rete.pagina('sito.test', '/feed', (n) => `<h1>NOTIZIE</h1><section class="feed">${n === 1
+    ? card('Notizia uno') + ad + card('Notizia due')
+    : card('Notizia tre') + card('Notizia uno') + ad + card('Notizia due')}</section>`);
+  await apri(app, shell, url);
+  const tab = await paginaSu(app, url);
+  await pronta(tab);
+  await tab.locator('.card', { hasText: 'Offerta del giorno' }).click({ button: 'right' });
+  await menuDi(tab).scegli('Nascondi questo riquadro');
+  await expect(tab.locator('.card', { hasText: 'Offerta del giorno' })).toBeHidden({ timeout: 5000 });
+  expect(await cardVisibili(tab)).toEqual(['Notizia uno', 'Notizia due']);
+  // Alla visita dopo in cima c'è una notizia nuova: l'annuncio è sceso di un posto, le notizie restano tutte.
+  await tab.reload();
+  await expect(tab.locator('.card', { hasText: 'Notizia tre' })).toBeVisible();
+  await expect.poll(() => cardVisibili(tab), { timeout: 5000 }).toEqual(['Notizia tre', 'Notizia uno', 'Notizia due']);
+  // Un riquadro che si distingue col suo nome si salva senza posizione.
+  const conNome = rete.pagina('sito.test', '/vetrina', (n) => `<section class="feed">${n === 1
+    ? card('Prodotto A') + card('Spazio partner', 'background:#fc0', 'card vetrina-partner') + card('Prodotto B')
+    : card('Prodotto C') + card('Prodotto A') + card('Prodotto B') + card('Spazio partner', 'background:#fc0', 'card vetrina-partner')}</section>`);
+  await tab.evaluate((u) => { location.href = u; }, conNome);
+  await expect.poll(() => tab.url()).toBe(conNome);
+  await pronta(tab);
+  await tab.locator('.card', { hasText: 'Spazio partner' }).click({ button: 'right' });
+  await menuDi(tab).scegli('Nascondi questo riquadro');
+  await expect.poll(async () => (await impostazioni(app)).riquadriNascosti.find((v) => /partner/.test(v)), { timeout: 5000 })
+    .toBe('sito.test\tdiv.card.vetrina-partner\tSpazio partner');
+  await tab.reload();
+  await expect(tab.locator('.card', { hasText: 'Prodotto C' })).toBeVisible();
+  await expect.poll(() => cardVisibili(tab), { timeout: 5000 }).toEqual(['Prodotto C', 'Prodotto A', 'Prodotto B']);
+});
+
+test('#1813.1: un annuncio in un riquadro incorporato, dello stesso sito o di un altro, si nasconde intero col tasto destro', async ({ app, shell, rete }) => {
+  rete.pagina('sito.test', '/banner', '<body style="margin:0;background:#fc0"><h2 id="ad">Offerta del giorno</h2></body>');
+  rete.pagina('articolo.test', '/banner', '<body style="margin:0;background:#9cf"><h2 id="ad">Promo di un altro sito</h2></body>');
+  const url = rete.pagina('sito.test', '/g', `<h1>TITOLO</h1><iframe id="f" src="/banner" width="400" height="150"></iframe>
+    <div class="slot"><iframe src="http://articolo.test/banner" width="400" height="150"></iframe></div><p id="resto">resto</p>`);
+  await apri(app, shell, url);
+  const tab = await paginaSu(app, url);
+  await pronta(tab);
+  const nelRiquadro = async (suffisso) => {
+    let f = null;
+    await expect.poll(() => Boolean(f = tab.frames().find((x) => x.url().endsWith(suffisso))), { timeout: 8000 }).toBe(true);
+    await f.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+    return f;
+  };
+  const stesso = await nelRiquadro('sito.test/banner');
+  await stesso.locator('#ad').click({ button: 'right' });
+  await menuDi(stesso).scegli('Nascondi questo riquadro');
+  await expect(tab.locator('#f')).toBeHidden({ timeout: 5000 });
+  const altro = await nelRiquadro('articolo.test/banner');
+  await altro.locator('#ad').click({ button: 'right' });
+  await menuDi(altro).scegli('Nascondi questo riquadro');
+  await expect(tab.locator('iframe[src*="articolo.test"]')).toBeHidden({ timeout: 5000 });
+  await expect(tab.locator('#resto')).toBeVisible();
+  const voci = (await impostazioni(app)).riquadriNascosti;
+  expect(voci).toHaveLength(2);
+  expect(voci.every((v) => v.startsWith('sito.test\t'))).toBe(true);
+  expect(voci.some((v) => /Riquadro di articolo\.test/.test(v))).toBe(true);
+  // E restano nascosti alla visita dopo.
+  await tab.reload();
+  await expect(tab.locator('#resto')).toBeVisible();
+  await expect(tab.locator('#f')).toBeHidden();
+  await expect(tab.locator('iframe[src*="articolo.test"]')).toBeHidden();
+});
+
+test('#1813.1: «Blocca questo sito» col blocco dei siti spento lo dice, e «Riaccendi» chiude il sito', async ({ app, shell, rete, avvisi }) => {
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { enabled: false, blacklist: [] } } } }));
+  const pagina = rete.pagina('sito.test', '/k', '<h1>SITO</h1>');
+  await apri(app, shell, pagina);
+  const id = await idAttiva(app);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Blocca questo sito'));
+  await scegli(app, 'Blocca questo sito');
+  const carta = (await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati, ma il blocco dei siti è spento' }).first();
+  await expect(carta).toBeVisible({ timeout: 5000 });
+  await shell.screenshot({ path: 'tests/.shots/1813-1-blocco-spento.png' });
+  await carta.locator('.shell-notif-action', { hasText: 'Riaccendi' }).click();
+  await expect.poll(async () => (await impostazioni(app)).siteBlock.enabled, { timeout: 5000 }).toBe(true);
+  await expect.poll(async () => ((await schedaSu(app, 'sito.test')) || {}).caricata || '', { timeout: 6000 }).toMatch(PAGINA_BLOCCATA);
+});
+
+test('#1813.1: con m.sito.test in lista il menu della scheda su www.sito.test offre «Blocca questo sito», e il clic lo blocca', async ({ app, shell, rete, avvisi }) => {
+  await lista(shell, ['m.sito.test']);
+  const pagina = rete.pagina('www.sito.test', '/', '<h1>WWW</h1>');
+  await apri(app, shell, pagina);
+  const id = await idAttiva(app);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Blocca questo sito'));
+  await scegli(app, 'Blocca questo sito');
+  await expect.poll(async () => (await impostazioni(app)).siteBlock.blacklist, { timeout: 5000 }).toEqual(['m.sito.test', 'sito.test']);
+  await expect((await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati' }).first()).toBeVisible({ timeout: 5000 });
+  await expect.poll(async () => ((await schedaSu(app, 'www.sito.test')) || {}).caricata || '', { timeout: 6000 }).toMatch(PAGINA_BLOCCATA);
+  // Adesso è in lista: il menu non lo offre più.
+  await shell.keyboard.press('Escape');
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Consenti la pubblicità qui') && !v.some((x) => x.testo === 'Blocca questo sito'));
+});
+
+test('#1813.1: la finestrella d\'accesso aperta sul sito di «Apri comunque» lo perde come la scheda: uscita e tornata, quel dominio è fermo', async ({ app, shell, rete, avvisi }) => {
+  await lista(shell, ['blocked.test']);
+  const ritorno = rete.pagina('blocked.test', '/ritorno', '<h1>DI NUOVO</h1>');
+  const fuori = rete.pagina('libero.test', '/', `<h1>FUORI</h1><a id="r" href="${ritorno}">torna</a>`);
+  const accesso = rete.pagina('blocked.test', '/oauth/authorize', `<h1>ACCEDI</h1><a id="via" href="${fuori}">via</a>`) + '?client_id=a&response_type=code';
+  const arrivo = rete.pagina('blocked.test', '/', `<h1>ARRIVO</h1><button id="b" onclick="window.open('${accesso}', 'accesso', 'width=500,height=400')">accedi</button>`);
+  const pagina = rete.pagina('sito.test', '/', `<a id="go" href="${arrivo}">vai</a>`);
+  await apri(app, shell, pagina);
+  await (await paginaSu(app, pagina)).evaluate(() => document.getElementById('go').click());
+  const card = (await avvisi()).locator('.shell-notif', { hasText: 'Sito bloccato' }).first();
+  await expect(card).toBeVisible({ timeout: 6000 });
+  await card.locator('.shell-notif-action', { hasText: 'Apri comunque' }).click();
+  const tab = await paginaSu(app, arrivo);
+  await expect(tab.locator('h1')).toHaveText('ARRIVO');
+  // Aperta mentre la scheda è ancora sul sito consentito: il permesso lo riceve.
+  await tab.click('#b');
+  await expect.poll(() => finestrelle(app), { timeout: 6000 }).toEqual([accesso]);
+  const fin = await paginaSu(app, accesso);
+  await expect(fin.locator('h1')).toHaveText('ACCEDI');
+  await fin.click('#via');
+  await expect.poll(() => finestrelle(app), { timeout: 6000 }).toEqual([fuori]);
+  const fermati = await contaAvvisi(app);
+  await (await paginaSu(app, fuori)).click('#r');
+  await expect.poll(async () => (await fermati()).length, { timeout: 6000 }).toBeGreaterThan(0);
+  expect(rete.colpi('blocked.test', '/ritorno')).toBe(0);
+  expect(await finestrelle(app)).toEqual([fuori]);
+  // La scheda non è uscita: per lei il sì vale ancora.
+  await expect(tab.locator('h1')).toHaveText('ARRIVO');
+});
+
+test('#1813.1: «Consenti la pubblicità qui» dal menu della scheda lascia passare richieste e riquadri pubblicitari, solo su quel sito', async ({ app, shell, rete }) => {
+  await app.evaluate(() => {
+    const A = globalThis.__filoAdblock;
+    A.setDomainsForTest(['tracker.test']);
+    A.setCosmeticForTest('##.ad-slot\n##div[data-sponsor]');
+  });
+  await lista(shell, [], { useAdblockLists: false });
+  rete.pagina('tracker.test', '/a1.png', 'x');
+  rete.pagina('tracker.test', '/a2.png', 'x');
+  const corpo = (n) => `<h1 id="t">PAGINA</h1><div class="ad-slot" style="height:90px">ANNUNCIO</div>
+    <div data-sponsor="1" style="height:60px">SPONSOR</div><p id="testo">testo</p>
+    <script>document.write('<img src="http://tracker.test/a${n}.png?' + Date.now() + '">')</script>`;
+  const su = rete.pagina('sito.test', '/p', corpo(1));
+  const altrove = rete.pagina('articolo.test', '/p', corpo(2));
+  const visibile = (p, sel) => p.evaluate((s) => { const el = document.querySelector(s); return !!el && getComputedStyle(el).display !== 'none'; }, sel);
+  await apri(app, shell, su);
+  const tab = await paginaSu(app, su);
+  await pronta(tab);
+  await expect.poll(() => visibile(tab, '.ad-slot'), { timeout: 5000 }).toBe(false);
+  await expect.poll(() => visibile(tab, '[data-sponsor]'), { timeout: 5000 }).toBe(false);
+  expect(rete.colpi('tracker.test', '/a1.png')).toBe(0);
+  const id = (await schedaSu(app, 'sito.test')).id;
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Consenti la pubblicità qui'));
+  await scegli(app, 'Consenti la pubblicità qui');
+  await expect.poll(async () => (await impostazioni(app)).adblock.eccezioni, { timeout: 5000 }).toEqual(['sito.test']);
+  await tab.reload();
+  await pronta(tab);
+  await expect.poll(() => rete.colpi('tracker.test', '/a1.png'), { timeout: 6000 }).toBe(1);
+  await expect.poll(() => visibile(tab, '.ad-slot'), { timeout: 5000 }).toBe(true);
+  expect(await visibile(tab, '[data-sponsor]')).toBe(true);
+  await apri(app, shell, altrove);
+  const altra = await paginaSu(app, altrove);
+  await pronta(altra);
+  await expect.poll(() => visibile(altra, '.ad-slot'), { timeout: 5000 }).toBe(false);
+  expect(await visibile(altra, '[data-sponsor]')).toBe(false);
+  expect(rete.colpi('tracker.test', '/a2.png')).toBe(0);
+});
+
 test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito; altrove no; tolto da Sicurezza ricompare', async ({ app, shell, rete, openTab }) => {
   const corpo = `<h1>TITOLO</h1><div id="promo" style="width:320px;height:120px;background:#fc0;margin:20px">Offerta del giorno</div>
     <p id="testo">Il resto della pagina</p>`;
