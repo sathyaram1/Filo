@@ -33,6 +33,27 @@
     return { file };
   }
 
+  // Le tracce che si possono salvare davvero, dai byte dei file di lavoro ({ sorgente: byte }): schermo e telecamera col
+  // loro file non vuoto, il microfono dentro un video tenuto o col suo file. `vuote`: offerte ma senza niente sul disco.
+  function sulDisco(presenti, byte) {
+    const p = presenti && typeof presenti === 'object' ? presenti : {};
+    const c = (s) => Number(byte && byte[s]) > 0;
+    const ci = { schermo: vero(p.schermo) && c('schermo'), telecamera: vero(p.telecamera) && c('telecamera') };
+    ci.microfono = vero(p.microfono) && (ci.schermo || ci.telecamera || c('microfono'));
+    return { presenti: ci, vuote: TRACCE.filter((t) => vero(p[t]) && !ci[t]) };
+  }
+
+  // Il conto unico dei file da scrivere nei Download: il riquadro finale, la pagina morta e il recupero dopo una chiusura.
+  function daTenere(scelta, presenti, byte) {
+    return piano(scelta, sulDisco(presenti, byte).presenti);
+  }
+
+  // I byte che il salvataggio di serie (tutto spuntato) scriverebbe nei Download.
+  function byteDaSalvare(byte) {
+    const p = daTenere(TUTTO, TUTTO, byte);
+    return p.file ? p.file.reduce((s, f) => s + Math.max(0, Number(byte[f.sorgente]) || 0), 0) : 0;
+  }
+
   const due = (n) => String(n).padStart(2, '0');
   // «Registrazione schermo 2026-12-04 16.30.05.webm»: i due punti non stanno nei nomi di file di Windows.
   function nomeFile(sorgente, data) {
