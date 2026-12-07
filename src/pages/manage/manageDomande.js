@@ -69,6 +69,16 @@
   let finte = false;
   let inVolo = null;
   let scheda = 'domande';
+  // Come l'ordine dei feedback si ricorda, con una chiave sua: i criteri non sono gli stessi.
+  const ORDINI = {
+    smart: 'Ordine predefinito',
+    num: 'Per numero (recenti prima)',
+    numVecchie: 'Per numero (vecchie prima)',
+    priority: 'Per priorità',
+    fare: 'Prima le da fare',
+  };
+  const CHIAVE_ORDINE = 'filo_manage_sort_domande';
+  let ordine = 'smart';
   // Quello che il dettaglio mostra: una domanda o un gruppo, per id fissati al clic, così una domanda appena risposta
   // resta a schermo col suo esito anche se lascia la scheda.
   let aperta = null;
