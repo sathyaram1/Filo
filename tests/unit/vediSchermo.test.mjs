@@ -385,6 +385,41 @@ test('il sistema che risponde a vuoto una volta non fa sparire le finestre: elen
   assert.equal(sis.vuote, 2);
 });
 
+test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestre che tornano sempre vuote, e senza attese (#778.2)', async () => {
+  const sis = sistemaFinto();
+  const S = Schermo.crea({ sistema: sis });
+  sis.insiemeVuoto = true;
+  sis.vuote = Infinity;
+  const leggi = async () => 'Sul desktop c\'è un terminale';
+  const inizio = Date.now();
+  for (let i = 0; i < 60; i++) {
+    const finestre = sis.conti.finestre;
+    const action = { type: 'VEDI_SCHERMO', finestra: 'Schermo intero' };
+    const r = await S.prepara(action, { settings: ACCESA, chiave: `s${i}` });
+    assert.equal(r.voce && r.voce.id, 'screen:1:0', JSON.stringify(r.esito && r.esito.output));
+    assert.equal(sis.conti.finestre - finestre, 1, 'le finestre vuote non si richiedono quando lo schermo è già scelto');
+    // L'OK del popup: lo schermo mostrato c'è ancora, e si guarda.
+    const ok = await S.prepara(action, { settings: ACCESA, chiave: `s${i}`, mostrata: { id: 'screen:1:0', nome: 'Schermo intero' } });
+    assert.equal(ok.voce && ok.voce.id, 'screen:1:0');
+    const g = await S.guarda(action, { chiave: `s${i}`, leggi });
+    assert.equal(g.executed, true, JSON.stringify(g.output));
+    assert.equal(g.output.testo, 'Sul desktop c\'è un terminale');
+  }
+  assert.ok(Date.now() - inizio < 1000, `sessanta occhiate allo schermo senza pause: ${Date.now() - inizio} ms`);
+  assert.equal(sis.conti.insieme, 0, 'schermi e finestre non si chiedono mai insieme');
+  // Una finestra con l'elenco vuoto si riprova ancora: tre richieste, poi lo dice, con lo schermo nell'elenco.
+  const finestre = sis.conti.finestre;
+  const word = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word' }, { settings: ACCESA, chiave: 'w' });
+  assert.equal(word.esito.output.nessuna, true);
+  assert.equal(sis.conti.finestre - finestre, 3);
+  assert.deepEqual(word.esito.output.elenco.map((v) => v.nome), ['Schermo intero', 'Filo: Ricette']);
+  // Le finestre che tornano: l'elenco intero, con la prima segnata davanti.
+  sis.vuote = 0;
+  const tutto = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: ACCESA, chiave: 'e' });
+  assert.deepEqual(tutto.esito.output.elenco.map((v) => v.nome), ['Documento1 - Word', 'Errore di Word', 'Schermo intero', 'Filo: Ricette']);
+  assert.equal(sis.conti.insieme, 0);
+});
+
 test('una richiesta nuova torna a chiedere; nella stessa la finestra già guardata parte da sola', async () => {
   const sis = sistemaFinto();
   const S = Schermo.crea({ sistema: sis });
