@@ -923,6 +923,21 @@
     return `Il modello non riusciva a leggere tutto insieme, così ${parti.join(' e ')}. `
       + `Se ${piu ? 'ti servono' : 'ti serve'}, chiedimi di ${pronome}.`;
   }
+  // Il rovescio della frase qui sopra, per il modello: una lettura tolta (`fuori`) o accorciata fino al carattere `fino`
+  // dalla ripartizione del turno. Un testo solo per pagine, documenti e file dell'Editor (#1702.1); `rileggi(n)` è la
+  // chiamata che riprende dal carattere n.
+  function avvisoRipartizione({ soggetto, femminile = false, rileggi, da = 0, fuori = false, fino = 0, totale = 0 }) {
+    const lo = femminile ? 'la' : 'lo';
+    if (fuori) {
+      return `[${soggetto} ${femminile ? 'letta ma lasciata' : 'letto ma lasciato'} fuori: con le altre letture di questo turno `
+        + 'non stava nella memoria del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. '
+        + `Non rilegger${lo} in questo turno; sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo `
+        + `chiede ${lo} rileggi da solo con ${rileggi(da)}.]`;
+    }
+    return `[Letto fino al carattere ${fino}${totale > 0 ? ` su ${totale}` : ''}: il resto non stava nella memoria del modello `
+      + 'insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non '
+      + `rilegger${lo} in questo turno: se l'utente lo chiede, il seguito lo leggi da solo con ${rileggi(fino)}.]`;
+  }
 
   // Quello che il modello ha già davanti dall'archivio: i pezzi ripescati nei turni prima e le conversazioni rilette
   // per intero. Non si ripescano di nuovo (#868.1): le copie si accumulavano a ogni messaggio sullo stesso argomento.
