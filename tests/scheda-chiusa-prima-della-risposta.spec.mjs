@@ -44,7 +44,7 @@ test('aperta con un indirizzo in una scheda nuova e chiusa subito: si chiama col
   } finally { await lento.chiudi(); }
 });
 
-test('r1 scheda nuova, indirizzo scritto nella barra, chiusa prima della risposta: si chiama col nome del sito e torna sul sito', async ({ app, shell }) => {
+test('scheda nuova, indirizzo scritto nella barra, chiusa prima della risposta: si chiama col nome del sito e torna sul sito', async ({ app, shell }) => {
   const lento = await sitoLento();
   try {
     const nuova = await shell.evaluate(() => window.filoShell.tabs.open('filo://newtab/'));
