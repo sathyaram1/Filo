@@ -394,6 +394,9 @@
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+  // Il rifiuto dice le parole buone, così chi l'ha chiesto (di solito il modello) riprova con una di quelle.
+  const VERSO_SCONOSCIUTO = 'verso sconosciuto: su, giu, cima o fondo';
+  const VERSO_SCONOSCIUTO_GRIGLIA = 'verso sconosciuto: su, giu, prima, dopo, cima o fondo';
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
@@ -447,7 +450,7 @@
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
-    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, VERSO_SCONOSCIUTO_GRIGLIA];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
     if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
@@ -456,9 +459,16 @@
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
-  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
+  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
+  // «prima» da sola è un passo indietro nella griglia (il menu «Sposta prima»): vuol dire «in cima» solo con qualcosa
+  // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
   function versoDi(v) {
-    const s = String(v == null ? '' : v).trim().toLowerCase().replace(/^(?:verso\s+|in\s+)?(?:all['’]\s*|alla\s+|al\s+|l['’]\s*|la\s+|il\s+|in\s+)/, '');
+    const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
+      .replace(/ (?:posto|di tutt[eio]|fra tutt[eio])$/, '');
+    if (intero === 'prima') return 'prima';
+    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
+    if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
     return SINONIMI_VERSO[s] || s || undefined;
   }
 
@@ -542,7 +552,7 @@
     if (tipo === 'sposta') {
       if (!prima.destra.includes(id)) return fine(prima, 'la carta non è fra quelle a destra: prima va rimessa');
       const dove = m.verso ? primaDa(prima.destra, id, m.verso) : rif;
-      if (dove === undefined) return fine(prima, 'verso sconosciuto');
+      if (dove === undefined) return fine(prima, VERSO_SCONOSCIUTO);
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove) });
     }
     return fine(prima, 'mossa sconosciuta');
@@ -596,7 +606,7 @@
   global.SN_CARTE_HOME = {
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
-    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSO_SCONOSCIUTO,
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,

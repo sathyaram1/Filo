@@ -43,6 +43,27 @@ test('le parole del verso dette come le dice l’utente: «all’inizio», «all
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'all\'inizio' }).layout), 'rapide,editor,mazzi,suggerimenti');
 });
 
+test('«per prima», «la prima», «per ultima»: una carta è femminile, e il «per» davanti non la ferma (#2914.1)', () => {
+  for (const [parole, verso] of [['per prima', 'cima'], ['Per Prima', 'cima'], ['la prima', 'cima'], ['per primo', 'cima'], ['il primo', 'cima'],
+    ['al primo posto', 'cima'], ['prima di tutte', 'cima'], ['in testa', 'cima'], ['per ultima', 'fondo'], ['per ultimo', 'fondo'],
+    ['l’ultima', 'fondo'], ['all\'ultimo posto', 'fondo'], ['in coda', 'fondo'], ['per  ultime', 'fondo'],
+    // Da sola «prima» resta il passo di un posto della griglia, quello del menu «Sposta prima».
+    ['prima', 'prima'], ['dopo', 'dopo'], ['cima', 'cima'], ['fondo', 'fondo']]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  // A destra: la carta va davvero in cima o in fondo.
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'per prima' }).layout), 'rapide,editor,mazzi,suggerimenti');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'per ultima' }).layout), 'mazzi,suggerimenti,rapide,editor');
+  // Nella griglia: «per prima» è il primo posto, «per ultima» l'ultimo, «prima» da sola un posto indietro.
+  const p = conTutte();
+  const id = p.griglia[4];
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'per prima' }).layout.griglia[0], id);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'per ultima' }).layout.griglia[C.CELLE - 1], id);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'prima' }).layout.griglia[3], id);
+  // Una parola che non è un verso: il rifiuto dice quelle buone.
+  assert.match(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'di traverso' }).errore, /su, giu, cima o fondo/);
+});
+
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
   const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
   assert.equal(r.cambiato, true);

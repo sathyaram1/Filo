@@ -25,6 +25,7 @@
         { testo: 'F11 chiude il menu del tasto destro aperto su una pagina, come Esc. Su alcuni siti, Maiusc+Esc e le altre combinazioni con Esc arrivano al sito come le premi, senza ritardo.', segnalazione: 1715 },
         { testo: 'Nei contenuti incorporati nelle pagine, come i riquadri di posta e degli editor, il tasto destro di Filo funziona appena vedi il testo, anche se un\'immagine è ancora in arrivo o non arriva mai. Le notifiche di un sito valgono anche per i riquadri che il sito si scrive da sé.', segnalazione: 1726 },
         { testo: 'Nel riepilogo di cosa ha fatto Filo, un controllo rifatto in un passo successivo compare con il suo esito, invece di «Non partita».', segnalazione: 2796 },
+        { testo: 'Chiedendo a Filo di mettere una carta o un\'app «per prima», «per ultima» o «al primo posto», la sposta davvero.', segnalazione: 2914 },
       ],
     },
     {
