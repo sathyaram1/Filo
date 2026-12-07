@@ -1,6 +1,6 @@
 // Se un modello partirebbe adesso per una funzione, con le impostazioni in vigore (#1698.1): la regola sola che dicono
-// la chat prima dell'OK, la riga della pagina Modelli e l'avviso della griglia. Non chiama modelli né decide chi paga
-// davvero: la chiamata vera applica gli stessi cancelli (openrouter.js). Prove: tests/modelli-per-funzione.spec.mjs.
+// la chat prima dell'OK, la riga della pagina Modelli, l'avviso della griglia e la cifra accanto al modello. Non chiama
+// modelli: la chiamata vera applica gli stessi cancelli (openrouter.js). Prove: tests/modelli-per-funzione.spec.mjs.
 
 'use strict';
 
