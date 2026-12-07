@@ -18,7 +18,8 @@ async function sitoCheNonDisegna(poiIlCorpo) {
 
 const conLaScheda = (app, host, src) => app.evaluate(async ({ BrowserWindow }, { h, s }) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-  const tab = win._filoTabs.tabs.find((t) => { try { return new URL(t.view.webContents.getURL()).host === h; } catch (_) { return false; } });
+  const tab = win._filoTabs.tabs.find((t) => { try { return new URL(t.view.webContents.getURL()).host === h; } catch (_) { return false; } })
+    || win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId);
   // eslint-disable-next-line no-new-func
   return tab ? new Function('wc', s)(tab.view.webContents) : null;
 }, { h: host, s: src });
