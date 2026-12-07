@@ -1172,11 +1172,16 @@ const _perProve = {
   veglia(ms) { vegliaMs = Number(ms) > 0 ? Number(ms) : VEGLIA_MS; },
   // Lo stato d'inattività che darebbe il sistema ('active' | 'idle' | 'locked'); senza argomento, sempre presente.
   inattivita(v) { inattivita = () => (typeof v === 'string' ? v : 'active'); },
-  // La lettura rada con l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
-  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; ultimaRada = 0; },
+  // La lettura intera con una home in vista e l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
+  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; },
   batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
-  // La sorveglianza a home chiusa anche col lettore finto: il suo giro di 30 secondi, e quando tocca la lettura intera.
-  sorveglianza(acceso = true) { guardiaInProva = !!acceso; ultimaGuardia = 0; },
+  // La sorveglianza anche col lettore finto, col suo giro ogni `ogniMs` (di serie 30 secondi).
+  sorveglianza(acceso = true, ogniMs) {
+    guardiaInProva = !!acceso;
+    ultimaGuardia = 0;
+    guardiaMs = Number(ogniMs) > 0 ? Number(ogniMs) : GUARDIA_MS;
+    if (guardia) { clearInterval(guardia); guardia = null; sorveglia(); }
+  },
   guarda: () => guarda(),
   GUARDIA_MS,
   GUARDIA_PERIODICA_MS,
