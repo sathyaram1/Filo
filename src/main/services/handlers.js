@@ -826,10 +826,11 @@ require('./handlers/index')(on, handlerCtx);
 // Da una pagina che non è di Filo passano solo le domande della lista del confine, ognuna col suo (#589.1).
 function ammessaDaUnSito(msg, sender) {
   const type = msg && msg.type;
-  // «In vista» è una regola sola, quella di foto e appunti; il frame principale lo aggiunge la regola delle foto.
+  // «In vista» è la regola di foto e appunti (appuntiDaiSiti.js): la foto la vuole dal frame principale, ciò che cambia
+  // quello che l'utente guarda anche in uso.
   const ammessa = domandaAmmessaDaUnSito(type, {
     inVista: Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender)),
-    schedaInVista: require('./appuntiDaiSiti').mittenteInVista(sender),
+    schedaInVista: require('./appuntiDaiSiti').mittenteInUso(sender),
     disegnoSullaBarra: Boolean(sender && sender.win && sender.win._filoDisegnoSullaBarra),
     indirizzi: indirizziDelMittente(sender),
   }, msg);
