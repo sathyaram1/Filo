@@ -182,7 +182,7 @@
       id: 'link-su-scheda', title: 'Trascina un collegamento su una scheda', category: 'navigation',
       desc: 'Un collegamento trascinato da una pagina, come la miniatura di un video, e lasciato al centro di una scheda apre la pagina in quella scheda e la porta davanti. Lasciato sul bordo fra due schede, dopo l’ultima, sul + o sulla parte vuota della fila, apre una scheda nuova in quel punto. Mentre lo porti, la scheda che lo riceverebbe si colora, o un segno sottile mostra dove nascerà quella nuova. A schermo intero le schede scendono quando porti il collegamento contro il bordo alto.',
       invoke: 'Trascina un collegamento o la miniatura di un video sulla fila delle schede.',
-      doesNot: 'Apre solo indirizzi del web (http e https): un collegamento a un file del computer, a una pagina di Filo o a uno script non fa niente. Un testo selezionato che non è un collegamento non si apre. Un’immagine lasciata sulla parte vuota della fila, senza una scheda sotto, va alla chat come sempre.',
+      doesNot: 'Apre solo indirizzi del web (http e https), e i file della cartella della pagina del computer che hai davanti, come col Ctrl+clic: un altro file del computer non si apre e Filo dice perché, una pagina di Filo o uno script non fanno niente. Un testo selezionato che non è un collegamento non si apre. Un’immagine lasciata sulla parte vuota della fila, senza una scheda sotto, va alla chat come sempre.',
     },
     {
       id: 'tab-preview', title: 'Anteprima di una scheda al passaggio del mouse', category: 'navigation',
