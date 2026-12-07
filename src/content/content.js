@@ -124,6 +124,7 @@
   })();
 
   async function init() {
+    chiediRiquadriPerTesto();
     settings = await fetchSettings();
     applyTheme(settings.theme);
     applyThemeTokens(settings.themeTokens);
