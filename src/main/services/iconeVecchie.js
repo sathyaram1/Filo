@@ -136,6 +136,7 @@ function crea({
     const ora = adesso();
     // Il primo momento in cui una voce lasciata da chiedere torna buona: lì parte il giro dopo.
     let prossimo = Infinity;
+    let saltate = 0;
     // Siti che hanno già risposto (con l'icona, o dicendo che non c'è): se nessun altro risponde, dicono se a mancare è la
     // connessione di chi usa Filo. Prima quelli con l'icona.
     const controlli = { copia: new Set(), assente: new Set() };
