@@ -593,11 +593,12 @@ test('quando a mancare è la connessione i tentativi non contano, la home non si
 });
 
 test('all’avvio si richiedono una volta anche le voci che un guasto rimandava di ore; se il guasto c’è ancora restano come erano', async () => {
+  // Fallite cinque giorni fa, prima di questo avvio, e rimandate di una settimana.
   const lontano = Date.now() + 2 * 24 * 60 * 60 * 1000;
   const altre = (await S.list()).filter((p) => !/avvio-/.test(p.url));
   await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
-    { id: 'w1', url: 'https://avvio-tornato.test/a', title: 'Tornato', favicon: '', iconaTentativi: 4, iconaRiprova: lontano, savedAt: '2026-11-03T00:00:00Z' },
-    { id: 'w2', url: 'https://avvio-giu.test/a', title: 'Ancora giù', favicon: '', iconaTentativi: 4, iconaRiprova: lontano, savedAt: '2026-11-03T00:00:00Z' },
+    { id: 'w1', url: 'https://avvio-tornato.test/a', title: 'Tornato', favicon: '', iconaTentativi: 6, iconaRiprova: lontano, savedAt: '2026-11-03T00:00:00Z' },
+    { id: 'w2', url: 'https://avvio-giu.test/a', title: 'Ancora giù', favicon: '', iconaTentativi: 6, iconaRiprova: lontano, savedAt: '2026-11-03T00:00:00Z' },
   ] });
   const chieste = [];
   const timer = [];
