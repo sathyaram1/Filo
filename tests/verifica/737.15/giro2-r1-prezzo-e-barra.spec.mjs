@@ -52,7 +52,7 @@ test('r1 «paga» col prezzo su fondo bianco, ridisegnato dal sito dopo il clic 
   await dueVolte(app, page, '#s', bordo);
 });
 
-test('r2 dopo il pagamento aperto da «paga», un clic sul margine della barra che lo contiene lo lascia dietro', async ({ app, openTab, testServer }) => {
+test('r1 dopo il pagamento aperto da «paga», un clic sul margine della barra che lo contiene lo lascia dietro', async ({ app, openTab, testServer }) => {
   const page = await negozio(app, openTab, testServer, {
     attorno: (b) => `<div id="barra" style="width:400px;padding:30px;background:#f3ece4">${b}</div>`,
   });
