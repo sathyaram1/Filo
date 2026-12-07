@@ -62,8 +62,9 @@
   function durata(ms, opzioni) {
     if (ms === 0) return 0;
     const o = opzioni !== null && typeof opzioni === 'object' ? opzioni : { sec: opzioni };
-    const c = classe(Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000, o.pulsante);
-    const base = Math.max(Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000, c === 'pulsante' ? PULSANTE_MS : 0);
+    const chiesto = Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
+    const c = classe(chiesto, o.pulsante);
+    const base = c === 'pulsante' ? Math.max(chiesto, PULSANTE_MS) : chiesto;
     const propria = c === 'breve' ? ('brevi' in o ? propri(o.brevi) : breviSec)
       : c === 'pulsante' ? ('conPulsante' in o ? propri(o.conPulsante) : pulsanteSec) : null;
     if (propria !== null) return Math.round(propria * 1000);
