@@ -628,9 +628,9 @@ function partitionForTab(url, { mode, incognito, trusted, finestra } = {}) {
 function partizioneIncognito(url, finestra) {
   const reg = registrableOf(url);
   if (!reg || !finestra || /^persist:/.test(finestra)) return null;
-  const partition = `${finestra}-priv-${String(Google.sitoDelContenitore(reg)).replace(/[^a-z0-9.-]/gi, '_')}`;
+  const partition = `${finestra}-${spazioDelSito(reg)}`;
   if (!jarIncognito.has(partition)) {
-    const ses = Sessioni.diIncognito(() => session.fromPartition(partition));
+    const ses = Sessioni.diIncognito(() => session.fromPartition(partition), finestra);
     try { registerFiloProtocolForSession(ses); } catch (_) {}
     jarIncognito.set(partition, { ses, finestra });
   }
