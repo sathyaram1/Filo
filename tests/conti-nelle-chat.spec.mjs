@@ -29,7 +29,7 @@ async function aiutoFinto(app, storta = '') {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{}' };
       const sa = sistema.includes('CAMBI:') && sistema.includes(' 100 INR') && sistema.includes('[[calc: X/<tasso> | eur]]');
-      const text = JSON.stringify({
+      const text = storta || JSON.stringify({
         text: sa ? '3000 rupie sono circa [[calc: 3000/100 | eur]] €, al cambio del 2 dicembre.' : '3000 rupie sono circa 33 euro, al cambio del 2 dicembre.',
         status: 'done',
       });
