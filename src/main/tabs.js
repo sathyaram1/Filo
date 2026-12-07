@@ -4727,8 +4727,9 @@ class TabManager {
   //     di login concatenato (es. scelta account → verifica) resta una vera
   //     finestra (ricorsivamente hardened), tutto il resto torna dentro Filo
   //     come scheda normale — mai finestre libere non gestite.
-  // `origine`: la scheda da cui nasce il popup. Il suo «Apri comunque» vale anche qui (#590).
-  _hardenAuthPopup(win, origine = null) {
+  // `origine`: la scheda da cui nasce il popup. `madre`: chi la apre (la scheda, o la finestrella di una finestra
+  // concatenata), il cui «Apri comunque» vale anche qui (#590).
+  _hardenAuthPopup(win, origine = null, madre = origine) {
     if (!win || !win.webContents) return;
     // Nata da una finestra in incognito, è incognito anche lei: il suo IPC resta in memoria e i contatori non la vedono.
     if (this.incognito) win._filoIncognito = true;
