@@ -389,5 +389,5 @@
     return out;
   }
 
-  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers };
+  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, FRASE_CAMBIO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
