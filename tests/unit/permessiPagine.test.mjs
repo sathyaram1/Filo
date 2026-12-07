@@ -1215,3 +1215,63 @@ test('#1726.1 un riquadro srcdoc della pagina vale come la pagina per le notific
   assert.equal(Permessi.comeLaPagina(wc, 'https://sito.example'), true);
   assert.equal(Permessi.comeLaPagina(wc, 'null'), false);
 });
+
+// #1824.1 — Come in Chrome, l'app chiesta dal riquadro di un altro sito (il widget di prenotazione) è chiesta da lui: la
+// striscia lo nomina e il sì resta suo, e il menu della scheda che ospita il riquadro lo mostra e lo toglie.
+test('#1824.1 Zoom chiesto dal riquadro di un altro sito: la domanda nomina il riquadro, il sì resta suo, e il menu della scheda lo toglie', () => {
+  Permessi._usaDisco({ get: async () => ({}), set: async () => {} });
+  const ses = { avvisi: [], isPersistent: () => true };
+  ses.setPermissionRequestHandler = (fn) => { ses.richiesta = fn; };
+  ses.setPermissionCheckHandler = () => {};
+  const aperti = [];
+  const riquadri = [];
+  Permessi.installa(ses, {
+    schedaDi: () => ({ tabId: 't1', avvisa: (evento, dati) => ses.avvisi.push({ evento, dati }) }),
+    // Il gesto qui non si prova: lo dà il preload del frame (tests/app-esterne.spec.mjs).
+    app: (wc, url, _gesto, riquadro) => {
+      riquadri.push(riquadro);
+      return Permessi.chiediApp(wc, url, { gesto: true, riquadro, apri: (u) => aperti.push(u) });
+    },
+  });
+  const wc = wcFinto('https://ospite-1824.example/pagina');
+  wc.session = ses;
+  const cima = { origin: 'https://ospite-1824.example', url: 'https://ospite-1824.example/pagina', parent: null };
+  const widget = { origin: 'https://prenota-1824.example', url: 'https://prenota-1824.example/w', parent: cima };
+  wc.mainFrame = { ...cima, framesInSubtree: [cima, widget] };
+  const zoom = 'zoommtg://zoom.us/join?confno=1824';
+  const domanda = () => ses.avvisi.filter((a) => a.evento === 'chiedi').at(-1).dati;
+
+  chiedi(ses, wc, 'openExternal', { externalURL: zoom, requestingUrl: widget.url, isMainFrame: false });
+  assert.deepEqual(riquadri, ['https://prenota-1824.example']);
+  assert.equal(domanda().dominio, 'prenota-1824.example', 'la striscia nomina il sito del riquadro');
+  Permessi.rispondi(domanda().id, true);
+  assert.deepEqual(aperti, [zoom]);
+
+  // La pagina che lo ospita non ha il sì del riquadro: chiede col suo nome.
+  const prima = ses.avvisi.length;
+  chiedi(ses, wc, 'openExternal', { externalURL: zoom, requestingUrl: cima.url, isMainFrame: true });
+  assert.equal(riquadri.at(-1), null);
+  assert.ok(ses.avvisi.length > prima, 'il sì del riquadro non vale per la pagina');
+  assert.equal(domanda().dominio, 'ospite-1824.example');
+  Permessi.rispondi(domanda().id, false);
+  assert.deepEqual(aperti, [zoom]);
+  assert.ok(Permessi.righeRicordate().includes('prenota-1824.example · Apertura di Zoom: consentita'));
+
+  // Le righe come le passa il main alla cornice (ipc.js, tabs:permessi), date al menu che la cornice apre.
+  require('../../src/shared/menuLinguetta.js');
+  const scelte = Permessi.scelteDi(wc).scelte.map(({ parte, si, riquadro }) => (riquadro ? { parte, si, riquadro, sito: Permessi.sitoDaMostrare(riquadro) } : { parte, si }));
+  const righe = globalThis.SN_MENU_LINGUETTA.voci({ id: 1 }, { permessi: scelte }).filter((v) => String(v.action || '').startsWith('tab-permesso-togli:'));
+  assert.deepEqual(righe.map((v) => v.label).sort(), ['Apertura di Zoom: negata', 'prenota-1824.example · Apertura di Zoom: consentita']);
+  const delRiquadro = righe.find((v) => v.label.startsWith('prenota')).action.slice('tab-permesso-togli:'.length);
+  assert.equal(delRiquadro, 'app:zoom https://prenota-1824.example');
+  assert.equal(Permessi.dimentica(wc, 'app:zoom', 'https://prenota-1824.example').tolte, 1, 'toglie la riga del riquadro sola');
+  assert.deepEqual(Permessi.scelteDi(wc).scelte.map(({ parte, si }) => ({ parte, si })), [{ parte: 'app:zoom', si: false }]);
+  assert.ok(!Permessi.righeRicordate().some((r) => r.startsWith('prenota-1824.example')));
+  // Senza il riquadro nella pagina la sua scelta non sta nel menu della scheda (resta in Sicurezza).
+  Permessi.chiediApp(wc, zoom, { gesto: true, riquadro: 'https://prenota-1824.example', apri: () => {} });
+  Permessi.rispondi(domanda().id, false);
+  wc.mainFrame.framesInSubtree = [cima];
+  assert.deepEqual(Permessi.scelteDi(wc).scelte.map(({ parte, si }) => ({ parte, si })), [{ parte: 'app:zoom', si: false }]);
+  assert.equal(Permessi.dimentica(wc).tolte, 1, 'senza parte toglie le scelte della pagina, non del riquadro');
+  assert.ok(Permessi.righeRicordate().includes('prenota-1824.example · Apertura di Zoom: negata'));
+});
