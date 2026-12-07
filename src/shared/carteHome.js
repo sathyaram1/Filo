@@ -380,13 +380,17 @@
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
-  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2).
-  function fraseNelPiu(nomi) {
-    const n = lista(nomi).filter(Boolean);
-    if (!n.length) return '';
-    const chi = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
-    return `${chi} ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`;
+  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2). Una
+  // frase sola per l'avviso, la riga della chat e Filo; a pezzi, un nome può essere un riquadro `{ citazione }`.
+  function partiNelPiu(nomi) {
+    const n = lista(nomi).filter((x) => (typeof x === 'string' ? x : x && x.citazione));
+    if (!n.length) return [];
+    const out = [];
+    n.forEach((x, i) => { if (i) out.push(i === n.length - 1 ? ' e ' : ', '); out.push(x); });
+    out.push(` ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`);
+    return out;
   }
+  const fraseNelPiu = (nomi) => partiNelPiu(nomi).map((p) => (typeof p === 'string' ? p : p.citazione)).join('');
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
@@ -593,7 +597,7 @@
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,
