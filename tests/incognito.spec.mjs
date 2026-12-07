@@ -300,6 +300,31 @@ test('«Salva immagine» da una finestrella di accesso in incognito va fra gli s
   expect(await elenco(shell), 'la finestra normale non vede lo scaricamento dell\'incognito').not.toContain(foto);
 });
 
+// #2866 — Alt+S premuto nella finestrella (sul suo strato del menu, collegato come i riquadri) non salva e non chiude
+// niente dietro: né nella finestra normale né la scheda in incognito che aspetta l'accesso.
+test('Alt+S da una finestrella di accesso in incognito non salva né chiude le schede dietro', async ({ app, shell, openTab, testServer }) => {
+  await finestrellaInIncognito(app, shell, openTab, testServer);
+  const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+    .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+  const prima = await schede();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+    const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
+    if (!wc || wc.isLoading()) return false;
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'S', modifiers: ['alt'] });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'S', modifiers: ['alt'] });
+    return true;
+  }), { timeout: 10000 }).toBe(true);
+  // Oltre l'attesa della pagina (3,5 s) dopo cui il main salva da sé.
+  await new Promise((r) => setTimeout(r, 5000));
+  expect(await schede()).toEqual(prima);
+  const salvate = await app.evaluate(async () => ({
+    disco: (await globalThis.SN_SAVED_PAGES.list()).length,
+    sessione: await globalThis.__filoStorage.runIncognito(async () => (await globalThis.SN_SAVED_PAGES.list()).length),
+  }));
+  expect(salvate).toEqual({ disco: 0, sessione: 0 });
+});
+
 // Le due direzioni: quale finestra venga prima nell'elenco di Electron cambia a runtime, e il ripiego sbagliato ne
 // prendeva una a caso.
 test('un collegamento aperto da Filo in una finestrella di accesso nasce fra le schede della finestra da cui è nata', async ({ app, shell, openTab, testServer }) => {
