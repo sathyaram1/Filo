@@ -1189,6 +1189,14 @@ function scelteDi(wc) {
   if (!origine || !ses) return { origine, scelte: [] };
   const scelte = [];
   const sito = sitoDegliScaricamenti(origine);
+  // Le app aperte dai riquadri di altri siti nella pagina hanno un sì loro (chiediApp): l'avviso dopo un no manda qui.
+  const riquadri = new Set();
+  try {
+    for (const f of wc.mainFrame.framesInSubtree) {
+      const o = f.parent ? origineWeb(f.origin) : null;
+      if (o && o !== origine) riquadri.add(o);
+    }
+  } catch (_) {}
   for (const [chiave, si] of sceltePer(ses)) {
     const i = chiave.lastIndexOf('|');
     const da = chiave.slice(0, i);
@@ -1197,6 +1205,7 @@ function scelteDi(wc) {
     const delSito = parte === SCARICAMENTI && da !== origine && sitoDegliScaricamenti(da) === sito;
     if (da === origine) scelte.push({ parte, si });
     else if (delSito) scelte.push({ parte, si, chiave });
+    else if (riquadri.has(da) && NomiPermessi.base(parte) === 'app') scelte.push({ parte, si, chiave, riquadro: da });
   }
   // Il no dato su un altro sito della stessa scheda la ferma (scaricamentoSenzaGesto): si vede e si toglie da qui.
   const fermaScheda = wc._filoScaricamentiNoAlle && dopoUltimoGesto(wc, wc._filoScaricamentiNoAlle);
