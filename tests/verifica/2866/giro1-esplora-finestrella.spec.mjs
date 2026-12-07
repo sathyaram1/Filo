@@ -105,8 +105,9 @@ test.describe('finestrella', () => {
     const prima = await schede(app);
     await expect.poll(() => premi(app, [['H', ['alt']]], 'pagina'), { timeout: 10000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 2000));
-    const aiuti = await app.evaluate(() => globalThis.__aiuti);
-    console.log('AIUTI DALLA PAGINA', JSON.stringify(aiuti));
+    const aiuti = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .filter((w) => { const tm = w._filoTabs; const a = tm.tabs.find((t) => t.id === tm.activeId); return !!(a && a.view.webContents._filoScorciatoiaAlle); })
+      .map((w) => (w._filoIncognito ? 'incognito' : 'normale')));
     await expect.poll(() => premi(app, [['S', ['alt']]], 'pagina'), { timeout: 10000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 5000));
     expect(await schede(app)).toEqual(prima);
