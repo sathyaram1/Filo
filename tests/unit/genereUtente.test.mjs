@@ -31,8 +31,8 @@ const NON_AGG = String.raw`(?!(?:sott|sopr|dentr|tant|quant|molt|tutt|soltant|sp
 const PARTICIPIO = String.raw`${NON_AGG}(?:[a-zàèéìòù]+(?:at|it|ut|tt|ss|st|rs|rt|nt|s)|${AGG})[oa]\b`;
 const INTANTO = String.raw`(?:(?:già|non|ancora|più|sempre|davvero|stat[oa])\s+)?`;
 const GENERATE = new RegExp([
-  String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
-  String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa]\b`,
+  String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b(?![:_/-]\w)`,
+  String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa](?=\s*[?!,]|\s+(?:a|ad|per|di)\b)`,
   String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Ss]aresti|[Rr]esti|[Rr]imani|[Rr]estavi)\s+${INTANTO}${PARTICIPIO}`,
   String.raw`\b(?:[Vv]uoi|[Pp]uoi|[Dd]evi|[Pp]otresti|[Dd]ovresti|[Vv]orresti|[Pp]referisci|[Rr]ischi|[Ee]viti|[Ss]metti|[Ss]peri|[Tt]emi|[Aa]ccetti|[Ss]cegli)\s+(?:di\s+)?(?:non\s+)?(?:più\s+)?(?:essere|esser|restare|rimanere|stare|sentirti)\s+${INTANTO}${PARTICIPIO}`,
   String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
