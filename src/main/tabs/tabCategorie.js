@@ -209,4 +209,4 @@ function installCategorie(TabManager) {
   Object.assign(TabManager.prototype, metodi);
 }
 
-module.exports = { installCategorie, inizioDaHtml, LEGGI_INIZIO_JS };
+module.exports = { installCategorie, inizioDaRete, LEGGI_INIZIO_JS };
