@@ -1302,7 +1302,7 @@ export function atteseDallAmbiente(v) {
 }
 
 // I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
-const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
+const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', IN_PROVA]);
 
 /** L'impronta della consegna: biglietto, intento e dati, come li ha scritti chi consegna. PURA. */
 export function improntaConsegna(ticket, intent, data) {
