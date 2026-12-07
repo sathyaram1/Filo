@@ -319,18 +319,26 @@
         const accept = (val) => {
           clearSegMsg(rifiuto, i); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
         };
-        const reject = (reason) => {
-          showSegMsg(rifiuto, i, reason);
+        const reject = (v) => {
+          showSegMsg(rifiuto, i, v);
           inp.value = confermati[i]; fit(inp);
           refs[i] = confermati[i]; emit();
           const tag = seg.querySelector('.sn-chain-cost');
           if (tag) mostraCosto(tag, costoSicuro(inp.value));
         };
-        const confermaSegmento = () => {
-          const val = inp.value.trim();
+        // Vince solo il giudizio sull'ultimo valore scritto: uno vecchio che arriva dopo non tocca niente.
+        const giudica = (val) => {
           const v = validate ? validate(val) : { ok: true };
-          if (v.ok) accept(val); else reject(v.reason);
+          if (!v.ok) { inVerifica.delete(i); reject(v); return; }
+          if (!verifica || !val || val === String(confermati[i] || '').trim()) { inVerifica.delete(i); accept(val); return; }
+          inVerifica.set(i, val);
+          Promise.resolve().then(() => verifica(val)).catch(() => ({ ok: true })).then((r) => {
+            if (inVerifica.get(i) !== val || !inp.isConnected) return;
+            inVerifica.delete(i);
+            if (r && r.ok === false) reject(r); else accept(val);
+          });
         };
+        const confermaSegmento = () => giudica(inp.value.trim());
         // Il costo segue quello che si scrive, come la larghezza del campo: cambiarlo all'uscita sposterebbe «+» e «×»
         // fra la pressione e il rilascio del clic, e il clic andrebbe perso.
         inp.addEventListener('input', () => {
