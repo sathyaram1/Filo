@@ -87,7 +87,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
       return;
     }
     e.stopImmediatePropagation();
-    prendi(e);
+    allaChat(e);
   }, true);
   // Un'immagine incollata nel pannello è per Filo: la pagina non la vede passare.
   win.addEventListener('paste', (e) => {
