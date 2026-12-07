@@ -93,6 +93,19 @@
     return { nuove: stabili(candidate, dopo), viste: segna(vistePrima, daSegnare), rileggi: arrivate.length > 0 };
   }
 
+  // Quale conto dei cambi tenere dopo il giro: quello preso PRIMA dell'ultima lettura, così un messaggio arrivato
+  // durante la lettura o subito dopo fa rileggere invece di sparire (#2876.3). Una pagina che cambia per la lettura
+  // stessa (rimisurata in secondo piano) rileggerebbe per sempre: una rilettura nata così che ritrova lo stesso testo
+  // tiene il conto di dopo.
+  function contoDopoLaLettura({ primaDiLeggere, dopo, seguito = false, stessoTesto = false } = {}) {
+    if (Object.is(primaDiLeggere, dopo) || (seguito && stessoTesto)) return { n: dopo, seguito: false };
+    return { n: primaDiLeggere, seguito: true };
+  }
+
+  function stessoTesto(a, b) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((r, i) => r === b[i]);
+  }
+
   function troppe(lista) {
     return lista.length >= RIPARTI_RIGHE || lista.join('\n').length > RIPARTI_CARATTERI;
   }
