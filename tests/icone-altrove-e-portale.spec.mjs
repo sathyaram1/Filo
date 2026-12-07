@@ -25,6 +25,13 @@ async function sitiFinti() {
     }
     // Il portale che intercetta risponde con la sua pagina a qualunque indirizzo, senza rimandi.
     if (host === 'portale-intercetta.test' && stato.portale) { html('<title>Accedi al Wi-Fi</title></head><body>Accedi</body></html>'); return; }
+    // La pagina bloccata: dichiara l'icona, poi il suo script non restituisce più il controllo e il salvataggio non lo prende lei.
+    if (host === 'altrove-bloccata.test') {
+      if (req.url === '/statico/b.png') { res.writeHead(503); res.end('in manutenzione'); return; }
+      if (req.url === '/favicon.ico') { nonCe(); return; }
+      html('<title>Bloccata</title><link rel="icon" href="/statico/b.png"></head><body><h1>Bloccata</h1><script>window.blocca = () => { for (;;) {} };</script></body></html>');
+      return;
+    }
     if (host === 'altrove-icona.test') {
       if (req.url === '/statico/logo.png') { if (stato.giu) { res.writeHead(503); res.end('in manutenzione'); } else png(); return; }
       if (req.url === '/favicon.ico') { nonCe(); return; }
