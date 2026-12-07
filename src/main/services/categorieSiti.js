@@ -149,7 +149,8 @@ function categoriaDi(host) {
     const v = C().listaValida(c.lista) && liste.get(c.lista);
     if (v && inElenco(host, v.domini)) return { testo: c.testo, lista: c.lista };
   }
-  const v = verdetti.get(sitoDi(host));
+  // Spento il riconoscimento, un verdetto già dato non ferma più: è il gesto di chi vede un blocco sbagliato del modello.
+  const v = pagineAccese ? verdetti.get(sitoDi(host)) : null;
   if (v && v.categoria) {
     const c = attive().find((x) => C().chiave(x.testo) === C().chiave(v.categoria));
     if (c) return { testo: c.testo, lista: '' };
