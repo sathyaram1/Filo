@@ -22,6 +22,7 @@
         { testo: 'Nel pannello degli scaricamenti un file annullato o interrotto ha le stesse voci della pagina Download: apri la cartella, copia il percorso o scaricalo di nuovo. Importando un backup, le scorciatoie che non possono entrare restano come sono, e la conferma te lo dice prima.', segnalazione: 2817 },
         { testo: 'Se Filo ti ripropone una modifica che aspetta già il tuo OK, anche scritta in un altro modo o insieme a un controllo già fatto, si ferma subito: in chat trovi una richiesta sola.', segnalazione: 2796 },
         { testo: 'La × di «Ho imparato» toglie quella cosa anche quando Filo l\'ha già messa insieme a un\'altra, e tiene l\'altra. Se la togli per sbaglio, «Rimetti» la riporta. In chat compare anche quello che Filo impara riassumendo una conversazione lunga, sempre sotto la risposta da cui l\'ha imparato.', segnalazione: 1835 },
+        { testo: 'Filo non ti dà più del maschile nemmeno nelle ultime frasi che lo facevano: la descrizione dei cookie in modalità Automatico, la riga «Leggo le tue impostazioni…» in chat e alcune vecchie Novità.', segnalazione: 2817 },
       ],
     },
     {
