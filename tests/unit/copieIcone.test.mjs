@@ -722,7 +722,7 @@ test('risalvata da una scheda che ha visto dichiarare l’icona, la voce chiusa 
 
   // La scorciatoia, quando la pagina non prende il salvataggio, chiama dal main senza mittente: icona, indirizzo dichiarato e
   // proxy li porta lei, e non vanno persi.
-  const { handleMessage } = require(join(ROOT, 'src', 'main', 'services', 'handlers.js'));
+  const handleMessage = (msg) => registro.get(MSG.SAVE_PAGE)(msg, {}, undefined);
   await handleMessage({ type: MSG.SAVE_PAGE, page: { url: 'https://scorciatoia.test/p', title: 'Bloccata', favicon: dato(PNG), faviconDaChiedere: '' } });
   await handleMessage({ type: MSG.SAVE_PAGE, page: { url: 'https://scorciatoia-senza.test/p', title: 'Senza', favicon: '', faviconDaChiedere: 'https://scorciatoia-senza.test/i.png' } });
   await handleMessage({ type: MSG.SAVE_PAGE, page: { url: 'https://scorciatoia-proxy.test/p', title: 'Proxy', favicon: '' }, proxy: { country: 'us' } });
