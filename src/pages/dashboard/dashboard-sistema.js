@@ -696,7 +696,7 @@
       // Mentre rilegge, nessun interruttore: quale dei due lo dice la lettura che arriva. Se il sistema non sa dire se è
       // acceso, «Accendi» (su una radio già accesa non cambia niente).
       box.radio.hidden = !!x.leggendo;
-      box.radio.textContent = x.spento || x.ignoto ? 'Accendi il Bluetooth' : 'Spegni il Bluetooth';
+      box.radio.textContent = radioAccesa('bluetooth', x) === true ? 'Spegni il Bluetooth' : 'Accendi il Bluetooth';
       return;
     }
     const etichetta = etichettaRadioWifi(x);
