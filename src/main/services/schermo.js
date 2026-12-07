@@ -437,8 +437,8 @@ function crea({ sistema = null } = {}) {
     return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso, senzaFinestre };
   }
 
-  function elencaFilo() {
-    return { voci: nomiUnici(S().finestreFilo().map(voceDiFilo)), nota: '', permesso: '' };
+  function elencaFilo(da) {
+    return { voci: nomiUnici(pagineDiFilo(da).map(voceDiFilo)), nota: '', permesso: '' };
   }
 
   async function esitoPermessoMac(chiave, stato, voci) {
