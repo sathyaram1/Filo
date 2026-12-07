@@ -1500,7 +1500,10 @@
     {
       scrive: ['zoomPagina.riquadroMs'],
       costo: 1,
-      aiuto: 'millisecondi 500-10000 (quanto resta in vista la percentuale dello zoom dopo un cambio coi tasti, la rotella, il pizzico o una richiesta in chat)',
+      get aiuto() {
+        const [min, max] = global.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs;
+        return `millisecondi ${cifre(min)}-${cifre(max)} (quanto resta in vista la percentuale dello zoom dopo un cambio coi tasti, la rotella, il pizzico o una richiesta in chat)`;
+      },
       keys: ['riquadro_zoom', 'riquadro dello zoom', 'percentuale dello zoom', 'percentuale zoom', 'durata percentuale zoom',
         'durata riquadro zoom', 'badge zoom'],
       build(v) { return msRiquadroZoom(v); },
