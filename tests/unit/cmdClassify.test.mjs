@@ -1585,6 +1585,8 @@ test('#1799.1 SICUREZZA — la variabile riassegnata vale l\'ultimo valore, le g
       '"{0}" -f (gci).Count; Remove-Item x',
       'foreach ($d in "a") { "${d}: $(Remove-Item x)" }',
       'foreach ($d in "a") { ${d} = "b"; gci $d }',
+      '$n = "a.txt"; [int]::TryParse("5", [ref]${n}); gc $n',
+      '$n = "a.txt"; Write-Output ([ref] ${n}); gc $n',
       '$p = "a"; gci $p; $p = Remove-Item x; gci $p',
       '$r = @(Remove-Item x); $r',
       '"${env:USERPROFILE}"',
