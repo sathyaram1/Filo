@@ -27,6 +27,10 @@ const MAX_CONTROLLI = 3;
 // Il loro silenzio scusa i tentativi solo se la rete si è vista da meno di un giorno: senza, anche i controlli possono
 // essere morti, e un sito morto si richiederebbe ogni dieci minuti per sempre.
 const FIDUCIA_MS = 24 * 60 * 60 * 1000;
+// Anche la pagina d'accesso di un Wi-Fi dà un'icona: una ripartenza senza risposta lascia aperta l'attesa della rete. La pausa
+// unisce le pagine del portale; il tetto c'è perché con siti e controlli morti ogni pagina aperta li richiederebbe.
+const PAUSA_RIPARTENZE_MS = 10 * 1000;
+const MAX_RIPARTENZE = 10;
 
 const fuoriIncognito = (fn) => { try { return require('../shim/storage').runNormale(fn); } catch (_) { return fn(); } };
 
@@ -89,6 +93,7 @@ function crea({
   sessione = () => require('electron').session.defaultSession,
   inLinea = () => require('electron').net.isOnline(),
   reteVista = IconaScheda.reteVistaAlle,
+  quandoRete = IconaScheda.quandoRete,
   salvate = () => globalThis.SN_SAVED_PAGES,
   archivio = () => globalThis.SN_ARCHIVED_TABS,
   regole = ProxyTab.leggiRegole,
@@ -98,15 +103,60 @@ function crea({
 } = {}) {
   let corsa = null;
   let seguente = null;
-  let forzaSeguente = false;
+  let forzaSeguente = [];
   let timer = null;
   let scade = 0;
   const nato = adesso();
-  // Fallita prima di questo avvio: un guasto visto adesso non si richiede due volte.
-  const diPrima = (v) => Number(v.iconaRiprova) - ritardo(Number(v.iconaTentativi) || 1) < nato;
+  // Le finestre `[da, a)` sono i momenti in cui un guasto va richiesto fuori dalla sua ora: prima dell'avvio, o durante giri
+  // senza risposta. Un guasto visto adesso non si richiede due volte.
+  const fallitaAlle = (v) => Number(v.iconaRiprova) - ritardo(Number(v.iconaTentativi) || 1);
+  const forzata = (v, finestre) => finestre.some(([da, a]) => fallitaAlle(v) >= da && fallitaAlle(v) < a);
+  const finestreDi = (forza) => (forza === true ? [[-Infinity, nato]] : Array.isArray(forza) ? forza : []);
+  // Da quando i giri non hanno avuto risposta, e le finestre che dovevano forzare (#1273.12): ripartono alla prima rete vista.
+  let silenzio = null;
+  let staccaRete = null;
+  let ripartenze = 0;
+  let ultimaRipartenza = -Infinity;
+  let rinvio = null;
 
-  // `forza`: le voci che un guasto di prima dell'avvio rimanda si chiedono, una volta; se il guasto c'è ancora restano come erano.
-  async function giro({ forza = false } = {}) {
+  const chiudiAttesa = () => {
+    silenzio = null;
+    if (staccaRete) { staccaRete(); staccaRete = null; }
+    if (rinvio) { annulla(rinvio); rinvio = null; }
+  };
+  // `risposta`: un sito del giro ha risposto davvero; senza, è l'icona di una scheda, che può essere quella del portale.
+  function reteTornata({ risposta = false } = {}) {
+    if (risposta) ripartenze = 0;
+    if (!silenzio) return;
+    if (!risposta) {
+      if (ripartenze >= MAX_RIPARTENZE) { ripartenze = 0; chiudiAttesa(); return; }
+      const fra = ultimaRipartenza + PAUSA_RIPARTENZE_MS - adesso();
+      if (fra > 0) {
+        if (!rinvio) { rinvio = aspetta(() => { rinvio = null; reteTornata(); }, fra); rinvio?.unref?.(); }
+        return;
+      }
+      ripartenze += 1;
+      ultimaRipartenza = adesso();
+    }
+    // Fino a questo istante compreso: con l'orologio fermo delle prove il giro e il ritorno cadono nello stesso millisecondo.
+    const finestre = [...silenzio.finestre, [silenzio.da, adesso() + 1]];
+    chiudiAttesa();
+    completa({ forza: finestre }).catch(() => {});
+  }
+  // Una rete che va e viene non allunga l'elenco: le finestre che si toccano diventano una.
+  const unisci = (finestre) => [...finestre].sort((x, y) => x[0] - y[0]).reduce((out, [da, a]) => {
+    const ultima = out[out.length - 1];
+    if (ultima && da <= ultima[1]) ultima[1] = Math.max(ultima[1], a); else out.push([da, a]);
+    return out;
+  }, []);
+  function attendiRete(da, finestre) {
+    if (!silenzio) silenzio = { da, finestre: [] };
+    silenzio.finestre = unisci([...silenzio.finestre, ...finestre]);
+    if (!staccaRete) staccaRete = quandoRete(() => reteTornata());
+  }
+
+  // `forza`: le voci che un guasto delle finestre rimanda si chiedono, una volta; se il guasto c'è ancora restano come erano.
+  async function giro({ forza = [] } = {}) {
     const S = salvate();
     const A = archivio();
     const gruppi = [[S, S ? await S.list() : [], new Map()], [A, A ? await A.list() : [], new Map()]];
@@ -115,6 +165,7 @@ function crea({
     const ora = adesso();
     // Il primo momento in cui una voce lasciata da chiedere torna buona: lì parte il giro dopo.
     let prossimo = Infinity;
+    let saltate = 0;
     // Siti che hanno già risposto (con l'icona, o dicendo che non c'è): se nessun altro risponde, dicono se a mancare è la
     // connessione di chi usa Filo. Prima quelli con l'icona.
     const controlli = { copia: new Set(), assente: new Set() };
@@ -137,12 +188,12 @@ function crea({
         if (tipo && !v.proxy && origine(v.url) && controlli[tipo].size < MAX_CONTROLLI) controlli[tipo].add(`${origine(v.url)}/favicon.ico`);
         const attesa = Number(v.iconaRiprova) || 0;
         const inAttesa = attesa > ora && !v.iconaAssente && !v.proxy;
-        if (inAttesa && !(forza && diPrima(v))) { prossimo = Math.min(prossimo, attesa); continue; }
-        const lista = indirizziDi(v, forza ? Infinity : ora);
+        if (inAttesa && !forzata(v, forza)) { prossimo = Math.min(prossimo, attesa); continue; }
+        const lista = indirizziDi(v, inAttesa ? Infinity : ora);
         // Un indirizzo di prima di una scheda passata dal proxy non si segue: si toglie, e resta l'icona generica.
         if (!lista.length) { if (v.faviconDaChiedere) esiti.set(v.id, { prima, a: '' }); continue; }
         // Senza rete il tentativo non vale e non conta: resta da fare al prossimo giro.
-        if (!online) { prossimo = Math.min(prossimo, inAttesa ? attesa : ora + RIPROVA_PRIMA_MS); continue; }
+        if (!online) { saltate += 1; prossimo = Math.min(prossimo, inAttesa ? attesa : ora + RIPROVA_PRIMA_MS); continue; }
         const pagina = origine(v.url) ? `${origine(v.url)}/` : '';
         const chiave = JSON.stringify([lista, pagina]);
         if (!perChiave.has(chiave)) perChiave.set(chiave, { lista, pagina, voci: [] });
@@ -159,14 +210,14 @@ function crea({
     if (!reteViva && richieste.length) {
       const vista = Number(reteVista()) || 0;
       const lista = [...new Set([...controlli.copia, ...controlli.assente])].slice(0, MAX_CONTROLLI);
-      // Una scheda ha appena avuto la sua icona: la rete c'è. Senza controlli, o senza aver visto la rete da un giorno, non si
-      // sa: il guasto conta.
-      if (vista && adesso() - vista < RIPROVA_PRIMA_MS) reteViva = true;
-      else if (!lista.length || !vista || adesso() - vista > FIDUCIA_MS) reteViva = null;
-      else {
+      const eta = adesso() - vista;
+      if (lista.length && vista && eta <= FIDUCIA_MS) {
         reteViva = false;
         for (const c of lista) if (!(await chiedi([c])).passeggero) { reteViva = true; break; }
       }
+      // Senza controlli, o senza aver visto la rete da un giorno, non si sa: il guasto conta. Conta anche quando i controlli
+      // tacciono subito dopo l'icona di una scheda: o sono morti, o quell'icona era del portale, e l'attesa della rete resta.
+      if (!reteViva && (!lista.length || !vista || eta > FIDUCIA_MS || eta < RIPROVA_PRIMA_MS)) reteViva = null;
     }
 
     // Il sito che non tiene l'icona all'indirizzo chiesto dice nella sua home dove la tiene (#1273.11): una lettura per sito.
@@ -203,17 +254,22 @@ function crea({
     });
     let cambiate = 0;
     for (const [M, , esiti] of gruppi) if (M && esiti.size) cambiate += await M.aggiornaIcone(esiti);
+    // Senza risposta non si sa se i siti sono morti o manca la rete (Filo aperto su un portale, il risveglio dopo giorni):
+    // le voci rimandate e quelle da forzare ripartono una volta, alla prima rete vista.
+    if ((richieste.length || saltate) && reteViva !== true) attendiRete(ora, forza);
+    else if (reteViva === true) reteTornata({ risposta: true });
     return { chieste: perChiave.size, cambiate, prossimo };
   }
 
   // Chi chiede mentre un giro è in corso aspetta il giro dopo, che vede anche le voci arrivate nel frattempo.
   function completa({ forza = false } = {}) {
+    const finestre = finestreDi(forza);
     if (corsa) {
-      forzaSeguente = forzaSeguente || forza;
-      if (!seguente) seguente = corsa.then(() => { const f = forzaSeguente; forzaSeguente = false; seguente = null; return completa({ forza: f }); });
+      forzaSeguente.push(...finestre);
+      if (!seguente) seguente = corsa.then(() => { const f = forzaSeguente; forzaSeguente = []; seguente = null; return completa({ forza: f }); });
       return seguente;
     }
-    corsa = fuoriIncognito(() => giro({ forza })).catch(() => ({ chieste: 0, cambiate: 0, prossimo: Infinity })).finally(() => { corsa = null; });
+    corsa = fuoriIncognito(() => giro({ forza: finestre })).catch(() => ({ chieste: 0, cambiate: 0, prossimo: Infinity })).finally(() => { corsa = null; });
     corsa.then((r) => { if (r && r.prossimo < Infinity) pianifica(Math.max(1000, r.prossimo - adesso())); });
     return corsa;
   }

@@ -179,6 +179,16 @@ function bytesDi(ses, url, { interna, cookie, sonda }) {
 // connessione c'era. Un portale non dà immagini, quindi non la tiene viva.
 let reteVista = 0;
 const reteVistaAlle = () => reteVista;
+// Chi ha avuto giri senza risposta si fa chiamare alla prima icona vera, per ripartire subito (#1273.12).
+const allaRete = new Set();
+function quandoRete(fn) {
+  allaRete.add(fn);
+  return () => allaRete.delete(fn);
+}
+function reteArrivata() {
+  reteVista = Date.now();
+  for (const fn of [...allaRete]) { try { fn(reteVista); } catch (_) {} }
+}
 
 // `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
 // `cookie: false` per chi chiede l'icona senza avere il sito aperto: a quel sito non si dice chi la vuole.
@@ -191,11 +201,11 @@ async function iconaPer(ses, candidati, { interna = false, vivo = () => true, co
     if (!vivo()) break;
     const { buf, passeggero: guasto } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url), sonda });
     const tipo = buf && buf.length <= TETTO_BYTE ? tipoImmagine(buf) : '';
-    if (tipo && /^https?:/i.test(url)) reteVista = Date.now();
+    if (tipo && /^https?:/i.test(url)) reteArrivata();
     if (tipo) return { url, dato: `data:${tipo};base64,${buf.toString('base64')}` };
     if (guasto) passeggero = true;
   }
   return passeggero ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
 }
 
-module.exports = { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, reteVistaAlle, TETTO_BYTE, TIPI };
+module.exports = { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, reteVistaAlle, quandoRete, TETTO_BYTE, TIPI };
