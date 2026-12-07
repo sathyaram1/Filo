@@ -48,20 +48,37 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
   };
   const suFinestraChiusa = () => { if (!finita) { smetti(); if (suChiusa) suChiusa(); } };
   win.once('closed', suFinestraChiusa);
-  // Portata da Filo (barra, home, pagina vuota) fuori da Google e dal ritorno, la scheda è dell'utente (#1281); dove la
-  // portano le pagine resta dell'accesso: un account di lavoro passa dal login della sua azienda e torna (#1806.1).
+  // La pagina d'errore che Filo mette al posto di una fallita sta per quella pagina.
+  const erroreAlPosto = (s) => /^chrome-error:/i.test(s) || (() => { try { return !!globalThis.SN_NET_ERROR.isErrorPageUrl(s); } catch (_) { return false; } })();
   const diAccesso = (u) => {
     const s = String(u || '');
-    if (!s || /^chrome-error:/i.test(s)) return true;
+    if (!s || erroreAlPosto(s)) return true;
     if (!/^https?:/i.test(s)) return false;
     const h = hostDi(s);
     return h === hostAccesso || diGoogle(s) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+  };
+  const indirizzi = () => {
+    const t = tabs.tabs.find((x) => x.id === id);
+    if (!t) return null;
+    let u = '';
+    try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
+    return { ora: u, scheda: t.url || '', inArrivo: t._percorsoVerso || '' };
+  };
+  // Portata da Filo (barra, home, cronologia, avanti e indietro) altrove, la scheda è dell'utente anche se va su Google:
+  // una ricerca scritta lì (#1281, #1806.1). Restano dell'accesso l'apertura, la ricarica, la pagina d'errore e tutto
+  // dove la portano le pagine: un account di lavoro passa dal login della sua azienda e torna.
+  const portataDaFilo = (d) => {
+    if (d.daPagina || d.rimando || d.inPagina) return false;
+    const u = String(d.url || '');
+    if (u === url || erroreAlPosto(u)) return false;
+    const i = indirizzi();
+    return !i || (u !== i.ora && u !== i.scheda);
   };
   tabs.sorveglia(id, (evento, dati) => {
     if (finita) return;
     if (evento === 'chiusa') { smetti(); if (suChiusa) suChiusa(); return; }
     const u = dati && dati.url;
-    if (evento === 'naviga' && ((fino && fino(u)) || (!dati.daPagina && !diAccesso(u)))) { smetti(); return; }
+    if (evento === 'naviga' && ((fino && fino(u)) || portataDaFilo(dati))) { smetti(); return; }
     // Una pagina di Google che non si carica è un vicolo cieco come il rifiuto: si ripiega uguale.
     const motivo = evento === 'fallita' ? (hostDi(u) === hostAccesso ? 'rete' : null) : rifiutoDiGoogle(u, hostAccesso);
     if (!motivo) return;
