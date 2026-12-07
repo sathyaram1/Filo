@@ -216,6 +216,10 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
   for (const [rel, frasi] of Object.entries(A_FILO)) {
     for (const f of frasi) assert.ok(letti(rel, f), `${rel}: «${f}» non c'è più, toglila da A_FILO`);
   }
+  for (const f of ALTRO_SOGGETTO) assert.ok(DAI_SORGENTI.some(([, , t]) => t.includes(f)), `«${f}» non c'è più, toglila da ALTRO_SOGGETTO`);
+  assert.ok(letti('build/Se-Filo-non-si-apre-Linux.txt', 'tieni quel file in una cartella tua (la home, o una cartella Applicazioni'),
+    'la guida per Linux, letta per paragrafi');
+  assert.ok(letti('build/Se Filo non si apre.txt', 'Apri comunque'), 'la guida per Mac');
   for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
     'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
     'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?', 'dice ai siti che non vuoi essere profilato',
