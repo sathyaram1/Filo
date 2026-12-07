@@ -50,7 +50,7 @@ test('A ricarica dopo lettura e proposta con gli stessi id', async ({ app }) => 
 
 test('B timer con lo stesso id in due giri', async ({ app }) => {
   test.setTimeout(120_000);
-  await giro(app, 'B', [{ toolCalls: [timer('t1', 'pasta')] }, { toolCalls: [timer('t1', 'uova')] }, { text: 'Avviati.' }], 'timer pasta e uova');
+  await giro(app, 'B', [{ toolCalls: [timer('t1', 'pasta')] }, { toolCalls: [timer('t1', 'uova')] }, { text: 'Avviati.' }], 'mi ricordi la cottura di pasta e uova?');
   console.log('[B] timer', JSON.stringify(await app.evaluate(async () => { try { return (globalThis.SN_TIMERS?.list?.() || null); } catch (e) { return String(e); } })));
 });
 
