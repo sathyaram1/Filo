@@ -28,14 +28,6 @@ const finestraCon = (app, testo) => Promise.all(app.windows().map(async (w) => {
   try { return (await w.evaluate((t) => !!document.body && document.body.innerText.includes(t), testo)) ? w : null; } catch (_) { return null; }
 })).then((l) => l.find(Boolean) || null);
 
-const pagine = async (app, on) => {
-  await app.evaluate(async (_e, v) => {
-    const s = globalThis.SN_STORAGE.getSettings();
-    void s;
-  }, on);
-};
-void pagine;
-
 test('spento il riconoscimento, un popup verso il sito già giudicato bloccato si apre', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   await categorie(app, shell, VIOLENZA);
