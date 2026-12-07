@@ -360,12 +360,13 @@ test('il sistema che risponde a vuoto una volta non fa sparire le finestre: elen
   const r = await S.prepara(ok, { settings: ACCESA, chiave: 't', mostrata: { id: 'window:102:0', nome: 'Errore di Word' } });
   assert.equal(r.voce && r.voce.id, 'window:102:0');
   const leggi = async () => 'C\'è scritto: Salvare?';
+  sis.vuote = 1;
   for (const f of [ok, Object.assign({ type: 'VEDI_SCHERMO' }, { _finestra: { id: 'screen:1:0', nome: 'Schermo intero', tipo: 'schermo', filo: false } })]) {
-    sis.vuote = 1;
     const g = await S.guarda(f, { chiave: 't', leggi });
     assert.equal(g.executed, true, JSON.stringify(g.output));
     assert.equal(g.output.testo, 'C\'è scritto: Salvare?');
   }
+  assert.equal(sis.vuote, 0);
   // Una finestra chiusa davvero lo resta: una richiesta in più, poi lo dice.
   const prima = sis.conti.fonti;
   sis.vuote = 0;
