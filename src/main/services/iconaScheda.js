@@ -75,9 +75,9 @@ function primoRimando(ses, url, cookie) {
 const altroSito = (url, dove) => !!dove && !stessoSito(url, dove);
 
 // Un rifiuto è del sito, salvo quello di un portale che ci è arrivato con un rimando a un altro sito.
-async function rifiutoPasseggero(ses, url, res, cookie) {
+async function rifiutoPasseggero(ses, url, res, cookie, sonda = true) {
   if (res.status >= 500 || STATI_PASSEGGERI.has(res.status)) return true;
-  return altroSito(url, await primoRimando(ses, url, cookie));
+  return sonda && altroSito(url, await primoRimando(ses, url, cookie));
 }
 
 // I byte di una risposta 2xx fino a `tetto`; oltre, `troppo` (o il solo inizio, con `tronca`).
