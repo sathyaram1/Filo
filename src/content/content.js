@@ -404,48 +404,30 @@
       return Math.max(0, Math.min(100, (y / max) * 100));
     }
 
-    function send(extra, interazione) {
-      const payload = { type: MSG.TAB_ACTIVITY, ...extra };
-      if (interazione) {
-        payload.lastInteractionAt = Date.now();
-        ultimaInterazione = performance.now();
-      }
+    function send(extra) {
       try {
-        Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.TAB_ACTIVITY, ...extra })).catch(() => {});
       } catch (_) {}
     }
 
-    // Un evento lanciato da uno script della pagina non è un gesto (isTrusted falso).
-    function onGesto(e) {
-      if (!e || e.isTrusted !== true) return;
-      if (performance.now() - ultimaInterazione < INTERAZIONE_OGNI_MS) return;
-      send({}, true);
-    }
-
     function onScroll() {
-      if (Scorrimento && Scorrimento.daGesto(document)) scrollDaGesto = true;
       if (pending) return;
       pending = true;
       setTimeout(() => {
         pending = false;
-        const daGesto = scrollDaGesto;
-        scrollDaGesto = false;
         const pct = Math.round(scrollPct());
         if (pct !== lastSentScroll) {
           lastSentScroll = pct;
-          send({ scrollPct: pct }, daGesto);
+          send({ scrollPct: pct });
         }
       }, 500);
     }
 
-    for (const tipo of ['pointerdown', 'keydown', 'wheel', 'touchmove']) {
-      window.addEventListener(tipo, onGesto, { passive: true, capture: true });
-    }
     window.addEventListener('scroll', onScroll, { passive: true });
 
     setTimeout(() => {
       lastSentScroll = Math.round(scrollPct());
-      send({ scrollPct: lastSentScroll }, false);
+      send({ scrollPct: lastSentScroll });
     }, 600);
 
     // Fin dove è arrivato il video (o l'audio) più lungo della pagina: lo scroll di una pagina video non dice se è
