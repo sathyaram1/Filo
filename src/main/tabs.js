@@ -1451,19 +1451,19 @@ class TabManager {
     try { fn(evento, dati); } catch (_) {}
   }
 
-  // `daPagina`: la navigazione l'ha chiesta la pagina (link, modulo, script, i loro redirect), non Filo (barra,
-  // home, cronologia, avanti e indietro). `_inArrivo`: dove sta andando, prima che la pagina arrivi.
+  // `daPagina`: l'ha chiesta un sito (link, modulo, script), non Filo (barra, home, cronologia, avanti e indietro, le
+  // sue pagine). `rimando`: un redirect di una navigazione già avvisata. `inPagina`: stesso documento.
+  // `_percorsoVerso`: dove sta andando, prima che la pagina arrivi.
   _seguiPercorso(tab, wc) {
-    const avvisa = (e, url, principale) => {
+    const avvisa = (e, url, inPagina, principale, rimando) => {
       if (!principale || !url) return;
-      tab._inArrivo = url;
-      let daPagina = false;
-      try { daPagina = !!(e && e.initiator); } catch (_) {}
-      this._avvisaSorvegliante(tab, 'naviga', { url, daPagina });
+      tab._percorsoVerso = url;
+      const daPagina = /^https?:/i.test(avviataDa(e));
+      this._avvisaSorvegliante(tab, 'naviga', { url, daPagina, rimando, inPagina: !!inPagina });
     };
     try {
-      wc.on('did-start-navigation', (e, url, _inPagina, principale) => avvisa(e, url, principale));
-      wc.on('did-redirect-navigation', (e, url, _inPagina, principale) => avvisa(e, url, principale));
+      wc.on('did-start-navigation', (e, url, inPagina, principale) => avvisa(e, url, inPagina, principale, false));
+      wc.on('did-redirect-navigation', (e, url, inPagina, principale) => avvisa(e, url, inPagina, principale, true));
       wc.on('did-fail-load', (_e, code, _desc, url, principale) => {
         if (principale && code !== -3) this._avvisaSorvegliante(tab, 'fallita', { url, code });
       });
