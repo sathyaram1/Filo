@@ -40,6 +40,7 @@ require(join(ROOT, 'src', 'main', 'services', 'savedPages.js'));
 require(join(ROOT, 'src', 'main', 'services', 'archivedTabs.js'));
 const Copie = require(join(ROOT, 'src', 'main', 'services', 'copieIcone.js'));
 const IconeVecchie = require(join(ROOT, 'src', 'main', 'services', 'iconeVecchie.js'));
+const IconaScheda = require(join(ROOT, 'src', 'main', 'services', 'iconaScheda.js'));
 // La home dei siti finti non dichiara icone, salvo dove la prova dice altro; il ritorno della rete lo annuncia la prova.
 const creaFinta = (opz) => IconeVecchie.crea({ dichiarate: async () => ({ candidati: [] }), quandoRete: () => () => {}, ...opz });
 const S = globalThis.SN_SAVED_PAGES;
