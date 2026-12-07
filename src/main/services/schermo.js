@@ -424,16 +424,17 @@ function crea({ sistema = null } = {}) {
       nota = 'Le finestre delle altre app su questo Mac si vedono solo col permesso «Registrazione schermo».';
     } else {
       const proprie = new Set(s.maniglieFilo());
-      const fonti = await fontiVere({ lato: 0 });
-      const finestre = fonti.filter((f) => f.tipo === 'finestra' && f.nome.trim() && !proprie.has(maniglia(f.id)));
+      const [diSchermo, diFinestra] = await Promise.all([fontiVere('screen', 0), fontiVere('window', 0, finestre)]);
+      senzaFinestre = !diFinestra.length;
+      const altre = diFinestra.filter((f) => f.nome.trim() && !proprie.has(maniglia(f.id)));
       let info = {};
       try { info = s.schermi(); } catch (_) {}
-      const schermi = nomiSchermi(fonti.filter((f) => f.tipo === 'schermo'), info);
+      const schermi = nomiSchermi(diSchermo, info);
       // Il sistema le dà nell'ordine in cui sono sovrapposte: la prima è quella appena lasciata per scrivere a Filo,
       // cioè «questa finestra».
-      esterne = [...finestre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
+      esterne = [...altre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
     }
-    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso };
+    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso, senzaFinestre };
   }
 
   function elencaFilo() {
