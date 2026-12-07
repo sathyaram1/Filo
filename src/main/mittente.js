@@ -9,7 +9,7 @@ function dipendenze() {
   return {
     finestre: () => BrowserWindow.getAllWindows(),
     finestraDi: (wc) => BrowserWindow.fromWebContents(wc),
-    sessioneDi: (partizione) => session.fromPartition(partizione),
+    finestraIncognitoDi: (ses) => require('./services/sessioni').finestraIncognito(ses),
     paginaDelloStrato: (wc) => require('./stratoDeiRiquadri').paginaDelloStrato(wc),
     riserveDi: (tm) => require('./tabs/riservaNuovaScheda').riserveDi(tm),
   };
