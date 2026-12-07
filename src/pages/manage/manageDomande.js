@@ -1483,6 +1483,42 @@
     });
   }
 
+  function scegliOrdine(o) {
+    if (!ORDINI[o] || o === ordine) return;
+    ordine = o;
+    disegna();
+    try { chrome.storage.local.set({ [CHIAVE_ORDINE]: o }).catch(() => {}); } catch (_) {}
+  }
+  function menuOrdine(x, y) {
+    const menu = window.SN_MANAGE_MENU;
+    if (!menu) return;
+    menu.apri(x, y, ['num', 'numVecchie', 'priority', 'fare', 'smart'].map((o) => ({
+      testo: ORDINI[o], acceso: o === ordine, radio: true, azione: () => scegliOrdine(o),
+    })));
+  }
+  const ordinaBtn = $('mgDomandeSortBtn');
+  if (ordinaBtn) {
+    ordinaBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const r = ordinaBtn.getBoundingClientRect();
+      menuOrdine(r.left, r.bottom + 4);
+    });
+  }
+  const testa = document.querySelector('#mgDomandeCol .mg-dom-head');
+  if (testa) {
+    testa.addEventListener('contextmenu', (e) => {
+      if (!stato.lette) return;
+      e.preventDefault();
+      menuOrdine(e.clientX, e.clientY);
+    });
+  }
+  (async () => {
+    try {
+      const v = (await chrome.storage.local.get(CHIAVE_ORDINE))[CHIAVE_ORDINE];
+      if (ORDINI[v] && v !== ordine) { ordine = v; disegna(); }
+    } catch (_) { /* resta l'ordine predefinito */ }
+  })();
+
   const tutte = $('mgDomandeTutte');
   if (tutte) {
     tutte.addEventListener('change', () => {
