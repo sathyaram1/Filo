@@ -403,7 +403,7 @@ test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'
   for (const p of [{ da: 0, totale: 400000, letti: 350000 }, { da: 5, totale: 400000, letti: 10, parziale: true },
     { da: 5, totale: 9, fuori: true }, { da: 9, totale: 9 }, { da: 350000, totale: 400000, letti: 50000 }]) {
     const a = file(p); const b = doc(p);
-    for (const k of ['intervallo', 'coda', 'fuori', 'finito', 'fino']) assert.equal(comune(a[k]), comune(b[k]), `${k} per ${JSON.stringify(p)}`);
+    for (const k of ['intervallo', 'avviso', 'fuori', 'finito', 'fino']) assert.equal(comune(a[k]), comune(b[k]), `${k} per ${JSON.stringify(p)}`);
   }
 });
 
