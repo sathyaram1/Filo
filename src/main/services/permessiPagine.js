@@ -1133,12 +1133,13 @@ function rispondi(id, si, fonte, { unaVolta = false } = {}) {
 // ── Le app esterne note (#482.1, decisione owner D-22): un collegamento a Zoom, Teams, Spotify… dopo un gesto vero sulla
 // pagina chiede «<sito> vuole aprire Zoom» nella striscia, con le stesse tre risposte degli altri permessi; al sì lo apre
 // `apri`. Vero se l'indirizzo è di un'app dell'elenco (chiesto, deciso o taciuto), falso se no: chi chiama lo ferma con
-// l'avviso. Senza gesto la pagina resta muta, come per le finestre.
-function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
+// l'avviso. Senza gesto la pagina resta muta, come per le finestre. `riquadro`: l'origine del riquadro di un altro sito
+// che chiede (il widget di un calendario): come in Chrome la domanda lo nomina e il sì resta suo, non di chi lo ospita.
+function chiediApp(wc, url, { gesto = false, apri, rifiutata, riquadro = null } = {}) {
   const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
   const app = A.appDi(url);
   const ses = wc && wc.session;
-  const origine = app && ses ? origineDi(wc).origine : null;
+  const origine = app && ses ? (origineWeb(riquadro) || origineDi(wc).origine) : null;
   // Dove non c'è la striscia (la finestrella di un accesso) resta l'avviso di sempre.
   if (!origine || !(ses._filoSchedaDi && ses._filoSchedaDi(wc))) return false;
   if (!gesto) return true;
@@ -1147,23 +1148,38 @@ function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
   if (scelta === true) { segnaUsati(wc, origine, [parte]); apri(app.url, app); return true; }
   if (scelta === false) {
     segnaNegati(wc, origine, [parte]);
-    if (typeof rifiutata === 'function') rifiutata(app);
+    if (typeof rifiutata === 'function') rifiutata(app, sitoDaMostrare(origine));
     return true;
   }
   // Due clic prima della risposta sono una domanda sola: al sì si apre l'ultimo indirizzo, una volta.
   const attesa = (wc._filoAppDaAprire ||= new Map());
-  const chiesta = attesa.has(parte);
-  attesa.set(parte, app.url);
+  const chiave = `${origine}|${parte}`;
+  const chiesta = attesa.has(chiave);
+  attesa.set(chiave, app.url);
   if (chiesta) return true;
   chiedi({
     ses, wc, origine, tipo: 'app', parti: [parte], oggetto: { nome: app.nome }, schedaDi: ses._filoSchedaDi || (() => null),
     callback: (si) => {
-      const u = attesa.get(parte);
-      attesa.delete(parte);
+      const u = attesa.get(chiave);
+      attesa.delete(chiave);
       if (si && u) { segnaUsati(wc, origine, [parte]); apri(u, app); }
     },
   });
   return true;
+}
+
+// L'origine del riquadro di un altro sito che chiede, o null se chiede la pagina (o un riquadro con la sua origine).
+function riquadroCheChiede(wc, details) {
+  const d = details || {};
+  if (d.isMainFrame !== false) return null;
+  const o = origineWeb(origineDelRiquadro(wc, d.requestingUrl));
+  return o && !comeLaPagina(wc, o) ? o : null;
+}
+
+// «meet.google.com», come la riga della pagina Sicurezza.
+function sitoDaMostrare(origine) {
+  const { sotto, dominio } = nomeDaMostrare(origine);
+  return `${sotto ? `${sotto}.` : ''}${dominio}`;
 }
 
 // Quello che l'utente ha deciso per il sito di una pagina: si vede e si toglie dal menu della scheda.
