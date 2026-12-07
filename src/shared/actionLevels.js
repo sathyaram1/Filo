@@ -1501,7 +1501,7 @@
       },
       campo: (a) => (programmaDellaBarra(a) ? 'file' : null),
       describe: (a) => descriviBarraSiti(a, false),
-      describeDone: (a) => descriviBarraSiti(a, true),
+      describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
     },
     // ── estetica del CONTENUTO della pagina via chat (#185) ───────────────────
     // Filo cambia l'aspetto del testo della pagina che l'utente sta guardando
