@@ -100,7 +100,8 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
   const sito = O().host(t.tab.url) || String(t.tab.url);
   const st = {
     id: t.tab.id, sito, chat: require('node:crypto').randomUUID(), chatAperta: false, chiesto,
-    viste: null, ultima: null, n: null, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [], righe: 0, misure: [], timer: null,
+    viste: null, ultima: null, n: null, nLetto: null, seguito: false, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [],
+    righe: 0, misure: [], timer: null,
   };
   osservate.set(st.id, st);
   chatDiOsservatore.add(st.chat);
