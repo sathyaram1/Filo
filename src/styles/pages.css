@@ -618,6 +618,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 }
 .sn-scelta-row > label { margin: 0; }
 .sn-scelta-row > .sn-chain-warn,
+.sn-scelta-row > .sn-chain-msg,
 .sn-scelta-row > .sn-chain-costo { grid-column: 2 / 3; margin-top: 0; }
 .sn-scelte-add { max-width: 320px; margin: 6px 0 10px; }
 .sn-page .sn-advanced-models[hidden] { display: none; }
