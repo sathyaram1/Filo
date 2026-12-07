@@ -268,6 +268,38 @@ test('un gestore unico dato come oggetto che smista per tipo e sul tasto destro 
   await smistaHaLaVoce(openTab, testServer, false);
 });
 
+// Le altre forme dello smistamento: switch che chiama un metodo o una funzione dal nome qualsiasi, freccia della classe.
+const TIPI_DIECI = "['click', 'dblclick', 'mousedown', 'mouseup', 'mouseover', 'mouseout', 'keydown', 'keyup', 'focusin', 'contextmenu']";
+const MOSTRA = "function mostra(e) { e.preventDefault(); const m = document.getElementById('menu-suo'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.hidden = false; window.aperture++; }";
+for (const [nome, script] of [
+  ['un oggetto con switch che chiama un suo metodo', `class Eventi {
+    constructor() { const h = this.handleEvent.bind(this); ${TIPI_DIECI}.forEach((t) => document.addEventListener(t, h)); }
+    handleEvent(e) { switch (e.type) { case 'contextmenu': this.apriMenu(e); break; case 'click': this.chiudi(); break; } }
+    apriMenu(e) { mostra(e); }
+    chiudi() { document.getElementById('menu-suo').hidden = true; }
+  }
+  new Eventi();`],
+  ['una classe che smista per nome da una funzione freccia', `class Eventi {
+    gestisci = (e) => { const f = this['on' + e.type]; if (f) f.call(this, e); };
+    constructor() { ${TIPI_DIECI}.forEach((t) => document.addEventListener(t, this.gestisci)); }
+    oncontextmenu(e) { mostra(e); }
+    onclick() { document.getElementById('menu-suo').hidden = true; }
+  }
+  new Eventi();`],
+  ['una funzione con switch che chiama un\'altra funzione', `function apriMenu(e) { mostra(e); }
+  function tutto(e) { switch (e.type) { case 'contextmenu': apriMenu(e); break; case 'click': document.getElementById('menu-suo').hidden = true; } }
+  ${TIPI_DIECI}.forEach((t) => document.addEventListener(t, tutto));`],
+]) {
+  test(`gestore unico: ${nome}, che sul tasto destro annulla il menu del browser, ha la voce`, async ({ openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, SMISTA(true).replace(/  window\.aperture = 0;[\s\S]*<\/script>/, `  window.aperture = 0;\n  ${MOSTRA}\n  ${script}\n</script>`));
+    await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
+    await expect(vociDelSito(page)).toHaveText(['Menu di App smista']);
+    expect(await page.evaluate(() => window.aperture)).toBe(0);
+    await vociDelSito(page).click();
+    await expect(page.locator('#menu-suo')).toBeVisible();
+  });
+}
+
 // Una posta fatta a tabelle senza classi: l'elenco a righe e la mail aperta, anche lei a tabella.
 const POSTA_TABELLA = `<!doctype html><html><head><meta charset="utf-8"><meta property="og:site_name" content="Posta tabella">
 <style>#menu-suo { position: fixed; width: 160px; height: 120px; background: #eee; border: 1px solid #999 } td { padding: 6px }</style>
