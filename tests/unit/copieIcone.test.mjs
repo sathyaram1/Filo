@@ -537,7 +537,7 @@ test('il sito che tiene l’icona altrove: la voce chiede prima l’indirizzo ch
   // Il server torna: arriva quella dichiarata, che all'indirizzo solito non c'è.
   giu.clear();
   chieste.length = 0;
-  await creaFinta({ iconaPer: R && (async (s, l) => { chieste.push(...l); const u = l.find((x) => /\/statico\/s\.png$/.test(x)); return u ? { url: u, dato: dato(PNG) } : { url: '', dato: '' }; }),
+  await creaFinta({ iconaPer: (async (s, l) => { chieste.push(...l); const u = l.find((x) => /\/statico\/s\.png$/.test(x)); return u ? { url: u, dato: dato(PNG) } : { url: '', dato: '' }; }),
     sessione: () => ({}), inLinea: () => true, adesso: () => Date.now() + IconeVecchie.RIPROVA_PRIMA_MS + 1 }).completa();
   for (const v of [await voce(chiusa.id), (await S.list()).find((p) => p.url === salvata.url)]) {
     assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url}: l’icona dichiarata non è arrivata col server tornato`);
