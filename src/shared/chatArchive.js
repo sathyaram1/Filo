@@ -451,9 +451,7 @@
       titoloDi: titoli && ((c) => titoli.get(c.id)),
       pesi: pesiDelleParole(termini, candidate.map((c) => hays.get(c.id))),
     });
-    // Un nome resta un nome anche qui: «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene».
-    const nomi = new Map(forti.filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
-    const combacia = (h, t) => (nomi.has(t) ? contieneTermine(h, nomi.get(t)) : h.basso.includes(t));
+    const combacia = combaciaStretta(forti);
     const conTutte = candidate.filter((c) => tutte.every((t) => combacia(hays.get(c.id), t)));
     if (conTutte.length) return { results: taglia(ordina(conTutte, forti.length ? forti : tutte)), termini: tutte, allargata: false };
 
