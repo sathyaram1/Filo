@@ -1844,6 +1844,27 @@
       rip.hidden = s.diSerie;
       mostraErroreScorciatoia(s.id, '');
     }
+    // La colonna dei tasti è larga almeno quanto l'attesa più larga (#1265.1), «Premi i tasti…» o tutti i modificatori
+    // tenuti: una riga che ascolta non la allarga, e i ↺ non scivolano via da sotto il puntatore.
+    let misura = box.querySelector('.sc-misura');
+    if (!misura) {
+      misura = document.createElement('span');
+      misura.className = 'sc-tasti sc-misura';
+      misura.setAttribute('aria-hidden', 'true');
+      const tuttiTenuti = document.createElement('span');
+      mostraTasti(tuttiTenuti, [...modificatoriPremuti({ metaKey: true, ctrlKey: true, altKey: true, shiftKey: true }), '…'].join('+'));
+      misura.append(creaAttesa(document.createElement('span')), tuttiTenuti);
+    }
+    box.appendChild(misura);
+  }
+
+  function creaAttesa(el) {
+    el.textContent = '';
+    const s = document.createElement('span');
+    s.className = 'sc-attesa';
+    s.textContent = 'Premi i tasti…';
+    el.appendChild(s);
+    return el;
   }
 
   function creaRigaScorciatoia(box, s) {
@@ -1894,6 +1915,9 @@
     document.documentElement.dataset.filoCtrlZ = 'pagina';
     chiediTasti(true);
     caricaModuliEditor();
+    // Ascoltando la riga non si stringe (#1265.1): la colonna resterebbe senza la sua combinazione lunga, e il ↺ scivolerebbe
+    // via da sotto il puntatore, al primo clic come alla fine dell'ascolto.
+    tasti.style.minWidth = `${tasti.getBoundingClientRect().width}px`;
     riga.classList.add('sc-registra');
     mostraErroreScorciatoia(id, '');
     attesaTasti();
@@ -1905,11 +1929,7 @@
     const el = registrando.tasti;
     delete el.dataset.etichetta;
     if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
-    el.textContent = '';
-    const s = document.createElement('span');
-    s.className = 'sc-attesa';
-    s.textContent = 'Premi i tasti…';
-    el.appendChild(s);
+    creaAttesa(el);
   }
 
   function fermaRegistrazione() {
@@ -1920,6 +1940,7 @@
     if (r.ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
     else document.documentElement.dataset.filoCtrlZ = r.ctrlZ;
     chiediTasti(false);
+    r.tasti.style.minWidth = '';
     const tornaIlFuoco = document.activeElement === r.tasti;
     disegnaScorciatoie(scorciatoieSalvate);
     if (tornaIlFuoco) { const t = rigaScorciatoia(r.id)?.querySelector('.sc-tasti'); if (t) t.focus(); }

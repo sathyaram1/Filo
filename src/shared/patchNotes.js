@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.3', date: '2026-12-07',
+      fixes: [
+        { testo: 'In Preferenze, mentre una scorciatoia aspetta i tasti, il ↺ accanto resta fermo e lo prendi al primo clic. Su Mac le voci della barra dei menu cliccate col mouse fanno la loro cosa anche in quel momento: «Esci da Filo» chiude, «Copia» copia.', segnalazione: 1265 },
+      ],
+    },
+    {
       version: '0.3.2', date: '2026-12-06',
       features: [
         { testo: 'Nella home le app stanno più vicine all\'angolo in alto a destra e hanno le icone più grandi. Puoi cambiare tutte e due le misure nelle Preferenze avanzate o chiedendolo a Filo.', segnalazione: 2865 },
