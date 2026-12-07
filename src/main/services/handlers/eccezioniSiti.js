@@ -8,7 +8,7 @@ const Eccezioni = require('../eccezioniSiti');
 const Riquadri = require('../../../shared/riquadriNascosti.js');
 const N = require('../../../shared/nomiSito.js');
 
-const CHI = new Set(['pubblicita', 'popup', 'bloccati', 'riquadro']);
+const CHI = new Set(['pubblicita', 'popup', 'bloccati', 'riquadro', 'bloccoSiti']);
 const web = (u) => /^https?:\/\//i.test(String(u || ''));
 
 // L'indirizzo del sito di una scheda: sulla pagina «Sito bloccato» quello che l'utente voleva aprire.
