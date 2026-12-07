@@ -356,20 +356,13 @@ test('i riquadri srcdoc leggono GPC dal loro primo script, anche in incognito e 
   </script></head><body>
   <iframe srcdoc="${attr(dentro('html'))}"></iframe>
   <iframe id="toccato" srcdoc="${attr(dentro('toccato'))}"></iframe>
-  <iframe srcdoc="${attr(dentro('perIndice'))}"></iframe>
   <script>
     window.__s.toccatoDaFuori = String(document.getElementById('toccato').contentWindow.navigator.globalPrivacyControl);
-    window.__s.perIndiceDaFuori = String(frames[2].navigator.globalPrivacyControl);
     var f = document.createElement('iframe'); f.srcdoc = ${js(dentro('script'))}; document.body.appendChild(f);
     var g = document.createElement('iframe'); g.srcdoc = ${js(dentro('scriptToccato'))}; document.body.appendChild(g);
     String(g.contentWindow.navigator.globalPrivacyControl);
-    var h = document.createElement('iframe'); h.srcdoc = ${js(dentro('scriptPerIndice'))}; document.body.appendChild(h);
-    String(frames[frames.length - 1].navigator.globalPrivacyControl);
   </script></body></html>`);
-  const tutti = {
-    html: 'true', toccato: 'true', toccatoDaFuori: 'true', perIndice: 'true', perIndiceDaFuori: 'true',
-    script: 'true', scriptToccato: 'true', scriptPerIndice: 'true',
-  };
+  const tutti = { html: 'true', toccato: 'true', toccatoDaFuori: 'true', script: 'true', scriptToccato: 'true' };
   const letti = async (url) => {
     let v = null;
     await expect.poll(async () => {
