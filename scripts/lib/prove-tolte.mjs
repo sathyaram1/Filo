@@ -749,7 +749,7 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
     const una = prove.length === 1;
     log(titolo || `Rilancio com'${una ? 'era' : 'erano'} ${una ? 'la prova' : `le ${prove.length} prove`} del giro ${una ? 'toccata' : 'toccate'} dopo la critica (cancellate, cambiate o che usano un file di supporto cambiato), sul codice nuovo:`);
     prove.forEach((p, i) => {
-      const l = prepara('npx', ['playwright', 'test', percorsoRipristino(p, etichetta), '--retries=1', ...(perCaso ? ['--reporter=list,json'] : [])]);
+      const l = prepara('npx', ['playwright', 'test', p, '--retries=1', ...(perCaso ? ['--reporter=list,json'] : [])]);
       const rapporto = perCaso ? join(rapporti, `${i}.json`) : '';
       const env = perCaso ? { ...(l.env || process.env), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto } : l.env;
       const r = lancia(l.cmd, l.args, { cwd: base, stdio: 'inherit', shell: process.platform === 'win32', ...(env ? { env } : {}) });
