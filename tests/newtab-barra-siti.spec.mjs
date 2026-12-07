@@ -508,8 +508,16 @@ async function aParoleNelPiu(app, nome, chiamata, spinta, titolo) {
       await riga.hover();
       await scatta(page, `chat-nel-piu-${nome}`);
     } finally { await ripristina(app); }
-  });
+  }
 }
+test('#2887.1 a parole (CARTA_HOME) a griglia piena: Cerca nel filo mandato nel «+» lo dicono la riga della chat e Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await aParoleNelPiu(app, 'CARTA_HOME', { name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'Pieno 18', posto: 1 }) }, 'cerca', 'Cerca nel filo');
+});
+test('#2887.1 a parole (BARRA_SITI) a griglia piena: Memorie mandata nel «+» la dicono la riga della chat e Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await aParoleNelPiu(app, 'BARRA_SITI', { name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'sposta', voce: 'Pieno 19', prima_di: 'Memorie' }) }, 'cronologia', 'Memorie');
+});
 
 // #2711.2 — un backup importato con la home aperta: i suoi siti sono subito fra le app, senza ricaricare.
 test('#2711.2 importo un backup con dei siti e la home aperta li mostra subito fra le app', async ({ app, openTab }) => {
