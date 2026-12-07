@@ -835,9 +835,9 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  // Lo stesso verdetto di ensureAllowedHost (openrouter.js), chiesto mentre si sceglie il modello.
-  // Da un sito vale solo un nickname del registro: un id qualunque lo mandano solo le pagine di Filo.
-  // Le altre funzioni (#830.3) ricevono solo il verdetto dei crediti: chi le ospita lo giudica la chiamata.
+  // Il verdetto di modelloParte.js, chiesto mentre si sceglie il modello. Da un sito vale solo un nickname del registro:
+  // un id qualunque lo mandano solo le pagine di Filo. Per l'avviso della griglia le altre funzioni (#830.3) ricevono
+  // solo il verdetto dei crediti; `completo` (la riga di una funzione sopra i predefiniti) è quello della chat prima dell'OK.
   on(MSG.AUDIO_HOST_CHECK, async (msg, sender, origin) => {
     const A = SN_CONST.ACTIONS;
     const audio = msg.action === A.TTS || msg.action === A.TRANSCRIBE_AUDIO;
