@@ -91,8 +91,11 @@ function crea({
   let forzaSeguente = false;
   let timer = null;
   let scade = 0;
+  const nato = adesso();
+  // Fallita prima di questo avvio: un guasto visto adesso non si richiede due volte.
+  const diPrima = (v) => Number(v.iconaRiprova) - ritardo(Number(v.iconaTentativi) || 1) < nato;
 
-  // `forza`: anche le voci che aspettano la loro ora si chiedono, una volta; se il guasto c'è ancora restano come erano.
+  // `forza`: le voci che un guasto di prima dell'avvio rimanda si chiedono, una volta; se il guasto c'è ancora restano come erano.
   async function giro({ forza = false } = {}) {
     const S = salvate();
     const A = archivio();
