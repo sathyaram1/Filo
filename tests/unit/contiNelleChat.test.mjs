@@ -33,7 +33,7 @@ test('l\'Aiuto e la chat dell\'editor ricevono i cambi del giorno', () => {
 test('l\'Aiuto e la chat dell\'editor sanno ordinare il conto col marker, con le stesse regole della home', () => {
   const statico = PROMPTS.helpStatic();
   const home = PROMPTS.filoChatStatic({});
-  for (const pezzo of ['[[calc: X/<tasso> | eur]]', '| valuta]]', 'senza separatore delle migliaia', '150*20%']) {
+  for (const pezzo of ['[[calc: X/<tasso> | eur da <SIGLA>]]', '| valuta da EUR]]', 'senza separatore delle migliaia', '150*20%']) {
     assert.ok(statico.includes(pezzo), `Aiuto: manca «${pezzo}»`);
     assert.ok(home.includes(pezzo), `home: manca «${pezzo}»`);
   }
