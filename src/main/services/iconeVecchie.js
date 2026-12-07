@@ -225,17 +225,22 @@ function crea({
     });
     let cambiate = 0;
     for (const [M, , esiti] of gruppi) if (M && esiti.size) cambiate += await M.aggiornaIcone(esiti);
+    // Senza risposta non si sa se i siti sono morti o manca la rete (Filo aperto su un portale, il risveglio dopo giorni):
+    // le voci rimandate e quelle da forzare ripartono una volta, alla prima rete vista.
+    if ((richieste.length || saltate) && reteViva !== true) attendiRete(ora, forza);
+    else if (reteViva === true) reteTornata();
     return { chieste: perChiave.size, cambiate, prossimo };
   }
 
   // Chi chiede mentre un giro è in corso aspetta il giro dopo, che vede anche le voci arrivate nel frattempo.
   function completa({ forza = false } = {}) {
+    const finestre = finestreDi(forza);
     if (corsa) {
-      forzaSeguente = forzaSeguente || forza;
-      if (!seguente) seguente = corsa.then(() => { const f = forzaSeguente; forzaSeguente = false; seguente = null; return completa({ forza: f }); });
+      forzaSeguente.push(...finestre);
+      if (!seguente) seguente = corsa.then(() => { const f = forzaSeguente; forzaSeguente = []; seguente = null; return completa({ forza: f }); });
       return seguente;
     }
-    corsa = fuoriIncognito(() => giro({ forza })).catch(() => ({ chieste: 0, cambiate: 0, prossimo: Infinity })).finally(() => { corsa = null; });
+    corsa = fuoriIncognito(() => giro({ forza: finestre })).catch(() => ({ chieste: 0, cambiate: 0, prossimo: Infinity })).finally(() => { corsa = null; });
     corsa.then((r) => { if (r && r.prossimo < Infinity) pianifica(Math.max(1000, r.prossimo - adesso())); });
     return corsa;
   }
