@@ -86,8 +86,6 @@ function riquadro(s) {
   return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
 }
 
-const vero = (n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } };
-
 // Un pezzo con un suo sfondo dentro il pulsante (un'etichetta, un prezzo) e il riquadro attorno sono lo stesso
 // pulsante, se fra i due non c'è un altro pulsante vero (#737.15).
 function stessoRiquadro(a, b) {
