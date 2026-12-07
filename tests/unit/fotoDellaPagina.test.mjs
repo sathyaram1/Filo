@@ -62,6 +62,7 @@ test('un popup fotografa sé stesso finché si vede, e non ha una barra da dare'
   assert.equal(Foto.barraDaFotografare(p), null);
   assert.equal(Foto.paginaDaFotografare(popup({ ridotto: true })), null);
   assert.equal(Foto.paginaDaFotografare(popup({ visibile: false })), null);
+  assert.equal(Foto.paginaDaFotografare(popup({ attivo: false })), null, 'coperto e non toccato vale come una scheda di sfondo');
 });
 
 test('la barra di Filo fotografa la scheda in primo piano della sua finestra, e la propria barra', () => {
