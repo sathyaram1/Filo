@@ -101,7 +101,7 @@ function sorgenteSonda(nome) {
         var l = legati.get(g);
         if (!l) break;
         g = l.f;
-        if (!su) su = l.su;
+        if (!su && l.su && (typeof l.su === 'object' || typeof l.su === 'function')) su = l.su;
       }
       var s = testoDi(g);
       if (/contextmenu/i.test(s) && ANNULLA.test(s)) return true;
