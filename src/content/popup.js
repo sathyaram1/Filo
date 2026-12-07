@@ -1518,7 +1518,7 @@
       close();
     });
     let azioni;
-    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.ESEMPIO_BREVE_MS);
+    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.CONFERMA_MS);
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.
