@@ -118,9 +118,9 @@ mostraPrompt();
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (c) => {
   resto += c; let n;
-  while ((n = resto.indexOf('\\n')) !== -1) { const riga = resto.slice(0, n).replace(/\\r$/, ''); resto = resto.slice(n + 1); esegui(riga); mostraPrompt(); }
+  while (!occupato && (n = resto.indexOf('\\n')) !== -1) { const riga = resto.slice(0, n).replace(/\\r$/, ''); resto = resto.slice(n + 1); esegui(riga); mostraPrompt(); }
 });
-process.stdin.on('end', () => process.exit(livello));
+process.stdin.on('end', () => { if (!occupato) process.exit(livello); });
 `;
 
 // Il cmd finto esce solo a stdin chiuso: uno rimasto vivo tiene aperto il file di prove oltre ogni tetto (#2842).
