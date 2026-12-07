@@ -117,3 +117,26 @@ test('la barra laterale dalla barra dei menu, con davanti la finestrella, agisce
   await vociDelMenu(app, 'Barra laterale', 'h2934b');
   await expect.poll(async () => (await finestre(app))[0].barra, { timeout: 5000, message: 'la voce della barra dei menu' }).toBe(!prima);
 });
+
+test('il doppio Ctrl nel campo della finestrella non salva, non riapre e non mette a schermo intero la finestra dietro', async ({ app, openTab, testServer }) => {
+  const sito = sitoConAccesso(testServer, 'h2934g');
+  await openTab(sito);
+  await apriFinestrella(app, sito, 'h2934g');
+  const schede = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x.isDestroyed());
+    return { urls: w._filoTabs.tabs.map((t) => t.url), schermoIntero: w.isFullScreen() };
+  });
+  const prima = await schede();
+  const attendi = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const lettera of ['A', 'F', 'Z']) {
+    await premiNellaFinestrella(app, 'h2934g', 'Control', ['control']);
+    await attendi(80);
+    await premiNellaFinestrella(app, 'h2934g', 'Control', ['control']);
+    await attendi(60);
+    await premiNellaFinestrella(app, 'h2934g', lettera, []);
+    await attendi(1500);
+  }
+  await attendi(4000);
+  expect(await schede()).toEqual(prima);
+  expect(await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).length)).toBe(0);
+});
