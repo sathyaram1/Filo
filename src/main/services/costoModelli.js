@@ -229,7 +229,7 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
   ]);
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
   if (!ctx) return { costo: [LISTINO_IN_RITARDO, dietro].filter(Boolean).join(' '), attuale, ...salva };
-  const paragone = S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
+  const paragone = adesso === null ? '' : S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
   const conCifre = lista.length === 1 && / contro /.test(paragone);
   // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
   const senzaConfronto = !paragone || azioni.length > 1;
