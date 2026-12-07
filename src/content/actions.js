@@ -1488,6 +1488,8 @@
     // NAVIGAVA sull'immagine (#274): scarica il main, che risponde a download concluso.
     try {
       const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_IMAGE, url: src, politiche: politicheReferrer(imgEl) });
+      // `annunciato`: la fine l'ha detta la finestra, al posto del suo avviso di via (#941.4).
+      if (res?.annunciato) return;
       if (res?.ok) Popup.showToast(I18n.t('toast_image_saved'));
       else if (!res?.cancelled) Popup.toastErrore('toast_image_save_failed');
     } catch (_) {
