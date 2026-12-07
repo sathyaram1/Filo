@@ -293,6 +293,41 @@ PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</
     } catch (err) { m('scritto:' + err.name); }
   });
 </script>`;
+// #1726.1: un editor che vive in un riquadro della stessa origine salva sulla cartella che la pagina ha ricevuto.
+PAGINE['/cartella-riquadro'] = `<!doctype html><meta charset="utf-8"><title>Editor</title>
+<style>body{margin:0}#zona{position:fixed;inset:0}#editor{position:fixed;top:200px;left:200px;width:300px;height:120px;border:0;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><iframe id="editor" src="/editor-nel-riquadro"></iframe>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  const zona = document.getElementById('zona');
+  zona.addEventListener('dragover', (e) => e.preventDefault());
+  zona.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    try {
+      const cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      document.getElementById('editor').contentWindow.postMessage(cartella, location.origin);
+      m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
+    } catch (err) { m('cartella:' + err.name); }
+  });
+</script>`;
+PAGINE['/editor-nel-riquadro'] = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><button id="salva">Salva</button>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  let cartella = null;
+  addEventListener('message', (e) => { if (e.origin === location.origin) cartella = e.data; });
+  document.getElementById('salva').addEventListener('click', async () => {
+    const x = await cartella.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + x);
+    if (x !== 'granted') return;
+    try {
+      const f = await cartella.getFileHandle('lasciato.txt', { create: true });
+      const w = await f.createWritable();
+      await w.write('dal riquadro');
+      await w.close();
+      m('scritto');
+    } catch (err) { m('scritto:' + err.name); }
+  });
+</script>`;
 
 let server;
 let origine;
