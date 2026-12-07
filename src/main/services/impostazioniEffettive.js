@@ -404,12 +404,18 @@ function righeModelli(settings, effettive, listino = null, fuori = null) {
 
 // Una funzione cambiata a mano (#1346) il cui modello l'owner ha tolto dal registro torna al predefinito: lo farebbe già
 // effectiveModels, ma in silenzio. Qui la scelta si toglie (resta nel registro dei cambi, annullabile) e si dice.
+// Un ripiego sparito dal registro cade senza avviso: il modello scelto resta (#1698.1).
 async function riportaSceltePerse() {
   const settings = await Storage.getSettings();
   if (settings.useDefaultModels === false) return [];
-  const perse = SN_CONST.sceltePerse(settings.modelliScelti, Defaults.get().modelRegistry);
+  const d = Defaults.get();
+  const { perse, ripulite } = SN_CONST.scelteDaRiallineare(settings.modelliScelti, d.modelRegistry, d.models);
+  if (!perse.length && !ripulite.length) return [];
+  await applySettingsUpdate({ modelliScelti: Object.fromEntries([
+    ...ripulite.map((p) => [p.azione, p.catena]),
+    ...perse.map((p) => [p.azione, '']),
+  ]) });
   if (!perse.length) return [];
-  await applySettingsUpdate({ modelliScelti: Object.fromEntries(perse.map((p) => [p.azione, ''])) });
   const nomi = perse.map((p) => `«${actionLabelForSettings(p.azione)}»`).join(', ');
   const text = perse.length === 1
     ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
