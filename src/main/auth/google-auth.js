@@ -394,6 +394,7 @@ async function mostraAccesso(f) {
     try {
       scheda = require('./accessoInScheda').apri(f.url, {
         hostAccesso: hostDi(cfg.authEndpoint),
+        ritorno: f.loop.redirectUri,
         suChiusa: () => f.loop.abort(erroreAccesso('annullato', 'scheda di accesso chiusa')),
         suRifiuto: (motivo) => passaAlBrowser(f, motivo),
       });
