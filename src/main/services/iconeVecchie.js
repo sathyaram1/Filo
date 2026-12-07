@@ -99,15 +99,35 @@ function crea({
 } = {}) {
   let corsa = null;
   let seguente = null;
-  let forzaSeguente = false;
+  let forzaSeguente = [];
   let timer = null;
   let scade = 0;
   const nato = adesso();
-  // Fallita prima di questo avvio: un guasto visto adesso non si richiede due volte.
-  const diPrima = (v) => Number(v.iconaRiprova) - ritardo(Number(v.iconaTentativi) || 1) < nato;
+  // Le finestre `[da, a)` sono i momenti in cui un guasto va richiesto fuori dalla sua ora: prima dell'avvio, o durante giri
+  // senza risposta. Un guasto visto adesso non si richiede due volte.
+  const fallitaAlle = (v) => Number(v.iconaRiprova) - ritardo(Number(v.iconaTentativi) || 1);
+  const forzata = (v, finestre) => finestre.some(([da, a]) => fallitaAlle(v) >= da && fallitaAlle(v) < a);
+  const finestreDi = (forza) => (forza === true ? [[-Infinity, nato]] : Array.isArray(forza) ? forza : []);
+  // Da quando i giri non hanno avuto risposta, e le finestre che dovevano forzare (#1273.12): ripartono alla prima rete vista.
+  let silenzio = null;
+  let staccaRete = null;
 
-  // `forza`: le voci che un guasto di prima dell'avvio rimanda si chiedono, una volta; se il guasto c'è ancora restano come erano.
-  async function giro({ forza = false } = {}) {
+  function reteTornata() {
+    if (!silenzio) return;
+    // Fino a questo istante compreso: con l'orologio fermo delle prove il giro e il ritorno cadono nello stesso millisecondo.
+    const finestre = [...silenzio.finestre, [silenzio.da, adesso() + 1]];
+    silenzio = null;
+    if (staccaRete) { staccaRete(); staccaRete = null; }
+    completa({ forza: finestre }).catch(() => {});
+  }
+  function attendiRete(da, finestre) {
+    if (!silenzio) silenzio = { da, finestre: [] };
+    silenzio.finestre.push(...finestre);
+    if (!staccaRete) staccaRete = quandoRete(reteTornata);
+  }
+
+  // `forza`: le voci che un guasto delle finestre rimanda si chiedono, una volta; se il guasto c'è ancora restano come erano.
+  async function giro({ forza = [] } = {}) {
     const S = salvate();
     const A = archivio();
     const gruppi = [[S, S ? await S.list() : [], new Map()], [A, A ? await A.list() : [], new Map()]];
