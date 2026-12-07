@@ -2876,6 +2876,8 @@ class TabManager {
       // #252 — qui la deduplica va saltata: chi duplica vuole una copia, non un
       // ritorno all'originale.
       allowDuplicate: true,
+      // Accanto all'originale, come in ogni browser: in fondo alla fila la si cerca (#2975).
+      dopoDi: tab.id,
       // La copia eredita l'«Apri comunque» della scheda, non ne concede uno nuovo:
       // la copia di una pagina «Sito bloccato» è ancora quella pagina (#590).
       apriComunque: this._siteAllowedIn(tab, tab.url),
