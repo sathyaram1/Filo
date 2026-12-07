@@ -231,6 +231,35 @@ test('Consenti solo questa volta dal tasto destro sulla domanda di una cartella:
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:esportazioni', 'scrittura:esportazioni:granted', 'scritto:esportazioni']);
 });
 
+// #1824.1 — L'avviso dopo un no manda al tasto destro sulla scheda: lì la scelta su una cartella si vede e si toglie.
+test('il sì su una cartella si vede nel tasto destro sulla scheda col suo nome, e toglierlo lo conferma e la fa richiedere', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const A = join(cartellaInCasa('filo-menu-scheda-'), 'esportazioni');
+  mkdirSync(A, { recursive: true });
+  const page = await openTab(testServer.html(CARICA));
+  const barra = shell.locator('#permesso-bar');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+  const consenti = barra.getByRole('button', { name: 'Consenti', exact: true });
+  await expect(consenti).toBeEnabled();
+  await consenti.click();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:esportazioni', 'scrittura:esportazioni:granted', 'scritto:esportazioni']);
+  const id = await attiva(shell);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Modifica di esportazioni: consentita' && x.hover === 'Togli'));
+  await fotoDelMenu(app, 'tests/.shots/menu-scheda-cartella.png');
+  await scegli(app, 'Modifica di esportazioni: consentita');
+  await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('#shell-notifs > .shell-notif')]
+    .filter((c) => c.dataset.closing !== '1' && c.textContent.includes('Modifica di esportazioni: scelta tolta')).length), { timeout: 6000 }).toBe(1);
+  expect(await scelteDi(shell, id)).toEqual([]);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto'), 'tolta, la cartella si richiede').toHaveText('esportazioni', { timeout: 10_000 });
+});
+
 test('Solo questa volta su un file singolo: il sito lo modifica', async ({ shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const F = join(cartellaInCasa('filo-una-volta-'), 'nota.txt');
