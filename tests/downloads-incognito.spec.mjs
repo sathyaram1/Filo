@@ -13,11 +13,12 @@ import { existsSync, readdirSync } from 'node:fs';
 const EXE = Buffer.from('MZ finto eseguibile di prova\n' + 'z'.repeat(2048));
 const PDF = Buffer.from('%PDF-1.4\n% finto pdf di prova\n' + 'x'.repeat(2048));
 
-async function apriServer() {
+// `biscotti`: i cookie che ogni richiesta di un file porta, per riconoscere la sessione che la fa.
+async function apriServer(biscotti = []) {
   const srv = createServer((req, res) => {
     const nome = String(req.url || '').split('?')[0].split('/').pop();
     if (!nome) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'finestra=sua; Path=/' });
       res.end(`<!doctype html><html><body style="padding:40px">
         <a id="exe" href="/setup.exe">Scarica il programma</a>
         <a id="pdf" href="/report.pdf">Scarica il report</a></body></html>`);
