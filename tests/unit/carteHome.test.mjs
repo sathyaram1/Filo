@@ -645,7 +645,7 @@ test('#2711.2 un\'app che fa posto a un\'altra in una griglia piena finisce nel 
 
 test('#2887.1 a parole, l\'app finita nel «+» per far posto la nomina la riga della chat con la frase dell\'avviso, e la sa Filo', () => {
   require(join(ROOT, 'src', 'shared', 'righeAttivita.js'));
-  require(join(ROOT, 'src', 'shared', 'esterno.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
   require(join(ROOT, 'src', 'shared', 'azioniPerModello.js'));
   const R = globalThis.SN_RIGHE_ATTIVITA;
   // La frase a pezzi è la stessa dell'avviso, con un nome di sito nel suo riquadro.
