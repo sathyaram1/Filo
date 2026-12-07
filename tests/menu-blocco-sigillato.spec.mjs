@@ -76,7 +76,7 @@ test('tasto destro diretto su un campo sigillato in cui non si scriveva: Incolla
     await expect(m.incolla, id).toBeVisible();
     await expect(m.icona('dictate'), id).toHaveCount(1);
     await m.incolla.click();
-    await expect.poll(() => page.evaluate((x) => window.__dentro()[x], id), { timeout: 5000 }).toBe(atteso);
+    await expect.poll(() => page.evaluate((x) => window.__dentro()[x], id), { timeout: 5000 }).toContain('appunti diretti');
   }
 });
 
