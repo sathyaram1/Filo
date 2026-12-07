@@ -1006,7 +1006,7 @@
   async function risvegliaHome() {
     await Accoglienza.maybeOpenOnboardingLater();
     if (Accoglienza.isActive()) return;
-    await loadDashboard();
+    await loadDashboard({ inVista: true });
   }
 
   // ===== Bolle conversazione =====
