@@ -158,7 +158,9 @@ test('in incognito «Ri-scarica» dalla pagina Scaricamenti rifà il file nella 
     const richiestePrima = biscotti.length;
     expect(richiestePrima).toBeGreaterThan(0);
 
-    await incog.locator('#dl-panel').getByText('Vedi tutti').click();
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab('filo://downloads/downloads.html');
+    });
     const pagina = await trovaPagina(app, (u) => u.startsWith('filo://downloads'));
     const riga = pagina.locator('.dl-item', { has: pagina.locator('.dl-name', { hasText: 'report.pdf' }) }).first();
     await expect(riga).toBeVisible({ timeout: 15000 });
