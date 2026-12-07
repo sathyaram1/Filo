@@ -93,24 +93,40 @@ async function filoNelRiquadro(app, page) {
     .toBe('Approfondimento');
 }
 
+async function toccatoConProtezione(app, openTab, modo, strada) {
+  if (modo !== 'default') await protezione(openTab, modo);
+  const sito = await riquadriInRitardo(CORNICE(strada), RIQUADRO);
+  try {
+    const page = await apri(app, openTab, sito, strada);
+    await filoNelRiquadro(app, page);
+    // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
+    if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
+  } finally { await sito.chiudi(); }
+}
+
 const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc', 'inUnComponente'];
-// In Privacy massima Filo stesso tocca ogni riquadro inserito da uno script (#1726.1).
-const STRADE_PRIVACY = ['soloInserito', 'contentWindow', 'srcdoc'];
-for (const [modo, nome, strade] of [['default', 'Automatico', STRADE], ['off', 'Off', STRADE], ['privacy', 'Privacy massima', STRADE_PRIVACY]]) {
-  for (const strada of strade) {
+for (const [modo, nome] of [['default', 'Automatico'], ['off', 'Off']]) {
+  for (const strada of STRADE) {
     test(`protezione ${nome}: riquadro dello stesso sito toccato con ${strada} prima che arrivi, dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
       test.setTimeout(60_000);
-      if (modo !== 'default') await protezione(openTab, modo);
-      const sito = await riquadriInRitardo(CORNICE(strada), RIQUADRO);
-      try {
-        const page = await apri(app, openTab, sito, strada);
-        await filoNelRiquadro(app, page);
-        // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
-        if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
-      } finally { await sito.chiudi(); }
+      await toccatoConProtezione(app, openTab, modo, strada);
     });
   }
 }
+
+// #1726.1 — In Privacy massima Filo stesso tocca ogni riquadro inserito da uno script.
+test('protezione Privacy massima: riquadro inserito da uno script e non toccato dalla pagina, dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await toccatoConProtezione(app, openTab, 'privacy', 'soloInserito');
+});
+test('protezione Privacy massima: riquadro toccato con contentWindow prima che arrivi, dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await toccatoConProtezione(app, openTab, 'privacy', 'contentWindow');
+});
+test('protezione Privacy massima: riquadro srcdoc toccato prima che arrivi, dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await toccatoConProtezione(app, openTab, 'privacy', 'srcdoc');
+});
 
 async function ospitatiNellaScheda(app, url) {
   return app.evaluate(({ webContents }, u) => {
