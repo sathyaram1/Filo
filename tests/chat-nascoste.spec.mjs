@@ -638,6 +638,24 @@ test('una conversazione dell’Editor nascosta si cancella «dal filo», e la co
   expect(await accetta(home)).toBe(true);
   await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain(id);
   await expect(riga).toHaveCount(0);
+
+  // A parole: il riquadro di «cancellala per sempre» dice la stessa cosa, qui per una conversazione dei Mazzi.
+  const mazzo = await app.evaluate(async () => (await globalThis.SN_CONVERSAZIONI_APP.annota({
+    app: 'mazzi', rif: 'mazzo-verbi|chat', soggetto: 'verbi',
+    messaggi: [{ role: 'user', text: 'Fammi dieci carte sui verbi irregolari' }, { role: 'filo', text: 'Eccole.' }],
+  })).id);
+  await modello(app, { chiede: 'per sempre', chiamata: { name: 'TOGLI_CHAT', args: { id: mazzo, per_sempre: true } } });
+  const chat = await openTab(HOME);
+  await expect(chat.locator('#input')).toBeVisible({ timeout: 15_000 });
+  await chat.locator('#input').fill('cancella per sempre la chat sui verbi');
+  await chat.locator('#input').press('Enter');
+  const bottone = chat.locator('.dash-action-btn-primary').last();
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  await bottone.click();
+  await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(chat);
+  expect(s.text).toContain('Nei Mazzi la conversazione resta.');
+  expect(s.text).not.toMatch(/computer/);
 });
 
 // #1711.1 — cancellata altrove (a parole, da un'altra scheda), della nascosta non resta la riga col suo «Rimetti» morto.
