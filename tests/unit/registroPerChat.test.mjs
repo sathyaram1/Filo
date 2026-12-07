@@ -125,7 +125,7 @@ test('#1804.1: «mazzi: di serie» con catene diverse dice il modello di ogni fu
   const modelli = { [chat]: 'deepseek, gemma', [parere]: 'deepseek, gemma', [etichette]: 'deepseek-flash, gemma', [filtro]: 'deepseek-flash, gemma' };
   const m = P.buildPreferencePartial('modello_funzione', 'mazzi: di serie', { attuali: { useDefaultModels: false } }).modelloFunzione;
   const propri = CM.modelloDopoIlCambio(m, { modelli, scelti: {}, predefiniti: false, registro, settings: {} });
-  assert.equal(propri.catena, 'chat di ricerca carte, parere su una carta: deepseek, ripiego gemma (nella tua configurazione); '
+  assert.equal(propri.catena, 'chat di ricerca carte, parere su una carta: deepseek, ripiego gemma; '
     + 'etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma (nella tua configurazione)');
   for (const vero of ['deepseek/deepseek-v4-pro', 'deepseek/deepseek-v4-flash', 'google/gemma-3-27b-it']) {
     assert.equal(propri.servitoDa.split(vero).length, 2, `${vero} una volta sola in «${propri.servitoDa}»`);
