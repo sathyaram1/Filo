@@ -109,14 +109,13 @@ function paginaInCima(event, ripiego) {
   try { return (event && event.sender && event.sender.getURL()) || String(ripiego || ''); } catch (_) { return String(ripiego || ''); }
 }
 
-// Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
-// frame principale, null per un riquadro d'altra origine.
+// Per un riquadro che vale come la pagina (`comeLaPagina`), l'indirizzo della pagina: le scelte sui permessi sono sue. ''
+// per il frame principale, null per gli altri riquadri.
 function sitoDelRiquadro(event) {
   const fr = event && event.senderFrame;
   if (!fr || !fr.parent) return '';
   try {
-    const cima = event.sender.mainFrame;
-    return cima && fr.origin === cima.origin && fr.origin !== 'null' ? event.sender.getURL() : null;
+    return require('./services/permessiPagine').comeLaPagina(event.sender, fr.origin) ? event.sender.getURL() : null;
   } catch (_) { return null; }
 }
 
