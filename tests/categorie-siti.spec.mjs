@@ -398,7 +398,7 @@ test('#1811.1: in Privacy massima il popup verso un sito sconosciuto bloccato na
 test('#1811.1: «Apri comunque» su un sito di una piattaforma vale per quel sito, non per gli altri della piattaforma', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   await categorie(app, shell, VIOLENZA);
-  await modelloPagine(app, ['uno.zohosites.com', 'due.zohosites.com'], 300);
+  await modelloPagine(app, ['uno.jimdofree.com', 'due.jimdofree.com'], 300);
   rete.pagina('due.jimdofree.com', '/', '<h1>SECONDO SITO</h1>');
   await apri(app, shell, rete.pagina('uno.jimdofree.com', '/', '<h1>PRIMO SITO</h1><a id="l" href="http://due.jimdofree.com/">vicino</a>'));
   let bloccata = null;
