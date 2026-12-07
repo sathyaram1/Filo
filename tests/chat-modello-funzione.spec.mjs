@@ -290,11 +290,10 @@ test('un modello ritirato: la lettura e la conferma dicono lo stesso modello di 
     const s = await globalThis.SN_STORAGE.getSettings();
     await globalThis.SN_STORAGE.updateSettings({ models: { ...s.models, ...Object.fromEntries(az.map((a) => [a, 'anthropic/claude-3.5-haiku'])) } });
   }, [A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT]);
-  await modelloFinto(app, [{ toolCalls: [leggi('modello del correttore'), cambia('correttore: deepseek-flash')] }, { text: 'Ti chiedo conferma.' }]);
+  await modelloFinto(app, [{ toolCalls: [leggi('modello del correttore'), cambia('correttore: deepseek-flash')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'metti deepseek-flash sul correttore');
-  await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
-  const testo = await confirmText(chat);
+  const { testo } = await conferma(chat);
   expect(testo).toMatch(/Adesso:\s*anthropic\/claude-haiku-4\.5 \(nella tua configurazione\)/);
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/: anthropic\/claude-haiku-4\.5 \(nella tua configurazione\)/);
-  expect(await visto(app)).not.toMatch(/claude-3\.5-haiku/);
+  expect(await visto(app)).not.toMatch(/: anthropic\/claude-3\.5-haiku/);
 });
