@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
+import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
 
