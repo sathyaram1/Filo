@@ -58,7 +58,6 @@ test('la chat del mazzo aperto e quella di un altro mazzo mostrano i messaggi de
   await mazzi.evaluate(() => { location.hash = '#/'; });
   await mazzi.locator(`#screenLibrary .sn-card[data-deck-id="${aperto}"]`).click();
   await expect(mazzi.locator('.dk-msg-user')).toHaveText(['la mia domanda']);
-  console.log('DEBUG0', JSON.stringify(await leggi(app, 'deckChats')));
 
   await importa(app, openTab, { deckChats: {
     [aperto]: [{ who: 'user', text: 'domanda dal backup' }],
