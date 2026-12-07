@@ -133,13 +133,13 @@ const metodi = {
     if (!NE || !NE.CHECK_CODE) return false;
     if (event) event.preventDefault();
     const wc = tab.view.webContents;
+    const pagina = paginaDiPartenza(tab, wc);
     const copertura = NE.buildUrl(url, NE.CHECK_CODE);
     tab.url = url;
     tab._catCopertura = copertura;
     try { wc.loadURL(copertura); } catch (_) { tab._catCopertura = null; return false; }
-    const ses = wc.session;
     Promise.resolve()
-      .then(() => inizioDaRete(ses, url))
+      .then(() => inizioDaRete(wc, url, pagina))
       .then((inizio) => Categorie.giudica(url, inizio))
       .catch(() => null)
       .then(() => this._catDopoCopertura(tab, wc, url, copertura));
