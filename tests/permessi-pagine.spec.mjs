@@ -1039,10 +1039,10 @@ test('un sito che chiede la rete locale si vede chiedere proprio quella, col suo
 
 // #1069 — la cartella data da leggere non diventa scrivibile senza un sì. La si dà al sito trascinandola, come con il
 // selettore: la lettura è concessa, la scrittura no. Il trascinamento è quello vero del sistema, via DevTools.
-async function daiLaCartella(nome = 'foto da caricare') {
-  await apri('/cartella');
+async function daiLaCartella(nome = 'foto da caricare', percorso = '/cartella') {
+  await apri(percorso);
   let pagina = null;
-  await expect.poll(() => { pagina = paginaDi(origine + '/cartella'); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => { pagina = paginaDi(origine + percorso); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
   await pagina.waitForLoadState('domcontentloaded');
   const lasciato = await trascina(pagina, nome);
   return { pagina, lasciato };
