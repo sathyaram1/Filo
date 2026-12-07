@@ -61,8 +61,6 @@ test('Alt+H col cursore nel campo della finestrella apre l\'Aiuto nella finestra
   const sito = sitoConAccesso(testServer, 'h2934a');
   await openTab(sito);
   await apriFinestrella(app, sito, 'h2934a');
-  await new Promise((r) => setTimeout(r, 1000));
-  console.log('FINESTRE', JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => !/^data:/.test(w.webContents.getURL())).map((w) => ({ t: !!w._filoTabs, u: w.webContents.getURL() })))));
   await premiNellaFinestrella(app, 'h2934a', 'H', ['alt']);
   await expect.poll(async () => (await finestre(app)).map((f) => f.aiuto), { timeout: 10000, message: 'l\'Aiuto deve aprirsi nella finestra d\'origine' }).toEqual(['aperto']);
   expect(await tastiArrivatiAlSito(app, 'h2934a')).not.toContain('Alt+H');
