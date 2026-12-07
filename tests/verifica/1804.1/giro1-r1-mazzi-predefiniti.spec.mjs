@@ -104,5 +104,5 @@ test('r1 coi Modelli predefiniti «mazzi: di serie»: la risposta dice la catena
   expect(esito).toMatch(/deepseek-flash, ripiego gemma-lite/);
   expect(esito).toMatch(/dai Modelli predefiniti/);
   const riga = chat.locator('.dash-activity-row', { hasText: 'Impostato · ' }).last();
-  await expect(riga).toContainText('deepseek-flash', { timeout: 10_000 });
+  await expect(riga).toContainText('deepseek-v4-flash', { timeout: 10_000 });
 });
