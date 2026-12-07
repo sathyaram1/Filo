@@ -1259,7 +1259,7 @@
       return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
     };
     // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
-    let cambiStimati = false;
+    let cambiStimati = [];
     const testoGrezzoDelGiro = () => (globalThis.SN_CALC
       ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati })
       : streamedText);
