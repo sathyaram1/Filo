@@ -320,7 +320,7 @@ test('#1835.2 unita ad altro prima dell’aggiornamento: la riga lo dice e «Apr
 
   await veg.getByRole('button', { name: 'Apri il quaderno' }).click();
   await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 8_000 });
-  await expect.poll(() => app.windows().some((w) => w.url().startsWith(QUADERNO)), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://quaderno')), { timeout: 10_000 }).toBe(true);
 });
 
 test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e la memoria resta senza', async ({ app, shell, openTab }) => {
