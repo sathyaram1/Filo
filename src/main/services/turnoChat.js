@@ -728,8 +728,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
   const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
-  // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260).
-  let cambiStimati = false;
+  // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260):
+  // le arrivano i tassi letti, perché la nota va solo ai conti che li usano (#1801.1).
+  let cambiStimati = [];
   // Quello che il giro in corso ha già mostrato: fermato a metà, resta nella bolla e quindi nell'archivio (#868.13).
   let scrittoNelGiro = '';
   const onText = canPush ? (payload) => {
