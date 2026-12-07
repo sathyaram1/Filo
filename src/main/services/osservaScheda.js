@@ -112,8 +112,8 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
   // La lettura di adesso fa da base: quello che c'è già non si esegue.
   st.occupata = true;
   try {
-    st.n = await contatore(st);
     const base = await leggi(st);
+    st.n = st.nLetto;
     if (base) { st.viste = O().segna(null, base); st.ultima = base; }
   } finally { st.occupata = false; }
   if (!osservate.has(st.id)) return { ok: false, motivo: 'La scheda si è chiusa.' };
