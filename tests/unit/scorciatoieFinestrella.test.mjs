@@ -21,6 +21,7 @@ const origLoad = Module._load;
 Module._load = function patched(request, parent, isMain) {
   if (request === 'electron') return { BrowserWindow: BrowserWindowStub, app: { getPath: () => ROOT }, screen: {} };
   if (request === './window') return { portaDavanti: (w) => portateDavanti.push(w) };
+  if (request === './boxDelleLettere') return BoxStub;
   return origLoad.call(this, request, parent, isMain);
 };
 process.on('exit', () => { Module._load = origLoad; });
