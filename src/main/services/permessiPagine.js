@@ -310,7 +310,7 @@ function segnaMenu(wc, frame) {
 function inputDellUtente(wc, input) {
   const type = String((input && input.type) || '');
   if (/key|char/i.test(type)) return !TASTI_SENZA_GESTO.has(String(input.key || ''));
-  return !clicDiFiloInCorso(wc);
+  return !delClicDiFilo(wc, input);
 }
 
 // Come in Chromium un modificatore da solo o una combinazione che il browser si tiene non attivano la pagina (#737.1).
