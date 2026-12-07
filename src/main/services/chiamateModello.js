@@ -603,9 +603,9 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
-  // `cambiStimati`: il riquadro risolve i marker da sé mentre il testo scorre, e la nota sui cambi di riserva la
-  // deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.stimatiIn(messages) });
+  // `cambiStimati` (i tassi di riserva letti): il riquadro risolve i marker da sé mentre il testo scorre, e la nota
+  // sulla stima la deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.tassiStimatiIn(messages) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
