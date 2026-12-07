@@ -156,6 +156,7 @@ test('un «Partecipa» dentro il riquadro di un altro sito (il widget di un cale
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === riga));
   expect(voci.map((x) => x.testo)).toContain('Apertura di Zoom: negata');
   await fotoDelMenu(app, 'tests/.shots/menu-scheda-app-riquadro.png');
+  expect(await titoloDellaVoce(app, riga), 'la riga tagliata dal bordo si legge intera al passaggio').toBe(riga);
   await scegli(app, riga);
   await expect.poll(() => nelModello(shell, 'Apertura di Zoom: scelta tolta'), { timeout: 6000 }).toBe(1);
   const scelte = await shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
