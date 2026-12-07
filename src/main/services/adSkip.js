@@ -203,7 +203,6 @@ async function clicNelRiquadro(wc, msg, { win, view, ora = Date.now(), tetto = T
     return { ok: false, code: 'punto' };
   }
   ultimoClic.set(wc, ora);
-  Permessi.clicDiFilo(wc);
   const dbg = wc.debugger;
   let mio = false;
   const sessioni = [];
