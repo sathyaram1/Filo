@@ -52,7 +52,7 @@ test('r1 chiudere la scheda col risultato non dice «Accesso annullato», e il p
     const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
     return M._cache[k].exports.tornaAllaScheda();
   });
-  expect(riportata, 'il clic sul profilo riporta davanti il risultato come se fosse la pagina di Google').toBe(false);
+  expect.soft(riportata, 'il clic sul profilo riporta davanti il risultato come se fosse la pagina di Google').toBe(false);
   await shell.evaluate((id) => window.filoShell.tabs.close(id), scheda.id);
   const stato = await shell.evaluate(() => Promise.race([window.__esito, new Promise((r) => setTimeout(() => r('in attesa'), 1500))]));
   expect(stato && stato.code, 'chiusa una scheda qualunque, l\'accesso è dato per annullato').not.toBe('annullato');
