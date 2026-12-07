@@ -38,6 +38,7 @@ test('il login dell\'azienda sta dentro l\'accesso: tornato a Google e finito, l
   const azienda = `http://${AZIENDA}:${port}/` + testServer.html('<!doctype html><meta charset="utf-8"><button id="ok">Entra</button><script>document.getElementById("ok").onclick=()=>{location.href=decodeURIComponent(location.hash.slice(1));};</script>').split('/').pop();
   await avviaAccesso(shell);
   const url = await indirizzoDellAccesso(app, pagina);
+  await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith(pagina + '?'); } catch (_) { return false; } })).toBe(true);
   const g = app.windows().find((w) => { try { return w.url().startsWith(pagina + '?'); } catch (_) { return false; } });
   await g.evaluate((a) => { location.href = a; }, azienda + '#' + encodeURIComponent(url));
   await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith(azienda); } catch (_) { return false; } })).toBe(true);
