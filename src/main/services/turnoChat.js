@@ -1416,7 +1416,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       results.forEach((x, i) => {
         const giro = { risposta: diRisposta };
         const coda = fraLeNote && i === results.length - 1 ? ` ${RISPOSTA_FRA_LE_NOTE}` : '';
-        threadMessages.push(Tools.toolMessage(x.action._callId, `${testoDellEsito(x, giro)}${coda}`));
+        threadMessages.push(Tools.toolMessage(GiroAzioni.perIlModello(x.action), `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });
         const tipo = letturaRipartita(x);
