@@ -88,6 +88,36 @@ test('la lettera di Cerca dalla finestrella apre la ricerca nella finestra in in
   expect(await salvate(app)).toEqual({ disco: 0, sessione: 0 });
 });
 
+test('esplorazione: il box aperto dalla finestrella, dove compare e chi ha il fuoco dopo Esc', async ({ app, shell, openTab, testServer }) => {
+  await preparaFinestrella(app, shell, openTab, testServer);
+  await app.evaluate(({ BrowserWindow }) => {
+    const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+    f.focus();
+  });
+  await new Promise((r) => setTimeout(r, 500));
+  const chi = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getFocusedWindow();
+    if (!w) return 'nessuna';
+    if (w._filoTabs) return w._filoIncognito ? 'incognito' : 'normale';
+    if (w._filoOrigine) return 'finestrella';
+    const p = w.getParentWindow();
+    return `box di ${p ? (p._filoIncognito ? 'incognito' : (p._filoTabs ? 'normale' : 'finestrella')) : '?'}`;
+  });
+  const prima = await chi();
+  await doppioCtrl(app, null);
+  await new Promise((r) => setTimeout(r, 1500));
+  const durante = await chi();
+  await app.evaluate(({ BrowserWindow }) => {
+    const b = BrowserWindow.getFocusedWindow();
+    b.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    b.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  });
+  await new Promise((r) => setTimeout(r, 1000));
+  const dopo = await chi();
+  console.log('FUOCO', JSON.stringify({ prima, durante, dopo }));
+  expect({ prima, dopo }).toEqual({ prima: 'finestrella', dopo: 'finestrella' });
+});
+
 test('dal box aperto col doppio Ctrl nella finestrella, A e F non toccano la finestra dietro', async ({ app, shell, openTab, testServer }) => {
   await preparaFinestrella(app, shell, openTab, testServer);
   const prima = await schede(app);
