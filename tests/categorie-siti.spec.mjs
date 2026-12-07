@@ -407,7 +407,7 @@ test('#1811.1: «Apri comunque» su un sito di una piattaforma vale per quel sit
   let primo = null;
   await expect.poll(async () => { primo = await finestraCon(app, 'PRIMO SITO'); return !!primo; }, { timeout: 10_000 }).toBe(true);
   await primo.click('#l');
-  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('due.zohosites.com')), { timeout: 12_000 }).toBe(true);
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('due.jimdofree.com')), { timeout: 12_000 }).toBe(true);
 });
 
 test('#984: un sito fermato da una categoria non lascia errori visti né notifiche contate, a differenza della lista', async ({ app, shell, rete }) => {
