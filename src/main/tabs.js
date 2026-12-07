@@ -342,19 +342,46 @@ function finestraDellaPagina(wc) {
 // Un collegamento a un'app dell'elenco (src/shared/appEsterne.js, #482.1): la domanda nella striscia, al sì il sistema
 // apre l'indirizzo come l'ha letto il parser. Falso per ogni altro schema, che resta fermato con l'avviso. Il sistema senza
 // l'app (Mac e Linux rifiutano in silenzio) non lascia l'utente davanti a un pulsante che sembra rotto.
-function appDallaPagina(wc, url, gesto, win) {
-  const avvisa = (testo, unica) => {
-    if (!win || win.isDestroyed?.()) return;
-    try { win.webContents.send('shell:toast', { text: testo, opts: { unica, tipo: 'indirizzo_fermato' } }); } catch (_) {}
-  };
-  const assente = (app) => avvisa(`${app.nome} non si è aperto: forse non è installato su questo computer. Installalo e clicca di nuovo il collegamento.`, `app-assente:${app.id}`);
+// `riquadro`: l'origine del riquadro di un altro sito che ha chiesto; la domanda e il sì sono suoi, non della pagina.
+function appDallaPagina(wc, url, gesto, win, riquadro = null) {
   return Permessi.chiediApp(wc, url, {
     gesto,
-    apri: (u, app) => {
-      try { Promise.resolve(shell.openExternal(u)).catch(() => { if (app) assente(app); }); } catch (_) { if (app) assente(app); }
-    },
-    rifiutata: (app) => avvisa(`Hai scelto di non aprire ${app.nome} da questo sito. Lo cambi dal tasto destro sulla scheda.`, `app-negata:${app.id}`),
+    riquadro,
+    apri: (u, app) => apriApp(u, app, win),
+    rifiutata: (app, sito) => avvisaApp(win, `Hai scelto di non aprire ${app.nome} da ${sito || 'questo sito'}. Lo cambi dal tasto destro sulla scheda.`, `app-negata:${app.id}`),
   });
+}
+function avvisaApp(win, testo, unica, actions) {
+  if (!win || win.isDestroyed?.()) return;
+  try { win.webContents.send('shell:toast', { text: testo, opts: { unica, tipo: 'indirizzo_fermato', ...(actions ? { actions } : {}) } }); } catch (_) {}
+}
+function apriApp(u, app, win) {
+  const assente = () => avvisaApp(win, `${app.nome} non si è aperto: forse non è installato su questo computer. Installalo e clicca di nuovo il collegamento.`, `app-assente:${app.id}`);
+  try { Promise.resolve(shell.openExternal(u)).catch(assente); } catch (_) { assente(); }
+}
+
+// Un'app dell'elenco che Filo apre per conto suo (barra degli indirizzi, chat, trascinamento, una pagina di Filo): nessun
+// sito a cui legare un sì, quindi si chiede ogni volta, e l'app parte solo dal pulsante dell'avviso. Il pulsante porta un
+// numero che vale una volta: la shell non sceglie l'indirizzo.
+const appChieste = new Map();
+const APP_CHIESTA_MS = 10 * 60_000;
+function chiediAppDaFilo(rawUrl, win) {
+  const app = globalThis.SN_APP_ESTERNE?.appDi(rawUrl);
+  if (!app || !win || win.isDestroyed?.()) return false;
+  const id = randomUUID();
+  appChieste.set(app.id, { id, url: app.url, app, win, alle: Date.now() });
+  avvisaApp(win, `Vuoi aprire ${app.nome}?`, `app-da-filo:${app.id}`, [{ label: `Apri ${app.nome}`, apriApp: id }]);
+  return true;
+}
+function apriAppChiesta(id, win) {
+  for (const [chiave, c] of appChieste) {
+    if (c.id !== id) continue;
+    appChieste.delete(chiave);
+    if (c.win !== win || Date.now() - c.alle > APP_CHIESTA_MS) return false;
+    apriApp(c.url, c.app, win);
+    return true;
+  }
+  return false;
 }
 
 // Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo: le app note passano prima
