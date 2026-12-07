@@ -286,6 +286,7 @@
     const dopo = nuove.map((t) => voce({ k: 'pagina', url: t.url, titolo: t.title || '', ts: t.closedAt || t.openedAt || '', estratto: t.summary || t.snippet || '', ...(t.id ? { archivio: t.id } : {}), ...(t.urlTagliato ? { urlTagliato: true } : {}) }));
     if (dopo.length) {
       b.replaceWith(...dopo);
+      disegnato();
       voci.splice(i >= 0 ? i : voci.length, 0, ...dopo);
     } else {
       b.replaceWith(el('div', 'dash-cerca-niente', res && res.noEmbed
