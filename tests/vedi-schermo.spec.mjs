@@ -255,6 +255,8 @@ test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non d
     if (i === 0) await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-popup.png' });
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
+    await new Promise((r) => setTimeout(r, 8000));
+    console.log('DEBUG', JSON.stringify(await app.evaluate(() => ({ c: globalThis.__vs_chat.slice(-1)[0].slice(-1500), o: globalThis.__vs_occhio.map((x) => x.colore) }))));
     await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toHaveCount(i + 1, { timeout: 30_000 });
   }
   await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-risposta.png' });
