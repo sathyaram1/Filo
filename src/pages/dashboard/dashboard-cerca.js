@@ -298,6 +298,7 @@
   function disegna(res, q) {
     traLeNascoste = false;
     pannello.replaceChildren();
+    disegnato();
     const messaggi = Array.isArray(res.messaggi) ? res.messaggi : [];
     const pagine = Array.isArray(res.pagine) ? res.pagine : [];
     voci = [];
