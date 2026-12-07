@@ -55,6 +55,12 @@ async function configura(app, extra = {}) {
   }, { opus: OPUS, ...extra });
 }
 
+// La chiave dei test come se fosse quella di Filo: chi paga lo chiede alla chiave che parte (#1694.1), non a keySource.
+const chiaveDiFilo = (app) => app.evaluate(() => {
+  const WM = globalThis.SN_WALLET_MAIN;
+  WM.keySource = async () => 'factory';
+  WM.keySourceOf = async () => 'factory';
+});
 const cellaDi = (page, nome) => page.locator('#modelsGrid > div').filter({ has: page.locator('label', { hasText: nome }) });
 const impostazioni = (app) => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
 const saldoLocale = (app) => app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
