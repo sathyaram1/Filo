@@ -537,8 +537,6 @@
     // main inoltra alla shell, che clicca il bottone reale e riusa il comportamento esistente.
     SHELL_ACTION: 'shell_action',                   // { command }
     REPLACE_MISSPELLING: 'replace_misspelling',     // { suggestion }
-    // main → frame cliccato, a ogni tasto destro: il browser vede un campo anche dentro un blocco sigillato (#471).
-    CAMPO_SOTTO_IL_CLIC: 'campo_sotto_il_clic',     // { scrivibile }
 
     // «Vetro smerigliato» della tab attiva: il content script campiona il colore dominante in
     // cima al viewport, il main lo mette sullo snapshot e la shell tinge la tab attiva.
