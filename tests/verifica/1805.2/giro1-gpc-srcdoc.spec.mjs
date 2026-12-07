@@ -33,7 +33,7 @@ async function apriSito() {
     const c = document.createElement('iframe');
     document.body.appendChild(c);
     c.contentDocument.open();
-    c.contentDocument.write(${JSON.stringify(SCRIPT_FIGLIO('scrittoBlank'))});
+    c.contentDocument.write(${js(SCRIPT_FIGLIO('scrittoBlank'))});
     c.contentDocument.close();
   }, 50);
 </script>
