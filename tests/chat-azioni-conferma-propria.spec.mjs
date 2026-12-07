@@ -517,3 +517,34 @@ test('«cancella le pagine che ho chiuso ieri» dalla chat: il pannello dice il 
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 2 schede.', { timeout: 5_000 });
   expect((await archiviate(app)).sort()).toEqual(['Due giorni fa', 'Oggi uno']);
 });
+
+// #1812.1: l'intervallo che il modello legge nella richiesta arriva al pannello, che lo passa a chi sceglie le schede.
+// Senza, col riassunto spento, una richiesta che dice solo quando non trova niente.
+test('dalla chat, un intervallo di giorni: il pannello lo dice nel titolo e propone solo le schede chiuse in quei giorni', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configure(app);
+  const d = new Date();
+  const giorno = (delta) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } });
+    const d = new Date();
+    const il = (delta, ore) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, ore).toISOString();
+    const items = [['Ieri', -1, 12], ['Tre giorni fa', -3, 9], ['Quattro giorni fa', -4, 20], ['Sei giorni fa', -6, 12]]
+      .map(([title, delta, ore], i) => ({ id: `p${i}`, url: `https://sito${i}.example.com/`, title, favicon: '', closedAt: il(delta, ore),
+        reason: 'manual', coOpenUrls: [], snippet: title, senzaRiassunto: true }));
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+  });
+  await fakeChat(app, [
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: JSON.stringify({ da: giorno(-4), a: giorno(-3) }) }] },
+    { text: 'Ecco le schede di quei giorni.' },
+  ]);
+
+  await chiedi(page, 'cancella le pagine di tre e quattro giorni fa');
+  const panel = page.locator('.dash-delete-panel');
+  await expect(panel.locator('.dash-delete-query')).toHaveText(/^Le schede chiuse dal \d+ \S+ \d+ al \d+ \S+ \d+$/);
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
+  expect((await panel.locator('.dash-delete-list li').allTextContents()).sort()).toEqual(['Quattro giorni fa', 'Tre giorni fa']);
+});

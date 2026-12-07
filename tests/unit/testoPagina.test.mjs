@@ -59,6 +59,23 @@ test('il testo nascosto non entra: elementi invisibili, template, script', () =>
   assert.ok(GeoBlock.matchText('This video is not available in your country'));
 });
 
+test('un contenitore senza riquadro suo (display: contents) si attraversa; uno nascosto no (#1812.1)', () => {
+  const { el, testo } = documentoFinto();
+  const svelte = el('DIV', [el('H1', [testo('Il pane in casa')]), el('P', [testo('Lievito madre e farina.')])], { visibile: false });
+  const nascosto = el('DIV', [el('P', [testo('This video is not available in your country')])], { visibile: false });
+  const nascostoConContents = el('DIV', [testo('not available in your country')], { visibile: false });
+  const stili = new Map([[svelte, { display: 'contents', visibility: 'visible' }], [nascosto, { display: 'none', visibility: 'visible' }],
+    [nascostoConContents, { display: 'contents', visibility: 'hidden' }]]);
+  const body = el('BODY', [svelte, nascosto, nascostoConContents]);
+  const doc = { body, querySelector: () => null, defaultView: { getComputedStyle: (e) => stili.get(e) || { display: 'block', visibility: 'visible' } } };
+  assert.equal(TestoPagina.estraiTestoVisibile(doc, 3000), 'Il pane in casa Lievito madre e farina.');
+  // La parte principale senza riquadro suo resta la principale.
+  const main = el('MAIN', [el('P', [testo('Ricetta')])], { visibile: false });
+  stili.set(main, { display: 'contents', visibility: 'visible' });
+  const doc2 = { body: el('BODY', [el('NAV', [testo('Menu')]), main]), querySelector: () => main, defaultView: doc.defaultView };
+  assert.equal(TestoPagina.estraiTestoVisibile(doc2, 3000), 'Ricetta Menu');
+});
+
 test('prima la parte principale, poi il resto, una volta sola; le parole in riga restano attaccate', () => {
   const { el, testo } = documentoFinto();
   const main = el('MAIN', [el('P', [testo('Ricetta: '), el('B', [testo('lievito')]), testo(' madre')])]);
