@@ -70,10 +70,12 @@
     if (!/^[a-z][a-z0-9-]*$/.test(tag)) return null;
     const classi = [...el.classList].filter(stabile).slice(0, 3);
     let testo = tag + classi.map((c) => `.${c}`).join('');
+    // La posizione solo se il nome non basta fra i fratelli: in una lista che cambia, alla visita dopo è un altro (#1813.1).
     const padre = el.parentElement;
     if (padre) {
       const stessoTag = [...padre.children].filter((x) => x.tagName === el.tagName);
-      if (stessoTag.length > 1) testo += `:nth-of-type(${stessoTag.indexOf(el) + 1})`;
+      const uguali = stessoTag.filter((x) => classi.every((c) => x.classList.contains(c)));
+      if (uguali.length > 1) testo += `:nth-of-type(${stessoTag.indexOf(el) + 1})`;
     }
     return { testo, ancora: false };
   }
