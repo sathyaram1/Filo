@@ -448,23 +448,29 @@
     const da = !predefiniti ? 'nella tua configurazione' : (scelti && has(scelti, azione) ? 'scelto da te sopra i Modelli predefiniti' : 'dai Modelli predefiniti');
     return { refs, da };
   }
-  function modelloLeggibile(azione, inUso = {}) {
+  function partiLeggibili(azione, inUso) {
     const { refs, da } = modelloAdesso(azione, inUso);
-    if (!refs.length) return inUso.predefiniti ? 'nessuno (i Modelli predefiniti non ne danno uno)' : 'nessuno';
-    const ripieghi = refs.length > 1 ? `, ripiego ${refs.slice(1).join(', ')}` : '';
-    return `${refs[0]}${ripieghi} (${da})`;
+    if (!refs.length) return { testo: 'nessuno', da: inUso.predefiniti ? 'i Modelli predefiniti non ne danno uno' : '' };
+    return { testo: `${refs[0]}${refs.length > 1 ? `, ripiego ${refs.slice(1).join(', ')}` : ''}`, da };
+  }
+  const conDa = (p) => (p.da ? `${p.testo} (${p.da})` : p.testo);
+  function modelloLeggibile(azione, inUso = {}) {
+    return conDa(partiLeggibili(azione, inUso));
   }
   // Più funzioni insieme (una famiglia): quelle col modello uguale in un gruppo solo, ognuna col suo nome, perché
-  // il modello della prima non vale per tutte.
+  // il modello della prima non vale per tutte. Il «da dove» uguale per tutte si dice una volta, in fondo.
   function modelliLeggibili(azioni, inUso = {}, nomi = []) {
+    const parti = (azioni || []).map((a) => partiLeggibili(a, inUso));
+    if (!parti.length) return '';
+    const unDa = new Set(parti.map((p) => p.da)).size === 1;
     const gruppi = new Map();
-    (azioni || []).forEach((a, i) => {
-      const t = modelloLeggibile(a, inUso);
+    parti.forEach((p, i) => {
+      const t = unDa ? p.testo : conDa(p);
       if (!gruppi.has(t)) gruppi.set(t, []);
-      gruppi.get(t).push(nomi[i] || a);
+      gruppi.get(t).push(nomi[i] || azioni[i]);
     });
-    if (gruppi.size <= 1) return gruppi.size ? [...gruppi.keys()][0] : '';
-    return [...gruppi].map(([t, n]) => `${n.join(', ')}: ${t}`).join('; ');
+    const corpo = gruppi.size === 1 ? [...gruppi.keys()][0] : [...gruppi].map(([t, n]) => `${n.join(', ')}: ${t}`).join('; ');
+    return unDa ? conDa({ testo: corpo, da: parti[0].da }) : corpo;
   }
   function valoreLeggibile(percorso, settings, { tema = 'light', sistema = '', cerca = '' } = {}) {
     const v = leggi(settings, percorso);
