@@ -72,7 +72,7 @@
     el.dataset.visto = '1';
     el.style.pointerEvents = 'auto';
     requestAnimationFrame(() => { el.style.opacity = '1'; });
-    window.SN_AVVISI.aTempo(el, 1800, () => {
+    window.SN_AVVISI.aTempo(el, ms, () => {
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
       delete el.dataset.visto;
