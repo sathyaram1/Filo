@@ -54,7 +54,8 @@ async function sito(testServer, openTab, { pubblico = true, annidato = false, sp
     ${annidato ? `<iframe src="${nipote}" style="position:absolute;left:100px;top:100px;width:200px;height:200px;border:0"></iframe>` : ''}
     ${sparisce ? `<script>document.getElementById('pedina').addEventListener('dragstart', (e) => {
       setTimeout(() => e.target.remove(), 0);
-    });</script>` : ''}</body></html>`, { pubblico });
+    });
+    document.getElementById('pedina').addEventListener('dragend', () => { window.finito = true; });</script>` : ''}</body></html>`, { pubblico });
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
     <body style="margin:0;height:100vh"><img id="fuori" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
     <script>window.mossi = 0; addEventListener('mousemove', (e) => { if (e.isTrusted) window.mossi++; }, true);</script>
