@@ -99,6 +99,41 @@ test('#1835.1 «non bevo alcol» e «sono vegetariano» unite in una riga: la ×
   assert.doesNotMatch((await M.getMemory()).PREFERENZE, /vegetarian/i);
 });
 
+test('#1835.2 riga sua e riga unita: ×, «Rimetti», di nuovo ×, e la lezione non resta in nessun posto', async () => {
+  disco();
+  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+  await lezione('L\'utente non beve alcol.', ['ev-1']);
+  const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
+  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon mangia carne e non beve alcol (fonti: L1, L2)');
+  const dove = async () => `${(await M.getMemory()).PREFERENZE}\n${(await M.getLessonsBuffer()).map((l) => l.text).join('\n')}`;
+  const ids = await M.hideLesson(veg, { fonti: ['ev-2'] });
+  assert.equal(ids.length, 2);
+  assert.doesNotMatch(await dove(), /vegetarian|carne/i);
+  // «Rimetti» la riporta in tutti e due i posti: la riga sua e quella da riordinare.
+  for (const id of ids) assert.ok(await M.restoreHidden(id));
+  assert.match((await M.getMemory()).PREFERENZE, /vegetariano/);
+  assert.ok((await M.getLessonsBuffer()).some((l) => l.text === veg.text));
+  const ancora = await M.hideLesson(veg, { fonti: ['ev-2'] });
+  assert.equal(ancora.length, 2, 'la seconda × toglie la riga e la copia da riordinare');
+  assert.doesNotMatch(await dove(), /vegetarian/i);
+  assert.match(await dove(), /alcol/);
+  // E si rimette ancora, una copia per posto.
+  for (const id of ancora) assert.ok(await M.restoreHidden(id));
+  assert.equal((await M.getLessonsBuffer()).filter((l) => l.text === veg.text).length, 1);
+  assert.equal(((await M.getMemory()).PREFERENZE.match(/vegetariano/g) || []).length, 1);
+});
+
+test('#1835.2 la × del quaderno sulla lezione da riordinare toglie quella e non la riga che il quaderno mostra a sé', async () => {
+  disco();
+  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+  const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
+  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
+  for (const id of await M.hideLesson(veg, { fonti: ['ev-2'] })) await M.restoreHidden(id);
+  assert.ok((await M.getLessonsBuffer()).some((l) => l.text === veg.text));
+  assert.ok(await M.hideLine({ lezione: veg }));
+  assert.equal((await M.getMemory()).PREFERENZE, 'È vegetariano');
+});
+
 test('#1835.1 tolta, la lezione è fra quelle che non tornano, e la cancellazione per sempre non lascia il suo testo', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
