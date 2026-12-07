@@ -184,18 +184,24 @@ test('una forma che si legge in due modi lontani mille volte non dà un numero s
 });
 
 // I numeri che Filo stesso scrive nelle istruzioni (fattori delle unità, esempi) il modello li copia nel conto:
-// nessuno può avere la forma che la calcolatrice legge in due modi (#1801.1).
+// nessuno può avere la forma che la calcolatrice legge in due modi (#1801.1). Le chat i fattori li scrivono a
+// memoria («5*1.609»): la regola sui numeri del conto lo vieta anche lì (#1801.2).
 test('i numeri dei prompt dei conti la calcolatrice li legge senza dubbi', () => {
   require(join(ROOT, 'src', 'shared', 'constants.js'));
   const { PROMPTS } = globalThis.SN_CONST;
-  const testi = [
-    PROMPTS.explain({ selection: 'x', sentence: 'x', fxLine: '' }),
-    PROMPTS.explainDeep({ selection: 'x', sentence: 'x', fxLine: '' }),
-  ];
-  for (const testo of testi) {
-    const conti = testo.slice(testo.indexOf('Calcolatrice'));
-    const numeri = conti.match(/\d+(?:[.,]\d+)+/g) || [];
-    assert.ok(numeri.includes('1.6093'), 'i fattori delle unità non sono più nel prompt');
+  const testi = {
+    spiega: [PROMPTS.explain({ selection: 'x', sentence: 'x', fxLine: '' }), 'Calcolatrice'],
+    approfondisci: [PROMPTS.explainDeep({ selection: 'x', sentence: 'x', fxLine: '' }), 'Calcolatrice'],
+    aiuto: [PROMPTS.helpStatic(), 'Conti:'],
+    home: [PROMPTS.filoChatStatic(), 'Conti:'],
+  };
+  for (const [chi, [testo, inizio]] of Object.entries(testi)) {
+    assert.ok(testo.includes(inizio), `${chi}: la regola dei conti non c'è più`);
+    const conti = testo.slice(testo.indexOf(inizio));
+    assert.match(conti, /mai esattamente tre decimali \(1\.6093/, `${chi}: manca il divieto dei tre decimali`);
+    // I controesempi («non 1.609») sono proprio la forma da non usare.
+    const numeri = conti.replace(/\bnon \d+(?:[.,]\d+)*/g, '').match(/\d+(?:[.,]\d+)+/g) || [];
+    if (inizio === 'Calcolatrice') assert.ok(numeri.includes('1.6093'), `${chi}: i fattori delle unità non sono più nel prompt`);
     for (const n of numeri.filter((x) => !/^\d{1,3}(?:[.,]\d{3})+$/.test(x) || !/0$/.test(x))) {
       const letto = globalThis.SN_CALC.tryMathEval(`${n}*1`);
       assert.ok(letto.ok && letto.value === Number(n.replace(',', '.')), `«${n}» nel prompt si legge ${JSON.stringify(letto)}`);
