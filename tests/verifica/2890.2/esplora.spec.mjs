@@ -93,7 +93,7 @@ for (const sparisce of [false, true]) test(`pedina ${sparisce ? 'che sparisce' :
   const fr = page.frames().find((x) => x !== page.mainFrame());
   const f = foto();
   await trascina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [f], fine: 'dragCancel', rilascia: false });
-  await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
+  if (sparisce) await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
   await page.waitForTimeout(800);
   const mossiPrima = await page.evaluate(() => window.mossi);
   const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
