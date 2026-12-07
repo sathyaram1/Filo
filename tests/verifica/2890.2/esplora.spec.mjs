@@ -97,6 +97,7 @@ for (const sparisce of [false, true]) test(`pedina ${sparisce ? 'che sparisce' :
   if (sparisce) await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
   await page.waitForTimeout(800);
   const mossiPrima = await page.evaluate(() => window.mossi);
+  console.log('dragend sulla pedina staccata:', await fr.evaluate(() => window.finito === true));
   const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
   await lascia(page, [f], { x: 150, y: 250, items });
   console.log('mousemove sulla pagina fra i due gesti:', (await page.evaluate(() => window.mossi)) - mossiPrima);
