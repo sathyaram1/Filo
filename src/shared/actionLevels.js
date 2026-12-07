@@ -315,6 +315,14 @@
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }
 
+  // `_nelPiu`: i nomi delle app che la mossa ha mandato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
+  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js).
+  function conNelPiu(fatta, a) {
+    const C = global.SN_CARTE_HOME;
+    const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
+    return frase ? `${String(fatta || '').replace(/\.+\s*$/, '')}. Per farle posto, ${frase}` : fatta;
+  }
+
   // L'operazione la riconosce src/shared/barraSiti.js; dove non è caricato (una pagina) resta la parola detta.
   function barraSiti() {
     if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
