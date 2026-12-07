@@ -39,9 +39,12 @@ test('r1 doppio clic su un collegamento verso un sito che risponde subito: il si
   try {
     const host = await paginaConCollegamento(app, openTab, testServer, sito.url);
     await conLaScheda(app, host, CLIC);
-    await new Promise((r) => setTimeout(r, 150));
+    // Il secondo clic di un doppio clic lento (Windows lo riconosce fino a 500 ms): il documento d'arrivo c'è già, il
+    // disegno no.
+    await new Promise((r) => setTimeout(r, 450));
     await conLaScheda(app, host, CLIC);
     const arrivo = new URL(sito.url).host;
+    expect(await conLaScheda(app, arrivo, `return wc.executeJavaScript("performance.getEntriesByType('paint').length");`)).toBe(0);
     await expect.poll(() => conLaScheda(app, arrivo, 'return wc.getURL();'), { timeout: 10_000 }).toContain(arrivo);
     await conLaScheda(app, arrivo, CANCELLA_DIZIONARIO);
     expect(await dizionario(app)).toEqual(['ciuruglio']);
