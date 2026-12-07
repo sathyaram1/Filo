@@ -93,6 +93,22 @@
     return out;
   }
 
+  // Editor e Mazzi tengono la loro copia: cancellare dal filo non la tocca, e voce e conferma lo dicono (#1711.1).
+  // L'Aiuto no, il filo è l'unica copia. Una regola per ogni strada che cancella: riga, nascosta, ricerca, a parole.
+  const tieneCopia = (app) => eApp(app) && app !== 'aiuto';
+  function perCancellare(app) {
+    if (!tieneCopia(app)) {
+      return { voce: 'Cancella la conversazione per sempre', titolo: 'Cancellare la conversazione per sempre?', da: 'dal filo e dal computer', resta: '' };
+    }
+    const nel = APP[app].nel;
+    return {
+      voce: 'Cancella dal filo per sempre',
+      titolo: 'Cancellare la conversazione dal filo per sempre?',
+      da: 'dal filo',
+      resta: `${nel[0].toUpperCase()}${nel.slice(1)} la conversazione resta.`,
+    };
+  }
+
   function vista(c) {
     return {
       id: c.id,
