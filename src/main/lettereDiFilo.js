@@ -124,18 +124,20 @@ function segnaUso(id, win) {
   }).catch(() => {});
 }
 
-async function apriBox(win) {
+// `da`: dove è nato il gesto, che vale anche per la scelta fatta nel box.
+async function apriBox(win, da = win) {
   if (!win || win.isDestroyed()) { tocchi.chiuso(); return; }
   tocchi.aperto();
   apertoAlle = Date.now();
   const u = await caricaUsate();
   if (tocchi.fase() !== 'aperto' || win.isDestroyed()) return;
+  daDelBox = da;
   const aperto = Box.apri(win, D.ordinate(cfg, u), {
-    scegli: (id) => esegui(id, win),
+    scegli: (id) => esegui(id, da),
     assegna: (id, l) => { cambiaLettera(win, id, l).catch(() => {}); },
-    chiuso: () => tocchi.chiuso(),
+    chiuso: () => { if (daDelBox === da) daDelBox = null; tocchi.chiuso(); },
   });
-  if (!aperto) tocchi.chiuso();
+  if (!aperto) { daDelBox = null; tocchi.chiuso(); }
 }
 
 // Dal box: la lettera nuova si salva come ogni impostazione toccata a mano, e il box si ridisegna aperto. Le lettere
