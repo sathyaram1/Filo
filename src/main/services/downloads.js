@@ -1261,10 +1261,15 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     id,
     cancelled: () => !!rec._cancelled,
     permesso,
-    // #941.2 — Chi salva dal menu sceglie la cartella dopo la partenza: il via si dice a scelta fatta, se i byte scendono ancora.
-    annunciaVia(inCorso) {
-      if (!rec._final) annunciaPartenza(rec, webContents, inCorso);
+    // #941.2 — Chi salva dal menu sceglie la cartella dopo la partenza: il via si dice a scelta fatta, se i byte
+    // scendono ancora. `d` è la risposta del dialogo, come la dà scegliDestinazione.
+    cartellaScelta(d) {
+      if (d && d.filePath && !d.cancelled && !d.error && !rec._final && !rec._trasferito) annunciaPartenza(rec, webContents);
     },
+    // I byte sono tutti arrivati: resta la consegna, che non è più un file in viaggio.
+    trasferito() { rec._trasferito = true; },
+    // La finestra ha detto il via, e quindi dirà anche la fine: la pagina non la ripete.
+    annunciato: () => !!rec._viaDetto,
     // Dove far crescere il file parziale: in quarantena finché il programma aspetta la risposta (#588).
     cartella: () => (rec.state === 'pending' ? quarantineDir() : downloadsDir()),
     progress(received, total) {
