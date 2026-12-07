@@ -2135,7 +2135,7 @@ class TabManager {
     // la vista, o le prime richieste partono dirette.
     // Le protezioni le dà il punto di nascita; da una finestra incognito segue le impostazioni dell'incognito.
     const crea = () => session.fromPartition(partition);
-    const ses = this.incognito ? Sessioni.diIncognito(crea) : crea();
+    const ses = this.incognito ? Sessioni.diIncognito(crea, this.partition) : crea();
     // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
     if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
     try {

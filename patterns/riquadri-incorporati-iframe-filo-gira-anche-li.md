@@ -153,7 +153,8 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   documento senza preload può essere uno di quelli: lì al load si preparano solo
   i vuoti. Uno che va su un'altra origine sì: avrà una
   finestra nuova. Restano scoperti, per indice, gli script di un documento della
-  stessa origine (`srcdoc` compreso) che girano prima del suo `load`, e un
+  stessa origine (`srcdoc` compreso) che girano prima del suo `load`, anche per
+  GPC e gli altri corpi dei riquadri vuoti (lì vale l'header, #1805.2), e un
   indirizzo che non arriva mai (un 204) o è lento: coprirli toglie a quei
   riquadri il preload, e Filo vi arriva solo da chi li ospita, quando il loro
   documento c'è. In Automatico restano aperti per scelta dell'owner (Automatico
