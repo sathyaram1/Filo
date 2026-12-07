@@ -1095,7 +1095,9 @@ module.exports = function register(on, ctx) {
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
     try {
-      const contesto = await require('../costoModelli').contesto({ Defaults, forzaListino: Boolean(msg && msg.forzaListino) });
+      const contesto = await require('../costoModelli').contesto({
+        Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
+      });
       return { ok: true, contesto };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
