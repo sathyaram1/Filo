@@ -85,8 +85,10 @@ test('uno Space con la sola chiave API che dopo un pulsante chiede la password d
   expect((await copertura(app)).coperta).toBe(false);
   expect(await livello(app)).not.toBe('sospetto');
 
-  const t0 = Date.now();
+  // Il pulsante mostra la password; l'utente ci entra per scriverla.
   await clicVero(app, '#entra');
+  const t0 = Date.now();
+  await clicVero(app, '#p');
   await expect.poll(() => livello(app), { timeout: 12_000 }).toBe('sospetto');
   await expect.poll(async () => (await copertura(app)).coperta, { timeout: 5000 }).toBe(true);
   console.log(`[misura] avviso pieno dopo la password comparsa: ${Date.now() - t0} ms`);
