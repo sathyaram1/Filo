@@ -145,6 +145,7 @@ test('#985: un popup verso un sito sconosciuto che il modello giudica bloccato n
   // Il modello ha visto l'inizio della pagina, non solo l'indirizzo; una volta.
   const chiamate = await app.evaluate(() => globalThis.__catChiamate);
   const suPopup = chiamate.filter((c) => c.testo.includes('accorcia.test'));
+  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__DBG || [])));
   expect(suPopup).toHaveLength(1);
   expect(suPopup[0].testo).toContain('Scene forti');
   expect((await pagineNelFilo(app)).filter((u) => u.includes('accorcia.test'))).toEqual([]);
