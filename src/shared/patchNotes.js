@@ -30,6 +30,7 @@
         { testo: 'Se all\'apertura Filo scopre che hai raggiunto il limite di spesa del mese, l\'avviso che il controllo AI dei siti è fermo compare appena apri una scheda. Se poi togli la tua chiave per usare i crediti di Filo, il controllo riparte subito.', segnalazione: 1821 },
         { testo: 'Se togli una cosa da «Ho imparato», la rimetti e poi ci ripensi, la seconda × la toglie davvero: Filo smette di tenerne conto dal messaggio dopo.', segnalazione: 1835 },
         { testo: 'Altre frasi comuni col conteggio dei tuoi file partono subito invece di chiederti «conferma»: col numero messo in un modello di frase, con un elenco che si riempie una cartella alla volta, o contando prima Download e poi Documenti.', segnalazione: 1799 },
+        { testo: 'Su Linux, quando chiedi a Filo di guardare lo schermo, lo trova ogni volta e il riquadro per dargli l\'OK arriva subito. Prima, ogni tanto, diceva che lo schermo non c\'era, dopo una decina di secondi.', segnalazione: 778 },
       ],
     },
     {
