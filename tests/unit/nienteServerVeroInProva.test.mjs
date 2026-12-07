@@ -18,8 +18,8 @@ const PRODUZIONE = /cloudfunctions\.net/;
 test('call: col server vero e dentro una prova non parte nessuna richiesta, e l\'esito dice che non è mai partita', async () => {
   const prima = globalThis.fetch;
   const viste = [];
-  // Il fetch del processo, non passato a call(): è quello che userebbe una sessione vera.
-  globalThis.fetch = async (url) => { viste.push(String(url)); return new Response('{"ok":false,"reason":"bad_ticket"}', { status: 401 }); };
+  // Si chiama «fetch» come quello di Node, e non è passato a call(): per il canale è il fetch vero di una sessione.
+  globalThis.fetch = async function fetch(url) { viste.push(String(url)); return new Response('{"ok":false,"reason":"bad_ticket"}', { status: 401 }); };
   try {
     assert.ok(process.env.NODE_TEST_CONTEXT, 'il file gira sotto node --test');
     const { call } = await import('../../scripts/routine-channel.mjs');
