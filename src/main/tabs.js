@@ -391,10 +391,15 @@ function avvisaIndirizzoFermato(rawUrl, win) {
   if (!a || !win || win.isDestroyed?.()) return;
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato' } }); } catch (_) {}
 }
-// Vero se l'indirizzo ha avuto la sua strada (invito, posta al sistema); falso se è stato fermato, e allora lo dice.
+// Vero se l'indirizzo ha avuto la sua strada (invito, posta al sistema, la domanda di un'app); falso se è stato fermato,
+// e allora lo dice. Un'app chiesta da un sito passa dalla sua domanda, col suo gesto; quella chiesta da Filo dall'avviso.
 function fermaNavigazione(rawUrl, ctx) {
   if (invitoFermato(rawUrl, ctx) || openExternalScheme(rawUrl)) return true;
-  avvisaIndirizzoFermato(rawUrl, ctx && ctx.win);
+  const wc = ctx && ctx.wc;
+  const win = ctx && ctx.win;
+  if (wc && !wc.isDestroyed?.() && appDallaPagina(wc, rawUrl, Permessi.gestoDellUtente(wc), win)) return true;
+  if (!(wc && Permessi.classifica(urlDi(wc)).origine) && chiediAppDaFilo(rawUrl, win)) return true;
+  avvisaIndirizzoFermato(rawUrl, win);
   return false;
 }
 // La pagina intera passa da will-navigate; qui solo i riquadri, e solo l'invito.
