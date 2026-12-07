@@ -320,3 +320,172 @@ test('una registrazione interrotta a metà non si perde: la pagina che muore e F
   expect(await app.evaluate(({ app: a }) => process.mainModule.require('node:fs')
     .readdirSync(process.mainModule.require('node:path').join(a.getPath('userData'), 'registrazioni')))).toEqual([]);
 });
+
+// ── #2373.1 ──
+
+// Cosa offre il riquadro, spuntato.
+const offerte = (p) => p.locator('#scelte .scelta[aria-pressed="true"]').evaluateAll((l) => l.map((b) => b.dataset.traccia));
+
+test('fermata entro il primo secondo: schermo e telecamera offerti finiscono nei Download, col video', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await premiNellaBarra(app, 'registra');
+  const p = await finestra(app);
+  await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
+  await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
+  await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
+  await p.waitForTimeout(200);
+  const t1 = Date.now();
+  await p.locator('#ferma').click();
+  await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
+  console.log(`[registra] fermata subito: dallo stop al riquadro ${Date.now() - t1} ms`);
+  expect(await offerte(p)).toEqual(['schermo', 'microfono', 'telecamera']);
+  await p.locator('#salva').click();
+  await expect(p.locator('#salvati')).toBeVisible({ timeout: 20_000 });
+  const salvati = registrazioni(dir);
+  expect(salvati.map((n) => n.split(' ')[1])).toEqual(['schermo', 'telecamera']);
+  for (const f of salvati) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
+});
+
+test('una traccia che non ha scritto niente non si offre, e il riquadro dice perché', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await app.evaluate(() => globalThis.__reg._perProve.sistema({ senzaPezzi: ['telecamera'] }));
+  try {
+    await premiNellaBarra(app, 'registra');
+    const p = await finestra(app);
+    await registraTreSecondi(app, p);
+    expect(await offerte(p)).toEqual(['schermo', 'microfono']);
+    await expect(p.locator('#nota')).toContainText('La telecamera non ha fatto in tempo a registrare niente.');
+    await p.screenshot({ path: join(SHOTS, 'registra-riquadro-traccia-vuota.png') });
+    await p.locator('#salva').click();
+    await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
+  } finally {
+    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
+  }
+  expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo']);
+});
+
+test('«Scarta» si annulla dallo stesso tasto e tiene tutto; lasciato andare butta i file di lavoro e non salva niente', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await premiNellaBarra(app, 'registra');
+  const p = await finestra(app);
+  await registraTreSecondi(app, p);
+  const lavoro = (await stato(app)).dir;
+  expect(readdirSync(lavoro).filter((n) => n.endsWith('.webm')).length).toBeGreaterThan(0);
+  await p.locator('#scarta').click();
+  await expect(p.locator('#scarta')).toHaveText('Annulla');
+  await expect(p.locator('#salva')).toBeDisabled();
+  await p.waitForTimeout(2_000);
+  await p.locator('#scarta').click();
+  await expect(p.locator('#scarta')).toHaveText('Scarta');
+  await expect(p.locator('#salva')).toBeEnabled();
+  // Oltre i secondi dello scarto: annullato, la registrazione c'è ancora.
+  await p.waitForTimeout(5_500);
+  expect(await stato(app)).toMatchObject({ fase: 'fine' });
+  expect(readdirSync(lavoro).filter((n) => n.endsWith('.webm')).length).toBeGreaterThan(0);
+  await p.locator('#scarta').click();
+  await expect.poll(() => stato(app), { timeout: 12_000 }).toBeNull();
+  expect(existsSync(lavoro)).toBe(false);
+  expect(registrazioni(dir)).toEqual([]);
+});
+
+test('una finestra invece dello schermo intero; il file salvato si apre col clic e si mostra nella cartella col tasto destro', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  // Una finestra da registrare, come quella di un altro programma.
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const w = new BrowserWindow({ width: 500, height: 360, show: true, title: 'Finestra da registrare', backgroundColor: '#c86432' });
+    globalThis.__daRegistrare = w;
+    await w.loadURL('data:text/html,<title>Finestra da registrare</title><h1>ciao</h1>');
+    globalThis.__aperti = [];
+    globalThis.__dlVeri = { openFile: globalThis.__dl.openFile, openFolder: globalThis.__dl.openFolder };
+    globalThis.__dl.openFile = (id) => { globalThis.__aperti.push(['file', id]); return { ok: true }; };
+    globalThis.__dl.openFolder = (id) => { globalThis.__aperti.push(['cartella', id]); return { ok: true }; };
+  });
+  try {
+    await premiNellaBarra(app, 'registra');
+    const p = await finestra(app);
+    const fonte = '#fonti .fonte[data-tipo="finestra"][title="Finestra da registrare"]';
+    await expect(p.locator(fonte)).toHaveCount(1, { timeout: 15_000 });
+    await registraTreSecondi(app, p, { fonte });
+    await p.locator('#scelte .scelta[data-traccia="microfono"]').click();
+    await p.locator('#scelte .scelta[data-traccia="telecamera"]').click();
+    await p.locator('#salva').click();
+    await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
+    const nome = await p.locator('#file .riga .nome').textContent();
+    const d = await decodifica(app, join(dir, nome));
+    expect(d.video).toBeGreaterThan(0);
+    // Larga quanto la finestra, non quanto lo schermo.
+    const schermo = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().size.width);
+    expect(d.larga).toBeLessThan(schermo);
+    const voce = await app.evaluate((_e, n) => globalThis.__dl.list().find((r) => r.filename === n), nome);
+    expect(voce.savePath).toBe(join(dir, nome));
+    await p.locator('#file .riga').click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([['file', voce.id]]);
+    await p.locator('#file .riga').click({ button: 'right' });
+    await expect(p.locator('#menu')).toBeVisible();
+    await p.screenshot({ path: join(SHOTS, 'registra-salvati-menu.png') });
+    await p.locator('#menu [data-voce="cartella"]').click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([['file', voce.id], ['cartella', voce.id]]);
+    await expect(p.locator('#menu')).toBeHidden();
+  } finally {
+    await app.evaluate(() => {
+      Object.assign(globalThis.__dl, globalThis.__dlVeri || {});
+      try { globalThis.__daRegistrare.destroy(); } catch (_) {}
+    });
+  }
+});
+
+test('il solo microfono: un file audio registrato da Filo, che suona e non ha video', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await premiNellaBarra(app, 'registra');
+  const p = await finestra(app);
+  await registraTreSecondi(app, p);
+  await p.locator('#scelte .scelta[data-traccia="schermo"]').click();
+  await p.locator('#scelte .scelta[data-traccia="telecamera"]').click();
+  expect(await offerte(p)).toEqual(['microfono']);
+  await p.locator('#salva').click();
+  await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
+  const file = registrazioni(dir);
+  expect(file).toHaveLength(1);
+  expect(file[0]).toMatch(/^Registrazione audio /);
+  const d = await decodifica(app, join(dir, file[0]));
+  expect(d.errore).toBeUndefined();
+  expect(d.audio).toBeGreaterThan(0);
+  expect(d.video).toBe(0);
+});
+
+test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richiesta sola, e niente elenco di Filo', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await app.evaluate(({ app: a }) => {
+    const F = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'fontiSchermo.js'));
+    globalThis.__richieste = 0;
+    globalThis.__reg._perProve.sistema({
+      selettore: 'wayland',
+      // Il selettore vero: qui (X) torna l'elenco, e se ne prende il primo come farebbe quello di Wayland.
+      dalSelettore: () => { globalThis.__richieste++; return F.dalSelettore(); },
+    });
+  });
+  try {
+    await premiNellaBarra(app, 'registra');
+    await expect.poll(async () => (await stato(app))?.fase, { timeout: 15_000 }).toBe('registra');
+    const p = await finestra(app);
+    await expect(p.locator('#pillola')).toBeVisible();
+    expect(await app.evaluate(() => globalThis.__richieste)).toBe(1);
+    await p.waitForTimeout(2_000);
+    await p.locator('#ferma').click();
+    await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
+    await p.locator('#salva').click();
+    await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
+    // Chiuso senza scegliere: niente parte, niente resta aperto.
+    await p.locator('#salvati [data-azione="chiudi"]').click();
+    await expect.poll(() => stato(app)).toBeNull();
+    await app.evaluate(() => { globalThis.__reg._perProve.sistema({ selettore: 'wayland', dalSelettore: async () => null }); });
+    const r = await app.evaluate(() => globalThis.__reg.avvia({}));
+    expect(r).toMatchObject({ ok: false, annullata: true });
+    expect(await stato(app)).toBeNull();
+  } finally {
+    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
+  }
+  const file = registrazioni(dir);
+  expect(file.map((n) => n.split(' ')[1])).toEqual(['schermo', 'telecamera']);
+  expect((await decodifica(app, join(dir, file[0]))).video).toBeGreaterThan(0);
+});
