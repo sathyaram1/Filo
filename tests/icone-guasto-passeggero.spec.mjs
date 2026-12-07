@@ -91,7 +91,7 @@ test('pagina di prima, link salvato e scheda chiusa: l\'icona che al primo tenta
       expect(dopo[id].favicon, `${id} senza icona col server tornato`).toMatch(/^filo:\/\/icone\//);
       expect(dopo[id].iconaTentativi).toBeUndefined();
     }
-    expect(siti.quante('sparita-guasto.test'), 'il sito che ha risposto «non c\'è» non si richiede').toBe(1);
+    expect(siti.quante('sparita-guasto.test'), 'il sito che ha risposto «non c\'è» non si richiede').toBe(sparita);
     for (const t of ['Pagina di prima', 'Link salvato']) {
       await expect(dominio(t).locator('img'), t).toHaveAttribute('src', /^filo:\/\/icone\//, { timeout: 10_000 });
       await expect.poll(() => dominio(t).locator('img').evaluate((i) => i.complete && i.naturalWidth), { timeout: 10_000 }).toBe(1);
