@@ -391,11 +391,13 @@ test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestr
   sis.insiemeVuoto = true;
   sis.vuote = Infinity;
   const leggi = async () => 'Sul desktop c\'è un terminale';
-  const inizio = Date.now();
+  let attesa = 0;
   for (let i = 0; i < 60; i++) {
     const finestre = sis.conti.finestre;
     const action = { type: 'VEDI_SCHERMO', finestra: 'Schermo intero' };
+    const inizio = Date.now();
     const r = await S.prepara(action, { settings: ACCESA, chiave: `s${i}` });
+    attesa += Date.now() - inizio;
     assert.equal(r.voce && r.voce.id, 'screen:1:0', JSON.stringify(r.esito && r.esito.output));
     assert.equal(sis.conti.finestre - finestre, 1, 'le finestre vuote non si richiedono quando lo schermo è già scelto');
     // L'OK del popup: lo schermo mostrato c'è ancora, e si guarda.
