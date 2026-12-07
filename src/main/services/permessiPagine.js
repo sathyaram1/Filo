@@ -441,10 +441,22 @@ function segnaGestoPerFinestra(wc, origini = []) {
   wc._filoGestoOrigini = new Set(origini);
 }
 
-function clicDiFilo(wc) {
+// Da chiamare subito prima di premere. `punti`: dove cade il clic in ogni misura in cui l'input può tornare (il frame che
+// lo riceve, la pagina, la vista ingrandita): ogni ascolto riferisce il punto nella sua.
+function clicDiFilo(wc, punti = []) {
   if (!wc) return;
   wc._filoClicDiFiloAlle = Date.now();
-  wc._filoClicDiFiloFino = wc._filoClicDiFiloAlle + CLIC_DI_FILO_MS;
+  wc._filoClicDiFiloPunti = (Array.isArray(punti) ? punti : [])
+    .filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map((p) => ({ x: p.x, y: p.y }));
+}
+
+// Un input senza punto (un tasto, un tocco) non l'ha dato Filo.
+function delClicDiFilo(wc, punto) {
+  const t = (wc && wc._filoClicDiFiloAlle) || 0;
+  if (!t || Date.now() - t >= CLIC_DI_FILO_MS || !punto) return false;
+  const x = Number(punto.x); const y = Number(punto.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  return (wc._filoClicDiFiloPunti || []).some((p) => Math.abs(p.x - x) <= CLIC_DI_FILO_PX && Math.abs(p.y - y) <= CLIC_DI_FILO_PX);
 }
 
 // Il clic di Filo è input vero per Chromium, che ne fa un'attivazione per il riquadro e i suoi antenati per tutta la sua
