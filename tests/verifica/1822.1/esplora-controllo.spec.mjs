@@ -1,27 +1,35 @@
 import { test, expect } from '../../fixtures/electron.mjs';
+import { serviSiti } from '../../helpers/reteChiusa.mjs';
 
-test('controllo: clic sul collegamento, nessun segno, nessun menu', async ({ app, openTab, testServer }) => {
-  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
-  const arrivo = testServer.html('<h1>arrivo</h1>', { pubblico: true });
-  const page = await testServer.openReady(openTab, `<a id="l" href="${arrivo}" style="font-size:40px">vai</a>`);
-  await page.locator('#l').click();
-  const esito = await app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    const fine = Date.now() + 8000;
-    let wc = null;
-    while (Date.now() < fine && !wc) {
-      for (const t of w._filoTabs.tabs) {
-        const x = t.view && t.view.webContents;
-        if (!x || !String(x.getURL() || '').startsWith('http://sito-pubblico.test')) continue;
-        try { if (await x.executeJavaScriptInIsolatedWorld(999, [{ code: 'typeof chrome' }]) === 'object') wc = x; } catch (_) {}
-      }
-      if (!wc) await new Promise((ok) => setTimeout(ok, 15));
+const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=1&redirect_uri=x';
+const GOOGLE_HTML = '<title>Accedi - Account Google</title><h1 id="h" style="font-size:40px">Accesso</h1>';
+
+test('esplora: dalla finestrella di accesso le voci di Filo che aprono qualcosa', async ({ app, openTab, testServer }) => {
+  await serviSiti(app, { 'accounts.google.com/o/oauth2/v2/auth': GOOGLE_HTML }, { schemi: ['https'] });
+  await app.evaluate(() => { globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null }); });
+  const page = await testServer.openReady(openTab, `<button id="b" style="width:220px;height:60px" onclick="window.open(${JSON.stringify(GOOGLE).replace(/"/g, '&quot;')},'login','width=420,height=520')">Accedi</button>`);
+  await page.locator('#b').click();
+  const altra = testServer.html('<h1>altra</h1>');
+  const esito = await app.evaluate(async ({ BrowserWindow }, { altra: u }) => {
+    let pw = null;
+    for (let i = 0; i < 100 && !pw; i++) {
+      pw = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && !w.isDestroyed() && /accounts\.google/.test(w.webContents.getURL()));
+      if (!pw) await new Promise((r) => setTimeout(r, 100));
     }
-    const dalClic = Date.now() - (wc._filoGestoVeroAlle || 0);
-    const st = { alle: wc._filoGestoAlle, ui: wc._filoGestoUiAlle, ora: Date.now() };
-    const r = await wc.executeJavaScriptInIsolatedWorld(999, [{ code: `chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)` }]);
-    return { dalClic, st, r };
-  });
+    if (!pw) return { nessuna: true };
+    const wc = pw.webContents;
+    for (let i = 0; i < 100; i++) {
+      try { if (await wc.executeJavaScriptInIsolatedWorld(999, [{ code: 'typeof chrome' }]) === 'object') break; } catch (_) {}
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const focus = pw.isFocused();
+    const visibile = pw.isVisible();
+    const r = await wc.executeJavaScriptInIsolatedWorld(999, [{ code: `chrome.runtime.sendMessage({ type: 'open_new_tab', url: ${JSON.stringify(u)} })` }]);
+    pw.blur?.();
+    const focus2 = pw.isFocused();
+    const r2 = await wc.executeJavaScriptInIsolatedWorld(999, [{ code: `chrome.runtime.sendMessage({ type: 'open_new_tab', url: ${JSON.stringify(u)} })` }]);
+    return { focus, visibile, r, focus2, r2 };
+  }, { altra });
   console.log(JSON.stringify(esito));
-  expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null))).toEqual(['Sathya', 'Filo']);
+  expect(esito.r).toBeTruthy();
 });
