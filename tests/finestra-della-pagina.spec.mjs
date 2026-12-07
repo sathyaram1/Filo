@@ -356,7 +356,7 @@ async function fuoriDaPaga(app, openTab, testServer, { ridisegna = false, dove, 
 // sia che il sito ascolti il clic sul pulsante sia che lo ascolti sull'intera pagina.
 for (const pagina of [false, true]) {
   for (const [cosa, dove] of [['sul totale', '#totale'], ['sul margine', '#riepilogo']]) {
-    test(`«paga» ridisegnato dopo il clic sull'etichetta${pagina ? ', col clic ascoltato dalla pagina,' : ''}: un clic ${cosa} del riepilogo lascia dietro il pagamento`, async ({ app, openTab, testServer }) => {
+    test(`«paga» ridisegnato dopo il clic sull'etichetta${pagina ? ', col clic ascoltato dalla pagina' : ''}: un clic ${cosa} del riepilogo lascia dietro il pagamento`, async ({ app, openTab, testServer }) => {
       await fuoriDaPaga(app, openTab, testServer, { ridisegna: true, primo: '#s', dove, pagina });
     });
   }
