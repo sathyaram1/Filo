@@ -489,11 +489,7 @@ function esc() {
 // `scelta`: { schermo, microfono, telecamera }. Ogni file tenuto finisce nei Download e nell'elenco degli scaricamenti.
 async function salva(mio, scelta) {
   if (st !== mio || mio.fase !== 'fine') return;
-  const presenti = { ...mio.presenti };
-  // Un file che sul disco non c'è (la telecamera non ha mai mandato un pezzo) non si offre e non si salva.
-  for (const s of ['schermo', 'telecamera']) if (presenti[s] && !esisteNonVuoto(path.join(mio.dir, `${s}.webm`))) presenti[s] = false;
-  if (presenti.microfono && !presenti.schermo && !presenti.telecamera && !esisteNonVuoto(path.join(mio.dir, 'microfono.webm'))) presenti.microfono = false;
-  const p = R.piano(scelta, presenti);
+  const p = R.daTenere(scelta, mio.presenti, byteDi(mio.dir));
   if (p.rifiuto) { invia('registra:errore', { frase: p.rifiuto }); return; }
   mio.fase = 'salva';
   const D = Downloads();
