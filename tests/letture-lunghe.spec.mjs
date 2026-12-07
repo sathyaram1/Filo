@@ -288,5 +288,5 @@ test('il seguito di un file dell\'Editor già letto fino in fondo: il modello sa
   const ultima = await ultimaRichiesta(app);
   expect(ultima).toContain(`[File dell'Editor tesi-2: è lungo ${testo.length} caratteri, e dal carattere ${testo.length} `
     + 'non c\'è altro da leggere: il file finisce prima.]');
-  expect(ultima).not.toContain('(vuoto)');
+  expect(ultima).not.toContain(`Caratteri da ${testo.length} a ${testo.length}`);
 });
