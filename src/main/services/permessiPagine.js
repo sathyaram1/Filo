@@ -367,6 +367,8 @@ function seguiGesti(wc) {
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
       wc._filoNavDaGesto = gestoRecente(wc) || Boolean(ereditato);
       wc._filoGestoAlle = 0; wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
+      // Anche il gesto per Filo resta alla pagina dove è nato: quella d'arrivo non lo eredita, né col segno (#1822.1).
+      wc._filoGestoUiAlle = 0; wc._filoPaginaDal = Date.now();
     });
     wc.on('did-navigate', () => { wc._filoNavDaGesto = false; });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
