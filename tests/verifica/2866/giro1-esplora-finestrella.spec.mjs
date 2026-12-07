@@ -83,7 +83,10 @@ test.describe('finestrella', () => {
     test.setTimeout(90_000);
     await preparaFinestrella(app, shell, openTab, testServer);
     await expect.poll(() => premi(app, [['H', ['alt']]], 'strato'), { timeout: 10000 }).toBe(true);
-    await expect.poll(() => app.evaluate(() => globalThis.__aiuti), { timeout: 5000 }).toEqual(['incognito:chiedi']);
+    const toccate = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .filter((w) => { const tm = w._filoTabs; const a = tm.tabs.find((t) => t.id === tm.activeId); return !!(a && a.view.webContents._filoScorciatoiaAlle); })
+      .map((w) => (w._filoIncognito ? 'incognito' : 'normale')));
+    await expect.poll(toccate, { timeout: 5000 }).toEqual(['incognito']);
   });
 
   test('Alt+H nella pagina del sito dentro la finestrella', async ({ app, shell, openTab, testServer }) => {
