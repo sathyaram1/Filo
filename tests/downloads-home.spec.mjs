@@ -147,6 +147,7 @@ async function apriServerLento() {
   return {
     base: `http://127.0.0.1:${srv.address().port}`,
     finisci() { for (const res of inCorso.splice(0)) if (!res.destroyed) res.end(Buffer.alloc(GROSSO - 64 * 1024, 1)); },
+    rompi() { for (const res of inCorso.splice(0)) res.destroy(); },
     async close() {
       try { srv.closeAllConnections?.(); } catch (_) {}
       await new Promise((r) => srv.close(r));
