@@ -4162,8 +4162,8 @@ class TabManager {
     // è ancora "sul" sito fallito per titolo, sessione salvata e ricarica.
     const userUrl = (raw) => this._urlUtente(raw, wc);
     wc.on('did-start-loading', () => {
-      // Un caricamento nuovo: la lettura del testo si rifà, una volta, per archivio e blocco geografico insieme.
-      if (tab._letturaTesto && tab._letturaTesto.wc === wc) tab._letturaTesto = null;
+      // La lettura del testo qui non si azzera: parte anche per un riquadro caricato dopo la pagina (#1812.1). Un
+      // documento nuovo la azzera in did-navigate, un indirizzo nuovo nella stessa pagina la rifà da sé.
       update({ loading: true });
     });
     wc.on('did-stop-loading', () => {
