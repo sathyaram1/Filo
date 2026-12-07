@@ -96,8 +96,9 @@ function parte(n) {
   return !vero(n) && s.display.startsWith('inline') && !puntatoreProprio(n, s);
 }
 
-// Premuto la prima volta `prima`, adesso `ora`: dentro `prima` è lo stesso pulsante salvo un altro pulsante in mezzo;
-// attorno lo è solo il riquadro più vicino a un suo pezzo, mai la pagina, la barra o il carrello che lo contengono.
+// Il ripiego per i siti che ascoltano il clic sull'intera pagina. Premuto la prima volta `prima`, adesso `ora`: dentro
+// `prima` è lo stesso pulsante salvo un altro pulsante in mezzo; attorno lo è solo il riquadro più vicino a un suo pezzo,
+// mai la pagina, la barra o il carrello che lo contengono.
 function stessoRiquadro(prima, ora) {
   if (prima === ora) return true;
   if (!prima || !ora) return false;
