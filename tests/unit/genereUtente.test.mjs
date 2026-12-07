@@ -232,7 +232,7 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
   for (const t of ['il file può essere salvato', 'deve essere spento', 'sei mesi fa', 'sei sotto il limite', 'sei in pausa',
     'il sito resta connesso', 'Google nelle schede resta collegato', 'l\'elenco mostra il sito che resta connesso',
     '[resta connesso] «no» non salvati', 'ti do il benvenuto', 'benvenuto:testo-di-altri', 'Pronto: aspetta il PC',
-    'Arrivata dopo troppi salti']) {
+    'Arrivata dopo troppi salti', 'come appena detto', 'dopo essere usciti tutti e due', 'per essere sicuri che']) {
     assert.doesNotMatch(t, GENERATE, t);
   }
 });
