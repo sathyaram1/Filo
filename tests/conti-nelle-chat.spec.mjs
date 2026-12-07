@@ -63,6 +63,7 @@ test('nell\'Aiuto della pagina un conto che il modello non chiude non si porta v
   await expect(bolla).toContainText('Il tè costa — €. Il pulsante per comprarlo si chiama Aggiungi.');
   await expect(aiuto.locator('.sn-sidebar')).not.toContainText('[[calc');
   await expect(aiuto.locator('.sn-sidebar')).not.toContainText('{"text"');
+  try { await aiuto.locator('.sn-sidebar').screenshot({ path: join(SHOTS, 'conti-aiuto-marker-mai-chiuso.png') }); } catch (_) {}
 });
 
 test('nella chat dell\'editor un conto che il modello non chiude non si porta via il resto della risposta', async ({ app, openTab }) => {
