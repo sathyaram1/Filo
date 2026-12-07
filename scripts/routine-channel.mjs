@@ -219,7 +219,7 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
 export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl = fetch, sleep = defaultSleep, entro = 0 } = {}) {
-  if (BASE === PRODUZIONE && fetchImpl === fetch && process.env.NODE_TEST_CONTEXT) {
+  if (BASE === PRODUZIONE && fetchImpl === FETCH_AL_CARICAMENTO && process.env.NODE_TEST_CONTEXT) {
     return { status: 0, body: { ok: false, reason: 'network', code: IN_PROVA, detail: 'niente server vero dentro una prova' }, forseArrivata: false, durataMs: 0 };
   }
   let last = { status: 0, body: { ok: false, reason: 'network' } };
