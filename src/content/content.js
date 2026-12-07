@@ -2302,11 +2302,12 @@
   }
 
   // #1813.1 — i riquadri che si riconoscono dal testo li nasconde la pagina: le regole le chiede a ogni pagina nuova.
+  // Parte prima che il preload carichi riquadroDaNascondere.js: il modulo si cerca alla risposta.
   function chiediRiquadriPerTesto() {
-    if (IS_SUBFRAME || PAGINA_DI_FILO || !self.SN_RIQUADRO_DA_NASCONDERE || !MSG.RIQUADRI_PER_TESTO) return;
+    if (IS_SUBFRAME || PAGINA_DI_FILO || !MSG.RIQUADRI_PER_TESTO) return;
     try {
       Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRI_PER_TESTO }))
-        .then((r) => { if (r && Array.isArray(r.regole)) self.SN_RIQUADRO_DA_NASCONDERE.nascondiPerTesto(r.regole); }, () => {});
+        .then((r) => { if (r && Array.isArray(r.regole) && r.regole.length) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(r.regole); }, () => {});
     } catch (_) {}
   }
 
