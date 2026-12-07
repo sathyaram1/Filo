@@ -124,6 +124,62 @@ test('un secondo «Annulla» non fa doppioni e dice che è già in lista; la pag
   assert.deepEqual(await idsTolte(), []);
 });
 
+// #1282.1 — la prima pagina di un giornale salvata e tolta ogni giorno non riempie le tolte di doppioni.
+test('salvata, tolta, risalvata e ritolta: fra le tolte compare una volta, e mentre è in lista non c\'è', async () => {
+  semina();
+  const url = 'https://giornale.example/';
+  const prima = await SP().save({ url, title: 'Prima pagina' });
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: prima.id });
+  const risalvata = await SP().save({ url, title: 'Prima pagina' });
+  assert.equal(risalvata.id, prima.id, 'riprende il suo id: l\'«Annulla» rimasto in chat la trova in lista');
+  assert.ok(!(await SP().listaTolte()).some((p) => p.url === url), 'in lista non sta anche fra le tolte');
+  assert.ok(!archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE].some((p) => p.url === url), 'e nemmeno nel file');
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: risalvata.id });
+  const tolte = (await SP().listaTolte()).filter((p) => p.url === url);
+  assert.equal(tolte.length, 1);
+  const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: tolte[0].id });
+  assert.equal(r.ok, true);
+  assert.equal(r.gia, undefined, '«Rimetti in lista» la rimette davvero, non dice che era già lì');
+  assert.equal((await SP().list()).filter((p) => p.url === url).length, 1);
+});
+
+test('i doppioni scritti prima nelle tolte si vedono una volta sola, e la pagina già in lista non si vede', async () => {
+  semina();
+  archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE] = [
+    { id: 'n2', url: 'https://giornale.example/', title: 'Giornale di oggi', toltaAt: '2026-09-03T10:00:00Z' },
+    { id: 'n1', url: 'https://giornale.example/', title: 'Giornale di ieri', toltaAt: '2026-09-02T10:00:00Z' },
+    { id: 'a-vecchia', url: 'https://sito.example/a', title: 'Pagina a', toltaAt: '2026-09-01T10:00:00Z' },
+  ];
+  assert.deepEqual(await idsTolte(), ['n2']);
+  // Alla scrittura dopo il file si pulisce.
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
+  assert.deepEqual(archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE].map((p) => p.id), ['b', 'n2']);
+});
+
+// L'«Annulla» in chat su una pagina che non si può più rimettere: lo dice, invece di far riprovare.
+test('tolta per sempre o uscita dal tetto, rimetterla risponde che non c\'è più; risalvata con un altro id, che è già in lista', async () => {
+  semina();
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
+  await chiedi(MSG.DIMENTICA_PAGINA_TOLTA, { id: 'b' });
+  const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b', url: 'https://sito.example/b' });
+  assert.equal(r.ok, false);
+  assert.equal(r.sparita, true);
+  assert.equal((await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b' })).sparita, true, 'riprovare dà lo stesso');
+
+  await SP().save({ url: 'https://sito.example/b', title: 'Pagina b' });
+  const dopo = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b', url: 'https://sito.example/b' });
+  assert.equal(dopo.ok, true);
+  assert.equal(dopo.gia, true);
+
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'c' });
+  archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE] = Array.from({ length: SAVED_PAGES_TOLTE_LIMIT }, (_, i) => ({
+    id: `t${i}`, url: `https://altra.example/${i}`, title: `Altra ${i}`,
+  }));
+  const fuori = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c', url: 'https://sito.example/c' });
+  assert.equal(fuori.ok, false);
+  assert.equal(fuori.sparita, true);
+});
+
 test('aprirla la toglie dalla lista ma non la mette fra le tolte; «per sempre» la toglie anche da lì', async () => {
   semina();
   await chiedi(MSG.CONSUME_SAVED_PAGE, { id: 'a' });
