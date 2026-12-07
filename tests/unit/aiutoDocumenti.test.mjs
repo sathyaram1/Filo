@@ -189,3 +189,40 @@ test('il bottone dell\'Aiuto passa dalla regola unica: un file di rete fuori dal
   assert.deepEqual(chiesti, [BOLLETTA, BOLLETTA, BOLLETTA]);
   Aiuto.configura({ fileDaAprire: (p) => require('../../src/main/services/documentiIndice.js').fileDaAprire(p) });
 });
+
+// #1822.1 — startDrag senza il tasto del mouse giù chiude Filo (visto su Linux): il trascinamento chiesto a pressione
+// (o da un sito che parla al posto dell'Aiuto) non parte; col tasto giù sulla scheda o sullo strato sì.
+test('il file dell\'Aiuto si trascina solo col tasto del mouse giù', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
+  const Permessi = require('../../src/main/services/permessiPagine.js');
+  const cartella = mkdtempSync(join(os.tmpdir(), 'filo-trascina-'));
+  const vero = join(cartella, 'bolletta.pdf');
+  writeFileSync(vero, '%PDF-1.4');
+  const elettrone = require.resolve('electron');
+  const prima = require.cache[elettrone];
+  require.cache[elettrone] = { id: elettrone, filename: elettrone, loaded: true, exports: { app: { getFileIcon: async () => ({ isEmpty: () => false }) } } };
+  try {
+    finto();
+    Aiuto.configura({ fileDaAprire: async () => vero });
+    const trascinati = [];
+    const wc = { ...scheda(), startDrag: (x) => trascinati.push(x.file) };
+    const { chiave } = (await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' })).candidati[0];
+
+    const senza = await Aiuto.trascina(wc, chiave);
+    assert.equal(senza.ok, false, 'senza il tasto giù non parte');
+    assert.match(senza.frase, /trascinalo da lì/);
+    assert.deepEqual(trascinati, []);
+
+    Permessi.gestoNelloStrato(wc, { type: 'mouseDown', button: 'left' });
+    assert.deepEqual(await Aiuto.trascina(wc, chiave), { ok: true }, 'col tasto giù sullo strato parte');
+    assert.deepEqual(trascinati, [vero]);
+
+    Permessi.gestoNelloStrato(wc, { type: 'mouseUp', button: 'left' });
+    assert.equal((await Aiuto.trascina(wc, chiave)).ok, false, 'rilasciato il tasto non parte più');
+    assert.equal(trascinati.length, 1);
+  } finally {
+    if (prima) require.cache[elettrone] = prima; else delete require.cache[elettrone];
+    Aiuto.configura({ fileDaAprire: (p) => require('../../src/main/services/documentiIndice.js').fileDaAprire(p) });
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
