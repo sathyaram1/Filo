@@ -1470,21 +1470,9 @@ function riprova(id, scope = '') {
   if (rec.state !== 'interrupted' && rec.state !== 'cancelled') {
     return { ok: false, error: 'Questo scaricamento non è fallito', ...elenco(scope) };
   }
-  // Si rifà il clic: dall'indirizzo cliccato (dopo un riavvio resta solo quello finale), con la pagina da cui partiva.
-  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo)) {
-    return { ok: false, error: 'Questo file non ha un indirizzo da cui riscaricarlo', ...elenco(scope) };
-  }
-  const ses = sessioneDi(rec);
-  if (!ses || typeof ses.downloadURL !== 'function') {
-    return { ok: false, error: 'Non sono riuscito a far ripartire lo scaricamento', ...elenco(scope) };
-  }
-  // Con la pagina da cui partiva, i byte li prende il main (#1684.1): a un download partito da qui Chromium toglie il
-  // Referer da ogni strada (intestazioni di downloadURL, onBeforeSendHeaders), e i siti protetti rispondono 403.
-  if (rec._pagina) {
-    require('./riprovaConPagina').riprova({ id: rec.id, scope: scopeOf(rec), ses, indirizzo, pagina: rec._pagina, nome: rec.filename });
-    return { ok: true, ...elenco(scope) };
-  }
+  const { errore, ses, indirizzo, conPagina } = rifacimento(rec, rec.id);
+  if (errore) return { ok: false, error: errore, ...elenco(scope) };
+  if (conPagina) return { ok: true, ...elenco(scope) };
   const k = chiaveRiprova(scope, indirizzo);
   riprove.set(k, (riprove.get(k) || []).concat(rec.id));
   // La riga riparte subito: il server può metterci un attimo a rispondere, e un clic senza effetto sembra rotto.
