@@ -1434,7 +1434,7 @@ test('#1314 — una parte che scrive o esegue tiene alto il livello', () => {
       '$x = { Remove-Item y }; gci | % $x',
       'foreach ($x in "a") { $x = "b"; gci $x }',          // la variabile del ciclo cambia: non si sa più cosa vale
       '"a" | % { $_ = "b"; gci $_ }',
-      // Una variabile della riga riassegnata vale ciò che ha ricevuto: chi la esegue o le scrive resta alto.
+      // Una variabile della riga riassegnata vale l'ultimo valore ricevuto: chi la esegue o le scrive resta alto.
       '$x = gci; $x = 2; $x | Remove-Item',
       '$x = "rm"; $x = "del"; & $x a',
       '$x = 1; $x = 2; Invoke-Expression $x',
