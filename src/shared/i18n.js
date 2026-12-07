@@ -972,6 +972,8 @@
     security_import_tetto_btn_senza: 'Importa e togli il limite',
     security_import_senza_chiavi: 'Le chiavi API non sono nell’archivio. Quelle salvate qui restano come sono.',
     security_import_proxy_senza_credenziali: 'Il proxy arriva senza utente e password: per usarlo, scrivi di nuovo a Filo il suo indirizzo intero.',
+    security_import_scorciatoia_resta: 'La scorciatoia di «%1» resta %2, quella dell’archivio non entra. %3',
+    security_import_scorciatoia_illeggibile: 'La scorciatoia di «%1» resta %2: quella dell’archivio non si legge.',
     security_import_nulla_perso: 'Nulla di ciò che hai ora viene cancellato: ',
     // %1 = "le pagine salvate più vecchie", "gli appunti copiati più vecchi"… già uniti
     security_import_escono_mie: 'Di ciò che hai ora escono solo %1, coi numeri qui sotto: ',
@@ -1139,7 +1141,6 @@
     schermo_pieno_file: 'un file del computer',
     schermo_pieno_senza_indirizzo: 'una pagina senza indirizzo',
     schermo_pieno_filo: 'una pagina di Filo',
-    schermo_pieno_menu_esci: 'Esci dallo schermo intero',
     schermo_pieno_menu_regola: 'Quanto resta questo avviso…',
   };
 

@@ -1516,6 +1516,23 @@ function riprova(id, scope = '') {
   return { ok: true, ...elenco(scope) };
 }
 
+// «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione da cui era arrivato (un file dell'incognito resta
+// lì), qualunque superficie lo chieda: la shell non ha la sessione della finestra (#2817.1).
+function riscarica(id, scope = '') {
+  const rec = recordIn(id, scope);
+  if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
+  if (rec.via === 'streaming') return riprova(id, scope);
+  const indirizzo = String(rec.url || '');
+  if (!/^https?:/i.test(indirizzo)) return { ok: false, error: 'Questo file non ha un indirizzo da cui riscaricarlo', ...elenco(scope) };
+  const ses = sessioneDi(rec);
+  try {
+    ses.downloadURL(indirizzo);
+  } catch (_) {
+    return { ok: false, error: 'Non sono riuscito a riscaricarlo', ...elenco(scope) };
+  }
+  return { ok: true, ...elenco(scope) };
+}
+
 // #588.8 — un file scaricato si trascina come da una cartella del sistema: su un campo per caricare file di un sito,
 // nella chat di Filo, sul desktop. `wc` è la superficie da cui parte il trascinamento.
 async function trascina(wc, id, scope = '') {
@@ -1822,6 +1839,7 @@ module.exports = {
   pause,
   resume,
   riprova,
+  riscarica,
   quandoRiprovaStreaming,
   trascina,
   trattieniChiusura,

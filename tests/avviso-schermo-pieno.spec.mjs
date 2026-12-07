@@ -220,7 +220,7 @@ test('il clic accanto alla pillola va alla pagina; quello sulla pillola esce, e 
   expect(Math.abs(y - (s.bounds.y - s.scheda.y + 2))).toBeLessThanOrEqual(1);
   expect((await stato(app)).contentFullscreen).toBe(true);
 
-  // Tasto destro sulla pillola: il menu di Filo, e «Esci dallo schermo intero» esce.
+  // Tasto destro sulla pillola: il menu di Filo, e «Esci da schermo intero», col nome dell'icona della barra (#2817.1), esce.
   const centro = { x: Math.round(s.bounds.width / 2), y: Math.round(s.bounds.height / 2) - 6 };
   await app.evaluate(({ BrowserWindow }, c) => {
     const v = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.schermoPieno.vista.webContents;
@@ -229,10 +229,10 @@ test('il clic accanto alla pillola va alla pagina; quello sulla pillola esce, e 
     v.sendInputEvent({ type: 'mouseUp', x: c.x, y: c.y, button: 'right', clickCount: 1 });
   }, centro);
   // A icone come il resto del tasto destro (#2555.4): uscire ha il disegno della barra a schermo intero.
-  const celle = await aspettaGriglia(app, ['Esci dallo schermo intero', 'Quanto resta questo avviso…']);
-  expect(celle.map((c) => c.detto)).toEqual(['Esci dallo schermo intero · R', 'Quanto resta questo avviso… · J']);
+  const celle = await aspettaGriglia(app, ['Esci da schermo intero', 'Quanto resta questo avviso…']);
+  expect(celle.map((c) => c.detto)).toEqual(['Esci da schermo intero · R', 'Quanto resta questo avviso… · J']);
   await fotoDelMenu(app, 'tests/.shots/menu-pillola-schermo-intero.png');
-  await scegli(app, 'Esci dallo schermo intero');
+  await scegli(app, 'Esci da schermo intero');
   await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
 
   // Il clic sulla pillola fa lo stesso.

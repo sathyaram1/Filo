@@ -4,9 +4,11 @@
 
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
@@ -16,6 +18,7 @@ import { EDITOR, apriDocConStrumenti, apriImpostazioni, seminaStrumenti, strumen
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
 const PREFERENZE = 'filo://preferences/preferences.html';
+const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 const TESTO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="testo">Una frase abbastanza lunga da poterla selezionare, spiegare e tradurre.</p>
@@ -300,6 +303,36 @@ test('#1265: rimesse tutte di serie, quella il cui tasto lo tiene un\'azione rim
   expect(detto).toContain('«Spiega»: Alt+E è già la scorciatoia di «Traduci»');
   expect(detto).toContain('«Traduci»: Alt+T è già in uso');
   expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
+});
+
+// #2817.1 — lo stesso conto a catena vale per un backup che le rimette di serie, e la conferma lo dice prima del sì.
+test('#2817.1: un backup che rimette di serie Spiega e Traduci lascia tutte e due dove sono, e la conferma dice perché', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  expect((await chiedi(app, 'Traduci: Alt+E')).executed).toBe(true);
+  await seminaStrumenti(app, ['word-count'], { 'word-count': { shortcut: 'Alt+T' } });
+  await expect.poll(() => app.evaluate(() => globalThis.SN_TASTI.rifiutoScorciatoiaFilo('translate-selection', 'Alt+T')?.tipo || '')).toBe('presa');
+
+  const cartella = cartellaTemporanea('filo-imp-scorciatoie-');
+  const zip = join(cartella, 'scorciatoie.zip');
+  // Il tema dice quando l'importazione è arrivata alle impostazioni.
+  writeFileSync(zip, buildExportZip({ settings: { theme: 'dark', scorciatoie: { 'explain-selection': '', 'translate-selection': '' } } }));
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
+  try {
+    const page = await openTab('filo://security/');
+    await page.locator('#sec-import-btn').scrollIntoViewIfNeeded();
+    await page.locator('#sec-import-btn').click();
+    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('scorciatoie.zip');
+    const testo = await confirmText(page);
+    expect(testo).toContain('La scorciatoia di «Traduci» resta Alt+E, quella dell’archivio non entra. Alt+T è già in uso');
+    expect(testo).toContain('La scorciatoia di «Spiega» resta Alt+Shift+E, quella dell’archivio non entra. Alt+E è già la scorciatoia di «Traduci»');
+    await page.screenshot({ path: join(SHOTS, 'import-scorciatoie-scartate.png') });
+    await clickConfirm(page, 'ok');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme), { timeout: 10_000 }).toBe('dark');
+    // Le due azioni restano su tasti diversi: nessuna finisce sul tasto dell'altra.
+    expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
 });
 
 test('#1265: mentre una riga aspetta i tasti, il primo clic su un\'altra riga o sul suo ↺ fa la sua cosa', async ({ app, openTab }) => {

@@ -859,8 +859,9 @@ class TabManager {
     try {
       const type = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
       this._broadcastToViews({ type, fullscreen: on });
-      // La shell cambia il quadrato in «Esci da schermo intero».
-      if (this.win && !this.win.isDestroyed() && !this.win.webContents.isDestroyed()) this.win.webContents.send('filo:broadcast', { type, fullscreen: on });
+      // Il quadrato fra le schede fa uscire: si chiama come l'azione, che la shell non ha (#2817.1).
+      const nomeUscita = globalThis.SN_I18N?.t?.(globalThis.SN_DISPOSIZIONE_ICONE?.ICONE?.fullscreen?.uscita?.etichetta || 'menu_exit_fullscreen');
+      if (this.win && !this.win.isDestroyed() && !this.win.webContents.isDestroyed()) this.win.webContents.send('filo:broadcast', { type, fullscreen: on, nomeUscita });
     } catch (_) {}
     return on;
   }

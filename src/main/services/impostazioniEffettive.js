@@ -428,6 +428,23 @@ try {
 } catch (_) {}
 globalThis.SN_PRONTEZZA_CAMBIATA = () => { avvisaSeLaProntezzaCambia().catch(() => {}); };
 
+// Quali scorciatoie di Filo di una mappa (già nella forma salvata: Ctrl vale Cmd anche su Mac) si scrivono, con la
+// regola a catena di «tutte di serie» (#1265): una scartata tiene il suo tasto, e quel tasto può fermarne un'altra
+// (#2817.1, un backup). Torna l'esito di SN_TASTI.applicaScorciatoieFilo; una voce illeggibile è scartata senza motivo.
+function scorciatoieDaScrivere(mappa) {
+  const T = globalThis.SN_TASTI;
+  const richiesto = {};
+  const illeggibili = [];
+  for (const a of T.AZIONI_FILO) {
+    if (!mappa || !Object.prototype.hasOwnProperty.call(mappa, a.id)) continue;
+    const v = mappa[a.id];
+    if (v == null || (typeof v === 'string' && v.length <= 80)) richiesto[a.id] = v || '';
+    else illeggibili.push([a.id, null]);
+  }
+  const esito = T.applicaScorciatoieFilo(richiesto);
+  return { ...esito, rifiutate: [...esito.rifiutate, ...illeggibili] };
+}
+
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
 // `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
 async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false } = {}) {
@@ -440,22 +457,9 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   // Una scorciatoia di Filo che non partirebbe mai non si salva: chi scrive (Preferenze, chat) l'ha già rifiutata col
   // perché, questo è il confine per tutte le altre strade (#842).
   if (partial && partial.scorciatoie && typeof partial.scorciatoie === 'object' && globalThis.SN_TASTI) {
-    const T = globalThis.SN_TASTI;
-    const tocca = (id) => Object.prototype.hasOwnProperty.call(partial.scorciatoie, id);
-    // Si confrontano con la mappa che risulterà (un backup può scambiarne due), non con quella di adesso.
-    const dopo = Object.fromEntries(T.AZIONI_FILO.map((a) => {
-      const v = tocca(a.id) ? partial.scorciatoie[a.id] : T.scorciatoiaFilo(a.id);
-      return [a.id, typeof v === 'string' && v ? v : a.serie];
-    }));
-    const buone = {};
-    for (const a of T.AZIONI_FILO) {
-      if (!tocca(a.id)) continue;
-      // Arriva già nella forma salvata (Ctrl vale Cmd anche su Mac): non si rilegge come una frase detta.
-      const v = partial.scorciatoie[a.id] || a.serie;
-      if (typeof v === 'string' && v.length <= 80 && !T.rifiutoScorciatoiaFilo(a.id, v, undefined, dopo)) buone[a.id] = T.valoreDaSalvare(a.id, v);
-      else console.warn('[Filo] scorciatoia non salvata', a.id, String(v).slice(0, 40));
-    }
-    partial = { ...partial, scorciatoie: buone };
+    const esito = scorciatoieDaScrivere(partial.scorciatoie);
+    for (const [id, r] of esito.rifiutate) console.warn('[Filo] scorciatoia non salvata', id, r && r.tipo);
+    partial = { ...partial, scorciatoie: esito.valori };
   }
   // La chiave OpenRouter propria si mette e si toglie da due posti
   // (Impostazioni e pagina Crediti, #629): se cambia, il rifiuto registrato
@@ -554,6 +558,7 @@ module.exports = {
   openWeightsBlockReason,
   AvvisiFuoriPolitica,
   applySettingsUpdate,
+  scorciatoieDaScrivere,
   resolveTheme,
   funzioneDi: actionLabelForSettings,
   erroreModello: modelConfigError,
