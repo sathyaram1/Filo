@@ -293,10 +293,11 @@
     renderOpenWeightsImpact();
   }
 
-  // Uguale al predefinito non è una scelta: si salva vuota, e la funzione resta a seguire l'owner.
-  async function salvaScelta(action, valore) {
-    const v = pulisci(valore);
-    const scelta = v && v !== pulisci(catenaPredefinita(action)) ? v : '';
+  // Si salva quello che salverebbe la chat (SN_CONST.sceltaDaSalvare), e la fila mostra quello che si è salvato.
+  async function salvaScelta(action, chain) {
+    const fila = pulisci(chain.getValue());
+    const scelta = window.SN_CONST.sceltaDaSalvare(fila, catenaPredefinita(action));
+    if (scelta && scelta !== fila) chain.imposta(scelta);
     if (scelta) inAttesa.delete(action);
     if (scelta === pulisci(ultimeScelte[action])) return;
     await scriviScelta(action, scelta);
