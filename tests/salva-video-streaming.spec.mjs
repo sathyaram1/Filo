@@ -76,6 +76,37 @@ test('dal tasto destro il video in streaming arriva nella cartella, col titolo d
   expect(readdirSync(dir).filter((n) => n.startsWith('.filo-video-'))).toEqual([]);
 });
 
+// #941.4 — Scelta la cartella mentre il video scende, la finestra dice il via con «Vedi nella home»; a fine corsa
+// «Scaricato» o l'errore prendono il posto di quell'avviso, senza affiancarlo. Il video resta a metà finché la prova
+// non lo lascia finire, così il via si vede di sicuro prima della fine.
+for (const [nome, titolo, erroreDopo, fine, azione] of [
+  ['arriva', 'Video col via', '', 'Scaricato: Video col via.mp4', 'Apri file'],
+  ['cade', 'Video che cade', 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>', 'La connessione non risponde', 'Riprova'],
+]) {
+  test(`un video in streaming dice che sta scendendo, e quando ${nome} resta un avviso solo`, async ({ shell, openTab, testServer, avvisi }) => {
+    test.setTimeout(60_000);
+    const lascia = join(base, `lascia-${nome}`);
+    rmSync(lascia, { force: true });
+    nuovoCaso({ titolo, pausaMs: 40, aspetta: lascia, ...(erroreDopo ? { erroreDopo } : {}) });
+    const page = await testServer.openReady(openTab, PAGINA);
+    await salvaDalMenu(page);
+
+    const vista = await avvisi();
+    const via = vista.locator('.shell-notif', { hasText: `Scaricamento avviato: ${titolo}.mp4` });
+    await expect(via).toBeVisible({ timeout: 15000 });
+    await expect(via.locator('.shell-notif-action', { hasText: 'Vedi nella home' })).toBeVisible();
+    expect((await elenco(shell)).find((x) => x.via === 'streaming').state).toBe('progressing');
+    if (!erroreDopo) await via.screenshot({ path: join(SHOTS, 'salva-video-streaming-via.png') });
+
+    writeFileSync(lascia, '');
+    const finito = vista.locator('.shell-notif', { hasText: fine });
+    await expect(finito).toBeVisible({ timeout: 15000 });
+    await expect(finito.locator('.shell-notif-action', { hasText: azione })).toBeVisible();
+    await expect(via).toHaveCount(0, { timeout: 1000 });
+    await expect(page.locator('.sn-toast', { hasText: /Video salvato|Non sono riuscito/ })).toHaveCount(0);
+  });
+}
+
 test('un video con limite d\'età dice perché non si salva, e da «Riprova» riparte nella stessa riga', async ({ app, shell, openTab, testServer, avvisi }) => {
   test.setTimeout(60_000);
   ilCaso({ errore: 'Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication.' });
