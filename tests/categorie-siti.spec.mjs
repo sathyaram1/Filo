@@ -399,16 +399,10 @@ test('#1811.1: «Apri comunque» su un sito di una piattaforma vale per quel sit
   test.setTimeout(60_000);
   await categorie(app, shell, VIOLENZA);
   await modelloPagine(app, ['uno.zohosites.com', 'due.zohosites.com'], 300);
-  rete.pagina('due.zohosites.com', '/', '<h1>SECONDO SITO</h1>');
-  for (const h of ['uno.mystrikingly.com', 'uno.godaddysites.com', 'uno.jimdofree.com', 'uno.weeblysite.com', 'uno.mybluehost.me']) {
-    rete.pagina(h, '/', '<h1>X</h1>');
-    await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}/`);
-  }
-  await shell.waitForTimeout(4000);
-  console.log('DBG', JSON.stringify(await schede(app)), JSON.stringify(await app.evaluate(() => globalThis.__catChiamate)));
-  await apri(app, shell, rete.pagina('uno.zohosites.com', '/', '<h1>PRIMO SITO</h1><a id="l" href="http://due.zohosites.com/">vicino</a>'));
+  rete.pagina('due.jimdofree.com', '/', '<h1>SECONDO SITO</h1>');
+  await apri(app, shell, rete.pagina('uno.jimdofree.com', '/', '<h1>PRIMO SITO</h1><a id="l" href="http://due.jimdofree.com/">vicino</a>'));
   let bloccata = null;
-  await expect.poll(() => { bloccata = app.windows().find((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('uno.zohosites.com')); return !!bloccata; }, { timeout: 12_000 }).toBe(true);
+  await expect.poll(() => { bloccata = app.windows().find((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('uno.jimdofree.com')); return !!bloccata; }, { timeout: 12_000 }).toBe(true);
   await bloccata.click('#err-retry');
   let primo = null;
   await expect.poll(async () => { primo = await finestraCon(app, 'PRIMO SITO'); return !!primo; }, { timeout: 10_000 }).toBe(true);
