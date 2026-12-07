@@ -193,9 +193,9 @@ test('il bottone dell\'Aiuto passa dalla regola unica: un file di rete fuori dal
 // #1822.1 — startDrag senza il tasto del mouse giù chiude Filo (visto su Linux): il trascinamento chiesto a pressione
 // (o da un sito che parla al posto dell'Aiuto) non parte; col tasto giù sulla scheda o sullo strato sì.
 test('il file dell\'Aiuto si trascina solo col tasto del mouse giù', async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
+  const { writeFileSync } = require('node:fs');
   const Permessi = require('../../src/main/services/permessiPagine.js');
-  const cartella = mkdtempSync(join(os.tmpdir(), 'filo-trascina-'));
+  const cartella = cartellaTemporanea('filo-trascina-');
   const vero = join(cartella, 'bolletta.pdf');
   writeFileSync(vero, '%PDF-1.4');
   const elettrone = require.resolve('electron');
