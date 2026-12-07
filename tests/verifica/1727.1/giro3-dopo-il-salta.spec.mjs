@@ -116,3 +116,12 @@ test('subito dopo il «Salta» di Filo, la copia chiesta col clic dal sito ospit
   expect(dopo, 'il clic cade nel secondo e mezzo dopo il «Salta»').toBeLessThan(1500);
   await expect.poll(() => page.evaluate(() => window.__copie), { timeout: 6000 }).toEqual(['si']);
 });
+
+test('controllo: senza nessun «Salta», la copia chiesta col clic dal sito ospite riesce', async ({ openTab, testServer, suYouTube }) => {
+  const dentro = suYouTube(testServer.html(LETTORE));
+  const page = await openTab(testServer.html(OSPITE(dentro), { pubblico: true }));
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+  await page.waitForTimeout(5500);
+  await page.locator('#copia').click();
+  await expect.poll(() => page.evaluate(() => window.__copie), { timeout: 6000 }).toEqual(['si']);
+});
