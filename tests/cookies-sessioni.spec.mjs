@@ -357,8 +357,8 @@ test('i riquadri srcdoc leggono GPC dal loro primo script', async ({ openTab, te
   <iframe id="toccato" srcdoc="${attr(dentro('toccato'))}"></iframe>
   <script>
     window.__s.toccatoDaFuori = String(document.getElementById('toccato').contentWindow.navigator.globalPrivacyControl);
-    var f = document.createElement('iframe'); f.srcdoc = ${JSON.stringify(dentro('script'))}; document.body.appendChild(f);
-    var g = document.createElement('iframe'); g.srcdoc = ${JSON.stringify(dentro('scriptToccato'))}; document.body.appendChild(g);
+    var f = document.createElement('iframe'); f.srcdoc = ${js(dentro('script'))}; document.body.appendChild(f);
+    var g = document.createElement('iframe'); g.srcdoc = ${js(dentro('scriptToccato'))}; document.body.appendChild(g);
     String(g.contentWindow.navigator.globalPrivacyControl);
   </script></body></html>`);
   const page = await openTab(url);
