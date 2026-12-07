@@ -86,9 +86,73 @@ test('la bacheca non dà un genere a chi ha fatto l\'accesso (#2778)', () => {
 
 // Fra «» scrive l'utente: lì il genere è il suo.
 const senzaCitate = (t) => String(t || '').replace(/«[^»]*»/g, '«»');
-const letterali = (s) => [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`|"([^"\n]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
-test('i testi fissi dell\'accesso ai siti non danno un genere all\'utente (#2817)', () => {
+// Frasi rivolte al modello, o che l'utente rivolge a Filo: il genere lì è quello di Filo. Ognuna deve esistere ancora.
+const A_FILO = {
+  'src/shared/chatErrors.js': ['da dove ti sei interrotto'],
+  'src/content/popup.js': ['da dove ti sei interrotto'],
+  'src/content/sidebar.js': ['da dove ti eri fermato'],
+  'src/pages/dashboard/dashboard.js': ['da dove ti eri fermato'],
+  'src/shared/constants.js': ['anche se non sei sicuro', 'o non ne sei sicuro', 'solo se sei sicuro'],
+};
+
+// Ogni testo fisso dei sorgenti: le stringhe dei .js (una somma di pezzi letta intera, perché una frase spezzata su due
+// righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti.
+function testiDeiSorgenti() {
+  const file = [];
+  const giu = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'vendor') giu(p); } else file.push(p);
+    }
+  };
+  giu(join(ROOT, 'src'));
+  giu(join(ROOT, 'transparency'));
+  const out = [];
+  const daJs = (rel, sorgente, riga0 = 0) => {
+    const sf = ts.createSourceFile(rel, sorgente, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    const dove = (n) => `${rel}:${riga0 + sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}`;
+    const testo = (n) => (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text
+      : ts.isTemplateExpression(n) ? [n.head.text, ...n.templateSpans.map((s) => s.literal.text)].join(' ') : null);
+    const somma = (n) => (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken);
+    const pezzi = (n) => (somma(n) ? [...pezzi(n.left), ...pezzi(n.right)] : ts.isParenthesizedExpression(n) && somma(n.expression) ? pezzi(n.expression) : [n]);
+    const visita = (n) => {
+      const parti = somma(n) ? pezzi(n) : [n];
+      if (parti.some((x) => testo(x) != null)) {
+        out.push([dove(n), rel, parti.map((x) => testo(x) ?? ' ').join('')]);
+        for (const x of parti) {
+          if (testo(x) == null) visita(x);
+          else if (ts.isTemplateExpression(x)) for (const s of x.templateSpans) visita(s.expression);
+        }
+        return;
+      }
+      ts.forEachChild(n, visita);
+    };
+    visita(sf);
+  };
+  for (const p of file) {
+    const rel = relative(ROOT, p).split('\\').join('/');
+    const s = readFileSync(p, 'utf8');
+    if (p.endsWith('.js')) daJs(rel, s);
+    else if (p.endsWith('.html')) {
+      const h = s.replace(/<!--[\s\S]*?-->/g, ' ');
+      for (const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) daJs(rel, m[1], h.slice(0, m.index).split('\n').length - 1);
+      const corpo = h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+      for (const m of corpo.matchAll(/>([^<>]+)</g)) out.push([rel, rel, m[1]]);
+      for (const m of corpo.matchAll(/\s[\w-]+="([^"]*)"/g)) out.push([rel, rel, m[1]]);
+    } else if (p.endsWith('.md')) {
+      s.split('\n').forEach((t, i) => out.push([`${rel}:${i + 1}`, rel, t]));
+    } else if (p.endsWith('.json')) {
+      const tutte = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(tutte) : []);
+      for (const t of tutte(JSON.parse(s))) out.push([rel, rel, t]);
+    }
+  }
+  return out;
+}
+
+const DAI_SORGENTI = testiDeiSorgenti();
+
+test('nessun testo fisso di Filo dà un genere all\'utente (#2817)', () => {
   for (const f of ['i18n.js', 'preferences.js', 'cambi.js', 'menuLinguetta.js', 'disposizioneIcone.js', 'capabilities.js']) {
     require(join(ROOT, 'src', 'shared', f));
   }
