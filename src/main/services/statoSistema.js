@@ -1209,6 +1209,7 @@ module.exports = {
   ...api,
   guardiaPeriodica,
   GUARDIA_PERIODICA_MS,
+  LETTURA_RADA_MS,
   GIRO_MS,
   VEGLIA_MS,
   VECCHIO_MS,
