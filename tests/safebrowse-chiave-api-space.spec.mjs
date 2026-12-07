@@ -1,13 +1,15 @@
 // #729.1 — Uno Space di Hugging Face che chiede solo una chiave API ha l'avviso leggero, in basso, che non copre la
 // pagina (decisione provvisoria D-369); uno che chiede la password dell'account, o la chiave accanto a una password,
-// resta sotto l'avviso a pagina piena.
+// resta sotto l'avviso a pagina piena, anche quando la password compare dopo, dietro un pulsante.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
 import { copertura } from './helpers/avvisoSito.mjs';
-import { finite } from './helpers/sitiConNomi.mjs';
+import { finite, clicVero } from './helpers/sitiConNomi.mjs';
 
 const CHIAVE = '<title>Chat con GPT</title><h1>Chat</h1><label>OpenAI API key <input type="password" id="k" style="width:300px" placeholder="sk-..."></label><button>Avvia</button>';
+const POI_PASSWORD = '<title>Chat con GPT</title><h1>Chat</h1><label>OpenAI API key <input type="password" id="k" style="width:300px"></label>'
+  + '<button id="entra" onclick="this.insertAdjacentHTML(\'afterend\', \'<label>Password <input type=password id=p></label>\')">Entra col tuo account</button>';
 const ACCOUNT = '<title>Accesso</title><h1>Posta</h1><label>Email <input id="e"></label><label>Password <input type="password" id="p"></label><button>Accedi</button>';
 const ENTRAMBE = '<title>Tutte e due</title><label>OpenAI API key <input type="password" id="k"></label><label>Password <input type="password" id="p"></label>';
 const SPAZIO = (nome) => `<h1>${nome}</h1><iframe src="https://qualcuno-${nome}.hf.space/?__theme=light" width="600" height="400"></iframe>`;
