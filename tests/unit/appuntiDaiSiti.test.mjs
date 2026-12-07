@@ -151,7 +151,7 @@ test('il tasto destro vero sulla pagina vale come menu aperto anche se il sito a
   assert.equal(await leggi(s), true, 'il tasto del menu sulla tastiera');
 });
 
-test('un mittente senza finestra non legge; una finestra aperta da un sito legge solo se si vede e la si usa', async () => {
+test('un mittente senza finestra non legge; una finestra aperta da un sito legge solo se si vede', async () => {
   assert.equal(Appunti.mittenteInVista({ url: 'https://sito.example/' }), false);
   const popup = (visibile, ridotta, attiva = true) => ({
     tab: null, wc: {}, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva },
