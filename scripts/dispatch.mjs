@@ -1529,6 +1529,36 @@ export function esitoDelPassaggio(r, stato) {
   return `→ ${stato} NON registrato (${(r && motivoRifiuto(r)) || 'nessuna risposta'})`;
 }
 
+/**
+ * La fermata di un lavoro il cui ramo non c'è più (`positionOnBranch` permanent): `design` col motivo `branch` e la
+ * domanda per l'owner, che il server vuole da chi si ferma (#1790). La fermata slega il ramo sparito, così «riprendi»
+ * riparte da capo come primo lavoro (#2960). PURA.
+ */
+export function fermataRamoSparito(bucket, messaggio) {
+  const id = String((bucket && bucket.id) || '');
+  const ramo = String((bucket && bucket.branch) || '');
+  return {
+    status: 'design', reason: 'branch',
+    notes: "La lavorazione automatica non può proseguire: il lavoro già fatto su questa modifica non si trova più, quindi non c'è niente da cui ripartire.",
+    domanda: {
+      titolo: 'Il lavoro già fatto su questa richiesta non si trova più',
+      priorita: 'importante',
+      contesto: 'Il lavoro su questa richiesta era stato salvato, ma adesso non si trova più: la lavorazione automatica non ha niente da cui ripartire.',
+      problema: 'Si può rifare il lavoro da capo, oppure lasciar perdere la richiesta. Scegli quale strada prendere.',
+      opzioni: [
+        { testo: 'Rifarlo da capo', pro: 'La richiesta arriva comunque agli utenti.', contro: 'Si paga di nuovo il lavoro già fatto una volta.', azione: { tipo: 'riprendi', feedbackId: id } },
+        { testo: 'Archiviarlo', pro: 'Non costa altro lavoro.', contro: 'La richiesta non arriva agli utenti; si può ripristinare dagli archiviati.', azione: { tipo: 'archivia', feedbackId: id } },
+      ],
+      consiglio: { opzione: 0, perche: 'La richiesta era già stata giudicata da fare: rifarla costa un primo lavoro e la porta agli utenti.' },
+      collegamenti: [{ tipo: 'feedback', id }],
+      notePerAgenti: `dispatch non trova il ramo ${ramo || '(nessuno)'}: ${String(messaggio || '').slice(0, 600)}. `
+        + 'Un ramo mai spinto lo slega da sé il server alla presa del lavoro (#2960); qui arriva un ramo sparito dopo delle spinte, '
+        + 'o uno che il server non ha potuto controllare. Alla fermata il server toglie il ramo dal feedback e lo tiene in ramoSlegato: '
+        + 'con «riprendi» il lavoro riparte da main come primo lavoro, che dice la ripartenza persa (#2516).',
+    },
+  };
+}
+
 /** Una consegna di `--record-*` non registrata per un guasto, con l'istruzione sola dei casi che ce l'hanno. PURA. */
 export function consegnaNonRegistrata(cosa, sent) {
   return { rejected: true, serverDown: true, message: testoGuasto(cosa, sent), sospesa: (sent && sent.sospesa) || '' };
