@@ -366,7 +366,7 @@
     el.addEventListener('focusin', () => { if (tempo) { tempo.annulla(); tempo = null; } });
     el.addEventListener('focusout', (e) => {
       if (chiuso || el.contains(e.relatedTarget)) return;
-      tempo = P.tempoAvviso(7000, chiudi);
+      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
     });
     P.mountToast(el, { sticky: true, chiudi });
     requestAnimationFrame(() => el.classList.add('sn-toast-visible'));
