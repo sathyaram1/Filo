@@ -646,7 +646,7 @@
         if (lunghe.has(area)) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
-      aggiorna(false);
+      aggiorna();
     }
     // Una richiesta respinta dal sito che porta un testo già uscito dalla casella (svuotata dalla pagina, o il dialogo
     // chiuso): quel testo non è arrivato, e torna a proteggere la scheda finché una richiesta riuscita non lo porta.
@@ -667,7 +667,7 @@
       }
       // Un dialogo chiuso il cui nome il sito ha respinto: la pagina che lo mostra non basta più a dirlo arrivato.
       for (const o of orfani) if (o.dialogo && porta(inviato, o.t, o.righe)) o.dialogo = null;
-      aggiorna(false);
+      aggiorna();
       mandaImpronte();
     }
     function impronta(s) {
@@ -748,7 +748,7 @@
         adotta(null);
         ricomparsi();
         fotografaDialoghi();
-        aggiorna(false);
+        aggiorna();
         mandaImpronte();
       }, 400);
     }
@@ -845,7 +845,7 @@
           azione = (e.submitter && e.submitter.getAttribute('formaction')) || '';
         } catch (_) {}
         if (conTesto) segnalaInvio(form, dest, azione);
-        aggiorna(false);
+        aggiorna();
         mandaImpronte();
       }, 0);
     }
@@ -1007,7 +1007,7 @@
       aree.set(attivo, attivo.isContentEditable ? '' : attivo.defaultValue);
       if (attivo.isContentEditable || attivo.tagName.toUpperCase() === 'TEXTAREA') lunghe.add(attivo);
     }
-    if (aree.size) { aggiorna(false); mandaImpronte(); }
+    if (aree.size) { aggiorna(); mandaImpronte(); }
 
     osserva(window);
     // Pagina tornata dalla cache di navigazione: per il main è un documento nuovo.
