@@ -107,6 +107,7 @@
   // Perché una traccia manca, in parole, e se c'è un posto dove concederla. `motivo`: 'permesso' | 'assente' | 'errore'.
   function fraseTraccia(traccia, motivo, piattaforma) {
     const nome = traccia === 'telecamera' ? 'la telecamera' : traccia === 'microfono' ? 'il microfono' : 'lo schermo';
+    if (motivo === 'vuota') return `${nome[0].toUpperCase()}${nome.slice(1)} non ha fatto in tempo a registrare niente.`;
     if (motivo === 'assente') return traccia === 'schermo' ? 'Non trovo uno schermo da registrare.' : `Non trovo ${nome}: registro senza.`;
     if (motivo === 'permesso') {
       const dove = piattaforma === 'darwin' ? ' Si concede in Impostazioni di sistema → Privacy e sicurezza.'
