@@ -577,3 +577,70 @@ test('con l\'accesso in attesa, il clic sull\'icona del profilo riporta davanti 
   expect(voci, 'il menu dell\'attesa resta com\'è').toEqual(expect.arrayContaining(['Lascia stare']));
   expect(await app.evaluate(() => globalThis.__aperture.length), 'il browser di sistema non si riapre per il clic').toBe(0);
 });
+
+const tornaAllaScheda = (app) => app.evaluate(() => {
+  const M = process.getBuiltinModule('module');
+  const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
+  return M._cache[k].exports.tornaAllaScheda();
+});
+
+// #1806.1 — una ricerca scritta nella barra della scheda d'accesso va su Google (qui: un'altra pagina del sito
+// d'accesso), e da lì l'utente apre un risultato: la scheda è sua anche se il risultato l'ha aperto un link.
+async function cercaEApriRisultato(app, shell, testServer, pagina) {
+  const risultato = testServer.html('<title>Risultato</title><p>un articolo</p>').replace('127.0.0.1', 'blocked.test');
+  const ricerca = testServer.html(`<title>Ricerca</title><a id="r" href="${risultato}">Primo risultato</a>`, { pubblico: true });
+  const [scheda] = await schedeSu(app, pagina);
+  await shell.evaluate(([id, u]) => window.filoShell.tabs.navigate(id, u), [scheda.id, ricerca]);
+  await (await paginaDi(app, ricerca, '')).locator('#r').click();
+  await expect.poll(() => schedeSu(app, risultato).then((s) => s.length)).toBe(1);
+  return { scheda, risultato };
+}
+
+test('una ricerca nella scheda d\'accesso e un risultato aperto: la scheda è dell\'utente e resta quando l\'accesso scade', async ({ app, shell, testServer }) => {
+  // I dieci minuti dell'attesa dell'accesso, accorciati.
+  await app.evaluate(() => {
+    const vero = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms, ...a) => vero(fn, ms === 10 * 60 * 1000 ? 3000 : ms, ...a);
+  });
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const { scheda, risultato } = await cercaEApriRisultato(app, shell, testServer, pagina);
+  expect(await tornaAllaScheda(app), 'il clic sul profilo riporterebbe davanti il risultato come se fosse Google').toBe(false);
+  expect((await esito(shell)).code).toBe('scaduto');
+  await new Promise((r) => setTimeout(r, 800));
+  expect(await esiste(app, scheda.id), 'la scheda col risultato si è chiusa da sola').toBe(true);
+  expect((await schedeSu(app, risultato)).length).toBe(1);
+});
+
+test('una ricerca nella scheda d\'accesso e un risultato aperto: chiuderla non annulla l\'accesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const { scheda } = await cercaEApriRisultato(app, shell, testServer, pagina);
+  await shell.evaluate(() => { window.__chiuso = null; window.__esito.then((r) => { window.__chiuso = r; }); });
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), scheda.id);
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await shell.evaluate(() => window.__chiuso), 'una scheda qualunque chiusa dà l\'accesso per annullato').toBe(null);
+});
+
+test('il login dell\'azienda che non si carica: la pagina d\'errore resta dell\'accesso, che torna davanti e chiusa si annulla', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  // Il login dell'azienda fuori dalla rete dell'ufficio: la connessione viene rifiutata.
+  const google = await paginaDi(app, pagina);
+  await google.evaluate(() => { location.href = 'http://blocked.test:9/sso'; });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, id) => {
+    const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === id);
+    try { return t ? t.view.webContents.getURL() : 'chiusa'; } catch (_) { return ''; }
+  }, scheda.id), { timeout: 10_000 }).toMatch(/^filo:/);
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://history/history.html'));
+  await expect.poll(() => attiva(app)).not.toBe(scheda.id);
+  expect(await tornaAllaScheda(app), 'il clic sul profilo non riporta più la scheda dell\'accesso').toBe(true);
+  await expect.poll(() => attiva(app)).toBe(scheda.id);
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), scheda.id);
+  const r = await esito(shell);
+  expect(r.code, 'chiusa la scheda dell\'accesso, l\'accesso resta in attesa').toBe('annullato');
+});
