@@ -129,7 +129,7 @@
     if (!p) { flash('Percorso non disponibile'); return; }
     try {
       await navigator.clipboard.writeText(p);
-      flash('Percorso copiato');
+      flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
     } catch (_) {
       // Ripiego per contesti senza clipboard API.
       try {
