@@ -24,7 +24,7 @@ async function apriSito() {
 <iframe srcdoc="${attr(annidato)}"></iframe>
 <script>
   const a = document.createElement('iframe');
-  a.srcdoc = ${JSON.stringify(SCRIPT_FIGLIO('creatoPrima'))};
+  a.srcdoc = ${js(SCRIPT_FIGLIO('creatoPrima'))};
   document.body.appendChild(a);
   const b = document.createElement('iframe');
   document.body.appendChild(b);
