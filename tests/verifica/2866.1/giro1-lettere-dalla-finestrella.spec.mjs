@@ -115,8 +115,7 @@ test('r1 il box del doppio Ctrl aperto dalla finestrella, chiuso con Esc, lascia
   });
   await new Promise((r) => setTimeout(r, 1000));
   const dopo = await chi();
-  console.log('FUOCO', JSON.stringify({ prima, durante, dopo }));
-  expect({ prima, dopo }).toEqual({ prima: 'finestrella', dopo: 'finestrella' });
+  expect({ prima, durante, dopo }).toEqual({ prima: 'finestrella', durante: 'box di finestrella', dopo: 'finestrella' });
 });
 
 test('dal box aperto col doppio Ctrl nella finestrella, A e F non toccano la finestra dietro', async ({ app, shell, openTab, testServer }) => {
