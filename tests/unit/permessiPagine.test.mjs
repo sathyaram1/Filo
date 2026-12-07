@@ -547,6 +547,7 @@ test('#1727.1 — mezzo secondo dopo il clic di Filo, il clic dell\'utente altro
     ora += 500;
     wc.emetti('input-event', {}, { type: 'mouseDown', x: 700, y: 90 });
     assert.equal(Permessi.gestoRecente(wc), true, 'il main vede il clic dell\'utente sulla pagina');
+    assert.equal(Permessi.attivazioneDiFilo(wc), false, 'schermo intero e appunti tornano al sito');
     assert.equal(Permessi.inputDellUtente(wc, { type: 'mouseDown', x: 700, y: 90 }), true);
     assert.equal(Permessi.inputDellUtente(wc, { type: 'mouseDown', x: 41, y: 32 }), false, 'nel punto di Filo è il suo');
     assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 700, y: 90 }), true, 'il preload lo riferisce come gesto');
