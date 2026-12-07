@@ -2746,7 +2746,7 @@ class TabManager {
     const vivo = () => tab._giroIcona === giro && !!tab.view && tab.view.webContents === wc && !wc.isDestroyed();
     let pagina = '';
     try { pagina = wc.getURL() || ''; } catch (_) {}
-    // Se l'icona non arriva, una voce nata dalla scheda chiude o salvata la chiede a questi indirizzi (iconeVecchie.js).
+    // Se l'icona non arriva, una voce nata dalla scheda chiusa o salvata la chiede a questi indirizzi (iconeVecchie.js).
     tab._iconeDichiarate = { pagina, lista };
     const interna = /^filo:/i.test(pagina);
     IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato }) => {
