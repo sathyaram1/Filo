@@ -1194,6 +1194,7 @@ function loadScripts() {
 function start() {
   injectStyles();
   loadScripts();
+  try { pezziAperti?.segui(); } catch (_) {}
   // I moduli girano nel mondo isolato: il DOM è l'unico posto da cui i test
   // possono vedere che si sono caricati.
   try {
