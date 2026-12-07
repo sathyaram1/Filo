@@ -1027,14 +1027,14 @@ function provaRiparazioni(candidate, shaPrima, root, { fuori = [], ...opz } = {}
   }
   const lista = [...conSegno.keys()];
   if (!lista.length) return { riparate, perche };
-  const corri = (prove, sha, etichetta, codice, titolo) => corriCome(prove, sha, root, {
-    ...opz, perCaso: true, etichetta: `${process.pid}-${etichetta}`, codice, titolo, fuori, aiutiDi: shaPrima,
+  const corri = (prove, sha, codice, titolo) => corriCome(prove, sha, root, {
+    ...opz, perCaso: true, codice, titolo, fuori, aiutiDi: shaPrima,
   });
-  const dopo = corri(lista, 'HEAD', 'riparata', '', 'Le prove del giro riparate, come sono adesso, sul codice nuovo:');
+  const dopo = corri(lista, 'HEAD', '', 'Le prove del giro riparate, come sono adesso, sul codice nuovo:');
   const verdi = dopo.motivo ? [] : lista.filter((f) => !dopo.esiti.get(f)?.rossa);
   const vuoto = { esiti: new Map(), motivo: '' };
-  const prima = verdi.length ? corri(verdi, shaPrima, 'com-era', shaPrima, 'E sul codice della critica, com\'erano:') : vuoto;
-  const nuovaPrima = verdi.length && !prima.motivo ? corri(verdi, 'HEAD', 'com-e', shaPrima, 'E sul codice della critica, come sono adesso:') : vuoto;
+  const prima = verdi.length ? corri(verdi, shaPrima, shaPrima, 'E sul codice della critica, com\'erano:') : vuoto;
+  const nuovaPrima = verdi.length && !prima.motivo ? corri(verdi, 'HEAD', shaPrima, 'E sul codice della critica, come sono adesso:') : vuoto;
   for (const [f, motivo] of conSegno) {
     const guasto = dopo.motivo || (verdi.includes(f) && (prima.motivo || nuovaPrima.motivo));
     const no = guasto ? `non sono riuscito a provarla: ${guasto}` : esitoRiparazione({
