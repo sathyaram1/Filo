@@ -117,14 +117,15 @@ async function getEffectiveSettings() {
 // I modelli delle funzioni come girano adesso, per chi li racconta (LEGGI_IMPOSTAZIONI, il registro per la chat): le
 // catene in uso, quelle scelte sopra i Modelli predefiniti che valgono davvero, e il registro che le risolve.
 async function modelliInUso() {
-  const settings = await Storage.getSettings();
-  const eff = withDefaults(settings);
+  return modelliInUsoDa(await Storage.getSettings());
+}
+function modelliInUsoDa(settings, eff = withDefaults(settings)) {
   const predefiniti = settings.useDefaultModels !== false;
   const scelti = {};
   if (predefiniti) {
     for (const [azione, catena] of Object.entries(settings.modelliScelti || {})) {
       const refs = SN_CONST.parseModelRefs(catena);
-      if (refs.length && refs.join(', ') === String((eff.models || {})[azione] || '')) scelti[azione] = refs.join(', ');
+      if (refs.length && refs.join(', ') === SN_CONST.parseModelRefs((eff.models || {})[azione]).join(', ')) scelti[azione] = refs.join(', ');
     }
   }
   return { modelli: eff.models || {}, scelti, predefiniti, registro: eff.modelRegistry || {}, settings: eff };
@@ -138,15 +139,11 @@ function modelForAction(settings, action) {
 }
 
 // Errore di CONFIGURAZIONE scritto per l'utente: quale funzione non parte, perché e dove
-// si imposta. Il nome è quello che l'utente legge nelle Opzioni, dove il messaggio manda.
+// si imposta. Il nome è quello della griglia delle Opzioni, dove il messaggio manda: lo dà la griglia.
 function actionLabelForSettings(action) {
   try {
-    const rows = globalThis.SN_MODEL_CHAIN?.actionLabels?.() || [];
-    const row = rows.find(([a]) => a === action);
-    if (row) {
-      const label = I18n.t(row[1]);
-      if (label && label !== row[1]) return label;
-    }
+    const nome = globalThis.SN_MODEL_CHAIN?.etichetta?.(action);
+    if (nome && nome !== action) return nome;
   } catch (_) {}
   return (SN_CONST.actionLabel && SN_CONST.actionLabel(action)) || action || '';
 }
