@@ -48,7 +48,6 @@ async function inizioDaRete(wc, url, pagina) {
     const p = PageText.estrai(testo, { url });
     return { titolo: p.titolo, descrizione: p.descrizione, rating: p.rating, testo: p.testo };
   } catch (_) {
-    (globalThis.__DBG = globalThis.__DBG || []).push({ url, pagina, e: String(_ && _.message), wcUrl: (() => { try { return wc.getURL(); } catch (x) { return 'x'; } })() });
     return null;
   } finally { clearTimeout(t); }
 }
