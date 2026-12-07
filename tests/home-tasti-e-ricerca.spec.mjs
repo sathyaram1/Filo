@@ -386,6 +386,33 @@ test('cliccato subito e poi un tremito sul risultato, l’elenco nuovo non spost
   await expect(page.locator('.dash-bubble-user', { hasText: titolo })).toBeInViewport();
 });
 
+// #2821.2 — stessa causa: le frecce che scorrono l'elenco portano un altro risultato sotto il puntatore fermo.
+test('le frecce che scorrono l’elenco sotto il puntatore fermo lasciano al centro il risultato delle frecce', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: 2500 } }));
+  const page = await casa(app);
+  await tasto(page, 'cerca').click();
+  await page.locator('#cercaInput').fill('riempitivo');
+  await expect(page.locator('#cercaRisultati .dash-cerca-msg').nth(4)).toBeVisible();
+  const pannello = page.locator('#cercaRisultati');
+  const p = await pannello.boundingBox();
+  await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.__vai = [];
+    const C = window.SN_DASH_CODA;
+    const o = C.vaiA;
+    C.vaiA = (a) => { window.__vai.push(a.chat); return o(a); };
+  });
+  for (let n = 0; n < 45 && (await pannello.evaluate((x) => x.scrollTop)) === 0; n++) await page.keyboard.press('ArrowDown');
+  expect(await pannello.evaluate((x) => x.scrollTop), 'le frecce hanno fatto scorrere l’elenco').toBeGreaterThan(0);
+  const scelta = await page.locator('#cercaRisultati .dash-cerca-voce.scelta').evaluate((b) => b._risultato.chat);
+  await page.waitForTimeout(600);
+  const vai = await page.evaluate(() => window.__vai);
+  expect(vai[vai.length - 1], 'al centro resta il risultato scelto con le frecce').toBe(scelta);
+});
+
 // #2821.1 — la scelta ferma il seguire solo fino alla lettera dopo, o alla frase chiesta a parole.
 test('dopo una scelta, una lettera nuova o «cerca nel filo …» rimettono il centro a seguire la ricerca', async ({ app }) => {
   test.setTimeout(60_000);
