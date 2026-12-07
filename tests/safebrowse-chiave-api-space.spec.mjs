@@ -89,6 +89,17 @@ test('uno Space con la sola chiave API che dopo un pulsante chiede la password d
   await clicVero(app, '#entra');
   const t0 = Date.now();
   await clicVero(app, '#p');
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const tm = w._filoTabs; const orig = tm.safebrowseGet.bind(tm);
+    globalThis.__dbg = []; tm.safebrowseGet = (...a) => { const r = orig(...a); globalThis.__dbg.push([a[1], a[2], r && r.level]); return r; };
+  });
+  await new Promise((ok) => setTimeout(ok, 3000));
+  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)));
+  console.log('DBG2', JSON.stringify(await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents.executeJavaScript('[!!document.querySelector("#p"), document.activeElement && document.activeElement.id, document.body.innerHTML.length]');
+  })));
   await expect.poll(() => livello(app), { timeout: 12_000 }).toBe('sospetto');
   await expect.poll(async () => (await copertura(app)).coperta, { timeout: 5000 }).toBe(true);
   console.log(`[misura] avviso pieno dopo la password comparsa: ${Date.now() - t0} ms`);
