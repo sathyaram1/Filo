@@ -872,7 +872,7 @@ module.exports = function register(on, ctx) {
     });
     if (v.ok) return { ok: true, verdict: 'ok' };
     const verdict = v.motivo === 'host' ? v.reason : v.motivo;
-    return { ok: true, verdict, hosts: v.excluded || [], warning: Parte.frase(v, label, msg.action) };
+    return { ok: true, verdict, hosts: v.excluded || [], warning: Parte.frase(v, label, msg.action), ...(v.incerto ? { incerto: true } : {}) };
   });
 
   // La chiave è di chi usa Filo: la sua o la personale dei crediti, non quella di fabbrica.
