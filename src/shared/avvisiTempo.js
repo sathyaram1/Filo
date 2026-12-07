@@ -234,6 +234,12 @@
     };
   }
 
+  // Una conferma «Copiato» scritta al posto del testo di un tasto o di una riga: il tempo è quello che promettono le
+  // Preferenze, uguale in ogni pagina.
+  function conferma(el, chiudi) {
+    return aTempo(el, CONFERMA_MS, chiudi, { etichetta: true });
+  }
+
   // Il respiro fra la pila della barra e la riga per scrivere che la spinge in su (#1288): lo usano chi posa la pila e
   // la home, che fa partire da lì il volo di una carta verso la sua colonna.
   const MARGINE_SOPRA_RIGA = 8;
