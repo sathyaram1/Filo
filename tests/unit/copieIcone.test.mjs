@@ -41,7 +41,7 @@ require(join(ROOT, 'src', 'main', 'services', 'archivedTabs.js'));
 const Copie = require(join(ROOT, 'src', 'main', 'services', 'copieIcone.js'));
 const IconeVecchie = require(join(ROOT, 'src', 'main', 'services', 'iconeVecchie.js'));
 // La home dei siti finti non dichiara icone, salvo dove la prova dice altro.
-const creaFinta = (opz) => creaFinta({ dichiarate: async () => ({ candidati: [] }), ...opz });
+const creaFinta = (opz) => IconeVecchie.crea({ dichiarate: async () => ({ candidati: [] }), ...opz });
 const S = globalThis.SN_SAVED_PAGES;
 const A = globalThis.SN_ARCHIVED_TABS;
 const { MSG } = globalThis.SN_MSG;
