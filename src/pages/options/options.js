@@ -437,7 +437,10 @@
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
       if (r && r.ok && r.modelRegistry) {
         registry = r.modelRegistry;
-        defaultModelsPublic = { models: r.models || {}, modelRegistry: registry };
+        defaultModelsPublic = {
+          models: r.models || {}, modelRegistry: registry,
+          excludedProviders: r.excludedProviders, excludedProviderReasons: r.excludedProviderReasons,
+        };
         sceltaGeneraleHost = r.providerSort || '';
       }
     } catch (_) {}
