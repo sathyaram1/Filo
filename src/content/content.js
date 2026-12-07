@@ -694,13 +694,10 @@
     function invia(payload) {
       try { Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {}); } catch (_) {}
     }
-    // Solo la digitazione vera è un'interazione: una risposta al ricontrollo non
-    // deve far sembrare la scheda appena usata al modello.
-    function manda(ora, daUtente) {
+    // L'interazione la dice il gesto vero (src/preload/presenza.js): il testo scritto dice solo se c'è da inviare.
+    function manda(ora) {
       ultimoMandato = ora;
-      const payload = { type: MSG.TAB_ACTIVITY, formDirty: ora };
-      if (daUtente) payload.lastInteractionAt = Date.now();
-      invia(payload);
+      invia({ type: MSG.TAB_ACTIVITY, formDirty: ora });
     }
     // Le impronte partono a riposo (dopo la rilettura, all'invio, al ricontrollo), mai a ogni tasto.
     function mandaImpronte() {
