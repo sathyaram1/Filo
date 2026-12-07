@@ -232,7 +232,9 @@ test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che 
     globalThis.__promptSpiega = '';
     const risposta = async ({ attempts, messages }) => {
       globalThis.__promptSpiega = messages.map((m) => String(m.content || '')).join('\n');
-      return { text: '3000 rupie = circa [[calc: 3000/92 | eur]] €', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] };
+      // Il modello converte col tasso che legge, come quello vero.
+      const tasso = (globalThis.__promptSpiega.match(/ ([\d.]+) INR/) || [])[1] || '?';
+      return { text: `3000 rupie = circa [[calc: 3000/${tasso} | eur]] €`, model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risposta;
   });
