@@ -128,19 +128,17 @@ function cambiaFermo(nuovo) {
 }
 // Il fermo è solo il ricordo della decisione del cancello dei modelli, che guarda anche chi paga (la chiave propria o i
 // crediti di Filo): si rifà con la sua stessa regola, nei due versi, a ogni configurazione e a ogni giudizio saltato.
-let ricontrollo = null;
-function controllaFermo() {
-  if (!ricontrollo) ricontrollo = ricontrollaFermo().finally(() => { ricontrollo = null; });
-  return ricontrollo;
-}
-async function ricontrollaFermo() {
+// Vale l'ultimo partito: uno più vecchio ha letto impostazioni che una configurazione dopo ha già cambiato.
+let ultimoControllo = 0;
+async function controllaFermo() {
   const C = globalThis.SN_COSTS;
+  const mio = ++ultimoControllo;
   if (providers.llm && C && typeof C.isOverLimit === 'function') {
     try {
       const S = globalThis.SN_STORAGE;
       const limite = S ? (await S.getSettings()).monthlyLimitEur : limiteMese;
       const sopra = !!limite && await C.isOverLimit(limite);
-      cambiaFermo(sopra ? { mese: meseDeiCosti(), limite } : null);
+      if (mio === ultimoControllo) cambiaFermo(sopra ? { mese: meseDeiCosti(), limite } : null);
     } catch (_) {}
   }
   return statoGiudizio();
