@@ -683,7 +683,7 @@ function scriviChiusi(corpo, ctx) {
 }
 
 function meta(radice) {
-  const out = { titolo: '', descrizione: '', lingua: '', base: '' };
+  const out = { titolo: '', descrizione: '', lingua: '', base: '', rating: '' };
   const titoli = trova(radice, (x) => x.tag === 'title');
   if (titoli.length) out.titolo = testoGrezzo(titoli[0]);
   for (const m of trova(radice, (x) => x.tag === 'meta')) {
