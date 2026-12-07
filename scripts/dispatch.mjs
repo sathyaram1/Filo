@@ -743,8 +743,11 @@ const ROLE_FILE = {
   perizia: 'perizia.md',
 };
 // Un halt che non è un guasto ha il suo testo: un `--guasto` qualunque fermerebbe il lavoro per niente, fino allo sblocco del manutentore (#1796).
+// Il ramo sparito con la fermata registrata (#2960): il lavoro aspetta l'owner, e un guasto lo fermerebbe anche dopo la sua risposta.
+export const HALT_RAMO_PERSO = 'ramo_perso';
 const HALT_KIND_FILE = {
   strumenti_vecchi: 'halt-strumenti-vecchi.md',
+  [HALT_RAMO_PERSO]: 'halt-ramo-perso.md',
 };
 // Il correttore ha due casi (payload.case), e la ripresa dopo la risposta
 // dell'owner non è un rebase: un caso sconosciuto vale il riallineamento.
