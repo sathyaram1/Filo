@@ -3453,6 +3453,9 @@
   const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
   const PAROLE_DI_SCELTA = new Set(['o', 'oppure', 'or']);
   const PAROLE_LEGANTI = new Set(['e', 'and', 'd', 'di', 'per', 'ogni', 'circa', 'dopo']);
+  // Fra una parola sconosciuta e l'unità che la segue non tolgono il dubbio: «fine della settimana».
+  const PAROLE_DI_PASSAGGIO = new Set(['d', 'di', 'del', 'della', 'dello', 'dei', 'delle']);
+  const MEZZI = new Set(['mezzo', 'mezza', 'mezz', 'metà']);
   function durataDaTesto(raw, unita = 's', opts = {}) {
     const verso = MS_DI[unita] || 1000;
     const nuda = (n) => {
