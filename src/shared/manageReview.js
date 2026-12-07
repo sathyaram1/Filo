@@ -475,6 +475,9 @@
       if (statusReason === 'arenato') {
         return { text: 'La lavorazione si è arenata troppe volte: decidi tu.', color: S.design.color };
       }
+      if (statusReason === 'branch') {
+        return { text: 'Il lavoro già fatto non si trova più: rifarlo da capo o archiviarlo lo decidi tu.', color: S.design.color };
+      }
       // Un guasto dell'ambiente non è lavoro locale né un verdetto (#1241): cosa fare sta nella domanda della nota.
       if (statusReason === 'guasto') {
         return { text: 'Fermo per un guasto, non per una scelta: cosa è successo e cosa puoi fare stanno nella domanda.', color: S.design.color };

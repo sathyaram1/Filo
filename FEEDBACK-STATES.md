@@ -47,6 +47,8 @@ DB3 esistente), poi "Risolti".
 **Campi ortogonali (NON stati):** `starred` (bool), `priority` (0–3), `statusReason`
 (string breve opzionale per il sottotesto in dashboard, MAI per la logica: `clarify`,
 `loop`, `decisione`, `secaudit`, `l5`, `arenato`, `attesa_chiusa`, `guasto`, `locale`, `in_correzione` (§4c),
+`branch` (il ramo di lavoro è sparito da GitHub dopo delle spinte: la fermata lo slega, e «riprendi» rifà da capo;
+un ramo mai spinto non si ferma, si slega e riparte come primo lavoro, #2960),
 `fidato` (§5, §4b), `worker` (attacco o spam giudicato da chi lavorava, §3),
 `attesa_origine`, `origine_bloccata`, `origine_chiusa`, `origine_mancante` (§4c),
 `legacy-ignored` (§8);
@@ -187,7 +189,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   risolve, chi corregge e chi verifica, mai il controllo di sicurezza; da lì decide l'owner
   come per i giudici (conferma, falso positivo → `todo`, archivia).
 - ogni fermata per l'owner (`clarify`, `decisione`, `loop`, `arenato`, `attesa_chiusa`, e
-  `locale` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
+  `locale` e `branch` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
   stato, e il feedback prende `domandaId` (§5, #1358). `design` + `locale` senza domanda
   non torna più al PC: un feedback fidato prende il segno dei lavori server (`localOnly`)
   e torna `todo` col segnalibro sul ramo; uno non fidato resta `design` col motivo
