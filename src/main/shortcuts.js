@@ -144,13 +144,10 @@ function finestraDelGesto(da, portata) {
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
 const AZIONE_DEL_COMANDO = { 'open-help-sidebar': 'help-sidebar', 'save-for-later': 'save-for-later' };
 function dispatch(command, window, via = 'scorciatoia') {
-  // Da una finestrella Spiega, Traduci e Salva non toccano la scheda dietro, che aspetta l'accesso: come le voci della
-  // scheda nella barra dei menu (#2031). L'Aiuto è della finestra, come nella barra: la sua torna davanti (#2866).
+  // Spiega, Traduci e Salva sono della scheda; l'Aiuto è della finestra, come nella barra dei menu.
   if (eFinestrella(window)) {
-    if (command !== 'open-help-sidebar') return undefined;
-    window = origineDellaFinestrella(window);
+    window = finestraDelGesto(window, command === 'open-help-sidebar' ? 'finestra' : 'scheda');
     if (!window) return undefined;
-    try { require('./window').portaDavanti(window); } catch (_) {}
   }
   const win = finestraDiFilo(window);
   contaStrada(command, via, win);
