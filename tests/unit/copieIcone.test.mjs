@@ -571,7 +571,8 @@ test('quando a mancare è la connessione i tentativi non contano, la home non si
     // Senza connessione nessuno risponde, nemmeno il sito di controllo che aveva già dato la sua icona.
     iconaPer: async (s, l) => { chieste.push(l[0]); return rete ? { url: l[0], dato: dato(PNG2) } : { url: '', dato: '', passeggero: true }; },
     dichiarate: async (s, p) => { lette.push(p); return { candidati: [] }; },
-    sessione: () => ({}), inLinea: () => true, adesso: () => ora,
+    // Un'ora fa la rete c'era.
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora, reteVista: () => ora - 60 * 60 * 1000,
     aspetta: (fn, ms) => { const t = { fn, ms }; timer.push(t); return t; }, annulla: () => {},
   });
   const voce = async (id) => (await S.list()).find((p) => p.id === id);
