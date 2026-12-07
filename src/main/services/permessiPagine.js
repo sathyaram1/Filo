@@ -475,13 +475,24 @@ function gestoPerUnaFinestra(wc, chiede, { spendi = true } = {}) {
 
 // Un clic o un tasto dato all'interfaccia di Filo disegnata sulla pagina (menu, risposte, assistente) è di Filo, non
 // della pagina: come una scorciatoia, non le apre finestre né permessi. Lo riferisce il preload, prima della pagina.
-function gestoDiFilo(wc) {
+function gestoDiFilo(wc, { perFilo = true } = {}) {
   if (!wc) return;
   wc._filoGestoUsatoAlle = Math.max(wc._filoGestoUsatoAlle || 0, wc._filoGestoFinestraAlle || 0);
   wc._filoGestoAlle = 0;
   wc._filoGestoDiFilo = true;
   // Vale invece per ciò che Filo fa da quel menu (gli appunti di Filo, services/appuntiDaiSiti.js).
-  wc._filoGestoUiAlle = Date.now();
+  if (perFilo) wc._filoGestoUiAlle = Date.now();
+}
+
+// Il segno del preload «clic sull'interfaccia di Filo» un sito che ne rompe il confine lo manda da solo (#1822.1): toglie
+// sempre i poteri alla pagina, e vale come gesto per Filo solo se il main ha appena visto un input vero su quella scheda.
+// Un clic in un riquadro di un altro sito il main non lo vede: lì contano il tasto destro e la tastiera.
+const SEGNO_DOPO_L_INPUT_MS = 2000;
+function segnoDiFilo(wc) {
+  const visto = wc ? Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0) : 0;
+  const vero = Boolean(visto && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
+  gestoDiFilo(wc, { perFilo: vero });
+  return vero;
 }
 
 // Il clic vero su una voce dello strato del menu (src/main/stratoDelMenu.js) è sull'interfaccia di Filo sopra la scheda:
