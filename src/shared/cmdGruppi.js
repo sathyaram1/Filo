@@ -595,9 +595,8 @@
       const t = p.testo.trim();
       // Ciò che un gruppo stampa diventa l'argomento del comando attorno.
       const cc = { ...(p.spostato ? ignota : c), stampaLibera: false };
-      // Un corpo o un gruppo vuoto (`@()`, la lista da riempire) non esegue niente; il corpo di un `if` può essere un
-      // valore solo (stringa, numero, variabile), che PowerShell stampa.
-      if (!t) continue;
+      // Il corpo di un `if` può essere vuoto o un valore solo (stringa, numero, variabile), che PowerShell stampa.
+      if (p.corpo && !t) continue;
       const sub = p.corpo && VALORE_RE.test(t) ? `Write-Output ${t}` : t;
       det = peggiore(det, classifica(sub, cc, prof + 1));
     }
