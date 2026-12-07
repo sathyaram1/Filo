@@ -258,7 +258,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await predefinitiConKimi(app);
-  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySource = async () => 'personal'; });
+  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySourceOf = async () => 'personal'; });
   await modelloFinto(app, [
     { toolCalls: [strumento('m1', 'IMPOSTA_PREFERENZA', { chiave: 'modello_funzione', valore: 'Chat con Filo: openai/gpt-4o' })] },
     { text: 'Non si può.' },
@@ -267,7 +267,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await chat.locator('#input').fill('usa GPT-4o per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: «openai\/gpt-4o» non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/);
   expect(await confirmText(chat)).toBe('');
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
