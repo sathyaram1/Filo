@@ -104,6 +104,7 @@ test('l’ordine vale anche in archivio e si ricorda alla riapertura della Gesti
   await page.reload();
   await apri(page);
   await expect(page.locator('#mgDomandeSortBtn')).toHaveClass(/mg-sort-btn--active/);
+  await page.locator('.mg-tab[data-tab="domande"]').click();
   await expect.poll(() => righe(page)).toEqual(['D-3', 'D-5', 'D-10', 'D-12']);
   await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
   await page.locator('#mgDomandeCol').screenshot({ path: 'tests/.shots/manage-domande-ordine-scuro.png' });
