@@ -42,11 +42,11 @@ test('doppioni scritti prima: la pagina «Tolte di recente» la mostra una volta
     ],
   });
   const page = await openTab('filo://home/home.html#tolte');
-  await expect(page.locator('body')).toContainText('doppia.test', { timeout: 10_000 });
+  await expect(page.locator('body')).toContainText('Titolo httpsdoppiatest', { timeout: 10_000 });
   const testo = await page.locator('body').innerText();
-  expect(testo.split('doppia.test').length - 1).toBe(1);
-  expect(testo).not.toContain('in-lista.test');
-  expect(testo).toContain('sola.test');
+  expect(testo.split('Titolo httpsdoppiatest').length - 1).toBe(1);
+  expect(testo).not.toContain('Titolo httpsinlistatest');
+  expect(testo).toContain('Titolo httpssolatest');
   await page.screenshot({ path: 'tests/.shots/1282-tolte-senza-doppioni.png' });
 });
 
