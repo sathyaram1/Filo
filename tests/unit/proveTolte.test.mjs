@@ -147,13 +147,16 @@ function repoConProve() {
   return { dir, g, scrivi, critica };
 }
 
-// Il finto Playwright legge la copia rimessa: rosso se dice ROSSA. Registra cosa c'era accanto.
+// Il finto Playwright legge la prova rimessa nella copia del ramo: rosso se dice ROSSA, o se si aspetta un altro
+// percorso (`PERCORSO <atteso>`). Registra cosa c'era accanto.
 function playwrightFinto(dir, visti) {
-  return (cmd, args) => {
+  return (cmd, args, opz = {}) => {
     const file = args.find((a) => a.endsWith('.spec.mjs'));
-    const pieno = resolve(dir, file);
-    visti.push({ file, aiuto: existsSync(resolve(dirname(pieno), 'helpers', 'banco.mjs')), cmd, args });
-    return { status: readFileSync(pieno, 'utf8').startsWith('ROSSA') ? 1 : 0 };
+    const pieno = resolve(opz.cwd || dir, file);
+    visti.push({ file, aiuto: existsSync(resolve(dirname(pieno), 'helpers', 'banco.mjs')), cmd, args, cwd: opz.cwd });
+    const testo = readFileSync(pieno, 'utf8');
+    const atteso = /^PERCORSO (\S+)/.exec(testo);
+    return { status: testo.startsWith('ROSSA') || (atteso && atteso[1] !== file) ? 1 : 0 };
   };
 }
 
