@@ -294,7 +294,7 @@ function sistemaVero() {
         try { pagina = tab.view.webContents.id; } catch (_) { pagina = null; }
         return {
           id: `filo:${w.id}:${tab.id}`, tipo: 'finestra', filo: true, attiva: fuoco && !dietro, dietro,
-          finestra: w.id, pagina,
+          finestra: w.id, pagina, incognito: !!w._filoIncognito,
           nome: `Filo: ${String(tab.title || 'scheda vuota')}`,
           url: String(tab.url || ''),
           wc: tab.view.webContents,
