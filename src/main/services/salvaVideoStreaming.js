@@ -291,7 +291,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
             voce.nota('');
             chiedi().then((d) => {
               if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); }
-              else if (d && d.filePath && !scaricato) voce.annunciaVia(() => !scaricato);
+              else voce.cartellaScelta(d);
             });
           }
           const s = avanzamento.stato();
