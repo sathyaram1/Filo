@@ -522,7 +522,7 @@ test('il sito che tiene l’icona altrove: la voce chiede prima l’indirizzo ch
   assert.equal(chieste.filter((u) => u === 'https://altrove.test/favicon.ico').length, 1,
     'l’indirizzo solito, già chiesto, non si richiede perché la home lo dichiara');
   assert.deepEqual(lette.filter((p) => /altrove-segnata/.test(p)), ['https://altrove-segnata.test/'], 'la home si legge, non la pagina della voce');
-  assert.equal((await voce('h4')).iconaAssente, true, 'né all’indirizzo solito né nella home: il sito l’icona non ce l’ha');
+  assert.equal((await voce('h4')).iconaAssente, IconeVecchie.ASSENTE, 'né all’indirizzo solito né nella home: il sito l’icona non ce l’ha');
 
   // Le voci nate dalla scheda: col server giù tengono l'indirizzo dichiarato e aspettano.
   const ch = await voce(chiusa.id);
