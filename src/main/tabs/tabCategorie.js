@@ -46,7 +46,7 @@ async function inizioDaRete(wc, url, pagina) {
     if (!res.ok || (tipo && !/html|text/i.test(tipo))) { try { await res.body?.cancel?.(); } catch (_) {} return null; }
     const { testo } = await leggiTesto(res, INIZIO_BYTE);
     const p = PageText.estrai(testo, { url });
-    return { titolo: p.titolo, descrizione: p.descrizione, rating: p.rating, testo: p.testo.slice(0, Categorie.TESTO_MAX) };
+    return { titolo: p.titolo, descrizione: p.descrizione, rating: p.rating, testo: p.testo };
   } catch (_) {
     return null;
   } finally { clearTimeout(t); }
