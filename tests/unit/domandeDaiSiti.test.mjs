@@ -281,6 +281,60 @@ test('il segno di un clic sull\'interfaccia di Filo vale come gesto solo dopo un
   assert.equal(P.gestoPerFilo(arrivo), false);
 });
 
+// #1822.2 — mentre la pagina d'arrivo carica a schermo c'è ancora quella di prima: il clic dato lì resta suo.
+test('il clic dato alla pagina di prima mentre quella d\'arrivo carica non passa alla pagina d\'arrivo', () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const wc = schedaFinta(P);
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://lento.example/' });
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  P.gestoDellaPagina(wc, wc.mainFrame);
+  P.gestoSulloStrato(wc);
+  assert.equal(P.gestoPerFilo(wc), true, 'finché la pagina di prima è a schermo il suo clic vale per lei');
+  wc.emetti('did-navigate', {}, 'https://lento.example/', 200);
+  assert.equal(P.gestoPerFilo(wc), false, 'la pagina d\'arrivo non ha il secondo clic');
+  assert.equal(P.gestoPerUnaFinestra(wc, 'https://lento.example/'), false, 'né per aprire una finestra');
+  assert.equal(P.segnoDiFilo(wc), false, 'né per convalidare il segno');
+  assert.equal(P.gestoPerFilo(wc), false);
+
+  // La scheda nata da un clic tiene il gesto ereditato per la sua catena (#664 giro 2), anche dopo l'arrivo.
+  const nata = schedaFinta(P);
+  P.ereditaGesto(nata);
+  nata.emetti('did-navigate', {}, 'about:blank', 200);
+  assert.equal(P.gestoDellUtente(nata), true);
+});
+
+// #1822.2 — il segno «clic sull'interfaccia di Filo» ripetuto dopo un clic solo non dà un gesto nuovo a ogni invio.
+test('il segno ripetuto dopo un clic solo cade sullo stesso gesto: una domanda «una volta» passa una volta', async () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const wc = schedaFinta(P);
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  const passate = { save_page: 0, save_path: 0 };
+  for (let i = 0; i < 4; i++) {
+    assert.equal(P.segnoDiFilo(wc), true);
+    for (const k of Object.keys(passate)) if (P.gestoPerFilo(wc, k)) passate[k]++;
+    await new Promise((ok) => setTimeout(ok, 5));
+  }
+  assert.deepEqual(passate, { save_page: 1, save_path: 1 });
+  wc.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
+  assert.equal(P.gestoPerFilo(wc, 'save_page'), false, 'il tasto rilasciato sull\'interfaccia di Filo non è un gesto nuovo');
+  await new Promise((ok) => setTimeout(ok, 5));
+  wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  P.segnoDiFilo(wc);
+  assert.equal(P.gestoPerFilo(wc, 'save_page'), true, 'un clic nuovo, un salvataggio nuovo');
+});
+
+function schedaFinta(P) {
+  const ascolti = {};
+  const wc = {
+    isDestroyed: () => false, getURL: () => 'https://sito.example/', mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
+    on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
+    emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
+  };
+  P.seguiGesti(wc);
+  return wc;
+}
+
 test('a un sito le risposte con l\'elenco dei siti tornano ritagliate sulla sua voce', () => {
   const indirizzi = ['https://www.sito.example/pagina', 'https://sito.example/'];
   for (const t of [MSG.FILO_SPENTO_IMPOSTA, MSG.MENU_DEL_SITO_IMPOSTA]) {
