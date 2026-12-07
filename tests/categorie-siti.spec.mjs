@@ -400,8 +400,11 @@ test('#1811.1: «Apri comunque» su un sito di una piattaforma vale per quel sit
   await categorie(app, shell, VIOLENZA);
   await modelloPagine(app, ['uno.zohosites.com', 'due.zohosites.com'], 300);
   rete.pagina('due.zohosites.com', '/', '<h1>SECONDO SITO</h1>');
-  await shell.evaluate((u) => window.filoShell.tabs.open(u), 'http://due.zohosites.com/');
-  await shell.waitForTimeout(3000);
+  for (const h of ['uno.mystrikingly.com', 'uno.godaddysites.com', 'uno.jimdofree.com', 'uno.weeblysite.com', 'uno.mybluehost.me']) {
+    rete.pagina(h, '/', '<h1>X</h1>');
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}/`);
+  }
+  await shell.waitForTimeout(4000);
   console.log('DBG', JSON.stringify(await schede(app)), JSON.stringify(await app.evaluate(() => globalThis.__catChiamate)));
   await apri(app, shell, rete.pagina('uno.zohosites.com', '/', '<h1>PRIMO SITO</h1><a id="l" href="http://due.zohosites.com/">vicino</a>'));
   let bloccata = null;
