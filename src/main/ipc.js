@@ -295,7 +295,7 @@ function registerIpcHandlers() {
       }
     } catch (_) {}
   };
-  ipcMain.on('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
+  ipcMain.on('filo:presenza', (event) => { gestoVeroNelFrame(event, false); });
 
   // #810.8 — il testo che l'utente ha immesso in un elemento della pagina: lo manda il preload da eventi veri.
   ipcMain.on('filo:immesso-utente', (event, n, testo, desde) => {
