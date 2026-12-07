@@ -333,6 +333,22 @@
     return ids;
   }
 
+  // Dove vive la lezione in memoria: fra quelle da riordinare, nelle righe fatte da lei, o (riga di prima dei segni) nella
+  // riga ritrovata dalle fonti. La × toglie da qui, e il «Rimetti» della chat chiede qui se è tornata.
+  async function postiDellaLezione(lezione, fonti = []) {
+    const daRiordinare = (await getLessonsBuffer()).find((l) => l && l.ts === lezione.ts && l.text === lezione.text) || null;
+    const sue = await righeDellaLezione(lezione);
+    const e = !daRiordinare && !sue.length ? await erede(lezione.text, fonti) : null;
+    return { daRiordinare, sue, erede: e };
+  }
+
+  // Il modello la vede ancora dal messaggio dopo (#1835.3): la riga in chat dice questo, non da quali nascoste è passata.
+  async function lezioneRicordata(lezione, { fonti = [] } = {}) {
+    if (!lezione || typeof lezione.text !== 'string') return false;
+    const p = await postiDellaLezione(lezione, fonti);
+    return !!(p.daRiordinare || p.sue.length || p.erede);
+  }
+
   // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
   async function lezioneGiaTolta(lezione) {
     if (!Q() || !lezione) return false;
