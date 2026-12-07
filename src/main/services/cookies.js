@@ -558,12 +558,7 @@ async function dimenticaJar(partition) {
   if (!jarEffimero(partition)) return false;
   const inc = jarIncognito.get(partition);
   if (inc) {
-    const ses = inc.ses;
-    await Promise.all([
-      Promise.resolve().then(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
-      Promise.resolve().then(() => ses.clearAuthCache()),
-      Promise.resolve().then(() => typeof ses.closeAllConnections === 'function' && ses.closeAllConnections()),
-    ].map((p) => p.catch(() => {})));
+    await svuotaSessione(inc.ses);
     return true;
   }
   clearTimeout(uscite.get(partition));
