@@ -70,6 +70,13 @@ test('il disco: avvisa prima, si ferma con la riserva per salvare la copia più 
   assert.equal(pieno.stato, 'ferma');
   assert.match(R.fraseDisco(pieno), /tengo quello che c'è/);
   assert.match(R.fraseDisco(pieno, { prima: true }), /libera/);
+  // #2373.1: la riserva basta a salvare tutto quello che il riquadro tiene di serie, schermo e telecamera insieme.
+  const mezzora = { schermo: 900 * MB, telecamera: 340 * MB, microfono: 30 * MB };
+  assert.equal(R.byteDaSalvare(mezzora), 1240 * MB);
+  assert.equal(R.disco({ liberi: R.MARGINE_BYTE + 1230 * MB, scritti: mezzora, byteAlSecondo: 0 }).stato, 'ferma');
+  assert.notEqual(R.disco({ liberi: R.MARGINE_BYTE + 1300 * MB, scritti: mezzora, byteAlSecondo: 0 }).stato, 'ferma');
+  // Il solo microfono si salva da sé: la sua copia conta.
+  assert.equal(R.byteDaSalvare({ microfono: 30 * MB }), 30 * MB);
   // Senza un numero del disco non si inventa niente.
   assert.equal(R.disco({ liberi: NaN }).stato, 'ok');
   assert.equal(R.fraseDisco({ stato: 'ok' }), '');
