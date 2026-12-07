@@ -415,6 +415,14 @@
       .map((v) => v.x);
   }
 
+  // La ricerca stretta pretende ogni parola com'è scritta, ma un nome o una sigla fra `forti` (nomiDi) vale solo intero:
+  // «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene». Per la ricerca a parole e per il campo
+  // «Cerca nel filo» (SN_FILO_CODA.cerca), che devono trovare le stesse chat (#1711.1).
+  function combaciaStretta(forti) {
+    const nomi = new Map((Array.isArray(forti) ? forti : []).filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
+    return (p, t) => (nomi.has(t) ? contieneTermine(p, nomi.get(t)) : pagliaio(p).basso.includes(t));
+  }
+
   function filtraPerTipo(chats, o) {
     const kind = normalizeKindOrNull(o.kind);
     return (Array.isArray(chats) ? chats : []).filter((c) => {
