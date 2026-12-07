@@ -768,9 +768,8 @@ function fileReadsForPrompt(actions) {
       continue;
     }
     const intervallo = righe.intervallo ? righe.intervallo[0].toUpperCase() + righe.intervallo.slice(1) : 'Contenuto completo';
-    blocks.push(`[${intervallo} del file ${id}]\n`
-      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' })
-      + (righe.coda ? `\n${righe.coda}` : ''));
+    blocks.push(`[${intervallo} del file ${id}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
+      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' }));
   }
   return blocks.join('\n\n').trim();
 }
