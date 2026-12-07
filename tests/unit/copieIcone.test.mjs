@@ -846,7 +846,9 @@ test('dopo giri senza risposta basta un giro che ne ha una, e un avvio passato s
     { id: 'y3', url: 'https://sveglia-dopo.test/a', title: 'Salvata dopo', favicon: '', savedAt: quando },
   ] });
   await R.completa();
-  await R.completa();
+  // Il giro forzato si accoda a quello in corso: si aspetta che finisca.
+  const fine = Date.now() + 4000;
+  while (Date.now() < fine && !Copie.eCopia((await voce('y1')).favicon)) await new Promise((r) => setTimeout(r, 20));
   for (const id of ['y1', 'y2', 'y3']) assert.match((await voce(id)).favicon, /^filo:\/\/icone\//, `${id}: è rimasta col globo`);
 });
 
