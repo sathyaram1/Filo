@@ -1,8 +1,18 @@
 // #1310 — Il giudizio AI fermo dal limite di spesa del mese: la pagina Sicurezza lo dice anche quando il limite era già
 // finito prima che un sito dubbio lo chiedesse (un riavvio, la spesa della chat), e alzare il limite salvandolo come fa
-// la pagina Opzioni lo fa ripartire. L'avviso e la prima fermata: tests/safebrowse-salti-e-passaggi.spec.mjs.
+// la pagina Opzioni lo fa ripartire, come togliere la chiave propria per i crediti di Filo. L'avviso scoperto all'avvio
+// arriva alla prima scheda. L'avviso e la prima fermata: tests/safebrowse-salti-e-passaggi.spec.mjs.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { _electron as electron } from '@playwright/test';
+import { rmSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+
+const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const AVVISO = 'Il controllo AI dei siti è fermo';
 
 // Il limite conta la chiave propria: qui l'utente ha la sua.
 const spesaOltre = (app, limite, spesa) => app.evaluate(async (_e, { limite: l, spesa: s }) => {
