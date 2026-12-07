@@ -400,8 +400,9 @@ class AnteprimeSchede {
   }
 
   // Una scheda dietro guardata dall'assistente (#2363): si disegna sotto quella davanti, a misura piena, per il tempo di
-  // `scatta`, poi torna com'era. Una foto d'anteprima in corso cede il posto e si riprova da sé.
-  async sottoPer(tab, scatta) {
+  // `scatta`, poi torna com'era. Una foto d'anteprima in corso cede il posto e si riprova da sé. Lo scatto che `vuota`
+  // dice arrivato prima del disegno si rifà coi tempi delle anteprime: l'attesa vive qui sola (#2363.2).
+  async sottoPer(tab, scatta, vuota = () => false) {
     const m = this.m;
     if (!vivo(tab) || tab.id === m.activeId) return scatta();
     this.sotto = tab.id;
@@ -410,7 +411,12 @@ class AnteprimeSchede {
       m.win.contentView.addChildView(tab.view, 0);
       m.layout();
       await pausa(ATTESA_DISEGNO);
-      return await scatta();
+      const fine = Date.now() + this.tettoDisegno;
+      for (;;) {
+        const r = await scatta();
+        if (!vuota(r) || Date.now() > fine || !vivo(tab)) return r;
+        await pausa(PASSO_DISEGNO);
+      }
     } finally {
       if (this.sotto === tab.id) this.sotto = null;
       try { m.layout(); } catch (_) {}
