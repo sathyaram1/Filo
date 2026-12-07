@@ -486,12 +486,8 @@ const ultimoEsito = async (app) => {
   const t = [...(c[c.length - 1] || [])].reverse().find((m) => m.role === 'tool');
   return String(t && t.content);
 };
-for (const [nome, chiamata, spinta, titolo] of [
-  ['CARTA_HOME', { name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'Pieno 18', posto: 1 }) }, 'cerca', 'Cerca nel filo'],
-  ['BARRA_SITI', { name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'sposta', voce: 'Pieno 19', prima_di: 'Memorie' }) }, 'cronologia', 'Memorie'],
-]) {
-  test(`#2887.1 a parole (${nome}) a griglia piena: l'app mandata nel «+» la dicono la riga della chat e Filo`, async ({ app }) => {
-    test.setTimeout(90_000);
+async function aParoleNelPiu(app, nome, chiamata, spinta, titolo) {
+  {
     const page = await conCollegamenti(app, PIENI);
     await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0, { timeout: 10_000 });
     await modelloFinto(app, [{ toolCalls: [{ id: 'c1', ...chiamata }] }, { text: 'Fatto.' }]);
