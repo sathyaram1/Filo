@@ -3121,6 +3121,8 @@ class TabManager {
     // Rinata su una voce della cronologia: la pagina riprende l'ora in cui era arrivata allora (#826.1).
     tab._arrivoStorico = opts.storia ? view.webContents : null;
     tab._vistaNuova = { wc: view.webContents, prima: /^(https?|filo):/i.test(prima) ? prima : '', meta: { url, titolo: opts.titolo || '' } };
+    // La pagina lasciata non c'è più: fino alla risposta la scheda si chiama col sito verso cui va, come alla nascita.
+    if (opts.nuova && !opts.loadUrl && /^https?:\/\//i.test(url)) { tab.title = titoloInAttesa(url); tab._titoloInAttesa = true; }
     tab.partition = partition;
     tab.isInternal = url.startsWith('filo://');
     tab.partitionSite = tab.isInternal ? null : Cookies.registrableOf(url);
