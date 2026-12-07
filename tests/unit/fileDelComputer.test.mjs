@@ -136,6 +136,28 @@ test('in una cartella qualunque la pagina legge le sue risorse e le sottocartell
   assert.equal(F.permesso(c, join(casa, '.ssh', 'id_rsa')), false);
 }));
 
+// #1905.15 — un collegamento della pagina a un Word o a una sottocartella accanto non è «bloccato per sicurezza».
+test('un collegamento che la pagina non segue ha il suo perché se sta nella cartella; nascosto, fuori o in casa no', () => conCasa((casa) => {
+  const dir = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(dir, 'capitoli'), { recursive: true });
+  mkdirSync(join(dir, '.privata'), { recursive: true });
+  writeFileSync(join(dir, 'lettera.docx'), 'PK');
+  writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK');
+  const c = F.concessioneDi(join(dir, 'indice.html'));
+  const url = (...p) => require('node:url').pathToFileURL(join(...p)).href;
+  assert.deepEqual(F.motivoNella(c, url(dir, 'lettera.docx')), { motivo: 'tipo', percorso: join(dir, 'lettera.docx') });
+  assert.equal(F.motivoNella(c, `${url(dir, 'capitoli')}/`).motivo, 'cartella');
+  assert.equal(F.motivoNella(c, url(dir, 'manca.docx')).motivo, 'assente');
+  assert.equal(F.motivoNella(c, url(dir, '.privata', 'conti.docx')), null, 'una cartella nascosta resta chiusa per sicurezza');
+  assert.equal(F.motivoNella(c, url(casa, 'Scaricati', 'altro.docx')), null, 'fuori dalla cartella');
+  assert.equal(F.motivoNella(null, url(dir, 'lettera.docx')), null, 'senza concessione');
+  writeFileSync(join(casa, 'vicino.docx'), 'PK');
+  assert.equal(F.motivoNella(F.concessioneDi(join(casa, 'appunti.html')), url(casa, 'vicino.docx')), null, 'la casa non si concede intera');
+  const D = require('../../src/main/services/documentiTesto.js');
+  assert.equal(D.apribileColProgramma(join(dir, 'lettera.docx')), true, 'un Word si offre al suo programma');
+  for (const no of ['setup.exe', 'avvia.sh', 'archivio.zip', 'collegamento.lnk']) assert.equal(D.apribileColProgramma(join(dir, no)), false, no);
+}));
+
 test('aperto un file nella cartella di casa, la pagina legge solo sé e i file che nomina', () => conCasa((casa) => {
   writeFileSync(join(casa, 'appunti.html'), `<link rel="stylesheet" href="stile.css"><img src='img/a.png'>
     <img srcset="b.png 1x, c.png 2x"><div style="background:url(&quot;d.jpg&quot;)"></div><style>i{background:url(e.webp)}</style>
