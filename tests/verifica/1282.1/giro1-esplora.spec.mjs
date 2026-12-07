@@ -41,7 +41,7 @@ test('doppioni scritti prima: la pagina «Tolte di recente» la mostra una volta
       voce('a4', 'https://sola.test/', '2026-11-30T10:00:00.000Z'),
     ],
   });
-  const page = await openTab('filo://home/#tolte');
+  const page = await openTab('filo://home/home.html#tolte');
   await expect(page.locator('body')).toContainText('doppia.test', { timeout: 10_000 });
   const testo = await page.locator('body').innerText();
   expect(testo.split('doppia.test').length - 1).toBe(1);
