@@ -28,7 +28,7 @@ test('tolta, risalvata, tolta tre volte: fra le tolte una volta sola, e risalvat
 
 test('doppioni scritti prima: la pagina «Tolte di recente» la mostra una volta, e non quella già in lista', async ({ app, openTab }) => {
   const K = await KS(app);
-  const voce = (id, url, quando) => ({ id, url, title: url, favicon: '', thumbnail: '', savedAt: quando, toltaAt: quando, indice: 0 });
+  const voce = (id, url, quando) => ({ id, url, title: `Titolo ${url.replace(/\W+/g, '')}`, favicon: '', thumbnail: '', savedAt: quando, toltaAt: quando, indice: 0 });
   await app.evaluate(async (_e, { K, tolte, lista }) => {
     await globalThis.chrome.storage.local.set({ [K.SAVED_PAGES]: lista, [K.SAVED_PAGES_TOLTE]: tolte });
   }, {
