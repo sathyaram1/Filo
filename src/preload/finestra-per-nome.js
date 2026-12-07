@@ -223,11 +223,10 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     attivoAllApertura = false;
     const el = g && pulsanteDi(g.percorso);
     if (!r || !el) return;
-    let f = null;
-    try { f = firma(el); } catch (_) {}
-    const i = aperte.findIndex((x) => stessoRiquadro(x.el.deref(), el));
+    const legato = legatoDi(g.ev);
+    const i = aperte.findIndex((x) => ripremuto(x, g.percorso));
     if (i >= 0) aperte.splice(i, 1);
-    aperte.push({ el: new WeakRef(el), firma: f, nome: r.nome, url: r.url });
+    aperte.push({ pulsante: segna(el), legato: legato && segna(legato), nome: r.nome, url: r.url });
     if (aperte.length > 16) aperte.shift();
   };
   // Il primo piano chiesto a questa finestra: il messaggio di `focus` dice chi l'ha chiamato. Lo chiede la pagina che
