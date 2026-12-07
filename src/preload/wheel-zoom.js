@@ -9,6 +9,11 @@ function caricaRegole() {
   return (typeof globalThis !== 'undefined' && globalThis.SN_ZOOM) || null;
 }
 
+function durataPredefinita() {
+  if (!globalThis.SN_CONST) { try { require(path.join(__dirname, '..', 'shared', 'constants.js')); } catch (_) {} }
+  return globalThis.SN_CONST.opzioniZoomPagina().riquadroMs;
+}
+
 // Un evento che la pagina si scrive da sola arriva identico a questi
 // ascoltatori: lo zoom si muove solo per quelli del browser (#686).
 function gestoVero(e) { return !!(e && e.isTrusted); }
