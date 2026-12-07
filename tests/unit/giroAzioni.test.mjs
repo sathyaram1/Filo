@@ -163,6 +163,30 @@ test('un giro che ripete la proposta in attesa e una lettura con lo stesso esito
   assert.equal(senzaNovita(await giro([leggi('l5')])), false, 'senza una proposta ripetuta la regola non vale');
 });
 
+test('#2796.3 — un id ripetuto in un giro dopo diventa unico nel turno; al modello torna il suo', () => {
+  const { idDelleChiamate, perIlModello } = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
+  const ids = idDelleChiamate();
+  const azione = (id) => ({ type: 'LEGGI_IMPOSTAZIONI', _callId: id });
+  const g1 = [azione('l1'), azione('c1')].map(ids.assegna);
+  assert.deepEqual(g1.map((a) => a._callId), ['l1', 'c1'], 'al primo giro restano quelli del modello');
+  assert.equal(g1[0]._idModello, undefined);
+  ids.chiudiGiro();
+  // L'avvio in diretta e l'azione del giro dicono lo stesso id.
+  const inDiretta = ids.id('l1');
+  const g2 = [azione('l1'), azione('nuovo')].map(ids.assegna);
+  assert.equal(g2[0]._callId, inDiretta);
+  assert.notEqual(g2[0]._callId, 'l1');
+  assert.equal(perIlModello(g2[0]), 'l1');
+  assert.equal(g2[1]._callId, 'nuovo');
+  ids.chiudiGiro();
+  const g3 = [azione('l1')].map(ids.assegna);
+  assert.ok(![g1[0]._callId, g2[0]._callId].includes(g3[0]._callId), 'al terzo giro un id ancora nuovo');
+  assert.equal(perIlModello(g3[0]), 'l1');
+  // Un tentativo rifatto nello stesso giro (ripiego, rifiuto) tiene gli id del giro.
+  assert.equal(ids.id('l1'), g3[0]._callId);
+  assert.equal(ids.id(''), '', 'senza id resta senza: la scheda lo conta da sé');
+});
+
 test('le letture del giro sono quelle del registro', () => {
   for (const t of L.LETTURE) {
     assert.ok(L.REGISTRY[t], `${t} sta nel registro`);
