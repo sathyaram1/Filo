@@ -1031,6 +1031,9 @@ function testoFermo(f) {
   return `RESTA LOCALE (${motivi}${ora})`;
 }
 
+// Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
+const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
+
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
   const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
