@@ -89,7 +89,7 @@
     if (!row) return action;
     const nome = t(row[1]);
     // Una chiave senza traduzione caricata non è un nome: vale quello del censimento.
-    return nome === row[1] && /^options_action_/.test(row[1]) ? nomeCensimento(action) : nome;
+    return nome === row[1] && new Map(labelKeys()).get(action) === row[1] ? nomeCensimento(action) : nome;
   }
 
   function splitRefs(value) {
