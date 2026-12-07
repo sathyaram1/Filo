@@ -892,7 +892,8 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   const prima = await schedeFile(app);
   const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
   const strade = (sel) => [
-    ['clic', () => indice.locator(sel).click()],
+    // La navigazione fermata non finisce mai: Playwright non la aspetta.
+    ['clic', () => indice.locator(sel).click({ noWaitAfter: true })],
     [`${tasto}+clic`, () => indice.locator(sel).click({ modifiers: [tasto] })],
     ['clic centrale', () => indice.locator(sel).click({ button: 'middle' })],
     ['tasto destro', async () => {
