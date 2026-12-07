@@ -212,6 +212,23 @@ test('#1618.1 — clic e rotella solo dentro un riquadro di un altro sito contan
   expect((await orologi(app)).scheda).toBeGreaterThan(1000);
 });
 
+// #1727.1 — il gesto vero è l'unico segnale dell'attività anche sulle pagine di Filo, dove i content script non contano più.
+test('#1727.1 — un clic e la rotella su una pagina di Filo contano come attività', async ({ app, openTab }) => {
+  const page = await openTab('filo://credits/credits.html');
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForTimeout(2200);
+  await azzeraOrologi(app);
+  await page.mouse.click(5, 300);
+  await expect.poll(async () => (await orologi(app)).app, { timeout: 5000 }).toBeGreaterThan(1000);
+  expect((await orologi(app)).scheda).toBeGreaterThan(1000);
+
+  await page.waitForTimeout(2200);
+  await azzeraOrologi(app);
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(async () => (await orologi(app)).app, { timeout: 5000 }).toBeGreaterThan(1000);
+});
+
 test('#1618.1 — un riquadro che finge tocchi, tasti e rotella non tiene sveglio l\'orologio', async ({ app, openTab, testServer }) => {
   await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
   await azzeraOrologi(app);
