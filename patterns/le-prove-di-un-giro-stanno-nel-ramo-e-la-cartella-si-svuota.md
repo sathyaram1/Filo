@@ -48,7 +48,10 @@ la cartella.
 - La consegna della correzione (`verify-local.mjs corretto`, `dispatch.mjs --record-fixed`)
   rilancia una volta le prove cancellate o cambiate, com'erano, sul codice nuovo: una ancora
   rossa la respinge (#679, una prova rossa cancellata insieme alla correzione; togliere il
-  solo caso rosso e tenere il file è la stessa porta). Dopo un riallineamento contano solo
+  solo caso rosso e tenere il file è la stessa porta). Il rilancio gira in una copia del ramo,
+  con la cartella del giro com'era al suo percorso di sempre: in una cartella rinominata una
+  prova che cerca il proprio nome (una mappa prova → file) era rossa per costruzione, e chi
+  correggeva doveva tenerla nel giro anche con la porta chiusa (#2753). Dopo un riallineamento contano solo
   le prove che ha toccato il ramo: quelle che main ha cambiato nel frattempo sono di altri
   lavori e non si rilanciano. Le prove dei rilievi messi da parte escono appena la risposta
   alla critica li elenca, in un commit che toglie solo quelle registrato da chi ha scritto la
