@@ -1889,13 +1889,24 @@
       },
     },
     // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
-    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite.
+    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite, e pesa come
+    // aprirlo (#1282.1): il sito si sente chiedere l'icona subito, e dalla lista si apre con un clic.
     SALVA_PER_DOPO: {
-      costo: 1,
-      campo: null,
+      costo: (a) => costoIndirizzo(a, 1),
+      campo: (a) => (indirizzoDi(a) ? 'web' : null),
+      uscita: indirizzoCheEsce,
       describe: (a) => {
-        const link = String((a && a.url) || '').trim();
-        if (link) return ['Salvare per dopo il link ', cit(link.slice(0, 120))];
+        const link = indirizzoDi(a);
+        if (link && a._nonCompare) {
+          const primo = a._exfilReason ? `Salvare per dopo un link che ${a._exfilReason}, scritto a memoria da Filo` : 'Salvare per dopo un indirizzo scritto a memoria da Filo';
+          return [`${primo}:\n`, cit(link, true), `\n\n${RISCHIO_INVENTATO}`];
+        }
+        if (link && a._exfil) {
+          const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
+          return [`Salvare per dopo un link${why}:\n`, cit(link, true),
+            '\n\nIl sito riceve subito una richiesta, e dalla lista si apre con un clic: potrebbe inviare tuoi dati a un sito esterno. Salva solo se l\'hai chiesto tu.'];
+        }
+        if (link) return ['Salvare per dopo il link ', cit(link, true)];
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Salvare per dopo ', cit(t), ' e chiuderne la scheda'] : 'Salvare per dopo la pagina e chiuderne la scheda';
       },
