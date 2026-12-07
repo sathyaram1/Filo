@@ -7,7 +7,7 @@ const Permessi = require('../services/permessiPagine');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
-const { segnaliDi, eTravestito, SOLO_SITO } = require('../services/safebrowse/engine');
+const { segnaliDi, eTravestito, eDiFile, SOLO_SITO } = require('../services/safebrowse/engine');
 
 // Un programma che parte entro questo tempo dall'ultimo clic o tasto vero nella scheda (in qualunque riquadro, o sul link
 // che l'ha aperta), anche dopo pagine di passaggio, è voluto. Oltre, o senza, è partito da solo (#814).
