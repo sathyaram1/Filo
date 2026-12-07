@@ -407,7 +407,8 @@ test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestr
     assert.equal(g.executed, true, JSON.stringify(g.output));
     assert.equal(g.output.testo, 'Sul desktop c\'è un terminale');
   }
-  assert.ok(Date.now() - inizio < 1000, `sessanta occhiate allo schermo senza pause: ${Date.now() - inizio} ms`);
+  // Meno di una sola pausa fra le riprove in tutte e sessanta le scelte.
+  assert.ok(attesa < 250, `sessanta scelte dello schermo senza pause: ${attesa} ms`);
   assert.equal(sis.conti.insieme, 0, 'schermi e finestre non si chiedono mai insieme');
   // Una finestra con l'elenco vuoto si riprova ancora: tre richieste, poi lo dice, con lo schermo nell'elenco.
   const finestre = sis.conti.finestre;
