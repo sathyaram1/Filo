@@ -198,7 +198,12 @@ quello di Filo sta a Shift).
   per tipo passa il tasto destro a un metodo (`handleEvent` che chiama
   `this['on' + e.type]`): conta il metodo col tasto destro nel nome dell'oggetto che
   ascolta, o di quello a cui il gestore è legato, e per saperlo la sonda segna chi
-  lega cosa con `bind` (#1707.1).
+  lega cosa con `bind` (#1707.1). Con uno `switch` sul tipo conta quello che il
+  ramo del tasto destro chiama (metodo dell'oggetto o funzione globale), non le
+  chiamate degli altri rami. Una funzione freccia che smista per nome non mostra
+  il suo oggetto: lì basta lo smistamento per nome, e il prezzo è una voce in più
+  su una pagina che smista così senza un menu suo, che sparisce alla prima scelta
+  a vuoto.
 - **Il clic si rigioca solo quando l'utente sceglie la voce**, dopo il clic sulla
   voce e non dentro (il clic che risale al documento chiuderebbe il menu appena
   aperto). Il sito annulla e un menu compare vicino al cursore: è suo. Non lo
