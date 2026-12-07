@@ -721,10 +721,12 @@
     segnaGiorni();
   }
 
-  function rigaNascosta(id, prima) {
+  // `app`: la conversazione era di un'altra app (#974); la voce che la cancella lo deve sapere (#1711.1).
+  function rigaNascosta(id, prima, app = '') {
     const riga = el('div', 'dash-nascosta');
     riga.dataset.nascosta = id;
     riga.dataset.ts = prima.dataset.ts || '';
+    if (app) riga.dataset.app = app;
     const ic = el('span', 'dash-nascosta-ico');
     ic.innerHTML = icona('eyeOff', 13);
     const b = el('button', 'dash-nascosta-rimetti', 'Rimetti');
