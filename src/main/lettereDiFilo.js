@@ -64,13 +64,13 @@ function tasto(wc, event, input, f) {
   } else return false;
   const esito = tocchi.evento(e, cfg);
   if (!esito) return false;
-  if (esito === 'chiudi') { Box.chiudi(delBox || finestra(f), 'tocco'); tocchi.chiuso(); return false; }
+  if (esito === 'chiudi') { Box.chiudi(delBox || finestra(da), 'tocco'); tocchi.chiuso(); return false; }
   if (esito.attendi) {
     fermaAttesa();
-    const win = finestra(f);
+    const win = finestra(da);
     // La finestra del box nasce adesso, mentre si aspetta: quando serve è già carica.
     if (win) Box.preparaBox(win);
-    attesa = { timer: setTimeout(() => { attesa = null; if (tocchi.scaduto() === 'apri') apriBox(win); }, esito.attendi) };
+    attesa = { timer: setTimeout(() => { attesa = null; if (tocchi.scaduto() === 'apri') apriBox(win, da); }, esito.attendi) };
     return false;
   }
   fermaAttesa();
@@ -78,18 +78,17 @@ function tasto(wc, event, input, f) {
   if (esito.annulla) { event.preventDefault(); return true; }
   if (esito.lettera) {
     event.preventDefault();
-    const win = finestra(f);
     const v = D.diLettera(cfg, esito.lettera);
-    if (v) esegui(v.id, win);
+    if (v) esegui(v.id, da);
     // Una lettera che non fa niente mostra subito quelle che fanno qualcosa.
-    else apriBox(win);
+    else apriBox(finestra(da), da);
     return true;
   }
   return false;
 }
 
-function primaDelBox(event, input, f) {
-  const win = finestra(f);
+function primaDelBox(event, input, da) {
+  const win = finestra(da);
   if (input.key === 'Escape') { event.preventDefault(); Box.chiudi(win, 'esc'); tocchi.chiuso(); return true; }
   if (input.control || input.meta || input.alt) return false;
   const l = D.daTasto(input.key, input.code);
