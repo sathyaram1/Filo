@@ -913,14 +913,11 @@ let fontiDelloSchermo = async (ses) => {
       if (!c || c.isDestroyed() || c.session !== ses || !origineWeb(urlDi(c))) continue;
       let nome = String(t.title || '').trim();
       if (!nome) { try { nome = new URL(urlDi(c)).host; } catch (_) { nome = 'Scheda'; } }
-      out.push({ id: `scheda:${t.id}`, tipo: 'scheda', nome, anteprima: '', scheda: c });
+      schede.push({ id: `scheda:${t.id}`, tipo: 'scheda', nome, anteprima: '', scheda: c });
     }
   }
-  for (const f of lista) {
-    if (!String(f.id).startsWith('window:') || proprie.has(f.id) || !String(f.name || '').trim()) continue;
-    out.push({ id: f.id, tipo: 'finestra', nome: String(f.name), anteprima: anteprima(f.thumbnail), sorgente: f });
-  }
-  return out;
+  const { schermi, finestre } = await require('./fontiSchermo').elenca({ anteprima: ANTEPRIMA_SCHERMO, proprie });
+  return [...schermi, ...schede, ...finestre];
 };
 
 // ── Il segno sulla scheda (#586): cosa il sito della pagina ha avuto o si è visto negare, finché resta quella pagina ──
