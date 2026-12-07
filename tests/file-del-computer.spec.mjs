@@ -878,6 +878,20 @@ test('un nome quasi giusto apre l\'unico file che gli somiglia e il modello lo d
   expect(r.output).toMatchObject({ blocked: 'file', motivo: 'assente' });
   expect([...r.output.ambigui].sort()).toEqual(['Città – mappa.html', 'Città — mappa.html']);
   expect(await schedaFile(app, 'mappa.html')).toBeNull();
+
+  // Dalla chat: il modello riceve i due nomi e l'indicazione di chiedere quale (#1905.15).
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'q2', name: 'NAVIGA', arguments: JSON.stringify({ url: due }) }] },
+    { text: 'Quale dei due?' },
+  ]);
+  await chiedi(page, `aprimi ${due}`);
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  const visto = JSON.stringify((await chiamateAlModello(app))[1]);
+  expect(visto, 'i due nomi fra cui scegliere').toContain('Città – mappa.html');
+  expect(visto).toContain('Città — mappa.html');
+  expect(visto, 'chiede all\'utente invece di indovinare').toContain('Chiedi all\'utente quale aprire');
+  expect(await schedaFile(app, 'mappa.html')).toBeNull();
+  await ripristina(app);
 });
 
 test('quando un file non si apre, al modello arriva il perché da dire all\'utente', async ({ app }) => {
