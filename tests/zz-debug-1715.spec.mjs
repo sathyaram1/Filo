@@ -29,6 +29,13 @@ for (const riscritta of [false, true]) {
       const vh = t.handleFullscreenEscape.bind(t);
       t.handleFullscreenEscape = (id) => { const r = vh(id); globalThis.__log.push('handle ' + id + ' -> ' + r + ' pageFs=' + t.pageFullscreen + ' owner=' + t.pageFullscreenTabId); return r; };
       const wc = t.tabs.find((x) => x.id === t.activeId).view.webContents;
+      for (const [nome, o] of [['strato', t.strato], ['barra', t.barra], ['proposta', t.propostaEmail], ['riquadri', t.riquadri]]) {
+        const v = o.tasto.bind(o);
+        o.tasto = (...a) => { const r = v(...a); globalThis.__log.push(nome + ' ' + a.map((x) => x && x.type).join(',') + ' -> ' + r); return r; };
+      }
+      const vt = t.tastoDelBrowser.bind(t);
+      t.tastoDelBrowser = (...a) => { const r = vt(...a); globalThis.__log.push('browser -> ' + r); return r; };
+      wc.on('before-input-event', (e, input) => { globalThis.__log.push('bie ' + input.type + ' ' + input.key + ' prevented=' + e.defaultPrevented); });
       globalThis.__log.push('stato cf=' + t.contentFullscreen + ' pageFs=' + t.pageFullscreen + ' focus=' + (wc.focusedFrame === wc.mainFrame) + ' attivo=' + (wc._filoActiveFrame && wc._filoActiveFrame.url));
       wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
       wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
