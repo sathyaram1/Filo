@@ -203,17 +203,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
   await applySettingsUpdate(partial);
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
-  let modello = null;
-  if (CM) {
-    const m = built.modelloFunzione;
-    const dopo = await modelliInUso();
-    const catena = String((dopo.modelli || {})[m.action] || '');
-    modello = {
-      catena: catena || 'nessuna',
-      servitoDa: CM.chiServe(catena, dopo.registro, dopo.settings),
-      dove: dopo.predefiniti ? (m.diSerie ? 'tornato ai Modelli predefiniti' : 'scelto da te sopra i Modelli predefiniti') : 'nella tua configurazione',
-    };
-  }
+  const modello = CM ? CM.modelloDopoIlCambio(built.modelloFunzione, await modelliInUso()) : null;
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
   const stile = globalThis.SN_ACTION_LEVELS.stileDellAccoglienza(action);
   const costo = typeof action._costoModello === 'string' && action._costoModello ? { costoModello: action._costoModello } : {};
