@@ -355,10 +355,7 @@
           seg.appendChild(tag);
           mostraCosto(tag, costoSicuro(ref));
         }
-        attachDropdown(seg, inp, (value) => {
-          const v = validate ? validate(value) : { ok: true };
-          if (v.ok) accept(value); else reject(v.reason);
-        }, validate, opzioniColCosto);
+        attachDropdown(seg, inp, (value) => giudica(String(value || '').trim()), validate, opzioniColCosto);
 
         // L'ultimo segmento rimasto non si può rimuovere: resterebbe l'azione senza modello.
         if (refs.length > 1) {
