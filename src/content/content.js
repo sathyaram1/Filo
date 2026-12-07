@@ -762,14 +762,14 @@
         digitati.set(area, essenziale(testo(area)));
         try { if (area.closest(DIALOGO)) inDialogo.add(area); } catch (_) {}
       }
-      aggiorna(true);
+      aggiorna();
       aRiposo();
     }
     function scrittoInOpaco(e) {
       const h = opaco(e);
       if (!h || opachi.has(h)) return;
       opachi.add(h);
-      aggiorna(true);
+      aggiorna();
     }
     const iniziale = (a) => (/^(input|textarea)$/i.test(a.tagName) ? a.defaultValue || '' : '');
     // Il clic su «Crea» arriva col dialogo ancora aperto: l'ultimo momento per contare il nome nella pagina.
@@ -815,7 +815,7 @@
       scritto(area, testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
-        aggiorna(true);
+        aggiorna();
       }, 0);
     }
 
