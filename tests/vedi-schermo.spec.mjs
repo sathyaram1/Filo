@@ -34,18 +34,23 @@ async function finestreFinte(app, { aVuoto = false, comeX11 = false } = {}) {
       piattaforma: () => 'win32',
       wayland: () => false,
       permessoMac: () => 'granted',
-      fonti: async ({ lato = 0 } = {}) => {
+      fonti: async ({ tipi = ['window', 'screen'], lato = 0 } = {}) => {
         globalThis.__vs_fonti += 1;
-        if (vuoto && globalThis.__vs_fonti % 2 === 1) return [];
+        if (tipi.length > 1) globalThis.__vs_insieme += 1;
+        if (x11 && tipi.length > 1) return [];
+        if (tipi.includes('window')) {
+          globalThis.__vs_finestre += 1;
+          if (x11 || (vuoto && globalThis.__vs_finestre % 2 === 1)) return [];
+        }
         if (lato > 0) globalThis.__vs_catture += 1;
         return [
           { id: 'window:4242:0', nome: esterna, tipo: 'finestra', displayId: '', immagine: lato > 0 ? tinta(verde) : null },
           { id: 'window:4343:0', nome: 'Note - Blocco note', tipo: 'finestra', displayId: '', immagine: lato > 0 ? tinta(rosa) : null },
-          { id: 'screen:1:0', nome: 'Entire screen', tipo: 'schermo', displayId: '1', immagine: lato > 0 ? tinta(rosa, 1280, 720) : null },
-        ];
+          { id: 'screen:1:0', nome: 'Entire screen', tipo: 'schermo', displayId: '1', immagine: lato > 0 ? tinta(x11 ? verde : rosa, 1280, 720) : null },
+        ].filter((f) => tipi.includes(f.tipo === 'schermo' ? 'screen' : 'window'));
       },
     });
-  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA, vuoto: aVuoto });
+  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA, vuoto: aVuoto, x11: comeX11 });
 }
 
 // Il modello che vede: legge il testo noto solo se al centro dell'immagine c'è il verde della finestra giusta.
