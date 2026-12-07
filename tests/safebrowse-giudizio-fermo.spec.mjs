@@ -42,3 +42,62 @@ test('il limite alzato e salvato come dalla pagina Opzioni fa ripartire il giudi
   await expect.poll(() => app.evaluate(() => globalThis.SN_SAFEBROWSE.statoGiudizio().fermo), { timeout: 5000 }).toBe(false);
   await expect(page.locator('#sec-safebrowse-llm-fermo')).toBeHidden();
 });
+
+test('fermo con la chiave propria, la chiave tolta per usare i crediti di Filo: il giudizio riparte come gli altri modelli', async ({ app, openTab }) => {
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'sk-or-v1-prova1821' }, monthlyLimitEur: 1 });
+    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 3, keySource: 'own' }, usdToEur: 1 });
+  });
+  const page = await openTab('filo://security/');
+  await page.waitForSelector('#sec-safebrowse-llm', { timeout: 8000 });
+  await expect(page.locator('#sec-safebrowse-llm-fermo')).toBeVisible({ timeout: 5000 });
+
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { apiKeys: { openrouter: '' } } }));
+  await expect.poll(() => app.evaluate(() => globalThis.SN_SAFEBROWSE.statoGiudizio().fermo), { timeout: 5000 }).toBe(false);
+  await expect(page.locator('#sec-safebrowse-llm-fermo')).toBeHidden();
+  // La stessa risposta del controllo di spesa che decide le chiamate di tutti gli altri modelli.
+  expect(await app.evaluate(async () => globalThis.SN_COSTS.isOverLimit((await globalThis.SN_STORAGE.getSettings()).monthlyLimitEur))).toBe(false);
+});
+
+test('limite finito in chat, Filo riavviato: l\'avviso che il controllo AI dei siti è fermo arriva alla prima scheda', async () => {
+  test.setTimeout(150_000);
+  const userData = cartellaTemporanea('filo-1821-avvio-');
+  const lancia = () => electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test', FILO_TEST_ACCOLTO: '1' } });
+  try {
+    let app = await lancia();
+    try {
+      await primaFinestra(app);
+      await app.evaluate(async () => {
+        await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'sk-or-v1-prova1821' }, monthlyLimitEur: 50 });
+        await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 3, keySource: 'own' }, usdToEur: 1 });
+        // Il limite basso scritto senza passare dal salvataggio: lo scopre solo il prossimo avvio.
+        const S = globalThis.SN_STORAGE;
+        await S.setSettings({ ...(await S.getSettings()), monthlyLimitEur: 1 });
+      });
+      expect(await app.evaluate(() => globalThis.SN_SAFEBROWSE.statoGiudizio().fermo)).toBe(false);
+    } finally {
+      await chiudiApp(app);
+    }
+
+    app = await lancia();
+    try {
+      const t0 = Date.now();
+      const visto = async () => {
+        for (const w of app.windows()) {
+          try { if (await w.locator('.sn-toast', { hasText: AVVISO }).count()) return true; } catch (_) {}
+        }
+        return false;
+      };
+      await primaFinestra(app);
+      await expect.poll(() => app.evaluate(() => globalThis.SN_SAFEBROWSE.statoGiudizio().fermo), { timeout: 15_000 }).toBe(true);
+      await expect.poll(visto, { timeout: 15_000, intervals: [200] }).toBe(true);
+      console.log(`[misura] avviso del giudizio fermo dopo l'avvio: ${Date.now() - t0} ms`);
+      // Detto quando l'ha preso una pagina davanti: non si ripete più questo mese.
+      await expect.poll(() => app.evaluate(() => globalThis.SN_STORAGE.getRaw('safebrowseGiudizioFermoDetto', null)), { timeout: 5000 }).not.toBe(null);
+    } finally {
+      await chiudiApp(app);
+    }
+  } finally {
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
