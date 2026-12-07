@@ -34,10 +34,19 @@ function testo(chi, dentro, sito) {
 module.exports = function register(on, ctx) {
   const { MSG, winOf } = ctx;
 
+  // `annulla` null: l'elenco era già così, l'avviso lo dice senza niente da disfare.
   function avvisa(win, chi, dentro, sito, annulla) {
     if (!win || win.isDestroyed() || !sito) return;
-    const actions = [{ label: 'Annulla', eccezione: annulla }];
-    try { win.webContents.send('shell:toast', { text: testo(chi, dentro, sito), opts: { durationSec: 10, key: `eccezione-${chi}`, tipo: 'eccezione_sito', actions } }); } catch (_) {}
+    let text = testo(chi, dentro, sito);
+    const actions = annulla ? [{ label: 'Annulla', eccezione: annulla }] : [];
+    // La lista vale solo col suo interruttore: in lista e ancora aperto sarebbe una promessa a vuoto (#1813.1).
+    let spento = false;
+    try { spento = chi === 'bloccati' && dentro && !require('../siteBlock').status().enabled; } catch (_) {}
+    if (spento) {
+      text += ', ma il blocco dei siti è spento';
+      actions.unshift({ label: 'Riaccendi', eccezione: { chi: 'bloccoSiti', dentro: true } });
+    }
+    try { win.webContents.send('shell:toast', { text, opts: { durationSec: 10, key: `eccezione-${chi}`, tipo: 'eccezione_sito', actions } }); } catch (_) {}
   }
 
   on(MSG.ECCEZIONE_SITO, async (msg, sender, origin) => {
