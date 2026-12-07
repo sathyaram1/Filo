@@ -1,6 +1,6 @@
 // #471 — Dentro un blocco sigillato (shadow root chiuso) la pagina non vede il campo sotto il tasto destro: il menu di
-// Filo lo sa dal browser e offre Incolla e Detta come sullo stesso campo fuori dal blocco; Incolla e la dettatura
-// scrivono nel campo del blocco.
+// Filo lo riconosce con la regola di Ctrl+Z (src/shared/campoTesto.js) e offre Incolla e Detta come sullo stesso campo
+// fuori dal blocco; Incolla e la dettatura scrivono nel campo del blocco.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
