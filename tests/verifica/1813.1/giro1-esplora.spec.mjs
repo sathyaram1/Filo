@@ -69,6 +69,18 @@ test('C riquadro incorporato con lo zoom al 150%', async ({ app, shell, rete }) 
   await expect(tab.locator('#f')).toBeHidden({ timeout: 5000 });
 });
 
+test('E sito già in lista col blocco spento: il menu della scheda', async ({ app, shell, rete }) => {
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { enabled: false, blacklist: ['sito.test'] } } } }));
+  const pagina = rete.pagina('sito.test', '/e', '<h1>SITO</h1>');
+  await apri(app, shell, pagina);
+  const id = await idAttiva(app);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  let voci = [];
+  await aspettaMenu(app, (v) => { voci = v; return v.some((x) => /pubblicit/.test(x.testo || '')); });
+  console.log('MENU E', JSON.stringify(voci.map((x) => x.testo)));
+  console.log('SCHEDA E', JSON.stringify(await schedaSu(app, 'sito.test')));
+});
+
 test('D Blocca questo sito su un indirizzo numerico', async ({ app, shell, rete, avvisi }) => {
   rete.pagina('127.0.0.1', '/ip', '<h1>LOCALE</h1>');
   const url = `http://127.0.0.1:${rete.port}/ip`;
