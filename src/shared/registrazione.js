@@ -10,8 +10,9 @@
   const SORGENTI = Object.freeze(['schermo', 'telecamera', 'microfono']);
   const BITRATE = Object.freeze({ schermo: 4_000_000, telecamera: 1_500_000, audio: 128_000 });
 
-  // Il disco: sotto questa riserva la registrazione si ferma e salva. La riserva conta anche la copia più grande, perché
-  // salvare riscrive ogni file tenuto nei Download prima di togliere quello di lavoro.
+  const TUTTO = Object.freeze({ schermo: true, microfono: true, telecamera: true });
+  // Il disco: sotto questa riserva la registrazione si ferma e salva. La riserva conta anche le copie che il riquadro
+  // salva di serie, perché salvare riscrive ogni file tenuto nei Download prima di togliere quelli di lavoro.
   const MARGINE_BYTE = 300 * 1024 * 1024;
   // Quanti minuti prima della fermata Filo lo dice.
   const AVVISO_MINUTI = 10;
