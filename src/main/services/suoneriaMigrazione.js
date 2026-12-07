@@ -39,7 +39,7 @@ async function migra({ storage = require('../shim/storage'), registro = require(
   }
   const nuove = convertite(dati);
   const scrittura = { [SEGNO]: true };
-  if (nuove) scrittura[K.SETTINGS] = nuove;
+  if (nuove) scrittura[K.SETTINGS] = { ...nuove, [PERCORSO]: costanti().DEFAULT_SETTINGS[PERCORSO] };
   await registro.con({ via: 'migrazione' }, () => storage.set(scrittura));
   return Boolean(nuove);
 }
