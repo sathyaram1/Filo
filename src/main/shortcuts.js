@@ -5,6 +5,7 @@
 const { BrowserWindow } = require('electron');
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
+const { origineDellaFinestrella } = require('./mittente');
 
 // I tasti di serie, combinazione → comando: la scelta dell'utente la tiene SN_TASTI.
 const COMMANDS = Object.freeze(Object.fromEntries(globalThis.SN_TASTI.AZIONI_FILO.map((a) => [a.serie, a.id])));
@@ -92,7 +93,10 @@ function collegaScorciatoie(wc, finestra) {
 // (tranne la pagina che s'è presa lo schermo pieno col suo pulsante: `schermoPienoDi`).
 function tastoSchermoIntero(wc, event, input, finestra) {
   if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoSchermoIntero(input)) return false;
-  const tabs = finestraDiFilo(typeof finestra === 'function' ? finestra() : finestra)?._filoTabs;
+  const f = typeof finestra === 'function' ? finestra() : finestra;
+  // Come la voce di menu (#1066): la finestrella non va a schermo intero, e la finestra dietro nemmeno.
+  if (eFinestrella(f)) return false;
+  const tabs = finestraDiFilo(f)?._filoTabs;
   if (!tabs || tabs.schermoPienoDi(wc)) return false;
   event.preventDefault();
   // Tenuto premuto non lampeggia: entra una volta sola. È la stessa azione contata della voce di menu (#1461).
@@ -109,6 +113,9 @@ function isInternalTab(tab) {
   return !!tab.isInternal || String(tab.url || '').startsWith('filo://');
 }
 
+// La finestrella di accesso (#1806): una finestra senza schede nata da una di Filo. Un menu a comparsa non lo è.
+const eFinestrella = (w) => !!(w && !w._filoTabs && w._filoOrigine);
+
 // Le scorciatoie vanno alla finestra di Filo che l'utente ha davanti (anche l'incognito):
 // `ripiego` vale solo se a fuoco non c'è una finestra con schede (un menu a comparsa).
 function finestraDiFilo(ripiego) {
@@ -117,6 +124,9 @@ function finestraDiFilo(ripiego) {
   try { aFuoco = BrowserWindow.getFocusedWindow?.() || null; } catch (_) {}
   if (viva(aFuoco)) return aFuoco;
   if (viva(ripiego)) return ripiego;
+  // Da una finestrella vale solo la finestra da cui è nata (#2866): da un incognito mai la normale; chiusa quella, nessuna.
+  const finestrella = [ripiego, aFuoco].find(eFinestrella);
+  if (finestrella) return origineDellaFinestrella(finestrella);
   try { return (BrowserWindow.getAllWindows?.() || []).find(viva) || null; } catch (_) { return null; }
 }
 
@@ -125,6 +135,14 @@ function finestraDiFilo(ripiego) {
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
 const AZIONE_DEL_COMANDO = { 'open-help-sidebar': 'help-sidebar', 'save-for-later': 'save-for-later' };
 function dispatch(command, window, via = 'scorciatoia') {
+  // Da una finestrella Spiega, Traduci e Salva non toccano la scheda dietro, che aspetta l'accesso: come le voci della
+  // scheda nella barra dei menu (#2031). L'Aiuto è della finestra, come nella barra: la sua torna davanti (#2866).
+  if (eFinestrella(window)) {
+    if (command !== 'open-help-sidebar') return undefined;
+    window = origineDellaFinestrella(window);
+    if (!window) return undefined;
+    try { require('./window').portaDavanti(window); } catch (_) {}
+  }
   const win = finestraDiFilo(window);
   contaStrada(command, via, win);
   const azione = AZIONE_DEL_COMANDO[command];
