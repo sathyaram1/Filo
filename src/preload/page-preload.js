@@ -700,6 +700,7 @@ try {
     if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
   }, true);
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
+    ipc: ipcRenderer,
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
@@ -711,6 +712,7 @@ try {
       if (voci.length) { try { ipcRenderer.send('filo:rilascio-riquadro', voci); } catch (_) {} }
     },
   } : {
+    ipc: ipcRenderer,
     pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
     consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
     pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
