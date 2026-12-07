@@ -156,7 +156,8 @@ function clicVero(wc, msg, { win, view, ora = Date.now() } = {}) {
   const p = b && puntoNellaVista(msg, zoom, b.width, b.height);
   if (!p) return { ok: false, code: 'punto' };
   ultimoClic.set(wc, ora);
-  Permessi.clicDiFilo(wc);
+  // La vista riferisce il punto ingrandito, la pagina il suo.
+  Permessi.clicDiFilo(wc, [p, { x: Number(msg.x), y: Number(msg.y) }]);
   try {
     wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
     wc.sendInputEvent({ type: 'mouseDown', x: p.x, y: p.y, button: 'left', clickCount: 1 });
