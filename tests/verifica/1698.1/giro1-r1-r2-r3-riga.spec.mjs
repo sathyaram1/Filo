@@ -32,7 +32,8 @@ async function reteFinta(app, { ritardoHostMs = 0 } = {}) {
       const ep = url.match(/^https:\/\/openrouter\.ai\/api\/v1\/models\/(.+)\/endpoints/);
       if (ep) {
         if (x.ritardoHostMs) await new Promise((r) => setTimeout(r, x.ritardoHostMs));
-        const endpoints = [{ provider_name: 'Moonshot AI', tag: 'moonshotai' }];
+        // Un fornitore indipendente: nessun modello è fermato da chi lo serve.
+        const endpoints = [{ provider_name: 'Together', tag: 'together' }];
         return new Response(JSON.stringify({ data: { endpoints } }), { status: 200, headers: { 'content-type': 'application/json' } });
       }
       if (url.includes('firestore.googleapis.com') && url.includes('config/models')) {
