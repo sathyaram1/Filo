@@ -48,7 +48,7 @@ const immagine = ({ colore = 200, w = 1200, h = 800 } = {}) => ({
 
 // Il sistema finto: due finestre di altre app, uno schermo, una finestra di Filo. Conta ogni cattura.
 function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = false, nera = false } = {}) {
-  const conti = { fonti: 0, catture: 0, finestreFilo: 0, pannello: 0, domanda: 0 };
+  const conti = { fonti: 0, finestre: 0, insieme: 0, catture: 0, finestreFilo: 0, pannello: 0, domanda: 0 };
   const fonti = [
     { id: 'window:101:0', nome: 'Documento1 - Word', tipo: 'finestra', displayId: '' },
     { id: 'window:102:0', nome: 'Errore di Word', tipo: 'finestra', displayId: '' },
