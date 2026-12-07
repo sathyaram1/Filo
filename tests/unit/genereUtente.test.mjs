@@ -95,6 +95,8 @@ const A_FILO = {
   'src/pages/dashboard/dashboard.js': ['da dove ti eri fermato'],
   'src/shared/constants.js': ['anche se non sei sicuro', 'o non ne sei sicuro', 'solo se sei sicuro'],
 };
+// Le parole con cui l'utente chiede una cosa a Filo, riconosciute in ogni genere: sono sue, come fra «».
+const PAROLE_DELL_UTENTE = /^(?:non )?resta(?:re)? conness[oa](?: su| qui)?$/;
 
 // Ogni testo fisso dei sorgenti: le stringhe dei .js (una somma di pezzi letta intera, perché una frase spezzata su due
 // righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti.
