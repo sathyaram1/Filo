@@ -890,7 +890,19 @@
     return { cambi: results.map((c) => ({ id: c.id, frase: c.frase, date: c.date })), termini, allargata };
   }
 
+  // L'ultimo valore che il registro ha visto dare a un'impostazione; undefined se non l'ha mai vista cambiare. Dice se
+  // un valore salvato è una scelta o un vecchio valore di serie scritto insieme agli altri (#841, #1877.2).
+  function ultimoValore(eventi, chiave) {
+    let ultimo;
+    for (const e of Array.isArray(eventi) ? eventi : []) {
+      if (!e || e.tipo !== 'impostazioni' || !Array.isArray(e.cambi)) continue;
+      for (const c of e.cambi) if (c && c.chiave === chiave) ultimo = c.dopo;
+    }
+    return ultimo;
+  }
+
   global.SN_CAMBI = {
+    ultimoValore,
     cercaPerChat,
     VOCI,
     ESCLUSIONI,
