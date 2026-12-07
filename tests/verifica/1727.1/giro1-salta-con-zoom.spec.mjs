@@ -92,7 +92,7 @@ async function ospiteIngrandito(app, openTab, testServer, suYouTube, zoom, { sub
     <button id="pieno" style="width:200px;height:50px">schermo intero</button><script>
     window.__fs = []; window.__chieste = 0;
     function pieno() { window.__chieste++; document.documentElement.requestFullscreen().then(function () { window.__fs.push('si'); }, function () { window.__fs.push('no'); }); }
-    addEventListener('message', function (e) { if (e.data === 'saltata') { pieno(); window.open(${JSON.stringify(bersaglio)}); } });
+    ${subito ? `addEventListener('message', function (e) { if (e.data === 'saltata') { pieno(); window.open(${JSON.stringify(bersaglio)}); } });` : ''}
     document.getElementById('pieno').addEventListener('click', pieno);
   </script></body>`;
   const page = await apri(openTab, testServer.html(html, { pubblico: true }));
