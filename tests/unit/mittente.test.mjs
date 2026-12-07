@@ -61,7 +61,7 @@ function finestraDiFilo({ incognito = false, schede = [] } = {}) {
     _filoTabs: { partition, incognito, activeId: schede[0] ? schede[0].id : null, tabs: [] },
   };
   if (incognito) w._filoIncognito = true;
-  const ses = incognito ? sessioneDi(partition) : SESSIONE_NORMALE;
+  const ses = incognito ? Sessioni.diIncognito(() => sessioneDi(partition), partition) : SESSIONE_NORMALE;
   w._filoTabs.tabs = schede.map(([id, url]) => scheda(id, url, ses));
   return w;
 }
