@@ -150,7 +150,7 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     if (e.type !== 'click' || !aperte.length) return;
     const el = pulsanteDi(percorso);
     if (!el) return;
-    let a = aperte.find((x) => x.el.deref() === el);
+    let a = aperte.find((x) => stessoRiquadro(x.el.deref(), el));
     if (!a) {
       let qui = null;
       try { qui = firma(el); } catch (_) {}
