@@ -347,3 +347,101 @@ test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e 
   const resta = `${(await memoria(app)).PREFERENZE}\n${(await lezioni(app)).map((l) => l.text).join('\n')}`;
   expect(resta).not.toMatch(/vegetarian/i);
 });
+
+// #1835.3 — la lezione sta in due posti (la sua riga e la riga unita), la × della chat li toglie tutti e due e il
+// quaderno ne mostra due nascoste. Qui l'utente ne tocca una dal quaderno prima del «Rimetti» della chat.
+const RIGHE_DUE_POSTI = 'PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon mangia carne e non beve alcol (fonti: L1, L2)';
+const rigaQ = (q, testo) => q.locator('.qd-riga').filter({ has: q.locator('.qd-testo', { hasText: new RegExp(`^${testo}$`) }) });
+
+async function nelQuaderno(openTab, fai) {
+  const q = await openTab(QUADERNO);
+  await expect(q.locator('.qd-gruppo').first()).toBeVisible({ timeout: 8_000 });
+  await q.locator('.qd-nascoste').evaluate((d) => { d.open = true; }).catch(() => {});
+  await fai(q);
+  await q.close();
+}
+
+async function tolta(app, page, openTab) {
+  const veg = await dueLezioniRiordinate(app, page, openTab, RIGHE_DUE_POSTI);
+  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.length)), 'due posti tolti').toBe(2);
+  return veg;
+}
+
+async function ricordataAlMessaggioDopo(app, page, veg) {
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
+  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeVisible();
+  await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeHidden();
+  await scrivi(page, 'cosa mangio stasera?');
+  const ultimo = await app.evaluate(() => globalThis.__chat[globalThis.__chat.length - 1]);
+  expect(memoriaNelPrompt(ultimo)).toMatch(/vegetarian/i);
+}
+
+test('#1835.3 un posto cancellato per sempre dal quaderno, «Rimetti» riporta l’altro: la riga lo dice e la × la ritoglie', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  const veg = await tolta(app, page, openTab);
+  await nelQuaderno(openTab, async (q) => {
+    const r = rigaQ(q, 'È vegetariano');
+    await r.hover();
+    await r.locator('.qd-tasto[title="Cancella per sempre"]').click();
+    await clickConfirm(q, 'ok');
+    await expect(r).toHaveCount(0, { timeout: 5_000 });
+  });
+  await page.bringToFront();
+  const inizio = Date.now();
+  await veg.getByRole('button', { name: 'Rimetti' }).click();
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
+  console.log(`[lezioni-imparate] «Rimetti» con un posto cancellato per sempre: ${Date.now() - inizio} ms`);
+  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeFocused();
+  await ricordataAlMessaggioDopo(app, page, veg);
+
+  // La × torna a fare il suo lavoro: toglie quello che era tornato.
+  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeVisible();
+  const resta = `${(await memoria(app)).PREFERENZE}\n${(await lezioni(app)).map((l) => l.text).join('\n')}`;
+  expect(resta).not.toMatch(/vegetarian/i);
+});
+
+test('#1835.3 un posto rimesso dal quaderno, poi «Rimetti» in chat: tornano tutti e due e la riga dice «Ho imparato»', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  const veg = await tolta(app, page, openTab);
+  await nelQuaderno(openTab, async (q) => {
+    const r = rigaQ(q, 'È vegetariano');
+    await r.hover();
+    await r.locator('.qd-tasto[title="Rimetti in memoria"]').click();
+    await expect(q.locator('.qd-gruppo', { hasText: 'Cosa preferisci' }).locator(rigaQ(q, 'È vegetariano'))).toHaveCount(1, { timeout: 5_000 });
+  });
+  await page.bringToFront();
+  await veg.getByRole('button', { name: 'Rimetti' }).click();
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
+  expect((await memoria(app)).PREFERENZE).toMatch(/^È vegetariano$/m);
+  expect((await lezioni(app)).map((l) => l.text)).toContain(LEZIONE);
+  expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.length)), 'niente cancellato per sempre').toBe(0);
+  await ricordataAlMessaggioDopo(app, page, veg);
+});
+
+test('#1835.3 la × del quaderno sulla lezione da riordinare toglie solo quella: la sua riga resta fra le preferenze', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  const veg = await tolta(app, page, openTab);
+  await veg.getByRole('button', { name: 'Rimetti' }).click();
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
+  expect((await lezioni(app)).map((l) => l.text)).toContain(LEZIONE);
+  await nelQuaderno(openTab, async (q) => {
+    const r = q.locator('.qd-gruppo[data-gruppo="lezioni"]').locator(rigaQ(q, LEZIONE.replace('.', '\\.')));
+    await r.hover();
+    await r.locator('.qd-tasto[title="Togli dalla memoria"]').click();
+    await expect(q.locator('.qd-gruppo[data-gruppo="lezioni"]')).toHaveCount(0, { timeout: 5_000 });
+    // Il quaderno mostra la riga a parte, e la × di un'altra voce non la tocca.
+    await expect(q.locator('.qd-gruppo', { hasText: 'Cosa preferisci' }).locator(rigaQ(q, 'È vegetariano'))).toHaveCount(1);
+  });
+  expect((await memoria(app)).PREFERENZE).toMatch(/^È vegetariano$/m);
+  expect((await lezioni(app)).map((l) => l.text)).not.toContain(LEZIONE);
+});
