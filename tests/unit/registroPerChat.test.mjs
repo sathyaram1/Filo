@@ -35,12 +35,12 @@ test('#1602: le funzioni si dicono coi nomi delle persone, in italiano e in ingl
   // Il nome di Opzioni → Modelli vale ancora, e sceglie la funzione sola anche dentro una famiglia.
   assert.deepEqual(azioniDi('Mazzi — parere su una carta'), [A.DECKS_OPINION]);
   assert.equal(P.funzioneDetta('calcolatrice').nessuna, true);
-  // Dentro una ricerca della chat («leggi» con «modelli»), la funzione nominata nella frase.
-  const nel = (t) => { const f = P.funzioneNelTesto(t); return f ? (f.f ? [f.f.action] : f.famiglia.funzioni.map((x) => x.action)) : null; };
-  assert.deepEqual(nel('modelli più veloci per la dettatura'), [A.TRANSCRIBE_AUDIO]);
-  assert.deepEqual(nel('il modello del deck builder'), mazzi);
-  assert.deepEqual(nel('modello della chat con filo'), [A.FILO_CHAT]);
-  assert.equal(nel('modelli più veloci'), null);
+  // Dentro una ricerca della chat («leggi» con «modelli»), la strada che la lettura usa: la ricerca delle voci.
+  const altrove = { modelliFunzioni: ['Dettatura (trascrizione audio dal microfono): whisper'], registroModelli: ['whisper → openai/whisper'] };
+  for (const cerca of ['modelli più veloci per la dettatura', 'il modello del deck builder', 'metti qualcosa di più veloce sul correttore']) {
+    const trovati = V.percorsiTrovati({}, { cerca, altrove });
+    assert.ok(trovati.includes('modelliFunzioni'), `${cerca}: ${trovati.join(', ')}`);
+  }
 });
 
 test('#1602: «cambia il modello del deck builder con haiku» scrive tutte le funzioni della famiglia, dove vanno', () => {
