@@ -14,7 +14,7 @@ test('r1 l’esito di «cancellala per sempre» su una conversazione dell’Edit
     }, { action, res, rendered: { ...action, _output: res.output } });
     expect(testo, chiave).toMatch(/Cancellata/);
     expect(testo, chiave).not.toMatch(/computer/);
-    expect(testo, chiave).toContain(nome);
+    expect(testo, chiave).toMatch(/resta/);
   }
   // L'Aiuto e una conversazione della home non hanno un'altra copia: lì «né sul computer» è vero e resta.
   const casa = await app.evaluate((_e, x) => {
