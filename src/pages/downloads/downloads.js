@@ -137,7 +137,7 @@
         ta.value = p; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        flash('Percorso copiato');
+        flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
       } catch (e) { flash('Copia non riuscita'); }
     }
   }
