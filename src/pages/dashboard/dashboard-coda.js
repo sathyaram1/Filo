@@ -748,10 +748,12 @@
   function nascostaAltrove(id) {
     if (!d || !id) return;
     const gia = [...d.bubblesEl.querySelectorAll('.dash-nascosta')].some((n) => n.dataset.nascosta === id);
-    const primo = [...d.bubblesEl.querySelectorAll('[data-chat]')].find((n) => n.dataset.chat === id);
-    if (!gia && primo && primo.parentNode) rigaNascosta(id, primo);
+    const nodi = [...d.bubblesEl.querySelectorAll('[data-chat]')].filter((n) => n.dataset.chat === id);
+    if (!gia && nodi[0] && nodi[0].parentNode) rigaNascosta(id, nodi[0], appDi(nodi));
     togliChat(id);
   }
+
+  const appDi = (nodi) => (nodi.find((n) => n.dataset.app) || { dataset: {} }).dataset.app || '';
 
   // Nascondere si disfa (#1295): al posto della conversazione resta una riga che la rimette, finché la pagina è aperta.
   // La riga nasce prima della risposta: l'annuncio del main toglie le bolle anche da qui, e potrebbe arrivare prima.
