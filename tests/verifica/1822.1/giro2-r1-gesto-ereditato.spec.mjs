@@ -26,7 +26,7 @@ function dallArrivo(app) {
 
 const dizionario = (app) => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
 
-test('r1 il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, non le dà il gesto per Filo', async ({ app, openTab, testServer }) => {
+for (const clic of [1, 2]) test(`r1 ${clic === 2 ? 'il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica,' : 'un clic solo sul collegamento'} non le dà il gesto per Filo`, async ({ app, openTab, testServer }) => {
   // Un sito lento a rispondere: l'utente clicca di nuovo (doppio clic, o impazienza) sulla pagina che vede ancora.
   const lento = createServer((_req, res) => {
     setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<h1>arrivo</h1>'); }, 1500);
