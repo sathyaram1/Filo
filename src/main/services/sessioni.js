@@ -8,7 +8,8 @@ function creaNascita({ app, sessioneDefault } = {}) {
   const protezioni = [];   // { nome, fn }
   const nate = new Set();  // Electron non libera le sessioni: tenerle vive non costa.
   const tipi = new WeakMap();
-  const inCorso = [];
+  const ambiti = new WeakMap();
+  const inCorso = [];   // { tipo, ambito }
   let installata = false;
 
   function applica(p, ses) {
