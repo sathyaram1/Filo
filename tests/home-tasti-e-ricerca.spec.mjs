@@ -255,6 +255,140 @@ test('un risultato scelto prima della pausa resta al centro: la pausa che scade 
   await expect(bollaDi(primo)).not.toHaveClass(/dash-trovato/);
 });
 
+// #2821.1 — scelto un risultato mentre l'ultima lettera cerca ancora, l'elenco ridisegnato dopo non riarmava la pausa.
+test('scelto col clic o con Invio prima che torni la ricerca dell’ultima lettera, il centro resta sul risultato scelto', async ({ app }) => {
+  test.setTimeout(90_000);
+  await semina(app);
+  const PAUSA = 2500;
+  await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
+  const page = await casa(app);
+  const bollaDi = (testo) => page.locator('.dash-bubble-user').filter({ hasText: new RegExp(`${testo}(?!\\d)`) });
+  const voci = page.locator('#cercaRisultati .dash-cerca-msg');
+  const titoli = async () => (await voci.locator('.dash-cerca-titolo').allTextContents()).map((t) => t.trim());
+  // Una lettera in più e, nello stesso istante, la scelta: la ricerca della lettera nuova torna dopo.
+  const letteraEScelta = (come, i) => page.evaluate(([come, i]) => {
+    // Il segno resta sulle bolle mostrate prima dalle frecce: da qui conta solo dove va il centro dopo la scelta.
+    for (const n of document.querySelectorAll('.dash-trovato')) n.classList.remove('dash-trovato');
+    const c = document.querySelector('#cercaInput');
+    c.value += 'o';
+    c.dispatchEvent(new Event('input', { bubbles: true }));
+    if (come === 'clic') document.querySelectorAll('#cercaRisultati .dash-cerca-msg')[i].click();
+    else c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    return Date.now();
+  }, [come, i]);
+  const restaSul = async (scelto, primo, t) => {
+    await expect(bollaDi(scelto)).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => document.querySelector('#cercaInput').value)).toMatch(/o$/);
+    await expect(voci.first()).toBeVisible();
+    await page.waitForTimeout(Math.max(0, t + PAUSA + 800 - Date.now()));
+    await expect(bollaDi(scelto)).toBeInViewport();
+    await expect(bollaDi(scelto)).toHaveClass(/dash-trovato/);
+    await expect(bollaDi(primo)).not.toHaveClass(/dash-trovato/);
+  };
+
+  await tasto(page, 'cerca').click();
+  await page.mouse.move(5, 5);
+  await page.locator('#cercaInput').fill('riempitivo numer');
+  await expect(voci.nth(4)).toBeVisible();
+  let t = await titoli();
+  await restaSul(t[t.length - 1], t[0], await letteraEScelta('clic', t.length - 1));
+
+  // Con Invio: le frecce portano su un risultato più in basso, poi lettera e Invio insieme.
+  await page.keyboard.press('Escape');
+  await tasto(page, 'cerca').click();
+  await page.mouse.move(5, 5);
+  await page.locator('#cercaInput').fill('riempitivo numer');
+  await expect(voci.nth(4)).toBeVisible();
+  t = await titoli();
+  for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowDown');
+  await expect(voci.nth(3)).toHaveClass(/scelta/);
+  await restaSul(t[3], t[0], await letteraEScelta('invio'));
+});
+
+// Le orchidee, le più nuove, sono il primo risultato di «orch» e spariscono con «orche»: l'elenco cambia sotto il puntatore.
+async function seminaOrchidee(app) {
+  await app.evaluate(async () => {
+    const E = globalThis.SN_FILO_EVENTI;
+    const qui = await globalThis.SN_IL_FILO.dispositivo();
+    const ts = new Date(Date.now() - 60_000).toISOString();
+    await globalThis.SN_IL_FILO.importa([
+      E.crea(E.TIPI.CHAT_APERTA, { chat: 'orchidee' }, { ts, dispositivo: qui }),
+      E.crea(E.TIPI.MESSAGGIO, { chat: 'orchidee', msg: { role: 'user', text: 'quando annaffio le orchidee?' } }, { ts, dispositivo: qui, autore: 'utente' }),
+      E.crea(E.TIPI.CHAT_CHIUSA, { chat: 'orchidee' }, { ts, dispositivo: qui }),
+    ].map(E.riga).join(''));
+  });
+}
+
+// #2821.1 — l'elenco aggiornato che compare sotto il puntatore fermo non è un passaggio dell'utente.
+test('cliccato un risultato subito dopo l’ultima lettera, l’elenco nuovo sotto il puntatore fermo non sposta il centro', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  await seminaOrchidee(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: 2500 } }));
+  const page = await casa(app);
+  await tasto(page, 'cerca').click();
+  await page.locator('#cercaInput').fill('orch');
+  const orchidee = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'orchidee' });
+  await expect(orchidee).toBeVisible();
+  const r = await orchidee.boundingBox();
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  const bolla = page.locator('.dash-bubble-user', { hasText: 'quando annaffio le orchidee?' });
+  await expect(bolla).toHaveClass(/dash-trovato/);
+  await page.locator('#cercaInput').press('e');
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(orchidee).toHaveCount(0);
+  await expect(page.locator('#cercaRisultati .dash-cerca-msg').first()).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.locator('.dash-bubble-user.dash-trovato')).toHaveText(['quando annaffio le orchidee?']);
+  await expect(bolla).toBeInViewport();
+
+  // Un movimento vero del puntatore sopra l'elenco torna a mostrare il risultato su cui passa.
+  const sotto = page.locator('#cercaRisultati .dash-cerca-msg').first();
+  const titolo = (await sotto.locator('.dash-cerca-titolo').textContent()).trim();
+  const s = await sotto.boundingBox();
+  await page.mouse.move(s.x + s.width / 2 + 3, s.y + s.height / 2 + 1);
+  await page.mouse.move(s.x + 10, s.y + s.height / 2);
+  await expect(page.locator('.dash-bubble-user', { hasText: titolo })).toHaveClass(/dash-trovato/);
+});
+
+// #2821.1 — la scelta ferma il seguire solo fino alla lettera dopo, o alla frase chiesta a parole.
+test('dopo una scelta, una lettera nuova o «cerca nel filo …» rimettono il centro a seguire la ricerca', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  await seminaOrchidee(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: 600 } }));
+  const page = await casa(app);
+  const orche = page.locator('.dash-bubble-user', { hasText: 'come cacciano le orche?' });
+  const scegliOrchidee = async () => {
+    await page.evaluate(() => { for (const n of document.querySelectorAll('.dash-trovato')) n.classList.remove('dash-trovato'); });
+    await page.locator('#cercaInput').fill('orch');
+    const orchidee = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'orchidee' });
+    await expect(orchidee).toBeVisible();
+    await orchidee.click();
+    await page.mouse.move(5, 5);
+    await expect(page.locator('.dash-bubble-user', { hasText: 'quando annaffio le orchidee?' })).toBeInViewport();
+    await page.waitForTimeout(900);
+    await expect(page.locator('.dash-bubble-user.dash-trovato', { hasText: 'come cacciano le orche?' })).toHaveCount(0);
+  };
+
+  await tasto(page, 'cerca').click();
+  await scegliOrchidee();
+  await page.locator('#cercaInput').press('e');
+  await expect(page.locator('#cercaRisultati .dash-cerca-msg').first()).toContainText('come cacciano le orche?');
+  await expect(orche).toHaveClass(/dash-trovato/, { timeout: 5_000 });
+  await expect(orche).toBeInViewport();
+
+  // A ricerca già aperta, la frase scritta nella chat.
+  await page.locator('#cercaInput').fill('');
+  await scegliOrchidee();
+  await page.locator('#input').fill('cerca nel filo orche');
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('#cercaInput')).toHaveValue('orche');
+  await expect(orche).toHaveClass(/dash-trovato/, { timeout: 5_000 });
+  await expect(orche).toBeInViewport();
+});
+
 test('«cerca nel filo orche» scritto nella chat apre la stessa ricerca, senza chiedere al modello', async ({ app }) => {
   test.setTimeout(45_000);
   await semina(app);
