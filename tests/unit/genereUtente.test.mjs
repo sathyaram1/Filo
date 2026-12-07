@@ -224,7 +224,9 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
     'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
     'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?', 'dice ai siti che non vuoi essere profilato',
     'Leggo come sei impostato…', 'se te ne sei già occupato', 'così non resti bloccato', 'quando sei raggruppato per tag',
-    'puoi sentirti sicura', 'sei stata brava', 'eri rimasto lì', 'Resta connesso qui']) {
+    'puoi sentirti sicura', 'sei stata brava', 'eri rimasto lì', 'Resta connesso qui', 'anche se ci sei appena tornato',
+    'non ti tratta più come appena arrivato', 'solo dopo essere passato a un\'altra scheda', 'navighi senza essere tracciato',
+    'per non essere profilato', 'prima di essere entrata', 'dopo esserti collegato', 'una cartella che ti sei fatto']) {
     assert.match(t, GENERATE, t);
   }
   for (const t of ['il file può essere salvato', 'deve essere spento', 'sei mesi fa', 'sei sotto il limite', 'sei in pausa',
