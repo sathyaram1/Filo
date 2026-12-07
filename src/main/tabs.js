@@ -4963,6 +4963,10 @@ class TabManager {
     try { this.win.webContents.send('shell:toast', { text: a.testo, opts: { unica: `${a.chiave}:${tab.id}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
   }
 
+  apriAppChiesta(id) {
+    return apriAppChiesta(String(id || ''), this.win);
+  }
+
   // Il collegamento file: che Chromium ha rifiutato a una pagina (page-preload.js): vale solo dopo un input vero, che
   // la pagina non può fingere.
   indirizzoRifiutatoDallaPagina(wc, url) {
