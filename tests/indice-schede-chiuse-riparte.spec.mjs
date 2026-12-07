@@ -13,7 +13,7 @@ async function prepara(app, { schede = 20 } = {}) {
     globalThis.SN_PROVIDER_OPENROUTER.embed = async ({ model, texts }) => {
       globalThis.__emb.chiamate.push(model);
       const guasto = globalThis.__emb.guasti.shift();
-      if (guasto) throw Object.assign(new Error(`OpenRouter ${guasto}`), { status: guasto });
+      if (guasto) throw typeof guasto === 'object' ? Object.assign(new Error(guasto.message), guasto) : Object.assign(new Error(`OpenRouter ${guasto}`), { status: guasto });
       return { vectors: texts.map(() => [0.4, 0.3, 0.2, 0.1]) };
     };
     const items = Array.from({ length: n }, (_, i) => ({
