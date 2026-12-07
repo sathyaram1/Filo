@@ -95,7 +95,6 @@ test('Alt+H scritto nel campo del sito dentro la finestrella apre l\'Aiuto nella
     f.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'X' });
     f.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'X' });
   });
-  void tasti;
   await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000, message: 'l\'Aiuto si apre nella scheda dietro' }).toBe(true);
   // La X dopo dice che i tasti arrivano al sito: Alt+H no.
   await expect.poll(() => nelSito('window.__tasti.join(" ")'), { timeout: 5000 }).toContain('x');
