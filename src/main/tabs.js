@@ -5371,17 +5371,29 @@ class TabManager {
   }
 
   // Il sì di un «Apri comunque» vale anche per il blocco delle richieste di quel webContents.
-  _registraPermessoRichieste(tab) {
+  // `tab`: chi porta il permesso, una scheda o una finestrella (che passa il suo `wc`).
+  _registraPermessoRichieste(tab, wc = tab.view.webContents) {
     if (!tab.siteBlockAllowed || !tab._permessoRichieste) return;
-    const wc = tab.view.webContents;
     const wcId = wc.id;
     const nuovo = !permessiApriComunque.has(wcId);
     permessiApriComunque.set(wcId, tab.siteBlockAllowed);
     if (nuovo) wc.once('destroyed', () => permessiApriComunque.delete(wcId));
   }
 
+  // Prima che la pagina nuova chieda le sue risorse: un rimbalzo del server conta come il link.
+  _seguiUscitaDalSito(tab, wc) {
+    const lascia = (e, u, _inPagina, principale) => {
+      const url = typeof u === 'string' ? u : (e && e.url) || '';
+      const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
+      if (main && url) this._lasciaIlSito(tab, wc, url);
+    };
+    wc.on('did-start-navigation', lascia);
+    wc.on('did-redirect-navigation', lascia);
+  }
+
   // «Apri comunque» vale per attraversare quel link (#1277.3): la pagina principale che passa a un altro sito del web lo
-  // chiude, per le navigazioni e per le richieste, qui e nelle schede che nasceranno da qui.
+  // chiude, per le navigazioni e per le richieste, qui e nelle schede e finestrelle che nasceranno da qui. Una regola
+  // sola per scheda e finestrella (#1813.1).
   _lasciaIlSito(tab, wc, url) {
     if (!tab.siteBlockAllowed) return;
     const sito = siteBlockSiteOf(url);
