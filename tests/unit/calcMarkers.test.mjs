@@ -46,7 +46,7 @@ test('un asterisco a capo è un elenco, non il grassetto del numero', () => {
   // Altrimenti la voce dopo, se comincia con una valuta, arrotonderebbe una
   // misura che non è un prezzo.
   assert.equal(risolvi('Superficie [[calc: 4.4*5.1]]\n* USD 50'), 'Superficie 22,44\n* USD 50');
-  assert.equal(risolvi('Distanza [[calc: 3*1.609]] km'), 'Distanza 4,827 km');
+  assert.equal(risolvi('Distanza [[calc: 3*1.6093]] km'), 'Distanza 4,8279 km');
 });
 
 test('un importo sotto il centesimo non viene azzerato', () => {
