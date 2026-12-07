@@ -75,4 +75,12 @@ test('esplora', async ({ openTab }) => {
   await page.locator('#mgDomandeCol').screenshot({ path: 'tests/.shots/v2976-scuro.png' });
   await page.locator('#mgDomandeTitolo').click({ button: 'right' });
   await page.screenshot({ path: 'tests/.shots/v2976-menu.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('#mgSearchToggle').click();
+  await page.locator('#mgSearchInput').fill('D-83');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(3000);
+  console.log('sezione attiva', await page.locator('.mg-sezione[aria-selected="true"], .mg-sezione.mg-sezione--active').allTextContents());
+  console.log('vuoto', await page.locator('#mgListEmpty').textContent(), await page.locator('#mgSearchMsg').textContent());
+  await page.screenshot({ path: 'tests/.shots/v2976-lente.png' });
 });
