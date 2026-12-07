@@ -64,9 +64,7 @@ function estraiTestoVisibile(doc, limite, inOrdine = false) {
   if (inOrdine) { visita(body, null); return out.trim().slice(0, limite); }
   let principale = null;
   try { principale = doc.querySelector ? doc.querySelector('main, [role="main"], article') : null; } catch (e) { principale = null; }
-  if (principale && principale !== body && typeof principale.checkVisibility === 'function') {
-    try { if (!principale.checkVisibility({ visibilityProperty: true })) principale = null; } catch (e) { /* resta */ }
-  }
+  if (principale && principale !== body && !visibile(principale)) principale = null;
   if (principale && principale !== body) visita(principale, null);
   if (!pieno()) { stacca(); visita(body, principale); }
   return out.trim().slice(0, limite);
