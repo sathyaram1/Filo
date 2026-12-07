@@ -12,12 +12,17 @@ const require = createRequire(import.meta.url);
 const userData = cartellaTemporanea('filo-mittente-');
 process.env.FILO_USER_DATA = userData;
 
+// fromPartition annuncia la sessione nuova come Electron: il punto di nascita ci mette il marchio dell'incognito.
+const nascite = [];
 const sessioni = new Map();
-const sessioneDi = (p) => { if (!sessioni.has(p)) sessioni.set(p, { partizione: p }); return sessioni.get(p); };
+const sessioneDi = (p) => {
+  if (!sessioni.has(p)) { sessioni.set(p, { partizione: p }); for (const fn of nascite) fn(sessioni.get(p)); }
+  return sessioni.get(p);
+};
 const SESSIONE_NORMALE = { partizione: '' };
 let finestre = [];
 const electronFinto = {
-  app: { getPath: () => userData, on() {} },
+  app: { getPath: () => userData, on(ev, fn) { if (ev === 'session-created') nascite.push(fn); }, isReady: () => true },
   safeStorage: { isEncryptionAvailable: () => false },
   session: { fromPartition: sessioneDi, defaultSession: SESSIONE_NORMALE },
   BrowserWindow: {
