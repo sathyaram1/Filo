@@ -22,7 +22,7 @@ const audioDi = (action) => {
 /**
  * `entry` { provider, model, weights }; `eff` le impostazioni effettive. `pesi: false` salta «solo pesi aperti» (la griglia
  * lo dice sotto l'interruttore); `hostSempre: false` chiede chi serve il modello solo per voce e dettatura.
- * `tettoHostMs` 0 = senza tetto. → { ok: true } | { ok: false, motivo: 'pesi' | 'crediti' | 'host', reason?, excluded? }
+ * `tettoHostMs` 0 = senza tetto. → { ok: true } | { ok: false, motivo: 'pesi' | 'crediti' | 'host', reason?, excluded?, incerto? }
  */
 async function verdetto(entry, { action, eff = {}, routing, filoPays, pesi = true, hostSempre = true, tettoHostMs = ATTESA_HOST_MS } = {}) {
   const C = globalThis.SN_CONST;
