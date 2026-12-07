@@ -88,8 +88,8 @@ test('riquadro dentro un riquadro: la pedina del più interno lasciata sulla pag
   expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
 });
 
-test('pedina che sparisce lasciata fuori dalla finestra: dopo, un’immagine da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
-  const { page, url } = await sito(testServer, openTab, { pubblico: false, sparisce: true });
+for (const sparisce of [false, true]) test(`pedina ${sparisce ? 'che sparisce' : 'che resta'} lasciata fuori dalla finestra: dopo, un’immagine da un altro programma va all’Aiuto`, async ({ app, openTab, testServer }) => {
+  const { page, url } = await sito(testServer, openTab, { pubblico: false, sparisce });
   const fr = page.frames().find((x) => x !== page.mainFrame());
   const f = foto();
   await trascina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [f], fine: 'dragCancel', rilascia: false });
