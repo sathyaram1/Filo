@@ -41,8 +41,9 @@ function dichiarataDa(tab, url) {
 // Gli indirizzi da chiedere, nell'ordine: quello che la pagina dichiarava, poi quello solito del sito. Vuoto se il sito ha
 // già detto che non c'è (`iconaAssente`), un guasto aspetta la sua ora (`iconaRiprova` oltre `adesso`), la voce è nata col
 // proxy o non è un sito web. `iconaMancante` non ferma: fino alla 0.3.0 segnava anche i guasti, e la voce si richiede (#1273.2).
+const chiusa = (v) => !!v.iconaAssente && v.iconaAssente !== true;
 function indirizziDi(v, adesso = Date.now()) {
-  if (!v || Copie.eLocale(v.favicon) || v.proxy || v.iconaAssente) return [];
+  if (!v || Copie.eLocale(v.favicon) || v.proxy || chiusa(v)) return [];
   if (Number(v.iconaRiprova) > adesso) return [];
   const sito = origine(v.url);
   return [...new Set([indirizzoWeb(v.faviconDaChiedere), sito && `${sito}/favicon.ico`].filter(Boolean))];
