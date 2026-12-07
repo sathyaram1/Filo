@@ -120,9 +120,15 @@ function crea({
     if (staccaRete) { staccaRete(); staccaRete = null; }
     completa({ forza: finestre }).catch(() => {});
   }
+  // Una rete che va e viene non allunga l'elenco: le finestre che si toccano diventano una.
+  const unisci = (finestre) => [...finestre].sort((x, y) => x[0] - y[0]).reduce((out, [da, a]) => {
+    const ultima = out[out.length - 1];
+    if (ultima && da <= ultima[1]) ultima[1] = Math.max(ultima[1], a); else out.push([da, a]);
+    return out;
+  }, []);
   function attendiRete(da, finestre) {
     if (!silenzio) silenzio = { da, finestre: [] };
-    silenzio.finestre.push(...finestre);
+    silenzio.finestre = unisci([...silenzio.finestre, ...finestre]);
     if (!staccaRete) staccaRete = quandoRete(reteTornata);
   }
 
