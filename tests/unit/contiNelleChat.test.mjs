@@ -38,7 +38,10 @@ test('l\'Aiuto e la chat dell\'editor sanno ordinare il conto col marker, con le
     assert.ok(home.includes(pezzo), `home: manca «${pezzo}»`);
   }
   for (const nome of ['explain', 'explainDeep']) {
-    assert.ok(PROMPTS[nome]({ selection: 'x', sentence: 'x', fxLine: cambi }).includes('senza separatore delle migliaia'), nome);
+    const testo = PROMPTS[nome]({ selection: 'x', sentence: 'x', fxLine: cambi });
+    assert.ok(testo.includes('senza separatore delle migliaia'), nome);
+    // Senza la valuta di partenza nel marker, coi cambi non aggiornati la conversione perde la nota (#1801.2).
+    assert.ok(testo.includes('[[calc: X/<tasso> | eur da <SIGLA>]]'), `${nome}: manca la valuta di partenza`);
   }
 });
 
