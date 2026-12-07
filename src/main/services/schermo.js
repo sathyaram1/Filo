@@ -410,12 +410,13 @@ function crea({ sistema = null } = {}) {
 
   // Cosa si può guardare adesso. Su Wayland e su un Mac senza permesso le finestre delle altre app non si elencano:
   // al loro posto il selettore del sistema, o la nota sul permesso.
-  async function elenca() {
+  async function elenca({ finestre = {} } = {}) {
     const s = S();
     const filo = s.finestreFilo();
     let esterne = [];
     let nota = '';
     let permesso = '';
+    let senzaFinestre = false;
     if (s.wayland()) {
       esterne = [{ id: SELETTORE, tipo: 'selettore', filo: false, nome: 'Una finestra o lo schermo, scelti da te nel selettore del sistema' }];
     } else if (s.piattaforma() === 'darwin' && s.permessoMac() !== 'granted') {
