@@ -110,7 +110,8 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   await expect(vista.locator('.shell-notif.show', { hasText: 'Errore di prova' })).toBeVisible();
 
   const carta = home.locator('#accade > .dash-carta[data-tipo="cornice"]');
-  await expect(carta).toHaveCount(1, { timeout: 6_000 });
+  // Con un pulsante l'avviso resta almeno il tempo che promettono le Preferenze (#1877.2), anche se chiede 1 s.
+  await expect(carta).toHaveCount(1, { timeout: 12_000 });
   await expect(home.locator('#accade > .dash-carta').first()).toHaveAttribute('data-tipo', 'cornice');
   await expect(carta).toContainText('Errore di prova: la pagina non si apre');
   await expect(vista.locator('.shell-notif.show')).toHaveCount(0);
