@@ -1,5 +1,5 @@
-// #2939: la carta dei suggerimenti della home aperta resta ferma quando Filo dice «è cambiato se posso rispondere»
-// (il primo cambio d'impostazioni dopo l'avvio lo dice sempre): niente passaggio da «…», niente carta rifatta.
+// #2939: la carta dei suggerimenti della home aperta resta ferma quando Filo dice «è cambiato se posso rispondere»:
+// niente passaggio da «…», niente carta rifatta. #2949: un cambio che non tocca la prontezza non lo dice affatto.
 import { test, expect } from './fixtures/electron.mjs';
 
 const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
@@ -52,8 +52,9 @@ test('cambiato il tema dalla home aperta, la carta dei suggerimenti resta quella
   const home = await homeConSuggerimento(app, openTab);
   await home.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }, ok)));
   await expect(home.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
-  await expect.poll(() => home.evaluate(() => window.__pronti), { message: 'il primo cambio dopo l\'avvio annuncia la prontezza' }).toBeGreaterThan(0);
   await rispostaDellaHomeArrivata(home);
+  // Il primo cambio dopo l'avvio, e la prontezza è quella di prima: nessun annuncio, la home non rilegge niente.
+  expect(await home.evaluate(() => window.__pronti), 'il tema non annuncia una prontezza cambiata').toBe(0);
   await cartaFerma(home);
   await home.locator(CARTA).screenshot({ path: 'tests/.shots/2939-suggerimenti-dopo-il-tema.png' });
 });

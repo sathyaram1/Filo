@@ -355,18 +355,29 @@ function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
 // Si confronta anche il MOTIVO, non solo il sì/no: la home scrive un messaggio
 // diverso per ognuno, e col solo sì/no restava a chiedere una cosa già fatta.
 let _statoProntezza = null;
+let _avvisiChiesti = 0;
+async function statoProntezza() {
+  const s = await getEffectiveSettings();
+  const ora = SN_CONST.canServeAction(s, ACTIONS.FILO_CHAT)
+    || SN_CONST.canServeAction(s, ACTIONS.FILO_DASHBOARD);
+  return { ora, stato: ora ? 'ok' : `no:${SN_CONST.whyCannotServe(s, [ACTIONS.FILO_DASHBOARD, ACTIONS.FILO_CHAT])}` };
+}
 async function avvisaSeLaProntezzaCambia() {
-  let ora = false;
-  let stato = '';
-  try {
-    const s = await getEffectiveSettings();
-    ora = SN_CONST.canServeAction(s, ACTIONS.FILO_CHAT)
-      || SN_CONST.canServeAction(s, ACTIONS.FILO_DASHBOARD);
-    stato = ora ? 'ok' : `no:${SN_CONST.whyCannotServe(s, [ACTIONS.FILO_DASHBOARD, ACTIONS.FILO_CHAT])}`;
-  } catch (_) { return; }
-  if (_statoProntezza === stato) return;
-  _statoProntezza = stato;
-  broadcastToTabs({ type: MSG.FILO_READY_CHANGED, ready: ora });
+  _avvisiChiesti += 1;
+  let p;
+  try { p = await statoProntezza(); } catch (_) { return; }
+  if (_statoProntezza === p.stato) return;
+  _statoProntezza = p.stato;
+  broadcastToTabs({ type: MSG.FILO_READY_CHANGED, ready: p.ora });
+}
+// All'avvio, prima di ogni finestra: senza un punto di partenza il primo salvataggio qualunque annunciava un cambio
+// che non c'era (#2949). Se intanto è arrivato un avviso (la configurazione condivisa, #663) il seme si scarta: un
+// avviso in più costa un giro a vuoto, uno perso lascia la home sul cartello.
+async function seminaProntezza() {
+  const giro = _avvisiChiesti;
+  let p;
+  try { p = await statoProntezza(); } catch (_) { return; }
+  if (_statoProntezza === null && giro === _avvisiChiesti) _statoProntezza = p.stato;
 }
 
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
@@ -569,6 +580,7 @@ module.exports = {
   funzioneDi: actionLabelForSettings,
   erroreModello: modelConfigError,
   riportaSceltePerse,
+  seminaProntezza,
   righeModelli,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };
