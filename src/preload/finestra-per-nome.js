@@ -65,8 +65,8 @@ const leggi = (e) => {
 // scritta (sfondo, bordo, ombra, la manina), così il bordo e la scritta sono lo stesso pulsante (#737.14).
 function pulsanteDi(percorso) {
   const el = percorso.filter((n) => n && n.nodeType === 1);
-  const vero = el.find((n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } });
-  if (vero) return vero;
+  const pulsante = el.find(vero);
+  if (pulsante) return pulsante;
   const tutta = (window.innerWidth || 0) * (window.innerHeight || 0);
   for (const n of el) {
     if (n === document.body || n === document.documentElement) break;
