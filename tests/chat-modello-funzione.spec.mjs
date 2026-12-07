@@ -94,7 +94,6 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
   await configura(app, false);
   const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
   const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
-  const prima = (await impostazioni(app)).models[A.DECKS_CHAT];
 
   await modelloFinto(app, [
     { toolCalls: [leggi('modello del deck builder'), cambia('deck builder: claude')] },
