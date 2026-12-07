@@ -7,7 +7,6 @@ const snap = (shell) => shell.evaluate(async () => {
   const s = await window.filoShell.tabs.snapshot();
   return { activeId: s.activeId, tabs: s.tabs.map((t) => ({ id: t.id, url: t.url })) };
 });
-const domIds = (shell) => shell.evaluate(() => [...document.querySelectorAll('.tab')].map((el) => el.dataset.id || el.dataset.tabId || ''));
 
 async function tastoDestro(shell, indice) {
   await shell.evaluate((i) => {
