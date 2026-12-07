@@ -28,7 +28,7 @@ async function apriSito() {
   document.body.appendChild(a);
   const b = document.createElement('iframe');
   document.body.appendChild(b);
-  b.srcdoc = ${JSON.stringify(SCRIPT_FIGLIO('creatoDopo'))};
+  b.srcdoc = ${js(SCRIPT_FIGLIO('creatoDopo'))};
   setTimeout(() => {
     const c = document.createElement('iframe');
     document.body.appendChild(c);
