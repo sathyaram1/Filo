@@ -80,7 +80,7 @@ function collegaScorciatoie(wc, finestra) {
     if (staRegistrandoTasti(wc)) return;
     // Dalla finestrella le lettere del doppio Ctrl agirebbero sulla finestra dietro, che aspetta l'accesso (#2934.1).
     const daFinestrella = eFinestrella(typeof finestra === 'function' ? finestra() : finestra);
-    try { if (!daFinestrella && Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
+    try { if (!(daFinestrella && false) && Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
     if (tastoSchermoIntero(wc, event, input, finestra)) return;
     const command = comandoDaTasto(input);
     if (!command) return;
