@@ -468,6 +468,49 @@ test('la pagina d\'arrivo di un collegamento non eredita il gesto: né il clic s
   }
 });
 
+// #1822.2 — doppio clic su un collegamento verso un sito lento: il secondo cade sulla pagina di prima, ancora a schermo.
+test('il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, non le dà il gesto per Filo', async ({ app, openTab, testServer }) => {
+  const lento = createServer((_req, res) => {
+    setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<h1>arrivo</h1>'); }, 1500);
+  });
+  await new Promise((r) => lento.listen(0, '127.0.0.1', r));
+  try {
+    const arrivo = `http://sito-pubblico.test:${lento.address().port}/arrivo`;
+    await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+    const page = await testServer.openReady(openTab, `<a id="l" href="${arrivo}" style="font-size:60px">vai</a>`);
+    const box = await page.locator('#l').boundingBox();
+    const x = box.x + box.width / 2; const y = box.y + box.height / 2;
+    await page.mouse.click(x, y);
+    await new Promise((ok) => setTimeout(ok, 400));
+    await page.mouse.click(x, y);
+    const esito = await allArrivo(app, { segno: false });
+    expect(esito.nonArrivata, 'la pagina d\'arrivo non si è caricata').toBeFalsy();
+    expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null)),
+      'il sito d\'arrivo ha cancellato il dizionario col clic dato alla pagina di prima').toEqual(['Sathya', 'Filo']);
+  } finally {
+    try { lento.closeAllConnections?.(); } catch (_) {}
+    await new Promise((r) => lento.close(r));
+  }
+});
+
+// #1822.2 — dopo un clic solo il sito manda più volte il segno «clic sull'interfaccia di Filo»: Salva per dopo passa una volta.
+test('il segno ripetuto dopo un clic solo non salva per dopo più di una pagina', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<h1 id="t" style="font-size:40px">sito</h1>');
+  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+  const salvate = async () => (await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: 'get_saved_pages' }, { url: 'filo://home/home.html', interna: true })))
+    .pages.filter((p) => String(p.url).startsWith('https://segno-ripetuto.example/')).length;
+  await page.locator('#t').click();
+  for (let i = 0; i < 4; i++) {
+    await app.evaluate(({ BrowserWindow, ipcMain }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const wc = w._filoTabs.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || ''))).view.webContents;
+      for (const f of ipcMain.listeners('filo:gesto-di-filo')) f({ sender: wc, senderFrame: wc.mainFrame, returnValue: undefined });
+    });
+    await sito(chiedi('save_page', { page: { url: `https://segno-ripetuto.example/${i}`, title: `voce ${i}` } }));
+  }
+  expect(await salvate(), 'un clic, una pagina salvata').toBe(1);
+});
+
 // #1822.1 giro 1 — il microfono di Filo resta della scheda in vista: passata a un'altra, la pagina non riceve più l'audio.
 test('il microfono aperto per la scheda in vista si chiude quando l\'utente passa a un\'altra scheda', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, '<h1>altra</h1>', { pubblico: true });
