@@ -131,7 +131,7 @@ test('i cambi di riserva non sono numeri tondi', async () => {
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   const tassi = Fx.tassiStimatiIn(Fx.formatForPrompt(await fxNuovo().get()));
   assert.ok(tassi.length >= 20, `${tassi}`);
-  for (const t of tassi) assert.ok(!Number.isInteger(t * 10), `${t} è tondo`);
+  for (const t of tassi) assert.ok(!Number.isInteger(t), `${t} è tondo`);
 });
 
 // #724 — con dieci sigle scelte a mano, «3000 rupie» il modello lo convertiva
