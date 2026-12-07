@@ -3504,13 +3504,15 @@
       } else if (UNITA_DETTE[t]) {
         const u = UNITA_DETTE[t];
         if (pendente != null) { ms += pendente * MS_DI[u]; pendente = null; letto = true; ultima = u; frazione = false; }
-        else if (UNITA_SINGOLARI.has(t)) { ms += MS_DI[u]; letto = true; ultima = u; }
-        else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = u;
+        else if (UNITA_SINGOLARI.has(t)) {
+          if (dopoIgnota) return NaN;
+          ms += MS_DI[u]; letto = true; ultima = u;
+        } else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = dopoIgnota ? '?' : u;
       } else if (PAROLE_DI_ALTERNATIVA.has(t)) {
         if (pendente != null || (letto && PAROLE_DI_SCELTA.has(t))) return NaN;
       } else if (!PAROLE_LEGANTI.has(t)) {
         // Un numero seguito da una parola qualunque non era una durata: «una volta ogni dieci minuti».
-        pendente = null; frazione = false;
+        pendente = null; frazione = false; ignota = true;
       }
       prima = t;
     }
