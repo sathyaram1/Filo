@@ -456,7 +456,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const lessons = !messaggioDaFuori && !Onboarding.haTestoDiAltri(closed)
       && await lezioniAutomaticheConsentite({ sender, fontiLette: chatId ? await fontiDellaChat(chatId) : [] });
     finishOnboarding({ userMessage, filoReply: bye, lessons, chat: chatId, turno: congedoTs || '' });
-    return { text: bye, actions: [], onboardingClosed: true };
+    return { text: bye, actions: [], onboardingClosed: true, ...(congedoTs ? { ts: congedoTs } : {}) };
   }
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
@@ -1707,6 +1707,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,
+    // L'ora della risposta in archivio: la bolla la prende, e le lezioni imparate dopo la ritrovano (#1835.1).
+    ...(rispostaTs ? { ts: rispostaTs } : {}),
     // Note di lavoro e ragionamento strutturato dell'ultimo giro: la scheda li tiene con la
     // conversazione, e il ragionamento torna al modello al turno dopo.
     notes: notes.map((n) => Fonti.nascondi(n).trim()).filter(Boolean), reasoningDetails,

@@ -150,16 +150,7 @@
     if (via && via.lezione && typeof via.lezione === 'object') {
       const buf = await getLessonsBuffer();
       const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
-      if (i < 0) {
-        const sue = await righeDellaLezione(via.lezione);
-        if (sue.length) {
-          const ids = [];
-          for (const r of sue) ids.push(await hideLine(r));
-          return ids.find(Boolean) || null;
-        }
-        const e = await erede(via.lezione.text, fonti);
-        return e ? hideLine(e) : null;
-      }
+      if (i < 0) return (await hideLesson(via.lezione, { fonti }))[0] || null;
       const [l] = buf.splice(i, 1);
       await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
       const meta = await getFonti();
@@ -186,7 +177,7 @@
       if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
       const n = {
         id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
-        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}),
+        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}), ...(m && m.pezzi ? { pezzi: m.pezzi } : {}),
       };
       meta.nascoste.push(n);
       await setFonti(toccata(meta));
@@ -223,7 +214,9 @@
       const mem = await getMemory();
       const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
       await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
-      meta.righe[nome] = [...(meta.righe[nome] || []), { testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(n.lezioni ? { lezioni: n.lezioni } : {}) }];
+      meta.righe[nome] = [...(meta.righe[nome] || []), {
+        testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(n.lezioni ? { lezioni: n.lezioni } : {}), ...(n.pezzi ? { pezzi: n.pezzi } : {}),
+      }];
     }
     await setFonti(toccata(meta));
     return true;
@@ -261,8 +254,8 @@
     return trovate.length === 1 ? trovate[0] : null;
   }
 
-  // Le righe che il compattatore ha scritto da una lezione sola, anche con parole sue: la × di «Ho imparato» le toglie
-  // (#592.5). Una riga che l'ha unita ad altro non si toglie per lei.
+  // Le righe che il compattatore ha scritto dalla lezione, anche con parole sue o unendola ad altro: `sola` se viene
+  // solo da lei (#592.5).
   async function righeDellaLezione(lezione) {
     if (!Q() || !lezione) return [];
     const chiave = Q().chiaveLezione(lezione);
@@ -273,10 +266,67 @@
       if (typeof v !== 'string') continue;
       for (const riga of Q().righeDi(v)) {
         const m = Q().metaDi(meta, nome, riga);
-        if (m && Array.isArray(m.lezioni) && m.lezioni.length === 1 && m.lezioni[0] === chiave) sue.push({ modulo: nome, riga });
+        if (m && Array.isArray(m.lezioni) && m.lezioni.includes(chiave)) sue.push({ modulo: nome, riga, sola: m.lezioni.length === 1 });
       }
     }
     return sue;
+  }
+
+  // La × di una lezione riordinata: la riga che l'ha unita ad altro torna a dire il resto, e lei va fra le nascoste
+  // (#1835.1); una riga che non sa cosa ci ha unito (di prima dei pezzi) non si tocca. Torna gli id delle nascoste.
+  async function hideLesson(lezione, { fonti = [] } = {}) {
+    if (!lezione || typeof lezione.text !== 'string') return [];
+    const buf = await getLessonsBuffer();
+    if (buf.some((l) => l && l.ts === lezione.ts && l.text === lezione.text)) {
+      const id = await hideLine({ lezione });
+      return id ? [id] : [];
+    }
+    const sue = await righeDellaLezione(lezione);
+    if (!sue.length) {
+      const e = await erede(lezione.text, fonti);
+      const id = e ? await hideLine(e) : null;
+      return id ? [id] : [];
+    }
+    const chiave = Q().chiaveLezione(lezione);
+    const meta0 = await getFonti();
+    const unite = sue.filter((r) => !r.sola).map((r) => ({ ...r, m: Q().metaDi(meta0, r.modulo, r.riga) }));
+    for (const u of unite) u.resto = Q().restoSenza(u.m, chiave, lezione.text);
+    if (unite.some((u) => !u.resto)) return [];
+    const ids = [];
+    for (const r of sue.filter((x) => x.sola)) {
+      const id = await hideLine(r);
+      if (id) ids.push(id);
+    }
+    if (!unite.length) return ids;
+    const ora = new Date().toISOString();
+    const lf = Q().unisci(fonti);
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const toccati = {};
+    for (const u of unite) {
+      const righe = String(toccati[u.modulo] ?? (typeof mem[u.modulo] === 'string' ? mem[u.modulo] : '')).split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === u.riga.trim());
+      if (i < 0) continue;
+      const m = Q().metaDi(meta, u.modulo, u.riga);
+      const resto = u.resto.filter((p) => !righe.some((r, j) => j !== i && Q().norma(r) === Q().norma(p.testo)));
+      righe.splice(i, 1, ...resto.map((p) => p.testo));
+      toccati[u.modulo] = righe.join('\n').trim();
+      const restoFonti = m ? m.fonti.filter((f) => !lf.includes(f)) : [];
+      meta.righe[u.modulo] = [
+        ...(meta.righe[u.modulo] || []).filter((x) => x !== m),
+        ...resto.map((p) => ({
+          testo: p.testo, fonti: restoFonti.length ? restoFonti : (m ? m.fonti : []), nata: p.nata || (m ? m.nata : null),
+          lezioni: [p.chiave], pezzi: { [p.chiave]: { testo: p.testo, nata: p.nata || null } },
+        })),
+      ];
+    }
+    await setMemory({ ...mem, ...toccati });
+    const n = { id: uuid(), testo: lezione.text, lezione: true, fonti: lf, nata: lezione.ts || null, tolta: ora, modulo: unite[0].modulo };
+    meta.nascoste.push(n);
+    await setFonti(toccata(meta));
+    await togliLezioniSimili(n.testo, n.fonti);
+    ids.push(n.id);
+    return ids;
   }
 
   // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
@@ -1194,7 +1244,7 @@
     getMemory, setMemory, patchMemory, parseCompactorOutput, renderMemoryForPrompt, forgetModuleLine,
     setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
     // quaderno delle memorie (#872)
-    getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), restoreHidden: inFila(restoreHidden),
+    getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
     descriviRiga, descriviNascosta, lezioneGiaTolta,
     forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaCompattazione: inFila(applicaCompattazione),
     // onboarding (#524)

@@ -1537,6 +1537,8 @@
       // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
       // replay storico.
       Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+      // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
+      if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
       // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
       // niente da dire) non lascia una bolla vuota sotto.
       if (!(r.text || '').trim() && !filoBubble.querySelector('.dash-bubble-actions, .filo-galleria') && !(filoBubble.textContent || '').trim()) {
@@ -2733,12 +2735,13 @@
     else threadHistory.push({ role: 'filo', text: voce.text, actions: [], spontaneo: true });
   }
 
-  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto l'ultima sua risposta in quella chat.
-  // Le bolle del filo portano la loro chat; quelle del turno in diretta sono della chat di questa scheda.
+  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto la risposta di quel turno, con la
+  // regola della chat riaperta (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del
+  // turno in diretta sono della chat di questa scheda.
   function lezioniImparate(msg) {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
       .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
-    const bolla = bolle[bolle.length - 1];
+    const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), String(msg.turno || ''))];
     if (!bolla) return;
     const righe = Att.lezioniImparate(msg.voci, { chat: msg.chat });
     if (!righe.length) return;
