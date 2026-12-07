@@ -780,19 +780,21 @@
   }
 
   // ── Bluetooth, Wi-Fi e muto come interruttori delle Impostazioni rapide (#874.3) ──
-  // Lo stato è quello letto per le voci, il comando passa dalla porta dei riquadri e della chat. `acceso: null`: il
-  // sistema non lo dice, o la lettura è vecchia. Una radio che il computer non ha non compare.
+  // Lo stato è quello delle voci (radioAccesa), il comando passa dalla porta dei riquadri e della chat. `acceso: null`:
+  // non si sa. Una radio che il computer non ha non compare; senza la voce della rete vale la lettura della radio.
   let firmaInterruttori = '';
   let perInterruttori = null;
   const inVolo = new Set();
   function interruttori() {
     if (!stato) return [];
-    const vecchie = Array.isArray(stato.vecchio) ? stato.vecchio : [];
-    const radio = (v) => (vecchie.includes(v) || typeof stato[v].acceso !== 'boolean' ? null : stato[v].acceso);
+    const d = descrizione();
     const fuori = [];
-    if (stato.bluetooth) fuori.push({ cosa: 'bluetooth', acceso: radio('bluetooth') });
-    if (stato.wifi) fuori.push({ cosa: 'wifi', acceso: radio('wifi') });
-    if (stato.volume) fuori.push({ cosa: 'muto', acceso: stato.volume.muto === true });
+    if (d.bluetooth) fuori.push({ cosa: 'bluetooth', acceso: radioAccesa('bluetooth', d.bluetooth) });
+    if (stato.wifi) {
+      const letta = (stato.vecchio || []).includes('wifi') || typeof stato.wifi.acceso !== 'boolean' ? null : stato.wifi.acceso;
+      fuori.push({ cosa: 'wifi', acceso: d.rete ? radioAccesa('rete', d.rete) : letta });
+    }
+    if (d.volume) fuori.push({ cosa: 'muto', acceso: d.volume.muto === true });
     return fuori.map((x) => ({ ...x, inVolo: inVolo.has(x.cosa) }));
   }
   async function commuta(cosa) {
