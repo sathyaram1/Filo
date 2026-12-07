@@ -151,7 +151,8 @@ un pronto che resta lì per ore senza posto è un segnale da seguire, non un pro
 
 Il pacemaker accende una sessione per te al mattino, al battito, a un segnale o alla sveglia che hai chiesto; il
 server le dà un biglietto col ruolo `manutentore`, e dispatch ti consegna questo ruolo con `payload.manutentore`: il
-motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), lo stato coi segnali non letti, il taccuino con la
+motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), l'`ambiente` con cui il server giudica le tue
+letture (`riservati` o `normale`), lo stato coi segnali non letti, il taccuino con la
 sua versione, le schede delle 3 e dei lavori nell'ordine (`nellOrdine` è il posto nella sequenza) e le ferme, e il conto
 dei pronti contro i 2×N (`stato.pronti`). È il contesto piccolo, per differenze come sopra: basta per una sveglia.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
