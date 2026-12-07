@@ -145,7 +145,8 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
     posto: 900000,
     piani: [
       { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { finale: 'PRIMA PARTE' },
-      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1', da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
+      // #1702.1 — il punto da cui riprendere lo trova in quello che ha davanti, come un modello vero: non glielo si scrive.
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' }, daDa: 'col fileId tesi-1 e da: (\\d+)' }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
     ],
   });
   await chiedi(page, 'come finisce la mia tesi?');
@@ -165,6 +166,28 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
   // Nei turni dopo la prima lettura torna col tetto di un esito, a pagine: i 350.000 caratteri non si ripagano a ogni turno.
   const dopo = await ultimaRichiesta(app);
   expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
+  expect(dopo.length).toBeLessThan(200000);
+});
+
+// #1702.1 — un turno interrotto resta nella scheda e non nella memoria della conversazione: da lì il file tornava intero.
+test('un file dell\'Editor letto in un turno interrotto torna a pagine, e al nuovo messaggio la risposta arriva', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const testo = `MARCHIO_INIZIO ${'x'.repeat(360000)} MARCHIO_FINE`;
+  await fileDellEditor(app, 'tesi-1', testo);
+  await modello(app, {
+    posto: 900000,
+    piani: [{ strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { guasto: true }, { finale: 'RIPRESO' }],
+  });
+  await chiedi(page, 'come finisce la mia tesi?');
+  await expect.poll(() => app.evaluate(() => globalThis.__accettate.length), { timeout: 40_000 }).toBe(2);
+  await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 40_000 });
+
+  await chiedi(page, 'riprova');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RIPRESO' })).toBeVisible({ timeout: 40_000 });
+  const dopo = await ultimaRichiesta(app);
+  expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
+  expect(dopo).toContain('il seguito con file(leggi_editor) col fileId tesi-1 e da: 350000');
   expect(dopo.length).toBeLessThan(200000);
 });
 
@@ -195,7 +218,7 @@ test('un documento dal disco oltre il tetto: lo dice Filo sotto la risposta, e c
     posto: 900000,
     piani: [
       { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso } }] }, { finale: 'PRIMA PARTE' },
-      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso, da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso }, daDa: 'libro\\.txt" e da: (\\d+)' }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
     ],
   });
   await chiedi(page, 'come finisce il libro?');

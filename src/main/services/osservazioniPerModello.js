@@ -768,9 +768,8 @@ function fileReadsForPrompt(actions) {
       continue;
     }
     const intervallo = righe.intervallo ? righe.intervallo[0].toUpperCase() + righe.intervallo.slice(1) : 'Contenuto completo';
-    blocks.push(`[${intervallo} del file ${id}]\n`
-      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' })
-      + (righe.coda ? `\n${righe.coda}` : ''));
+    blocks.push(`[${intervallo} del file ${id}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
+      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' }));
   }
   return blocks.join('\n\n').trim();
 }
@@ -874,10 +873,9 @@ function documentReadsForPrompt(actions) {
     }
     if (righe.intervallo) meta.push(righe.intervallo);
     blocks.push(
-      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
+      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
       + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo || '(vuoto)', conIntestazione: true })
-      + (righe.coda ? `\n${righe.coda}`
-        : !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
+      + (!righe.avviso && !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
     );
   }
   return blocks.join('\n\n').trim();
@@ -928,14 +926,13 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 // La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
 // solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
 function avvisoCopiaScaricata(out) {
+  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
+    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
+  if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
   const scheda = out.schedaNonRisponde
-    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n'
-    : out.schedaInParte ? '[Della scheda aperta Filo ha solo la prima parte, perché è troppo grande per leggerla tutta: la parte '
-      + 'letta non contiene testo, ma la pagina continua oltre.]\n'
-      : '';
-  return `${scheda}[Il testo qui sopra non viene dalla scheda aperta dell'utente: è stato scaricato a parte, senza il suo accesso, `
-    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati. '
-    + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
+    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n' : '';
+  return `${scheda}${copia} Se il dato non c'è, dillo all'utente invece di concludere che la pagina non lo contiene.]`;
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
@@ -1067,12 +1064,11 @@ function pageReadsForPrompt(actions) {
     }
     const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
     const lettura = conTenuti(out, out.testo);
+    const ripartizione = (p) => globalThis.SN_FILO_CONTESTO.avvisoRipartizione({
+      soggetto: 'Pagina web', femminile: true, rileggi: (n) => `web(leggi) con lo stesso url${n > 0 ? ` e da: ${n}` : ''}`, totale, ...p,
+    });
     if (lettura.fuori) {
-      blocks.push('[Pagina web letta ma lasciata fuori: con le altre letture di questo turno non stava nella memoria del modello. '
-        + 'Restano titolo e indirizzo, il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerla in '
-        + 'questo turno; sotto la tua risposta Filo dice all\'utente quali pagine ha lasciato fuori, e se lui lo chiede la rileggi con '
-        + `web(leggi) e lo stesso url${da > 0 ? `, da: ${da}` : ''}.]\n`
-        + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true }));
+      blocks.push(`${ripartizione({ da, fuori: true })}\n${E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true })}`);
       continue;
     }
     const { parziale, testo } = lettura;
@@ -1089,9 +1085,7 @@ function pageReadsForPrompt(actions) {
         max: PageRead.MAX_TEXT_CHARS + 4000,
       });
     if (parziale) {
-      blocco += `\n[Letto fino al carattere ${finoQui} su ${totale}: il resto non stava nella memoria del modello insieme alle altre `
-        + 'letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerla in questo turno: se '
-        + `l'utente lo chiede, il seguito si legge con web(leggi), lo stesso url e da: ${finoQui}.]`;
+      blocco += `\n${ripartizione({ fino: finoQui })}`;
     } else if (out.troncata) {
       blocco += `\n[Letto fino al carattere ${fino} su ${totale}: la pagina continua. Se il dato che cerchi non è qui sopra, `
         + `richiama web(leggi) con lo stesso url e da: ${fino}.]`;

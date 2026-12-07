@@ -669,7 +669,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const fatte = interruptedActionsForPrompt(m.actions, { fermato: !!m.fermato });
         if (fatte) parts.push(fatte);
       }
-      const obs = observationsForPrompt(fuori ? [...(Array.isArray(m.actions) ? m.actions : []), fuori] : m.actions);
+      // Anche qui un esito oltre il tetto va a pagine: un file dell'Editor letto in un turno interrotto tornava intero (#1702.1).
+      const obs = esitiNelTetto(fuori ? [...(Array.isArray(m.actions) ? m.actions : []), fuori] : m.actions);
       if (obs) parts.push(obs);
       // Com'è andata (#1294): dall'archivio se la storia viene da lì, se no le proposte ancora ferme sulla conferma, che
       // gli esiti da leggere non dicono (#1130.2).
