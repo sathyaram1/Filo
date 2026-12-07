@@ -30,15 +30,6 @@ async function preparaFinestrella(app, shell, openTab, testServer) {
     if (!w) return 'nessuna';
     try { return await w.webContents.executeJavaScript('document.documentElement.dataset.filoContentReady || "no"'); } catch (_) { return 'no'; }
   }), { timeout: 10000 }).toBe('1');
-  // Le scelte della barra laterale (l'Aiuto) per finestra.
-  await app.evaluate(({ BrowserWindow }) => {
-    globalThis.__aiuti = [];
-    for (const w of BrowserWindow.getAllWindows().filter((x) => x._filoTabs)) {
-      const tm = w._filoTabs;
-      const orig = tm._sbScelta.bind(tm);
-      tm._sbScelta = (t, s, d) => { globalThis.__aiuti.push(`${w._filoIncognito ? 'incognito' : 'normale'}:${s}`); return orig(t, s, d); };
-    }
-  });
   return sito;
 }
 
