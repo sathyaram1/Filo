@@ -3477,8 +3477,13 @@
     let ultima = null;
     let prima = '';
     let ambigua = null;
+    // Dopo una parola che la lettura non conosce, un'unità senza numero non vale uno: «qualche giorno», «fine
+    // settimana» si rifiutano invece di diventare un giorno o una settimana.
+    let ignota = false;
     for (const t of parti) {
       const numero = /\d/.test(t) ? numeroInCifre(t) : numeroAParole(t);
+      const dopoIgnota = ignota;
+      if (!PAROLE_DI_PASSAGGIO.has(t)) ignota = false;
       if (t === 'mezzora') {
         if (pendente != null) return NaN;
         ms += MS_DI.h / 2; letto = true; ultima = 'h';
