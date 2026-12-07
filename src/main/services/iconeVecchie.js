@@ -153,7 +153,7 @@ function crea({
   function attendiRete(da, finestre) {
     if (!silenzio) silenzio = { da, finestre: [] };
     silenzio.finestre = unisci([...silenzio.finestre, ...finestre]);
-    if (!staccaRete) staccaRete = quandoRete(reteTornata);
+    if (!staccaRete) staccaRete = quandoRete(() => reteTornata());
   }
 
   // `forza`: le voci che un guasto delle finestre rimanda si chiedono, una volta; se il guasto c'è ancora restano come erano.
