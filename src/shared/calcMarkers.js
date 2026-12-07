@@ -34,9 +34,10 @@
 
   // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
   // copiato dal testo dell'utente (#1260): «1.000.000», «1,000,000», «1.234,56» e «1,234.56» sono migliaia.
-  // Con UN solo gruppo di tre cifre «,000» e lo zero finale sono migliaia (un decimale non lo scrive nessuno),
-  // col punto il resto è un decimale come vuole il prompt, con la virgola è ambiguo: «3,141» è tre o tremila,
-  // e un numero sbagliato di mille volte non si dà come sicuro. `null`: non è un numero.
+  // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
+  // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
+  // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
+  // `null`: non è un numero.
   function leggiNumero(t) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
@@ -46,8 +47,7 @@
     if (sep.length === 1) {
       const [i, f] = gruppi;
       if (f.length !== 3 || !testa) return { valore: Number(`${i}.${f}`) };
-      if (f.endsWith('0')) return { valore: Number(i + f) };
-      return sep[0] === '.' ? { valore: Number(`${i}.${f}`) } : { ambiguo: true };
+      return f.endsWith('0') ? { valore: Number(i + f) } : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
     if (!testa) return null;
