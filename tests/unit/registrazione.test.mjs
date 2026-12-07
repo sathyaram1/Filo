@@ -39,6 +39,30 @@ test('una traccia che non c\'è non si salva anche se resta spuntata', () => {
   assert.ok(R.piano({ schermo: 'true', microfono: 1 }, TUTTE).rifiuto);
 });
 
+test('#2373.1 si offre e si salva solo quello che sul disco c\'è, e il perché del resto si dice', () => {
+  // Fermata entro il primo secondo: schermo e telecamera senza un pezzo, l'audio sì.
+  const subito = R.sulDisco(TUTTE, { schermo: 0, telecamera: 0, microfono: 1024 });
+  assert.deepEqual(subito.presenti, { schermo: false, telecamera: false, microfono: true });
+  assert.deepEqual(subito.vuote, ['schermo', 'telecamera']);
+  assert.equal(R.fraseTraccia('schermo', 'vuota'), 'Lo schermo non ha fatto in tempo a registrare niente.');
+  assert.equal(R.fraseTraccia('telecamera', 'vuota'), 'La telecamera non ha fatto in tempo a registrare niente.');
+  // Il microfono sta dentro il video anche se il suo file è vuoto; una traccia mai registrata non è «vuota».
+  const r = R.sulDisco({ schermo: true, microfono: true, telecamera: false }, { schermo: 5000 });
+  assert.deepEqual(r.presenti, { schermo: true, telecamera: false, microfono: true });
+  assert.deepEqual(r.vuote, []);
+  // Lo stesso conto per il riquadro e per il recupero dopo una chiusura brusca (le tracce lì non si sanno).
+  assert.deepEqual(R.daTenere(R.TUTTO, R.TUTTO, { schermo: 9, telecamera: 9, microfono: 9 }).file.map((f) => f.sorgente), ['schermo', 'telecamera']);
+  assert.deepEqual(R.daTenere(R.TUTTO, R.TUTTO, { microfono: 9 }).file, [{ sorgente: 'microfono', video: false, audio: true }]);
+  assert.ok(R.daTenere(R.TUTTO, R.TUTTO, {}).rifiuto);
+});
+
+test('#2373.1 il recupero dopo una chiusura brusca chiede i file al conto del riquadro, non a una regola sua', () => {
+  const src = readFileSync(new URL('../../src/main/registrazione.js', import.meta.url), 'utf8');
+  const recupera = src.slice(src.indexOf('async function recupera('), src.indexOf('\n}\n', src.indexOf('async function recupera(')));
+  assert.match(recupera, /R\.daTenere\(/);
+  assert.doesNotMatch(recupera, /'microfono'/);
+});
+
 test('i nomi dei file dicono cosa contengono e quando, senza i due punti che Windows non accetta', () => {
   const d = new Date(2026, 11, 4, 9, 5, 7);
   assert.equal(R.nomeFile('schermo', d), 'Registrazione schermo 2026-12-04 09.05.07.webm');
