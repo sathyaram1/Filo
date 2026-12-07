@@ -759,13 +759,8 @@ try {
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
-  // La rotella non è un gesto per finestre e permessi: dice solo che l'utente è lì (#1618.1). Una ogni due secondi basta.
-  let ultimaRotella = -Infinity;
-  const rotella = (e) => {
-    if (!e.isTrusted || performance.now() - ultimaRotella < 2000) return;
-    ultimaRotella = performance.now();
-    try { ipcRenderer.send('filo:rotella'); } catch (_) {}
-  };
+  const presenza = Presenza.presenza(ipcRenderer);
+  const rotella = (e) => { if (e.isTrusted) presenza(); };
   const SCHEMI_APRIBILI = /^(https?|mailto|tel|sms):/i;
   // Il pulsante d'invio cliccato porta dove lo manda il suo modulo: con GET i campi diventano la domanda dell'indirizzo.
   const indirizzoDelModulo = (percorso) => {
