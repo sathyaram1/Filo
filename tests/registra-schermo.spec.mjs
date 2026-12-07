@@ -3,7 +3,7 @@
 // (schermo e telecamera) con l'audio. Permessi mancanti e disco pieno si dicono. Logica: tests/unit/registrazione*.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { readdirSync, readFileSync, statSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { premiNellaBarra, barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
