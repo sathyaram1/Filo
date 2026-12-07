@@ -1541,7 +1541,7 @@ export function fermataRamoSparito(bucket, messaggio) {
     status: 'design', reason: 'branch',
     notes: "La lavorazione automatica non può proseguire: il lavoro già fatto su questa modifica non si trova più, quindi non c'è niente da cui ripartire.",
     domanda: {
-      titolo: 'Il lavoro già fatto su questa richiesta non si trova più',
+      titolo: 'Il lavoro già fatto non si trova più',
       priorita: 'importante',
       contesto: 'Il lavoro su questa richiesta era stato salvato, ma adesso non si trova più: la lavorazione automatica non ha niente da cui ripartire.',
       problema: 'Si può rifare il lavoro da capo, oppure lasciar perdere la richiesta. Scegli quale strada prendere.',
