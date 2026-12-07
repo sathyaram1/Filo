@@ -40,6 +40,7 @@
         { testo: 'Anche le lettere del doppio Ctrl, premute nella finestrella con cui ti colleghi a un sito, non salvano né chiudono la pagina che aspetta dietro e non mettono a schermo intero la finestra dietro. Cerca, Aiuto e Riapri scheda chiusa agiscono sulla finestra da cui è nata la finestrella, che torna davanti.', segnalazione: 2866 },
         { testo: 'Una registrazione dello schermo fermata appena partita tiene anche schermo e telecamera, e il riquadro finale offre solo quello che c\'è davvero. Se il disco quasi pieno la ferma, c\'è ancora posto per salvare tutto. Su Linux con Wayland lo schermo da registrare si sceglie nel selettore del sistema. Chiesto a Filo, il doppio Ctrl sa che R registra lo schermo.', segnalazione: 2373 },
         { testo: '«Menu di …» compare anche sui siti che seguono tutti i gesti con un ascolto solo e passano il tasto destro a una parte loro. Se lo scegli sul testo di una mail dove il sito non ha menu, resta sulle righe dell\'elenco anche quando righe e mail sono fatte allo stesso modo. Nei campi chiusi dentro un componente del sito, Incolla mette anche le immagini. Quando escludi un sito, il menu di Filo si spegne subito anche nella scheda già aperta.', segnalazione: [975, 471, 589] },
+        { testo: 'Una conversazione dell\'Editor o dei Mazzi che hai nascosto si cancella con «Cancella dal filo per sempre», e la conferma ti dice che nell\'app la ritrovi ancora, anche quando la cancelli dalla ricerca o chiedendolo a Filo.', segnalazione: 1711 },
       ],
     },
     {
