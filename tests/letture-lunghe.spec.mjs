@@ -145,7 +145,8 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
     posto: 900000,
     piani: [
       { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { finale: 'PRIMA PARTE' },
-      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1', da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
+      // #1702.1 — il punto da cui riprendere lo trova in quello che ha davanti, come un modello vero: non glielo si scrive.
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' }, daDa: 'col fileId tesi-1 e da: (\\d+)' }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
     ],
   });
   await chiedi(page, 'come finisce la mia tesi?');
