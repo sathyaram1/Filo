@@ -63,6 +63,48 @@ test('nel blocco sigillato il menu offre Incolla e Detta come fuori, e Incolla s
   await expect.poll(() => page.evaluate(() => window.__dentro().ce), { timeout: 5000 }).toBe('Ciao,appunti del 471,e detto');
 });
 
+// #1707.1 — il gesto più comune: pagina appena aperta, tasto destro sul campo sigillato senza esserci già dentro.
+test('tasto destro diretto su un campo sigillato in cui non si scriveva: Incolla e Detta ci sono, e Incolla scrive lì', async ({ app, openTab, testServer }) => {
+  const menu = menuDi(nulla());
+  for (const [id, atteso] of [['ce', 'appunti direttiCiao,'], ['in', 'Riga appunti diretti']]) {
+    const page = await testServer.openReady(openTab, PAGINA);
+    menu.page = page;
+    await app.evaluate(({ clipboard }) => clipboard.writeText('appunti diretti'));
+    expect(await page.evaluate(() => document.activeElement === document.body), id).toBe(true);
+    const p = await page.evaluate((x) => window.__rect(x), id);
+    await page.mouse.click(p.x, p.y, { button: 'right' });
+    const m = menuDi(page);
+    await expect(m.principale, id).toBeVisible();
+    await expect(m.incolla, id).toBeVisible();
+    await expect(m.icona('dictate'), id).toHaveCount(1);
+    await m.incolla.click();
+    await expect.poll(() => page.evaluate((x) => window.__dentro()[x], id), { timeout: 5000 }).toBe(atteso);
+  }
+});
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC';
+
+test('un\'immagine negli appunti entra nel campo ricco del blocco sigillato come fuori; la casella sigillata lo dice', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA.replace(
+    'window.__dentro = () => ({', 'window.__dentro = () => ({ html: r.getElementById(\'ce\').innerHTML, '));
+  const menu = menuDi(page);
+  await app.evaluate(({ clipboard, nativeImage }, u) => clipboard.writeImage(nativeImage.createFromDataURL(u)), PNG);
+
+  await page.locator('#ce-fuori').click({ button: 'right' });
+  await menu.incolla.click();
+  await expect(page.locator('#ce-fuori img')).toHaveCount(1, { timeout: 5000 });
+
+  await tastoDestroNelBlocco(page, 'ce');
+  await menu.incolla.click();
+  await expect.poll(() => page.evaluate(() => window.__dentro().html), { timeout: 5000 }).toContain('<img');
+
+  // Una casella non prende immagini, dentro come fuori: il rifiuto si vede e il campo resta com'era.
+  await tastoDestroNelBlocco(page, 'in');
+  await menu.incolla.click();
+  await expect(page.locator('.sn-toast').filter({ hasText: /immagin/i }).first()).toBeVisible({ timeout: 5000 });
+  expect(await page.evaluate(() => window.__dentro().in)).toBe('Riga ');
+});
+
 test('un punto del blocco sigillato che non è un campo resta senza Incolla', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA.replace(
     "r.innerHTML = ", "r.innerHTML = '<button id=\"bt\" style=\"width:200px;height:40px\">Un bottone</button>' + "));
