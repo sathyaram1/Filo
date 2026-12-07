@@ -44,6 +44,14 @@ for (const [forma, pulsante] of [
   });
 }
 
+test('r1 «paga» con l\'etichetta bianca in fila, ridisegnato dal sito dopo il clic sull\'etichetta, riporta davanti il pagamento premuto sul bordo', async ({ app, openTab, testServer }) => {
+  const page = await negozio(app, openTab, testServer, {
+    ridisegna: true,
+    pulsante: '<div id="a" style="display:flex;align-items:center;justify-content:center;width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span></div>',
+  });
+  await dueVolte(app, page, '#s', bordo);
+});
+
 // «Paga ora» impaginato in riga dentro una barra color sabbia che contiene soltanto lui: la barra non è «paga».
 for (const ridisegna of [false, true]) {
   test(`r1 dopo il pagamento aperto da «paga» in riga${ridisegna ? ', ridisegnato dal sito,' : ''} un clic sul margine della barra attorno lo lascia dietro`, async ({ app, openTab, testServer }) => {
