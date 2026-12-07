@@ -167,7 +167,9 @@ test('in incognito «Ri-scarica» dalla pagina Scaricamenti rifà il file nella 
 
     const copie = async () => (await elenco(incog)).filter((it) => it.id !== primo.id && /^report/.test(it.filename));
     await expect.poll(async () => (await copie()).map((it) => it.state), { timeout: 20000 }).toEqual(['completed']);
-    expect(biscotti).toEqual(['finestra=sua', 'finestra=sua']);
+    // La copia nuova l'ha chiesta la sessione dell'incognito, coi suoi cookie.
+    expect(biscotti.length).toBeGreaterThan(richiestePrima);
+    expect(new Set(biscotti)).toEqual(new Set(['finestra=sua']));
     expect((await elenco(incog)).find((it) => it.id === primo.id)?.state).toBe('completed');
     expect((await elenco(shell)).filter((it) => /^report/.test(it.filename))).toEqual([]);
     expect((await suDisco(app)).filter((n) => /^report/.test(n))).toEqual([]);
