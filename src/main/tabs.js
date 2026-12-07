@@ -3446,6 +3446,14 @@ class TabManager {
     return (n && tab.view && n.wc === tab.view.webContents && n.meta) || { url: '' };
   }
 
+  // Chiusa prima che risponda, una scheda partita verso un sito si ricorda e si archivia su quel sito, non sulla
+  // pagina lasciata, che la vista nuova non mostra più (#2934.1).
+  _indirizzoDaRicordare(tab) {
+    const inArrivo = this._inArrivo(tab).url;
+    if (inArrivo) return inArrivo;
+    return typeof tab.url === 'string' ? tab.url : '';
+  }
+
   _vociDellaVista(tab) {
     const inArrivo = this._inArrivo(tab);
     try {
