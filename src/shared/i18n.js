@@ -408,6 +408,8 @@
       'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa ai suoi crediti, torna a valere tutta l\'esclusione.',
     options_own_key_all_providers_desc_open_weights:
       'Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente. Chi produce i modelli resta escluso anche con la tua chiave, come i fornitori che Filo ha visto servire male.',
+    options_own_key_all_providers_desc_nothing:
+      'Oggi questo interruttore non cambia niente: Filo non esclude nessun fornitore perché produce modelli, e quelli che ha visto servire male restano esclusi anche con la tua chiave.',
     options_open_weights_switched: 'Cambiano modello %s funzioni, che passano a: %s',
     options_open_weights_unavailable: 'Si fermano (nessun equivalente a pesi aperti): %s',
     options_open_weights_test_blocked:
