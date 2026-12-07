@@ -109,6 +109,9 @@ function isInternalTab(tab) {
   return !!tab.isInternal || String(tab.url || '').startsWith('filo://');
 }
 
+// La finestrella di accesso (#1806): una finestra senza schede nata da una di Filo. Un menu a comparsa non lo è.
+const eFinestrella = (w) => !!(w && !w._filoTabs && w._filoOrigine);
+
 // Le scorciatoie vanno alla finestra di Filo che l'utente ha davanti (anche l'incognito):
 // `ripiego` vale solo se a fuoco non c'è una finestra con schede (un menu a comparsa).
 function finestraDiFilo(ripiego) {
@@ -117,6 +120,9 @@ function finestraDiFilo(ripiego) {
   try { aFuoco = BrowserWindow.getFocusedWindow?.() || null; } catch (_) {}
   if (viva(aFuoco)) return aFuoco;
   if (viva(ripiego)) return ripiego;
+  // Da una finestrella vale solo la finestra da cui è nata (#2866): da un incognito mai la normale; chiusa quella, nessuna.
+  const finestrella = [ripiego, aFuoco].find(eFinestrella);
+  if (finestrella) return origineDellaFinestrella(finestrella);
   try { return (BrowserWindow.getAllWindows?.() || []).find(viva) || null; } catch (_) { return null; }
 }
 
