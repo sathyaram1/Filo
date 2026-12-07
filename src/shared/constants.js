@@ -1501,7 +1501,8 @@
   // Una lista sola per «Spiega» e «Approfondisci»: il modello deve
   // riconoscere «rupie» come INR ovunque gli si chieda un cambio (#724.1).
   const NOMI_VALUTE = 'rupie = INR, real = BRL, zloty = PLN, won = KRW, rand = ZAR, baht = THB, lira turca = TRY, fiorino = HUF, corona ceca = CZK, peso messicano = MXN, dollari = USD, sterline = GBP, franchi svizzeri = CHF, yen = JPY, yuan = CNY';
-  const FATTORI_UNITA = '1 mi = 1.609 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.785 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
+  // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si legge uno o mille (calcMarkers.js, leggiNumero).
+  const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
   // per «3,141», che vale tre o tremila (calcMarkers.js, leggiNumero).
   const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), percentuali come 150*20%';
@@ -1554,7 +1555,7 @@
       `Per le espressioni puramente matematiche (es. l'utente seleziona "33*7+742/7+9"), la spiegazione è il risultato: rispondi solo con "[[calc: 33*7+742/7+9]]".` +
       `\n\nConversioni: se la selezione (o la frase) contiene importi in valute non-EUR o unità non metriche/non italiane, ` +
       `aggiungi tra parentesi l'equivalente in euro o in unità italiane usando il marker [[calc: ...]] con i tassi/fattori qui sotto. ` +
-      `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.609]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
+      `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.6093]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
       `Fattori da usare: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
@@ -1575,7 +1576,7 @@
       `Scrivi al suo posto il marker \`[[calc: <espressione>]]\` (operatori + - * / ^, parentesi, funzioni sqrt/sin/cos/tan/log/ln/exp/abs, costanti pi/e, punto decimale). ` +
       `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia." Dentro il marker ${NUMERI_NEL_MARKER}.` +
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
-      `Fattori: 1 mi = 1.609 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.785 L, °C = (°F-32)*5/9. ` +
+      `Fattori: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +

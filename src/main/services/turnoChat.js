@@ -728,14 +728,15 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
   const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
-  // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260).
-  let cambiStimati = false;
+  // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260):
+  // le arrivano i tassi letti, perché la nota va solo ai conti che li usano (#1801.1).
+  let cambiStimati = [];
   // Quello che il giro in corso ha già mostrato: fermato a metà, resta nella bolla e quindi nell'archivio (#868.13).
   let scrittoNelGiro = '';
   const onText = canPush ? (payload) => {
     if (payload && payload.reset) scrittoNelGiro = '';
     else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
-    push('filo:answer', cambiStimati ? { ...payload, cambiStimati } : payload);
+    push('filo:answer', cambiStimati.length ? { ...payload, cambiStimati } : payload);
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
   const onToolCall = canPush
@@ -750,7 +751,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Gli stessi per ogni utente, sistema e ruolo: stanno in testa alla richiesta, e un byte diverso rompe la cache da lì.
   const tools = Tools ? Tools.definitions() : null;
   const cambi = await cambiP;
-  cambiStimati = Fx.stimatiIn(cambi);
+  cambiStimati = Fx.tassiStimatiIn(cambi);
   // SPEC-CONTESTO § La richiesta: il CONTESTO dell'utente si fotografa e resta com'era fino al prossimo taglio del
   // tratto; quello che cambia dopo arriva nella domanda. Il sistema lo sa solo il main process (la pagina non ha
   // `process`): senza, il modello indovina Windows e su un Mac propone PowerShell e percorsi `C:\`.

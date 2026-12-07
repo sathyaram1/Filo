@@ -13,8 +13,9 @@ const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url))), '.shots');
 
 // Il modello finto dell'Aiuto converte solo se nelle istruzioni ha i cambi del giorno e la regola del marker:
 // senza, risponde a memoria come faceva prima.
-async function aiutoFinto(app) {
-  await app.evaluate(async () => {
+// `storta`: la risposta che il modello dà comunque, per i casi in cui scrive male il marker.
+async function aiutoFinto(app, storta = '') {
+  await app.evaluate(async (_e, storta) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
@@ -27,8 +28,12 @@ async function aiutoFinto(app) {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{}' };
-      const sa = sistema.includes('CAMBI:') && sistema.includes(' 100 INR') && sistema.includes('[[calc: X/<tasso> | eur]]');
-      const text = JSON.stringify({
+      // I cambi cambiano ogni giorno e stanno nel messaggio del passo, non nel sistema: il modello legge tutto.
+      const letto = messages.map((m) => (Array.isArray(m.content)
+        ? m.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n')
+        : String(m.content || ''))).join('\n');
+      const sa = letto.includes('CAMBI:') && letto.includes(' 100 INR') && letto.includes('[[calc: X/<tasso> | eur]]');
+      const text = storta || JSON.stringify({
         text: sa ? '3000 rupie sono circa [[calc: 3000/100 | eur]] €, al cambio del 2 dicembre.' : '3000 rupie sono circa 33 euro, al cambio del 2 dicembre.',
         status: 'done',
       });
@@ -37,8 +42,47 @@ async function aiutoFinto(app) {
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risposta;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = risposta;
-  });
+  }, storta);
 }
+
+// #1801.1 — la risposta dell'Aiuto è JSON su una riga: un marker che il modello non chiude si portava via il resto
+// della frase e la chiusura del JSON, e nella bolla arrivava il codice.
+const MARKER_MAI_CHIUSO = JSON.stringify({
+  text: 'Il tè costa [[calc: 3000/100 | eur €. Il pulsante per comprarlo si chiama Aggiungi.',
+  status: 'done',
+});
+
+test('nell\'Aiuto della pagina un conto che il modello non chiude non si porta via il resto della risposta', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MARKER_MAI_CHIUSO);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Negozio</title><h1>Tè, 3000 rupie</h1><button>Aggiungi</button>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'quanto costa il tè e come lo compro?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: 'Il tè costa' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('Il tè costa — €. Il pulsante per comprarlo si chiama Aggiungi.');
+  await expect(aiuto.locator('.sn-sidebar')).not.toContainText('[[calc');
+  await expect(aiuto.locator('.sn-sidebar')).not.toContainText('{"text"');
+  try { await aiuto.locator('.sn-sidebar').screenshot({ path: join(SHOTS, 'conti-aiuto-marker-mai-chiuso.png') }); } catch (_) {}
+});
+
+test('nella chat dell\'editor un conto che il modello non chiude non si porta via il resto della risposta', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MARKER_MAI_CHIUSO);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, 'quanto costa il tè e come lo compro?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: 'Il tè costa' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('Il tè costa — €. Il pulsante per comprarlo si chiama Aggiungi.');
+  await expect(editor.locator('.sn-sidebar')).not.toContainText('[[calc');
+  await expect(editor.locator('.sn-sidebar')).not.toContainText('{"text"');
+});
 
 test('l\'Aiuto della pagina converte coi cambi del giorno e il conto lo fa Filo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
@@ -120,6 +164,40 @@ test('nella chat della home un marker che Filo non sa calcolare non arriva grezz
   await expect(page.locator('.dash-bubbles, body').first()).not.toContainText('[[calc');
 });
 
+// #1801.1 — coi cambi di riserva ogni prezzo moltiplicato o diviso si diceva «stima, cambio non aggiornato».
+test('coi cambi di riserva un conto in euro che non usa cambi non si dichiara stima', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-01-01', rates: { INR: 92.4, ILS: 4.0215 }, stale: true });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['Tre biglietti da 12,50 € fanno [[calc: 3*12.5 | eur]] €', ', a testa in quattro [[calc: 150/4 | eur]] €', ' e 3000 rupie [[calc: 3000/92.4 | eur]] €.'];
+      for (const p of pezzi) {
+        try { onDelta && onDelta(p); } catch (_) {}
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.locator('#input').fill('quanto spendo per tre biglietti da 12,50 euro?');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('.dash-bubble-streaming')?.textContent || ''),
+    { timeout: 8_000, intervals: [50] }).toContain('fanno 37,50 €');
+  expect(await page.evaluate(() => document.querySelector('.dash-bubble-streaming')?.textContent || '')).not.toMatch(/37,50 € \(stima/);
+  const bolla = page.locator('.dash-bubble-filo', { hasText: '3000 rupie' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('Tre biglietti da 12,50 € fanno 37,50 €, a testa in quattro 37,50 € e 3000 rupie 32,47 € (stima, cambio non aggiornato).');
+});
+
 test('una risposta salvata prima, col marker rimasto grezzo, si rilegge col conto fatto', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const ora = new Date();
@@ -157,8 +235,12 @@ test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che 
       ? Promise.reject(new Error('rete bloccata')) : vera(url, o));
     globalThis.__promptSpiega = '';
     const risposta = async ({ attempts, messages }) => {
-      globalThis.__promptSpiega = messages.map((m) => String(m.content || '')).join('\n');
-      return { text: '3000 rupie = circa [[calc: 3000/92 | eur]] €', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] };
+      const letto = messages.map((m) => String(m.content || '')).join('\n');
+      // Anche la home chiama un modello: il prompt che conta è quello della spiegazione.
+      if (letto.includes('Il biglietto costa 3000 rupie')) globalThis.__promptSpiega = letto;
+      // Il modello converte col tasso che legge, come quello vero.
+      const tasso = (letto.match(/ ([\d.]+) INR/) || [])[1] || '?';
+      return { text: `3000 rupie = circa [[calc: 3000/${tasso} | eur]] €`, model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risposta;
   });
@@ -171,7 +253,7 @@ test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che 
   });
   await page.locator('#p').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu).toContainText('32,61 € (stima, cambio non aggiornato)', { timeout: 30_000 });
+  await expect(menu).toContainText(/3000 rupie = circa \d+,\d\d € \(stima, cambio non aggiornato\)/, { timeout: 30_000 });
   await expect(menu).not.toContainText('[[calc');
   const prompt = await app.evaluate(() => globalThis.__promptSpiega);
   expect(prompt, 'i cambi di riserva arrivano al modello come «attuali»').not.toContain('Cambi attuali');

@@ -16,6 +16,7 @@
         { testo: 'Nella pagina Modelli, cambiando il modello di una sola funzione, un nome scritto male viene rifiutato con l\'elenco dei nomi giusti, e un modello che non partirebbe te lo dice subito, con le stesse parole della chat. Se dai predefiniti sparisce solo un modello di riserva, quello che hai scelto resta.', segnalazione: 1698 },
         { testo: 'Se chiedi a Filo di mettere un sito al posto di un\'app quando la griglia della home è piena, sia la riga della chat sia Filo ti dicono quale app è finita nel «+».', segnalazione: 2887 },
         { testo: 'Aprendo una pagina di download dalla barra della home, dai menu di Filo o riaprendo una scheda chiusa, il programma che parte da lì non porta più l\'avviso «Scaricamento partito da solo», come quando la chiedi a Filo in chat.', segnalazione: 814 },
+        { testo: 'Quando Filo non riesce a scaricare i cambi del giorno, un conto in euro come il prezzo di tre biglietti o una cena divisa fra amici non viene più chiamato stima. La nota resta sulle conversioni da altre valute. Nell\'Aiuto della pagina e nella chat dell\'editor un conto scritto male dal modello non cancella più il resto della risposta.', segnalazione: 1801 },
       ],
     },
     {
