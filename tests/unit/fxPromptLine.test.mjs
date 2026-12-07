@@ -68,15 +68,27 @@ test('i cambi di riserva non si chiamano attuali e chiedono di dire che sono una
   assert.equal(riga.split('\n').length, 1);
   // Con la fonte che risponde la riga resta com'era.
   assert.equal(Fx.formatForPrompt({ rates: { INR: 92 }, date: '2026-12-01' }), 'Cambi attuali al 2026-12-01: 1 EUR = 92 INR.');
-  assert.equal(Fx.stimatiIn('Cambi attuali al 2026-12-01: 1 EUR = 92 INR.'), false);
+  assert.equal(stimati('Cambi attuali al 2026-12-01: 1 EUR = 92 INR.'), false);
 });
 
-test('chi risolve i marker sa se il modello ha letto i cambi di riserva', () => {
-  const stimata = Fx.formatForPrompt({ rates: { INR: 92 }, stale: true });
-  assert.equal(Fx.stimatiIn([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), true);
-  assert.equal(Fx.stimatiIn([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), true);
-  assert.equal(Fx.stimatiIn([{ role: 'system', content: Fx.formatForPrompt({ rates: { INR: 92 } }) }]), false);
-  assert.equal(Fx.stimatiIn(null), false);
+// #1801.1 — la nota sulla stima va ai conti che usano un cambio: chi risolve i marker riceve i tassi letti.
+test('chi risolve i marker sa quali cambi di riserva ha letto il modello', () => {
+  const stimata = Fx.formatForPrompt({ rates: { INR: 92, USD: 1.085, KRW: 1479.5 }, date: '2026-01-01', stale: true });
+  const tassi = (x) => Fx.tassiStimatiIn(x).sort((a, b) => a - b);
+  assert.deepEqual(tassi([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), [1.085, 92, 1479.5]);
+  assert.deepEqual(tassi([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), [1.085, 92, 1479.5]);
+  assert.deepEqual(tassi(`CAMBI:\n${stimata}\nCONTESTO: 3 EUR = 9 USD.`), [1.085, 92, 1479.5]);
+  assert.deepEqual(tassi([{ role: 'system', content: Fx.formatForPrompt({ rates: { INR: 92 } }) }]), []);
+  assert.deepEqual(tassi(null), []);
+});
+
+// #1801.1 — la frase che il prompt chiede al modello è quella che la nota riconosce: se cambia, cambia in un posto.
+test('la nota sulla stima non si ripete accanto alla frase che il prompt chiede al modello', () => {
+  const riga = Fx.formatForPrompt({ rates: { INR: 92 }, date: '2026-01-01', stale: true });
+  const chiesta = riga.match(/«([^»]+)»/)[1];
+  const fuori = globalThis.SN_CALC.resolveCalcMarkers(`3000 rupie sono [[calc: 3000/92 | eur]] € (${chiesta}).`,
+    { cambiStimati: Fx.tassiStimatiIn(riga) });
+  assert.equal(fuori, `3000 rupie sono 32,61 € (${chiesta}).`);
 });
 
 test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «attuali»', async () => {
