@@ -94,19 +94,25 @@ test('la proposta insieme alla stessa lettura a ogni giro: il turno si chiude al
 
 // #2796.3 — il modello finto, come alcuni veri, rimanda gli stessi id a ogni giro: il secondo giro ha letto davvero, e il
 // diario lo dice nel suo nodo invece di scriverlo sul primo e lasciare un «Non partita».
-for (const [nome, cerca] of [['della voce degli aggiornamenti', 'aggiornamenti'], ['di tutte le impostazioni', null]]) {
-  test(`la lettura ${nome} e la proposta con gli stessi id a ogni giro: il diario dice la seconda lettura`, async ({ app }) => {
-    test.setTimeout(120_000);
-    const lettura = { id: 'l1', name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify(cerca == null ? {} : { cerca }) };
-    const r = await turno(app, [{ text: FRASE, toolCalls: [lettura, proposta('c1', false)] }]);
-    expect(r.chiamate).toBe(2);
-    const nodi = r.page.locator('.dash-activity-seg-label');
-    await expect(nodi).toHaveCount(2);
-    await expect(nodi.nth(1)).toContainText('Lette le impostazioni');
-    await expect(r.page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
-    await r.page.screenshot({ path: `tests/.shots/chat-proposta-ripetuta-lettura-${cerca ? 'voce' : 'tutte'}.png` });
-  });
+async function letturaEPropostaStessiId(app, argomenti) {
+  const lettura = { id: 'l1', name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify(argomenti) };
+  const r = await turno(app, [{ text: FRASE, toolCalls: [lettura, proposta('c1', false)] }]);
+  expect(r.chiamate).toBe(2);
+  const nodi = r.page.locator('.dash-activity-seg-label');
+  await expect(nodi).toHaveCount(2);
+  await expect(nodi.nth(1)).toContainText('Lette le impostazioni');
+  await expect(r.page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
 }
+
+test('la lettura della voce degli aggiornamenti e la proposta con gli stessi id a ogni giro: il diario dice la seconda lettura', async ({ app }) => {
+  test.setTimeout(120_000);
+  await letturaEPropostaStessiId(app, { cerca: 'aggiornamenti' });
+});
+
+test('la lettura di tutte le impostazioni e la proposta con gli stessi id a ogni giro: il diario dice la seconda lettura', async ({ app }) => {
+  test.setTimeout(120_000);
+  await letturaEPropostaStessiId(app, {});
+});
 
 test('due letture diverse con lo stesso id in due giri: due righe nel diario, al modello torna il suo id', async ({ app }) => {
   test.setTimeout(120_000);
