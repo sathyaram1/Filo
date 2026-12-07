@@ -2948,7 +2948,7 @@ export function emit(bucket, ctx) {
   else {
     writeRole(ROOT, bucket.role, {
       dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
-      main: riallinea ? mainAllaPresa() : '',
+      main: riallinea ? mainAllaPresa(ROOT, MAIN_BRANCH, ctx?.mainAllaPresa) : '',
     });
   }
   tettoNelMarcatore(ROOT, bucket, ctx);
