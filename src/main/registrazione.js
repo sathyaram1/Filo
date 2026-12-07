@@ -280,7 +280,7 @@ async function prepara(mio) {
   const p = piattaforma();
   try { mio.tema = require('./confermeSopraPagina').temaDi((await globalThis.SN_STORAGE.getSettings()) || {}); } catch (_) { mio.tema = null; }
   // Lo schermo: prima di macOS 15 serve il permesso «Registrazione schermo», e senza non c'è niente da registrare.
-  if (p === 'darwin' && !mio.sistema && statoPermesso('screen') !== 'granted') {
+  if (p === 'darwin' && mio.selettore !== 'mac' && statoPermesso('screen') !== 'granted') {
     const s = statoPermesso('screen');
     if (s === 'not-determined') { try { await electron().desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }); } catch (_) {} }
     if (statoPermesso('screen') !== 'granted') { mio.mancanti.schermo = 'permesso'; return mostraAvviso(mio, 'schermo'); }
