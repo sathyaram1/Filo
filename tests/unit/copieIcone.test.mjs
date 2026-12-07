@@ -616,6 +616,13 @@ test('all’avvio si richiedono una volta anche le voci che un guasto rimandava 
   const voci = await S.list();
   assert.match(voci.find((p) => p.id === 'w1').favicon, /^filo:\/\/icone\//, 'all’avvio l’icona rimandata non è arrivata');
   const w2 = voci.find((p) => p.id === 'w2');
-  assert.equal(w2.iconaTentativi, 4, 'un tentativo fuori dalla sua ora non allunga l’attesa');
+  assert.equal(w2.iconaTentativi, 6, 'un tentativo fuori dalla sua ora non allunga l’attesa');
   assert.equal(w2.iconaRiprova, lontano);
+
+  // Un guasto visto dopo l'avvio aspetta la sua ora anche dal giro dell'avvio: la stessa voce non si chiede due volte di fila.
+  chieste.length = 0;
+  const appena = { id: 'w3', url: 'https://avvio-appena.test/a', title: 'Appena fallita', favicon: '', iconaTentativi: 1, iconaRiprova: Date.now() + IconeVecchie.RIPROVA_PRIMA_MS, savedAt: '2026-11-03T00:00:00Z' };
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...await S.list(), appena] });
+  await R.completa({ forza: true });
+  assert.ok(!chieste.some((u) => /avvio-appena/.test(u)));
 });
