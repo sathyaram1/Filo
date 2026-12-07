@@ -183,7 +183,7 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     if (!r || !el) return;
     let f = null;
     try { f = firma(el); } catch (_) {}
-    const i = aperte.findIndex((x) => x.el.deref() === el);
+    const i = aperte.findIndex((x) => stessoRiquadro(x.el.deref(), el));
     if (i >= 0) aperte.splice(i, 1);
     aperte.push({ el: new WeakRef(el), firma: f, nome: r.nome, url: r.url });
     if (aperte.length > 16) aperte.shift();
