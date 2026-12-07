@@ -251,7 +251,13 @@ lo può scrivere anche un agente pulito.
   server a ogni timbro. Le scrive solo l'Admin SDK; le regole le vietano ai
   client.
 - `radiciTimbrate/{radice}`: `{ timbrata: true, quando }`, scritto solo da
-  `ownerFiducia` (§ 1.8).
+  `ownerFiducia` (§ 1.8), che nella stessa transazione cambia il segno
+  `routine-state/radici-timbri`. Un biglietto tiene in `timbriVisti` i timbri
+  letti col segno di allora, e finché il segno non cambia rilegge solo le
+  radici nuove (#2852). Lo stesso documento tiene i nomi delle radici
+  nascoste e le letture del cartellino; quelli senza timbro di radici che
+  nessuno porta più (biglietti locali chiusi esclusi) li toglie ogni notte
+  `potaturaTimbri`.
 - `riservato` su feedback, domande, compiti e biglietti (§ 5.1), scritto come
   `fiducia`.
 - `genitori: [id…]` sul feedback derivato.
