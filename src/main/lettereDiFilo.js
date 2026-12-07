@@ -238,16 +238,27 @@ function sullaPagina(win, icona) {
   if (b && typeof b.eseguiSullaPagina === 'function') b.eseguiSullaPagina(icona, { via: 'scorciatoia' });
 }
 
-function esegui(id, win) {
-  if (!win || win.isDestroyed() || !win._filoTabs) return;
+// Su cosa agisce ogni azione, per la regola dei gesti nati in una finestrella (shortcuts.finestraDelGesto, #2866).
+// Le voci con un indirizzo aprono una scheda: sono della finestra.
+const PORTATA = {
+  cerca: 'finestra', impostazioni: 'finestra', aiuto: 'finestra', riapri: 'finestra',
+  cattura: 'scheda', trascrivi: 'scheda', leggi: 'scheda', salvaPerDopo: 'scheda', schermoIntero: 'schermo',
+  registra: 'sistema', tema: 'sistema', muto: 'sistema', pausa: 'sistema', blocca: 'sistema', cuffie: 'sistema',
+};
+
+// `da`: dove è nato il gesto (la finestra, o la finestrella di accesso con la vista che aveva il fuoco).
+function esegui(id, da) {
   const v = D.voci(cfg).find((x) => x.id === id) || D.azione(id);
   if (!v) return;
+  const S = require('./shortcuts');
+  const win = S.finestraDelGesto(da, v.url ? 'finestra' : PORTATA[id]);
+  if (!win || win.isDestroyed() || !win._filoTabs) return;
   segnaUso(id, win);
   try {
     if (v.url) { win._filoTabs.openTab(v.url, { origine: { tipo: 'filo', gesto: true } }); return; }
     const fn = AZIONI[id];
-    if (fn) Promise.resolve(fn(win)).catch((e) => console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e));
+    if (fn) Promise.resolve(fn(win, { daFinestrella: S.eFinestrella(da) })).catch((e) => console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e));
   } catch (e) { console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e); }
 }
 
-module.exports = { configura, tasto, mouse, esegui, AZIONI, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };
+module.exports = { configura, tasto, mouse, esegui, AZIONI, PORTATA, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };
