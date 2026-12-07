@@ -757,7 +757,8 @@ const { mock } = require('node:test');
 mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
 const pm = new EventEmitter();
 const vero = Module._load;
-Module._load = function (r, ...a) { return r === 'electron' ? { powerMonitor: pm, app: { on() {} }, net: { isOnline: () => true } } : vero.call(this, r, ...a); };
+const BrowserWindow = { getAllWindows: () => globalThis.__finestre || [] };
+Module._load = function (r, ...a) { return r === 'electron' ? { powerMonitor: pm, app: { on() {} }, net: { isOnline: () => true }, BrowserWindow } : vero.call(this, r, ...a); };
 const svuota = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 const attesa = async (ms) => {
   for (let fatto = 0; fatto < ms; fatto += 10) { await svuota(); mock.timers.tick(Math.min(10, ms - fatto)); }
@@ -853,6 +854,10 @@ test('a home chiusa la lettura intera passa ogni dieci minuti, alla corrente e a
   assert.equal(L.GUARDIA_PERIODICA_MS, 10 * 60 * 1000);
   assert.equal(L.guardiaPeriodica(10 * 60 * 1000, 0), true);
   assert.equal(L.guardiaPeriodica(20 * 60 * 1000 - 1, 10 * 60 * 1000), false);
+  // Con una home in vista la stessa regola legge ogni minuto (#873.1, #1696.1).
+  assert.equal(L.LETTURA_RADA_MS, 60 * 1000);
+  assert.equal(L.guardiaPeriodica(60 * 1000, 0, { homeInVista: true }), true);
+  assert.equal(L.guardiaPeriodica(60 * 1000 - 1, 0, { homeInVista: true }), false);
   assert.doesNotMatch(SORGENTE, /isOnBatteryPower/, 'la lettura di guardia non guarda più l\'alimentazione');
   for (const piattaforma of ['win32', 'darwin', 'linux']) {
     for (const batteria of [false, true]) {
@@ -889,6 +894,42 @@ const avanza = async (ms) => { for (let fatto = 0; fatto < ms; fatto += 30000) {
       assert.deepEqual(esito.sistemi[0].dispositivi, ['Cuffie']);
       // Entra con l'ora del controllo, non con quella di un ritorno della home che non c'è stato.
       assert.ok(esito.sistemi[0].dopo >= 10 * 60 * 1000 && esito.sistemi[0].dopo <= 10 * 60 * 1000 + 30000, `${caso}: entrato a ${esito.sistemi[0].dopo} ms`);
+    }
+  }
+});
+
+// #1696.1 — l'utente fermo davanti alla home vede la batteria anche in carica (Windows e Mac non hanno un file da
+// leggere), e a decidere quando leggere è la sola sorveglianza: l'attesa del suo ritorno non legge.
+test('home in vista e utente fermo: una lettura al minuto, a batteria e in carica; senza home in vista no', () => {
+  for (const piattaforma of ['win32', 'darwin']) {
+    for (const collegata of [false, true]) {
+      for (const inVista of [true, false]) {
+        const esito = simula(`
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(piattaforma)} });
+globalThis.__finestre = [{ isDestroyed: () => false, _filoTabs: { tabs: [{ id: 1, view: { webContents: { id: 7 } } }], inVista: () => ${inVista} } }];
+const S = require(MODULO);
+let letture = 0;
+let livello = 40;
+(async () => {
+  await S._perProve.usaLettore(async () => { letture += 1; return { batteria: { livello, collegata: ${collegata}, inCarica: ${collegata} }, rete: { online: true }, bluetooth: null }; });
+  S._perProve.batteriaDaFile(() => null);
+  S._perProve.sorveglianza(true);
+  S.sorveglia();
+  S._perProve.inattivita('idle');
+  S.richiedi({ chi: { id: 7, once() {} } });
+  const prima = letture;
+  livello = 75;
+  for (let i = 0; i < 10; i++) await attesa(30000);
+  console.log(JSON.stringify({ letture: letture - prima, livello: S.stato().batteria.livello, attivo: S._perProve.attivo() }));
+  process.exit(0);
+})();`);
+        const caso = `${piattaforma}, ${collegata ? 'in carica' : 'a batteria'}, home ${inVista ? 'in vista' : 'dietro'}`;
+        if (inVista) {
+          assert.ok(esito.letture >= 4 && esito.letture <= 5, `${caso}: ${esito.letture} letture in cinque minuti`);
+          assert.equal(esito.livello, 75, `${caso}: il livello resta quello di quando l'utente si è fermato`);
+        } else assert.equal(esito.letture, 0, `${caso}: ${esito.letture} letture senza nessuno che guarda`);
+        assert.equal(esito.attivo, false, `${caso}: il lettore resta addormentato`);
+      }
     }
   }
 });

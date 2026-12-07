@@ -67,6 +67,17 @@ test('offline si vede a parole, e il Bluetooth spento ha la sua icona', () => {
   assert.equal(d.bluetooth.testo, '');
 });
 
+// #1696.1 — il Wi-Fi spento da un comando prima che la rete si rilegga: la voce non dice più «collegato al Wi-Fi».
+test('Wi-Fi spento con la rete ancora letta come Wi-Fi: la voce dice spento, e col Wi-Fi da rileggere collegato', () => {
+  const spento = S.descrivi({ rete: { online: true, tipo: 'wifi', nome: 'Casa' }, wifi: { acceso: false } }).rete;
+  assert.equal(spento.wifi, false);
+  assert.equal(spento.hover, 'Wi-Fi spento');
+  assert.equal(spento.offline, false, 'offline non si sa: magari c\'è un cavo');
+  const daRileggere = S.descrivi({ rete: { online: true, tipo: 'wifi', nome: 'Casa' }, wifi: { acceso: false }, vecchio: ['wifi'] }).rete;
+  assert.equal(daRileggere.wifi, true);
+  assert.deepEqual(daRileggere.dettaglio, ['Collegato al Wi-Fi «Casa»']);
+});
+
 test('un dato che manca è null e la voce non compare: niente zero, niente «sconosciuto»', () => {
   const d = S.descrivi({});
   assert.equal(d.batteria, null);

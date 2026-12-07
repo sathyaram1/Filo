@@ -641,3 +641,13 @@ test('la descrizione della home nomina ogni carta di sinistra del catalogo della
   for (const n of nomi) assert.match(desc, new RegExp(`A sinistra quello che sta accadendo \\([^)]*\\b${n}\\b`), `«${n}» manca fra le carte di sinistra`);
   for (const c of CAP.all()) for (const k of ['desc', 'invoke', 'doesNot']) assert.doesNotMatch(c[k] || '', /\{carteSinistra\}/);
 });
+
+// #1696.1 — l'installazione in silenzio alla chiusura è una voce delle Preferenze, non la coda della frase per annullare.
+test('aggiornamenti: l’opzione di Windows sta fra le Preferenze e «non installare l’aggiornamento» ha una frase sua', () => {
+  const invoke = CAP.get('auto-update').invoke;
+  const preferenze = invoke.split('Preferenze → Impostazioni avanzate → Aggiornamenti:')[1].split('.')[0];
+  assert.match(preferenze, /«Installa gli aggiornamenti da solo»[^.]*e, su Windows, l’installazione in silenzio quando chiudi Filo/);
+  const frase = invoke.split('. ').find((f) => f.includes('non installare l’aggiornamento'));
+  assert.ok(frase, 'la frase per annullare a parole c’è');
+  assert.doesNotMatch(frase, /Windows|in silenzio/, 'la frase per annullare non si porta dietro l’opzione delle Preferenze');
+});
