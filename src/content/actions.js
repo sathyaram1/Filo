@@ -291,7 +291,7 @@
         Popup.toastErrore('toast_cannot_paste_image');
         return;
       }
-      if (ctx?.kind !== 'ce') {
+      if (ctx?.kind !== 'ce' && !sigillatoRicco(ctx)) {
         Popup.toastErrore('toast_cannot_paste_image');
         return;
       }
