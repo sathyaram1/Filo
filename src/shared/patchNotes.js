@@ -11,6 +11,7 @@
     {
       version: '0.3.3', date: '2026-12-07',
       fixes: [
+        { testo: 'Altre frasi comuni col conteggio dei tuoi file partono subito invece di chiederti «conferma»: col numero messo in un modello di frase, con un elenco che si riempie una cartella alla volta, o contando prima Download e poi Documenti.', segnalazione: 1799 },
         { testo: 'In Preferenze, mentre una scorciatoia aspetta i tasti, il ↺ accanto resta fermo e lo prendi al primo clic. Su Mac le voci della barra dei menu cliccate col mouse fanno la loro cosa anche in quel momento: «Esci da Filo» chiude, «Copia» copia.', segnalazione: 1265 },
         { testo: 'Con la home in vista e il caricatore attaccato, la batteria sale anche se non tocchi il mouse. Dopo una pausa l\'interruttore del Wi-Fi nelle Impostazioni rapide dice acceso quando il Wi-Fi è collegato, e un clic lo spegne.', segnalazione: 1696 },
         { testo: 'Nella pagina Modelli, cambiando il modello di una sola funzione, un nome scritto male viene rifiutato con l\'elenco dei nomi giusti, e un modello che non partirebbe te lo dice subito, con le stesse parole della chat. Se dai predefiniti sparisce solo un modello di riserva, quello che hai scelto resta.', segnalazione: 1698 },
