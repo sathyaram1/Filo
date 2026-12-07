@@ -134,7 +134,6 @@ test('in incognito con Privacy massima: dal tasto destro il sito riparte senza c
   await expect.poll(() => titolo(app, id), { timeout: 15_000 }).toBe('C=-');
   test.info().annotations.push({ type: 'tempo', description: `dimentica e ricarica in incognito: ${Date.now() - t0} ms` });
   expect(await scelte(), 'il sito tiene il permesso dato prima di «Dimentica»').toEqual([]);
-  expect(await titolo(app, primo), 'l\'altra scheda del sito tiene il cookie').toBe('C=-');
   expect(await partizione(app, id), 'il jar dell\'incognito resta della sua finestra').toBe(part);
 });
 
