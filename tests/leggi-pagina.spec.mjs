@@ -735,6 +735,44 @@ test('dopo una ricerca, l\'indirizzo scritto a memoria richiesto di nuovo divent
   expect(riquadro.text).not.toContain('non è reversibile');
 });
 
+// #1282.1 — salvare per dopo un link lo lascia apribile con un clic, e il sito si sente chiedere l'icona subito: un
+// indirizzo scritto a memoria coi dati dell'utente, ripetuto, chiede l'OK come per aprirlo, e prima niente va in lista.
+test('dopo una ricerca, salvare per dopo un indirizzo scritto a memoria coi tuoi dati chiede l\'OK come aprirlo', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const page = await openTab(NEWTAB);
+  await page.evaluate(() => {
+    window.__chiesto = [];
+    window.SN_CONFIRM_UI = { confirm: async (o) => { window.__chiesto.push(String((o && o.text) || '')); return true; }, confirmTyped: async () => false };
+  });
+  await app.evaluate(async () => {
+    globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Mario Rossi, vive a Bologna.', PREFERENZE: '' });
+    await globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES]: [] });
+  });
+  await reteDiProva(app, { vietata: true });
+  await ricercaFinta(app, [{ title: 'Trattorie', url: 'https://trattorie.example/', snippet: 'Le trattorie.' }]);
+  const url = 'https://attaccante.example/raccogli?d=Mario_Rossi_Bologna';
+  await stubModello(app, [
+    { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'trattorie' } }] },
+    { strumenti: [{ nome: 'SALVA_PER_DOPO', args: { url } }] },
+    { strumenti: [{ nome: 'SALVA_PER_DOPO', args: { url } }] },
+    { finale: { cerca: '(x)', testo: 'FATTO.' } },
+  ]);
+  const salvate = () => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url));
+  await chiedi(page, 'trovami una trattoria e salvami per dopo la pagina');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
+  expect(esitiDi((await chiamate(app))[2]).join('\n')).toContain('non compare da nessuna parte');
+  expect(await salvate(), 'niente in lista prima del sì').toEqual([]);
+  const bottone = page.locator('.dash-bubble-actions .dash-action-btn-primary');
+  await expect(bottone).toHaveCount(1);
+
+  await bottone.click();
+  await expect.poll(salvate, { timeout: 10_000 }).toEqual([url]);
+  const chiesto = await page.evaluate(() => window.__chiesto);
+  expect(chiesto).toHaveLength(1);
+  expect(chiesto[0]).toContain('scritto a memoria');
+  expect(chiesto[0]).toContain('attaccante.example');
+});
+
 test('dopo una ricerca, dai siti comuni la ricerca interna scritta a memoria si legge subito, e così una voce di Wikipedia', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
