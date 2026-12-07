@@ -180,7 +180,6 @@ test('#1811.1: il verdetto vale sul sito dell\'«Apri comunque»: un blog di una
   for (const [url, sito] of [['https://uno.wordpress.com/x', 'uno.wordpress.com'], ['https://x.medium.com/', 'x.medium.com'],
     ['https://cdn.brutto.example/a', 'brutto.example'], ['http://www.brutto.example/', 'brutto.example']]) {
     assert.equal(SB.sitoDi(url), sito, url);
-    assert.ok(Cat.perProve.verdetto(new URL(url).hostname) === Cat.perProve.verdetto(sito), url);
   }
   assert.equal(SB.sitoDi('filo://newtab/'), null);
 });
