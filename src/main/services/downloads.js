@@ -709,14 +709,14 @@ function finestraDi(webContents, rec) {
 const chiaveAvviso = (rec) => ({ key: `download:${rec.id}` });
 
 // #941.1 — Il via si annuncia solo fuori dalla home e dall'elenco scaricamenti, dove l'avanzamento si vede già.
-// Il ritardo lascia muto chi finisce subito (basta l'avviso di fine) e chi viene fermato appena preso.
-// `inCorso`: per i byte presi dal main, false quando sono già tutti arrivati e resta solo la consegna (#941.2).
+// Il ritardo lascia muto chi finisce subito (basta l'avviso di fine) e chi viene fermato appena preso; anche chi ha già
+// tutti i byte e aspetta solo la consegna (`_trasferito`, #941.2). `_viaDetto`: la fine va detta nello stesso avviso.
 const ANNUNCIO_MS = 600;
 const PAGINE_CHE_LO_MOSTRANO = /^filo:\/\/(newtab|downloads)\//i;
-function annunciaPartenza(rec, webContents, inCorso = () => true) {
+function annunciaPartenza(rec, webContents) {
   const t = setTimeout(() => {
     try {
-      if (!records.has(rec.id) || rec._final || rec.state !== 'progressing' || !inCorso()) return;
+      if (!records.has(rec.id) || rec._final || rec._trasferito || rec.state !== 'progressing') return;
       const win = finestraDi(webContents, rec);
       const tm = win && win._filoTabs;
       const attiva = tm && (tm.tabs || []).find((x) => x.id === tm.activeId);
