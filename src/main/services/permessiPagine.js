@@ -387,13 +387,23 @@ function seguiGesti(wc) {
       wc._filoGestoNavigazione = t && t > (wc._filoGestoUsatoAlle || 0) ? t : 0;
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
       wc._filoNavDaGesto = gestoRecente(wc) || Boolean(ereditato);
-      wc._filoGestoAlle = 0; wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
-      // Anche il gesto per Filo resta alla pagina dove è nato: quella d'arrivo non lo eredita, né col segno (#1822.1).
-      wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+      gestiDellaPaginaNuova(wc);
     });
-    wc.on('did-navigate', () => { wc._filoNavDaGesto = false; });
+    // Mentre la pagina d'arrivo carica a schermo resta quella di prima: un clic dato lì (il secondo di un doppio clic) è
+    // suo, e il conto riparte quando la nuova arriva davvero (#1822.2). Quello ereditato dalla scheda resta alla catena.
+    wc.on('did-navigate', () => {
+      wc._filoNavDaGesto = false;
+      gestiDellaPaginaNuova(wc, { ereditato: wc._filoGestoEreditatoAlle && wc._filoGestoAlle === wc._filoGestoEreditatoAlle });
+    });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
   } catch (_) {}
+}
+
+// Il gesto resta alla pagina dove è nato, anche quello per Filo: quella d'arrivo non lo eredita, né col segno (#1822.1).
+function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
+  if (!ereditato) wc._filoGestoAlle = 0;
+  wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
+  wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
 }
 
 function gestoRecente(wc) {
@@ -507,26 +517,27 @@ function gestoPerUnaFinestra(wc, chiede, { spendi = true } = {}) {
 
 // Un clic o un tasto dato all'interfaccia di Filo disegnata sulla pagina (menu, risposte, assistente) è di Filo, non
 // della pagina: come una scorciatoia, non le apre finestre né permessi. Lo riferisce il preload, prima della pagina.
-function gestoDiFilo(wc, { perFilo = true } = {}) {
+function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
   if (!wc) return;
   wc._filoGestoUsatoAlle = Math.max(wc._filoGestoUsatoAlle || 0, wc._filoGestoFinestraAlle || 0);
   wc._filoGestoAlle = 0;
   wc._filoGestoDiFilo = true;
   // Vale invece per ciò che Filo fa da quel menu (gli appunti di Filo, services/appuntiDaiSiti.js).
-  if (perFilo) wc._filoGestoUiAlle = Date.now();
+  if (perFilo) wc._filoGestoUiAlle = Math.max(wc._filoGestoUiAlle || 0, alle);
 }
 
 // Il segno del preload «clic sull'interfaccia di Filo» un sito che ne rompe il confine lo manda da solo (#1822.1): toglie
 // sempre i poteri alla pagina, e vale come gesto per Filo solo se il main ha appena visto un input vero su quella scheda.
 // Un clic in un riquadro di un altro sito il main non lo vede: lì contano il tasto destro e la tastiera, e il gesto che
 // la scheda aveva già resta a Filo per il suo margine (la voce scelta con calma), senza allungarsi.
+// Il gesto è datato all'input visto, non al segno: i segni ripetuti cadono sullo stesso gesto, già speso (#1822.2).
 const SEGNO_DOPO_L_INPUT_MS = 2000;
 function segnoDiFilo(wc) {
   if (!wc) return false;
   const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
   const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
   const gia = wc._filoGestoAlle || 0;
-  gestoDiFilo(wc, { perFilo: vero });
+  gestoDiFilo(wc, { perFilo: vero, alle: Math.max(visto, gia) });
   if (!vero && gia > (wc._filoGestoUiAlle || 0)) wc._filoGestoUiAlle = gia;
   return vero;
 }
