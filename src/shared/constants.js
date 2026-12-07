@@ -1533,7 +1533,7 @@
   // quella chat trova una valuta che non è fra i cambi. Sta nella parte fissa della home: ogni parola pesa sul tetto.
   const CONTI_IN_CHAT = (cerca) =>
     `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, parentesi, sqrt, log, ln, exp, abs, round, pi, e; ${NUMERI_NEL_MARKER}; un'operazione per marker). ` +
-    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur da <SIGLA>]] €, da euro [[calc: X*<tasso> | valuta da EUR]] <SIGLA>, fra due valute [[calc: X/<tasso di A>*<tasso di B> | valuta da <SIGLA di A>]] <SIGLA di B>, e di' di che giorno è il cambio. ${cerca}`;
+    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur da <SIGLA>]] €, da euro [[calc: X*<tasso> | valuta da EUR]] <SIGLA>, da A a B [[calc: X/<tasso A>*<tasso B> | valuta da A]] B, e di' di che giorno è il cambio. ${cerca}`;
   // Per i due controlli del correttore (#1655): il nome dell'app, che a metà frase sembra il filo da cucire scritto maiuscolo.
   const NOME_DI_FILO = 'Filo è il nome del browser in cui la persona scrive, e filo.red il suo sito: «Filo» con la maiuscola e filo.red non sono errori.';
   // La lingua che la pagina ha riconosciuto nel testo (#2756): una parola inglese corretta in italiano è una traduzione.
