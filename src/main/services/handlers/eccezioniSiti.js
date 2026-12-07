@@ -101,4 +101,25 @@ module.exports = function register(on, ctx) {
     avvisa(winOf(sender), 'riquadro', true, r.sito, { chi: 'riquadro', voce, dentro: false });
     return { ok: true };
   });
+
+  // Il tasto destro dentro un riquadro incorporato (#1813.1): il riquadro non vede la pagina che lo contiene, la pagina
+  // non sa quale dei suoi riquadri ha parlato. Il punto del tasto destro lo sa il main: la pagina toglie quello che sta lì.
+  function riquadroIncorporato(sender) {
+    const wc = sender && sender.wc;
+    const fr = sender && sender.frame;
+    const c = wc && wc._filoTastoDestro;
+    let sottoIlClic = false;
+    try { sottoIlClic = !!(fr && fr.parent && c && c.nodo === fr.frameTreeNodeId && Date.now() - c.alle < TASTO_DESTRO_MS); } catch (_) {}
+    if (!sottoIlClic || !sender.tab || !web(sender.tab.url)) return { ok: false };
+    let zoom = 1;
+    try { zoom = wc.getZoomFactor() || 1; } catch (_) {}
+    try { wc.mainFrame.send('filo:broadcast', { type: MSG.RIQUADRO_NEL_PUNTO, x: c.x / zoom, y: c.y / zoom }); } catch (_) { return { ok: false }; }
+    return { ok: true };
+  }
+
+  // Le voci che la pagina riconosce dal testo: solo il frame principale, per il sito della sua scheda.
+  on(MSG.RIQUADRI_PER_TESTO, async (_msg, sender, origin) => {
+    if (daFilo(origin, sender) || !sender || (sender.frame && sender.frame.parent)) return { regole: [] };
+    return { regole: Eccezioni.testiRiquadri(String(sender.url || '')) };
+  });
 };
