@@ -17,8 +17,8 @@ const DISCENDENTI = 60;
 // punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì).
 // React iscrive la sua radice a tutti gli eventi: conta solo se un elemento sul cammino ha davvero un onContextMenu.
 // Lo stesso ascoltatore messo su finestra o documento per tanti eventi (registratori di sessione, gli strumenti dei test,
-// jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo o i
-// registri della libreria, mai il numero di eventi.
+// jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo, il metodo
+// a cui passa il tasto destro (#1707.1) o i registri della libreria, mai il numero di eventi.
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
   return `(function(){
