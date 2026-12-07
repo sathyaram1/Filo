@@ -104,7 +104,8 @@
     return `Il disco è quasi pieno: fra circa ${min} ${min === 1 ? 'minuto' : 'minuti'} fermo la registrazione e tengo quello che c'è.`;
   }
 
-  // Perché una traccia manca, in parole, e se c'è un posto dove concederla. `motivo`: 'permesso' | 'assente' | 'errore'.
+  // Perché una traccia manca, in parole, e se c'è un posto dove concederla. `motivo`: 'permesso' | 'assente' | 'errore'
+  // | 'vuota' (fermata prima del primo pezzo).
   function fraseTraccia(traccia, motivo, piattaforma) {
     const nome = traccia === 'telecamera' ? 'la telecamera' : traccia === 'microfono' ? 'il microfono' : 'lo schermo';
     if (motivo === 'vuota') return `${nome[0].toUpperCase()}${nome.slice(1)} non ha fatto in tempo a registrare niente.`;
