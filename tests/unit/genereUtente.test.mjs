@@ -1,15 +1,16 @@
 // #1593 (D-65) — il genere di chi usa Filo si capisce da come parla di sé e si ricorda in Memoria; finché non si sa, i
 // testi di Filo non lo chiedono. Qui: la regola arriva a ogni modello che si rivolge all'utente, il creatore di lezioni
-// sa impararlo, e i testi fissi di benvenuto non hanno «-o/-a» rivolti all'utente.
+// sa impararlo, e nessun testo fisso di Filo (ogni sorgente, pagina e documento) ha «-o/-a» rivolti all'utente.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const require = createRequire(import.meta.url);
+const ts = require('typescript');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'onboarding.js'));
