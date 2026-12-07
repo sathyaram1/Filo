@@ -4237,6 +4237,7 @@ class TabManager {
       let qui = '';
       try { qui = wc.getURL() || ''; } catch (_) {}
       const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
+      if (title && tab.view && tab.view.webContents === wc) tab._titoloInAttesa = false;
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
