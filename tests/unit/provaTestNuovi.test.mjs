@@ -98,7 +98,7 @@ test('il lavoro in un modulo di prova: senza il lavoro il modulo è quello di ma
     assert.match(t, /un caso che non prova il pilota: senza verde anche coi moduli di prova di main, con verde {2}VERDE ANCHE SENZA IL LAVORO/);
     assert.ok(righe.some((r) => /riprovo coi moduli di prova di main/.test(r)));
     assert.equal(execFileSync('git', ['worktree', 'list'], { cwd: root, encoding: 'utf8' }).trim().split('\n').length, 1, 'le copie si tolgono, la terza compresa');
-    // Un lavoro nel codice dell'app con un aiutante nuovo: senza il lavoro il caso trova l'aiutante, ed è rosso per il codice.
+    // Un lavoro nel codice dell'app che aggiunge anche moduli di prova: il caso rosso per il codice non si riprova.
     const q = provaTestNuovi({ root, base, head: base2 });
     assert.deepEqual(q.casi.map((c) => [c.caso, c.senza, c.con, c.coiModuliDelRamo, c.coiModuliDiMain]), [
       ['somma due numeri', 'rosso', 'verde', undefined, undefined],
