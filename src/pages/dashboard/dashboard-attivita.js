@@ -976,7 +976,7 @@
     btn.title = 'Non ricordarlo';
     btn.setAttribute('aria-label', 'Non ricordarlo');
     const l = o.imparato;
-    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); });
+    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); }, Array.isArray(l.fonti) ? l.fonti : null);
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
       const fatta = makeActivityRow(r.icon, r.parti || r.text);
