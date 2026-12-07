@@ -157,6 +157,8 @@ test('limite di spesa del mese finito: un avviso solo, con la strada per cambiar
     const SB = globalThis.SN_SAFEBROWSE;
     SB._azzeraFermo();
     for (const c of Object.values(SB._caches)) c.m.clear();
+    // Il conto dei costi dice quello che dice il cancello finto qui sotto: il fermo si ricontrolla su di lui.
+    globalThis.SN_COSTS.isOverLimit = async () => true;
     SB.setProviders({
       gsb: null, gsbPeek: null, rdap: null, ct: null, sandbox: null, destinazione: null,
       llm: (meta) => SB.llm.judge(meta, async () => { globalThis.__chiamate1310++; throw Object.assign(new Error('limite'), { code: 'LIMIT_REACHED' }); }),
