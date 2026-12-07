@@ -88,7 +88,8 @@ test('la lettera di Cerca dalla finestrella apre la ricerca nella finestra in in
   expect(await salvate(app)).toEqual({ disco: 0, sessione: 0 });
 });
 
-test('esplorazione: il box aperto dalla finestrella, dove compare e chi ha il fuoco dopo Esc', async ({ app, shell, openTab, testServer }) => {
+// Il box nasce sopra la finestra dietro e, chiuso, le dà il fuoco: la finestrella dell'accesso finisce sotto.
+test('r1 il box del doppio Ctrl aperto dalla finestrella, chiuso con Esc, lascia il fuoco alla finestrella', async ({ app, shell, openTab, testServer }) => {
   await preparaFinestrella(app, shell, openTab, testServer);
   await app.evaluate(({ BrowserWindow }) => {
     const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
