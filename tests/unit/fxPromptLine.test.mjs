@@ -101,7 +101,7 @@ test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «att
     signal.addEventListener('abort', () => rifiuta(new Error('interrotta')));
   });
   const lenta = Fx.formatForPrompt(await fxNuovo().get());
-  assert.ok(!/attual/i.test(lenta) && Fx.stimatiIn(lenta), lenta);
+  assert.ok(!/attual/i.test(lenta) && stimati(lenta), lenta);
   // I cambi veri di un giorno fa, ripresi perché la rete non risponde, non sono quelli di oggi.
   const ieri = {
     base: 'EUR', date: '2026-11-30', fetchedAt: Date.now() - 2 * 24 * 3600 * 1000, rates: { INR: 99.5 },
