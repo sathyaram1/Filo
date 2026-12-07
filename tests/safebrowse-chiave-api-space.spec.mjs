@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
 import { copertura } from './helpers/avvisoSito.mjs';
-import { finite, clicVero } from './helpers/sitiConNomi.mjs';
+import { finite } from './helpers/sitiConNomi.mjs';
 
 const CHIAVE = '<title>Chat con GPT</title><h1>Chat</h1><label>OpenAI API key <input type="password" id="k" style="width:300px" placeholder="sk-..."></label><button>Avvia</button>';
 const POI_PASSWORD = '<title>Chat con GPT</title><h1>Chat</h1><label>OpenAI API key <input type="password" id="k" style="width:300px"></label>'
