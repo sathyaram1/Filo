@@ -458,7 +458,7 @@ for (const [come, pulsante] of [
   ['scritta come un blocco', etichetta('width:240px;height:60px', 'display:block')],
 ]) {
   for (const ridisegna of [false, true]) {
-    test(`«paga» con l'etichetta bianca ${come}${ridisegna ? ', ridisegnato dal sito,' : ''}, premuto prima sull'etichetta e poi sul bordo, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
+    test(`«paga» con l'etichetta bianca ${come}${ridisegna ? ', ridisegnato dal sito' : ''}, premuto prima sull'etichetta e poi sul bordo, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
       const page = await legatoAlPulsante(app, openTab, testServer, { pulsante, ridisegna });
       await dueVolte(app, page, 'PAGAMENTO', { primo: '#s', secondo: bordo });
     });
