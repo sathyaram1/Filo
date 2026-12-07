@@ -211,14 +211,14 @@ function crea({
     if (!reteViva && richieste.length) {
       const vista = Number(reteVista()) || 0;
       const lista = [...new Set([...controlli.copia, ...controlli.assente])].slice(0, MAX_CONTROLLI);
-      // Una scheda ha appena avuto la sua icona: la rete c'è. Senza controlli, o senza aver visto la rete da un giorno, non si
-      // sa: il guasto conta.
-      if (vista && adesso() - vista < RIPROVA_PRIMA_MS) reteViva = true;
-      else if (!lista.length || !vista || adesso() - vista > FIDUCIA_MS) reteViva = null;
-      else {
+      const eta = adesso() - vista;
+      if (lista.length && vista && eta <= FIDUCIA_MS) {
         reteViva = false;
         for (const c of lista) if (!(await chiedi([c])).passeggero) { reteViva = true; break; }
       }
+      // Senza controlli, o senza aver visto la rete da un giorno, non si sa: il guasto conta. Conta anche quando i controlli
+      // tacciono subito dopo l'icona di una scheda: o sono morti, o quell'icona era del portale, e l'attesa della rete resta.
+      if (!reteViva && (!lista.length || !vista || eta > FIDUCIA_MS || eta < RIPROVA_PRIMA_MS)) reteViva = null;
     }
 
     // Il sito che non tiene l'icona all'indirizzo chiesto dice nella sua home dove la tiene (#1273.11): una lettura per sito.
