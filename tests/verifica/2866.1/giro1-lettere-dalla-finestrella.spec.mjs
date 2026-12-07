@@ -69,7 +69,10 @@ test('la lettera di Cerca dalla finestrella apre la ricerca nella finestra in in
   await expect.poll(async () => (await schede(app)).find((s) => s.startsWith('incognito')) || '', { timeout: 8000 }).toContain('filo://newtab/?cerca');
   const dopoCerca = await schede(app);
   expect(dopoCerca.find((s) => s.startsWith('normale'))).toBe(prima.find((s) => s.startsWith('normale')));
-  expect(dopoCerca.find((s) => s.startsWith('incognito'))).toContain('client_id') === false;
+  // La scheda che aspetta l'accesso resta dov'era: la ricerca è in una scheda nuova.
+  for (const u of prima.find((s) => s.startsWith('incognito')).replace(/^incognito: /, '').split(' ')) {
+    expect(dopoCerca.find((s) => s.startsWith('incognito'))).toContain(u);
+  }
   await app.evaluate(({ BrowserWindow }) => {
     const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
     f.focus();
