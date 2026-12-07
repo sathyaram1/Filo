@@ -130,7 +130,7 @@ function riquadroDiAltri(wc, details, altro) {
 function comeLaPagina(wc, origine) {
   const o = origineWeb(origine);
   if (!o) return false;
-  try { return o === origineWeb(wc.mainFrame.origin); } catch (_) { return false; }
+  try { return o === origineWeb(wc.mainFrame ? wc.mainFrame.origin : urlDi(wc)); } catch (_) { return false; }
 }
 
 // L'origine vera di chi chiede: il controllo la porta (`altro`), la richiesta no. Un riquadro srcdoc ha l'origine di chi
