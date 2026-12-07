@@ -64,7 +64,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   const seLaPaginaNonLoVuole = (e) => {
     if (e !== inAttesa) return;
     inAttesa = null;
-    if (!e.defaultPrevented) prendi(e);
+    if (!e.defaultPrevented) allaChat(e);
   };
   // Accettato da Filo, il rilascio non arriva alla pagina: i file erano per la chat.
   win.addEventListener('drop', (e) => {
