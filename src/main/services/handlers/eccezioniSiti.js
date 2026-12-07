@@ -92,6 +92,7 @@ module.exports = function register(on, ctx) {
   // finisce in un foglio di stile solo se è fatto dei pezzi ammessi (riquadriNascosti.js).
   on(MSG.RIQUADRO_NASCONDI, async (msg, sender, origin) => {
     if (daFilo(origin, sender)) return { ok: false };
+    if (msg && msg.incorporato === true) return riquadroIncorporato(sender);
     const url = String((sender && sender.tab && sender.tab.url) || '');
     const voce = Riquadri.voce(url, msg && msg.selettore, msg && msg.nota);
     if (!voce) return { ok: false };
