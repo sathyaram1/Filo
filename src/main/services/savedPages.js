@@ -89,6 +89,7 @@
       url: page.url,
       title: page.title || page.url,
       favicon: icona,
+      ...(dichiarata ? { faviconDaChiedere: dichiarata } : {}),
       ...(dalProxy ? { proxy: dalProxy } : {}),
       thumbnail,
       savedAt: new Date().toISOString(),
