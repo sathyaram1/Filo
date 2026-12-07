@@ -4269,6 +4269,7 @@ class TabManager {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = nuovo || userUrl(url);
+        tab._titoloInAttesa = false;
       } else if (/^file:/i.test(url || '') && tab.view && tab.view.webContents === wc) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
