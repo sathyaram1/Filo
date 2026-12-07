@@ -177,6 +177,32 @@ test('jQuery e zone.js: il gestore unico conta se fra quelli del sito c\'è il t
   }
 });
 
+// #1707.1 — il gestore unico che smista per tipo passa il tasto destro a un metodo: conta cosa fa quel metodo.
+test('un gestore unico che passa il tasto destro a un metodo del suo oggetto conta se il metodo annulla il menu', () => {
+  class Smista {
+    handleEvent(e) { const f = this['on' + e.type]; if (f) f.call(this, e); }
+    oncontextmenu(e) { e.preventDefault(); }
+  }
+  class Guarda {
+    handleEvent(e) { const f = this['on' + e.type]; if (f) f.call(this, e); }
+    onContextMenu(e) { this.visti = (this.visti || 0) + e.clientX; }
+  }
+  for (const [nome, o, atteso] of [['smista', new Smista(), true], ['guarda e basta', new Guarda(), false]]) {
+    for (const [via, f] of [['oggetto', o], ['legato', o.handleEvent.bind(o)], ['legato due volte', o.handleEvent.bind(o).bind(null)]]) {
+      iscrivi(f);
+      assert.equal(ascolta(), atteso, `${nome}, ${via}`);
+      iscrivi(f, true);
+    }
+  }
+  assert.equal(ascolta(), false);
+  // bind resta quello di prima per chi lo usa o lo ispeziona.
+  const somma = function (a, b) { return this.k + a + b; }.bind({ k: 1 }, 2);
+  assert.equal(somma(3), 6);
+  assert.equal(Function.prototype.bind.toString(), 'function bind() { [native code] }');
+  assert.equal(Function.prototype.bind.name, 'bind');
+  assert.equal(Function.prototype.bind.length, 1);
+});
+
 // Per ultima: il punto segnato (qui la finestra stessa) resta segnato fino al prossimo caricamento.
 test('chi ascoltava e non ha mostrato niente lì non conta più, e il segreto non lo indovina chi non lo sa', () => {
   const f = () => {};
