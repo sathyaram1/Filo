@@ -1,5 +1,5 @@
-// Verifica #1726.1 giro 1: con le notifiche concesse alla pagina, quelle del suo riquadro srcdoc escono davvero come
-// quelle della pagina (non solo «concesso» letto).
+// Verifica #1726.1 giro 1, rilievo 1: un annuncio d'altro sito che ha un suo srcdoc toglie al srcdoc della pagina la
+// domanda di Filo sulle notifiche (il sito riceve «default» senza domanda).
 
 import { test, expect, _electron as electron } from '@playwright/test';
 import { rmSync } from 'node:fs';
