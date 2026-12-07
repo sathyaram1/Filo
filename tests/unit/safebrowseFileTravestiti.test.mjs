@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const SB = require('../../src/main/services/safebrowse/index.js');
-const { segnaliDi, eTravestito } = require('../../src/main/services/safebrowse/engine.js');
+const { segnaliDi, eTravestito, eDiFile, SEGNALI_DI_FILE, SOLO_SITO } = require('../../src/main/services/safebrowse/engine.js');
 const { installSafebrowse } = require('../../src/main/tabs/tabSafebrowse.js');
 
 globalThis.SN_SAFEBROWSE = SB;
