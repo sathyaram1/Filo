@@ -1044,6 +1044,7 @@ export function rigaSchedaServer(s, locale = null) {
     Array.isArray(s.domandeBloccanti) && s.domandeBloccanti.length ? `fermo sulle domande ${s.domandeBloccanti.map(unaRiga).join(', ')}` : '',
     s.inLavorazione ? 'in lavorazione' : '',
     s.lavoroServer ? 'lavoro server' : '',
+    s.testoChiuso ? TESTO_CHIUSO : '',
     s.fiducia && s.fiducia !== 'fidato' ? unaRiga(s.fiducia).replace(/_/g, ' ') : '',
     Array.isArray(s.unisce) && s.unisce.length ? `pacchetto di ${numeri(s.unisce)}` : '',
     ...pezziAttese(s.aspetta, s.aspettava, s.nonFermano),
