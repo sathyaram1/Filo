@@ -92,7 +92,7 @@ async function leggi(res, tetto, tronca = false) {
     tot += value.length;
     if (tot > tetto && !tronca) return { troppo: true };
     pezzi.push(Buffer.from(value));
-    if (tot >= tetto) break;
+    if (tronca && tot >= tetto) break;
   }
   const buf = Buffer.concat(pezzi);
   return { buf: tronca ? buf.subarray(0, tetto) : buf };
