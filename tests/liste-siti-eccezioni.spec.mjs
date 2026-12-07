@@ -241,7 +241,8 @@ test('#1813.1: un annuncio in un riquadro incorporato, dello stesso sito o di un
   const nelRiquadro = async (suffisso) => {
     let f = null;
     await expect.poll(() => Boolean(f = tab.frames().find((x) => x.url().endsWith(suffisso))), { timeout: 8000 }).toBe(true);
-    await f.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+    await f.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    await tab.waitForTimeout(800);
     return f;
   };
   const stesso = await nelRiquadro('sito.test/banner');
