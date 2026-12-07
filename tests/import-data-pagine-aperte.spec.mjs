@@ -46,15 +46,16 @@ test('la chat del mazzo aperto e quella di un altro mazzo mostrano i messaggi de
     await expect(mazzi.locator('#screenLibrary')).toBeVisible();
     return id;
   };
-  // L'altro mazzo si apre per primo: la sua chat (vuota) resta nella memoria della pagina.
   const altro = await nuovo();
   const aperto = await nuovo();
-  await mazzi.locator(`#screenLibrary .sn-card[data-deck-id="${altro}"]`).click();
-  await expect(mazzi.locator('#screenBuilder')).toBeVisible();
-  await mazzi.evaluate(() => { location.hash = '#/'; });
   await app.evaluate(async (_e, id) => {
     await globalThis.SN_DECK_CHATS_SVC.edit(id, { op: 'append', messages: [{ who: 'user', text: 'la mia domanda' }] });
   }, aperto);
+  await mazzi.reload();
+  // L'altro mazzo si apre per primo: la sua chat (vuota) resta nella memoria della pagina.
+  await mazzi.locator(`#screenLibrary .sn-card[data-deck-id="${altro}"]`).click();
+  await expect(mazzi.locator('#screenBuilder')).toBeVisible();
+  await mazzi.evaluate(() => { location.hash = '#/'; });
   await mazzi.locator(`#screenLibrary .sn-card[data-deck-id="${aperto}"]`).click();
   await expect(mazzi.locator('.dk-msg-user')).toHaveText(['la mia domanda']);
 
