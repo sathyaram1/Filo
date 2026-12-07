@@ -506,7 +506,7 @@ for (const [nome, chiamata, spinta, titolo] of [
       expect(esito).toContain(titolo);
       // Aperto il blocco del turno, la riga dell'azione lo dice con la frase dell'avviso della home.
       await page.locator('.dash-activity-head').last().click();
-      await expect(page.locator('#bubbles').getByText(`${titolo} è nel «+»: le app della home sono piene`).last()).toBeVisible();
+      await expect(page.locator('#bubbles').getByRole('button', { name: `· ${titolo} è nel «+»: le app della home sono piene` })).toBeVisible();
       await scatta(page, `chat-nel-piu-${nome}`);
     } finally { await ripristina(app); }
   });
