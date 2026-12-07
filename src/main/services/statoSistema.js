@@ -954,7 +954,7 @@ function guarda() {
       ritocca({ ...stato, batteria: { ...stato.batteria, livello: daFile.livello, inCarica: daFile.inCarica } });
     }
   }
-  const homeInVista = inVista && !(daFile && Number.isFinite(daFile.livello));
+  const homeInVista = letturaRada(inVista, b, daFile);
   if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0), { homeInVista })) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
