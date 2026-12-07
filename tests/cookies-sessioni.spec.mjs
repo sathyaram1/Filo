@@ -344,7 +344,8 @@ test('riquadri vuoti scritti o creati dalla pagina leggono GPC come la pagina', 
 });
 
 // Un riquadro col contenuto scritto nella pagina (srcdoc) ha il preload suo: il suo primo script legge il segnale, che
-// il riquadro sia nell'HTML o creato da uno script, toccato dalla pagina prima del load o no (#1805.2).
+// il riquadro sia nell'HTML o creato da uno script, toccato dalla pagina dall'elemento prima del load o no (#1805.2).
+// Toccato per indice prima del load resta scoperto: patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
 test('i riquadri srcdoc leggono GPC dal loro primo script, anche in incognito e in Privacy massima', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const dentro = (nome) => `<script>parent.postMessage({ srcdoc: '${nome}', gpc: String(navigator.globalPrivacyControl) }, '*')</script>`;
