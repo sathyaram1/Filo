@@ -43,6 +43,7 @@
         { testo: 'Quattro vecchie Novità e il foglietto «Se Filo non si apre» per Linux non ti danno più del maschile.', segnalazione: 2817 },
         { testo: 'Quando chiedi a Filo di cambiare il modello di più funzioni insieme, come i Mazzi, la risposta ti dice il modello di ognuna. Se chiedi «qualcosa di più veloce» senza un nome, Filo ti dice il modello di adesso e te ne propone uno fra quelli che partono davvero.', segnalazione: 1804 },
         { testo: 'Una conversazione dell\'Editor che hai nascosto si cancella con «Cancella dal filo per sempre», e la conferma ti dice che nell\'Editor la ritrovi ancora, anche quando la cancelli dalla ricerca o chiedendolo a Filo.', segnalazione: 1711 },
+        { testo: 'L\'accesso con Google funziona anche con un account di lavoro che passa dal login della tua azienda: alla fine la scheda si chiude da sola. Se la scheda dell\'accesso la porti sulla home di Filo, diventa una scheda tua: chiuderla non annulla l\'accesso.', segnalazione: 1806 },
       ],
     },
     {
