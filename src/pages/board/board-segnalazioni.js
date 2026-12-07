@@ -132,7 +132,7 @@
       label: testo ? 'Copia il testo' : 'Copia il titolo',
       run: async () => {
         try { await navigator.clipboard.writeText(testo || titoloDi(v)); } catch (_) { return; }
-        try { window.SN_POPUP?.showToast?.('Copiato', { duration: 1600 }); } catch (_) {}
+        try { window.SN_POPUP?.showToast?.('Copiato'); } catch (_) {}
       },
     }];
     // Il testo l'ha conservato Filo: rimandarla non vuol dire riscriverla (gli allegati vanno rimessi).
