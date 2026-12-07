@@ -373,14 +373,11 @@
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const valuta = dichiarata
         || VALUTA_DOPO.test(dopo) || VALUTA_PRIMA.test(full.slice(0, offset));
-      // Un prezzo moltiplicato o diviso è una conversione; una somma di euro non usa cambi.
-      const conversione = stimati && valuta && /[*/]/.test(espr);
+      const conversione = valuta && tassi.length > 0 && usaUnCambio(r.numeri, tassi);
       return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
-    // Nasconde marker incompleti in coda durante lo streaming
-    // (anche solo "[[", "[[c", "[[ca", ecc. mentre arrivano i delta)
-    if (streaming) out = out.replace(/\[\[\s*(?:c(?:a(?:l(?:c\s*(?::[^\]\n]*\]?)?)?)?)?)?$/i, '…');
-    out = out.replace(MARKER_ROTTO_RE, IGNOTO);
+    if (streaming) out = out.replace(IN_ARRIVO_RE, '…');
+    out = out.replace(MARKER_ROTTO_RE, (m) => IGNOTO + (m.match(/[ \t ]+$/) || [''])[0]);
     if (out.includes(SEGNO)) {
       let daDire = !GIA_DETTO_RE.test(out);
       out = out.replace(SEGNO_RE, (m, valuta) => {
