@@ -86,21 +86,43 @@ function riquadro(s) {
   return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
 }
 
+const vero = (n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } };
+
+// Un pezzo con un suo sfondo dentro il pulsante (un'etichetta, un prezzo) e il riquadro attorno sono lo stesso
+// pulsante, se fra i due non c'è un altro pulsante vero (#737.15).
+function stessoRiquadro(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const fuori = a.contains(b) ? a : b.contains(a) ? b : null;
+  if (!fuori) return false;
+  for (let n = fuori === a ? b : a; n && n !== fuori; n = n.parentElement) if (vero(n)) return false;
+  return true;
+}
+
 // Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
 function firma(el) {
   const r = el.getBoundingClientRect();
   return {
     tag: el.localName,
+    vero: vero(el),
     testo: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
     x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height,
   };
 }
 
+const contiene = (f, p) => p.x >= f.x - 1 && p.y >= f.y - 1 && p.x + p.w <= f.x + f.w + 1 && p.y + p.h <= f.y + f.h + 1;
+
 function stessoPulsante(a, b) {
-  if (!a || !b || a.tag !== b.tag || a.testo !== b.testo) return false;
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
-  return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h;
+  if (!a || !b) return false;
+  if (a.tag === b.tag && a.testo === b.testo) {
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h;
+  }
+  // Ridisegnato, il pezzo dentro e il riquadro attorno restano lo stesso pulsante, come in stessoRiquadro.
+  if (a.vero || b.vero) return false;
+  const [fuori, dentro] = contiene(a, b) ? [a, b] : contiene(b, a) ? [b, a] : [null, null];
+  return Boolean(fuori && dentro.testo && fuori.testo.includes(dentro.testo));
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
