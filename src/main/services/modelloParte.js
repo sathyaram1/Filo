@@ -46,8 +46,10 @@ async function verdetto(entry, { action, eff = {}, routing, filoPays, pesi = tru
     ? await Promise.race([chiesta, new Promise((res) => { const t = setTimeout(() => res(null), tettoHostMs); if (t.unref) t.unref(); })])
     : await chiesta;
   if (!v || v.ok) return { ok: true };
-  if (audio || v.reason === 'excluded') return { ok: false, motivo: 'host', reason: v.reason, excluded: v.excluded || [] };
-  return { ok: true };
+  if (!audio && v.reason !== 'excluded') return { ok: true };
+  // `incerto`: chi lo serve non si è saputo adesso. Si avvisa, ma non si respinge una scelta per una rete che manca.
+  const incerto = v.reason === 'unknown' || v.reason === 'zdrunknown';
+  return { ok: false, motivo: 'host', reason: v.reason, excluded: v.excluded || [], ...(incerto ? { incerto } : {}) };
 }
 
 // La frase di un verdetto negativo: «Con «kimi» questa funzione non parte …».
