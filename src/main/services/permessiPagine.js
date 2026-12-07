@@ -67,9 +67,10 @@ const GESTI = new Set(['mouseDown', 'mouseUp', 'rawKeyDown', 'keyDown', 'char', 
 // tasto non ne aprono un'altra (#737.1 giro 2). Due ascolti dello stesso input, a pochi ms, sono un gesto solo.
 const AVVII_DI_UN_GESTO = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'touchEnd']);
 const STESSO_GESTO_MS = 50;
-// Il clic che Filo dà da sé a una pagina (il «Salta» delle pubblicità) non è un gesto di nessuno: l'input che ne segue,
-// anche quello che il riquadro riferisce dopo, si ignora per questo tempo.
+// Il clic che Filo dà da sé a una pagina (il «Salta» delle pubblicità) non è un gesto di nessuno: si riconosce dal punto
+// dove cade, entro questo tempo (il riquadro lo può riferire dopo). Il clic dell'utente altrove intanto conta (#1727.1).
 const CLIC_DI_FILO_MS = 1500;
+const CLIC_DI_FILO_PX = 3;
 const APERTURA_SCELTA_MS = 2000;
 const TASTI_SENZA_GESTO = new Set(['Escape', 'Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'OS', 'Super', 'Hyper', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Symbol', 'SymbolLock']);
 // Solo le pagine di Filo sono Filo: ogni altro documento è una pagina web, anche un blob, un data: o un about:.
