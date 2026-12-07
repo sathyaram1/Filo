@@ -957,13 +957,7 @@ class TabManager {
     const wc = tab?.view?.webContents;
     if (!wc || wc.isDestroyed?.()) return false;
     const type = globalThis.SN_MSG?.MSG?.ESC_INOLTRATO || 'esc_inoltrato';
-    // Al frame con cui l'utente sta interagendo (#405): un menu aperto dentro un riquadro
-    // incorporato vive lì, e mandarlo al frame principale lo lascerebbe aperto.
-    let frame = null;
-    try {
-      const attivo = wc._filoActiveFrame;
-      frame = (attivo && !attivo.detached ? attivo : null) || wc.focusedFrame || wc.mainFrame;
-    } catch (_) { frame = null; }
+    const frame = EscAiPezziDiFilo.frameDellEsc(wc);
     try {
       if (frame && !frame.detached) frame.send('filo:broadcast', { type });
       else wc.send('filo:broadcast', { type });
