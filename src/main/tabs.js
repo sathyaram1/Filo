@@ -1308,7 +1308,10 @@ class TabManager {
     this._applySecurity(tab);
     // Anche la riserva, che è già figlia della finestra: aggiungerla di nuovo la porta in cima, come una vista nuova.
     this.win.contentView.addChildView(view);
-    this.tabs.push(tab);
+    // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
+    const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
+    if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
+    else this.tabs.push(tab);
     if (pronta) this._daRiserva(tab, pronta);
     // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
     if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
