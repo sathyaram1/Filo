@@ -321,7 +321,7 @@ function openExternalScheme(rawUrl) {
 // Un `filo://invito/…` fermato su una navigazione non si tace (#664): da qualunque porta (barra, «Apri in nuova tab», un
 // pulsante che naviga da script) riscatta e apre Crediti. Da una pagina solo dopo un gesto vero su quella pagina, contato
 // dal main (la pagina non lo può fingere), col margine della voce d'invito del menu; senza `wc` lo chiede Filo stesso.
-// Prove: tests/link-invito.spec.mjs, tests/unit/domandeDaiSiti.test.mjs.
+// Prove: tests/link-invito.spec.mjs, tests/domande-dai-siti.spec.mjs.
 function invitoFermato(rawUrl, { win = null, wc = null } = {}) {
   const W = globalThis.SN_WALLET;
   if (!W || !W.isInviteDeepLink(rawUrl)) return false;
