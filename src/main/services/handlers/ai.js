@@ -846,12 +846,11 @@ module.exports = function register(on, ctx) {
     const completo = interna && msg.completo === true;
     const s = await getEffectiveSettings();
     let routing = providerRouting(s);
-    let filoPays;
     // La pagina dei predefiniti decide la lista di esclusione di tutti: l'avviso usa quella che sta modificando,
     // senza la lista della chiave propria di chi la modifica (#962), e coi vincoli dei crediti di Filo (#831).
-    if (interna && Array.isArray(msg.excluded)) {
+    const predefiniti = interna && Array.isArray(msg.excluded);
+    if (predefiniti) {
       routing = providerRouting({ ...s, excludedProviders: msg.excluded.filter((x) => typeof x === 'string'), excludedProvidersOwnKey: null });
-      filoPays = true;
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
@@ -863,10 +862,10 @@ module.exports = function register(on, ctx) {
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
     }
     if (!entry || !entry.model) return { ok: true, verdict: 'na' };
-    // La riga scritta con una chiave propria non ancora salvata: paga chi l'ha scritta.
-    if (completo && msg.chiavePropria === true) filoPays = false;
+    const chiavePropria = completo && msg.chiavePropria === true;
     const label = String((typeof msg.label === 'string' && msg.label.trim()) || msg.nickname || entry.model).slice(0, 120);
     const Parte = require('../modelloParte');
+    const filoPays = predefiniti || chiavePropria ? await Parte.pagaFiloPer(s, { predefiniti, chiavePropria }) : undefined;
     const v = await Parte.verdetto(entry, {
       action: msg.action, eff: s, routing, filoPays, pesi: completo, hostSempre: completo, tettoHostMs: completo ? Parte.ATTESA_HOST_MS : 0,
     });
@@ -1096,7 +1095,9 @@ module.exports = function register(on, ctx) {
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
     try {
-      const contesto = await require('../costoModelli').contesto({ Defaults, forzaListino: Boolean(msg && msg.forzaListino) });
+      const contesto = await require('../costoModelli').contesto({
+        Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
+      });
       return { ok: true, contesto };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };

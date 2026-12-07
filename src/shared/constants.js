@@ -783,19 +783,32 @@
   function pesiDichiaratiPer(voce, model) {
     return dichiarazioniPerModello(voce, model).weights || '';
   }
-  // Il registro personale come lo legge il main: chi usa Filo non ha dove dichiarare i pesi, quindi una dichiarazione
-  // vale solo se il registro condiviso dice la stessa cosa per lo stesso modello (una riga cambiata prima di questa
-  // regola se la porta ancora dietro). PURA.
+  // Chi usa Filo non ha dove dichiarare i pesi: una dichiarazione vale solo se il registro condiviso dice la stessa cosa
+  // per lo stesso modello (una riga cambiata prima di questa regola se la porta ancora dietro). La regola sta qui, per
+  // la chiamata e per la cifra accanto al modello (#1694.1). `pesiDelCondiviso` → { idDiCatalogo: pesi }, che passa
+  // anche alle pagine; `pesiConfermati` → i pesi della voce se il condiviso li conferma, se no undefined. PURE.
+  function pesiDelCondiviso(condiviso) {
+    const out = {};
+    for (const v of Object.values(condiviso || {})) {
+      if (v && v.weights != null && v.model) out[idDiCatalogo(v.model)] = String(v.weights);
+    }
+    return out;
+  }
+  function pesiConfermati(voce, dichiarati) {
+    const v = voce || {};
+    if (v.weights == null || !v.model) return undefined;
+    const id = idDiCatalogo(v.model);
+    const d = dichiarati && Object.prototype.hasOwnProperty.call(dichiarati, id) ? dichiarati[id] : undefined;
+    return d === String(v.weights) ? d : undefined;
+  }
+  // Il registro personale come lo legge il main: le righe tengono solo i pesi che il condiviso conferma. PURA.
   function registroConPesiCondivisi(personale, condiviso) {
     if (!personale || typeof personale !== 'object') return personale;
-    const dichiarati = new Map();
-    for (const v of Object.values(condiviso || {})) {
-      if (v && v.weights != null && v.model) dichiarati.set(idDiCatalogo(v.model), v.weights);
-    }
+    const dichiarati = pesiDelCondiviso(condiviso);
     let cambiato = false;
     const out = {};
     for (const [nick, v] of Object.entries(personale)) {
-      if (v && v.weights != null && dichiarati.get(idDiCatalogo(v.model)) !== v.weights) {
+      if (v && v.weights != null && pesiConfermati(v, dichiarati) === undefined) {
         const { weights: _tolto, ...resto } = v;
         out[nick] = resto;
         cambiato = true;
@@ -3803,6 +3816,8 @@
     aggiornaCatalogoPesi,
     dichiarazioniPerModello,
     pesiDichiaratiPer,
+    pesiDelCondiviso,
+    pesiConfermati,
     registroConPesiCondivisi,
     hasOwnOpenrouterKey,
     ownKeyExcludedProviders,

@@ -76,14 +76,12 @@ async function listino({ forza = false } = {}) {
   return inVolo;
 }
 
-// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Con la
-// chiave scritta dall'utente paga lui a OpenRouter: dollari, e niente avviso.
-async function moneta() {
+// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
+// Filo (modelloParte.pagaFiloPer, lo stesso giudizio dell'avviso sotto la catena) paga l'utente a OpenRouter: dollari.
+async function moneta(pagaFilo) {
   const WM = globalThis.SN_WALLET_MAIN;
   const W = globalThis.SN_WALLET;
-  let fonte = 'none';
-  try { fonte = WM && WM.keySource ? await WM.keySource() : 'none'; } catch (_) { fonte = 'none'; }
-  if (fonte === 'own') return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
+  if (!pagaFilo) return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
   if (WM && WM.haPortafoglio && WM.haPortafoglio()) {
     let saldo = null;
     try {
@@ -114,26 +112,20 @@ function predefiniti(d) {
   return out;
 }
 
-// I pesi che il registro condiviso dichiara, per modello: gli unici che la regola dei crediti ascolta (#830.3).
-function pesiCondivisi(d) {
-  const P = globalThis.SN_POLITICA_MODELLI;
-  const out = {};
-  for (const v of Object.values((d && d.modelRegistry) || {})) {
-    if (v && v.weights != null && v.model && P) out[P.idDiCatalogo(v.model)] = String(v.weights);
-  }
-  return out;
-}
-
 // Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
-// predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa.
-async function contesto({ Defaults, forzaListino = false } = {}) {
+// predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa; `perPredefiniti` la pagina dei
+// Modelli predefiniti, che sceglie per chi paga coi crediti.
+async function contesto({ Defaults, forzaListino = false, perPredefiniti = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  let eff = settings;
+  try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = settings; }
   let d = {};
   try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
+  const pagaFilo = await require('./modelloParte').pagaFiloPer(eff, { predefiniti: perPredefiniti });
   const [m, l, registro] = await Promise.all([
-    moneta(),
+    moneta(pagaFilo),
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
@@ -144,7 +136,7 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
     listino: l,
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
     catalogoPesi: ultimo ? ultimo.pesi : null,
-    pesiCondivisi: pesiCondivisi(d),
+    pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
     predefiniti: predefiniti(d),
   };
 }
@@ -278,11 +270,12 @@ function chiServe(catena, registry, settings = {}) {
 async function nonParte(ref, registry, action) {
   const voce = globalThis.SN_STIMA_COSTO.voceDi(ref, registry);
   if (!voce) return '';
-  const reg = (registry || {})[String(ref).trim()];
   let eff = {};
   try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = {}; }
+  // I pesi della riga come li legge la chiamata: quelli che il registro condiviso conferma.
+  const letta = (eff.modelRegistry || {})[String(ref).trim()];
   const Parte = require('./modelloParte');
-  const v = await Parte.verdetto({ ...voce, weights: reg && reg.weights }, { action, eff });
+  const v = await Parte.verdetto({ ...voce, weights: globalThis.SN_CONST.pesiDichiaratiPer(letta, voce.model) || undefined }, { action, eff });
   return v.ok || v.incerto ? '' : Parte.frase(v, String(ref).trim(), action);
 }
 // I modelli del registro che adesso non partirebbero, col perché (#1602): la chat propone solo gli altri.

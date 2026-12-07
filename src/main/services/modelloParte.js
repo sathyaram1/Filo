@@ -1,6 +1,6 @@
 // Se un modello partirebbe adesso per una funzione, con le impostazioni in vigore (#1698.1): la regola sola che dicono
-// la chat prima dell'OK, la riga della pagina Modelli e l'avviso della griglia. Non chiama modelli né decide chi paga
-// davvero: la chiamata vera applica gli stessi cancelli (openrouter.js). Prove: tests/modelli-per-funzione.spec.mjs.
+// la chat prima dell'OK, la riga della pagina Modelli, l'avviso della griglia e la cifra accanto al modello. Non chiama
+// modelli: la chiamata vera applica gli stessi cancelli (openrouter.js). Prove: tests/modelli-per-funzione.spec.mjs.
 
 'use strict';
 
@@ -12,6 +12,13 @@ async function pagaFilo(apiKey) {
   const K = globalThis.SN_WALLET_MAIN;
   if (!K || typeof K.keySourceOf !== 'function') return false;
   try { return ['personal', 'factory'].includes(await K.keySourceOf(apiKey)); } catch (_) { return false; }
+}
+// Chi paga, il giudizio solo dell'avviso sotto la catena, della cifra accanto al modello e della chat (#1694.1): la pagina
+// dei Modelli predefiniti sceglie per chi paga coi crediti; una chiave propria scritta nella pagina, non salvata, paga lei.
+async function pagaFiloPer(eff, { predefiniti = false, chiavePropria = false } = {}) {
+  if (predefiniti) return true;
+  if (chiavePropria) return false;
+  return pagaFilo((eff && eff.apiKeys && eff.apiKeys.openrouter) || '');
 }
 
 const audioDi = (action) => {
@@ -31,7 +38,7 @@ async function verdetto(entry, { action, eff = {}, routing, filoPays, pesi = tru
   if (pesi && C.openWeightsBlockKind(eff.openWeightsOnly === true, e)) return { ok: false, motivo: 'pesi' };
   if ((e.provider || 'openrouter') !== 'openrouter') return { ok: true };
   const apiKey = (eff.apiKeys && eff.apiKeys.openrouter) || '';
-  const paga = filoPays === true || (filoPays !== false && await pagaFilo(apiKey));
+  const paga = typeof filoPays === 'boolean' ? filoPays : await pagaFiloPer(eff);
   if (paga && !(await C.creditsAllowModelLetto(e.model, e.weights))) return { ok: false, motivo: 'crediti' };
   const audio = audioDi(action);
   // Per il testo il router evita da sé gli host esclusi: non parte solo se lo servono soltanto loro.
@@ -64,4 +71,4 @@ function frase(v, label, action) {
   return I18n.t(key, label, fn, new Intl.ListFormat('it', { type: 'conjunction' }).format(esclusi));
 }
 
-module.exports = { verdetto, frase, pagaFilo, ATTESA_HOST_MS };
+module.exports = { verdetto, frase, pagaFilo, pagaFiloPer, ATTESA_HOST_MS };
