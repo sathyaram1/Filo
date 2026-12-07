@@ -11,13 +11,16 @@ const ATTESA_DEL_MENU_MS = 1000;
 // Una copia d'immagine si registra dopo la sua descrizione, che chiede secondi a un modello: largo apposta.
 const SCRITTURA_DOPO_IL_GESTO_MS = 60000;
 
-/** Chi chiede sta nella scheda in vista della sua finestra (o in una finestra aperta da un sito, se si vede)? */
+// Chi chiede sta in ciò che l'utente guarda: la scheda in vista della sua finestra, o la finestrella di accesso mentre
+// la usa, attiva o appena toccata (coperta varrebbe come una scheda di sfondo, #2934). La regola sola per foto, appunti,
+// microfono e le domande dei siti che cambiano ciò che si guarda (#1822.1).
 function mittenteInVista(sender) {
   const win = sender && (sender.finestrella || sender.win);
   try {
     if (!win || (win.isDestroyed && win.isDestroyed())) return false;
     if (win._filoTabs) return Boolean(sender.tab && win._filoTabs.inVista(sender.tab.id));
-    return Boolean(win.isVisible && win.isVisible() && !(win.isMinimized && win.isMinimized()));
+    if (!(win.isVisible && win.isVisible()) || (win.isMinimized && win.isMinimized())) return false;
+    return Boolean((win.isFocused && win.isFocused()) || Permessi.gestoPerFilo(sender.wc));
   } catch (_) { return false; }
 }
 
