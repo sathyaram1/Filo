@@ -123,7 +123,7 @@ process.stdin.on('data', (c) => {
 process.stdin.on('end', () => { if (!occupato) process.exit(livello); });
 `;
 
-// Il cmd finto esce solo a stdin chiuso: uno rimasto vivo tiene aperto il file di prove oltre ogni tetto (#2842).
+// Il cmd finto esce solo a stdin chiuso, e da occupato nemmeno lì: uno rimasto vivo tiene aperto il file di prove oltre ogni tetto (#2842).
 const shellVive = new Set();
 const chiusa = (proc, ms) => new Promise((ok) => {
   if (proc.exitCode !== null || proc.signalCode !== null) { ok(true); return; }
