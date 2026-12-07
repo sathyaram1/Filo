@@ -303,10 +303,20 @@
     insertTextAtSelection(entry.text || '');
   }
 
+  // Il campo del blocco sigillato (#471) prende un'immagine? Lo dice il browser dove sta il cursore, finché il fuoco è lì.
+  function sigillatoRicco(ctx) {
+    if (!ctx || ctx.kind !== 'sigillato' || !ctx.el || document.activeElement !== ctx.el) return false;
+    try { return document.queryCommandEnabled('insertImage'); } catch (_) { return false; }
+  }
+
   // Tre strategie: evento paste sintetico (gli editor moderni hanno un handler paste e
   // ignorano il resto), poi execCommand insertImage, infine inserimento via Range.
+  // Nel blocco sigillato dentro non si entra: resta insertImage dove sta il cursore.
   function insertImageInEditable(blob, dataUrl, fileName) {
     const ctx = deps.getPasteContext();
+    if (sigillatoRicco(ctx)) {
+      try { return document.execCommand('insertImage', false, dataUrl); } catch (_) { return false; }
+    }
     if (!ctx || ctx.kind !== 'ce') return false;
     const el = ctx.el;
     if (!el || !el.isConnected) return false;
