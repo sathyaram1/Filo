@@ -903,7 +903,7 @@ function radioLetta(voce, acceso) {
 // Il lettore dorme quando nessuno guarda (home chiusa, o l'utente fermo davanti): la rete che cade, e su Linux la
 // batteria, si vedono senza processi; il resto con una lettura intera che poi si spegne, e quando la decide solo
 // guardiaPeriodica. Ogni dieci minuti, alla corrente come a batteria e su ogni sistema (il Bluetooth non dà segnali
-// senza leggerlo, D-176); ogni minuto con una home in vista, perché l'utente fermo veda la batteria scendere e salire (#873.1).
+// senza leggerlo, D-176); ogni minuto con una home in vista e una batteria, perché l'utente fermo la veda scendere e salire (#873.1).
 const GUARDIA_MS = 30 * 1000;
 const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
 const LETTURA_RADA_MS = 60 * 1000;
