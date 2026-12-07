@@ -392,7 +392,7 @@ test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'
   // Accorciato dalla ripartizione del turno: si riprende da dove il modello ha smesso di leggere, non dalla fine del pezzo.
   const corto = file({ da: 1000, totale: 400000, letti: 2000, parziale: true });
   assert.equal(corto.fino, 3000);
-  assert.match(corto.coda, /^\[Letto fino al carattere 3000 su 400000: il resto non stava[\s\S]*il seguito lo leggi da solo con file\(leggi_editor\) col fileId t1 e da: 3000\.\]$/);
+  assert.match(corto.avviso, /^\[Letto fino al carattere 3000 su 400000: il resto non stava[\s\S]*il seguito lo leggi da solo con file\(leggi_editor\) col fileId t1 e da: 3000\.\]$/);
   // Lasciato fuori: si rilegge dal suo inizio, e da 0 la chiamata non porta `da`.
   assert.match(file({ da: 0, totale: 9, fuori: true }).fuori, /lo rileggi da solo con file\(leggi_editor\) col fileId t1\.\]$/);
   assert.match(doc({ da: 700, totale: 900, fuori: true }).fuori, /lo rileggi da solo con file\(leggi\) e il percorso "a\.pdf" e da: 700\.\]$/);
