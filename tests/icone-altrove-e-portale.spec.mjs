@@ -123,3 +123,34 @@ test('scheda chiusa e link salvato di siti che tengono l’icona altrove, e due 
     await siti.close();
   }
 });
+
+test('salva per dopo su una pagina bloccata la cui icona non è arrivata: la voce ricorda l’indirizzo che la pagina dichiarava', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const siti = await sitiFinti();
+  try {
+    const pagina = `http://altrove-bloccata.test:${siti.porta}/articolo`;
+    const dichiarata = `http://altrove-bloccata.test:${siti.porta}/statico/b.png`;
+    const pg = await openTab(pagina);
+    const scheda = () => app.evaluate(({ BrowserWindow }, u) => {
+      const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.url === u);
+      return t ? { favicon: t.favicon || '', lista: t._iconeDichiarate?.lista || null, origine: t._origineIcona || '' } : null;
+    }, pagina);
+    await expect.poll(async () => (await scheda())?.lista, { timeout: 15_000 }).toEqual([dichiarata]);
+    await expect.poll(async () => (await scheda())?.origine, { timeout: 15_000 }).toBe(`http://altrove-bloccata.test:${siti.porta}`);
+    expect((await scheda()).favicon).toBe('');
+    pg.evaluate(() => setTimeout(() => window.blocca(), 0)).catch(() => {});
+    await new Promise((r) => setTimeout(r, 500));
+    await app.evaluate(({ BrowserWindow }) => {
+      globalThis.__filoShortcuts.dispatch('save-for-later', BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito));
+    });
+    let voce = null;
+    await expect.poll(async () => {
+      voce = await app.evaluate(async (_e, u) => (await globalThis.SN_SAVED_PAGES.list()).find((p) => p.url === u) || null, pagina);
+      return !!voce;
+    }, { timeout: 15_000, message: 'la pagina bloccata non si è salvata' }).toBe(true);
+    expect(voce.favicon).toBe('');
+    expect(voce.faviconDaChiedere, 'la voce ha perso l’indirizzo che la pagina dichiarava').toBe(dichiarata);
+  } finally {
+    await siti.close();
+  }
+});
