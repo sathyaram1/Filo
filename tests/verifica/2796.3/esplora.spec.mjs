@@ -51,8 +51,21 @@ test('A ricarica dopo lettura e proposta con gli stessi id', async ({ app }) => 
 
 test('B timer con lo stesso id in due giri', async ({ app }) => {
   test.setTimeout(120_000);
-  await giro(app, 'B', [{ toolCalls: [timer('t1', 'pasta')] }, { toolCalls: [timer('t1', 'uova')] }, { text: 'Avviati.' }], 'mi ricordi la cottura di pasta e uova?');
-  console.log('[B] timer', JSON.stringify(await app.evaluate(async () => { try { return (globalThis.SN_TIMERS?.list?.() || null); } catch (e) { return String(e); } })));
+  await giro(app, 'B', [{ toolCalls: [leggi('t1', 'tema')] }, { toolCalls: [timer('t1', 'uova')] }, { text: 'Avviato.' }], 'mi ricordi la cottura delle uova?');
+});
+
+test('B2 cerca chat poi lettura con lo stesso id', async ({ app }) => {
+  test.setTimeout(120_000);
+  await giro(app, 'B2', [
+    { toolCalls: [{ id: 'k', name: 'CERCA_CHAT', arguments: JSON.stringify({ query: 'licheni' }) }] },
+    { toolCalls: [leggi('k', 'tema')] },
+    { text: 'Ecco.' },
+  ], 'cosa dicevamo dei licheni e come è il tema?');
+});
+
+test('C2 due letture con lo stesso id nella stessa risposta, solo C2', async ({ app }) => {
+  test.setTimeout(120_000);
+  await giro(app, 'C2', [{ text: FRASE, toolCalls: [leggi('l1', 'aggiornamenti'), proposta('l1')] }]);
 });
 
 test('C due letture con lo stesso id nella stessa risposta', async ({ app }) => {
