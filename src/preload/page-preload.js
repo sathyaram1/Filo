@@ -720,8 +720,7 @@ try {
 try {
   let ultimoGesto = 0;
   let ultimoDiFilo = 0;
-  // Gli stessi tasti che nella pagina non sono un gesto (TASTI_SENZA_GESTO in services/permessiPagine.js).
-  const SENZA_GESTO = new Set(['Escape', 'Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'OS', 'Super', 'Hyper', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Symbol', 'SymbolLock']);
+  const Presenza = require('./presenza.js');
   const suUiDiFilo = (e) => {
     const ui = globalThis.SN_FILO_UI;
     if (!ui || typeof ui.aperti !== 'function') return false;
@@ -740,7 +739,7 @@ try {
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
-    if (!e.isTrusted || (e.type === 'keydown' && SENZA_GESTO.has(e.key))) return;
+    if (!e.isTrusted || (e.type === 'keydown' && Presenza.SENZA_GESTO.has(e.key))) return;
     const ora = Date.now();
     if (suUiDiFilo(e)) {
       // pointerdown e mousedown dello stesso clic sono un gesto solo.
@@ -754,17 +753,14 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true); } catch (_) {}
+    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente.
+    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY } : null;
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
-  // La rotella non è un gesto per finestre e permessi: dice solo che l'utente è lì (#1618.1). Una ogni due secondi basta.
-  let ultimaRotella = -Infinity;
-  const rotella = (e) => {
-    if (!e.isTrusted || performance.now() - ultimaRotella < 2000) return;
-    ultimaRotella = performance.now();
-    try { ipcRenderer.send('filo:rotella'); } catch (_) {}
-  };
+  const presenza = Presenza.presenza(ipcRenderer);
+  const rotella = (e) => { if (e.isTrusted) presenza(); };
   const SCHEMI_APRIBILI = /^(https?|mailto|tel|sms):/i;
   // Il pulsante d'invio cliccato porta dove lo manda il suo modulo: con GET i campi diventano la domanda dell'indirizzo.
   const indirizzoDelModulo = (percorso) => {
@@ -824,9 +820,8 @@ try {
     return true;
   };
   const ascolta = (win) => {
-    // Solo l'inizio di un gesto, come nella pagina: il rilascio dello stesso clic non è un gesto nuovo (il tocco finisce).
     const proprio = win === window;
-    for (const ev of ['pointerdown', 'mousedown', 'keydown', 'touchend']) {
+    for (const ev of Presenza.GESTI) {
       win.addEventListener(ev, proprio ? gestoProprio : gestoSeguito, { capture: true, passive: true });
     }
     win.addEventListener('wheel', rotella, { capture: true, passive: true });

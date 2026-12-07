@@ -182,11 +182,10 @@ module.exports = function register(on, ctx) {
   }
 
   on(MSG.TAB_ACTIVITY, async (msg, sender) => {
-    // Segnali di attività della tab (§2.1) → merge sullo snapshot.
+    // Segnali di attività della tab (§2.1) → merge sullo snapshot. L'ultima interazione no: la dice il gesto vero (ipc.js).
     const win = winOf(sender);
     if (win && win._filoTabs && sender?.tab?.id) {
       win._filoTabs.setTabActivity(sender.tab.id, {
-        lastInteractionAt: msg.lastInteractionAt,
         scrollPct: msg.scrollPct,
         mediaPct: msg.mediaPct,
         formDirty: msg.formDirty,

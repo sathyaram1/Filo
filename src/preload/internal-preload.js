@@ -23,6 +23,7 @@ try { require('../shared/riquadriInArrivo.js'); } catch (e) { console.error('[Fi
 try { require('./wheel-zoom.js')(webFrame, { pageZoom: true, ipcRenderer, interna: IS_FILO_ORIGIN }); } catch (e) { console.error('[Filo internal] wheel-zoom', e); }
 try { require('./cmd-freccia.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] cmd-freccia', e); }
 try { require('./trascina-bordo.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] trascina-bordo', e); }
+if (IS_FILO_ORIGIN) { try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo internal] presenza', e); } }
 // Un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623); la home la prende da sé, nel suo campo.
 if (IS_FILO_ORIGIN) {
   try {

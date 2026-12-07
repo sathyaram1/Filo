@@ -18,6 +18,7 @@
         { testo: 'Aprendo una pagina di download dalla barra della home, dai menu di Filo o riaprendo una scheda chiusa, il programma che parte da lì non porta più l\'avviso «Scaricamento partito da solo», come quando la chiedi a Filo in chat.', segnalazione: 814 },
         { testo: 'Quando Filo non riesce a scaricare i cambi del giorno, un conto in euro come il prezzo di tre biglietti o una cena divisa fra amici non viene più chiamato stima. La nota resta sulle conversioni da altre valute. Nell\'Aiuto della pagina e nella chat dell\'editor un conto scritto male dal modello non cancella più il resto della risposta.', segnalazione: 1801 },
         { testo: 'Con davanti la finestrella con cui ti colleghi a un sito, le scorciatoie di Filo non salvano né chiudono più la pagina che aspetta dietro e non toccano un\'altra finestra: l\'Aiuto si apre nella finestra da cui è nata la finestrella.', segnalazione: 2866 },
+        { testo: 'Appena Filo salta la pubblicità di un video incorporato in un sito, i tuoi clic funzionano al primo colpo: lo schermo intero del sito, la copia, Spiega e Traduci sul testo che hai appena scelto.', segnalazione: 1727 },
       ],
     },
     {

@@ -390,16 +390,11 @@
   // ------------------------------------------------------------
   // Segnali di attività della tab (spec §2.1)
   // ------------------------------------------------------------
-  // Riporta al main quanto ha scrollato (0-100%) e, solo dopo un gesto fisico vero, l'ultima interazione: il
-  // caricamento e lo scorrimento fatto dalla pagina (chat, feed, caroselli) non azzerano l'inattività (#1618).
+  // Riporta al main quanto ha scrollato (0-100%). L'ultima interazione la dice solo il gesto vero che il preload riferisce
+  // da ogni frame (filo:gesto-pagina, filo:rotella): un segnale solo per la pagina e i riquadri (#1618.1, #1727.1).
   function startTabActivityReporter() {
-    // Quale gesto fa dell'utente uno scorrimento lo dice src/content/gestoDiScorrimento.js, lo stesso del menu.
-    const Scorrimento = self.SN_SCORRIMENTO_DA_GESTO;
-    const INTERAZIONE_OGNI_MS = 2000;
     let lastSentScroll = -1;
     let pending = false;
-    let ultimaInterazione = -Infinity;
-    let scrollDaGesto = false;
 
     function scrollPct() {
       const doc = document.documentElement;
@@ -409,48 +404,30 @@
       return Math.max(0, Math.min(100, (y / max) * 100));
     }
 
-    function send(extra, interazione) {
-      const payload = { type: MSG.TAB_ACTIVITY, ...extra };
-      if (interazione) {
-        payload.lastInteractionAt = Date.now();
-        ultimaInterazione = performance.now();
-      }
+    function send(extra) {
       try {
-        Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.TAB_ACTIVITY, ...extra })).catch(() => {});
       } catch (_) {}
     }
 
-    // Un evento lanciato da uno script della pagina non è un gesto (isTrusted falso).
-    function onGesto(e) {
-      if (!e || e.isTrusted !== true) return;
-      if (performance.now() - ultimaInterazione < INTERAZIONE_OGNI_MS) return;
-      send({}, true);
-    }
-
     function onScroll() {
-      if (Scorrimento && Scorrimento.daGesto(document)) scrollDaGesto = true;
       if (pending) return;
       pending = true;
       setTimeout(() => {
         pending = false;
-        const daGesto = scrollDaGesto;
-        scrollDaGesto = false;
         const pct = Math.round(scrollPct());
         if (pct !== lastSentScroll) {
           lastSentScroll = pct;
-          send({ scrollPct: pct }, daGesto);
+          send({ scrollPct: pct });
         }
       }, 500);
     }
 
-    for (const tipo of ['pointerdown', 'keydown', 'wheel', 'touchmove']) {
-      window.addEventListener(tipo, onGesto, { passive: true, capture: true });
-    }
     window.addEventListener('scroll', onScroll, { passive: true });
 
     setTimeout(() => {
       lastSentScroll = Math.round(scrollPct());
-      send({ scrollPct: lastSentScroll }, false);
+      send({ scrollPct: lastSentScroll });
     }, 600);
 
     // Fin dove è arrivato il video (o l'audio) più lungo della pagina: lo scroll di una pagina video non dice se è
@@ -475,7 +452,7 @@
       const pct = Math.round(p);
       if (pct === lastSentMedia) return;
       lastSentMedia = pct;
-      send({ mediaPct: pct }, false);
+      send({ mediaPct: pct });
     }
     // Gli eventi dei media non risalgono: si prendono in cattura.
     for (const tipo of ['timeupdate', 'pause', 'seeked', 'ended']) {
@@ -669,7 +646,7 @@
         if (lunghe.has(area)) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
-      aggiorna(false);
+      aggiorna();
     }
     // Una richiesta respinta dal sito che porta un testo già uscito dalla casella (svuotata dalla pagina, o il dialogo
     // chiuso): quel testo non è arrivato, e torna a proteggere la scheda finché una richiesta riuscita non lo porta.
@@ -690,7 +667,7 @@
       }
       // Un dialogo chiuso il cui nome il sito ha respinto: la pagina che lo mostra non basta più a dirlo arrivato.
       for (const o of orfani) if (o.dialogo && porta(inviato, o.t, o.righe)) o.dialogo = null;
-      aggiorna(false);
+      aggiorna();
       mandaImpronte();
     }
     function impronta(s) {
@@ -717,13 +694,10 @@
     function invia(payload) {
       try { Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {}); } catch (_) {}
     }
-    // Solo la digitazione vera è un'interazione: una risposta al ricontrollo non
-    // deve far sembrare la scheda appena usata al modello.
-    function manda(ora, daUtente) {
+    // L'interazione la dice il gesto vero (src/preload/presenza.js): il testo scritto dice solo se c'è da inviare.
+    function manda(ora) {
       ultimoMandato = ora;
-      const payload = { type: MSG.TAB_ACTIVITY, formDirty: ora };
-      if (daUtente) payload.lastInteractionAt = Date.now();
-      invia(payload);
+      invia({ type: MSG.TAB_ACTIVITY, formDirty: ora });
     }
     // Le impronte partono a riposo (dopo la rilettura, all'invio, al ricontrollo), mai a ogni tasto.
     function mandaImpronte() {
@@ -733,9 +707,9 @@
       ultimeImpronte = k;
       invia({ type: MSG.TAB_ACTIVITY, impronte: imp });
     }
-    function aggiorna(daUtente) {
+    function aggiorna() {
       const ora = stato();
-      if (ora !== ultimoMandato) manda(ora, daUtente);
+      if (ora !== ultimoMandato) manda(ora);
     }
 
     const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
@@ -774,7 +748,7 @@
         adotta(null);
         ricomparsi();
         fotografaDialoghi();
-        aggiorna(false);
+        aggiorna();
         mandaImpronte();
       }, 400);
     }
@@ -788,14 +762,14 @@
         digitati.set(area, essenziale(testo(area)));
         try { if (area.closest(DIALOGO)) inDialogo.add(area); } catch (_) {}
       }
-      aggiorna(true);
+      aggiorna();
       aRiposo();
     }
     function scrittoInOpaco(e) {
       const h = opaco(e);
       if (!h || opachi.has(h)) return;
       opachi.add(h);
-      aggiorna(true);
+      aggiorna();
     }
     const iniziale = (a) => (/^(input|textarea)$/i.test(a.tagName) ? a.defaultValue || '' : '');
     // Il clic su «Crea» arriva col dialogo ancora aperto: l'ultimo momento per contare il nome nella pagina.
@@ -841,7 +815,7 @@
       scritto(area, testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
-        aggiorna(true);
+        aggiorna();
       }, 0);
     }
 
@@ -871,7 +845,7 @@
           azione = (e.submitter && e.submitter.getAttribute('formaction')) || '';
         } catch (_) {}
         if (conTesto) segnalaInvio(form, dest, azione);
-        aggiorna(false);
+        aggiorna();
         mandaImpronte();
       }, 0);
     }
@@ -1033,7 +1007,7 @@
       aree.set(attivo, attivo.isContentEditable ? '' : attivo.defaultValue);
       if (attivo.isContentEditable || attivo.tagName.toUpperCase() === 'TEXTAREA') lunghe.add(attivo);
     }
-    if (aree.size) { aggiorna(false); mandaImpronte(); }
+    if (aree.size) { aggiorna(); mandaImpronte(); }
 
     osserva(window);
     // Pagina tornata dalla cache di navigazione: per il main è un documento nuovo.
