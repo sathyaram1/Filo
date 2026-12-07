@@ -221,7 +221,7 @@ test('a parole: «usa Kimi per la chat» chiede l’OK dicendo che costa di più
   await chat.locator('#input').fill('che modello usi per la chat?');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/Home — chat con Filo: kimi, gemma \(scelto da te per questa funzione\)/);
+    .toMatch(/Home — chat con Filo: kimi, ripiego gemma \(scelto da te sopra i Modelli predefiniti\)/);
   const esito = await app.evaluate(() => globalThis.__esiti.join('\n'));
   expect(esito).toMatch(/kimi → moonshotai\/kimi-k2/);
   expect(esito, 'una riga col codice al posto del nome').not.toMatch(/=>|quello predefinito/);
