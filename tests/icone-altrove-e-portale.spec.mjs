@@ -59,11 +59,17 @@ test('scheda chiusa e link salvato di siti che tengono l’icona altrove, e due 
     const pagina = `http://altrove-icona.test:${p}/articolo`;
     await openTab(pagina);
     await expect.poll(() => siti.stato.richieste.includes('altrove-icona.test/statico/logo.png'), { timeout: 15_000 }).toBe(true);
-    const id = await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)
-      ._filoTabs.tabs.find((t) => t.url === u).id, pagina);
-    await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
+    const scheda = () => app.evaluate(({ BrowserWindow }, u) => {
+      const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.url === u);
+      return t ? { id: t.id, favicon: t.favicon || '', dichiarate: t._iconeDichiarate || null } : null;
+    }, pagina);
+    const aperta = await scheda();
+    expect(aperta.favicon, 'col server giù la scheda non doveva avere l’icona').toBe('');
+    expect(aperta.dichiarate?.lista).toEqual([`http://altrove-icona.test:${p}/statico/logo.png`]);
+    await shell.evaluate((i) => window.filoShell.tabs.close(i), aperta.id);
     const archiviata = () => app.evaluate(async (_, u) => (await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.url === u), pagina);
-    await expect.poll(async () => (await archiviata())?.faviconDaChiedere, { timeout: 10_000, message: 'la scheda chiusa ha perso l’indirizzo che la pagina dichiarava' })
+    await expect.poll(async () => !!(await archiviata()), { timeout: 20_000, message: 'la scheda chiusa non è entrata in archivio' }).toBe(true);
+    expect((await archiviata()).faviconDaChiedere, 'la scheda chiusa ha perso l’indirizzo che la pagina dichiarava')
       .toBe(`http://altrove-icona.test:${p}/statico/logo.png`);
 
     const { STORAGE_KEYS } = await app.evaluate(() => globalThis.SN_CONST);
