@@ -254,7 +254,8 @@ lo può scrivere anche un agente pulito.
   `ownerFiducia` (§ 1.8), che nella stessa transazione cambia il segno
   `routine-state/radici-timbri`. Un biglietto tiene in `timbriVisti` i timbri
   letti col segno di allora, e finché il segno non cambia rilegge solo le
-  radici nuove (#2852). Lo stesso documento tiene i nomi delle radici
+  radici nuove (#2852); quando cambia le rilegge tutte insieme, in una
+  richiesta sola (#2852.1). Lo stesso documento tiene i nomi delle radici
   nascoste e le letture del cartellino; quelli senza timbro di radici che
   nessuno porta più (biglietti locali chiusi esclusi) li toglie ogni notte
   `potaturaTimbri`.
