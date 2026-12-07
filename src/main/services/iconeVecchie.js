@@ -64,7 +64,7 @@ function esitoIcona(v, { a = '', passeggero = false, adesso = Date.now(), dichia
     const n = (Number(v && v.iconaTentativi) || 0) + 1;
     return { ...via, favicon: '', faviconDaChiedere: (v && v.faviconDaChiedere) || undefined, iconaTentativi: n, iconaRiprova: adesso + ritardo(n) };
   }
-  return { ...via, favicon: '', iconaAssente: v && v.proxy ? undefined : true };
+  return { ...via, favicon: '', iconaAssente: v && v.proxy ? undefined : ASSENTE };
 }
 
 // La voce con l'esito applicato, senza i campi rimasti vuoti: lo usano tutti i magazzini e chi risalva la voce.
