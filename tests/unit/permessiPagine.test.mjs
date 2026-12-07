@@ -1194,3 +1194,24 @@ test('#482.1 un collegamento a Zoom dopo un clic chiede «vuole aprire Zoom»; a
   wc3.session = senzaStriscia;
   assert.equal(Permessi.chiediApp(wc3, zoom, { gesto: true, apri }), false, 'senza la striscia resta l\'avviso');
 });
+
+// #1726.1 — Chi decide sulle notifiche guarda l'origine del riquadro, come ciò che il riquadro legge: un srcdoc della
+// pagina vale come lei, anche se il suo indirizzo non dice di chi è.
+test('#1726.1 un riquadro srcdoc della pagina vale come la pagina per le notifiche; uno d\'altra origine o con origine opaca no', () => {
+  const wc = wcFinto('https://sito.example/articolo');
+  const cima = { origin: 'https://sito.example', url: 'https://sito.example/articolo', parent: null };
+  const scritto = { origin: 'https://sito.example', url: 'about:srcdoc', parent: cima };
+  const altro = { origin: 'https://altro.example', url: 'https://altro.example/w', parent: cima };
+  wc.mainFrame = { ...cima, framesInSubtree: [cima, scritto, altro] };
+  const sotto = (url) => ({ isMainFrame: false, requestingUrl: url });
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc')), false, 'la richiesta dal srcdoc è della pagina');
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc'), 'https://sito.example/'), false, 'il controllo dal srcdoc pure');
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('https://altro.example/w')), true);
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('https://altro.example/w'), 'https://altro.example/'), true);
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc'), 'null'), true, 'un srcdoc in sandbox ha origine opaca');
+  // Due srcdoc che non sono d'accordo sull'origine: non si sa chi chiede, e vale il no.
+  wc.mainFrame.framesInSubtree.push({ origin: 'null', url: 'about:srcdoc', parent: cima });
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc')), true);
+  assert.equal(Permessi.comeLaPagina(wc, 'https://sito.example'), true);
+  assert.equal(Permessi.comeLaPagina(wc, 'null'), false);
+});

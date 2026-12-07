@@ -1,5 +1,5 @@
 // Un riquadro dello stesso sito toccato mentre carica eredita la finestra del documento vuoto iniziale, ed Electron lì
-// non rilancia il preload: dentro Filo non c'è (#1438, #1560.1). A caricamento finito il main lo dice a chi lo ospita, che
+// non rilancia il preload: dentro Filo non c'è (#1438, #1560.1). Al commit del documento il main lo dice a chi lo ospita, che
 // ve lo fa partire nel mondo isolato del riquadro, con l'IPC che passa da sé. Regole: patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
 
 'use strict';

@@ -122,8 +122,28 @@ const SOLO_DALLA_PAGINA = new Set(['notifications']);
 function riquadroDiAltri(wc, details, altro) {
   const d = details || {};
   if (d.isMainFrame !== false) return false;
-  const chi = origineWeb(d.requestingUrl || altro);
-  return !chi || chi !== origineWeb(urlDi(wc));
+  return !comeLaPagina(wc, origineDelRiquadro(wc, d.requestingUrl, altro));
+}
+
+// Un riquadro vale come la pagina solo se ne ha l'origine (#1057.4): la regola sola per ciò che la pagina legge
+// (ipc.js, `sitoDelRiquadro`) e per chi decide qui.
+function comeLaPagina(wc, origine) {
+  const o = origineWeb(origine);
+  if (!o) return false;
+  try { return o === origineWeb(wc.mainFrame ? wc.mainFrame.origin : urlDi(wc)); } catch (_) { return false; }
+}
+
+// L'origine vera di chi chiede: il controllo la porta (`altro`), la richiesta no. Un riquadro srcdoc ha l'origine di chi
+// l'ha scritto e l'indirizzo non la dice: la dicono i frame con quell'indirizzo, se sono d'accordo (#1726.1).
+function origineDelRiquadro(wc, url, altro) {
+  if (altro) return String(altro);
+  const u = String(url || '');
+  const origini = new Set();
+  try {
+    for (const f of wc.mainFrame.framesInSubtree) if (f.parent && String(f.url || '') === u) origini.add(String(f.origin || 'null'));
+  } catch (_) {}
+  if (origini.size) return origini.size === 1 ? [...origini][0] : null;
+  return origineWeb(u);
 }
 
 function tipoDi(permission, details) {
@@ -1293,7 +1313,7 @@ module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
   SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
-  chiediApp, parteFile,
+  chiediApp, parteFile, comeLaPagina, riquadroDiAltri,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },

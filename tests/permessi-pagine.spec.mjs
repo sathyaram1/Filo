@@ -293,6 +293,41 @@ PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</
     } catch (err) { m('scritto:' + err.name); }
   });
 </script>`;
+// #1726.1: un editor che vive in un riquadro della stessa origine salva sulla cartella che la pagina ha ricevuto.
+PAGINE['/cartella-riquadro'] = `<!doctype html><meta charset="utf-8"><title>Editor</title>
+<style>body{margin:0}#zona{position:fixed;inset:0}#editor{position:fixed;top:200px;left:200px;width:300px;height:120px;border:0;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><iframe id="editor" src="/editor-nel-riquadro"></iframe>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  const zona = document.getElementById('zona');
+  zona.addEventListener('dragover', (e) => e.preventDefault());
+  zona.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    try {
+      const cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      document.getElementById('editor').contentWindow.postMessage(cartella, location.origin);
+      m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
+    } catch (err) { m('cartella:' + err.name); }
+  });
+</script>`;
+PAGINE['/editor-nel-riquadro'] = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><button id="salva">Salva</button>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  let cartella = null;
+  addEventListener('message', (e) => { if (e.origin === location.origin) cartella = e.data; });
+  document.getElementById('salva').addEventListener('click', async () => {
+    const x = await cartella.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + x);
+    if (x !== 'granted') return;
+    try {
+      const f = await cartella.getFileHandle('lasciato.txt', { create: true });
+      const w = await f.createWritable();
+      await w.write('dal riquadro');
+      await w.close();
+      m('scritto');
+    } catch (err) { m('scritto:' + err.name); }
+  });
+</script>`;
 
 let server;
 let origine;
@@ -1039,10 +1074,10 @@ test('un sito che chiede la rete locale si vede chiedere proprio quella, col suo
 
 // #1069 — la cartella data da leggere non diventa scrivibile senza un sì. La si dà al sito trascinandola, come con il
 // selettore: la lettura è concessa, la scrittura no. Il trascinamento è quello vero del sistema, via DevTools.
-async function daiLaCartella(nome = 'foto da caricare') {
-  await apri('/cartella');
+async function daiLaCartella(nome = 'foto da caricare', percorso = '/cartella') {
+  await apri(percorso);
   let pagina = null;
-  await expect.poll(() => { pagina = paginaDi(origine + '/cartella'); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => { pagina = paginaDi(origine + percorso); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
   await pagina.waitForLoadState('domcontentloaded');
   const lasciato = await trascina(pagina, nome);
   return { pagina, lasciato };
@@ -1077,6 +1112,25 @@ test('una cartella data da leggere: il sito che vuole scriverci lo chiede col no
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
   expect(readFileSync(lasciato, 'utf8')).toBe('cifrato');
+  await expect(barra()).toBeHidden();
+});
+
+test('una cartella data alla pagina: l\'editor in un riquadro della stessa origine che vuole scriverci lo chiede, e con Consenti salva', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato } = await daiLaCartella('appunti', '/cartella-riquadro');
+  const riquadro = pagina.frames().find((f) => f.url().endsWith('/editor-nel-riquadro'));
+  await expect.poll(() => riquadro.evaluate(() => cartella !== null).catch(() => false), { timeout: 10_000 }).toBe(true);
+  await pagina.frameLocator('#editor').locator('#salva').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await expect(barra().locator('.permesso-cosa')).toHaveText('vuole creare, modificare e cancellare file in');
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('appunti');
+  await new Promise((ok) => setTimeout(ok, 500));
+  expect(esiti.slice(1), 'nessuna scrittura prima della risposta').toEqual([]);
+  expect(existsSync(lasciato)).toBe(false);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
+  expect(readFileSync(lasciato, 'utf8')).toBe('dal riquadro');
   await expect(barra()).toBeHidden();
 });
 
