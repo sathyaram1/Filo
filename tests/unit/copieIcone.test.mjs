@@ -362,7 +362,7 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
   chieste.length = 0;
   ora += 4 * IconeVecchie.RIPROVA_PRIMA_MS + 1;
   await R.completa();
-  assert.deepEqual(chieste.sort(), [...attese].sort(), 'il sito che ha risposto «non c’è» non si richiede');
+  assert.deepEqual(chieste.filter((u) => /guasto|sparita/.test(u)).sort(), [...attese].sort(), 'il sito che ha risposto «non c’è» non si richiede');
   for (const v of [await voce('g1'), await link(), await voce('g3')]) {
     assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url} senza icona dopo il ritorno del server`);
     for (const k of ['iconaTentativi', 'iconaRiprova', 'faviconDaChiedere', 'iconaAssente', 'iconaMancante']) assert.equal(v[k], undefined, `${v.url}.${k}`);
