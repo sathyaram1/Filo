@@ -1,7 +1,7 @@
-// #2934.1 giro 1 — una scheda chiusa prima che il sito risponda: in archivio, nella pila delle chiuse e nella barra
-// porta il nome del sito, da ogni strada che apre un sito in una scheda nuova.
+// #2934.1 — una scheda chiusa prima che il sito risponda: in archivio, nella pila delle chiuse e nella barra porta il
+// nome del sito, da ogni strada che apre un sito in una scheda nuova.
 import { createServer } from 'node:http';
-import { test, expect } from '../../fixtures/electron.mjs';
+import { test, expect } from './fixtures/electron.mjs';
 
 async function sitoLento() {
   const appese = new Set();
