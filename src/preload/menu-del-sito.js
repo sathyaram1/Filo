@@ -91,8 +91,31 @@ function sorgenteSonda(nome) {
     }
     return false;
   }
+  // Il ramo del tasto destro in uno smistamento (switch, if sul tipo): chi chiama lì, metodo dell'oggetto o funzione
+  // globale, annulla il menu del browser? Le chiamate fuori da quel ramo non contano: una chiusura sui tasti annulla anche lei.
+  function chiamataCheAnnulla(s, su) {
+    var re = /contextmenu['"]/gi, m;
+    while ((m = re.exec(s))) {
+      var ramo = s.slice(m.index, m.index + 300).split(/\\bcase\\b|\\bbreak\\b|\\bdefault\\s*:/)[0];
+      var c = /(?:\\bthis\\.|[^\\w$.]|^)([A-Za-z_$][\\w$]*)\\s*\\(/g, k;
+      while ((k = c.exec(ramo))) {
+        var nome = k[1], daThis = k[0].indexOf('this.') === 0, g = null;
+        if (/^(?:if|for|while|switch|return|function|typeof|new)$/.test(nome)) continue;
+        try {
+          if (daThis) g = su ? su[nome] : null;
+          else if (Object.prototype.hasOwnProperty.call(window, nome)) g = window[nome];
+        } catch (e) { g = null; }
+        if (typeof g === 'function' && ANNULLA.test(testoDi(g))) return true;
+      }
+    }
+    return false;
+  }
+  // Smista per nome ('on' + e.type) su un oggetto che da fuori non si vede (una funzione freccia della classe):
+  // il metodo del tasto destro non si legge, e lo smistamento per nome è di chi ha un metodo per ogni tipo.
+  var SMISTA_PER_NOME = /\\[\\s*['"]on['"]\\s*\\+\\s*[\\w$.]*\\btype\\s*\\]/;
   // Sul tasto destro annulla il menu del browser: un registratore di sessione guarda e basta. Lo dice cosa fa il gestore
-  // col tasto destro (il suo testo, o il metodo a cui lo passa), mai quanti eventi ascolta.
+  // col tasto destro (il suo testo, quello che chiama nel ramo del tasto destro, o il metodo a cui lo passa), mai quanti
+  // eventi ascolta.
   function annullaIlMenu(t, f) {
     if (libreriaSulTastoDestro(t, f)) return true;
     try {
@@ -105,7 +128,9 @@ function sorgenteSonda(nome) {
       }
       var s = testoDi(g);
       if (/contextmenu/i.test(s) && ANNULLA.test(s)) return true;
-      return !!su && metodoSulTastoDestro(su);
+      if (chiamataCheAnnulla(s, su)) return true;
+      if (su) return metodoSulTastoDestro(su);
+      return SMISTA_PER_NOME.test(s);
     } catch (e) { return false; }
   }
   // Il tipo di un punto: il suo cammino fino al body (tag e classi, e gli id dei contenitori). Le righe di un elenco e il
