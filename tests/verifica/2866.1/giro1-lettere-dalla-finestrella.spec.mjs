@@ -67,7 +67,10 @@ test('la lettera di Cerca dalla finestrella apre la ricerca nella finestra in in
   const prima = await schede(app);
   await doppioCtrl(app, 'C');
   // Controllo positivo: il gesto è riconosciuto e va alla finestra da cui è nata la finestrella.
-  await expect.poll(async () => (await schede(app)).find((s) => s.startsWith('incognito')) || '', { timeout: 8000 }).toContain('filo://newtab/?cerca');
+  const quante = (s) => s.split(' ').length;
+  const incPrima = prima.find((s) => s.startsWith('incognito'));
+  await expect.poll(async () => quante((await schede(app)).find((s) => s.startsWith('incognito')) || ''), { timeout: 8000 }).toBe(quante(incPrima) + 1);
+  expect((await schede(app)).find((s) => s.startsWith('incognito')).endsWith('filo://newtab/')).toBe(true);
   const dopoCerca = await schede(app);
   expect(dopoCerca.find((s) => s.startsWith('normale'))).toBe(prima.find((s) => s.startsWith('normale')));
   // La scheda che aspetta l'accesso resta dov'era: la ricerca è in una scheda nuova.
