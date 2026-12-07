@@ -526,16 +526,22 @@ function buttaJar(partition, ses) {
   }
   scaricamenti.delete(partition);
   fidatiDaButtare.delete(partition);
+  const nuova = g.n ? `${base}~${g.n}` : base;
+  passaRiquadri(ses, nuova).then(() => svuotaSessione(ses)).then(() => g.svuota.delete(idx));
+  const site = sitoDelJar.get(base);
+  try { if (site && jarWipe) jarWipe(site); } catch (_) {}
+}
+
+// Quello che un sito dimenticato perde, da ogni strada (uscita, «Dimentica adesso», incognito chiuso): i permessi dati
+// in quella sessione, i dati, gli accessi, le connessioni aperte.
+function svuotaSessione(ses) {
   try { require('./permessiPagine').dimenticaSessione(ses); } catch (_) {}
   const pulisci = (fn) => Promise.resolve().then(fn).catch(() => {});
-  const nuova = g.n ? `${base}~${g.n}` : base;
-  passaRiquadri(ses, nuova).then(() => Promise.all([
+  return Promise.all([
     pulisci(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
     pulisci(() => ses.clearAuthCache()),
     pulisci(() => typeof ses.closeAllConnections === 'function' && ses.closeAllConnections()),
-  ])).then(() => g.svuota.delete(idx));
-  const site = sitoDelJar.get(base);
-  try { if (site && jarWipe) jarWipe(site); } catch (_) {}
+  ]);
 }
 
 // Il jar effimero di un sito in Privacy (finestra normale o incognito): quello che «Dimentica questo sito adesso» butta.
