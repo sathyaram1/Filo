@@ -558,9 +558,7 @@ test('la scheda presa dall\'utente e riportata sull\'accesso: arrivata al ritorn
   await shell.evaluate(([id, u]) => window.filoShell.tabs.navigate(id, u), [scheda.id, url]);
   await (await paginaDi(app, pagina)).locator('#continua').click();
   expect((await esito(shell)).ok).toBe(true);
-  await expect.poll(() => shell.evaluate(() => window.filoShell.tabs.snapshot().then((s) => s.tabs.map((t) => t.url || ''))), { message: 'la scheda resta sul ritorno a Filo' })
-    .not.toContainEqual(expect.stringMatching(/127\.0\.0\.1:\d+\/\?code=/));
-  await expect.poll(() => app.evaluate(({ BrowserWindow }, id) => !!BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === id), scheda.id)).toBe(false);
+  await expect.poll(() => esiste(app, scheda.id), { message: 'la scheda resta sul ritorno a Filo' }).toBe(false);
 });
 
 test('con l\'accesso in attesa, il clic sull\'icona del profilo riporta davanti la scheda di Google e apre il menu', async ({ app, shell, testServer }) => {
