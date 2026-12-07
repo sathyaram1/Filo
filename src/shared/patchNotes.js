@@ -20,6 +20,7 @@
         { testo: 'Un collegamento di Zoom, Teams o di un\'altra app nota aperto da Filo, per esempio dalla chat, non è più bloccato: Filo ti chiede se aprire l\'app. Il «Partecipa» nel riquadro di un altro sito chiede col nome di quel sito, e la scelta la togli dal tasto destro sulla scheda.', segnalazione: 1824 },
         { testo: 'In «Aperti per dopo» una pagina tolta più volte compare una volta sola fra le «Tolte di recente», e quando la salvi di nuovo esce da lì. Se una pagina tolta dalla chat non si può più rimettere, l\'«Annulla» sotto la risposta lo dice invece di chiederti di riprovare. Salvare per dopo un link che Filo ha scritto da sé chiede il tuo OK, come aprirlo.', segnalazione: 1282 },
         { testo: 'Chiedendo a Filo di mettere una carta della home «in prima posizione», «in ultima posizione» o «in cima a tutte», la sposta. «Metti il timer prima» lo sale di un posto, «dopo» lo scende, come nella griglia delle app.', segnalazione: 2914 },
+        { testo: 'Il Campanello, la suoneria nuova di timer e sveglie, arriva anche a chi usava già Filo, se non ne aveva scelta una. Ogni «Copiato» e ogni avviso con «Annulla» restano il tempo che le Preferenze dicono accanto alla durata degli avvisi, in qualunque pagina. Un timer che ha smesso di suonare non ti fa più uscire dallo schermo intero.', segnalazione: 1877 },
       ],
     },
     {
