@@ -83,6 +83,10 @@ test('Preferenze → Avanzate: la durata cambiata vale subito anche per la sched
   const prefs = await openTab('filo://preferences/preferences.html#sec-zoom-pagina');
   const durata = prefs.locator('#zoomRiquadroDurata');
   await expect(durata).toHaveValue('2000');
+  await expect(durata).toHaveAttribute('min', '500');
+  await expect(durata).toHaveAttribute('max', '10000');
+  await expect(prefs.locator('label[for="zoomRiquadroDurata"]')).toContainText('(millisecondi, da 500 a 10.000)');
+  await prefs.locator('#sec-zoom-pagina').screenshot({ path: 'tests/.shots/zoom-riquadro-preferenze.png' });
   await durata.fill('7000');
   await durata.dispatchEvent('change');
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).zoomPagina), { timeout: 5000 })
