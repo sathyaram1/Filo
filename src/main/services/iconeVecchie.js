@@ -88,6 +88,7 @@ function crea({
   dichiarate = IconaScheda.dichiarateDalSito,
   sessione = () => require('electron').session.defaultSession,
   inLinea = () => require('electron').net.isOnline(),
+  reteVista = IconaScheda.reteVistaAlle,
   salvate = () => globalThis.SN_SAVED_PAGES,
   archivio = () => globalThis.SN_ARCHIVED_TABS,
   regole = ProxyTab.leggiRegole,
