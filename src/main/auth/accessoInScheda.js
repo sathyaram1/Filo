@@ -48,17 +48,21 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
   };
   const suFinestraChiusa = () => { if (!finita) { smetti(); if (suChiusa) suChiusa(); } };
   win.once('closed', suFinestraChiusa);
-  // L'accesso sta su Google o sul ritorno a Filo: fuori da lì la scheda è dell'utente (#1281).
+  // L'accesso sta su Google, sul ritorno a Filo e dove ci portano le sue pagine: un account di lavoro passa dal login
+  // della sua azienda (Microsoft, Okta) e torna a Google. Portata da Filo altrove (barra, home, pagina vuota), è
+  // dell'utente (#1281, #1806.1). Senza indirizzo, o sull'errore di caricamento, è ancora la pagina d'accesso.
   const diAccesso = (u) => {
-    if (!/^https?:/i.test(String(u || ''))) return true;
-    const h = hostDi(u);
-    return h === hostAccesso || diGoogle(u) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+    const s = String(u || '');
+    if (!s || /^chrome-error:/i.test(s)) return true;
+    if (!/^https?:/i.test(s)) return false;
+    const h = hostDi(s);
+    return h === hostAccesso || diGoogle(s) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
   };
   tabs.sorveglia(id, (evento, dati) => {
     if (finita) return;
     if (evento === 'chiusa') { smetti(); if (suChiusa) suChiusa(); return; }
     const u = dati && dati.url;
-    if (evento === 'naviga' && ((fino && fino(u)) || !diAccesso(u))) { smetti(); return; }
+    if (evento === 'naviga' && ((fino && fino(u)) || (!dati.daPagina && !diAccesso(u)))) { smetti(); return; }
     // Una pagina di Google che non si carica è un vicolo cieco come il rifiuto: si ripiega uguale.
     const motivo = evento === 'fallita' ? (hostDi(u) === hostAccesso ? 'rete' : null) : rifiutoDiGoogle(u, hostAccesso);
     if (!motivo) return;
