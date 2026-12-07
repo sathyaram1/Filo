@@ -169,6 +169,28 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
   expect(dopo.length).toBeLessThan(200000);
 });
 
+// #1702.1 — un turno interrotto resta nella scheda e non nella memoria della conversazione: da lì il file tornava intero.
+test('un file dell\'Editor letto in un turno interrotto torna a pagine, e al nuovo messaggio la risposta arriva', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const testo = `MARCHIO_INIZIO ${'x'.repeat(360000)} MARCHIO_FINE`;
+  await fileDellEditor(app, 'tesi-1', testo);
+  await modello(app, {
+    posto: 900000,
+    piani: [{ strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { guasto: true }, { finale: 'RIPRESO' }],
+  });
+  await chiedi(page, 'come finisce la mia tesi?');
+  await expect.poll(() => app.evaluate(() => globalThis.__accettate.length), { timeout: 40_000 }).toBe(2);
+  await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 40_000 });
+
+  await chiedi(page, 'riprova');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RIPRESO' })).toBeVisible({ timeout: 40_000 });
+  const dopo = await ultimaRichiesta(app);
+  expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
+  expect(dopo).toContain('il seguito con file(leggi_editor) col fileId tesi-1 e da: 350000');
+  expect(dopo.length).toBeLessThan(200000);
+});
+
 // #2885 — un documento dal disco si fermava ai primi 16.000 caratteri, senza dirlo all'utente e senza seguito.
 test('un documento dal disco di 60.000 caratteri arriva intero al modello, col dato in fondo', async ({ app, openTab }) => {
   test.setTimeout(90_000);
