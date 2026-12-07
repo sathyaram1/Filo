@@ -846,12 +846,11 @@ module.exports = function register(on, ctx) {
     const completo = interna && msg.completo === true;
     const s = await getEffectiveSettings();
     let routing = providerRouting(s);
-    let filoPays;
     // La pagina dei predefiniti decide la lista di esclusione di tutti: l'avviso usa quella che sta modificando,
     // senza la lista della chiave propria di chi la modifica (#962), e coi vincoli dei crediti di Filo (#831).
-    if (interna && Array.isArray(msg.excluded)) {
+    const predefiniti = interna && Array.isArray(msg.excluded);
+    if (predefiniti) {
       routing = providerRouting({ ...s, excludedProviders: msg.excluded.filter((x) => typeof x === 'string'), excludedProvidersOwnKey: null });
-      filoPays = true;
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
