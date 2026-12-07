@@ -259,10 +259,19 @@ function pezzoDelCambio(built, settings, d) {
 function chiServe(catena, registry, settings = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const R = globalThis.SN_REGISTRO_PER_CHAT;
-  return globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
+  return [...new Set(globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
     const v = S.voceDi(r, registry);
     return v ? `${v.model} servito da ${R.fornitore({ ...v, weights: registry && registry[r] && registry[r].weights }, settings)}` : '';
-  }).filter(Boolean).join('; ');
+  }).filter(Boolean))].join('; ');
+}
+
+// La risposta dopo un cambio di modello (`inUso`: modelliInUso, letto dopo il salvataggio): cosa usa adesso ogni
+// funzione toccata e chi serve ognuno dei suoi modelli. Una famiglia coi modelli diversi li dice tutti, ognuno col suo nome.
+function modelloDopoIlCambio(m, inUso) {
+  const V = globalThis.SN_VOCI_IMPOSTAZIONI;
+  const azioni = (m && (m.actions || [m.action])) || [];
+  const refs = [...new Set(azioni.flatMap((a) => V.modelloAdesso(a, inUso).refs))];
+  return { catena: V.modelliLeggibili(azioni, inUso, m.nomi) || 'nessuno', servitoDa: chiServe(refs.join(', '), inUso.registro, inUso.settings) };
 }
 
 // Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '': la regola di
