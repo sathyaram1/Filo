@@ -636,7 +636,7 @@ const safebrowseMethods = {
   // Una scheda che ricrea la vista per un link (pagina di Filo → sito, privacy fra siti) carica da sé: l'origine la porta qui.
   _sbOrigineDelSalto(tab, wc, event) {
     let da = '';
-    try { da = String((event && event.initiator && event.initiator.url) || wc.getURL() || ''); } catch (_) {}
+    try { da = avviataDa(event) || String(wc.getURL() || ''); } catch (_) {}
     if (/^https?:/i.test(da)) tab._sbOrigine = { tipo: 'link', da, gesto: gestoSulDocumento(tab, wc) };
     else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) };
   },
