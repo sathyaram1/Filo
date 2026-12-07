@@ -465,6 +465,12 @@
       const c = filtro.querySelector('.mg-livello-count');
       if (c) c.textContent = stato.lette ? ` (${MR.contaNonFidate(tutteDiScheda(scheda))}${stato.altre && CHIUSE.includes(scheda) ? '+' : ''})` : '';
     }
+    const ordina = $('mgDomandeSortBtn');
+    if (ordina) {
+      ordina.hidden = !stato.lette;
+      ordina.classList.toggle('mg-sort-btn--active', ordine !== 'smart');
+      ordina.title = ordine !== 'smart' ? `Ordinamento: ${ORDINI[ordine]}. Clic o tasto destro per cambiare` : 'Riordina le domande: clic o tasto destro';
+    }
   }
 
   // ── Domanda aperta ────────────────────────────────────────────────────────
