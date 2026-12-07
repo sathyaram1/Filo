@@ -291,4 +291,10 @@ test('nessun host ammesso con la chiave propria a interruttore spento: la frase 
   assert.equal(CE.rimedioNessunHost('predefiniti', err, effettive({ toggle: true, openWeightsOnly: true })), CE.RIMEDI_NESSUN_HOST.predefiniti, 'già acceso');
   // #962.2: con «solo pesi aperti» accenderlo non toglierebbe niente, quindi non si propone.
   assert.equal(CE.rimedioNessunHost('opzioni', err, effettive({ toggle: false, openWeightsOnly: true })), CE.RIMEDI_NESSUN_HOST.opzioni, 'pesi aperti');
+  // #1800.1: la frase chiede al calcolo, sulla lista e sui tipi dell'owner che le impostazioni portano.
+  const soloInaffidabili = { excludedProviders: ['Novita', 'HostLento'], excludedProviderReasons: [{ name: 'HostLento', kind: 'unreliable' }] };
+  assert.equal(CE.rimedioNessunHost('opzioni', err, soloInaffidabili), CE.RIMEDI_NESSUN_HOST.opzioni, 'niente da togliere');
+  const googleSegnato = { excludedProviders: ['Google'], excludedProviderReasons: [{ name: 'Google', kind: 'unreliable' }] };
+  assert.equal(CE.rimedioNessunHost('opzioni', err, googleSegnato), CE.RIMEDI_NESSUN_HOST.opzioni, 'tipo dell’owner sopra quello di serie');
+  assert.match(CE.rimedioNessunHost('opzioni', err, { excludedProviders: ['Google'], excludedProviderReasons: [] }), /fornitori esclusi/);
 });
