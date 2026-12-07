@@ -122,32 +122,30 @@ test('«Installa», scaricamento finito, poi «Annulla» sulla carta «Riavvia e
 });
 
 async function annullaAScaricamentoFinito(app, shell, caso) {
-  {
-    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-    const home = await trovaHome(app);
-    const { dati, file } = cacheFinta({ impronta: caso.impronta });
-    await app.evaluate(async (_e, c) => {
-      const U = globalThis.__filoUpdater;
-      await globalThis.SN_STORAGE.updateSettings({ aggiornamenti: { automatici: false } });
-      globalThis.__prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false });
-      U.seguiImpostazioni({ aggiornamenti: { automatici: false } });
-      globalThis.__prova.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
-    }, dati);
-    const carte = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
-    await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1, { timeout: 8_000 });
-    await carte.locator('.dash-carta-az.principale', { hasText: 'Installa' }).click();
-    await expect.poll(() => richiestaSalvata(app)).toEqual({ versione: '0.2.234' });
-    await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, file);
-    const carta = caso.stato ? carte.filter({ hasText: caso.stato }) : carte.filter({ has: home.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' }) });
-    const annulla = carta.locator(`.dash-carta-az.${caso.pulsante}`);
-    await expect(annulla).toHaveText('Annulla', { timeout: 8_000 });
-    await carta.first().screenshot({ path: `${SHOTS}/1696-annulla-${caso.impronta ? 'riavvia' : 'pronta'}.png` }).catch(() => {});
-    await annulla.click();
-    await expect(carte.locator('.dash-carta-az', { hasText: 'Annulla' })).toHaveCount(0, { timeout: 5_000 });
-    await expect(carte.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' })).toHaveCount(0);
-    await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1);
-    await expect.poll(() => richiestaSalvata(app)).toBe(null);
-  }
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const home = await trovaHome(app);
+  const { dati, file } = cacheFinta({ impronta: caso.impronta });
+  await app.evaluate(async (_e, c) => {
+    const U = globalThis.__filoUpdater;
+    await globalThis.SN_STORAGE.updateSettings({ aggiornamenti: { automatici: false } });
+    globalThis.__prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false });
+    U.seguiImpostazioni({ aggiornamenti: { automatici: false } });
+    globalThis.__prova.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
+  }, dati);
+  const carte = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
+  await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1, { timeout: 8_000 });
+  await carte.locator('.dash-carta-az.principale', { hasText: 'Installa' }).click();
+  await expect.poll(() => richiestaSalvata(app)).toEqual({ versione: '0.2.234' });
+  await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, file);
+  const carta = caso.stato ? carte.filter({ hasText: caso.stato }) : carte.filter({ has: home.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' }) });
+  const annulla = carta.locator(`.dash-carta-az.${caso.pulsante}`);
+  await expect(annulla).toHaveText('Annulla', { timeout: 8_000 });
+  await carta.first().screenshot({ path: `${SHOTS}/1696-annulla-${caso.impronta ? 'riavvia' : 'pronta'}.png` }).catch(() => {});
+  await annulla.click();
+  await expect(carte.locator('.dash-carta-az', { hasText: 'Annulla' })).toHaveCount(0, { timeout: 5_000 });
+  await expect(carte.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' })).toHaveCount(0);
+  await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1);
+  await expect.poll(() => richiestaSalvata(app)).toBe(null);
 }
 
 test('installatore della versione pronta sparito: la carta smette di dire «pronto», subito e all\'apertura dopo', async ({ app, shell }) => {
