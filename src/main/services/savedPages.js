@@ -166,7 +166,7 @@
       Copie.togliSeOrfane(voce.favicon);
       return filtered;
     }
-    const tolte = (await listaTolte()).filter((p) => p.id !== id);
+    const tolte = (await listaTolte()).filter((p) => p.id !== id && p.url !== voce.url);
     tolte.unshift({ ...voce, toltaAt: new Date().toISOString(), indice });
     const fuori = tolte.length > SAVED_PAGES_TOLTE_LIMIT ? tolte.splice(SAVED_PAGES_TOLTE_LIMIT) : [];
     tolte.forEach((p, i) => { if (i >= SAVED_PAGES_TOLTE_MINIATURE && p.thumbnail) delete p.thumbnail; });
