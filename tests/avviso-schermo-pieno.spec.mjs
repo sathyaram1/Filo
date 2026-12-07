@@ -291,7 +291,7 @@ test('dal tasto destro della pillola si arriva alla durata in Preferenze, e lì 
 });
 
 test('la pillola nel tema chiaro e scuro', async ({ app, openTab, testServer }) => {
-  await testServer.openReady(openTab, PAGINA);
+  const page = await testServer.openReady(openTab, PAGINA);
   await durata(app, 10000);
   for (const tema of ['light', 'dark']) {
     await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
