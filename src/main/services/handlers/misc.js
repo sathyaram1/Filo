@@ -360,11 +360,12 @@ module.exports = function register(on, ctx) {
     } catch (e) {
       downloadError = e;
     }
-    trasferito = true;
     if (askTimer) { clearTimeout(askTimer); askTimer = null; }
 
     // Mai arrivati agli header: nessuna voce aperta, nessun file da ripulire.
     if (!entry) return { ok: false, error: downloadError?.message || 'download fallito' };
+    entry.trasferito();
+    const esito = (r) => ({ ...r, annunciato: entry.annunciato() });
 
     // Se il trasferimento è fallito NON chiediamo dove salvare: sarebbe un
     // dialogo per un file che non c'è. Se invece era già aperto lo si aspetta
