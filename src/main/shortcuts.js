@@ -93,10 +93,7 @@ function collegaScorciatoie(wc, finestra) {
 // (tranne la pagina che s'è presa lo schermo pieno col suo pulsante: `schermoPienoDi`).
 function tastoSchermoIntero(wc, event, input, finestra) {
   if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoSchermoIntero(input)) return false;
-  const f = typeof finestra === 'function' ? finestra() : finestra;
-  // Come la voce di menu (#1066): la finestrella non va a schermo intero, e la finestra dietro nemmeno.
-  if (eFinestrella(f)) return false;
-  const tabs = finestraDiFilo(f)?._filoTabs;
+  const tabs = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'schermo')?._filoTabs;
   if (!tabs || tabs.schermoPienoDi(wc)) return false;
   event.preventDefault();
   // Tenuto premuto non lampeggia: entra una volta sola. È la stessa azione contata della voce di menu (#1461).
@@ -130,18 +127,27 @@ function finestraDiFilo(ripiego) {
   try { return (BrowserWindow.getAllWindows?.() || []).find(viva) || null; } catch (_) { return null; }
 }
 
+// La finestra su cui agisce un gesto (tasto o lettera del doppio Ctrl) nato in `da`. Da una finestrella le azioni della
+// scheda e lo schermo intero non fanno niente: la scheda dietro aspetta l'accesso, come nella barra dei menu (#2031,
+// #1066). Quelle della finestra vanno alla sua d'origine, portata davanti; quelle del computer ci vanno e basta (#2866).
+// `portata`: 'scheda' | 'schermo' | 'finestra' | 'sistema'.
+function finestraDelGesto(da, portata) {
+  if (!eFinestrella(da)) return finestraDiFilo(da);
+  if (portata !== 'finestra' && portata !== 'sistema') return null;
+  const origine = origineDellaFinestrella(da);
+  if (origine && portata === 'finestra') { try { require('./window').portaDavanti(origine); } catch (_) {} }
+  return origine;
+}
+
 // L'Aiuto laterale e Salva per dopo si contano qui, dove arrivano il tasto, la barra dei menu e chi altro li chiede
 // (#1461): la stessa azione dell'icona del tasto destro.
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
 const AZIONE_DEL_COMANDO = { 'open-help-sidebar': 'help-sidebar', 'save-for-later': 'save-for-later' };
 function dispatch(command, window, via = 'scorciatoia') {
-  // Da una finestrella Spiega, Traduci e Salva non toccano la scheda dietro, che aspetta l'accesso: come le voci della
-  // scheda nella barra dei menu (#2031). L'Aiuto è della finestra, come nella barra: la sua torna davanti (#2866).
+  // Spiega, Traduci e Salva sono della scheda; l'Aiuto è della finestra, come nella barra dei menu.
   if (eFinestrella(window)) {
-    if (command !== 'open-help-sidebar') return undefined;
-    window = origineDellaFinestrella(window);
+    window = finestraDelGesto(window, command === 'open-help-sidebar' ? 'finestra' : 'scheda');
     if (!window) return undefined;
-    try { require('./window').portaDavanti(window); } catch (_) {}
   }
   const win = finestraDiFilo(window);
   contaStrada(command, via, win);
@@ -376,5 +382,5 @@ async function confermaSullaSchedaDavanti(win, entry, { tentativoMs = 800, total
 
 module.exports = {
   collegaScorciatoie, comandoDaTasto, configura, seguiPannelli, registraTasti, staRegistrandoTasti, dispatch, saveForLater, daTastoDaPoco,
-  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, COMMANDS,
+  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, finestraDelGesto, eFinestrella, COMMANDS,
 };

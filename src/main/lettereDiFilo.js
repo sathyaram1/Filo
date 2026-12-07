@@ -38,13 +38,14 @@ function spentoSu(wc) {
   try { return require('./services/handlers/filoSpento').vociCheSpengono(blocklist, [url]).length > 0; } catch (_) { return false; }
 }
 
-const finestra = (f) => require('./shortcuts').finestraDiFilo(typeof f === 'function' ? f() : f);
+const finestra = (da) => require('./shortcuts').finestraDiFilo(da);
 
 // Da before-input-event: true se il tasto era del gesto e la pagina non deve vederlo.
 function tasto(wc, event, input, f) {
   if (!cfg.acceso || !input || (input.type !== 'keyDown' && input.type !== 'keyUp')) return false;
   const delBox = Box.eDelBox(wc);
   if (!delBox && spentoSu(wc)) return false;
+  const da = typeof f === 'function' ? f() : f;
   const t = Date.now();
   const delTocco = input.key === 'Control' || (MAC && input.key === 'Meta');
   let e = null;
@@ -53,21 +54,21 @@ function tasto(wc, event, input, f) {
     // Il box chiesto ma non ancora davanti: la lettera battuta in quell'istante è sua, non della pagina. Un box che
     // non arriva non si tiene le lettere di chi scrive.
     if (!delBox && tocchi.fase() === 'aperto') {
-      if (t - apertoAlle <= ATTESA_BOX_MS) return primaDelBox(event, input, f);
-      Box.chiudi(finestra(f), 'fuoco');
+      if (t - apertoAlle <= ATTESA_BOX_MS) return primaDelBox(event, input, da);
+      Box.chiudi(finestra(da), 'fuoco');
       tocchi.chiuso();
     }
     e = { tipo: 'tasto', key: input.key, code: input.code, t, mod: { ctrl: !!input.control, meta: !!input.meta, alt: !!input.alt, shift: !!input.shift } };
   } else return false;
   const esito = tocchi.evento(e, cfg);
   if (!esito) return false;
-  if (esito === 'chiudi') { Box.chiudi(delBox || finestra(f), 'tocco'); tocchi.chiuso(); return false; }
+  if (esito === 'chiudi') { Box.chiudi(delBox || finestra(da), 'tocco'); tocchi.chiuso(); return false; }
   if (esito.attendi) {
     fermaAttesa();
-    const win = finestra(f);
+    const win = finestra(da);
     // La finestra del box nasce adesso, mentre si aspetta: quando serve è già carica.
     if (win) Box.preparaBox(win);
-    attesa = { timer: setTimeout(() => { attesa = null; if (tocchi.scaduto() === 'apri') apriBox(win); }, esito.attendi) };
+    attesa = { timer: setTimeout(() => { attesa = null; if (tocchi.scaduto() === 'apri') apriBox(win, da); }, esito.attendi) };
     return false;
   }
   fermaAttesa();
@@ -75,18 +76,17 @@ function tasto(wc, event, input, f) {
   if (esito.annulla) { event.preventDefault(); return true; }
   if (esito.lettera) {
     event.preventDefault();
-    const win = finestra(f);
     const v = D.diLettera(cfg, esito.lettera);
-    if (v) esegui(v.id, win);
+    if (v) esegui(v.id, da);
     // Una lettera che non fa niente mostra subito quelle che fanno qualcosa.
-    else apriBox(win);
+    else apriBox(finestra(da), da);
     return true;
   }
   return false;
 }
 
-function primaDelBox(event, input, f) {
-  const win = finestra(f);
+function primaDelBox(event, input, da) {
+  const win = finestra(da);
   if (input.key === 'Escape') { event.preventDefault(); Box.chiudi(win, 'esc'); tocchi.chiuso(); return true; }
   if (input.control || input.meta || input.alt) return false;
   const l = D.daTasto(input.key, input.code);
@@ -95,7 +95,7 @@ function primaDelBox(event, input, f) {
   event.preventDefault();
   Box.chiudi(win, 'scelta');
   tocchi.chiuso();
-  esegui(v.id, win);
+  esegui(v.id, da);
   return true;
 }
 
@@ -122,14 +122,15 @@ function segnaUso(id, win) {
   }).catch(() => {});
 }
 
-async function apriBox(win) {
+// `da`: dove è nato il gesto, che vale anche per la scelta fatta nel box.
+async function apriBox(win, da = win) {
   if (!win || win.isDestroyed()) { tocchi.chiuso(); return; }
   tocchi.aperto();
   apertoAlle = Date.now();
   const u = await caricaUsate();
   if (tocchi.fase() !== 'aperto' || win.isDestroyed()) return;
   const aperto = Box.apri(win, D.ordinate(cfg, u), {
-    scegli: (id) => esegui(id, win),
+    scegli: (id) => esegui(id, da),
     assegna: (id, l) => { cambiaLettera(win, id, l).catch(() => {}); },
     chiuso: () => tocchi.chiuso(),
   });
@@ -159,12 +160,12 @@ const HOME = /^filo:\/\/(newtab|dashboard)\//i;
 
 // Le azioni: ognuna è la funzione del suo tasto o del suo menu.
 const AZIONI = {
-  cerca(win) {
+  cerca(win, { daFinestrella = false } = {}) {
     const t = attivaDi(win);
     // Nella home si apre la ricerca della colonna; da un'altra scheda la si porta alla home, con la ricerca aperta
-    // (come il tasto Home della barra).
+    // (come il tasto Home della barra). Da una finestrella in una scheda nuova: quella davanti aspetta l'accesso.
     if (t && HOME.test(t.url || '')) { try { t.view.webContents.send('shortcut:triggered', { command: 'cerca-nel-filo' }); } catch (_) {} return; }
-    if (t) win._filoTabs.navigate(t.id, 'filo://newtab/?cerca');
+    if (t && !daFinestrella) win._filoTabs.navigate(t.id, 'filo://newtab/?cerca');
     else win._filoTabs.openTab('filo://newtab/?cerca');
   },
   impostazioni(win) {
@@ -234,16 +235,27 @@ function sullaPagina(win, icona) {
   if (b && typeof b.eseguiSullaPagina === 'function') b.eseguiSullaPagina(icona, { via: 'scorciatoia' });
 }
 
-function esegui(id, win) {
-  if (!win || win.isDestroyed() || !win._filoTabs) return;
+// Su cosa agisce ogni azione, per la regola dei gesti nati in una finestrella (shortcuts.finestraDelGesto, #2866).
+// Le voci con un indirizzo aprono una scheda: sono della finestra.
+const PORTATA = {
+  cerca: 'finestra', impostazioni: 'finestra', aiuto: 'finestra', riapri: 'finestra',
+  cattura: 'scheda', trascrivi: 'scheda', leggi: 'scheda', salvaPerDopo: 'scheda', schermoIntero: 'schermo',
+  registra: 'sistema', tema: 'sistema', muto: 'sistema', pausa: 'sistema', blocca: 'sistema', cuffie: 'sistema',
+};
+
+// `da`: dove è nato il gesto (la finestra, o la finestrella di accesso con la vista che aveva il fuoco).
+function esegui(id, da) {
   const v = D.voci(cfg).find((x) => x.id === id) || D.azione(id);
   if (!v) return;
+  const S = require('./shortcuts');
+  const win = S.finestraDelGesto(da, v.url ? 'finestra' : PORTATA[id]);
+  if (!win || win.isDestroyed() || !win._filoTabs) return;
   segnaUso(id, win);
   try {
     if (v.url) { win._filoTabs.openTab(v.url, { origine: { tipo: 'filo', gesto: true } }); return; }
     const fn = AZIONI[id];
-    if (fn) Promise.resolve(fn(win)).catch((e) => console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e));
+    if (fn) Promise.resolve(fn(win, { daFinestrella: S.eFinestrella(da) })).catch((e) => console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e));
   } catch (e) { console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e); }
 }
 
-module.exports = { configura, tasto, mouse, esegui, AZIONI, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };
+module.exports = { configura, tasto, mouse, esegui, AZIONI, PORTATA, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };
