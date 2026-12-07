@@ -3,6 +3,7 @@
 // d'indirizzo (#590), e riquadriBloccati.js per i riquadri incorporati (#1277.1). Regole: tests/unit/siteBlock.test.mjs.
 
 const NomiSito = require('../../shared/nomiSito.js');
+const Sito = require('../../shared/stessoSito');
 
 let enabled = true;
 let useAdblockLists = true;
