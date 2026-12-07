@@ -283,7 +283,7 @@ async function nonParte(ref, registry, action) {
   try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = {}; }
   const Parte = require('./modelloParte');
   const v = await Parte.verdetto({ ...voce, weights: reg && reg.weights }, { action, eff });
-  return v.ok ? '' : Parte.frase(v, String(ref).trim(), action);
+  return v.ok || v.incerto ? '' : Parte.frase(v, String(ref).trim(), action);
 }
 // I modelli del registro che adesso non partirebbero, col perché (#1602): la chat propone solo gli altri.
 async function nonPartonoSubito(registry) {
