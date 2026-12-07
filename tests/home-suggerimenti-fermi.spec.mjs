@@ -1,5 +1,5 @@
-// #2939: la carta dei suggerimenti della home aperta resta ferma quando Filo dice «è cambiato se posso rispondere»
-// (il primo cambio d'impostazioni dopo l'avvio lo dice sempre): niente passaggio da «…», niente carta rifatta.
+// #2939: la carta dei suggerimenti della home aperta resta ferma quando Filo dice «è cambiato se posso rispondere»:
+// niente passaggio da «…», niente carta rifatta. #2949: un cambio che non tocca la prontezza non lo dice affatto.
 import { test, expect } from './fixtures/electron.mjs';
 
 const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
