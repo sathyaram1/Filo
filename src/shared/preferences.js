@@ -206,13 +206,10 @@
     const U = global.SN_MODEL_USAGE;
     if (!U || typeof U.list !== 'function') return [];
     const MC = global.SN_MODEL_CHAIN;
-    const I18n = global.SN_I18N;
-    const opzioni = new Map(MC && typeof MC.actionLabels === 'function' ? MC.actionLabels() : []);
     const nascoste = typeof U.funzioniNascoste === 'function' ? U.funzioniNascoste() : new Set();
     return U.list().filter((e) => e.from === 'user' && e.ref && !nascoste.has(e.ref)).map((e) => {
-      const chiave = opzioni.get(e.ref);
-      const tradotta = chiave && I18n ? I18n.t(chiave) : '';
-      const nome = tradotta && tradotta !== chiave ? tradotta : e.label;
+      const griglia = MC && typeof MC.etichetta === 'function' ? MC.etichetta(e.ref) : '';
+      const nome = griglia && griglia !== e.ref ? griglia : e.label;
       return { action: e.ref, nome, nomi: [nome, e.label, e.id, e.ref].filter(Boolean) };
     });
   }
