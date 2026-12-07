@@ -202,6 +202,8 @@ ipcRenderer.on('filo:esc-dal-main', (_event, giro, mod) => {
     });
     if (riscrittura && typeof riscrittura.anticipa === 'function') usato = riscrittura.anticipa(tasto, null);
   } catch (_) {}
+  // Prima della risposta: il pezzo chiuso da questo Esc non tiene al main l'Esc dopo.
+  try { pezziAperti?.ricontrolla(); } catch (_) {}
   try { ipcRenderer.send('filo:esc-usato', giro, !!usato); } catch (_) {}
 });
 
