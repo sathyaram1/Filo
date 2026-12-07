@@ -4773,6 +4773,8 @@ class TabManager {
     registraFinestraDelSito(win, this.win);
     Permessi.seguiGesti(pwc);
     MenuDiRiserva.segui(pwc);
+    // Le scorciatoie di Filo valgono anche col cursore nel sito, come dal suo strato del menu (#2934.1).
+    collegaScorciatoie(pwc, win);
     this._stratoNellaFinestrella(win, pwc);
     try {
       pwc.setWebRTCIPHandlingPolicy(
