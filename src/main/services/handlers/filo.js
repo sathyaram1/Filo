@@ -474,10 +474,11 @@ module.exports = function register(on, ctx) {
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);
     if (rimessa) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'ripristina', com);
-    // Il «Rimetti» della chat (#1835.1): non rimessa perché cancellata per sempre dal quaderno, la riga non deve dire
-    // che è tornata.
-    const perSempre = !rimessa && msg.lezione && typeof msg.lezione === 'object' ? await FiloMem.lezioneGiaTolta(msg.lezione) : false;
-    return { ok: true, rimessa, ...(perSempre ? { perSempre: true } : {}) };
+    // Il «Rimetti» della chat (#1835.3): la riga dice se il modello la vede di nuovo, anche quando dal quaderno un posto
+    // della lezione è stato cancellato per sempre o rimesso prima.
+    if (!msg.lezione || typeof msg.lezione !== 'object') return { ok: true, rimessa };
+    const fonti = Array.isArray(msg.fonti) ? msg.fonti.filter((f) => typeof f === 'string' && f.length <= 200).slice(0, 50) : [];
+    return { ok: true, rimessa, ricordata: rimessa || await FiloMem.lezioneRicordata(msg.lezione, { fonti }) };
   });
 
   on(MSG.FILO_MEMORY_FOREVER, async (msg, sender, origin) => {
