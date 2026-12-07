@@ -113,12 +113,13 @@ function registrableOf(url) {
   return Sito.sitoDi(url);
 }
 
-// Chiave di partizione per-sito in modalità privacy. Slug sicuro per il nome di
-// partizione Electron (solo [a-z0-9.-]). Se il sito è "fidato" la partizione è
-// PERSISTENTE ('persist:'): resta isolata per-sito ma sopravvive alla sessione,
-// così l'utente resta connesso. Altrimenti è effimera (in RAM).
+// Il nome dello spazio dei cookie di un sito, uguale in finestra normale e in incognito (#777): Google e YouTube in uno
+// solo (#1123), e solo i caratteri ammessi nel nome di una partizione.
+function spazioDelSito(reg) {
+  return 'priv-' + String(Google.sitoDelContenitore(String(reg || '').toLowerCase())).replace(/[^a-z0-9.-]/gi, '_');
+}
 function baseDelSito(reg) {
-  return 'filo-priv-' + String(reg || '').replace(/[^a-z0-9.-]/gi, '_');
+  return 'filo-' + spazioDelSito(reg);
 }
 
 // I domini di Google sono un sito solo per la fiducia: ne basta uno nell'elenco (#1123).
