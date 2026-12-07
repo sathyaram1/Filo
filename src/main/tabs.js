@@ -4991,17 +4991,52 @@ class TabManager {
   indirizzoRifiutatoDallaPagina(wc, url) {
     if (!/^file:/i.test(String(url || '')) || !Permessi.gestoRecente(wc)) return;
     // Da un file aperto, uno che la sua scheda legge non è rifiutato: si segue, qui o in una scheda nuova.
-    if (this._fileDaFile(this.tabs.find((t) => t.view && t.view.webContents === wc), url)) return;
-    avvisaIndirizzoFermato(url, this.win);
+    const tab = this.tabs.find((t) => t.view && t.view.webContents === wc);
+    if (this._fileDaFile(tab, url)) return;
+    this._avvisaFermato(tab, url);
   }
 
   // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
   // in una nuova (target, Ctrl/Cmd+clic, clic centrale, window.open, il tasto destro), dall'«Apri» del popup (#1905.2).
   _fileDaFile(tab, url) {
+    return this._daUnFile(tab, url) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+  }
+
+  _daUnFile(tab, url) {
     if (!tab || !tab._fileConcesso || !/^file:/i.test(String(url || ''))) return false;
     let da = '';
     try { da = String(tab.view.webContents.getURL() || ''); } catch (_) {}
-    return /^file:/i.test(da) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+    return /^file:/i.test(da);
+  }
+
+  // Un indirizzo fermato sulla pagina di `tab`: un file della cartella che la pagina di un file legge, ma che lei non
+  // segue (una cartella, un Word), dice il perché vero (#1905.15); il resto è fermato per sicurezza. Vero nel primo caso.
+  _avvisaFermato(tab, url) {
+    const m = this._daUnFile(tab, url) ? FileDelComputer.motivoDaLink(tab._fileConcesso, url) : null;
+    if (m) FileDelComputer.avvisaNonAperto(this.win, m);
+    else avvisaIndirizzoFermato(url, this.win);
+    return !!m;
+  }
+
+  // Un collegamento a un file lasciato sulla fila delle schede (#1905.15) vale come il Ctrl+clic sulla pagina davanti,
+  // da cui parte il trascinamento: sul «+» una scheda nuova, al centro di una scheda quella, con la sua concessione.
+  fileSullaFila(url, { id = null } = {}) {
+    const davanti = this.tabs.find((t) => t.id === this.activeId);
+    if (!this._fileDaFile(davanti, url)) { this._avvisaFermato(davanti, url); return null; }
+    if (id == null) return this._apriFileDaFile(davanti, url) || null;
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab) return null;
+    if (this._fileDaFile(tab, url)) {
+      try { tab.view.webContents.loadURL(url); } catch (_) {}
+    } else {
+      const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso });
+      if (!nuova) return null;
+      FileDelComputer.revoca(tab._fileConcesso);
+      tab._fileConcesso = nuova;
+      this._recreateView(tab, url, { nuova: true });
+    }
+    this.activate(id);
+    return id;
   }
 
   // Un collegamento al web da una pagina del computer (#1905.12): col clic vero dell'utente si apre in una scheda
