@@ -7,15 +7,17 @@
   const N = global.SN_NOMI_PERMESSI || (typeof require === 'function' ? require('./nomiPermessi.js') : null);
   const { PARTI, esito } = N;
 
-  // «Microfono: consentito». Una parte che Filo non conosce non ha riga: non saprebbe dirne il nome.
+  // «Microfono: consentito». Una parte che Filo non conosce non ha riga: non saprebbe dirne il nome. La scelta di un
+  // riquadro di un altro sito nella pagina (`riquadro`, `sito`) lo nomina, e la sua azione porta l'origine dopo uno spazio.
   function rigaPermesso(scelta) {
     const p = scelta && PARTI[N.base(scelta.parte)];
     if (!p) return null;
+    const riquadro = typeof scelta.riquadro === 'string' && scelta.riquadro && !/\s/.test(scelta.riquadro) ? scelta.riquadro : '';
     return {
-      label: N.etichetta(scelta),
+      label: `${riquadro && scelta.sito ? `${scelta.sito} · ` : ''}${N.etichetta(scelta)}`,
       icon: p.icona,
       hint: 'Togli',
-      action: `tab-permesso-togli:${scelta.parte}`,
+      action: `tab-permesso-togli:${scelta.parte}${riquadro ? ` ${riquadro}` : ''}`,
     };
   }
 
