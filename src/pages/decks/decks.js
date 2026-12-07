@@ -1035,6 +1035,10 @@
   function onChatChangedElsewhere(msg) {
     if (!msg || msg.type !== MSG.DECKS_CHAT_CHANGED || msg.clientId === chatClientId) return;
     const deckId = String(msg.deckId || '');
+    rileggiChat(String(msg.deckId || ''));
+  }
+
+  function rileggiChat(deckId) {
     const msgs = chatByDeck.get(deckId);
     if (!msgs) return;
     if (busyChats.has(msgs)) { staleChats.add(msgs); return; }
