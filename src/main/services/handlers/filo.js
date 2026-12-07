@@ -925,8 +925,7 @@ module.exports = function register(on, ctx) {
     ok: true, lavori: require('../lavoriInCorso').elenco(ctx.ambitoDellaFinestra(sender && sender.win)),
   })));
   on(MSG.EDITOR_RECENTI, soloFilo(async () => require('../editorFiles').recenti()));
-  require('../editorFiles').seguiCambi((incognito) => ctx.broadcastToFiloPages((ambito) => (
-    !!ambito === incognito ? { type: MSG.EDITOR_DOCUMENTI_CAMBIATI } : null)));
+  require('../editorFiles').seguiCambi((incognito) => ctx.annunciaAlLato(incognito, { type: MSG.EDITOR_DOCUMENTI_CAMBIATI }));
 
   // L'Editor che nasce dal campo (#2389): la bozza la manda solo una home, la prende solo l'editor preparato per lei.
   const DalCampo = require('../editorDalCampo');
