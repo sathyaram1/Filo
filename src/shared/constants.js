@@ -3525,17 +3525,18 @@
     let frazione = false;
     let ultima = null;
     let prima = '';
+    // Quanto vale un'unità ambigua rimasta senza numero, letta solo se non c'è altro.
     let ambigua = null;
-    // Dopo una parola che la lettura non conosce, un'unità senza numero non vale uno: «qualche giorno», «fine
-    // settimana» si rifiutano invece di diventare un giorno o una settimana.
     let ignota = false;
     for (const t of parti) {
       const numero = /\d/.test(t) ? numeroInCifre(t) : numeroAParole(t);
-      const dopoIgnota = ignota;
+      // L'uno sottinteso di ogni quantità senza numero («giorno», «ora», «mezz'ora», «quarto d'ora»): dopo una parola
+      // che la lettura non conosce («qualche», «alcuni», «un paio di», «fine») non vale uno, e la durata si rifiuta.
+      const uno = ignota ? NaN : 1;
       if (!PAROLE_DI_PASSAGGIO.has(t)) ignota = false;
       if (t === 'mezzora') {
         if (pendente != null) return NaN;
-        ms += MS_DI.h / 2; letto = true; ultima = 'h';
+        ms += uno * MS_DI.h / 2; letto = true; ultima = 'h';
       } else if (Number.isFinite(numero)) {
         if (pendente != null) return NaN;
         pendente = numero; frazione = false;
@@ -3545,18 +3546,16 @@
           else if (pendente === 1) pendente = 0.5;
           else return NaN;
         } else if (ultima && (prima === 'e' || UNITA_DETTE[prima])) ms += MS_DI[ultima] / 2;
-        else pendente = 0.5;
+        else pendente = uno * 0.5;
         frazione = true;
       } else if (t === 'quarto' || t === 'quarti') {
-        pendente = (pendente == null ? 1 : pendente) * 0.25;
+        pendente = (pendente == null ? uno : pendente) * 0.25;
         frazione = true;
       } else if (UNITA_DETTE[t]) {
         const u = UNITA_DETTE[t];
         if (pendente != null) { ms += pendente * MS_DI[u]; pendente = null; letto = true; ultima = u; frazione = false; }
-        else if (UNITA_SINGOLARI.has(t)) {
-          if (dopoIgnota) return NaN;
-          ms += MS_DI[u]; letto = true; ultima = u;
-        } else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = dopoIgnota ? '?' : u;
+        else if (UNITA_SINGOLARI.has(t)) { ms += uno * MS_DI[u]; letto = true; ultima = u; }
+        else if (UNITA_AMBIGUE.has(t) && ambigua == null) ambigua = uno * MS_DI[u];
       } else if (PAROLE_DI_ALTERNATIVA.has(t)) {
         if (pendente != null || (letto && PAROLE_DI_SCELTA.has(t))) return NaN;
       } else if (!PAROLE_LEGANTI.has(t)) {
@@ -3570,14 +3569,10 @@
         const sotto = frazione ? ultima : UNITA_SOTTO[ultima];
         if (!sotto) return NaN;
         ms += pendente * MS_DI[sotto];
-      } else if (ambigua === '?') return NaN;
-      else if (ambigua) ms += pendente * MS_DI[ambigua];
+      } else if (ambigua != null) ms += pendente * ambigua;
       else ms += nuda(pendente);
       letto = true;
-    } else if (!letto && ambigua) {
-      if (ambigua === '?') return NaN;
-      ms += MS_DI[ambigua]; letto = true;
-    }
+    } else if (!letto && ambigua != null) { ms += ambigua; letto = true; }
     return letto ? ms / verso : null;
   }
   // In Privacy massima, quanto aspetta Filo prima di dimenticare un sito lasciato (#756.1): subito, qualche minuto, un'ora.
