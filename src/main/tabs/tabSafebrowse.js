@@ -594,8 +594,7 @@ const safebrowseMethods = {
   // dice `gesto` (sentinella tests/unit/origineDiFiloColGesto.test.mjs).
   _sbInizioNavigazione(tab, wc, details) {
     if (!details || details.isMainFrame === false || details.isSameDocument) return;
-    let da = '';
-    try { da = String((details.initiator && details.initiator.url) || ''); } catch (_) {}
+    const da = avviataDa(details);
     let origine = null;
     const pre = tab._sbOrigine;
     if (/^https?:/i.test(da)) {
