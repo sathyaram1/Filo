@@ -168,7 +168,7 @@ test('le voci di prima: l’indirizzo dichiarato non arriva a nessuna pagina, si
   assert.equal(a2.faviconDaChiedere, undefined, 'una scheda passata da un proxy non si chiede da fuori');
 
   const chieste = [];
-  const R = IconeVecchie.crea({
+  const R = creaFinta({
     iconaPer: async (ses, lista, opz) => { chieste.push({ lista, opz }); return lista[0].includes('archiviato') ? { url: lista[0], dato: dato(PNG2) } : { url: '', dato: '' }; },
     sessione: () => ({}),
     inLinea: () => true,
