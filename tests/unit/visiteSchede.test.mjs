@@ -73,21 +73,23 @@ test('la visita ancora in caricamento è nel diario finché il filo non l’ha; 
 // Il gesto (un clic sulla scheda, la barra, indietro): senza, una pagina che cambia indirizzo da sola si frena (#1525).
 const gesto = () => ({ gesto: Date.now() });
 
-test('pushState è una pagina nuova, anche a cronologia piena; tornare indietro dentro la pagina pure', async () => {
-  const { v, scritte, fermo } = prepara();
+// I gesti sono distanti un decimo di secondo: due cambi a ridosso dello stesso gesto sono una scelta sola (#2791).
+test('pushState è una pagina nuova, anche a cronologia piena; tornare indietro dentro la pagina pure', () => conOrologioFinto(async () => {
+  const { v, scritte } = preparaTitoli();
   const wc = schedaFinta();
   for (let i = 0; i < 55; i++) {
     wc.push(`https://video.test/watch?v=${i}`);
     v.navigata(wc, 1, `https://video.test/watch?v=${i}`, { inPagina: i > 0, ...gesto() });
     v.titolo(wc, `Video ${i}`);
     v.caricata(wc);
+    await attendi(100);
   }
   wc.back();
   v.navigata(wc, 1, 'https://video.test/watch?v=53', { inPagina: true, ...gesto() });
   v.titolo(wc, 'Video 53');
-  await fermo();
+  await attendi(100);
   assert.equal(scritte.length, 56);
-});
+}));
 
 // Il titolo segue la pagina finché l'utente resta lì (verifica #866 giro 3): le app web lo scrivono dopo il caricamento.
 function preparaTitoli(tempi = { assestamento: 30, finestra: 400 }) {
