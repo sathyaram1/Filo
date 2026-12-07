@@ -367,6 +367,8 @@ function seguiGesti(wc) {
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
       wc._filoNavDaGesto = gestoRecente(wc) || Boolean(ereditato);
       wc._filoGestoAlle = 0; wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
+      // Anche il gesto per Filo resta alla pagina dove è nato: quella d'arrivo non lo eredita, né col segno (#1822.1).
+      wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
     });
     wc.on('did-navigate', () => { wc._filoNavDaGesto = false; });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
@@ -475,13 +477,28 @@ function gestoPerUnaFinestra(wc, chiede, { spendi = true } = {}) {
 
 // Un clic o un tasto dato all'interfaccia di Filo disegnata sulla pagina (menu, risposte, assistente) è di Filo, non
 // della pagina: come una scorciatoia, non le apre finestre né permessi. Lo riferisce il preload, prima della pagina.
-function gestoDiFilo(wc) {
+function gestoDiFilo(wc, { perFilo = true } = {}) {
   if (!wc) return;
   wc._filoGestoUsatoAlle = Math.max(wc._filoGestoUsatoAlle || 0, wc._filoGestoFinestraAlle || 0);
   wc._filoGestoAlle = 0;
   wc._filoGestoDiFilo = true;
   // Vale invece per ciò che Filo fa da quel menu (gli appunti di Filo, services/appuntiDaiSiti.js).
-  wc._filoGestoUiAlle = Date.now();
+  if (perFilo) wc._filoGestoUiAlle = Date.now();
+}
+
+// Il segno del preload «clic sull'interfaccia di Filo» un sito che ne rompe il confine lo manda da solo (#1822.1): toglie
+// sempre i poteri alla pagina, e vale come gesto per Filo solo se il main ha appena visto un input vero su quella scheda.
+// Un clic in un riquadro di un altro sito il main non lo vede: lì contano il tasto destro e la tastiera, e il gesto che
+// la scheda aveva già resta a Filo per il suo margine (la voce scelta con calma), senza allungarsi.
+const SEGNO_DOPO_L_INPUT_MS = 2000;
+function segnoDiFilo(wc) {
+  if (!wc) return false;
+  const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
+  const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
+  const gia = wc._filoGestoAlle || 0;
+  gestoDiFilo(wc, { perFilo: vero });
+  if (!vero && gia > (wc._filoGestoUiAlle || 0)) wc._filoGestoUiAlle = gia;
+  return vero;
 }
 
 // Il clic vero su una voce dello strato del menu (src/main/stratoDelMenu.js) è sull'interfaccia di Filo sopra la scheda:
@@ -575,7 +592,8 @@ function gestoDellUtente(wc, entro = GESTO_MS) {
 
 // Le domande di Filo dentro un sito che vogliono un gesto (#589.1): il margine copre la scelta dal menu aperto in un
 // riquadro, dove conta solo il tasto destro, e una risposta del server (l'invio del Red-team); `unaVolta`: un gesto, una
-// risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js).
+// risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js), per un
+// collegamento d'invito (tabs.js) e per il microfono di Filo (microfonoDiFilo.js).
 const GESTO_FILO_MS = 30000;
 function gestoPerFilo(wc, unaVolta = null) {
   if (!gestoDellUtente(wc, GESTO_FILO_MS)) return false;
@@ -1264,7 +1282,7 @@ function siDato(ses, url, parte, wc = null) {
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, attivazioneDiFilo, ereditaGesto,
-  SOLO_COL_GESTO, gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
+  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
   chiediApp, parteFile,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },

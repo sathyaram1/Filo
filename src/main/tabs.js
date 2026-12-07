@@ -320,11 +320,12 @@ function openExternalScheme(rawUrl) {
 
 // Un `filo://invito/…` fermato su una navigazione non si tace (#664): da qualunque porta (barra, «Apri in nuova tab», un
 // pulsante che naviga da script) riscatta e apre Crediti. Da una pagina solo dopo un gesto vero su quella pagina, contato
-// dal main (la pagina non lo può fingere); senza `wc` lo chiede Filo stesso. Prova: tests/link-invito.spec.mjs.
+// dal main (la pagina non lo può fingere), col margine della voce d'invito del menu; senza `wc` lo chiede Filo stesso.
+// Prove: tests/link-invito.spec.mjs, tests/domande-dai-siti.spec.mjs.
 function invitoFermato(rawUrl, { win = null, wc = null } = {}) {
   const W = globalThis.SN_WALLET;
   if (!W || !W.isInviteDeepLink(rawUrl)) return false;
-  if (wc && !Permessi.gestoRecente(wc) && !Permessi.navigazioneDaGesto(wc)) return true;
+  if (wc && !Permessi.gestoPerFilo(wc) && !Permessi.navigazioneDaGesto(wc)) return true;
   try { globalThis.SN_WALLET_MAIN?.portaDentroInvito?.(W.inviteCodeFromDeepLink(rawUrl), win); } catch (_) {}
   return true;
 }
@@ -1187,7 +1188,7 @@ class TabManager {
     const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
-      fermaNavigazione(url, { win: this.win, wc: mittente && !Permessi.gestoDellUtente(mittente) ? mittente : null });
+      fermaNavigazione(url, { win: this.win, wc: mittente || null });
       return null;
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);

@@ -82,10 +82,12 @@ function sulSitoDelMittente(type, msg, indirizzi) {
   return Boolean(host) && (indirizzi || []).some((u) => hostDi(u) === host);
 }
 
+// `inVista`: il frame principale di ciò che l'utente vede (le foto); `schedaInVista`: chi chiede sta in ciò che l'utente
+// guarda e usa, da qualunque suo riquadro. Le calcola il main con la regola di appuntiDaiSiti.js.
 function domandaAmmessaDaUnSito(type, { inVista = false, schedaInVista = false, disegnoSullaBarra = false, indirizzi = [] } = {}, msg = null) {
   if (typeof type !== 'string' || !DOMANDE_WEB.has(type)) return false;
   if (DOMANDE_WEB_IN_VISTA.has(type) && inVista !== true) return false;
-  if (vuoleLaScheda(type, msg) && inVista !== true && schedaInVista !== true) return false;
+  if (vuoleLaScheda(type, msg) && schedaInVista !== true) return false;
   if (!sulSitoDelMittente(type, msg, indirizzi)) return false;
   return !DOMANDE_WEB_COL_DISEGNO.has(type) || disegnoSullaBarra === true;
 }

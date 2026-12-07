@@ -6,10 +6,9 @@ const { BrowserWindow } = require('electron');
 const Defaults = require('./defaultsStore');
 const { fillMovedSlots } = require('./resolveSupportModel');
 const {
-  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, DOMANDE_WEB_IN_VISTA, indirizziDelMittente,
-  rispostaPerUnSito,
+  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daPaginaNonDiFilo, daUnSito, inPrimoPiano, schedaInPrimoPiano } = require('./handlers/origine');
+const { origineDi, daPaginaNonDiFilo, daUnSito } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
@@ -828,11 +827,11 @@ require('./handlers/index')(on, handlerCtx);
 // Da una pagina che non è di Filo passano solo le domande della lista del confine, ognuna col suo (#589.1).
 function ammessaDaUnSito(msg, sender) {
   const type = msg && msg.type;
-  // Per le foto «in vista» lo dice la regola delle foto: anche la finestrella di accesso che si vede fotografa sé stessa.
-  const fotoDiSe = DOMANDE_WEB_IN_VISTA.has(type) && Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender));
+  // «In vista» è la regola di foto e appunti (appuntiDaiSiti.js): la foto la vuole dal frame principale, ciò che cambia
+  // quello che l'utente guarda anche in uso.
   const ammessa = domandaAmmessaDaUnSito(type, {
-    inVista: inPrimoPiano(sender) || fotoDiSe,
-    schedaInVista: schedaInPrimoPiano(sender),
+    inVista: Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender)),
+    schedaInVista: require('./appuntiDaiSiti').mittenteInUso(sender),
     disegnoSullaBarra: Boolean(sender && sender.win && sender.win._filoDisegnoSullaBarra),
     indirizzi: indirizziDelMittente(sender),
   }, msg);
