@@ -44,7 +44,7 @@ test('aperta con un indirizzo in una scheda nuova e chiusa subito: si chiama col
   } finally { await lento.chiudi(); }
 });
 
-test('scheda nuova, indirizzo scritto nella barra, chiusa prima della risposta: si chiama col nome del sito', async ({ app, shell }) => {
+test('r1 scheda nuova, indirizzo scritto nella barra, chiusa prima della risposta: si chiama col nome del sito e torna sul sito', async ({ app, shell }) => {
   const lento = await sitoLento();
   try {
     const nuova = await shell.evaluate(() => window.filoShell.tabs.open('filo://newtab/'));
@@ -52,7 +52,7 @@ test('scheda nuova, indirizzo scritto nella barra, chiusa prima della risposta: 
     await new Promise((r) => setTimeout(r, 1500));
     const u = lento.url('scritta');
     await shell.evaluate(({ id, x }) => window.filoShell.tabs.navigate(id, x), { id: nuova.id, x: u });
-    await expect.poll(async () => (await schede(shell)).find((t) => t.id === nuova.id)?.title, { timeout: 5000 }).toBe(lento.host);
+    await expect.soft.poll(async () => (await schede(shell)).find((t) => t.id === nuova.id)?.title, { timeout: 5000, message: 'nella barra, mentre il sito non risponde' }).toBe(lento.host);
     await chiudiEControlla(app, shell, nuova.id, lento, 'scritta');
   } finally { await lento.chiudi(); }
 });
