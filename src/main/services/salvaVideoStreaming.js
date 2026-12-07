@@ -299,7 +299,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
       },
     },
   });
-  scaricato = true;
+  voce.trasferito();
   if (!r.uscito) {
     if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
     return fallisci(r.motivo, r.dettaglio);
