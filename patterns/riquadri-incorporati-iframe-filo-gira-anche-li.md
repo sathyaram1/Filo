@@ -50,7 +50,9 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   manca, ve lo fa partire col suo IPC in prestito: `src/preload/riquadri-ospitati.js`,
   lato main `src/main/services/riquadriOspitati.js` (i messaggi portano il segno
   del riquadro, `frame.send` al riquadro passa dal genitore). Lì dentro Filo
-  arriva dopo gli script del riquadro: la regola del non toccare resta. Sentinella
+  arriva dopo gli script del riquadro: la regola del non toccare resta. Con regole
+  strette sugli script (niente codice da testo, tipi fidati) la compilazione passa
+  lo stesso: il mondo di Filo ne è esente. Sentinella
   `tests/unit/riquadriInArrivo.test.mjs`; prove `tests/riquadro-in-arrivo.spec.mjs`,
   `tests/riquadro-toccato.spec.mjs` e `tests/iframe-context-menu.spec.mjs`.
 
