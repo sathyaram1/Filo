@@ -76,6 +76,13 @@ async function aSchermoPieno(app) {
   await expect.poll(() => visibile(app), { timeout: 8000 }).toBe(true);
 }
 
+// L'uscita la decide il main e il documento la vede un attimo dopo: un clic in mezzo lo trova ancora a schermo pieno, e
+// la sua richiesta vale già soddisfatta e si perde (#2902). Prima di rientrare si aspetta che anche la pagina sia uscita.
+async function uscito(app, page) {
+  await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+  await expect.poll(() => page.evaluate(() => !document.fullscreenElement), { timeout: 8000 }).toBe(true);
+}
+
 test('a un clic la pagina va a schermo pieno e Filo, fuori dal suo documento, dice chi è e come uscire', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await aSchermoPieno(app);
@@ -106,7 +113,7 @@ test('la pillola resta quanto dice la durata in Preferenze', async ({ app, openT
   expect(corta, 'con un secondo va via prima dei tre di serie').toBeLessThan(2900);
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.setContentFullscreen(false));
-  await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+  await uscito(app, page);
   await durata(app, 7000);
   await aSchermoPieno(app);
   const dal2 = Date.now();
@@ -220,7 +227,7 @@ test('il clic accanto alla pillola va alla pagina; quello sulla pillola esce, e 
   expect(Math.abs(y - (s.bounds.y - s.scheda.y + 2))).toBeLessThanOrEqual(1);
   expect((await stato(app)).contentFullscreen).toBe(true);
 
-  // Tasto destro sulla pillola: il menu di Filo, e «Esci dallo schermo intero» esce.
+  // Tasto destro sulla pillola: il menu di Filo, e «Esci da schermo intero», col nome dell'icona della barra (#2817.1), esce.
   const centro = { x: Math.round(s.bounds.width / 2), y: Math.round(s.bounds.height / 2) - 6 };
   await app.evaluate(({ BrowserWindow }, c) => {
     const v = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.schermoPieno.vista.webContents;
@@ -229,11 +236,11 @@ test('il clic accanto alla pillola va alla pagina; quello sulla pillola esce, e 
     v.sendInputEvent({ type: 'mouseUp', x: c.x, y: c.y, button: 'right', clickCount: 1 });
   }, centro);
   // A icone come il resto del tasto destro (#2555.4): uscire ha il disegno della barra a schermo intero.
-  const celle = await aspettaGriglia(app, ['Esci dallo schermo intero', 'Quanto resta questo avviso…']);
-  expect(celle.map((c) => c.detto)).toEqual(['Esci dallo schermo intero · R', 'Quanto resta questo avviso… · J']);
+  const celle = await aspettaGriglia(app, ['Esci da schermo intero', 'Quanto resta questo avviso…']);
+  expect(celle.map((c) => c.detto)).toEqual(['Esci da schermo intero · R', 'Quanto resta questo avviso… · J']);
   await fotoDelMenu(app, 'tests/.shots/menu-pillola-schermo-intero.png');
-  await scegli(app, 'Esci dallo schermo intero');
-  await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+  await scegli(app, 'Esci da schermo intero');
+  await uscito(app, page);
 
   // Il clic sulla pillola fa lo stesso.
   await aSchermoPieno(app);
@@ -284,7 +291,7 @@ test('dal tasto destro della pillola si arriva alla durata in Preferenze, e lì 
 });
 
 test('la pillola nel tema chiaro e scuro', async ({ app, openTab, testServer }) => {
-  await testServer.openReady(openTab, PAGINA);
+  const page = await testServer.openReady(openTab, PAGINA);
   await durata(app, 10000);
   for (const tema of ['light', 'dark']) {
     await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
@@ -295,6 +302,6 @@ test('la pillola nel tema chiaro e scuro', async ({ app, openTab, testServer }) 
       .schermoPieno.vista.webContents.executeJavaScript('[document.documentElement.dataset.snTheme, getComputedStyle(document.getElementById("pillola")).color]'));
     expect(colori[0]).toBe(tema);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.setContentFullscreen(false));
-    await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+    await uscito(app, page);
   }
 });

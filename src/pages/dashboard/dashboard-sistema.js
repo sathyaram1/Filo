@@ -380,9 +380,19 @@
     if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
   }
 
+  // Radio accesa, spenta o null (non si sa) dalla descrizione della voce: l'unica risposta per la voce, il suo riquadro
+  // e l'interruttore delle Impostazioni rapide (#1696.1). Collegati al Wi-Fi vuol dire acceso, anche da rileggere.
+  function radioAccesa(voce, x) {
+    if (!x) return null;
+    if (voce === 'bluetooth') return x.ignoto ? null : !x.spento;
+    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return true;
+    return x.wifi === false ? false : null;
+  }
+
   function etichettaRadioWifi(x) {
-    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return 'Spegni il Wi-Fi';
-    if (x.wifi === false || x.offline) return 'Accendi il Wi-Fi';
+    const acceso = radioAccesa('rete', x);
+    if (acceso === true) return 'Spegni il Wi-Fi';
+    if (acceso === false || x.offline) return 'Accendi il Wi-Fi';
     return null;
   }
 
@@ -648,7 +658,7 @@
     } else {
       const radio = creaOpzione('', (o) => {
         const x2 = questo.ultimo || {};
-        const acceso = v === 'rete' ? (o.dataset.accendi === '1') : !!(x2.spento || x2.ignoto);
+        const acceso = v === 'rete' ? (o.dataset.accendi === '1') : radioAccesa('bluetooth', x2) !== true;
         esegui(o, { cosa: v === 'rete' ? 'wifi' : 'bluetooth', acceso });
       });
       wrap.appendChild(radio);
@@ -686,7 +696,7 @@
       // Mentre rilegge, nessun interruttore: quale dei due lo dice la lettura che arriva. Se il sistema non sa dire se è
       // acceso, «Accendi» (su una radio già accesa non cambia niente).
       box.radio.hidden = !!x.leggendo;
-      box.radio.textContent = x.spento || x.ignoto ? 'Accendi il Bluetooth' : 'Spegni il Bluetooth';
+      box.radio.textContent = radioAccesa('bluetooth', x) === true ? 'Spegni il Bluetooth' : 'Accendi il Bluetooth';
       return;
     }
     const etichetta = etichettaRadioWifi(x);
@@ -770,19 +780,21 @@
   }
 
   // ── Bluetooth, Wi-Fi e muto come interruttori delle Impostazioni rapide (#874.3) ──
-  // Lo stato è quello letto per le voci, il comando passa dalla porta dei riquadri e della chat. `acceso: null`: il
-  // sistema non lo dice, o la lettura è vecchia. Una radio che il computer non ha non compare.
+  // Lo stato è quello delle voci (radioAccesa), il comando passa dalla porta dei riquadri e della chat. `acceso: null`:
+  // non si sa. Una radio che il computer non ha non compare; senza la voce della rete vale la lettura della radio.
   let firmaInterruttori = '';
   let perInterruttori = null;
   const inVolo = new Set();
   function interruttori() {
     if (!stato) return [];
-    const vecchie = Array.isArray(stato.vecchio) ? stato.vecchio : [];
-    const radio = (v) => (vecchie.includes(v) || typeof stato[v].acceso !== 'boolean' ? null : stato[v].acceso);
+    const d = descrizione();
     const fuori = [];
-    if (stato.bluetooth) fuori.push({ cosa: 'bluetooth', acceso: radio('bluetooth') });
-    if (stato.wifi) fuori.push({ cosa: 'wifi', acceso: radio('wifi') });
-    if (stato.volume) fuori.push({ cosa: 'muto', acceso: stato.volume.muto === true });
+    if (d.bluetooth) fuori.push({ cosa: 'bluetooth', acceso: radioAccesa('bluetooth', d.bluetooth) });
+    if (stato.wifi) {
+      const letta = (stato.vecchio || []).includes('wifi') || typeof stato.wifi.acceso !== 'boolean' ? null : stato.wifi.acceso;
+      fuori.push({ cosa: 'wifi', acceso: d.rete ? radioAccesa('rete', d.rete) : letta });
+    }
+    if (d.volume) fuori.push({ cosa: 'muto', acceso: d.volume.muto === true });
     return fuori.map((x) => ({ ...x, inVolo: inVolo.has(x.cosa) }));
   }
   async function commuta(cosa) {

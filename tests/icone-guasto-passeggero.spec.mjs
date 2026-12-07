@@ -69,8 +69,10 @@ test('pagina di prima, link salvato e scheda chiusa: l\'icona che al primo tenta
       expect(prima[id].iconaAssente, `${id}: un guasto passeggero l'ha chiusa`).toBeUndefined();
       expect(prima[id].favicon).toBe('');
     }
-    expect(prima.sparita.iconaAssente, 'il sito ha risposto che non c\'è').toBe(true);
-    expect(siti.quante('sparita-guasto.test')).toBe(1);
+    expect(prima.sparita.iconaAssente, 'il sito ha risposto che non c\'è').toBe(2);
+    // L'indirizzo solito e la home (#1273.11), ognuno con la domanda sul rimando.
+    const sparita = siti.quante('sparita-guasto.test');
+    expect(sparita).toBeGreaterThan(0);
 
     // Subito dopo non si richiede niente: il guasto aspetta la sua ora.
     const chiestePrima = siti.stato.richieste.length;
@@ -89,7 +91,7 @@ test('pagina di prima, link salvato e scheda chiusa: l\'icona che al primo tenta
       expect(dopo[id].favicon, `${id} senza icona col server tornato`).toMatch(/^filo:\/\/icone\//);
       expect(dopo[id].iconaTentativi).toBeUndefined();
     }
-    expect(siti.quante('sparita-guasto.test'), 'il sito che ha risposto «non c\'è» non si richiede').toBe(1);
+    expect(siti.quante('sparita-guasto.test'), 'il sito che ha risposto «non c\'è» non si richiede').toBe(sparita);
     for (const t of ['Pagina di prima', 'Link salvato']) {
       await expect(dominio(t).locator('img'), t).toHaveAttribute('src', /^filo:\/\/icone\//, { timeout: 10_000 });
       await expect.poll(() => dominio(t).locator('img').evaluate((i) => i.complete && i.naturalWidth), { timeout: 10_000 }).toBe(1);

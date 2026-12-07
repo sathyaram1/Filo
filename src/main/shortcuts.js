@@ -5,6 +5,7 @@
 const { BrowserWindow } = require('electron');
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
+const { origineDellaFinestrella } = require('./mittente');
 
 // I tasti di serie, combinazione → comando: la scelta dell'utente la tiene SN_TASTI.
 const COMMANDS = Object.freeze(Object.fromEntries(globalThis.SN_TASTI.AZIONI_FILO.map((a) => [a.serie, a.id])));
@@ -92,7 +93,7 @@ function collegaScorciatoie(wc, finestra) {
 // (tranne la pagina che s'è presa lo schermo pieno col suo pulsante: `schermoPienoDi`).
 function tastoSchermoIntero(wc, event, input, finestra) {
   if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoSchermoIntero(input)) return false;
-  const tabs = finestraDiFilo(typeof finestra === 'function' ? finestra() : finestra)?._filoTabs;
+  const tabs = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'schermo')?._filoTabs;
   if (!tabs || tabs.schermoPienoDi(wc)) return false;
   event.preventDefault();
   // Tenuto premuto non lampeggia: entra una volta sola. È la stessa azione contata della voce di menu (#1461).
@@ -109,6 +110,9 @@ function isInternalTab(tab) {
   return !!tab.isInternal || String(tab.url || '').startsWith('filo://');
 }
 
+// La finestrella di accesso (#1806): una finestra senza schede nata da una di Filo. Un menu a comparsa non lo è.
+const eFinestrella = (w) => !!(w && !w._filoTabs && w._filoOrigine);
+
 // Le scorciatoie vanno alla finestra di Filo che l'utente ha davanti (anche l'incognito):
 // `ripiego` vale solo se a fuoco non c'è una finestra con schede (un menu a comparsa).
 function finestraDiFilo(ripiego) {
@@ -117,7 +121,22 @@ function finestraDiFilo(ripiego) {
   try { aFuoco = BrowserWindow.getFocusedWindow?.() || null; } catch (_) {}
   if (viva(aFuoco)) return aFuoco;
   if (viva(ripiego)) return ripiego;
+  // Da una finestrella vale solo la finestra da cui è nata (#2866): da un incognito mai la normale; chiusa quella, nessuna.
+  const finestrella = [ripiego, aFuoco].find(eFinestrella);
+  if (finestrella) return origineDellaFinestrella(finestrella);
   try { return (BrowserWindow.getAllWindows?.() || []).find(viva) || null; } catch (_) { return null; }
+}
+
+// La finestra su cui agisce un gesto (tasto o lettera del doppio Ctrl) nato in `da`. Da una finestrella le azioni della
+// scheda e lo schermo intero non fanno niente: la scheda dietro aspetta l'accesso, come nella barra dei menu (#2031,
+// #1066). Quelle della finestra vanno alla sua d'origine, portata davanti; quelle del computer ci vanno e basta (#2866).
+// `portata`: 'scheda' | 'schermo' | 'finestra' | 'sistema'.
+function finestraDelGesto(da, portata) {
+  if (!eFinestrella(da)) return finestraDiFilo(da);
+  if (portata !== 'finestra' && portata !== 'sistema') return null;
+  const origine = origineDellaFinestrella(da);
+  if (origine && portata === 'finestra') { try { require('./window').portaDavanti(origine); } catch (_) {} }
+  return origine;
 }
 
 // L'Aiuto laterale e Salva per dopo si contano qui, dove arrivano il tasto, la barra dei menu e chi altro li chiede
@@ -125,6 +144,11 @@ function finestraDiFilo(ripiego) {
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
 const AZIONE_DEL_COMANDO = { 'open-help-sidebar': 'help-sidebar', 'save-for-later': 'save-for-later' };
 function dispatch(command, window, via = 'scorciatoia') {
+  // Spiega, Traduci e Salva sono della scheda; l'Aiuto è della finestra, come nella barra dei menu.
+  if (eFinestrella(window)) {
+    window = finestraDelGesto(window, command === 'open-help-sidebar' ? 'finestra' : 'scheda');
+    if (!window) return undefined;
+  }
   const win = finestraDiFilo(window);
   contaStrada(command, via, win);
   const azione = AZIONE_DEL_COMANDO[command];
@@ -329,7 +353,8 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const arrivato = tab.url === url && !senzaTitolo(tab.title) ? tab.title : '';
   const titolo = senzaTitolo(title) ? arrivato : title;
   const entry = await comeLaFinestra(win, async () => {
-    const res = await handleMessage({ type: MSG.SAVE_PAGE, page: { url, title: titolo, favicon }, proxy: tab.proxy || null });
+    const faviconDaChiedere = favicon ? '' : require('./services/iconeVecchie').dichiarataDa(tab, url);
+    const res = await handleMessage({ type: MSG.SAVE_PAGE, page: { url, title: titolo, favicon, faviconDaChiedere }, proxy: tab.proxy || null });
     const thumbnail = titolo ? await dallaScheda(tab.view.webContents) : '';
     if (thumbnail && res?.entry?.id) await globalThis.SN_SAVED_PAGES.setThumbnail(res.entry.id, thumbnail);
     return res?.entry;
@@ -357,5 +382,5 @@ async function confermaSullaSchedaDavanti(win, entry, { tentativoMs = 800, total
 
 module.exports = {
   collegaScorciatoie, comandoDaTasto, configura, seguiPannelli, registraTasti, staRegistrandoTasti, dispatch, saveForLater, daTastoDaPoco,
-  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, COMMANDS,
+  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, finestraDelGesto, eFinestrella, COMMANDS,
 };

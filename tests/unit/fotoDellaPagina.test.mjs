@@ -24,9 +24,12 @@ const daScheda = (id, over = {}) => {
   return { tab: { id }, win, wc: win._filoTabs.tabs.find((t) => t.id === id).view.webContents, frame: PRINCIPALE, ...over };
 };
 
-function popup({ visibile = true, ridotto = false } = {}) {
+function popup({ visibile = true, ridotto = false, attivo = true } = {}) {
   const wc = { nome: 'popup' };
-  return { tab: null, wc, frame: PRINCIPALE, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotto, webContents: wc } };
+  return {
+    tab: null, wc, frame: PRINCIPALE,
+    win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotto, isFocused: () => attivo, webContents: wc },
+  };
 }
 
 test('la scheda in vista fotografa sé stessa, e la barra sopra di lei', () => {
@@ -59,6 +62,8 @@ test('un popup fotografa sé stesso finché si vede, e non ha una barra da dare'
   assert.equal(Foto.barraDaFotografare(p), null);
   assert.equal(Foto.paginaDaFotografare(popup({ ridotto: true })), null);
   assert.equal(Foto.paginaDaFotografare(popup({ visibile: false })), null);
+  const coperto = popup({ attivo: false });
+  assert.equal(Foto.paginaDaFotografare(coperto), coperto.wc, 'la foto di sé non chiede che lo si usi');
 });
 
 test('la barra di Filo fotografa la scheda in primo piano della sua finestra, e la propria barra', () => {

@@ -316,10 +316,12 @@ const NON_SEGNALI = new Set(['insecure_transport', 'sensitive_input', 'whitelist
   'young_domain', 'llm']);
 const SOLO_SITO = 'sito';
 // Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file non vale per un altro,
-// e quella data al sito intero non copre un file travestito (`eTravestito`, tabSafebrowse.js giaChiuso).
+// e quella data al sito intero non copre un file travestito (`eTravestito`, tabSafebrowse.js giaChiuso). Chi chiede se
+// un segnale è di un file lo chiede a `eDiFile`: l'elenco è questo solo.
 const SEGNALI_DI_FILE = ['double_extension', 'auto_download'];
 const SEGNALE_SALTI = 'salti';
 const eTravestito = (s) => String(s).startsWith('double_extension:');
+const eDiFile = (s) => SEGNALI_DI_FILE.some((k) => String(s).startsWith(k + ':'));
 function segnaliDeiFile(doubleExt, autoDl) {
   const chiave = (n) => (typeof n === 'string' ? ESE.nomeVero(n).trim().toLowerCase() : '');
   const out = [];
@@ -341,4 +343,4 @@ function segnaliDi(verdict) {
   return s.length ? s : [SOLO_SITO];
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, eDiFile, SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };

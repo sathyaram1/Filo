@@ -299,7 +299,7 @@ function createMainWindow() {
 function createIncognitoWindow() {
   // SENZA prefisso 'persist:': è quello che la rende una sessione in memoria.
   const partition = 'filo-incognito-' + randomUUID();
-  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition));
+  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition), partition);
   registerFiloProtocolForSession(ses);
 
   const win = new BrowserWindow({

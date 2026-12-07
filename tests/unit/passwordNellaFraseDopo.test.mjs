@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { costoInUnita } from '../helpers/tempoRelativo.mjs';
+import { rapportoFraCosti } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
@@ -128,15 +128,15 @@ test('le parole del discorso dopo il rimando arrivano intere, anche dopo un nome
   assert.match(alCorrettore('la pass è debole, usa numeri'), /usa numeri$/);
 });
 
-test('un testo lungo che ripete il nome e il rimando costa quanto la sua lunghezza, non il suo quadrato', () => {
+test('un testo lungo che ripete il nome e il rimando costa quanto la sua lunghezza, non il suo quadrato', async () => {
   let giro = 0;
-  const costo = (n) => costoInUnita(() => {
+  const costo = (n) => async () => {
     const t = `${giro++} ${'la password è sbagliata, prova '.repeat(n)}`;
     P.oscura(t);
     alCorrettore(t);
-  }, { giri: 3 });
-  const corto = costo(500);
-  const lungo = costo(2000);
-  // Quattro volte il testo: circa quattro volte il costo; il quadrato sarebbe sedici.
-  assert.ok(lungo.unita < corto.unita * 10, `${corto.come} | ${lungo.come}`);
+  };
+  // Quattro volte il testo: circa quattro volte il costo; il quadrato sarebbe sedici. Le due misure a turno, ripetute
+  // se sforano: su una macchina carica (tutti gli unit insieme) un picco passeggero non cade su una sola delle due.
+  const r = await rapportoFraCosti(costo(500), costo(2000), { tetto: 10, campioni: 4 });
+  assert.ok(r.entro, r.come);
 });

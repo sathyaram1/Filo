@@ -247,6 +247,8 @@ if (IN_STRATO) {
   globalThis.self = globalThis;
   globalThis.SN_STRATO_RIQUADRI = Object.freeze({ ...strato, pagina: strato.pagina() });
   globalThis.SN_MICROFONO_CORNICE = microfonoDellaCornice;
+  // Chi lavora nei riquadri sopra la pagina è al computer, e su quella pagina.
+  try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo riquadri] presenza', e); }
   const consegnaScorciatoia = require('./scorciatoia.js');
   ipcRenderer.on('shortcut:triggered', (_event, payload = {}) => consegnaScorciatoia(broadcastListeners, payload, filoMessage));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadContentScripts, { once: true });

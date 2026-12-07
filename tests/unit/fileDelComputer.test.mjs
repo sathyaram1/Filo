@@ -209,6 +209,20 @@ test('il titolo della scheda di un file: quello della pagina, o il nome del file
   assert.equal(F.titoloDelFile('', 'https://a.example/'), '', 'un indirizzo che non è un file resta com\'è');
 });
 
+// #2886.2 — Cancelletto e percentuale nel nome: Chromium dà l'indirizzo codificato a metà, la linguetta il nome vero.
+test('il nome di un file col cancelletto o la percentuale arriva sulla linguetta com\'è, non codificato', () => {
+  const dir = cartellaTemporanea('titolo-segni-');
+  for (const nome of ['Fattura #12.txt', 'sconto 50%.txt', 'a%20b #1.txt']) {
+    const u = F.indirizzoDi(join(dir, nome));
+    const coda = u.slice(u.lastIndexOf('/') + 1);
+    const metaCodificato = coda.replace(/%20/g, ' ');
+    for (const t of [u, coda, metaCodificato, decodeURI(u), decodeURI(u).replace(/^file:\/\//, '')]) {
+      assert.equal(F.titoloDelFile(t, u), nome, `${nome} da ${JSON.stringify(t)}`);
+    }
+    assert.equal(F.titoloDelFile('Fattura di dicembre', u), 'Fattura di dicembre', 'un titolo suo resta');
+  }
+});
+
 // #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
 // copre non allarga niente.
 test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => conCasa((casa) => {

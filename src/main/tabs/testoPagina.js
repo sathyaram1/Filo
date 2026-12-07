@@ -25,11 +25,19 @@ function estraiTestoVisibile(doc, limite, inOrdine = false) {
       else { out += c; spazio = false; }
     }
   };
+  // checkVisibility dice «no» anche a un contenitore senza riquadro suo (display: contents, il corpo delle app
+  // SvelteKit): i suoi figli si vedono, quindi si attraversa (#1812.1).
+  const senzaRiquadro = (el) => {
+    try {
+      const cs = doc.defaultView && doc.defaultView.getComputedStyle ? doc.defaultView.getComputedStyle(el) : null;
+      return !!cs && cs.display === 'contents' && cs.visibility === 'visible';
+    } catch (e) { return false; }
+  };
   const visibile = (el) => {
     if (SALTA[el.tagName]) return false;
     if (el.hidden) return false;
     if (typeof el.checkVisibility === 'function') {
-      try { return el.checkVisibility({ visibilityProperty: true }); } catch (e) { return true; }
+      try { return el.checkVisibility({ visibilityProperty: true }) || senzaRiquadro(el); } catch (e) { return true; }
     }
     return true;
   };
@@ -56,9 +64,7 @@ function estraiTestoVisibile(doc, limite, inOrdine = false) {
   if (inOrdine) { visita(body, null); return out.trim().slice(0, limite); }
   let principale = null;
   try { principale = doc.querySelector ? doc.querySelector('main, [role="main"], article') : null; } catch (e) { principale = null; }
-  if (principale && principale !== body && typeof principale.checkVisibility === 'function') {
-    try { if (!principale.checkVisibility({ visibilityProperty: true })) principale = null; } catch (e) { /* resta */ }
-  }
+  if (principale && principale !== body && !visibile(principale)) principale = null;
   if (principale && principale !== body) visita(principale, null);
   if (!pieno()) { stacca(); visita(body, principale); }
   return out.trim().slice(0, limite);

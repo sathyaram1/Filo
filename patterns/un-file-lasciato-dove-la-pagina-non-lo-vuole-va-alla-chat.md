@@ -61,9 +61,14 @@ accende. Il gesto voleva dire «guarda questa», e andava perso.
   `SN_INDIRIZZI_TRASCINATI.immagine` (la sola `<img>`, o un indirizzo col nome d'immagine) e la scarica il main per
   conto della scheda da cui è partita, che il preload segnala al dragstart (`src/main/immagineTrascinata.js`). Vale
   sull'Aiuto, nella home, sulla parte vuota della fila e sulla barra; lasciata su un'altra pagina resta a quella
-  pagina, come in Chromium. Una che non si scarica lo dice col motivo. Su Windows Chromium le aggiunge anche il
-  file: lasciata su una pagina resta sua lo stesso, e la riconosce l'HTML accanto all'indirizzo
-  (`daUnaPagina`, #2890: un gioco che si trascina le sue icone apriva l'Aiuto).
+  pagina, come in Chromium. Una che non si scarica lo dice col motivo.
+- **Un trascinamento partito nella scheda resta suo** (#2890): su Windows Chromium dà il file a ogni immagine presa
+  da una pagina, e un gioco che si trascina le sue icone apriva l'Aiuto. Lo decide il dragstart visto da
+  `rilascio-file.js`, non il formato dei dati (#2890.1): un'immagine da un altro browser o da una mail porta lo
+  stesso indirizzo, HTML e file e va all'Aiuto, e un gioco che al via riscrive i dati resta suo. Il via e la fine li
+  ripete il main a tutti i frame della scheda (#2890.2): una pagina e i suoi riquadri non si parlano, e un'icona che
+  passa dall'una agli altri è lo stesso gesto. Da un'altra scheda vale come da un altro programma. Se il gioco toglie
+  la pedina il dragend non arriva: lo chiude il primo movimento del mouse, in qualunque frame.
 - **Il segnaposto c'è dal rilascio** (#1623.4): ogni immagine che va letta, rimpicciolita o scaricata ha subito il suo
   posto con la rotella. Dal main e dalla pagina sotto lo strato arrivano a lotti: prima quante sono, poi una per
   volta, poi la fine. Invio con immagini in preparazione aspetta e parte con tutte; il tasto gira, e un clic annulla.

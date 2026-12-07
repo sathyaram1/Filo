@@ -574,7 +574,9 @@ test.describe('utente nuovo', () => {
 
     await riga.getByRole('button', { name: 'Annulla' }).click();
     await expect(riga).toContainText('Non me lo ricordo più.');
-    await expect(riga.getByRole('button')).toBeHidden();
+    await expect(riga.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    // Tolta per sbaglio, si rimette da lì (#1835.1).
+    await expect(riga.getByRole('button', { name: 'Rimetti' })).toBeFocused();
     await expect.poll(() => lezioni(app), { timeout: 10_000 }).not.toContain(ANNA);
     // Tolta come «dimentica»: resta fra le nascoste del quaderno, da dove si rimette.
     const nascoste = await app.evaluate(() => globalThis.SN_FILO_MEMORY.quaderno().then((q) => q.nascoste.map((n) => n.testo)));
@@ -590,7 +592,10 @@ test.describe('utente nuovo', () => {
     await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conDimenticata())}`);
     const riaperta = page.locator('.dash-lezione-accoglienza');
     await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
-    await expect(riaperta.getByRole('button')).toBeHidden();
+    await expect(riaperta.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    await riaperta.getByRole('button', { name: 'Rimetti' }).click();
+    await expect(riaperta).toContainText(`Mi ricorderò: «${ANNA}»`);
+    await expect.poll(() => lezioni(app), { timeout: 10_000 }).toContain(ANNA);
   });
 
   test('con un testo incollato davanti torna il riquadro coi rischi', async ({ app, shell }) => {

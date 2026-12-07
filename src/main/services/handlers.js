@@ -6,10 +6,9 @@ const { BrowserWindow } = require('electron');
 const Defaults = require('./defaultsStore');
 const { fillMovedSlots } = require('./resolveSupportModel');
 const {
-  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, DOMANDE_WEB_IN_VISTA, indirizziDelMittente,
-  rispostaPerUnSito,
+  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daPaginaNonDiFilo, daUnSito, inPrimoPiano, schedaInPrimoPiano } = require('./handlers/origine');
+const { origineDi, daPaginaNonDiFilo, daUnSito } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
@@ -28,7 +27,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const FiloState = globalThis.SN_FILO_STATE;
 const {
-  broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaCarteHome,
+  broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaAlLato, annunciaCarteHome,
   annunciaBarraSiti, annunciaIconaScheda,
 } = require('./broadcast');
 const {
@@ -754,6 +753,7 @@ const handlerCtx = {
   filoWin,
   broadcastToTabs,
   broadcastToFiloPages,
+  annunciaAlLato,
   annunciaCarteHome,
   annunciaBarraSiti,
   ambitoDellaFinestra,
@@ -827,11 +827,11 @@ require('./handlers/index')(on, handlerCtx);
 // Da una pagina che non è di Filo passano solo le domande della lista del confine, ognuna col suo (#589.1).
 function ammessaDaUnSito(msg, sender) {
   const type = msg && msg.type;
-  // Per le foto «in vista» lo dice la regola delle foto: anche la finestrella di accesso che si vede fotografa sé stessa.
-  const fotoDiSe = DOMANDE_WEB_IN_VISTA.has(type) && Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender));
+  // «In vista» è la regola di foto e appunti (appuntiDaiSiti.js): la foto la vuole dal frame principale, ciò che cambia
+  // quello che l'utente guarda anche in uso.
   const ammessa = domandaAmmessaDaUnSito(type, {
-    inVista: inPrimoPiano(sender) || fotoDiSe,
-    schedaInVista: schedaInPrimoPiano(sender),
+    inVista: Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender)),
+    schedaInVista: require('./appuntiDaiSiti').mittenteInUso(sender),
     disegnoSullaBarra: Boolean(sender && sender.win && sender.win._filoDisegnoSullaBarra),
     indirizzi: indirizziDelMittente(sender),
   }, msg);
@@ -942,17 +942,22 @@ async function wireSafebrowse(settingsArg) {
 }
 
 // #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
-// il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e limite.
+// il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e
+// limite, e conta come detto solo quando una pagina davanti lo prende (all'avvio una scheda che lo mostri non c'è ancora).
 const GIUDIZIO_FERMO_DETTO = 'safebrowseGiudizioFermoDetto';
+const AVVISO_GIUDIZIO_FERMO = 'giudizio-siti-fermo';
 async function giudizioSitiCambiato(stato) {
   try { broadcastToFiloPages({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO, ...stato }); } catch (_) {}
+  AvvisiFuoriPolitica.ritira(AVVISO_GIUDIZIO_FERMO);
   if (!(stato && stato.fermo)) return;
   const quale = `${stato.finoAl || ''}|${stato.limite == null ? '' : stato.limite}`;
-  try {
-    if (await Storage.getRaw(GIUDIZIO_FERMO_DETTO, null) === quale) return;
-    await Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale);
-  } catch (_) {}
-  try { broadcastToTabs({ type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } }); } catch (_) {}
+  try { if (await Storage.getRaw(GIUDIZIO_FERMO_DETTO, null) === quale) return; } catch (_) {}
+  const ora = globalThis.SN_SAFEBROWSE?.statoGiudizio?.() || {};
+  if (!ora.fermo || ora.finoAl !== stato.finoAl || ora.limite !== stato.limite) return;
+  AvvisiFuoriPolitica.avvisa(AVVISO_GIUDIZIO_FERMO, () => ({
+    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } },
+    alMostrare: () => { Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale).catch(() => {}); },
+  }));
 }
 
 // Su globalThis per evitare il ciclo di require fra TabManager e handlers.js.

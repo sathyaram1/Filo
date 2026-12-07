@@ -1,5 +1,6 @@
 // Gli avvisi che contano come detti solo quando una pagina davanti agli occhi li prende (#1478.1): l'host che la politica
-// esclude (#1478), uno per host e motivo, e il ripiego sui crediti di Filo (#662.1). Niente Electron: chi lo crea dice
+// esclude (#1478), uno per host e motivo, il ripiego sui crediti di Filo (#662.1), il giudizio AI dei siti fermo dal
+// limite (#1310). Niente Electron: chi lo crea dice
 // come si spinge alle schede. Regole: tests/unit/avvisiFuoriPolitica.test.mjs.
 'use strict';
 

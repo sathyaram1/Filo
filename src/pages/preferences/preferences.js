@@ -1844,6 +1844,27 @@
       rip.hidden = s.diSerie;
       mostraErroreScorciatoia(s.id, '');
     }
+    // La colonna dei tasti è larga almeno quanto l'attesa più larga (#1265.1), «Premi i tasti…» o tutti i modificatori
+    // tenuti: una riga che ascolta non la allarga, e i ↺ non scivolano via da sotto il puntatore.
+    let misura = box.querySelector('.sc-misura');
+    if (!misura) {
+      misura = document.createElement('span');
+      misura.className = 'sc-tasti sc-misura';
+      misura.setAttribute('aria-hidden', 'true');
+      const tuttiTenuti = document.createElement('span');
+      mostraTasti(tuttiTenuti, [...modificatoriPremuti({ metaKey: true, ctrlKey: true, altKey: true, shiftKey: true }), '…'].join('+'));
+      misura.append(creaAttesa(document.createElement('span')), tuttiTenuti);
+    }
+    box.appendChild(misura);
+  }
+
+  function creaAttesa(el) {
+    el.textContent = '';
+    const s = document.createElement('span');
+    s.className = 'sc-attesa';
+    s.textContent = 'Premi i tasti…';
+    el.appendChild(s);
+    return el;
   }
 
   function creaRigaScorciatoia(box, s) {
@@ -1894,6 +1915,9 @@
     document.documentElement.dataset.filoCtrlZ = 'pagina';
     chiediTasti(true);
     caricaModuliEditor();
+    // Ascoltando la riga non si stringe (#1265.1): la colonna resterebbe senza la sua combinazione lunga, e il ↺ scivolerebbe
+    // via da sotto il puntatore, al primo clic come alla fine dell'ascolto.
+    tasti.style.minWidth = `${tasti.getBoundingClientRect().width}px`;
     riga.classList.add('sc-registra');
     mostraErroreScorciatoia(id, '');
     attesaTasti();
@@ -1905,11 +1929,7 @@
     const el = registrando.tasti;
     delete el.dataset.etichetta;
     if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
-    el.textContent = '';
-    const s = document.createElement('span');
-    s.className = 'sc-attesa';
-    s.textContent = 'Premi i tasti…';
-    el.appendChild(s);
+    creaAttesa(el);
   }
 
   function fermaRegistrazione() {
@@ -1920,6 +1940,7 @@
     if (r.ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
     else document.documentElement.dataset.filoCtrlZ = r.ctrlZ;
     chiediTasti(false);
+    r.tasti.style.minWidth = '';
     const tornaIlFuoco = document.activeElement === r.tasti;
     disegnaScorciatoie(scorciatoieSalvate);
     if (tornaIlFuoco) { const t = rigaScorciatoia(r.id)?.querySelector('.sc-tasti'); if (t) t.focus(); }
@@ -2143,12 +2164,8 @@
         if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) { if (msg.ripristino) scartaInSospeso(); riallinea(msg.settings); }
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
-        // Un backup importato (#1256.1): le impostazioni arrivano con SETTINGS_UPDATED, il resto si rilegge qui.
-        if (msg && msg.type === MSG.DATI_IMPORTATI && caricato) {
-          loadOnboardingArchive();
-          caricaStatoDocumenti();
-          caricaStatoTestoCampi();
-        }
+        // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
+        // arriva con le impostazioni, e riallinea lo ridisegna (tests/import-data-pagine-aperte.spec.mjs).
       });
     } catch (_) {}
     load();
@@ -2299,12 +2316,19 @@
     $('avvisoSchermoPienoDurata').addEventListener('blur', () => {
       $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs);
     });
+    const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
+    {
+      const [min, max] = window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs;
+      $('zoomRiquadroDurata').min = String(min);
+      $('zoomRiquadroDurata').max = String(max);
+      const etichetta = document.querySelector('label[for="zoomRiquadroDurata"]');
+      if (etichetta) etichetta.textContent = `Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da ${mille(min)} a ${mille(max)})`;
+    }
     $('zoomRiquadroDurata').addEventListener('change', persist);
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
     // Limiti ed etichette dalla regola dei freni, come quelli del tasto destro a icone qui sopra.
-    const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
     for (const [id, chiave, testo] of [
       ['osservaAttesa', 'attesaMs', 'Quanto silenzio aspettare dopo l\'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da %1 a %2)'],
       ['osservaTurniOra', 'turniOra', 'Quanti turni in un\'ora al massimo: oltre, Filo smette di osservare e te lo dice (da %1 a %2; ogni turno è una risposta della chat)']]) {
