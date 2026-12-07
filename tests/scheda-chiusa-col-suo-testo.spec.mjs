@@ -205,7 +205,7 @@ test('«cancella dall\'archivio le pagine di ieri» propone solo quelle chiuse i
   expect(r.ok).toBe(true);
   expect(r.results.map((x) => x.title).sort()).toEqual(['Ieri due', 'Ieri uno']);
   // Le parole che dicono cosa l'utente ci ha fatto non sono l'argomento della richiesta.
-  for (const q of ['cancella le pagine che ho chiuso ieri', 'elimina quelle che ho visto ieri', 'togli le schede che ho aperto ieri']) {
+  for (const q of ['cancella le pagine che ho chiuso ieri', 'cancella le pagine che ho visitato ieri', 'elimina quelle che ho visto ieri', 'togli le schede che ho aperto ieri']) {
     const x = await home.evaluate((query) => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query }), q);
     expect(x.results.map((y) => y.title).sort(), q).toEqual(['Ieri due', 'Ieri uno']);
   }
