@@ -21,16 +21,15 @@
   // risposta. Oltre si taglia, e lo si dice a tutti e due.
   const TESTO_AL_MODELLO_MAX = 350000;
 
+  // L'inizio che leggono la chat dell'Editor, il titolo e il riassunto: il primo pezzo, col taglio della chat di Filo, così
+  // le due chat leggono lo stesso documento allo stesso modo (#1702.1).
   function testoAlModello(testo, max = TESTO_AL_MODELLO_MAX) {
-    const t = String(testo == null ? '' : testo).trim();
-    if (t.length <= max) return { testo: t, letti: t.length, totale: t.length, tagliato: false };
-    let n = max;
-    const ultimo = t.charCodeAt(n - 1);
-    if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
-    return { testo: t.slice(0, n), letti: n, totale: t.length, tagliato: true };
+    const p = pezzoAlModello(testo, 0, max);
+    return { testo: p.testo, letti: p.fino, totale: p.totale, tagliato: p.fino < p.totale };
   }
 
-  // Il pezzo di un file dell'Editor che legge la chat di Filo: lo stesso tetto, dal carattere `da` per il seguito.
+  // Il pezzo di un file dell'Editor o di un documento che legge la chat di Filo: lo stesso tetto, dal carattere `da` per
+  // il seguito, senza spezzare un'emoji a nessuno dei due capi.
   function pezzoAlModello(testo, da = 0, max = TESTO_AL_MODELLO_MAX) {
     const t = String(testo == null ? '' : testo).trim();
     let inizio = Math.min(t.length, Math.max(0, Math.floor(Number(da) || 0)));
