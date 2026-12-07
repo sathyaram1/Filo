@@ -779,7 +779,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
         const url = details && details.externalURL;
         // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1). Il clic
         // nel riquadro di un altro sito lo riferisce il suo preload (gestoPer), o il «Partecipa» del widget resta muto.
-        if (!(typeof esterno === 'function' && esterno(url)) && typeof app === 'function' && app(wc, url, gestoPer(wc, details && details.requestingUrl))) { callback(false); return; }
+        if (!(typeof esterno === 'function' && esterno(url)) && typeof app === 'function' && app(wc, url, gestoPer(wc, details && details.requestingUrl), riquadroCheChiede(wc, details))) { callback(false); return; }
         callback(Boolean(typeof esterno === 'function' && esterno(url) && gestoRecente(wc)));
         return;
       }
