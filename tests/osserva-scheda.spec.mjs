@@ -368,6 +368,49 @@ test('un\'ora relativa che scorre da sola («adesso», «1 minuto fa», «2 minu
   await ripristina(app);
 });
 
+test('un\'ora relativa scritta corta come sui social («Adesso», «1 min», «59 min», «1 h», «now», «1m») non fa partire turni, e un post nuovo sì', async ({ app, shell, testServer }) => {
+  test.setTimeout(120_000);
+  await home(app);
+  await modelloFintoDelMain(app, [{ text: 'Niente da fare.' }]);
+  const p = await apri(app, shell, testServer.html(`${CHAT('Bacheca', ['Marco ha pubblicato una foto'])}<p id="r">Adesso</p><p id="x">now</p>`));
+  await spiaLetture(app);
+  await accendi(shell, p.id);
+  for (const [r, x] of [['1 min', '1m'], ['2 min', '2m'], ['59 min', '59m'], ['1 h', '1h'], ['23 h', '23h'], ['1 g', '1d']]) {
+    await p.page.waitForTimeout(1000);
+    await p.page.evaluate(([a, b]) => { document.getElementById('r').textContent = a; document.getElementById('x').textContent = b; }, [r, x]);
+    await lettoUnTesto(app, `${r}\n`);
+  }
+  await p.page.waitForTimeout(3000);
+  expect(await turniAlModello(app)).toEqual([]);
+  // Il post nuovo con la sua ora corta, accanto a quelli che scorrono, arriva.
+  await p.page.evaluate(() => { window.aggiungi('Anna: metti Bohemian Rhapsody su YouTube'); window.aggiungi('Adesso'); });
+  await expect.poll(async () => (await turniAlModello(app)).some((t) => t.includes('Anna: metti Bohemian Rhapsody')), { timeout: 20_000 }).toBe(true);
+  expect((await stato(app))[0].turni).toBe(1);
+  await ripristina(app);
+});
+
+test('un messaggio arrivato subito dopo una lettura che non ha trovato niente di nuovo arriva a Filo', async ({ app, shell, testServer }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  await modelloFintoDelMain(app, [{ text: 'Niente da fare.' }]);
+  const a = await apri(app, shell, testServer.html(`${CHAT('Gruppo', ['Marco: ciao'])}<p id="ora">21:03</p>`));
+  await spiaLetture(app);
+  await accendi(shell, a.id);
+  await a.page.waitForTimeout(2000);
+  // L'orologio scorre, Filo legge e non trova niente; appena finita la lettura arriva il messaggio.
+  await app.evaluate(() => { globalThis.__dopoLettura = { se: '21:04', js: 'window.aggiungi("Anna: metti Bohemian Rhapsody su YouTube")' }; });
+  await a.page.evaluate(() => { document.getElementById('ora').textContent = '21:04'; });
+  await lettoUnTesto(app, '21:04');
+  await expect.poll(async () => (await turniAlModello(app)).some((t) => t.includes('Anna: metti Bohemian Rhapsody')), { timeout: 20_000 }).toBe(true);
+  // Dopo, la pagina ferma non fa riletture senza fine.
+  await a.page.waitForTimeout(3000);
+  const letture = await app.evaluate(() => globalThis.__letture.length);
+  await a.page.waitForTimeout(4000);
+  expect(await app.evaluate(() => globalThis.__letture.length)).toBe(letture);
+  expect((await stato(app))[0].turni).toBe(1);
+  await ripristina(app);
+});
+
 test('un messaggio arrivato non cambia i freni dell\'osservazione, per nessuna strada; l\'utente sì, anche dopo un riavvio', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
