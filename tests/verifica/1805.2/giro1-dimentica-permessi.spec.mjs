@@ -30,7 +30,8 @@ const esitiDi = (app, id) => app.evaluate(async ({ BrowserWindow }, i) => {
     const t = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
     const wc = t && t.view && t.view.webContents;
     if (wc && !wc.isDestroyed() && !wc.isLoading()) {
-      try { return { t: wc.getTitle(), e: await wc.executeJavaScript('window.__esiti || null') }; } catch (_) { return null; }
+      // La vista rifatta dalla dimenticanza può non rispondere più: senza tetto la lettura resta appesa.
+      try { return { t: wc.getTitle(), e: await Promise.race([wc.executeJavaScript('window.__esiti || null'), new Promise((r) => setTimeout(() => r('appesa'), 1500))]) }; } catch (_) { return null; }
     }
   }
   return null;
