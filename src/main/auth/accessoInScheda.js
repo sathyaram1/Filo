@@ -70,12 +70,23 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
     try { tabs.chiudiDiServizio(id); } catch (_) {}
     if (suRifiuto) suRifiuto(motivo);
   });
-  const ancoraNostra = () => {
+  const indirizzi = () => {
     const t = tabs.tabs.find((x) => x.id === id);
-    if (!t) return false;
+    if (!t) return null;
     let u = '';
     try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
-    return diAccesso(u);
+    return { ora: u, inArrivo: t._inArrivo || '' };
+  };
+  // Seguita, la scheda è dell'accesso anche sul login dell'azienda; su una pagina di Filo no, anche se l'arrivo è sfuggito.
+  const ancoraNostra = () => {
+    const i = indirizzi();
+    return !!i && (diAccesso(i.ora) || /^https?:/i.test(i.ora));
+  };
+  // Il ritorno a Filo è la fine dell'accesso anche in una scheda che non si seguiva più: lì non resta e non si salva.
+  const sulRitorno = () => {
+    const i = indirizzi();
+    const o = origineDi(ritorno);
+    return !!i && !!o && (origineDi(i.ora) === o || origineDi(i.inArrivo) === o);
   };
   return {
     id,
@@ -88,9 +99,10 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
       return true;
     },
     chiudi() {
-      const aperta = !finita;
+      const seguita = !finita;
       smetti();
-      if (aperta && !win.isDestroyed() && ancoraNostra()) { try { tabs.chiudiDiServizio(id); } catch (_) {} }
+      if (win.isDestroyed()) return;
+      if ((seguita && ancoraNostra()) || sulRitorno()) { try { tabs.chiudiDiServizio(id); } catch (_) {} }
     },
   };
 }
