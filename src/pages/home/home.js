@@ -370,7 +370,7 @@
     });
     P.mountToast(el, { sticky: true, chiudi });
     requestAnimationFrame(() => el.classList.add('sn-toast-visible'));
-    tempo = P.tempoAvviso(7000, chiudi);
+    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
     if (daTastiera) {
       ritorno = document.activeElement;
       try { btn.focus(); } catch (_) {}
