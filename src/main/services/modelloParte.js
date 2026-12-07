@@ -13,6 +13,13 @@ async function pagaFilo(apiKey) {
   if (!K || typeof K.keySourceOf !== 'function') return false;
   try { return ['personal', 'factory'].includes(await K.keySourceOf(apiKey)); } catch (_) { return false; }
 }
+// Chi paga, il giudizio solo dell'avviso sotto la catena, della cifra accanto al modello e della chat (#1694.1): la pagina
+// dei Modelli predefiniti sceglie per chi paga coi crediti; una chiave propria scritta nella pagina, non salvata, paga lei.
+async function pagaFiloPer(eff, { predefiniti = false, chiavePropria = false } = {}) {
+  if (predefiniti) return true;
+  if (chiavePropria) return false;
+  return pagaFilo((eff && eff.apiKeys && eff.apiKeys.openrouter) || '');
+}
 
 const audioDi = (action) => {
   const A = globalThis.SN_CONST.ACTIONS;
