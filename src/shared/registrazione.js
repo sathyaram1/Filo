@@ -79,11 +79,10 @@
   function disco({ liberi, scritti, byteAlSecondo } = {}) {
     const l = Number(liberi);
     if (!Number.isFinite(l)) return { stato: 'ok', secondi: null };
-    const grande = Math.max(0, ...Object.values(scritti && typeof scritti === 'object' ? scritti : {}).map(Number).filter(Number.isFinite));
-    const resta = l - MARGINE_BYTE - grande;
+    const resta = l - MARGINE_BYTE - byteDaSalvare(scritti && typeof scritti === 'object' ? scritti : {});
     if (resta <= 0) return { stato: 'ferma', secondi: 0 };
     const v = Number(byteAlSecondo);
-    // Il file più grande cresce anche lui: la riserva sale col doppio della velocità dello schermo, al più.
+    // Anche i file da salvare crescono: lo spazio che resta cala al più col doppio della velocità di scrittura.
     const secondi = Number.isFinite(v) && v > 0 ? Math.floor(resta / (v * 2)) : null;
     if (secondi !== null && secondi <= AVVISO_MINUTI * 60) return { stato: 'avviso', secondi };
     return { stato: 'ok', secondi };
