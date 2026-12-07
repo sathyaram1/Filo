@@ -168,25 +168,40 @@ test('nessun testo fisso di Filo dà un genere all\'utente (#2817)', () => {
       for (const v of Array.isArray(g) ? g : [g]) metti('menu della scheda', v && v.label);
     }
   }
-  for (const f of ['src/content/geoProposal.js', 'src/main/tabs/tabRestaConnesso.js', 'src/renderer/shell.js', 'src/pages/security/security.js']) {
-    for (const t of letterali(readFileSync(join(ROOT, f), 'utf8'))) metti(f, t);
-  }
-  for (const f of ['privacy-completa.md']) {
-    for (const t of readFileSync(join(ROOT, 'transparency', f), 'utf8').split('\n')) metti(f, t);
+  for (const [dove, rel, t] of DAI_SORGENTI) {
+    metti(dove, (A_FILO[rel] || []).reduce((x, frase) => x.split(frase).join(' '), t));
   }
   const P = globalThis.SN_PREF;
   for (const k of ['siti_fidati_cookie', 'siti_con_accesso']) {
     const b = P.buildPreferencePartial(k, 'aggiungi esempio.it');
     metti(`preferenza ${k}`, b.label);
   }
-  assert.ok(testi.length > 500, `letti solo ${testi.length} testi`);
-  const sbagliati = testi.filter(([, t]) => GENERATE.test(t)).map(([d, t]) => `${d}: «${t.match(GENERATE)[0]}»`);
+  const sbagliati = testi.flatMap(([d, t]) => [...t.matchAll(new RegExp(GENERATE, 'g'))].map((m) => `${d}: «${m[0].trim()}»`));
   assert.deepEqual(sbagliati, []);
-  // La regola prende davvero le frasi di prima.
+});
+
+test('la sentinella del genere legge ogni sorgente, pagina e documento, e riconosce le forme che deve fermare', () => {
+  assert.ok(DAI_SORGENTI.length > 50000, `letti solo ${DAI_SORGENTI.length} testi`);
+  const letti = (rel, pezzo) => DAI_SORGENTI.some(([, r, t]) => r === rel && t.includes(pezzo));
+  // Le due frasi di #2817.2 erano fuori dalla lettura: la riga della home in chat e la descrizione del cookie Automatico.
+  assert.ok(letti('src/pages/dashboard/dashboard.js', 'Leggo le tue impostazioni'), 'la home');
+  assert.ok(letti('src/shared/i18n.js', 'chiede ai siti di non profilarti e carica i video YouTube'), 'una frase spezzata fra due pezzi');
+  assert.ok(letti('src/pages/options/options.html', 'Impostazioni'), 'il testo di una pagina .html');
+  assert.ok(letti('transparency/privacy.md', 'Filo'), 'un documento');
+  assert.ok(DAI_SORGENTI.some(([, r]) => r.startsWith('src/main/')) && DAI_SORGENTI.some(([, r]) => r.startsWith('src/content/')));
+  for (const [rel, frasi] of Object.entries(A_FILO)) {
+    for (const f of frasi) assert.ok(letti(rel, f), `${rel}: «${f}» non c'è più, toglila da A_FILO`);
+  }
   for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
     'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
-    'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?']) {
-    assert.match(t, GENERATE);
+    'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?', 'dice ai siti che non vuoi essere profilato',
+    'Leggo come sei impostato…', 'se te ne sei già occupato', 'così non resti bloccato', 'quando sei raggruppato per tag',
+    'puoi sentirti sicura', 'sei stata brava', 'eri rimasto lì']) {
+    assert.match(t, GENERATE, t);
+  }
+  for (const t of ['il file può essere salvato', 'deve essere spento', 'sei mesi fa', 'sei sotto il limite', 'sei in pausa',
+    'il sito resta connesso', 'ti do il benvenuto']) {
+    assert.doesNotMatch(t, GENERATE, t);
   }
 });
 
