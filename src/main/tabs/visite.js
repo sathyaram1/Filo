@@ -202,4 +202,4 @@ class VisiteSchede {
   }
 }
 
-module.exports = { VisiteSchede, registrabile, gestoCompiuto };
+module.exports = { VisiteSchede, registrabile };
