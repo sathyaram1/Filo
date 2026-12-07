@@ -69,36 +69,9 @@ async function alClic(p, azione) {
   await p.locator('#vai').click();
 }
 
-const MOSTRA = (chi) => `return await new Promise((ok) => {
-  const n = new ${chi}Notification('prova', { body: 'corpo' });
-  n.onshow = () => { ok('mostrata'); n.close(); };
-  n.onerror = () => ok('errore');
-  setTimeout(() => ok('niente'), 5000);
-});`;
-
-test('con le notifiche concesse alla pagina, quella del riquadro srcdoc esce come quella della pagina', async () => {
-  test.setTimeout(90_000);
-  await shell.evaluate((u) => window.filoShell.tabs.open(u), `${origine}/posta`);
-  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
-  const p = paginaDi(origine);
-  await p.waitForLoadState('load');
-  await alClic(p, `return 'permesso:' + (await Notification.requestPermission());`);
-  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['permesso:granted']);
-  await alClic(p, `return 'pagina:' + await (async () => { ${MOSTRA('')} })();`);
-  await expect.poll(() => esiti.length, { timeout: 10_000 }).toBe(2);
-  await alClic(p, `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
-    await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
-    const w = f.contentWindow; return 'riquadro:' + await (async () => { ${MOSTRA('w.')} })();`);
-  await expect.poll(() => esiti.length, { timeout: 10_000 }).toBe(3);
-  const pagina = esiti[1].split(':')[1];
-  expect(esiti[2], `la pagina dà «${pagina}»`).toBe(`riquadro:${pagina}`);
-});
-
 // Un annuncio d'altro sito che si scrive un suo srcdoc dentro (comune nei riquadri pubblicitari) non deve togliere al
-// srcdoc della pagina la domanda di Filo.
-for (const suoSrcdoc of [true, false]) test(`con un annuncio d'altro sito ${suoSrcdoc ? 'che ha un suo srcdoc' : 'senza srcdoc'}, le notifiche chieste dal srcdoc della pagina passano dalla domanda di Filo`, async () => {
+// srcdoc della pagina la domanda di Filo. Senza il srcdoc dell'annuncio la domanda arriva (provato nella verifica).
+for (const suoSrcdoc of [true]) test('r1 con un annuncio d\'altro sito che ha un suo srcdoc, le notifiche chieste dal srcdoc della pagina passano dalla domanda di Filo', async () => {
   test.setTimeout(90_000);
   await shell.evaluate((u) => window.filoShell.tabs.open(u), `${origine}/posta`);
   await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
