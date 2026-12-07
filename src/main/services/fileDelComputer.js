@@ -326,8 +326,8 @@ function motivoNella(c, input) {
 function avvisaNonAperto(win, g) {
   const a = require('./indirizzoFermato').avvisoFileNonAperto(g);
   const programma = g.motivo === 'tipo' && require('./documentiTesto').apribileColProgramma(g.percorso);
-  const opts = { unica: a.chiave, tipo: 'indirizzo_fermato', ...(programma ? { actions: [{ label: 'Apri col suo programma', apriFile: g.percorso }] } : {}) };
-  try { win.webContents.send('shell:toast', { text: a.testo, opts }); } catch (_) {}
+  const actions = programma ? [{ label: 'Apri col suo programma', apriFile: g.percorso }] : undefined;
+  try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
