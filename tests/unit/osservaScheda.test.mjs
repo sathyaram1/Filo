@@ -51,7 +51,11 @@ test('un contatore lento o un orologio a minuti, fermi fra due letture, non sono
 
 test('un\'ora relativa che scorre da sola («adesso», «1 minuto fa», «2 minuti fa») non è un messaggio; un messaggio che la dice sì', () => {
   const passi = [['adesso', '1 minuto fa'], ['1 minuto fa', '2 minuti fa'], ['Marco · adesso', 'Marco · 1 minuto fa'],
-    ['just now', '1 minute ago'], ['1 hour ago', '2 hours ago'], ['un\'ora fa', '2 ore fa'], ['ieri', '2 giorni fa']];
+    ['just now', '1 minute ago'], ['1 hour ago', '2 hours ago'], ['un\'ora fa', '2 ore fa'], ['ieri', '2 giorni fa'],
+    // Scritta corta, come su Facebook, Instagram e X: anche quando cambia unità (#2876.3).
+    ['Adesso', '1 min'], ['1 min', '2 min'], ['59 min', '1 h'], ['23 h', '1 g'], ['6 g', '1 sett'], ['now', '1m'], ['59m', '1h'],
+    ['23h', '1d'], ['6d', '1w'], ['59 sec', '1 min'], ['1 h fa', '2 h fa'], ['Marco Rossi · Adesso · 🌐', 'Marco Rossi · 1 min · 🌐'],
+    ['@marco · now', '@marco · 1m'], ['Adesso', '1 minuto fa']];
   for (const [prima, dopo] of passi) {
     const ultima = ['Marco ha pubblicato una foto', prima];
     const adesso = ['Marco ha pubblicato una foto', dopo];
