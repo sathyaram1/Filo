@@ -105,4 +105,4 @@ async function estrai(percorso) {
   }
 }
 
-module.exports = { estrai, tipoDi, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };
+module.exports = { estrai, tipoDi, apribileColProgramma, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };
