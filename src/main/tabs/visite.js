@@ -140,7 +140,7 @@ class VisiteSchede {
     const v = this.inAttesa.get(wc);
     if (v) {
       v.titolo = String(titolo);
-      if (v.inPagina) this.scrivi(wc);
+      if (v.inPagina) { if (v.finoA > Date.now()) this.rimanda(wc, v); else this.scrivi(wc); }
       return;
     }
     const s = this.scritte.get(wc);
