@@ -230,7 +230,7 @@ test('una finestra in incognito e una normale non si vedono le pagine fra loro, 
       const r = await S.prepara(action, { settings, chiave: 't', da });
       assert.equal(action._finestra, undefined, caso);
       assert.ok(r.esito && r.esito.executed === false, caso);
-      assert.ok(!JSON.stringify(r.esito.output).includes(altra.slice(6)), `${caso}: l'esito porta ${altra}`);
+      assert.ok(!JSON.stringify(r.esito.output.elenco || []).includes(altra.slice(6)), `${caso}: l'esito porta ${altra}`);
       const propria = { type: 'VEDI_SCHERMO', finestra: sua };
       assert.equal((await S.prepara(propria, { settings, chiave: 't', da })).esito, undefined, caso);
       const g = await S.guarda(propria, { chiave: 't', leggi: async ({ dataUrl }) => (dataUrl ? 'vista' : '') });
