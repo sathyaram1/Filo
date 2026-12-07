@@ -198,6 +198,32 @@ test('Editor: la modalità rotella scala il foglio, e chat, tasto destro e Ctrl+
   expect(await statoLetto(app)).toMatch(/Scheda davanti: 100%/);
 });
 
+test('Editor: cinque scatti di Ctrl+rotella in giù sul foglio danno gli stessi valori di cinque Ctrl-', async ({ openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForTimeout(1500);
+  const foglio = () => page.evaluate(() => document.getElementById('doc').style.zoom);
+  const tasti = [];
+  for (let i = 0; i < 5; i++) {
+    const prima = await foglio();
+    await page.keyboard.press('Control+Minus');
+    await expect.poll(foglio).not.toBe(prima);
+    tasti.push(await foglio());
+  }
+  await page.keyboard.press('Control+0');
+  await expect.poll(foglio).toBe('');
+  await page.waitForTimeout(1200);
+  const r = await page.locator('#doc').boundingBox();
+  const rotella = [];
+  for (let i = 0; i < 5; i++) {
+    const prima = await foglio();
+    await ctrlRotella(page, r.x + 50, r.y + 50, 100, () => expect.poll(foglio).not.toBe(prima));
+    rotella.push(await foglio());
+  }
+  expect(tasti).toEqual(['0.9', '0.8', '0.7', '0.6', '0.5']);
+  expect(rotella).toEqual(tasti);
+});
+
 // ── #1285 ──────────────────────────────────────────────────────────────────
 
 const MAPPA = `<!doctype html><html><head><meta charset="utf-8"><title>mappa</title>
