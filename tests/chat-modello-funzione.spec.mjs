@@ -101,6 +101,8 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
     { text: 'Fatto: i Mazzi usano claude.' },
   ]);
   await scrivi(chat, 'cambia il modello del deck builder con haiku, è lentissimo');
+  await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
+  await chat.screenshot({ path: 'tests/.shots/conferma-mazzi-adesso.png' });
   const { testo, t0 } = await conferma(chat);
   expect(testo).toMatch(/Modello per «Mazzi: chat di ricerca carte, parere su una carta, etichette automatiche, filtro dei risultati di ricerca»/);
   // I Mazzi girano su due catene: «Adesso» le dice tutte e due, e nessun confronto prende la prima per tutte (#1804.1).
