@@ -86,7 +86,10 @@ test('un\'immagine negli appunti entra nel campo ricco del blocco sigillato come
   const page = await testServer.openReady(openTab, PAGINA.replace(
     'window.__dentro = () => ({', 'window.__dentro = () => ({ html: r.getElementById(\'ce\').innerHTML, '));
   const menu = menuDi(page);
-  await app.evaluate(({ clipboard, nativeImage }, u) => clipboard.writeImage(nativeImage.createFromDataURL(u)), PNG);
+  await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }, u) => {
+    const png = nativeImage.createFromDataURL(u).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+  }, PNG);
 
   await page.locator('#ce-fuori').click({ button: 'right' });
   await menu.incolla.click();
