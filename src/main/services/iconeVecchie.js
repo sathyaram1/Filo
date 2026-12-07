@@ -27,9 +27,8 @@ const MAX_CONTROLLI = 3;
 // Il loro silenzio scusa i tentativi solo se la rete si è vista da meno di un giorno: senza, anche i controlli possono
 // essere morti, e un sito morto si richiederebbe ogni dieci minuti per sempre.
 const FIDUCIA_MS = 24 * 60 * 60 * 1000;
-// Anche la pagina d'accesso di un Wi-Fi dà un'icona: la ripartenza che non trova risposta lascia aperta l'attesa della rete.
-// Le icone ravvicinate (le pagine del portale) fanno una ripartenza sola, e dopo MAX_RIPARTENZE a vuoto l'attesa si chiude:
-// con siti e controlli morti ogni pagina aperta richiederebbe i siti morti.
+// Anche la pagina d'accesso di un Wi-Fi dà un'icona: una ripartenza senza risposta lascia aperta l'attesa della rete. La pausa
+// unisce le pagine del portale; il tetto c'è perché con siti e controlli morti ogni pagina aperta li richiederebbe.
 const PAUSA_RIPARTENZE_MS = 10 * 1000;
 const MAX_RIPARTENZE = 10;
 
