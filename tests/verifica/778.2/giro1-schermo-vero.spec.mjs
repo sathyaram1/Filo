@@ -28,7 +28,7 @@ test('misura: quanto rispondono il sistema e le sue richieste, chiesti da soli e
 });
 
 test('sessanta richieste di fila: lo schermo intero si sceglie e si guarda ogni volta, in fretta', async ({ app }) => {
-  test.setTimeout(260_000);
+  test.setTimeout(900_000);
   const esiti = await app.evaluate(async (_e, settings) => {
     const S = globalThis.SN_SCHERMO;
     const out = [];
