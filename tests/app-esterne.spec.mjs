@@ -136,8 +136,10 @@ test('un «Partecipa» dentro il riquadro di un altro sito (il widget di un cale
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   const ricordate = await shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
   expect(ricordate, 'il sì è del widget, nessuna riga per la pagina').toEqual([
-    { parte: 'app:zoom', si: true, riquadro: expect.stringContaining('sito-pubblico.test'), sito: 'sito-pubblico.test' },
+    { parte: 'app:zoom', si: true, riquadro: expect.stringContaining('sito-pubblico.test'), sito: expect.stringMatching(/^sito-pubblico\.test(?::\d+)?$/) },
   ]);
+  // Il server di prova risponde su una porta, e il nome la porta con sé come nella striscia.
+  const riga = `${ricordate[0].sito} · Apertura di Zoom: consentita`;
 
   // Il widget apre al clic dopo, senza domanda; la pagina che lo ospita chiede ancora col suo nome.
   await page.mouse.click(40, 30);
