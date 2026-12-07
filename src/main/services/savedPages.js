@@ -47,8 +47,7 @@
     await chrome.storage.local.set(obj);
     try {
       const incognito = require('../shim/storage').inIncognito();
-      const messaggio = { type: global.SN_MSG.MSG.PAGINE_SALVATE_CAMBIATE };
-      require('./broadcast').broadcastToFiloPages((ambito) => (!!ambito === incognito ? messaggio : null));
+      require('./broadcast').annunciaAlLato(incognito, { type: global.SN_MSG.MSG.PAGINE_SALVATE_CAMBIATE });
     } catch (_) {}
   }
 

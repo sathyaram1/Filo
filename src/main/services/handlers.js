@@ -28,7 +28,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const FiloState = globalThis.SN_FILO_STATE;
 const {
-  broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaCarteHome,
+  broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaAlLato, annunciaCarteHome,
   annunciaBarraSiti, annunciaIconaScheda,
 } = require('./broadcast');
 const {
@@ -754,6 +754,7 @@ const handlerCtx = {
   filoWin,
   broadcastToTabs,
   broadcastToFiloPages,
+  annunciaAlLato,
   annunciaCarteHome,
   annunciaBarraSiti,
   ambitoDellaFinestra,
