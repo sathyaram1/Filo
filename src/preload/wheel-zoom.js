@@ -320,7 +320,9 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   // sparisce da solo dopo `durataPassaggio`, regolabile dall'utente (#1284).
   let passaggio = false;
   let timerPassaggio = null;
-  let durataPassaggio = 2000;
+  // Finché il main non ha risposto vale il predefinito della regola, mai un numero scritto qui (#1720.1).
+  let durataPassaggio = null;
+  const durataInUso = () => durataPassaggio ?? durataPredefinita();
   let badge = null;
   let coda = null;
   let percentInput = null;
