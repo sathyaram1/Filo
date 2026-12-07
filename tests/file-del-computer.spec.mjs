@@ -837,6 +837,153 @@ test('da un file aperto un capitolo della stessa cartella si apre anche in una s
   await indice.screenshot({ path: join(SHOTS, 'file-del-computer-indice.png') });
 });
 
+function preparaLibro() {
+  const radice = cartellaTemporanea('libro-');
+  const dir = join(radice, 'libro');
+  mkdirSync(join(dir, 'capitoli'), { recursive: true });
+  mkdirSync(join(dir, '.privata'), { recursive: true });
+  writeFileSync(join(dir, 'lettera.docx'), 'PK finto');
+  writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
+  writeFileSync(join(radice, 'fuori.html'), '<!doctype html><title>Fuori</title>');
+  for (const n of [1, 2]) {
+    writeFileSync(join(dir, 'capitoli', `cap${n}.html`), `<!doctype html><meta charset="utf-8"><title>Capitolo ${n}</title><p>${n}</p>`);
+  }
+  writeFileSync(join(dir, 'indice.html'), `<!doctype html><html><head><meta charset="utf-8"><title>Indice</title></head>
+    <body style="font:16px sans-serif;margin:24px">
+    <p><a id="lettera" href="lettera.docx">lettera</a></p>
+    <p><a id="capitoli" href="capitoli/">capitoli</a></p>
+    <p><a id="privata" href=".privata/conti.docx">conti</a></p>
+    </body></html>`);
+  return { dir, file: join(dir, 'indice.html'), fuori: join(radice, 'fuori.html') };
+}
+
+async function apriIndice(app, file) {
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'indice.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, id);
+  let indice = null;
+  await expect.poll(async () => Boolean(indice = await paginaDellaScheda(app, id, (p) => p.url().endsWith('indice.html'))), { timeout: 10_000 }).toBe(true);
+  await expect(indice).toHaveTitle('Indice', { timeout: 10_000 });
+  return { id, indice };
+}
+
+// Gli avvisi che il main manda alla barra, in ordine: ogni strada si giudica dal suo, non da quello rimasto a schermo.
+async function registraAvvisi(app) {
+  await app.evaluate(({ BrowserWindow }) => {
+    const wc = BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents;
+    globalThis.__avvisiMandati = [];
+    const send = wc.send.bind(wc);
+    wc.send = (canale, dati, ...resto) => {
+      if (canale === 'shell:toast' && dati && dati.text) globalThis.__avvisiMandati.push(dati);
+      return send(canale, dati, ...resto);
+    };
+  });
+  return () => app.evaluate(() => globalThis.__avvisiMandati.splice(0));
+}
+
+test('da un file aperto, un Word o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada, e il Word si apre col suo programma', async ({ app, avvisi }) => {
+  test.setTimeout(90_000);
+  const { dir, file } = preparaLibro();
+  const { id, indice } = await apriIndice(app, file);
+  await app.evaluate(({ shell }) => { globalThis.__aperti = []; shell.openPath = async (p) => { globalThis.__aperti.push(p); return ''; }; });
+  const mandati = await registraAvvisi(app);
+  const prima = await schedeFile(app);
+  const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const strade = (sel) => [
+    ['clic', () => indice.locator(sel).click()],
+    [`${tasto}+clic`, () => indice.locator(sel).click({ modifiers: [tasto] })],
+    ['clic centrale', () => indice.locator(sel).click({ button: 'middle' })],
+    ['tasto destro', async () => {
+      await indice.locator(sel).click({ button: 'right' });
+      await menuDi(indice).scegli('Apri in nuova tab');
+    }],
+  ];
+  const prova = async (sel, atteso) => {
+    let ultimo = null;
+    for (const [strada, fai] of strade(sel)) {
+      await attiva(app, id);
+      const arrivati = [];
+      await fai();
+      await expect.poll(async () => { arrivati.push(...await mandati()); return arrivati.map((a) => a.text).join('\n'); },
+        { timeout: 8000, message: `${sel}, ${strada}: l'avviso dice il perché vero` }).toMatch(atteso);
+      expect(arrivati.filter((a) => /bloccat/.test(a.text)).map((a) => a.text), `${sel}, ${strada}: niente «bloccato per sicurezza»`).toEqual([]);
+      ultimo = arrivati.at(-1);
+    }
+    return ultimo;
+  };
+
+  const word = await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/);
+  expect(word.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
+  const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /lettera\.docx/ });
+  await expect(carta).toBeVisible({ timeout: 8000 });
+  mkdirSync(SHOTS, { recursive: true });
+  await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-word.png') });
+  await carta.locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il Word va al suo programma' })
+    .toEqual([join(dir, 'lettera.docx')]);
+
+  const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/);
+  expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
+  expect(await schedeFile(app), 'nessuna scheda nuova').toBe(prima);
+
+  // Una cartella nascosta resta chiusa: lì il perché è proprio la sicurezza.
+  await attiva(app, id);
+  await indice.locator('#privata').click();
+  const arrivati = [];
+  await expect.poll(async () => { arrivati.push(...await mandati()); return arrivati.map((a) => a.text).join('\n'); }, { timeout: 8000 })
+    .toMatch(/File del computer bloccato per sicurezza: .*conti\.docx/);
+  expect(arrivati.at(-1).opts.actions).toBeUndefined();
+  expect(await app.evaluate(() => globalThis.__aperti)).toHaveLength(1);
+});
+
+// Trascinamento vero sul punto (x, y) della barra, come tests/link-su-scheda.spec.mjs.
+async function trascinaSullaFila(shell, url, { x, y }) {
+  const s = await shell.context().newCDPSession(shell);
+  const data = { items: [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/plain', data: url }], files: [], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  await s.detach().catch(() => {});
+}
+const centroDi = async (loc) => {
+  const b = await loc.boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+test('da un file aperto, un capitolo della stessa cartella trascinato sul «+» o su una scheda si apre come col Ctrl+clic; un file fuori lo dice', async ({ app, shell, avvisi }) => {
+  test.setTimeout(60_000);
+  const { dir, file, fuori } = preparaLibro();
+  const { id } = await apriIndice(app, file);
+  const homeId = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .find((t) => String(t.url).startsWith('filo://newtab'))?.id);
+  expect(homeId).toBeTruthy();
+
+  const t0 = Date.now();
+  await trascinaSullaFila(shell, pathToFileURL(join(dir, 'capitoli', 'cap1.html')).href, await centroDi(shell.locator('#tab-new')));
+  let uno = null;
+  await expect.poll(async () => (uno = await schedaFile(app, 'cap1.html')), { timeout: 10_000, message: 'sul «+» nasce la scheda del capitolo' }).toBeTruthy();
+  expect(uno).not.toBe(id);
+  let cap1 = null;
+  await expect.poll(async () => Boolean(cap1 = await paginaDellaScheda(app, uno, (p) => p.url().startsWith('file:'))), { timeout: 10_000 }).toBe(true);
+  await expect(cap1).toHaveTitle('Capitolo 1', { timeout: 10_000 });
+  console.log(`capitolo sul «+» in ${Date.now() - t0} ms`);
+
+  await attiva(app, id);
+  await trascinaSullaFila(shell, pathToFileURL(join(dir, 'capitoli', 'cap2.html')).href, await centroDi(shell.locator(`.tab[data-id="${homeId}"]`)));
+  await expect.poll(() => urlDellaScheda(app, homeId), { timeout: 10_000, message: 'al centro della home, la home mostra il capitolo' }).toMatch(/cap2\.html$/);
+  let cap2 = null;
+  await expect.poll(async () => Boolean(cap2 = await paginaDellaScheda(app, homeId, (p) => p.url().startsWith('file:'))), { timeout: 10_000 }).toBe(true);
+  await expect(cap2).toHaveTitle('Capitolo 2', { timeout: 10_000 });
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId)).toBe(homeId);
+
+  await attiva(app, id);
+  const n = await schedeFile(app);
+  await trascinaSullaFila(shell, pathToFileURL(fuori).href, await centroDi(shell.locator('#tab-new')));
+  await expect((await avvisi()).locator('.shell-notif.show', { hasText: /File del computer bloccato per sicurezza: .*fuori\.html/ })).toBeVisible({ timeout: 8000 });
+  expect(await schedeFile(app)).toBe(n);
+  expect(await schedaFile(app, 'fuori.html')).toBeNull();
+});
+
 test('un percorso fra virgolette, come lo copia «Copia come percorso», si apre come senza e non diventa una ricerca', async ({ app }) => {
   const { file } = preparaReport();
   await home(app);
