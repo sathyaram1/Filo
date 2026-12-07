@@ -123,6 +123,12 @@ for (const zoom of [1.5, 0.8]) {
 test('pagina ingrandita: subito dopo il «Salta» di Filo il clic dell\'utente sul pulsante del sito lo manda a schermo intero', async ({ app, openTab, testServer, suYouTube }) => {
   const { page } = await ospiteIngrandito(app, openTab, testServer, suYouTube, 1.5, { subito: false });
   await page.click('#pieno');
+  const dalSalta = await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+    return Date.now() - wc._filoClicDiFiloAlle;
+  });
+  expect(dalSalta, 'il clic cade nel secondo e mezzo del clic di Filo').toBeLessThan(1500);
   expect(await page.evaluate(() => window.__chieste)).toBe(1);
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
 });
