@@ -240,7 +240,7 @@
   // #1295.1 — una conversazione nascosta si cancella per sempre da dove la si vede, con la conferma della home; l'elenco
   // si rifà, quello delle nascoste o i risultati della ricerca.
   async function cancella(r) {
-    if (!(await d.coda.cancella(r.chat)) || pannello.hidden) return;
+    if (!(await d.coda.cancella(r.chat, { app: r.app || '' })) || pannello.hidden) return;
     if (traLeNascoste) await mostraNascoste();
     else if (campo.value.trim().length >= 2) await cerca();
   }
