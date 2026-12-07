@@ -58,15 +58,16 @@ test('scheda chiusa e link salvato di siti che tengono l’icona altrove, e due 
     // La scheda apre la pagina mentre il server dell'icona è giù: l'icona non arriva, e la scheda si chiude così.
     const pagina = `http://altrove-icona.test:${p}/articolo`;
     await openTab(pagina);
-    await expect.poll(() => siti.stato.richieste.includes('altrove-icona.test/statico/logo.png'), { timeout: 15_000 }).toBe(true);
     const scheda = () => app.evaluate(({ BrowserWindow }, u) => {
       const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.url === u);
       return t ? { id: t.id, favicon: t.favicon || '', dichiarate: t._iconeDichiarate || null } : null;
     }, pagina);
+    // La pagina ha detto la sua icona, e la richiesta è tornata col 503.
+    await expect.poll(async () => (await scheda())?.dichiarate?.lista, { timeout: 15_000 }).toEqual([`http://altrove-icona.test:${p}/statico/logo.png`]);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)
+      ._filoTabs.tabs.find((x) => x.url === u)._origineIcona, pagina), { timeout: 15_000 }).toBe(`http://altrove-icona.test:${p}`);
     const aperta = await scheda();
-    console.log('DEBUG', JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((x) => x._filoTabs).map((x) => x._filoTabs.tabs.map((t) => ({ url: t.url, d: t._iconeDichiarate || null, g: t._giroIcona, o: t._origineIcona }))))));
     expect(aperta.favicon, 'col server giù la scheda non doveva avere l’icona').toBe('');
-    expect(aperta.dichiarate?.lista).toEqual([`http://altrove-icona.test:${p}/statico/logo.png`]);
     await shell.evaluate((i) => window.filoShell.tabs.close(i), aperta.id);
     const archiviata = () => app.evaluate(async (_, u) => (await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.url === u), pagina);
     await expect.poll(async () => !!(await archiviata()), { timeout: 20_000, message: 'la scheda chiusa non è entrata in archivio' }).toBe(true);
