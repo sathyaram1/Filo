@@ -358,7 +358,7 @@ const rigaQ = (q, testo) => q.locator('.qd-riga').filter({ has: q.locator('.qd-t
 async function nelQuaderno(openTab, fai) {
   const q = await openTab(QUADERNO);
   await expect(q.locator('.qd-gruppo').first()).toBeVisible({ timeout: 8_000 });
-  await q.locator('.qd-nascoste').evaluate((d) => { d.open = true; }).catch(() => {});
+  await q.locator('.qd-nascoste').evaluateAll((ds) => { for (const d of ds) d.open = true; });
   await fai(q);
 }
 
