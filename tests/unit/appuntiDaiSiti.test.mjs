@@ -159,7 +159,10 @@ test('un mittente senza finestra non legge; una finestra aperta da un sito legge
   assert.equal(Appunti.mittenteInVista(popup(true, false)), true);
   assert.equal(Appunti.mittenteInVista(popup(true, true)), false);
   assert.equal(Appunti.mittenteInVista(popup(false, false)), false);
-  assert.equal(Appunti.mittenteInVista(popup(true, false, false)), false, 'coperta da un\'altra finestra (#2934)');
+  assert.equal(Appunti.mittenteInVista(popup(true, false, false)), true, 'coperta si vede ancora');
+  assert.equal(Appunti.mittenteInUso(popup(true, false, false)), false, 'ma non la si usa (#2934)');
+  assert.equal(Appunti.mittenteInUso(popup(true, false)), true);
+  assert.equal(Appunti.mittenteInUso(sito({ win: finestra({ vista: false }) })), false, 'in uso vuole anche in vista');
   assert.equal(Appunti.mittenteInVista(sito({ win: finestra({ vista: false }) })), false, 'finestra ridotta o nascosta');
   assert.equal(Appunti.mittenteInVista(sito({ tab: null })), false, 'in una finestra con le schede serve la scheda');
 });
