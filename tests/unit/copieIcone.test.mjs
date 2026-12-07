@@ -353,7 +353,7 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
   // Ancora giù al secondo tentativo: l'attesa cresce.
   ora += IconeVecchie.RIPROVA_PRIMA_MS + 1;
   await R.completa();
-  assert.deepEqual(chieste.sort(), [...attese].sort());
+  assert.deepEqual(delGuasto(), [...attese].sort());
   assert.equal((await voce('g1')).iconaTentativi, 2);
   assert.equal((await voce('g1')).iconaRiprova, ora + 4 * IconeVecchie.RIPROVA_PRIMA_MS);
 
