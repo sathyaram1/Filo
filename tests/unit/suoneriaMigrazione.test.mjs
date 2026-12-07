@@ -50,9 +50,6 @@ test('chi ha salvato un\'impostazione qualsiasi con la versione di prima trova i
   assert.equal(d.dati[K.SETTINGS].theme, 'dark', 'le altre impostazioni restano');
   assert.equal(d.dati[M.SEGNO], true);
   assert.deepEqual(d.scritte.map((s) => s.via), ['migrazione'], 'la scrittura passa dal registro come migrazione');
-  // E le pagine lo leggono così: getSettings sul file migrato.
-  const letto = globalThis.SN_STORAGE ? null : null;
-  assert.equal(letto, null);
 
   // Dopo, una «Standard» è una scelta: al riavvio resta.
   d.dati[K.SETTINGS] = { ...d.dati[K.SETTINGS], timerRingtone: 'default' };
