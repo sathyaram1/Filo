@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
-const NOMI = ['altrove-icona.test', 'altrove-link.test', 'portale-rifiuto.test', 'portale-intercetta.test', 'login.portale-wifi.test'];
+const NOMI = ['altrove-icona.test', 'altrove-link.test', 'portale-rifiuto.test', 'portale-intercetta.test', 'login.portale-wifi.test', 'altrove-bloccata.test'];
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC', 'base64');
 
 async function sitiFinti() {
