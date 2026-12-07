@@ -277,10 +277,8 @@
   // sa cosa ci ha unito (di prima dei pezzi) non si tocca niente. Torna gli id delle nascoste.
   async function hideLesson(lezione, { fonti = [] } = {}) {
     if (!lezione || typeof lezione.text !== 'string') return [];
-    const daRiordinare = (await getLessonsBuffer()).find((l) => l && l.ts === lezione.ts && l.text === lezione.text);
-    const sue = await righeDellaLezione(lezione);
+    const { daRiordinare, sue, erede: e } = await postiDellaLezione(lezione, fonti);
     if (!daRiordinare && !sue.length) {
-      const e = await erede(lezione.text, fonti);
       const id = e ? await hideLine(e) : null;
       return id ? [id] : [];
     }
