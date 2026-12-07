@@ -415,6 +415,8 @@ test('una finestra invece dello schermo intero; il file salvato si apre col clic
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
     const fonte = '#fonti .fonte[data-tipo="finestra"][title="Finestra da registrare"]';
+    await p.waitForTimeout(3000);
+    console.log('DIAG', await p.evaluate(() => [...document.querySelectorAll('#fonti .fonte')].map((b) => `${b.dataset.tipo}|${b.title}`).join(' ; ')), await app.evaluate(() => JSON.stringify(globalThis.__reg._perProve.stato())));
     await expect(p.locator(fonte)).toHaveCount(1, { timeout: 15_000 });
     await registraTreSecondi(app, p, { fonte });
     await p.locator('#scelte .scelta[data-traccia="microfono"]').click();
