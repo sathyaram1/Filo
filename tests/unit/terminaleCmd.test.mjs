@@ -204,17 +204,23 @@ test('con l\'eco spento cmd non mostra il prompt: il terminale della dashboard r
   assert.equal(uscita.testo.trim(), 'ciao');
 });
 
-// Una shell si ferma anche quando taskkill non parte (PATH senza System32) o non riesce.
+// Una shell occupata da un comando lungo si ferma anche quando taskkill non parte (PATH senza System32) o non riesce:
+// a stdin chiuso non uscirebbe, e il comando non finirebbe mai.
 async function terminaleChiuso(taskkill) {
-  const uscita = await conCmdFinto(() => new Promise((resolve, reject) => {
+  const visto = await conCmdFinto(() => new Promise((resolve, reject) => {
     const sessione = S.createSession({ shell: 'cmd', cwd: TMP });
     const scade = setTimeout(() => reject(new Error('il terminale con cmd non ha mai risposto')), ATTESA);
-    sessione.exec('echo ciao', {
-      onExit: ({ code }) => { clearTimeout(scade); sessione.kill(); resolve(code); },
+    let testo = '';
+    sessione.exec('pausa', {
+      onData: ({ chunk }) => {
+        testo += chunk;
+        if (!testo.includes('occupato')) return;
+        clearTimeout(scade); sessione.kill(); resolve(testo.trim());
+      },
       onError: ({ message }) => { clearTimeout(scade); reject(new Error(message)); },
     });
   }), { taskkill });
-  assert.equal(uscita, 0);
+  assert.equal(visto, 'occupato');
 }
 
 async function comandoScaduto(taskkill) {
