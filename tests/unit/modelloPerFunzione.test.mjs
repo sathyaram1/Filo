@@ -88,10 +88,10 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
     assert.match(caro.costo, /^Costa di più di quello che usa adesso \(«deepseek»\)/);
     const economico = await verificaCambio({ action: A.FILO_CHAT, refs: ['flash'] }, { Defaults });
     assert.match(economico.costo, /^Costa di meno di quello che usa adesso \(«deepseek»\)/);
-    // Un nome che il registro predefinito non ha: rifiuto, e al modello l'elenco giusto.
+    // Un nome che il registro predefinito non ha: rifiuto con l'elenco giusto, la stessa frase della riga della pagina.
     const ignoto = await verificaCambio({ action: A.FILO_CHAT, refs: ['gpt9'] }, { Defaults });
-    assert.match(ignoto.rifiuto, /non è fra i modelli predefiniti/);
-    assert.match(ignoto.perModello, /kimi, deepseek, flash/);
+    assert.equal(ignoto.rifiuto, C.rifiutoNomiIgnoti('gpt9', REG, 'fra i modelli predefiniti'));
+    assert.match(ignoto.rifiuto, /«gpt9» non è fra i modelli predefiniti: ci sono kimi, deepseek, flash/);
     // Niente da riportare al predefinito.
     assert.match((await verificaCambio({ action: A.FILO_CHAT, refs: [] }, { Defaults })).rifiuto, /usa già il modello predefinito/);
   });
