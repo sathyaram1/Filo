@@ -353,18 +353,18 @@
     },
     // Il nome è quello della carta toccata davvero (#870): a sinistra lo dice l'esito, a destra lo si risolve come il
     // main. Le parole del modello da sole ingannano: «l'avviso del documento» contiene un nome dell'Editor.
-    CARTA_HOME: (a) => {
-      const riga = rigaCartaHome(a);
-      const coda = codaNelPiu(a._output);
-      return coda.length ? aPezzi(riga.icon, [...(riga.parti || [riga.text]), ' · ', ...coda], riga.failed ? { failed: true } : {}) : riga;
-    },
-    BARRA_SITI: (a) => {
-      const riga = rigaBarraSiti(a);
-      const coda = codaNelPiu(a._output);
-      return coda.length ? aPezzi(riga.icon, [...(riga.parti || [riga.text]), ' · ', ...coda], riga.failed ? { failed: true } : {}) : riga;
-    },
+    CARTA_HOME: (a) => conNelPiu(rigaCartaHome(a), a),
+    BARRA_SITI: (a) => conNelPiu(rigaBarraSiti(a), a),
     CANCELLA_PAGINE: (a) => {
-      const corto = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 60 ? `${x.slice(0, 59)}…` : x; };
+      const o = a._output || {};
+      const fatto = contoCancellazione(o.cancellate, o.schede, { fatto: true });
+      return { icon: '🗑', text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
+    },
+    SVUOTA_CACHE: () => ({ icon: '🧹', text: 'Cache di navigazione svuotata' }),
+    ZOOM_PAGINA: (a) => {
+      const p = Number(a._output && a._output.percentuale);
+@@TAGLIO@@
+    const corto = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 60 ? `${x.slice(0, 59)}…` : x; };
       let nome = '';
       const toccate = Array.isArray(o.tolte) && o.tolte.length ? o.tolte : (Array.isArray(o.rimesse) && o.rimesse.length ? o.rimesse : null);
       if (toccate) nome = toccate.length === 1 ? corto(toccate[0].titolo) : `${toccate.length} carte`;
