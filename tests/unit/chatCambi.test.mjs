@@ -36,7 +36,7 @@ test('la chat sa che il conto si ordina col marker, senza tabelle scritte a mano
   assert.ok(!statico.includes('rupie = INR'), 'i nomi delle valute sono tornati nella parte fissa');
   assert.ok(!statico.includes('1 mi = 1.6093 km'), 'i fattori delle unità sono tornati nella parte fissa');
   assert.ok(statico.includes('[[calc: X/<tasso> | eur da <SIGLA>]]'), 'manca la regola da valuta a euro');
-  assert.ok(statico.includes('| valuta da <SIGLA di A>]]'), 'manca la regola da euro (o da un\'altra valuta) a valuta');
+  assert.ok(statico.includes('| valuta da A]]'), 'manca la regola da euro (o da un\'altra valuta) a valuta');
   assert.ok(/web\(cerca\)/.test(statico.slice(statico.indexOf('Conti:'))), 'una valuta fuori elenco non ha una strada');
 });
 
