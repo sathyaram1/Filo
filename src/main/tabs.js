@@ -4831,7 +4831,7 @@ class TabManager {
       return { action: 'deny' };
     });
     pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine, permesso));
-    this._sbGuardaFinestrella(win, origine);
+    this._sbGuardaFinestrella(win, origine, permesso);
   }
 
   // La finestrella è una pagina del sito come una scheda: il suo menu del tasto destro sta nel suo strato (#1054), mai
