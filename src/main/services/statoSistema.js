@@ -1213,6 +1213,7 @@ globalThis.SN_SISTEMA_MAIN = api;
 module.exports = {
   ...api,
   guardiaPeriodica,
+  letturaRada,
   GUARDIA_PERIODICA_MS,
   LETTURA_RADA_MS,
   GIRO_MS,
