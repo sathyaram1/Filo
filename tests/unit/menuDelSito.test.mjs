@@ -203,6 +203,37 @@ test('un gestore unico che passa il tasto destro a un metodo del suo oggetto con
   assert.equal(Function.prototype.bind.length, 1);
 });
 
+test('uno smistamento con switch conta per quello che chiama nel ramo del tasto destro; per nome, anche da una freccia', () => {
+  class Switch {
+    handleEvent(e) { switch (e.type) { case 'contextmenu': this.apriMenu(e); break; case 'keydown': this.chiudi(e); break; } }
+    apriMenu(e) { e.preventDefault(); }
+    chiudi() {}
+  }
+  class SoloTasti {
+    handleEvent(e) { switch (e.type) { case 'contextmenu': this.annota(e); break; case 'keydown': this.chiudi(e); break; } }
+    annota(e) { this.visti = e.clientX; }
+    chiudi(e) { e.preventDefault(); }
+  }
+  finestra.apriMenuGlobale = function (e) { e.preventDefault(); };
+  const globale = function (e) { switch (e.type) { case 'contextmenu': apriMenuGlobale(e); break; } };
+  const conChi = new (class { constructor() { this.h = (e) => { const f = this['on' + e.type]; if (f) f.call(this, e); }; } })();
+  try {
+    for (const [nome, f, atteso] of [
+      ['switch su un metodo che annulla', new Switch().handleEvent.bind(new Switch()), true],
+      ['switch come oggetto', new Switch(), true],
+      ['switch che annulla solo sui tasti', new SoloTasti(), false],
+      ['switch su una funzione globale', globale, true],
+      ['freccia che smista per nome', conChi.h, true],
+    ]) {
+      iscrivi(f);
+      assert.equal(ascolta(), atteso, nome);
+      iscrivi(f, true);
+    }
+  } finally {
+    pulisci();
+  }
+});
+
 // Per ultima: il punto segnato (qui la finestra stessa) resta segnato fino al prossimo caricamento.
 test('chi ascoltava e non ha mostrato niente lì non conta più, e il segreto non lo indovina chi non lo sa', () => {
   const f = () => {};
