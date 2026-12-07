@@ -24,6 +24,7 @@ async function apriServer(biscotti = []) {
         <a id="pdf" href="/report.pdf">Scarica il report</a></body></html>`);
       return;
     }
+    biscotti.push(String(req.headers.cookie || ''));
     const exe = !nome.endsWith('.pdf');
     res.writeHead(200, {
       'Content-Type': exe ? 'application/octet-stream' : 'application/pdf',
