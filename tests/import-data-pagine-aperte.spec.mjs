@@ -66,8 +66,6 @@ test('la chat del mazzo aperto e quella di un altro mazzo mostrano i messaggi de
   } });
 
   await mazzi.bringToFront();
-  await mazzi.waitForTimeout(2000);
-  console.log('DEBUG', JSON.stringify(await leggi(app, 'deckChats')), await mazzi.evaluate(() => [location.href, document.getElementById('screenBuilder').hidden, document.querySelectorAll('.dk-msg').length]).catch((e) => String(e).slice(0, 400)));
   await expect(mazzi.locator('.dk-msg-user')).toHaveText(['la mia domanda', 'domanda dal backup'], { timeout: 10_000 });
   await mazzi.screenshot({ path: 'tests/.shots/import-pagine-aperte-chat-mazzo.png' });
   await mazzi.evaluate((id) => { location.hash = `#/deck/${id}`; }, altro);
