@@ -1244,6 +1244,8 @@
         return !!(built && !built.rifiuto && built.allenta);
       },
       dove: (a) => { const built = prefBuilt(a); return (built && built.dove) || ''; },
+      // Il setter legge chiave e valore in ogni forma (false, «spento», off): due proposte che scrivono lo stesso sono una.
+      modifica: (a) => { const built = prefBuilt(a); return built && !built.rifiuto ? built : null; },
       // Un setter che vuole sempre l'OK (`chiede` in preferences.js) sta fuori dal perimetro: un clic, a ogni livello.
       perimetro: (a) => {
         if (a && a._invariato) return true;
@@ -2080,6 +2082,22 @@
   function describeDone(action) {
     return piatto(describeDoneParts(action));
   }
+
+  // Cosa cambierebbe l'azione, non come l'ha scritta il modello (#2796.2): la `modifica` del registro se la voce la
+  // dichiara, se no i campi del modello. I campi del main (`_`) restano fuori, e le chiavi in ordine.
+  function firmaModifica(action) {
+    const a = action && typeof action === 'object' ? action : {};
+    const type = String(a.type || '').toUpperCase();
+    const entry = REGISTRY[type];
+    let m = null;
+    try { m = entry && typeof entry.modifica === 'function' ? entry.modifica(a) : null; } catch (_) { m = null; }
+    const ordinato = (v) => {
+      if (Array.isArray(v)) return v.map(ordinato);
+      if (!v || typeof v !== 'object') return v;
+      return Object.fromEntries(Object.keys(v).filter((k) => !k.startsWith('_') && typeof v[k] !== 'function').sort().map((k) => [k, ordinato(v[k])]));
+    };
+    try { return `${type}::${m ? 'modifica' : 'azione'}::${JSON.stringify(ordinato(m || a))}`; } catch (_) { return `${type}::?`; }
+  }
   // La stessa a pezzi, come `describeParts`: il bottone dopo l'OK la disegna coi riquadri (#2648.1).
   function describeDoneParts(action) {
     if (!action || typeof action !== 'object') return [];
@@ -2135,5 +2153,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, piatto, describeDone, describeDoneParts, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
+  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

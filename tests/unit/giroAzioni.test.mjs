@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['cmdClassify', 'actionLevels', 'guardianoStatico', 'urlExfil']) require(join(ROOT, 'src', 'shared', `${f}.js`));
+for (const f of ['tabColor', 'constants', 'preferences', 'cmdClassify', 'actionLevels', 'guardianoStatico', 'urlExfil']) require(join(ROOT, 'src', 'shared', `${f}.js`));
 const { eseguiGiro } = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
 const L = globalThis.SN_ACTION_LEVELS;
 const X = globalThis.SN_URL_EXFIL;
@@ -92,10 +92,11 @@ test('fermato dall\'utente: le azioni non ancora partite non partono, quelle par
   assert.ok(!diario.includes('parte imposta'));
 });
 
-// #2796.1 — la stessa proposta riproposta mentre aspetta l'OK non riparte e non si rimostra; un giro di sole copie chiude.
-test('una proposta già in attesa non riparte, anche se la copia arriva nello stesso giro, e un giro di sole copie chiude', async () => {
+// #2796.1, #2796.2 — una modifica riproposta mentre aspetta l'OK, in qualunque forma, non riparte e non si rimostra; un giro
+// che non porta niente di nuovo chiude. I passi sono quelli che usa la chat (proposte.passi), con la firma della chat.
+function giroConProposte() {
   const P = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
-  const proposte = P.proposteInAttesa((a) => JSON.stringify([a.type, a.chiave, a.valore]));
+  const proposte = P.proposteInAttesa(L.firmaModifica);
   const partite = [];
   // `insieme`: partono tutte prima di ogni esito, come le letture di fila.
   const giro = async (azioni, { insieme = false } = {}) => {
@@ -103,26 +104,63 @@ test('una proposta già in attesa non riparte, anche se la copia arriva nello st
     await eseguiGiro(azioni, {
       ...opzioni(insieme ? { lettura: () => true } : {}),
       contesto: [],
-      avvia: async (a) => {
-        if (proposte.giaInAttesa(a)) return P.RIPETUTA;
-        partite.push(a.id);
-        return { executed: false, kept: true, needsConfirm: 2 };
-      },
-      dopo: async (a, esito) => { esiti.push({ action: a, res: proposte.ripetuta(a, esito) ? P.RIPETUTA : esito }); },
+      ...proposte.passi({
+        avvia: async (a) => {
+          partite.push(a._callId);
+          if (a.type === 'LEGGI_IMPOSTAZIONI') return { executed: true, kept: false, output: { voci: [a._letto || 'Installa gli aggiornamenti da solo: acceso'] } };
+          return { executed: false, kept: true, needsConfirm: 2 };
+        },
+        dopo: async (a, res) => { esiti.push({ action: a, res }); },
+        ritira: async (a, res) => { esiti.push({ action: a, res, ritirata: true }); },
+      }),
     });
     return esiti;
   };
-  const spegni = (id) => ({ id, type: 'IMPOSTA_PREFERENZA', chiave: 'aggiornamenti_automatici', valore: 'spento', _callId: id });
+  const senzaNovita = (esiti) => proposte.senzaNovita(esiti, (e) => JSON.stringify(e.res.output || null));
+  return { P, giro, partite, senzaNovita };
+}
+// Come arrivano dalla chat: gli argomenti del modello, il tipo e l'id della chiamata (`_callId`, fuori dalla firma).
+const spegni = (id, valore = 'spento') => ({ type: 'IMPOSTA_PREFERENZA', chiave: 'aggiornamenti_automatici', valore, _callId: id });
+const leggi = (id, extra = {}) => ({ type: 'LEGGI_IMPOSTAZIONI', cerca: 'aggiornamenti', _callId: id, ...extra });
+
+test('una proposta già in attesa non riparte, anche se la copia arriva nello stesso giro, e un giro di sole copie chiude', async () => {
+  const { P, giro, partite, senzaNovita } = giroConProposte();
   const primo = await giro([spegni('a1'), spegni('a2')], { insieme: true });
-  assert.deepEqual(primo.map((e) => !!e.res.ripetuta), [false, true], 'la copia nello stesso giro è riconosciuta dopo l\'esito');
-  assert.equal(P.soloRipetute(primo), false);
+  assert.deepEqual(primo.map((e) => !!e.ritirata), [false, true], 'la copia partita insieme è riconosciuta dal suo esito');
+  assert.equal(senzaNovita(primo), false, 'la prima proposta è nuova');
   assert.equal(P.chiudeIlTurno(primo), true, 'una proposta e la sua copia: il turno non ha niente da aggiungere');
   const secondo = await giro([spegni('b1')]);
-  assert.equal(P.soloRipetute(secondo), true);
-  const misto = await giro([spegni('c1'), { ...spegni('c2'), valore: 'acceso' }]);
-  assert.equal(P.soloRipetute(misto), false, 'una proposta diversa è nuova');
+  assert.equal(senzaNovita(secondo), true);
+  const misto = await giro([spegni('c1'), spegni('c2', 'acceso')]);
+  assert.equal(senzaNovita(misto), false, 'una proposta diversa è nuova');
   assert.deepEqual(partite, ['a1', 'a2', 'c2'], 'le copie viste prima di partire non partono');
-  assert.equal(P.soloRipetute([]), false);
+  assert.equal(senzaNovita([]), false);
+});
+
+test('la stessa modifica scritta in un\'altra forma è la stessa proposta', async () => {
+  const { giro, partite, senzaNovita } = giroConProposte();
+  await giro([spegni('a', false)]);
+  for (const [id, forma] of [['b', 'false'], ['c', 'spento'], ['d', 'off'], ['e', ' Spento ']]) {
+    const esiti = await giro([spegni(id, forma)]);
+    assert.equal(esiti[0].ritirata, true, `«${forma}» è la stessa modifica di false`);
+    assert.equal(senzaNovita(esiti), true);
+  }
+  const altroNome = await giro([{ type: 'IMPOSTA_PREFERENZA', key: 'aggiornamenti_automatici', value: 'no', _callId: 'f' }]);
+  assert.equal(altroNome[0].ritirata, true, 'anche coi nomi dei campi in inglese');
+  assert.deepEqual(partite, ['a']);
+  assert.notEqual(L.firmaModifica(spegni('x', false)), L.firmaModifica(spegni('y', true)), 'acceso e spento sono due modifiche');
+  // Fuori dal registro delle modifiche vale l'azione scritta, senza i campi del main.
+  assert.equal(L.firmaModifica({ type: 'CHIUDI_SCHEDE', quali: 'a', _targetIds: [1] }), L.firmaModifica({ quali: 'a', type: 'CHIUDI_SCHEDE' }));
+  assert.notEqual(L.firmaModifica({ type: 'CHIUDI_SCHEDE', quali: 'a' }), L.firmaModifica({ type: 'CHIUDI_SCHEDE', quali: 'b' }));
+});
+
+test('un giro che ripete la proposta in attesa e una lettura con lo stesso esito chiude; con un esito nuovo no', async () => {
+  const { giro, senzaNovita } = giroConProposte();
+  assert.equal(senzaNovita(await giro([leggi('l1'), spegni('c1', false)])), false, 'primo giro: tutto nuovo');
+  assert.equal(senzaNovita(await giro([leggi('l2'), spegni('c2', 'false')])), true, 'stessa lettura, stesso esito, stessa modifica');
+  assert.equal(senzaNovita(await giro([leggi('l3', { _letto: 'cambiata' }), spegni('c3')])), false, 'la lettura ha dato un esito nuovo');
+  assert.equal(senzaNovita(await giro([leggi('l4', { cerca: 'tema' }), spegni('c4')])), false, 'una lettura mai fatta è nuova');
+  assert.equal(senzaNovita(await giro([leggi('l5')])), false, 'senza una proposta ripetuta la regola non vale');
 });
 
 test('le letture del giro sono quelle del registro', () => {

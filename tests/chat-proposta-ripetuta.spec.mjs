@@ -51,3 +51,57 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   await clickConfirm(page, 'danger');
   await expect.poll(() => automatici(app), { timeout: 10_000 }).toBe(false);
 });
+
+// #2796.2 — la ripetizione che non è una copia esatta e sola: un'altra forma del valore, una lettura rifatta accanto, o
+// la copia nella stessa risposta. In tutti i casi una richiesta sola in chat e il turno chiuso al più al secondo giro.
+const proposta = (id, valore) => ({ id, name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'aggiornamenti_automatici', valore }) });
+const leggi = (id) => ({ id, name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify({ cerca: 'aggiornamenti' }) });
+
+async function turno(app, giri) {
+  const page = await home(app);
+  await livelloAutonomia(app, 'conservativo');
+  const prima = await automatici(app);
+  await modelloFinto(app, giri);
+  const inizio = Date.now();
+  await chiedi(page, 'non aggiornarti da solo');
+  await expect(page.locator('.dash-bubble-filo').last()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 60_000 });
+  const ms = Date.now() - inizio;
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Mi sono fermato' })).toHaveCount(0);
+  const bottoni = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: 'Filo vuole impostare' });
+  await expect(bottoni).toHaveCount(1);
+  await expect(bottoni.first()).toContainText('Installa gli aggiornamenti da solo');
+  expect(await automatici(app), 'niente è cambiato prima dell\'OK').toBe(prima);
+  return { page, ms, chiamate: (await chiamateAlModello(app)).length };
+}
+
+test('la stessa modifica col valore scritto ogni volta in un\'altra forma: un pulsante, due chiamate', async ({ app }) => {
+  test.setTimeout(120_000);
+  const forme = [false, 'false', 'spento', 'off'];
+  const r = await turno(app, Array.from({ length: 60 }, (_, i) => ({ text: FRASE, toolCalls: [proposta(`f${i}`, forme[i % forme.length])] })));
+  console.log(`[misura] turno con la proposta in altre forme: ${r.ms} ms`);
+  expect(r.chiamate, 'il giro con la stessa modifica in un\'altra forma chiude il turno').toBe(2);
+  await expect(r.page.locator('.dash-bubble-filo', { hasText: FRASE }).last()).toBeVisible();
+});
+
+test('la proposta insieme alla stessa lettura a ogni giro: il turno si chiude al secondo giro', async ({ app }) => {
+  test.setTimeout(120_000);
+  const r = await turno(app, [{ text: FRASE, toolCalls: [leggi('l1'), proposta('c1', false)] }]);
+  console.log(`[misura] turno con lettura e proposta ripetute: ${r.ms} ms`);
+  expect(r.chiamate, 'un giro senza niente di nuovo chiude il turno').toBe(2);
+  await expect(r.page.locator('.dash-bubble-filo', { hasText: FRASE }).last()).toBeVisible();
+});
+
+test('la stessa proposta più volte nella stessa risposta: un pulsante, un nodo nel diario', async ({ app }) => {
+  test.setTimeout(120_000);
+  const r = await turno(app, [
+    { text: FRASE, toolCalls: [proposta('d1', 'spento'), proposta('d2', 'off'), proposta('d3', 'spento')] },
+    { text: 'Ti ho chiesto conferma: il pulsante è qui sopra.' },
+  ]);
+  expect(r.chiamate, 'una proposta e la sua copia: il modello riparte una volta per rispondere').toBeLessThanOrEqual(2);
+  const nodi = r.page.locator('.dash-activity-seg-label');
+  await expect(nodi).toHaveCount(1);
+  await expect(nodi.first()).toContainText('Conferma chiesta');
+  await expect(r.page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
+  await r.page.screenshot({ path: 'tests/.shots/chat-proposta-ripetuta-stessa-risposta.png' });
+});
