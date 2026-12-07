@@ -102,10 +102,68 @@
     if (!el || el.nodeType !== 1) return '';
     const etichetta = el.getAttribute('aria-label') || el.getAttribute('title') || '';
     const img = el.querySelector && el.querySelector('img[alt]');
-    const testo = etichetta || String(el.innerText || el.textContent || '').trim() || (img && img.alt) || '';
+    let testo = etichetta || String(el.innerText || el.textContent || '').trim() || (img && img.alt) || '';
+    // Un riquadro incorporato non ha testo suo: lo dice il sito che mostra.
+    if (!testo && INCORPORATO.test(el.tagName)) {
+      try { testo = `Riquadro di ${new URL(el.getAttribute('src') || el.getAttribute('data') || '', document.baseURI).hostname}`; } catch (_) {}
+      if (/^Riquadro di $/.test(testo)) testo = '';
+    }
     return testo.replace(/\s+/g, ' ').trim().slice(0, 60);
   }
 
-  global.SN_RIQUADRO_DA_NASCONDERE = { scegli, selettore, nota };
+  // Il riquadro incorporato nel punto (x, y) della pagina, dove l'utente ha usato il tasto destro dentro di lui.
+  const INCORPORATO = /^(IFRAME|FRAME|EMBED|OBJECT)$/;
+  function incorporatoNelPunto(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || typeof document === 'undefined') return null;
+    let sotto = [];
+    try { sotto = document.elementsFromPoint(x, y); } catch (_) { return null; }
+    return sotto.find((el) => INCORPORATO.test(el.tagName)) || null;
+  }
+
+  // I riquadri che si riconoscono dal testo (#1813.1): fra quelli del selettore senza posizione, solo chi ha quel testo.
+  // Il confronto ignora spazi e maiuscole: a riquadro già nascosto o con un altro a capo il testo letto cambia forma.
+  const chiave = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
+  let regole = [];
+  const nascosti = new Map();
+  let osservatore = null;
+  let inCoda = false;
+  function applica() {
+    inCoda = false;
+    for (const r of regole) {
+      let tutti = [];
+      try { tutti = document.querySelectorAll(r.selettore); } catch (_) { continue; }
+      for (const el of tutti) {
+        if (nascosti.has(el) || chiave(nota(el)) !== r.chiave) continue;
+        nascosti.set(el, [el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')]);
+        el.style.setProperty('display', 'none', 'important');
+      }
+    }
+  }
+  function pianifica() {
+    if (inCoda) return;
+    inCoda = true;
+    // Prima del disegno se la pagina si vede; una scheda dietro non ha fotogrammi.
+    if (document.visibilityState === 'visible' && typeof requestAnimationFrame === 'function') requestAnimationFrame(applica);
+    else setTimeout(applica, 100);
+  }
+  function nascondiPerTesto(nuove) {
+    if (typeof document === 'undefined') return;
+    for (const [el, [v, p]] of nascosti) {
+      if (v) el.style.setProperty('display', v, p); else el.style.removeProperty('display');
+    }
+    nascosti.clear();
+    regole = (Array.isArray(nuove) ? nuove : [])
+      .filter((r) => r && typeof r.selettore === 'string' && r.selettore && typeof r.nota === 'string' && chiave(r.nota))
+      .map((r) => ({ selettore: r.selettore, chiave: chiave(r.nota) }));
+    if (osservatore) { osservatore.disconnect(); osservatore = null; }
+    if (!regole.length) return;
+    try {
+      osservatore = new MutationObserver(pianifica);
+      osservatore.observe(document, { childList: true, subtree: true, characterData: true });
+    } catch (_) {}
+    applica();
+  }
+
+  global.SN_RIQUADRO_DA_NASCONDERE = { scegli, selettore, nota, incorporatoNelPunto, nascondiPerTesto };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_RIQUADRO_DA_NASCONDERE;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
