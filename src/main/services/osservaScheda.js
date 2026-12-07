@@ -165,11 +165,14 @@ async function giroOra(st) {
   // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
   const { attesaMs } = await opzioni();
   if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
+  const testoPrima = st.ultima;
   const rileggi = await leggiEFai(st);
   if (osservate.get(st.id) !== st) return;
-  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno o fra
-  // le due letture sì: dopo si rilegge comunque.
-  st.n = await contatore(st);
+  const conto = O().contoDopoLaLettura({
+    primaDiLeggere: st.nLetto, dopo: await contatore(st), seguito: st.seguito, stessoTesto: O().stessoTesto(testoPrima, st.ultima),
+  });
+  st.n = conto.n;
+  st.seguito = conto.seguito;
   st.primo = rileggi ? Date.now() : 0;
   st.ultimo = st.primo;
 }
