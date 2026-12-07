@@ -391,10 +391,20 @@ test('«Scarta» si annulla dallo stesso tasto e tiene tutto; lasciato andare bu
 test('una finestra invece dello schermo intero; il file salvato si apre col clic e si mostra nella cartella col tasto destro', async ({ app }) => {
   const dir = await cartellaDownload(app);
   // Una finestra da registrare, come quella di un altro programma.
-  await app.evaluate(async ({ BrowserWindow }) => {
+  await app.evaluate(async ({ BrowserWindow, app: a }) => {
     const w = new BrowserWindow({ width: 500, height: 360, show: true, title: 'Finestra da registrare', backgroundColor: '#c86432' });
     globalThis.__daRegistrare = w;
     await w.loadURL('data:text/html,<title>Finestra da registrare</title><h1>ciao</h1>');
+    // Nel contenitore X non ha un gestore delle finestre, e senza non elenca le finestre: l'elenco vero più questa.
+    const F = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'fontiSchermo.js'));
+    const id = w.getMediaSourceId();
+    globalThis.__reg._perProve.sistema({
+      fonti: async () => {
+        const { schermi, finestre } = await F.elenca({ anteprima: { width: 320, height: 180 } });
+        const mia = { id, tipo: 'finestra', nome: 'Finestra da registrare', anteprima: '', sorgente: { id, name: 'Finestra da registrare' } };
+        return [...schermi, ...finestre.filter((f) => f.id !== id), mia];
+      },
+    });
     globalThis.__aperti = [];
     globalThis.__dlVeri = { openFile: globalThis.__dl.openFile, openFolder: globalThis.__dl.openFolder };
     globalThis.__dl.openFile = (id) => { globalThis.__aperti.push(['file', id]); return { ok: true }; };
