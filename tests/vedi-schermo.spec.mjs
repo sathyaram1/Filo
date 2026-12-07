@@ -599,9 +599,12 @@ test('una finestra in incognito e una normale non si vedono le pagine dall\'assi
   expect(await app.evaluate(() => globalThis.__vs_occhio.length), 'una pagina in incognito è arrivata al modello che vede').toBe(0);
 
   // Dall'altra parte: la chat in incognito vede la sua scheda e la guarda, quella della finestra normale no.
+  // La scheda vuota della finestra in incognito l'ha presa la pagina aperta: la home è una scheda nuova.
   await app.evaluate(({ BrowserWindow }, id) => {
     const tm = BrowserWindow.fromId(id)._filoTabs;
-    tm.activate(tm.tabs.find((t) => /^filo:\/\/newtab/.test(String(t.url))).id);
+    const home = tm.tabs.find((t) => /^filo:\/\/newtab/.test(String(t.url)));
+    const nuova = home ? home.id : tm.openTab('filo://newtab/', { allowDuplicate: true });
+    tm.activate((nuova && nuova.id) || nuova);
   }, idInc);
   await chatFinta(app, [vedi('w1'), vedi('w2', { finestra: 'Ricetta normale' }), vedi('w3', { finestra: 'Diagnosi segreta' }), { text: 'FINE-INCOGNITO' }], { acceso: false });
   const wcInc = await app.evaluate(({ BrowserWindow }, id) => {
