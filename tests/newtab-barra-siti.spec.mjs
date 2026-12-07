@@ -487,7 +487,6 @@ const ultimoEsito = async (app) => {
   return String(t && t.content);
 };
 async function aParoleNelPiu(app, nome, chiamata, spinta, titolo) {
-  {
     const page = await conCollegamenti(app, PIENI);
     await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0, { timeout: 10_000 });
     await modelloFinto(app, [{ toolCalls: [{ id: 'c1', ...chiamata }] }, { text: 'Fatto.' }]);
