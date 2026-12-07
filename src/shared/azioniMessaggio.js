@@ -123,7 +123,7 @@
       t.dataset.etichetta = etichetta;
       t.setAttribute('aria-label', etichetta);
       t.innerHTML = icona(ok === true ? 'check' : 'copy');
-      if (ok != null) t._timer = setTimeout(() => esito(t, null), COPIATO_MS);
+      if (ok != null) t._timer = setTimeout(() => esito(t, null), global.SN_AVVISI.tempoConferma());
     }
     // `fissata`: la selezione di quando si è aperto il menu, che il clic sulla voce può aver già spento.
     async function fai(azione, m, t = null, fissata = null) {
