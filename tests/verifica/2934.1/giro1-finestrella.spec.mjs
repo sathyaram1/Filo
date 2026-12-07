@@ -41,13 +41,21 @@ const tastiArrivatiAlSito = (app, marca) => app.evaluate(async ({ BrowserWindow 
   return w.webContents.executeJavaScript('window.__tasti');
 }, marca);
 
-const vociDelMenu = (app, id) => app.evaluate(({ Menu, BrowserWindow }, x) => {
-  const scendi = (voci) => { for (const v of voci) { if (v.id === x || v.label === x) return v; const s = v.submenu && scendi(v.submenu.items); if (s) return s; } return null; };
-  const v = scendi(Menu.getApplicationMenu().items);
-  const f = BrowserWindow.getFocusedWindow();
-  v.click(undefined, f, f && f.webContents);
-  return !!v;
-}, id);
+// La voce cliccata nella barra dei menu della finestrella: è lei la finestra a fuoco.
+async function vociDelMenu(app, id, marca) {
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, m) => {
+    const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && String(x.webContents.getURL()).includes(`client_id=${m}`));
+    w.focus();
+    return BrowserWindow.getFocusedWindow() === w;
+  }, marca), { timeout: 5000, message: 'la finestrella deve essere davanti' }).toBe(true);
+  return app.evaluate(({ Menu, BrowserWindow }, x) => {
+    const scendi = (voci) => { for (const v of voci) { if (v.id === x || v.label === x) return v; const s = v.submenu && scendi(v.submenu.items); if (s) return s; } return null; };
+    const v = scendi(Menu.getApplicationMenu().items);
+    const f = BrowserWindow.getFocusedWindow();
+    v.click(undefined, f, f && f.webContents);
+    return !!v;
+  }, id);
+}
 
 // Lo stato delle finestre con schede: Aiuto aperto sulla scheda davanti, barra laterale aperta.
 const finestre = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
