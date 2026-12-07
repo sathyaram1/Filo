@@ -7,8 +7,7 @@ const require = createRequire(import.meta.url);
 
 test('r3 la riga delle Novità sui cambi non ha uno spazio prima della virgola', () => {
   require('../../../src/shared/patchNotes.js');
-  const versioni = globalThis.SN_PATCH_NOTES || globalThis.SN_PATCHNOTES;
-  const testo = JSON.stringify(versioni);
+  const testo = JSON.stringify(globalThis.SN_PATCH_NOTES.NOTES);
   const riga = (testo.match(/Quando Filo non riesce a scaricare i cambi del giorno[^"]*/) || [''])[0];
   expect(riga).toContain('tre biglietti');
   expect(riga).not.toMatch(/ ,/);
