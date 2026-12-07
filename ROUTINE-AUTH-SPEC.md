@@ -801,16 +801,20 @@ e la prova la dichiarava lui al server. Adesso:
   registro la riga `FILO-UNIT-FUSIONE` con i due sha interi e un esito che dice
   la stessa cosa della conclusione. Una corsa accesa da una spinta, o con
   un'altra coppia, non decide niente;
-- **la fila** (#2953): le pratiche in attesa stanno in fila per attesa. La
+- **la fila** (#2953): le pratiche in attesa stanno in fila per verdetto di
+  sicurezza (chi rientra dal recupero non perde il posto, #2953.1). La
   prima prova su main; ognuna dopo prova sulla fusione di prova della
   precedente (un commit su un ramo usa-e-getta `prova-fusione/fila-…`, coi
-  genitori controllati, che il giro toglie quando nessuna prova lo usa più).
+  genitori controllati, che il giro toglie quando nessuna prova lo usa più),
+  col registro delle novità unito come lo uniscono la prova e la fusione vera.
   Quando le precedenti si fondono, main arriva a quella base con lo stesso
   contenuto: stesso albero e genitori equivalenti a ogni passo, fino a un
   commit comune. Allora la fusione del ramo su main ha lo stesso risultato di
   quella provata, e la prova vale per main: nello stesso giro si fondono tutte
-  quelle pronte. Un contenuto diverso (per esempio il registro delle novità
-  unito dal server) non vale, e la prova si rifà. Prima ogni fusione rendeva
+  quelle pronte. Main si rilegge dopo ogni fusione chiesta, anche quella di un
+  lavoro server che aspetta la sua suite. Un contenuto diverso non vale, e la
+  prova si rifà. Le pratiche oltre gli otto posti del giro restano segnate come
+  seguite, e il recupero non le prende. Prima ogni fusione rendeva
   vecchie le prove delle altre: una fusione ogni due giri. Un lavoro server
   col verde dell'app che aspetta il suo cancello tiene il posto in testa alla
   fila per al più 45 minuti (#2979): chi viene dopo prova sulla sua fusione di
