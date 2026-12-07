@@ -248,10 +248,9 @@ test('un marker mai chiuso si prende solo la sua espressione', () => {
   }
   // In streaming il resto che è già arrivato si vede subito, non come «…».
   assert.equal(risolvi('Costa [[calc: 3000/100 | eur €. Il pulsante', { streaming: true }), 'Costa — €. Il pulsante');
-  // Una coda lunghissima di cifre non blocca la pagina.
-  const inizio = Date.now();
-  risolvi(`x [[calc: ${'1,2.'.repeat(5000)}é`, { streaming: true });
-  assert.ok(Date.now() - inizio < 500, `${Date.now() - inizio} ms`);
+  // Una coda lunghissima di cifre non blocca la pagina: una regex che torna indietro in modo esponenziale non finirebbe.
+  const c = costoInUnita(() => risolvi(`x [[calc: ${'1,2.'.repeat(5000)}é`, { streaming: true }), { tetto: 20 });
+  assert.ok(c.entro, c.come);
 });
 
 test('una conversione coi cambi di riserva lo dice accanto al risultato', () => {
