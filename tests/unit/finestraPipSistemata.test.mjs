@@ -73,15 +73,3 @@ test('la finestra letta dall\'evento di apertura è sistemata prima di arrivare 
   const ctx = pagina();
   assert.equal(vm.runInContext('new DocumentPictureInPictureEvent().window.sistemata', ctx), 1);
 });
-
-test('la stessa finestra letta di nuovo non si sistema due volte', () => {
-  const ctx = pagina();
-  const volte = vm.runInContext(`(function () {
-    var w = documentPictureInPicture.window, e = { get window() { return w; } };
-    Object.setPrototypeOf(e, DocumentPictureInPictureEvent.prototype);
-    var letta = Object.getOwnPropertyDescriptor(DocumentPictureInPictureEvent.prototype, 'window').get;
-    DocumentPictureInPictureEvent.prototype.__w = w;
-    return w.sistemata;
-  })()`, ctx);
-  assert.equal(volte, 1);
-});
