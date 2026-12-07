@@ -32,6 +32,7 @@
         { testo: 'Altre frasi comuni col conteggio dei tuoi file partono subito invece di chiederti «conferma»: col numero messo in un modello di frase, con un elenco che si riempie una cartella alla volta, o contando prima Download e poi Documenti.', segnalazione: 1799 },
         { testo: 'Su Linux, quando chiedi a Filo di guardare lo schermo, lo trova ogni volta e il riquadro per dargli l\'OK arriva subito. Prima, ogni tanto, diceva che lo schermo non c\'era, dopo una decina di secondi.', segnalazione: 778 },
         { testo: 'Nella ricerca della home, se dopo il clic su un risultato il mouse trema appena, i risultati aggiornati che compaiono sotto il puntatore non ti portano altrove: il centro cambia solo quando muovi il mouse sopra l\'elenco nuovo.', segnalazione: 2821 },
+        { testo: 'Un video, un audio o un\'immagine salvati dal tasto destro che ti avevano detto «Scaricamento avviato» a fine corsa ti dicono «Scaricato», con «Apri file», nello stesso avviso, invece di lasciarlo lì accanto a un secondo messaggio.', segnalazione: 941 },
       ],
     },
     {
