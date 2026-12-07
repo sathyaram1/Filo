@@ -41,7 +41,7 @@ async function finestraPerAgire() {
   const W = require('./window');
   const c = finestra();
   portalaDavanti(c);
-  const win = c || W.ridaiFinestraNormale();
+  const win = c || require('./shortcuts').finestraPerLaFinestrella(finestrellaDavanti());
   if (!win) return {};
   const esito = await W.quandoPronta(win);
   if (!esito || win.isDestroyed()) return {};
