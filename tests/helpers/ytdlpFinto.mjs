@@ -58,6 +58,7 @@ async function pezzo(formato, peso, nome) {
       'progress.total_bytes': caso.senzaPeso ? undefined : peso, 'info.format_id': formato, 'info.title': nome,
     })}\n`);
     await attesa(pausa);
+    await aspettaLaProva();
   }
   process.stdout.write(`${riempi(modello('download'), {
     'progress.status': 'finished', 'progress.downloaded_bytes': peso, 'progress.total_bytes': peso,
