@@ -52,9 +52,9 @@ function creaNascita({ app, sessioneDefault } = {}) {
   }
 
   // Una sessione già nata tiene il suo marchio: richiederla dentro `come` non la cambia.
-  function come(tipo, crea) {
+  function come(tipo, crea, ambito = '') {
     installa();
-    inCorso.push(tipo);
+    inCorso.push({ tipo, ambito: String(ambito || '') });
     try { return crea(); } finally { inCorso.pop(); }
   }
 
@@ -63,13 +63,16 @@ function creaNascita({ app, sessioneDefault } = {}) {
     allaNascita,
     // Servizio: apre pagine al posto dell'utente (la detonazione di Safe Browse); la sentinella tiene l'elenco.
     diServizio: (crea) => come('servizio', crea),
-    // Incognito: segue le impostazioni del profilo incognito (#754), non quelle del profilo normale.
-    diIncognito: (crea) => come('incognito', crea),
+    // Incognito: segue le impostazioni del profilo incognito (#754), non quelle del profilo normale. `finestra`: la
+    // partizione della finestra incognito a cui la sessione appartiene, anche quando è il jar di un suo sito (#777).
+    diIncognito: (crea, finestra) => come('incognito', crea, finestra),
     nate: () => [...nate],
     protezioni: () => protezioni.map((p) => p.nome),
     eNata: (ses) => nate.has(ses),
     eDiServizio: (ses) => !!ses && tipi.get(ses) === 'servizio',
     eDiIncognito: (ses) => !!ses && tipi.get(ses) === 'incognito',
+    // La finestra incognito della sessione, '' per una sessione che non è dell'incognito.
+    finestraIncognito: (ses) => (ses && tipi.get(ses) === 'incognito' && ambiti.get(ses)) || '',
   };
 }
 
