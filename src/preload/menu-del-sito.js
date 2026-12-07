@@ -157,6 +157,12 @@ function sorgenteSonda(nome) {
       try { if (tipo === 'contextmenu') togli(this == null ? window : this, f, o); } catch (e) {}
       return oRem.apply(this, arguments);
     }, oRem, 'removeEventListener');
+    // Chi lega cosa: il gestore unico legato al suo oggetto (handleEvent.bind(this)) si legge risalendo a lui.
+    Function.prototype.bind = maschera(function bind(su) {
+      var b = oLega.apply(this, arguments);
+      try { if (su && (typeof su === 'object' || typeof su === 'function')) legati.set(b, { f: this, su: su }); } catch (e) {}
+      return b;
+    }, oLega, 'bind');
     mascheraToString();
   } catch (e) {}
 
