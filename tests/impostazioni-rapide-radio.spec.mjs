@@ -13,8 +13,10 @@ const PARTENZA = {
   wifi: { acceso: true },
 };
 
-async function computerFinto(app, { negato = null } = {}) {
+async function computerFinto(app, { negato = null, elenchiFermi = false } = {}) {
   await app.evaluate(async (_, a) => {
+    // Gli elenchi rileggono anche la radio: fermi, la radio resta quella di prima della pausa.
+    const elenco = (v) => (a.elenchiFermi ? new Promise(() => {}) : Promise.resolve(v));
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
     const pc = globalThis.__pc;
