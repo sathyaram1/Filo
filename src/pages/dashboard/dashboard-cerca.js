@@ -162,6 +162,9 @@
     clearTimeout(passaggio);
     passaggio = setTimeout(() => mostra(b), 90);
   }
+  function disegnato() {
+    fermoAlDisegno = { ...(puntatore || {}) };
+  }
 
   function voce(r) {
     const b = el('button', `dash-cerca-voce dash-cerca-${r.k === 'pagina' || r.k === 'nascosta' ? r.k : 'msg'}`);
