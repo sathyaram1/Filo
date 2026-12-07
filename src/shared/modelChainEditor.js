@@ -131,9 +131,10 @@
 
   // Il perché di un modello respinto sta sotto la pillola, come l'avviso del modello che non partirebbe: dentro il
   // segmento mandava a capo il modello di riserva accanto (#1347). Ricorda di quale segmento parla.
-  function showSegMsg(box, i, reason) {
+  // `v.frase` è già una frase intera (un nome che il registro non ha, un modello che non partirebbe).
+  function showSegMsg(box, i, v) {
     box.dataset.seg = String(i);
-    box.textContent = t('caps_incompatible', reason || '');
+    box.textContent = v && v.frase ? v.frase : t('caps_incompatible', (v && v.reason) || '');
     box.hidden = false;
   }
   function clearSegMsg(box, i) {
