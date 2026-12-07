@@ -734,7 +734,7 @@ const safebrowseMethods = {
       if (url) {
         // Per il giudizio sui siti la pagina arriva dal sito della scheda che ha aperto la finestrella, non da Filo.
         const da = origine && origine._urlNavigato ? { tipo: 'link', da: origine._urlNavigato, gesto: false } : null;
-        const id = this.openTab(url, { activate: true, openedByLink: true, apriComunque: this._siteAllowedIn(origine, url), origine: da });
+        const id = this.openTab(url, { activate: true, openedByLink: true, apriComunque: this._siteAllowedIn(permesso, url), origine: da });
         const nuova = this.tabs.find((t) => t.id === id);
         if (nuova && origine) nuova._sbApertaDa = origine._urlNavigato;
       }
