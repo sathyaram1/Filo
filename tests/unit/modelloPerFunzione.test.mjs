@@ -227,7 +227,10 @@ test('#1698.1 — il verdetto di avvio: pesi aperti, crediti, e chi serve il mod
     assert.equal(Parte.frase(esclusi, 'kimi', A.FILO_CHAT), 'Con «kimi» questa funzione non parte: lo serve solo DeepInfra, che Filo esclude.');
     host = { ok: false, reason: 'mixed', excluded: ['DeepInfra'] };
     assert.equal((await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff })).ok, true);
-    assert.equal((await Parte.verdetto(kimi, { action: A.TTS, eff })).motivo, 'host');
+    assert.deepEqual(await Parte.verdetto(kimi, { action: A.TTS, eff }), { ok: false, motivo: 'host', reason: 'mixed', excluded: ['DeepInfra'] });
+    // Chi lo serve non si è saputo: si avvisa, ma chi respinge una scelta lo lascia passare.
+    host = { ok: false, reason: 'unknown', excluded: [] };
+    assert.equal((await Parte.verdetto(kimi, { action: A.TTS, eff })).incerto, true);
     // L'avviso della griglia chiede chi lo serve solo per voce e dettatura.
     host = { ok: false, reason: 'excluded', excluded: ['DeepInfra'] };
     assert.equal((await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff, hostSempre: false })).ok, true);
