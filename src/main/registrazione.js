@@ -512,6 +512,7 @@ async function salva(mio, scelta) {
   } catch (e) {
     // Quello già salvato resta; i file di lavoro restano finché il resto non è salvo, e il riquadro lascia riprovare.
     mio.fase = 'fine';
+    console.warn('[Filo] registrazione non salvata:', e && e.message ? e.message : e);
     const pieno = e && (e.code === 'ENOSPC' || e.code === 'EDQUOT');
     invia('registra:errore', { frase: pieno ? 'Non c\'è spazio sul disco per salvare: libera un po\' di spazio e riprova.' : 'Non sono riuscito a salvare: riprova.' });
     return;
