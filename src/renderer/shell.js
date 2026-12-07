@@ -2268,6 +2268,11 @@
           if (a && a.openUrl && !a.onClick) {
             return { label: a.label, onClick: () => api.tabs.openBlockedPopup(a.openUrl, a.apriComunque === true) };
           }
+          // #1824.1 — «Apri Zoom» sull'avviso di un'app chiesta da Filo: il main sa quale indirizzo, la shell solo il numero.
+          if (a && typeof a.apriApp === 'string' && !a.onClick && api.tabs.apriApp) {
+            const id = a.apriApp;
+            return { label: a.label, onClick: () => { Promise.resolve(api.tabs.apriApp(id)).catch(() => {}); } };
+          }
           // #759 — la proposta dopo un accesso: «Resta connesso» su quel sito.
           if (a && typeof a.restaConnesso === 'string' && !a.onClick && api.tabs.restaConnesso) {
             const sito = a.restaConnesso;
