@@ -84,7 +84,7 @@ async function ingrandisci(app, page, z) {
 }
 
 // Il sito ospite chiede lo schermo intero e una finestra appena il lettore gli dice che la pubblicità è saltata.
-async function ospiteIngrandito(app, openTab, testServer, suYouTube, zoom) {
+async function ospiteIngrandito(app, openTab, testServer, suYouTube, zoom, { subito = true } = {}) {
   const bersaglio = testServer.html('<title>PUBBLICITA OSPITE</title>');
   const dentro = suYouTube(testServer.html(lettore()));
   const html = `<!doctype html><title>Blog</title><body style="margin:8px"><p>articolo</p>
