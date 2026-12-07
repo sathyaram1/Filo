@@ -640,7 +640,7 @@
 
     {
       id: 'home-page', title: 'Home di Filo', category: 'pages',
-      desc: 'La pagina della nuova scheda: al centro il filo, cioè la coda della tua linea del tempo con Filo, e sotto il campo per chiedergli qualsiasi cosa; ai lati le carte. A sinistra quello che sta accadendo (timer, sveglie, scaricamenti, avvisi), a destra, in cima, la griglia delle app (le app di Filo, Impostazioni e Profilo, l’ora, la batteria e la rete) e sotto le carte che tieni tu (Editor, {se:mazzi}Mazzi, {/se}«Filo ti suggerisce», Impostazioni rapide). Memorie, App, Impostazioni e Profilo stanno anche in fondo alla barra laterale, su ogni pagina.',
+      desc: 'La pagina della nuova scheda: al centro il filo, cioè la coda della tua linea del tempo con Filo, e sotto il campo per chiedergli qualsiasi cosa; ai lati le carte. A sinistra quello che sta accadendo ({carteSinistra}), a destra, in cima, la griglia delle app (le app di Filo, Impostazioni e Profilo, l’ora, la batteria e la rete) e sotto le carte che tieni tu (Editor, {se:mazzi}Mazzi, {/se}«Filo ti suggerisce», Impostazioni rapide). Memorie, App, Impostazioni e Profilo stanno anche in fondo alla barra laterale, su ogni pagina.',
       invoke: 'Apri una nuova scheda, l\'icona Home della barra laterale, oppure indirizzo filo://newtab/.',
     },
     {
@@ -959,6 +959,12 @@
     const A = global.SN_FEEDBACK_ATTACH;
     return A ? A.NOMI_DOCUMENTI : '';
   }
+  // Le carte di sinistra della home stanno come {carteSinistra}: le nomina il catalogo della home.
+  function carteSinistra() {
+    if (!global.SN_CARTE_HOME && typeof require === 'function') require('./carteHome.js');
+    const H = global.SN_CARTE_HOME;
+    return H ? H.nomiSinistra() : '';
+  }
   function conTasti(c, aperti) {
     const out = { ...c };
     for (const k of ['desc', 'invoke', 'doesNot']) {
@@ -968,7 +974,8 @@
           (_, nome, si, no) => (aperto(aperti, nome) ? si : (no || '')))
         .replace(/\{tasto:([a-z-]+)\}/g, (_, id) => tastoInUso(id))
         .replace(/\{tetto:(elimina|rinomina)\}/g, (_, n) => tetto(n))
-        .replace(/\{tipiAllegato\}/g, tipiAllegato);
+        .replace(/\{tipiAllegato\}/g, tipiAllegato)
+        .replace(/\{carteSinistra\}/g, carteSinistra);
     }
     return out;
   }
