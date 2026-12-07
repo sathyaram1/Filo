@@ -230,10 +230,32 @@ test('un marker incalcolabile non lascia mai «[[calc:» nel testo', () => {
   // In streaming il marker che sta arrivando resta un «…», non un trattino.
   assert.equal(risolvi('sono [[calc: 3000/9', { streaming: true }), 'sono …');
   assert.equal(risolvi('sono [[calc: 3000/92 | eur]', { streaming: true }), 'sono …');
+  assert.equal(risolvi('sono [[calc: sq', { streaming: true }), 'sono …');
+});
+
+// #1801.1 — nell'Aiuto e nella chat dell'editor la risposta è JSON su una riga: un marker mai chiuso si portava via
+// il resto della frase, i pulsanti e la chiusura del JSON. Finisce dove finisce l'espressione.
+test('un marker mai chiuso si prende solo la sua espressione', () => {
+  assert.equal(risolvi('Il tè costa [[calc: 3000/100 | eur €. Il pulsante si chiama Aggiungi.'),
+    'Il tè costa — €. Il pulsante si chiama Aggiungi.');
+  assert.equal(risolvi('Sono [[calc: round(3000/92.4, 2) euro, circa.'), 'Sono — euro, circa.');
+  const json = JSON.stringify({ text: 'Il tè costa [[calc: 3000/100 | eur €. Si chiama Aggiungi.', choices: ['Sì', 'No'] });
+  assert.deepEqual(JSON.parse(risolvi(json)),
+    { text: 'Il tè costa — €. Si chiama Aggiungi.', choices: ['Sì', 'No'] });
+  for (const streaming of [false, true]) {
+    const fuori = risolvi('A [[calc: 3*4 poi B [[calc: 2+2]] C', { streaming });
+    assert.equal(fuori, 'A — poi B 4 C', `streaming ${streaming}`);
+  }
+  // In streaming il resto che è già arrivato si vede subito, non come «…».
+  assert.equal(risolvi('Costa [[calc: 3000/100 | eur €. Il pulsante', { streaming: true }), 'Costa — €. Il pulsante');
+  // Una coda lunghissima di cifre non blocca la pagina.
+  const inizio = Date.now();
+  risolvi(`x [[calc: ${'1,2.'.repeat(5000)}é`, { streaming: true });
+  assert.ok(Date.now() - inizio < 500, `${Date.now() - inizio} ms`);
 });
 
 test('una conversione coi cambi di riserva lo dice accanto al risultato', () => {
-  const stima = { cambiStimati: true };
+  const stima = { cambiStimati: [92, 1.08, 149.7, 4.0215] };
   assert.equal(risolvi('3000 rupie sono [[calc: 3000/92 | eur]] €.', stima),
     '3000 rupie sono 32,61 € (stima, cambio non aggiornato).');
   // La nota una volta sola, e non se il modello l'ha già detto.
