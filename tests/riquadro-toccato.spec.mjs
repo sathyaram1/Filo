@@ -161,38 +161,44 @@ const statoDelRiquadro = (page) => page.frames().find((f) => f.url().includes('/
   ?.evaluate(() => document.readyState).catch(() => '') ?? '';
 
 // #1726.1 — Filo arriva quando il documento c'è, non quando l'ultima risorsa è arrivata (o mai, se non arriva).
-for (const [come, ms] of [['lenta (12 secondi)', 12_000], ['che non arriva mai', 600_000]]) {
-  test(`riquadro toccato con un'immagine ${come}: il menu di Filo c'è mentre l'immagine carica`, async ({ openTab }) => {
-    test.setTimeout(60_000);
-    const sito = await sitoConRiquadro({ immagineMs: ms });
-    try {
-      const page = await openTab(sito.url);
-      await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('interactive');
-      const frame = page.frameLocator('#embed');
-      await frame.locator('#dentro').click({ button: 'right' });
-      await expect(menuDi(frame).locator('.sn-menu')).toBeVisible({ timeout: 4000 });
-      expect(await statoDelRiquadro(page), 'l\'immagine è ancora in arrivo').toBe('interactive');
-    } finally { await sito.chiudi(); }
-  });
+async function menuMentreL_immagineCarica(openTab, ms) {
+  const sito = await sitoConRiquadro({ immagineMs: ms });
+  try {
+    const page = await openTab(sito.url);
+    await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('interactive');
+    const frame = page.frameLocator('#embed');
+    await frame.locator('#dentro').click({ button: 'right' });
+    await expect(menuDi(frame).locator('.sn-menu')).toBeVisible({ timeout: 4000 });
+    expect(await statoDelRiquadro(page), 'l\'immagine è ancora in arrivo').toBe('interactive');
+  } finally { await sito.chiudi(); }
 }
+test('riquadro toccato con un\'immagine lenta (12 secondi): il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  await menuMentreL_immagineCarica(openTab, 12_000);
+});
+test('riquadro toccato con un\'immagine che non arriva mai: il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  await menuMentreL_immagineCarica(openTab, 600_000);
+});
 
 // #1726.1 — Chi ospita compila Filo da testo nel riquadro: le regole strette dei riquadri di posta ed editor non lo fermano.
-const REGOLE = {
-  'senza codice scritto come testo': "script-src 'self'",
-  'con i tipi fidati': "script-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'",
-};
-for (const [nome, csp] of Object.entries(REGOLE)) {
-  test(`riquadro toccato ${nome}: dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
-    test.setTimeout(60_000);
-    const sito = await sitoConRiquadro({ csp });
-    try {
-      const page = await openTab(sito.url);
-      await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('complete');
-      await filoNelRiquadro(app, page);
-      expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
-    } finally { await sito.chiudi(); }
-  });
+async function toccatoConRegole(app, openTab, csp) {
+  const sito = await sitoConRiquadro({ csp });
+  try {
+    const page = await openTab(sito.url);
+    await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('complete');
+    await filoNelRiquadro(app, page);
+    expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
+  } finally { await sito.chiudi(); }
 }
+test('riquadro toccato senza codice scritto come testo: dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await toccatoConRegole(app, openTab, "script-src 'self'");
+});
+test('riquadro toccato con i tipi fidati: dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await toccatoConRegole(app, openTab, "script-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'");
+});
 
 // Il riquadro toccato ne tocca uno suo, anch'esso in arrivo: Filo arriva anche lì, passando da due genitori.
 test('riquadro toccato dentro un riquadro toccato: anche il più interno ha il menu di Filo', async ({ openTab }) => {
