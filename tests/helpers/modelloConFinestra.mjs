@@ -72,6 +72,7 @@ export async function modelloConFinestra(app, {
       const tutto = testi.join('\n');
       const k = globalThis.__accettate.push(tutto) - 1;
       const piano = piani[Math.min(k, piani.length - 1)];
+      if (piano.guasto) { const e = new Error('guasto finto'); e.status = 500; throw e; }
       if (piano.finale) {
         const visti = marchi.filter((x) => tutto.includes(`MARCHIO_${x}`));
         const text = `${piano.finale} (visti: ${visti.join(', ') || 'nessuno'})`;
