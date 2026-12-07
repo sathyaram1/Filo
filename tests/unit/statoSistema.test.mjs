@@ -898,6 +898,42 @@ const avanza = async (ms) => { for (let fatto = 0; fatto < ms; fatto += 30000) {
   }
 });
 
+// #1696.1 — l'utente fermo davanti alla home vede la batteria anche in carica (Windows e Mac non hanno un file da
+// leggere), e a decidere quando leggere è la sola sorveglianza: l'attesa del suo ritorno non legge.
+test('home in vista e utente fermo: una lettura al minuto, a batteria e in carica; senza home in vista no', () => {
+  for (const piattaforma of ['win32', 'darwin']) {
+    for (const collegata of [false, true]) {
+      for (const inVista of [true, false]) {
+        const esito = simula(`
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(piattaforma)} });
+globalThis.__finestre = [{ isDestroyed: () => false, _filoTabs: { tabs: [{ id: 1, view: { webContents: { id: 7 } } }], inVista: () => ${inVista} } }];
+const S = require(MODULO);
+let letture = 0;
+let livello = 40;
+(async () => {
+  await S._perProve.usaLettore(async () => { letture += 1; return { batteria: { livello, collegata: ${collegata}, inCarica: ${collegata} }, rete: { online: true }, bluetooth: null }; });
+  S._perProve.batteriaDaFile(() => null);
+  S._perProve.sorveglianza(true);
+  S.sorveglia();
+  S._perProve.inattivita('idle');
+  S.richiedi({ chi: { id: 7, once() {} } });
+  const prima = letture;
+  livello = 75;
+  for (let i = 0; i < 10; i++) await attesa(30000);
+  console.log(JSON.stringify({ letture: letture - prima, livello: S.stato().batteria.livello, attivo: S._perProve.attivo() }));
+  process.exit(0);
+})();`);
+        const caso = `${piattaforma}, ${collegata ? 'in carica' : 'a batteria'}, home ${inVista ? 'in vista' : 'dietro'}`;
+        if (inVista) {
+          assert.ok(esito.letture >= 4 && esito.letture <= 5, `${caso}: ${esito.letture} letture in cinque minuti`);
+          assert.equal(esito.livello, 75, `${caso}: il livello resta quello di quando l'utente si è fermato`);
+        } else assert.equal(esito.letture, 0, `${caso}: ${esito.letture} letture senza nessuno che guarda`);
+        assert.equal(esito.attivo, false, `${caso}: il lettore resta addormentato`);
+      }
+    }
+  }
+});
+
 test('con un adattatore virtuale Chromium dice online a rete giù: la sorveglianza rilegge poche volte, non ogni 30 secondi', () => {
   const g = { visto: null, riletture: 0 };
   const giri = Array.from({ length: 120 }, () => L.reteDaRileggere(g, true, false));
