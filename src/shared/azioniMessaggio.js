@@ -5,7 +5,6 @@
   'use strict';
   if (global.SN_AZIONI_MESSAGGIO) return;
 
-  const COPIATO_MS = 1600;
   // Quanto della risposta citata entra nel campo: abbastanza per riconoscerla, non tanto da coprire la domanda.
   const CITA_MAX = 280;
   const icona = (nome, size = 15) => (global.SN_ICONS && typeof global.SN_ICONS[nome] === 'function' ? global.SN_ICONS[nome](size) : '');
