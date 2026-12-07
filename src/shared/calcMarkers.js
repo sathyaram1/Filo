@@ -298,7 +298,11 @@
   // proprio dove l'utente legge «€» (#724). Dopo un a capo gli orpelli non
   // valgono: lì un asterisco è un elenco, non un grassetto.
   const ORPELLI = '[*_`~()\\[\\]«»"\'“”]*';
-  const VALUTA = `(?:${SIMBOLI}|\\b(?:${SIGLE})\\b|\\b[Ee]ur[oi]\\b|\\bEURO\\b)`;
+  // Cosa vuol dire «in euro», nel testo accanto al marker e nell'unità dopo la barra: un posto solo (#1801.2).
+  const EURO = '€|\\bEUR\\b|\\b[Ee]ur[oi]?\\b|\\bEURO\\b';
+  const EURO_RE = new RegExp(EURO);
+  const UNITA_EURO_RE = new RegExp(`^(?:${EURO})$`, 'i');
+  const VALUTA = `(?:${SIMBOLI}|\\b(?:${SIGLE})\\b|${EURO})`;
   const VALUTA_DOPO = new RegExp(`^[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA}`);
   const VALUTA_PRIMA = new RegExp(`${VALUTA}[\\s\\u00A0]*${ORPELLI}[ \\t\\u00A0]*$`);
   // In streaming «non si sa ancora» dura finché dietro al marker c'è solo
