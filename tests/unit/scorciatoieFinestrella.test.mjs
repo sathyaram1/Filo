@@ -181,7 +181,7 @@ test('la scelta fatta nel box aperto da una finestrella segue la stessa regola',
   mani.chiuso();
   mani.scegli('salvaPerDopo');
   mani.scegli('schermoIntero');
-  await new Promise((r) => setTimeout(r, 4000));
+  await attesa();
   assert.deepEqual([incognito.tab.ricevuti, incognito.win._filoTabs.chiuse, incognito.win._filoTabs.schermiInteri], [[], [], 0]);
   mani.scegli('aiuto');
   await attesa();
