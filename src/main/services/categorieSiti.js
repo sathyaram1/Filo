@@ -7,7 +7,6 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const NomiSito = require('../../shared/nomiSito.js');
-const Sito = require('../../shared/stessoSito');
 require('../../shared/categorieSiti.js');
 require('../../shared/urlNav.js');
 
