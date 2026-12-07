@@ -129,13 +129,12 @@ async function apriBox(win, da = win) {
   apertoAlle = Date.now();
   const u = await caricaUsate();
   if (tocchi.fase() !== 'aperto' || win.isDestroyed()) return;
-  daDelBox = da;
   const aperto = Box.apri(win, D.ordinate(cfg, u), {
     scegli: (id) => esegui(id, da),
     assegna: (id, l) => { cambiaLettera(win, id, l).catch(() => {}); },
-    chiuso: () => { if (daDelBox === da) daDelBox = null; tocchi.chiuso(); },
+    chiuso: () => tocchi.chiuso(),
   });
-  if (!aperto) { daDelBox = null; tocchi.chiuso(); }
+  if (!aperto) tocchi.chiuso();
 }
 
 // Dal box: la lettera nuova si salva come ogni impostazione toccata a mano, e il box si ridisegna aperto. Le lettere
