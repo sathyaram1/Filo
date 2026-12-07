@@ -64,7 +64,7 @@ test('r1 la pagina d’accesso del Wi-Fi con la sua icona non spende il riprovo:
     // Accede al Wi-Fi e apre una pagina che mostra la sua icona.
     s.stato.portale = false;
     await openTab(`http://rete-tornata.test:${p}/dopo`);
-    await expect.poll(() => iconaScheda('rete-tornata\\.test/dopo'), { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => iconaScheda('rete-tornata\\.test:\\d+/dopo'), { timeout: 15_000 }).toBe(true);
     await expect.poll(async () => (await voce('attesa'))?.favicon, { timeout: 20_000, message: 'dopo l’accesso il link aspetta ancora le sue ore' })
       .toMatch(/^filo:\/\/icone\//);
   } finally {
