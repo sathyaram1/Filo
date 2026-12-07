@@ -322,6 +322,9 @@ function registerIpcHandlers() {
   ipcMain.on('filo:esc-usato', (event, giro, usato) => {
     try { require('./escAiPezziDiFilo').risposta(event.sender, Number(giro), usato === true); } catch (_) {}
   });
+  ipcMain.on('filo:pezzi-aperti', (event, aperti) => {
+    try { require('./escAiPezziDiFilo').pezzi(event.sender, event.senderFrame, aperti === true); } catch (_) {}
+  });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
   ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
