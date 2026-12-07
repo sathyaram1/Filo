@@ -19,7 +19,7 @@ const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { BrowserWindow: { getAllWindows: () => [] } };
   if (request === './broadcast') {
-    return { broadcastToFiloPages: (m) => annunci.push({ normale: m(''), incognito: m('incognito') }) };
+    return { annunciaAlLato: (incognito, messaggio) => annunci.push({ incognito, messaggio }) };
   }
   if (request === '../shim/storage') return { inIncognito: () => incognito };
   if (request === './avvisoFinestra') return { avvisoNellaFinestra: (testo, o) => avvisi.push({ testo, ...o }) };
