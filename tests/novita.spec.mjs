@@ -238,12 +238,20 @@ test('«Riga copiata» resta quanto dice il campo della durata in Preferenze', a
   await expect.poll(() => page.evaluate(() => window.SN_AVVISI.durata(2200))).toBe(4400);
   await riga(page, 'Le novità si cercano').click({ button: 'right' });
   await menuDi(page).scegli('Copia il testo');
-  const flash = page.locator('#nv-flash');
-  await expect(flash).toHaveText('Riga copiata');
-  const comparsa = Date.now();
+  // Misurata nella pagina: un poll da fuori arriva fino a un secondo in ritardo.
+  const misura = page.evaluate(() => new Promise((fatto) => {
+    const t0 = performance.now();
+    const guarda = () => {
+      const el = document.getElementById('nv-flash');
+      if (el && el.textContent === 'Riga copiata' && el.style.opacity === '0') { fatto(performance.now() - t0); return; }
+      requestAnimationFrame(guarda);
+    };
+    requestAnimationFrame(guarda);
+  }));
   await page.mouse.move(2, 2);
-  await expect.poll(() => flash.evaluate((el) => el.style.opacity), { timeout: 8_000 }).toBe('0');
-  const durata = Date.now() - comparsa;
+  await menuDi(page).scegli('Copia il testo');
+  await expect(page.locator('#nv-flash')).toHaveText('Riga copiata');
+  const durata = await misura;
   expect(durata, 'non i 3,2 s del tempo che la pagina si sceglieva da sola').toBeGreaterThan(3800);
   expect(durata).toBeLessThan(6500);
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { notifications: { durationSec: 5 } } }));
