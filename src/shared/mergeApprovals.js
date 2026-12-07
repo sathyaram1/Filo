@@ -1105,7 +1105,7 @@
     var actions = el('div', 'sn-mac-actions');
     var okBtn = el('button', 'sn-mac-btn sn-mac-btn-quiet', 'Segna come sistemata');
     okBtn.type = 'button';
-    okBtn.title = 'Toglila da qui. Non fonde e non cancella niente: dice solo che te ne sei occupato.';
+    okBtn.title = 'Toglila da qui. Non fonde e non cancella niente: dice solo che ci hai pensato tu.';
     okBtn.addEventListener('click', function () {
       okBtn.disabled = true;
       Promise.resolve(o.onDiscard ? o.onDiscard(req) : null)
