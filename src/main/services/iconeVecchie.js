@@ -157,10 +157,16 @@ function crea({
     // fuori, un portale): i tentativi non contano, e la pagina del sito non si legge, perché sarebbe quella del portale.
     let reteViva = richieste.some((g) => g.r.dato || !g.r.passeggero);
     if (!reteViva && richieste.length) {
+      const vista = Number(reteVista()) || 0;
       const lista = [...new Set([...controlli.copia, ...controlli.assente])].slice(0, MAX_CONTROLLI);
-      // Senza nessun sito di controllo non si sa: il guasto conta, perché un sito morto non si richieda ogni dieci minuti.
-      reteViva = lista.length ? false : null;
-      for (const c of lista) if (!(await chiedi([c])).passeggero) { reteViva = true; break; }
+      // Una scheda ha appena avuto la sua icona: la rete c'è. Senza controlli, o senza aver visto la rete da un giorno, non si
+      // sa: il guasto conta.
+      if (vista && adesso() - vista < RIPROVA_PRIMA_MS) reteViva = true;
+      else if (!lista.length || !vista || adesso() - vista > FIDUCIA_MS) reteViva = null;
+      else {
+        reteViva = false;
+        for (const c of lista) if (!(await chiedi([c])).passeggero) { reteViva = true; break; }
+      }
     }
 
     // Il sito che non tiene l'icona all'indirizzo chiesto dice nella sua home dove la tiene (#1273.11): una lettura per sito.
