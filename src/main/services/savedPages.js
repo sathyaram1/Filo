@@ -93,8 +93,11 @@
       return existing;
     }
 
+    // Risalvata dopo essere stata tolta, lascia le tolte e riprende il suo id: l'«Annulla» rimasto in chat la trova in lista.
+    const tolte = await listaTolte();
+    const tolta = tolte.find((p) => p.url === page.url && !pages.some((x) => x.id === p.id));
     const entry = {
-      id: uuid(),
+      id: tolta ? tolta.id : uuid(),
       url: page.url,
       title: page.title || page.url,
       favicon: icona,
