@@ -403,7 +403,7 @@
     const nuove = [];
     let prio = null;
     for (const b of bl) {
-      if (!CHIUSE.includes(scheda) && b.priorita !== prio) {
+      if (conTeste(scheda) && b.priorita !== prio) {
         prio = b.priorita;
         nuove.push(el('li', 'mg-domande-prio', PRIORITA_PLURALE[prio] || 'Senza priorità'));
       }
