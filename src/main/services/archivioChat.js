@@ -635,7 +635,10 @@ async function avvisoIndice(motivo, modello, err) {
     const s = await getEffectiveSettings();
     return `${require('./impostazioniEffettive').erroreModello(s, ACTIONS.ARCHIVE_EMBED, modello ? [modello] : []).message} ${INTANTO_PER_PAROLE}`;
   }
-  if (motivo === 'rifiuto') return `Il servizio dei modelli ha rifiutato l'indice delle schede chiuse: riprovo quando cambi i modelli o le chiavi. ${INTANTO_PER_PAROLE}`;
+  // I fornitori esclusi dall'account (la sua privacy, i suoi fornitori ammessi): la frase della chat ha già il rimedio giusto.
+  const CE = globalThis.SN_CHAT_ERRORS;
+  if (motivo === 'fornitori' && CE && typeof CE.sentence === 'function') return `${CE.sentence(err)} ${INTANTO_PER_PAROLE}`;
+  if (motivo === 'rifiuto' || motivo === 'fornitori') return `Il servizio dei modelli ha rifiutato l'indice delle schede chiuse: riprovo quando cambi i modelli o le chiavi. ${INTANTO_PER_PAROLE}`;
   return '';
 }
 const Indice = require('./indiceArchivio').creaIndice({
