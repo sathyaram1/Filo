@@ -8,13 +8,14 @@ import { createServer } from 'node:http';
 const NOMI = ['controllo-vivo.test', 'link-attesa.test', 'rete-tornata.test', 'accedi.wifi-hotel.test'];
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC', 'base64');
 
-async function rete() {
+async function rete({ iconaDelPortale = false } = {}) {
   const stato = { portale: true, richieste: [] };
   const server = createServer((req, res) => {
     const host = String(req.headers.host || '').split(':')[0];
     const porta = server.address().port;
     stato.richieste.push(`${host}${req.url}`);
     if (host === 'accedi.wifi-hotel.test') {
+      if (iconaDelPortale && req.url === '/favicon.ico') { res.writeHead(200, { 'content-type': 'image/png' }); res.end(PNG); return; }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       res.end('<!doctype html><title>Accedi al Wi-Fi</title><body>Accedi</body>');
       return;
