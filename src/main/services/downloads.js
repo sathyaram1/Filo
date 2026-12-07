@@ -789,20 +789,16 @@ function completa(rec) {
 
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
-  // Toast di conferma con azioni: le azioni dichiarative sono tradotte dalla
-  // shell in api.downloads.openFile / openFolder (vedi shell.js onToast).
-  shellToast(`Scaricato: ${shortName(rec.filename)}`, {
-    ...chiaveAvviso(rec),
-    ...cartaDi(rec),
-    durationSec: 8,
-    tipo: 'download_finito',
-    indirizzo: rec.url,
-    actions: [
-      { label: 'Apri file', openDownloadId: rec.id },
-      { label: 'Apri cartella', revealDownloadId: rec.id },
-    ],
-  }, scopeOf(rec));
+  avvisaArrivato(rec);
   if (nomeDaSolo) nominaDaSolo(rec);
+}
+
+// Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
+function avvisaArrivato(rec) {
+  shellToast(`Scaricato: ${shortName(rec.filename)}`, {
+    ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 8, tipo: 'download_finito', indirizzo: rec.url,
+    actions: [{ label: 'Apri file', openDownloadId: rec.id }, { label: 'Apri cartella', revealDownloadId: rec.id }],
+  }, scopeOf(rec));
 }
 
 // #950 — solo i nomi che non dicono niente («scan_00231.pdf»): un nome scelto da qualcuno resta. L'incognito
