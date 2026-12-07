@@ -67,6 +67,7 @@ module.exports = function register(on, ctx) {
       const cambiata = await Eccezioni.togliRiquadro(voce);
       return { ok: true, sito: r.sito, cambiata };
     }
+    if (chi === 'bloccoSiti') return { ok: true, cambiata: await Eccezioni.bloccoDeiSiti(dentro) };
     let url = '';
     if (filo) url = msg.tabId != null ? indirizzoDellaScheda(msg.tabId) : (web(msg.url) ? String(msg.url) : '');
     else url = String((sender && sender.tab && sender.tab.url) || '');
