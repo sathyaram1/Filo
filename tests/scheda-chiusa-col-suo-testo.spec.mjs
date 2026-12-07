@@ -122,6 +122,36 @@ test('il testo si legge una volta per caricamento, per archivio e blocco geograf
   }, url);
   expect(tab.estratto).toContain('lievito madre');
   expect(tab.geo).toBe(null);
+
+  // Un riquadro che la pagina aggiunge dopo il caricamento (pubblicità, video incorporato) non è un caricamento nuovo (#1812.1).
+  const riquadro = testServer.html('<!doctype html><title>Pubblicità</title><p>Compra il forno</p>', { pubblico: true });
+  const conRiquadro = testServer.html(`<!doctype html><title>Pane col riquadro</title><body><main><p>Farina, acqua, lievito madre e sale.</p></main>
+    <script>window.addEventListener('load', () => setTimeout(() => { const f = document.createElement('iframe'); f.src = ${JSON.stringify(riquadro)}; document.body.appendChild(f); }, 300));</script></body>`, { pubblico: true });
+  await openTab(conRiquadro);
+  const lettureR = () => app.evaluate((_e, u) => globalThis.__letture.filter((l) => l.url === u).length, conRiquadro);
+  await expect.poll(lettureR, { timeout: 8_000 }).toBeGreaterThan(0);
+  // Il riquadro è arrivato e ha finito di caricare prima di contare.
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const t = tm.tabs.find((x) => x.url === u);
+    return t ? t.view.webContents.mainFrame.frames.length : 0;
+  }, conRiquadro), { timeout: 5_000 }).toBe(1);
+  await new Promise((r) => setTimeout(r, 700));
+  expect(await lettureR()).toBe(1);
+});
+
+test('il corpo della pagina in un contenitore senza riquadro suo (display: contents): la scheda chiusa ha il suo testo e si ritrova', async ({ app, shell, openTab, testServer }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } }));
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  // Il modello base di SvelteKit: niente parte principale marcata, tutto dentro un div «display: contents».
+  const u = testServer.html(`<!doctype html><html><head><title>Ciabatta</title></head><body>
+    <div style="display: contents"><h1>Ciabatta fatta in casa</h1><p>Biga, acqua e lievito madre: una notte di riposo.</p></div></body></html>`, { pubblico: true });
+  await apriEChiudiA(app, u, 'did-finish-load', 500);
+  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Ciabatta').map((v) => v.snippet).join('|'),
+    { timeout: 10_000 }).toContain('lievito madre');
+  const home = await openTab('filo://newtab/');
+  const r = await home.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_cerca', q: 'biga' }));
+  expect((r.pagine || []).map((p) => p.titolo)).toContain('Ciabatta');
 });
 
 test('un testo di blocco geografico nascosto non fa scattare il blocco; lo stesso testo visibile sì', async ({ app, openTab, testServer }) => {
