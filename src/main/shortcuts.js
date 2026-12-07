@@ -5,6 +5,7 @@
 const { BrowserWindow } = require('electron');
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
+const { origineDellaFinestrella } = require('./mittente');
 
 // I tasti di serie, combinazione → comando: la scelta dell'utente la tiene SN_TASTI.
 const COMMANDS = Object.freeze(Object.fromEntries(globalThis.SN_TASTI.AZIONI_FILO.map((a) => [a.serie, a.id])));
