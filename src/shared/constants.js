@@ -3464,7 +3464,7 @@
     };
     if (typeof raw === 'number') return Number.isFinite(raw) ? nuda(raw) / verso : NaN;
     // «2d» sono due giorni: dopo l'apostrofo (d'ora) la d resta una preposizione.
-    const s = String(raw == null ? '' : raw).toLowerCase().replace(/(\d)\s*d\b(?![’`´'])/g, '$1 giorni')
+    const s = String(raw == null ? '' : raw).toLowerCase().replace(/(\d)\s*d(?![a-zà-ù’`´'])/g, '$1 giorni')
       .replace(/[’`´']/g, ' ').trim();
     if (!s) return null;
     if (/%|per\s*cento/.test(s) || /\d\s*[-–]\s*\d/.test(s)) return /\d/.test(s) ? NaN : null;
