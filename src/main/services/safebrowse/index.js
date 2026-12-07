@@ -121,19 +121,26 @@ function fermoOra() {
   return giudizioFermo;
 }
 function cambiaFermo(nuovo) {
-  if (!nuovo === !giudizioFermo) return;
+  const uguale = !nuovo || !giudizioFermo ? !nuovo === !giudizioFermo : nuovo.mese === giudizioFermo.mese && nuovo.limite === giudizioFermo.limite;
+  if (uguale) return;
   giudizioFermo = nuovo;
   try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
 }
-// Il limite può essere già finito prima che un sito dubbio chieda il giudizio (dopo un riavvio, o speso in chat): la
-// spesa e il limite li conosce il conto dei costi, con la stessa regola del cancello dei modelli.
-async function controllaFermo() {
+// Il fermo è solo il ricordo della decisione del cancello dei modelli, che guarda anche chi paga (la chiave propria o i
+// crediti di Filo): si rifà con la sua stessa regola, nei due versi, a ogni configurazione e a ogni giudizio saltato.
+let ricontrollo = null;
+function controllaFermo() {
+  if (!ricontrollo) ricontrollo = ricontrollaFermo().finally(() => { ricontrollo = null; });
+  return ricontrollo;
+}
+async function ricontrollaFermo() {
   const C = globalThis.SN_COSTS;
-  if (!giudizioFermo && providers.llm && C && typeof C.isOverLimit === 'function') {
+  if (providers.llm && C && typeof C.isOverLimit === 'function') {
     try {
       const S = globalThis.SN_STORAGE;
       const limite = S ? (await S.getSettings()).monthlyLimitEur : limiteMese;
-      if (limite && !giudizioFermo && await C.isOverLimit(limite)) cambiaFermo({ mese: meseDeiCosti(), limite });
+      const sopra = !!limite && await C.isOverLimit(limite);
+      cambiaFermo(sopra ? { mese: meseDeiCosti(), limite } : null);
     } catch (_) {}
   }
   return statoGiudizio();
