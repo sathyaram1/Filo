@@ -380,9 +380,19 @@
     if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
   }
 
+  // Radio accesa, spenta o null (non si sa) dalla descrizione della voce: l'unica risposta per la voce, il suo riquadro
+  // e l'interruttore delle Impostazioni rapide (#1696.1). Collegati al Wi-Fi vuol dire acceso, anche da rileggere.
+  function radioAccesa(voce, x) {
+    if (!x) return null;
+    if (voce === 'bluetooth') return x.ignoto ? null : !x.spento;
+    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return true;
+    return x.wifi === false ? false : null;
+  }
+
   function etichettaRadioWifi(x) {
-    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return 'Spegni il Wi-Fi';
-    if (x.wifi === false || x.offline) return 'Accendi il Wi-Fi';
+    const acceso = radioAccesa('rete', x);
+    if (acceso === true) return 'Spegni il Wi-Fi';
+    if (acceso === false || x.offline) return 'Accendi il Wi-Fi';
     return null;
   }
 
