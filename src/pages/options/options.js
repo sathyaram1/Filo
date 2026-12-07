@@ -240,14 +240,25 @@
     return chain;
   }
 
-  // Coi predefiniti e senza una chiave propria paga Filo: un id scritto a mano che i crediti non pagano non partirebbe
-  // (#1698). I soprannomi del registro li sceglie l'owner; il giudizio col catalogo lo ripete il main a parole.
-  function partiCoiCrediti(ref) {
-    const C = window.SN_CONST;
+  // Con i predefiniti non ancora arrivati non si accusa nessun nome di non esistere.
+  function nomeNoto(ref) {
+    const reg = regPredefinito();
+    const frase = Object.keys(reg).length ? window.SN_CONST.rifiutoNomiIgnoti(ref, reg, 'fra i modelli predefiniti') : '';
+    return frase ? { ok: false, frase } : { ok: true };
+  }
+
+  // Il verdetto del main (modelloParte.js), lo stesso della chat: una chiave propria scritta qui paga lei.
+  async function partirebbe(action, ref) {
     const id = String(ref || '').trim();
-    if (!id || regPredefinito()[id] || !C.isRawModelId(id) || $('apiKey').value.trim()) return { ok: true };
-    if (C.creditsAllowModel(id.replace(/^openrouter\//, ''))) return { ok: true };
-    return { ok: false, reason: I18n.t('options_scelta_crediti') };
+    const voce = window.SN_STIMA_COSTO.voceDi(id, regPredefinito());
+    if (!voce) return { ok: true };
+    try {
+      const r = await chrome.runtime.sendMessage({
+        type: MSG.AUDIO_HOST_CHECK, completo: true, chiavePropria: Boolean($('apiKey').value.trim()),
+        action, nickname: id, provider: voce.provider, model: voce.model, label: id,
+      });
+      return r && r.warning ? { ok: false, frase: r.warning } : { ok: true };
+    } catch (_) { return { ok: true }; }
   }
 
   function riempiAggiungi() {
