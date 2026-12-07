@@ -331,11 +331,11 @@ test('le memorie della compattazione portano i messaggi che le dicono, anche dop
   await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(t0 + 1000).toISOString());
   await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
   const [u1, f1] = await eids('ab12');
-  // `messaggi`: dove la chat annuncia «Ho imparato» (#1835.1).
-  const k0 = `ab12|${new Date(t0).toISOString()}`;
-  const k1 = `ab12|${new Date(t0 + 1000).toISOString()}`;
-  assert.deepEqual(pulito.opzioniScritte[0], { fonti: [u1], origine: [u1], messaggi: [k0] });
-  assert.deepEqual(pulito.opzioniScritte[1], { fonti: [u1, f1], origine: [u1, f1], messaggi: [k0, k1] }, 'senza righe citate: tutto il pezzo');
+  // `annuncio`: dove la chat annuncia «Ho imparato» (#1835.1), la chat e l'ora già in mano, senza chiavi da spezzare.
+  const a0 = { chat: 'ab12', ts: new Date(t0).toISOString() };
+  const a1 = { chat: 'ab12', ts: new Date(t0 + 1000).toISOString() };
+  assert.deepEqual(pulito.opzioniScritte[0], { fonti: [u1], origine: [u1], annuncio: a0 });
+  assert.deepEqual(pulito.opzioniScritte[1], { fonti: [u1, f1], origine: [u1, f1], annuncio: a1 }, 'senza righe citate: tutto il pezzo, il più recente');
 
   const sosp = azzera({ chiama: citando([['Ha due gatti, Miso e Pepe.', /Utente: ho due gatti/]]) });
   await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(t0).toISOString());
