@@ -3799,6 +3799,8 @@
     aggiornaCatalogoPesi,
     dichiarazioniPerModello,
     pesiDichiaratiPer,
+    pesiDelCondiviso,
+    pesiConfermati,
     registroConPesiCondivisi,
     hasOwnOpenrouterKey,
     ownKeyExcludedProviders,
