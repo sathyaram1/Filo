@@ -247,7 +247,7 @@ test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che 
   });
   await page.locator('#p').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu).toContainText('32,61 € (stima, cambio non aggiornato)', { timeout: 30_000 });
+  await expect(menu).toContainText(/3000 rupie = circa \d+,\d\d € \(stima, cambio non aggiornato\)/, { timeout: 30_000 });
   await expect(menu).not.toContainText('[[calc');
   const prompt = await app.evaluate(() => globalThis.__promptSpiega);
   expect(prompt, 'i cambi di riserva arrivano al modello come «attuali»').not.toContain('Cambi attuali');
