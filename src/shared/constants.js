@@ -1598,7 +1598,7 @@
       `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia." Dentro il marker ${NUMERI_NEL_MARKER}.` +
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
       `Fattori: ${FATTORI_UNITA}. ` +
-      (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
+      (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Una sola conversione per importo, accanto al valore originale, senza esibire la formula.\n\n` +
