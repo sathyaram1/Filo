@@ -86,13 +86,6 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
     try { tabs.chiudiDiServizio(id); } catch (_) {}
     if (suRifiuto) suRifiuto(motivo);
   });
-  const indirizzi = () => {
-    const t = tabs.tabs.find((x) => x.id === id);
-    if (!t) return null;
-    let u = '';
-    try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
-    return { ora: u, inArrivo: t._inArrivo || '' };
-  };
   // Seguita, la scheda è dell'accesso anche sul login dell'azienda; su una pagina di Filo no, anche se l'arrivo è sfuggito.
   const ancoraNostra = () => {
     const i = indirizzi();
