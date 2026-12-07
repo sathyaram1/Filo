@@ -1,6 +1,7 @@
 // #2373 — registra schermo, microfono e telecamera, con i dispositivi finti di Chromium: avvio dalla barra, dal doppio
 // Ctrl e R e dalla chat; tre secondi; stop; «solo schermo» lascia un file col video e senza audio, «tutto» due file
-// (schermo e telecamera) con l'audio. Permessi mancanti e disco pieno si dicono. Logica: tests/unit/registrazione*.test.mjs.
+// (schermo e telecamera) con l'audio. Permessi mancanti e disco pieno si dicono. Da #2373.1: fermata subito, Scarta e
+// Annulla, una finestra, apri e mostra nella cartella, solo microfono, Wayland. Logica: tests/unit/registrazione*.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { readdirSync, readFileSync, statSync, mkdirSync, existsSync } from 'node:fs';
