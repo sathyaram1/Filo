@@ -43,6 +43,7 @@
         { testo: 'Quattro vecchie Novità e il foglietto «Se Filo non si apre» per Linux non ti danno più del maschile.', segnalazione: 2817 },
         { testo: 'Quando chiedi a Filo di cambiare il modello di più funzioni insieme, come i Mazzi, la risposta ti dice il modello di ognuna. Se chiedi «qualcosa di più veloce» senza un nome, Filo ti dice il modello di adesso e te ne propone uno fra quelli che partono davvero.', segnalazione: 1804 },
         { testo: 'Una conversazione dell\'Editor che hai nascosto si cancella con «Cancella dal filo per sempre», e la conferma ti dice che nell\'Editor la ritrovi ancora, anche quando la cancelli dalla ricerca o chiedendolo a Filo.', segnalazione: 1711 },
+        { testo: 'Un collegamento di Zoom, Teams o di un\'altra app nota aperto da Filo, per esempio dalla chat, non è più bloccato: Filo ti chiede se aprire l\'app. Il «Partecipa» nel riquadro di un altro sito chiede col nome di quel sito, e la scelta la togli dal tasto destro sulla scheda.', segnalazione: 1824 },
       ],
     },
     {
