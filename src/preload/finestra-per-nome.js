@@ -61,6 +61,8 @@ const leggi = (e) => {
   } catch (_) { return null; }
 };
 
+const vero = (n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } };
+
 // Il pulsante che il clic ha premuto: quello vero, o senza un vero pulsante il riquadro che si vede attorno alla
 // scritta (sfondo, bordo, ombra, la manina), così il bordo e la scritta sono lo stesso pulsante (#737.14).
 function pulsanteDi(percorso) {
