@@ -65,6 +65,18 @@ class VisiteSchede {
       return;
     }
     const freno = this.freno(wc, gesto, inPagina, chiave);
+    const nataDaGesto = this.inAttesa.get(wc);
+    if (nataDaGesto && nataDaGesto.finoA && registrabile(url)) {
+      const limite = Math.max(nataDaGesto.finoA, (Number(gesto) || 0) + FRENO.scelta);
+      if (Date.now() <= limite) {
+        nataDaGesto.finoA = limite;
+        nataDaGesto.url = url;
+        this.ultime.set(wc, url);
+        this.annota(nataDaGesto);
+        if (nataDaGesto.inPagina && nataDaGesto.titolo) this.rimanda(wc, nataDaGesto);
+        return;
+      }
+    }
     // Frenata, la pagina resta quella della visita aperta: in attesa segue l'indirizzo, già scritta lo assorbe.
     if (freno.frena) {
       if (!registrabile(url)) return;
