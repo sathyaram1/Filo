@@ -10,6 +10,8 @@ const N = require('../../../shared/nomiSito.js');
 
 const CHI = new Set(['pubblicita', 'popup', 'bloccati', 'riquadro', 'bloccoSiti']);
 const web = (u) => /^https?:\/\//i.test(String(u || ''));
+// Fra il tasto destro e il clic sulla voce: un menu lasciato aperto a lungo vale ancora.
+const TASTO_DESTRO_MS = 10 * 60 * 1000;
 
 // L'indirizzo del sito di una scheda: sulla pagina «Sito bloccato» quello che l'utente voleva aprire.
 function indirizzoDellaScheda(tabId) {
