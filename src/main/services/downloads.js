@@ -1520,15 +1520,15 @@ function riprova(id, scope = '') {
   return { ok: true, ...elenco(scope) };
 }
 
-// «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione da cui era arrivato (un file dell'incognito resta
+// «Ri-scarica»: una copia nuova, rifatta come «Riprova», nella sessione da cui era arrivato (un file dell'incognito resta
 // lì), qualunque superficie lo chieda: la shell non ha la sessione della finestra (#2817.1).
 function riscarica(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   if (rec.via === 'streaming') return riprova(id, scope);
-  const indirizzo = String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo)) return { ok: false, error: 'Questo file non ha un indirizzo da cui riscaricarlo', ...elenco(scope) };
-  const ses = sessioneDi(rec);
+  const { errore, ses, indirizzo, conPagina } = rifacimento(rec, '');
+  if (errore) return { ok: false, error: errore, ...elenco(scope) };
+  if (conPagina) return { ok: true, ...elenco(scope) };
   try {
     ses.downloadURL(indirizzo);
   } catch (_) {
