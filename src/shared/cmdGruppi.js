@@ -28,7 +28,7 @@
   const LETTERALE_G = new RegExp(LETTERALE, 'gi');
   const TERMINE_RE = /^(?:'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?(?:kb|mb|gb|tb|pb)?|\$(?:env:)?[A-Za-z_]\w*)/i;
   const MEMBRI_RE = /^(?:\.[A-Za-z_]\w*|\[-?\d+\])*/;
-  const OPERATORE_RE = /^\s*(?:-[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|join|and|or|xor)(?![\w-])|[+*/%,]|-(?=\s))/i;
+  const OPERATORE_RE = /^\s*(?:-[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|join|and|or|xor)(?![\w-])|-f(?![\w-])|[+*/%,]|-(?=\s))/i;
   const UNARIO_RE = /^\s*(?:!|-not(?![\w-]))/i;
   const VALORE_RE = new RegExp(`${TERMINE_RE.source}$`, 'i');
 
