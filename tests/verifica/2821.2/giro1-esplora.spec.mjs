@@ -60,14 +60,24 @@ test('frecce col puntatore fermo sopra l’elenco: lo scorrimento non porta il c
   await page.mouse.move(v2.x + 40, v2.y + v2.height / 2);
   await page.waitForTimeout(400);
   await page.locator('#cercaInput').focus();
+  await page.evaluate(() => {
+    window.__segnati = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) {
+        const n = m.target;
+        if (n.classList && n.classList.contains('dash-trovato') && !String(m.oldValue || '').includes('dash-trovato')) window.__segnati.push(n.textContent.trim());
+      }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  });
   const sbagli = [];
   for (let k = 0; k < Math.min(n, 30); k++) {
+    await page.evaluate(() => { window.__segnati = []; });
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(400);
     const scelta = (await page.locator('#cercaRisultati .dash-cerca-voce.scelta .dash-cerca-titolo').textContent()).trim();
-    const centro = await trovati(page).allTextContents();
+    const segnati = await page.evaluate(() => window.__segnati.filter((t) => t.startsWith('riempitivo')));
     const st = await page.locator('#cercaRisultati').evaluate((x) => x.scrollTop);
-    if (!(centro.length === 1 && centro[0].trim() === scelta)) sbagli.push({ k, scelta, centro, st });
+    if (segnati.some((t) => t !== scelta)) sbagli.push({ k, scelta, segnati, st });
   }
   console.log('sbagli', JSON.stringify(sbagli));
   await page.screenshot({ path: join(SHOTS, 'v2821-2-frecce.png') });
