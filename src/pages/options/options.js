@@ -248,19 +248,7 @@
     return frase ? { ok: false, frase } : { ok: true };
   }
 
-  // Il verdetto del main (modelloParte.js), lo stesso della chat: una chiave propria scritta qui paga lei.
-  async function partirebbe(action, ref) {
-    const id = String(ref || '').trim();
-    const voce = window.SN_STIMA_COSTO.voceDi(id, regPredefinito());
-    if (!voce) return { ok: true };
-    try {
-      const r = await chrome.runtime.sendMessage({
-        type: MSG.AUDIO_HOST_CHECK, completo: true, chiavePropria: Boolean($('apiKey').value.trim()),
-        action, nickname: id, provider: voce.provider, model: voce.model, label: id,
-      });
-      return r && r.warning ? { ok: false, frase: r.warning } : { ok: true };
-    } catch (_) { return { ok: true }; }
-  }
+  const partirebbe = (action, ref) => ModelChain.verdettoAvvio(action, ref, regPredefinito(), { chiavePropria: Boolean($('apiKey').value.trim()) });
 
   function riempiAggiungi() {
     const sel = $('aggiungiScelta');
