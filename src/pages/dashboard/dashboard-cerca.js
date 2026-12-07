@@ -362,6 +362,7 @@
     const tutte = Array.isArray(res.nascoste) ? res.nascoste : [];
     traLeNascoste = true;
     pannello.replaceChildren();
+    disegnato();
     voci = [];
     scelta = -1;
     pannello.append(el('div', 'dash-cerca-niente dash-cerca-gruppo', !tutte.length ? 'Nessuna conversazione nascosta'
