@@ -378,7 +378,7 @@ function dallaPagina(canale, a, b) {
   if (canale === 'registra:fallita') {
     mio.mancanti.schermo = ['permesso', 'assente'].includes(d.motivo) ? d.motivo : 'errore';
     // Chiudere il selettore del sistema non è un errore: è un no.
-    if (d.motivo === 'permesso' && mio.sistema) { if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' }); chiudi(); return; }
+    if (d.motivo === 'permesso' && mio.selettore === 'mac') { annullata(mio); return; }
     mostraAvviso(mio, 'schermo');
     return;
   }
