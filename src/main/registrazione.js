@@ -314,17 +314,10 @@ async function prepara(mio) {
 
 async function fontiDelloSchermo() {
   if (sistema && sistema.fonti) return sistema.fonti();
-  const { desktopCapturer } = electron();
-  const prendi = (tipo) => Promise.resolve(desktopCapturer.getSources({ types: [tipo], thumbnailSize: ANTEPRIMA_FONTI })).catch(() => []);
-  const lista = (await Promise.all([prendi('screen'), prendi('window')])).flat();
+  // Le finestre di Filo si possono registrare: fuori resta solo questa.
   const mia = st && st.win && !st.win.isDestroyed() ? st.win.getMediaSourceId() : '';
-  const img = (t) => { try { return t && !t.isEmpty() ? t.toDataURL() : ''; } catch (_) { return ''; } };
-  const schermi = lista.filter((f) => String(f.id).startsWith('screen:'));
-  return [
-    ...schermi.map((f, i) => ({ id: f.id, tipo: 'schermo', nome: schermi.length > 1 ? `Schermo ${i + 1}` : 'Schermo intero', anteprima: img(f.thumbnail), sorgente: f })),
-    ...lista.filter((f) => String(f.id).startsWith('window:') && f.id !== mia && String(f.name || '').trim())
-      .map((f) => ({ id: f.id, tipo: 'finestra', nome: String(f.name), anteprima: img(f.thumbnail), sorgente: f })),
-  ];
+  const { schermi, finestre } = await Fonti().elenca({ anteprima: ANTEPRIMA_FONTI, proprie: new Set([mia]) });
+  return [...schermi, ...finestre];
 }
 
 // La partenza vera: la pagina chiede schermo, microfono e telecamera; le tracce già negate non le chiede.
