@@ -35,7 +35,7 @@ const GENERATE = new RegExp([
   String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa](?=\s*[?!,]|\s+(?:a|ad|per|di)\b)`,
   String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Ss]aresti|[Rr]esti|[Rr]imani|[Rr]estavi)\s+${INTANTO}${PARTICIPIO}`,
   String.raw`\b(?:[Vv]uoi|[Pp]uoi|[Dd]evi|[Pp]otresti|[Dd]ovresti|[Vv]orresti|[Pp]referisci|[Rr]ischi|[Ee]viti|[Ss]metti|[Ss]peri|[Tt]emi|[Aa]ccetti|[Ss]cegli)\s+(?:di\s+)?(?:non\s+)?(?:più\s+)?(?:essere|esser|restare|rimanere|stare|sentirti)\s+${INTANTO}${PARTICIPIO}`,
-  String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
+  String.raw`(?<!\b(?:Google|sito|siti|servizio|account|che)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
   String.raw`\bda\s+(?:loggat|sloggat)[oa]\b`,
 ].join('|'));
 
