@@ -127,8 +127,9 @@ function crea({
   };
   // `risposta`: un sito del giro ha risposto davvero; senza, è l'icona di una scheda, che può essere quella del portale.
   function reteTornata({ risposta = false } = {}) {
-    if (!silenzio) return;
     if (risposta) ripartenze = 0;
+    if (!silenzio) return;
+    if (risposta) { /* la rete c'è davvero: si riparte subito */ }
     else if (ripartenze >= MAX_RIPARTENZE) { ripartenze = 0; chiudiAttesa(); return; }
     else {
       const fra = ultimaRipartenza + PAUSA_RIPARTENZE_MS - adesso();
