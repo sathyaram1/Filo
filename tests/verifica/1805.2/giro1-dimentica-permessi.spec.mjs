@@ -53,7 +53,7 @@ async function provaIn(app, shellDi, incognito, s) {
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
   await scegli(app, 'Dimentica questo sito adesso');
   // La pagina riparte senza cookie e chiede di nuovo il microfono: la striscia torna e la pagina aspetta.
-  await expect.poll(async () => (await esitiDi(app, id))?.t, { timeout: 15_000 }).toBe('C=-');
+  await expect.poll(async () => JSON.stringify(await esitiDi(app, id)), { timeout: 15_000 }).toMatch(/"t":"C=-"/);
   await expect(barra).toBeVisible({ timeout: 10_000 });
   expect((await esitiDi(app, id))?.e).toEqual([]);
   await barra.getByRole('button', { name: 'Non consentire', exact: true }).click();
