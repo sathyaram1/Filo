@@ -390,16 +390,11 @@
   // ------------------------------------------------------------
   // Segnali di attività della tab (spec §2.1)
   // ------------------------------------------------------------
-  // Riporta al main quanto ha scrollato (0-100%) e, solo dopo un gesto fisico vero, l'ultima interazione: il
-  // caricamento e lo scorrimento fatto dalla pagina (chat, feed, caroselli) non azzerano l'inattività (#1618).
+  // Riporta al main quanto ha scrollato (0-100%). L'ultima interazione la dice solo il gesto vero che il preload riferisce
+  // da ogni frame (filo:gesto-pagina, filo:rotella): un segnale solo per la pagina e i riquadri (#1618.1, #1727.1).
   function startTabActivityReporter() {
-    // Quale gesto fa dell'utente uno scorrimento lo dice src/content/gestoDiScorrimento.js, lo stesso del menu.
-    const Scorrimento = self.SN_SCORRIMENTO_DA_GESTO;
-    const INTERAZIONE_OGNI_MS = 2000;
     let lastSentScroll = -1;
     let pending = false;
-    let ultimaInterazione = -Infinity;
-    let scrollDaGesto = false;
 
     function scrollPct() {
       const doc = document.documentElement;
