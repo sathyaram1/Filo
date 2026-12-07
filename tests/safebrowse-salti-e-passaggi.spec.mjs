@@ -152,11 +152,14 @@ test('limite di spesa del mese finito: un avviso solo, con la strada per cambiar
   const page = await openTab('filo://security/');
   await page.waitForSelector('#sec-safebrowse-llm', { timeout: 8000 });
   await expect(page.locator('#sec-safebrowse-llm-fermo')).toBeHidden();
-  await app.evaluate(() => {
+  await app.evaluate(async () => {
     globalThis.__chiamate1310 = 0;
     const SB = globalThis.SN_SAFEBROWSE;
+    await globalThis.SN_STORAGE.updateSettings({ monthlyLimitEur: 1 });
     SB._azzeraFermo();
     for (const c of Object.values(SB._caches)) c.m.clear();
+    // Il conto dei costi dice quello che dice il cancello finto qui sotto: il fermo si ricontrolla su di lui.
+    globalThis.SN_COSTS.isOverLimit = async () => true;
     SB.setProviders({
       gsb: null, gsbPeek: null, rdap: null, ct: null, sandbox: null, destinazione: null,
       llm: (meta) => SB.llm.judge(meta, async () => { globalThis.__chiamate1310++; throw Object.assign(new Error('limite'), { code: 'LIMIT_REACHED' }); }),

@@ -7,7 +7,7 @@ const Permessi = require('../services/permessiPagine');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
-const { segnaliDi, eTravestito, SOLO_SITO } = require('../services/safebrowse/engine');
+const { segnaliDi, eTravestito, eDiFile, SOLO_SITO } = require('../services/safebrowse/engine');
 
 // Un programma che parte entro questo tempo dall'ultimo clic o tasto vero nella scheda (in qualunque riquadro, o sul link
 // che l'ha aperta), anche dopo pagine di passaggio, è voluto. Oltre, o senza, è partito da solo (#814).
@@ -1028,7 +1028,7 @@ const TUTTI = '*';
 // Quello di un solo file no: accettato il file, il sito avvisa ancora (#965.2).
 function chiudi(mappa, scope, segnali) {
   const elenco = Array.isArray(segnali) && segnali.length ? segnali : [TUTTI];
-  const soloFile = elenco.every((s) => /^(double_extension|auto_download):/.test(String(s)));
+  const soloFile = elenco.every(eDiFile);
   if (!mappa.has(scope)) mappa.set(scope, new Set());
   if (!soloFile) mappa.get(scope).add(SOLO_SITO);
   for (const s of elenco) mappa.get(scope).add(s);
