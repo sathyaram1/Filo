@@ -752,3 +752,128 @@ test('risalvata da una scheda che ha visto dichiarare l’icona, la voce chiusa 
   assert.equal(dopo.find((p) => p.url === 'https://scorciatoia-senza.test/p').faviconDaChiedere, 'https://scorciatoia-senza.test/i.png');
   assert.equal(dopo.find((p) => p.url === 'https://scorciatoia-proxy.test/p').proxy?.country, 'us', 'la voce dal proxy si chiederebbe fuori dal proxy');
 });
+
+// L'icona che una scheda riceve davvero: passa dalla strada vera della barra, che annuncia la rete.
+const iconaDiUnaScheda = () => IconaScheda.iconaPer(
+  { fetch: async () => new Response(PNG, { status: 200, headers: { 'content-type': 'image/png' } }) },
+  ['https://scheda-aperta.test/favicon.ico'],
+);
+
+// #1273.12 r1: Filo aperto sul Wi-Fi di un albergo, senza aver visto la rete in questa apertura: il guasto conta come del sito.
+test('aperto su un portale senza aver visto la rete: alla prima icona vera di una scheda le voci rimandate ripartono, una volta', async () => {
+  const icona = await Copie.conserva(dato(PNG));
+  let ora = Date.now();
+  const quando = '2026-11-06T00:00:00Z';
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'q1', url: 'https://albergo-link.test/ricetta', title: 'Rimandato tre volte', favicon: '', iconaTentativi: 3, iconaRiprova: ora - 1000, savedAt: quando },
+    { id: 'q2', url: 'https://albergo-giu.test/a', title: 'Giù anche dopo', favicon: '', savedAt: quando },
+    // Fallito dieci minuti prima, con la rete: il suo guasto è del sito, e aspetta la sua ora.
+    { id: 'q3', url: 'https://albergo-morto.test/a', title: 'Morto da prima', favicon: '', iconaTentativi: 2, iconaRiprova: ora + 30 * 60 * 1000, savedAt: quando },
+    { id: 'q4', url: 'https://albergo-controllo.test/', title: 'Controllo', favicon: icona, savedAt: quando },
+  ] });
+  let portale = true;
+  const chieste = [];
+  const R = creaFinta({
+    iconaPer: async (s, l) => {
+      chieste.push(l[0]);
+      return portale || /albergo-giu|albergo-morto/.test(l[0]) ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) };
+    },
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora, archivio: () => null,
+    // In questa apertura nessun sito ha ancora dato un'icona; il ritorno lo annuncia la barra vera.
+    reteVista: () => 0, quandoRete: IconaScheda.quandoRete,
+    aspetta: () => null, annulla: () => {},
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id);
+  await R.completa();
+  assert.equal((await voce('q1')).iconaTentativi, 4, 'senza aver visto la rete il guasto conta: la voce aspetta ore');
+  assert.ok((await voce('q1')).iconaRiprova - ora > 10 * 60 * 60 * 1000);
+  assert.equal((await voce('q2')).iconaTentativi, 1);
+
+  // L'utente accede al Wi-Fi e una scheda prende la sua icona: senza nessun altro giro, le voci rimandate ripartono.
+  portale = false;
+  ora += 60 * 1000;
+  chieste.length = 0;
+  await iconaDiUnaScheda();
+  await R.completa();
+  assert.match((await voce('q1')).favicon, /^filo:\/\/icone\//, 'tornata la rete la voce aspetta ancora le sue undici ore');
+  assert.ok(!chieste.some((u) => /albergo-morto/.test(u)), 'un guasto di prima del silenzio non si richiede');
+  const q2 = await voce('q2');
+  assert.equal(q2.iconaTentativi, 1, 'richiesta fuori dalla sua ora, la voce ancora giù resta com’era');
+
+  // Una volta sola: la scheda dopo non fa ripartire niente.
+  chieste.length = 0;
+  await iconaDiUnaScheda();
+  await R.completa();
+  assert.deepEqual(chieste, []);
+  assert.deepEqual(await voce('q2'), q2);
+});
+
+test('dopo giri senza risposta basta un giro che ne ha una, e un avvio passato senza rete si rifà quando la rete torna', async () => {
+  let ora = Date.now();
+  const quando = '2026-11-07T00:00:00Z';
+  // Fallita prima di questo avvio, e rimandata di giorni.
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'y1', url: 'https://sveglia-vecchia.test/a', title: 'Rimandata da prima', favicon: '', iconaTentativi: 6, iconaRiprova: ora + 2 * 24 * 60 * 60 * 1000, savedAt: quando },
+  ] });
+  let online = false;
+  let portale = true;
+  const timer = [];
+  const R = creaFinta({
+    iconaPer: async (s, l) => (portale ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) }),
+    sessione: () => ({}), inLinea: () => online, adesso: () => ora, archivio: () => null,
+    reteVista: () => 0, quandoRete: IconaScheda.quandoRete,
+    aspetta: (fn, ms) => { const t = { fn, ms }; timer.push(t); return t; }, annulla: () => {},
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id);
+  // Il portatile si risveglia senza rete: il giro dell'avvio salta la voce, che resta rimandata di giorni.
+  R.avvio(15000);
+  await timer.at(-1).fn();
+  assert.equal((await voce('y1')).iconaTentativi, 6);
+
+  // Poi un portale: una voce nuova fallisce, e il guasto conta.
+  online = true;
+  ora += 60 * 1000;
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...await S.list(),
+    { id: 'y2', url: 'https://sveglia-nuova.test/a', title: 'Salvata sul portale', favicon: '', savedAt: quando },
+  ] });
+  await R.completa();
+  assert.equal((await voce('y2')).iconaTentativi, 1);
+
+  // Una terza voce arriva quando la rete c'è già: il suo giro ha risposta, e le altre due ripartono con lei.
+  portale = false;
+  ora += 60 * 1000;
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...await S.list(),
+    { id: 'y3', url: 'https://sveglia-dopo.test/a', title: 'Salvata dopo', favicon: '', savedAt: quando },
+  ] });
+  await R.completa();
+  await R.completa();
+  for (const id of ['y1', 'y2', 'y3']) assert.match((await voce(id)).favicon, /^filo:\/\/icone\//, `${id}: è rimasta col globo`);
+});
+
+test('il riprovo dell’avvio che arriva durante un giro (una scheda chiusa nei primi secondi) si fa nel giro dopo', async () => {
+  const ora = Date.now();
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'x1', url: 'https://accodata-vecchia.test/a', title: 'Rimandata da prima', favicon: '', iconaTentativi: 6, iconaRiprova: ora + 2 * 24 * 60 * 60 * 1000, savedAt: '2026-11-08T00:00:00Z' },
+    { id: 'x2', url: 'https://accodata-chiusa.test/a', title: 'La scheda appena chiusa', favicon: '', savedAt: '2026-11-08T00:00:00Z' },
+  ] });
+  const chieste = [];
+  let sblocca = null;
+  const fermo = new Promise((r) => { sblocca = r; });
+  const R = creaFinta({
+    iconaPer: async (s, l) => { chieste.push(l[0]); await fermo; return { url: l[0], dato: dato(PNG2) }; },
+    sessione: () => ({}), inLinea: () => true, archivio: () => null,
+  });
+  // La scheda chiusa fa partire un giro; mentre gira scatta l'avvio, che non può correre insieme e si accoda.
+  const primo = R.completa();
+  await new Promise((r) => setImmediate(r));
+  const avvio = R.completa({ forza: true });
+  // Una richiesta normale accodata dopo non toglie la forzatura.
+  const normale = R.completa();
+  assert.equal(avvio, normale, 'due richieste durante un giro fanno un giro solo, dopo');
+  assert.ok(!chieste.some((u) => /accodata-vecchia/.test(u)), 'il primo giro non è forzato');
+  sblocca();
+  await primo;
+  await avvio;
+  assert.ok(chieste.includes('https://accodata-vecchia.test/favicon.ico'), 'il riprovo dell’avvio accodato si è perso');
+  assert.match((await S.list()).find((p) => p.id === 'x1').favicon, /^filo:\/\/icone\//);
+});
