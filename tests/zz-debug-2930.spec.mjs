@@ -54,6 +54,18 @@ test('debug 2930', async ({ app }) => {
   await clickConfirm(page, 'ok');
   await expect(page.locator('.dash-action-btn', { hasText: 'Ho guardato la finestra' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 30_000 });
+  console.log('HOSTS0', await page.locator(CONFIRM_HOST).count());
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.DESCRIBE_IMAGE]: 'glm' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry, schermo: { guarda: true },
+    });
+  });
+  console.log('HOSTS1', await page.locator(CONFIRM_HOST).count());
+  await page.locator('#input').fill('manda questa schermata come feedback');
+  console.log('HOSTS2', await page.locator(CONFIRM_HOST).count());
   await page.waitForTimeout(1500);
   console.log('HOSTS', await page.locator(CONFIRM_HOST).count());
   console.log('STATE', JSON.stringify(await confirmState(page)));
