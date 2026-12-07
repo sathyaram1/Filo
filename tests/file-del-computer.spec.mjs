@@ -925,7 +925,7 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il Word va al suo programma' })
     .toEqual([join(dir, 'lettera.docx')]);
 
-  const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/);
+  const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
   expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
   expect(await schedeFile(app), 'nessuna scheda nuova').toBe(prima);
 
