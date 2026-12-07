@@ -854,6 +854,10 @@ test('a home chiusa la lettura intera passa ogni dieci minuti, alla corrente e a
   assert.equal(L.GUARDIA_PERIODICA_MS, 10 * 60 * 1000);
   assert.equal(L.guardiaPeriodica(10 * 60 * 1000, 0), true);
   assert.equal(L.guardiaPeriodica(20 * 60 * 1000 - 1, 10 * 60 * 1000), false);
+  // Con una home in vista la stessa regola legge ogni minuto (#873.1, #1696.1).
+  assert.equal(L.LETTURA_RADA_MS, 60 * 1000);
+  assert.equal(L.guardiaPeriodica(60 * 1000, 0, { homeInVista: true }), true);
+  assert.equal(L.guardiaPeriodica(60 * 1000 - 1, 0, { homeInVista: true }), false);
   assert.doesNotMatch(SORGENTE, /isOnBatteryPower/, 'la lettura di guardia non guarda più l\'alimentazione');
   for (const piattaforma of ['win32', 'darwin', 'linux']) {
     for (const batteria of [false, true]) {
