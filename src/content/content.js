@@ -3055,6 +3055,17 @@
   }
 
   function onRuntimeMessage(msg, sender, sendResponse) {
+    // #1813.1 — i riquadri nascosti cambiati altrove, o quello incorporato da togliere nel punto del tasto destro.
+    if (msg?.type && msg.type === MSG.RIQUADRI_PER_TESTO) {
+      if (!IS_SUBFRAME && !PAGINA_DI_FILO) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(msg.regole);
+      return;
+    }
+    if (msg?.type && msg.type === MSG.RIQUADRO_NEL_PUNTO) {
+      const R = self.SN_RIQUADRO_DA_NASCONDERE;
+      const f = !IS_SUBFRAME && !PAGINA_DI_FILO && R ? R.incorporatoNelPunto(Number(msg.x), Number(msg.y)) : null;
+      if (f) nascondiRiquadro(R.scegli(f) || f);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
       try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
