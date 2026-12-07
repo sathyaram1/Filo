@@ -76,14 +76,12 @@ async function listino({ forza = false } = {}) {
   return inVolo;
 }
 
-// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Con la
-// chiave scritta dall'utente paga lui a OpenRouter: dollari, e niente avviso.
-async function moneta() {
+// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
+// Filo (modelloParte.pagaFiloPer, lo stesso giudizio dell'avviso sotto la catena) paga l'utente a OpenRouter: dollari.
+async function moneta(pagaFilo) {
   const WM = globalThis.SN_WALLET_MAIN;
   const W = globalThis.SN_WALLET;
-  let fonte = 'none';
-  try { fonte = WM && WM.keySource ? await WM.keySource() : 'none'; } catch (_) { fonte = 'none'; }
-  if (fonte === 'own') return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
+  if (!pagaFilo) return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
   if (WM && WM.haPortafoglio && WM.haPortafoglio()) {
     let saldo = null;
     try {
