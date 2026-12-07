@@ -4106,14 +4106,7 @@ class TabManager {
       if (!r || r.wc !== wc || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (indirizzoCanonico(details.url) !== r.verso) tab._riprova = null;
     });
-    // Prima che la pagina nuova chieda le sue risorse: un rimbalzo del server conta come il link.
-    const lasciaIlSito = (e, u, _inPagina, principale) => {
-      const url = typeof u === 'string' ? u : (e && e.url) || '';
-      const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
-      if (main && url) this._lasciaIlSito(tab, wc, url);
-    };
-    wc.on('did-start-navigation', lasciaIlSito);
-    wc.on('did-redirect-navigation', lasciaIlSito);
+    this._seguiUscitaDalSito(tab, wc);
     // #576.2 — a ogni pagina il foglio dei riquadri nascosti si rifà per il suo sito: quello di prima può restare attaccato.
     wc.on('did-navigate', () => this._riquadriNascosti(tab, { rifai: true }));
     wc.on('did-navigate', (_e, url) => {
