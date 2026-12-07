@@ -20,6 +20,7 @@
         { testo: 'Con davanti la finestrella con cui ti colleghi a un sito, le scorciatoie di Filo non salvano né chiudono più la pagina che aspetta dietro e non toccano un\'altra finestra: l\'Aiuto si apre nella finestra da cui è nata la finestrella.', segnalazione: 2866 },
         { testo: 'Appena Filo salta la pubblicità di un video incorporato in un sito, i tuoi clic funzionano al primo colpo: lo schermo intero del sito, la copia, Spiega e Traduci sul testo che hai appena scelto.', segnalazione: 1727 },
         { testo: 'Le pagine salvate e le schede chiuse prendono l\'icona anche dai siti che la tengono in un posto loro, comprese quelle rimaste col globo con l\'aggiornamento precedente. Dopo un Wi-Fi che non portava fuori, o che chiedeva ancora di accedere, l\'icona arriva appena la connessione torna o alla prossima apertura di Filo.', segnalazione: 1273 },
+        { testo: 'Una durata detta come «metà giornata» o «2d» si legge giusta, e una vaga come «qualche giorno» o «fine settimana» fa chiedere a Filo un numero invece di indovinarlo. Importando un backup, la chat del mazzo che hai aperto mostra subito i messaggi arrivati.', segnalazione: 1689 },
       ],
     },
     {

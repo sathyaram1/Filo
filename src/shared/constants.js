@@ -3481,6 +3481,9 @@
   const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
   const PAROLE_DI_SCELTA = new Set(['o', 'oppure', 'or']);
   const PAROLE_LEGANTI = new Set(['e', 'and', 'd', 'di', 'per', 'ogni', 'circa', 'dopo']);
+  // Fra una parola sconosciuta e l'unità che la segue non tolgono il dubbio: «fine della settimana».
+  const PAROLE_DI_PASSAGGIO = new Set(['d', 'di', 'del', 'della', 'dello', 'dei', 'delle']);
+  const MEZZI = new Set(['mezzo', 'mezza', 'mezz', 'metà']);
   function durataDaTesto(raw, unita = 's', opts = {}) {
     const verso = MS_DI[unita] || 1000;
     const nuda = (n) => {
@@ -3488,7 +3491,9 @@
       return n * (MS_DI[u] || verso);
     };
     if (typeof raw === 'number') return Number.isFinite(raw) ? nuda(raw) / verso : NaN;
-    const s = String(raw == null ? '' : raw).toLowerCase().replace(/[’`´']/g, ' ').trim();
+    // «2d» sono due giorni: dopo l'apostrofo (d'ora) la d resta una preposizione.
+    const s = String(raw == null ? '' : raw).toLowerCase().replace(/(\d)\s*d(?![a-zà-ù’`´'])/g, '$1 giorni')
+      .replace(/[’`´']/g, ' ').trim();
     if (!s) return null;
     if (/%|per\s*cento/.test(s) || /\d\s*[-–]\s*\d/.test(s)) return /\d/.test(s) ? NaN : null;
     const parti = s.replace(/(\d)([a-zà-ù])/g, '$1 $2').replace(/([a-zà-ù])(\d)/g, '$1 $2')
@@ -3500,15 +3505,20 @@
     let ultima = null;
     let prima = '';
     let ambigua = null;
+    // Dopo una parola che la lettura non conosce, un'unità senza numero non vale uno: «qualche giorno», «fine
+    // settimana» si rifiutano invece di diventare un giorno o una settimana.
+    let ignota = false;
     for (const t of parti) {
       const numero = /\d/.test(t) ? numeroInCifre(t) : numeroAParole(t);
+      const dopoIgnota = ignota;
+      if (!PAROLE_DI_PASSAGGIO.has(t)) ignota = false;
       if (t === 'mezzora') {
         if (pendente != null) return NaN;
         ms += MS_DI.h / 2; letto = true; ultima = 'h';
       } else if (Number.isFinite(numero)) {
         if (pendente != null) return NaN;
         pendente = numero; frazione = false;
-      } else if (t === 'mezzo' || t === 'mezza' || t === 'mezz') {
+      } else if (MEZZI.has(t)) {
         if (pendente != null) {
           if (prima === 'e') pendente += 0.5;
           else if (pendente === 1) pendente = 0.5;
@@ -3522,13 +3532,15 @@
       } else if (UNITA_DETTE[t]) {
         const u = UNITA_DETTE[t];
         if (pendente != null) { ms += pendente * MS_DI[u]; pendente = null; letto = true; ultima = u; frazione = false; }
-        else if (UNITA_SINGOLARI.has(t)) { ms += MS_DI[u]; letto = true; ultima = u; }
-        else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = u;
+        else if (UNITA_SINGOLARI.has(t)) {
+          if (dopoIgnota) return NaN;
+          ms += MS_DI[u]; letto = true; ultima = u;
+        } else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = dopoIgnota ? '?' : u;
       } else if (PAROLE_DI_ALTERNATIVA.has(t)) {
         if (pendente != null || (letto && PAROLE_DI_SCELTA.has(t))) return NaN;
       } else if (!PAROLE_LEGANTI.has(t)) {
         // Un numero seguito da una parola qualunque non era una durata: «una volta ogni dieci minuti».
-        pendente = null; frazione = false;
+        pendente = null; frazione = false; ignota = true;
       }
       prima = t;
     }
@@ -3537,10 +3549,14 @@
         const sotto = frazione ? ultima : UNITA_SOTTO[ultima];
         if (!sotto) return NaN;
         ms += pendente * MS_DI[sotto];
-      } else if (ambigua) ms += pendente * MS_DI[ambigua];
+      } else if (ambigua === '?') return NaN;
+      else if (ambigua) ms += pendente * MS_DI[ambigua];
       else ms += nuda(pendente);
       letto = true;
-    } else if (!letto && ambigua) { ms += MS_DI[ambigua]; letto = true; }
+    } else if (!letto && ambigua) {
+      if (ambigua === '?') return NaN;
+      ms += MS_DI[ambigua]; letto = true;
+    }
     return letto ? ms / verso : null;
   }
   // In Privacy massima, quanto aspetta Filo prima di dimenticare un sito lasciato (#756.1): subito, qualche minuto, un'ora.
