@@ -769,6 +769,8 @@
     search,
     searchWide,
     terminiCheDistinguono,
+    combaciaStretta,
+    testoDellaChat,
     chiedeLeNascoste,
     contieneTermine,
     posizioneTermine,
