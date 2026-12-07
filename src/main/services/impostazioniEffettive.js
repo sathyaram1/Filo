@@ -388,16 +388,11 @@ async function seminaProntezza() {
 // Col listino ogni modello del registro porta il suo prezzo: «usa un modello più economico per X» ha di che scegliere.
 // `fuori`: i soprannomi che adesso non partirebbero, col perché (#1602): non si propongono, si contano.
 function righeModelli(settings, effettive, listino = null, fuori = null) {
-  const predefiniti = settings.useDefaultModels !== false;
-  const scelti = settings.modelliScelti || {};
   const reg = effettive.modelRegistry || {};
   const funzioni = (globalThis.SN_MODEL_CHAIN?.actionLabels?.() || []).map(([a]) => a);
-  const modelliFunzioni = funzioni.map((a) => {
-    const catena = modelForAction(effettive, a);
-    const sua = predefiniti && String(scelti[a] || '').trim() && catena === SN_CONST.parseModelRefs(scelti[a]).join(', ');
-    const da = !predefiniti ? 'scelto da te' : sua ? 'scelto da te per questa funzione' : 'predefinito';
-    return `${actionLabelForSettings(a)}: ${catena || 'nessun modello'} (${da})`;
-  });
+  // Il modello di adesso lo conta SN_VOCI_IMPOSTAZIONI.modelloLeggibile, lo stesso della conferma prima dell'OK.
+  const inUso = modelliInUsoDa(settings, effettive);
+  const modelliFunzioni = funzioni.map((a) => `${actionLabelForSettings(a)}: ${globalThis.SN_VOCI_IMPOSTAZIONI.modelloLeggibile(a, inUso)}`);
   const R = globalThis.SN_REGISTRO_PER_CHAT;
   const esclusi = fuori && typeof fuori === 'object' ? fuori : {};
   const registroModelli = Object.entries(reg).filter(([nick]) => !esclusi[nick]).map(([nick, e]) => {
