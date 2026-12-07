@@ -93,7 +93,7 @@ test('la proposta insieme alla stessa lettura a ogni giro: il turno si chiude al
 });
 
 // #2796.3 — il modello finto, come alcuni veri, rimanda gli stessi id a ogni giro: il secondo giro ha letto davvero, e il
-// diario lo dice nel suo nodo invece di scriverlo sul primo e lasciare un «Non partita». Anche a chat riaperta.
+// diario lo dice nel suo nodo invece di scriverlo sul primo e lasciare un «Non partita».
 for (const [nome, cerca] of [['della voce degli aggiornamenti', 'aggiornamenti'], ['di tutte le impostazioni', null]]) {
   test(`la lettura ${nome} e la proposta con gli stessi id a ogni giro: il diario dice la seconda lettura`, async ({ app }) => {
     test.setTimeout(120_000);
