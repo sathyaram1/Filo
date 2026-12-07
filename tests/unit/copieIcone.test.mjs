@@ -425,7 +425,7 @@ test('le voci segnate «senza icona» dalla versione di prima si richiedono una 
     assert.equal(v.iconaMancante, undefined);
   }
   const s2 = await voce('s2');
-  assert.equal(s2.iconaAssente, true);
+  assert.equal(s2.iconaAssente, IconeVecchie.ASSENTE);
   assert.equal(s2.iconaMancante, undefined, 'il segno vecchio resta e la voce si richiederebbe a ogni giro');
   chieste.length = 0;
   await R.completa();
