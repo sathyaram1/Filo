@@ -97,7 +97,7 @@ test('r1 un modello che coi crediti di Filo non parte, scritto e subito «+» pe
   await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «gpt» questa funzione non parte coi crediti di Filo/);
 });
 
-test('r2 scelto un modello nella riga e chiusa subito la pagina con Ctrl+W, la scelta è salvata', async ({ app, shell, openTab }) => {
+test('r1 scelto un modello nella riga e chiusa subito la pagina con Ctrl+W, con la rete lenta, la scelta è salvata', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
   await predefiniti(app, { ritardoHostMs: 1200 });
   const page = await openTab(OPTIONS_URL);
