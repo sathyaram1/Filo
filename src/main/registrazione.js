@@ -476,7 +476,7 @@ function esc() {
   const mio = st;
   if (!mio) return;
   if (mio.fase === 'registra') { ferma({ via: 'finestra' }); return; }
-  if (mio.fase === 'scelta') { if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' }); chiudi(); return; }
+  if (mio.fase === 'scelta') { annullata(mio); return; }
   if (mio.fase === 'fine') { invia('registra:ferma', { salvaEChiudi: true }); return; }
   if (mio.fase === 'salvato' || mio.fase === 'avviso') chiudi();
 }
