@@ -514,8 +514,7 @@ test('un account di lavoro passa dal login della sua azienda: la scheda resta de
   const r = await esito(shell);
   expect(r.ok, r.error).toBe(true);
   expect((await shell.evaluate(() => window.__secondo)).ok).toBe(true);
-  await expect.poll(() => shell.evaluate(() => window.filoShell.tabs.snapshot().then((s) => s.tabs.map((t) => t.url || ''))), { message: 'la scheda dell\'accesso resta sul ritorno a Filo' })
-    .not.toContainEqual(expect.stringMatching(/127\.0\.0\.1:\d+\/\?code=/));
+  await expect.poll(() => esiste(app, scheda.id), { message: 'la scheda dell\'accesso resta sul ritorno a Filo' }).toBe(false);
   const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
   expect(snap.tabs.length, 'resta solo la cronologia aperta durante l\'attesa').toBe(prima + 1);
   expect((await salvateFra(app)).filter((u) => /127\.0\.0\.1:\d+\/\?code=/.test(String(u)))).toEqual([]);
