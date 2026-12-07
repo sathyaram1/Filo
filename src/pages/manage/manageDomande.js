@@ -79,6 +79,7 @@
   };
   const CHIAVE_ORDINE = 'filo_manage_sort_domande';
   let ordine = 'smart';
+  let ordineScelto = false;
   // Quello che il dettaglio mostra: una domanda o un gruppo, per id fissati al clic, così una domanda appena risposta
   // resta a schermo col suo esito anche se lascia la scheda.
   let aperta = null;
