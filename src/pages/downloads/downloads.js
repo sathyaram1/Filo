@@ -55,7 +55,7 @@
     flash(text);
   }
   // Tempi e puntatore come ogni altro avviso (#1289): nascosto non prende il puntatore, visibile sì.
-  function flash(text) {
+  function flash(text, ms = 1800) {
     let el = $('dl-flash');
     if (!el) {
       el = document.createElement('div');
