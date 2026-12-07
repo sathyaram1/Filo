@@ -940,17 +940,22 @@ function guarda() {
   const online = lettoreProve ? null : onlineDaElectron();
   const rete = ultimoPerFilo.rete && typeof ultimoPerFilo.rete.online === 'boolean' ? ultimoPerFilo.rete.online : null;
   let leggi = reteDaRileggere(guardiaRete, online, rete);
+  const inVista = osservatoreInVista() && !schermoBloccato();
   const b = ultimoPerFilo.batteria;
-  if (!leggi && !lettoreProve && b && Number.isFinite(b.livello) && process.platform === 'linux') {
-    const ora = batteriaLinux();
-    if (ora && Number.isFinite(ora.livello) && (ora.collegata !== b.collegata || sottoSoglia(b.livello, ora.livello))) leggi = true;
+  const daFile = b && Number.isFinite(b.livello) ? batteriaDaFile() : null;
+  if (!leggi && daFile && Number.isFinite(daFile.livello)) {
+    if (daFile.collegata !== b.collegata || sottoSoglia(b.livello, daFile.livello)) leggi = true;
+    else if (inVista && stato && stato.batteria && daFile.livello !== stato.batteria.livello) {
+      ritocca({ ...stato, batteria: { ...stato.batteria, livello: daFile.livello, inCarica: daFile.inCarica } });
+    }
   }
-  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0))) leggi = true;
+  const homeInVista = inVista && !(daFile && Number.isFinite(daFile.livello));
+  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0), { homeInVista })) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
 function sorveglia() {
   if (guardia) return;
-  guardia = setInterval(guarda, GUARDIA_MS);
+  guardia = setInterval(guarda, guardiaMs);
   if (guardia.unref) guardia.unref();
 }
 
