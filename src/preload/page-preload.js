@@ -695,7 +695,13 @@ try {
     const url = String(t.currentSrc || t.src || '');
     if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
   }, true);
+  // I frame di un altro sito non si parlano: il gesto partito lo ripete il main a tutta la scheda (#2890.2).
+  const scheda = {
+    segna: (si) => ipcRenderer.send('filo:gesto-trascinamento', si === true),
+    ascolta: (fn) => ipcRenderer.on('filo:gesto-in-scheda', (_e, si) => fn(si)),
+  };
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
+    scheda,
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
