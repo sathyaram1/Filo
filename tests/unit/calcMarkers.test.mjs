@@ -198,7 +198,7 @@ test('i numeri dei prompt dei conti la calcolatrice li legge senza dubbi', () =>
   for (const [chi, [testo, inizio]] of Object.entries(testi)) {
     assert.ok(testo.includes(inizio), `${chi}: la regola dei conti non c'è più`);
     const conti = testo.slice(testo.indexOf(inizio));
-    assert.match(conti, /mai esattamente tre decimali \(1\.6093/, `${chi}: manca il divieto dei tre decimali`);
+    assert.match(conti, /mai tre decimali \(1\.6093/, `${chi}: manca il divieto dei tre decimali`);
     // I controesempi («non 1.609») sono proprio la forma da non usare.
     const numeri = conti.replace(/\bnon \d+(?:[.,]\d+)*/g, '').match(/\d+(?:[.,]\d+)+/g) || [];
     if (inizio === 'Calcolatrice') assert.ok(numeri.includes('1.6093'), `${chi}: i fattori delle unità non sono più nel prompt`);
