@@ -739,7 +739,7 @@ try {
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
-    if (!e.isTrusted || (e.type === 'keydown' && SENZA_GESTO.has(e.key))) return;
+    if (!e.isTrusted || (e.type === 'keydown' && Presenza.SENZA_GESTO.has(e.key))) return;
     const ora = Date.now();
     if (suUiDiFilo(e)) {
       // pointerdown e mousedown dello stesso clic sono un gesto solo.
