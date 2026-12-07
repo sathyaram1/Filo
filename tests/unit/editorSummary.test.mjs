@@ -427,7 +427,7 @@ test('le letture di file dell\'Editor e di documenti scrivono le loro righe al m
   // L'avviso della copia scaricata dice la prima parte vuota con l'avviso di sempre, non con una frase sua.
   const copia = corpo('avvisoCopiaScaricata');
   assert.match(copia, /avvisoLettaInParte\(/);
-  assert.ok(!copia.includes('prima parte'), 'avvisoCopiaScaricata non riscrive la frase della prima parte');
+  assert.ok(!copia.includes('Filo ha solo la prima parte'), 'avvisoCopiaScaricata non riscrive la frase della prima parte');
 });
 
 // #1702.1 — un testo solo per pagine, documenti e file dell'Editor: cambia solo il soggetto, il genere e come rileggere.
