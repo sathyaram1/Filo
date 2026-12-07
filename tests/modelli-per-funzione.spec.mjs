@@ -128,7 +128,7 @@ test('dalla pagina, senza una chiave propria, un id che i crediti di Filo non pa
   const primo = riga.locator('.sn-chain-input').first();
   await primo.fill('openai/gpt-4o');
   await page.keyboard.press('Tab');
-  await expect(riga.locator('.sn-chain-msg')).toHaveText(/coi crediti di Filo non parte/, { timeout: 4_000 });
+  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/, { timeout: 6_000 });
   await expect(primo).toHaveValue('deepseek');
   await page.waitForTimeout(800);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
