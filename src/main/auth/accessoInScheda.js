@@ -70,6 +70,7 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
   const portataDaFilo = (d) => {
     if (d.daPagina || d.rimando || d.inPagina) return false;
     const u = String(d.url || '');
+    if (!diAccesso(u)) return true;
     if (u === url || erroreAlPosto(u)) return false;
     const i = indirizzi();
     return !i || (u !== i.ora && u !== i.scheda);
