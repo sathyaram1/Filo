@@ -69,10 +69,12 @@ async function riga(st, testo) {
   } catch (e) { console.warn('[Osserva] riga non scritta:', e?.message || e); }
 }
 
+// Prima di leggere si contano i cambi: quello che arriva da qui in poi il giro dopo lo vede ancora come nuovo.
 async function leggi(st) {
   const t = trova(st.id);
   const wc = t && wcDi(t.tab);
   if (!wc) return null;
+  st.nLetto = await contatore(st);
   try {
     const r = await require('./pageRead').testoDellaScheda(wc);
     return r && r.ok ? O().righe(r.testo) : null;
