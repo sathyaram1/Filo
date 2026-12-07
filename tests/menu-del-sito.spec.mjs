@@ -250,17 +250,23 @@ const SMISTA = (legato) => `<!doctype html><html><head><meta charset="utf-8"><me
   new Eventi();
 </script></body></html>`;
 
-for (const [nome, legato] of [['legato con bind', true], ['dato come oggetto', false]]) {
-  test(`un gestore unico ${nome} che smista per tipo e sul tasto destro annulla il menu del browser ha la voce`, async ({ openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, SMISTA(legato));
-    await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
-    await expect(vociDelSito(page)).toHaveText(['Menu di App smista']);
-    expect(await page.evaluate(() => window.aperture)).toBe(0);
-    await vociDelSito(page).click();
-    await expect(page.locator('#menu-suo')).toBeVisible();
-    expect(await page.evaluate(() => window.aperture)).toBe(1);
-  });
+async function smistaHaLaVoce(openTab, testServer, legato) {
+  const page = await testServer.openReady(openTab, SMISTA(legato));
+  await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
+  await expect(vociDelSito(page)).toHaveText(['Menu di App smista']);
+  expect(await page.evaluate(() => window.aperture)).toBe(0);
+  await vociDelSito(page).click();
+  await expect(page.locator('#menu-suo')).toBeVisible();
+  expect(await page.evaluate(() => window.aperture)).toBe(1);
 }
+
+test('un gestore unico legato con bind che smista per tipo e sul tasto destro annulla il menu del browser ha la voce', async ({ openTab, testServer }) => {
+  await smistaHaLaVoce(openTab, testServer, true);
+});
+
+test('un gestore unico dato come oggetto che smista per tipo e sul tasto destro annulla il menu del browser ha la voce', async ({ openTab, testServer }) => {
+  await smistaHaLaVoce(openTab, testServer, false);
+});
 
 // Una posta fatta a tabelle senza classi: l'elenco a righe e la mail aperta, anche lei a tabella.
 const POSTA_TABELLA = `<!doctype html><html><head><meta charset="utf-8"><meta property="og:site_name" content="Posta tabella">
