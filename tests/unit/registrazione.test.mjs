@@ -81,7 +81,7 @@ test('il tempo si legge come su un orologio, e un tempo che non si sa è un trat
   assert.equal(R.durata(-1), '–');
 });
 
-test('il disco: avvisa prima, si ferma con la riserva per salvare la copia più grande', () => {
+test('il disco: avvisa prima, si ferma con la riserva per salvare le copie che il riquadro tiene di serie', () => {
   const MB = 1024 * 1024;
   const vel = 1 * MB; // un mega al secondo
   assert.equal(R.disco({ liberi: 50_000 * MB, scritti: {}, byteAlSecondo: vel }).stato, 'ok');
