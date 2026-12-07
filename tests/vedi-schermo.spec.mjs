@@ -231,7 +231,39 @@ test('la riga ricopiata intera dall\'elenco, con la nota di Filo, e il sistema c
   const viste = await app.evaluate(() => globalThis.__vs_occhio);
   expect(viste).toHaveLength(2);
   for (const v of viste) expect(v.colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
-  expect(await app.evaluate(() => globalThis.__vs_fonti % 2)).toBe(0);
+  expect(await app.evaluate(() => globalThis.__vs_finestre % 2)).toBe(0);
+});
+
+test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non dà le finestre, senza le attese delle riprove (#778.2)', async ({ app }) => {
+  test.setTimeout(150_000);
+  await finestreFinte(app, { comeX11: true });
+  await occhioFinto(app);
+  const giri = [];
+  for (let i = 0; i < 3; i++) {
+    giri.push(vedi(`s${i}a`, { finestra: 'Schermo intero' }), { text: 'Aspetto il tuo OK per guardarlo.' }, vedi(`s${i}b`, { finestra: 'Schermo intero' }), { eco: `${NOTO}[^»"\\\\]*` });
+  }
+  await chatFinta(app, giri);
+  const page = await home(app);
+  await contaPopup(page);
+  for (let i = 0; i < 3; i++) {
+    const t0 = Date.now();
+    await chiedi(page, 'guarda lo schermo e dimmi cosa c\'è');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+    expect((await confirmState(page)).text).toContain('Schermo intero');
+    // Prima del #778.2 il popup arrivava solo dopo tre richieste andate a vuoto, quando arrivava.
+    expect(Date.now() - t0, 'il popup dello schermo non aspetta le riprove delle finestre').toBeLessThan(8_000);
+    if (i === 0) await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-popup.png' });
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toHaveCount(i + 1, { timeout: 30_000 });
+  }
+  await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-risposta.png' });
+  const chat = await app.evaluate(() => globalThis.__vs_chat);
+  expect(chat.join('\n')).not.toContain('Nessuna finestra aperta si chiama');
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(6);
+  for (const v of viste) expect(v.colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
+  expect(await app.evaluate(() => globalThis.__vs_insieme)).toBe(0);
 });
 
 test('spenta: la stessa richiesta non cattura niente e propone di accenderla con un clic', async ({ app }) => {
