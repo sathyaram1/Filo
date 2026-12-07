@@ -4818,18 +4818,18 @@ class TabManager {
         return { action: 'deny' };
       }
       if (accesso && gesto) {
-        if (this._maybeBlockNavigation(origine, url)) return { action: 'deny' };
+        if (this._maybeBlockNavigation(permesso, url)) return { action: 'deny' };
         return this._allowAuthPopup(url, features);
       }
       this.openTab(url, {
         activate: true,
-        apriComunque: this._siteAllowedIn(origine, url),
-        permessoRichieste: this._siteAllowedIn(origine, url) && !!(origine && origine._permessoRichieste),
+        apriComunque: this._siteAllowedIn(permesso, url),
+        permessoRichieste: this._siteAllowedIn(permesso, url) && !!(permesso && permesso._permessoRichieste),
         origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc), daSito: !scelta },
       });
       return { action: 'deny' };
     });
-    pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine));
+    pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine, permesso));
     this._sbGuardaFinestrella(win, origine);
   }
 
