@@ -180,6 +180,25 @@ test('la consegna rilancia solo le prove tolte, com\'erano, e respinge quella an
   }
 });
 
+test('una prova del giro che cerca il proprio percorso si rilancia lì, in una copia del ramo: tolta verde passa (#2753)', () => {
+  const { dir, g, scrivi } = repoConProve();
+  const mappa = 'tests/verifica/679/giro1-mappa.spec.mjs';
+  try {
+    scrivi(mappa, `PERCORSO ${mappa}\n`);
+    g('add', '-A'); g('commit', '-qm', 'critica');
+    const critica = g('rev-parse', 'HEAD');
+    g('rm', '-q', mappa); g('commit', '-qm', 'tolta con la prova durevole');
+    const visti = [];
+    assert.deepEqual(controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} }),
+      { ferma: false, testo: '' });
+    assert.deepEqual(visti.map((v) => v.file), [mappa]);
+    assert.notEqual(resolve(visti[0].cwd), resolve(dir), 'nel ramo il percorso è libero solo in una copia');
+    assert.equal(existsSync(resolve(dir, mappa)), false, 'nel ramo la prova tolta non torna');
+  } finally {
+    togliCartella(dir);
+  }
+});
+
 test('cancellare una prova diventata verde passa, e senza prove tolte non si lancia niente', () => {
   const { dir, g, critica } = repoConProve();
   try {
