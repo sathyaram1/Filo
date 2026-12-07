@@ -14,6 +14,11 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  // Voce e frasi per cancellare una conversazione: la regola è di SN_FILO_APP (#1711.1). `a._app` lo mette il main.
+  function perCancellare(a) {
+    if (!global.SN_FILO_APP && typeof require === 'function') { try { require('./filoApp.js'); } catch (_) {} }
+    return global.SN_FILO_APP.perCancellare(a && a._app);
+  }
   // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
   const alPercento = (p) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
