@@ -159,7 +159,13 @@
   }
   api.on('registra:avvia', (d) => { avvia(d || {}).catch((e) => api.manda('registra:fallita', { motivo: motivo(e) })); });
 
+  // Fermata appena partita: un registratore che non ha ancora consegnato un pezzo lascerebbe un file vuoto. Gli si chiede
+  // quello che ha, e si aspetta il primo pezzo per poco (arriva entro un secondo, il passo di start()).
+  const PRIMO_PEZZO_MS = 2500;
   async function fermaTutto() {
+    const senza = rec.registratori.filter((r) => r.state === 'recording');
+    for (const r of senza) { try { r.requestData(); } catch (_) {} }
+    await Promise.race([Promise.all(senza.map((r) => r._primo)), new Promise((ok) => setTimeout(ok, PRIMO_PEZZO_MS))]);
     for (const r of rec.registratori) { try { if (r.state !== 'inactive') r.stop(); } catch (_) {} }
     await Promise.all(rec.registratori.map((r) => r._fine));
     await Promise.all(Object.values(rec.catene));
