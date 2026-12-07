@@ -751,7 +751,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Gli stessi per ogni utente, sistema e ruolo: stanno in testa alla richiesta, e un byte diverso rompe la cache da lì.
   const tools = Tools ? Tools.definitions() : null;
   const cambi = await cambiP;
-  cambiStimati = Fx.stimatiIn(cambi);
+  cambiStimati = Fx.tassiStimatiIn(cambi);
   // SPEC-CONTESTO § La richiesta: il CONTESTO dell'utente si fotografa e resta com'era fino al prossimo taglio del
   // tratto; quello che cambia dopo arriva nella domanda. Il sistema lo sa solo il main process (la pagina non ha
   // `process`): senza, il modello indovina Windows e su un Mac propone PowerShell e percorsi `C:\`.
