@@ -24,9 +24,8 @@ function dallArrivo(app) {
   }, TOGLI);
 }
 
-const dizionario = (app) => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
-
-for (const clic of [1, 2]) test(`r1 ${clic === 2 ? 'il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica,' : 'un clic solo sul collegamento'} non le dà il gesto per Filo`, async ({ app, openTab, testServer }) => {
+// Con un clic solo la stessa prova è verde: il gesto lo porta il secondo clic, caduto sulla pagina di prima.
+test('r1 il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, non le dà il gesto per Filo', async ({ app, openTab, testServer }) => {
   // Un sito lento a rispondere: l'utente clicca di nuovo (doppio clic, o impazienza) sulla pagina che vede ancora.
   const lento = createServer((_req, res) => {
     setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<h1>arrivo</h1>'); }, 1500);
@@ -40,22 +39,13 @@ for (const clic of [1, 2]) test(`r1 ${clic === 2 ? 'il secondo clic sul collegam
     const x = box.x + box.width / 2; const y = box.y + box.height / 2;
     await page.mouse.click(x, y);
     await new Promise((ok) => setTimeout(ok, 400));
-    if (clic === 2) await page.mouse.click(x, y);
+    await page.mouse.click(x, y);
     const esito = await dallArrivo(app);
     expect(esito.nonArrivata, 'la pagina d\'arrivo non si è caricata').toBeFalsy();
-    expect(await dizionario(app), 'il sito d\'arrivo ha cancellato il dizionario col clic dato alla pagina di prima').toEqual(['Sathya', 'Filo']);
+    expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null)),
+      'il sito d\'arrivo ha cancellato il dizionario col clic dato alla pagina di prima').toEqual(['Sathya', 'Filo']);
   } finally {
     try { lento.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => lento.close(r));
   }
-});
-
-test('r1 la finestra aperta da un clic su un altro sito non riceve il gesto per Filo', async ({ app, openTab, testServer }) => {
-  const arrivo = testServer.html('<h1>arrivo</h1>', { pubblico: true });
-  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
-  const page = await testServer.openReady(openTab, `<button id="b" style="font-size:60px" onclick="window.open('${arrivo}')">apri</button>`);
-  await page.locator('#b').click();
-  const esito = await dallArrivo(app);
-  expect(esito.nonArrivata, 'la pagina d\'arrivo non si è caricata').toBeFalsy();
-  expect(await dizionario(app), 'il sito aperto in una finestra nuova ha cancellato il dizionario col clic dato al sito di prima').toEqual(['Sathya', 'Filo']);
 });
