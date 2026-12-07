@@ -139,7 +139,7 @@ function sorgenteSonda(nome) {
   function tipoDi(el) {
     function uno(x, conClassi) {
       var c = '';
-      try { c = conClassi && x !== DOC.body && typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
+      try { c = conClassi && (!DOC || x !== DOC.body) && typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
       return x.localName + (c ? '.' + c : '');
     }
     var parti = [];
