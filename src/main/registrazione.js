@@ -371,10 +371,7 @@ function dallaPagina(canale, a, b) {
     return;
   }
   if (canale === 'registra:annulla') {
-    if (mio.fase === 'scelta' || mio.fase === 'avviso') {
-      if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' });
-      chiudi();
-    }
+    if (mio.fase === 'scelta' || mio.fase === 'avviso') annullata(mio);
     return;
   }
   if (canale === 'registra:manca') {
