@@ -917,7 +917,7 @@ function registerIpcHandlers() {
   // Il pulsante dell'avviso «Vuoi aprire Zoom?» (tabs.js, chiediAppDaFilo): solo dalla cornice, e col numero dell'avviso.
   ipcMain.handle('tabs:apri-app', (event, { id } = {}) => {
     const win = winFor(event);
-    if (!finestraDellaBarra(event.sender) || !win?._filoTabs || typeof id !== 'string') return { ok: false };
+    if (!win?._filoTabs || typeof id !== 'string') return { ok: false };
     return { ok: win._filoTabs.apriAppChiesta(id) };
   });
   ipcMain.handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {
