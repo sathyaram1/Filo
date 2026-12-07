@@ -59,8 +59,7 @@ test('r1 il clic sul menu di Filo nella pagina di prima non vale per la pagina d
 });
 
 test('r2 il microfono aperto per la scheda in vista non le manda più l\'audio quando l\'utente passa a un\'altra scheda', async ({ app, openTab, testServer }) => {
-  const altra = await testServer.openReady(openTab, '<h1>altra</h1>', { pubblico: true });
-  void altra;
+  await testServer.openReady(openTab, '<h1>altra</h1>', { pubblico: true });
   const page = await testServer.openReady(openTab, '<h1 id="h" style="font-size:40px">in vista</h1>');
   // La cornice risponde «aperto» come col microfono vero, che nel contenitore non c'è.
   await app.evaluate(({ BrowserWindow, ipcMain }) => {
