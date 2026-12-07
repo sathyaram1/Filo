@@ -194,7 +194,11 @@ quello di Filo sta a Shift).
   unico di jQuery o di zone.js (Angular) dietro cui sta il menu del sito (#975.1):
   il numero di eventi non decide. Conta se i registri della libreria hanno un
   gestore del sito per `contextmenu`, o se il suo testo, sul tasto destro, annulla
-  il menu del browser (`preventDefault`, `returnValue`, `return false`).
+  il menu del browser (`preventDefault`, `returnValue`, `return false`). Chi smista
+  per tipo passa il tasto destro a un metodo (`handleEvent` che chiama
+  `this['on' + e.type]`): conta il metodo col tasto destro nel nome dell'oggetto che
+  ascolta, o di quello a cui il gestore è legato, e per saperlo la sonda segna chi
+  lega cosa con `bind` (#1707.1).
 - **Il clic si rigioca solo quando l'utente sceglie la voce**, dopo il clic sulla
   voce e non dentro (il clic che risale al documento chiuderebbe il menu appena
   aperto). Il sito annulla e un menu compare vicino al cursore: è suo. Non lo
