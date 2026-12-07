@@ -1482,7 +1482,7 @@ test('#1314 SICUREZZA — una variabile vale il suo valore: il perimetro lo vede
     // Riassegnata o cresciuta, una variabile della riga vale ciò che ha ricevuto: un valore ignoto, non del sistema.
     '$x = "a"; $x += "b"; gc $x',
     '$x = "C:\\Users"; $x += "\\Altro\\segreti.txt"; Get-Content $x',
-    '$f = "a.txt"; $f = "b.txt"; Get-Content $f',
+    '$f = "a.txt"; foreach ($d in 1) { $f = "b.txt" }; Get-Content $f',
     'foreach ($f in "a.txt") { }; Get-Content $f',
   ]) {
     assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
