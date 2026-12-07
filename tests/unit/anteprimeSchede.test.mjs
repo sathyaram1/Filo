@@ -187,7 +187,7 @@ test('una scheda di dietro che non si riesce a fotografare, finiti i tentativi, 
 
 // #2363.2 — la scheda dietro guardata dall'assistente aspetta il disegno coi tempi delle anteprime: un tetto allungato
 // qui vale anche per lei, e finito il tetto torna lo scatto vuoto invece di aspettare per sempre.
-test('lo scatto dell\'assistente su una scheda dietro si rifà finché si disegna, col tetto delle anteprime', async () => {
+test('lo scatto dell\'assistente su una scheda dietro si rifà finché si disegna, col tetto delle anteprime', async (t) => {
   const davanti = scheda('d');
   const dietro = scheda('b');
   const m = manager([davanti, dietro], 'd');
