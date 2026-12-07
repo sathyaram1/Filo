@@ -485,6 +485,7 @@ function analyze(url, ctx = {}, onUpdate) {
     const esitoDi = (r) => (r ? 'ok' : 'fallito');
     const parte = (controllo, run) => () => { partiti++; return cronometra(controllo, key, ctx, run, esitoDi); };
     if (llmVisto(key, ctx) === undefined && !providers.llm) contaSpento('llm', key, ctx);
+    if (providers.llm && llmVisto(key, ctx) === undefined && fermoOra()) controllaFermo().catch(() => {});
     if (providers.llm && llmVisto(key, ctx) === undefined && !fermoOra()) {
       const llm = providers.llm;
       const meta = buildLlmMeta(norm, ctx, verdict);
