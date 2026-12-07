@@ -1725,6 +1725,7 @@ class TabManager {
           ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
           ...(ultimoSuono(tab) > 0 ? { audioAt: new Date(ultimoSuono(tab)).toISOString() } : {}),
           ...(file && FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
+          storia: this._storiaDaConservare(tab),
           coOpenUrls,
           scrollPosition: letturaNota(tab),
           // La location si salva, o riaprendo dall'archivio la scheda
@@ -2028,11 +2029,20 @@ class TabManager {
     return id;
   }
 
-  // Chi apre un indirizzo che è quello di una scheda chiusa (la chat, un collegamento del filo della home) la riapre.
-  async tornataPerIndirizzo(url) {
+  // Chi apre un indirizzo che è quello di una scheda chiusa (la chat, un collegamento del filo della home) la riapre,
+  // con la sua cronologia nella scheda `id` appena nata (#2886.3).
+  async tornataPerIndirizzo(url, id = null) {
     const A = !this.incognito && globalThis.SN_ARCHIVED_TABS;
     if (!A || !url) return;
-    try { this.tornata(await A.ultimaPer(url)); } catch (_) {}
+    try {
+      const e = await A.ultimaPer(url);
+      this.tornata(e);
+      const tab = e && id ? this.tabs.find((t) => t.id === id) : null;
+      const storia = tab ? SchedeChiuse.daArchivio(e).storia : null;
+      // Solo su una scheda che non ha ancora una strada sua: una già aperta e usata tiene la propria.
+      if (!storia || (tab.storia && (tab.storia.prima.length || tab.storia.dopo.length))) return;
+      if (this._vociDellaVista(tab).voci.length <= 1) tab.storia = storia;
+    } catch (_) {}
   }
 
   // Ogni strada che riporta una voce d'archivio passa di qui: il segno sul disco tiene la scelta oltre il riavvio.
@@ -3443,6 +3453,11 @@ class TabManager {
     } catch (_) { return Storia.vociDellaVista([], 0, (u) => u, inArrivo); }
   }
 
+  // La cronologia intera della scheda per chi la tiene oltre la sessione: archivio e sessione salvata (#2886.3).
+  _storiaDaConservare(tab) {
+    try { return Storia.perConservare(Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', String(tab.url || ''))); } catch (_) { return null; }
+  }
+
   // Indietro e Avanti hanno dove andare: nella vista, o nella cronologia che la scheda ha tenuto da quelle di prima.
   puoTornare(tab, verso, wc = tab && tab.view && tab.view.webContents) {
     if (!tab || !wc) return false;
@@ -3924,6 +3939,28 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-frame-navigate', (event) => this._sbRiquadro(tab, wc, event));
+    // Un collegamento al web dentro la cornice di una pagina del computer: la CSP (frame-src file:) ferma il salto prima
+    // di will-frame-navigate, quindi col clic il sito si apre in una scheda normale dall'inizio del salto, come dalla
+    // pagina principale (#1905.12, #2886.2), e la cornice torna dov'era. Solo da una cornice che mostra già un file: una
+    // che nasce col sito dentro resta chiusa, senza spendere il clic dell'utente.
+    wc.on('did-start-navigation', (event) => {
+      const url = String((event && event.url) || '');
+      if (!event || event.isMainFrame !== false || event.isSameDocument || !WEB.test(url) || !FileDelComputer.inSessioneDiFile(wc)) return;
+      let da = '';
+      try { da = String((event.frame && event.frame.url) || ''); } catch (_) {}
+      if (!/^file:/i.test(da)) return;
+      let voci = 0;
+      try { voci = wc.navigationHistory.length(); } catch (_) {}
+      tab._corniceVersoIlWeb = { url, voci, alle: Date.now() };
+      this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
+    });
+    wc.on('did-fail-load', (_e, codice, _d, url, principale) => {
+      const c = tab._corniceVersoIlWeb;
+      if (principale || !c || c.url !== url || codice !== -30 || Date.now() - c.alle > 10000) return;
+      tab._corniceVersoIlWeb = null;
+      // La pagina d'errore della cornice è una voce in più della cronologia: si toglie tornando indietro di una.
+      try { if (wc.navigationHistory.length() > c.voci && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); } catch (_) {}
+    });
     // Un riquadro che arriva al sito passando da un rimando del server (il contatore di clic di un annuncio) si giudica a ogni tappa.
     wc.on('will-redirect', (event) => { if (event && event.isMainFrame === false) this._sbRiquadro(tab, wc, event); });
     wc.on('will-navigate', (event, url) => {
@@ -5583,9 +5620,12 @@ class TabManager {
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
     // Il capitolo di un indice torna con la cartella dell'indice (#1905.11).
     const basi = kept.map((t) => FileDelComputer.baseDi(t._fileConcesso, t.url));
+    // Indietro e Avanti tornano dopo un riavvio (#2886.3).
+    const storie = kept.map((t) => this._storiaDaConservare(t));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}), activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
+      ...(storie.some(Boolean) ? { storie } : {}), activeIndex };
   }
 
   _sessionKey() {
@@ -5658,6 +5698,7 @@ class TabManager {
     const bloccate = [];
     const ignote = [];
     const basi = [];
+    const storie = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -5675,6 +5716,7 @@ class TabManager {
         const savedBloccate = Array.isArray(saved.bloccate) ? saved.bloccate : [];
         const savedIgnote = Array.isArray(saved.ignote) ? saved.ignote : [];
         const savedBasi = Array.isArray(saved.basi) ? saved.basi : [];
+        const savedStorie = Array.isArray(saved.storie) ? saved.storie : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
@@ -5689,6 +5731,7 @@ class TabManager {
             bloccate.push(savedBloccate[i] === true);
             ignote.push(savedIgnote[i] === true);
             basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
+            storie.push(Storia.perConservare(savedStorie[i]));
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -5716,6 +5759,7 @@ class TabManager {
         const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo', gesto: false }, idRimessa: ids[i], fileDelComputer: true, fileBase: basi[i], restoreScrollPct: letture[i] });
         const nata = id ? this.tabs.find((t) => t.id === id) : null;
         if (!nata) return null;
+        if (storie[i]) nata.storia = storie[i];
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
         this.visite.giaVista(nata.view.webContents, url);
         // §1.2/§1.3 — ripristina subito il colore identità salvato: la barra
@@ -5966,8 +6010,9 @@ function aperturaValida(v) {
   return Number.isFinite(t) && t > 0 && t <= Date.now() + 60_000 ? new Date(t).toISOString() : null;
 }
 
-// Una scheda riaperta in coda porta il nome del suo sito finché la pagina non le dà il titolo vero.
+// Una scheda riaperta in coda porta il nome del suo sito, o del suo file, finché la pagina non le dà il titolo vero.
 function titoloInAttesa(url) {
+  if (/^file:/i.test(String(url || ''))) return FileDelComputer.titoloDelFile('', url) || 'Nuova scheda';
   const host = hostOf(url);
   return host ? host.replace(/^www\./i, '') : 'Nuova scheda';
 }

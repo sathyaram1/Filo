@@ -13,6 +13,7 @@
   // Chi l'ha chiusa (#884): la regola sta in cercaSchedeChiuse.js.
   const { motivoDi } = require('./cercaSchedeChiuse');
   const { gruppoDi } = require('../tabs/schedeChiuse');
+  const { perConservare } = require('../tabs/storia');
 
   // La chiave dove l'archivio stava in storage.json: serve solo a migrarlo.
   const CHIAVE_VECCHIA = global.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS;
@@ -97,7 +98,11 @@
   async function iconaLocale(t) {
     const f = typeof t.favicon === 'string' ? t.favicon : '';
     if (!f || Copie.eCopia(f)) return t;
-    if (/^data:/i.test(f)) return { ...t, favicon: await Copie.conserva(f) };
+    if (/^data:/i.test(f)) {
+      const copia = await Copie.conserva(f);
+      // Una copia che il disco non scrive lascia l'immagine nella voce: il giro delle icone riprova (#1273.2).
+      return copia || !Copie.eImmagine(f) ? { ...t, favicon: copia } : t;
+    }
     const daChiedere = !t.proxy && /^https?:\/\//i.test(f) ? f : '';
     const { faviconDaChiedere, ...resto } = t;
     return { ...resto, favicon: '', ...(daChiedere ? { faviconDaChiedere: daChiedere } : {}) };
@@ -110,6 +115,7 @@
       if (n !== t) nuove.set(t.id, n);
     }
     if (nuove.size) d.riscrivi((t) => nuove.get(t.id) || t);
+    if (d.tutti().some((t) => /^data:/i.test(typeof t.favicon === 'string' ? t.favicon : ''))) riordinaIcone();
   }
 
   async function list() {
@@ -149,6 +155,8 @@
     // Da dove il sito ha preso le sue copie in cache: cancellando la scheda, anche dopo un riavvio, vanno via anche quelle.
     let terzi = [];
     try { terzi = global.SN_CACHE_SITI?.terziDi(u.testo) || []; } catch (_) {}
+    // Senza le pagine dei siti tolti mentre la scheda era aperta.
+    const storia = storiaSenza(meta.storia, dimenticate.filter((r) => r.sito || r.url));
     const entry = {
       id: uuid(),
       url: u.testo,
@@ -175,6 +183,8 @@
       // Un file del computer: il file da cui aveva la concessione (l'indice di un capitolo), per riaprirla com'era (#1905.11).
       ...(/^file:/i.test(u.testo) && typeof meta.fileBase === 'string' && /^file:/i.test(meta.fileBase) && !taglia(meta.fileBase, MISURA.url).tagliato
         ? { fileBase: meta.fileBase } : {}),
+      // La cronologia di Indietro e Avanti: riaperta da chat, pagine o dopo un riavvio torna come con Ctrl+Shift+T (#2886.3).
+      ...(storia ? { storia } : {}),
       // URL delle altre tab aperte nello stesso momento (contesto di lavoro).
       coOpenUrls: insieme.map((x) => x.testo),
       ...(insiemeTagliati.length ? { coOpenUrlsTagliati: insiemeTagliati } : {}),
@@ -275,13 +285,33 @@
   // solo per le schede aperte prima di adesso (una visita di dopo non è stata tolta). Vale finché Filo resta aperto.
   const dimenticate = [];
 
+  // Le pagine di un sito o di un indirizzo tolti escono anche dalla cronologia di Indietro delle altre schede (#2886.3).
+  function storiaSenza(storia, regole) {
+    const E = global.SN_FILO_EVENTI;
+    const tolta = (v) => regole.some((r) => (r.url && v.url === r.url) || (r.sito && E && E.delSito(v.url, r.sito)));
+    const s = perConservare(storia);
+    return s ? perConservare({ prima: s.prima.filter((v) => !tolta(v)), dopo: s.dopo.filter((v) => !tolta(v)) }) : null;
+  }
+
   async function dimenticaPagine(periodo = {}) {
     if (Disco.inIncognito()) return 0;
     dimenticate.push(regolaDimenticate(periodo, { finoA: Date.now() }));
     const r = regolaDimenticate(periodo);
     const d = await apri();
     const ids = d.tutti().filter((t) => coperta(t, r)).map((t) => t.id);
-    return ids.length ? togli(d, ids) : 0;
+    const tolte = ids.length ? togli(d, ids) : 0;
+    if (r.sito || r.url) {
+      const cambia = (t) => t.storia && JSON.stringify(storiaSenza(t.storia, [r])) !== JSON.stringify(perConservare(t.storia));
+      if (d.tutti().some(cambia)) {
+        d.riscrivi((t) => {
+          if (!cambia(t)) return t;
+          const { storia, ...resto } = t;
+          const s = storiaSenza(storia, [r]);
+          return s ? { ...resto, storia: s } : resto;
+        });
+      }
+    }
+    return tolte;
   }
 
   // Quante ne toglierebbe dimenticaPagine: il conto che la conferma dice prima del sì (#866.1).
@@ -328,7 +358,7 @@
       pronte.push(await iconaLocale(typeof t.id === 'string' && t.id ? t : { ...t, id: uuid() }));
     }
     const entrati = entrate(d.aggiungiMolti(pronte, { inCoda: true }));
-    if (entrati.some((t) => !t.favicon && !t.proxy)) riordinaIcone();
+    if (entrati.some((t) => (!t.favicon && !t.proxy) || /^data:/i.test(t.favicon))) riordinaIcone();
     return entrati.length;
   }
 

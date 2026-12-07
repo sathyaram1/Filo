@@ -209,6 +209,32 @@ test('salvata e archiviata: riaperto Filo, home, «Aperti per dopo» e chat most
   }
 });
 
+// #2886.3 — l'icona dentro una voce dell'archivio di prima, che alla prima apertura il disco non riesce a scrivere, resta
+// nella voce: liberato il disco, il giro delle icone ne fa la copia.
+test('una scheda archiviata prima dell\'aggiornamento, aperta col disco che non scrive, tiene l\'icona e la copia dopo', async () => {
+  test.setTimeout(90_000);
+  const userData = cartellaTemporanea('filo-icone-disco-');
+  mkdirSync(userData, { recursive: true });
+  const png = `data:image/png;base64,${PNG_BLOG.toString('base64')}`;
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    archivedTabs: [{ id: 'vecchia', url: 'https://archiviata.example/a', title: 'Chiusa prima', favicon: png, closedAt: '2026-10-01T10:00:00.000Z' }],
+  }), 'utf8');
+  // Al posto della cartella delle copie c'è un file: ogni scrittura lì fallisce, come col disco pieno.
+  writeFileSync(join(userData, 'icone'), 'blocco');
+  let app = null;
+  try {
+    ({ app } = await avvia(userData));
+    const icona = () => app.evaluate(async () => ((await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.id === 'vecchia') || {}).favicon || '');
+    expect(await icona(), 'la voce tiene la sua immagine finché il disco non la scrive').toBe(png);
+    rmSync(join(userData, 'icone'), { force: true });
+    await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
+    await expect.poll(icona, { timeout: 20_000, message: 'liberato il disco, l\'icona diventa una copia' }).toMatch(/^filo:\/\/icone\//);
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
 test('«Aperti per dopo»: una pagina senza copia dell\'icona (da proxy, o un sito che non ne ha) mostra il globo', async () => {
   test.setTimeout(90_000);
   const userData = cartellaTemporanea('filo-icone-generica-');
