@@ -70,7 +70,7 @@ function premi(app, passi, dove) {
 test.describe('finestrella', () => {
   test.use({ stratoDelMenu: true });
 
-  test('Ctrl, Ctrl, A dal menu di Filo nella finestrella non salva né chiude le schede dietro, come Alt+S', async ({ app, shell, openTab, testServer }) => {
+  test('r1 Ctrl, Ctrl, A dal menu di Filo nella finestrella non salva né chiude le schede dietro, come Alt+S', async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
     await preparaFinestrella(app, shell, openTab, testServer);
     const prima = await schede(app);
