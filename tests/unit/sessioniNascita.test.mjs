@@ -118,6 +118,20 @@ test('servizio e incognito: il marchio è già lì quando le protezioni la leggo
   assert.equal(n.eDiIncognito(n.diIncognito(() => e.fromPartition('proxy:2'))), false);
 });
 
+// #1805.2 — il marchio porta la finestra incognito: il jar di un suo sito e il suo proxy sono suoi, non di nessun'altra.
+test('il marchio dell\'incognito dice di quale finestra è la sessione, anche per una sessione diversa dalla sua', () => {
+  const e = finto();
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  const finestra = n.diIncognito(() => e.fromPartition('filo-incognito-9'), 'filo-incognito-9');
+  const jar = n.diIncognito(() => e.fromPartition('filo-incognito-9-priv-a.example'), 'filo-incognito-9');
+  const proxy = n.diIncognito(() => e.fromPartition('proxy:9'), 'filo-incognito-9');
+  for (const s of [finestra, jar, proxy]) assert.equal(n.finestraIncognito(s), 'filo-incognito-9', s.nome);
+  assert.equal(n.finestraIncognito(e.fromPartition('filo-priv-a.example')), '');
+  assert.equal(n.finestraIncognito(e.defaultSession), '');
+  assert.equal(n.finestraIncognito(n.diServizio(() => e.fromPartition('filo-detonate-9'))), '');
+  assert.equal(n.finestraIncognito(null), '');
+});
+
 // ─── cookies.js vero, sul finto Electron ─────────────────────────────────
 
 const E = finto();
