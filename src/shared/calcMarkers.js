@@ -239,7 +239,7 @@
       skip();
       if (i !== s.length) return { ok: false };
       if (!Number.isFinite(value)) return { ok: false };
-      return { ok: true, value, normalized: s };
+      return { ok: true, value, normalized: s, numeri };
     } catch (_) {
       return { ok: false };
     }
