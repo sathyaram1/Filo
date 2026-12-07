@@ -901,16 +901,8 @@ function gestoreSchermo(ses, cb) {
 
 // Schermi, schede di Filo della stessa sessione (l'incognito non si mostra fuori) e finestre delle altre applicazioni.
 let fontiDelloSchermo = async (ses) => {
-  const { desktopCapturer, BrowserWindow } = require('electron');
-  // Schermi e finestre si chiedono a parte: su Linux, a richiesta in corso, la lista insieme tornava vuota.
-  const elenco = (tipo) => Promise.resolve(desktopCapturer.getSources({ types: [tipo], thumbnailSize: ANTEPRIMA_SCHERMO })).catch(() => []);
-  const lista = (await Promise.all([elenco('screen'), elenco('window')])).flat();
-  const anteprima = (img) => { try { return img && !img.isEmpty() ? img.toDataURL() : ''; } catch (_) { return ''; } };
-  const out = [];
-  const schermi = lista.filter((f) => String(f.id).startsWith('screen:'));
-  schermi.forEach((f, i) => out.push({
-    id: f.id, tipo: 'schermo', nome: schermi.length > 1 ? `Schermo ${i + 1}` : 'Schermo intero', anteprima: anteprima(f.thumbnail), sorgente: f,
-  }));
+  const { BrowserWindow } = require('electron');
+  const schede = [];
   const proprie = new Set();
   for (const w of BrowserWindow.getAllWindows()) {
     try { proprie.add(w.getMediaSourceId()); } catch (_) {}
