@@ -43,12 +43,12 @@ async function scegli(page, voce, colDestro) {
 test('il ⇅ riordina le domande da rispondere per numero, priorità e tipo, e l’ordine predefinito torna coi gruppi', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  const btn = page.locator('#mgDomandeSortBtn');
-  await expect(btn).toBeVisible();
-  await expect(btn).not.toHaveClass(/mg-sort-btn--active/);
   await expect.poll(() => righe(page)).toEqual(['D-10', 'D-3', 'D-5', 'D-12']);
   await expect(page.locator('#mgDomandeLista .mg-domande-gruppo')).toHaveCount(1);
   await page.locator('#mgDomandeCol').screenshot({ path: 'tests/.shots/manage-domande-ordine-predefinito.png' });
+  const btn = page.locator('#mgDomandeSortBtn');
+  await expect(btn).toBeVisible();
+  await expect(btn).not.toHaveClass(/mg-sort-btn--active/);
 
   await scegli(page, 'Per numero (recenti prima)');
   await expect.poll(() => righe(page)).toEqual(['D-12', 'D-10', 'D-5', 'D-3']);
