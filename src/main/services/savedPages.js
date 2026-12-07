@@ -35,10 +35,19 @@
     return (res[K] || []).map(conIconaLocale);
   }
 
+  // Una pagina sta fra le tolte una volta sola, la più recente, e non mentre è in lista (#1282.1): i doppioni scritti
+  // prima spariscono alla lettura, e dal file alla scrittura dopo.
   async function listaTolte() {
     const res = await chrome.storage.local.get(KT);
     const v = res[KT];
-    return Array.isArray(v) ? v.filter((p) => p && p.id && p.url) : [];
+    if (!Array.isArray(v)) return [];
+    const inLista = new Set(((await chrome.storage.local.get(K))[K] || []).map((p) => p && p.url));
+    const viste = new Set();
+    return v.filter((p) => {
+      if (!p || !p.id || !p.url || inLista.has(p.url) || viste.has(p.url)) return false;
+      viste.add(p.url);
+      return true;
+    });
   }
 
   // Ogni pagina di Filo aperta sull'elenco lo rilegge subito, anche in un'altra finestra; l'incognito, che scrive in
