@@ -900,17 +900,21 @@ function radioLetta(voce, acceso) {
   ritocca(grezzo, [voce]);
 }
 
-// Il lettore dorme quando nessuno guarda: la rete che cade, e su Linux la batteria che scende, si vedono senza
-// processi; ogni dieci minuti, alla corrente come a batteria e su ogni sistema, una lettura intera che poi si spegne
-// (il Bluetooth non dà segnali senza leggerlo, D-176). Così i cambi che contano arrivano anche a home chiusa.
+// Il lettore dorme quando nessuno guarda (home chiusa, o l'utente fermo davanti): la rete che cade, e su Linux la
+// batteria, si vedono senza processi; il resto con una lettura intera che poi si spegne, e quando la decide solo
+// guardiaPeriodica. Ogni dieci minuti, alla corrente come a batteria e su ogni sistema (il Bluetooth non dà segnali
+// senza leggerlo, D-176); ogni minuto con una home in vista, perché l'utente fermo veda la batteria scendere e salire (#873.1).
 const GUARDIA_MS = 30 * 1000;
 const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
+const LETTURA_RADA_MS = 60 * 1000;
+let guardiaMs = GUARDIA_MS;
+let letturaRadaMs = LETTURA_RADA_MS;
 let guardia = null;
 let ultimaGuardia = 0;
 let guardiaInProva = false;
-// La lettura intera tocca quando l'ultima, di guardia o della home, ha almeno dieci minuti.
-function guardiaPeriodica(ora, ultimaLettura) {
-  return ora - (Number(ultimaLettura) || 0) >= GUARDIA_PERIODICA_MS;
+// `homeInVista`: una home in vista con lo schermo sbloccato e la batteria che non si legge già da file.
+function guardiaPeriodica(ora, ultimaLettura, { homeInVista = false } = {}) {
+  return ora - (Number(ultimaLettura) || 0) >= (homeInVista ? letturaRadaMs : GUARDIA_PERIODICA_MS);
 }
 function sottoSoglia(prima, dopo) {
   const soglie = (globalThis.SN_FILO_ACCADUTI && globalThis.SN_FILO_ACCADUTI.SOGLIE_BATTERIA) || [];
