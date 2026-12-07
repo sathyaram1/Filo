@@ -157,11 +157,14 @@ test('pagina che si riscrive e ferma l\'Esc, schermo pieno chiesto dal suo pulsa
   expect(await schermoIntero(app), 'il secondo Esc esce subito, come il browser').toBe(false);
 });
 
-// #1715.1 — il menu aperto dentro un riquadro incorporato, col fuoco rimasto sulla pagina riscritta: l'Esc va al
-// documento dell'ultimo gesto, come sulle altre pagine, non a quello col fuoco.
-test('pagina che si riscrive, menu aperto nel suo riquadro e fuoco sulla pagina: nello schermo pieno il primo Esc chiude il menu e la modalità resta (#1715.1)', async ({ app, openTab, testServer }) => {
+// #1715.1 — il menu aperto dentro un riquadro incorporato, col fuoco rimasto sulla pagina: l'Esc va al documento
+// dell'ultimo gesto, anche sulla pagina riscritta, e il riquadro, che non vede lo schermo pieno della pagina, fa
+// prendere il tasto al frame principale: senza, il browser lo usava per uscire.
+for (const caso of ['riscritta', 'normale']) {
+test(`pagina ${caso}, menu aperto nel suo riquadro e fuoco sulla pagina: nello schermo pieno il primo Esc chiude il menu e la modalità resta (#1715.1)`, async ({ app, openTab, testServer }) => {
   const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:30px">parola dentro il riquadro</p></body>', { pubblico: true });
-  const page = await testServer.openReady(openTab, riscritta(`${PULSANTE}<iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`));
+  const extra = `${PULSANTE}<iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`;
+  const page = await testServer.openReady(openTab, caso === 'riscritta' ? riscritta(extra) : sito('tutto', extra));
   await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
   await expect.poll(() => page.frames().length, { timeout: 8000 }).toBeGreaterThan(1);
