@@ -39,8 +39,6 @@ function spentoSu(wc) {
 }
 
 const finestra = (da) => require('./shortcuts').finestraDiFilo(da);
-// Dove è nato il box aperto: le lettere battute lì valgono come nate in quel punto (una finestrella resta tale, #2866).
-let daDelBox = null;
 
 // Da before-input-event: true se il tasto era del gesto e la pagina non deve vederlo.
 function tasto(wc, event, input, f) {
