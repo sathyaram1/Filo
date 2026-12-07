@@ -479,8 +479,25 @@
     return Promise.resolve(chrome.runtime.sendMessage(msg)).then((r) => (r && r.warning) || '', () => '');
   }
 
+  // Il verdetto intero della chat prima dell'OK (modelloParte.js nel main), per la riga di una funzione sopra i
+  // predefiniti: → { ok } | { ok: false, frase, incerto }. `chiavePropria`: una chiave scritta nella pagina paga lei.
+  function verdettoAvvio(action, ref, registry, { chiavePropria = false } = {}) {
+    const id = String(ref == null ? '' : ref).trim();
+    const S = global.SN_STIMA_COSTO;
+    const voce = S && id ? S.voceDi(id, registry || {}) : null;
+    if (!voce || typeof chrome === 'undefined' || !chrome.runtime) return Promise.resolve({ ok: true });
+    const msg = {
+      type: global.SN_MSG.MSG.AUDIO_HOST_CHECK, completo: true, chiavePropria: Boolean(chiavePropria),
+      action, nickname: id, provider: voce.provider, model: voce.model, label: id,
+    };
+    return Promise.resolve(chrome.runtime.sendMessage(msg)).then(
+      (r) => (r && r.warning ? { ok: false, frase: r.warning, incerto: r.incerto === true } : { ok: true }),
+      () => ({ ok: true }),
+    );
+  }
+
   global.SN_MODEL_CHAIN = {
     buildChain, renderGrid, collect, conferma, ricontrolla, aggiornaCosti, actionLabels, etichetta, makeValidator, makeKnownCheck,
-    avvisoHostAudio,
+    avvisoHostAudio, verdettoAvvio,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
