@@ -13,6 +13,12 @@ const intercettaEsterni = (app) => app.evaluate(({ shell }) => {
 const nelModello = (shell, testo) => shell.evaluate((t) => [...document.querySelectorAll('#shell-notifs > .shell-notif')]
   .filter((c) => c.dataset.closing !== '1' && c.textContent.includes(t)).length, testo);
 
+// Il testo al passaggio di una voce del menu in vista ('' se la voce si legge intera).
+const titoloDellaVoce = (app, testo) => app.evaluate(({ BrowserWindow }, t) => {
+  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+  return m ? m.webContents.executeJavaScript(`(() => { const e = [...document.querySelectorAll('.item')].find((x) => x.textContent.includes(${JSON.stringify(t)})); return e ? e.title : null; })()`) : null;
+}, testo);
+
 const ZOOM = 'zoommtg://zoom.us/join?confno=8123456789&pwd=abc';
 const PAGINA = `<title>Riunione</title><style>body{margin:0}</style>
   <a id="z" href="${ZOOM}" style="position:fixed;left:0;top:0;width:300px;height:60px;display:block">Partecipa</a>
