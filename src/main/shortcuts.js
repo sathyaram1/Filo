@@ -156,8 +156,16 @@ const AZIONE_DEL_COMANDO = { 'open-help-sidebar': 'help-sidebar', 'save-for-late
 function dispatch(command, window, via = 'scorciatoia') {
   // Spiega, Traduci e Salva sono della scheda; l'Aiuto è della finestra, come nella barra dei menu.
   if (eFinestrella(window)) {
-    window = finestraDelGesto(window, command === 'open-help-sidebar' ? 'finestra' : 'scheda');
-    if (!window) return undefined;
+    const portata = command === 'open-help-sidebar' ? 'finestra' : 'scheda';
+    const origine = finestraDelGesto(window, portata);
+    // Chiusa la finestra d'origine, l'Aiuto va dove lo manda la barra dei menu (#2934.1).
+    const per = origine || (portata === 'finestra' ? finestraPerLaFinestrella(window) : null);
+    if (!per) return undefined;
+    if (per !== origine) {
+      try { require('./window').portaDavanti(per); } catch (_) {}
+      return require('./window').quandoPronta(per).then((pronta) => (pronta && !per.isDestroyed() ? dispatch(command, per, via) : undefined));
+    }
+    window = per;
   }
   const win = finestraDiFilo(window);
   contaStrada(command, via, win);
