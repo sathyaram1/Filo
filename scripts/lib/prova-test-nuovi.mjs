@@ -203,10 +203,19 @@ export function testoDellaProva(p, etichetta = '') {
   const righe = p.casi.map((c) => {
     const s = globalThis.SN_CONSEGNA.casoSegnalato(c);
     const segno = s ? `  ${s.toUpperCase()}` : '';
-    return `- ${c.file} › ${c.caso}: senza ${c.senza}, con ${c.con}${segno}`;
+    return `- ${c.file} › ${c.caso}: senza ${c.senza}${notaDeiModuli(c)}, con ${c.con}${segno}`;
   });
   const conto = `${p.casi.length} casi, ${p.verdiSenza} verdi anche senza il lavoro, ${p.nonVerdiCon} non verdi col lavoro`;
-  return `${testa}${conto}\n${righe.join('\n')}`;
+  const riprovati = p.casi.some((c) => c.coiModuliDelRamo || c.coiModuliDiMain) && Array.isArray(p.moduli) && p.moduli.length;
+  const moduli = riprovati ? `\nModuli di prova cambiati dal ramo, contati come lavoro dove il caso era verde senza: ${p.moduli.join(', ')}` : '';
+  return `${testa}${conto}${moduli}\n${righe.join('\n')}`;
+}
+
+/** Il secondo esito di un caso riprovato coi moduli di prova di main, fra parentesi; '' se non riprovato. PURA. */
+export function notaDeiModuli(c) {
+  if (c && c.coiModuliDelRamo) return ` coi moduli di prova di main (${c.coiModuliDelRamo} con quelli del ramo)`;
+  if (c && c.coiModuliDiMain) return ` anche coi moduli di prova di main (lì ${c.coiModuliDiMain})`;
+  return '';
 }
 
 export { PROVE_APP, PROVE_SERVER };
