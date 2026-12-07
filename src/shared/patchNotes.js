@@ -25,6 +25,7 @@
         { testo: 'La × di «Ho imparato» toglie quella cosa anche quando Filo l\'ha già messa insieme a un\'altra, e tiene l\'altra. Se la togli per sbaglio, «Rimetti» la riporta. In chat compare anche quello che Filo impara riassumendo una conversazione lunga, sempre sotto la risposta da cui l\'ha imparato.', segnalazione: 1835 },
         { testo: 'Filo non ti dà più del maschile nemmeno nelle ultime frasi che lo facevano: la descrizione dei cookie in modalità Automatico, la riga «Leggo le tue impostazioni…» in chat e alcune vecchie Novità.', segnalazione: 2817 },
         { testo: 'Nella home la carta dei suggerimenti non lampeggia più quando cambi il tema o quando Filo torna pronto a rispondere: resta com\'è finché non arrivano suggerimenti nuovi.', segnalazione: 2939 },
+        { testo: 'Se chiedi a Filo di mettere un sito al posto di un\'app quando la griglia della home è piena, sia la riga della chat sia Filo ti dicono quale app è finita nel «+».', segnalazione: 2887 },
       ],
     },
     {
