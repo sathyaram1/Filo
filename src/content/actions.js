@@ -1733,6 +1733,7 @@
         kind: audio ? 'audio' : 'video',
         politiche: politicheReferrer(el),
       });
+      if (res?.annunciato) return;
       if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
       else if (!res?.cancelled) Popup.toastErrore(failToast);
     } catch (_) {
