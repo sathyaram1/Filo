@@ -161,7 +161,7 @@ const statoDelRiquadro = (page) => page.frames().find((f) => f.url().includes('/
   ?.evaluate(() => document.readyState).catch(() => '') ?? '';
 
 // #1726.1 — Filo arriva quando il documento c'è, non quando l'ultima risorsa è arrivata (o mai, se non arriva).
-async function menuMentreL_immagineCarica(openTab, ms) {
+async function menuConImmagineInArrivo(openTab, ms) {
   const sito = await sitoConRiquadro({ immagineMs: ms });
   try {
     const page = await openTab(sito.url);
@@ -174,11 +174,11 @@ async function menuMentreL_immagineCarica(openTab, ms) {
 }
 test('riquadro toccato con un\'immagine lenta (12 secondi): il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
   test.setTimeout(60_000);
-  await menuMentreL_immagineCarica(openTab, 12_000);
+  await menuConImmagineInArrivo(openTab, 12_000);
 });
 test('riquadro toccato con un\'immagine che non arriva mai: il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
   test.setTimeout(60_000);
-  await menuMentreL_immagineCarica(openTab, 600_000);
+  await menuConImmagineInArrivo(openTab, 600_000);
 });
 
 // #1726.1 — Chi ospita compila Filo da testo nel riquadro: le regole strette dei riquadri di posta ed editor non lo fermano.
