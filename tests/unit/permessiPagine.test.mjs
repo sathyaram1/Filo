@@ -519,18 +519,39 @@ test('il clic che Filo dà da sé a una pagina non è un gesto, nemmeno riferito
     const wc = wcFinto('https://blog.example/');
     wc.mainFrame = { parent: null };
     Permessi.seguiGesti(wc);
-    Permessi.clicDiFilo(wc);
-    wc.emetti('input-event', {}, { type: 'mouseDown' });
-    Permessi.gestoDellaPagina(wc, wc.mainFrame);
-    wc.emetti('input-event', {}, { type: 'mouseUp' });
+    // La vista lo vede ingrandito (zoom 1,25), la pagina e il riquadro nella loro misura.
+    Permessi.clicDiFilo(wc, [{ x: 500, y: 250 }, { x: 400, y: 200 }, { x: 40, y: 30 }]);
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 500, y: 250 });
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 400.4, y: 199.6 });
+    wc.emetti('input-event', {}, { type: 'mouseUp', x: 500, y: 250 });
+    assert.equal(Permessi.gestoRecente(wc), false, 'il main non lo conta come input dell\'utente');
     ora += 300;
-    Permessi.gestoDellaPagina(wc, { parent: wc.mainFrame });
+    Permessi.gestoDellaPagina(wc, { parent: wc.mainFrame }, null, { x: 40, y: 30 });
     assert.equal(Permessi.gestoPerUnaFinestra(wc), false, 'nessuna finestra dal clic di Filo');
     Permessi.gestoDellaPagina(wc, wc.mainFrame, { key: 'x' });
     assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'il tasto premuto intanto dall\'utente');
     ora += 2000;
-    Permessi.gestoDellaPagina(wc, wc.mainFrame);
-    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'passato il clic di Filo, il clic dell\'utente torna a valere');
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 400, y: 200 });
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'passato il clic di Filo, il clic dell\'utente nello stesso punto torna a valere');
+  } finally { orologio.mock.restore(); }
+});
+
+test('#1727.1 — mezzo secondo dopo il clic di Filo, il clic dell\'utente altrove è un gesto, in ogni ascolto', async () => {
+  let ora = 3_500_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const wc = wcFinto('https://blog.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    ora += 500;
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 700, y: 90 });
+    assert.equal(Permessi.gestoRecente(wc), true, 'il main vede il clic dell\'utente sulla pagina');
+    assert.equal(Permessi.inputDellUtente(wc, { type: 'mouseDown', x: 700, y: 90 }), true);
+    assert.equal(Permessi.inputDellUtente(wc, { type: 'mouseDown', x: 41, y: 32 }), false, 'nel punto di Filo è il suo');
+    assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 700, y: 90 }), true, 'il preload lo riferisce come gesto');
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true);
+    assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, null), true, 'un clic senza punto non è di Filo');
   } finally { orologio.mock.restore(); }
 });
 
