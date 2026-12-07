@@ -801,11 +801,24 @@ e la prova la dichiarava lui al server. Adesso:
   registro la riga `FILO-UNIT-FUSIONE` con i due sha interi e un esito che dice
   la stessa cosa della conclusione. Una corsa accesa da una spinta, o con
   un'altra coppia, non decide niente;
+- **la fila** (#2953): le pratiche in attesa stanno in fila per attesa. La
+  prima prova su main; ognuna dopo prova sulla fusione di prova della
+  precedente (un commit su un ramo usa-e-getta `prova-fusione/fila-…`, coi
+  genitori controllati, che il giro toglie quando nessuna prova lo usa più).
+  Quando le precedenti si fondono, main arriva a quella base con lo stesso
+  contenuto: stesso albero e genitori equivalenti a ogni passo, fino a un
+  commit comune. Allora la fusione del ramo su main ha lo stesso risultato di
+  quella provata, e la prova vale per main: nello stesso giro si fondono tutte
+  quelle pronte. Un contenuto diverso (per esempio il registro delle novità
+  unito dal server) non vale, e la prova si rifà. Prima ogni fusione rendeva
+  vecchie le prove delle altre: una fusione ogni due giri;
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
-  sempre; rossi solo sulla fusione o conflitto → riallineamento; main o punta
-  mossi prima della fusione → la prova si rifà, al più tre volte, poi la
-  riprende il recupero fra un'ora. Un blocco L5 va all'owner con la spiegazione
+  sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
+  non è più quella della fila (main mosso per un'altra strada, una precedente
+  uscita) fa ripartire la prova nello stesso giro, senza contare un tentativo;
+  main o punta mossi fra la lettura e la fusione → la prova si rifà, al più tre
+  volte, poi la riprende il recupero fra un'ora. Un blocco L5 va all'owner con la spiegazione
   composta dal server dai blocchi. Un'azione che non parte, non finisce o non
   scrive la riga si riaccende; alla terza di fila si fonde senza prova, come
   quando la prova non si poteva fare, e la riga del registro in Gestione lo conta;
