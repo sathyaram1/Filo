@@ -174,7 +174,6 @@ test('coi cambi di riserva un conto in euro che non usa cambi non si dichiara st
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-01-01', rates: { INR: 92.4, ILS: 4.0215 }, stale: true });
-    globalThis.__vistoInStreaming = '';
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
       const pezzi = ['Tre biglietti da 12,50 € fanno [[calc: 3*12.5 | eur]] €', ', a testa in quattro [[calc: 150/4 | eur]] €', ' e 3000 rupie [[calc: 3000/92.4 | eur]] €.'];
       for (const p of pezzi) {
