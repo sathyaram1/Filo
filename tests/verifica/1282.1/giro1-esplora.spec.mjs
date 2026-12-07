@@ -124,6 +124,8 @@ test('dalla chat: tolta per sempre, poi risalvata e tolta di nuovo: l\'«Annulla
     }, RICETTA);
     expect(await tolte(app)).toEqual([RICETTA]);
     await annulla.click();
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: 'tests/.shots/1282-annulla-risalvata-tolta.png' });
     await expect.poll(() => salvate(app), { timeout: 5000 }).toEqual([RICETTA]);
   } finally {
     await ripristina(app);
