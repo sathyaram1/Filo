@@ -1904,7 +1904,7 @@
         if (link && a._exfil) {
           const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
           return [`Salvare per dopo un link${why}:\n`, cit(link, true),
-            '\n\nIl sito riceve subito una richiesta, e dalla lista si apre con un clic: potrebbe inviare tuoi dati a un sito esterno. Salva solo se l\'hai chiesto tu.'];
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno: il sito riceve subito una richiesta, e dalla lista il link si apre con un clic. Salva solo se l\'hai chiesto tu.'];
         }
         if (link) return ['Salvare per dopo il link ', cit(link, true)];
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
