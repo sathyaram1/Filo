@@ -295,3 +295,38 @@ test('un conto in euro che non usa un cambio non è una stima', () => {
   assert.equal(risolvi('[[calc: 3000/92 | eur]] €', { cambiStimati: [] }), '32,61 €');
   assert.equal(risolvi('[[calc: 3000/92 | eur]] €', { cambiStimati: true }), '32,61 €');
 });
+
+// #1801.2 — i cambi salvati un altro giorno nel prompt si accorciano (ISK 150,04 → 150): un conto in euro che ha
+// quel numero come prezzo non è una conversione. In euro si arriva dividendo per il tasso.
+test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () => {
+  const stima = { cambiStimati: [150, 400, 25, 92.4] };
+  assert.equal(risolvi('La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa.', stima),
+    'La cena da 150 € in quattro fa 37,50 € a testa.');
+  assert.equal(risolvi('Due notti da 400 € fanno [[calc: 400*2 | eur]] €.', stima), 'Due notti da 400 € fanno 800,00 €.');
+  assert.equal(risolvi('Tre da 25 € fanno [[calc: 25*3 | eur]] €', stima), 'Tre da 25 € fanno 75,00 €');
+  // La valuta letta dal vicinato vale lo stesso.
+  assert.equal(risolvi('€[[calc: 150/4]] a testa', stima), '€37,50 a testa');
+  assert.equal(risolvi('[[calc: 400*2]] euro', stima), '800,00 euro');
+  // Il tasso tondo usato davvero per convertire resta una stima.
+  assert.equal(risolvi('10000 corone sono [[calc: 10000/25 | eur]] €', stima),
+    '10000 corone sono 400,00 € (stima, cambio non aggiornato)');
+});
+
+// #1801.2 — il modello che nel conto arrotonda il tasso (92 al posto di 92,4) converte lo stesso con un cambio vecchio.
+test('un tasso arrotondato dal modello è ancora una conversione', () => {
+  const stima = { cambiStimati: [92.4, 1.0815, 17215.5, 0.8492, 4.0215, 19.83, 11.23] };
+  const nota = ' (stima, cambio non aggiornato)';
+  assert.equal(risolvi('[[calc: 3000/92 | eur]] €', stima), `32,61 €${nota}`);
+  assert.equal(risolvi('[[calc: 50/1.08 | eur]] €', stima), `46,30 €${nota}`);
+  assert.equal(risolvi('[[calc: 50/(1.1) | eur]] €', stima), `45,45 €${nota}`);
+  assert.equal(risolvi('[[calc: 1000000/17200 | eur]] €', stima), `58,14 €${nota}`);
+  assert.equal(risolvi('[[calc: 100/0.85 | eur]] €', stima), `117,65 €${nota}`);
+  assert.equal(risolvi('50 € sono [[calc: 50*92 | valuta]] INR', stima), `50 € sono 4.600,00 INR${nota}`);
+  // Un divisore con una cifra sola, o tondo alle decine, è un conto fra amici: mai un cambio.
+  assert.equal(risolvi('[[calc: 150/4 | eur]] €', stima), '37,50 €');
+  assert.equal(risolvi('[[calc: 200/20 | eur]] €', stima), '10,00 €');
+  assert.equal(risolvi('[[calc: 120/2 | eur]] €', stima), '60,00 €');
+  // Lontano dal tasso più di mezza unità dell'ultima cifra scritta non è lui.
+  assert.equal(risolvi('[[calc: 120/12 | eur]] €', stima), '10,00 €');
+  assert.equal(risolvi('[[calc: 3000/93 | eur]] €', stima), '32,26 €');
+});
