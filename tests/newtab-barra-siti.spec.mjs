@@ -507,7 +507,6 @@ async function aParoleNelPiu(app, nome, chiamata, spinta, titolo) {
       await riga.hover();
       await scatta(page, `chat-nel-piu-${nome}`);
     } finally { await ripristina(app); }
-  }
 }
 test('#2887.1 a parole (CARTA_HOME) a griglia piena: Cerca nel filo mandato nel «+» lo dicono la riga della chat e Filo', async ({ app }) => {
   test.setTimeout(90_000);
