@@ -55,10 +55,12 @@
     return out;
   }
 
-  // Un'ora relativa scritta a parole: «adesso» che diventa «1 minuto fa» e poi «2 minuti fa» è la stessa riga.
-  const UNITA = 'second[oi]|seconds?|sec|minut[oi]|minutes?|min|or[ae]|hours?|giorn[oi]|days?|settiman[ae]|weeks?|mes[ei]|months?|ann[oi]|years?';
+  // Un'ora relativa, a parole o corta come sui social: «adesso» che diventa «1 minuto fa», «1 min» o «1m», e «59 min»
+  // che diventa «1 h», è la stessa riga. Le unità si confondono fra loro: il cambio d'unità è lo scorrere del tempo.
+  const UNITA = 'second[oi]|seconds?|secs?|minut[oi]|minutes?|mins?|or[ae]|hours?|hrs?|giorn[oi]|gg|days?|settiman[ae]|sett'
+    + '|weeks?|wk|mes[ei]|months?|mo|ann[oi]|years?|yr|s|m|h|g|d|w|y';
   const TEMPO = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:#|un|una|uno|un'|a|an|pochi|poche|qualche|alcuni|few|a few)\\s*(?:${UNITA})\\s+(?:fa|ago)`
-    + '|proprio ora|proprio adesso|poco fa|adesso|ora|ieri|just now|right now|now|yesterday)(?![\\p{L}\\p{N}])', 'giu');
+    + `|#\\s*(?:${UNITA})|proprio ora|proprio adesso|poco fa|adesso|ora|ieri|just now|right now|now|yesterday)(?![\\p{L}\\p{N}])`, 'giu');
   const forma = (r) => String(r).replace(/\d+/g, '#').replace(TEMPO, '⏱');
   const scorrevole = (r) => forma(r) !== String(r);
 
