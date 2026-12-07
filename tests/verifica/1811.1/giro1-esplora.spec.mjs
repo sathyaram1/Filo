@@ -55,7 +55,7 @@ test('spento e riacceso, il sito si giudica da capo e si ferma di nuovo', async 
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { categoriePagine: true } } } }));
   await shell.waitForTimeout(500);
   await apri(app, shell, rete.pagina('tracker.test', '/c', '<h1>TERZA</h1>'));
-  await expect.poll(async () => (await schede(app)).some((u) => PAGINA_BLOCCATA.test(u) && u.includes('tracker.test/c')), { timeout: 12_000 }).toBe(true);
+  await expect.poll(async () => (await schede(app)).some((u) => PAGINA_BLOCCATA.test(u) && decodeURIComponent(u).includes('tracker.test/c')), { timeout: 12_000 }).toBe(true);
 });
 
 test('spento mentre il popup è coperto, il popup si scopre e si carica', async ({ app, shell, rete }) => {
