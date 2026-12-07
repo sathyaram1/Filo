@@ -65,10 +65,8 @@ test('nel blocco sigillato il menu offre Incolla e Detta come fuori, e Incolla s
 
 // #1707.1 — il gesto più comune: pagina appena aperta, tasto destro sul campo sigillato senza esserci già dentro.
 test('tasto destro diretto su un campo sigillato in cui non si scriveva: Incolla e Detta ci sono, e Incolla scrive lì', async ({ app, openTab, testServer }) => {
-  const menu = menuDi(nulla());
-  for (const [id, atteso] of [['ce', 'appunti direttiCiao,'], ['in', 'Riga appunti diretti']]) {
+  for (const id of ['ce', 'in']) {
     const page = await testServer.openReady(openTab, PAGINA);
-    menu.page = page;
     await app.evaluate(({ clipboard }) => clipboard.writeText('appunti diretti'));
     expect(await page.evaluate(() => document.activeElement === document.body), id).toBe(true);
     const p = await page.evaluate((x) => window.__rect(x), id);
