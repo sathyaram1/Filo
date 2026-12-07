@@ -205,10 +205,11 @@ test('senza fuoco, «Filo» e «questa pagina» prendono la pagina o la finestra
 // delle schede in incognito e non le guarda, e al contrario; con l'impostazione accesa o spenta.
 test('una finestra in incognito e una normale non si vedono le pagine fra loro, accesa o spenta', async () => {
   const catturate = [];
-  const pagina = (id, nome, extra) => homeDiFilo({ id, nome, url: `https://${id.replace(/\W/g, '')}.example/`, attiva: false,
-    wc: { capturePage: async () => { catturate.push(id); return immagine(); } }, ...extra });
+  // Schede dietro: lo scatto passa dal `fotografa` finto, che dice quale pagina è stata fotografata.
+  const pagina = (id, nome, extra) => homeDiFilo({ id, nome, url: `https://${id.replace(/\W/g, '')}.example/`, attiva: false, dietro: true, ...extra });
   const sis = {
     ...sistemaFinto(),
+    fotografa: async (w) => { catturate.push(w.id); return { ok: true, img: immagine() }; },
     finestreFilo: () => [
       pagina('filo:1:a', 'Filo: Ricetta normale', { finestra: 1, pagina: 11 }),
       pagina('filo:2:b', 'Filo: Diagnosi segreta', { finestra: 2, pagina: 21, incognito: true }),
