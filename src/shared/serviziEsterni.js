@@ -239,7 +239,7 @@
       occasione: 'con una categoria di siti bloccata accesa, quando un sito apre da sé un popup, una scheda o un rinvio verso un sito che nessun elenco conosce: una volta per sito, prima di mostrarlo',
       riceve: 'una richiesta della pagina, senza i tuoi cookie, dalla rete della scheda',
       frase: 'chiedendo la pagina al sito senza i tuoi cookie',
-      dove: ['src/main/tabs/tabCategorie.js'], prova: ["credentials: 'omit'"],
+      dove: ['src/main/tabs/tabCategorie.js', 'src/main/services/perContoDellaScheda.js'], prova: ['lanSeLaPaginaCiSta: true', "credenziali = 'omit'"],
     },
     {
       id: 'pagine-lette', nome: 'Le pagine che l’agente legge per risponderti',
