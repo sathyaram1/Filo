@@ -207,6 +207,25 @@ test('nell’angolo della finestra un avviso con un pulsante segue la sua durata
   await notifiche(shell, { durationSec: 5, breviSec: null, pulsanteSec: null });
 });
 
+// #1877.2 — le Preferenze dicono «un avviso con «Annulla» 14 s» con la durata a 10: anche quello nell'angolo della finestra.
+test('nell’angolo della finestra un avviso con un pulsante resta il tempo che le Preferenze promettono', async ({ shell, avvisi, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await testServer.openReady(openTab, '<h1>Una pagina</h1>');
+  await notifiche(shell, { durationSec: 10, breviSec: null, pulsanteSec: null });
+  const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#notifDurataEsempi')).toContainText('«Annulla» 14 s');
+  await expect.poll(() => shell.evaluate(() => window.SN_AVVISI.durata(undefined, { pulsante: true }))).toBe(14000);
+  await shell.evaluate(() => window.filoNotify('Scheda chiusa', { actions: [{ label: 'Annulla', onClick() {} }] }));
+  const vista = await avvisi();
+  await vista.mouse.move(2, 2);
+  const avviso = vista.locator('.shell-notif-msg', { hasText: 'Scheda chiusa' });
+  await expect(avviso).toHaveCount(1);
+  await vista.waitForTimeout(11_500);
+  await expect(avviso, 'non se ne va ai 10 s di un avviso semplice').toHaveCount(1);
+  await expect(avviso).toHaveCount(0, { timeout: 6_000 });
+  await notifiche(shell, { durationSec: 5, breviSec: null, pulsanteSec: null });
+});
+
 test('dentro un sito la conferma «Copiato» segue la durata delle conferme brevi di Avanzate', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGE);
