@@ -352,7 +352,9 @@
       const prendiFuoco = document.activeElement === btn;
       ritorno = null;
       chiudi();
-      rimetti(page, { prendiFuoco });
+      rimetti(page, { prendiFuoco }).then((r) => {
+        if (r && !r.ok) avviso(r.sparita ? I18n.t('home_rimetti_sparita', corto(page.title || page.url || '')) : I18n.t('home_rimetti_failed'));
+      }, () => avviso(I18n.t('home_rimetti_failed')));
     });
     el.addEventListener('click', chiudi);
     el.addEventListener('keydown', (e) => {
