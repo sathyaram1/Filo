@@ -403,9 +403,16 @@ function crea({ sistema = null } = {}) {
 
   // Cosa si può guardare adesso. Su Wayland e su un Mac senza permesso le finestre delle altre app non si elencano:
   // al loro posto il selettore del sistema, o la nota sul permesso.
-  async function elenca({ finestre = {} } = {}) {
+  // L'assistente di una finestra in incognito e quello di una normale non si vedono le pagine fra loro, con
+  // l'impostazione accesa o spenta (#2363.2): come l'elenco delle schede, ognuno resta dalla sua parte.
+  function pagineDiFilo(da) {
+    const incognito = !!(da && da.incognito);
+    return S().finestreFilo().filter((w) => !!w.incognito === incognito);
+  }
+
+  async function elenca({ finestre = {}, da = {} } = {}) {
     const s = S();
-    const filo = s.finestreFilo();
+    const filo = pagineDiFilo(da);
     let esterne = [];
     let nota = '';
     let permesso = '';
