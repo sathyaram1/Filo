@@ -230,6 +230,12 @@ async function clicNelRiquadro(wc, msg, { win, view, ora = Date.now(), tetto = T
       // Lo spostamento la pagina lo legge al fotogramma dopo, che una scheda nascosta non disegna: la sua risposta non
       // arriverebbe mai. Non lo si aspetta; la pressione, che parte subito, se lo porta dietro nell'ordine giusto.
       cmd('Input.dispatchMouseEvent', { ...base, type: 'mouseMoved', button: 'none' }, sid).catch(() => {});
+      // Il riquadro riferisce il punto nel suo spazio; la pagina, se il clic passa da lei, quello della radice.
+      let zoom = 1;
+      try { zoom = wc.getZoomFactor() || 1; } catch (_) { zoom = 1; }
+      const punti = [{ x: msg.x, y: msg.y }];
+      if (msg.radice) punti.push(msg.radice, { x: msg.radice.x * zoom, y: msg.radice.y * zoom });
+      Permessi.clicDiFilo(wc, punti);
       await Promise.all([
         cmd('Input.dispatchMouseEvent', { ...base, type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1 }, sid),
         cmd('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 }, sid),
