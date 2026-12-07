@@ -186,14 +186,11 @@ test('con la fonte dei cambi bloccata la chat dell\'editor dice stima la convers
   expect(await app.evaluate(() => globalThis.__lettoDallAiuto)).toContain('NON aggiornati');
 });
 
-// #1801.2 — i cambi veri salvati ieri, con la fonte che oggi non risponde: nel prompt la corona a 150,04 si legge
-// 150, e la cena da 150 € divisa in quattro non è una conversione.
-test('coi cambi di ieri un conto in euro che ha un tasso tondo come prezzo non si dichiara stima', async ({ app, shell }) => {
-  test.setTimeout(60_000);
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const page = await newtabPage(app);
-  await expect(page.locator('#input')).toBeVisible();
-  await app.evaluate(async () => {
+// #1801.2 — i cambi veri salvati ieri, con la fonte che oggi non risponde (nel prompt la corona a 150,04 si legge
+// 150): un conto in euro o in dollari che non usa nessun cambio non si dichiara stima, nemmeno con un numero vicino
+// a un tasso; la conversione sì, che dichiari la valuta di partenza col tasso arrotondato o copi il tasso tondo.
+async function homeCoiCambiDiIeri(app, text) {
+  await app.evaluate(async (_e, text) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
@@ -201,20 +198,55 @@ test('coi cambi di ieri un conto in euro che ha un tasso tondo come prezzo non s
       models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
-    globalThis.SN_FX.get = async () => ({
-      base: 'EUR', date: '2026-12-01', rates: { INR: 92.41, ISK: 150.04, HUF: 400.02 }, stale: true,
-    });
+    await globalThis.chrome.storage.local.set({ sn_fx_rates: {
+      base: 'EUR', date: '2026-12-06',
+      rates: { INR: 92.41, ISK: 150.04, HUF: 400.02, NOK: 11.72, CZK: 24.32, USD: 1.0815 },
+      fetchedAt: Date.now() - 25 * 60 * 60 * 1000,
+      req: 'https://api.frankfurter.dev/v1/latest?base=EUR',
+    } });
+    const vera = globalThis.fetch;
+    globalThis.fetch = (url, o) => (String(url).includes('frankfurter')
+      ? Promise.reject(new Error('rete bloccata')) : vera(url, o));
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
-      const text = 'La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa, due notti a 400 € fanno [[calc: 400*2 | eur]] €, 3000 rupie [[calc: 3000/92 | eur]] €.';
       try { onDelta && onDelta(text); } catch (_) {}
       return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
-  });
+  }, text);
+}
+
+const CONTI_SENZA_CAMBIO = [
+  ['La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa', 'La cena da 150 € in quattro fa 37,50 € a testa'],
+  ['due notti a 400 € fanno [[calc: 400*2 | eur]] €', 'due notti a 400 € fanno 800,00 €'],
+  ['le 12 rate da 1200 € fanno [[calc: 1200/12 | eur]] € al mese', 'le 12 rate da 1200 € fanno 100,00 € al mese'],
+  ['24 rate fanno [[calc: 1200/24 | eur]] €', '24 rate fanno 50,00 €'],
+  ['senza IVA 110 € sono [[calc: 110/1.1 | eur]] €', 'senza IVA 110 € sono 100,00 €'],
+  ['12 dollari per 3 fanno [[calc: 12*3 | valuta]] USD', '12 dollari per 3 fanno 36,00 USD'],
+];
+
+test('coi cambi di ieri un conto che non usa un cambio non si dichiara stima, anche con un numero vicino a un tasso', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, `${CONTI_SENZA_CAMBIO.map(([m]) => m).join('; ')}; 3000 rupie [[calc: 3000/92 | eur da INR]] €. Fine.`);
   await page.locator('#input').fill('dividiamo la cena da 150 euro in quattro');
   await page.locator('#sendBtn').click();
-  const bolla = page.locator('.dash-bubble-filo', { hasText: 'a testa' });
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
   await expect(bolla).toBeVisible({ timeout: 10_000 });
-  await expect(bolla).toContainText('fa 37,50 € a testa, due notti a 400 € fanno 800,00 €, 3000 rupie 32,61 € (stima, cambio non aggiornato).');
+  await expect(bolla).toContainText(`${CONTI_SENZA_CAMBIO.map(([, r]) => r).join('; ')}; 3000 rupie 32,61 € (stima, cambio non aggiornato). Fine.`);
+});
+
+test('coi cambi di ieri il fiorino a 400 copiato nel conto è ancora una stima', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '80000 fiorini sono [[calc: 80000/400 | eur]] €. Fine.');
+  await page.locator('#input').fill('quanto fanno 80000 fiorini in euro?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('80000 fiorini sono 200,00 € (stima, cambio non aggiornato). Fine.');
 });
 
 async function newtabPage(app) {
