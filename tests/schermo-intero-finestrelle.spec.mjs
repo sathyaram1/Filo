@@ -2,7 +2,8 @@
 // chiudono al cambio di modalità (#858.1), e un menu o la barra laterale aperti dalla fila la tengono giù (#1343.2, #1343.5).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, comandaBarra, menuAperto, pannelloFermo, statoBarra } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, menuAperto, pannelloFermo, premi, statoBarra } from './helpers/barra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const SITO = (titolo) => `<!doctype html><html><head><title>${titolo}</title></head>
