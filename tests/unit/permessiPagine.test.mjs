@@ -573,9 +573,9 @@ test('#1278 — dopo il clic di Filo lo schermo intero e gli altri poteri del ge
       assert.equal(ses.controllo(wc, p, 'https://blog.example', { requestingUrl: 'https://blog.example/' }), false, `${p} al controllo`);
     }
     assert.deepEqual(chiedi(ses, wc, 'screen-wake-lock', { requestingUrl: 'https://blog.example/' }), [true], 'ciò che non vuole il gesto passa');
-    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 300, y: 120 });
     assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'il clic dell\'utente dopo il «Salta»');
-    Permessi.clicDiFilo(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
     ora += Permessi.GESTO_MS;
     assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'l\'attivazione del clic di Filo è scaduta');
   } finally { orologio.mock.restore(); }
