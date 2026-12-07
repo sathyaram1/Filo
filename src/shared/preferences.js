@@ -255,19 +255,7 @@
   function doveModelloScelto(settings) {
     return settings && settings.useDefaultModels === false ? 'models' : 'modelliScelti';
   }
-  // La funzione nominata dentro una frase («modelli più veloci per la dettatura»): il nome più lungo che c'è, fra quelli
-  // delle persone e quelli di Opzioni → Modelli. null se non ne nomina nessuna.
-  function funzioneNelTesto(testo) {
-    const t = ` ${pianoChiave(testo).replace(/[«»"'’?!.,;:()]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-    const nomi = [...ALIAS_FUNZIONI.flatMap((a) => a.nomi), ...funzioniConModello().flatMap((f) => f.nomi.map(pianoChiave))]
-      .filter((n) => n && t.includes(` ${n} `)).sort((a, b) => b.length - a.length);
-    for (const n of nomi) {
-      const f = funzioneDetta(n);
-      if (f.f || f.famiglia) return f;
-    }
-    return null;
-  }
-  // «Chat con Filo: claude, deepseek» → { action, actions, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
+  // «Chat con Filo: claude, deepseek» → { action, actions, nomi, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
   // primo «→», «=» o «:» che ha a sinistra una funzione: gli id di OpenRouter possono contenere i due punti.
   // «Mazzi: haiku» cambia la famiglia intera; «<funzione>: di serie» rimette il modello dei Modelli predefiniti.
   function modelloDiFunzione(v) {
