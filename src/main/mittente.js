@@ -5,7 +5,7 @@
 'use strict';
 
 function dipendenze() {
-  const { BrowserWindow, session } = require('electron');
+  const { BrowserWindow } = require('electron');
   return {
     finestre: () => BrowserWindow.getAllWindows(),
     finestraDi: (wc) => BrowserWindow.fromWebContents(wc),
