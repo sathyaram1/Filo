@@ -519,8 +519,9 @@ test('il sito che tiene l’icona altrove: la voce chiede prima l’indirizzo ch
     for (const k of ['iconaAssente', 'iconaMancante', 'iconaTentativi']) assert.equal(v[k], undefined, `${v.url}.${k}`);
   }
   assert.ok(chieste.includes('https://altrove.test/statico/logo.png'));
-  assert.ok(!chieste.includes('https://altrove.test/favicon.ico') || chieste.filter((u) => u === 'https://altrove.test/favicon.ico').length === 1,
+  assert.equal(chieste.filter((u) => u === 'https://altrove.test/favicon.ico').length, 1,
     'l’indirizzo solito, già chiesto, non si richiede perché la home lo dichiara');
+  assert.deepEqual(lette.filter((p) => /altrove-segnata/.test(p)), ['https://altrove-segnata.test/'], 'la home si legge, non la pagina della voce');
   assert.equal((await voce('h4')).iconaAssente, true, 'né all’indirizzo solito né nella home: il sito l’icona non ce l’ha');
 
   // Le voci nate dalla scheda: col server giù tengono l'indirizzo dichiarato e aspettano.
