@@ -28,7 +28,7 @@ function sorgenteSonda(nome) {
   if (!EP || typeof EP.addEventListener !== 'function') return;
   var oAdd = EP.addEventListener, oRem = EP.removeEventListener, oLega = Function.prototype.bind;
   var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
-  var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf;
+  var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf, chiama = Reflect.apply;
   var ascolti = new WeakMap();
   var legati = new WeakMap();
   var falliti = new WeakMap();
