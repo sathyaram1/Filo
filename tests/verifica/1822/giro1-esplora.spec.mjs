@@ -26,7 +26,7 @@ const viaHost = (app, host, fn, arg) => app.evaluate(async ({ BrowserWindow }, {
 }, { h: host, src: fn, a: arg });
 
 const clic = `return (async () => { for (const type of ['mouseDown', 'mouseUp']) { wc.sendInputEvent({ type, x: 60, y: 60, button: 'left', clickCount: 1 }); await new Promise((r) => setTimeout(r, 20)); } })();`;
-const pixel = `return wc.capturePage({ x: 40, y: 40, width: 4, height: 4 }).then((img) => { const b = img.toBitmap(); return [b[2], b[1], b[0]]; });`;
+const pixel = `return wc.capturePage({ x: 40, y: 40, width: 4, height: 4 }).then((img) => { const b = img.toBitmap(); return [b[2], b[1], b[0]]; }, (e) => String(e));`;
 const urlDi = `return wc.getURL();`;
 const cancellaDizionario = `return wc.executeJavaScriptInIsolatedWorld(${MONDO}, [{ code: "chrome.storage.local.remove('sn_personal_dict').then(() => 'ok', (e) => String(e))" }]);`;
 const dizionario = (app) => app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_personal_dict')).sn_personal_dict ?? null);
