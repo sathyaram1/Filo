@@ -143,10 +143,9 @@
   }
   async function redownload(r) {
     if (!isHttp(r.url)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
-    // L'indirizzo di un video in streaming è la sua pagina: lo rifà chi l'aveva salvato, non un download del link.
-    if (r.via === 'streaming') { await riprova(r); return; }
-    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: r.url });
-    if (res && res.ok === false) flash('Ri-scaricamento non avviato');
+    // Il main lo rifà nella sessione del file, e un video in streaming da chi l'aveva salvato (#2817.1).
+    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RISCARICA, id: r.id });
+    if (res && res.ok === false) flashErrore(res.error || 'Ri-scaricamento non avviato', 'download_failed');
     else flash('Ri-scaricamento avviato');
     // Il nuovo download comparirà via broadcast; ricarichiamo comunque subito.
     setTimeout(reload, 150);
@@ -213,38 +212,28 @@
   function onOutsideClick(e) { if (openMenu && !openMenu.contains(e.target)) closeCtxMenu(); }
   function onMenuKeydown(e) { if (e.key === 'Escape') closeCtxMenu(); }
 
+  // Quali azioni e con che nome lo decide SN_AZIONI_SCARICAMENTO, come nel pannello degli scaricamenti (#2817.1).
+  function fareRiga(r) {
+    return {
+      scarica: () => confirmExe(r, true),
+      nonScaricare: () => confirmExe(r, false),
+      riprendi: () => resume(r),
+      pausa: () => pause(r),
+      annulla: () => cancel(r),
+      apriFile: () => openFile(r),
+      apriCartella: () => openFolder(r),
+      daiNome: () => daiNome(r),
+      rimettiNome: () => rimettiNome(r),
+      copiaPercorso: () => copyPath(r),
+      riprova: () => riprova(r),
+      riscarica: () => redownload(r),
+      rimuovi: () => removeItem(r),
+    };
+  }
+  const legaRiga = (r, voci) => { const fai = fareRiga(r); return voci.filter((v) => fai[v.id]).map((v) => ({ ...v, fn: fai[v.id] })); };
   function menuActionsFor(r) {
-    // Ogni azione compare solo quando ha senso (niente «Apri file» su un download mai finito).
-    // Invariante UX: si può sempre RIMUOVERE ciò che è in lista.
-    const acts = [];
-    if (r.state === 'pending') {
-      acts.push(['Scarica', () => confirmExe(r, true)]);
-      acts.push(['Non scaricare', () => confirmExe(r, false)]);
-    } else if (isActive(r)) {
-      // canPause === false: scaricamento "a mano" (Salva immagine/video come…),
-      // che non si può sospendere. Meglio non offrire l'azione che offrirne una
-      // muta.
-      if (r.canPause !== false) {
-        if (r.state === 'paused') acts.push(['Riprendi', () => resume(r)]);
-        else acts.push(['Pausa', () => pause(r)]);
-      }
-      acts.push(['Annulla', () => cancel(r), 'cancel']);
-    } else if (r.state === 'completed') {
-      // Senza il file «Apri file» non ha niente da aprire: restano la cartella e «Ri-scarica».
-      if (!r.missing) acts.push(['Apri file', () => openFile(r)]);
-      acts.push(['Apri cartella', () => openFolder(r)]);
-      if (!r.missing && !r.exe && nomiDisponibili && Rinomina && Rinomina.tipoSupportato(r.filename)) {
-        acts.push([Rinomina.VOCE, () => daiNome(r)]);
-      }
-      if (!r.missing && r.nomeOriginale) acts.push(['Rimetti il nome di prima', () => rimettiNome(r)]);
-    } else {
-      // interrupted/cancelled: il file completo non c'è, ma cartella e sorgente restano utili.
-      acts.push(['Apri cartella', () => openFolder(r)]);
-    }
-    if (r.savePath) acts.push(['Copia percorso', () => copyPath(r)]);
-    if (isHttp(r.url)) acts.push(r.state === 'interrupted' ? ['Riprova', () => riprova(r)] : ['Ri-scarica', () => redownload(r)]);
-    acts.push(['Rimuovi dalla lista', () => removeItem(r)]);
-    return acts;
+    const rinominabile = !!(nomiDisponibili && Rinomina && Rinomina.tipoSupportato(r.filename));
+    return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { rinominabile })).map((v) => [v.label, v.fn, v.verbo]);
   }
 
   function openCtxMenu(x, y, r) {
@@ -373,27 +362,7 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
       actions.appendChild(b);
     };
-    if (r.state === 'pending') {
-      addBtn('Scarica', () => confirmExe(r, true));
-      addBtn('Non scaricare', () => confirmExe(r, false));
-    } else if (isActive(r)) {
-      if (r.canPause !== false) {
-        if (r.state === 'paused') addBtn('Riprendi', () => resume(r));
-        else addBtn('Pausa', () => pause(r));
-      }
-      addBtn('Annulla', () => cancel(r));
-    } else if (r.state === 'completed' && !r.missing) {
-      addBtn('Apri file', () => openFile(r));
-      addBtn('Apri cartella', () => openFolder(r));
-    } else if (r.missing) {
-      // Senza il file la cosa utile è riaverlo; la cartella resta a portata dal tasto destro.
-      if (isHttp(r.url)) addBtn('Ri-scarica', () => redownload(r));
-    } else if (r.state === 'interrupted' && isHttp(r.url)) {
-      addBtn('Riprova', () => riprova(r));
-    } else if (isHttp(r.url)) {
-      addBtn('Ri-scarica', () => redownload(r));
-    }
-    addBtn('Rimuovi', () => removeItem(r));
+    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn);
     row.appendChild(actions);
 
     // #588.8 — il file si trascina dalla sua riga dove serve: un campo per caricare file, la chat, il desktop.

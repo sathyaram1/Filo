@@ -13,8 +13,10 @@ const PARTENZA = {
   wifi: { acceso: true },
 };
 
-async function computerFinto(app, { negato = null } = {}) {
+async function computerFinto(app, { negato = null, elenchiFermi = false } = {}) {
   await app.evaluate(async (_, a) => {
+    // Gli elenchi rileggono anche la radio: fermi, la radio resta quella di prima della pausa.
+    const elenco = (v) => (a.elenchiFermi ? new Promise(() => {}) : Promise.resolve(v));
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
     const pc = globalThis.__pc;
@@ -34,11 +36,11 @@ async function computerFinto(app, { negato = null } = {}) {
         } else pc.bluetooth = { acceso: p.acceso, dispositivi: [] };
         return { ok: true, acceso: p.acceso };
       },
-      async btElenco() { return { ok: true, acceso: pc.bluetooth.acceso, dispositivi: [] }; },
-      async wifiElenco() { return { ok: true, acceso: pc.wifi.acceso, reti: [], attuale: null }; },
+      btElenco() { return elenco({ ok: true, acceso: pc.bluetooth.acceso, dispositivi: [] }); },
+      wifiElenco() { return elenco({ ok: true, acceso: pc.wifi.acceso, reti: [], attuale: null }); },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
-  }, { stato: PARTENZA, negato });
+  }, { stato: PARTENZA, negato, elenchiFermi });
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate.filter((c) => !/Elenco$/.test(c[0])));
@@ -107,6 +109,31 @@ test('un comando rifiutato dal sistema lo dice e lascia lo stato com\'era', asyn
   await pastiglia(page, 'wifi').click();
   await expect(page.getByText('Windows non lascia a Filo accendere e spegnere le radio.', { exact: false }).first()).toBeVisible({ timeout: 5_000 });
   await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true');
+});
+
+// #1696.1 — dopo una pausa, finché Filo non ha riletto le radio, l'interruttore Wi-Fi dice quello che dicono la voce e il
+// suo riquadro (collegati al Wi-Fi: acceso), e un clic solo lo spegne.
+test('dopo una pausa, collegati al Wi-Fi: l\'interruttore è acceso come la voce e un clic lo spegne', async ({ app }) => {
+  await computerFinto(app, { elenchiFermi: true });
+  const page = await home(app);
+  await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  // Il lettore ha dormito: la lettura che riparte tarda, e lo stato di prima della pausa ha le radio da rileggere.
+  await app.evaluate(() => {
+    globalThis.__libera = null;
+    globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(() => new Promise((r) => { globalThis.__libera = () => r(globalThis.__pc); }));
+    globalThis.SN_SISTEMA_MAIN._perProve.invecchia(5 * 60 * 1000);
+  });
+  await page.reload();
+  await expect(voce(page, 'rete')).toHaveAttribute('aria-label', /^Collegato al Wi-Fi/, { timeout: 10_000 });
+  await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'mixed');
+  await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true');
+  await voce(page, 'rete').click();
+  await expect(page.locator('.dash-sis-box .sn-select-option', { hasText: 'Spegni il Wi-Fi' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await pastiglia(page, 'wifi').click();
+  await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
+  expect(await chiamate(app)).toEqual([['radio', { radio: 'wifi', acceso: false }]]);
+  await app.evaluate(() => globalThis.__libera && globalThis.__libera());
 });
 
 for (const tema of ['light', 'dark']) {

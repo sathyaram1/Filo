@@ -7,7 +7,7 @@ const Permessi = require('../services/permessiPagine');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
-const { segnaliDi, eTravestito, SOLO_SITO } = require('../services/safebrowse/engine');
+const { segnaliDi, eTravestito, eDiFile, SOLO_SITO } = require('../services/safebrowse/engine');
 
 // Un programma che parte entro questo tempo dall'ultimo clic o tasto vero nella scheda (in qualunque riquadro, o sul link
 // che l'ha aperta), anche dopo pagine di passaggio, è voluto. Oltre, o senza, è partito da solo (#814).
@@ -589,7 +589,9 @@ const safebrowseMethods = {
   },
 
   // Ogni navigazione della pagina intera: da dove parte e se l'ha chiesta un clic. Le aperture di Filo (indirizzo
-  // scritto, link da un'altra scheda, pagine sue) lasciano l'origine in `tab._sbOrigine` prima di caricare.
+  // scritto, link da un'altra scheda, pagine sue) lasciano l'origine in `tab._sbOrigine` prima di caricare. Il clic o il
+  // tasto vero sull'interfaccia di Filo vale per la pagina che apre quanto il clic sul sito (#814.12): ogni porta di Filo
+  // dice `gesto` (sentinella tests/unit/origineDiFiloColGesto.test.mjs).
   _sbInizioNavigazione(tab, wc, details) {
     if (!details || details.isMainFrame === false || details.isSameDocument) return;
     let da = '';
@@ -601,7 +603,7 @@ const safebrowseMethods = {
       // La finestra che la pagina tiene e carica da sé (tabs.js, `adotta`) resta della scheda che l'ha aperta, col suo clic.
       if (pre && pre.tipo === 'link' && pre.daScheda) { origine.daScheda = pre.daScheda; origine.gesto = origine.gesto || !!pre.gesto; }
     }
-    else if (/^filo:/i.test(da)) origine = { tipo: 'filo' };
+    else if (/^filo:/i.test(da)) origine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) || Permessi.navigazioneDaGesto(wc) };
     else if (!da) origine = tab._sbOrigine || (tab._sbOrigini && tab._sbOrigini.get(details.url)) || null;
     // #1309 — Una pagina che appena arrivata porta da sé altrove (uno script, un meta refresh) è un passaggio come un
     // rimando del server: la nuova navigazione si porta dietro i suoi passaggi, e il verdetto di quella pagina lasciata
@@ -637,7 +639,7 @@ const safebrowseMethods = {
     let da = '';
     try { da = String((event && event.initiator && event.initiator.url) || wc.getURL() || ''); } catch (_) {}
     if (/^https?:/i.test(da)) tab._sbOrigine = { tipo: 'link', da, gesto: gestoSulDocumento(tab, wc) };
-    else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo' };
+    else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) };
   },
 
   _sbNuovoDocumento(tab, sito) {
@@ -1026,7 +1028,7 @@ const TUTTI = '*';
 // Quello di un solo file no: accettato il file, il sito avvisa ancora (#965.2).
 function chiudi(mappa, scope, segnali) {
   const elenco = Array.isArray(segnali) && segnali.length ? segnali : [TUTTI];
-  const soloFile = elenco.every((s) => /^(double_extension|auto_download):/.test(String(s)));
+  const soloFile = elenco.every(eDiFile);
   if (!mappa.has(scope)) mappa.set(scope, new Set());
   if (!soloFile) mappa.get(scope).add(SOLO_SITO);
   for (const s of elenco) mappa.get(scope).add(s);

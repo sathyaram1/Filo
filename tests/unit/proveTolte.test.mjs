@@ -9,7 +9,7 @@ import { delimiter, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  proveTolte, percorsoRipristino, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
+  proveTolte, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
   PREFISSO_RIPRISTINO, testoPuliziaFuoriNumero, numeriDelNome, nomeNumeratoStorto, numeraRilievi, puliziaDelPass,
   giroAltrui, proveAltruiDelRamo, testoProveAltrui,
 } from '../../scripts/lib/prove-tolte.mjs';
@@ -29,13 +29,7 @@ test('contano solo le prove raccolte dentro una cartella di giro', () => {
   ]), ['tests/verifica/679/giro1-a.spec.mjs', 'tests/verifica/locale-x/sub/b.spec.js']);
 });
 
-test('la copia rimessa sta alla stessa profondità, così gli import relativi risolvono uguali', () => {
-  const p = percorsoRipristino('tests/verifica/679/sub/a.spec.mjs', '42');
-  assert.equal(p, `tests/verifica/${PREFISSO_RIPRISTINO}679-42/sub/a.spec.mjs`);
-  assert.equal(p.split('/').length, 'tests/verifica/679/sub/a.spec.mjs'.split('/').length);
-});
-
-test('la cartella delle copie è gitignorata: il salvataggio automatico non la committa', () => {
+test('le cartelle lasciate dai rilanci di prima sono gitignorate: il salvataggio automatico non le committa', () => {
   const out = execFileSync('git', ['check-ignore', '-q', '--no-index', `tests/verifica/${PREFISSO_RIPRISTINO}679-1/a.spec.mjs`], { cwd: ROOT, stdio: 'ignore' });
   assert.equal(out, null);
 });
@@ -153,13 +147,16 @@ function repoConProve() {
   return { dir, g, scrivi, critica };
 }
 
-// Il finto Playwright legge la copia rimessa: rosso se dice ROSSA. Registra cosa c'era accanto.
+// Il finto Playwright legge la prova rimessa nella copia del ramo: rosso se dice ROSSA, o se si aspetta un altro
+// percorso (`PERCORSO <atteso>`). Registra cosa c'era accanto.
 function playwrightFinto(dir, visti) {
-  return (cmd, args) => {
+  return (cmd, args, opz = {}) => {
     const file = args.find((a) => a.endsWith('.spec.mjs'));
-    const pieno = resolve(dir, file);
-    visti.push({ file, aiuto: existsSync(resolve(dirname(pieno), 'helpers', 'banco.mjs')), cmd, args });
-    return { status: readFileSync(pieno, 'utf8').startsWith('ROSSA') ? 1 : 0 };
+    const pieno = resolve(opz.cwd || dir, file);
+    visti.push({ file, aiuto: existsSync(resolve(dirname(pieno), 'helpers', 'banco.mjs')), cmd, args, cwd: opz.cwd });
+    const testo = readFileSync(pieno, 'utf8');
+    const atteso = /^PERCORSO (\S+)/.exec(testo);
+    return { status: testo.startsWith('ROSSA') || (atteso && atteso[1] !== file) ? 1 : 0 };
   };
 }
 
@@ -178,6 +175,25 @@ test('la consegna rilancia solo le prove tolte, com\'erano, e respinge quella an
     assert.ok(visti.every((v) => v.aiuto), 'la cartella torna intera: gli aiuti accanto alla prova ci sono');
     assert.ok(visti.every((v) => v.args.includes('--retries=1')));
     assert.deepEqual(readdirSync(resolve(dir, 'tests', 'verifica')), ['679'], 'le copie se ne vanno dopo la corsa');
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('una prova del giro che cerca il proprio percorso si rilancia lì, in una copia del ramo: tolta verde passa (#2753)', () => {
+  const { dir, g, scrivi } = repoConProve();
+  const mappa = 'tests/verifica/679/giro1-mappa.spec.mjs';
+  try {
+    scrivi(mappa, `PERCORSO ${mappa}\n`);
+    g('add', '-A'); g('commit', '-qm', 'critica');
+    const critica = g('rev-parse', 'HEAD');
+    g('rm', '-q', mappa); g('commit', '-qm', 'tolta con la prova durevole');
+    const visti = [];
+    assert.deepEqual(controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} }),
+      { ferma: false, testo: '' });
+    assert.deepEqual(visti.map((v) => v.file), [mappa]);
+    assert.notEqual(resolve(visti[0].cwd), resolve(dir), 'nel ramo il percorso è libero solo in una copia');
+    assert.equal(existsSync(resolve(dir, mappa)), false, 'nel ramo la prova tolta non torna');
   } finally {
     togliCartella(dir);
   }

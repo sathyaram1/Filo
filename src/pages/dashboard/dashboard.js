@@ -972,9 +972,11 @@
   // prima vale quanto la cache che la risposta servirebbe: i suggerimenti che ha portato restano («Aggiorna» no).
   let giroDashboard = 0;
   let spinteDashboard = 0;
-  async function loadDashboard({ force = false } = {}) {
+  // `inVista`: la home è già a schermo con i suoi suggerimenti, che restano fino ai nuovi: passare da «…» rifà la carta
+  // due volte senza che cambi niente (#2939).
+  async function loadDashboard({ force = false, inVista = false } = {}) {
     const giro = ++giroDashboard;
-    renderSuggestions({ pronti: false });
+    if (!inVista) renderSuggestions({ pronti: false });
     const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD, force });
     if (giro !== giroDashboard) return;
     mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '');
@@ -1004,7 +1006,7 @@
   async function risvegliaHome() {
     await Accoglienza.maybeOpenOnboardingLater();
     if (Accoglienza.isActive()) return;
-    await loadDashboard();
+    await loadDashboard({ inVista: true });
   }
 
   // ===== Bolle conversazione =====
@@ -1126,7 +1128,7 @@
     CERCA_IMMAGINE: 'Cerco l\'immagine…',
     LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
     CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
-    LEGGI_IMPOSTAZIONI: 'Leggo come sei impostato…',
+    LEGGI_IMPOSTAZIONI: 'Leggo le tue impostazioni…',
     LEGGI_MEMORIA: 'Rileggo la memoria…',
     TOGLI_PERMESSO_SITO: 'Tolgo un permesso…',
     ESEGUI_COMANDO: 'Eseguo un comando…',
@@ -1257,7 +1259,7 @@
       return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
     };
     // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
-    let cambiStimati = false;
+    let cambiStimati = [];
     const testoGrezzoDelGiro = () => (globalThis.SN_CALC
       ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati })
       : streamedText);
@@ -1285,7 +1287,7 @@
           if (streamBubble) scriviInDiretta(streamBubble, rispostaPrima);
           return;
         }
-        if (data.cambiStimati === true) cambiStimati = true;
+        if (Array.isArray(data.cambiStimati)) cambiStimati = data.cambiStimati;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
@@ -1537,6 +1539,8 @@
       // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
       // replay storico.
       Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+      // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
+      if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
       // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
       // niente da dire) non lascia una bolla vuota sotto.
       if (!(r.text || '').trim() && !filoBubble.querySelector('.dash-bubble-actions, .filo-galleria') && !(filoBubble.textContent || '').trim()) {
@@ -2733,12 +2737,13 @@
     else threadHistory.push({ role: 'filo', text: voce.text, actions: [], spontaneo: true });
   }
 
-  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto l'ultima sua risposta in quella chat.
-  // Le bolle del filo portano la loro chat; quelle del turno in diretta sono della chat di questa scheda.
+  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto la risposta di quel turno, con la
+  // regola della chat riaperta (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del
+  // turno in diretta sono della chat di questa scheda.
   function lezioniImparate(msg) {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
       .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
-    const bolla = bolle[bolle.length - 1];
+    const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), String(msg.turno || ''))];
     if (!bolla) return;
     const righe = Att.lezioniImparate(msg.voci, { chat: msg.chat });
     if (!righe.length) return;

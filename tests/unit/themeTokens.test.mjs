@@ -371,3 +371,20 @@ test('#1493 — tab.larghezza: pixel interi fra 110 e 1000, scritti anche senza 
   assert.equal(TT.pageCss({ 'tab.larghezza': '320px' }), '');
   assert.equal(TT.shellCss({ 'tab.larghezza': '320px' }), '');
 });
+
+test('la griglia delle app della home (#2865): icone e lato destro sono token, coi predefiniti uguali a dashboard.css', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'dashboard', 'dashboard.css'), 'utf8');
+  for (const [nome, gemella] of [['home.app.icona', '--dash-app-icona'], ['home.lato.destro', '--dash-lato-destra']]) {
+    const def = TT.defaultValue(nome, 'light');
+    assert.ok(css.includes(`${gemella}: ${def};`), `dashboard.css non ha il predefinito ${gemella}: ${def}`);
+    assert.match(TT.pageCss({ [nome]: '30' }), new RegExp(`${gemella}: 30px;`));
+    assert.ok(!TT.validate(nome, '30px; color: red'));
+  }
+  assert.ok(!TT.validate('home.app.icona', '13px') && TT.validate('home.app.icona', '48px') && !TT.validate('home.app.icona', '49px'));
+  assert.ok(TT.validate('home.lato.destro', '0') && !TT.validate('home.lato.destro', '121px'));
+  // Ogni icona della griglia, il lato e l'altezza delle righe leggono le due variabili.
+  assert.match(css, /\.dash \{[^}]*padding: 12px var\(--dash-lato-destra\) 28px var\(--dash-lato\)/);
+  assert.match(css, /\.dash-altro-app svg \{ width: var\(--dash-app-icona\); height: var\(--dash-app-icona\); \}/);
+  assert.match(css, /\.dash-altro-griglia\.vista \{ grid-auto-rows: calc\(38px \+ var\(--dash-app-icona\)\); \}/);
+});

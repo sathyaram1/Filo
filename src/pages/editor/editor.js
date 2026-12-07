@@ -2535,12 +2535,15 @@
       document.dispatchEvent(new Event('filo:zoom-proprio'));
     } catch (_) {}
   }
-  function zoomVerso(dir) {
-    if (dir === 'in') zoomLevel += 0.1;
-    else if (dir === 'out') zoomLevel -= 0.1;
-    else if (dir === 'reset') zoomLevel = 1;
-    else return;
+  // Il passo del foglio vive solo qui: tasti e rotella lo chiedono entrambi, se no tornano ad avere passi diversi.
+  function zoomPassi(n) {
+    zoomLevel += n * 0.1;
     applyZoom();
+  }
+  function zoomVerso(dir) {
+    if (dir === 'in') zoomPassi(1);
+    else if (dir === 'out') zoomPassi(-1);
+    else if (dir === 'reset') { zoomLevel = 1; applyZoom(); }
   }
   const ZOOM_TASTI = { '+': 'in', '=': 'in', '-': 'out', '_': 'out', 0: 'reset' };
   // Il tasto dello zoom non lo legge questa pagina: lo prende Filo prima di
@@ -2564,8 +2567,7 @@
     // src/shared/zoomPagina.js (#686.7), qui solo il passo del foglio.
     e.preventDefault();
     const scatto = window.SN_ZOOM ? window.SN_ZOOM.scattoRotella(e, 1) : e.deltaY;
-    zoomLevel -= (scatto / 100) * 0.1;
-    applyZoom();
+    zoomPassi(-scatto / 100);
   }, { passive: false });
 
   // GRIGLIA & MODULI

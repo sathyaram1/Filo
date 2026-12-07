@@ -106,3 +106,13 @@ test('a caricamento finito il genitore guarda solo nei figli della sua origine, 
   assert.deepEqual(pagina.inviati.slice(prima).map((x) => x[1]), ['t2', scritto.frameToken]);
   assert.equal(vuoto.inviati.length, 0);
 });
+
+// #1726.1: un'immagine lenta, o che non arriva mai, non tiene Filo fuori dal riquadro: il genitore guarda già al commit.
+test('al commit del documento il genitore guarda già nel figlio della sua origine, senza aspettare il caricamento finito', () => {
+  const { wc, pagina } = ambiente();
+  const prima = pagina.inviati.length;
+  wc.emit('did-frame-navigate', {}, 'https://sito.example/riquadro', 200, 'OK', false, 7, 2);
+  wc.emit('did-frame-navigate', {}, 'https://altro.example/', 200, 'OK', false, 7, 3);
+  wc.emit('did-frame-navigate', {}, 'https://sito.example/', 200, 'OK', true, 7, 1);
+  assert.deepEqual(pagina.inviati.slice(prima), [[CANALI.controlla, 't2']]);
+});

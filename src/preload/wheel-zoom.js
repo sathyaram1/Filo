@@ -9,6 +9,11 @@ function caricaRegole() {
   return (typeof globalThis !== 'undefined' && globalThis.SN_ZOOM) || null;
 }
 
+function durataPredefinita() {
+  if (!globalThis.SN_CONST) { try { require(path.join(__dirname, '..', 'shared', 'constants.js')); } catch (_) {} }
+  return globalThis.SN_CONST.opzioniZoomPagina().riquadroMs;
+}
+
 // Un evento che la pagina si scrive da sola arriva identico a questi
 // ascoltatori: lo zoom si muove solo per quelli del browser (#686).
 function gestoVero(e) { return !!(e && e.isTrusted); }
@@ -320,7 +325,9 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   // sparisce da solo dopo `durataPassaggio`, regolabile dall'utente (#1284).
   let passaggio = false;
   let timerPassaggio = null;
-  let durataPassaggio = 2000;
+  // Finché il main non ha risposto vale il predefinito della regola, mai un numero scritto qui (#1720.1).
+  let durataPassaggio = null;
+  const durataInUso = () => durataPassaggio ?? durataPredefinita();
   let badge = null;
   let coda = null;
   let percentInput = null;
@@ -650,7 +657,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   function riarmaPassaggio() {
     fermaTimerPassaggio();
     if (!passaggio || inModifica) return;
-    try { timerPassaggio = setTimeout(nascondiPassaggio, durataPassaggio); } catch (_) {}
+    try { timerPassaggio = setTimeout(nascondiPassaggio, durataInUso()); } catch (_) {}
   }
 
   function mostraDiPassaggio() {

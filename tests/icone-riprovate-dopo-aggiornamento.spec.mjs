@@ -90,7 +90,7 @@ test('un link salvato mentre il Wi-Fi porta al portale d\'accesso riprende l\'ic
     await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
     expect(s.stato.richieste.some((r) => r.startsWith('login.portale.test')), 'la richiesta dell\'icona doveva finire sul portale').toBe(true);
     const voce = (id) => app.evaluate(async (_, i) => (await globalThis.SN_SAVED_PAGES.list()).find((p) => p.id === i), id);
-    expect((await voce('p3')).iconaAssente, 'il rimando alla home dello stesso sito è la sua risposta').toBe(true);
+    expect((await voce('p3')).iconaAssente, 'il rimando alla home dello stesso sito è la sua risposta').toBe(2);
     expect((await voce('p2')).iconaAssente).toBeUndefined();
     // Il portale sparisce, e passa più di una settimana: il tetto dei riprovi.
     s.stato.portale = false;

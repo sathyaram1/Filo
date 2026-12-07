@@ -1,15 +1,16 @@
 // #1593 (D-65) — il genere di chi usa Filo si capisce da come parla di sé e si ricorda in Memoria; finché non si sa, i
 // testi di Filo non lo chiedono. Qui: la regola arriva a ogni modello che si rivolge all'utente, il creatore di lezioni
-// sa impararlo, e i testi fissi di benvenuto non hanno «-o/-a» rivolti all'utente.
+// sa impararlo, e nessun testo fisso di Filo (ogni sorgente, pagina e documento) ha «-o/-a» rivolti all'utente.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const require = createRequire(import.meta.url);
+const ts = require('typescript');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'onboarding.js'));
@@ -22,14 +23,21 @@ const W = globalThis.SN_WALLET;
 
 // La regola sola per ogni testo fisso rivolto all'utente (#1593, #2817): il saluto («il benvenuto» è il nome, non lui),
 // un aggettivo che apre la frase, il tu con un participio o un aggettivo («sei entrato», «eri arrivato», «sei libero»),
-// «resta/restare/essere» coi participi dell'accesso (un soggetto davanti, «il sito resta connesso», non è l'utente),
-// «da loggato».
-const AGG = 'pront|sicur|stanc|liber|sol|conness|accolt|entrat|arrivat';
+// «essere/restare» dopo un verbo al tu («non vuoi essere profilato»: con un altro soggetto, «può essere salvato», è
+// passivo e non parla dell'utente), i participi dell'accesso dopo «restare/essere» senza un soggetto davanti («il
+// sito resta connesso» non è l'utente) e dopo un «resta» che apre la frase, «da loggato».
+const AGG = 'pront|sicur|stanc|liber|sol|brav|pien|conness|accolt|entrat|arrivat';
+const ACCESSO = String.raw`(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`;
+const NON_AGG = String.raw`(?!(?:sott|sopr|dentr|tant|quant|molt|tutt|soltant|spess|ancor|quest|quell|cert|cos)[oa]\b)`;
+const PARTICIPIO = String.raw`${NON_AGG}(?:[a-zàèéìòù]+(?:at|it|ut|tt|ss|st|rs|rt|nt|s)|${AGG})[oa]\b`;
+const INTANTO = String.raw`(?:(?:già|non|ancora|più|sempre|davvero|stat[oa])\s+)?`;
 const GENERATE = new RegExp([
-  String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
-  String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa]\b`,
-  String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Rr]esti|[Rr]imani)\s+(?:già\s+)?(?:[a-zàèéìòù]+(?:at|it|ut)|${AGG})[oa]\b`,
-  String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
+  String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b(?![:_/-]\w)`,
+  String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa](?=\s*[?!,]|\s+(?:a|ad|per|di)\b)`,
+  String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Ss]aresti|[Rr]esti|[Rr]imani|[Rr]estavi)\s+${INTANTO}${PARTICIPIO}`,
+  String.raw`\b(?:[Vv]uoi|[Pp]uoi|[Dd]evi|[Pp]otresti|[Dd]ovresti|[Vv]orresti|[Pp]referisci|[Rr]ischi|[Ee]viti|[Ss]metti|[Ss]peri|[Tt]emi|[Aa]ccetti|[Ss]cegli)\s+(?:di\s+)?(?:non\s+)?(?:più\s+)?(?:essere|esser|restare|rimanere|stare|sentirti)\s+${INTANTO}${PARTICIPIO}`,
+  String.raw`(?<!\b(?:Google|sito|siti|servizio|account|che)\s)\b(?:[Rr]estare|[Ee]ssere)\s+${ACCESSO}`,
+  String.raw`(?:^|[.!?:;«(]\s*)(?:[Nn]on\s+)?[Rr]esta\s+${ACCESSO}`,
   String.raw`\bda\s+(?:loggat|sloggat)[oa]\b`,
 ].join('|'));
 
@@ -80,9 +88,75 @@ test('la bacheca non dà un genere a chi ha fatto l\'accesso (#2778)', () => {
 
 // Fra «» scrive l'utente: lì il genere è il suo.
 const senzaCitate = (t) => String(t || '').replace(/«[^»]*»/g, '«»');
-const letterali = (s) => [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`|"([^"\n]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
-test('i testi fissi dell\'accesso ai siti non danno un genere all\'utente (#2817)', () => {
+// Frasi rivolte al modello, o che l'utente rivolge a Filo: il genere lì è quello di Filo. Ognuna deve esistere ancora.
+const A_FILO = {
+  'src/shared/chatErrors.js': ['da dove ti sei interrotto'],
+  'src/content/popup.js': ['da dove ti sei interrotto'],
+  'src/content/sidebar.js': ['da dove ti eri fermato'],
+  'src/pages/dashboard/dashboard.js': ['da dove ti eri fermato'],
+  'src/shared/constants.js': ['anche se non sei sicuro', 'o non ne sei sicuro', 'solo se sei sicuro'],
+};
+// Le parole con cui l'utente chiede una cosa a Filo, riconosciute in ogni genere: sono sue, come fra «».
+const PAROLE_DELL_UTENTE = /^(?:non )?resta(?:re)? conness[oa](?: su| qui)?$/;
+
+// Ogni testo fisso dei sorgenti: le stringhe dei .js (una somma di pezzi letta intera, perché una frase spezzata su due
+// righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti.
+function testiDeiSorgenti() {
+  const file = [];
+  const giu = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'vendor') giu(p); } else file.push(p);
+    }
+  };
+  giu(join(ROOT, 'src'));
+  giu(join(ROOT, 'transparency'));
+  const out = [];
+  const daJs = (rel, sorgente, riga0 = 0) => {
+    const sf = ts.createSourceFile(rel, sorgente, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    const dove = (n) => `${rel}:${riga0 + sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}`;
+    const testo = (n) => (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text
+      : ts.isTemplateExpression(n) ? [n.head.text, ...n.templateSpans.map((s) => s.literal.text)].join(' ') : null);
+    const somma = (n) => (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken);
+    const pezzi = (n) => (somma(n) ? [...pezzi(n.left), ...pezzi(n.right)] : ts.isParenthesizedExpression(n) && somma(n.expression) ? pezzi(n.expression) : [n]);
+    const visita = (n) => {
+      const parti = somma(n) ? pezzi(n) : [n];
+      if (parti.some((x) => testo(x) != null)) {
+        out.push([dove(n), rel, parti.map((x) => testo(x) ?? ' ').join('')]);
+        for (const x of parti) {
+          if (testo(x) == null) visita(x);
+          else if (ts.isTemplateExpression(x)) for (const s of x.templateSpans) visita(s.expression);
+        }
+        return;
+      }
+      ts.forEachChild(n, visita);
+    };
+    visita(sf);
+  };
+  for (const p of file) {
+    const rel = relative(ROOT, p).split('\\').join('/');
+    const s = readFileSync(p, 'utf8');
+    if (p.endsWith('.js')) daJs(rel, s);
+    else if (p.endsWith('.html')) {
+      const h = s.replace(/<!--[\s\S]*?-->/g, ' ');
+      for (const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) daJs(rel, m[1], h.slice(0, m.index).split('\n').length - 1);
+      const corpo = h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+      for (const m of corpo.matchAll(/>([^<>]+)</g)) out.push([rel, rel, m[1]]);
+      for (const m of corpo.matchAll(/\s[\w-]+="([^"]*)"/g)) out.push([rel, rel, m[1]]);
+    } else if (p.endsWith('.md')) {
+      s.split('\n').forEach((t, i) => out.push([`${rel}:${i + 1}`, rel, t]));
+    } else if (p.endsWith('.json')) {
+      const tutte = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(tutte) : []);
+      for (const t of tutte(JSON.parse(s))) out.push([rel, rel, t]);
+    }
+  }
+  return out;
+}
+
+const DAI_SORGENTI = testiDeiSorgenti();
+
+test('nessun testo fisso di Filo dà un genere all\'utente (#2817)', () => {
   for (const f of ['i18n.js', 'preferences.js', 'cambi.js', 'menuLinguetta.js', 'disposizioneIcone.js', 'capabilities.js']) {
     require(join(ROOT, 'src', 'shared', f));
   }
@@ -98,25 +172,42 @@ test('i testi fissi dell\'accesso ai siti non danno un genere all\'utente (#2817
       for (const v of Array.isArray(g) ? g : [g]) metti('menu della scheda', v && v.label);
     }
   }
-  for (const f of ['src/content/geoProposal.js', 'src/main/tabs/tabRestaConnesso.js', 'src/renderer/shell.js', 'src/pages/security/security.js']) {
-    for (const t of letterali(readFileSync(join(ROOT, f), 'utf8'))) metti(f, t);
-  }
-  for (const f of ['privacy-completa.md']) {
-    for (const t of readFileSync(join(ROOT, 'transparency', f), 'utf8').split('\n')) metti(f, t);
+  for (const [dove, rel, t] of DAI_SORGENTI) {
+    if (!PAROLE_DELL_UTENTE.test(t)) metti(dove, (A_FILO[rel] || []).reduce((x, frase) => x.split(frase).join(' '), t));
   }
   const P = globalThis.SN_PREF;
   for (const k of ['siti_fidati_cookie', 'siti_con_accesso']) {
     const b = P.buildPreferencePartial(k, 'aggiungi esempio.it');
     metti(`preferenza ${k}`, b.label);
   }
-  assert.ok(testi.length > 500, `letti solo ${testi.length} testi`);
-  const sbagliati = testi.filter(([, t]) => GENERATE.test(t)).map(([d, t]) => `${d}: «${t.match(GENERATE)[0]}»`);
+  const sbagliati = testi.flatMap(([d, t]) => [...t.matchAll(new RegExp(GENERATE, 'g'))].map((m) => `${d}: «${m[0].trim()}»`));
   assert.deepEqual(sbagliati, []);
-  // La regola prende davvero le frasi di prima.
+});
+
+test('la sentinella del genere legge ogni sorgente, pagina e documento, e riconosce le forme che deve fermare', () => {
+  assert.ok(DAI_SORGENTI.length > 50000, `letti solo ${DAI_SORGENTI.length} testi`);
+  const letti = (rel, pezzo) => DAI_SORGENTI.some(([, r, t]) => r === rel && t.includes(pezzo));
+  // Le due frasi di #2817.2 erano fuori dalla lettura: la riga della home in chat e la descrizione del cookie Automatico.
+  assert.ok(letti('src/pages/dashboard/dashboard.js', 'Leggo le tue impostazioni'), 'la home');
+  assert.ok(letti('src/shared/i18n.js', 'chiede ai siti di non profilarti e carica i video YouTube'), 'una frase spezzata fra due pezzi');
+  assert.ok(letti('src/pages/security/security.html', 'Categorie bloccate'), 'il testo di una pagina .html');
+  assert.ok(letti('transparency/privacy.md', 'Filo'), 'un documento');
+  assert.ok(DAI_SORGENTI.some(([, r]) => r.startsWith('src/main/')) && DAI_SORGENTI.some(([, r]) => r.startsWith('src/content/')));
+  for (const [rel, frasi] of Object.entries(A_FILO)) {
+    for (const f of frasi) assert.ok(letti(rel, f), `${rel}: «${f}» non c'è più, toglila da A_FILO`);
+  }
   for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
     'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
-    'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?']) {
-    assert.match(t, GENERATE);
+    'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?', 'dice ai siti che non vuoi essere profilato',
+    'Leggo come sei impostato…', 'se te ne sei già occupato', 'così non resti bloccato', 'quando sei raggruppato per tag',
+    'puoi sentirti sicura', 'sei stata brava', 'eri rimasto lì', 'Resta connesso qui']) {
+    assert.match(t, GENERATE, t);
+  }
+  for (const t of ['il file può essere salvato', 'deve essere spento', 'sei mesi fa', 'sei sotto il limite', 'sei in pausa',
+    'il sito resta connesso', 'Google nelle schede resta collegato', 'l\'elenco mostra il sito che resta connesso',
+    '[resta connesso] «no» non salvati', 'ti do il benvenuto', 'benvenuto:testo-di-altri', 'Pronto: aspetta il PC',
+    'Arrivata dopo troppi salti']) {
+    assert.doesNotMatch(t, GENERATE, t);
   }
 });
 

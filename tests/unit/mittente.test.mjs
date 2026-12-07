@@ -12,12 +12,17 @@ const require = createRequire(import.meta.url);
 const userData = cartellaTemporanea('filo-mittente-');
 process.env.FILO_USER_DATA = userData;
 
+// fromPartition annuncia la sessione nuova come Electron: il punto di nascita ci mette il marchio dell'incognito.
+const nascite = [];
 const sessioni = new Map();
-const sessioneDi = (p) => { if (!sessioni.has(p)) sessioni.set(p, { partizione: p }); return sessioni.get(p); };
+const sessioneDi = (p) => {
+  if (!sessioni.has(p)) { sessioni.set(p, { partizione: p }); for (const fn of nascite) fn(sessioni.get(p)); }
+  return sessioni.get(p);
+};
 const SESSIONE_NORMALE = { partizione: '' };
 let finestre = [];
 const electronFinto = {
-  app: { getPath: () => userData, on() {} },
+  app: { getPath: () => userData, on(ev, fn) { if (ev === 'session-created') nascite.push(fn); }, isReady: () => true },
   safeStorage: { isEncryptionAvailable: () => false },
   session: { fromPartition: sessioneDi, defaultSession: SESSIONE_NORMALE },
   BrowserWindow: {
@@ -35,6 +40,7 @@ Module._load = function (request, parent, isMain) {
 
 require('../../src/shared/constants.js');
 const Mittente = require('../../src/main/mittente.js');
+const Sessioni = require('../../src/main/services/sessioni.js');
 const { winOf } = require('../../src/main/services/handlersComuni.js');
 const Disco = require('../../src/main/shim/storage.js');
 require('../../src/main/shim/chrome-api.js');
@@ -55,7 +61,7 @@ function finestraDiFilo({ incognito = false, schede = [] } = {}) {
     _filoTabs: { partition, incognito, activeId: schede[0] ? schede[0].id : null, tabs: [] },
   };
   if (incognito) w._filoIncognito = true;
-  const ses = incognito ? sessioneDi(partition) : SESSIONE_NORMALE;
+  const ses = incognito ? Sessioni.diIncognito(() => sessioneDi(partition), partition) : SESSIONE_NORMALE;
   w._filoTabs.tabs = schede.map(([id, url]) => scheda(id, url, ses));
   return w;
 }
@@ -70,7 +76,7 @@ function finestrella(origine, { segno = true, conOrigine = true } = {}) {
 const dip = {
   finestre: () => finestre,
   finestraDi: (wc) => finestre.find((w) => w.webContents === wc) || null,
-  sessioneDi,
+  finestraIncognitoDi: (s) => Sessioni.finestraIncognito(s),
   paginaDelloStrato: () => null,
   riserveDi: () => [],
 };
@@ -103,6 +109,25 @@ test('senza il segno sulla finestra la sessione di una partizione incognito bast
   const g = finestrella(normale, { conOrigine: false });
   finestre.push(g);
   assert.equal(daFinestrella(g).isIncognito, false);
+});
+
+// #1805.2 — in Privacy massima la pagina dell'incognito sta nel jar del suo sito (#777), non nella sessione della finestra:
+// il segno e l'ambito vengono dal marchio della nascita, per lei e per la finestrella aperta da lì.
+test('il jar di un sito in incognito con Privacy massima è della sua finestra incognito, quello normale no', () => {
+  const normale = finestraDiFilo({ schede: [[1, 'https://a.example/']] });
+  const inc = finestraDiFilo({ incognito: true });
+  const jar = Sessioni.diIncognito(() => sessioneDi(`${inc._filoTabs.partition}-priv-a.example`), inc._filoTabs.partition);
+  const jarNormale = sessioneDi('filo-priv-a.example');
+  finestre = [normale, inc];
+  const pagina = webContents(jar);
+  assert.equal(Mittente.ambitoIncognitoDi({ wc: pagina }, dip), inc._filoTabs.partition);
+  assert.equal(Mittente.incognitoDi(pagina, null, dip), true);
+  const f = { id: ++n, webContents: webContents(jar, 'https://accounts.example/login'), isDestroyed: () => false };
+  finestre.push(f);
+  assert.equal(daFinestrella(f).isIncognito, true, 'la finestrella aperta dal jar parla come normale');
+  assert.equal(winOf(Mittente.senderInfo({ sender: f.webContents }, dip)), inc);
+  assert.equal(Mittente.ambitoIncognitoDi({ wc: webContents(jarNormale) }, dip), '');
+  assert.equal(Mittente.incognitoDi(webContents(jarNormale), null, dip), false);
 });
 
 test('ai-stream:start e il menu di riserva chiedono il segno a mittente.js, nessuno lo ricava da sé', () => {

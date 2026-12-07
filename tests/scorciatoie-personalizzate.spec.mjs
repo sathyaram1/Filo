@@ -4,9 +4,11 @@
 
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
@@ -16,6 +18,7 @@ import { EDITOR, apriDocConStrumenti, apriImpostazioni, seminaStrumenti, strumen
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
 const PREFERENZE = 'filo://preferences/preferences.html';
+const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 const TESTO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="testo">Una frase abbastanza lunga da poterla selezionare, spiegare e tradurre.</p>
@@ -302,6 +305,36 @@ test('#1265: rimesse tutte di serie, quella il cui tasto lo tiene un\'azione rim
   expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
 });
 
+// #2817.1 — lo stesso conto a catena vale per un backup che le rimette di serie, e la conferma lo dice prima del sì.
+test('#2817.1: un backup che rimette di serie Spiega e Traduci lascia tutte e due dove sono, e la conferma dice perché', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  expect((await chiedi(app, 'Traduci: Alt+E')).executed).toBe(true);
+  await seminaStrumenti(app, ['word-count'], { 'word-count': { shortcut: 'Alt+T' } });
+  await expect.poll(() => app.evaluate(() => globalThis.SN_TASTI.rifiutoScorciatoiaFilo('translate-selection', 'Alt+T')?.tipo || '')).toBe('presa');
+
+  const cartella = cartellaTemporanea('filo-imp-scorciatoie-');
+  const zip = join(cartella, 'scorciatoie.zip');
+  // Il tema dice quando l'importazione è arrivata alle impostazioni.
+  writeFileSync(zip, buildExportZip({ settings: { theme: 'dark', scorciatoie: { 'explain-selection': '', 'translate-selection': '' } } }));
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
+  try {
+    const page = await openTab('filo://security/');
+    await page.locator('#sec-import-btn').scrollIntoViewIfNeeded();
+    await page.locator('#sec-import-btn').click();
+    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('scorciatoie.zip');
+    const testo = await confirmText(page);
+    expect(testo).toContain('La scorciatoia di «Traduci» resta Alt+E, quella dell’archivio non entra. Alt+T è già in uso');
+    expect(testo).toContain('La scorciatoia di «Spiega» resta Alt+Shift+E, quella dell’archivio non entra. Alt+E è già la scorciatoia di «Traduci»');
+    await page.screenshot({ path: join(SHOTS, 'import-scorciatoie-scartate.png') });
+    await clickConfirm(page, 'ok');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme), { timeout: 10_000 }).toBe('dark');
+    // Le due azioni restano su tasti diversi: nessuna finisce sul tasto dell'altra.
+    expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
 test('#1265: mentre una riga aspetta i tasti, il primo clic su un\'altra riga o sul suo ↺ fa la sua cosa', async ({ app, openTab }) => {
   expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
   const page = await openTab(PREFERENZE);
@@ -352,6 +385,90 @@ test('#1265: con un rifiuto sotto, il ↺ della riga resta in fila con gli altri
   expect(r.executed).toBe(false);
   expect(r.output.error).toContain('invia nelle pagine di Filo');
   expect((await scelte(app))['translate-selection']).toBe('Alt+Shift+T');
+});
+
+test('#1265.1: cliccati i tasti di una combinazione lunga, il ↺ della riga non si sposta e il primo clic la rimette di serie', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Traduci: Alt+Shift+T')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  const tasti = tastiDellaRiga(page, 'translate-selection');
+  const rip = ripristinaDellaRiga(page, 'translate-selection');
+  await expect(tasti).toHaveText('Alt+Shift+T');
+  await rip.scrollIntoViewIfNeeded();
+  const xPrima = (await rip.boundingBox()).x;
+
+  await tasti.click();
+  await expect(page.locator('#scorciatoieFilo .sc-riga[data-azione="translate-selection"]')).toHaveClass(/sc-registra/);
+  await expect(tasti).toHaveText('Premi i tasti…');
+  expect(Math.abs((await rip.boundingBox()).x - xPrima), 'il ↺ è scivolato quando la riga ha cominciato ad ascoltare').toBeLessThan(1);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-1-in-ascolto.png') });
+
+  await rip.click();
+  await expect(tasti).toHaveText('Alt+T');
+  await expect.poll(async () => (await scelte(app))['translate-selection'] || '').toBe('');
+});
+
+test('#1265.1: con un carattere grande l\'attesa di una combinazione corta non allarga la colonna dei tasti', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await page.addStyleTag({ content: '#scorciatoieFilo { font-size: 26px; }' });
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  const rip = ripristinaDellaRiga(page, 'explain-selection');
+  await rip.scrollIntoViewIfNeeded();
+  const xPrima = (await rip.boundingBox()).x;
+  await tastiDellaRiga(page, 'translate-selection').click();
+  await expect(tastiDellaRiga(page, 'translate-selection')).toHaveText('Premi i tasti…');
+  expect(Math.abs((await rip.boundingBox()).x - xPrima), 'il ↺ di Spiega è scivolato quando Traduci ha cominciato ad ascoltare').toBeLessThan(1);
+  await page.keyboard.press('Escape');
+  await expect(tastiDellaRiga(page, 'translate-selection')).toHaveText('Alt+T');
+  expect(Math.abs((await rip.boundingBox()).x - xPrima)).toBeLessThan(1);
+});
+
+test('#1265.1: tenuti Ctrl, Alt e Shift mentre Traduci ascolta, il ↺ di Spiega resta fermo e il primo clic lo rimette di serie', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  const rip = ripristinaDellaRiga(page, 'explain-selection');
+  await rip.scrollIntoViewIfNeeded();
+  const xPrima = (await rip.boundingBox()).x;
+  const tasti = tastiDellaRiga(page, 'translate-selection');
+  await tasti.click();
+  await expect(tasti).toHaveText('Premi i tasti…');
+  for (const k of ['Control', 'Alt', 'Shift']) await page.keyboard.down(k);
+  try {
+    await expect(tasti).toHaveText('Ctrl+Alt+Shift+…');
+    mkdirSync(SHOTS, { recursive: true });
+    await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-1-modificatori.png') });
+    expect(Math.abs((await rip.boundingBox()).x - xPrima), 'il ↺ di Spiega è scivolato coi modificatori tenuti').toBeLessThan(1);
+    await rip.click();
+  } finally {
+    for (const k of ['Shift', 'Alt', 'Control']) await page.keyboard.up(k);
+  }
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+E');
+  await expect.poll(async () => (await scelte(app))['explain-selection'] || '').toBe('');
+});
+
+test('#1265.1: su Mac ogni voce della barra a cui Electron dà un tasto, mentre una riga ascolta, passa da Filo', async ({ app }) => {
+  // Le voci si leggono dalla barra vera del Mac, e il tasto di ogni role lo dice Electron: una voce di sistema nuova
+  // col suo tasto (gli strumenti per sviluppatori, #981) fa diventare rossa questa prova finché non passa da Filo.
+  const r = await app.evaluate(({ MenuItem }) => {
+    const rq = process.mainModule.require;
+    const { template } = rq(rq('node:path').join(process.cwd(), 'src/main/menu.js'));
+    const tastoDelRole = (role) => new MenuItem({ role }).getDefaultRoleAccelerator() || '';
+    const voci = (registrando) => template('darwin', { registrando, aFuoco: () => null }).flatMap((m) => m.submenu || []);
+    const conTasto = voci(false).filter((v) => v.role && tastoDelRole(v.role)).map((v) => v.label);
+    const inAscolto = voci(true);
+    return {
+      conTasto,
+      restanoRole: inAscolto.filter((v) => v.role && tastoDelRole(v.role)).map((v) => `${v.label} (${v.role})`),
+      senzaTasto: conTasto.filter((l) => { const v = inAscolto.find((x) => x.label === l); return !v || !v.accelerator || typeof v.click !== 'function'; }),
+      prova: tastoDelRole('toggleDevTools'),
+    };
+  });
+  expect(r.prova, 'Electron non dice più il tasto di un role: la prova va rifatta').not.toBe('');
+  expect(r.conTasto).toEqual(expect.arrayContaining(['Copia', 'Incolla', 'Seleziona tutto']));
+  expect(r.restanoRole, 'queste voci, mentre una riga ascolta, farebbero la loro cosa invece di essere rifiutate').toEqual([]);
+  expect(r.senzaTasto, 'queste voci rifatte non hanno più il loro tasto').toEqual([]);
 });
 
 test('#1265: F1 per l\'Aiuto si accetta e apre l\'Aiuto; F5 si rifiuta dicendo che ricarica nei browser', async ({ app, openTab, testServer }) => {

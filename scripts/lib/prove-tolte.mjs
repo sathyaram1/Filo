@@ -11,8 +11,7 @@ import { diffDopoLaVerifica, soloProveTolte, vociNameStatus } from './solo-tolte
 
 const PROVE_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{7,40}$/i;
-// Stessa profondità della cartella d'origine, così gli import `../../fixtures/…` risolvono uguali.
-// Gitignorata: il salvataggio automatico non deve mai committarla.
+// Le cartelle dove i rilanci di prima rimettevano le prove: gitignorate, se ne resta una non è del giro.
 export const PREFISSO_RIPRISTINO = '_tolte-';
 
 // Nelle risposte alla critica, in cloud e in locale: chi corregge legge «Expected to fail, but passed» proprio quando ha chiuso la porta.
@@ -71,13 +70,6 @@ export function proveCheDipendono(testi, cambiati) {
     for (const p of proveTolte([...raggiunti])) (via[p] ||= []).push(c);
   }
   return { prove: Object.keys(via), via };
-}
-
-/** Dove una prova tolta torna a vivere per il rilancio. PURA. */
-export function percorsoRipristino(prova, etichetta) {
-  const parti = String(prova).split('/');
-  parti[2] = `${PREFISSO_RIPRISTINO}${parti[2]}-${etichetta}`;
-  return parti.join('/');
 }
 
 const nomeAiuto = (x) => (x.startsWith(PROVE_GIRO) ? x.split('/').slice(3).join('/') : x);
@@ -729,29 +721,26 @@ export function rilanciaProveTolte(prove, shaPrima, root, opzioni = {}) {
 // Ogni prova nella sua cartella com'era a `sha`, col codice di adesso: `{ esiti: Map<prova, { rossa, casi, attesi }>, motivo }`.
 // Con `perCaso` anche l'esito di ogni caso (casiDalReport), null se Playwright non l'ha scritto. `versioni`: le prove
 // da prendere a un altro commit (quelle a cui una pulizia dopo le correzioni ha tolto un caso). `codice`: il commit
-// del codice su cui girano, in una copia a parte (vuoto: quello di adesso). `aiutiDi`: il commit a cui si rimettono i `fuori`.
-function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, etichetta = `${process.pid}`, fuori = [], versioni = {}, codice = '', aiutiDi = sha } = {}) {
+// del codice su cui girano (vuoto: HEAD). `aiutiDi`: il commit a cui si rimettono i `fuori`.
+// Sempre in una copia del ramo, al percorso di sempre: una prova che legge il proprio (#2753) altrove è rossa per costruzione.
+function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, fuori = [], versioni = {}, codice = '', aiutiDi = sha } = {}) {
   const esiti = new Map();
   const schermo = prepara('npx', []);
   if (!schermo.ok) return { esiti, motivo: schermo.motivo };
   const cartelle = [...new Set(prove.map(cartellaDi))];
   let rapporti = '';
   let copia = '';
-  let base = root;
   try {
     if (perCaso) rapporti = mkdtempSync(join(tmpdir(), 'filo-casi-'));
-    if (codice) {
-      copia = copiaConAiutiDi(codice, [], root, codice);
-      base = join(copia, 'albero');
-    } else if (fuori.length) {
-      copia = copiaConAiutiDi(aiutiDi, fuori, root);
-      base = join(copia, 'albero');
-      log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
-    }
+    copia = codice ? copiaConAiutiDi(codice, [], root, codice) : copiaConAiutiDi(aiutiDi, fuori, root);
+    const base = join(copia, 'albero');
+    if (!codice && fuori.length) log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
     for (const c of cartelle) {
+      // La cartella intera com'era: un file aggiunto dopo può fare ombra a un aiuto (#746).
+      rmSync(resolve(base, c), { recursive: true, force: true });
       const files = gitOut(['ls-tree', '-r', '-z', '--name-only', sha, '--', `${c}/`], root).split('\0').filter(Boolean);
       for (const f of files) {
-        const dest = resolve(base, percorsoRipristino(f, etichetta));
+        const dest = resolve(base, f);
         mkdirSync(dirname(dest), { recursive: true });
         const da = versioni && SHA.test(String(versioni[f] || '')) ? versioni[f] : sha;
         writeFileSync(dest, execFileSync('git', ['show', `${da}:${f}`], { cwd: root, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }));
@@ -760,7 +749,7 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
     const una = prove.length === 1;
     log(titolo || `Rilancio com'${una ? 'era' : 'erano'} ${una ? 'la prova' : `le ${prove.length} prove`} del giro ${una ? 'toccata' : 'toccate'} dopo la critica (cancellate, cambiate o che usano un file di supporto cambiato), sul codice nuovo:`);
     prove.forEach((p, i) => {
-      const l = prepara('npx', ['playwright', 'test', percorsoRipristino(p, etichetta), '--retries=1', ...(perCaso ? ['--reporter=list,json'] : [])]);
+      const l = prepara('npx', ['playwright', 'test', p, '--retries=1', ...(perCaso ? ['--reporter=list,json'] : [])]);
       const rapporto = perCaso ? join(rapporti, `${i}.json`) : '';
       const env = perCaso ? { ...(l.env || process.env), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto } : l.env;
       const r = lancia(l.cmd, l.args, { cwd: base, stdio: 'inherit', shell: process.platform === 'win32', ...(env ? { env } : {}) });
@@ -771,8 +760,6 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
   } catch (e) {
     return { esiti, motivo: `non sono riuscito a rimettere le prove com'erano a ${String(sha).slice(0, 8)}: ${e.message}` };
   } finally {
-    // I tentativi: su Windows i processi del rilancio appena usciti tengono ancora le cartelle per un poco (#1063).
-    for (const c of cartelle) rmSync(resolve(base, percorsoRipristino(`${c}/x`, etichetta), '..'), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     if (rapporti) try { rmSync(rapporti, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (_) { /* resta nella temporanea */ }
     if (copia) togliCopia(copia, root);
   }
@@ -972,7 +959,7 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   if (!n) return { ferma: false, testo: '' };
   const opz = { log, perCaso: true, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) };
   const dopo = corriCome(toccate.prove, sha, root, {
-    ...opz, etichetta: `${process.pid}-dopo`,
+    ...opz,
     titolo: `Rilancio ${n === 1 ? 'la prova toccata' : `le ${n} prove toccate`} dalla pulizia, sul codice ${dopoLeCorrezioni ? 'di adesso' : 'della critica'}: ogni caso rosso deve restare rosso.`,
   });
   if (dopo.motivo) return { ferma: true, testo: `pulizia non registrata: ${dopo.motivo}` };
@@ -984,7 +971,7 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   const confronta = [...new Set([...conUnVerde, ...(Array.isArray(messi) ? toccate.dirette : [])])];
   if (!confronta.length) return { ferma: false, testo: '' };
   const prima = corriCome(confronta, shaCritica, root, {
-    ...opz, etichetta: `${process.pid}-prima`,
+    ...opz,
     titolo: `E com'erano ${dopoLeCorrezioni ? 'prima della pulizia' : 'alla critica'}, per vedere quali casi erano rossi:`,
   });
   if (prima.motivo) return { ferma: true, testo: `pulizia non registrata: ${prima.motivo}` };
@@ -1040,14 +1027,14 @@ function provaRiparazioni(candidate, shaPrima, root, { fuori = [], ...opz } = {}
   }
   const lista = [...conSegno.keys()];
   if (!lista.length) return { riparate, perche };
-  const corri = (prove, sha, etichetta, codice, titolo) => corriCome(prove, sha, root, {
-    ...opz, perCaso: true, etichetta: `${process.pid}-${etichetta}`, codice, titolo, fuori, aiutiDi: shaPrima,
+  const corri = (prove, sha, codice, titolo) => corriCome(prove, sha, root, {
+    ...opz, perCaso: true, codice, titolo, fuori, aiutiDi: shaPrima,
   });
-  const dopo = corri(lista, 'HEAD', 'riparata', '', 'Le prove del giro riparate, come sono adesso, sul codice nuovo:');
+  const dopo = corri(lista, 'HEAD', '', 'Le prove del giro riparate, come sono adesso, sul codice nuovo:');
   const verdi = dopo.motivo ? [] : lista.filter((f) => !dopo.esiti.get(f)?.rossa);
   const vuoto = { esiti: new Map(), motivo: '' };
-  const prima = verdi.length ? corri(verdi, shaPrima, 'com-era', shaPrima, 'E sul codice della critica, com\'erano:') : vuoto;
-  const nuovaPrima = verdi.length && !prima.motivo ? corri(verdi, 'HEAD', 'com-e', shaPrima, 'E sul codice della critica, come sono adesso:') : vuoto;
+  const prima = verdi.length ? corri(verdi, shaPrima, shaPrima, 'E sul codice della critica, com\'erano:') : vuoto;
+  const nuovaPrima = verdi.length && !prima.motivo ? corri(verdi, 'HEAD', shaPrima, 'E sul codice della critica, come sono adesso:') : vuoto;
   for (const [f, motivo] of conSegno) {
     const guasto = dopo.motivo || (verdi.includes(f) && (prima.motivo || nuovaPrima.motivo));
     const no = guasto ? `non sono riuscito a provarla: ${guasto}` : esitoRiparazione({

@@ -22,12 +22,13 @@
   // SEGNAPOSTO al posto del gruppo. Una forma che `smonta` non riconosce è 3.
   const PROF_MAX = 8;
   const CD_RE = /(^|[^\w-])(cd|chdir|set-location|sl|pushd|popd)(?![\w-])/i;
-  const LETTERALE = String.raw`'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|\$(?:env:)?[A-Za-z_]\w*`;
+  // Fra virgolette doppie `$( )` esegue: una stringa che lo contiene non è un letterale, ovunque lo si chieda (#1799.1).
+  const LETTERALE = String.raw`'[^']*'|"(?:[^"$]|\$(?!\())*"|-?\d+(?:\.\d+)?|\$(?:env:)?[A-Za-z_]\w*`;
   const LETTERALI_RE = new RegExp(`^\\s*(?:${LETTERALE})(?:\\s*,\\s*(?:${LETTERALE}))*\\s*$`, 'i');
   const LETTERALE_G = new RegExp(LETTERALE, 'gi');
   const TERMINE_RE = /^(?:'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?(?:kb|mb|gb|tb|pb)?|\$(?:env:)?[A-Za-z_]\w*)/i;
   const MEMBRI_RE = /^(?:\.[A-Za-z_]\w*|\[-?\d+\])*/;
-  const OPERATORE_RE = /^\s*(?:-[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|join|and|or|xor)(?![\w-])|[+*/%,]|-(?=\s))/i;
+  const OPERATORE_RE = /^\s*(?:-[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|join|and|or|xor)(?![\w-])|-f(?![\w-])|[+*/%,]|-(?=\s))/i;
   const UNARIO_RE = /^\s*(?:!|-not(?![\w-]))/i;
   const VALORE_RE = new RegExp(`${TERMINE_RE.source}$`, 'i');
 
@@ -106,15 +107,31 @@
   const TESTA_VALORE_RE = /^(?:['"]|-?\d|\$[A-Za-z_])/;
   const UN_LETTERALE_RE = new RegExp(`^(?:${LETTERALE})$`, 'i');
 
-  // Si sostituisce solo una variabile che la riga assegna una volta sola, con `=`.
+  // Si sostituisce una variabile che la riga assegna una volta sola, con `=`, o solo con `$x = …` in testa a
+  // un'istruzione della fila (dopo `;`): lì ogni istruzione la legge col valore dell'ultima assegnazione (#1799.1).
   function variabiliSostituibili(s) {
     if (IMPOSTA_VARIABILI_RE.test(s)) return new Set();
+    const inFila = istruzioniInFila(s);
     const conte = new Map();
     for (const m of s.matchAll(ASSEGNAZIONI_RE)) {
       const n = (m[1] || m[2] || m[3]).toLowerCase();
-      conte.set(n, (conte.get(n) || 0) + 1);
+      const [k, fila] = conte.get(n) || [0, true];
+      conte.set(n, [k + 1, fila && inFila.has(m.index) && /^\$\w+\s*=$/.test(m[0])]);
     }
-    return new Set([...conte].filter(([n, k]) => k === 1 && !riservata(n)).map(([n]) => n));
+    return new Set([...conte].filter(([n, [k, fila]]) => (k === 1 || fila) && !riservata(n)).map(([n]) => n));
+  }
+
+  // Dove comincia ogni istruzione che la riga esegue di sicuro, in ordine: in testa o dopo un `;` fuori da stringhe,
+  // gruppi e blocchi. Dopo `&&` e `||` l'istruzione può non partire.
+  function istruzioniInFila(s) {
+    const inizi = new Set();
+    for (let k = saltaSpazi(s, 0); k < s.length;) {
+      inizi.add(k);
+      const f = fineIstruzione(s, k);
+      if (f < 0 || s[f] !== ';') break;
+      k = saltaSpazi(s, f + 1);
+    }
+    return inizi;
   }
 
   // Una lista di soli letterali, anche fra `@( )` o `( )` (`@("a","b")`): il loro testo; null se no.
@@ -407,9 +424,10 @@
       // Senza virgolette, come le legge la shell: `c""d` è `cd`.
       if (CD_RE.test(unquote(testo))) { spostato = true; mosso = true; }
     };
+    // `@()` e `$()` vuoti (la lista da riempire) non eseguono niente; `()` vuoto non è PowerShell, e resta da misurare.
     const gruppo = (a) => {
       const j = chiusura(s, a);
-      if (j > a) aggiungi(s.slice(a + 1, j), false);
+      if (j > a && (s.slice(a + 1, j).trim() || !/[@$]/.test(s[a - 1]))) aggiungi(s.slice(a + 1, j), false);
       return j;
     };
     const sostituibili = ps ? variabiliSostituibili(s) : new Set();
@@ -637,8 +655,15 @@
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
-    const righe = psCerta(c) ? unisciRighe : (l) => l;
+    const righe = psCerta(c) ? (l) => graffeSemplici(unisciRighe(l)) : (l) => l;
     return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+  }
+
+  // In PowerShell `${d}` è la variabile `$d`, scritta così per farle seguire `:` o lettere (`"${d}: …"`), e vale quanto
+  // `$($d)`, che si misura già (#1799.1). Gli altri `${…}` (`${env:x}`, `${C:\f}` che legge un file) restano com'erano,
+  // e così dopo un tipo (`[ref]${d}` passa la variabile, non il suo valore).
+  function graffeSemplici(s) {
+    return s.replace(/'[^']*'|(?<!\$|\]\s*)\$\{([A-Za-z_]\w*)\}/g, (m, nome) => (nome ? `$($${nome})` : m));
   }
 
   // Istruzioni in fila con dei tubi (`$f | Measure-Object` dopo `$f = gci`, #1314), dove la shell è PowerShell: ognuna

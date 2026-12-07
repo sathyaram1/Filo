@@ -57,4 +57,6 @@ dopo è cambiata solo la riga delle novità o un `.md`; se è cambiato del codic
 lo rifà lei, in primo piano, e con degli spec nuovi dura minuti: se dopo la
 prova hai cambiato del codice, rilanciala in sottofondo prima di consegnare. Un caso verde anche senza il lavoro esce
 segnalato: o la prova non prova il lavoro e la correggi, o nella riga del
-criterio 1 dici perché.
+criterio 1 dici perché. Un lavoro in un modulo di prova (un pilota, un aiutante
+sotto `tests/`) lo vede da sé: un caso verde senza il lavoro si riprova coi
+moduli di prova di main, e l'esito dice con quali è rosso.

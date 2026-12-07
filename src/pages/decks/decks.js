@@ -1034,7 +1034,10 @@
   // volo si aspetta che sia scritta (la bolla che la aspetta vive in questa memoria), poi si rilegge.
   function onChatChangedElsewhere(msg) {
     if (!msg || msg.type !== MSG.DECKS_CHAT_CHANGED || msg.clientId === chatClientId) return;
-    const deckId = String(msg.deckId || '');
+    rileggiChat(String(msg.deckId || ''));
+  }
+
+  function rileggiChat(deckId) {
     const msgs = chatByDeck.get(deckId);
     if (!msgs) return;
     if (busyChats.has(msgs)) { staleChats.add(msgs); return; }
@@ -2488,11 +2491,12 @@
         if (msg && msg.type === MSG.IN_PAUSA_CAMBIATO && msg.nome === 'mazzi' && msg.visible === false) location.reload();
       });
       // Un backup importato (#1256.1): mazzi, disposizione e chat si rileggono, così il prossimo salvataggio parte dai
-      // dati nuovi e non riscrive quelli che la pagina aveva in memoria.
+      // dati nuovi e non riscrive quelli che la pagina aveva in memoria. La chat aperta si rilegge sul posto (#1689.1).
       chrome.runtime.onMessage.addListener((msg) => {
         if (!msg || msg.type !== MSG.DATI_IMPORTATI) return;
         for (const id of [...chatByDeck.keys()]) if (!current || id !== current.id) chatByDeck.delete(id);
-        datiImportati = datiImportati.then(() => loadLayout()).then(() => route()).catch(() => {});
+        datiImportati = datiImportati.then(() => loadLayout()).then(() => route())
+          .then(() => { if (current) rileggiChat(current.id); }).catch(() => {});
       });
     }
     // Tasto destro sulla riga del commander (§ "il tasto destro è centrale"):

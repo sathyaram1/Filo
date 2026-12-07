@@ -94,6 +94,26 @@ test('la lezione arrivata dopo il turno si appende alla risposta di quel turno, 
   assert.equal(E.unisciDopo([{ role: 'user', ts: 'x', text: 'ciao' }], salvata.esiti).resto.length, 1);
 });
 
+test('#1835.1 la risposta del turno è la stessa per la chat aperta e la riaperta: l’ora, o l’ultima prima di lei', () => {
+  const ore = ['2026-12-05T09:00:00.000Z', '2026-12-05T10:00:00.000Z', '2026-12-05T10:00:06.000Z'];
+  assert.equal(E.rispostaDelTurno(ore, '2026-12-05T10:00:00.000Z'), 1, 'la stessa ora');
+  // In diretta la bolla nasce prima che la risposta vada in archivio, e la risposta dopo nasce dopo.
+  const inDiretta = ['2026-12-05T09:00:00.000Z', '2026-12-05T09:59:58.500Z', '2026-12-05T10:00:05.200Z'];
+  assert.equal(E.rispostaDelTurno(inDiretta, '2026-12-05T10:00:00.000Z'), 1);
+  assert.equal(E.rispostaDelTurno(ore, ''), 2, 'senza ora, l’ultima');
+  assert.equal(E.rispostaDelTurno(['', ''], ''), 1, 'un’ora vuota non è la stessa ora');
+  assert.equal(E.rispostaDelTurno(ore, '2026-12-05T08:00:00.000Z'), 2, 'prima di tutte: l’ultima');
+  assert.equal(E.rispostaDelTurno([], '2026-12-05T08:00:00.000Z'), -1);
+  // L'archivio usa la stessa regola: senza la risposta di quell'ora, quella subito prima e non l'ultima.
+  const voce = { ...E.voceArchivio(azione()), turno: '2026-12-05T10:00:01.000Z' };
+  const messaggi = [
+    { role: 'filo', ts: '2026-12-05T10:00:00.500Z', text: 'Che bello!' },
+    { role: 'user', ts: '2026-12-05T10:00:05.000Z', text: 'e tu?' },
+    { role: 'filo', ts: '2026-12-05T10:00:06.000Z', text: 'Io no.' },
+  ];
+  assert.deepEqual(E.unisciDopo(messaggi, [voce]).toccati, [0]);
+});
+
 test('la lezione imparata non torna al modello dalla storia: dopo la × resterebbe nel prompt', () => {
   const voce = E.voceArchivio(azione());
   assert.equal(E.perModello([voce]), '');
