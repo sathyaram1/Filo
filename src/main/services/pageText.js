@@ -692,6 +692,8 @@ function meta(radice) {
     if (!v) continue;
     if (!out.descrizione && (nome === 'description' || nome === 'og:description')) out.descrizione = v;
     if (!out.titolo && nome === 'og:title') out.titolo = v;
+    // L'etichetta che un sito per adulti dichiara da sé (RTA): il blocco per categorie la legge senza modello.
+    if (!out.rating && nome === 'rating') out.rating = v.slice(0, 100);
   }
   const html = trova(radice, (x) => x.tag === 'html')[0];
   if (html && html.attrs.lang) out.lingua = String(html.attrs.lang).trim().slice(0, 20);
