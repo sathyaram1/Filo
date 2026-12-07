@@ -13,8 +13,9 @@ const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url))), '.shots');
 
 // Il modello finto dell'Aiuto converte solo se nelle istruzioni ha i cambi del giorno e la regola del marker:
 // senza, risponde a memoria come faceva prima.
-async function aiutoFinto(app) {
-  await app.evaluate(async () => {
+// `storta`: la risposta che il modello dà comunque, per i casi in cui scrive male il marker.
+async function aiutoFinto(app, storta = '') {
+  await app.evaluate(async (_e, storta) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
