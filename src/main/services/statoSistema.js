@@ -912,7 +912,12 @@ let letturaRadaMs = LETTURA_RADA_MS;
 let guardia = null;
 let ultimaGuardia = 0;
 let guardiaInProva = false;
-// `homeInVista`: una home in vista con lo schermo sbloccato e la batteria che non si legge già da file.
+// La lettura al minuto serve solo a mostrare una batteria che c'è e non si legge già da file: un fisso resta ai dieci minuti (#1696.2).
+function letturaRada(inVista, batteria, daFile) {
+  const c = (x) => !!x && Number.isFinite(x.livello);
+  return !!inVista && c(batteria) && !c(daFile);
+}
+// `homeInVista`: vero quando letturaRada lo dice.
 function guardiaPeriodica(ora, ultimaLettura, { homeInVista = false } = {}) {
   return ora - (Number(ultimaLettura) || 0) >= (homeInVista ? letturaRadaMs : GUARDIA_PERIODICA_MS);
 }
