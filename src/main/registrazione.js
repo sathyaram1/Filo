@@ -295,7 +295,15 @@ async function prepara(mio) {
   mio.win = creaFinestra();
   await mio.win.loadURL(PAGINA);
   if (st !== mio) return;
-  if (mio.sistema) { parti(mio); return; }
+  if (mio.selettore === 'mac') { parti(mio); return; }
+  if (mio.selettore === 'wayland') {
+    const fonte = await (sistema && sistema.dalSelettore ? sistema.dalSelettore() : Fonti().dalSelettore());
+    if (st !== mio) return;
+    if (!fonte) { annullata(mio); return; }
+    mio.fonte = fonte;
+    parti(mio);
+    return;
+  }
   const fonti = await fontiDelloSchermo();
   if (st !== mio) return;
   if (!fonti.length) { mio.mancanti.schermo = 'assente'; return mostraAvviso(mio, 'schermo'); }
