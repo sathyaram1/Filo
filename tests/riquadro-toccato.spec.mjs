@@ -28,6 +28,7 @@ const CORNICE = (strada) => `<!doctype html><html><body style="margin:0;padding:
     if (strada === 'contentDocument' || strada === 'srcdoc') window.__tocco = f.contentDocument.readyState;
     if (strada === 'postMessage') f.contentWindow.postMessage('ciao', '*');
     if (strada === 'perIndice') window.__tocco = typeof window.frames[0].document;
+    // 'soloInserito': la pagina non lo tocca; in Privacy massima lo copre Filo appena entra.
   </script>
 </body></html>`;
 
