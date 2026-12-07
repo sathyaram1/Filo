@@ -211,8 +211,20 @@ test('#777: in incognito con Privacy massima ogni sito ha il suo jar, della sola
   assert.ok(!/^persist:/.test(fidato));
   // I domini di Google stanno insieme come nelle finestre normali (#1123).
   assert.equal(inc('https://www.youtube.com/', 'filo-incognito-f1'), inc('https://mail.google.com/', 'filo-incognito-f1'));
-  // La sessione del jar nasce marcata incognito: segue le impostazioni dell'incognito.
+  // Il nome dello spazio del sito è quello delle finestre normali, da una regola sola (#1805.2): chi cambia il
+  // raggruppamento dei siti o i caratteri ammessi li cambia per tutte e due.
+  for (const u of ['https://www.youtube.com/', 'https://a.example/', 'https://xn--bcher-kva.example/', 'http://127.0.0.1:8080/']) {
+    const nor = Cookies.partitionForTab(u, { mode: 'privacy', incognito: false, trusted: [] }).partition.split('~')[0];
+    assert.equal(inc(u, 'filo-incognito-f1'), `filo-incognito-f1-${nor.replace(/^filo-/, '')}`, u);
+  }
+  const cookiesJs = file('src/main/services/cookies.js');
+  assert.equal((cookiesJs.match(/\[\^a-z0-9\.-\]/g) || []).length, 1, 'i caratteri ammessi nel nome del jar scritti due volte');
+  assert.equal((cookiesJs.match(/sitoDelContenitore\(String\(reg/g) || []).length, 1);
+  assert.doesNotMatch(cookiesJs.slice(cookiesJs.indexOf('function partizioneIncognito'), cookiesJs.indexOf('const jarIncognito')),
+    /sitoDelContenitore|replace\(/, 'il nome del jar in incognito ripete la regola delle finestre normali');
+  // La sessione del jar nasce marcata incognito, con la sua finestra: segue le impostazioni dell'incognito.
   assert.equal(Sessioni.eDiIncognito(E.fromPartition(a)), true);
+  assert.equal(Sessioni.finestraIncognito(E.fromPartition(a)), 'filo-incognito-f1');
   // Fuori da Privacy l'incognito resta com'è: la finestra tiene tutti i siti.
   assert.equal(Cookies.partitionForTab('https://a.example/', { mode: 'default', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
   assert.equal(Cookies.partitionForTab('filo://newtab/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
