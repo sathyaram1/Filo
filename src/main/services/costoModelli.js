@@ -270,11 +270,12 @@ function chiServe(catena, registry, settings = {}) {
 async function nonParte(ref, registry, action) {
   const voce = globalThis.SN_STIMA_COSTO.voceDi(ref, registry);
   if (!voce) return '';
-  const reg = (registry || {})[String(ref).trim()];
   let eff = {};
   try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = {}; }
+  // I pesi della riga come li legge la chiamata: quelli che il registro condiviso conferma.
+  const letta = (eff.modelRegistry || {})[String(ref).trim()];
   const Parte = require('./modelloParte');
-  const v = await Parte.verdetto({ ...voce, weights: reg && reg.weights }, { action, eff });
+  const v = await Parte.verdetto({ ...voce, weights: globalThis.SN_CONST.pesiDichiaratiPer(letta, voce.model) || undefined }, { action, eff });
   return v.ok || v.incerto ? '' : Parte.frase(v, String(ref).trim(), action);
 }
 // I modelli del registro che adesso non partirebbero, col perché (#1602): la chat propone solo gli altri.
