@@ -187,8 +187,11 @@
 
   // Costruisce l'editor a segmenti per UNA azione.
   // Ritorna { el, avviso, getValue, conferma, ricontrolla, imposta } dove getValue() torna la stringa "a, b, c".
+  // `verifica(ref)` → Promise<{ ok, frase }>: il giudizio che chiede il main (un modello che non partirebbe); finché
+  // non risponde il segmento non è accettato e non si salva.
   function buildChain(value, onChange, ctx) {
     const validate = ctx && ctx.validate;
+    const verifica = ctx && typeof ctx.verifica === 'function' ? ctx.verifica : null;
     const isKnown = (ctx && ctx.isKnown) || (() => true);
     const avvisoDi = ctx && typeof ctx.avvisoDi === 'function' ? ctx.avvisoDi : null;
     // `costoDi(ref)` → { breve, testo, avviso } | null: sincrona, la pagina ha già il contesto della stima.
