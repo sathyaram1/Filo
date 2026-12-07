@@ -275,7 +275,7 @@ test('#1813.1: «Blocca questo sito» col blocco dei siti spento lo dice, e «Ri
   await scegli(app, 'Blocca questo sito');
   const carta = (await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati, ma il blocco dei siti è spento' }).first();
   await expect(carta).toBeVisible({ timeout: 5000 });
-  await shell.screenshot({ path: 'tests/.shots/1813-1-blocco-spento.png' });
+  await carta.screenshot({ path: 'tests/.shots/1813-1-blocco-spento.png' });
   await carta.locator('.shell-notif-action', { hasText: 'Riaccendi' }).click();
   await expect.poll(async () => (await impostazioni(app)).siteBlock.enabled, { timeout: 5000 }).toBe(true);
   await expect.poll(async () => ((await schedaSu(app, 'sito.test')) || {}).caricata || '', { timeout: 6000 }).toMatch(PAGINA_BLOCCATA);
