@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-test('r1 nelle Novità nessuna frase dice «dopo essere passato» a chi legge', () => {
+test('r1 nelle Novità nessuna frase dà il maschile a chi legge', () => {
   const novita = readFileSync(join(ROOT, 'src', 'shared', 'patchNotes.js'), 'utf8');
-  const trovate = [...novita.matchAll(/[^.'\n]*\bdopo essere passato\b[^.'\n]*/g)].map((m) => m[0].trim());
+  const forme = /[^.'\n]*\b(?:dopo essere passato|sei appena tornato|come appena arrivato)\b[^.'\n]*/g;
+  const trovate = [...novita.matchAll(forme)].map((m) => m[0].trim());
   expect(trovate).toEqual([]);
 });
 
