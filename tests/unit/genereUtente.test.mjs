@@ -120,6 +120,7 @@ function testiDeiSorgenti() {
   };
   giu(join(ROOT, 'src'));
   giu(join(ROOT, 'transparency'));
+  giu(join(ROOT, 'build'));
   const out = [];
   const daJs = (rel, sorgente, riga0 = 0) => {
     const sf = ts.createSourceFile(rel, sorgente, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
