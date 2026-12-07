@@ -17,6 +17,12 @@ require(join(ROOT, 'src', 'shared', 'i18n.js'));
 
 const BrowserWindowStub = {};
 const portateDavanti = [];
+// Il box delle lettere: ricorda dove si apre e con quali mani, così la prova sceglie come farebbe l'utente.
+const BoxStub = {
+  aperture: [],
+  eDelBox: () => null, preparaBox() {}, chiudi() {}, aggiorna() {},
+  apri(parent, _voci, mani) { this.aperture.push({ parent, mani }); return true; },
+};
 const origLoad = Module._load;
 Module._load = function patched(request, parent, isMain) {
   if (request === 'electron') return { BrowserWindow: BrowserWindowStub, app: { getPath: () => ROOT }, screen: {} };
