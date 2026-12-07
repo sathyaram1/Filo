@@ -313,11 +313,10 @@
   function separaUnita(raw) {
     const i = String(raw).lastIndexOf('|');
     if (i < 0) return { espr: raw, valuta: false };
-    return {
-      espr: raw.slice(0, i).trim(),
-      valuta: UNITA_VALUTA.has(raw.slice(i + 1).trim().toLowerCase()),
-    };
+    const unita = raw.slice(i + 1).trim().toLowerCase();
+    return { espr: raw.slice(0, i).trim(), valuta: UNITA_VALUTA.has(unita), euro: unita !== 'valuta' };
   }
+  const EURO_RE = /€|\beur[oi]?\b/i;
 
   // ----------------------------------------------------------------
   // Sostituisce i marker [[calc: <espressione>]] emessi dall'LLM
