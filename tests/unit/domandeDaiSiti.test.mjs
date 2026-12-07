@@ -100,7 +100,7 @@ test('ciò che cambia la vista dell\'utente lo chiede solo la scheda in primo pi
     assert.ok(W.DOMANDE_WEB.has(t), `${t} deve essere prima di tutto una domanda ammessa`);
     const msg = { type: t, on: true, op: 'apri' };
     assert.equal(W.domandaAmmessaDaUnSito(t, { schedaInVista: true }, msg), true, `${t} da un riquadro della scheda in vista`);
-    assert.equal(W.domandaAmmessaDaUnSito(t, { inVista: true }, msg), true, `${t} dalla pagina in vista`);
+    assert.equal(W.domandaAmmessaDaUnSito(t, { inVista: true }, msg), false, `${t} da una finestrella che si vede ma non si usa (#2934)`);
     assert.equal(W.domandaAmmessaDaUnSito(t, { schedaInVista: false }, msg), false, `${t} da una scheda di sfondo`);
   }
   assert.equal(W.domandaAmmessaDaUnSito(MSG.FEEDBACK_ANNOTATE, {}, { type: MSG.FEEDBACK_ANNOTATE, on: false }), true,
