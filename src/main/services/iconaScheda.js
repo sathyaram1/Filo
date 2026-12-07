@@ -182,12 +182,12 @@ async function iconaPer(ses, candidati, { interna = false, vivo = () => true, co
   let passeggero = false;
   for (const url of lista) {
     if (!vivo()) break;
-    const { buf, passeggero: guasto, altrove } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
+    const { buf, passeggero: guasto } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
     const tipo = buf && buf.length <= TETTO_BYTE ? tipoImmagine(buf) : '';
     if (tipo) return { url, dato: `data:${tipo};base64,${buf.toString('base64')}` };
-    if (guasto || altrove) passeggero = true;
+    if (guasto) passeggero = true;
   }
   return passeggero ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
 }
 
-module.exports = { iconaPer, tipoImmagine, bytesDaDataUrl, TETTO_BYTE, TIPI };
+module.exports = { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, TETTO_BYTE, TIPI };
