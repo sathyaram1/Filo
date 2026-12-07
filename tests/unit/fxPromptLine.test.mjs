@@ -95,7 +95,7 @@ test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «att
   globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   const guasta = Fx.formatForPrompt(await fxNuovo().get());
-  assert.ok(!/attual/i.test(guasta) && Fx.stimatiIn(guasta), guasta);
+  assert.ok(!/attual/i.test(guasta) && stimati(guasta), guasta);
   // Oltre i quattro secondi d'attesa la richiesta si interrompe: stessa riga.
   globalThis.fetch = (url, { signal }) => new Promise((_, rifiuta) => {
     signal.addEventListener('abort', () => rifiuta(new Error('interrotta')));
