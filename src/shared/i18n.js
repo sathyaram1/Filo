@@ -399,7 +399,6 @@
       'Filo funziona subito con modelli e chiavi predefiniti, senza configurare nulla. Disattiva per usare le tue chiavi e scegliere i tuoi modelli.',
     options_scelta_aggiungi: 'Cambia il modello di una funzione…',
     options_scelta_torna: 'Torna al predefinito',
-    options_scelta_crediti: 'coi crediti di Filo non parte: per usarlo metti una tua chiave OpenRouter qui sotto, o scegli un altro modello',
     options_scelta_torna_title: 'La funzione torna a usare il modello predefinito, e segue di nuovo gli aggiornamenti di Filo',
     options_open_weights_only: 'Solo modelli a pesi aperti',
     options_open_weights_only_desc:
