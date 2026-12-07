@@ -65,6 +65,11 @@ function broadcastToFiloPages(message) {
 function ambitoDellaFinestra(win) {
   try { return require('./downloads').scopeOfWindow(win); } catch (_) { return ''; }
 }
+// Per chi sa solo se la scrittura era in incognito, non da quale finestra (#2820.2): l'unico posto che decide quali
+// finestre stanno da quel lato. Prove: tests/unit/annunciaAlLato.test.mjs.
+function annunciaAlLato(incognito, message) {
+  broadcastToFiloPages((ambito) => (!!ambito === !!incognito ? message : null));
+}
 // Le carte della home si annunciano solo alle finestre dell'ambito di chi le ha mosse: in incognito la
 // disposizione vive in memoria, e la finestra normale non deve vederla cambiare.
 function annunciaCarteHome(layout, sender) {
