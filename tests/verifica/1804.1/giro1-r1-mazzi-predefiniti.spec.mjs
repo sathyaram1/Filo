@@ -79,7 +79,10 @@ test('r1 coi Modelli predefiniti «deck builder: claude»: la conferma non dice 
   // Le etichette e il filtro ripiegano su gemma-lite: se la conferma nomina un ripiego, nomina anche quello.
   expect(s[A.DECKS_AUTOTAG]).toMatch(/gemma-lite/);
   expect(esito).toMatch(/gemma-lite/);
-  if (/Se non risponde passa a/.test(testo)) expect(testo).toMatch(/gemma-lite/);
+  // La frase sui ripieghi della conferma vale per le quattro funzioni: non può nominare solo gemma.
+  const ripiego = (testo.match(/Se non risponde passa a[^.]*\./) || [''])[0];
+  console.log('[ripiego]', ripiego);
+  if (ripiego) expect(ripiego).toMatch(/gemma-lite/);
 });
 
 test('r1 coi Modelli predefiniti «mazzi: di serie»: la risposta dice la catena predefinita di ogni funzione', async ({ app, shell }) => {
