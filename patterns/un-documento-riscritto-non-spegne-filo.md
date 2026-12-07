@@ -26,9 +26,11 @@ Dopo una riscrittura però gli ascolti del documento nuovo nascono prima che Fil
 rimetta i suoi, e il primo ascolto non è più primo: lì, a schermo intero, l'Esc
 lo prende il main, lo dà agli ascolti di Filo del documento dell'ultimo gesto e,
 se nessuno lo ferma, lo rimanda vero alla pagina coi suoi tasti
-(`src/main/escAiPezziDiFilo.js`, #859.1). Fuori dallo schermo intero il tasto
-resta della pagina: passando dal main arrivava in ritardo e senza Maiusc o Ctrl
-(#1715.1).
+(`src/main/escAiPezziDiFilo.js`, #859.1). Fuori dallo schermo intero passa dal
+main solo mentre in quel documento c'è un menu o un riquadro di Filo aperto, che
+il documento annuncia lui (`src/preload/pezziAperti.js`, #1715.2); senza, il
+tasto resta della pagina, perché passando dal main arrivava in ritardo e dopo il
+suo rilascio (#1715.1).
 
 **Il caso.** #686.1 giro 7: dopo una riscrittura il tasto destro non apriva più
 il menu di Filo, e con lui spariva «Dimensione reale». I gesti dello zoom si
