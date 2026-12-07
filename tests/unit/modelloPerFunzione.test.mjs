@@ -162,6 +162,38 @@ test('col Deck builder in pausa le funzioni dei Mazzi spariscono dall’elenco d
   }
 });
 
+test('#1698.1 — la pagina e la chat salvano la stessa fila: senza doppioni, e il predefinito non è una scelta', () => {
+  // La riga della pagina col primo modello cambiato nel ripiego del predefinito: gemma una volta sola, come a parole.
+  assert.equal(C.sceltaDaSalvare('gemma, gemma', 'deepseek, gemma'), 'gemma');
+  assert.equal(C.sceltaDaSalvare('gemma, gemma', 'deepseek, gemma'), C.sceltaSopraPredefinito('gemma', 'deepseek, gemma'));
+  assert.equal(C.sceltaDaSalvare('kimi, gemma', 'deepseek, gemma'), C.sceltaSopraPredefinito('kimi', 'deepseek, gemma'));
+  assert.equal(C.sceltaDaSalvare('deepseek, gemma', 'deepseek, gemma'), '');
+  assert.equal(C.sceltaDaSalvare('', 'deepseek, gemma'), '');
+});
+
+test('#1698.1 — tolto o rinominato il solo ripiego, la scelta resta col modello scelto; tolto il modello scelto, si perde', () => {
+  const reg = { kimi: REG.kimi, deepseek: REG.deepseek, gemma: { provider: 'openrouter', model: 'google/gemma-4-31b-it' } };
+  const senzaGemma = { kimi: REG.kimi, deepseek: REG.deepseek, gemma3: reg.gemma };
+  const scelti = { [A.FILO_CHAT]: 'kimi, gemma' };
+  assert.equal(C.effectiveModels({ [A.FILO_CHAT]: 'deepseek, gemma3' }, scelti, senzaGemma)[A.FILO_CHAT], 'kimi');
+  assert.deepEqual(C.scelteDaRiallineare(scelti, senzaGemma, { [A.FILO_CHAT]: 'deepseek, gemma3' }),
+    { perse: [], ripulite: [{ azione: A.FILO_CHAT, catena: 'kimi' }] });
+  assert.deepEqual(C.sceltePerse(scelti, senzaGemma), []);
+  // Il ripiego caduto lascia proprio il predefinito: la funzione torna a seguire l'owner.
+  assert.deepEqual(C.scelteDaRiallineare({ [A.FILO_CHAT]: 'deepseek, gemma' }, senzaGemma, { [A.FILO_CHAT]: 'deepseek' }).ripulite,
+    [{ azione: A.FILO_CHAT, catena: '' }]);
+  const senzaKimi = { deepseek: REG.deepseek, gemma: reg.gemma };
+  assert.deepEqual(C.scelteDaRiallineare(scelti, senzaKimi, {}), { perse: [{ azione: A.FILO_CHAT, catena: 'kimi, gemma' }], ripulite: [] });
+  assert.equal(C.effectiveModels({ [A.FILO_CHAT]: 'deepseek' }, scelti, senzaKimi)[A.FILO_CHAT], 'deepseek');
+});
+
+test('#1698.1 — un nome che il registro non ha: la stessa frase per la riga della pagina e per la chat', () => {
+  assert.equal(C.rifiutoNomiIgnoti('kimi', REG, 'fra i modelli predefiniti'), '');
+  assert.equal(C.rifiutoNomiIgnoti('moonshotai/kimi-k2', REG, 'fra i modelli predefiniti'), '', 'un id grezzo è un nome');
+  assert.equal(C.rifiutoNomiIgnoti('kimmi', REG, 'fra i modelli predefiniti'), '«kimmi» non è fra i modelli predefiniti: ci sono kimi, deepseek, flash');
+  assert.match(C.rifiutoNomiIgnoti('kimmi, glm', REG, 'fra i tuoi modelli'), /^«kimmi», «glm» non sono fra i tuoi modelli/);
+});
+
 test('a parole si salva quello che salverebbe la riga della pagina: ripieghi del predefinito dietro, il predefinito non è una scelta', () => {
   assert.equal(C.sceltaSopraPredefinito('kimi', 'deepseek, gemma'), 'kimi, gemma');
   assert.equal(C.sceltaSopraPredefinito(['gemma'], 'deepseek, gemma'), 'gemma');
