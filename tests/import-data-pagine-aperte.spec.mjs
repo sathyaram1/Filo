@@ -41,7 +41,7 @@ test('la chat del mazzo aperto e quella di un altro mazzo mostrano i messaggi de
     await mazzi.click('#newDeck');
     await expect(mazzi.locator('#screenBuilder')).toBeVisible();
     await expect.poll(async () => ((await leggi(app, 'decks')) || []).length).toBe(prima + 1);
-    const id = await mazzi.evaluate(() => location.hash.split('/').pop());
+    const id = await mazzi.evaluate(() => decodeURIComponent(location.hash.split('/').pop()));
     await mazzi.evaluate(() => { location.hash = '#/'; });
     await expect(mazzi.locator('#screenLibrary')).toBeVisible();
     return id;
