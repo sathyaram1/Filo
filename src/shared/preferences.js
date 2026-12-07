@@ -2178,7 +2178,7 @@
           label: `Modello per «${r.nome}» → ${detto}`,
           campo: `Modello per «${r.nome}»`,
           valore: detto,
-          modelloFunzione: { action: r.action, actions: r.actions, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
+          modelloFunzione: { action: r.action, actions: r.actions, nomi: r.nomi, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
         };
       },
     },
