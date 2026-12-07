@@ -62,14 +62,25 @@ function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = f
     permessoMac: () => permesso,
     chiediPermessoMac: async () => { conti.domanda += 1; },
     apriPannello: async () => { conti.pannello += 1; },
-    // `vuote`: quante risposte di fila arrivano senza niente, come X11 a volte (#778.1).
+    // Come X11 misurato nel contenitore: lo schermo chiesto da solo risponde sempre; `vuote` sono le risposte di fila
+    // senza niente alle finestre (#778.1); `insiemeVuoto`: schermi e finestre chiesti insieme tornano vuoti (#778.2).
     vuote: 0,
-    fonti: async ({ lato = 0 } = {}) => {
+    insiemeVuoto: false,
+    fonti: async ({ tipi = ['window', 'screen'], lato = 0 } = {}) => {
       conti.fonti += 1;
-      if (sistema.vuote > 0) { sistema.vuote -= 1; return []; }
+      if (wayland) {
+        if (lato > 0) conti.catture += 1;
+        return [{ id: 'window:555:0', nome: 'Scelta nel selettore', tipo: 'finestra', displayId: '', immagine: immagine() }];
+      }
+      if (tipi.length > 1) conti.insieme += 1;
+      if (tipi.length > 1 && sistema.insiemeVuoto) return [];
+      if (tipi.includes('window')) {
+        conti.finestre += 1;
+        if (sistema.vuote > 0) { sistema.vuote -= 1; return []; }
+      }
       if (lato > 0) conti.catture += 1;
-      if (wayland) return [{ id: 'window:555:0', nome: 'Scelta nel selettore', tipo: 'finestra', displayId: '', immagine: immagine() }];
-      return fonti.map((f) => ({ ...f, immagine: lato > 0 ? immagine({ colore: nera ? 0 : 200 }) : null }));
+      return fonti.filter((f) => tipi.includes(f.tipo === 'schermo' ? 'screen' : 'window'))
+        .map((f) => ({ ...f, immagine: lato > 0 ? immagine({ colore: nera ? 0 : 200 }) : null }));
     },
     finestreFilo: () => {
       conti.finestreFilo += 1;
