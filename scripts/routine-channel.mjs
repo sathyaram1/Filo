@@ -193,9 +193,8 @@ const ROOT = repoDelLavoro();
 const PRODUZIONE = 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 const BASE = process.env.FILO_ROUTINE_API || PRODUZIONE;
 // Dentro una prova il server vero non si tocca: un biglietto finto mandato lì era un 401 bad_ticket nel registro (#2855).
-// Un fetch messo da una prova dopo il caricamento è un finto, e passa.
+// Chi prova il canale gli dà un server finto: `fetchImpl`, o un indirizzo in FILO_ROUTINE_API.
 const IN_PROVA = 'IN_PROVA';
-const FETCH_AL_CARICAMENTO = globalThis.fetch;
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
