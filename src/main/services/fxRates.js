@@ -21,16 +21,17 @@
   // trentina, cento è fuori da qualunque caso vero.
   const MAX_SIGLE = 100;
 
-  // Ultima spiaggia se la fetch fallisce e non c'è cache: valori solo indicativi.
+  // Ultima spiaggia se la fetch fallisce e non c'è cache: valori solo indicativi. Mai tondi: chi mette la nota
+  // sulla stima riconosce un cambio dal tasso dentro il conto, e «150 € diviso 4» non deve sembrare ISK o ILS.
   const FALLBACK = {
     base: 'EUR',
     date: '2026-01-01',
     rates: {
-      USD: 1.08, GBP: 0.85, CHF: 0.94, JPY: 165, CNY: 7.8, CAD: 1.47, AUD: 1.65,
-      SEK: 11.2, NOK: 11.5, DKK: 7.46, INR: 92, BRL: 5.9, MXN: 19.5, TRY: 41,
-      PLN: 4.3, HUF: 395, CZK: 25.2, RON: 4.97, BGN: 1.96, ISK: 150, KRW: 1480,
-      ZAR: 19.8, THB: 37, IDR: 17200, ILS: 4.0, MYR: 4.9, NZD: 1.8, PHP: 62,
-      SGD: 1.45, HKD: 8.4,
+      USD: 1.0815, GBP: 0.8492, CHF: 0.9415, JPY: 164.7, CNY: 7.8315, CAD: 1.4715, AUD: 1.6485,
+      SEK: 11.23, NOK: 11.48, DKK: 7.4605, INR: 92.4, BRL: 5.9135, MXN: 19.47, TRY: 41.3,
+      PLN: 4.2815, HUF: 394.6, CZK: 25.17, RON: 4.9715, BGN: 1.9558, ISK: 149.7, KRW: 1479.5,
+      ZAR: 19.83, THB: 36.94, IDR: 17215.5, ILS: 4.0215, MYR: 4.9115, NZD: 1.8035, PHP: 62.35,
+      SGD: 1.4515, HKD: 8.4215,
     },
     stale: true,
   };
