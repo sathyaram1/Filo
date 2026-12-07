@@ -88,6 +88,24 @@ function riquadro(s) {
   return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
 }
 
+// Il riquadro attorno conta come pulsante solo se lo è lui stesso e la sua scritta sta tutta nei pezzi col loro sfondo:
+// la pagina, il carrello o il riepilogo con altro testo che contengono «paga» non sono «paga» (#737.15, giro 1).
+function ospita(fuori, dentro) {
+  if (!fuori || fuori === document.body || fuori === document.documentElement) return false;
+  const r = fuori.getBoundingClientRect();
+  if (r.width * r.height * 4 > (window.innerWidth || 0) * (window.innerHeight || 0)) return false;
+  const s = getComputedStyle(fuori);
+  if (!vero(fuori) && !riquadro(s) && s.cursor !== 'pointer') return false;
+  const testi = document.createTreeWalker(fuori, NodeFilter.SHOW_TEXT);
+  for (let t = testi.nextNode(); t; t = testi.nextNode()) {
+    if (!t.nodeValue.trim() || (dentro && dentro.contains(t))) continue;
+    let n = t.parentElement;
+    while (n && n !== fuori && !riquadro(getComputedStyle(n))) n = n.parentElement;
+    if (!n || n === fuori) return false;
+  }
+  return true;
+}
+
 // Un pezzo con un suo sfondo dentro il pulsante (un'etichetta, un prezzo) e il riquadro attorno sono lo stesso
 // pulsante, se fra i due non c'è un altro pulsante vero (#737.15).
 function stessoRiquadro(a, b) {
@@ -95,8 +113,9 @@ function stessoRiquadro(a, b) {
   if (!a || !b) return false;
   const fuori = a.contains(b) ? a : b.contains(a) ? b : null;
   if (!fuori) return false;
-  for (let n = fuori === a ? b : a; n && n !== fuori; n = n.parentElement) if (vero(n)) return false;
-  return true;
+  const dentro = fuori === a ? b : a;
+  for (let n = dentro; n && n !== fuori; n = n.parentElement) if (vero(n)) return false;
+  try { return ospita(fuori, dentro); } catch (_) { return false; }
 }
 
 // Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
