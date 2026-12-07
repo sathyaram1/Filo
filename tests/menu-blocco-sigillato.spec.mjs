@@ -101,7 +101,9 @@ test('un\'immagine negli appunti entra nel campo ricco del blocco sigillato come
 
   // Una casella non prende immagini, dentro come fuori: il rifiuto si vede e il campo resta com'era.
   await tastoDestroNelBlocco(page, 'in');
+  console.log('DEBUG', await nelMondoDiFilo(app, page, () => ({ a: document.activeElement && document.activeElement.id, img: document.queryCommandEnabled('insertImage'), txt: document.queryCommandEnabled('insertText') })));
   await menu.incolla.click();
+  for (let i = 0; i < 10; i++) { console.log('DEBUG', i, JSON.stringify(await statoDi(app, page, '.sn-toast')), await page.evaluate(() => JSON.stringify(window.__dentro()))); await page.waitForTimeout(300); }
   await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '', { timeout: 5000 }).toContain('immagine');
   expect(await page.evaluate(() => window.__dentro().in)).toBe('Riga ');
 });
