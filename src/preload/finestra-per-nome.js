@@ -69,62 +69,67 @@ function pulsanteDi(percorso) {
   const el = percorso.filter((n) => n && n.nodeType === 1);
   const pulsante = el.find(vero);
   if (pulsante) return pulsante;
-  const tutta = (window.innerWidth || 0) * (window.innerHeight || 0);
   for (const n of el) {
     if (n === document.body || n === document.documentElement) break;
     try {
-      const r = n.getBoundingClientRect();
-      if (r.width * r.height * 4 > tutta) break;
-      const s = getComputedStyle(n);
-      if (riquadro(s)) return n;
-      if (s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer')) return n;
+      if (troppoGrande(n)) break;
+      if (sembraPulsante(n, getComputedStyle(n))) return n;
     } catch (_) { break; }
   }
   return el[0] || null;
 }
+
+// Un riquadro grande più di un quarto della finestra è la pagina o una sua sezione, non un pulsante.
+const troppoGrande = (n) => { const r = n.getBoundingClientRect(); return r.width * r.height * 4 > (window.innerWidth || 0) * (window.innerHeight || 0); };
+const puntatoreProprio = (n, s) => s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer');
+const sembraPulsante = (n, s) => riquadro(s) || puntatoreProprio(n, s);
 
 function riquadro(s) {
   if (!/^(?:transparent|rgba\([^)]*,\s*0\))$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none') return true;
   return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
 }
 
-// Il riquadro attorno conta come pulsante solo se lo è lui stesso e la sua scritta sta tutta nei pezzi col loro sfondo:
-// la pagina, il carrello o il riepilogo con altro testo che contengono «paga» non sono «paga» (#737.15, giro 1).
-function ospita(fuori, dentro) {
-  if (!fuori || fuori === document.body || fuori === document.documentElement) return false;
-  const r = fuori.getBoundingClientRect();
-  if (r.width * r.height * 4 > (window.innerWidth || 0) * (window.innerHeight || 0)) return false;
-  const s = getComputedStyle(fuori);
-  if (!vero(fuori) && !riquadro(s) && s.cursor !== 'pointer') return false;
-  const testi = document.createTreeWalker(fuori, NodeFilter.SHOW_TEXT);
-  for (let t = testi.nextNode(); t; t = testi.nextNode()) {
-    if (!t.nodeValue.trim() || (dentro && dentro.contains(t))) continue;
-    let n = t.parentElement;
-    while (n && n !== fuori && !riquadro(getComputedStyle(n))) n = n.parentElement;
-    if (!n || n === fuori) return false;
-  }
-  return true;
+// Un pezzo del pulsante (l'etichetta, il prezzo) sta in riga dentro di lui e non ha una sua manina; un riquadro a
+// blocco o con la sua manina è un pulsante intero, e chi lo contiene è solo un contenitore (#737.15, giro 2).
+function parte(n) {
+  const s = getComputedStyle(n);
+  return !vero(n) && s.display.startsWith('inline') && !puntatoreProprio(n, s);
 }
 
-// Un pezzo con un suo sfondo dentro il pulsante (un'etichetta, un prezzo) e il riquadro attorno sono lo stesso
-// pulsante, se fra i due non c'è un altro pulsante vero (#737.15).
-function stessoRiquadro(a, b) {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  const fuori = a.contains(b) ? a : b.contains(a) ? b : null;
-  if (!fuori) return false;
-  const dentro = fuori === a ? b : a;
-  for (let n = dentro; n && n !== fuori; n = n.parentElement) if (vero(n)) return false;
-  try { return ospita(fuori, dentro); } catch (_) { return false; }
+// Premuto la prima volta `prima`, adesso `ora`: dentro `prima` è lo stesso pulsante salvo un altro pulsante in mezzo;
+// attorno lo è solo il riquadro più vicino a un suo pezzo, mai la pagina, la barra o il carrello che lo contengono.
+function stessoRiquadro(prima, ora) {
+  if (prima === ora) return true;
+  if (!prima || !ora) return false;
+  try {
+    if (prima.contains(ora)) {
+      for (let n = ora; n && n !== prima; n = n.parentElement) if (vero(n) || puntatoreProprio(n, getComputedStyle(n))) return false;
+      return true;
+    }
+    return ora.contains(prima) && attorno(ora, prima);
+  } catch (_) { return false; }
+}
+
+function attorno(fuori, dentro) {
+  if (fuori === document.body || fuori === document.documentElement || troppoGrande(fuori)) return false;
+  let n = dentro.parentElement;
+  while (n && n !== fuori && !vero(n) && !sembraPulsante(n, getComputedStyle(n))) n = n.parentElement;
+  if (n !== fuori) return false;
+  const s = getComputedStyle(fuori);
+  return (vero(fuori) || sembraPulsante(fuori, s)) && (parte(dentro) || (!vero(dentro) && puntatoreProprio(fuori, s)));
 }
 
 // Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
 function firma(el) {
   const r = el.getBoundingClientRect();
+  const s = getComputedStyle(el);
+  const pagina = el === document.body || el === document.documentElement;
   return {
     tag: el.localName,
     vero: vero(el),
-    ospita: (() => { try { return ospita(el, null); } catch (_) { return false; } })(),
+    parte: parte(el),
+    proprio: puntatoreProprio(el, s),
+    pulsante: !pagina && !troppoGrande(el) && (vero(el) || sembraPulsante(el, s)),
     testo: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
     x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height,
   };
@@ -132,17 +137,18 @@ function firma(el) {
 
 const contiene = (f, p) => p.x >= f.x - 1 && p.y >= f.y - 1 && p.x + p.w <= f.x + f.w + 1 && p.y + p.h <= f.y + f.h + 1;
 
-function stessoPulsante(a, b) {
-  if (!a || !b) return false;
-  if (a.tag === b.tag && a.testo === b.testo) {
-    const cx = b.x + b.w / 2;
-    const cy = b.y + b.h / 2;
-    return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h;
+// Ridisegnato, la stessa regola di stessoRiquadro sulle firme: dentro conta, attorno solo intorno a un pezzo.
+function stessoPulsante(prima, ora) {
+  if (!prima || !ora) return false;
+  if (prima.tag === ora.tag && prima.testo === ora.testo) {
+    const cx = ora.x + ora.w / 2;
+    const cy = ora.y + ora.h / 2;
+    return cx >= prima.x && cx <= prima.x + prima.w && cy >= prima.y && cy <= prima.y + prima.h;
   }
-  // Ridisegnato, il pezzo dentro e il riquadro attorno restano lo stesso pulsante, come in stessoRiquadro.
-  if (a.vero || b.vero) return false;
-  const [fuori, dentro] = contiene(a, b) ? [a, b] : contiene(b, a) ? [b, a] : [null, null];
-  return Boolean(fuori && fuori.ospita && dentro.testo && fuori.testo.includes(dentro.testo));
+  if (prima.vero || ora.vero) return false;
+  if (contiene(prima, ora)) return Boolean(!ora.proprio && ora.testo && prima.testo.includes(ora.testo));
+  if (contiene(ora, prima)) return Boolean(ora.pulsante && (prima.parte || ora.proprio) && prima.testo && ora.testo.includes(prima.testo));
+  return false;
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
