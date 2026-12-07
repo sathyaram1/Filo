@@ -575,14 +575,17 @@ async function recupera() {
     const dir = path.join(cartellaLavoro(), id);
     let data = new Date();
     try { data = fs.statSync(dir).birthtime || data; } catch (_) {}
-    const sorgenti = R.SORGENTI.filter((s) => esisteNonVuoto(path.join(dir, `${s}.webm`)));
-    // Il solo microfono serve solo se non c'è un video che lo porta già.
-    const tenute = sorgenti.filter((s) => s !== 'microfono' || sorgenti.length === 1);
+    // Le tracce registrate non si sanno più: si tiene tutto quello che il disco ha, col conto del riquadro finale.
+    const p = R.daTenere(R.TUTTO, R.TUTTO, byteDi(dir));
     let tutto = true;
-    for (const s of tenute) {
-      const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(s, data));
+    for (const f of p.file || []) {
+      const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(f.sorgente, data));
       const voce = D.beginManual({ url: '', filename: path.basename(dest), scope: '' });
-      try { await require('./services/registrazioneWebm').riscrivi(path.join(dir, `${s}.webm`), dest); await voce.done(dest); n++; } catch (_) {
+      try {
+        await require('./services/registrazioneWebm').riscrivi(path.join(dir, `${f.sorgente}.webm`), dest, { video: f.video, audio: f.audio });
+        await voce.done(dest);
+        n++;
+      } catch (_) {
         tutto = false;
         try { voce.cancel(); } catch (_e) {}
         try { fs.rmSync(dest, { force: true }); } catch (_e) {}
