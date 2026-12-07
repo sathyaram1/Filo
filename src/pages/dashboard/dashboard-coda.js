@@ -815,28 +815,31 @@
       const id = bolla.dataset.chat;
       return [
         { type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { nascondiConversazione(id).catch(() => {}); } },
-        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(), azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
       ];
     }
     const nascosta = e.closest('.dash-nascosta');
     if (nascosta && nascosta.dataset.nascosta) {
       const id = nascosta.dataset.nascosta;
+      const app = nascosta.dataset.app || '';
       return [
         { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } },
-        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(app), azione: 'chat-archive', onClick: () => { cancellaConversazione(id, { app }).catch(() => {}); } },
       ];
     }
     return [];
   }
 
   // «Togli», a parole, nasconde (#1295.1): la voce che cancella dice che cancella. Una sola conferma per la conversazione
-  // visibile e per quella nascosta, dalla home o dalla ricerca. Vero se l'ha cancellata.
-  const VOCE_CANCELLA = 'Cancella la conversazione per sempre';
-  async function cancellaConversazione(id) {
+  // visibile e per quella nascosta, dalla home o dalla ricerca; quella di un'altra app dice che lì resta. Vero se
+  // l'ha cancellata.
+  const voceCancella = (app) => global.SN_FILO_APP.perCancellare(app).voce;
+  async function cancellaConversazione(id, { app = '' } = {}) {
     const C = global.SN_CONFIRM_UI;
+    const c = global.SN_FILO_APP.perCancellare(app);
     const ok = C ? await C.confirm({
-      title: 'Cancellare la conversazione per sempre?',
-      text: 'Tutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più cercando.',
+      title: c.titolo,
+      text: `Tutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più cercando.${c.resta ? ` ${c.resta}` : ''}`,
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return false;
