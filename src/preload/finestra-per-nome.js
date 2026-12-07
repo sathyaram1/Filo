@@ -142,7 +142,7 @@ function stessoPulsante(a, b) {
   // Ridisegnato, il pezzo dentro e il riquadro attorno restano lo stesso pulsante, come in stessoRiquadro.
   if (a.vero || b.vero) return false;
   const [fuori, dentro] = contiene(a, b) ? [a, b] : contiene(b, a) ? [b, a] : [null, null];
-  return Boolean(fuori && dentro.testo && fuori.testo.includes(dentro.testo));
+  return Boolean(fuori && fuori.ospita && dentro.testo && fuori.testo.includes(dentro.testo));
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
