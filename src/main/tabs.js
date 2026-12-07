@@ -4766,20 +4766,12 @@ class TabManager {
         this.security.protectIpLeak ? 'default_public_interface_only' : 'default',
       );
     } catch (_) { /* policy non supportata in qualche build */ }
-    if (origine && origine.siteBlockAllowed && origine._permessoRichieste) {
-      const wcId = pwc.id;
-      const sito = origine.siteBlockAllowed;
-      permessiApriComunque.set(wcId, sito);
-      pwc.once('destroyed', () => permessiApriComunque.delete(wcId));
-      // Come nella scheda (#1277.3): fuori dal sito il permesso delle richieste finisce.
-      const lascia = (e, u, _inPagina, principale) => {
-        const url = typeof u === 'string' ? u : (e && e.url) || '';
-        const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
-        const s = main && siteBlockSiteOf(url);
-        if (s && s !== sito) permessiApriComunque.delete(wcId);
-      };
-      pwc.on('did-start-navigation', lascia);
-      pwc.on('did-redirect-navigation', lascia);
+    // Il suo «Apri comunque» (#1813.1): nasce da quello di chi la apre, ora, e finisce come quello della scheda.
+    const permesso = madre && madre.siteBlockAllowed
+      ? { siteBlockAllowed: madre.siteBlockAllowed, _permessoRichieste: !!madre._permessoRichieste } : null;
+    if (permesso) {
+      this._registraPermessoRichieste(permesso, pwc);
+      this._seguiUscitaDalSito(permesso, pwc);
     }
     let mostrata = false;
     pwc.on('did-navigate', () => { mostrata = true; });
