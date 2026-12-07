@@ -121,9 +121,9 @@ for (const zoom of [1.5, 0.8]) {
 }
 
 test('pagina ingrandita: subito dopo il «Salta» di Filo il clic dell\'utente sul pulsante del sito lo manda a schermo intero', async ({ app, openTab, testServer, suYouTube }) => {
-  const { page } = await ospiteIngrandito(app, openTab, testServer, suYouTube, 1.5);
-  await page.evaluate(() => { window.__fs = []; });
+  const { page } = await ospiteIngrandito(app, openTab, testServer, suYouTube, 1.5, { subito: false });
   await page.click('#pieno');
+  expect(await page.evaluate(() => window.__chieste)).toBe(1);
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
 });
 
