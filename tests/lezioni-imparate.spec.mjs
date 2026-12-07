@@ -354,16 +354,24 @@ test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e 
 const RIGHE_DUE_POSTI = 'PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon mangia carne e non beve alcol (fonti: L1, L2)';
 const rigaQ = (q, testo) => q.locator('.qd-riga').filter({ has: q.locator('.qd-testo', { hasText: new RegExp(`^${testo}$`) }) });
 
+// Una volta sola per prova: il quaderno riaperto dopo un `close()` non torna una pagina che la prova ritrova.
 async function nelQuaderno(openTab, fai) {
   const q = await openTab(QUADERNO);
   await expect(q.locator('.qd-gruppo').first()).toBeVisible({ timeout: 8_000 });
   await q.locator('.qd-nascoste').evaluate((d) => { d.open = true; }).catch(() => {});
   await fai(q);
-  await q.close();
 }
 
-async function tolta(app, page, openTab) {
-  const veg = await dueLezioniRiordinate(app, page, openTab, RIGHE_DUE_POSTI);
+async function tolta(app, page) {
+  await configura(app);
+  await scrivi(page, 'non bevo alcol');
+  await expect(page.locator('.dash-imparato', { hasText: 'alcol' })).toContainText('Ho imparato', { timeout: 15_000 });
+  await scrivi(page, 'sono vegetariano');
+  const veg = page.locator('.dash-imparato', { hasText: 'vegetariano' });
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
+  await app.evaluate((_e, r) => { globalThis.__riordino = r; }, RIGHE_DUE_POSTI);
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 20_000 }).toMatch(/^È vegetariano$/m);
   await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.length)), 'due posti tolti').toBe(2);
