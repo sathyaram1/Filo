@@ -206,13 +206,11 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
   // Coi predefiniti si salva quello che salverebbe la riga della pagina: un modello uguale al predefinito non è una scelta.
   const catene = predefiniti ? Object.fromEntries(azioni.map((a) => [a, C.sceltaSopraPredefinito(lista, (d.models || {})[a])])) : null;
   if (predefiniti && azioni.every((a) => !catene[a] && !sceltaDi(a))) return { rifiuto: `${chi} già questo modello, quello predefinito: non cambia niente` };
-  const ignoti = lista.filter((r) => !S.voceDi(r, registry));
-  if (ignoti.length) {
-    const nomi = Object.keys(registry);
-    const dove = predefiniti ? 'fra i modelli predefiniti' : 'fra i tuoi modelli';
+  const ignoti = C.rifiutoNomiIgnoti(lista, registry, predefiniti ? 'fra i modelli predefiniti' : 'fra i tuoi modelli');
+  if (ignoti) {
     return {
-      rifiuto: `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono' : 'è'} ${dove}`,
-      perModello: `I modelli del registro sono: ${nomi.length ? nomi.join(', ') : 'nessuno'} (li descrive impostazioni(leggi) con «modelli»). Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l'utente; altrimenti chiediglielo.`,
+      rifiuto: ignoti,
+      perModello: 'Li descrive impostazioni(leggi) con «modelli». Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l\'utente; altrimenti chiediglielo.',
     };
   }
   for (const r of lista) {
