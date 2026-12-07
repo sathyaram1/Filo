@@ -61,6 +61,9 @@ test('#1811.1: da una pagina pubblica, un nome che porta alla rete di casa non r
   rotte['http://pubblico.example/accorcia'] = { rimando: 'http://altro.example/film' };
   assert.equal(await inizioDaRete(scheda, 'http://pubblico.example/accorcia', 'https://altro.example/'), null);
   assert.deepEqual(passi.map((p) => p.url), ['http://pubblico.example/r', 'http://pubblico.example/accorcia']);
+  // Una pagina che sta già in casa (il pannello del router) apre un popup di casa: quello si legge.
+  rotte['http://interno.example/'] = { html: '<title>Pannello</title>' };
+  assert.equal((await inizioDaRete(scheda, 'http://interno.example/', 'http://192.168.1.1/')).titolo, 'Pannello');
 });
 
 test('#1811.1: un file che non è una pagina non si legge', async () => {
