@@ -226,9 +226,11 @@
     // Si restituisce a fine schermo pieno, l'unico momento in cui il tasto smette di essere
     // in ballo: un riquadro non dice quando si chiude, e tenerlo di più non costa niente.
     consegnaChiediEsc = () => { if (document.fullscreenElement) chiediEsc(); };
+    // Un riquadro non vede lo schermo pieno della pagina che lo contiene (il suo fullscreenElement resta vuoto): chiede
+    // a schermo intero, e il frame principale prende il tasto solo se lo schermo pieno è davvero suo (#1715.1).
     try {
       self.SN_FILO_UI?.onMark?.(() => {
-        if (document.fullscreenElement) chiediEsc();
+        if (document.fullscreenElement || (IS_SUBFRAME && contentFullscreen)) chiediEsc();
       });
     } catch (_) {}
     document.addEventListener('fullscreenchange', () => {
