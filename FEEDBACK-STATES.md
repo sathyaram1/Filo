@@ -189,7 +189,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   risolve, chi corregge e chi verifica, mai il controllo di sicurezza; da lì decide l'owner
   come per i giudici (conferma, falso positivo → `todo`, archivia).
 - ogni fermata per l'owner (`clarify`, `decisione`, `loop`, `arenato`, `attesa_chiusa`, e
-  `locale` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
+  `locale` e `branch` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
   stato, e il feedback prende `domandaId` (§5, #1358). `design` + `locale` senza domanda
   non torna più al PC: un feedback fidato prende il segno dei lavori server (`localOnly`)
   e torna `todo` col segnalibro sul ramo; uno non fidato resta `design` col motivo
