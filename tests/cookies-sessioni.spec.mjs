@@ -346,8 +346,9 @@ test('riquadri vuoti scritti o creati dalla pagina leggono GPC come la pagina', 
 // Un riquadro col contenuto scritto nella pagina (srcdoc) ha il preload suo: il suo primo script legge il segnale, che
 // il riquadro sia nell'HTML o creato da uno script, toccato dalla pagina prima del load o no (#1805.2).
 test('i riquadri srcdoc leggono GPC dal loro primo script', async ({ openTab, testServer }) => {
-  const dentro = (nome) => `<script>parent.postMessage({ srcdoc: '${nome}', gpc: String(navigator.globalPrivacyControl) }, '*')<\/script>`;
+  const dentro = (nome) => `<script>parent.postMessage({ srcdoc: '${nome}', gpc: String(navigator.globalPrivacyControl) }, '*')</script>`;
   const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const js = (s) => JSON.stringify(s).replace(/<\//g, '<\\/');
   const url = testServer.html(`<!doctype html><html><head><script>
     window.__s = {};
     addEventListener('message', (e) => { if (e.data && e.data.srcdoc) window.__s[e.data.srcdoc] = e.data.gpc; });
