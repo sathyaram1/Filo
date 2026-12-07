@@ -138,6 +138,10 @@ test('salva per dopo su una pagina bloccata la cui icona non è arrivata: la voc
     await expect.poll(async () => (await scheda())?.lista, { timeout: 15_000 }).toEqual([dichiarata]);
     await expect.poll(async () => (await scheda())?.origine, { timeout: 15_000 }).toBe(`http://altrove-bloccata.test:${siti.porta}`);
     expect((await scheda()).favicon).toBe('');
+    console.log('DEBUG', JSON.stringify(await app.evaluate(({ BrowserWindow }, u) => {
+      const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.url === u);
+      return { d: t._iconeDichiarate, proxy: t.proxy || null, r: require('/tmp/filo-lavori/1/src/main/services/iconeVecchie.js').dichiarataDa(t, u) };
+    }, pagina)));
     pg.evaluate(() => setTimeout(() => window.blocca(), 0)).catch(() => {});
     await new Promise((r) => setTimeout(r, 500));
     await app.evaluate(({ BrowserWindow }) => {
