@@ -765,6 +765,7 @@ function estrai(html, { url = '' } = {}) {
     titolo: m.titolo.slice(0, 300),
     descrizione: m.descrizione.slice(0, 500),
     lingua: m.lingua,
+    rating: m.rating,
     testo,
     soloJavaScript: pareSoloJavaScript(radice, p.principale + p.coda),
   };
