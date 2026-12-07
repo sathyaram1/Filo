@@ -111,6 +111,25 @@ test('senza il segno sulla finestra la sessione di una partizione incognito bast
   assert.equal(daFinestrella(g).isIncognito, false);
 });
 
+// #1805.2 — in Privacy massima la pagina dell'incognito sta nel jar del suo sito (#777), non nella sessione della finestra:
+// il segno e l'ambito vengono dal marchio della nascita, per lei e per la finestrella aperta da lì.
+test('il jar di un sito in incognito con Privacy massima è della sua finestra incognito, quello normale no', () => {
+  const normale = finestraDiFilo({ schede: [[1, 'https://a.example/']] });
+  const inc = finestraDiFilo({ incognito: true });
+  const jar = Sessioni.diIncognito(() => sessioneDi(`${inc._filoTabs.partition}-priv-a.example`), inc._filoTabs.partition);
+  const jarNormale = sessioneDi('filo-priv-a.example');
+  finestre = [normale, inc];
+  const pagina = webContents(jar);
+  assert.equal(Mittente.ambitoIncognitoDi({ wc: pagina }, dip), inc._filoTabs.partition);
+  assert.equal(Mittente.incognitoDi(pagina, null, dip), true);
+  const f = { id: ++n, webContents: webContents(jar, 'https://accounts.example/login'), isDestroyed: () => false };
+  finestre.push(f);
+  assert.equal(daFinestrella(f).isIncognito, true, 'la finestrella aperta dal jar parla come normale');
+  assert.equal(winOf(Mittente.senderInfo({ sender: f.webContents }, dip)), inc);
+  assert.equal(Mittente.ambitoIncognitoDi({ wc: webContents(jarNormale) }, dip), '');
+  assert.equal(Mittente.incognitoDi(webContents(jarNormale), null, dip), false);
+});
+
 test('ai-stream:start e il menu di riserva chiedono il segno a mittente.js, nessuno lo ricava da sé', () => {
   const fs = require('node:fs');
   const ipc = fs.readFileSync(require.resolve('../../src/main/ipc.js'), 'utf8');
