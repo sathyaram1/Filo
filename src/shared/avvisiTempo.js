@@ -15,10 +15,10 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
-  // Gli esempi che le Preferenze mostrano accanto al campo sono i tempi veri: la conferma di serie delle pagine web
-  // («Copiato») e l'avviso con «Annulla» dell'Editor li prendono da qui.
-  const ESEMPIO_BREVE_MS = 2200;
-  const ESEMPIO_PULSANTE_MS = 7000;
+  // Le Preferenze promettono un tempo per «Copiato» e uno per un avviso con «Annulla» (#1877.2): ogni conferma «Copiato»
+  // parte da CONFERMA_MS e ogni avviso con un pulsante da almeno PULSANTE_MS, in qualunque pagina.
+  const CONFERMA_MS = 2200;
+  const PULSANTE_MS = 7000;
 
   let preferenzaSec = STANDARD_SEC;
   // Una durata propria per le conferme brevi o per gli avvisi con un pulsante (Avanzate, #1289): null = in proporzione.
