@@ -873,10 +873,9 @@ function documentReadsForPrompt(actions) {
     }
     if (righe.intervallo) meta.push(righe.intervallo);
     blocks.push(
-      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
+      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
       + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo || '(vuoto)', conIntestazione: true })
-      + (righe.coda ? `\n${righe.coda}`
-        : !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
+      + (!righe.avviso && !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
     );
   }
   return blocks.join('\n\n').trim();
