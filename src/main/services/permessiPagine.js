@@ -387,11 +387,14 @@ function seguiGesti(wc) {
       wc._filoGestoNavigazione = t && t > (wc._filoGestoUsatoAlle || 0) ? t : 0;
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
       wc._filoNavDaGesto = gestoRecente(wc) || Boolean(ereditato);
-      wc._filoGestoAlle = 0; wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
-      // Anche il gesto per Filo resta alla pagina dove è nato: quella d'arrivo non lo eredita, né col segno (#1822.1).
-      wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+      gestiDellaPaginaNuova(wc);
     });
-    wc.on('did-navigate', () => { wc._filoNavDaGesto = false; });
+    // Mentre la pagina d'arrivo carica a schermo resta quella di prima: un clic dato lì (il secondo di un doppio clic) è
+    // suo, e il conto riparte quando la nuova arriva davvero (#1822.2). Quello ereditato dalla scheda resta alla catena.
+    wc.on('did-navigate', () => {
+      wc._filoNavDaGesto = false;
+      gestiDellaPaginaNuova(wc, { ereditato: wc._filoGestoEreditatoAlle && wc._filoGestoAlle === wc._filoGestoEreditatoAlle });
+    });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
   } catch (_) {}
 }
