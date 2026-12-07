@@ -285,7 +285,7 @@
       riceve: 'la richiesta dell’icona, senza cookie',
       frase: 'Filo usa quella che ha già scaricato per una scheda aperta',
       dove: ['src/main/services/iconeSiti.js', 'src/main/services/handlers/tabs.js', 'src/main/services/iconeVecchie.js'],
-      via: 'cercaIconaSito', prova: ['/favicon.ico', '.cercaIconaSito(', 'iconaPer(sessione(), [u]'],
+      via: 'cercaIconaSito', prova: ['/favicon.ico', '.cercaIconaSito(', 'iconaPer(ses, lista, { cookie: false', 'await dichiarate(ses, g.pagina)'],
     },
     {
       id: 'foto-profilo-google', nome: 'Google, per la foto del tuo account',
