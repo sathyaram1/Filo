@@ -52,7 +52,7 @@ test('r1 scheda nuova, indirizzo scritto nella barra, chiusa prima della rispost
     await new Promise((r) => setTimeout(r, 1500));
     const u = lento.url('scritta');
     await shell.evaluate(({ id, x }) => window.filoShell.tabs.navigate(id, x), { id: nuova.id, x: u });
-    await expect.soft.poll(async () => (await schede(shell)).find((t) => t.id === nuova.id)?.title, { timeout: 5000, message: 'nella barra, mentre il sito non risponde' }).toBe(lento.host);
+    await expect.configure({ soft: true }).poll(async () => (await schede(shell)).find((t) => t.id === nuova.id)?.title, { timeout: 5000, message: 'nella barra, mentre il sito non risponde' }).toBe(lento.host);
     await chiudiEControlla(app, shell, nuova.id, lento, 'scritta');
   } finally { await lento.chiudi(); }
 });
