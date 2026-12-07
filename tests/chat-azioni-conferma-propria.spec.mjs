@@ -538,7 +538,7 @@ test('dalla chat, un intervallo di giorni: il pannello lo dice nel titolo e prop
     await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
   });
   await fakeChat(app, [
-    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: JSON.stringify({ query: 'le pagine dal 3 al 4', da: giorno(-4), a: giorno(-3) }) }] },
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: JSON.stringify({ da: giorno(-4), a: giorno(-3) }) }] },
     { text: 'Ecco le schede di quei giorni.' },
   ]);
 
