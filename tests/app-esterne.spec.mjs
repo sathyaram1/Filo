@@ -3,6 +3,7 @@
 // attacchi restano fermati con l'avviso; la pagina che lancia l'app da sola resta muta. Regole: src/shared/appEsterne.js.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const esterni = (app) => app.evaluate(() => globalThis.__esterni || []);
 const intercettaEsterni = (app) => app.evaluate(({ shell }) => {
