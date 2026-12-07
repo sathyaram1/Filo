@@ -1486,6 +1486,7 @@
   function scegliOrdine(o) {
     if (!ORDINI[o] || o === ordine) return;
     ordine = o;
+    ordineScelto = true;
     disegna();
     try { chrome.storage.local.set({ [CHIAVE_ORDINE]: o }).catch(() => {}); } catch (_) {}
   }
