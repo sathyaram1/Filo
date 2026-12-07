@@ -2797,6 +2797,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? conCommitProvato(payload) : {}),
       ...(role === 'fixer' && /^[0-9a-f]{40}$/i.test(String((payload && payload.shaVerificato) || '')) ? { shaVerificato: payload.shaVerificato } : {}),
+      ...(role === 'fixer' && typeof (payload && payload.mainAllaPresa) === 'string' ? { mainAllaPresa: payload.mainAllaPresa } : {}),
       // Il lavoro tocca anche filo-security (busta del server, #1159): le istruzioni del clone si accodano al ruolo.
       ...(payload && payload.lavoroServer && typeof payload.lavoroServer === 'object' ? { lavoroServer: payload.lavoroServer } : {}),
     };
