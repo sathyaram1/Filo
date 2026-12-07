@@ -101,6 +101,18 @@ test('#962.1: il segno «inaffidabile» viene dalla lista in vigore, col tipo sc
   assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google'], []), []);
 });
 
+test('#1800.1: la politica sui modelli, che Filo legge in chat, dice cosa resta escluso con la propria chiave', () => {
+  require('../../src/shared/transparency.js');
+  const testo = globalThis.SN_TRANSPARENCY.asText('models');
+  const i = testo.search(/Con una tua chiave OpenRouter puoi/);
+  assert.ok(i >= 0, 'il documento parla della chiave propria');
+  const fine = testo.indexOf('\n\n', i);
+  const p = testo.slice(i, fine < 0 ? undefined : fine);
+  assert.doesNotMatch(p, /limiti valgono solo per i crediti|quello che vuoi/i);
+  assert.match(p, /servire male/);
+  assert.match(p, /Solo modelli a pesi aperti/);
+});
+
 test('#1800.1: una voce dell’owner col tipo «Non scritto» resta esclusa anche con la chiave propria', () => {
   const lista = ['Google', 'HostMuto', 'HostStrano'];
   const motivi = [{ name: 'HostMuto', kind: '', note: '' }, { name: 'HostStrano', kind: 'boh' }];
