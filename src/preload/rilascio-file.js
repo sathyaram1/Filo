@@ -16,19 +16,19 @@ const campoFile = (t) => !!t && t.localName === 'input' && String(t.type || '').
 
 // `pronta()`: c'è una chat che lo prende; `consegna(files)`: le dà tutti i file lasciati, e lei dice cosa non entra;
 // `pannello(t)`: il nodo sta nel pannello di Filo, e quello che gli si dà non passa dalla pagina; `nelPannello(e)`: il
-// rilascio di qualcosa che non è un file, consegnato al pannello; `scheda`: `segna(si)` dice agli altri frame della
-// scheda che un gesto è partito o finito, `ascolta(fn)` sente i loro.
+// rilascio di qualcosa che non è un file, consegnato al pannello; `ipc`: il canale col main, che ripete a tutti i frame
+// della scheda un gesto partito o finito (i frame di un altro sito non si parlano).
 // Il drop arriva alla pagina solo se lei ha accettato il passaggio, come in ogni browser (anche sopra una casella:
 // un file non è testo); poi decide il drop, perché una pagina può accettare il passaggio e non prenderlo.
-module.exports = function osservaRilascio(win, { pronta, consegna, pannello = () => false, nelPannello = () => {}, scheda = null }) {
+module.exports = function osservaRilascio(win, { pronta, consegna, pannello = () => false, nelPannello = () => {}, ipc = null }) {
   // '' non è nostro, 'subito' lo prende Filo prima della pagina, 'dopo' solo se la pagina al drop non lo vuole.
   let nostro = '';
   let inAttesa = null;
   // Partito nella scheda resta suo anche col file che Windows aggiunge (#2890), anche fra la pagina e un suo riquadro
   // (#2890.2). Decide da dove parte, non il formato: un'immagine da un altro programma porta lo stesso HTML.
   let partitoQui = false;
-  const segna = (si) => { partitoQui = si; if (scheda) { try { scheda.segna(si); } catch (_) {} } };
-  if (scheda) { try { scheda.ascolta((si) => { partitoQui = si === true; }); } catch (_) {} }
+  const segna = (si) => { partitoQui = si; if (ipc) { try { ipc.send('filo:gesto-trascinamento', si); } catch (_) {} } };
+  if (ipc) { try { ipc.on('filo:gesto-in-scheda', (_e, si) => { partitoQui = si === true; }); } catch (_) {} }
   win.addEventListener('dragstart', (e) => { if (e.isTrusted) segna(true); }, true);
   win.addEventListener('dragend', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
   // Il dragend di un nodo tolto durante il gesto non arriva: un trascinamento finito ridà il mouse alla pagina.
