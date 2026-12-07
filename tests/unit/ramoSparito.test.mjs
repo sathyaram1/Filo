@@ -4,6 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fermataRamoSparito, haltDelRamoSparito, HALT_RAMO_PERSO, readRoleInstructions } from '../../scripts/dispatch.mjs';
 import { leggiDomandaJson } from '../../scripts/domanda.mjs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const require = createRequire(import.meta.url);
+for (const m of ['feedbackTransitions', 'feedbackStatus', 'feedbackAttese', 'domande', 'manageReview']) require(join(ROOT, 'src', 'shared', `${m}.js`));
 
 const BUCKET = { id: '7dWJRZPLbE9STwayOjYB', branch: 'worker/tvMZVn5JQplZAamwmHif-20261207T071138Z', role: 'fixer' };
 const MESSAGGIO = `il branch ${BUCKET.branch} non esiste più (né in locale né su origin)`;
