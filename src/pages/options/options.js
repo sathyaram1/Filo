@@ -216,10 +216,12 @@
     const label = document.createElement('label');
     label.textContent = ModelChain.etichetta(action);
     const adatto = ModelChain.makeValidator(action, regPredefinito);
-    const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain.getValue()); }, {
-      validate: (ref) => { const v = adatto(ref); return v.ok ? partiCoiCrediti(ref) : v; },
+    const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain); }, {
+      // Le regole della chat prima dell'OK (#1698.1): un nome che il registro non ha, e un modello che non partirebbe.
+      validate: (ref) => { const v = adatto(ref); return v.ok ? nomeNoto(ref) : v; },
+      verifica: (ref) => partirebbe(action, ref),
       isKnown: ModelChain.makeKnownCheck(regPredefinito),
-      avvisoDi: (ref) => ModelChain.avvisoHostAudio(action, ref, regPredefinito()[ref]),
+      avvisoDi: (ref) => partirebbe(action, ref).then((v) => (v.ok ? '' : v.frase)),
       costoDi: (ref) => costoPredefinito(action, ref),
       readOptions: opzioniPredefinite,
     });
