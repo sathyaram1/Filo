@@ -188,7 +188,8 @@ test('nessun testo fisso di Filo dà un genere all\'utente (#2817)', () => {
     }
   }
   for (const [dove, rel, t] of DAI_SORGENTI) {
-    if (!PAROLE_DELL_UTENTE.test(t)) metti(dove, (A_FILO[rel] || []).reduce((x, frase) => x.split(frase).join(' '), t));
+    const ammesse = [...(A_FILO[rel] || []), ...(ALTRO_SOGGETTO[rel] || [])];
+    if (!PAROLE_DELL_UTENTE.test(t)) metti(dove, ammesse.reduce((x, frase) => x.split(frase).join(' '), t));
   }
   const P = globalThis.SN_PREF;
   for (const k of ['siti_fidati_cookie', 'siti_con_accesso']) {
