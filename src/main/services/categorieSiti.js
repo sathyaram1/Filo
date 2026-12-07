@@ -52,7 +52,7 @@ function attive() {
 // Il verdetto vale sul sito dell'«Apri comunque», un conto solo: www.x.it e cdn.x.it sono x.it, un blog è suo.
 function sitoDi(host) {
   const h = String(host || '').toLowerCase().replace(/\.+$/, '');
-  try { return require('./siteBlock').sitoDi(`http://${h}/`) || h; } catch (_) { return h; }
+  try { return require('./siteBlock').sitoDellHost(h) || h; } catch (_) { return h; }
 }
 
 // Il confronto «host o suo sottodominio» è quello del blocco dei siti: una regola sola per i due elenchi.
