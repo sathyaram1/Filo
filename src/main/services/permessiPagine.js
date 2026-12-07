@@ -399,6 +399,13 @@ function seguiGesti(wc) {
   } catch (_) {}
 }
 
+// Il gesto resta alla pagina dove è nato, anche quello per Filo: quella d'arrivo non lo eredita, né col segno (#1822.1).
+function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
+  if (!ereditato) wc._filoGestoAlle = 0;
+  wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
+  wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+}
+
 function gestoRecente(wc) {
   return gestoEntro(wc, GESTO_MS);
 }
