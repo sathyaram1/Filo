@@ -1047,6 +1047,12 @@ function stessoSito(a, b) {
   try { return hostDi(a) === hostDi(b); } catch (_) { return true; }
 }
 
+// Chi ha chiesto una navigazione: l'indirizzo del documento che l'ha avviata, '' se l'ha chiesta Filo dal main (barra,
+// avanti e indietro, ricarica). L'unica lettura del segnale, anche per chi segue una scheda (#1806.1).
+function avviataDa(details) {
+  try { return String((details && details.initiator && details.initiator.url) || ''); } catch (_) { return ''; }
+}
+
 // Un clic o un tasto vero sul documento che la scheda mostra adesso, in un riquadro compreso.
 function gestoSulDocumento(tab, wc) {
   return Permessi.gestoRecente(wc) || (tab._sbGestoDoc > 0 && Date.now() - tab._sbGestoDoc < Permessi.GESTO_MS);
