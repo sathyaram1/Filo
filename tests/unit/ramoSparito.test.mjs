@@ -38,6 +38,12 @@ test('fermata registrata: halt «ramo_perso», che si rilascia senza guasto', ()
   assert.notEqual(readRoleInstructions('halt', { caso: HALT_RAMO_PERSO }), readRoleInstructions('halt', { caso: 'permanent' }));
 });
 
+test('in Gestione la fermata del ramo sparito aspetta la sua domanda e dice cosa è successo', () => {
+  const fb = { status: 'design', statusReason: 'branch', domandaId: 'D-41' };
+  assert.equal(globalThis.SN_DOMANDE.domandaCheAspetta(fb), 'D-41', 'lo stesso conto del server (#2193.1)');
+  assert.match(globalThis.SN_MANAGE_REVIEW.judgesNote(fb).text, /lavoro già fatto non si trova più/);
+});
+
 test('fermata rifiutata: resta un guasto, e il rifiuto del server sta nel messaggio che arriva al feedback', () => {
   const rifiuto = { outcome: 'refused', reason: 'fermata_senza_domanda', detail: 'una fermata («branch») senza la tua domanda non parte: "x" $y' };
   const h = haltDelRamoSparito(rifiuto, MESSAGGIO);
