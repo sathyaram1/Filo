@@ -113,7 +113,7 @@ test('la pillola resta quanto dice la durata in Preferenze', async ({ app, openT
   expect(corta, 'con un secondo va via prima dei tre di serie').toBeLessThan(2900);
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.setContentFullscreen(false));
-  await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
+  await uscito(app, page);
   await durata(app, 7000);
   await aSchermoPieno(app);
   const dal2 = Date.now();
