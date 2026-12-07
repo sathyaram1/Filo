@@ -149,32 +149,47 @@ export function esitoDelCaso(titolo, senza, con) {
 }
 
 /**
- * La prova di un repo: { base, punta, casi: [{ file, caso, senza, con }], verdiSenza, nonVerdiCon }.
- * `prove`: le regole del repo; `moduli`: le cartelle di dipendenze da collegare; `cwdRel`: dove si lanciano le prove
- * (la cartella delle functions nel server). `corri` è iniettabile per i test.
+ * Un caso verde senza il lavoro ma coi moduli di prova del ramo, riprovato coi moduli di main (`stretto`): se lì è rosso
+ * il lavoro sta nei moduli, e il caso vale rosso; se no resta verde, con l'esito stretto accanto. PURA.
+ */
+export function esitoCoiModuli(caso, stretto) {
+  if (caso.senza !== 'verde') return caso;
+  return stretto === 'rosso' ? { ...caso, senza: 'rosso', coiModuliDelRamo: 'verde' } : { ...caso, coiModuliDiMain: stretto };
+}
+
+/**
+ * La prova di un repo: { base, punta, casi: [{ file, caso, senza, con, coiModuliDelRamo?, coiModuliDiMain? }], moduli,
+ * verdiSenza, nonVerdiCon }. `prove`: le regole del repo; `moduli`: le cartelle di dipendenze da collegare; `cwdRel`: dove
+ * si lanciano le prove (la cartella delle functions nel server). `corri` è iniettabile per i test.
+ * Senza il lavoro le prove sono quelle della punta, e anche i moduli di prova: un nuovo spec trova gli aiutanti che usa.
+ * Un caso verde lì si riprova coi moduli di main, perché il lavoro può stare proprio in un modulo (#2946).
  */
 export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', corri = corriFile, log = () => {} } = {}) {
   const voci = testNuoviDelRamo(root, base, head, { prove });
+  const file = voci.length ? fileDiProvaDelRamo(root, base, head, { prove }) : { prove: [], moduli: [] };
   const casi = [];
   if (voci.length) {
-    const senza = apriCopia(root, base, { moduli });
+    const senza = copiaSenza(root, base, head, [...file.prove, ...file.moduli], moduli);
     const con = apriCopia(root, head, { moduli });
+    let stretta = null;
     try {
-      for (const f of proveDellaPunta(root, base, head, prove.cartella)) {
-        const dest = join(senza.dir, f);
-        mkdirSync(dirname(dest), { recursive: true });
-        writeFileSync(dest, execFileSync('git', ['show', `${head}:${f}`], { cwd: root, maxBuffer: 1 << 28 }));
-      }
       for (const v of voci) {
         log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, senza il lavoro e con`);
         const s = corri(senza.dir, v, { cwdRel });
         const c = corri(con.dir, v, { cwdRel });
-        for (const t of v.casi) casi.push({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) });
+        let questi = v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
+        if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
+          log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
+          stretta = stretta || copiaSenza(root, base, head, file.prove, moduli);
+          const st = corri(stretta.dir, v, { cwdRel });
+          questi = questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
+        }
+        casi.push(...questi);
       }
-    } finally { senza.chiudi(); con.chiudi(); }
+    } finally { senza.chiudi(); con.chiudi(); if (stretta) stretta.chiudi(); }
   }
   return {
-    versione: VERSIONE, base, punta: head, casi,
+    versione: VERSIONE, base, punta: head, casi, moduli: file.moduli,
     verdiSenza: casi.filter((c) => c.senza === 'verde').length,
     nonVerdiCon: casi.filter((c) => c.con !== 'verde').length,
   };
