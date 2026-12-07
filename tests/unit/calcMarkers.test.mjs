@@ -270,5 +270,22 @@ test('una conversione coi cambi di riserva lo dice accanto al risultato', () => 
   // Una somma di euro non usa cambi, e coi cambi del giorno non si dice niente.
   assert.equal(risolvi('[[calc: 10+5 | eur]] €', stima), '15,00 €');
   assert.equal(risolvi('[[calc: 3000/92 | eur]] €'), '32,61 €');
-  assert.ok(!risolvi('[[calc: 3*1.609]] km', stima).includes('cambio'));
+  assert.ok(!risolvi('[[calc: 3*1.6093]] km', stima).includes('cambio'));
+  // Da euro a un'altra valuta e fra due valute: il tasso c'è, è una conversione.
+  assert.equal(risolvi('50 € sono [[calc: 50*92 | valuta]] INR', stima), '50 € sono 4.600,00 INR (stima, cambio non aggiornato)');
+  assert.equal(risolvi('[[calc: 100/1.08*92 | valuta]] INR', stima), '8.518,52 INR (stima, cambio non aggiornato)');
+});
+
+// #1801.1 — con i cambi di riserva ogni prezzo moltiplicato o diviso diventava «stima, cambio non aggiornato»:
+// un conto in euro che non usa nessun cambio è esatto, e non si dichiara stima.
+test('un conto in euro che non usa un cambio non è una stima', () => {
+  const stima = { cambiStimati: [92, 1.08, 149.7, 4.0215] };
+  assert.equal(risolvi('Tre biglietti da 12,50 € fanno [[calc: 3*12.5 | eur]] € in tutto.', stima),
+    'Tre biglietti da 12,50 € fanno 37,50 € in tutto.');
+  assert.equal(risolvi('A testa [[calc: 150/4 | eur]] €', stima), 'A testa 37,50 €');
+  assert.equal(risolvi('Con l\'IVA [[calc: 100*1.22 | eur]] €', stima), 'Con l\'IVA 122,00 €');
+  assert.equal(risolvi('[[calc: 3*12.5]] €', { ...stima, streaming: true }), '37,50 €');
+  // Senza tassi (cambi del giorno, o un vecchio `true`) nessuna nota.
+  assert.equal(risolvi('[[calc: 3000/92 | eur]] €', { cambiStimati: [] }), '32,61 €');
+  assert.equal(risolvi('[[calc: 3000/92 | eur]] €', { cambiStimati: true }), '32,61 €');
 });
