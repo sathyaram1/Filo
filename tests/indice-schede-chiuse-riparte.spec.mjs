@@ -120,6 +120,6 @@ test('la privacy dell\'account esclude i servizi del modello dell\'indice: l\'av
   });
   await expect.poll(() => home.evaluate(() => window.__avvisi.join('|')), { timeout: 15_000 }).toMatch(/privacy del tuo account OpenRouter/);
   const avvisi = await home.evaluate(() => window.__avvisi.join('|'));
-  expect(avvisi).not.toMatch(/non è più disponibile|non esiste più/);
+  expect(avvisi).not.toMatch(/modello che non esiste|non è più disponibile/);
   expect(avvisi).toContain('Intanto le schede chiuse si cercano per parole.');
 });
