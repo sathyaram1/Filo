@@ -224,8 +224,7 @@
 
   // Le schede che aspettano seguono §3.7 (priorità, gruppo, età); le chiuse vanno dalla più recente. In smistamento
   // l'ordine è lo stesso ma senza gruppi: lì non si risponde, e un gruppo serve a rispondere insieme.
-  function blocchi(tab) {
-    const mie = diScheda(tab);
+  function blocchiPredefiniti(tab, mie) {
     if (CHIUSE.includes(tab)) {
       const t = (d) => Number(d.modificataIl) || Number(d.creataIl) || 0;
       return mie.slice().sort((a, b) => (t(b) - t(a)) || ((b.numero || 0) - (a.numero || 0)))
