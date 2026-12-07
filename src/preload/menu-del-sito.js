@@ -76,21 +76,55 @@ function sorgenteSonda(nome) {
     } catch (e) {}
     return false;
   }
-  // Sul tasto destro annulla il menu del browser: un registratore di sessione guarda e basta.
+  var ANNULLA = /preventDefault|returnValue|return\\s*(?:false|!1)\\b/;
+  // Chi smista per tipo passa il tasto destro a un metodo dell'oggetto che ascolta (handleEvent) o a cui è legato (bind):
+  // conta il metodo col tasto destro nel nome, se annulla il menu del browser.
+  function metodoSulTastoDestro(o) {
+    var visti = 0;
+    for (var p = o, giri = 0; p && p !== Object.prototype && p !== Function.prototype && giri < 8; p = protoDi(p), giri++) {
+      var ns = nomiDi(p);
+      for (var i = 0; i < ns.length && visti < 400; i++, visti++) {
+        if (!/context_?menu|right_?click/i.test(ns[i])) continue;
+        var d = descrittore(p, ns[i]);
+        if (d && typeof d.value === 'function' && ANNULLA.test(testoDi(d.value))) return true;
+      }
+    }
+    return false;
+  }
+  // Sul tasto destro annulla il menu del browser: un registratore di sessione guarda e basta. Lo dice cosa fa il gestore
+  // col tasto destro (il suo testo, o il metodo a cui lo passa), mai quanti eventi ascolta.
   function annullaIlMenu(t, f) {
     if (libreriaSulTastoDestro(t, f)) return true;
-    var s = testoDi(f);
-    return /contextmenu/i.test(s) && /preventDefault|returnValue|return\\s*(?:false|!1)\\b/.test(s);
+    try {
+      var g = f, su = f && typeof f === 'object' ? f : null;
+      for (var i = 0; i < 4; i++) {
+        var l = legati.get(g);
+        if (!l) break;
+        g = l.f;
+        if (!su) su = l.su;
+      }
+      var s = testoDi(g);
+      if (/contextmenu/i.test(s) && ANNULLA.test(s)) return true;
+      return !!su && metodoSulTastoDestro(su);
+    } catch (e) { return false; }
   }
-  // Il tipo di un punto: tag e classi suoi e del contenitore (le righe di una posta, i paragrafi di un messaggio).
+  // Il tipo di un punto: il suo cammino fino al body (tag e classi, e gli id dei contenitori). Le righe di un elenco e il
+  // testo di un messaggio fatti allo stesso modo restano diversi se stanno in contenitori diversi (#1707.1).
   function tipoDi(el) {
-    function uno(x) {
-      if (!x || x.nodeType !== 1) return '';
-      var c = '';
+    function uno(x, conId) {
+      var c = '', id = '';
       try { c = typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
-      return x.localName + (c ? '.' + c : '');
+      try { id = conId && typeof x.id === 'string' && x.id ? '#' + x.id : ''; } catch (e) {}
+      return x.localName + id + (c ? '.' + c : '');
     }
-    return uno(el) + '<' + uno(el.parentNode);
+    var parti = [];
+    for (var x = el, i = 0; x && x.nodeType === 1 && i < 64; i++) {
+      parti.push(uno(x, i > 0));
+      if (DOC && x === DOC.body) break;
+      var su = x.parentNode;
+      x = su && su.nodeType === 11 ? su.host : su;
+    }
+    return parti.join('<');
   }
   function segnaFallito(nodo, punto) {
     if (!punto || typeof punto !== 'object') return;
