@@ -239,7 +239,9 @@
       skip();
       if (i !== s.length) return { ok: false };
       if (!Number.isFinite(value)) return { ok: false };
-      return { ok: true, value, normalized: s, numeri };
+      // Chi converte in euro divide per il tasso: il numero subito dopo una «/» (#1801.2).
+      const divisori = [...s.matchAll(/\/[\s(+-]*#(\d+)/g)].map((m) => numeri[Number(m[1])]);
+      return { ok: true, value, normalized: s, numeri, divisori };
     } catch (_) {
       return { ok: false };
     }
