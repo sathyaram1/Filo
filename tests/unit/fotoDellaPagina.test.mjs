@@ -24,9 +24,12 @@ const daScheda = (id, over = {}) => {
   return { tab: { id }, win, wc: win._filoTabs.tabs.find((t) => t.id === id).view.webContents, frame: PRINCIPALE, ...over };
 };
 
-function popup({ visibile = true, ridotto = false } = {}) {
+function popup({ visibile = true, ridotto = false, attivo = true } = {}) {
   const wc = { nome: 'popup' };
-  return { tab: null, wc, frame: PRINCIPALE, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotto, webContents: wc } };
+  return {
+    tab: null, wc, frame: PRINCIPALE,
+    win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotto, isFocused: () => attivo, webContents: wc },
+  };
 }
 
 test('la scheda in vista fotografa sé stessa, e la barra sopra di lei', () => {
