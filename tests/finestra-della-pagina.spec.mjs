@@ -346,17 +346,20 @@ test('un pulsante vero dentro il riquadro di «paga», che non paga, lascia il p
 
 // Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.
 const icona = '<svg id="i" width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="#555"/></svg>';
-for (const [forma, attributi] of [
-  ['riconosciuto solo dalla manina', 'style="cursor:pointer"'],
-  ['raggiungibile col tasto Tab', 'tabindex="0"'],
-]) {
-  test(`«paga» scritto come una parola con l'icona, ${forma}, premuto sull'icona e poi sulla parola riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
-    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
-    const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}<span id="a" ${attributi}>${icona} <span id="s">paga</span></span>${testo}
-      <script>document.getElementById('a').addEventListener('click', paga)</script>`));
-    await dueVolte(app, page, 'PAGAMENTO', { primo: '#i', secondo: '#s' });
-  });
+async function parolaConIcona(app, openTab, testServer, attributi) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}<span id="a" ${attributi}>${icona} <span id="s">paga</span></span>${testo}
+    <script>document.getElementById('a').addEventListener('click', paga)</script>`));
+  await dueVolte(app, page, 'PAGAMENTO', { primo: '#i', secondo: '#s' });
 }
+
+test('«paga» scritto come una parola con l\'icona, riconosciuto solo dalla manina, premuto sull\'icona e poi sulla parola riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await parolaConIcona(app, openTab, testServer, 'style="cursor:pointer"');
+});
+
+test('«paga» scritto come una parola con l\'icona, raggiungibile col tasto Tab, premuto sull\'icona e poi sulla parola riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await parolaConIcona(app, openTab, testServer, 'tabindex="0"');
+});
 
 // Dentro un riquadro: il pagamento incorporato apre la finestra del suo sito, o quella di un altro.
 async function dalRiquadro(app, openTab, testServer, suoSito) {
