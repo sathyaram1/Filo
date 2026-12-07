@@ -467,10 +467,6 @@ function attivazioneDiFilo(wc) {
   return Math.max(wc._filoGestoVeroAlle || 0, wc._filoGestoFinestraAlle || 0) <= t;
 }
 
-function clicDiFiloInCorso(wc) {
-  return Boolean(wc && wc._filoClicDiFiloFino && Date.now() < wc._filoClicDiFiloFino);
-}
-
 function gestoSullaScheda(wc) {
   const t = (wc && wc._filoGestoFinestraAlle) || 0;
   return t && Date.now() - t < GESTO_MS ? t : 0;
