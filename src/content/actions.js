@@ -244,7 +244,7 @@
         }
         return;
       }
-      if (targetKind !== 'ce') {
+      if (targetKind !== 'ce' && targetKind !== 'sigillato') {
         // Nessun target editabile valido per un'immagine.
         Popup.toastErrore('toast_cannot_paste_image');
         return;
