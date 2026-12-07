@@ -320,7 +320,8 @@ test('#1813.1: la finestrella d\'accesso aperta sul sito di «Apri comunque» lo
   await fin.click('#via');
   await expect.poll(() => finestrelle(app), { timeout: 6000 }).toEqual([fuori]);
   const fermati = await contaAvvisi(app);
-  await (await paginaSu(app, fuori)).click('#r');
+  // Il clic dello script: quello di Playwright aspetterebbe per sempre la navigazione fermata.
+  await (await paginaSu(app, fuori)).evaluate(() => document.getElementById('r').click());
   await expect.poll(async () => (await fermati()).length, { timeout: 6000 }).toBeGreaterThan(0);
   expect(rete.colpi('blocked.test', '/ritorno')).toBe(0);
   expect(await finestrelle(app)).toEqual([fuori]);
