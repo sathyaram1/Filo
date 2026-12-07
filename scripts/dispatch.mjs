@@ -1559,6 +1559,17 @@ export function fermataRamoSparito(bucket, messaggio) {
   };
 }
 
+/**
+ * Il halt dopo la fermata del ramo sparito: registrata non è un guasto (il lavoro aspetta l'owner); non registrata lo è,
+ * e il perché del rifiuto entra nel messaggio del guasto, che arriva al feedback e al manutentore (#2960). PURA.
+ */
+export function haltDelRamoSparito(esito, messaggio) {
+  const riga = `${messaggio} ${esitoDelPassaggio(esito, 'design')}`;
+  return esito && esito.outcome === 'ok'
+    ? { kind: HALT_RAMO_PERSO, message: String(messaggio), riga }
+    : { kind: 'permanent', message: rigaPerGuasto(riga, 480), riga };
+}
+
 /** Una consegna di `--record-*` non registrata per un guasto, con l'istruzione sola dei casi che ce l'hanno. PURA. */
 export function consegnaNonRegistrata(cosa, sent) {
   return { rejected: true, serverDown: true, message: testoGuasto(cosa, sent), sospesa: (sent && sent.sospesa) || '' };
