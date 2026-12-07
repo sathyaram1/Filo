@@ -72,13 +72,6 @@ export function proveCheDipendono(testi, cambiati) {
   return { prove: Object.keys(via), via };
 }
 
-/** Dove una prova tolta torna a vivere per il rilancio. PURA. */
-export function percorsoRipristino(prova, etichetta) {
-  const parti = String(prova).split('/');
-  parti[2] = `${PREFISSO_RIPRISTINO}${parti[2]}-${etichetta}`;
-  return parti.join('/');
-}
-
 const nomeAiuto = (x) => (x.startsWith(PROVE_GIRO) ? x.split('/').slice(3).join('/') : x);
 
 /**
