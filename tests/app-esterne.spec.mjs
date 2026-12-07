@@ -149,7 +149,6 @@ test('un «Partecipa» dentro il riquadro di un altro sito (il widget di un cale
   expect(await esterni(app)).toEqual([ZOOM, ZOOM]);
 
   // Il tasto destro sulla scheda mostra le due scelte, quella del widget col suo nome, e toglie quella sola.
-  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'sito-pubblico.test · Apertura di Zoom: consentita'));
   expect(voci.map((x) => x.testo)).toContain('Apertura di Zoom: negata');
