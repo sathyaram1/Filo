@@ -14,7 +14,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 globalThis.self = globalThis;
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'filoMemory.js'));
-require(join(ROOT, 'src', 'shared', 'storage.js'));
 const M = require(join(ROOT, 'src', 'main', 'services', 'suoneriaMigrazione.js'));
 const { mergeImportedData, regolaImport } = require(join(ROOT, 'src', 'main', 'services', 'exportData.js'));
 const C = globalThis.SN_CONST;
