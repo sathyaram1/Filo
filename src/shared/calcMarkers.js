@@ -312,15 +312,17 @@
   // A dire che quel numero è un prezzo dev'essere chi ORDINA il conto: il
   // marker porta l'unità dopo una barra, [[calc: 3000/109.3 | eur]]. Leggerlo
   // dalle parole intorno chiude un modo di scrivere la frase per volta (#724).
-  const UNITA_VALUTA = new Set(['eur', 'euro', '€', 'valuta']);
+  // Un conto che converte lo dichiara con la valuta di partenza, [[calc: 3000/92.4 | eur da INR]]: a dire che un
+  // cambio c'è è chi lo usa, non quanto un numero del conto somiglia a un tasso (#1801.2).
+  const UNITA_RE = /^(\S*)(?:\s+da\s+(\S+))?$/i;
 
   function separaUnita(raw) {
     const i = String(raw).lastIndexOf('|');
     if (i < 0) return { espr: raw, valuta: false };
-    const unita = raw.slice(i + 1).trim().toLowerCase();
-    return { espr: raw.slice(0, i).trim(), valuta: UNITA_VALUTA.has(unita), euro: unita !== 'valuta' };
+    const [, unita = '', da] = raw.slice(i + 1).trim().match(UNITA_RE) || [];
+    const euro = UNITA_EURO_RE.test(unita);
+    return { espr: raw.slice(0, i).trim(), valuta: euro || /^valuta$/i.test(unita), euro, cambio: !!da };
   }
-  const EURO_RE = /€|\beur[oi]?\b/i;
 
   // ----------------------------------------------------------------
   // Sostituisce i marker [[calc: <espressione>]] emessi dall'LLM
