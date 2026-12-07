@@ -79,6 +79,16 @@ test.describe('finestrella', () => {
     expect(await schede(app)).toEqual(prima);
   });
 
+  test('Ctrl, Ctrl, F dal menu di Filo nella finestrella non manda a schermo intero la finestra dietro, come F11', async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    await preparaFinestrella(app, shell, openTab, testServer);
+    await expect.poll(() => premi(app, ['tocco', 'tocco', ['F']], 'strato'), { timeout: 10000 }).toBe(true);
+    await new Promise((r) => setTimeout(r, 3000));
+    const pieni = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs && (w.isFullScreen() || w._filoTabs.contentFullscreen || w._filoTabs._contentFullscreen))
+      .map((w) => (w._filoIncognito ? 'incognito' : 'normale')));
+    expect(pieni).toEqual([]);
+  });
+
   test('Alt+H dal menu di Filo nella finestrella apre l\'Aiuto nella finestra incognito', async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
     await preparaFinestrella(app, shell, openTab, testServer);
