@@ -81,6 +81,29 @@ test('E sito già in lista col blocco spento: il menu della scheda', async ({ ap
   console.log('SCHEDA E', JSON.stringify(await schedaSu(app, 'sito.test')));
 });
 
+test('F riquadro incorporato: la pagina scorre fra tasto destro e scelta', async ({ app, shell, rete }) => {
+  rete.pagina('sito.test', '/b1', '<body style="margin:0;background:#fc0"><h2 id="ad">Primo annuncio</h2></body>');
+  rete.pagina('sito.test', '/b2', '<body style="margin:0;background:#9cf"><h2 id="ad">Video del giorno</h2></body>');
+  const url = rete.pagina('sito.test', '/gs', `<h1>TITOLO</h1><iframe id="f1" src="/b1" width="400" height="150"></iframe>
+    <p style="height:20px">x</p><iframe id="f2" src="/b2" width="400" height="150"></iframe><p style="height:2000px">fine</p>`);
+  await apri(app, shell, url);
+  const tab = await paginaSu(app, url);
+  await pronta(tab);
+  let f = null;
+  await expect.poll(() => Boolean(f = tab.frames().find((x) => x.url().endsWith('sito.test/b1'))), { timeout: 8000 }).toBe(true);
+  await f.locator('#ad').waitFor();
+  await f.locator('#ad').click({ button: 'right' });
+  const menu = menuDi(f);
+  await menu.locator('.sn-menu-griglia .sn-menu-row-overflow').first().click();
+  await tab.mouse.wheel(0, 170);
+  await tab.waitForTimeout(600);
+  console.log('SCROLL F', await tab.evaluate(() => scrollY));
+  try { await menu.scegli('Nascondi questo riquadro'); } catch (e) { console.log('MENU F chiuso', String(e).slice(0, 200)); }
+  await tab.waitForTimeout(1500);
+  console.log('VOCI F', JSON.stringify((await impostazioni(app)).riquadriNascosti));
+  console.log('NASCOSTI F', JSON.stringify(await tab.evaluate(() => ['f1', 'f2'].map((i) => getComputedStyle(document.getElementById(i)).display))));
+});
+
 test('D Blocca questo sito su un indirizzo numerico', async ({ app, shell, rete, avvisi }) => {
   rete.pagina('127.0.0.1', '/ip', '<h1>LOCALE</h1>');
   const url = `http://127.0.0.1:${rete.port}/ip`;
