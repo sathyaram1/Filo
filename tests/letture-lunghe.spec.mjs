@@ -263,3 +263,30 @@ test('un PDF dal disco oltre il tetto: si legge il seguito, e oltre la fine il m
   expect(await ultimaRichiesta(app)).toContain(`[Documento "bilancio.pdf": è lungo ${totale} caratteri, e dal carattere ${totale} `
     + 'non c\'è altro da leggere: il documento finisce prima.]');
 });
+
+// #2885.2 — il seguito di un file dell'Editor già letto fino in fondo: il modello sa che è finito, non riceve un pezzo vuoto.
+test('il seguito di un file dell\'Editor già letto fino in fondo: il modello sa che il file è finito', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const testo = `MARCHIO_ALFA ${Array.from({ length: 40 }, (_, i) => `Paragrafo ${i} della tesi sul bilancio del comune.`).join(' ')}`;
+  await fileDellEditor(app, 'tesi-2', testo);
+  await modello(app, {
+    posto: 900000,
+    piani: [
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-2' } }] }, { finale: 'TESI LETTA' },
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-2', da: testo.length } }] }, { finale: 'SEGUITO_FINITO' },
+    ],
+  });
+  await chiedi(page, 'leggi la mia tesi');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'TESI LETTA' })).toBeVisible({ timeout: 40_000 });
+  expect(await ultimaRichiesta(app)).toContain('[Contenuto completo del file tesi-2]');
+
+  await chiedi(page, 'leggimi il seguito');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'SEGUITO_FINITO' });
+  await expect(bolla).toBeVisible({ timeout: 40_000 });
+  await expect(bolla).not.toContainText('Il documento è lungo');
+  const ultima = await ultimaRichiesta(app);
+  expect(ultima).toContain(`[File dell'Editor tesi-2: è lungo ${testo.length} caratteri, e dal carattere ${testo.length} `
+    + 'non c\'è altro da leggere: il file finisce prima.]');
+  expect(ultima).not.toContain('(vuoto)');
+});
