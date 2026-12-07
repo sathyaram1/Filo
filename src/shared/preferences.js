@@ -270,8 +270,9 @@
           const resto = testo.slice(idx + sep.length).trim();
           const fs = f.f ? [f.f] : f.famiglia.funzioni;
           const corto = (x) => (x.nome.startsWith(`${f.famiglia.nome} — `) ? x.nome.slice(f.famiglia.nome.length + 3) : x.nome);
-          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${fs.map(corto).join(', ')}`;
-          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nome };
+          const nomi = f.f ? [f.f.nome] : fs.map(corto);
+          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${nomi.join(', ')}`;
+          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nomi, nome };
           const pr = pianoChiave(resto);
           if (DI_SERIE.test(pr.replace(/^quell[oa]\s+/, '')) || TORNA_AL_PREDEFINITO.test(pr) || VOCE_AUTOMATICA.test(pr)) {
             return { ...base, refs: [], diSerie: true };
