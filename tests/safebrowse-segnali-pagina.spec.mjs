@@ -526,11 +526,13 @@ test('il clic che Filo dà da sé sul «Salta» di una pubblicità non rende vol
   const box = await (await p.$('#b')).boundingBox();
   // Come il «Salta» automatico (services/adSkip.js): Filo segna il clic come suo e lo manda come input vero.
   await app.evaluate(({ BrowserWindow }, pt) => {
+    const rq = process.mainModule.require;
+    const Permessi = rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js'));
     for (const w of BrowserWindow.getAllWindows()) {
       for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
         const wc = t.view.webContents;
         if (!/salta-pubblicita/.test(wc.getURL())) continue;
-        wc._filoClicDiFiloFino = Date.now() + 1500;
+        Permessi.clicDiFilo(wc, [pt]);
         wc.sendInputEvent({ type: 'mouseMove', x: pt.x, y: pt.y });
         wc.sendInputEvent({ type: 'mouseDown', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
         wc.sendInputEvent({ type: 'mouseUp', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
