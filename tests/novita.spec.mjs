@@ -236,20 +236,21 @@ test('«Riga copiata» resta quanto dice il campo della durata in Preferenze', a
   const page = await apriNovita(openTab);
   await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8_000 });
   await expect.poll(() => page.evaluate(() => window.SN_AVVISI.durata(2200))).toBe(4400);
-  await riga(page, 'Le novità si cercano').click({ button: 'right' });
-  await menuDi(page).scegli('Copia il testo');
-  // Misurata nella pagina: un poll da fuori arriva fino a un secondo in ritardo.
+  // Misurata nella pagina, dal primo fotogramma con la conferma: un poll da fuori arriva fino a un secondo in ritardo.
   const misura = page.evaluate(() => new Promise((fatto) => {
-    const t0 = performance.now();
+    let t0 = null;
     const guarda = () => {
       const el = document.getElementById('nv-flash');
-      if (el && el.textContent === 'Riga copiata' && el.style.opacity === '0') { fatto(performance.now() - t0); return; }
+      const scritta = el && el.textContent === 'Riga copiata';
+      if (scritta && t0 === null) t0 = performance.now();
+      if (scritta && t0 !== null && el.style.opacity === '0' && el.style.pointerEvents === 'none') { fatto(performance.now() - t0); return; }
       requestAnimationFrame(guarda);
     };
     requestAnimationFrame(guarda);
   }));
-  await page.mouse.move(2, 2);
+  await riga(page, 'Le novità si cercano').click({ button: 'right' });
   await menuDi(page).scegli('Copia il testo');
+  await page.mouse.move(2, 2);
   await expect(page.locator('#nv-flash')).toHaveText('Riga copiata');
   const durata = await misura;
   expect(durata, 'non i 3,2 s del tempo che la pagina si sceglieva da sola').toBeGreaterThan(3800);
