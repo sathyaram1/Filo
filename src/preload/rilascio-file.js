@@ -16,20 +16,25 @@ const campoFile = (t) => !!t && t.localName === 'input' && String(t.type || '').
 
 // `pronta()`: c'è una chat che lo prende; `consegna(files)`: le dà tutti i file lasciati, e lei dice cosa non entra;
 // `pannello(t)`: il nodo sta nel pannello di Filo, e quello che gli si dà non passa dalla pagina; `nelPannello(e)`: il
-// rilascio di qualcosa che non è un file, consegnato al pannello.
+// rilascio di qualcosa che non è un file, consegnato al pannello; `scheda`: `segna(si)` dice agli altri frame della
+// scheda che un gesto è partito o finito, `ascolta(fn)` sente i loro.
 // Il drop arriva alla pagina solo se lei ha accettato il passaggio, come in ogni browser (anche sopra una casella:
 // un file non è testo); poi decide il drop, perché una pagina può accettare il passaggio e non prenderlo.
-module.exports = function osservaRilascio(win, { pronta, consegna, pannello = () => false, nelPannello = () => {} }) {
+module.exports = function osservaRilascio(win, { pronta, consegna, pannello = () => false, nelPannello = () => {}, scheda = null }) {
   // '' non è nostro, 'subito' lo prende Filo prima della pagina, 'dopo' solo se la pagina al drop non lo vuole.
   let nostro = '';
   let inAttesa = null;
-  // Partito in questo documento resta suo anche col file che Windows aggiunge (#2890). Decide da dove parte, non il
-  // formato: un'immagine da un altro programma porta lo stesso HTML, e un gioco può riscrivere i dati al via.
+  // Partito nella scheda resta suo anche col file che Windows aggiunge (#2890), anche fra la pagina e un suo riquadro
+  // (#2890.2). Decide da dove parte, non il formato: un'immagine da un altro programma porta lo stesso HTML.
   let partitoQui = false;
-  win.addEventListener('dragstart', (e) => { if (e.isTrusted) partitoQui = true; }, true);
-  win.addEventListener('dragend', () => { partitoQui = false; }, true);
-  // Il dragend di un nodo tolto durante il gesto non arriva qui: un trascinamento finito ridà il mouse alla pagina.
-  win.addEventListener('mousemove', () => { partitoQui = false; }, true);
+  const segna = (si) => { partitoQui = si; if (scheda) { try { scheda.segna(si); } catch (_) {} } };
+  if (scheda) { try { scheda.ascolta((si) => { partitoQui = si === true; }); } catch (_) {} }
+  win.addEventListener('dragstart', (e) => { if (e.isTrusted) segna(true); }, true);
+  win.addEventListener('dragend', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
+  // Il dragend di un nodo tolto durante il gesto non arriva: un trascinamento finito ridà il mouse alla pagina.
+  win.addEventListener('mousemove', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
+  // Il segno partito da un altro frame può arrivare dopo il passaggio: al rilascio vale ancora.
+  const allaChat = (e) => { if (partitoQui) e.preventDefault(); else prendi(e); };
   const delPannello = (e) => { try { return !!pannello(bersaglio(e)); } catch (_) { return false; } };
   // Nessuno ha accettato il passaggio: lo accetta Filo, e il drop la pagina non lo vede.
   const dopoLaPagina = (e) => {
