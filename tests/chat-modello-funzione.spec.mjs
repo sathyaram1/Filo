@@ -106,7 +106,7 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
   const { testo, t0 } = await conferma(chat);
   expect(testo).toMatch(/Modello per «Mazzi: chat di ricerca carte, parere su una carta, etichette automatiche, filtro dei risultati di ricerca»/);
   // I Mazzi girano su due catene: «Adesso» le dice tutte e due, e nessun confronto prende la prima per tutte (#1804.1).
-  expect(testo).toMatch(/Adesso:\s*chat di ricerca carte, parere su una carta: deepseek, ripiego gemma \(nella tua configurazione\); etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma-lite \(nella tua configurazione\)/);
+  expect(testo).toMatch(/Adesso:\s*chat di ricerca carte, parere su una carta: deepseek, ripiego gemma; etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma-lite \(nella tua configurazione\)/);
   expect(testo).not.toMatch(/quello che usa adesso/);
   await expect.poll(async () => { const s = await impostazioni(app); return mazzi.map((a) => s.models[a]); }, { timeout: 8_000 }).toEqual(mazzi.map(() => 'claude'));
   // L'attesa si misura: dal sì al cambio salvato.
