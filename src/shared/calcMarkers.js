@@ -370,7 +370,7 @@
     const tassi = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
       .filter((t) => Number.isFinite(t) && t > 0);
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
-      const { espr, valuta: dichiarata, euro } = separaUnita(raw);
+      const { espr, valuta: dichiarata, euro, cambio } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
       // In streaming la valuta arriva un pezzo DOPO il marker: finché dietro
       // non c'è niente non si sa se il risultato è un prezzo, e un numero a
