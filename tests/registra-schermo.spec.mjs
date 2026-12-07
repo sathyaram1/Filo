@@ -472,8 +472,17 @@ test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richie
     globalThis.__richieste = 0;
     globalThis.__reg._perProve.sistema({
       selettore: 'wayland',
-      // Il selettore vero: qui (X) torna l'elenco, e se ne prende il primo come farebbe quello di Wayland.
-      dalSelettore: () => { globalThis.__richieste++; return F.dalSelettore(); },
+      // Il selettore vero: qui (X) torna l'elenco, e se ne prende il primo come farebbe quello di Wayland. X a volte
+      // risponde a vuoto (#778.1): qui si richiede, dove l'utente sceglierebbe.
+      dalSelettore: async () => {
+        globalThis.__richieste++;
+        for (let i = 0; i < 4; i++) {
+          const f = await F.dalSelettore();
+          if (f) return f;
+          await new Promise((ok) => setTimeout(ok, 500));
+        }
+        return null;
+      },
     });
   });
   try {
