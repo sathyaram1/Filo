@@ -98,9 +98,19 @@ function dallaCornice(event, id) {
   return p && cornice(p.win) === event.sender ? p : null;
 }
 
+// Chi chiede di ascoltare (la pagina o lo strato dell'Aiuto sopra di lei) l'ha appena toccato l'utente, nella scheda che
+// guarda: il gesto delle domande di Filo che lo vogliono e la vista di foto e appunti (#1822.1). Un sito che parla al
+// posto del preload non ascolta di nascosto, né da una scheda di sfondo.
+function ascoltoAmmesso(event) {
+  let info = null;
+  try { info = require('../mittente').senderInfo(event); } catch (_) { info = null; }
+  if (!info || !info.wc) return false;
+  return require('./appuntiDaiSiti').mittenteInVista(info) && require('./permessiPagine').gestoPerFilo(info.wc);
+}
+
 function registra({ ipcMain, BrowserWindow }) {
   // Dal preload di Filo nella scheda: il mondo della pagina non vede ipcRenderer.
-  ipcMain.handle('microfono:apri', (event) => apri(event.sender, BrowserWindow));
+  ipcMain.handle('microfono:apri', (event) => (ascoltoAmmesso(event) ? apri(event.sender, BrowserWindow) : { ok: false, errore: 'NotAllowedError' }));
   ipcMain.handle('microfono:chiudi', (event, { id } = {}) => {
     const a = aperti.get(String(id || ''));
     return { ok: Boolean(a && a.wc === event.sender && chiudi(String(id))) };
