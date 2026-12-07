@@ -281,10 +281,12 @@ function registerIpcHandlers() {
   });
 
   // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
-  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1).
+  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1). È
+  // l'unica porta dell'orologio dell'attività (src/preload/presenza.js): lo strato sopra una pagina vale per lei.
   const gestoVeroNelFrame = (event, proprio) => {
-    const wc = event.sender;
+    let wc = event.sender;
     if (proprio) { try { wc._filoActiveFrame = event.senderFrame || null; } catch (_) {} }
+    try { wc = require('./stratoDeiRiquadri').paginaDelloStrato(wc)?.wc || wc; } catch (_) {}
     try {
       for (const w of BrowserWindow.getAllWindows()) {
         const tm = w._filoTabs;
