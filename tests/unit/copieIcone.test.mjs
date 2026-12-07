@@ -631,3 +631,92 @@ test('all’avvio si richiedono una volta anche le voci che un guasto rimandava 
   await R.completa({ forza: true });
   assert.ok(!chieste.some((u) => /avvio-appena/.test(u)));
 });
+
+// #1273.11 giro 1 r1: la 0.3.1 segnava `iconaAssente: true` senza aver letto la home; quelle voci si richiedono una volta.
+test('le voci che la 0.3.1 aveva chiuso «senza icona» si richiedono una volta con la lettura della home, poi restano', async () => {
+  const quando = '2026-12-06T20:00:00Z';
+  const altre = (await S.list()).filter((p) => !/da031/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'z1', url: 'https://altrove-da031.test/a', title: 'Icona altrove', favicon: '', iconaAssente: true, savedAt: quando },
+    { id: 'z2', url: 'https://niente-da031.test/b', title: 'Senza icona davvero', favicon: '', iconaAssente: true, savedAt: quando },
+  ] });
+  await A.importa([{ id: 'z3', url: 'https://chiusa-da031.test/', title: 'Chiusa', favicon: '', iconaAssente: true, closedAt: quando }]);
+  const chieste = [];
+  const lette = [];
+  const R = creaFinta({
+    iconaPer: async (s, l) => { chieste.push(...l); const u = l.find((x) => /\/statico\//.test(x)); return u ? { url: u, dato: dato(PNG2) } : { url: '', dato: '' }; },
+    dichiarate: async (s, p) => { lette.push(p); return { candidati: /niente/.test(p) ? [] : [`${p}statico/i.png`] }; },
+    sessione: () => ({}), inLinea: () => true,
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id) || (await A.list()).find((t) => t.id === id);
+  await R.completa();
+  for (const id of ['z1', 'z3']) {
+    const v = await voce(id);
+    assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url}: la voce chiusa dalla 0.3.1 è rimasta col globo`);
+    assert.equal(v.iconaAssente, undefined);
+  }
+  assert.ok(lette.includes('https://niente-da031.test/'), 'la home del sito senza icona si legge, prima di chiuderla');
+  assert.equal((await voce('z2')).iconaAssente, IconeVecchie.ASSENTE);
+  chieste.length = 0;
+  lette.length = 0;
+  await R.completa({ forza: true });
+  assert.deepEqual([...chieste, ...lette].filter((u) => /da031/.test(u)), [], 'una volta sola');
+});
+
+// #1273.11 giro 1 r2: un sito di controllo morto non fa passare un sito morto per una connessione che manca.
+test('se il primo sito di controllo è morto ne risponde un altro: il sito morto dirada i tentativi', async () => {
+  const icona = await Copie.conserva(dato(PNG));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'k1', url: 'https://controllo-morto.test/a', title: 'Chiuso da mesi', favicon: icona, savedAt: '2026-11-04T00:00:00Z' },
+    { id: 'k2', url: 'https://controllo-vivo.test/b', title: 'Vivo', favicon: icona, savedAt: '2026-11-04T00:00:00Z' },
+    { id: 'k3', url: 'https://anche-morto.test/c', title: 'Link morto', favicon: '', savedAt: '2026-11-04T00:00:00Z' },
+  ] });
+  let ora = Date.now();
+  const chieste = [];
+  const R = creaFinta({
+    // Risponde solo il sito vivo: tutto il resto è giù.
+    iconaPer: async (s, l) => { chieste.push(l[0]); return /controllo-vivo/.test(l[0]) ? { url: l[0], dato: dato(PNG2) } : { url: '', dato: '', passeggero: true }; },
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora,
+    aspetta: () => null, annulla: () => {},
+  });
+  await R.completa();
+  assert.deepEqual(chieste.filter((u) => /controllo/.test(u)), ['https://controllo-morto.test/favicon.ico', 'https://controllo-vivo.test/favicon.ico'],
+    'i controlli si provano in ordine, fino al primo che risponde');
+  const k3 = (await S.list()).find((p) => p.id === 'k3');
+  assert.equal(k3.iconaTentativi, 1, 'il sito morto è stato preso per una connessione che manca');
+  ora = k3.iconaRiprova + 1;
+  await R.completa();
+  assert.equal((await S.list()).find((p) => p.id === 'k3').iconaTentativi, 2);
+});
+
+// #1273.11 giro 1 r3: risalvare dalla scheda una pagina già chiusa «senza icona» la riapre all'indirizzo che la scheda ha visto.
+test('risalvata da una scheda che ha visto dichiarare l’icona, la voce chiusa torna da chiedere a quell’indirizzo; col proxy o con la copia no', async () => {
+  const icona = await Copie.conserva(dato(PNG));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'r1', url: 'https://risalvata.test/p', title: 'Chiusa', favicon: '', iconaAssente: IconeVecchie.ASSENTE, savedAt: '2026-11-05T00:00:00Z' },
+    { id: 'r2', url: 'https://risalvata-attesa.test/p', title: 'In attesa', favicon: '', iconaTentativi: 3, iconaRiprova: Date.now() + 1e9, savedAt: '2026-11-05T00:00:00Z' },
+    { id: 'r3', url: 'https://risalvata-copia.test/p', title: 'Con copia', favicon: icona, savedAt: '2026-11-05T00:00:00Z' },
+  ] });
+  const scheda = (id, url, opz = {}) => ({ id, url, favicon: '', _iconeDichiarate: { pagina: url, lista: [`${new URL(url).origin}/statico/i.png`] }, ...opz });
+  const salva = (tab) => registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url: tab.url, title: 'Di nuovo' } }, daScheda(tab), tab.url);
+  for (const [id, url] of [[51, 'https://risalvata.test/p'], [52, 'https://risalvata-attesa.test/p'], [53, 'https://risalvata-copia.test/p']]) await salva(scheda(id, url));
+  const voci = await S.list();
+  assert.equal(voci.length, 3, 'risalvare non fa doppioni');
+  for (const id of ['r1', 'r2']) {
+    const v = voci.find((p) => p.id === id);
+    assert.equal(v.faviconDaChiedere, `${new URL(v.url).origin}/statico/i.png`, `${v.url}: la voce non torna da chiedere`);
+    for (const k of ['iconaAssente', 'iconaTentativi', 'iconaRiprova']) assert.equal(v[k], undefined, `${v.url}.${k}`);
+    assert.deepEqual(IconeVecchie.indirizziDi(v), [v.faviconDaChiedere, `${new URL(v.url).origin}/favicon.ico`]);
+  }
+  assert.equal(voci.find((p) => p.id === 'r3').favicon, icona, 'la copia resta');
+  assert.equal(voci.find((p) => p.id === 'r3').faviconDaChiedere, undefined);
+
+  // Da una scheda col proxy la voce chiusa resta chiusa: l'indirizzo uscirebbe dalla connessione vera.
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [
+    { id: 'r4', url: 'https://risalvata-proxy.test/p', title: 'Chiusa', favicon: '', iconaAssente: IconeVecchie.ASSENTE, savedAt: '2026-11-05T00:00:00Z' },
+  ] });
+  await salva(scheda(54, 'https://risalvata-proxy.test/p', { proxy: { country: 'us' } }));
+  const r4 = (await S.list()).find((p) => p.id === 'r4');
+  assert.equal(r4.faviconDaChiedere, undefined);
+  assert.equal(r4.iconaAssente, IconeVecchie.ASSENTE);
+});
