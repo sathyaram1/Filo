@@ -159,6 +159,41 @@ test('nella chat della home un marker che Filo non sa calcolare non arriva grezz
   await expect(page.locator('.dash-bubbles, body').first()).not.toContainText('[[calc');
 });
 
+// #1801.1 — coi cambi di riserva ogni prezzo moltiplicato o diviso si diceva «stima, cambio non aggiornato».
+test('coi cambi di riserva un conto in euro che non usa cambi non si dichiara stima', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-01-01', rates: { INR: 92.4, ILS: 4.0215 }, stale: true });
+    globalThis.__vistoInStreaming = '';
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['Tre biglietti da 12,50 € fanno [[calc: 3*12.5 | eur]] €', ', a testa in quattro [[calc: 150/4 | eur]] €', ' e 3000 rupie [[calc: 3000/92.4 | eur]] €.'];
+      for (const p of pezzi) {
+        try { onDelta && onDelta(p); } catch (_) {}
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.locator('#input').fill('quanto spendo per tre biglietti da 12,50 euro?');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('.dash-bubble-streaming')?.textContent || ''),
+    { timeout: 8_000, intervals: [50] }).toContain('fanno 37,50 €');
+  expect(await page.evaluate(() => document.querySelector('.dash-bubble-streaming')?.textContent || '')).not.toMatch(/37,50 € \(stima/);
+  const bolla = page.locator('.dash-bubble-filo', { hasText: '3000 rupie' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('Tre biglietti da 12,50 € fanno 37,50 €, a testa in quattro 37,50 € e 3000 rupie 32,47 € (stima, cambio non aggiornato).');
+});
+
 test('una risposta salvata prima, col marker rimasto grezzo, si rilegge col conto fatto', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const ora = new Date();
