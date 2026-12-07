@@ -370,10 +370,15 @@
     if (eraAcceso === true && !on) ensureProviderModels('openrouter');
   }
 
-  // Con «solo pesi aperti» l'interruttore della chiave propria non toglie niente (#962.2): la pagina lo dice, non lo nasconde.
+  // Quando l'interruttore della chiave propria non toglie niente la pagina lo dice, non lo nasconde (#962.2); se toglie
+  // qualcuno lo decide SN_CONST.ownKeyFreedProviders sulla lista dell'owner, non questa pagina (#1800.1).
   function descriviChiavePropria() {
     const on = $('openWeightsOnly').checked;
-    $('ownKeyAllProviders-desc').textContent = I18n.t(on ? 'options_own_key_all_providers_desc_open_weights' : 'options_own_key_all_providers_desc');
+    const pol = defaultModelsPublic || {};
+    const toglie = window.SN_CONST.ownKeyFreedProviders(on, pol.excludedProviders, pol.excludedProviderReasons).length > 0;
+    const chiave = toglie ? 'options_own_key_all_providers_desc'
+      : on ? 'options_own_key_all_providers_desc_open_weights' : 'options_own_key_all_providers_desc_nothing';
+    $('ownKeyAllProviders-desc').textContent = I18n.t(chiave);
   }
 
   function renderOpenWeightsImpact() {
@@ -437,7 +442,10 @@
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
       if (r && r.ok && r.modelRegistry) {
         registry = r.modelRegistry;
-        defaultModelsPublic = { models: r.models || {}, modelRegistry: registry };
+        defaultModelsPublic = {
+          models: r.models || {}, modelRegistry: registry,
+          excludedProviders: r.excludedProviders, excludedProviderReasons: r.excludedProviderReasons,
+        };
         sceltaGeneraleHost = r.providerSort || '';
       }
     } catch (_) {}

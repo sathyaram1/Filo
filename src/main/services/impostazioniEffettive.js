@@ -71,7 +71,9 @@ function withDefaults(settings) {
   const excludedProviders = SN_CONST.effectiveExcludedProviders(baseExcluded, openWeightsOnly);
   // Con la chiave propria e il suo interruttore (#962) le richieste pagate con lei hanno una lista loro; quale vale lo
   // decide la chiave con cui una chiamata parte davvero (SN_CONST.excludedProvidersForKey).
-  const excludedProvidersOwnKey = SN_CONST.ownKeyExcludedProviders(settings, openWeightsOnly, baseExcluded, d.excludedProviderReasons);
+  // I tipi scritti dall'owner viaggiano con la lista: la frase «nessun host» li rilegge per sapere se accenderlo serve.
+  const excludedProviderReasons = Array.isArray(d.excludedProviderReasons) ? d.excludedProviderReasons : [];
+  const excludedProvidersOwnKey = SN_CONST.ownKeyExcludedProviders(settings, openWeightsOnly, baseExcluded, excludedProviderReasons);
 
   if (settings.useDefaultModels === false) {
     // Anche chi gestisce i modelli da sé usa la chiave personale se non ne ha scritta una:
@@ -82,7 +84,7 @@ function withDefaults(settings) {
     // Un fornitore salvato che Filo non ha più (Gemini) spegnerebbe ogni funzione che cerca la sua chiave.
     const provider = Defaults.fornitoreUsabile(settings.provider) ? settings.provider : d.provider;
     const modelRegistry = SN_CONST.registroConPesiCondivisi(settings.modelRegistry, d.modelRegistry);
-    return { ...settings, modelRegistry, provider, apiKeys, openWeightsOnly, excludedProviders, excludedProvidersOwnKey, providerSort, security };
+    return { ...settings, modelRegistry, provider, apiKeys, openWeightsOnly, excludedProviders, excludedProviderReasons, excludedProvidersOwnKey, providerSort, security };
   }
   // OpenRouter (#598): fra la chiave dell'utente e quella di fabbrica c'è la
   // PERSONALE creata dal server al riscatto dell'invito (il suo tetto sono i
@@ -95,6 +97,7 @@ function withDefaults(settings) {
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
     openWeightsOnly,
     excludedProviders,
+    excludedProviderReasons,
     excludedProvidersOwnKey,
     providerSort,
     apiKeys,
