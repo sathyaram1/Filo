@@ -265,7 +265,7 @@ function avvia({ win = null, via = 'barra' } = {}) {
   const dir = path.join(cartellaLavoro(), id);
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { return Promise.resolve({ ok: false, frase: 'Non riesco a preparare la registrazione sul disco.' }); }
   st = {
-    id, dir, via, fase: 'prepara', filo: win || null, win: null, vista: '', fonte: null, sistema: selettoreDiSistema(),
+    id, dir, via, fase: 'prepara', filo: win || null, win: null, vista: '', fonte: null, selettore: selettore(),
     presenti: { schermo: false, microfono: false, telecamera: false }, mancanti: {}, scritti: {}, file: {}, code: {},
     inizio: 0, durataMs: 0, avviso: esito.stato === 'avviso' ? R.fraseDisco(esito) : '', nota: '', data: new Date(),
   };
