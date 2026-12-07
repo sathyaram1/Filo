@@ -171,6 +171,35 @@ test('una forma che si legge in due modi lontani mille volte non dà un numero s
   // «3,141» è tre virgola uno o tremila: nessuno dei due si scrive come se fosse certo.
   assert.equal(globalThis.SN_CALC.tryMathEval('3,141*2').ok, false);
   assert.equal(risolvi('sono [[calc: 3,141/92.3 | eur]] €'), 'sono — €');
+  // #1801.1 — lo stesso col punto: «1.299 rupie» copiato nel conto non diventa un euro e mezzo.
+  for (const e of ['1.299/92.4', '3.125*2', '1.609*3', '999.999+1']) {
+    assert.equal(globalThis.SN_CALC.tryMathEval(e).ok, false, e);
+  }
+  assert.equal(risolvi('1.299 rupie sono [[calc: 1.299/92.4 | eur]] €'), '1.299 rupie sono — €');
+  // Restano sicuri: lo zero finale (migliaia), meno o più di tre decimali, lo zero davanti.
+  assert.equal(globalThis.SN_CALC.tryMathEval('1.290*1').value, 1290);
+  assert.equal(globalThis.SN_CALC.tryMathEval('1.2999*1').value, 1.2999);
+  assert.equal(globalThis.SN_CALC.tryMathEval('0.125*8').value, 1);
+});
+
+// I numeri che Filo stesso scrive nelle istruzioni (fattori delle unità, esempi) il modello li copia nel conto:
+// nessuno può avere la forma che la calcolatrice legge in due modi (#1801.1).
+test('i numeri dei prompt dei conti la calcolatrice li legge senza dubbi', () => {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  const { PROMPTS } = globalThis.SN_CONST;
+  const testi = [
+    PROMPTS.explain({ selection: 'x', sentence: 'x', fxLine: '' }),
+    PROMPTS.explainDeep({ selection: 'x', sentence: 'x', fxLine: '' }),
+  ];
+  for (const testo of testi) {
+    const conti = testo.slice(testo.indexOf('Calcolatrice'));
+    const numeri = conti.match(/\d+(?:[.,]\d+)+/g) || [];
+    assert.ok(numeri.includes('1.6093'), 'i fattori delle unità non sono più nel prompt');
+    for (const n of numeri.filter((x) => !/^\d{1,3}(?:[.,]\d{3})+$/.test(x) || !/0$/.test(x))) {
+      const letto = globalThis.SN_CALC.tryMathEval(`${n}*1`);
+      assert.ok(letto.ok && letto.value === Number(n.replace(',', '.')), `«${n}» nel prompt si legge ${JSON.stringify(letto)}`);
+    }
+  }
 });
 
 test('le percentuali si calcolano', () => {
