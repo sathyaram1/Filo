@@ -959,7 +959,7 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   if (!n) return { ferma: false, testo: '' };
   const opz = { log, perCaso: true, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) };
   const dopo = corriCome(toccate.prove, sha, root, {
-    ...opz, etichetta: `${process.pid}-dopo`,
+    ...opz,
     titolo: `Rilancio ${n === 1 ? 'la prova toccata' : `le ${n} prove toccate`} dalla pulizia, sul codice ${dopoLeCorrezioni ? 'di adesso' : 'della critica'}: ogni caso rosso deve restare rosso.`,
   });
   if (dopo.motivo) return { ferma: true, testo: `pulizia non registrata: ${dopo.motivo}` };
