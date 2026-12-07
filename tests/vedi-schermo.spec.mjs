@@ -16,11 +16,14 @@ const NOTO = 'TESTO-NOTO-778';
 const VERDE = [0x12, 0xab, 0x34];
 const ROSA = [0xe0, 0x40, 0xa0];
 
-// Le finestre delle altre app: ognuna del suo colore. Conta le richieste al sistema e le catture.
-// `aVuoto`: una richiesta sì e una no il sistema risponde senza niente, come X11 nel contenitore (#778.1).
-async function finestreFinte(app, { aVuoto = false } = {}) {
-  await app.evaluate(({ nativeImage }, { verde, rosa, esterna, vuoto }) => {
+// Le finestre delle altre app: ognuna del suo colore. Conta le richieste al sistema e le catture. Come X11 nel
+// contenitore, lo schermo chiesto da solo risponde sempre; `aVuoto`: alle finestre una richiesta sì e una no risponde
+// senza niente (#778.1); `comeX11`: alle finestre mai, e schermi e finestre chiesti insieme tornano vuoti (#778.2).
+async function finestreFinte(app, { aVuoto = false, comeX11 = false } = {}) {
+  await app.evaluate(({ nativeImage }, { verde, rosa, esterna, vuoto, x11 }) => {
     globalThis.__vs_fonti = 0;
+    globalThis.__vs_finestre = 0;
+    globalThis.__vs_insieme = 0;
     globalThis.__vs_catture = 0;
     const tinta = ([r, g, b], w = 640, h = 360) => {
       const buf = Buffer.alloc(w * h * 4);
