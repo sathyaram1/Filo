@@ -1188,7 +1188,7 @@ class TabManager {
     const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
-      fermaNavigazione(url, { win: this.win, wc: mittente && !Permessi.gestoDellUtente(mittente) ? mittente : null });
+      fermaNavigazione(url, { win: this.win, wc: mittente || null });
       return null;
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
