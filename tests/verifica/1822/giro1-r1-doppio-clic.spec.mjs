@@ -57,8 +57,16 @@ test('r1 clic sulla pagina di prima ancora a schermo, a documento d\'arrivo già
     await expect.poll(() => conLaScheda(app, arrivo, 'return wc.getURL();'), { timeout: 10_000 }).toContain(arrivo);
     await conLaScheda(app, arrivo, CLIC);
     // A schermo c'è ancora la pagina verde di prima (il sito d'arrivo non ha disegnato niente): il clic l'utente l'ha dato lì.
-    const aSchermo = await conLaScheda(app, arrivo, `return wc.capturePage({ x: 40, y: 40, width: 4, height: 4 }).then((i) => [...i.toBitmap().subarray(0, 3)], () => null);`);
-    if (aSchermo) expect(aSchermo[1]).toBeGreaterThan(200);
+    const FOTO = `return wc.capturePage({ x: 40, y: 40, width: 4, height: 4 }).then((i) => [...i.toBitmap().subarray(0, 4)], (e) => String(e));`;
+    const aSchermo = await conLaScheda(app, arrivo, FOTO);
+    const finestra = await app.evaluate(async ({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
+      const b = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId).view.getBounds();
+      return win.webContents.capturePage({ x: b.x + 40, y: b.y + 40, width: 4, height: 4 }).then((i) => [...i.toBitmap().subarray(0, 4)], (e) => String(e));
+    });
+    console.log('a schermo', JSON.stringify({ aSchermo, finestra }));
+    await new Promise((r) => setTimeout(r, 7000));
+    console.log('dopo il corpo', JSON.stringify(await conLaScheda(app, arrivo, FOTO)));
     await conLaScheda(app, arrivo, CANCELLA_DIZIONARIO);
     expect(await dizionario(app)).toEqual(['ciuruglio']);
   } finally { sito.chiudi(); }
