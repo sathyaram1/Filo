@@ -891,11 +891,14 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   const mandati = await registraAvvisi(app);
   const prima = await schedeFile(app);
   const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
-  // Col mouse, non col locator: Playwright aspetterebbe per sempre la navigazione che il main ferma.
-  const clic = async (sel, opzioni) => {
+  // Col mouse e coi punti presi prima: dopo il primo clic un locator aspetterebbe per sempre la navigazione che il main
+  // ha fermato.
+  const punti = {};
+  for (const sel of ['#lettera', '#capitoli', '#privata']) {
     const b = await indice.locator(sel).boundingBox();
-    await indice.mouse.click(b.x + b.width / 2, b.y + b.height / 2, opzioni);
-  };
+    punti[sel] = [b.x + b.width / 2, b.y + b.height / 2];
+  }
+  const clic = (sel, opzioni) => indice.mouse.click(...punti[sel], opzioni);
   const strade = (sel) => [
     ['clic', () => clic(sel)],
     [`${tasto}+clic`, async () => {
