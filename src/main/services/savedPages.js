@@ -47,29 +47,31 @@
     await chrome.storage.local.set(obj);
     try {
       const incognito = require('../shim/storage').inIncognito();
-      const messaggio = { type: global.SN_MSG.MSG.PAGINE_SALVATE_CAMBIATE };
-      require('./broadcast').broadcastToFiloPages((ambito) => (!!ambito === incognito ? messaggio : null));
+      require('./broadcast').annunciaAlLato(incognito, { type: global.SN_MSG.MSG.PAGINE_SALVATE_CAMBIATE });
     } catch (_) {}
   }
 
   // `page.favicon`: il data: URL che la scheda ha già scaricato con la sua sessione; un indirizzo qui non si segue.
   // Senza copia la voce la chiede una volta al riordino delle icone (iconeVecchie.js), salvo se `proxy` dice che la scheda
   // passava da un proxy: da qui la richiesta uscirebbe dalla connessione vera.
+  // `page.faviconDaChiedere`: l'icona che la scheda senza copia dichiarava (#1273.11), chiesta prima di quella solita.
   // `daUnSito`: una voce che c'è già tiene il titolo e la miniatura scelti prima, il sito la riporta solo in cima (#1527).
   async function save(page, { proxy = null, daUnSito = false } = {}) {
     // Dalla pagina d'errore di Filo si mette da parte il sito che non si è caricato, non la pagina interna (#839).
     const sito = global.SN_NET_ERROR?.targetOf?.(page.url);
-    if (sito) page = { ...page, url: sito, favicon: '' };
+    if (sito) page = { ...page, url: sito, favicon: '', faviconDaChiedere: '' };
     const thumbnail = accettabile(page.thumbnail);
     const icona = await Copie.conserva(page.favicon);
     const dalProxy = proxy && proxy.country ? { country: String(proxy.country), tier: proxy.tier || null } : null;
+    const dichiarata = !icona && !dalProxy ? Vecchie().indirizzoWeb(page.faviconDaChiedere) : '';
     const pages = await list();
 
     // Ri-salvare una pagina già in elenco aggiorna la voce e la riporta in cima, senza doppioni: l'id resta.
     const idx = pages.findIndex((p) => p.url === page.url);
     if (idx >= 0) {
       const vecchia = pages[idx].favicon;
-      const existing = icona ? Vecchie().conEsito(pages[idx], { a: icona }) : pages[idx];
+      const nuovaDichiarata = dichiarata && !pages[idx].proxy && !Copie.eLocale(vecchia) ? dichiarata : '';
+      const existing = icona || nuovaDichiarata ? Vecchie().conEsito(pages[idx], { a: icona, dichiarata: nuovaDichiarata }) : pages[idx];
       existing.title = (!daUnSito && page.title) || existing.title || page.title || page.url;
       if (dalProxy) existing.proxy = dalProxy;
       if (thumbnail && !daUnSito) existing.thumbnail = thumbnail;
@@ -87,6 +89,7 @@
       url: page.url,
       title: page.title || page.url,
       favicon: icona,
+      ...(dichiarata ? { faviconDaChiedere: dichiarata } : {}),
       ...(dalProxy ? { proxy: dalProxy } : {}),
       thumbnail,
       savedAt: new Date().toISOString(),

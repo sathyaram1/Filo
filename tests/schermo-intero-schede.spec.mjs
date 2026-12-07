@@ -133,6 +133,55 @@ test('sopra un riquadro di un altro sito in cima le schede compaiono; sul bordo 
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(true);
 });
 
+// #1343.5 — durante l'entrata la pagina è già in cima alla finestra e la finestra non ancora in cima allo schermo (su Mac
+// l'animazione dura quasi un secondo): una cima della pagina misurata lì e tenuta faceva scendere le schede col puntatore
+// fermo sulla prima riga di un riquadro a metà pagina. Qui il sistema che conferma lo fa la prova, spostando la finestra.
+test('entrando a schermo intero col puntatore fermo sulla prima riga di un riquadro a metà pagina le schede non scendono (#1343.5)', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<!doctype html><html><body style="margin:0;background:#cde;height:100vh">Video</body></html>', { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0">
+    <div style="height:200px">Articolo</div>
+    <iframe id="meta" src="${dentro}" style="display:block;width:600px;height:250px;border:0;margin-left:100px"></iframe>
+    <div style="height:900px"></div></body></html>`);
+  await expect.poll(() => page.frames().length).toBeGreaterThan(1);
+  const prima = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const b = w.getBounds();
+    w.setBounds({ x: b.x, y: 320, width: b.width, height: b.height });
+    // L'entrata resta a metà finché la prova non la finisce.
+    globalThis.__veroSchermoIntero = w.setFullScreen;
+    w.setFullScreen = () => {};
+    return b;
+  });
+  try {
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).getContentBounds().y)).toBeGreaterThan(250);
+    await pausa(300);
+    await schermoIntero(app, true);
+    await expect.poll(async () => (await stato(app)).alto).toBe(0);
+    const meta = await page.locator('#meta').boundingBox();
+    const x = Math.round(meta.x + 200);
+    const y = Math.round(meta.y + 1);
+    await muovi(page, x, y);
+    await muovi(page, x + 1, y);
+    await pausa(400);
+
+    // L'entrata finisce: la finestra va in cima allo schermo, sotto il puntatore fermo.
+    await app.evaluate(({ BrowserWindow }, b) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      w.setBounds({ x: b.x, y: 0, width: b.width, height: b.height });
+    }, prima);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).getContentBounds().y)).toBeLessThan(5);
+    await pausa(300);
+    for (let i = 0; i < 4; i += 1) { await muovi(page, x + (i % 2), y); await pausa(80); }
+    await pausa(1000);
+    expect((await stato(app)).visibili, 'il puntatore sulla prima riga di un riquadro a metà pagina non è sul bordo dello schermo').toBe(false);
+  } finally {
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      if (globalThis.__veroSchermoIntero) w.setFullScreen = globalThis.__veroSchermoIntero;
+    });
+  }
+});
+
 // Le schede scoperte: due schede, così la fila ha una scheda su cui aprire il menu.
 async function scopri(app, openTab, testServer) {
   await testServer.openReady(openTab, '<!doctype html><html><head><title>Prima</title></head><body><h1>Prima</h1></body></html>');

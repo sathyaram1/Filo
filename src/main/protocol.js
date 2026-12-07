@@ -5,6 +5,7 @@
 const { protocol, net } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { dentro } = require('./services/dentroCartella');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
@@ -55,7 +56,7 @@ const CARTELLE_IN_PAUSA = [
   ['redteam', () => require('./services/redteamGate')],
   ['decks', () => require('./services/inPausa').cancello('mazzi')],
 ].map(([cartella, cancello]) => ({
-  dir: path.join(SRC, 'pages', cartella) + path.sep,
+  dir: path.join(SRC, 'pages', cartella),
   pausa: path.join(SRC, 'pages', cartella, 'pausa.html'),
   cancello,
 }));
@@ -64,7 +65,7 @@ const CARTELLE_IN_PAUSA = [
 async function paginaInPausa(resolved) {
   const p = resolved.toLowerCase();
   for (const c of CARTELLE_IN_PAUSA) {
-    if (!(p + path.sep).startsWith(c.dir.toLowerCase()) || p === c.pausa.toLowerCase()) continue;
+    if (!dentro(c.dir.toLowerCase(), p) || p === c.pausa.toLowerCase()) continue;
     return (await c.cancello().assicura()).visible ? null : c.pausa;
   }
   return null;
@@ -125,10 +126,8 @@ async function filoHandler(request) {
       fsPath = path.join(SRC, 'pages', host, rel || `${host}.html`);
     }
 
-    // Il confine include il separatore: senza, una cartella sorella che inizia
-    // con la stessa stringa ("Filo-altro" accanto a "Filo") passerebbe.
     const resolved = path.resolve(fsPath);
-    if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+    if (!dentro(ROOT, resolved)) {
       return new Response('Forbidden', { status: 403 });
     }
 

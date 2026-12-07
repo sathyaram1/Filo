@@ -54,6 +54,21 @@ test('fra due schede ne nasce una nuova in quel posto; senza posto resta in fond
   assert.deepEqual(due.fatto, [['openTab', 'https://a.it/v']]);
 });
 
+// #814.12 — il rilascio è il gesto dell'utente: la pagina di ringraziamento che fa partire il programma non avvisa.
+test('su una scheda o in una nuova, l\'apertura porta il gesto del rilascio', () => {
+  const opzioni = [];
+  const tm = {
+    tabs: [{ id: 'a' }],
+    navigate: (_id, _url, o) => opzioni.push(o),
+    activate: () => {},
+    openTab: (_url, o) => { opzioni.push(o); return 'n'; },
+    moveTab: () => {},
+  };
+  ricevi(tm, { url: 'https://a.it/grazie', id: 'a' });
+  ricevi(tm, { url: 'https://a.it/grazie', indice: 0 });
+  assert.deepEqual(opzioni.map((o) => o && o.origine), [{ gesto: true }, { gesto: true }]);
+});
+
 test('dall\'elenco di indirizzi conta il primo vero, saltando i commenti; senza elenco il testo', () => {
   assert.equal(primoIndirizzo('# titolo\r\nhttps://a.it/1\r\nhttps://a.it/2', ''), 'https://a.it/1');
   assert.equal(primoIndirizzo('', ' https://a.it/t '), 'https://a.it/t');

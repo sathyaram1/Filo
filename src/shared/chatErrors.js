@@ -269,11 +269,12 @@
   function rimedioNessunHost(dove, err, effettive) {
     if (err && err.reason === 'crediti') return rimedioCrediti(dove, !!err.chiaveRifiutata);
     const base = RIMEDI_NESSUN_HOST[dove] || RIMEDI_NESSUN_HOST.opzioni;
-    // Il vincolo del produttore vale anche con la chiave propria: accendere i fornitori esclusi non lo scioglie, e con
-    // «solo pesi aperti» l'interruttore non toglie niente (#962.2).
+    // Il vincolo del produttore vale anche con la chiave propria: accendere i fornitori esclusi non lo scioglie. Se
+    // accenderlo toglie qualcuno lo dice solo SN_CONST.ownKeyFreedProviders (#1800.1).
+    const e = effettive || {};
     const spento = Boolean(err && err.keySource === 'own') && err.reason !== 'produttore'
-      && !Array.isArray(effettive && effettive.excludedProvidersOwnKey)
-      && !(effettive && effettive.openWeightsOnly === true);
+      && !Array.isArray(e.excludedProvidersOwnKey)
+      && globalThis.SN_CONST.ownKeyFreedProviders(e.openWeightsOnly === true, e.excludedProviders, e.excludedProviderReasons).length > 0;
     return spento ? `${base} ${RIMEDI_NESSUN_HOST.chiavePropria}` : base;
   }
   function fraseNessunHost({ modello, funzione, motivo, rimedio: dove } = {}) {

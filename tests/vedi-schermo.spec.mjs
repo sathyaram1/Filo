@@ -16,10 +16,14 @@ const NOTO = 'TESTO-NOTO-778';
 const VERDE = [0x12, 0xab, 0x34];
 const ROSA = [0xe0, 0x40, 0xa0];
 
-// Le finestre delle altre app: ognuna del suo colore. Conta le richieste al sistema e le catture.
-async function finestreFinte(app) {
-  await app.evaluate(({ nativeImage }, { verde, rosa, esterna }) => {
+// Le finestre delle altre app: ognuna del suo colore. Conta le richieste al sistema e le catture. Come X11 nel
+// contenitore, lo schermo chiesto da solo risponde sempre; `aVuoto`: alle finestre una richiesta sì e una no risponde
+// senza niente (#778.1); `comeX11`: alle finestre mai, e schermi e finestre chiesti insieme tornano vuoti (#778.2).
+async function finestreFinte(app, { aVuoto = false, comeX11 = false } = {}) {
+  await app.evaluate(({ nativeImage }, { verde, rosa, esterna, vuoto, x11 }) => {
     globalThis.__vs_fonti = 0;
+    globalThis.__vs_finestre = 0;
+    globalThis.__vs_insieme = 0;
     globalThis.__vs_catture = 0;
     const tinta = ([r, g, b], w = 640, h = 360) => {
       const buf = Buffer.alloc(w * h * 4);
@@ -30,17 +34,23 @@ async function finestreFinte(app) {
       piattaforma: () => 'win32',
       wayland: () => false,
       permessoMac: () => 'granted',
-      fonti: async ({ lato = 0 } = {}) => {
+      fonti: async ({ tipi = ['window', 'screen'], lato = 0 } = {}) => {
         globalThis.__vs_fonti += 1;
+        if (tipi.length > 1) globalThis.__vs_insieme += 1;
+        if (x11 && tipi.length > 1) return [];
+        if (tipi.includes('window')) {
+          globalThis.__vs_finestre += 1;
+          if (x11 || (vuoto && globalThis.__vs_finestre % 2 === 1)) return [];
+        }
         if (lato > 0) globalThis.__vs_catture += 1;
         return [
           { id: 'window:4242:0', nome: esterna, tipo: 'finestra', displayId: '', immagine: lato > 0 ? tinta(verde) : null },
           { id: 'window:4343:0', nome: 'Note - Blocco note', tipo: 'finestra', displayId: '', immagine: lato > 0 ? tinta(rosa) : null },
-          { id: 'screen:1:0', nome: 'Entire screen', tipo: 'schermo', displayId: '1', immagine: lato > 0 ? tinta(rosa, 1280, 720) : null },
-        ];
+          { id: 'screen:1:0', nome: 'Entire screen', tipo: 'schermo', displayId: '1', immagine: lato > 0 ? tinta(x11 ? verde : rosa, 1280, 720) : null },
+        ].filter((f) => tipi.includes(f.tipo === 'schermo' ? 'screen' : 'window'));
       },
     });
-  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA });
+  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA, vuoto: aVuoto, x11: comeX11 });
 }
 
 // Il modello che vede: legge il testo noto solo se al centro dell'immagine c'è il verde della finestra giusta.
@@ -191,6 +201,69 @@ test('accesa: la finestra di un\'altra app si guarda dopo un solo OK, e la rispo
     for (const v of viste) expect(testo.includes(v.pezzo), `${f} contiene l'immagine`).toBe(false);
     if (/storage\.json$|eventi\.jsonl$/.test(f)) expect(testo.includes('data:image/'), f).toBe(false);
   }
+});
+
+test('la riga ricopiata intera dall\'elenco, con la nota di Filo, e il sistema che risponde a vuoto portano lo stesso alla finestra (#778.1)', async ({ app }) => {
+  test.setTimeout(120_000);
+  await finestreFinte(app, { aVuoto: true });
+  await occhioFinto(app);
+  const riga = `${ESTERNA} (in primo piano subito dietro Filo: è «questa finestra» dell'utente)`;
+  await chatFinta(app, [
+    vedi('r1'),
+    vedi('r2', { finestra: riga }),
+    { text: 'Aspetto il tuo OK per guardarla.' },
+    vedi('r3', { finestra: riga }),
+    { eco: `${NOTO}[^»"\\\\]*` },
+  ]);
+  const page = await home(app);
+  await contaPopup(page);
+  await chiedi(page, 'cosa mi sta chiedendo questa finestra?');
+
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  expect((await confirmState(page)).text).toContain(ESTERNA);
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toBeVisible({ timeout: 30_000 });
+
+  const chat = await app.evaluate(() => globalThis.__vs_chat);
+  expect(chat[1]).toContain(`${ESTERNA} (in primo piano`);
+  expect(chat.join('\n')).not.toContain('Nessuna finestra aperta si chiama');
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(2);
+  for (const v of viste) expect(v.colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
+  expect(await app.evaluate(() => globalThis.__vs_finestre % 2)).toBe(0);
+});
+
+test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non dà le finestre, senza le attese delle riprove (#778.2)', async ({ app }) => {
+  test.setTimeout(150_000);
+  await finestreFinte(app, { comeX11: true });
+  await occhioFinto(app);
+  const giri = [];
+  for (let i = 0; i < 3; i++) {
+    giri.push(vedi(`s${i}`, { finestra: 'Schermo intero' }), { eco: `${NOTO}[^»"\\\\]*` });
+  }
+  await chatFinta(app, giri);
+  const page = await home(app);
+  await contaPopup(page);
+  for (let i = 0; i < 3; i++) {
+    const t0 = Date.now();
+    await chiedi(page, 'guarda lo schermo e dimmi cosa c\'è');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+    expect((await confirmState(page)).text).toContain('Schermo intero');
+    // Prima del #778.2 il popup arrivava solo dopo tre richieste andate a vuoto, quando arrivava.
+    expect(Date.now() - t0, 'il popup dello schermo non aspetta le riprove delle finestre').toBeLessThan(8_000);
+    if (i === 0) await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-popup.png' });
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toHaveCount(i + 1, { timeout: 30_000 });
+  }
+  await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-risposta.png' });
+  const chat = await app.evaluate(() => globalThis.__vs_chat);
+  expect(chat.join('\n')).not.toContain('Nessuna finestra aperta si chiama');
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(3);
+  for (const v of viste) expect(v.colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
+  expect(await app.evaluate(() => globalThis.__vs_insieme)).toBe(0);
 });
 
 test('spenta: la stessa richiesta non cattura niente e propone di accenderla con un clic', async ({ app }) => {
@@ -347,7 +420,7 @@ test('la finestra guardata parte con la segnalazione chiesta dopo, vista prima i
   test.setTimeout(120_000);
   await finestreFinte(app);
   await occhioFinto(app);
-  await chatFinta(app, [vedi('v1', { finestra: ESTERNA, domanda: 'cosa chiede il dialogo' }), { text: 'Aspetto il tuo OK per guardarla.' }]);
+  await chatFinta(app, [vedi('v1', { finestra: ESTERNA, domanda: 'cosa chiede il dialogo' }), { text: 'Chiede di salvare le modifiche.' }]);
   await app.evaluate(() => {
     globalThis.__vs_depositati = [];
     globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__vs_depositati.push(p); return { id: 'fb-1' }; };
@@ -358,7 +431,11 @@ test('la finestra guardata parte con la segnalazione chiesta dopo, vista prima i
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect(page.locator('.dash-action-btn', { hasText: 'Ho guardato la finestra' })).toBeVisible({ timeout: 30_000 });
+  // Dopo l'OK la chat riprende da sola, appena l'archivio ha scritto l'esito (#2930): il modello finto si cambia solo a
+  // ripresa finita, o la ripresa prende il giro della segnalazione e il suo popup copre il campo.
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Chiede di salvare le modifiche.' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__vs_chat.length)).toBe(2);
 
   await chatFinta(app, [
     { toolCalls: [{ id: 'f1', name: 'INVIA_FEEDBACK', arguments: JSON.stringify({ titolo: 'Dialogo strano', testo: 'Il programma di prova chiede di salvare.', allegati: ['schermata'] }) }] },

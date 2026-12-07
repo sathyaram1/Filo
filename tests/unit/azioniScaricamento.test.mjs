@@ -1,0 +1,61 @@
+// #2817.1 — le azioni su un file scaricato le decide un posto solo, per il pannello degli scaricamenti e per la pagina
+// Scaricamenti: stesso elenco, stessi nomi, in ogni stato.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+globalThis.SN_RINOMINA_UI = { VOCE: 'Dai un nome sensato', VOCE_RIMETTI: 'Rimetti il nome di prima' };
+const A = require(join(ROOT, 'src', 'shared', 'azioniScaricamento.js'));
+const nomi = (voci) => voci.map((v) => v.label);
+const URL = 'https://esempio.it/f.pdf';
+
+test('annullato o interrotto: il tasto destro ha cartella, percorso, di nuovo e Rimuovi', () => {
+  const annullato = { state: 'cancelled', url: URL, savePath: '/d/f.pdf' };
+  assert.deepEqual(nomi(A.tasto(annullato)), ['Apri cartella', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
+  assert.deepEqual(nomi(A.pulsanti(annullato)), ['Ri-scarica', 'Rimuovi']);
+  const interrotto = { ...annullato, state: 'interrupted' };
+  assert.deepEqual(nomi(A.tasto(interrotto)), ['Apri cartella', 'Copia percorso', 'Riprova', 'Rimuovi']);
+  assert.deepEqual(nomi(A.pulsanti(interrotto)), ['Riprova', 'Rimuovi']);
+  // Senza un indirizzo da cui riaverlo, niente «di nuovo».
+  assert.deepEqual(nomi(A.tasto({ state: 'cancelled', url: 'blob:x' })), ['Apri cartella', 'Rimuovi']);
+});
+
+test('arrivato: apri, nome sensato solo se si può, nome di prima se c\'è; senza il file la cosa utile è riaverlo', () => {
+  const r = { state: 'completed', url: URL, savePath: '/d/f.pdf', nomeOriginale: 'scan.pdf' };
+  assert.deepEqual(nomi(A.tasto(r, { rinominabile: true })),
+    ['Apri file', 'Apri cartella', 'Dai un nome sensato', 'Rimetti il nome di prima', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
+  assert.ok(!nomi(A.tasto(r)).includes('Dai un nome sensato'));
+  assert.ok(!nomi(A.tasto({ ...r, exe: true }, { rinominabile: true })).includes('Dai un nome sensato'));
+  assert.deepEqual(nomi(A.pulsanti(r)), ['Apri file', 'Apri cartella', 'Rimuovi']);
+  const sparito = { ...r, missing: true };
+  assert.deepEqual(nomi(A.tasto(sparito, { rinominabile: true })), ['Apri cartella', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
+  assert.deepEqual(nomi(A.pulsanti(sparito)), ['Ri-scarica', 'Rimuovi']);
+});
+
+test('in attesa e in corso: le risposte e i comandi; Rimuovi resta nel tasto destro; «Annulla» porta il suo verbo', () => {
+  assert.deepEqual(nomi(A.tasto({ state: 'pending' })), ['Scarica', 'Non scaricare', 'Rimuovi']);
+  assert.deepEqual(A.pulsanti({ state: 'pending' }).map((v) => [v.label, !!v.si]), [['Scarica', true], ['Non scaricare', false]]);
+  assert.deepEqual(nomi(A.tasto({ state: 'progressing' })), ['Pausa', 'Annulla', 'Rimuovi']);
+  assert.deepEqual(nomi(A.pulsanti({ state: 'paused' })), ['Riprendi', 'Annulla']);
+  assert.deepEqual(nomi(A.pulsanti({ state: 'progressing', canPause: false })), ['Annulla']);
+  assert.equal(A.tasto({ state: 'progressing' }).find((v) => v.label === 'Annulla').verbo, 'cancel');
+  const domanda = A.pulsanti({ state: 'completed', url: URL }, { domandaApri: true });
+  assert.deepEqual(domanda.map((v) => [v.label, v.verbo || '']), [['Apri comunque', ''], ['Apri cartella', ''], ['Annulla', 'close']]);
+});
+
+test('pannello e pagina chiedono le voci qui e non ne scrivono un nome per conto loro', () => {
+  const shell = readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
+  const pagina = readFileSync(join(ROOT, 'src', 'pages', 'downloads', 'downloads.js'), 'utf8');
+  for (const [nome, testo] of [['shell.js', shell], ['downloads.js', pagina]]) {
+    assert.match(testo, /SN_AZIONI_SCARICAMENTO\.tasto\(/, `${nome}: il tasto destro non usa le azioni condivise`);
+    assert.match(testo, /SN_AZIONI_SCARICAMENTO\.pulsanti\(/, `${nome}: i pulsanti non usano le azioni condivise`);
+    assert.doesNotMatch(testo, /label: '(Rimuovi|Ri-scarica|Copia percorso|Dai un nome sensato|Rimetti il nome di prima)'/, `${nome}: un nome scritto a mano`);
+    assert.doesNotMatch(testo, /(addBtn|acts\.push)\(\s*\[?'/, `${nome}: un nome scritto a mano`);
+  }
+});

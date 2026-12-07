@@ -258,7 +258,7 @@
     },
     BARRA_SITI: {
       via: ['home', 'barra_siti'],
-      description: 'siti e programmi fra le app della home: elenca|aggiungi|togli (elimina)|rinomina|sposta (verso|prima_di)|ripiega|riapri la chat',
+      description: 'siti e programmi fra le app della home: elenca|aggiungi|togli (elimina)|rinomina|sposta (verso|prima_di)',
       properties: { operazione: S(), elemento: S(), nome: S() },
       required: ['operazione'],
       risultato: true,
@@ -328,7 +328,7 @@
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,
-      description: 'un file dell\'Editor.',
+      description: 'un file dell\'Editor; da: il seguito.',
       properties: { fileId: S(), da: I() }, required: ['fileId'],
     },
     APRI_FILE: {

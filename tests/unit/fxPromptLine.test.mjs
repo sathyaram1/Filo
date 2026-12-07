@@ -16,8 +16,10 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+require(join(ROOT, 'src', 'shared', 'calcMarkers.js'));
 require(join(ROOT, 'src', 'main', 'services', 'fxRates.js'));
 const Fx = globalThis.SN_FX;
+const stimati = (x) => Fx.tassiStimatiIn(x).length > 0;
 // Un'istanza appena avviata: il servizio ricorda i guasti di rete visti prima
 // (#724.1), e un test sulla rete non deve ereditare quelli di un altro.
 function fxNuovo() {
@@ -52,7 +54,7 @@ test('quello che il servizio scrive al posto della data non entra nel prompt', (
 
 test('i cambi stimati restano dichiarati stimati', () => {
   const riga = Fx.formatForPrompt({ rates: { USD: 1.08 }, date: '2026-01-01', stale: true });
-  assert.ok(Fx.stimatiIn(riga));
+  assert.ok(stimati(riga));
 });
 
 // #1260 — coi cambi di riserva la riga cominciava con «Cambi attuali»: chi selezionava «3000 rupie» leggeva
@@ -66,28 +68,40 @@ test('i cambi di riserva non si chiamano attuali e chiedono di dire che sono una
   assert.equal(riga.split('\n').length, 1);
   // Con la fonte che risponde la riga resta com'era.
   assert.equal(Fx.formatForPrompt({ rates: { INR: 92 }, date: '2026-12-01' }), 'Cambi attuali al 2026-12-01: 1 EUR = 92 INR.');
-  assert.equal(Fx.stimatiIn('Cambi attuali al 2026-12-01: 1 EUR = 92 INR.'), false);
+  assert.equal(stimati('Cambi attuali al 2026-12-01: 1 EUR = 92 INR.'), false);
 });
 
-test('chi risolve i marker sa se il modello ha letto i cambi di riserva', () => {
-  const stimata = Fx.formatForPrompt({ rates: { INR: 92 }, stale: true });
-  assert.equal(Fx.stimatiIn([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), true);
-  assert.equal(Fx.stimatiIn([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), true);
-  assert.equal(Fx.stimatiIn([{ role: 'system', content: Fx.formatForPrompt({ rates: { INR: 92 } }) }]), false);
-  assert.equal(Fx.stimatiIn(null), false);
+// #1801.1 — la nota sulla stima va ai conti che usano un cambio: chi risolve i marker riceve i tassi letti.
+test('chi risolve i marker sa quali cambi di riserva ha letto il modello', () => {
+  const stimata = Fx.formatForPrompt({ rates: { INR: 92, USD: 1.085, KRW: 1479.5 }, date: '2026-01-01', stale: true });
+  const tassi = (x) => Fx.tassiStimatiIn(x).sort((a, b) => a - b);
+  assert.deepEqual(tassi([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), [1.085, 92, 1479.5]);
+  assert.deepEqual(tassi([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), [1.085, 92, 1479.5]);
+  assert.deepEqual(tassi(`CAMBI:\n${stimata}\nCONTESTO: 3 EUR = 9 USD.`), [1.085, 92, 1479.5]);
+  assert.deepEqual(tassi([{ role: 'system', content: Fx.formatForPrompt({ rates: { INR: 92 } }) }]), []);
+  assert.deepEqual(tassi(null), []);
+});
+
+// #1801.1 — la frase che il prompt chiede al modello è quella che la nota riconosce: se cambia, cambia in un posto.
+test('la nota sulla stima non si ripete accanto alla frase che il prompt chiede al modello', () => {
+  const riga = Fx.formatForPrompt({ rates: { INR: 92 }, date: '2026-01-01', stale: true });
+  const chiesta = riga.match(/«([^»]+)»/)[1];
+  const fuori = globalThis.SN_CALC.resolveCalcMarkers(`3000 rupie sono [[calc: 3000/92 | eur]] € (${chiesta}).`,
+    { cambiStimati: Fx.tassiStimatiIn(riga) });
+  assert.equal(fuori, `3000 rupie sono 32,61 € (${chiesta}).`);
 });
 
 test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «attuali»', async () => {
   globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   const guasta = Fx.formatForPrompt(await fxNuovo().get());
-  assert.ok(!/attual/i.test(guasta) && Fx.stimatiIn(guasta), guasta);
+  assert.ok(!/attual/i.test(guasta) && stimati(guasta), guasta);
   // Oltre i quattro secondi d'attesa la richiesta si interrompe: stessa riga.
   globalThis.fetch = (url, { signal }) => new Promise((_, rifiuta) => {
     signal.addEventListener('abort', () => rifiuta(new Error('interrotta')));
   });
   const lenta = Fx.formatForPrompt(await fxNuovo().get());
-  assert.ok(!/attual/i.test(lenta) && Fx.stimatiIn(lenta), lenta);
+  assert.ok(!/attual/i.test(lenta) && stimati(lenta), lenta);
   // I cambi veri di un giorno fa, ripresi perché la rete non risponde, non sono quelli di oggi.
   const ieri = {
     base: 'EUR', date: '2026-11-30', fetchedAt: Date.now() - 2 * 24 * 3600 * 1000, rates: { INR: 99.5 },
@@ -96,16 +110,28 @@ test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «att
   globalThis.chrome = { storage: { local: { get: async () => ({ sn_fx_rates: ieri }), set: async () => {} } } };
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   const vecchia = Fx.formatForPrompt(await fxNuovo().get());
-  assert.ok(Fx.stimatiIn(vecchia) && vecchia.includes('99.5 INR') && vecchia.includes('2026-11-30'), vecchia);
+  assert.ok(stimati(vecchia) && vecchia.includes('99.5 INR') && vecchia.includes('2026-11-30'), vecchia);
 });
 
 test('nessun cambio esce con tre decimali che la calcolatrice leggerebbe come migliaia', () => {
-  require(join(ROOT, 'src', 'shared', 'calcMarkers.js'));
-  const riga = Fx.formatForPrompt({ rates: { USD: 1.08, DKK: 7.46, RON: 4.97, CHF: 0.94, GBP: 0.8512, NOK: 11.5 } });
-  for (const [, n] of riga.matchAll(/(\d+(?:\.\d+)?) [A-Z]{3}/g)) {
-    assert.ok(!/\.\d{2}0$/.test(n), `${n} si leggerebbe come migliaia`);
-    assert.equal(globalThis.SN_CALC.tryMathEval(`${n}*1`).value, Number(n));
+  const rates = { USD: 1.08, DKK: 7.46, RON: 4.97, CHF: 0.94, GBP: 0.8512, NOK: 11.5, SGD: 1.085, ILS: 4.0215, BGN: 1.9558 };
+  const riga = Fx.formatForPrompt({ rates });
+  for (const [, n, sigla] of riga.matchAll(/(\d+(?:\.\d+)?) ([A-Z]{3})/g)) {
+    if (sigla === 'EUR') continue;
+    const letto = globalThis.SN_CALC.tryMathEval(`${n}*1`);
+    assert.ok(letto.ok, `${n} ${sigla} la calcolatrice non lo legge come un numero sicuro`);
+    assert.ok(Math.abs(letto.value - rates[sigla]) < 1e-9, `${n} ${sigla} letto ${letto.value}`);
   }
+});
+
+// #1801.1 — coi cambi di riserva un conto in euro non deve somigliare a una conversione: un tasso tondo
+// («ISK 150», «ILS 4») dentro «150 € diviso 4» farebbe dire «stima, cambio non aggiornato» a un conto esatto.
+test('i cambi di riserva non sono numeri tondi', async () => {
+  globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
+  globalThis.fetch = async () => { throw new Error('rete giù'); };
+  const tassi = Fx.tassiStimatiIn(Fx.formatForPrompt(await fxNuovo().get()));
+  assert.ok(tassi.length >= 20, `${tassi}`);
+  for (const t of tassi) assert.ok(!Number.isInteger(t), `${t} è tondo`);
 });
 
 // #724 — con dieci sigle scelte a mano, «3000 rupie» il modello lo convertiva
@@ -126,7 +152,7 @@ test('le rupie si convertono anche al primo uso con la rete giù', () => {
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   return Fx.get().then((dati) => {
     const riga = Fx.formatForPrompt(dati);
-    assert.ok(Fx.stimatiIn(riga), 'un cambio inventato si dichiara tale');
+    assert.ok(stimati(riga), 'un cambio inventato si dichiara tale');
     for (const sigla of ['INR', 'BRL', 'MXN', 'TRY', 'PLN', 'HUF', 'CZK', 'KRW', 'ZAR', 'THB']) {
       assert.ok(riga.includes(` ${sigla}`), `il ripiego non ha ${sigla}: ${riga}`);
     }

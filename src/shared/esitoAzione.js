@@ -732,19 +732,29 @@
   const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
   const aperta = (w, type) => !!w && w.type === type
     && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  // Fra le ore delle risposte di Filo, in ordine, quella del turno: la stessa ora, o l'ultima prima (una bolla in diretta
+  // nasce prima che la risposta vada in archivio), o l'ultima. Una regola sola per la chat aperta e la riaperta (#1835.1).
+  function rispostaDelTurno(ore, turno) {
+    const lista = Array.isArray(ore) ? ore : [];
+    const t = Date.parse(turno);
+    let k = turno ? lista.lastIndexOf(turno) : -1;
+    if (k < 0 && Number.isFinite(t)) k = lista.findLastIndex((o) => Date.parse(o) <= t);
+    return k < 0 ? lista.length - 1 : k;
+  }
+
   function unisciDopo(messaggi, voci) {
     const resto = [];
     const toccati = [];
     for (const v of Array.isArray(voci) ? voci : []) {
       if (!v || !v.type) continue;
       // Una riga nata dopo il turno (la lezione imparata, #592.5) si aggiunge alla risposta di quel turno, `turno` la
-      // sua ora; senza più quella risposta, all'ultima di Filo.
+      // sua ora (rispostaDelTurno).
       if (v.turno) {
         const { turno, ...nuova } = v;
-        const risposta = (m) => !!m && m.role === 'filo' && !m.confermaDopo;
-        let i = messaggi.findLastIndex((m) => risposta(m) && m.ts === turno);
-        if (i < 0) i = messaggi.findLastIndex(risposta);
-        if (i < 0) { resto.push(nuova); continue; }
+        const risposte = messaggi.map((m, i) => ({ m, i })).filter(({ m }) => !!m && m.role === 'filo' && !m.confermaDopo);
+        const k = rispostaDelTurno(risposte.map(({ m }) => m.ts), turno);
+        if (k < 0) { resto.push(nuova); continue; }
+        const i = risposte[k].i;
         const m = messaggi[i];
         messaggi[i] = { ...m, esiti: [...(Array.isArray(m.esiti) ? m.esiti : []), nuova] };
         if (!toccati.includes(i)) toccati.push(i);
@@ -888,6 +898,6 @@
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno, domandaDi, mostratiDi, soloNo,
-    unisciDopo, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
+    unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

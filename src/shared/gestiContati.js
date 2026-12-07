@@ -27,7 +27,14 @@
       try { return String(dt.getData(TIPO_ORIGINE) || ''); } catch (_) { return ''; }
     }
     const daPagina = tipi.includes('text/html') || tipi.includes('text/uri-list');
-    if (tipi.includes('Files')) return daPagina ? 'immagine' : 'file_disco';
+    if (tipi.includes('Files')) {
+      if (tipi.includes('text/html')) return 'immagine';
+      if (!tipi.includes('text/uri-list')) return 'file_disco';
+      // Il gestore dei file di Linux dà anche l'indirizzo, ma del disco (#2890.1).
+      let primo = '';
+      try { primo = global.SN_INDIRIZZI_TRASCINATI?.primo(dt.getData('text/uri-list')) || ''; } catch (_) { primo = ''; }
+      return /^file:/i.test(primo) ? 'file_disco' : 'immagine';
+    }
     let html = '';
     try { html = tipi.includes('text/html') ? String(dt.getData('text/html') || '') : ''; } catch (_) { html = ''; }
     if (/^\s*(<meta[^>]*>\s*)?<img\b/i.test(html)) return 'immagine';

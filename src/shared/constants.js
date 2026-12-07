@@ -783,19 +783,32 @@
   function pesiDichiaratiPer(voce, model) {
     return dichiarazioniPerModello(voce, model).weights || '';
   }
-  // Il registro personale come lo legge il main: chi usa Filo non ha dove dichiarare i pesi, quindi una dichiarazione
-  // vale solo se il registro condiviso dice la stessa cosa per lo stesso modello (una riga cambiata prima di questa
-  // regola se la porta ancora dietro). PURA.
+  // Chi usa Filo non ha dove dichiarare i pesi: una dichiarazione vale solo se il registro condiviso dice la stessa cosa
+  // per lo stesso modello (una riga cambiata prima di questa regola se la porta ancora dietro). La regola sta qui, per
+  // la chiamata e per la cifra accanto al modello (#1694.1). `pesiDelCondiviso` → { idDiCatalogo: pesi }, che passa
+  // anche alle pagine; `pesiConfermati` → i pesi della voce se il condiviso li conferma, se no undefined. PURE.
+  function pesiDelCondiviso(condiviso) {
+    const out = {};
+    for (const v of Object.values(condiviso || {})) {
+      if (v && v.weights != null && v.model) out[idDiCatalogo(v.model)] = String(v.weights);
+    }
+    return out;
+  }
+  function pesiConfermati(voce, dichiarati) {
+    const v = voce || {};
+    if (v.weights == null || !v.model) return undefined;
+    const id = idDiCatalogo(v.model);
+    const d = dichiarati && Object.prototype.hasOwnProperty.call(dichiarati, id) ? dichiarati[id] : undefined;
+    return d === String(v.weights) ? d : undefined;
+  }
+  // Il registro personale come lo legge il main: le righe tengono solo i pesi che il condiviso conferma. PURA.
   function registroConPesiCondivisi(personale, condiviso) {
     if (!personale || typeof personale !== 'object') return personale;
-    const dichiarati = new Map();
-    for (const v of Object.values(condiviso || {})) {
-      if (v && v.weights != null && v.model) dichiarati.set(idDiCatalogo(v.model), v.weights);
-    }
+    const dichiarati = pesiDelCondiviso(condiviso);
     let cambiato = false;
     const out = {};
     for (const [nick, v] of Object.entries(personale)) {
-      if (v && v.weights != null && dichiarati.get(idDiCatalogo(v.model)) !== v.weights) {
+      if (v && v.weights != null && pesiConfermati(v, dichiarati) === undefined) {
         const { weights: _tolto, ...resto } = v;
         out[nick] = resto;
         cambiato = true;
@@ -822,14 +835,22 @@
     return typeof k === 'string' && k.trim() !== '';
   }
 
+  // Chi l'interruttore della chiave propria (#962) toglie dalla lista: solo chi è escluso perché produce modelli. Un
+  // host che serve male o senza tipo scritto resta fuori (#962.1, #1800.1), e con «solo pesi aperti» nessuno (#962.2).
+  // È l'unica regola: Opzioni e frase «nessun host» la chiedono qui per dire se accenderlo cambia qualcosa. PURA.
+  function ownKeyFreedProviders(openWeightsOnly, lista = DEFAULT_EXCLUDED_PROVIDERS, motivi = []) {
+    if (openWeightsOnly) return [];
+    return excludedProviderReasons(lista, motivi, DEFAULT_EXCLUDED_PROVIDER_REASONS)
+      .filter((r) => r.kind === 'producer')
+      .map((r) => r.name);
+  }
+
   // La lista delle richieste pagate con la chiave propria (#962), dalle impostazioni SALVATE; null quando vale la
-  // lista intera. L'interruttore toglie solo le esclusioni di principio: gli host segnati 'unreliable' (dall'owner in
-  // `motivi`, se no di serie) restano fuori (#962.1), e con «solo pesi aperti» resta tutta la lista (#962.2). PURA.
+  // lista intera. `motivi`: i tipi scritti dall'owner, sopra quelli di serie. PURA.
   function ownKeyExcludedProviders(salvate, openWeightsOnly, lista = DEFAULT_EXCLUDED_PROVIDERS, motivi = []) {
     if (!salvate || salvate.ownKeyAllProviders !== true || !hasOwnOpenrouterKey(salvate)) return null;
-    const tenute = excludedProviderReasons(lista, motivi, DEFAULT_EXCLUDED_PROVIDER_REASONS)
-      .filter((r) => openWeightsOnly || r.kind === 'unreliable')
-      .map((r) => r.name);
+    const libere = new Set(ownKeyFreedProviders(openWeightsOnly, lista, motivi));
+    const tenute = providerIgnoreList(lista).filter((n) => !libere.has(n));
     return effectiveExcludedProviders(tenute, openWeightsOnly);
   }
 
@@ -880,39 +901,66 @@
     };
   }
 
-  // I modelli per funzione con «usa modelli predefiniti» acceso, più le scelte di chi usa Filo per una funzione sola
-  // (#818: il modello più economico proposto quando i crediti stanno per finire). PURA. Una scelta vale solo se ogni
-  // nickname esiste nel registro predefinito (o è un id grezzo): un modello tolto dall'owner non resta acceso da una scelta vecchia.
-  function sceltaValida(catena, registry) {
-    const refs = parseModelRefs(catena);
-    const reg = registry || {};
-    return refs.length > 0 && refs.every((r) => Object.prototype.hasOwnProperty.call(reg, r) || isRawModelId(r));
+  // Un nome che una funzione può citare: un soprannome del registro o un id grezzo. PURA.
+  function riferimentoNoto(ref, registry) {
+    const r = String(ref == null ? '' : ref).trim();
+    return Boolean(r) && (Object.prototype.hasOwnProperty.call(registry || {}, r) || isRawModelId(r));
   }
+  // Il rifiuto di nomi che il registro non ha, coi nomi che ha: la riga della pagina e la chat lo dicono uguale
+  // (#1698.1). '' se ci sono tutti. PURA.
+  function rifiutoNomiIgnoti(refs, registry, dove) {
+    const ignoti = parseModelRefs(refs).filter((r) => !riferimentoNoto(r, registry));
+    if (!ignoti.length) return '';
+    const nomi = Object.keys(registry || {});
+    return `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono' : 'è'} ${dove}: `
+      + `${nomi.length ? `ci sono ${nomi.join(', ')}` : 'non ce n\'è nessuno'}`;
+  }
+  // La catena che vale di una scelta per una funzione sopra i predefiniti: il primo modello è quello scelto, e se il
+  // registro non l'ha più la scelta non vale ('', #1346); un ripiego tolto o rinominato cade da solo (#1698.1). PURA.
+  function sceltaNelRegistro(catena, registry) {
+    const refs = parseModelRefs(catena);
+    if (!refs.length || !riferimentoNoto(refs[0], registry)) return '';
+    return refs.filter((r) => riferimentoNoto(r, registry)).join(', ');
+  }
+  // I modelli per funzione con «usa modelli predefiniti» acceso, più le scelte di chi usa Filo per una funzione sola
+  // (#818: il modello più economico proposto quando i crediti stanno per finire). PURA.
   function effectiveModels(predefiniti, scelti, registry) {
     const out = { ...(predefiniti || {}) };
     for (const [azione, catena] of Object.entries(scelti && typeof scelti === 'object' ? scelti : {})) {
-      if (sceltaValida(catena, registry)) out[azione] = parseModelRefs(catena).join(', ');
+      const vale = sceltaNelRegistro(catena, registry);
+      if (vale) out[azione] = vale;
     }
     return out;
   }
-  // La scelta da salvare quando si chiede un modello per una funzione sopra i predefiniti (#1698): come la riga della pagina,
-  // un modello solo prende il posto del primo e i ripieghi del predefinito restano dietro; uguale al predefinito → '' (segue
-  // l'owner). PURA.
+  // Quello che si salva di una fila scelta sopra il predefinito, dalla pagina o a parole: senza doppioni, e uguale al
+  // predefinito non è una scelta ('': segue l'owner). PURA.
+  function sceltaDaSalvare(catena, predefinita) {
+    const refs = [...new Set(parseModelRefs(catena))];
+    return refs.join(', ') === parseModelRefs(predefinita).join(', ') ? '' : refs.join(', ');
+  }
+  // A parole (#1698) un modello solo prende il posto del primo e i ripieghi del predefinito restano dietro, com'è la riga
+  // della pagina quando si cambia il primo modello. PURA.
   function sceltaSopraPredefinito(chiesti, predefinita) {
     const refs = parseModelRefs(chiesti);
-    const pred = parseModelRefs(predefinita);
     if (!refs.length) return '';
-    const catena = refs.length === 1 ? [refs[0], ...pred.slice(1).filter((r) => r !== refs[0])] : refs;
-    return catena.join(', ') === pred.join(', ') ? '' : catena.join(', ');
+    return sceltaDaSalvare(refs.length === 1 ? [refs[0], ...parseModelRefs(predefinita).slice(1)] : refs, predefinita);
   }
-  // Le scelte per una funzione che non valgono più (#1346): il registro predefinito non ha più quel modello. Con un
-  // registro vuoto (config non ancora letta) non si giudica niente. → [{ azione, catena }].
-  function sceltePerse(scelti, registry) {
-    if (!registry || !Object.keys(registry).length) return [];
-    return Object.entries(scelti && typeof scelti === 'object' ? scelti : {})
-      .filter(([, catena]) => parseModelRefs(catena).length && !sceltaValida(catena, registry))
-      .map(([azione, catena]) => ({ azione, catena: String(catena) }));
+  // Le scelte da riscrivere quando cambia il registro predefinito. `perse`: il modello scelto non c'è più, la funzione
+  // torna al predefinito e si dice. `ripulite`: è caduto solo un ripiego, e si salva la catena che vale già (#1698.1).
+  // Con un registro vuoto (config non ancora letta) non si giudica niente. PURA.
+  function scelteDaRiallineare(scelti, registry, predefiniti) {
+    const out = { perse: [], ripulite: [] };
+    if (!registry || !Object.keys(registry).length) return out;
+    for (const [azione, catena] of Object.entries(scelti && typeof scelti === 'object' ? scelti : {})) {
+      const refs = parseModelRefs(catena);
+      if (!refs.length) continue;
+      const vale = sceltaNelRegistro(refs, registry);
+      if (!vale) out.perse.push({ azione, catena: String(catena) });
+      else if (vale !== refs.join(', ')) out.ripulite.push({ azione, catena: sceltaDaSalvare(vale, (predefiniti || {})[azione]) });
+    }
+    return out;
   }
+  const sceltePerse = (scelti, registry) => scelteDaRiallineare(scelti, registry).perse;
 
   // Cosa sanno masticare i sostituti, per nickname. Sta qui accanto alla tabella
   // delle sostituzioni perché è la stessa curatela: il registry personale di chi
@@ -1474,7 +1522,8 @@
   // Una lista sola per «Spiega» e «Approfondisci»: il modello deve
   // riconoscere «rupie» come INR ovunque gli si chieda un cambio (#724.1).
   const NOMI_VALUTE = 'rupie = INR, real = BRL, zloty = PLN, won = KRW, rand = ZAR, baht = THB, lira turca = TRY, fiorino = HUF, corona ceca = CZK, peso messicano = MXN, dollari = USD, sterline = GBP, franchi svizzeri = CHF, yen = JPY, yuan = CNY';
-  const FATTORI_UNITA = '1 mi = 1.609 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.785 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
+  // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si legge uno o mille (calcMarkers.js, leggiNumero).
+  const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
   // per «3,141», che vale tre o tremila (calcMarkers.js, leggiNumero).
   const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), percentuali come 150*20%';
@@ -1527,7 +1576,7 @@
       `Per le espressioni puramente matematiche (es. l'utente seleziona "33*7+742/7+9"), la spiegazione è il risultato: rispondi solo con "[[calc: 33*7+742/7+9]]".` +
       `\n\nConversioni: se la selezione (o la frase) contiene importi in valute non-EUR o unità non metriche/non italiane, ` +
       `aggiungi tra parentesi l'equivalente in euro o in unità italiane usando il marker [[calc: ...]] con i tassi/fattori qui sotto. ` +
-      `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.609]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
+      `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.6093]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
       `Fattori da usare: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
@@ -1548,7 +1597,7 @@
       `Scrivi al suo posto il marker \`[[calc: <espressione>]]\` (operatori + - * / ^, parentesi, funzioni sqrt/sin/cos/tan/log/ln/exp/abs, costanti pi/e, punto decimale). ` +
       `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia." Dentro il marker ${NUMERI_NEL_MARKER}.` +
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
-      `Fattori: 1 mi = 1.609 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.785 L, °C = (°F-32)*5/9. ` +
+      `Fattori: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
@@ -2408,7 +2457,7 @@
       `Filo è un browser. In alto la fila delle schede. Dal bordo sinistro si apre la barra laterale (Aiuto, Indietro, Avanti, Ricarica, Home, Traduci, Screenshot, Salva per dopo e le altre, più «Altro…»; in fondo Memorie, App, Impostazioni, Profilo). Il tasto destro è centrale: cambia con quello che c'è sotto il mouse, e in cima ha una fila di icone con le azioni più probabili e un «+» con le altre.\n` +
       `Non c'è barra degli indirizzi: un indirizzo si apre chiedendolo a te.\n` +
       `La home, pagina di ogni scheda nuova, e cosa fa il clic:\n` +
-      `- al centro il filo, la coda della linea del tempo dell'utente con te (di tutte le schede e i giorni): una riga ripiegata (Editor, Mazzi, Aiuto) si apre sullo scambio, la freccia sopra il campo ripiega la chat. In basso il campo dove ti scrive, con invio («Ferma» mentre lavori) e microfono;\n` +
+      `- al centro il filo, la coda della linea del tempo dell'utente con te (di tutte le schede e i giorni): una riga ripiegata (Editor, Mazzi, Aiuto) si apre sullo scambio. In basso il campo dove ti scrive, con invio («Ferma» mentre lavori) e microfono;\n` +
       `${mappaDelleColonne()}\n` +
       `- in alto, sopra la home, solo la fila delle schede.\n` +
       `Carte e app si trascinano: l'ordine è dell'utente. Prima di un parere su una schermata, o se te ne descrive una che non riconosci, guardala con computer(guarda) (finestra «Filo»: la pagina che ha davanti).\n` +
@@ -2822,8 +2871,6 @@
     textScale: 1,
     // Il commento proattivo al centro della home, per chi preferisce una home più sobria.
     showHomeMessage: true,
-    // `chatRipiegata` (#1803): la freccia ha nascosto la conversazione al centro; resta al riavvio.
-    chatRipiegata: false,
     // Una pagina può far partire un download al secondo mentre l'utente non c'è (#2294): Filo ne scrive al più ogni
     // `downloadOgniMin` minuti (valori in FILO_PARLA_DOWNLOAD_MIN). Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     filoParla: { downloadOgniMin: 10 },
@@ -3455,6 +3502,9 @@
   const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
   const PAROLE_DI_SCELTA = new Set(['o', 'oppure', 'or']);
   const PAROLE_LEGANTI = new Set(['e', 'and', 'd', 'di', 'per', 'ogni', 'circa', 'dopo']);
+  // Fra una parola sconosciuta e l'unità che la segue non tolgono il dubbio: «fine della settimana».
+  const PAROLE_DI_PASSAGGIO = new Set(['d', 'di', 'del', 'della', 'dello', 'dei', 'delle']);
+  const MEZZI = new Set(['mezzo', 'mezza', 'mezz', 'metà']);
   function durataDaTesto(raw, unita = 's', opts = {}) {
     const verso = MS_DI[unita] || 1000;
     const nuda = (n) => {
@@ -3462,7 +3512,9 @@
       return n * (MS_DI[u] || verso);
     };
     if (typeof raw === 'number') return Number.isFinite(raw) ? nuda(raw) / verso : NaN;
-    const s = String(raw == null ? '' : raw).toLowerCase().replace(/[’`´']/g, ' ').trim();
+    // «2d» sono due giorni: dopo l'apostrofo (d'ora) la d resta una preposizione.
+    const s = String(raw == null ? '' : raw).toLowerCase().replace(/(\d)\s*d(?![a-zà-ù’`´'])/g, '$1 giorni')
+      .replace(/[’`´']/g, ' ').trim();
     if (!s) return null;
     if (/%|per\s*cento/.test(s) || /\d\s*[-–]\s*\d/.test(s)) return /\d/.test(s) ? NaN : null;
     const parti = s.replace(/(\d)([a-zà-ù])/g, '$1 $2').replace(/([a-zà-ù])(\d)/g, '$1 $2')
@@ -3473,36 +3525,42 @@
     let frazione = false;
     let ultima = null;
     let prima = '';
+    // Quanto vale un'unità ambigua rimasta senza numero, letta solo se non c'è altro.
     let ambigua = null;
+    let ignota = false;
     for (const t of parti) {
       const numero = /\d/.test(t) ? numeroInCifre(t) : numeroAParole(t);
+      // L'uno sottinteso di ogni quantità senza numero («giorno», «ora», «mezz'ora», «quarto d'ora»): dopo una parola
+      // che la lettura non conosce («qualche», «alcuni», «un paio di», «fine») non vale uno, e la durata si rifiuta.
+      const uno = ignota ? NaN : 1;
+      if (!PAROLE_DI_PASSAGGIO.has(t)) ignota = false;
       if (t === 'mezzora') {
         if (pendente != null) return NaN;
-        ms += MS_DI.h / 2; letto = true; ultima = 'h';
+        ms += uno * MS_DI.h / 2; letto = true; ultima = 'h';
       } else if (Number.isFinite(numero)) {
         if (pendente != null) return NaN;
         pendente = numero; frazione = false;
-      } else if (t === 'mezzo' || t === 'mezza' || t === 'mezz') {
+      } else if (MEZZI.has(t)) {
         if (pendente != null) {
           if (prima === 'e') pendente += 0.5;
           else if (pendente === 1) pendente = 0.5;
           else return NaN;
         } else if (ultima && (prima === 'e' || UNITA_DETTE[prima])) ms += MS_DI[ultima] / 2;
-        else pendente = 0.5;
+        else pendente = uno * 0.5;
         frazione = true;
       } else if (t === 'quarto' || t === 'quarti') {
-        pendente = (pendente == null ? 1 : pendente) * 0.25;
+        pendente = (pendente == null ? uno : pendente) * 0.25;
         frazione = true;
       } else if (UNITA_DETTE[t]) {
         const u = UNITA_DETTE[t];
         if (pendente != null) { ms += pendente * MS_DI[u]; pendente = null; letto = true; ultima = u; frazione = false; }
-        else if (UNITA_SINGOLARI.has(t)) { ms += MS_DI[u]; letto = true; ultima = u; }
-        else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = u;
+        else if (UNITA_SINGOLARI.has(t)) { ms += uno * MS_DI[u]; letto = true; ultima = u; }
+        else if (UNITA_AMBIGUE.has(t) && ambigua == null) ambigua = uno * MS_DI[u];
       } else if (PAROLE_DI_ALTERNATIVA.has(t)) {
         if (pendente != null || (letto && PAROLE_DI_SCELTA.has(t))) return NaN;
       } else if (!PAROLE_LEGANTI.has(t)) {
         // Un numero seguito da una parola qualunque non era una durata: «una volta ogni dieci minuti».
-        pendente = null; frazione = false;
+        pendente = null; frazione = false; ignota = true;
       }
       prima = t;
     }
@@ -3511,10 +3569,10 @@
         const sotto = frazione ? ultima : UNITA_SOTTO[ultima];
         if (!sotto) return NaN;
         ms += pendente * MS_DI[sotto];
-      } else if (ambigua) ms += pendente * MS_DI[ambigua];
+      } else if (ambigua != null) ms += pendente * ambigua;
       else ms += nuda(pendente);
       letto = true;
-    } else if (!letto && ambigua) { ms += MS_DI[ambigua]; letto = true; }
+    } else if (!letto && ambigua != null) { ms += ambigua; letto = true; }
     return letto ? ms / verso : null;
   }
   // In Privacy massima, quanto aspetta Filo prima di dimenticare un sito lasciato (#756.1): subito, qualche minuto, un'ora.
@@ -3761,8 +3819,11 @@
     aggiornaCatalogoPesi,
     dichiarazioniPerModello,
     pesiDichiaratiPer,
+    pesiDelCondiviso,
+    pesiConfermati,
     registroConPesiCondivisi,
     hasOwnOpenrouterKey,
+    ownKeyFreedProviders,
     ownKeyExcludedProviders,
     excludedProvidersForKey,
     servedViolationOf,
@@ -3777,7 +3838,12 @@
     effectiveApiKeys,
     effectiveModels,
     sceltePerse,
+    scelteDaRiallineare,
+    sceltaNelRegistro,
+    sceltaDaSalvare,
     sceltaSopraPredefinito,
+    riferimentoNoto,
+    rifiutoNomiIgnoti,
     applyOpenWeightsPolicy,
     openWeightsImpact,
     DEPRECATED_MODELS,

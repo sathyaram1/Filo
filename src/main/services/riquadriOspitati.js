@@ -115,13 +115,18 @@ function leggiSorgente() {
 }
 
 function installa({ app, ipcMain, webFrameMain, webContents }) {
+  const guarda = (principale, pid, rid) => {
+    if (principale) return;
+    let f = null;
+    try { f = webFrameMain.fromId(pid, rid); } catch (_) { f = null; }
+    if (daControllare(f)) controlla(f);
+  };
+  // Al commit il documento c'è già, e il suo preload è partito o non partirà più: aspettare il load lascerebbe il
+  // riquadro senza Filo finché arriva l'ultima immagine, o per sempre (#1726.1). Il load resta per chi lo ospita, che al
+  // commit poteva non avere ancora Filo.
   const ascolta = (wc) => {
-    wc.on('did-frame-finish-load', (_ev, principale, pid, rid) => {
-      if (principale) return;
-      let f = null;
-      try { f = webFrameMain.fromId(pid, rid); } catch (_) { f = null; }
-      if (daControllare(f)) controlla(f);
-    });
+    wc.on('did-frame-navigate', (_ev, _u, _c, _t, principale, pid, rid) => guarda(principale, pid, rid));
+    wc.on('did-frame-finish-load', (_ev, principale, pid, rid) => guarda(principale, pid, rid));
   };
   app.on('web-contents-created', (_e, wc) => ascolta(wc));
   try { for (const wc of webContents.getAllWebContents()) ascolta(wc); } catch (_) {}

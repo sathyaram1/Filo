@@ -14,7 +14,8 @@ globalThis.self = globalThis;
 for (const m of ['constants', 'i18n', 'chatErrors', 'stimaCosto']) require(join(ROOT, 'src', 'shared', `${m}.js`));
 const S = globalThis.SN_STIMA_COSTO;
 const CE = globalThis.SN_CHAT_ERRORS;
-const { ACTIONS: A } = globalThis.SN_CONST;
+const C = globalThis.SN_CONST;
+const { ACTIONS: A } = C;
 const { fraseCosto } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
 
 const CATALOGO = [
@@ -66,6 +67,68 @@ test('il catalogo del router e i pesi confermati dal registro condiviso decidono
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, ctx()).breve, 'non coi crediti');
   const conCatalogo = ctx({ catalogoPesi: [{ id: 'acme/zefiro-9b', hugging_face_id: 'acme/zefiro-9b' }] });
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, conCatalogo).ok, true);
+});
+
+// #1694.1 — Un giudizio solo: la cifra accanto al modello (stima nella pagina, contesto del main) e l'avviso sotto la
+// catena (verdetto del main) dicono la stessa cosa su ogni riga, per chiunque paghi e anche nei Modelli predefiniti.
+test('#1694.1 — i pesi confermati dal registro condiviso: una regola sola per la chiamata e per la cifra', () => {
+  const condiviso = { libeccio: { provider: 'openrouter', model: 'Acme/Libeccio-7B:free', weights: 'open' } };
+  const dichiarati = C.pesiDelCondiviso(condiviso);
+  assert.deepEqual(dichiarati, { 'acme/libeccio-7b': 'open' });
+  assert.equal(C.pesiConfermati({ model: 'acme/libeccio-7b', weights: 'open' }, dichiarati), 'open');
+  assert.equal(C.pesiConfermati({ model: 'acme/libeccio-7b', weights: 'proprietary' }, dichiarati), undefined);
+  assert.equal(C.pesiConfermati({ model: 'acme/maestrale-7b', weights: 'open' }, dichiarati), undefined);
+  assert.equal(C.pesiConfermati({ model: 'acme/libeccio-7b' }, dichiarati), undefined);
+  const letto = C.registroConPesiCondivisi({
+    a: { model: 'acme/libeccio-7b', weights: 'open' }, b: { model: 'acme/maestrale-7b', weights: 'open' },
+  }, condiviso);
+  assert.equal(letto.a.weights, 'open');
+  assert.equal('weights' in letto.b, false);
+});
+
+test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudicano i crediti allo stesso modo', async () => {
+  const { contesto } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const Parte = require(join(ROOT, 'src', 'main', 'services', 'modelloParte.js'));
+  const condiviso = { libeccio: { provider: 'openrouter', model: 'acme/libeccio-7b', weights: 'open' } };
+  const personale = {
+    gpt5: REG.gpt5,
+    deepseek: REG.deepseek,
+    confermato: { provider: 'openrouter', model: 'acme/libeccio-7b', weights: 'open' },
+    dichiaratoDaSolo: { provider: 'openrouter', model: 'acme/maestrale-7b', weights: 'open' },
+  };
+  const letto = C.registroConPesiCondivisi(personale, condiviso);
+  const orig = { storage: globalThis.SN_STORAGE, wm: globalThis.SN_WALLET_MAIN, fetch: global.fetch };
+  const eff = { apiKeys: { openrouter: 'k' } };
+  globalThis.SN_STORAGE = { getSettings: async () => eff };
+  global.fetch = async () => ({ ok: true, status: 200, async json() { return { data: CATALOGO }; } });
+  const Defaults = { get: () => ({ modelRegistry: condiviso, models: {} }), getSubito: async () => {} };
+  const casi = [
+    { fonte: 'own', predefiniti: false, nonPagati: [] },
+    { fonte: 'personal', predefiniti: false, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
+    { fonte: 'factory', predefiniti: false, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
+    // Nei Modelli predefiniti si sceglie per chi paga coi crediti, anche se l'owner ha la sua chiave.
+    { fonte: 'own', predefiniti: true, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
+  ];
+  try {
+    for (const caso of casi) {
+      globalThis.SN_WALLET_MAIN = { keySourceOf: async () => caso.fonte };
+      const ctx = await contesto({ Defaults, perPredefiniti: caso.predefiniti });
+      const filoPays = caso.predefiniti ? await Parte.pagaFiloPer(eff, { predefiniti: true }) : undefined;
+      const cifra = [];
+      const avviso = [];
+      for (const nick of Object.keys(personale)) {
+        if (S.valuta(A.FILO_CHAT, nick, personale, ctx).motivo === 'crediti') cifra.push(nick);
+        const voce = { provider: 'openrouter', model: personale[nick].model, weights: C.pesiDichiaratiPer(letto[nick], personale[nick].model) || undefined };
+        const v = await Parte.verdetto(voce, { action: A.FILO_CHAT, eff, filoPays, pesi: false, hostSempre: false });
+        if (v.motivo === 'crediti') avviso.push(nick);
+      }
+      assert.deepEqual(cifra, caso.nonPagati, `cifra, ${caso.fonte}${caso.predefiniti ? ' nei predefiniti' : ''}`);
+      assert.deepEqual(avviso, cifra, `avviso e cifra, ${caso.fonte}${caso.predefiniti ? ' nei predefiniti' : ''}`);
+      assert.equal(ctx.modo, caso.nonPagati.length ? 'crediti' : 'dollari');
+    }
+  } finally {
+    globalThis.SN_STORAGE = orig.storage; globalThis.SN_WALLET_MAIN = orig.wm; global.fetch = orig.fetch;
+  }
 });
 
 test('«Apri Crediti» al passaggio del mouse non dice «togli la chiave» a chi non ce l\'ha', () => {

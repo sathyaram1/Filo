@@ -392,7 +392,6 @@
       if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
       const op = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.operazione(a) : '';
       if (op === 'elenca') return { icon: '📌', text: 'Letti i collegamenti della home' };
-      if (op === 'ripiega' || op === 'riapri') return { icon: '📌', text: op === 'ripiega' ? 'Chat della home ripiegata' : 'Chat della home riaperta' };
       // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
       // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
@@ -528,7 +527,20 @@
       return { icon: '🧰', text: testo };
     },
   };
-  const GIA_ACCOUNT = { dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
+  // #2887.1 — l'app che la mossa ha mandato nel «+» a griglia piena: la riga lo dice con la frase dell'avviso della home,
+  // il nome di un collegamento nel suo riquadro.
+  for (const tipo of ['CARTA_HOME', 'BARRA_SITI']) {
+    const riga = ACTIVITY_ROWS[tipo];
+    ACTIVITY_ROWS[tipo] = (a) => {
+      const r = riga(a);
+      const C = global.SN_CARTE_HOME;
+      const finite = a && a._output && Array.isArray(a._output.finiteNelPiu) ? a._output.finiteNelPiu.filter((x) => x && x.nome) : [];
+      const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(x.nome) : String(x.nome)))) : [];
+      if (!r || !coda.length) return r;
+      return aPezzi(r.icon, [...(r.parti || [r.text]), ' · ', ...coda], r.failed ? { failed: true } : {});
+    };
+  }
+  const GIA_ACCOUNT ={ dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
   // Un esito per ogni riga di una mossa senza effetto: le chat salvate prima che la voce la marcasse ne tengono la
   // frase solo come perché, e riaperte la riconoscono da lì (#553.16). Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const PROVE_SENZA_EFFETTO = {
@@ -832,10 +844,12 @@
   function rigaLezioneImparata(a) {
     if (!lezioneImparata(a)) return null;
     const o = a._output;
-    // 'tardi': il riordino l'ha già sciolta in una riga che non si ritrova da sola; la si toglie dal quaderno.
-    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? 'Ormai è nel tuo profilo, la togli dal quaderno delle memorie: ' : 'Ho imparato: ';
+    // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
+    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
     return aPezzi('🧠', [prima, suo(o.imparato.text)]);
   }
+  // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
+  const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
   function rigaArchivio(a) {
     const r = rigaAttivita(a);
     if (r) return r;
@@ -918,7 +932,7 @@
   global.SN_RIGHE_ATTIVITA = {
     riga: rigaAttivita, rigaArchivio, contoCancellazione, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
-    rigaConfermaChiesta, rigaNonRiuscita,
+    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA,
     aspettaUtente, stileAccoglienza, lezioneAccoglienza, lezioneImparata, rigaLezioneImparata, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
     rigaEBottoneInsieme, nienteDaCliccare, esitoDiComando, bottoneSotto,
   };
