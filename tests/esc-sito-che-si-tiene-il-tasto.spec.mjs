@@ -160,37 +160,43 @@ test('pagina che si riscrive e ferma l\'Esc, schermo pieno chiesto dal suo pulsa
 // #1715.1 — il menu aperto dentro un riquadro incorporato, col fuoco rimasto sulla pagina: l'Esc va al documento
 // dell'ultimo gesto, anche sulla pagina riscritta, e il riquadro, che non vede lo schermo pieno della pagina, fa
 // prendere il tasto al frame principale: senza, il browser lo usava per uscire.
-{
-  const menuNelRiquadro = async ({ app, openTab, testServer }, caso) => {
-    const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:30px">parola dentro il riquadro</p></body>', { pubblico: true });
-    const extra = `${PULSANTE}<iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`;
-    const page = await testServer.openReady(openTab, caso === 'riscritta' ? riscritta(extra) : sito('tutto', extra));
-    await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
-    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-    await expect.poll(() => page.frames().length, { timeout: 8000 }).toBeGreaterThan(1);
-    await page.locator('#fs').click();
-    await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(true);
-    expect((await stato(app)).pageFs, 'lo schermo pieno è della pagina').toBe(true);
+async function menuNelRiquadro({ app, openTab, testServer }, riscrive) {
+  const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:30px">parola dentro il riquadro</p></body>', { pubblico: true });
+  const extra = `${PULSANTE}<iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`;
+  const page = await testServer.openReady(openTab, riscrive ? riscritta(extra) : sito('tutto', extra));
+  await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await expect.poll(() => page.frames().length, { timeout: 8000 }).toBeGreaterThan(1);
+  await page.locator('#fs').click();
+  await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(true);
+  expect((await stato(app)).pageFs, 'lo schermo pieno è della pagina').toBe(true);
 
-    const riquadro = page.frames().find((f) => f !== page.mainFrame());
-    await riquadro.waitForSelector('#r');
-    await riquadro.locator('#r').click({ button: 'right' });
-    await expect.poll(() => menuAperto(riquadro), { timeout: 8000 }).toBe(true);
-    await page.evaluate(() => document.getElementById('fs').focus());
-    const dove = await app.evaluate(({ BrowserWindow }) => {
-      const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      const wc = t.tabs.find((x) => x.id === t.activeId).view.webContents;
-      return { fuocoSullaPagina: wc.focusedFrame === wc.mainFrame, gestoNelRiquadro: !!wc._filoActiveFrame && wc._filoActiveFrame !== wc.mainFrame };
-    });
-    expect(dove, 'il caso: fuoco sulla pagina, ultimo gesto nel riquadro').toEqual({ fuocoSullaPagina: true, gestoNelRiquadro: true });
-
-    await esc(app, 1200);
-    expect(await menuAperto(riquadro), 'il primo Esc doveva chiudere il menu nel riquadro').toBe(false);
-    expect(await schermoIntero(app), 'la modalità resta').toBe(true);
-    await esc(app, 1200);
-    await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(false);
+  const riquadro = page.frames().find((f) => f !== page.mainFrame());
+  await riquadro.waitForSelector('#r');
+  await riquadro.locator('#r').click({ button: 'right' });
+  await expect.poll(() => menuAperto(riquadro), { timeout: 8000 }).toBe(true);
+  await page.evaluate(() => document.getElementById('fs').focus());
+  const dove = await app.evaluate(({ BrowserWindow }) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const wc = t.tabs.find((x) => x.id === t.activeId).view.webContents;
+    return { fuocoSullaPagina: wc.focusedFrame === wc.mainFrame, gestoNelRiquadro: !!wc._filoActiveFrame && wc._filoActiveFrame !== wc.mainFrame };
   });
+  expect(dove, 'il caso: fuoco sulla pagina, ultimo gesto nel riquadro').toEqual({ fuocoSullaPagina: true, gestoNelRiquadro: true });
+
+  await esc(app, 1200);
+  expect(await menuAperto(riquadro), 'il primo Esc doveva chiudere il menu nel riquadro').toBe(false);
+  expect(await schermoIntero(app), 'la modalità resta').toBe(true);
+  await esc(app, 1200);
+  await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(false);
 }
+
+test('pagina che si riscrive, menu aperto nel suo riquadro e fuoco sulla pagina: nello schermo pieno il primo Esc chiude il menu e la modalità resta (#1715.1)', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, true);
+});
+
+test('pagina normale, menu aperto nel suo riquadro e fuoco sulla pagina: nello schermo pieno il primo Esc chiude il menu e la modalità resta (#1715.1)', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, false);
+});
 
 // #1715.1 — fuori dallo schermo intero l'Esc di una pagina riscritta resta suo com'era: subito, e coi tasti tenuti insieme.
 const REGISTRA = `<script>
