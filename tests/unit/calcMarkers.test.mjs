@@ -119,8 +119,8 @@ test('un arrotondamento con le cifre decimali è un conto, non un marker grezzo'
   assert.equal(R('sono [[calc: round(3000/92, 2) | eur]] €'), 'sono 32,61 €');
   // Senza spazio la virgola separa ancora gli argomenti: non è 3000/92,2.
   assert.equal(R('sono [[calc: round(3000/92,2) | eur]] €'), 'sono 32,61 €');
-  assert.equal(R('[[calc: round(round(2.344, 2), 1)]]'), '2,3');
-  assert.equal(R('[[calc: floor(2.789, 1)]] e [[calc: ceil(2.711, 1)]]'), '2,7 e 2,8');
+  assert.equal(R('[[calc: round(round(2.3444, 2), 1)]]'), '2,3');
+  assert.equal(R('[[calc: floor(2.7891, 1)]] e [[calc: ceil(2.7111, 1)]]'), '2,7 e 2,8');
   assert.equal(R('[[calc: log(8, 2)]]'), '3');
   // La virgola decimale italiana fuori da quelle funzioni resta un decimale.
   assert.equal(R('[[calc: sqrt(2,25)]]'), '1,5');
