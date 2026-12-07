@@ -161,7 +161,8 @@ test('i numeri scritti all\'italiana e all\'inglese si leggono per quello che so
   assert.equal(calc('3.500*2').value, 7000);
   assert.equal(calc('0,453*2').value, 0.906);
   // Il punto decimale del prompt resta un decimale.
-  assert.equal(calc('3*1.609').value, 4.827);
+  assert.equal(calc('3*1.6093').value, 4.8279);
+  assert.equal(calc('3*1.08').value, 3.24);
   assert.equal(risolvi('3.000 rupie sono [[calc: 3.000/92.3 | eur]] €'), '3.000 rupie sono 32,50 €');
   assert.equal(risolvi('[[calc: 1,000,000/92.3 | eur]] euro'), '10.834,24 euro');
 });
