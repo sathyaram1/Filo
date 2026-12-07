@@ -380,7 +380,7 @@ test('la finestra guardata parte con la segnalazione chiesta dopo, vista prima i
   test.setTimeout(120_000);
   await finestreFinte(app);
   await occhioFinto(app);
-  await chatFinta(app, [vedi('v1', { finestra: ESTERNA, domanda: 'cosa chiede il dialogo' }), { text: 'Aspetto il tuo OK per guardarla.' }]);
+  await chatFinta(app, [vedi('v1', { finestra: ESTERNA, domanda: 'cosa chiede il dialogo' }), { text: 'Chiede di salvare le modifiche.' }]);
   await app.evaluate(() => {
     globalThis.__vs_depositati = [];
     globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__vs_depositati.push(p); return { id: 'fb-1' }; };
