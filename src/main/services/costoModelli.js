@@ -222,8 +222,8 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
     }
   }
   for (const r of lista) {
-    const perche = await nonParte(r, registry);
-    if (perche) return { rifiuto: `«${r}» ${perche}` };
+    const perche = await nonParte(r, registry, a0);
+    if (perche) return { rifiuto: perche };
   }
   // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
   const catena = predefiniti ? catene[a0] : lista.join(', ');
