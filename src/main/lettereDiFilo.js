@@ -45,7 +45,7 @@ function tasto(wc, event, input, f) {
   if (!cfg.acceso || !input || (input.type !== 'keyDown' && input.type !== 'keyUp')) return false;
   const delBox = Box.eDelBox(wc);
   if (!delBox && spentoSu(wc)) return false;
-  const da = (delBox && daDelBox) || (typeof f === 'function' ? f() : f);
+  const da = typeof f === 'function' ? f() : f;
   const t = Date.now();
   const delTocco = input.key === 'Control' || (MAC && input.key === 'Meta');
   let e = null;
