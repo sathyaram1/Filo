@@ -59,7 +59,7 @@ test('un importo sotto il centesimo non viene azzerato', () => {
 test('senza valuta accanto il risultato resta il numero di prima', () => {
   assert.equal(risolvi('[[calc: 33*7+742/7+9]]'), '346');
   assert.equal(risolvi('area [[calc: 4.4*5.1]] m²'), 'area 22,44 m²');
-  assert.equal(risolvi('[[calc: 3*1.609]] km'), '4,827 km');
+  assert.equal(risolvi('[[calc: 3*1.6093]] km'), '4,8279 km');
   // Un quoziente periodico si legge, non si srotola (#1260).
   assert.equal(risolvi('[[calc: 1/3]]'), '0,333');
 });
