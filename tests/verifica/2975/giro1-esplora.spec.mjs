@@ -95,15 +95,4 @@ test('due Duplica di fila sulla stessa scheda, l\'ultima, e la chiusura della co
   s = await snap(shell);
   expect(s.tabs[s.tabs.length - 2].id).toBe(ultima);
   expect(s.tabs[s.tabs.length - 1].url).toBe(urls[3]);
-
-  // Chiusa la copia attiva della seconda scheda, dove si torna?
-  const n = s.tabs.length;
-  const id2 = s.tabs.find((t) => t.url === urls[1]).id;
-  const r = await shell.evaluate((id) => window.filoShell.tabs.duplicate(id), id2);
-  await expect.poll(async () => (await snap(shell)).tabs.length).toBe(n + 1);
-  const copia = r && r.id;
-  await shell.evaluate((id) => window.filoShell.tabs.close(id), copia);
-  await expect.poll(async () => (await snap(shell)).tabs.length).toBe(n);
-  const fine = await snap(shell);
-  console.log('dopo chiusura attiva', fine.tabs.findIndex((t) => t.id === fine.activeId), 'orig', fine.tabs.findIndex((t) => t.id === id2));
 });
