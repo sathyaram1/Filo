@@ -120,7 +120,7 @@ test('r2 nella riga «Kimi» con la maiuscola vale kimi: non è un nome sbagliat
   await primo.fill('Kimi');
   await page.keyboard.press('Tab');
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'tests/.shots/verifica-1698.1-r3-maiuscola.png', fullPage: true });
+  await page.screenshot({ path: 'tests/.shots/verifica-1698.1-r2-maiuscola.png', fullPage: true });
   await expect(riga.locator('.sn-chain-msg')).toBeHidden();
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat || '', { timeout: 6_000 }).toBe('kimi, gemma');
 });
