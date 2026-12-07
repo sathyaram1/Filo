@@ -48,11 +48,13 @@ function bytesDaDataUrl(url) {
 
 // Solo una risposta del sito dice che l'icona non c'è; rete, tempo scaduto, troppe richieste o un server in difficoltà sono
 // guasti passeggeri (`passeggero`), che chi chiede una volta sola riprova (iconeVecchie.js, #1273.2).
-// Un rimando a un altro sito che non dà un'immagine (`altrove`) è il portale d'accesso di un Wi-Fi, non la risposta del sito.
+// Una risposta che può essere del portale d'accesso di un Wi-Fi è passeggera anche lei (#1273.11).
 const STATI_PASSEGGERI = new Set([408, 425, 429]);
+// Le icone una pagina le dichiara in testa: della home basta l'inizio.
+const TETTO_PAGINA = 512 * 1024;
 
-// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` resta falso): il primo salto si chiede a parte,
-// e solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
+// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` e `url` restano quelli della richiesta): il primo
+// salto si chiede a parte, solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
 function primoRimando(ses, url, cookie) {
   return new Promise((risolvi) => {
     let req;
