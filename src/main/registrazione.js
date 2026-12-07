@@ -523,7 +523,12 @@ async function salva(mio, scelta) {
   invia('registra:salvati', { file: salvati.map(({ id, sorgente, nome, byte }) => ({ id, sorgente, nome, byte })) });
 }
 
-function esisteNonVuoto(f) { try { return fs.statSync(f).size > 0; } catch (_) { return false; } }
+// { sorgente: byte } dei file di lavoro come stanno sul disco; un file che non c'è vale 0.
+function byteDi(dir) {
+  return Object.fromEntries(R.SORGENTI.map((s) => {
+    try { return [s, fs.statSync(path.join(dir, `${s}.webm`)).size]; } catch (_) { return [s, 0]; }
+  }));
+}
 
 function buttaLavoro(mio) {
   mio.chiuso = true;
