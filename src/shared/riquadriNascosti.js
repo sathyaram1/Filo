@@ -103,7 +103,7 @@
     });
   }
 
-  const api = { voce, leggi, selettoriPer, css, leggibile, senzaSiti, selettoreBuono };
+  const api = { voce, leggi, selettoriPer, testiPer, css, leggibile, senzaSiti, selettoreBuono };
   global.SN_RIQUADRI_NASCOSTI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
