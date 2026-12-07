@@ -23,10 +23,18 @@ const BoxStub = {
   eDelBox: () => null, preparaBox() {}, chiudi() {}, aggiorna() {},
   apri(parent, _voci, mani) { this.aperture.push({ parent, mani }); return true; },
 };
+// La normale che la barra dei menu ridà quando davanti non ce n'è una (window.js): `ridate` conta quante volte.
+const ridai = { finestra: null, ridate: 0 };
 const origLoad = Module._load;
 Module._load = function patched(request, parent, isMain) {
   if (request === 'electron') return { BrowserWindow: BrowserWindowStub, app: { getPath: () => ROOT }, screen: {} };
-  if (request === './window') return { portaDavanti: (w) => portateDavanti.push(w) };
+  if (request === './window') {
+    return {
+      portaDavanti: (w) => portateDavanti.push(w),
+      ridaiFinestraNormale: () => { ridai.ridate += 1; return ridai.finestra; },
+      quandoPronta: (w) => Promise.resolve(w && !w.isDestroyed() ? { ripristinata: false } : null),
+    };
+  }
   if (request === './boxDelleLettere') return BoxStub;
   return origLoad.call(this, request, parent, isMain);
 };
