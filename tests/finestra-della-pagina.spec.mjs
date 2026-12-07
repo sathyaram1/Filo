@@ -331,14 +331,15 @@ test('«paga» con la scritta su un\'etichetta bianca, ridisegnato dal sito dopo
 });
 
 // Fuori da «paga» il clic non è «paga»: la pagina, il carrello e il riepilogo col suo sfondo lo contengono soltanto.
-async function fuoriDaPaga(app, openTab, testServer, { ridisegna = false, dove }) {
+async function fuoriDaPaga(app, openTab, testServer, { ridisegna = false, dove, primo = bordo, pagina = false }) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const paga = `if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}`;
   const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="carrello" style="padding:40px">
     <div id="riepilogo" style="width:320px;padding:16px;background:#f3ece4"><p id="totale">Totale 39,90 euro</p><div id="box"></div></div>
     <p style="width:300px">Il riepilogo dell'ordine.</p></div>
     <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span></div>';
-      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
-  await page.click('#a', { position: { x: 5, y: 5 } });
+      ${pagina ? '}document.addEventListener(\'click\',function(e){if(e.target.closest(\'#a\')){' + paga + '}});' : `document.getElementById('a').addEventListener('click',function(){${paga}});}`}disegna();</script>`));
+  await page.click(primo.selettore || primo, { position: primo.position });
   await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
   await davanti(app, page.url());
   await page.waitForTimeout(400);
