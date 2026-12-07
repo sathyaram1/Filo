@@ -133,3 +133,62 @@ test('chi chiede con la sua finestra (barra dei menu, chat) resta su quella anch
   assert.deepEqual(normale.tab.ricevuti, []);
   assert.deepEqual(portateDavanti, [], 'non è passata da una finestrella: niente da portare davanti');
 });
+
+// Ctrl, Ctrl e una lettera, dalla vista di Filo che ha il fuoco dentro la finestrella.
+function doppioCtrl(premi, l) {
+  for (let i = 0; i < 2; i++) {
+    premi({ type: 'keyDown', key: 'Control', code: 'ControlLeft', control: true });
+    premi({ type: 'keyUp', key: 'Control', code: 'ControlLeft', control: false });
+  }
+  return premi({ key: l, code: `Key${l.toUpperCase()}`, alt: false, control: false, meta: false, shift: false });
+}
+
+test('Ctrl, Ctrl e A, F o L da una finestrella non toccano la scheda che aspetta l\'accesso né la finestra dietro', async () => {
+  const { normale, incognito, premi } = scena();
+  for (const l of ['a', 'f', 'l']) assert.equal(doppioCtrl(premi, l), true, `la ${l} è del gesto, non del sito`);
+  await new Promise((r) => setTimeout(r, 4000));
+  for (const w of [normale, incognito]) {
+    assert.deepEqual(w.tab.ricevuti, [], `${w.win.nome}: la scheda non riceve niente`);
+    assert.deepEqual(w.win._filoTabs.chiuse, [], `${w.win.nome}: nessuna scheda salvata e chiusa`);
+    assert.equal(w.win._filoTabs.schermiInteri, 0, `${w.win.nome}: niente schermo intero`);
+  }
+  assert.deepEqual(portateDavanti, []);
+});
+
+test('Ctrl, Ctrl e H, Z o C da una finestrella agiscono sulla finestra da cui è nata, portata davanti, senza la scheda che aspetta', async () => {
+  const { normale, incognito, premi } = scena();
+  for (const l of ['h', 'z', 'c']) assert.equal(doppioCtrl(premi, l), true);
+  await attesa();
+  const t = incognito.win._filoTabs;
+  assert.deepEqual(incognito.tab.ricevuti.map((m) => m.command), ['open-help-sidebar'], 'l\'Aiuto è della finestra');
+  assert.equal(t.riaperte, 1, 'la scheda chiusa si riapre lì');
+  assert.deepEqual(t.navigazioni, [], 'la scheda che aspetta l\'accesso resta sul suo sito');
+  assert.deepEqual(t.aperte, ['filo://newtab/?cerca'], 'la ricerca si apre in una scheda nuova');
+  assert.deepEqual(portateDavanti.filter((w) => w !== incognito.win), [], 'mai la finestra normale');
+  assert.ok(portateDavanti.length >= 3, 'ogni azione porta davanti la finestra su cui agisce');
+  assert.deepEqual([normale.tab.ricevuti, normale.win._filoTabs.aperte, normale.win._filoTabs.riaperte], [[], [], 0]);
+});
+
+test('la scelta fatta nel box aperto da una finestrella segue la stessa regola', async () => {
+  const { incognito, premi } = scena();
+  BoxStub.aperture.length = 0;
+  // Una lettera senza azione apre il box.
+  assert.equal(doppioCtrl(premi, 'q'), true);
+  await attesa();
+  const { parent, mani } = BoxStub.aperture.at(-1);
+  assert.equal(parent, incognito.win, 'il box si apre sulla finestra da cui è nata la finestrella');
+  mani.chiuso();
+  mani.scegli('salvaPerDopo');
+  mani.scegli('schermoIntero');
+  await new Promise((r) => setTimeout(r, 4000));
+  assert.deepEqual([incognito.tab.ricevuti, incognito.win._filoTabs.chiuse, incognito.win._filoTabs.schermiInteri], [[], [], 0]);
+  mani.scegli('aiuto');
+  await attesa();
+  assert.deepEqual(incognito.tab.ricevuti.map((m) => m.command), ['open-help-sidebar']);
+});
+
+test('ogni azione del doppio Ctrl dice su cosa agisce', () => {
+  const { AZIONI, PORTATA } = require(join(ROOT, 'src', 'main', 'lettereDiFilo.js'));
+  const ammesse = ['scheda', 'schermo', 'finestra', 'sistema'];
+  for (const id of Object.keys(AZIONI)) assert.ok(ammesse.includes(PORTATA[id]), `${id}: manca la portata`);
+});
