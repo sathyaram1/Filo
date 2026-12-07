@@ -757,7 +757,8 @@ const { mock } = require('node:test');
 mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
 const pm = new EventEmitter();
 const vero = Module._load;
-Module._load = function (r, ...a) { return r === 'electron' ? { powerMonitor: pm, app: { on() {} }, net: { isOnline: () => true } } : vero.call(this, r, ...a); };
+const BrowserWindow = { getAllWindows: () => globalThis.__finestre || [] };
+Module._load = function (r, ...a) { return r === 'electron' ? { powerMonitor: pm, app: { on() {} }, net: { isOnline: () => true }, BrowserWindow } : vero.call(this, r, ...a); };
 const svuota = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 const attesa = async (ms) => {
   for (let fatto = 0; fatto < ms; fatto += 10) { await svuota(); mock.timers.tick(Math.min(10, ms - fatto)); }
