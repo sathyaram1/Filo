@@ -20,9 +20,10 @@ const LEGGI_INIZIO_JS = `(() => { try {
     testo: ((document.body && document.body.innerText) || '').replace(/\\s+/g, ' ').slice(0, 1500) };
 } catch (e) { return null; } })()`;
 
-// La pagina web da cui parte la navigazione coperta: per la rete di casa conta lei, come per le anteprime dei link.
+// La pagina web da cui parte la navigazione coperta: per la rete di casa conta lei. La scheda stessa, se ha già una
+// pagina; se no chi l'ha aperta: la pagina che tiene la finestra, o il sito che ha aperto la scheda.
 function paginaDiPartenza(tab, wc) {
-  for (const leggi of [() => wc.getURL(), () => tab._sbOrigine && tab._sbOrigine.da]) {
+  for (const leggi of [() => wc.getURL(), () => tab._chiestaDa && tab._chiestaDa.getURL(), () => tab._sbOrigine && tab._sbOrigine.da]) {
     let u = '';
     try { u = String(leggi() || ''); } catch (_) { u = ''; }
     if (/^https?:/i.test(u)) return u;
