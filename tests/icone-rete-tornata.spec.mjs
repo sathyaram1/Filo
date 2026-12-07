@@ -77,6 +77,40 @@ test('aperto su un Wi-Fi che non porta fuori: appena una scheda riceve la sua ic
   }
 });
 
+const iconaScheda = (app, re) => app.evaluate(({ BrowserWindow }, src) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)
+  ._filoTabs.tabs.some((t) => new RegExp(src).test(t.url) && !!t.favicon), re);
+
+test('la pagina d’accesso del Wi-Fi con la sua icona non spende la ripartenza: dopo l’accesso il link rimandato prende la sua', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const s = await rete({ iconaDelPortale: true });
+  const p = s.porta;
+  try {
+    const { aggiungi, voce } = await attrezzi(app);
+    await controllo(app, aggiungi, voce, p);
+    await aggiungi([{ id: 'attesa', url: `http://link-attesa.test:${p}/ricetta`, title: 'Ricetta', favicon: '', iconaTentativi: 3, iconaRiprova: Date.now() - 1000, savedAt: '2026-12-02T10:00:00.000Z' }]);
+    await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
+    expect((await voce('attesa')).iconaRiprova - Date.now()).toBeGreaterThan(10 * 60 * 60 * 1000);
+
+    // Per accedere l'utente apre la pagina dell'albergo, che ha la sua icona; il giro che l'icona fa partire finisce.
+    s.stato.richieste.length = 0;
+    await openTab(`http://accedi.wifi-hotel.test:${p}/`);
+    await expect.poll(() => iconaScheda(app, 'accedi\\.wifi-hotel\\.test'), { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => s.stato.richieste.includes('link-attesa.test/favicon.ico'), { timeout: 15_000 }).toBe(true);
+    await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
+    expect((await voce('attesa')).favicon).toBe('');
+
+    // Accede al Wi-Fi e apre una pagina che mostra la sua icona.
+    s.stato.portale = false;
+    const inizio = Date.now();
+    await openTab(`http://rete-tornata.test:${p}/dopo`);
+    await expect.poll(async () => (await voce('attesa'))?.favicon, { timeout: 25_000, message: 'dopo l’accesso il link aspetta ancora le sue ore' })
+      .toMatch(/^filo:\/\/icone\//);
+    console.log(`icona del link arrivata ${Date.now() - inizio} ms dopo l'apertura della scheda`);
+  } finally {
+    await s.close();
+  }
+});
+
 test('dopo che una scheda ha avuto la sua icona, un portale che fa fallire ogni sito non conta come guasto dei siti', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const s = await rete();
