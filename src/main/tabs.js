@@ -1207,7 +1207,10 @@ class TabManager {
     const tab = {
       id,
       view,
-      title: rinviata ? titoloInAttesa(url) : 'Nuova scheda',
+      // Il nome del sito fin dalla nascita: chiusa prima che il sito risponda, la scheda si riconosce dappertutto (#2934.1).
+      title: titoloInAttesa(url),
+      // Finché la pagina non dà il suo, il titolo è quello di Filo: Alt+S non lo salva come titolo vero (#2934).
+      _titoloInAttesa: true,
       url,
       // Il data: URL scaricato con la sessione della scheda: lo vede la barra, e salvati e archivio ne tengono la copia.
       favicon: '',
