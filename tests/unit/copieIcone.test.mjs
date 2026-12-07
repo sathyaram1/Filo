@@ -470,3 +470,150 @@ test('a Filo aperto il riprovo parte da solo alla sua ora, e una voce nuova anti
   assert.match((await S.list()).find((p) => p.id === 'o1').favicon, /^filo:\/\/icone\//);
   assert.deepEqual(vivi(), [], 'niente più da riprovare, niente timer');
 });
+
+// #1273.11 r1: un sito che tiene l'icona in un percorso suo risponde «non c'è» all'indirizzo solito.
+test('il sito che tiene l’icona altrove: la voce chiede prima l’indirizzo che la pagina dichiarava, poi legge nella home dove sta', async () => {
+  const quando = '2026-11-01T00:00:00Z';
+  const altre = (await S.list()).filter((p) => !/altrove/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'h1', url: 'https://altrove.test/articolo', title: 'Link', favicon: '', savedAt: quando },
+    { id: 'h2', url: 'https://altrove-segnata.test/a', title: 'Segnata dalla 0.3.0', favicon: '', iconaMancante: true, savedAt: quando },
+    { id: 'h3', url: 'https://altrove-app.test/', title: 'App che risponde con la sua pagina', favicon: '', savedAt: quando },
+    { id: 'h4', url: 'https://altrove-niente.test/', title: 'Senza icona davvero', favicon: '', savedAt: quando },
+  ] });
+  // La scheda chiusa e la pagina salvata da una scheda la cui icona non è arrivata portano l'indirizzo che la pagina dichiarava.
+  const scheda = { id: 41, url: 'https://altrove-chiusa.test/p', favicon: '', _iconeDichiarate: { pagina: 'https://altrove-chiusa.test/p', lista: ['https://altrove-chiusa.test/statico/s.png'] } };
+  const chiusa = await A.archive({ url: scheda.url, title: 'Chiusa', favicon: '', faviconDaChiedere: IconeVecchie.dichiarataDa(scheda, scheda.url) });
+  assert.equal(chiusa.faviconDaChiedere, 'https://altrove-chiusa.test/statico/s.png');
+  const salvata = { ...scheda, id: 42, url: 'https://altrove-salvata.test/p', _iconeDichiarate: { pagina: 'https://altrove-salvata.test/p', lista: ['https://altrove-salvata.test/statico/s.png'] } };
+  await registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url: salvata.url, title: 'Salvata', faviconDaChiedere: 'http://192.168.1.1/esci' } }, daScheda(salvata), salvata.url);
+  assert.equal((await S.list()).find((p) => p.url === salvata.url).faviconDaChiedere, 'https://altrove-salvata.test/statico/s.png',
+    'conta quello che la scheda ha visto dichiarare, non quello che manda la pagina');
+
+  const giu = new Set(['altrove-chiusa.test', 'altrove-salvata.test']);
+  const chieste = [];
+  const lette = [];
+  const host = (u) => new URL(u).hostname;
+  const R = creaFinta({
+    iconaPer: async (s, l) => {
+      chieste.push(...l);
+      for (const u of l) {
+        if (giu.has(host(u))) return { url: '', dato: '', passeggero: true };
+        if (/\/statico\//.test(u)) return { url: u, dato: dato(PNG2) };
+      }
+      // L'app risponde all'indirizzo solito con la sua pagina: non si sa se è lei o un portale.
+      return /altrove-app/.test(l[0]) ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
+    },
+    dichiarate: async (s, pagina) => {
+      lette.push(pagina);
+      if (giu.has(host(pagina))) return { candidati: [], passeggero: true };
+      return { candidati: /niente/.test(pagina) ? [] : [`${pagina}favicon.ico`, `${pagina}statico/logo.png`] };
+    },
+    sessione: () => ({}), inLinea: () => true,
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id) || (await A.list()).find((t) => t.id === id);
+  await R.completa();
+  for (const id of ['h1', 'h2', 'h3']) {
+    const v = await voce(id);
+    assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url}: l’icona dichiarata nella home non è arrivata`);
+    for (const k of ['iconaAssente', 'iconaMancante', 'iconaTentativi']) assert.equal(v[k], undefined, `${v.url}.${k}`);
+  }
+  assert.ok(chieste.includes('https://altrove.test/statico/logo.png'));
+  assert.ok(!chieste.includes('https://altrove.test/favicon.ico') || chieste.filter((u) => u === 'https://altrove.test/favicon.ico').length === 1,
+    'l’indirizzo solito, già chiesto, non si richiede perché la home lo dichiara');
+  assert.equal((await voce('h4')).iconaAssente, true, 'né all’indirizzo solito né nella home: il sito l’icona non ce l’ha');
+
+  // Le voci nate dalla scheda: col server giù tengono l'indirizzo dichiarato e aspettano.
+  const ch = await voce(chiusa.id);
+  const sa = (await S.list()).find((p) => p.url === salvata.url);
+  for (const v of [ch, sa]) {
+    assert.equal(v.favicon, '');
+    assert.equal(v.iconaTentativi, 1, `${v.url}: il guasto l’ha chiusa`);
+    assert.match(v.faviconDaChiedere, /\/statico\/s\.png$/);
+  }
+  assert.equal(chieste.find((u) => /altrove-chiusa/.test(u)), 'https://altrove-chiusa.test/statico/s.png', 'si chiede prima l’indirizzo dichiarato');
+
+  // Il server torna: arriva quella dichiarata, che all'indirizzo solito non c'è.
+  giu.clear();
+  chieste.length = 0;
+  await creaFinta({ iconaPer: R && (async (s, l) => { chieste.push(...l); const u = l.find((x) => /\/statico\/s\.png$/.test(x)); return u ? { url: u, dato: dato(PNG) } : { url: '', dato: '' }; }),
+    sessione: () => ({}), inLinea: () => true, adesso: () => Date.now() + IconeVecchie.RIPROVA_PRIMA_MS + 1 }).completa();
+  for (const v of [await voce(chiusa.id), (await S.list()).find((p) => p.url === salvata.url)]) {
+    assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url}: l’icona dichiarata non è arrivata col server tornato`);
+    assert.equal(v.faviconDaChiedere, undefined);
+  }
+});
+
+test('la voce da una scheda col proxy, o di un’altra pagina, non prende l’indirizzo dichiarato', () => {
+  const d = { pagina: 'https://sito.test/a', lista: ['javascript:x', 'https://sito.test/i.png'] };
+  assert.equal(IconeVecchie.dichiarataDa({ _iconeDichiarate: d }, 'https://sito.test/b'), 'https://sito.test/i.png');
+  assert.equal(IconeVecchie.dichiarataDa({ _iconeDichiarate: d, proxy: { country: 'us' } }, 'https://sito.test/b'), '');
+  assert.equal(IconeVecchie.dichiarataDa({ _iconeDichiarate: d }, 'https://altro.test/'), '');
+  assert.equal(IconeVecchie.dichiarataDa({}, 'https://sito.test/b'), '');
+  assert.equal(IconeVecchie.dichiarataDa(null, 'https://sito.test/b'), '');
+  assert.equal(IconeVecchie.dichiarataDa({ _iconeDichiarate: { pagina: 'https://sito.test/', lista: [`https://sito.test/${'a'.repeat(5000)}.png`] } }, 'https://sito.test/'), '');
+});
+
+// #1273.11 r2: un Wi-Fi che si collega ma non porta fuori fa fallire ogni sito; non è un guasto dei siti.
+test('quando a mancare è la connessione i tentativi non contano, la home non si legge, e appena torna le icone arrivano', async () => {
+  const altre = (await S.list()).filter((p) => !/connessione/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'c1', url: 'https://connessione-uno.test/a', title: 'Uno', favicon: '', savedAt: '2026-11-02T00:00:00Z' },
+    { id: 'c2', url: 'https://connessione-due.test/b', title: 'Due', favicon: '', iconaTentativi: 2, iconaRiprova: 1, savedAt: '2026-11-02T00:00:00Z' },
+  ] });
+  let rete = false;
+  let ora = Date.now();
+  const chieste = [];
+  const lette = [];
+  const timer = [];
+  const R = creaFinta({
+    // Senza connessione nessuno risponde, nemmeno il sito di controllo che aveva già dato la sua icona.
+    iconaPer: async (s, l) => { chieste.push(l[0]); return rete ? { url: l[0], dato: dato(PNG2) } : { url: '', dato: '', passeggero: true }; },
+    dichiarate: async (s, p) => { lette.push(p); return { candidati: [] }; },
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora,
+    aspetta: (fn, ms) => { const t = { fn, ms }; timer.push(t); return t; }, annulla: () => {},
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id);
+  await R.completa();
+  await new Promise((r) => setImmediate(r));
+  const controllo = chieste.filter((u) => !/connessione/.test(u));
+  assert.equal(controllo.length, 1, 'senza risposte si prova un sito che rispondeva, una volta');
+  assert.ok(Copie.eCopia((await S.list()).find((p) => p.url.startsWith(controllo[0].replace('/favicon.ico', ''))).favicon), 'il controllo è un sito di cui Filo ha la copia');
+  assert.deepEqual(lette, [], 'senza connessione la home che arriva è quella del portale: non si legge');
+  assert.equal((await voce('c1')).iconaTentativi, undefined, 'il guasto della connessione è contato come un guasto del sito');
+  assert.equal((await voce('c2')).iconaTentativi, 2);
+  assert.equal(timer.at(-1).ms, IconeVecchie.RIPROVA_PRIMA_MS, 'si riprova fra dieci minuti, non fra ore');
+
+  // La connessione torna: al riprovo le icone arrivano.
+  rete = true;
+  ora += IconeVecchie.RIPROVA_PRIMA_MS;
+  await timer.at(-1).fn();
+  for (const id of ['c1', 'c2']) assert.match((await voce(id)).favicon, /^filo:\/\/icone\//, id);
+});
+
+test('all’avvio si richiedono una volta anche le voci che un guasto rimandava di ore; se il guasto c’è ancora restano come erano', async () => {
+  const lontano = Date.now() + 2 * 24 * 60 * 60 * 1000;
+  const altre = (await S.list()).filter((p) => !/avvio-/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'w1', url: 'https://avvio-tornato.test/a', title: 'Tornato', favicon: '', iconaTentativi: 4, iconaRiprova: lontano, savedAt: '2026-11-03T00:00:00Z' },
+    { id: 'w2', url: 'https://avvio-giu.test/a', title: 'Ancora giù', favicon: '', iconaTentativi: 4, iconaRiprova: lontano, savedAt: '2026-11-03T00:00:00Z' },
+  ] });
+  const chieste = [];
+  const timer = [];
+  const R = creaFinta({
+    iconaPer: async (s, l) => { chieste.push(l[0]); return /avvio-giu/.test(l[0]) ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) }; },
+    sessione: () => ({}), inLinea: () => true,
+    aspetta: (fn, ms) => { const t = { fn, ms }; timer.push(t); return t; }, annulla: () => {},
+  });
+  await R.completa();
+  assert.ok(!chieste.some((u) => /avvio-/.test(u)), 'fuori dall’avvio aspettano la loro ora');
+  R.avvio(15000);
+  assert.equal(timer.at(-1).ms, 15000);
+  await timer.at(-1).fn();
+  assert.ok(chieste.includes('https://avvio-tornato.test/favicon.ico') && chieste.includes('https://avvio-giu.test/favicon.ico'));
+  const voci = await S.list();
+  assert.match(voci.find((p) => p.id === 'w1').favicon, /^filo:\/\/icone\//, 'all’avvio l’icona rimandata non è arrivata');
+  const w2 = voci.find((p) => p.id === 'w2');
+  assert.equal(w2.iconaTentativi, 4, 'un tentativo fuori dalla sua ora non allunga l’attesa');
+  assert.equal(w2.iconaRiprova, lontano);
+});
