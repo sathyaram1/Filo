@@ -278,7 +278,6 @@ test('#756.1: «dimentica adesso» butta solo un jar effimero, mai quello di un 
   assert.equal(Cookies.jarEffimero(inc), true);
   // Il permesso dato al sito in quella sessione se ne va come nella finestra normale (#1805.2).
   E.fromPartition(inc)._filoScelte = new Map([['http://via.example|media', true]]);
-  E.fromPartition(p)._filoScelte = new Map([['http://via.example|media', true]]);
   assert.equal(await Cookies.dimenticaJar(inc), true);
   assert.equal(E.fromPartition(inc).pulita, true);
   assert.equal(E.fromPartition(inc)._filoScelte, undefined, 'in incognito il sito tiene il permesso dato prima di «Dimentica»');
