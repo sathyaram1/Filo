@@ -52,14 +52,8 @@ test('scheda nuova, indirizzo scritto nella barra, chiusa prima della risposta: 
     await new Promise((r) => setTimeout(r, 1500));
     const u = lento.url('scritta');
     await shell.evaluate(({ id, x }) => window.filoShell.tabs.navigate(id, x), { id: nuova.id, x: u });
-    await new Promise((r) => setTimeout(r, 1500));
-    console.log('BARRA', JSON.stringify((await schede(shell)).find((t) => t.id === nuova.id)));
-    await shell.evaluate((x) => window.filoShell.tabs.close(x), nuova.id);
-    await new Promise((r) => setTimeout(r, 3000));
-    console.log('ARCHIVIO', JSON.stringify(await archiviate(app)));
-    await shell.evaluate(() => window.filoShell.tabs.riapriChiusa('test'));
-    await new Promise((r) => setTimeout(r, 1500));
-    console.log('RIAPERTA', JSON.stringify(await schede(shell)));
+    await expect.poll(async () => (await schede(shell)).find((t) => t.id === nuova.id)?.title, { timeout: 5000 }).toBe(lento.host);
+    await chiudiEControlla(app, shell, nuova.id, lento, 'scritta');
   } finally { await lento.chiudi(); }
 });
 
