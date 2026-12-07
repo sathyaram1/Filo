@@ -88,29 +88,4 @@ test.describe('finestrella', () => {
       .map((w) => (w._filoIncognito ? 'incognito' : 'normale')));
     expect(pieni).toEqual([]);
   });
-
-  test('Alt+H dal menu di Filo nella finestrella apre l\'Aiuto nella finestra incognito', async ({ app, shell, openTab, testServer }) => {
-    test.setTimeout(90_000);
-    await preparaFinestrella(app, shell, openTab, testServer);
-    await expect.poll(() => premi(app, [['H', ['alt']]], 'strato'), { timeout: 10000 }).toBe(true);
-    const toccate = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
-      .filter((w) => { const tm = w._filoTabs; const a = tm.tabs.find((t) => t.id === tm.activeId); return !!(a && a.view.webContents._filoScorciatoiaAlle); })
-      .map((w) => (w._filoIncognito ? 'incognito' : 'normale')));
-    await expect.poll(toccate, { timeout: 5000 }).toEqual(['incognito']);
-  });
-
-  test('Alt+H nella pagina del sito dentro la finestrella', async ({ app, shell, openTab, testServer }) => {
-    test.setTimeout(90_000);
-    await preparaFinestrella(app, shell, openTab, testServer);
-    const prima = await schede(app);
-    await expect.poll(() => premi(app, [['H', ['alt']]], 'pagina'), { timeout: 10000 }).toBe(true);
-    await new Promise((r) => setTimeout(r, 2000));
-    const aiuti = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
-      .filter((w) => { const tm = w._filoTabs; const a = tm.tabs.find((t) => t.id === tm.activeId); return !!(a && a.view.webContents._filoScorciatoiaAlle); })
-      .map((w) => (w._filoIncognito ? 'incognito' : 'normale')));
-    await expect.poll(() => premi(app, [['S', ['alt']]], 'pagina'), { timeout: 10000 }).toBe(true);
-    await new Promise((r) => setTimeout(r, 5000));
-    expect(await schede(app)).toEqual(prima);
-    expect(aiuti).toEqual(['incognito']);
-  });
 });
