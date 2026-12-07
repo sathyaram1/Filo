@@ -862,10 +862,10 @@ module.exports = function register(on, ctx) {
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
     }
     if (!entry || !entry.model) return { ok: true, verdict: 'na' };
-    // La riga scritta con una chiave propria non ancora salvata: paga chi l'ha scritta.
-    if (completo && msg.chiavePropria === true) filoPays = false;
+    const chiavePropria = completo && msg.chiavePropria === true;
     const label = String((typeof msg.label === 'string' && msg.label.trim()) || msg.nickname || entry.model).slice(0, 120);
     const Parte = require('../modelloParte');
+    const filoPays = predefiniti || chiavePropria ? await Parte.pagaFiloPer(s, { predefiniti, chiavePropria }) : undefined;
     const v = await Parte.verdetto(entry, {
       action: msg.action, eff: s, routing, filoPays, pesi: completo, hostSempre: completo, tettoHostMs: completo ? Parte.ATTESA_HOST_MS : 0,
     });
