@@ -149,7 +149,7 @@ test('salva per dopo su una pagina bloccata la cui icona non è arrivata: la voc
       return !!voce;
     }, { timeout: 15_000, message: 'la pagina bloccata non si è salvata' }).toBe(true);
     expect(voce.favicon).toBe('');
-    expect(voce.faviconDaChiedere, 'la voce ha perso l’indirizzo che la pagina dichiarava').toBe(dichiarata);
+    expect(voce.faviconDaChiedere, `la voce ha perso l’indirizzo che la pagina dichiarava: ${JSON.stringify({ ...voce, thumbnail: undefined })} ${JSON.stringify(siti.stato.richieste)}`).toBe(dichiarata);
   } finally {
     await siti.close();
   }
