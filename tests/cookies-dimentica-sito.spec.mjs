@@ -94,6 +94,50 @@ test('dal tasto destro sulla scheda: il sito si dimentica subito e la pagina rip
   expect(await titolo(app, id)).toBe('C=-');
 });
 
+// #1805.2 — in incognito il jar del sito è della sola finestra e non cambia nome: «Dimentica» lo svuota con la stessa
+// pulizia della finestra normale, permessi dati in quella sessione compresi.
+test('in incognito con Privacy massima: dal tasto destro il sito riparte senza cookie e senza i permessi dati', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await privacy(app, shell);
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  let inc = null;
+  await expect.poll(async () => {
+    inc = await app.evaluate(({ BrowserWindow }) => (BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs) || {}).id || null);
+    return !!inc;
+  }, { timeout: 15_000 }).toBe(true);
+  const apriInc = (u) => app.evaluate(({ BrowserWindow }, a) => BrowserWindow.fromId(a.w)._filoTabs.openTab(a.u), { w: inc, u });
+  const primo = await apriInc(sito('/p?set'));
+  await titolo(app, primo);
+  const id = await apriInc(sito('/p'));
+  expect(await titolo(app, id)).toBe('C=sess=abc');
+  const part = await partizione(app, id);
+  expect(part).toMatch(/^filo-incognito-.*-priv-127\.0\.0\.1/);
+  // Un permesso dato al sito in questa sessione, come lo ricorda Filo.
+  const scelte = () => app.evaluate(({ BrowserWindow }, i) => {
+    const tab = BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs : [])).find((x) => x.id === i);
+    const s = tab.view.webContents.session._filoScelte;
+    return s ? [...s.keys()] : [];
+  }, id);
+  await app.evaluate(({ BrowserWindow }, a) => {
+    const tab = BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs : [])).find((x) => x.id === a.id);
+    tab.view.webContents.session._filoScelte = new Map([[`${a.origine}|media`, true]]);
+  }, { id, origine: sito('') });
+  expect(await scelte()).toHaveLength(1);
+
+  const shellInc = app.windows().find((w) => { try { return w.url().includes('shell.html?incognito=1'); } catch (_) { return false; } });
+  await shellInc.waitForSelector(`.tab[data-id="${id}"]`, { timeout: 10_000 });
+  await tastoDestro(shellInc, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+  await fotoDelMenu(app, 'tests/.shots/menu-dimentica-sito-incognito.png');
+  const t0 = Date.now();
+  await scegli(app, 'Dimentica questo sito adesso');
+  await expect.poll(() => titolo(app, id), { timeout: 15_000 }).toBe('C=-');
+  test.info().annotations.push({ type: 'tempo', description: `dimentica e ricarica in incognito: ${Date.now() - t0} ms` });
+  expect(await scelte(), 'il sito tiene il permesso dato prima di «Dimentica»').toEqual([]);
+  expect(await titolo(app, primo), 'l\'altra scheda del sito tiene il cookie').toBe('C=-');
+  expect(await partizione(app, id), 'il jar dell\'incognito resta della sua finestra').toBe(part);
+});
+
 test('la voce non c\'è in Automatico né per un sito dove l\'accesso resta', async ({ app, shell }) => {
   test.setTimeout(60_000);
   const id = await apri(app, sito('/p'));
