@@ -23,6 +23,7 @@ async function servi(app) {
     'qualcuno-dirette729.hf.space': CHIAVE,
     'qualcuno-entrambe729.hf.space': ENTRAMBE,
     'qualcuno-poi729.hf.space': POI_PASSWORD,
+    'huggingface.co/spaces/qualcuno/poi729': SPAZIO('poi729'),
     'huggingface.co/spaces/qualcuno/entrambe729': SPAZIO('entrambe729'),
   }, { schemi: ['https'] });
   await app.evaluate(({ BrowserWindow }) => {
