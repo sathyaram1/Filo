@@ -2350,7 +2350,7 @@
     {
       // #575 — quanto può costare un acquisto che Filo fa dentro una pagina: oltre, il motore non clicca nemmeno col sì.
       scrive: ['acquistiPagina.tettoPerAcquisto'],
-      aiuto: 'numero in euro (quanto può costare al massimo un acquisto che Filo fa per te dentro un sito; 0 = nessun tetto, ogni acquisto chiede comunque conferma)',
+      aiuto: 'numero in euro (quanto può costare al massimo un acquisto che Filo fa per te dentro un sito; con un tetto Filo non compra nemmeno quando il prezzo non è in euro o non si legge; 0 = nessun tetto, ogni acquisto chiede comunque conferma)',
       keys: ['tetto_acquisti', 'tetto acquisti', 'tetto per acquisto', 'tetto di spesa per acquisto', 'limite acquisti', 'limite per acquisto',
         'spesa massima per acquisto', 'tetto degli acquisti'],
       costo: 2,
