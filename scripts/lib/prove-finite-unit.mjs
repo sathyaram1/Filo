@@ -9,14 +9,27 @@ import { pathToFileURL } from 'node:url';
 const destinazione = process.env.FILO_UNIT_FINITE;
 const file = process.argv[1] ? resolve(process.argv[1]) : '';
 
+// Le sole cose che tengono acceso un file senza che lui abbia altro in programma: aspettano un altro processo o la rete.
+// Tutto il resto (un timer, un'immediata, una lettura in corso) è lavoro del file, anche fra una prova e l'altra (#2997.1).
+export const ATTESE_DA_FUORI = new Set(['ProcessWrap', 'PipeWrap', 'TTYWrap', 'TCPWrap', 'TCPServerWrap', 'UDPWrap', 'SignalWrap', 'FSEventWrap', 'StatWatcher']);
+
+/** Vero se fra le risorse vive c'è lavoro in programma. PURA. */
+export const lavoroInProgramma = (risorse) => risorse.some((r) => !ATTESE_DA_FUORI.has(r));
+
+/** Chi tiene acceso il file: i processi figli vivi, per nome, perché il rosso dica cosa cercare (#2992). PURA. */
+export function figliVivi(maniglie) {
+  return maniglie.filter((h) => h && Array.isArray(h.spawnargs) && h.exitCode === null && h.signalCode === null)
+    .map((h) => `${h.pid} ${h.spawnargs.join(' ')}`.slice(0, 300)).slice(0, 5);
+}
+
 // Un nipote che eredita ambiente e opzioni di node non è un file di prova della corsa.
 if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CONTEXT || '').startsWith('child')) {
   const scrivi = (riga) => { try { appendFileSync(destinazione, `${JSON.stringify(riga)}\n`); } catch (_) { /* resta il tetto lungo */ } };
   // L'URL con cui node ha caricato il file (dal percorso reale): con un altro URL l'import lo rieseguirebbe da capo.
   let principale = null;
   try { principale = pathToFileURL(realpathSync(file)).href; } catch (_) { /* senza, vale la coda vuota */ }
-  // Finite = nessuna prova in corso e il corpo del file eseguito tutto: con un `await` in cima fra due prove la coda si
-  // svuota prima che la seconda esista (#2997). L'import del modulo stesso si risolve a corpo finito.
+  // Finite = corpo del file eseguito tutto (un `await` in cima fra due prove, #2997), nessuna prova in corso con le
+  // chiusure del file comprese, e niente in programma: una prova registrata da un timer arriva dopo la pausa.
   let corpoFinito = !principale;
   let avviato = false;
   let prove = 0;
@@ -30,25 +43,33 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     ultimoPasso = ora;
     scrivi({ passo: file });
   };
-  const forse = () => {
-    if (!corpoFinito || !prove || inCorso || dette) return;
-    dette = true;
-    scrivi({ finite: file });
+  const finite = () => corpoFinito && prove > 0 && !inCorso && !lavoroInProgramma(process.getActiveResourcesInfo());
+  const guarda = () => {
+    const ora = finite();
+    if (ora === dette) return;
+    dette = ora;
+    if (!ora) { scrivi({ riprende: file }); return; }
+    let figli = [];
+    try { figli = figliVivi(process._getActiveHandles()); } catch (_) { /* il rosso resta generico */ }
+    scrivi(figli.length ? { finite: file, figli } : { finite: file });
   };
+  // Senza ref: non tiene acceso il file, e non conta fra le sue risorse.
+  setInterval(guarda, 500).unref();
   beforeEach(() => {
     passo();
     prove++;
     inCorso++;
-    if (dette) { dette = false; scrivi({ riprende: file }); }
+    guarda();
     if (!avviato && principale) {
       avviato = true;
-      const finito = () => { corpoFinito = true; forse(); };
+      const finito = () => { corpoFinito = true; guarda(); };
       import(principale).then(finito, finito);
     }
   });
-  afterEach(() => {
+  // Le chiusure del file vengono dopo questa: la prova finisce con un `after` suo, aggiunto qui, che node corre per ultimo.
+  afterEach((t) => {
     passo();
-    inCorso = Math.max(0, inCorso - 1);
-    forse();
+    const fine = () => { passo(); inCorso = Math.max(0, inCorso - 1); guarda(); };
+    if (typeof t?.after === 'function') t.after(fine); else fine();
   });
 }
