@@ -206,8 +206,8 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   // Col fuoco già sul «+», come dopo averlo chiuso con Invio.
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
-  // Da tastiera il fuoco arriva come col Tab, che porta il «+» tutto in vista: un tasto mezzo coperto dal bordo il
-  // browser lo scorre in vista prima di aprirne il menu (#2985), e quello è il fuoco che arriva, non il menu.
+  // Da tastiera il fuoco arriva come col Tab, che porta il «+» tutto in vista: un «+» mezzo coperto dal bordo il
+  // browser lo scorre in vista prima di aprirne il menu (#2985), uno scorrimento del fuoco e non del menu.
   await fermo(() => page.keyboard.press('Shift+F10'), 'Mostra i tasti fuori vista', async () => {
     await piu.focus();
     expect(await scoperto(piu)).toBe(true);
