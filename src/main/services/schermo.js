@@ -254,7 +254,8 @@ function sistemaVero() {
       const uri = require('./comandiSistema').uriImpostazioni(chiave);
       if (uri) await electron.shell.openExternal(uri);
     },
-    fonti: async ({ tipi = ['window', 'screen'], lato = 0 } = {}) => {
+    // Una richiesta al sistema, così com'è: quando e quante le decide fontiSchermo.js.
+    fonti: async ({ tipi, lato = 0 }) => {
       const lista = await electron.desktopCapturer.getSources({
         types: tipi, thumbnailSize: { width: lato, height: lato }, fetchWindowIcons: false,
       });
