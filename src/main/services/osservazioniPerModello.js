@@ -416,7 +416,7 @@ async function schedeNumerate(win, schedeViste) {
 async function schedaDaMostrare(tm, action, schedeViste) {
   const verso = String(action.verso ?? '').trim().toLowerCase();
   // #575 — la scheda aperta dietro in questo stesso turno non ha ancora un numero: si ritrova dall'indirizzo.
-  const url = String(action.url ?? '').trim();
+  const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (url && action.scheda == null) {
     const schede = (tm.tabs || []).filter((t) => t && t.view && t.view.webContents).map((t) => ({ wc: t.view.webContents, url: t.url, tab: t }));
     const s = PageRead.trovaScheda(url, schede);
