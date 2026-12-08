@@ -216,9 +216,11 @@ for (const riscrive of [true, false]) test(`L risposta sulla parola, riscritta=$
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const orig = globalThis.SN_PROVIDER_OPENROUTER;
-    globalThis.SN_PROVIDER_OPENROUTER = { ...orig, streamComplete: async ({ onDelta }) => { onDelta('The word.'); return { text: 'The word.', usage: {} }; } };
+    globalThis.SN_PROVIDER_OPENROUTER = { ...orig, complete: async () => ({ text: 'The word.', usage: {} }), streamComplete: async ({ onDelta }) => { onDelta('The word.'); return { text: 'The word.', usage: {} }; } };
   });
-  const p = await pronta(testServer, openTab);
+  let p;
+  if (riscrive) p = await pronta(testServer, openTab);
+  else { p = await testServer.openReady(openTab, sito()); await p.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 }); }
   await p.locator('#t').dblclick();
   await app.evaluate(({ BrowserWindow }) => globalThis.__filoShortcuts.dispatch('translate-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs)));
   await expect.poll(async () => (await statoDi(app, p, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('The word');
