@@ -284,14 +284,14 @@ test('lo schermo intero col sistema vero: il popup arriva senza aspettare le fin
   try {
     const page = await home(app);
     await contaPopup(page);
-    const t0 = Date.now();
     await chiedi(page, 'guarda lo schermo e dimmi cosa c\'è');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
-    const ms = Date.now() - t0;
+    // Dal giro del modello che chiede lo schermo al popup visibile.
+    const ms = await app.evaluate(() => Date.now() - globalThis.__vs_quando[0]);
     expect((await confirmState(page)).text).toContain('Schermo intero');
     expect(await app.evaluate(() => globalThis.__vs_richieste)).toEqual(['screen']);
     // Prima del #778.3 il popup aspettava i tre secondi della risposta vuota alle finestre.
-    expect(ms, `il popup è arrivato in ${ms} ms`).toBeLessThan(2_500);
+    expect(ms, `il popup è arrivato in ${ms} ms`).toBeLessThan(1_500);
     await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-subito.png' });
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
