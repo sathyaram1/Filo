@@ -325,6 +325,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     if (R.credenziale(tr)) return { ok: false, credenziale: true, etichetta: corto(etichettaDi(el), 80) };
     const testo = String(cmd.testo == null ? '' : cmd.testo);
     const t = tag(el);
+    if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     try { el.focus({ preventScroll: true }); } catch (_) {}
     if (t === 'select') {
       const voluto = R.norma(testo);
