@@ -59,7 +59,7 @@ test('r1 la preparazione di un gruppo che aspetta un programma esterno non fa ch
   expect(out).not.toMatch(/d-prepara-con-programma\.test\.mjs ha dato l'esito/);
 });
 
-test('r1 una chiusura che aspetta un programma esterno non fa chiudere il file prima della prova dopo', () => {
+test('una chiusura che aspetta un programma esterno non fa chiudere il file prima della prova dopo', () => {
   const out = corsa('e-aftereach-programma.test.mjs', "import { test, afterEach } from 'node:test';\n"
     + "import { spawn } from 'node:child_process';\n"
     + `afterEach(() => new Promise((ok) => spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * MARGINE})']).on('close', ok)));\n`
