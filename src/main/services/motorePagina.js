@@ -237,11 +237,17 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
         return;
       }
       if (t === 'img') { if (nodo.alt && nodo.alt.trim()) scrivi(` ${corto(nodo.alt, 80)} `); return; }
-      if (interattivo(nodo)) { scrivi(` ${descrivi(nodo)} `); if (BLOCCO.test(t)) scrivi('\n'); return; }
+      if (interattivo(nodo)) {
+        // Invisibile non si clicca; i figli possono riaccendersi, ma un elemento da cliccare si numera intero.
+        if (cs && cs.visibility !== 'visible') return;
+        scrivi(` ${descrivi(nodo)} `);
+        if (BLOCCO.test(t)) scrivi('\n');
+        return;
+      }
       const blocco = BLOCCO.test(t);
       if (blocco) scrivi('\n');
       const figli = nodo.shadowRoot ? nodo.shadowRoot.childNodes : nodo.childNodes;
-      for (const c of Array.from(figli)) visita(c, prof + 1);
+      for (const c of Array.from(figli)) visita(c, prof + 1, cs, nodo);
       if (blocco) scrivi('\n');
     };
     if (document.body) visita(document.body, 0);
