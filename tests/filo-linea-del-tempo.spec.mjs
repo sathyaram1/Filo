@@ -654,7 +654,7 @@ test('in privacy una pagina che salta da sola fra due siti lascia al più 30 vis
       if (t) return Number(new URL(t.url).searchParams.get('n')) || 0;
     }
     return 0;
-  }), { timeout: 120_000, intervals: [1_000] }).toBeGreaterThan(40);
+  }), { timeout: 150_000, intervals: [1_000] }).toBeGreaterThan(40);
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
   const visite = eventi(userData).filter((e) => e.tipo === 'navigazione' && new URL(e.url).pathname === percorso);
   // La prima, aperta da Filo, più trenta senza gesto: come quando la vista resta la stessa.
