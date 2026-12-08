@@ -1,0 +1,23 @@
+import { test } from './fixtures/electron.mjs';
+
+const CODICE = '482913';
+for (const [nome, corpo] of [
+  ['readonly', `<h1>I tuoi codici</h1><label>Codice di recupero: <input readonly value="${CODICE}"></label>`],
+  ['otp', `<h1>Accesso</h1><p>Il tuo codice monouso è ${CODICE}. Non darlo a nessuno.</p><button>Continua</button>`],
+]) {
+  test(`debug ${nome}`, async ({ app, shell, openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Banca</title></head><body>${corpo}</body></html>`);
+    await page.waitForTimeout(3000);
+    const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+    await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+    await page.waitForTimeout(4000);
+    const stato = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const t = tm.tabs.find((x) => /^https?:/.test(x.url));
+      let cop = null;
+      try { cop = tm.avvisoSito.coperta() === t; } catch (e) { cop = String(e); }
+      return { url: t.url, coperta: cop, strati: tm.riquadri?.strati?.size, sb: JSON.stringify(t._safebrowse || t.safebrowse || null).slice(0, 400) };
+    });
+    console.log('STATO', nome, JSON.stringify(stato));
+  });
+}
