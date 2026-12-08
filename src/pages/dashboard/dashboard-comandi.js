@@ -573,7 +573,7 @@
 
   // #2988 — «/sito» senza connessione: Filo lo dice e lo apre da sé quando la rete torna, invece di «Non trovo».
   const RIPROVA_RETE_MS = 3000;
-  const inAttesaDiRete = new Map(); // host → { bubble, chiudi }
+  const inAttesaDiRete = new Map(); // host → { bubble, chiudi, aperto }
   function apriAlRitornoDellaRete(text, host) {
     const prima = inAttesaDiRete.get(host);
     if (prima) { prima.chiudi(); prima.bubble.remove(); }
