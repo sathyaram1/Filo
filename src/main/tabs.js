@@ -4311,7 +4311,6 @@ class TabManager {
       if (this.pageFullscreen && tab.id !== this.pageFullscreenTabId && tab.view && tab.view.webContents === wc) this._schermoPienoNavigata(tab);
       // Documento nuovo: il pannello Aiuto e le risposte da leggere erano di quello vecchio (#1432).
       if (tab.view && tab.view.webContents === wc) { tab.aiuto = null; tab.pannelloApp = null; RisposteInAttesa.dimentica(tab); }
-      segnaPagina(tab, url, { storico: this._arrivoDallaStoria(tab, wc) });
       // L'icona in volo era del documento di prima; quella mostrata vale ancora solo sullo stesso sito.
       tab._giroIcona = (tab._giroIcona || 0) + 1;
       if (origineDi(url) !== tab._origineIcona) tab.favicon = '';
