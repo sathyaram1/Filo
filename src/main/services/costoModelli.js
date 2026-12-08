@@ -218,9 +218,7 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
     if (perche) return { rifiuto: perche };
   }
   // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
-  const catena = predefiniti ? catene[a0] : lista.join(', ');
-  const ripieghi = predefiniti && catena ? C.parseModelRefs(catena).slice(lista.length) : [];
-  const dietro = ripieghi.length ? `Se non risponde passa a ${ripieghi.map((x) => `«${x}»`).join(', ')}, come il predefinito.` : '';
+  const dietro = predefiniti ? fraseRipieghi(azioni, nomi, (a) => catene[a] || (d.models || {})[a], lista.length) : '';
   const salva = predefiniti ? { catene } : {};
   if (predefiniti && azioni.every((a) => !catene[a])) return { costo: 'È il modello predefinito: la funzione torna a seguire gli aggiornamenti di Filo.', attuale, ...salva };
   const ctx = await Promise.race([
