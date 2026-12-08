@@ -167,6 +167,28 @@ test('haBlocchi dice sì esattamente quando riscrivi() salverebbe fotogrammi di 
   assert.equal(await W.haBlocchi(join(dir, 'prima solo audio.webm'), 'video'), true, 'il video del secondo cluster c\'è');
 }));
 
+// #2972.1 — «letto, e senza fotogrammi» vale no; «non riuscito a leggere» non è un no: chi chiama lo conta presente,
+// così il salvataggio fallisce e lo dice invece di cancellare la traccia coi file di lavoro.
+test('haBlocchi: un file che c\'è e non si legge (bloccato, errore del disco) dà l\'errore, non un no', () => prova(async (dir) => {
+  const fs = require('node:fs');
+  const f = join(dir, 'intero.webm');
+  writeFileSync(f, webm());
+  const apri = fs.promises.open;
+  try {
+    fs.promises.open = async () => { throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' }); };
+    await assert.rejects(W.haBlocchi(f, 'video'), { code: 'EBUSY' }, 'aperto da un altro programma');
+    fs.promises.open = async (...a) => {
+      const fh = await apri(...a);
+      return { stat: () => fh.stat(), close: () => fh.close(), read: async () => { throw Object.assign(new Error('EIO: i/o error, read'), { code: 'EIO' }); } };
+    };
+    await assert.rejects(W.haBlocchi(f, 'video'), { code: 'EIO' }, 'errore del disco a metà lettura');
+  } finally {
+    fs.promises.open = apri;
+  }
+  await assert.rejects(W.haBlocchi(dir, 'video'), (e) => !!e.code, 'una cartella al posto del file');
+  assert.equal(await W.haBlocchi(f, 'video'), true, 'tornato leggibile');
+}));
+
 test('un file che non è un WebM è un errore, non un file vuoto nei Download', () => prova(async (dir) => {
   writeFileSync(join(dir, 'in.webm'), Buffer.from('non sono un video'));
   await assert.rejects(W.riscrivi(join(dir, 'in.webm'), join(dir, 'out.webm')), /WebM/);
