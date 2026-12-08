@@ -442,7 +442,7 @@ test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestr
     const r = await S.prepara(action, { settings: ACCESA, chiave: `s${i}` });
     attesa += Date.now() - inizio;
     assert.equal(r.voce && r.voce.id, 'screen:1:0', JSON.stringify(r.esito && r.esito.output));
-    assert.equal(sis.conti.finestre - finestre, 1, 'le finestre vuote non si richiedono quando lo schermo è già scelto');
+    assert.equal(sis.conti.finestre - finestre, 0, 'lo schermo nominato col suo nome non aspetta le finestre (#778.3)');
     // L'OK del popup: lo schermo mostrato c'è ancora, e si guarda.
     const ok = await S.prepara(action, { settings: ACCESA, chiave: `s${i}`, mostrata: { id: 'screen:1:0', nome: 'Schermo intero' } });
     assert.equal(ok.voce && ok.voce.id, 'screen:1:0');
