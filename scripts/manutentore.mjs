@@ -1710,7 +1710,16 @@ async function leggiStdin() {
 
 const stampaJson = (o) => console.log(JSON.stringify(o, null, 2));
 
-export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
+/** Il token dell'owner: quello dell'ambiente passato; dal file del PC solo quando l'ambiente è quello del processo. */
+async function tokenAdminDi(env) {
+  if (env && env.FILO_ADMIN_REFRESH_TOKEN) return String(env.FILO_ADMIN_REFRESH_TOKEN);
+  if (env !== process.env) return '';
+  const { findAdminRefreshToken } = await import('./lib/firestore-auth.mjs');
+  return findAdminRefreshToken() || '';
+}
+
+export async function main(argvIn, { root = ROOT, env = process.env, chiamaOwner: ownerIniettato = null } = {}) {
+  const proprietario = async () => ownerIniettato || (await import('./domanda.mjs')).chiamaOwner;
   // Senza il doppio trattino npm si prende le opzioni e le lascia nell'ambiente: si riprendono e si dice (#2217).
   const daNpm = await opzioniDaNpm(argvIn && argvIn[0], env);
   if (daNpm.errore) { console.error(`RIFIUTATO: ${daNpm.errore}. Non ho scritto niente.`); return 1; }
