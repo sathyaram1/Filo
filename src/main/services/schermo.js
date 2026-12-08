@@ -397,13 +397,17 @@ function crea({ sistema = null } = {}) {
     return S().finestreFilo().filter((w) => !!w.incognito === incognito);
   }
 
-  async function elenca({ finestre = {}, da = {} } = {}) {
+  // `finestre: false`: senza le finestre delle altre app (l'elenco esce `parziale`); `schermi`: quelli già chiesti.
+  async function elenca({ finestre = {}, da = {}, schermi = null } = {}) {
     const s = S();
     const filo = pagineDiFilo(da);
     let esterne = [];
+    let nominatiPrima = [];
     let nota = '';
     let permesso = '';
     let senzaFinestre = false;
+    let parziale = false;
+    let diSchermo = [];
     if (s.wayland()) {
       esterne = [{ id: SELETTORE, tipo: 'selettore', filo: false, nome: 'Una finestra o lo schermo, scelti da te nel selettore del sistema' }];
     } else if (s.piattaforma() === 'darwin' && s.permessoMac() !== 'granted') {
