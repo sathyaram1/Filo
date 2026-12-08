@@ -61,9 +61,8 @@ test('una pagina in incognito non lascia sul disco da dove il sito ha preso le s
   test.setTimeout(90_000);
   const srv = await serverContato();
   try {
-    const leggi = () => app.evaluate(() => {
-      try { return require('node:fs').readFileSync(require('node:path').join(process.env.FILO_USER_DATA, 'cache-siti-terzi.json'), 'utf8'); } catch (_) { return ''; }
-    });
+    const file = join(await app.evaluate(() => process.env.FILO_USER_DATA), 'cache-siti-terzi.json');
+    const leggi = () => { try { return readFileSync(file, 'utf8'); } catch (_) { return ''; } };
     await shell.evaluate(() => window.filoShell.openIncognito());
     await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((x) => x._filoIncognito && x._filoTabs)), { timeout: 15_000 }).toBe(true);
     const segreta = `${srv.origin}/sito-incognito`;
