@@ -65,14 +65,8 @@ test('r1 un comando incollato che rende eseguibile uno script: chiede quello che
 
 test('un comando in coda: la casella compare quando parte, il testo arriva a lui e lo Stop toglie solo lui', async ({ app }) => {
   const page = await newtabPage(app);
-  const input = page.locator('#input');
-
-  await input.fill('/sleep 4; echo primo-finito-892');
-  await input.press('Enter');
-  await expect(page.locator('.dash-term-cmd')).toHaveCount(1, { timeout: 10_000 });
-  await input.fill('/head -n 1');
-  await input.press('Enter');
-  await expect(page.locator('.dash-term-cmd')).toHaveCount(2, { timeout: 10_000 });
+  await lancia(page, '/sleep 4; echo primo-finito-892', 1);
+  await lancia(page, '/head -n 1', 2);
   const uscite = page.locator('.dash-term');
   const casella2 = uscite.nth(1).locator('.dash-term-stdin');
   await expect(casella2, 'il secondo è in coda: niente casella').toBeHidden();
