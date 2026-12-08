@@ -4,6 +4,11 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { home } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
 
