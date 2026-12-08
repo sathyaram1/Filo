@@ -19,7 +19,7 @@ const LinkSuScheda = require('./linkSuScheda');
 const SchedaTrascinata = require('./schedaTrascinata');
 // Quanto dell'output di un comando lanciato a mano passa dal registro dei segreti letti: quanto una pagina.
 const MAX_STAMPATO = 8000000;
-const { hostResolves } = require('./services/hostResolve');
+const { statoHost } = require('./services/hostResolve');
 const DiskStorage = require('./shim/storage');
 const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
