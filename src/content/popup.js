@@ -1470,8 +1470,8 @@
   // Il tempo di un avviso agganciato alla pila: in scala con la durata delle Preferenze, fermo col
   // puntatore sopra. `ms` è quello che vale con la durata standard; 0 = resta finché non lo si chiude.
   // `deveScadere`: alla scadenza succede qualcosa (si chiude la scheda), e la durata 0 non lo rimanda per sempre.
-  function tempoAvviso(ms, onScade, { deveScadere = false, pulsante = false } = {}) {
-    const d = global.SN_AVVISI.durata(ms, { pulsante });
+  function tempoAvviso(ms, onScade, { deveScadere = false, pulsante = false, testo, azioni } = {}) {
+    const d = global.SN_AVVISI.durata(ms, { pulsante, testo, azioni });
     return tempi().avvia(d || (deveScadere ? ms : 0), onScade);
   }
 
