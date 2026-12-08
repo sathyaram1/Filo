@@ -160,19 +160,23 @@ test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: cronologia
       // La scheda usa il barattolo del sito, non la sessione comune: è lì che sta la sua cache.
       expect(await app.evaluate(({ webContents, session }, u) => webContents.getAllWebContents()
         .find((w) => w.getURL() === u).session !== session.defaultSession, url)).toBe(true);
-      await naviga(app, shell, t.id, `${srv.pubblico}/altro`);
+      await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
       await visita(app, shell, srv, url);
       await visita(app, shell, srv, url2);
       await visita(app, shell, srv, url2);
-      await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
       expect([conti(srv, url), conti(srv, url2)]).toEqual([[1, 1], [1, 1]]);
     } finally { await esci(app); }
     ({ app, shell } = await lancia(userData));
     try {
-      await cancellaTutto(app);
+      // Le pagine della sola prima strada, con le loro schede chiuse: la seconda resta per «Svuota la cache».
+      await app.evaluate(async (_e, u) => {
+        const visite = (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).filter((p) => p.url === u);
+        if (!visite.length) throw new Error('nessuna visita del sito');
+        await globalThis.SN_IL_FILO.cancellaVisite(visite.map((p) => ({ ts: p.ts, sito: new URL(p.url).hostname, url: p.url })));
+      }, url);
       await new Promise((r) => setTimeout(r, 1500));
       await visita(app, shell, srv, url);
-      expect(conti(srv, url), 'cronologia cancellata: [sito, altro indirizzo]').toEqual([2, 2]);
+      expect(conti(srv, url), 'pagine cancellate: [sito, altro indirizzo]').toEqual([2, 2]);
     } finally { await esci(app); }
     ({ app, shell } = await lancia(userData));
     try {
