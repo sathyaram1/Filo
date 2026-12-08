@@ -544,7 +544,7 @@
         const esito = await Coda.esegui(richieste, fai, {
           parallelo: parallel, signal,
           classifica: (err, tentativo) => {
-            const tipo = esitoDecisione(err, risposte > 0, tentativo, inVolo > 0);
+            const tipo = esitoDecisione(err, risposte > 0, tentativo, [...inVolo].some((j) => !cadute.has(j)));
             contaServizio('ripiego', action, tipo);
             return tipo;
           },
