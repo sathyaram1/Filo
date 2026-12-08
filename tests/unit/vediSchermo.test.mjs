@@ -495,7 +495,7 @@ test('la scelta che non dipende dalle finestre delle altre app non le aspetta; q
     assert.equal(q.finestre, 0);
   }
   // Un nome che può essere quello di una finestra, l'elenco intero e una voce del popup che era una finestra le chiedono.
-  for (const [nome, extra, volte] of [['Errore di Word', {}, 3], ['schermo', {}, 1], ['', {}, 1], ['Errore di Word', { mostrata: { id: 'window:102:0', nome: 'Errore di Word' } }, 3]]) {
+  for (const [nome, extra, volte] of [['Errore di Word', {}, 3], ['schermo', {}, 1], ['', {}, 3], ['Errore di Word', { mostrata: { id: 'window:102:0', nome: 'Errore di Word' } }, 3]]) {
     const q = await quante(nome, extra);
     assert.equal(q.finestre, volte, `«${nome}» ${JSON.stringify(extra)}`);
   }
