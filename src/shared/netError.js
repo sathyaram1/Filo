@@ -39,12 +39,14 @@
   // `code` è il codice errore Chromium (negativo) o CRASH_CODE; `desc` la
   // descrizione simbolica (es. "ERR_NAME_NOT_RESOLVED") o il motivo del crash.
   // `altroPaese`: la scheda era instradata da un altro paese (cambia il consiglio).
-  function buildUrl(targetUrl, code, desc, { altroPaese } = {}) {
+  // `senzaRete`: il nome non si è trovato perché non arriva Internet, non perché manca il sito (#2988.1).
+  function buildUrl(targetUrl, code, desc, { altroPaese, senzaRete } = {}) {
     const params = new URLSearchParams();
     params.set('url', String(targetUrl || ''));
     params.set('code', String(code == null ? '' : code));
     if (desc) params.set('desc', String(desc));
     if (altroPaese) params.set('via', 'paese');
+    if (senzaRete) params.set('rete', 'no');
     return `${ERROR_PAGE_URL}?${params.toString()}`;
   }
 
@@ -64,6 +66,7 @@
       code,
       desc: params.get('desc') || '',
       altroPaese: params.get('via') === 'paese',
+      senzaRete: params.get('rete') === 'no',
     };
   }
 
@@ -124,6 +127,14 @@
     hint: 'Qualcosa è andato storto mentre la pagina era aperta. Ricaricala per continuare.',
   };
 
+  // Il computer vede la sua rete ma Internet non arriva (#2988.1): a riaprire la pagina ci pensa il main, perché
+  // l'evento `online` qui non arriva mai.
+  const SENZA_INTERNET = {
+    title: 'Non c’è connessione a Internet',
+    hint: 'Il computer è collegato alla rete, ma Internet non arriva: controlla il router o la linea. La pagina si ricaricherà da sola appena torna.',
+    offline: true,
+  };
+
   const DEFAULT_INFO = {
     title: 'Impossibile caricare la pagina',
     hint: 'Il caricamento non è riuscito. Controlla la connessione e riprova.',
@@ -131,7 +142,8 @@
 
   // { title, hint, offline } per (code, desc). `desc` (es. ERR_…) resta il
   // dettaglio tecnico che la pagina mostra in piccolo.
-  function describe(code, desc, { altroPaese } = {}) {
+  function describe(code, desc, { altroPaese, senzaRete } = {}) {
+    if (senzaRete) return { ...SENZA_INTERNET };
     if (String(code) === CRASH_CODE) return { ...CRASH_INFO, offline: false };
     if (String(code) === FILE_CODE) {
       return desc === 'illeggibile'

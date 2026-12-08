@@ -71,11 +71,12 @@ const COMPOSTI = [
   { file: 'src/main/services/pageRead.js', testo: 's = `https://${s}`', servizio: 'pagine-lette' },
   { file: 'src/main/services/pageRead.js', testo: 'trovati.push(`https://${m[1]}`)', perche: 'la chiave di confronto di un link scritto senza schema' },
   { file: 'src/main/services/pageRead.js', testo: '`https://${m[1]}`;', perche: 'la chiave di un indirizzo scritto dal modello, solo da confrontare' },
+  { file: 'src/main/services/hostResolve.js', testo: 'resolveProxy(`https://${host}/`)', perche: 'chiede a Electron se quel sito passerebbe da un proxy, senza contattarlo' },
 ];
 
 // Chiamate di rete che non contattano un servizio.
 const CHIAMATE_LOCALI = {
-  'src/main/services/hostResolve.js': 'net solo per isIP; se un host esiste lo chiede al resolver del sistema',
+  'src/main/services/hostResolve.js': 'net solo per isIP; se un host esiste lo chiede al resolver del sistema, e se non c’è chiede allo stesso resolver qualche nome che esiste sempre (NOMI_CERTI), per capire se arriva Internet: nessuna connessione ai siti',
   'src/main/protocol.js': 'net.fetch sui file delle pagine filo://',
   'src/main/services/fileDelComputer.js': 'net.fetch sui file del computer aperti in una scheda',
   'src/main/test-servizi-chiusi.js': 'la fetch finta delle prove',
