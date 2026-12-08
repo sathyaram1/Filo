@@ -202,6 +202,30 @@ test('cercare nel filo un nome corto con la maiuscola trova il nome, non l’avv
   assert.deepEqual(C.cerca({ chats }, 'linguaggio C', { largo: true, una: true }).messaggi.map((x) => x.chat), ['c']);
 });
 
+test('il campo «Cerca nel filo» usa la regola dei nomi e il testo della chat della ricerca a parole, non una copia (#1711.1)', () => {
+  const chats = [
+    chat('ben', [m('user', 'Stasera esco a cena con Ben', fa(300))], { title: 'Cena' }),
+    chat('avv', [m('user', 'Ho dormito ben poco, sto bene però', fa(10))]),
+  ];
+  assert.deepEqual(CA.searchWide(chats, 'la chat su Ben').results.map((x) => x.id), ['ben']);
+  assert.deepEqual(C.cerca({ chats }, 'la chat su Ben', { largo: true }).messaggi.map((x) => x.chat), ['ben']);
+  // Chi domani cambia la regola la cambia per tutte e due le strade: il campo segue quella della ricerca a parole.
+  const regola = CA.combaciaStretta;
+  const testo = CA.testoDellaChat;
+  const letti = [];
+  try {
+    CA.combaciaStretta = (forti) => { const r = regola(forti); return (p, t) => (t === 'ben' ? p.basso.includes(t) : r(p, t)); };
+    CA.testoDellaChat = (c) => { letti.push(c.id); return testo(c); };
+    assert.deepEqual(C.cerca({ chats }, 'Ben').messaggi.map((x) => x.chat).sort(), ['avv', 'ben']);
+    C.cerca({ chats }, 'cena Ben');
+    assert.deepEqual(letti.sort(), ['avv', 'ben'], 'il peso delle parole si misura sul testo della chat della ricerca a parole');
+  } finally {
+    CA.combaciaStretta = regola;
+    CA.testoDellaChat = testo;
+  }
+  assert.deepEqual(C.cerca({ chats }, 'Ben').messaggi.map((x) => x.chat), ['ben']);
+});
+
 test('un messaggio di Filo che si fonde riscrive il suo di prima; senza il segno, o con l’utente in mezzo, restano due', () => {
   const st = E.nuovoStato();
   const scrivi = (msg, ts) => E.applica(st, E.crea(E.TIPI.MESSAGGIO, { chat: 'h', msg }, { ts, dispositivo: 'qui', autore: msg.role === 'user' ? 'utente' : 'filo' }));

@@ -168,7 +168,7 @@ function repoFinto() {
   execFileSync('git', ['init', '-q', '--bare', '--initial-branch=main', origin]);
   mkdirSync(join(lavoro, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(lavoro, 'tests', 'unit'), { recursive: true });
-  for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
+  for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/git-senza-firma.cjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
     copyFileSync(join(ROOT, f), join(lavoro, f));
   }
   writeFileSync(join(lavoro, '.gitignore'), 'node_modules\n', 'utf8');
@@ -663,7 +663,7 @@ test('la riprova dei rossi sulla fusione passa dal lanciatore: un file fermo si 
     mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true });
     mkdirSync(join(dir, 'tests', 'unit'), { recursive: true });
     mkdirSync(base);
-    for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
+    for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/git-senza-firma.cjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
       copyFileSync(join(ROOT, f), join(dir, f));
     }
     writeFileSync(join(dir, 'tests', 'unit', 'fermo.test.mjs'), "import { test } from 'node:test';\ntest('prima di fermarsi', () => {});\nsetInterval(() => {}, 1000);\n");
@@ -850,6 +850,25 @@ test('prova vera: il conflitto sul solo registro si risolve tenendo le righe dei
     assert.equal(campoPerIlServer(p2).novita, undefined);
     pulita(r);
   } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('#2959.1: la prova unisce il registro solo quando lo decide la regola condivisa, la stessa che chiama la fila del server', () => {
+  const NF = globalThis.SN_NOVITA_FUSIONE;
+  const vera = NF.decidiUnione;
+  const chieste = [];
+  NF.decidiUnione = (x) => { chieste.push(x.conflitto); return { unisci: false, altrimenti: Array.isArray(x.conflitto) && x.conflitto.length ? 'conflitto' : 'git' }; };
+  const r = repoConNovita();
+  try {
+    const punta = r.ramo('claude/conflitto', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'del ramo']], ['0.2.10', ['vecchia']]])));
+    r.suMain(() => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'di main']], ['0.2.10', ['vecchia']]])));
+    const p = provaIn(r, punta);
+    assert.equal(p.esito, 'conflitto', 'la regola dice di non unire: il conflitto sul solo registro resta un conflitto');
+    assert.deepEqual(chieste, [[NOVITA]]);
+    pulita(r);
+  } finally {
+    NF.decidiUnione = vera;
     togliCartella(r.casa);
   }
 });

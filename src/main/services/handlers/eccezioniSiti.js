@@ -8,8 +8,10 @@ const Eccezioni = require('../eccezioniSiti');
 const Riquadri = require('../../../shared/riquadriNascosti.js');
 const N = require('../../../shared/nomiSito.js');
 
-const CHI = new Set(['pubblicita', 'popup', 'bloccati', 'riquadro']);
+const CHI = new Set(['pubblicita', 'popup', 'bloccati', 'riquadro', 'bloccoSiti']);
 const web = (u) => /^https?:\/\//i.test(String(u || ''));
+// Fra il tasto destro e il clic sulla voce: un menu lasciato aperto a lungo vale ancora.
+const TASTO_DESTRO_MS = 10 * 60 * 1000;
 
 // L'indirizzo del sito di una scheda: sulla pagina «Sito bloccato» quello che l'utente voleva aprire.
 function indirizzoDellaScheda(tabId) {
@@ -34,10 +36,19 @@ function testo(chi, dentro, sito) {
 module.exports = function register(on, ctx) {
   const { MSG, winOf } = ctx;
 
+  // `annulla` null: l'elenco era già così, l'avviso lo dice senza niente da disfare.
   function avvisa(win, chi, dentro, sito, annulla) {
     if (!win || win.isDestroyed() || !sito) return;
-    const actions = [{ label: 'Annulla', eccezione: annulla }];
-    try { win.webContents.send('shell:toast', { text: testo(chi, dentro, sito), opts: { durationSec: 10, key: `eccezione-${chi}`, tipo: 'eccezione_sito', actions } }); } catch (_) {}
+    let text = testo(chi, dentro, sito);
+    const actions = annulla ? [{ label: 'Annulla', eccezione: annulla }] : [];
+    // La lista vale solo col suo interruttore: in lista e ancora aperto sarebbe una promessa a vuoto (#1813.1).
+    let spento = false;
+    try { spento = chi === 'bloccati' && dentro && !require('../siteBlock').status().enabled; } catch (_) {}
+    if (spento) {
+      text += ', ma il blocco dei siti è spento';
+      actions.unshift({ label: 'Riaccendi', eccezione: { chi: 'bloccoSiti', dentro: true } });
+    }
+    try { win.webContents.send('shell:toast', { text, opts: { durationSec: 10, key: `eccezione-${chi}`, tipo: 'eccezione_sito', actions } }); } catch (_) {}
   }
 
   on(MSG.ECCEZIONE_SITO, async (msg, sender, origin) => {
@@ -58,13 +69,15 @@ module.exports = function register(on, ctx) {
       const cambiata = await Eccezioni.togliRiquadro(voce);
       return { ok: true, sito: r.sito, cambiata };
     }
+    if (chi === 'bloccoSiti') return { ok: true, cambiata: await Eccezioni.bloccoDeiSiti(dentro) };
     let url = '';
     if (filo) url = msg.tabId != null ? indirizzoDellaScheda(msg.tabId) : (web(msg.url) ? String(msg.url) : '');
     else url = String((sender && sender.tab && sender.tab.url) || '');
     if (!web(url)) return { ok: false, error: 'Questa pagina non ha un sito' };
     const { sito, cambiata } = await Eccezioni.sitoInElenco(chi, url, dentro);
     if (!sito) return { ok: false, error: 'Questa pagina non ha un sito' };
-    if (cambiata && conAvviso) avvisa(win, chi, dentro, sito, { chi, url, dentro: !dentro });
+    // Già così: il clic non è muto, l'avviso dice com'è.
+    if (conAvviso) avvisa(win, chi, dentro, sito, cambiata ? { chi, url, dentro: !dentro } : null);
     return { ok: true, sito, cambiata };
   });
 
@@ -73,7 +86,7 @@ module.exports = function register(on, ctx) {
       ? indirizzoDellaScheda(msg.tabId) : String((sender && sender.tab && sender.tab.url) || '');
     if (!web(url)) return { web: false };
     let bloccato = false;
-    try { bloccato = !!require('../siteBlock').shouldBlockNavigation(url).block; } catch (_) {}
+    try { bloccato = await Eccezioni.inElenco('bloccati', url); } catch (_) {}
     return { web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato };
   });
 
@@ -81,6 +94,7 @@ module.exports = function register(on, ctx) {
   // finisce in un foglio di stile solo se è fatto dei pezzi ammessi (riquadriNascosti.js).
   on(MSG.RIQUADRO_NASCONDI, async (msg, sender, origin) => {
     if (daFilo(origin, sender)) return { ok: false };
+    if (msg && msg.incorporato === true) return riquadroIncorporato(sender);
     const url = String((sender && sender.tab && sender.tab.url) || '');
     const voce = Riquadri.voce(url, msg && msg.selettore, msg && msg.nota);
     if (!voce) return { ok: false };
@@ -88,5 +102,26 @@ module.exports = function register(on, ctx) {
     const r = Riquadri.leggi(voce);
     avvisa(winOf(sender), 'riquadro', true, r.sito, { chi: 'riquadro', voce, dentro: false });
     return { ok: true };
+  });
+
+  // Il tasto destro dentro un riquadro incorporato (#1813.1): il riquadro non vede la pagina che lo contiene, la pagina
+  // non sa quale dei suoi riquadri ha parlato. Il punto del tasto destro lo sa il main: la pagina toglie quello che sta lì.
+  function riquadroIncorporato(sender) {
+    const wc = sender && sender.wc;
+    const fr = sender && sender.frame;
+    const c = wc && wc._filoTastoDestro;
+    let sottoIlClic = false;
+    try { sottoIlClic = !!(fr && fr.parent && c && c.nodo === fr.frameTreeNodeId && Date.now() - c.alle < TASTO_DESTRO_MS); } catch (_) {}
+    if (!sottoIlClic || !sender.tab || !web(sender.tab.url)) return { ok: false };
+    let zoom = 1;
+    try { zoom = wc.getZoomFactor() || 1; } catch (_) {}
+    try { wc.mainFrame.send('filo:broadcast', { type: MSG.RIQUADRO_NEL_PUNTO, x: c.x / zoom, y: c.y / zoom }); } catch (_) { return { ok: false }; }
+    return { ok: true };
+  }
+
+  // Le voci che la pagina riconosce dal testo: solo il frame principale, per il sito della sua scheda.
+  on(MSG.RIQUADRI_PER_TESTO, async (_msg, sender, origin) => {
+    if (daFilo(origin, sender) || !sender || (sender.frame && sender.frame.parent)) return { regole: [] };
+    return { regole: Eccezioni.testiRiquadri(String(sender.url || '')) };
   });
 };

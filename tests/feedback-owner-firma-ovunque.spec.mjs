@@ -102,11 +102,14 @@ test('chat che ha letto il web: la proposta confermata dall’owner parte con la
 
 test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua prova ma resta di Filo', async ({ app }) => {
   await accesso(app, { admin: true });
-  const r = await app.evaluate(async () => {
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
     const { MSG } = globalThis.SN_MSG;
     const action = () => ({ type: 'INVIA_FEEDBACK', testo: 'Scritto dopo aver letto la pagina', titolo: 'Dal sito' });
-    // L'Aiuto della scheda che l'utente guarda: le azioni di Filo un sito le chiede solo da lì (#589.1).
-    const sender = { url: 'https://esempio.invalid/articolo', tab: { id: 1, url: 'https://esempio.invalid/articolo' }, win: { _filoTabs: { activeId: 1, tabs: [] } } };
+    // L'Aiuto della scheda che l'utente guarda: le azioni di Filo un sito le chiede solo da lì (#589.1). «In vista» lo
+    // decide la regola vera delle schede (#1822.1), su una finestra finta che si vede.
+    const Schede = Object.getPrototypeOf(BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs);
+    const schede = { activeId: 1, tabs: [], win: { isVisible: () => true }, inVista(id) { return Schede.inVista.call(this, id); } };
+    const sender = { url: 'https://esempio.invalid/articolo', tab: { id: 1, url: 'https://esempio.invalid/articolo' }, win: { _filoTabs: schede } };
     const prima = await globalThis.SN_HANDLE_MESSAGE({ type: MSG.FILO_RUN_ACTION, assistente: true, action: action() }, sender);
     if (!prima.needsConfirm) return { prima };
     return globalThis.SN_HANDLE_MESSAGE({ type: MSG.FILO_CONFIRM_ACTION, assistente: true, action: action() }, sender);

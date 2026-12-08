@@ -553,10 +553,11 @@
   setIcon(winMinBtn, 'minimize', 16);
   setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
-  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343).
+  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome
+  // dell'uscita arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
   function quadratoPerSchermoIntero(on, nomeUscita) {
     if (!winMaxBtn) return;
-    const testo = on ? (nomeUscita || 'Esci da schermo intero') : 'Massimizza';
+    const testo = on ? nomeUscita : 'Massimizza';
     setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
@@ -1180,9 +1181,12 @@
   }
 
   // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
-  async function togliPermesso(id, parte) {
+  // `riga`: la parte, e dopo uno spazio l'origine del riquadro quando la scelta è di un altro sito nella pagina.
+  async function togliPermesso(id, riga) {
+    const i = riga.indexOf(' ');
+    const parte = i < 0 ? riga : riga.slice(0, i);
     let r = null;
-    try { r = await api.tabs.dimenticaPermessi(id, parte); } catch (_) { r = null; }
+    try { r = await api.tabs.dimenticaPermessi(id, parte, i < 0 ? null : riga.slice(i + 1)); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
     const nome = window.SN_NOMI_PERMESSI.nome(parte) || 'Permesso';
     showToast(r.ricarica
@@ -2264,6 +2268,20 @@
         actions: opts.actions.map((a) => {
           if (a && a.openUrl && !a.onClick) {
             return { label: a.label, onClick: () => api.tabs.openBlockedPopup(a.openUrl, a.apriComunque === true) };
+          }
+          // #1824.1 — «Apri Zoom» sull'avviso di un'app chiesta da Filo: il main sa quale indirizzo, la shell solo il numero.
+          if (a && typeof a.apriApp === 'string' && !a.onClick && api.tabs.apriApp) {
+            const id = a.apriApp;
+            return { label: a.label, onClick: () => { Promise.resolve(api.tabs.apriApp(id)).catch(() => {}); } };
+          }
+          // #1905.15 — un documento che una scheda non mostra: lo apre il suo programma, come il bottone in chat.
+          if (a && typeof a.apriFile === 'string' && !a.onClick && MSG_FILO.FILE_APRI) {
+            const percorso = a.apriFile;
+            const fallito = (r) => NOTIFS.show((r && r.frase) || 'Il file non si è aperto', { tipo: 'indirizzo_fermato' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.FILE_APRI, percorso }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
           }
           // #759 — la proposta dopo un accesso: «Resta connesso» su quel sito.
           if (a && typeof a.restaConnesso === 'string' && !a.onClick && api.tabs.restaConnesso) {

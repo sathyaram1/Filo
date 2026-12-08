@@ -76,14 +76,12 @@ async function listino({ forza = false } = {}) {
   return inVolo;
 }
 
-// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Con la
-// chiave scritta dall'utente paga lui a OpenRouter: dollari, e niente avviso.
-async function moneta() {
+// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
+// Filo (modelloParte.pagaFiloPer, lo stesso giudizio dell'avviso sotto la catena) paga l'utente a OpenRouter: dollari.
+async function moneta(pagaFilo) {
   const WM = globalThis.SN_WALLET_MAIN;
   const W = globalThis.SN_WALLET;
-  let fonte = 'none';
-  try { fonte = WM && WM.keySource ? await WM.keySource() : 'none'; } catch (_) { fonte = 'none'; }
-  if (fonte === 'own') return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
+  if (!pagaFilo) return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
   if (WM && WM.haPortafoglio && WM.haPortafoglio()) {
     let saldo = null;
     try {
@@ -114,26 +112,20 @@ function predefiniti(d) {
   return out;
 }
 
-// I pesi che il registro condiviso dichiara, per modello: gli unici che la regola dei crediti ascolta (#830.3).
-function pesiCondivisi(d) {
-  const P = globalThis.SN_POLITICA_MODELLI;
-  const out = {};
-  for (const v of Object.values((d && d.modelRegistry) || {})) {
-    if (v && v.weights != null && v.model && P) out[P.idDiCatalogo(v.model)] = String(v.weights);
-  }
-  return out;
-}
-
 // Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
-// predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa.
-async function contesto({ Defaults, forzaListino = false } = {}) {
+// predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa; `perPredefiniti` la pagina dei
+// Modelli predefiniti, che sceglie per chi paga coi crediti.
+async function contesto({ Defaults, forzaListino = false, perPredefiniti = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  let eff = settings;
+  try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = settings; }
   let d = {};
   try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
+  const pagaFilo = await require('./modelloParte').pagaFiloPer(eff, { predefiniti: perPredefiniti });
   const [m, l, registro] = await Promise.all([
-    moneta(),
+    moneta(pagaFilo),
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
@@ -144,7 +136,7 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
     listino: l,
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
     catalogoPesi: ultimo ? ultimo.pesi : null,
-    pesiCondivisi: pesiCondivisi(d),
+    pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
     predefiniti: predefiniti(d),
   };
 }
@@ -166,7 +158,7 @@ async function stimaFunzione(action, { Defaults } = {}) {
 // senza, col registro personale. Una famiglia («i mazzi») si controlla funzione per funzione.
 // → { rifiuto, perModello } oppure { costo, attuale } (la frase del costo e dell'avviso, o perché manca).
 const ATTESA_CHAT_MS = 4000;
-async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { Defaults } = {}) {
+async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {}, { Defaults } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
   const Caps = globalThis.SN_MODEL_CAPS;
@@ -187,7 +179,7 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
   const a0 = azioni[0];
   let inUso = null;
   try { inUso = await require('./impostazioniEffettive').modelliInUso(); } catch (_) {}
-  const attuale = inUso && V && V.modelloLeggibile ? [...new Set(azioni.map((a) => V.modelloLeggibile(a, inUso)))].join('; ') : '';
+  const attuale = inUso && V && V.modelliLeggibili ? V.modelliLeggibili(azioni, inUso, nomi) : '';
   const scelti = settings.modelliScelti || {};
   const sceltaDi = (a) => String(scelti[a] || '').trim();
   const chi = nome ? `«${nome}» usa` : 'questa funzione usa';
@@ -200,19 +192,19 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
     if (azioni.some((a) => !catenaDiSerie(a, settings, d))) return { rifiuto: 'i Modelli predefiniti non hanno un modello per questa funzione' };
     return { costo: '', attuale };
   }
-  const adesso = predefiniti
-    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a0] || '')[0]
-    : C.parseModelRefs((settings.models || {})[a0] || '')[0];
+  const adessoDi = (a) => (predefiniti
+    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a] || '')[0]
+    : C.parseModelRefs((settings.models || {})[a] || '')[0]);
+  // Una famiglia su modelli diversi non ha un «modello di adesso» solo: niente confronto, lo dice «Adesso» per ognuna.
+  const adesso = new Set(azioni.map(adessoDi)).size > 1 ? null : adessoDi(a0);
   // Coi predefiniti si salva quello che salverebbe la riga della pagina: un modello uguale al predefinito non è una scelta.
   const catene = predefiniti ? Object.fromEntries(azioni.map((a) => [a, C.sceltaSopraPredefinito(lista, (d.models || {})[a])])) : null;
   if (predefiniti && azioni.every((a) => !catene[a] && !sceltaDi(a))) return { rifiuto: `${chi} già questo modello, quello predefinito: non cambia niente` };
-  const ignoti = lista.filter((r) => !S.voceDi(r, registry));
-  if (ignoti.length) {
-    const nomi = Object.keys(registry);
-    const dove = predefiniti ? 'fra i modelli predefiniti' : 'fra i tuoi modelli';
+  const ignoti = C.rifiutoNomiIgnoti(lista, registry, predefiniti ? 'fra i modelli predefiniti' : 'fra i tuoi modelli');
+  if (ignoti) {
     return {
-      rifiuto: `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono' : 'è'} ${dove}`,
-      perModello: `I modelli del registro sono: ${nomi.length ? nomi.join(', ') : 'nessuno'} (li descrive impostazioni(leggi) con «modelli»). Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l'utente; altrimenti chiediglielo.`,
+      rifiuto: ignoti,
+      perModello: 'Li descrive impostazioni(leggi) con «modelli». Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l\'utente; altrimenti chiediglielo.',
     };
   }
   for (const r of lista) {
@@ -222,8 +214,8 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
     }
   }
   for (const r of lista) {
-    const perche = await nonParte(r, registry);
-    if (perche) return { rifiuto: `«${r}» ${perche}` };
+    const perche = await nonParte(r, registry, a0);
+    if (perche) return { rifiuto: perche };
   }
   // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
   const catena = predefiniti ? catene[a0] : lista.join(', ');
@@ -237,7 +229,7 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
   ]);
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
   if (!ctx) return { costo: [LISTINO_IN_RITARDO, dietro].filter(Boolean).join(' '), attuale, ...salva };
-  const paragone = S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
+  const paragone = adesso === null ? '' : S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
   const conCifre = lista.length === 1 && / contro /.test(paragone);
   // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
   const senzaConfronto = !paragone || azioni.length > 1;
@@ -269,45 +261,33 @@ function pezzoDelCambio(built, settings, d) {
 function chiServe(catena, registry, settings = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const R = globalThis.SN_REGISTRO_PER_CHAT;
-  return globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
+  return [...new Set(globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
     const v = S.voceDi(r, registry);
     return v ? `${v.model} servito da ${R.fornitore({ ...v, weights: registry && registry[r] && registry[r].weights }, settings)}` : '';
-  }).filter(Boolean).join('; ');
+  }).filter(Boolean))].join('; ');
 }
 
-// Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '' (#1698): coi crediti di
-// Filo girano solo i modelli che la politica ammette, «solo pesi aperti» spegne i proprietari, e un modello servito
-// soltanto da fornitori esclusi non ha chi lo serva. Lo stesso giudizio della chiamata vera, detto prima dell'OK.
-const ATTESA_HOST_MS = 3000;
-async function nonParte(ref, registry) {
-  const S = globalThis.SN_STIMA_COSTO;
-  const C = globalThis.SN_CONST;
-  const voce = S.voceDi(ref, registry);
-  if (!voce || voce.provider !== 'openrouter') return '';
-  const reg = (registry || {})[String(ref).trim()];
-  const weights = reg && reg.weights;
+// La risposta dopo un cambio di modello (`inUso`: modelliInUso, letto dopo il salvataggio): cosa usa adesso ogni
+// funzione toccata e chi serve ognuno dei suoi modelli. Una famiglia coi modelli diversi li dice tutti, ognuno col suo nome.
+function modelloDopoIlCambio(m, inUso) {
+  const V = globalThis.SN_VOCI_IMPOSTAZIONI;
+  const azioni = (m && (m.actions || [m.action])) || [];
+  const refs = [...new Set(azioni.flatMap((a) => V.modelloAdesso(a, inUso).refs))];
+  return { catena: V.modelliLeggibili(azioni, inUso, m.nomi) || 'nessuno', servitoDa: chiServe(refs.join(', '), inUso.registro, inUso.settings) };
+}
+
+// Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '': la regola di
+// modelloParte.js, detta prima dell'OK con le parole della riga della pagina (#1698.1).
+async function nonParte(ref, registry, action) {
+  const voce = globalThis.SN_STIMA_COSTO.voceDi(ref, registry);
+  if (!voce) return '';
   let eff = {};
   try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = {}; }
-  if (C.openWeightsBlockKind && C.openWeightsBlockKind(eff.openWeightsOnly === true, { ...voce, weights })) {
-    return 'non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni quell\'interruttore nella pagina Modelli';
-  }
-  let fonte = '';
-  try { fonte = globalThis.SN_WALLET_MAIN ? await globalThis.SN_WALLET_MAIN.keySource() : ''; } catch (_) { fonte = ''; }
-  const coiCrediti = fonte === 'personal' || fonte === 'factory';
-  if (coiCrediti && !(await C.creditsAllowModelLetto(voce.model, weights))) {
-    return 'non parte coi crediti di Filo: Filo paga solo i modelli di Anthropic, quelli a pesi aperti e pochi altri. Per usarlo serve una tua chiave OpenRouter, nella pagina Crediti; altrimenti scegli un altro modello';
-  }
-  const Gate = globalThis.SN_MODEL_GATE;
-  if (!Gate || typeof Gate.hostVerdict !== 'function') return '';
-  const apiKey = (eff.apiKeys && eff.apiKeys.openrouter) || '';
-  const v = await Promise.race([
-    Gate.hostVerdict({ provider: 'openrouter', apiKey, model: voce.model, providerRouting: C.providerRoutingFor(eff, undefined, weights), filoPays: coiCrediti }).catch(() => null),
-    new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_HOST_MS); if (t.unref) t.unref(); }),
-  ]);
-  if (v && v.ok === false && v.reason === 'excluded') {
-    return `non parte: lo servono solo fornitori che Filo esclude (${(v.excluded || []).join(', ')}). Scegli un altro modello`;
-  }
-  return '';
+  // I pesi della riga come li legge la chiamata: quelli che il registro condiviso conferma.
+  const letta = (eff.modelRegistry || {})[String(ref).trim()];
+  const Parte = require('./modelloParte');
+  const v = await Parte.verdetto({ ...voce, weights: globalThis.SN_CONST.pesiDichiaratiPer(letta, voce.model) || undefined }, { action, eff });
+  return v.ok || v.incerto ? '' : Parte.frase(v, String(ref).trim(), action);
 }
 // I modelli del registro che adesso non partirebbero, col perché (#1602): la chat propone solo gli altri.
 async function nonPartonoSubito(registry) {
@@ -334,4 +314,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

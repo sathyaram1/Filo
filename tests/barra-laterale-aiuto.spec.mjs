@@ -93,13 +93,16 @@ const icona = (barra) => barra.locator('#nav .ico[data-id="help"]');
 const lascia = (app) => app.evaluate(() => { const r = globalThis.__aiuto.rilascia; globalThis.__aiuto.rilascia = null; if (r) r(); return !!r; });
 
 // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3): lì si scrive.
+// Aspetta QUESTA chiamata, non una qualunque: alla seconda domanda il conto è già sopra zero, e la risposta lasciata
+// andare prima che la chiamata arrivi non arriva mai (#2938).
 async function chiedi(app, page, testo) {
   const strato = await paginaDellAiuto(app, page);
+  const prima = await app.evaluate(() => globalThis.__aiuto.chiamate);
   const ta = strato.locator('.sn-sidebar textarea');
   await ta.click();
   await ta.fill(testo);
   await strato.keyboard.press('Enter');
-  await expect.poll(() => app.evaluate(() => globalThis.__aiuto.chiamate), { timeout: 8_000 }).toBeGreaterThan(0);
+  await expect.poll(() => app.evaluate(() => globalThis.__aiuto.chiamate), { timeout: 8_000 }).toBeGreaterThan(prima);
 }
 
 test('in cima alla barra: un clic apre l\'Aiuto, il secondo detta nella sua casella, il terzo ferma', async ({ app, shell, openTab, testServer }) => {
@@ -231,7 +234,7 @@ test('Filo risponde ad Aiuto ridotto: la striscia si accende e si spegne aprendo
   await comandaBarra(app, 'chiudi');
   await chiedi(app, page, 'e l\'email?');
   await aiuto.locator('.sn-sidebar-collapse').click();
-  await lascia(app);
+  expect(await lascia(app)).toBe(true);
   await expect(striscia).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
   await aiuto.locator('textarea').click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
@@ -253,7 +256,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await aiuto.locator('.sn-sidebar-close').click();
   await expect(aiuto).toBeHidden();
   await expect.poll(async () => (await nelMain(app)).aiuto.pannello).toBe('chiuso');
-  await lascia(app);
+  expect(await lascia(app)).toBe(true);
   await expect(barra.locator('#striscia')).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
   await expect(aiuto).toBeHidden();
   await comandaBarra(app, 'clic');
@@ -279,7 +282,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await comandaBarra(app, 'chiudi');
   await chiedi(app, page, 'ancora una cosa');
   await strato.locator('.sn-sidebar-close').click();
-  await lascia(app);
+  expect(await lascia(app)).toBe(true);
   await expect(barra.locator('#striscia')).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
   await page.evaluate((u) => { location.href = u; }, testServer.html(SITO));
   await expect(barra.locator('#striscia')).not.toHaveClass(/\brisposta\b/, { timeout: 8_000 });

@@ -110,7 +110,7 @@ test('applyVerifierVerdict pass: imposta pass e svuota la critica', () => {
   assert.equal(s.verifierCritique, '');
 });
 
-test('applyVerifierVerdict fix: lo specchio locale registra la critica coi livelli e il seguito del giro', () => {
+test('applyVerifierVerdict fix: lo specchio locale registra la critica coi livelli e lo stato fix-pending', () => {
   const s = applyVerifierVerdict(defaultState('A', 'worker/A'), 'fix', '[2i] rotto qui');
   assert.equal(s.verifierVerdict, 'fix-pending');
   assert.equal(s.verifierCritique, '[2i] rotto qui');
@@ -1230,10 +1230,10 @@ test('usageText: elenca tutti i comandi, compresa la scorta --ticket', () => {
 // da lì basta aprirlo e leggere la prima riga. Le formule stanno in
 // `tests/helpers/formule-vietate.mjs`, che questa camminata non legge — se
 // stessero qui, l'elenco sarebbe la frase che vieta (feedback #565).
-test('nei file di prova non si anticipa il seguito del giro', async () => {
+test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche quelle dei titoli', async () => {
   const { readdirSync, readFileSync: read } = await import('node:fs');
   const { join } = await import('node:path');
-  const { TITOLI, OVUNQUE } = await import('../helpers/formule-vietate.mjs');
+  const { TITOLI, svela, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
   const TESTS = fileURLToPath(new URL('..', import.meta.url));
   const colpevoli = [];
   const cammina = (dir) => {
@@ -1241,11 +1241,13 @@ test('nei file di prova non si anticipa il seguito del giro', async () => {
       const p = join(dir, e.name);
       if (e.isDirectory()) { if (!e.name.startsWith('.') && e.name !== 'node_modules') cammina(p); continue; }
       if (!/\.(test|spec)\.mjs$/.test(e.name)) continue;
-      read(p, 'utf8').split('\n').forEach((riga, i) => {
-        // Un titolo è anche una riga: oltre al suo elenco vale quello di ovunque.
-        const elenco = /^\s*(test|it)\(/.test(riga) ? [...TITOLI, ...OVUNQUE] : OVUNQUE;
-        if (elenco.some((r) => r.test(riga))) colpevoli.push(`${e.name}:${i + 1}: ${riga.trim().slice(0, 90)}`);
-      });
+      const nome = e.name.replace(/\.(test|spec)\.mjs$/, '').replace(/[-_]+/g, ' ');
+      if (TITOLI.some((r) => r.test(nome))) colpevoli.push(`${e.name}: il nome del file`);
+      for (const { riga, testo } of pezziDelFile(read(p, 'utf8'))) {
+        // Un titolo è anche una riga: oltre al suo elenco vale la regola di ogni riga.
+        const titolo = /^\s*(test|it)\(/.test(testo) && TITOLI.some((r) => r.test(testo));
+        if (titolo || svela(testo).length) colpevoli.push(`${e.name}:${riga}: ${testo.trim().slice(0, 90)}`);
+      }
     }
   };
   cammina(TESTS);

@@ -230,6 +230,140 @@ test('scelta la voce dove il sito non ha menu, la voce resta sulle righe dove il
   await expect(page.locator('#menu-suo')).toBeVisible();
 });
 
+// #1707.1 — un oggetto che ascolta dieci eventi sul documento con un gestore solo che smista per tipo: il tasto destro lo
+// tratta un suo metodo, che annulla il menu del browser e mostra il suo. Il gestore è legato all'oggetto, o è l'oggetto.
+const SMISTA = (legato) => `<!doctype html><html><head><meta charset="utf-8"><meta property="og:site_name" content="App smista">
+<style>#menu-suo { position: fixed; width: 160px; height: 120px; background: #eee; border: 1px solid #999 }</style></head>
+<body style="margin:0;padding:40px;font:16px sans-serif">
+  <div id="area" style="width:420px;height:200px;background:#cde">la tela</div><div id="menu-suo" hidden>menu</div>
+<script>
+  window.aperture = 0;
+  class Eventi {
+    constructor() {
+      const h = ${legato ? 'this.handleEvent.bind(this)' : 'this'};
+      ['click', 'dblclick', 'mousedown', 'mouseup', 'mouseover', 'mouseout', 'keydown', 'keyup', 'focusin', 'contextmenu'].forEach((t) => document.addEventListener(t, h));
+    }
+    handleEvent(e) { const f = this['on' + e.type]; if (f) f.call(this, e); }
+    oncontextmenu(e) { e.preventDefault(); const m = document.getElementById('menu-suo'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.hidden = false; window.aperture++; }
+    onclick() { document.getElementById('menu-suo').hidden = true; }
+  }
+  new Eventi();
+</script></body></html>`;
+
+async function smistaHaLaVoce(openTab, testServer, legato) {
+  const page = await testServer.openReady(openTab, SMISTA(legato));
+  await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
+  await expect(vociDelSito(page)).toHaveText(['Menu di App smista']);
+  expect(await page.evaluate(() => window.aperture)).toBe(0);
+  await vociDelSito(page).click();
+  await expect(page.locator('#menu-suo')).toBeVisible();
+  expect(await page.evaluate(() => window.aperture)).toBe(1);
+}
+
+test('un gestore unico legato con bind che smista per tipo e sul tasto destro annulla il menu del browser ha la voce', async ({ openTab, testServer }) => {
+  await smistaHaLaVoce(openTab, testServer, true);
+});
+
+test('un gestore unico dato come oggetto che smista per tipo e sul tasto destro annulla il menu del browser ha la voce', async ({ openTab, testServer }) => {
+  await smistaHaLaVoce(openTab, testServer, false);
+});
+
+// Le altre forme dello smistamento: switch che chiama un metodo o una funzione dal nome qualsiasi, freccia della classe.
+const TIPI_DIECI = "['click', 'dblclick', 'mousedown', 'mouseup', 'mouseover', 'mouseout', 'keydown', 'keyup', 'focusin', 'contextmenu']";
+const MOSTRA = "function mostra(e) { e.preventDefault(); const m = document.getElementById('menu-suo'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.hidden = false; window.aperture++; }";
+for (const [nome, script] of [
+  ['un oggetto con switch che chiama un suo metodo', `class Eventi {
+    constructor() { const h = this.handleEvent.bind(this); ${TIPI_DIECI}.forEach((t) => document.addEventListener(t, h)); }
+    handleEvent(e) { switch (e.type) { case 'contextmenu': this.apriMenu(e); break; case 'click': this.chiudi(); break; } }
+    apriMenu(e) { mostra(e); }
+    chiudi() { document.getElementById('menu-suo').hidden = true; }
+  }
+  new Eventi();`],
+  ['una classe che smista per nome da una funzione freccia', `class Eventi {
+    gestisci = (e) => { const f = this['on' + e.type]; if (f) f.call(this, e); };
+    constructor() { ${TIPI_DIECI}.forEach((t) => document.addEventListener(t, this.gestisci)); }
+    oncontextmenu(e) { mostra(e); }
+    onclick() { document.getElementById('menu-suo').hidden = true; }
+  }
+  new Eventi();`],
+  ['una funzione con switch che chiama un\'altra funzione', `function apriMenu(e) { mostra(e); }
+  function tutto(e) { switch (e.type) { case 'contextmenu': apriMenu(e); break; case 'click': document.getElementById('menu-suo').hidden = true; } }
+  ${TIPI_DIECI}.forEach((t) => document.addEventListener(t, tutto));`],
+]) {
+  test(`gestore unico: ${nome}, che sul tasto destro annulla il menu del browser, ha la voce`, async ({ openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, SMISTA(true).replace(/  window\.aperture = 0;[\s\S]*<\/script>/, `  window.aperture = 0;\n  ${MOSTRA}\n  ${script}\n</script>`));
+    await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
+    await expect(vociDelSito(page)).toHaveText(['Menu di App smista']);
+    expect(await page.evaluate(() => window.aperture)).toBe(0);
+    await vociDelSito(page).click();
+    await expect(page.locator('#menu-suo')).toBeVisible();
+  });
+}
+
+// Una posta fatta a tabelle senza classi: l'elenco a righe e la mail aperta, anche lei a tabella.
+const POSTA_TABELLA = `<!doctype html><html><head><meta charset="utf-8"><meta property="og:site_name" content="Posta tabella">
+<style>#menu-suo { position: fixed; width: 160px; height: 120px; background: #eee; border: 1px solid #999 } td { padding: 6px }</style>
+<script>
+  document.addEventListener('contextmenu', function (e) {
+    if (!(e.target.closest && e.target.closest('#lista tr'))) return;
+    e.preventDefault();
+    var m = document.getElementById('menu-suo'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.hidden = false;
+  });
+  document.addEventListener('click', function () { document.getElementById('menu-suo').hidden = true; });
+</script></head>
+<body style="margin:0;padding:40px;font:16px sans-serif">
+  <table id="lista"><tr><td id="r1">Mario</td><td>Riunione di domani</td></tr><tr><td id="r2">Lucia</td><td>Le foto</td></tr></table>
+  <div id="msg"><table><tr><td id="corpo">Ciao Mario, ecco il testo del messaggio in una mail fatta a tabella.</td></tr>
+  <tr><td id="corpo2">Una seconda riga della mail.</td></tr></table></div>
+  <div id="menu-suo" hidden>menu della posta</div>
+</body></html>`;
+
+test('posta a tabelle: scelta la voce a vuoto sul testo della mail, sulle righe dell\'elenco resta e apre il menu della posta', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, POSTA_TABELLA);
+  await page.locator('#corpo').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta tabella']);
+  await vociDelSito(page).click();
+  await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(true);
+  await page.keyboard.press('Escape');
+
+  // Il resto della mail ha la stessa forma: lì la voce non torna.
+  await page.locator('#corpo2').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(vociDelSito(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('#r1').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta tabella']);
+  await vociDelSito(page).click();
+  await expect(page.locator('#menu-suo')).toBeVisible();
+});
+
+// Il messaggio aperto sta in un contenitore con l'id del messaggio, e la pagina cambia classe al body: il tipo resta.
+const POSTA_ID = SOLO_RIGHE.replace('<meta property="og:site_name" content="Posta di prova">', '<meta property="og:site_name" content="Posta id">')
+  .replace(/<p id="testo"[^]*?<\/p>/, '<div id="lettura"></div>')
+  .replace('</script></head>', `  window.apri = function (n) {
+    document.body.className = 'aperto-' + n;
+    document.getElementById('lettura').innerHTML = '<div id="msg-' + n + '" class="messaggio"><div class="corpo"><p class="testo">Testo del messaggio ' + n + ', da leggere con calma.</p></div></div>';
+  };
+</script></head>`)
+  .replace('</body>', '<script>apri(1)</script></body>');
+
+test('posta coi messaggi a id: scelta la voce a vuoto sul testo di un messaggio, sul messaggio dopo non torna e sulle righe resta', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, POSTA_ID);
+  await page.locator('.testo').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta id']);
+  await vociDelSito(page).click();
+  await expect.poll(() => riservaAperta(app), { timeout: 5000 }).toBe(true);
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => window.apri(2));
+  await page.locator('.testo').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(vociDelSito(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('#riga2').click({ button: 'right' });
+  await expect(vociDelSito(page)).toHaveText(['Menu di Posta id']);
+});
+
 test('scelto tre volte, Filo propone una volta il menu del sito; accettato, il tasto destro apre quello e Shift quello di Filo', async ({ app, openTab, testServer, avvisi }) => {
   const page = await testServer.openReady(openTab, MENU_SUO, { pubblico: true });
   for (let i = 1; i <= 3; i++) {

@@ -949,6 +949,9 @@ class BarraLaterale {
       return;
     }
     this._restituisciTastiera();
+    // Il clic sull'icona è un gesto sull'interfaccia di Filo per questa scheda: senza, il microfono che l'Aiuto apre
+    // nello strato si rifiuta (#2989), perché il clic è nella barra e non nella pagina. Alla pagina non dà niente.
+    require('./services/permessiPagine').gestoSulloStrato(attiva.view && attiva.view.webContents);
     try { attiva.view.webContents.send('shortcut:triggered', { command: 'aiuto-dalla-barra' }); } catch (_) {}
     if (daTastiera) this.chiudi();
   }

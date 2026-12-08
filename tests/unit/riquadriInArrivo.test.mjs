@@ -40,7 +40,8 @@ function finestraFinta(origine = 'https://sito.example') {
     MutationObserver: class { constructor(cb) { this.cb = cb; } observe() { osservatori.push(this.cb); } },
     caricato(f) { for (const a of ascolti) if (a.tipo === 'load' && a.cattura) a.fn({ target: f }); },
     ascoltiFinestra: () => ascolti,
-    rimesso(n) { for (const cb of osservatori) cb([{ addedNodes: [n] }]); },
+    rimesso(n) { for (const cb of osservatori) cb([{ addedNodes: [n], removedNodes: [] }]); },
+    tolto(n) { for (const cb of osservatori) cb([{ addedNodes: [], removedNodes: [n] }]); },
   };
   doc.defaultView = win;
   return win;
@@ -210,12 +211,59 @@ test('#2459 — ospitato da una pagina d\'estensione (il visore PDF) non scrive 
   assert.equal(inviatiDa(['https://sito.example']), 1);
 });
 
-test('in una radice ombra il load non si vede: si fa come prima, e lo dice', () => {
+// #798.8 — Il load di un riquadro in una radice ombra non arriva alla finestra, e lo spostamento lì dentro nessun
+// osservatore lo vede: toccato mentre ricarica perdeva il preload, e con lui la protezione dell'impronta.
+test('in una radice ombra un riquadro è in arrivo finché non lo dice lui, e lo torna quando la sua finestra si chiude', () => {
   const R = carica();
   const win = finestraFinta();
   R.osserva(win);
   const f = riquadro(win, { src: '/commenti', ombra: true });
+  assert.equal(R.inArrivo(f), true, 'il suo load da qui non si vede');
+  assert.equal(R.finestra(f), null);
+  const sua = { closed: false };
+  R.arrivato(f, sua);
+  assert.equal(R.inArrivo(f), false, 'il suo preload è partito');
+  R.arrivato(f);
+  assert.equal(R.inArrivo(f), false, 'un load senza finestra non cancella quella dell\'arrivo');
+  sua.closed = true;
+  assert.equal(R.inArrivo(f), true, 'spostato in un\'altra radice: la finestra di prima è chiusa, ricarica da capo');
+  assert.equal(R.documento(f), null);
+  assert.equal(f.tocchi, 0);
+  R.arrivato(f, { closed: false });
   assert.equal(R.inArrivo(f), false);
+});
+
+test('tolto dalla pagina un riquadro non è più arrivato: rimesso in una radice ombra ricarica da capo', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const f = riquadro(win, { src: '/commenti' });
+  win.caricato(f);
+  assert.equal(R.inArrivo(f), false);
+  win.tolto(f);
+  assert.equal(R.inArrivo(f), true, 'lo spostamento dentro la radice ombra l\'osservatore del documento non lo vede');
+  win.caricato(f);
+  win.tolto({ nodeType: 1, firstElementChild: {}, getElementsByTagName: () => [f] });
+  assert.equal(R.inArrivo(f), true, 'tolto col suo contenitore');
+});
+
+test('chi tocca alla cieca aspetta anche i riquadri in arrivo nelle radici ombra già viste', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const dentro = [];
+  const radice = { nodeType: 11, host: { isConnected: true }, querySelectorAll: () => dentro };
+  const f = riquadro(win, { src: '/commenti' });
+  f.getRootNode = () => radice;
+  const sua = { closed: false };
+  R.arrivato(f, sua);
+  dentro.push(f);
+  win.document.frames.length = 0;
+  assert.equal(R.qualcunoInArrivo(), false);
+  sua.closed = true;
+  assert.equal(R.qualcunoInArrivo(), true, 'il riquadro ricarica nella radice dove si era presentato');
+  radice.host.isConnected = false;
+  assert.equal(R.qualcunoInArrivo(), false, 'una radice fuori dalla pagina non ha niente in arrivo');
 });
 
 test('senza il conto dei load (pagine interne) nessuno risulta in arrivo', () => {

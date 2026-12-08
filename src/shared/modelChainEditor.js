@@ -70,23 +70,26 @@
     const actions = (Usage && typeof Usage.userActions === 'function'
       ? Usage.userActions().filter(Boolean)
       : [...keys.keys()]).filter((a) => !nascoste.has(a));
-    const labelOf = (action) => {
-      if (keys.has(action)) return keys.get(action);
-      // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
-      // restituisce identica, quindi la cella mostra il nome giusto invece del codice interno.
-      const entry = Usage && typeof Usage.list === 'function'
-        ? Usage.list().find((e) => e.ref === action && e.from === 'user')
-        : null;
-      return (entry && entry.label) || action;
-    };
-    return actions.map((action) => [action, labelOf(action)]);
+    // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
+    // restituisce identica, quindi la cella mostra il nome giusto invece del codice interno.
+    return actions.map((action) => [action, keys.get(action) || nomeCensimento(action)]);
+  }
+  function nomeCensimento(action) {
+    const Usage = global.SN_MODEL_USAGE;
+    const entry = Usage && typeof Usage.list === 'function'
+      ? Usage.list().find((e) => e.ref === action && e.from === 'user')
+      : null;
+    return (entry && entry.label) || action;
   }
 
   // Il nome di una funzione com'è scritto nella griglia: chi la nomina altrove (avvisi delle Opzioni e di Modelli
-  // predefiniti) lo chiede qui, così le pagine non la chiamano in due modi.
+  // predefiniti, la chat, i cambi recenti, gli errori di configurazione) lo chiede qui, così non la chiamano in due modi.
   function etichetta(action) {
     const row = actionLabels().find(([a]) => a === action);
-    return row ? t(row[1]) : action;
+    if (!row) return action;
+    const nome = t(row[1]);
+    // Una chiave senza traduzione caricata non è un nome: vale quello del censimento.
+    return nome === row[1] && new Map(labelKeys()).get(action) === row[1] ? nomeCensimento(action) : nome;
   }
 
   function splitRefs(value) {
@@ -131,9 +134,10 @@
 
   // Il perché di un modello respinto sta sotto la pillola, come l'avviso del modello che non partirebbe: dentro il
   // segmento mandava a capo il modello di riserva accanto (#1347). Ricorda di quale segmento parla.
-  function showSegMsg(box, i, reason) {
+  // `v.frase` è già una frase intera (un nome che il registro non ha, un modello che non partirebbe).
+  function showSegMsg(box, i, v) {
     box.dataset.seg = String(i);
-    box.textContent = t('caps_incompatible', reason || '');
+    box.textContent = v && v.frase ? v.frase : t('caps_incompatible', (v && v.reason) || '');
     box.hidden = false;
   }
   function clearSegMsg(box, i) {
@@ -186,8 +190,11 @@
 
   // Costruisce l'editor a segmenti per UNA azione.
   // Ritorna { el, avviso, getValue, conferma, ricontrolla, imposta } dove getValue() torna la stringa "a, b, c".
+  // `verifica(ref)` → Promise<{ ok, frase }>: il giudizio che chiede il main (un modello che non partirebbe); finché
+  // non risponde il segmento non è accettato e non si salva.
   function buildChain(value, onChange, ctx) {
     const validate = ctx && ctx.validate;
+    const verifica = ctx && typeof ctx.verifica === 'function' ? ctx.verifica : null;
     const isKnown = (ctx && ctx.isKnown) || (() => true);
     const avvisoDi = ctx && typeof ctx.avvisoDi === 'function' ? ctx.avvisoDi : null;
     // `costoDi(ref)` → { breve, testo, avviso } | null: sincrona, la pagina ha già il contesto della stima.
@@ -209,7 +216,8 @@
     avviso.setAttribute('role', 'status');
     avviso.hidden = true;
     const rifiuto = document.createElement('div');
-    rifiuto.className = 'sn-chain-warn sn-chain-msg';
+    // Classe sua: chi cerca l'avviso (`.sn-chain-warn`) ne trova uno solo.
+    rifiuto.className = 'sn-chain-msg';
     rifiuto.setAttribute('role', 'status');
     rifiuto.hidden = true;
     let giroAvviso = 0;
@@ -255,13 +263,15 @@
     // segmento a metà passato dallo stesso controllo del clic, così le due uscite salvano la stessa cosa (#590.5).
     let confermati = refs.slice();
     const conferme = [];
+    // Segmento → valore in attesa del giudizio del main: chi legge la fila intanto vede l'ultimo accettato.
+    const inVerifica = new Map();
 
     // `scrivendo`: il segmento è a metà, non ancora confermato né validato.
     function emit(scrivendo) { if (typeof onChange === 'function') onChange(!!scrivendo); }
     function getValue() {
       return refs.map((s, i) => {
         const v = s.trim();
-        if (!v || !validate || validate(v).ok) return v;
+        if (!inVerifica.has(i) && (!v || !validate || validate(v).ok)) return v;
         return String(confermati[i] || '').trim();
       }).filter(Boolean).join(', ');
     }
@@ -272,6 +282,7 @@
       el.innerHTML = '';
       confermati = refs.slice();
       conferme.length = 0;
+      inVerifica.clear();
       refs.forEach((ref, i) => {
         if (i > 0) {
           const sep = document.createElement('span');
@@ -312,18 +323,26 @@
         const accept = (val) => {
           clearSegMsg(rifiuto, i); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
         };
-        const reject = (reason) => {
-          showSegMsg(rifiuto, i, reason);
+        const reject = (v) => {
+          showSegMsg(rifiuto, i, v);
           inp.value = confermati[i]; fit(inp);
           refs[i] = confermati[i]; emit();
           const tag = seg.querySelector('.sn-chain-cost');
           if (tag) mostraCosto(tag, costoSicuro(inp.value));
         };
-        const confermaSegmento = () => {
-          const val = inp.value.trim();
+        // Vince solo il giudizio sull'ultimo valore scritto: uno vecchio che arriva dopo non tocca niente.
+        const giudica = (val) => {
           const v = validate ? validate(val) : { ok: true };
-          if (v.ok) accept(val); else reject(v.reason);
+          if (!v.ok) { inVerifica.delete(i); reject(v); return; }
+          if (!verifica || !val || val === String(confermati[i] || '').trim()) { inVerifica.delete(i); accept(val); return; }
+          inVerifica.set(i, val);
+          Promise.resolve().then(() => verifica(val)).catch(() => ({ ok: true })).then((r) => {
+            if (inVerifica.get(i) !== val || !inp.isConnected) return;
+            inVerifica.delete(i);
+            if (r && r.ok === false) reject(r); else accept(val);
+          });
         };
+        const confermaSegmento = () => giudica(inp.value.trim());
         // Il costo segue quello che si scrive, come la larghezza del campo: cambiarlo all'uscita sposterebbe «+» e «×»
         // fra la pressione e il rilascio del clic, e il clic andrebbe perso.
         inp.addEventListener('input', () => {
@@ -340,10 +359,7 @@
           seg.appendChild(tag);
           mostraCosto(tag, costoSicuro(ref));
         }
-        attachDropdown(seg, inp, (value) => {
-          const v = validate ? validate(value) : { ok: true };
-          if (v.ok) accept(value); else reject(v.reason);
-        }, validate, opzioniColCosto);
+        attachDropdown(seg, inp, (value) => giudica(String(value || '').trim()), validate, opzioniColCosto);
 
         // L'ultimo segmento rimasto non si può rimuovere: resterebbe l'azione senza modello.
         if (refs.length > 1) {
@@ -466,8 +482,25 @@
     return Promise.resolve(chrome.runtime.sendMessage(msg)).then((r) => (r && r.warning) || '', () => '');
   }
 
+  // Il verdetto intero della chat prima dell'OK (modelloParte.js nel main), per la riga di una funzione sopra i
+  // predefiniti: → { ok } | { ok: false, frase, incerto }. `chiavePropria`: una chiave scritta nella pagina paga lei.
+  function verdettoAvvio(action, ref, registry, { chiavePropria = false } = {}) {
+    const id = String(ref == null ? '' : ref).trim();
+    const S = global.SN_STIMA_COSTO;
+    const voce = S && id ? S.voceDi(id, registry || {}) : null;
+    if (!voce || typeof chrome === 'undefined' || !chrome.runtime) return Promise.resolve({ ok: true });
+    const msg = {
+      type: global.SN_MSG.MSG.AUDIO_HOST_CHECK, completo: true, chiavePropria: Boolean(chiavePropria),
+      action, nickname: id, provider: voce.provider, model: voce.model, label: id,
+    };
+    return Promise.resolve(chrome.runtime.sendMessage(msg)).then(
+      (r) => (r && r.warning ? { ok: false, frase: r.warning, incerto: r.incerto === true } : { ok: true }),
+      () => ({ ok: true }),
+    );
+  }
+
   global.SN_MODEL_CHAIN = {
     buildChain, renderGrid, collect, conferma, ricontrolla, aggiornaCosti, actionLabels, etichetta, makeValidator, makeKnownCheck,
-    avvisoHostAudio,
+    avvisoHostAudio, verdettoAvvio,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

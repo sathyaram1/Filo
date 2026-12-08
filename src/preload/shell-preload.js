@@ -69,7 +69,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     microfonoDati: (id, dati) => ipcRenderer.send('shell:microfono-dati', { id, dati }),
     microfonoFine: (id) => ipcRenderer.send('shell:microfono-fine', { id }),
     permessi: (id) => ipcRenderer.invoke('tabs:permessi', { id }),
-    dimenticaPermessi: (id, parte) => ipcRenderer.invoke('tabs:permessi-dimentica', { id, parte }),
+    dimenticaPermessi: (id, parte, riquadro) => ipcRenderer.invoke('tabs:permessi-dimentica', { id, parte, riquadro }),
+    apriApp: (id) => ipcRenderer.invoke('tabs:apri-app', { id }),
     // Proxy per-tab ("Apri da un altro paese") + stato (configurato, location).
     setProxy: (id, country, tier) => ipcRenderer.invoke('tabs:set-proxy', { id, country, tier }),
     clearProxy: (id) => ipcRenderer.invoke('tabs:clear-proxy', { id }),

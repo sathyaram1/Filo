@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
+import { senzaFirma } from './git-senza-firma.cjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
@@ -39,9 +40,24 @@ export function testNuoviDelRamo(root, base, head, { prove = PROVE_APP } = {}) {
   return voci;
 }
 
-/** I file sotto la cartella delle prove che il ramo aggiunge o cambia: nella copia senza il lavoro vanno com'erano sulla punta. */
-function proveDellaPunta(root, base, head, cartella) {
-  return git(root, ['diff', '--name-only', '--diff-filter=ACMR', '-z', base, head, '--', cartella]).split('\0').filter(Boolean);
+/**
+ * I file sotto la cartella delle prove che il ramo aggiunge o cambia, divisi: `prove` (spec, unit, giri) e `moduli` (piloti,
+ * aiutanti, fixture), che possono essere il lavoro stesso (#2946). → { prove: [file], moduli: [file] }
+ */
+export function fileDiProvaDelRamo(root, base, head, { prove = PROVE_APP } = {}) {
+  const tutti = git(root, ['diff', '--name-only', '--diff-filter=ACMR', '-z', base, head, '--', prove.cartella]).split('\0').filter(Boolean);
+  return { prove: tutti.filter((f) => prove.tipo(f)), moduli: tutti.filter((f) => !prove.tipo(f)) };
+}
+
+/** La copia senza il lavoro: la base coi file `daPunta` com'erano sulla punta. */
+function copiaSenza(root, base, head, daPunta, moduli) {
+  const copia = apriCopia(root, base, { moduli });
+  for (const f of daPunta) {
+    const dest = join(copia.dir, f);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, execFileSync('git', ['show', `${head}:${f}`], { cwd: root, maxBuffer: 1 << 28 }));
+  }
+  return copia;
 }
 
 /** Una copia staccata di `sha` con le dipendenze collegate e i file generati che git ignora. { dir, chiudi } */
@@ -96,7 +112,8 @@ export function esitiDaPlaywright(rapporto) {
 export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLancioElectron, env = process.env, cwdRel = '' } = {}) {
   const cwd = cwdRel ? join(dir, cwdRel) : dir;
   const rel = cwdRel ? voce.file.slice(cwdRel.length + 1) : voce.file;
-  const { NODE_TEST_CONTEXT: _figlio, ...pulito } = env;
+  const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
+  const pulito = senzaFirma(resto);
   if (voce.tipo === 'unit') {
     const r = lancia(process.execPath, ['--test', '--test-reporter=tap', rel], { cwd, env: pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
     if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
@@ -113,7 +130,7 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
     ? prepara(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', cli, ...argomenti])
     : prepara('npx', ['playwright', ...argomenti]);
   if (!l.ok) return { esiti: new Map(), partito: false, errore: l.motivo };
-  const r = lancia(l.cmd, l.args, { cwd, env: { ...(l.env || pulito), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto }, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26, shell: !diretto && process.platform === 'win32' });
+  const r = lancia(l.cmd, l.args, { cwd, env: { ...senzaFirma(l.env || pulito), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto }, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26, shell: !diretto && process.platform === 'win32' });
   if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
   let json = null;
   try { json = JSON.parse(readFileSync(rapporto, 'utf8')); } catch (_) { /* senza rapporto lo spec non è partito */ }
@@ -134,32 +151,47 @@ export function esitoDelCaso(titolo, senza, con) {
 }
 
 /**
- * La prova di un repo: { base, punta, casi: [{ file, caso, senza, con }], verdiSenza, nonVerdiCon }.
- * `prove`: le regole del repo; `moduli`: le cartelle di dipendenze da collegare; `cwdRel`: dove si lanciano le prove
- * (la cartella delle functions nel server). `corri` è iniettabile per i test.
+ * Un caso verde senza il lavoro ma coi moduli di prova del ramo, riprovato coi moduli di main (`stretto`): se lì è rosso
+ * il lavoro sta nei moduli, e il caso vale rosso; se no resta verde, con l'esito stretto accanto. PURA.
+ */
+export function esitoCoiModuli(caso, stretto) {
+  if (caso.senza !== 'verde') return caso;
+  return stretto === 'rosso' ? { ...caso, senza: 'rosso', coiModuliDelRamo: 'verde' } : { ...caso, coiModuliDiMain: stretto };
+}
+
+/**
+ * La prova di un repo: { base, punta, casi: [{ file, caso, senza, con, coiModuliDelRamo?, coiModuliDiMain? }], moduli,
+ * verdiSenza, nonVerdiCon }. `prove`: le regole del repo; `moduli`: le cartelle di dipendenze da collegare; `cwdRel`: dove
+ * si lanciano le prove (la cartella delle functions nel server). `corri` è iniettabile per i test.
+ * Senza il lavoro le prove sono quelle della punta, e anche i moduli di prova: un nuovo spec trova gli aiutanti che usa.
+ * Un caso verde lì si riprova coi moduli di main, perché il lavoro può stare proprio in un modulo (#2946).
  */
 export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', corri = corriFile, log = () => {} } = {}) {
   const voci = testNuoviDelRamo(root, base, head, { prove });
+  const file = voci.length ? fileDiProvaDelRamo(root, base, head, { prove }) : { prove: [], moduli: [] };
   const casi = [];
   if (voci.length) {
-    const senza = apriCopia(root, base, { moduli });
+    const senza = copiaSenza(root, base, head, [...file.prove, ...file.moduli], moduli);
     const con = apriCopia(root, head, { moduli });
+    let stretta = null;
     try {
-      for (const f of proveDellaPunta(root, base, head, prove.cartella)) {
-        const dest = join(senza.dir, f);
-        mkdirSync(dirname(dest), { recursive: true });
-        writeFileSync(dest, execFileSync('git', ['show', `${head}:${f}`], { cwd: root, maxBuffer: 1 << 28 }));
-      }
       for (const v of voci) {
         log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, senza il lavoro e con`);
         const s = corri(senza.dir, v, { cwdRel });
         const c = corri(con.dir, v, { cwdRel });
-        for (const t of v.casi) casi.push({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) });
+        let questi = v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
+        if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
+          log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
+          stretta = stretta || copiaSenza(root, base, head, file.prove, moduli);
+          const st = corri(stretta.dir, v, { cwdRel });
+          questi = questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
+        }
+        casi.push(...questi);
       }
-    } finally { senza.chiudi(); con.chiudi(); }
+    } finally { senza.chiudi(); con.chiudi(); if (stretta) stretta.chiudi(); }
   }
   return {
-    versione: VERSIONE, base, punta: head, casi,
+    versione: VERSIONE, base, punta: head, casi, moduli: file.moduli,
     verdiSenza: casi.filter((c) => c.senza === 'verde').length,
     nonVerdiCon: casi.filter((c) => c.con !== 'verde').length,
   };
@@ -173,10 +205,19 @@ export function testoDellaProva(p, etichetta = '') {
   const righe = p.casi.map((c) => {
     const s = globalThis.SN_CONSEGNA.casoSegnalato(c);
     const segno = s ? `  ${s.toUpperCase()}` : '';
-    return `- ${c.file} › ${c.caso}: senza ${c.senza}, con ${c.con}${segno}`;
+    return `- ${c.file} › ${c.caso}: senza ${c.senza}${notaDeiModuli(c)}, con ${c.con}${segno}`;
   });
   const conto = `${p.casi.length} casi, ${p.verdiSenza} verdi anche senza il lavoro, ${p.nonVerdiCon} non verdi col lavoro`;
-  return `${testa}${conto}\n${righe.join('\n')}`;
+  const riprovati = p.casi.some((c) => c.coiModuliDelRamo || c.coiModuliDiMain) && Array.isArray(p.moduli) && p.moduli.length;
+  const moduli = riprovati ? `\nModuli di prova cambiati dal ramo, contati come lavoro dove il caso era verde senza: ${p.moduli.join(', ')}` : '';
+  return `${testa}${conto}${moduli}\n${righe.join('\n')}`;
+}
+
+/** Il secondo esito di un caso riprovato coi moduli di prova di main, fra parentesi; '' se non riprovato. PURA. */
+export function notaDeiModuli(c) {
+  if (c && c.coiModuliDelRamo) return ` coi moduli di prova di main (${c.coiModuliDelRamo} con quelli del ramo)`;
+  if (c && c.coiModuliDiMain) return c.coiModuliDiMain === 'verde' ? ' anche coi moduli di prova di main' : ` (coi moduli di prova di main: ${c.coiModuliDiMain})`;
+  return '';
 }
 
 export { PROVE_APP, PROVE_SERVER };

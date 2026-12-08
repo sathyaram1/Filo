@@ -328,6 +328,24 @@
     return aggiunteSottoUscite(dati(main), dati(fuso), uscita, String).map(({ version, chiave, riga }) => ({ version, chiave, riga }));
   }
 
+  /**
+   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiamano la
+   * prova degli unit dell'app e la fila del server, che così provano la base che main riceverà (#2959.1).
+   * `conflitto`: i file in conflitto, `true` se chi fonde non sa quali (un conflitto anche altrove resta alla fusione
+   * rifatta), falso o vuoto se la fusione è pulita; lì contano i registri `main` e `fuso` (null se mancano) e `uscita`,
+   * la versione di main. → { unisci, altrimenti: 'git' | 'conflitto' }
+   */
+  function decidiUnione({ conflitto = false, main = null, fuso = null, uscita = '' } = {}) {
+    if (conflitto === true || (Array.isArray(conflitto) && conflitto.length)) {
+      const soloRegistro = conflitto === true || (conflitto.length === 1 && conflitto[0] === FILE);
+      return { unisci: soloRegistro, altrimenti: 'conflitto' };
+    }
+    if (main == null || fuso == null) return { unisci: false, altrimenti: 'git' };
+    let sotto = [];
+    try { sotto = sottoUscite({ main, fuso, uscita }); } catch (_) { /* un registro o una versione illeggibili: resta git */ }
+    return { unisci: sotto.length > 0, altrimenti: 'git' };
+  }
+
   const scheletro = (s) => String(s).replace(/[\s,]/g, '');
 
   /**
@@ -429,6 +447,6 @@
     FILE, CAMPO, CHIAVI,
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
-    rigaDiDati, aggiunteSottoUscite, sottoUscite, uniscaNovita,
+    rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

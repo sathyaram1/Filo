@@ -51,6 +51,10 @@
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
   const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'crediti', lavoro: 'lavori' };
+  // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
+  function nomiSinistra() {
+    return unici(Object.values(ACCADE)).join(', ');
+  }
   // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
   // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
   const CLIC = {
@@ -363,29 +367,48 @@
     return senza;
   }
 
+  // Un verso in una lista di carte (destra e sinistra): un posto su o giù, e «prima» e «dopo» come nella griglia.
+  const PASSI_LISTA = { su: -1, giu: 1, prima: -1, dopo: 1 };
+  // Il posto di `id` dopo `verso`, contato nella lista senza di lui; undefined se il verso in una lista non vale.
+  function postoInLista(lista, id, verso) {
+    const n = lista.filter((x) => x !== id).length;
+    if (verso === 'cima') return 0;
+    if (verso === 'fondo') return n;
+    if (!Object.prototype.hasOwnProperty.call(PASSI_LISTA, verso)) return undefined;
+    return Math.min(n, Math.max(0, lista.indexOf(id) + PASSI_LISTA[verso]));
+  }
+
   function primaDa(destra, id, verso) {
-    const senza = destra.filter((x) => x !== id);
-    const at = destra.indexOf(id);
-    if (verso === 'cima') return senza[0] ?? null;
-    if (verso === 'fondo') return null;
-    if (verso === 'su') return at <= 0 ? senza[0] ?? null : destra[at - 1];
-    if (verso === 'giu') return at < 0 || at + 2 >= destra.length ? null : destra[at + 2];
-    return undefined;
+    const at = postoInLista(destra, id, verso);
+    return at === undefined ? undefined : destra.filter((x) => x !== id)[at] ?? null;
   }
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
-  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2).
-  function fraseNelPiu(nomi) {
-    const n = lista(nomi).filter(Boolean);
-    if (!n.length) return '';
-    const chi = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
-    return `${chi} ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`;
+  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2). Una
+  // frase sola per l'avviso, la riga della chat e Filo; a pezzi, un nome può essere un riquadro `{ citazione }`.
+  function partiNelPiu(nomi) {
+    const n = lista(nomi).filter((x) => (typeof x === 'string' ? x : x && x.citazione));
+    if (!n.length) return [];
+    const out = [];
+    n.forEach((x, i) => { if (i) out.push(i === n.length - 1 ? ' e ' : ', '); out.push(x); });
+    out.push(` ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`);
+    return out;
   }
+  const fraseNelPiu = (nomi) => partiNelPiu(nomi).map((p) => (typeof p === 'string' ? p : p.citazione)).join('');
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+  // Il rifiuto dice le parole buone, lette dalla tabella dei passi che le accetta, così chi l'ha chiesto (di solito il
+  // modello) riprova con una di quelle.
+  const paroleDi = (passi) => [...Object.keys(passi), 'cima', 'fondo'];
+  const sconosciuto = (passi) => { const p = paroleDi(passi); return `verso sconosciuto: ${p.slice(0, -1).join(', ')} o ${p[p.length - 1]}`; };
+  const VERSO_SCONOSCIUTO = sconosciuto(PASSI_LISTA);
+  const VERSO_SCONOSCIUTO_GRIGLIA = sconosciuto(PASSI);
+  // I versi che valgono ovunque, per lo strumento del modello: quelli delle liste, che la griglia accetta tutti
+  // (sentinella in tests/unit/carteHome.test.mjs).
+  const VERSI = paroleDi(PASSI_LISTA);
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
@@ -439,7 +462,7 @@
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
-    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, VERSO_SCONOSCIUTO_GRIGLIA];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
     if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
@@ -448,9 +471,18 @@
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
-  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
+  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
+  // «prima» da sola è un passo indietro nella griglia (il menu «Sposta prima»): vuol dire «in cima» solo con qualcosa
+  // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
   function versoDi(v) {
-    const s = String(v == null ? '' : v).trim().toLowerCase().replace(/^(?:verso\s+|in\s+)?(?:all['’]\s*|alla\s+|al\s+|l['’]\s*|la\s+|il\s+|in\s+)/, '');
+    const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const tutte = / (?:(?:a|di|fra|tra) )?tutt[eio](?: (?:le|gli|i) altr[eio])?$/;
+    const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
+      .replace(tutte, '').replace(/ (?:posto|posizione|fila)$/, '');
+    if (intero === 'prima') return 'prima';
+    if (s === 'dopo' && tutte.test(intero)) return 'fondo';
+    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
+    if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
     return SINONIMI_VERSO[s] || s || undefined;
   }
 
@@ -534,7 +566,7 @@
     if (tipo === 'sposta') {
       if (!prima.destra.includes(id)) return fine(prima, 'la carta non è fra quelle a destra: prima va rimessa');
       const dove = m.verso ? primaDa(prima.destra, id, m.verso) : rif;
-      if (dove === undefined) return fine(prima, 'verso sconosciuto');
+      if (dove === undefined) return fine(prima, VERSO_SCONOSCIUTO);
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove) });
     }
     return fine(prima, 'mossa sconosciuta');
@@ -578,7 +610,7 @@
     gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti']);
     gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
     return [
-      `- a sinistra le carte di quello che accade (${unici(Object.values(ACCADE)).join(', ')}): il clic la apre nel filo, la × la toglie;`,
+      `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo, la × la toglie;`,
       `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
         + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
@@ -586,10 +618,10 @@
   }
 
   global.SN_CARTE_HOME = {
-    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa,
+    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
-    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSO_SCONOSCIUTO, VERSI, postoInLista,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,

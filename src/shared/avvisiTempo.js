@@ -15,10 +15,10 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
-  // Gli esempi che le Preferenze mostrano accanto al campo sono i tempi veri: la conferma di serie delle pagine web
-  // («Copiato») e l'avviso con «Annulla» dell'Editor li prendono da qui.
-  const ESEMPIO_BREVE_MS = 2200;
-  const ESEMPIO_PULSANTE_MS = 7000;
+  // Le Preferenze promettono un tempo per «Copiato» e uno per un avviso con «Annulla» (#1877.2): ogni conferma «Copiato»
+  // parte da CONFERMA_MS e ogni avviso con un pulsante da almeno PULSANTE_MS, in qualunque pagina.
+  const CONFERMA_MS = 2200;
+  const PULSANTE_MS = 7000;
 
   let preferenzaSec = STANDARD_SEC;
   // Una durata propria per le conferme brevi o per gli avvisi con un pulsante (Avanzate, #1289): null = in proporzione.
@@ -62,8 +62,9 @@
   function durata(ms, opzioni) {
     if (ms === 0) return 0;
     const o = opzioni !== null && typeof opzioni === 'object' ? opzioni : { sec: opzioni };
-    const base = Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
-    const c = classe(base, o.pulsante);
+    const chiesto = Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
+    const c = classe(chiesto, o.pulsante);
+    const base = c === 'pulsante' ? Math.max(chiesto, PULSANTE_MS) : chiesto;
     const propria = c === 'breve' ? ('brevi' in o ? propri(o.brevi) : breviSec)
       : c === 'pulsante' ? ('conPulsante' in o ? propri(o.conPulsante) : pulsanteSec) : null;
     if (propria !== null) return Math.round(propria * 1000);
@@ -77,10 +78,16 @@
     const n = notifications && typeof notifications === 'object' ? notifications : {};
     const o = { sec: secondi(n.durationSec), brevi: n.breviSec, conPulsante: n.pulsanteSec };
     return {
-      breve: durata(ESEMPIO_BREVE_MS, o),
-      pulsante: durata(ESEMPIO_PULSANTE_MS, { ...o, pulsante: true }),
-      inProporzione: { breve: durata(ESEMPIO_BREVE_MS, { sec: o.sec, brevi: null }), pulsante: durata(ESEMPIO_PULSANTE_MS, { sec: o.sec, pulsante: true, conPulsante: null }) },
+      breve: durata(CONFERMA_MS, o),
+      pulsante: durata(PULSANTE_MS, { ...o, pulsante: true }),
+      inProporzione: { breve: durata(CONFERMA_MS, { sec: o.sec, brevi: null }), pulsante: durata(PULSANTE_MS, { sec: o.sec, pulsante: true, conPulsante: null }) },
     };
+  }
+
+  // Quanto resta una conferma «Copiato» con le impostazioni di adesso; con la durata 0 la sua di serie, perché un tasto
+  // fermo su «Copiato» non direbbe più cosa fa.
+  function tempoConferma() {
+    return durata(CONFERMA_MS) || CONFERMA_MS;
   }
 
   // I tempi di una pila aspettano tutti insieme finché il puntatore sta su uno dei suoi avvisi: uno
@@ -228,12 +235,18 @@
     };
   }
 
+  // Una conferma «Copiato» scritta al posto del testo di un tasto o di una riga: il tempo è quello che promettono le
+  // Preferenze, uguale in ogni pagina.
+  function conferma(el, chiudi) {
+    return aTempo(el, CONFERMA_MS, chiudi, { etichetta: true });
+  }
+
   // Il respiro fra la pila della barra e la riga per scrivere che la spinge in su (#1288): lo usano chi posa la pila e
   // la home, che fa partire da lì il volo di una carta verso la sua colonna.
   const MARGINE_SOPRA_RIGA = 8;
 
   global.SN_AVVISI = {
-    STANDARD_SEC, RIPRESA_MS, ESEMPIO_BREVE_MS, ESEMPIO_PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
-    imposta, durata, classe, esempi, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo,
+    STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
+    imposta, durata, classe, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

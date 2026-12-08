@@ -7,7 +7,6 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const NomiSito = require('../../shared/nomiSito.js');
-const Sito = require('../../shared/stessoSito');
 require('../../shared/categorieSiti.js');
 require('../../shared/urlNav.js');
 
@@ -50,10 +49,10 @@ function attive() {
   return C().accese(categorie, spente).map((testo) => ({ testo, lista: C().listaDi(testo, elenchi) }));
 }
 
-// Il verdetto vale per il sito registrabile (www.x.it e cdn.x.it sono x.it), come l'«Apri comunque».
+// Il verdetto vale sul sito dell'«Apri comunque», un conto solo: www.x.it e cdn.x.it sono x.it, un blog è suo.
 function sitoDi(host) {
   const h = String(host || '').toLowerCase().replace(/\.+$/, '');
-  try { return (Sito.getDomainInfo(h) || {}).registrable || h; } catch (_) { return h; }
+  try { return require('./siteBlock').sitoDellHost(h) || h; } catch (_) { return h; }
 }
 
 // Il confronto «host o suo sottodominio» è quello del blocco dei siti: una regola sola per i due elenchi.
@@ -150,7 +149,8 @@ function categoriaDi(host) {
     const v = C().listaValida(c.lista) && liste.get(c.lista);
     if (v && inElenco(host, v.domini)) return { testo: c.testo, lista: c.lista };
   }
-  const v = verdetti.get(sitoDi(host));
+  // Spento il riconoscimento, un verdetto già dato non ferma più: è il gesto di chi vede un blocco sbagliato del modello.
+  const v = pagineAccese ? verdetti.get(sitoDi(host)) : null;
   if (v && v.categoria) {
     const c = attive().find((x) => C().chiave(x.testo) === C().chiave(v.categoria));
     if (c) return { testo: c.testo, lista: '' };
@@ -348,8 +348,9 @@ function risolviMancanti() {
 
 // ─── impostazioni ──────────────────────────────────────────────────────────
 
+// Cambia anche col riconoscimento acceso o spento: i verdetti si azzerano, e uno in volo non si scrive.
 function firmaDi(cats) {
-  return cats.map((c) => `${C().chiave(c.testo)}=${c.lista}`).join('|');
+  return `${pagineAccese ? 1 : 0}:${cats.map((c) => `${C().chiave(c.testo)}=${c.lista}`).join('|')}`;
 }
 
 function configura(sb) {

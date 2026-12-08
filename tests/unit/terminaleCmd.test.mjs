@@ -2,12 +2,12 @@
 // `cmd /c` esegue solo la prima riga della stringa: era il preludio UTF-8, e il comando risultava riuscito senza
 // partire. Le prove vere girano con cmd su Windows (cancello della pubblicazione) e con sh altrove.
 
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
@@ -85,7 +85,7 @@ test('le altre shell restano sulla loro strada', () => {
 const CMD_FINTO = `#!/usr/bin/env node
 const fs = require('fs'); const path = require('path');
 let eco = !process.argv.slice(2).some((a) => a.toLowerCase() === '/q');
-let prompt = '$P$G'; let livello = 0; let resto = '';
+let prompt = '$P$G'; let livello = 0; let resto = ''; let occupato = false;
 const mostraPrompt = () => { if (eco) process.stdout.write('\\r\\n' + prompt.replace(/\\$_/g, '\\r\\n').replace(/\\$P/g, process.cwd()).replace(/\\$G/g, '>')); };
 function esegui(riga) {
   if (eco) process.stdout.write(riga + '\\r\\n');
@@ -93,6 +93,8 @@ function esegui(riga) {
   if (!r) return;
   if (/^chcp\\b/i.test(r)) { livello = 0; return; }
   if (/^prompt\\s/i.test(r)) { prompt = r.slice(7); return; }
+  // Un comando che non finisce: come cmd vero, finché gira non legge lo stdin e chiuderlo non lo ferma.
+  if (/^pausa\\b/i.test(r)) { occupato = true; process.stdout.write('occupato\\r\\n'); setInterval(() => {}, 500); return; }
   if (/^echo[\\s.]/i.test(r)) {
     const testo = r.slice(5).replace(/%errorlevel%/gi, String(livello)).replace(/%cd%/gi, process.cwd());
     const i = testo.indexOf('>');
@@ -116,32 +118,63 @@ mostraPrompt();
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (c) => {
   resto += c; let n;
-  while ((n = resto.indexOf('\\n')) !== -1) { const riga = resto.slice(0, n).replace(/\\r$/, ''); resto = resto.slice(n + 1); esegui(riga); mostraPrompt(); }
+  while (!occupato && (n = resto.indexOf('\\n')) !== -1) { const riga = resto.slice(0, n).replace(/\\r$/, ''); resto = resto.slice(n + 1); esegui(riga); mostraPrompt(); }
 });
-process.stdin.on('end', () => process.exit(livello));
+process.stdin.on('end', () => { if (!occupato) process.exit(livello); });
 `;
 
-async function conCmdFinto(fn) {
+// Il cmd finto esce solo a stdin chiuso, e da occupato nemmeno lì: uno rimasto vivo tiene aperto il file di prove oltre ogni tetto (#2842).
+const shellVive = new Set();
+const chiusa = (proc, ms) => new Promise((ok) => {
+  if (proc.exitCode !== null || proc.signalCode !== null) { ok(true); return; }
+  const t = setTimeout(() => ok(false), ms);
+  proc.once('close', () => { clearTimeout(t); ok(true); });
+});
+after(() => { for (const p of shellVive) try { p.kill('SIGKILL'); } catch (_) {} });
+
+const TASKKILL = {
+  // Allo scadere la sessione chiude l'albero con taskkill: qui ne fa le veci un kill.
+  funziona: '#!/bin/sh\nkill -9 "$2" 2>/dev/null\nexit 0\n',
+  fallisce: '#!/bin/sh\necho "ERRORE: accesso negato." >&2\nexit 1\n',
+};
+
+async function conCmdFinto(fn, { taskkill = 'funziona' } = {}) {
   const dir = join(TMP, 'cmd-finto');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'cmd.js'), CMD_FINTO);
   chmodSync(join(dir, 'cmd.js'), 0o755);
-  // Allo scadere la sessione chiude l'albero con taskkill: qui ne fa le veci un kill.
-  writeFileSync(join(dir, 'taskkill'), '#!/bin/sh\nkill -9 "$2" 2>/dev/null\nexit 0\n');
-  chmodSync(join(dir, 'taskkill'), 0o755);
+  rmSync(join(dir, 'taskkill'), { force: true });
+  if (TASKKILL[taskkill]) {
+    writeFileSync(join(dir, 'taskkill'), TASKKILL[taskkill]);
+    chmodSync(join(dir, 'taskkill'), 0o755);
+  }
   const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
   const prima = { PATH: process.env.PATH, ComSpec: process.env.ComSpec, NoDefaultCurrentDirectoryInExePath: process.env.NoDefaultCurrentDirectoryInExePath };
-  process.env.PATH = `${dir}:${prima.PATH}`;
+  // Senza taskkill fra i programmi del sistema: quello vero non c'è su Linux, ma uno finto di un altro test sì.
+  process.env.PATH = taskkill === 'manca' ? `${dir}:${dirname(process.execPath)}:/usr/bin:/bin` : `${dir}:${prima.PATH}`;
   process.env.ComSpec = join(dir, 'cmd.js');
   // Il contenitore che lancia le prove può averla già: la deve mettere Filo, non chi gira i test.
   delete process.env.NoDefaultCurrentDirectoryInExePath;
+  const crea = S.createSession;
+  const aperte = [];
+  S.createSession = (...a) => {
+    const s = crea(...a);
+    if (s.proc) { aperte.push(s.proc); shellVive.add(s.proc); s.proc.once('close', () => shellVive.delete(s.proc)); }
+    return s;
+  };
   Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
+  let esito;
   try {
-    return await fn();
+    esito = await fn();
   } finally {
+    S.createSession = crea;
     Object.defineProperty(process, 'platform', piattaforma);
     for (const [k, v] of Object.entries(prima)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
+  const rimaste = [];
+  for (const p of aperte) if (!(await chiusa(p, 15_000))) { rimaste.push(p.pid); p.kill('SIGKILL'); }
+  assert.deepEqual(rimaste, [], 'finito il comando, la shell di cmd è rimasta viva');
+  return esito;
 }
 
 const SOLO_FUORI = { skip: process.platform === 'win32' && 'su Windows lo provano le prove con cmd vero, qui sotto' };
@@ -170,6 +203,44 @@ test('con l\'eco spento cmd non mostra il prompt: il terminale della dashboard r
   assert.equal(uscita.code, 0);
   assert.equal(uscita.testo.trim(), 'ciao');
 });
+
+// Una shell occupata da un comando lungo si ferma anche quando taskkill non parte (PATH senza System32) o non riesce:
+// a stdin chiuso non uscirebbe, e il comando non finirebbe mai.
+async function terminaleChiuso(taskkill) {
+  const visto = await conCmdFinto(() => new Promise((resolve, reject) => {
+    const sessione = S.createSession({ shell: 'cmd', cwd: TMP });
+    const scade = setTimeout(() => reject(new Error('il terminale con cmd non ha mai risposto')), ATTESA);
+    let testo = '';
+    sessione.exec('pausa', {
+      onData: ({ chunk }) => {
+        testo += chunk;
+        if (!testo.includes('occupato')) return;
+        clearTimeout(scade); sessione.kill(); resolve(testo.trim());
+      },
+      onError: ({ message }) => { clearTimeout(scade); reject(new Error(message)); },
+    });
+  }), { taskkill });
+  assert.equal(visto, 'occupato');
+}
+
+async function comandoScaduto(taskkill) {
+  // Una PowerShell finta che non finisce: da sola uscirebbe dopo 30 secondi, oltre il tetto della prova.
+  const ps = join(TMP, 'cmd-finto', 'powershell.exe');
+  const inizio = Date.now();
+  const out = await conCmdFinto(() => {
+    writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdin.resume();\nsetTimeout(() => process.exit(0), 30000);\n');
+    chmodSync(ps, 0o755);
+    return T.runCommand('Start-Sleep 600', { shell: 'powershell', cwd: TMP, trackCwd: true, timeoutMs: 1000 });
+  }, { taskkill });
+  rmSync(ps, { force: true });
+  assert.equal(out.timedOut, true);
+  assert.ok(Date.now() - inizio < 15_000, `il comando scaduto ha tenuto ferma la risposta per ${Date.now() - inizio} ms`);
+}
+
+test('chiuso il terminale con cmd, la shell si ferma anche se taskkill non c\'è', SOLO_FUORI, () => terminaleChiuso('manca'));
+test('chiuso il terminale con cmd, la shell si ferma anche se taskkill fallisce', SOLO_FUORI, () => terminaleChiuso('fallisce'));
+test('un comando dell\'assistente scaduto si ferma anche se taskkill non c\'è', SOLO_FUORI, () => comandoScaduto('manca'));
+test('un comando dell\'assistente scaduto si ferma anche se taskkill fallisce', SOLO_FUORI, () => comandoScaduto('fallisce'));
 
 // ─────────── la cartella di lavoro non entra nella ricerca dei programmi (#2312) ───────────
 // Dopo un `cd` in un archivio estratto, il `whoami` del modello deve essere quello del sistema, non quello dell'archivio.

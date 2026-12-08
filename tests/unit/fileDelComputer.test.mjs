@@ -136,6 +136,28 @@ test('in una cartella qualunque la pagina legge le sue risorse e le sottocartell
   assert.equal(F.permesso(c, join(casa, '.ssh', 'id_rsa')), false);
 }));
 
+// #1905.15 — un collegamento della pagina a un Word o a una sottocartella accanto non è «bloccato per sicurezza».
+test('un collegamento che la pagina non segue ha il suo perché se sta nella cartella; nascosto, fuori o in casa no', () => conCasa((casa) => {
+  const dir = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(dir, 'capitoli'), { recursive: true });
+  mkdirSync(join(dir, '.privata'), { recursive: true });
+  writeFileSync(join(dir, 'lettera.docx'), 'PK');
+  writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK');
+  const c = F.concessioneDi(join(dir, 'indice.html'));
+  const url = (...p) => require('node:url').pathToFileURL(join(...p)).href;
+  assert.deepEqual(F.motivoNella(c, url(dir, 'lettera.docx')), { motivo: 'tipo', percorso: join(dir, 'lettera.docx') });
+  assert.equal(F.motivoNella(c, `${url(dir, 'capitoli')}/`).motivo, 'cartella');
+  assert.equal(F.motivoNella(c, url(dir, 'manca.docx')).motivo, 'assente');
+  assert.equal(F.motivoNella(c, url(dir, '.privata', 'conti.docx')), null, 'una cartella nascosta resta chiusa per sicurezza');
+  assert.equal(F.motivoNella(c, url(casa, 'Scaricati', 'altro.docx')), null, 'fuori dalla cartella');
+  assert.equal(F.motivoNella(null, url(dir, 'lettera.docx')), null, 'senza concessione');
+  writeFileSync(join(casa, 'vicino.docx'), 'PK');
+  assert.equal(F.motivoNella(F.concessioneDi(join(casa, 'appunti.html')), url(casa, 'vicino.docx')), null, 'la casa non si concede intera');
+  const D = require('../../src/main/services/documentiTesto.js');
+  assert.equal(D.apribileColProgramma(join(dir, 'lettera.docx')), true, 'un Word si offre al suo programma');
+  for (const no of ['setup.exe', 'avvia.sh', 'archivio.zip', 'collegamento.lnk']) assert.equal(D.apribileColProgramma(join(dir, no)), false, no);
+}));
+
 test('aperto un file nella cartella di casa, la pagina legge solo sé e i file che nomina', () => conCasa((casa) => {
   writeFileSync(join(casa, 'appunti.html'), `<link rel="stylesheet" href="stile.css"><img src='img/a.png'>
     <img srcset="b.png 1x, c.png 2x"><div style="background:url(&quot;d.jpg&quot;)"></div><style>i{background:url(e.webp)}</style>
@@ -207,6 +229,20 @@ test('il titolo della scheda di un file: quello della pagina, o il nome del file
   assert.equal(F.titoloDelFile('Referto esami', u), 'Referto esami');
   assert.equal(F.titoloDelFile('appunti di viaggio.txt', u), 'appunti di viaggio.txt');
   assert.equal(F.titoloDelFile('', 'https://a.example/'), '', 'un indirizzo che non è un file resta com\'è');
+});
+
+// #2886.2 — Cancelletto e percentuale nel nome: Chromium dà l'indirizzo codificato a metà, la linguetta il nome vero.
+test('il nome di un file col cancelletto o la percentuale arriva sulla linguetta com\'è, non codificato', () => {
+  const dir = cartellaTemporanea('titolo-segni-');
+  for (const nome of ['Fattura #12.txt', 'sconto 50%.txt', 'a%20b #1.txt']) {
+    const u = F.indirizzoDi(join(dir, nome));
+    const coda = u.slice(u.lastIndexOf('/') + 1);
+    const metaCodificato = coda.replace(/%20/g, ' ');
+    for (const t of [u, coda, metaCodificato, decodeURI(u), decodeURI(u).replace(/^file:\/\//, '')]) {
+      assert.equal(F.titoloDelFile(t, u), nome, `${nome} da ${JSON.stringify(t)}`);
+    }
+    assert.equal(F.titoloDelFile('Fattura di dicembre', u), 'Fattura di dicembre', 'un titolo suo resta');
+  }
 });
 
 // #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo

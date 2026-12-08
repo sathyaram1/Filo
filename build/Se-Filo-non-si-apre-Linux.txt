@@ -91,7 +91,7 @@ GLI AGGIORNAMENTI
 
 Quando Filo si aggiorna da sé riscrive il file .AppImage da cui sta girando.
 Perché ci riesca, tieni quel file in una cartella tua (la home, o una cartella
-Applicazioni che ti sei fatto), non in una cartella di sistema.
+Applicazioni che hai creato), non in una cartella di sistema.
 
 Se un aggiornamento non riesce a installarsi, Filo te lo scrive fra le
 notifiche invece di lasciarti su una versione vecchia senza dirtelo. In quel

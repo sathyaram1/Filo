@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, request as httpRequest } from 'node:http';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
@@ -76,6 +76,44 @@ test('dal tasto destro il video in streaming arriva nella cartella, col titolo d
   expect(readdirSync(dir).filter((n) => n.startsWith('.filo-video-'))).toEqual([]);
 });
 
+// #941.4 — Scelta la cartella mentre il video scende, la finestra dice il via con «Vedi nella home»; a fine corsa
+// «Scaricato» o l'errore prendono il posto di quell'avviso, senza affiancarlo. Il video resta a metà finché la prova
+// non lo lascia finire, così il via si vede di sicuro prima della fine.
+test('un video in streaming dice che sta scendendo, e quando arriva resta un avviso solo', async ({ shell, openTab, testServer, avvisi }) => {
+  await viaDelloStreaming({ shell, openTab, testServer, avvisi }, {
+    titolo: 'Video col via', fine: 'Scaricato: Video col via.mp4', azione: 'Apri file', foto: 'salva-video-streaming-via.png',
+  });
+});
+test('un video in streaming dice che sta scendendo, e quando cade resta un avviso solo', async ({ shell, openTab, testServer, avvisi }) => {
+  await viaDelloStreaming({ shell, openTab, testServer, avvisi }, {
+    titolo: 'Video che cade', fine: 'La connessione non risponde', azione: 'Riprova',
+    erroreDopo: 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>',
+  });
+});
+
+async function viaDelloStreaming({ shell, openTab, testServer, avvisi }, { titolo, fine, azione, erroreDopo = '', foto = '' }) {
+  test.setTimeout(60_000);
+  const lascia = join(base, `lascia-${titolo}`);
+  rmSync(lascia, { force: true });
+  nuovoCaso({ titolo, pausaMs: 40, aspetta: lascia, ...(erroreDopo ? { erroreDopo } : {}) });
+  const page = await testServer.openReady(openTab, PAGINA);
+  await salvaDalMenu(page);
+
+  const vista = await avvisi();
+  const via = vista.locator('.shell-notif', { hasText: `Scaricamento avviato: ${titolo}.mp4` });
+  await expect(via).toBeVisible({ timeout: 15000 });
+  await expect(via.locator('.shell-notif-action', { hasText: 'Vedi nella home' })).toBeVisible();
+  expect((await elenco(shell)).find((x) => x.via === 'streaming').state).toBe('progressing');
+  if (foto) await via.screenshot({ path: join(SHOTS, foto) });
+
+  writeFileSync(lascia, '');
+  const finito = vista.locator('.shell-notif', { hasText: fine });
+  await expect(finito).toBeVisible({ timeout: 15000 });
+  await expect(finito.locator('.shell-notif-action', { hasText: azione })).toBeVisible();
+  await expect(via).toHaveCount(0, { timeout: 1000 });
+  await expect(page.locator('.sn-toast', { hasText: /Video salvato|Non sono riuscito/ })).toHaveCount(0);
+}
+
 test('un video con limite d\'età dice perché non si salva, e da «Riprova» riparte nella stessa riga', async ({ app, shell, openTab, testServer, avvisi }) => {
   test.setTimeout(60_000);
   ilCaso({ errore: 'Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication.' });
@@ -104,6 +142,27 @@ test('un video con limite d\'età dice perché non si salva, e da «Riprova» ri
   await expect(riga.locator('.dl-btn', { hasText: 'Apri file' })).toBeVisible({ timeout: 20000 });
   expect(statSync(join(dir, 'Canzone della segnalazione.mp4')).size).toBe(360 * 1024);
   expect((await elenco(shell)).filter((x) => x.via === 'streaming').length).toBe(prima);
+});
+
+// #2817.3 — «Ri-scarica» dalla pagina Scaricamenti su un video salvato: il video non ha un file da riscaricare, lo rifà
+// chi l'aveva salvato, in una riga nuova; quella di prima resta.
+test('«Ri-scarica» dalla pagina Scaricamenti salva di nuovo il video in streaming, in una riga nuova', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  ilCaso({ titolo: 'Canzone della segnalazione', pausaMs: 20 });
+  const page = await testServer.openReady(openTab, PAGINA);
+  await salvaDalMenu(page);
+  const video = async () => (await elenco(shell)).filter((x) => x.via === 'streaming');
+  await expect.poll(async () => (await video()).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
+  const [primo] = await video();
+
+  const dl = await openTab('filo://downloads/downloads.html');
+  const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'Canzone della segnalazione' }) }).first();
+  await expect(riga).toBeVisible({ timeout: 10000 });
+  await riga.click({ button: 'right' });
+  await menuDi(dl).voce('Ri-scarica').click();
+
+  await expect.poll(async () => (await video()).filter((x) => x.id !== primo.id).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
+  expect((await video()).find((x) => x.id === primo.id)?.state).toBe('completed');
 });
 
 test('«Annulla» dai Download ferma il salvataggio e non lascia file', async ({ app, shell, openTab, testServer }) => {

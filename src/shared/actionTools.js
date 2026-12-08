@@ -249,10 +249,10 @@
     // ── home ──
     CARTA_HOME: {
       via: ['home', 'carta'],
-      // I posti sono quelli della griglia: una copia a mano proporrebbe al modello posti che non esistono.
+      // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso su|giu|cima|fondo, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
@@ -328,7 +328,7 @@
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,
-      description: 'un file dell\'Editor.',
+      description: 'un file dell\'Editor; da: il seguito.',
       properties: { fileId: S(), da: I() }, required: ['fileId'],
     },
     APRI_FILE: {

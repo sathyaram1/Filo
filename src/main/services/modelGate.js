@@ -16,7 +16,7 @@
 
   // Cosa fare di un errore di un classificatore che gira su tanti lavori insieme (decideAll). `risposto`: il modello
   // ha già risposto almeno una volta, quindi un 400 è colpa di quella richiesta e non del modello. Prima della prima
-  // risposta, con nessun'altra richiesta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
+  // risposta, con nessun'altra richiesta mai caduta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
   // corta: un servizio giù ripiega in un attimo. Un 429 invece è un servizio che risponde: aspetta quanto chiede e si
   // riprova come sempre (#1118). Prove: tests/unit/cancelloDecisioni.test.mjs.
   const TENTATIVI_PRIMA_RISPOSTA = 1;
@@ -514,19 +514,22 @@
         const P = providerOf(a.provider);
         const somma = { promptTokens: 0, completionTokens: 0, costUsd: 0, keySource: '' };
         let risposte = 0;
-        let inVolo = 0;
+        // Conta come «altra in volo» solo una richiesta mai caduta: con un servizio giù cadono tutte insieme, e
+        // ognuna vedeva le altre in volo, già cadute, e riprovava ancora (#2962).
+        const inVolo = new Set();
+        const cadute = new Set();
         let servedBy = null;
         // I numeri di ogni richiesta servita, per i contatori: partono insieme alla fine del giro.
         const servite = [];
-        const fai = async (req) => {
-          inVolo++;
+        const fai = async (req, i) => {
+          inVolo.add(i);
           let r;
           try {
             r = (await P.decisions({
               apiKey: a.apiKey, model: a.model, state: req.state, questions: req.questions,
               providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a), signal,
             })) || {};
-          } finally { inVolo--; }
+          } catch (e) { cadute.add(i); throw e; } finally { inVolo.delete(i); }
           risposte++;
           servite.push(chiamataDi(r, r.model || a.model, { tentativo: indice + 1, spesa: spesaDi(s, a.model, r.usage) }));
           const u = r.usage || {};
@@ -541,7 +544,7 @@
         const esito = await Coda.esegui(richieste, fai, {
           parallelo: parallel, signal,
           classifica: (err, tentativo) => {
-            const tipo = esitoDecisione(err, risposte > 0, tentativo, inVolo > 0);
+            const tipo = esitoDecisione(err, risposte > 0, tentativo, [...inVolo].some((j) => !cadute.has(j)));
             contaServizio('ripiego', action, tipo);
             return tipo;
           },

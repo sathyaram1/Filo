@@ -70,8 +70,8 @@ test('a parole: coi predefiniti accesi «chat: kimi» scrive la scelta della sol
 
 function conMain({ settings, defaults, fonte = 'own' }, fn) {
   const orig = { storage: globalThis.SN_STORAGE, wm: globalThis.SN_WALLET_MAIN, fetch: global.fetch };
-  globalThis.SN_STORAGE = { getSettings: async () => settings };
-  globalThis.SN_WALLET_MAIN = { keySource: async () => fonte };
+  globalThis.SN_STORAGE = { getSettings: async () => ({ apiKeys: { openrouter: 'k-prova' }, ...settings }) };
+  globalThis.SN_WALLET_MAIN = { keySource: async () => fonte, keySourceOf: async () => fonte };
   global.fetch = async () => ({ ok: true, status: 200, async json() { return { data: CATALOGO }; } });
   const Defaults = { get: () => defaults, getSubito: async () => defaults };
   return Promise.resolve().then(() => fn(Defaults)).finally(() => {
@@ -88,10 +88,10 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
     assert.match(caro.costo, /^Costa di più di quello che usa adesso \(«deepseek»\)/);
     const economico = await verificaCambio({ action: A.FILO_CHAT, refs: ['flash'] }, { Defaults });
     assert.match(economico.costo, /^Costa di meno di quello che usa adesso \(«deepseek»\)/);
-    // Un nome che il registro predefinito non ha: rifiuto, e al modello l'elenco giusto.
+    // Un nome che il registro predefinito non ha: rifiuto con l'elenco giusto, la stessa frase della riga della pagina.
     const ignoto = await verificaCambio({ action: A.FILO_CHAT, refs: ['gpt9'] }, { Defaults });
-    assert.match(ignoto.rifiuto, /non è fra i modelli predefiniti/);
-    assert.match(ignoto.perModello, /kimi, deepseek, flash/);
+    assert.equal(ignoto.rifiuto, C.rifiutoNomiIgnoti('gpt9', REG, 'fra i modelli predefiniti'));
+    assert.match(ignoto.rifiuto, /«gpt9» non è fra i modelli predefiniti: ci sono kimi, deepseek, flash/);
     // Niente da riportare al predefinito.
     assert.match((await verificaCambio({ action: A.FILO_CHAT, refs: [] }, { Defaults })).rifiuto, /usa già il modello predefinito/);
   });
@@ -162,6 +162,38 @@ test('col Deck builder in pausa le funzioni dei Mazzi spariscono dall’elenco d
   }
 });
 
+test('#1698.1 — la pagina e la chat salvano la stessa fila: senza doppioni, e il predefinito non è una scelta', () => {
+  // La riga della pagina col primo modello cambiato nel ripiego del predefinito: gemma una volta sola, come a parole.
+  assert.equal(C.sceltaDaSalvare('gemma, gemma', 'deepseek, gemma'), 'gemma');
+  assert.equal(C.sceltaDaSalvare('gemma, gemma', 'deepseek, gemma'), C.sceltaSopraPredefinito('gemma', 'deepseek, gemma'));
+  assert.equal(C.sceltaDaSalvare('kimi, gemma', 'deepseek, gemma'), C.sceltaSopraPredefinito('kimi', 'deepseek, gemma'));
+  assert.equal(C.sceltaDaSalvare('deepseek, gemma', 'deepseek, gemma'), '');
+  assert.equal(C.sceltaDaSalvare('', 'deepseek, gemma'), '');
+});
+
+test('#1698.1 — tolto o rinominato il solo ripiego, la scelta resta col modello scelto; tolto il modello scelto, si perde', () => {
+  const reg = { kimi: REG.kimi, deepseek: REG.deepseek, gemma: { provider: 'openrouter', model: 'google/gemma-4-31b-it' } };
+  const senzaGemma = { kimi: REG.kimi, deepseek: REG.deepseek, gemma3: reg.gemma };
+  const scelti = { [A.FILO_CHAT]: 'kimi, gemma' };
+  assert.equal(C.effectiveModels({ [A.FILO_CHAT]: 'deepseek, gemma3' }, scelti, senzaGemma)[A.FILO_CHAT], 'kimi');
+  assert.deepEqual(C.scelteDaRiallineare(scelti, senzaGemma, { [A.FILO_CHAT]: 'deepseek, gemma3' }),
+    { perse: [], ripulite: [{ azione: A.FILO_CHAT, catena: 'kimi' }] });
+  assert.deepEqual(C.sceltePerse(scelti, senzaGemma), []);
+  // Il ripiego caduto lascia proprio il predefinito: la funzione torna a seguire l'owner.
+  assert.deepEqual(C.scelteDaRiallineare({ [A.FILO_CHAT]: 'deepseek, gemma' }, senzaGemma, { [A.FILO_CHAT]: 'deepseek' }).ripulite,
+    [{ azione: A.FILO_CHAT, catena: '' }]);
+  const senzaKimi = { deepseek: REG.deepseek, gemma: reg.gemma };
+  assert.deepEqual(C.scelteDaRiallineare(scelti, senzaKimi, {}), { perse: [{ azione: A.FILO_CHAT, catena: 'kimi, gemma' }], ripulite: [] });
+  assert.equal(C.effectiveModels({ [A.FILO_CHAT]: 'deepseek' }, scelti, senzaKimi)[A.FILO_CHAT], 'deepseek');
+});
+
+test('#1698.1 — un nome che il registro non ha: la stessa frase per la riga della pagina e per la chat', () => {
+  assert.equal(C.rifiutoNomiIgnoti('kimi', REG, 'fra i modelli predefiniti'), '');
+  assert.equal(C.rifiutoNomiIgnoti('moonshotai/kimi-k2', REG, 'fra i modelli predefiniti'), '', 'un id grezzo è un nome');
+  assert.equal(C.rifiutoNomiIgnoti('kimmi', REG, 'fra i modelli predefiniti'), '«kimmi» non è fra i modelli predefiniti: ci sono kimi, deepseek, flash');
+  assert.match(C.rifiutoNomiIgnoti('kimmi, glm', REG, 'fra i tuoi modelli'), /^«kimmi», «glm» non sono fra i tuoi modelli/);
+});
+
 test('a parole si salva quello che salverebbe la riga della pagina: ripieghi del predefinito dietro, il predefinito non è una scelta', () => {
   assert.equal(C.sceltaSopraPredefinito('kimi', 'deepseek, gemma'), 'kimi, gemma');
   assert.equal(C.sceltaSopraPredefinito(['gemma'], 'deepseek, gemma'), 'gemma');
@@ -170,4 +202,45 @@ test('a parole si salva quello che salverebbe la riga della pagina: ripieghi del
   assert.equal(C.sceltaSopraPredefinito('deepseek, gemma', 'deepseek, gemma'), '');
   assert.equal(C.sceltaSopraPredefinito('kimi', ''), 'kimi');
   assert.equal(C.sceltaSopraPredefinito('', 'deepseek'), '');
+});
+
+// ── #1698.1: una regola sola per «questo modello non partirebbe» ────────────
+
+test('#1698.1 — il verdetto di avvio: pesi aperti, crediti, e chi serve il modello per testo e per voce', async () => {
+  const Parte = require(join(ROOT, 'src', 'main', 'services', 'modelloParte.js'));
+  const orig = { wm: globalThis.SN_WALLET_MAIN, gate: globalThis.SN_MODEL_GATE };
+  let host = { ok: true };
+  globalThis.SN_MODEL_GATE = { hostVerdict: async () => host };
+  const gpt = { provider: 'openrouter', model: 'openai/gpt-4o' };
+  const kimi = { provider: 'openrouter', model: 'moonshotai/kimi-k2' };
+  try {
+    globalThis.SN_WALLET_MAIN = { keySourceOf: async () => 'own' };
+    const eff = { apiKeys: { openrouter: 'k' } };
+    // «Solo pesi aperti» acceso: un proprietario non parte, anche con la chiave propria.
+    const pesi = await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff: { ...eff, openWeightsOnly: true } });
+    assert.deepEqual(pesi, { ok: false, motivo: 'pesi' });
+    assert.match(Parte.frase(pesi, 'gpt', A.FILO_CHAT), /^Con «gpt» questa funzione non parte con «solo modelli a pesi aperti» acceso/);
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff })).ok, true, 'con la chiave propria paga lui');
+    // Servito solo da fornitori esclusi: non parte nemmeno per il testo; con host misti il testo parte, la voce no.
+    host = { ok: false, reason: 'excluded', excluded: ['DeepInfra'] };
+    const esclusi = await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff });
+    assert.equal(Parte.frase(esclusi, 'kimi', A.FILO_CHAT), 'Con «kimi» questa funzione non parte: lo serve solo DeepInfra, che Filo esclude.');
+    host = { ok: false, reason: 'mixed', excluded: ['DeepInfra'] };
+    assert.equal((await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff })).ok, true);
+    assert.deepEqual(await Parte.verdetto(kimi, { action: A.TTS, eff }), { ok: false, motivo: 'host', reason: 'mixed', excluded: ['DeepInfra'] });
+    // Chi lo serve non si è saputo: si avvisa, ma chi respinge una scelta lo lascia passare.
+    host = { ok: false, reason: 'unknown', excluded: [] };
+    assert.equal((await Parte.verdetto(kimi, { action: A.TTS, eff })).incerto, true);
+    // L'avviso della griglia chiede chi lo serve solo per voce e dettatura.
+    host = { ok: false, reason: 'excluded', excluded: ['DeepInfra'] };
+    assert.equal((await Parte.verdetto(kimi, { action: A.FILO_CHAT, eff, hostSempre: false })).ok, true);
+    // Coi crediti di Filo un modello che la politica non paga non parte; senza nessuna chiave pagherebbe Filo.
+    host = { ok: true };
+    globalThis.SN_WALLET_MAIN = { keySourceOf: async () => 'personal' };
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff })).motivo, 'crediti');
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff: {} })).motivo, 'crediti');
+    assert.equal((await Parte.verdetto(gpt, { action: A.FILO_CHAT, eff, filoPays: false })).ok, true, 'la chiave propria scritta nella pagina');
+  } finally {
+    globalThis.SN_WALLET_MAIN = orig.wm; globalThis.SN_MODEL_GATE = orig.gate;
+  }
 });

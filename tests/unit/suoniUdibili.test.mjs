@@ -73,6 +73,16 @@ test('le durate della suoneria si chiedono a parole, in minuti o in ore, coi lim
   assert.match(b('durata bip', '9999').rifiuto, /da 0 a 600/);
 });
 
+// #1877.2: l'unità detta dall'utente decide, non quella della voce.
+test('le durate dette in un\'altra unità o in frazioni d\'ora si leggono nell\'unità detta', () => {
+  assert.deepEqual(b('durata suoneria', '30 secondi').partial, { suoneriaDurata: { minuti: 1 } }, 'il minimo, non mezz’ora');
+  assert.deepEqual(b('durata suoneria', '90 secondi').partial, { suoneriaDurata: { minuti: 2 } });
+  assert.deepEqual(b('durata bip', '2h').partial, { suoneriaDurata: { bipMinuti: 120 } });
+  assert.deepEqual(b('durata bip', "un'ora e mezza").partial, { suoneriaDurata: { bipMinuti: 90 } });
+  assert.deepEqual(b('durata bip', '1 ora e 30').partial, { suoneriaDurata: { bipMinuti: 90 } });
+  assert.deepEqual(b('conferme brevi', '500 ms').partial, { notifications: { breviSec: 0.5 } });
+});
+
 test('le durate proprie degli avvisi: secondi, «resta» o di nuovo in proporzione', () => {
   assert.deepEqual(b('durata conferme brevi', '1,5 secondi').partial, { notifications: { breviSec: 1.5 } });
   assert.deepEqual(b('durata avvisi con pulsante', 'restano finché li chiudo').partial, { notifications: { pulsanteSec: 0 } });

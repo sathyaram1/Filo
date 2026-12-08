@@ -24,6 +24,8 @@ try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo
 // Prima di ogni ascoltatore: una pagina che si riscrive non spegne Filo (#686.1).
 let riscrittura = null;
 try { riscrittura = require('./riscrittura.js')(); } catch (e) { console.error('[Filo CS] riscrittura', e); }
+let pezziAperti = null;
+try { pezziAperti = require('./pezziAperti.js')((si) => ipcRenderer.send('filo:pezzi-aperti', si)); } catch (e) { console.error('[Filo CS] pezzi aperti', e); }
 
 // Prima che nasca un riquadro: chi lo tocca mentre carica il suo indirizzo gli toglie il preload (#1560).
 try {
@@ -190,12 +192,18 @@ function escPrimaAFilo(e, ascolto, UI) {
 // Riscritto il documento, i suoi ascolti vengono prima dei nostri e il primo qui sopra non è più primo (#859.1): l'Esc lo
 // prende il main e lo manda qui, ai nostri ascolti; se nessuno lo ferma torna alla pagina (src/main/escAiPezziDiFilo.js).
 // Non è segnato come nostro: il primo ascolto, che lo anticiperebbe una seconda volta, lo lascia passare.
-ipcRenderer.on('filo:esc-dal-main', (_event, giro) => {
+ipcRenderer.on('filo:esc-dal-main', (_event, giro, mod) => {
   let usato = false;
   try {
-    const tasto = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true });
+    const con = new Set(Array.isArray(mod) ? mod : []);
+    const tasto = new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true,
+      shiftKey: con.has('shift'), ctrlKey: con.has('control'), altKey: con.has('alt'), metaKey: con.has('meta'),
+    });
     if (riscrittura && typeof riscrittura.anticipa === 'function') usato = riscrittura.anticipa(tasto, null);
   } catch (_) {}
+  // Prima della risposta: il pezzo chiuso da questo Esc non tiene al main l'Esc dopo.
+  try { pezziAperti?.ricontrolla(); } catch (_) {}
   try { ipcRenderer.send('filo:esc-usato', giro, !!usato); } catch (_) {}
 });
 
@@ -696,6 +704,7 @@ try {
     if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
   }, true);
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
+    ipc: ipcRenderer,
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
@@ -707,6 +716,7 @@ try {
       if (voci.length) { try { ipcRenderer.send('filo:rilascio-riquadro', voci); } catch (_) {} }
     },
   } : {
+    ipc: ipcRenderer,
     pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
     consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
     pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
@@ -720,8 +730,7 @@ try {
 try {
   let ultimoGesto = 0;
   let ultimoDiFilo = 0;
-  // Gli stessi tasti che nella pagina non sono un gesto (TASTI_SENZA_GESTO in services/permessiPagine.js).
-  const SENZA_GESTO = new Set(['Escape', 'Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'OS', 'Super', 'Hyper', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Symbol', 'SymbolLock']);
+  const Presenza = require('./presenza.js');
   const suUiDiFilo = (e) => {
     const ui = globalThis.SN_FILO_UI;
     if (!ui || typeof ui.aperti !== 'function') return false;
@@ -740,7 +749,7 @@ try {
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
-    if (!e.isTrusted || (e.type === 'keydown' && SENZA_GESTO.has(e.key))) return;
+    if (!e.isTrusted || (e.type === 'keydown' && Presenza.SENZA_GESTO.has(e.key))) return;
     const ora = Date.now();
     if (suUiDiFilo(e)) {
       // pointerdown e mousedown dello stesso clic sono un gesto solo.
@@ -754,17 +763,14 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true); } catch (_) {}
+    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente.
+    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY } : null;
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
-  // La rotella non è un gesto per finestre e permessi: dice solo che l'utente è lì (#1618.1). Una ogni due secondi basta.
-  let ultimaRotella = -Infinity;
-  const rotella = (e) => {
-    if (!e.isTrusted || performance.now() - ultimaRotella < 2000) return;
-    ultimaRotella = performance.now();
-    try { ipcRenderer.send('filo:rotella'); } catch (_) {}
-  };
+  const presenza = Presenza.presenza(ipcRenderer);
+  const rotella = (e) => { if (e.isTrusted) presenza(); };
   const SCHEMI_APRIBILI = /^(https?|mailto|tel|sms):/i;
   // Il pulsante d'invio cliccato porta dove lo manda il suo modulo: con GET i campi diventano la domanda dell'indirizzo.
   const indirizzoDelModulo = (percorso) => {
@@ -824,9 +830,8 @@ try {
     return true;
   };
   const ascolta = (win) => {
-    // Solo l'inizio di un gesto, come nella pagina: il rilascio dello stesso clic non è un gesto nuovo (il tocco finisce).
     const proprio = win === window;
-    for (const ev of ['pointerdown', 'mousedown', 'keydown', 'touchend']) {
+    for (const ev of Presenza.GESTI) {
       win.addEventListener(ev, proprio ? gestoProprio : gestoSeguito, { capture: true, passive: true });
     }
     win.addEventListener('wheel', rotella, { capture: true, passive: true });
@@ -1028,7 +1033,10 @@ function injectStyles() {
 // La testa del documento riscritto è nuova: i fogli di Filo vanno rimessi.
 if (riscrittura) {
   riscrittura.allaRiscrittura((r) => {
-    if (r && r.daCapo) { try { ipcRenderer.send('filo:documento-riscritto'); } catch (_) {} }
+    if (r && r.daCapo) {
+      try { ipcRenderer.send('filo:documento-riscritto'); } catch (_) {}
+      try { pezziAperti?.riscritto(); } catch (_) {}
+    }
     if (!stiliMessi) return;
     if (document.head) injectStyles();
     else document.addEventListener('DOMContentLoaded', injectStyles, { once: true });
@@ -1186,6 +1194,7 @@ function loadScripts() {
 function start() {
   injectStyles();
   loadScripts();
+  try { pezziAperti?.segui(); } catch (_) {}
   // I moduli girano nel mondo isolato: il DOM è l'unico posto da cui i test
   // possono vedere che si sono caricati.
   try {

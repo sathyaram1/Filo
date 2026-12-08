@@ -71,8 +71,9 @@ function displayCwd(cwd) {
   if (!p) return '';
   let home = '';
   try { home = require('node:os').homedir() || ''; } catch (_) {}
-  if (home && (p === home || p.startsWith(`${home}/`) || p.startsWith(`${home}\\`))) {
-    return `~${p.slice(home.length).replace(/\\/g, '/')}`;
+  if (home && require('./dentroCartella').dentro(home, p)) {
+    const resto = require('node:path').relative(home, p).replace(/\\/g, '/');
+    return resto ? `~/${resto}` : '~';
   }
   return p;
 }
@@ -883,7 +884,6 @@ module.exports = {
   setAssistantCwd,
   cartellaDelComando,
   displayCwd,
-  actionSignature,
   pendingConfirmKey,
   recordPendingConfirm,
   consumePendingConfirm,

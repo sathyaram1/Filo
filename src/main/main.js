@@ -32,10 +32,9 @@ try { require('./cancellaTutto').allAvvio(app); } catch (e) { console.error('[Fi
 // Prima di qualsiasi sessione, che caricherebbe subito i dizionari del correttore scaricandoli da Google (#1084).
 try { require('./services/dizionari').prepara(app); } catch (_) {}
 
-// Su Windows serve un AppUserModelID esplicito perché la taskbar mostri
-// l'icona giusta (e non quella di Electron di default).
+// Su Windows serve un AppUserModelID esplicito perché la taskbar mostri l'icona giusta; Mac e Linux non ne hanno uno.
 if (process.platform === 'win32') {
-  try { app.setAppUserModelId('ai.filo.desktop'); } catch (_) {}
+  try { app.setAppUserModelId(require('./idApp').idApp(app)); } catch (_) {}
 }
 
 // UA pulita (il perché in src/main/userAgent.js). `userAgentFallback` è quella
@@ -230,6 +229,7 @@ app.whenReady().then(async () => {
   try { await require('./services/interruttoreAiuto').migra(); } catch (e) { console.warn('[Filo] interruttore dell\'Aiuto:', e?.message || e); }
   try { await require('./services/correttoreMigrazione').migra(); } catch (e) { console.warn('[Filo] correttore a due segni:', e?.message || e); }
   try { await require('./services/privacyMigrazione').migra(); } catch (e) { console.warn('[Filo] livelli di privacy:', e?.message || e); }
+  try { await require('./services/suoneriaMigrazione').migra(); } catch (e) { console.warn('[Filo] suoneria di serie:', e?.message || e); }
   let impostazioniAvvio = {};
   try { impostazioniAvvio = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   passo('impostazioni_lette', t);
@@ -284,6 +284,8 @@ app.whenReady().then(async () => {
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
+  // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
+  try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
   // I due in background non bloccano l'avvio: finché la config remota non
   // arriva valgono i default del codice, e senza chiavi resta l'analisi locale.

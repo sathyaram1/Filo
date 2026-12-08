@@ -191,7 +191,7 @@ module.exports = function register(on, ctx) {
         const apri = (segna) => {
           const id = tm.openTab(url, { origine });
           // Il collegamento a una scheda chiusa (il clic centrale nel filo della home, il «Riapri» della chat) la riapre.
-          if (id && typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url);
+          if (id && typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, id);
           if (segna) segna(tm.tabs.find((t) => t.id === id));
         };
         const da = schedaDi(tm, sender);
@@ -384,12 +384,16 @@ module.exports = function register(on, ctx) {
     const com = await FiloMem.descriviRiga(via);
     // La × della lezione imparata (#592.5): dopo il riordino la lezione vive in una riga, ritrovata dalle sue fonti.
     const fonti = lezione && Array.isArray(msg.fonti) ? msg.fonti.filter((f) => typeof f === 'string' && f.length <= 200).slice(0, 50) : [];
-    const id = await FiloMem.hideLine(via, { fonti });
+    // Una lezione può stare in più righe, o essere stata staccata da una riga che l'ha unita ad altro: `ids` sono tutte
+    // le nascoste, e il «Rimetti» della chat le rimette insieme (#1835.1). Il quaderno mostra ogni posto a sé, e la sua ×
+    // toglie solo quello che tocca (#1835.2).
+    const ids = lezione && msg.da === 'chat' ? await FiloMem.hideLesson(msg.lezione, { fonti }) : [await FiloMem.hideLine(via, { fonti })].filter(Boolean);
+    const id = ids[0] || null;
     // L'Annulla sotto «Mi ricorderò» della chat (#1467) dice da dove viene; di serie è il quaderno.
     if (id) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'togli', com);
     // Non trovata perché l'utente l'aveva già tolta altrove: la riga in chat non deve dire che è ancora nel profilo.
     const giaTolta = !id && lezione ? await FiloMem.lezioneGiaTolta(msg.lezione) : false;
-    return { ok: true, tolta: !!id, id: id || null, ...(giaTolta ? { giaTolta: true } : {}) };
+    return { ok: true, tolta: !!id, id, ...(lezione ? { ids } : {}), ...(giaTolta ? { giaTolta: true } : {}) };
   });
 
   // ── Il quaderno delle memorie (#872) ─────────────────────────────────────
@@ -469,8 +473,12 @@ module.exports = function register(on, ctx) {
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);
-    if (rimessa) contatori()?.memoriaCorretta('quaderno', 'ripristina', com);
-    return { ok: true, rimessa };
+    if (rimessa) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'ripristina', com);
+    // Il «Rimetti» della chat (#1835.3): la riga dice se il modello la vede di nuovo, anche quando dal quaderno un posto
+    // della lezione è stato cancellato per sempre o rimesso prima.
+    if (!msg.lezione || typeof msg.lezione !== 'object') return { ok: true, rimessa };
+    const fonti = Array.isArray(msg.fonti) ? msg.fonti.filter((f) => typeof f === 'string' && f.length <= 200).slice(0, 50) : [];
+    return { ok: true, rimessa, ricordata: rimessa || await FiloMem.lezioneRicordata(msg.lezione, { fonti }) };
   });
 
   on(MSG.FILO_MEMORY_FOREVER, async (msg, sender, origin) => {
@@ -925,8 +933,7 @@ module.exports = function register(on, ctx) {
     ok: true, lavori: require('../lavoriInCorso').elenco(ctx.ambitoDellaFinestra(sender && sender.win)),
   })));
   on(MSG.EDITOR_RECENTI, soloFilo(async () => require('../editorFiles').recenti()));
-  require('../editorFiles').seguiCambi((incognito) => ctx.broadcastToFiloPages((ambito) => (
-    !!ambito === incognito ? { type: MSG.EDITOR_DOCUMENTI_CAMBIATI } : null)));
+  require('../editorFiles').seguiCambi((incognito) => ctx.annunciaAlLato(incognito, { type: MSG.EDITOR_DOCUMENTI_CAMBIATI }));
 
   // L'Editor che nasce dal campo (#2389): la bozza la manda solo una home, la prende solo l'editor preparato per lei.
   const DalCampo = require('../editorDalCampo');

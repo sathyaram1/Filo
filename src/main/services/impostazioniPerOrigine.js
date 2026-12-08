@@ -11,12 +11,13 @@ const CANALI_WEB = Object.freeze(new Set([
   'filo:message', 'ai-stream:start', 'ai-stream:abort',
   'filo:avvio-pagina', 'filo:fp-config', 'filo:gpc', 'filo:adblock-css', 'filo:permessi-stato', 'filo:adblock-tokens',
   'filo:youtube-regole', 'filo:youtube-rotto', 'filo:riquadro-mostra', 'filo:permessi-si', 'filo:permessi-scrittura',
-  'filo:rotella', 'filo:immesso-utente', 'filo:immessi-in-attesa', 'filo:gesto-pagina', 'filo:gesto-di-filo',
+  'filo:presenza', 'filo:immesso-utente', 'filo:immessi-in-attesa', 'filo:gesto-pagina', 'filo:gesto-di-filo',
   'filo:schermo-vecchio', 'filo:passkey-diagnosi', 'filo:apertura-scelta', 'filo:scaricamento-scelto',
   'filo:indirizzo-rifiutato', 'filo:senza-rete', 'filo:trascino-immagine', 'filo:rilascio-riquadro', 'filo:strato-menu',
+  'filo:gesto-trascinamento',
   'filo:dizionario-sbagliate', 'filo:dizionario-proposte', 'filo:menu-di-riserva', 'filo:finestra-davanti',
   'filo:chiudi-pagina', 'filo:cmd-freccia', 'filo:trascina-bordo', 'filo:conferma', 'filo:conferma-ritira',
-  'filo:documento-riscritto', 'filo:esc-usato',
+  'filo:documento-riscritto', 'filo:esc-usato', 'filo:pezzi-aperti',
 ]));
 
 // Le domande (tipi di filo:message) che il codice di Filo dentro le pagine fa davvero: da un sito ogni altra si
@@ -41,7 +42,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'link_fermato', 'menu_del_sito_imposta',
   'menu_del_sito_scelto', 'nav_back', 'open_home', 'open_new_tab', 'open_options', 'open_spellcheck_page', 'open_url',
   'path_collectable', 'proposta_email', 'push_clipboard_entry', 'redteam_submit', 'redteam_visibility',
-  'remove_clipboard_entry', 'replace_misspelling', 'riquadro_apri', 'riquadro_cookie_cambia',
+  'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadro_apri', 'riquadro_cookie_cambia',
   'riquadro_cookie_risposta', 'riquadro_cookie_segnala', 'riquadro_cookie_stato', 'riquadro_nascondi',
   'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
   'save_path', 'save_streaming_video', 'scheda_nel_riquadro', 'set_saved_page_thumb', 'shell_action',
@@ -82,10 +83,12 @@ function sulSitoDelMittente(type, msg, indirizzi) {
   return Boolean(host) && (indirizzi || []).some((u) => hostDi(u) === host);
 }
 
+// `inVista`: il frame principale di ciò che l'utente vede (le foto); `schedaInVista`: chi chiede sta in ciò che l'utente
+// guarda e usa, da qualunque suo riquadro. Le calcola il main con la regola di appuntiDaiSiti.js.
 function domandaAmmessaDaUnSito(type, { inVista = false, schedaInVista = false, disegnoSullaBarra = false, indirizzi = [] } = {}, msg = null) {
   if (typeof type !== 'string' || !DOMANDE_WEB.has(type)) return false;
   if (DOMANDE_WEB_IN_VISTA.has(type) && inVista !== true) return false;
-  if (vuoleLaScheda(type, msg) && inVista !== true && schedaInVista !== true) return false;
+  if (vuoleLaScheda(type, msg) && schedaInVista !== true) return false;
   if (!sulSitoDelMittente(type, msg, indirizzi)) return false;
   return !DOMANDE_WEB_COL_DISEGNO.has(type) || disegnoSullaBarra === true;
 }

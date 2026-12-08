@@ -683,7 +683,7 @@ function scriviChiusi(corpo, ctx) {
 }
 
 function meta(radice) {
-  const out = { titolo: '', descrizione: '', lingua: '', base: '' };
+  const out = { titolo: '', descrizione: '', lingua: '', base: '', rating: '' };
   const titoli = trova(radice, (x) => x.tag === 'title');
   if (titoli.length) out.titolo = testoGrezzo(titoli[0]);
   for (const m of trova(radice, (x) => x.tag === 'meta')) {
@@ -692,6 +692,8 @@ function meta(radice) {
     if (!v) continue;
     if (!out.descrizione && (nome === 'description' || nome === 'og:description')) out.descrizione = v;
     if (!out.titolo && nome === 'og:title') out.titolo = v;
+    // L'etichetta che un sito per adulti dichiara da sé (RTA): il blocco per categorie la legge senza modello.
+    if (!out.rating && nome === 'rating') out.rating = v.slice(0, 100);
   }
   const html = trova(radice, (x) => x.tag === 'html')[0];
   if (html && html.attrs.lang) out.lingua = String(html.attrs.lang).trim().slice(0, 20);
@@ -763,6 +765,7 @@ function estrai(html, { url = '' } = {}) {
     titolo: m.titolo.slice(0, 300),
     descrizione: m.descrizione.slice(0, 500),
     lingua: m.lingua,
+    rating: m.rating,
     testo,
     soloJavaScript: pareSoloJavaScript(radice, p.principale + p.coda),
   };

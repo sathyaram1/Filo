@@ -7,6 +7,7 @@ const QUALITA = 78;
 // Una scheda nata in secondo piano non si è mai disegnata: la si allarga sotto quella davanti e la si aspetta.
 const ATTESA_DISEGNO = 350;
 const TETTO_DISEGNO = 2500;
+const PASSO_DISEGNO = 150;
 const RITENTA = 4000;
 const TENTATIVI = 3;
 // Feed, posta, video: il contenuto arriva dopo il caricamento, e alla prima foto la pagina è ancora vuota.
@@ -399,8 +400,9 @@ class AnteprimeSchede {
   }
 
   // Una scheda dietro guardata dall'assistente (#2363): si disegna sotto quella davanti, a misura piena, per il tempo di
-  // `scatta`, poi torna com'era. Una foto d'anteprima in corso cede il posto e si riprova da sé.
-  async sottoPer(tab, scatta) {
+  // `scatta`, poi torna com'era. Una foto d'anteprima in corso cede il posto e si riprova da sé. Lo scatto che `vuota`
+  // dice arrivato prima del disegno si rifà coi tempi delle anteprime: l'attesa vive qui sola (#2363.2).
+  async sottoPer(tab, scatta, vuota = () => false) {
     const m = this.m;
     if (!vivo(tab) || tab.id === m.activeId) return scatta();
     this.sotto = tab.id;
@@ -409,7 +411,12 @@ class AnteprimeSchede {
       m.win.contentView.addChildView(tab.view, 0);
       m.layout();
       await pausa(ATTESA_DISEGNO);
-      return await scatta();
+      const fine = Date.now() + this.tettoDisegno;
+      for (;;) {
+        const r = await scatta();
+        if (!vuota(r) || Date.now() > fine || !vivo(tab)) return r;
+        await pausa(PASSO_DISEGNO);
+      }
     } finally {
       if (this.sotto === tab.id) this.sotto = null;
       try { m.layout(); } catch (_) {}
@@ -442,7 +449,7 @@ class AnteprimeSchede {
           return true;
         }
         if (Date.now() > fine) return false;
-        await pausa(150);
+        await pausa(PASSO_DISEGNO);
       }
       return false;
     } finally {

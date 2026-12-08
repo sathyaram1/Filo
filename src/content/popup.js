@@ -950,7 +950,7 @@
 
   // «Copia» sotto ogni risposta: una traduzione si chiede quasi sempre per usarla altrove (#846). Nasce a risposta
   // finita, quindi non copia mai un pezzo, e copia il testo come si legge, senza marcature né note sotto.
-  const COPIATO_MS = 1600;
+  const tempoCopiato = () => global.SN_AVVISI.tempoConferma();
   // Gli appunti li scrive il main, che mette il testo anche in cronologia come il «Copia» del tasto destro: in un
   // riquadro incorporato di un altro sito la pagina non ne ha il permesso. Se il main dice no, ci prova la pagina.
   async function copiaTesto(testo) {
@@ -987,7 +987,7 @@
       const ok = await copiaTesto(testo);
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
-      timer = setTimeout(() => mostra(null), COPIATO_MS);
+      timer = setTimeout(() => mostra(null), tempoCopiato());
     });
     const riga = document.createElement('div');
     riga.className = 'sn-msg-azioni';
@@ -1071,8 +1071,8 @@
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
         if (Array.isArray(m.messages) && m.messages.length) popup.conversation = m.messages.slice();
-        // Il modello ha letto i cambi di riserva: la conversione lo dice (#1260).
-        popup.cambiStimati = m.cambiStimati === true;
+        // I cambi di riserva che il modello ha letto: la conversione che li usa lo dice (#1260, #1801.1).
+        popup.cambiStimati = Array.isArray(m.cambiStimati) ? m.cambiStimati : [];
         setMeta(popup, `${I18n.t('popup_model')}: ${popup.model}`);
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
@@ -1518,7 +1518,7 @@
       close();
     });
     let azioni;
-    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.ESEMPIO_BREVE_MS);
+    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.CONFERMA_MS);
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.

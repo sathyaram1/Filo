@@ -7,7 +7,7 @@ const Permessi = require('../services/permessiPagine');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
-const { segnaliDi, eTravestito, SOLO_SITO } = require('../services/safebrowse/engine');
+const { segnaliDi, eTravestito, eDiFile, SOLO_SITO } = require('../services/safebrowse/engine');
 
 // Un programma che parte entro questo tempo dall'ultimo clic o tasto vero nella scheda (in qualunque riquadro, o sul link
 // che l'ha aperta), anche dopo pagine di passaggio, è voluto. Oltre, o senza, è partito da solo (#814).
@@ -589,11 +589,12 @@ const safebrowseMethods = {
   },
 
   // Ogni navigazione della pagina intera: da dove parte e se l'ha chiesta un clic. Le aperture di Filo (indirizzo
-  // scritto, link da un'altra scheda, pagine sue) lasciano l'origine in `tab._sbOrigine` prima di caricare.
+  // scritto, link da un'altra scheda, pagine sue) lasciano l'origine in `tab._sbOrigine` prima di caricare. Il clic o il
+  // tasto vero sull'interfaccia di Filo vale per la pagina che apre quanto il clic sul sito (#814.12): ogni porta di Filo
+  // dice `gesto` (sentinella tests/unit/origineDiFiloColGesto.test.mjs).
   _sbInizioNavigazione(tab, wc, details) {
     if (!details || details.isMainFrame === false || details.isSameDocument) return;
-    let da = '';
-    try { da = String((details.initiator && details.initiator.url) || ''); } catch (_) {}
+    const da = avviataDa(details);
     let origine = null;
     const pre = tab._sbOrigine;
     if (/^https?:/i.test(da)) {
@@ -601,7 +602,7 @@ const safebrowseMethods = {
       // La finestra che la pagina tiene e carica da sé (tabs.js, `adotta`) resta della scheda che l'ha aperta, col suo clic.
       if (pre && pre.tipo === 'link' && pre.daScheda) { origine.daScheda = pre.daScheda; origine.gesto = origine.gesto || !!pre.gesto; }
     }
-    else if (/^filo:/i.test(da)) origine = { tipo: 'filo' };
+    else if (/^filo:/i.test(da)) origine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) || Permessi.navigazioneDaGesto(wc) };
     else if (!da) origine = tab._sbOrigine || (tab._sbOrigini && tab._sbOrigini.get(details.url)) || null;
     // #1309 — Una pagina che appena arrivata porta da sé altrove (uno script, un meta refresh) è un passaggio come un
     // rimando del server: la nuova navigazione si porta dietro i suoi passaggi, e il verdetto di quella pagina lasciata
@@ -635,9 +636,9 @@ const safebrowseMethods = {
   // Una scheda che ricrea la vista per un link (pagina di Filo → sito, privacy fra siti) carica da sé: l'origine la porta qui.
   _sbOrigineDelSalto(tab, wc, event) {
     let da = '';
-    try { da = String((event && event.initiator && event.initiator.url) || wc.getURL() || ''); } catch (_) {}
+    try { da = avviataDa(event) || String(wc.getURL() || ''); } catch (_) {}
     if (/^https?:/i.test(da)) tab._sbOrigine = { tipo: 'link', da, gesto: gestoSulDocumento(tab, wc) };
-    else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo' };
+    else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) };
   },
 
   _sbNuovoDocumento(tab, sito) {
@@ -710,8 +711,9 @@ const safebrowseMethods = {
   // Una finestrella di accesso non ha l'avviso: se ci si apre un sito da avviso, torna in una scheda, dove l'avviso c'è.
   // Il sito è quello che ne scrive il documento (l'origine, anche di una pagina vuota scritta da chi l'ha aperta), e
   // vale quanto la scheda che l'ha aperta: quando lei riceve l'avviso, la finestrella del suo sito la segue.
-  // `origine`: la scheda che l'ha aperta, il cui «confermo» vale anche qui.
-  _sbGuardaFinestrella(win, origine) {
+  // `origine`: la scheda che l'ha aperta, il cui «confermo» vale anche qui; `permesso`: l'«Apri comunque» della
+  // finestrella (#1813.1), che la scheda nuova si porta dietro.
+  _sbGuardaFinestrella(win, origine, permesso = origine) {
     const SB = globalThis.SN_SAFEBROWSE;
     const pwc = win && win.webContents;
     if (!SB || !pwc) return;
@@ -731,7 +733,7 @@ const safebrowseMethods = {
       if (url) {
         // Per il giudizio sui siti la pagina arriva dal sito della scheda che ha aperto la finestrella, non da Filo.
         const da = origine && origine._urlNavigato ? { tipo: 'link', da: origine._urlNavigato, gesto: false } : null;
-        const id = this.openTab(url, { activate: true, openedByLink: true, apriComunque: this._siteAllowedIn(origine, url), origine: da });
+        const id = this.openTab(url, { activate: true, openedByLink: true, apriComunque: this._siteAllowedIn(permesso, url), origine: da });
         const nuova = this.tabs.find((t) => t.id === id);
         if (nuova && origine) nuova._sbApertaDa = origine._urlNavigato;
       }
@@ -765,7 +767,10 @@ const safebrowseMethods = {
     pwc.on('did-finish-load', async () => {
       let h = null;
       try { h = await pwc.executeJavaScript(`${PAGE_HINTS_JS}(document)`); } catch (_) {}
-      if (h && (h.shownPassword || h.shownPayment)) giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, [sitoOra()]) });
+      if (!h || !(h.shownPassword || h.shownPayment) || pwc.isDestroyed()) return;
+      // Una finestrella vuota scritta dal sito ne eredita la politica: conta il documento del sito che l'ha aperta.
+      const altri = /^https?:/i.test(pwc.getURL()) ? [] : [sitoOra()];
+      giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, pwc.mainFrame, altri) });
     });
   },
 
@@ -804,7 +809,7 @@ const safebrowseMethods = {
         if (r && r.shownPassword && r.soloChiaveApi && (spazioHF(f.url) || spazioHF(url))) chiave = true;
         else if (r && r.shownPassword) hints.hasPassword = true;
         if (r && r.shownPayment) hints.hasPayment = true;
-        if (r && SB.moduloInChiaro(r, [f.url, url])) hints.insecureForm = true;
+        if (r && SB.moduloInChiaro(r, f)) hints.insecureForm = true;
       } catch (_) {}
     }));
     if (wc.isDestroyed() || tab._sbScanGiro !== giro) return;
@@ -1026,7 +1031,7 @@ const TUTTI = '*';
 // Quello di un solo file no: accettato il file, il sito avvisa ancora (#965.2).
 function chiudi(mappa, scope, segnali) {
   const elenco = Array.isArray(segnali) && segnali.length ? segnali : [TUTTI];
-  const soloFile = elenco.every((s) => /^(double_extension|auto_download):/.test(String(s)));
+  const soloFile = elenco.every(eDiFile);
   if (!mappa.has(scope)) mappa.set(scope, new Set());
   if (!soloFile) mappa.get(scope).add(SOLO_SITO);
   for (const s of elenco) mappa.get(scope).add(s);
@@ -1044,6 +1049,12 @@ function hostDi(u) {
 
 function stessoSito(a, b) {
   try { return hostDi(a) === hostDi(b); } catch (_) { return true; }
+}
+
+// Chi ha chiesto una navigazione: l'indirizzo del documento che l'ha avviata, '' se l'ha chiesta Filo dal main (barra,
+// avanti e indietro, ricarica). L'unica lettura del segnale, anche per chi segue una scheda (#1806.1).
+function avviataDa(details) {
+  try { return String((details && details.initiator && details.initiator.url) || ''); } catch (_) { return ''; }
 }
 
 // Un clic o un tasto vero sul documento che la scheda mostra adesso, in un riquadro compreso.
@@ -1085,4 +1096,4 @@ function installSafebrowse(TabManager) {
   };
 }
 
-module.exports = { installSafebrowse };
+module.exports = { installSafebrowse, avviataDa };

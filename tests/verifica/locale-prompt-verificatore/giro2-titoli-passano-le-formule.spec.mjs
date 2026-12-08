@@ -6,6 +6,8 @@
 // Il repo ha già la sua sentinella; questa prova è la memoria del giro, perché
 // la porta si è aperta una volta.
 
+// prova riparata: il suo stesso titolo diceva come prosegue il giro, e la regola dei titoli allargata in #794.2 lo prende.
+
 import { test, expect } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
@@ -13,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-test('nessun titolo di controllo racconta come prosegue il giro', async () => {
+test('ogni titolo di controllo passa le formule dei titoli', async () => {
   const { TITOLI } = await import(new URL('../../helpers/formule-vietate.mjs', import.meta.url).href);
   const colpevoli = [];
   const cammina = (dir) => {
