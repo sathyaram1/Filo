@@ -490,7 +490,7 @@ function esc() {
 async function salva(mio, scelta) {
   if (st !== mio || mio.fase !== 'fine') return;
   const p = R.daTenere(scelta, mio.presenti, byteDi(mio.dir));
-  if (p.rifiuto) { invia('registra:errore', { frase: p.rifiuto }); return; }
+  if (p.rifiuto) { console.warn('[DIAG] rifiuto', JSON.stringify(byteDi(mio.dir)), JSON.stringify(mio.diag || [])); invia('registra:errore', { frase: p.rifiuto }); return; }
   mio.fase = 'salva';
   const D = Downloads();
   const cartella = D.downloadsDir();
