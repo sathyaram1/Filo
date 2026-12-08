@@ -146,7 +146,7 @@ test('un video in streaming che tarda a partire lo dice in un avviso solo, e il 
   const via = vista.locator('.shell-notif', { hasText: `Scaricamento avviato: ${titolo}.mp4` });
   await expect(via).toBeVisible({ timeout: 15000 });
   // Subito: l'avviso dell'attesa dura 7 s, e scaduto da solo non direbbe niente.
-  await expect(vista.locator('.shell-notif', { hasText: /Preparo il video|Scaricamento avviato/ })).toHaveCount(1, { timeout: 500 });
+  await expect(vista.locator('.shell-notif:not([data-closing="1"])', { hasText: /Preparo il video|Scaricamento avviato/ })).toHaveCount(1, { timeout: 500 });
   expect((await elenco(shell)).find((x) => x.via === 'streaming').state).toBe('progressing');
 
   writeFileSync(lascia, '');
