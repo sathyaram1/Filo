@@ -33,6 +33,8 @@ function forma(b) {
 test('primo fotogramma in ritardo', async ({ app }) => {
   const r = await app.evaluate(async ({ BrowserWindow }) => {
     const w = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, partition: 'prova-ritardo' } });
+    w.webContents.session.setPermissionRequestHandler((_wc, _p, cb) => cb(true));
+    w.webContents.session.setPermissionCheckHandler(() => true);
     try {
       await w.loadURL('file:///tmp/claude-0/-home-user-Filo/aa5d2f31-ab89-584b-847e-eff19a2c50ec/scratchpad/vuota.html');
       return await w.webContents.executeJavaScript(`(async () => {
@@ -57,7 +59,8 @@ test('primo fotogramma in ritardo', async ({ app }) => {
       })().catch((e) => 'ERR ' + e.name + ' ' + e.message)`, true);
     } catch (e) { return 'ERRMAIN ' + (e && e.message ? e.message : JSON.stringify(e)); } finally { w.destroy(); }
   });
-  const b = Buffer.from(r, 'base64');
+  if (r.startsWith("ERR")) console.log("[ritardo] " + r);
+  const b = Buffer.from(r, "base64");
   console.log(`[ritardo] ${b.length} byte\n  ${forma(b).join('\n  ')}`);
   const { writeFileSync } = await import('node:fs');
   writeFileSync('/tmp/claude-0/-home-user-Filo/aa5d2f31-ab89-584b-847e-eff19a2c50ec/scratchpad/ritardo.webm', b);
