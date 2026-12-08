@@ -117,6 +117,28 @@ test('un file troncato (Filo chiuso a metà) si salva fino all\'ultimo blocco in
   assert.equal(r.durataMs, 1000);
 }));
 
+// #2972 — sotto carico Chromium consegna per primo un pezzo di un byte: un file così ha byte ma niente da salvare.
+test('haBlocchi: un fotogramma intero del tipo chiesto c\'è, il primo byte o la sola testa no', () => prova(async (dir) => {
+  const f = (nome, b) => { writeFileSync(join(dir, nome), b); return join(dir, nome); };
+  const intero = webm();
+  const testa = Buffer.concat([el(0x1a45dfa3, el(0x4282, 'webm')), ignoto(0x18538067,
+    el(0x1549a966, el(0x2ad7b1, u(1_000_000, 3))),
+    el(0x1654ae6b, el(0xae, el(0xd7, u(1)), el(0x83, u(1)), el(0x86, 'V_VP8'))))]);
+  const soloAudio = Buffer.concat([testa.subarray(0, testa.length), ignoto(0x1f43b675, el(0xe7, u(0)), blocco(2, 0))]);
+  assert.equal(await W.haBlocchi(f('intero.webm', intero), 'video'), true);
+  assert.equal(await W.haBlocchi(f('intero.webm', intero), 'audio'), true);
+  assert.equal(await W.haBlocchi(f('troncato.webm', webm({ troncato: true })), 'video'), true);
+  assert.equal(await W.haBlocchi(f('byte.webm', Buffer.from([0x1a])), 'video'), false, 'il primo byte da solo');
+  assert.equal(await W.haBlocchi(f('testa.webm', testa), 'video'), false, 'testa e tracce, nessun fotogramma');
+  assert.equal(await W.haBlocchi(f('mezzo.webm', Buffer.concat([testa, ignoto(0x1f43b675, el(0xe7, u(0)), blocco(1, 0)).subarray(0, -2)])), 'video'), false,
+    'il primo fotogramma tagliato a metà');
+  assert.equal(await W.haBlocchi(f('audio.webm', soloAudio), 'video'), false, 'un blocco di una traccia che non è video');
+  assert.equal(await W.haBlocchi(f('vuoto.webm', Buffer.alloc(0)), 'video'), false);
+  assert.equal(await W.haBlocchi(join(dir, 'non-c-e.webm'), 'video'), false);
+  // Quello che haBlocchi accetta, riscrivi() lo salva senza errori.
+  await W.riscrivi(join(dir, 'troncato.webm'), join(dir, 'out.webm'));
+}));
+
 test('un file che non è un WebM è un errore, non un file vuoto nei Download', () => prova(async (dir) => {
   writeFileSync(join(dir, 'in.webm'), Buffer.from('non sono un video'));
   await assert.rejects(W.riscrivi(join(dir, 'in.webm'), join(dir, 'out.webm')), /WebM/);
