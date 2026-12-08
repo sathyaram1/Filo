@@ -64,22 +64,22 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritor
     try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
     return { ora: u, scheda: t.url || '', inArrivo: t._percorsoVerso || '' };
   };
-  // Portata da Filo (barra, home, cronologia, avanti e indietro) altrove, la scheda è dell'utente anche se va su Google:
-  // una ricerca scritta lì (#1281, #1806.1). Restano dell'accesso l'apertura, la ricarica, la pagina d'errore e tutto
-  // dove la portano le pagine: un account di lavoro passa dal login della sua azienda e torna.
+  // Portata da Filo (barra, home, cronologia) su un indirizzo nuovo, la scheda è dell'utente anche se va su Google: una
+  // ricerca scritta lì (#1281). Verso un passo già attraversato (ricarica, «Riprova», avanti e indietro) resta
+  // dell'accesso, come tutto dove la portano le pagine: un account di lavoro passa dal login della sua azienda (#1806.2).
+  const chiave = (s) => { try { return new URL(String(s)).href; } catch (_) { return String(s || ''); } };
+  const attraversati = new Set([chiave(url)]);
   const portataDaFilo = (d) => {
     if (d.daPagina || d.rimando || d.inPagina) return false;
     const u = String(d.url || '');
-    if (!diAccesso(u)) return true;
-    if (u === url || erroreAlPosto(u)) return false;
-    const i = indirizzi();
-    return !i || (u !== i.ora && u !== i.scheda);
+    return !erroreAlPosto(u) && !attraversati.has(chiave(u));
   };
   tabs.sorveglia(id, (evento, dati) => {
     if (finita) return;
     if (evento === 'chiusa') { smetti(); if (suChiusa) suChiusa(); return; }
     const u = dati && dati.url;
     if (evento === 'naviga' && ((fino && fino(u)) || portataDaFilo(dati))) { smetti(); return; }
+    if (evento === 'naviga' && u) attraversati.add(chiave(u));
     // Una pagina di Google che non si carica è un vicolo cieco come il rifiuto: si ripiega uguale.
     const motivo = evento === 'fallita' ? (hostDi(u) === hostAccesso ? 'rete' : null) : rifiutoDiGoogle(u, hostAccesso);
     if (!motivo) return;
