@@ -53,10 +53,12 @@ test('la sentinella riconosce le forme con cui si prende _electron', () => {
   assert.ok(!VIETATI.some((r) => r.test('app.evaluate((_electron, x) => x, 1);')));
 });
 
-test('il corpo aspetta il suo turno: il lavoro già in coda nel main finisce prima', async () => {
-  const ordine = [];
+test('il corpo aspetta il suo turno: il lavoro già in coda nel main finisce prima', async (t) => {
+  // Il corpo rinasce dal suo testo, come nel main: vede solo il globale.
+  const ordine = globalThis.__ordineDelTurno = [];
+  t.after(() => { delete globalThis.__ordineDelTurno; });
   setImmediate(() => ordine.push('lavoro in coda'));
-  const r = await alSuoTurno({ nome: 'electron' }, [String((m, a) => { ordine.push('prova'); return `${m.nome}:${a}`; }), 7]);
+  const r = await alSuoTurno({ nome: 'electron' }, [String((m, a) => { globalThis.__ordineDelTurno.push('prova'); return `${m.nome}:${a}`; }), 7]);
   assert.equal(r, 'electron:7');
   assert.deepEqual(ordine, ['lavoro in coda', 'prova']);
 });
