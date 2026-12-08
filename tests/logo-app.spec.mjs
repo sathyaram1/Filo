@@ -12,7 +12,7 @@ const ICONE = join(process.cwd(), 'assets', 'icons');
 test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browser', async ({ openTab, shell }) => {
   // La linguetta di una pagina interna porta l'icona da 32 px: la schermata prima delle asserzioni, per il confronto con main.
   await openTab('filo://downloads/downloads.html');
-  await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('img.favicon')].some((i) => i.complete && i.naturalWidth > 0)),
+  await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.favicon')].some((e) => /data:image\//.test(e.style.backgroundImage))),
     { timeout: 10000 }).toBe(true);
   mkdirSync('tests/.shots', { recursive: true });
   await shell.screenshot({ path: 'tests/.shots/logo-app-scheda.png' });
