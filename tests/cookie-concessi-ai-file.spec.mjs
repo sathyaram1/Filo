@@ -116,7 +116,7 @@ test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla 
   }
 });
 
-test('la foto del sito della pagina, su un\'altra origine, porta tutti i cookie che porterebbe la pagina', async ({ app, openTab, testServer }) => {
+test('la foto del sito della pagina, su un\'altra origine, dal tasto destro porta tutti i cookie che porterebbe la pagina', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   // Stesso sito della pagina, altra porta: lo script non la può leggere e la scarica il main.
   const sito = await sitoFoto('127.0.0.1');
