@@ -378,7 +378,8 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  * - `.sospetti()`: i chiusi dopo i quali nessun file è finito da sé. Chiusa la corsa senza file in corso, sono loro
  *   che la tenevano ferma, e l'avviso li nomina (#1573).
  * - Le righe `{ finite }` e `{ riprende }` vengono dal file stesso, non da node: un file in corso con le prove finite
- *   da `margine` (per il primo, anche dal suo ultimo passo) si dice in `{ finite: [...] }`, una volta sola.
+ *   da `margine` (per il primo, anche dal suo ultimo passo) si dice in `{ finite: [...] }`, una volta sola; da
+ *   `margineLavoro` se il segnale porta del `lavoro` ancora in programma.
  * - Anche `{ passo }` viene dal file stesso. Un file per cui `conPassi` dice sì si chiude dopo un tetto senza un suo
  *   passo, ovunque sia nella fila: dietro al primo node tiene i suoi passi per sé, e ogni appeso aspettava un tetto
  *   intero dopo la chiusura di quello davanti (#3004).
