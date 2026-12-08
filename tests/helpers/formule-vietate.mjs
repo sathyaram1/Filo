@@ -216,6 +216,9 @@ export const ESEMPI = {
     'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
     'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
   ],
+  // Nomi di file con un corpo pulito: i primi li prende solo coi trattini fatti spazi.
+  nomiDiFileVietati: ['giro3-i-testi-non-dicono-il-seguito.spec.mjs', 'giro_i_testi_raccontano_il_seguito.test.mjs'],
+  nomiDiFileLegittimi: ['documenti-a-pagine-il-modello-non-conosce-il-seguito.spec.mjs'],
   // Un commento su due righe si legge come una frase sola.
   commentiVietati: ['// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi'],
 };
