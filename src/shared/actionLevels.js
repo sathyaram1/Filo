@@ -1922,7 +1922,8 @@
       describe: (a) => {
         const b = (a && a._bersaglio) || {};
         return ['Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
-          ...(b.sito ? [' su ', cit(b.sito, true)] : [])];
+          ...(b.sito ? [' su ', cit(b.sito, true)] : []),
+          ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
       },
       describeDone: () => 'Scritto nel campo',
     },
