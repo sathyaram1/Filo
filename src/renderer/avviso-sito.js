@@ -99,7 +99,7 @@
       avanti.classList.add('in-attesa');
       avanti.setAttribute('aria-busy', 'true');
       clearTimeout(timerArma);
-      timerArma = setTimeout(() => { avanti.classList.remove('in-attesa'); avanti.removeAttribute('aria-busy'); avanti.disabled = false; }, ATTESA_MAX_MS);
+      timerArma = setTimeout(() => { avanti.classList.remove('in-attesa'); avanti.removeAttribute('aria-busy'); avanti.disabled = false; }, stato.attesaMs + MARGINE_ATTESA_MS);
     }
     scegli(pericoloso ? 'procedi' : 'continua');
   });
