@@ -81,15 +81,27 @@ function fuori(indice, lunghezza) {
 
 // La sola regola su cosa ha portato la voce attiva (#1717.1): 'nuova' (una pagina nuova, che toglie il davanti come in
 // ogni browser), 'storia' (un passo nella cronologia, chiesto da Filo o dalla pagina) o null (ricarica, sostituzione, non
-// si sa). `prima` e `ora` sono misure della stessa vista ({ n, a, url, avanti }), `passo` un passo chiesto da Filo.
+// si sa). `prima` e `ora` sono misure della stessa vista ({ n, a, url, avanti, stato, statoAvanti, statoZero, statoUno }:
+// gli stati sono quelli che Chromium salva per ogni voce), `passo` un passo chiesto da Filo.
 function movimento(prima, ora, passo) {
   if (!ora) return null;
   if (passo || ora.a < ora.n - 1) return 'storia';
   if (!prima) return null;
-  if (ora.n > prima.n) return 'nuova';
-  // Una voce avanti, o una pagina nuova che taglia la sola voce davanti: le distingue l'indirizzo di quella voce.
-  if (ora.a === prima.a + 1) return ora.n === prima.n && !!ora.url && ora.url === prima.avanti ? 'storia' : 'nuova';
+  if (ora.n > prima.n || scartata(prima, ora)) return 'nuova';
+  // Una voce avanti, o una pagina nuova che taglia la sola voce davanti, anche allo stesso indirizzo: lo stato salvato
+  // torna solo se è la stessa voce.
+  if (ora.a === prima.a + 1) {
+    return ora.n === prima.n && !!ora.url && ora.url === prima.avanti && stessaVoce(ora.stato, prima.statoAvanti) ? 'storia' : 'nuova';
+  }
   return ora.n === prima.n && ora.a > prima.a + 1 ? 'storia' : null;
+}
+
+const stessaVoce = (x, y) => typeof x === 'string' && x !== '' && x === y;
+
+// Chromium tiene al più 50 voci per vista: una pagina nuova oltre il tetto scarta la più vecchia, e la vista resta
+// lunga uguale con la voce attiva allo stesso indice. Lo dice la seconda voce di prima, diventata la prima.
+function scartata(prima, ora) {
+  return !!prima && !!ora && ora.n === prima.n && ora.a === prima.a && ora.a > 0 && stessaVoce(ora.statoZero, prima.statoUno);
 }
 
 // Il posto della voce attiva nella cronologia intera della scheda, dietro la vista compreso, o null se non si riapre:
