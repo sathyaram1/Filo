@@ -401,6 +401,7 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
         if (!chiusi.has(r.fine)) { ultimaFine = ora; chiusiSenzaFine = false; }
       } else if (r.finite) proveFinite.set(r.finite, ora);
       else if (r.riprende) proveFinite.delete(r.riprende);
+      else if (r.passo) passi.set(r.passo, ora);
       else dal = ora;
     }
     const inCorso = [...partenza.keys()].filter((f) => !finiti.has(f));
