@@ -333,6 +333,7 @@ test('#1813.2: col sito già in lista e il blocco dei siti spento, «Blocca ques
   const carta = (await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati, ma il blocco dei siti è spento' }).first();
   await expect(carta).toBeVisible({ timeout: 5000 });
   await expect(carta.locator('.shell-notif-action', { hasText: 'Annulla' })).toHaveCount(0);
+  await carta.screenshot({ path: 'tests/.shots/1813-2-gia-in-lista-spento.png' });
   await carta.locator('.shell-notif-action', { hasText: 'Riaccendi' }).click();
   await expect.poll(async () => ((await schedaSu(app, 'sito.test')) || {}).caricata || '', { timeout: 6000 }).toMatch(PAGINA_BLOCCATA);
   expect((await impostazioni(app)).siteBlock.blacklist).toEqual(['sito.test']);
