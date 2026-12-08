@@ -36,6 +36,7 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     scrivi({ finite: file });
   };
   beforeEach(() => {
+    passo();
     prove++;
     inCorso++;
     if (dette) { dette = false; scrivi({ riprende: file }); }
