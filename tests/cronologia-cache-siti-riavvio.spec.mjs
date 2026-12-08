@@ -148,10 +148,6 @@ test('una scheda chiusa: dopo un riavvio, togliendola va via anche la cache pres
   } finally { await srv.chiudi(); try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
 });
 
-// Senza la Privacy ripresa al riavvio la visita di controllo andrebbe nella sessione comune, vuota: verde per sbaglio.
-const inPrivacy = (app) => expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-  .some((w) => w._filoTabs && w._filoTabs.cookieMode === 'privacy')), { timeout: 10_000 }).toBe(true);
-
 // Primo avvio: il sito diventa fidato in Privacy, due visite chiuse; poi Filo esce, e il barattolo resta solo sul disco.
 async function sitoFidatoVisitato(srv, userData, url) {
   const { app, shell } = await lancia(userData);
