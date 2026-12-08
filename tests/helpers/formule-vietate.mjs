@@ -31,9 +31,26 @@ export const TITOLI = [
   /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
   /\bseguito del giro\b/i,
   // Lo stesso annuncio con altre parole, in un titolo che parla del giro o dei suoi testi (feedback #794.2).
-  // «Non sa cosa succederà dopo» annuncia lo stesso dal lato di chi non lo sa (feedback #2928); `\S` e non `\w`, che non prende «à».
-  /^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)(?=.*(?:\b(?:raccont|dic|dir|mostr|rivel|svel|anticip)\w* (?:il seguito|come prosegue|cosa (?:succed|vien|verr|accad)\S* dopo|il resto)|\bnon (?:sa|sanno|sapr\S*|conosc\w*)\b[^'"\n]{0,40}(?:\bcosa (?:succed|vien|verr|accad)\S* dopo|\bil seguito|\bcome prosegue)|\bseguito (?:resta|rimane|è) (?:nascost|fuori|segret)|\b(?:resta|rimane|tenut\w*) nascost|\bresto del giro|\bcome prosegue il giro))/i,
+  // `\S` e non `\w`, che non prende «à» di «succederà».
+  /^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)(?=.*(?:\b(?:raccont|dic|dir|mostr|rivel|svel|anticip)\w* (?:il seguito|come prosegue|cosa (?:succed|vien|verr|accad)\S* dopo|il resto)|\bseguito (?:resta|rimane|è) (?:nascost|fuori|segret)|\b(?:resta|rimane|tenut\w*) nascost|\bresto del giro|\bcome prosegue il giro))/i,
+  // «Non sa cosa succederà dopo» annuncia lo stesso dal lato di chi non lo sa (feedback #2928), ma solo detto di chi
+  // verifica, della critica o del giro: «il modello non conosce il seguito del documento» è una prova di funzione (#2928.1).
+  /\b(?:chi (?:verific\w*|ha verificat\w*)|verificator[ei]|critic\w*|giro)\b(?:\s*,[^,'"\n]{0,40},)?\s+non (?:sa|sanno|sapr\S*|conosc\w*)\b[^'"\n]{0,40}(?:\bcosa (?:succed|vien|verr|accad)\S* dopo|\bil seguito|\bcome prosegue)/i,
 ];
+
+// Le colpe di un file di prova: il nome (stampato accanto ai titoli, letto coi trattini fatti spazi), i titoli
+// e ogni riga. La camminata della sentinella passa da qui, così una prova con un file finto la tiene intera.
+export function colpeDelFile(nomeFile, testo) {
+  const colpe = [];
+  const nome = String(nomeFile).replace(/\.(test|spec)\.mjs$/, '').replace(/[-_]+/g, ' ');
+  if (TITOLI.some((r) => r.test(nome))) colpe.push(`${nomeFile}: il nome del file`);
+  for (const { riga, testo: pezzo } of pezziDelFile(testo)) {
+    // Un titolo è anche una riga: oltre al suo elenco vale la regola di ogni riga.
+    const titolo = /^\s*(test|it)\(/.test(pezzo) && TITOLI.some((r) => r.test(pezzo));
+    if (titolo || svela(pezzo).length) colpe.push(`${nomeFile}:${riga}: ${pezzo.trim().slice(0, 90)}`);
+  }
+  return colpe;
+}
 
 // La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
 // l'ordine delle parole (feedback #794.2). Una frase che nomina chi ha
