@@ -33,7 +33,7 @@ test('i numeri delle corse: solo numeri, senza doppioni, e quelle oltre il tetto
   assert.deepEqual(corseDa(' 1,2  2\n3 ').ids, ['1', '2', '3']);
   const storti = corseDa('12 ; rm -rf / 0 -4 $(id) 1e3');
   assert.deepEqual(storti.ids, ['12']);
-  assert.equal(storti.scartati.length, 7);
+  assert.equal(storti.scartati.length, 8);
   assert.deepEqual(corseDa(''), { ids: [], scartati: [] });
   const tante = Array.from({ length: MAX_CORSE + 3 }, (_, i) => String(1000 + i)).join(' ');
   const r = corseDa(tante);
