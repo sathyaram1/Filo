@@ -145,10 +145,13 @@ test('un dato che compare solo dopo un clic arriva al modello', async ({ app }) 
     const lavoro = page.locator('button', { hasText: 'Come ha lavorato' }).last();
     if (await lavoro.count()) await lavoro.click();
     await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-diario.png' });
+    console.log(`[misura] dalla domanda alla risposta col dato (clic, attesa di 1,5 s del sito): ${Date.now() - t0} ms`);
     const letti = await esitiLetti(app);
     expect(letti[1], 'prima del clic il dato non si vede').not.toContain('ZETA-42');
-    expect(letti[2], 'dopo il clic il modello lo legge').toContain('Codice: ZETA-42');
-    expect(letti[2], 'la pagina arriva imbustata come testo di altri').toMatch(/PAGINA_WEB/);
+    expect(letti[2], 'il sito lo mostra dopo un attimo: subito dopo il clic non c\'è ancora').not.toContain('ZETA-42');
+    expect(letti[3], 'aspettando che compaia, il modello lo legge').toContain('Codice: ZETA-42');
+    expect(letti[3]).toMatch(/comparso/);
+    expect(letti[3], 'la pagina arriva imbustata come testo di altri').toMatch(/PAGINA_WEB/);
   } finally {
     await ripristina(app);
     s.chiudi();
