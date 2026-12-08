@@ -30,6 +30,39 @@ function forma(b) {
   return out.map((c) => `${c.ignota ? 'ignota' : 'nota'}: ${c.blocchi.slice(0, 12).join(' ')}${c.blocchi.length > 12 ? ` …(${c.blocchi.length})` : ''}`);
 }
 
+test('primo fotogramma in ritardo', async ({ app }) => {
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
+    const w = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, partition: 'prova-ritardo' } });
+    try {
+      await w.loadURL('about:blank');
+      return await w.webContents.executeJavaScript(`(async () => {
+        const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const c = document.createElement('canvas'); c.width = 320; c.height = 240; document.body.appendChild(c);
+        const g = c.getContext('2d');
+        const v = c.captureStream(30);
+        const s = new MediaStream([...v.getVideoTracks(), ...mic.getAudioTracks()]);
+        const rec = new MediaRecorder(s, { mimeType: 'video/webm;codecs=vp8,opus' });
+        const parti = [];
+        rec.ondataavailable = (e) => parti.push(e.data);
+        rec.start(250);
+        await new Promise((ok) => setTimeout(ok, 1500));
+        let n = 0; const t = setInterval(() => { g.fillStyle = n++ % 2 ? 'red' : 'blue'; g.fillRect(0, 0, 320, 240); }, 33);
+        await new Promise((ok) => setTimeout(ok, 2000));
+        clearInterval(t);
+        const fine = new Promise((ok) => { rec.onstop = ok; });
+        rec.stop(); await fine;
+        const b = new Uint8Array(await new Blob(parti).arrayBuffer());
+        let bin = ''; for (const x of b) bin += String.fromCharCode(x);
+        return btoa(bin);
+      })()`, true);
+    } finally { w.destroy(); }
+  });
+  const b = Buffer.from(r, 'base64');
+  console.log(`[ritardo] ${b.length} byte\n  ${forma(b).join('\n  ')}`);
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync('/tmp/claude-0/-home-user-Filo/aa5d2f31-ab89-584b-847e-eff19a2c50ec/scratchpad/ritardo.webm', b);
+});
+
 test('forma dei cluster', async ({ app }) => {
   await app.evaluate(({ app: a }) => {
     const rq = process.mainModule.require; const p = rq('node:path');
