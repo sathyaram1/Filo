@@ -65,9 +65,9 @@ test('r2 una scheda con più di cinquanta pagine aperte di fila: Indietro ripren
   }
   let page = await apri(app, shell, urls[0]);
   const id = await idDi(app, urls[0]);
-  const due = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  let arrivata = null;
   for (let i = 1; i < N; i++) {
-    if (i === N - 1) await datata(app, id, due);
+    if (i === N - 1) arrivata = (await schedaPerId(app, id)).paginaDal;
     await page.click('#vai');
     page = await suPagina(app, urls[i]);
     await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 5_000 }).toBe(urls[i]);
