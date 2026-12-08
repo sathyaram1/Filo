@@ -19,7 +19,7 @@ const PAGINE = {
   document.getElementById('play').addEventListener('click', () => v.play());
 </script>`,
   '/dettagli': `<title>Scheda tecnica</title><h1>Scheda tecnica</h1><button id="b">Mostra il codice</button><p id="c" hidden>Codice: ZETA-42</p>
-<script>document.getElementById('b').addEventListener('click', () => { document.getElementById('c').hidden = false; });</script>`,
+<script>document.getElementById('b').addEventListener('click', () => setTimeout(() => { document.getElementById('c').hidden = false; }, 1500));</script>`,
   '/crea': `<title>Nuova partita</title><h1>Crea una partita</h1><form method="post" action="/partite"><label for="n">Nome partita</label>
 <input id="n" name="nome" type="text"><button>Crea</button></form>`,
   '/prodotto': `<title>Cuffie Aurora</title><h1>Cuffie Aurora</h1><p>Totale: 49,90 €</p><button id="b">Acquista ora</button>
