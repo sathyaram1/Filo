@@ -86,7 +86,9 @@ test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla 
     await expect(copia).toBeVisible();
     await copia.click();
     await expect.poll(() => sito.dalMain('/foto.png').length, { timeout: 15_000 }).toBeGreaterThan(prima);
+    senzaCookie(prima);
 
+    // Salva scrive su disco, la pagina non vede i byte: porta quello che porterebbe lei.
     prima = sito.dalMain('/foto.png').length;
     await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
     const salva = menuDi(page).locator('.sn-menu button', { hasText: 'Salva immagine come' });
@@ -94,7 +96,7 @@ test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla 
     await salva.click();
     const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
     await expect.poll(() => (existsSync(dir) ? readdirSync(dir) : []), { timeout: 15_000 }).toContain('foto.png');
-    expect(sito.dalMain('/foto.png').length).toBeGreaterThan(prima);
+    expect(nuove(prima)).toContainEqual(dallaPagina);
 
     prima = sito.dalMain('/foto.png').length;
     await nelMondoDiFilo(app, new URL(page.url()).hostname, 'SN_SIDEBAR.open(); 1');
