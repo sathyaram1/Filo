@@ -556,10 +556,8 @@
     return p;
   }
 
-  // Verifica (immediata) se l'host di un "/sito.tld" risolve, e popola la cache.
-  // Usata sull'invio: in caso di dubbio (rete giù, errore) torna true così non
-  // blocca mai una navigazione legittima.
-  // 'esiste' | 'non_esiste' | 'senza_rete'. Il «senza rete» non va in cache: passa quando torna la connessione (#2988).
+  // 'esiste' | 'non_esiste' | 'senza_rete' per l'host di un "/sito.tld". Un dubbio (errore, risposta assente) è
+  // 'esiste': non blocca mai una navigazione legittima. Il «senza rete» non va in cache: passa col ritorno della rete (#2988).
   async function statoSito(host) {
     if (!host) return 'esiste';
     if (siteResolveCache.has(host)) return siteResolveCache.get(host) ? 'esiste' : 'non_esiste';
