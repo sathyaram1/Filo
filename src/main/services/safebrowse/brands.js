@@ -134,7 +134,7 @@ const ALTRI_INDIRIZZI = {
   wellsfargo: ['wellsfargoadvisors.com', 'wellsfargomedia.com'],
   ledger: ['ledgerhq.github.io'],
   amazon: [
-    'amazontrust.com', 'amazonpay.com', 'amazon.jobs', 'amazon.com.be', 'amazon-ion.github.io', 'amazon-archives.github.io',
+    'amazonpay.com', 'amazon.com.be', 'amazon-ion.github.io', 'amazon-archives.github.io',
     'amazon-connect.github.io',
   ],
   ebay: ['ebay.com.my', 'ebay.ph', 'ebay.com.hk', 'ebay.com.sg', 'ebay.in', 'ebay.us', 'ebay.to', 'ebay.github.io'],
