@@ -96,8 +96,8 @@ function cercaMarchi(norm) {
   // Il sito vero di un marchio non imita nessun altro marchio (paypal.poste.it non esiste, ma nemmeno il suo avviso).
   if (legitBrandOf(norm.registrable, norm.hostUnicode || norm.host)) return { strict: null, weak: null, broad: null };
   // #1304 — un sito fra i più visitati non imita il marchio che ha nel nome. Restano il marchio scritto con lettere finte
-  // (goog1e3111.com è fra i più visitati) e il sottodominio, che sceglie chi ci pubblica.
-  const visitato = piuVisitato(norm.registrable);
+  // (goog1e3111.com è fra i più visitati), il sottodominio, che sceglie chi ci pubblica, e i nomi da truffa (#1816).
+  const visitato = esente(norm);
   const leggi = (x) => skeletonCoppie(skeleton(x));
 
   let strict = null;
