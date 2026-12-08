@@ -205,18 +205,16 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
   if (v.fissa) return no(fissa(v));
   const mobili = sx.filter((x) => !x.fissa);
   const ordine = mobili.map((x) => x.chiave).filter((k) => k !== v.chiave);
-  const at = mobili.findIndex((x) => x.chiave === v.chiave);
   let dove;
   if (action.prima_di != null) {
     const rif = sx.find((x) => x.chiave === String(action.prima_di)) || CH.trovaSinistra(action.prima_di, sx).voci[0];
     if (!rif || rif.chiave === v.chiave) return no('la carta di riferimento non è a sinistra');
     if (rif.fissa) return no(fissa(rif));
     dove = ordine.indexOf(rif.chiave);
-  } else if (verso === 'cima') dove = 0;
-  else if (verso === 'fondo') dove = ordine.length;
-  else if (verso === 'su') dove = Math.max(0, at - 1);
-  else if (verso === 'giu') dove = Math.min(ordine.length, at + 1);
-  else return no(CH.VERSO_SCONOSCIUTO);
+  } else {
+    dove = CH.postoInLista(mobili.map((x) => x.chiave), v.chiave, verso);
+    if (dove === undefined) return no(CH.VERSO_SCONOSCIUTO);
+  }
   ordine.splice(dove, 0, v.chiave);
   const esito = await Carte.modifica({ tipo: 'ordina-sinistra', ordine, chiave: v.chiave });
   if (esito.errore) return no(esito.errore);
