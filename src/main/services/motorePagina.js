@@ -12,7 +12,6 @@ const PageRead = require('./pageRead');
 const MONDO = 1575;
 // Una lettura sta in un esito: oltre, il seguito si chiede con `da`, e il taglio si dice.
 const PEZZO = 12000;
-const TETTO_LETTURA = 200000;
 const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
