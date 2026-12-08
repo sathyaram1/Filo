@@ -1320,8 +1320,42 @@ export function giornoDi(ms = Date.now()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 }
 
-// Dove e come l'indicazione entra nel taccuino lo decide solo il server, per l'owner e per la chiave (#2340.3).
-const indicazioneConChiave = (cred, testo) => chiama(cred, 'taccuino.indicazione', { testo });
+/**
+ * Da dove parte un'indicazione (#3016): col token dell'owner dal suo canale, anche con una chiave accanto, perché con
+ * la chiave nasce non fidata e il manutentore fidato non la vede. '' se non c'è né l'uno né l'altra. PURA.
+ */
+export function canaleIndicazione({ tokenAdmin = '', cred = null } = {}) {
+  if (String(tokenAdmin || '').trim()) return 'owner';
+  return cred ? 'manutentore' : '';
+}
+
+/** `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. PURA. */
+export function richiestaIndicazione(args) {
+  const parole = senzaOpzioni(args);
+  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase() };
+  return { testo: parole.join(' ').trim() };
+}
+
+/** La risposta del server in una riga: canale, fiducia dell'indicazione e del testo del taccuino. PURA. */
+export function rigaIndicazioneScritta(r) {
+  const fiducia = r.fiducia === 'fidato' ? 'fidata: il manutentore la riceve sempre'
+    : 'NON fidata: il manutentore fidato non la vede finché l\'owner non la rimette da Gestione';
+  const testo = r.taccuinoFidato === false ? 'Il testo del taccuino resta non fidato, com\'era.' : 'Il testo del taccuino è rimasto fidato.';
+  return `Indicazione ${r.id || '?'} nell'elenco, ${nomeCanale(r.canale)}, ${fiducia}. ${testo}`;
+}
+
+/** Il taccuino che il manutentore fidato non legge, per l'owner (#3016). PURA. */
+export function righeMessoDaParte(r) {
+  const quando = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '?');
+  const out = [];
+  if (r.attuale && r.attuale.nonFidato) out.push(`Il taccuino di adesso non è fidato (dal ${quando(r.attuale.at)}): il manutentore lo riceve vuoto${r.attuale.vuotoArrivatoAt ? `, l'ultima volta il ${quando(r.attuale.vuotoArrivatoAt)}` : ''}.`, '', String(r.attuale.testo || '').trim() || '(vuoto)', '');
+  if (r.messoDaParte) out.push(`Taccuino messo da parte il ${quando(r.messoDaParte.il)} (scritto il ${quando(r.messoDaParte.at)}, ${r.messoDaParte.fiducia === 'fidato' ? 'fidato' : 'non fidato'}):`, '', String(r.messoDaParte.testo || '').trim() || '(vuoto)', '');
+  const nf = Array.isArray(r.indicazioniNonFidate) ? r.indicazioniNonFidate : [];
+  if (nf.length) out.push(`Indicazioni non fidate che il manutentore non vede (${nf.length}):`, ...nf.map(rigaIndicazione), '');
+  if (!out.length) return ['Niente da recuperare: il taccuino è fidato e non c\'è testo messo da parte.'];
+  out.push('Si rimettono dal canale dell\'owner in Gestione → Automazioni.');
+  return out;
+}
 
 // ── Le novità (§ 8) ─────────────────────────────────────────────────────────
 
