@@ -33,7 +33,7 @@ const inFlightStreams = new Map(); // requestId → AbortController
 // possiede: i comandi successivi della stessa scheda riusano lo stesso
 // processo (variabili, $env, cwd persistono). Muore alla chiusura della scheda.
 const shellSessions = new Map(); // webContents.id → sessione shell persistente
-const comandiInCorso = new Map(); // webContents.id → chiude la carta del comando nella home (#870)
+const comandiInCorso = new Map(); // `${webContents.id}:${execId}` → { chi, voce, chiudi }: il comando e la sua carta nella home (#870)
 const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
 const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
 
