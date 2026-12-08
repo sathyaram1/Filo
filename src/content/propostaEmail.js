@@ -108,7 +108,7 @@
   // La proposta compare solo nel campo che l'utente ha cliccato o in cui ha scritto (D-366): il fuoco dato dalla
   // pagina, anche cliccando un'etichetta che la pagina disegna dove vuole, non sceglie il momento.
   function dalUtente(el) {
-    return !!gesto && performance.now() - gesto.t < GESTO_MS && gesto.p.includes(el) ? 'clic' : false;
+    return recente(gesto, el) ? 'clic' : false;
   }
 
   // Opacità vista dall'utente: quella di tutti gli antenati, anche attraverso gli shadow root, filtri compresi.
