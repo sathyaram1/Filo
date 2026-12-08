@@ -443,6 +443,8 @@ test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pann
     expect(aperto, `${provenienza}: senza un clic vero l'accesso non si apre`).toBe(false);
     expect(r.ok).toBe(false);
   }
+  expect(out.clicDietro.aperto, 'una scheda di sfondo ha aperto l\'accesso').toBe(false);
+  expect(out.clicDietro.r.code).toBe('forbidden');
   expect(out.clicVero.aperto).toBe(true);
   expect(out.clicVero.r.ok).toBe(true);
   expect(out.clicVero.r.signedIn).toBe(true);
