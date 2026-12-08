@@ -729,7 +729,7 @@ test('il messaggio della home e il creatore di lezioni sanno di cosa si è parla
   const r1 = await app.evaluate(async () => { const t0 = Date.now(); const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }); return { t0, t1: Date.now(), text: r && r.text, ok: r && r.ok, err: r && r.error }; });
   const r2 = await app.evaluate(async () => { const t0 = Date.now(); const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }); return { t0, t1: Date.now(), text: r && r.text, ok: r && r.ok, err: r && r.error }; });
   try { await expect.poll(() => app.evaluate(() => globalThis.__lezioni.length), { timeout: 20_000 }).toBeGreaterThan(1); } catch (e) {
-    console.log('DIAGFAIL', JSON.stringify({ r1, r2, tutte: await app.evaluate(() => globalThis.__tutte) }));
+    console.log('DIAGFAIL', JSON.stringify({ r1, r2, aut: await app.evaluate(() => globalThis.__aut) }));
     throw e;
   }
   console.log('DIAG708', JSON.stringify(await app.evaluate(() => globalThis.__lezioni.map((l) => ({ ciao: l.includes('UTENTE: ciao'), conv: l.includes('CONVERSAZIONI RECENTI'), fis: l.includes('esame di fisica') })))));
