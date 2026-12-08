@@ -256,6 +256,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   let titoloVero = '';
   let annunciato = false;
   const chiedi = () => {
+    if (!destinazione) voce.attesa('');
     if (!destinazione) destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext));
     return destinazione;
   };
