@@ -162,10 +162,10 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
 
 test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
   const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi' }).layout;
-  assert.equal(ordine(tolta), 'editor,suggerimenti,rapide');
+  assert.equal(ordine(tolta), 'editor,suggerimenti,rapide,chatPura');
   assert.deepEqual(tolta.tolte, ['mazzi']);
   const d = C.descrivi(tolta);
-  assert.deepEqual(d.destra, ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide']);
+  assert.deepEqual(d.destra, ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide', 'Chat pura']);
   assert.deepEqual(d.griglia.filter(Boolean), ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Impostazioni',
     'Profilo', 'Ora', 'Rete', 'Bluetooth', 'Volume', 'Batteria', 'Mazzi']);
   assert.equal(d.griglia.length, C.CELLE);
