@@ -10,7 +10,14 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { idApp } = require(join(RADICE, 'src', 'main', 'idApp.js'));
-const { build } = JSON.parse(readFileSync(join(RADICE, 'package.json'), 'utf8'));
+const pkg = JSON.parse(readFileSync(join(RADICE, 'package.json'), 'utf8'));
+const { build } = pkg;
+
+// electron-builder scrive author.name come azienda di Filo.exe e come editore fra i programmi installati: senza, resta
+// il «GitHub, Inc.» dell'eseguibile di Electron.
+test('le proprietà di Filo.exe portano il nome di Filo, non quello di Electron', () => {
+  assert.equal(pkg.author?.name, build.productName);
+});
 
 test('impacchettato l’ID è build.appId, dai sorgenti è un altro', () => {
   assert.equal(idApp({ isPackaged: true }), build.appId);
