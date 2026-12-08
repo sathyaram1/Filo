@@ -352,4 +352,4 @@ function legitBrandOf(registrable, host = '') {
   return null;
 }
 
-module.exports = { BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, MARCHI_PAROLA, nominaMarchio };
+module.exports = { BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, MARCHI_PAROLA, nominaMarchio, restoDaTruffa, refusoDiMarchio };
