@@ -427,8 +427,12 @@ function partita(mio, d) {
 function scriviPezzo(mio, sorgente, byte) {
   if (!R.SORGENTI.includes(sorgente) || !byte || !byte.length || mio.chiuso) return;
   if (sistema && Array.isArray(sistema.senzaPezzi) && sistema.senzaPezzi.includes(sorgente)) return;
-  const buf = Buffer.from(byte.buffer ? new Uint8Array(byte.buffer, byte.byteOffset, byte.byteLength) : byte);
-  (mio.diag = mio.diag || []).push(`${sorgente}:${buf.length}:${buf.subarray(0, 4).toString('hex')}:${mio.fase}`);
+  let buf = Buffer.from(byte.buffer ? new Uint8Array(byte.buffer, byte.byteOffset, byte.byteLength) : byte);
+  // Come Chromium sotto carico: il primo pezzo è un byte solo, e il resto non arriva prima che la pagina muoia.
+  if (sistema && Array.isArray(sistema.soloPrimoByte) && sistema.soloPrimoByte.includes(sorgente)) {
+    if (mio.scritti[sorgente]) return;
+    buf = buf.subarray(0, 1);
+  }
   mio.scritti[sorgente] = (mio.scritti[sorgente] || 0) + buf.length;
   const file = path.join(mio.dir, `${sorgente}.webm`);
   mio.code[sorgente] = (mio.code[sorgente] || Promise.resolve()).then(() => fs.promises.appendFile(file, buf)).catch((e) => {
