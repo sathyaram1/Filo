@@ -2,7 +2,7 @@
 // quella persa davvero. #1476.4, #2376 — una chiusura in blocco torna con una pressione, nel suo ordine.
 // Logica pura: tests/unit/schedeChiuse.test.mjs.
 
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
