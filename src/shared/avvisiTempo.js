@@ -98,10 +98,11 @@
     };
   }
 
-  // Quanto resta una conferma «Copiato» con le impostazioni di adesso; con la durata 0 la sua di serie, perché un tasto
-  // fermo su «Copiato» non direbbe più cosa fa.
-  function tempoConferma() {
-    return durata(CONFERMA_MS) || CONFERMA_MS;
+  // Quanto resta una conferma scritta al posto del testo di un tasto o di una riga, con le impostazioni di adesso. Con la
+  // durata 0 la sua di serie, perché un tasto fermo su «Copiato» non direbbe più cosa fa: la regola vive solo qui, per
+  // il tasto Copia delle risposte e per SN_AVVISI.conferma.
+  function tempoConferma(ms = CONFERMA_MS) {
+    return durata(ms) || Number(ms) || CONFERMA_MS;
   }
 
   // I tempi di una pila aspettano tutti insieme finché il puntatore sta su uno dei suoi avvisi: uno
