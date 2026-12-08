@@ -4127,14 +4127,7 @@ class TabManager {
       if (!r || r.wc !== wc || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (indirizzoCanonico(details.url) !== r.verso) tab._riprova = null;
     });
-    // Prima che la pagina nuova chieda le sue risorse: un rimbalzo del server conta come il link.
-    const lasciaIlSito = (e, u, _inPagina, principale) => {
-      const url = typeof u === 'string' ? u : (e && e.url) || '';
-      const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
-      if (main && url) this._lasciaIlSito(tab, wc, url);
-    };
-    wc.on('did-start-navigation', lasciaIlSito);
-    wc.on('did-redirect-navigation', lasciaIlSito);
+    this._seguiUscitaDalSito(tab, wc);
     // #576.2 — a ogni pagina il foglio dei riquadri nascosti si rifà per il suo sito: quello di prima può restare attaccato.
     wc.on('did-navigate', () => this._riquadriNascosti(tab, { rifai: true }));
     wc.on('did-navigate', (_e, url) => {
@@ -4479,6 +4472,8 @@ class TabManager {
     // content script perché li mostri nel menu di correzione custom.
     wc.on('context-menu', (_e, params) => {
       if (this.strato.acceso) this.strato.segnaClic(wc, params);
+      // «Nascondi questo riquadro» da un riquadro incorporato toglie quello che sta in questo punto (#1813.1).
+      try { wc._filoTastoDestro = { nodo: params.frame ? params.frame.frameTreeNodeId : null, x: params.x, y: params.y, alle: Date.now() }; } catch (_) {}
       // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
       // solo il principale: nei campi dentro un riquadro i suggerimenti cadrebbero nel vuoto.
       const target = params.frame && !params.frame.detached ? params.frame : wc;
@@ -4758,8 +4753,9 @@ class TabManager {
   //     di login concatenato (es. scelta account → verifica) resta una vera
   //     finestra (ricorsivamente hardened), tutto il resto torna dentro Filo
   //     come scheda normale — mai finestre libere non gestite.
-  // `origine`: la scheda da cui nasce il popup. Il suo «Apri comunque» vale anche qui (#590).
-  _hardenAuthPopup(win, origine = null) {
+  // `origine`: la scheda da cui nasce il popup. `madre`: chi la apre (la scheda, o la finestrella di una finestra
+  // concatenata), il cui «Apri comunque» vale anche qui (#590).
+  _hardenAuthPopup(win, origine = null, madre = origine) {
     if (!win || !win.webContents) return;
     // Nata da una finestra in incognito, è incognito anche lei: il suo IPC resta in memoria e i contatori non la vedono.
     if (this.incognito) win._filoIncognito = true;
@@ -4799,20 +4795,12 @@ class TabManager {
         this.security.protectIpLeak ? 'default_public_interface_only' : 'default',
       );
     } catch (_) { /* policy non supportata in qualche build */ }
-    if (origine && origine.siteBlockAllowed && origine._permessoRichieste) {
-      const wcId = pwc.id;
-      const sito = origine.siteBlockAllowed;
-      permessiApriComunque.set(wcId, sito);
-      pwc.once('destroyed', () => permessiApriComunque.delete(wcId));
-      // Come nella scheda (#1277.3): fuori dal sito il permesso delle richieste finisce.
-      const lascia = (e, u, _inPagina, principale) => {
-        const url = typeof u === 'string' ? u : (e && e.url) || '';
-        const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
-        const s = main && siteBlockSiteOf(url);
-        if (s && s !== sito) permessiApriComunque.delete(wcId);
-      };
-      pwc.on('did-start-navigation', lascia);
-      pwc.on('did-redirect-navigation', lascia);
+    // Il suo «Apri comunque» (#1813.1): nasce da quello di chi la apre, ora, e finisce come quello della scheda.
+    const permesso = madre && madre.siteBlockAllowed
+      ? { siteBlockAllowed: madre.siteBlockAllowed, _permessoRichieste: !!madre._permessoRichieste } : null;
+    if (permesso) {
+      this._registraPermessoRichieste(permesso, pwc);
+      this._seguiUscitaDalSito(permesso, pwc);
     }
     let mostrata = false;
     pwc.on('did-navigate', () => { mostrata = true; });
@@ -4832,7 +4820,7 @@ class TabManager {
         this._esternoDallaPagina(pwc, origine ? origine.id : null, url, undefined, { navigazione: true });
         return;
       }
-      if (this._maybeBlockNavigation(origine, url)) ferma(event);
+      if (this._maybeBlockNavigation(permesso, url)) ferma(event);
     });
     // SICUREZZA (#309) — come per le schede: will-navigate non copre i redirect
     // lato server, e un fornitore d'identità ostile potrebbe rimbalzare qui.
@@ -4843,7 +4831,7 @@ class TabManager {
         return;
       }
       if (event.isMainFrame === false) return;
-      if (this._maybeBlockNavigation(origine, url)) ferma(event, true);
+      if (this._maybeBlockNavigation(permesso, url)) ferma(event, true);
     });
     pwc.setWindowOpenHandler(({ url, referrer, features }) => {
       if (isWebUnsafeNav(url) || navigazioneVersoFilo(url, { finestrella: true })) {
@@ -4859,19 +4847,19 @@ class TabManager {
         return { action: 'deny' };
       }
       if (accesso && gesto) {
-        if (this._maybeBlockNavigation(origine, url)) return { action: 'deny' };
+        if (this._maybeBlockNavigation(permesso, url)) return { action: 'deny' };
         return this._allowAuthPopup(url, features);
       }
       this.openTab(url, {
         activate: true,
-        apriComunque: this._siteAllowedIn(origine, url),
-        permessoRichieste: this._siteAllowedIn(origine, url) && !!(origine && origine._permessoRichieste),
+        apriComunque: this._siteAllowedIn(permesso, url),
+        permessoRichieste: this._siteAllowedIn(permesso, url) && !!(permesso && permesso._permessoRichieste),
         origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc), daSito: !scelta },
       });
       return { action: 'deny' };
     });
-    pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine));
-    this._sbGuardaFinestrella(win, origine);
+    pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine, permesso));
+    this._sbGuardaFinestrella(win, origine, permesso);
   }
 
   // La finestrella è una pagina del sito come una scheda: il suo menu del tasto destro sta nel suo strato (#1054), mai
@@ -5412,17 +5400,29 @@ class TabManager {
   }
 
   // Il sì di un «Apri comunque» vale anche per il blocco delle richieste di quel webContents.
-  _registraPermessoRichieste(tab) {
+  // `tab`: chi porta il permesso, una scheda o una finestrella (che passa il suo `wc`).
+  _registraPermessoRichieste(tab, wc = tab.view.webContents) {
     if (!tab.siteBlockAllowed || !tab._permessoRichieste) return;
-    const wc = tab.view.webContents;
     const wcId = wc.id;
     const nuovo = !permessiApriComunque.has(wcId);
     permessiApriComunque.set(wcId, tab.siteBlockAllowed);
     if (nuovo) wc.once('destroyed', () => permessiApriComunque.delete(wcId));
   }
 
+  // Prima che la pagina nuova chieda le sue risorse: un rimbalzo del server conta come il link.
+  _seguiUscitaDalSito(tab, wc) {
+    const lascia = (e, u, _inPagina, principale) => {
+      const url = typeof u === 'string' ? u : (e && e.url) || '';
+      const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
+      if (main && url) this._lasciaIlSito(tab, wc, url);
+    };
+    wc.on('did-start-navigation', lascia);
+    wc.on('did-redirect-navigation', lascia);
+  }
+
   // «Apri comunque» vale per attraversare quel link (#1277.3): la pagina principale che passa a un altro sito del web lo
-  // chiude, per le navigazioni e per le richieste, qui e nelle schede che nasceranno da qui.
+  // chiude, per le navigazioni e per le richieste, qui e nelle schede e finestrelle che nasceranno da qui. Una regola
+  // sola per scheda e finestrella (#1813.1).
   _lasciaIlSito(tab, wc, url) {
     if (!tab.siteBlockAllowed) return;
     const sito = siteBlockSiteOf(url);
@@ -5469,6 +5469,13 @@ class TabManager {
     try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
     const Eccezioni = require('./services/eccezioniSiti');
     const url = wc.getURL();
+    // Quelli che si riconoscono dal testo li nasconde la pagina (#1813.1): a una pagina nuova li chiede lei.
+    const testi = Eccezioni.testiRiquadri(url);
+    const firmaTesti = JSON.stringify(testi);
+    if (!rifai && tab._riquadriTesti && tab._riquadriTesti.wc === wc && tab._riquadriTesti.firma !== firmaTesti) {
+      try { wc.mainFrame.send('filo:broadcast', { type: globalThis.SN_MSG?.MSG?.RIQUADRI_PER_TESTO || 'riquadri_per_testo', regole: testi }); } catch (_) {}
+    }
+    tab._riquadriTesti = { wc, firma: firmaTesti };
     const firma = Eccezioni.cssRiquadri(url);
     const prima = rifai ? null : tab._riquadriCss;
     if (prima && prima.wc === wc && prima.firma === firma) return;

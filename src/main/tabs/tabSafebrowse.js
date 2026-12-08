@@ -711,8 +711,9 @@ const safebrowseMethods = {
   // Una finestrella di accesso non ha l'avviso: se ci si apre un sito da avviso, torna in una scheda, dove l'avviso c'è.
   // Il sito è quello che ne scrive il documento (l'origine, anche di una pagina vuota scritta da chi l'ha aperta), e
   // vale quanto la scheda che l'ha aperta: quando lei riceve l'avviso, la finestrella del suo sito la segue.
-  // `origine`: la scheda che l'ha aperta, il cui «confermo» vale anche qui.
-  _sbGuardaFinestrella(win, origine) {
+  // `origine`: la scheda che l'ha aperta, il cui «confermo» vale anche qui; `permesso`: l'«Apri comunque» della
+  // finestrella (#1813.1), che la scheda nuova si porta dietro.
+  _sbGuardaFinestrella(win, origine, permesso = origine) {
     const SB = globalThis.SN_SAFEBROWSE;
     const pwc = win && win.webContents;
     if (!SB || !pwc) return;
@@ -732,7 +733,7 @@ const safebrowseMethods = {
       if (url) {
         // Per il giudizio sui siti la pagina arriva dal sito della scheda che ha aperto la finestrella, non da Filo.
         const da = origine && origine._urlNavigato ? { tipo: 'link', da: origine._urlNavigato, gesto: false } : null;
-        const id = this.openTab(url, { activate: true, openedByLink: true, apriComunque: this._siteAllowedIn(origine, url), origine: da });
+        const id = this.openTab(url, { activate: true, openedByLink: true, apriComunque: this._siteAllowedIn(permesso, url), origine: da });
         const nuova = this.tabs.find((t) => t.id === id);
         if (nuova && origine) nuova._sbApertaDa = origine._urlNavigato;
       }

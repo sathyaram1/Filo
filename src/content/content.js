@@ -124,6 +124,7 @@
   })();
 
   async function init() {
+    chiediRiquadriPerTesto();
     settings = await fetchSettings();
     applyTheme(settings.theme);
     applyThemeTokens(settings.themeTokens);
@@ -2282,6 +2283,34 @@
     return items;
   }
 
+  // #576.2 — il riquadro `box` della pagina, ricordato per il sito.
+  function nascondiRiquadro(box) {
+    const R = self.SN_RIQUADRO_DA_NASCONDERE;
+    const selettore = box && R ? R.selettore(box) : '';
+    if (!selettore) return;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, selettore, nota: R.nota(box) })).catch(() => {}); } catch (_) {}
+  }
+
+  // #1813.1 — dentro un riquadro incorporato di una pagina del web (non lo strato di Filo, non una pagina di Filo):
+  // «Nascondi questo riquadro» toglie il riquadro intero dalla pagina che lo contiene.
+  function inRiquadroDelWeb() {
+    if (!IS_SUBFRAME || PAGINA_DI_FILO || self.SN_FILO_UI?.nelloStrato === true) return false;
+    try {
+      const a = location.ancestorOrigins;
+      return !!a && a.length > 0 && /^https?:/i.test(a[a.length - 1]);
+    } catch (_) { return false; }
+  }
+
+  // #1813.1 — i riquadri che si riconoscono dal testo li nasconde la pagina: le regole le chiede a ogni pagina nuova.
+  // Parte prima che il preload carichi riquadroDaNascondere.js: il modulo si cerca alla risposta.
+  function chiediRiquadriPerTesto() {
+    if (IS_SUBFRAME || PAGINA_DI_FILO || !MSG.RIQUADRI_PER_TESTO) return;
+    try {
+      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRI_PER_TESTO }))
+        .then((r) => { if (r && Array.isArray(r.regole) && r.regole.length) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(r.regole); }, () => {});
+    } catch (_) {}
+  }
+
   // Le azioni comuni a ogni elemento, quando possono servire (#2555): Aiuto, la lettura in corso, l'originale di una
   // traduzione a metà, la dimensione della pagina, il menu del sito, i cookie di un riquadro, Feedback, Spegni Filo,
   // Red-team.
@@ -2289,15 +2318,11 @@
     const a = {};
     // #576.2 — un annuncio che le liste non conoscono si toglie da qui, e resta tolto su questo sito.
     const box = !PAGINA_DI_FILO && !IS_SUBFRAME && self.SN_RIQUADRO_DA_NASCONDERE ? self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
-    if (box) {
+    if (box) a.hideBox = { label: 'Nascondi questo riquadro', onClick: () => nascondiRiquadro(box) };
+    else if (inRiquadroDelWeb()) {
       a.hideBox = {
         label: 'Nascondi questo riquadro',
-        onClick: () => {
-          const R = self.SN_RIQUADRO_DA_NASCONDERE;
-          const selettore = R.selettore(box);
-          if (!selettore) return;
-          try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, selettore, nota: R.nota(box) })).catch(() => {}); } catch (_) {}
-        },
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, incorporato: true })).catch(() => {}); } catch (_) {} },
       };
     }
     // #1276.1 — la pubblicità consentita o bloccata per questo sito soltanto.
@@ -2920,6 +2945,7 @@
     }
     // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
     if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
+    else if (inRiquadroDelWeb()) out.riquadro = [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }];
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
     return out;
   }
@@ -3030,6 +3056,17 @@
   }
 
   function onRuntimeMessage(msg, sender, sendResponse) {
+    // #1813.1 — i riquadri nascosti cambiati altrove, o quello incorporato da togliere nel punto del tasto destro.
+    if (msg?.type && msg.type === MSG.RIQUADRI_PER_TESTO) {
+      if (!IS_SUBFRAME && !PAGINA_DI_FILO) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(msg.regole);
+      return;
+    }
+    if (msg?.type && msg.type === MSG.RIQUADRO_NEL_PUNTO) {
+      const R = self.SN_RIQUADRO_DA_NASCONDERE;
+      const f = !IS_SUBFRAME && !PAGINA_DI_FILO && R ? R.incorporatoNelPunto(Number(msg.x), Number(msg.y)) : null;
+      if (f) nascondiRiquadro(R.scegli(f) || f);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
       try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}

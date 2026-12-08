@@ -44,16 +44,35 @@
     return { sito, selettore, nota };
   }
 
-  // I selettori da nascondere sulla pagina `url`.
-  function selettoriPer(voci, url) {
+  // Un riquadro ritrovato per posizione, in una lista che cambia, alla visita dopo è un altro (#1813.1): quando la voce
+  // ha un testo, la posizione cade e il riquadro si riconosce da quello. { selettore, nota }; nota '' = basta il foglio.
+  const POSIZIONE = /:nth-of-type\(\d+\)/g;
+  function regola(r) {
+    if (!r.nota || !/:nth-of-type\(/.test(r.selettore)) return { selettore: r.selettore, nota: '' };
+    return { selettore: r.selettore.replace(POSIZIONE, ''), nota: r.nota };
+  }
+
+  function regolePer(voci, url) {
     const S = stessoSito();
     if (!S || !Array.isArray(voci)) return [];
     const out = [];
     for (const x of voci) {
       const r = leggi(x);
-      if (r && S.voceSalvata(url, [r.sito]) && !out.includes(r.selettore)) out.push(r.selettore);
+      if (!r || !S.voceSalvata(url, [r.sito])) continue;
+      const g = regola(r);
+      if (!out.some((o) => o.selettore === g.selettore && o.nota === g.nota)) out.push(g);
     }
     return out;
+  }
+
+  // I selettori che il foglio di stile nasconde sulla pagina `url`.
+  function selettoriPer(voci, url) {
+    return regolePer(voci, url).filter((g) => !g.nota).map((g) => g.selettore);
+  }
+
+  // Quelli che si riconoscono dal testo, per il content script della pagina: [{ selettore, nota }].
+  function testiPer(voci, url) {
+    return regolePer(voci, url).filter((g) => g.nota);
   }
 
   // Una regola per selettore: un selettore che il motore non capisce non spegne gli altri. `cancello`: un attributo che,
@@ -84,7 +103,7 @@
     });
   }
 
-  const api = { voce, leggi, selettoriPer, css, leggibile, senzaSiti, selettoreBuono };
+  const api = { voce, leggi, selettoriPer, testiPer, css, leggibile, senzaSiti, selettoreBuono };
   global.SN_RIQUADRI_NASCOSTI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

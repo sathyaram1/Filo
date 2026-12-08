@@ -15,6 +15,7 @@
         { testo: 'Le schede in incognito restano fuori dalla chat delle finestre normali: Filo non ne legge i titoli e non le guarda. Lo stesso vale al contrario, dalla chat in incognito.', segnalazione: 2363 },
         { testo: 'Una scheda che chiudi prima che il sito risponda porta il nome del sito, nella barra e fra le chiuse di recente, invece di «Nuova scheda». Nella finestrella con cui ti colleghi a un sito Alt+H apre l\'Aiuto anche mentre scrivi nome e password, e da lì le scorciatoie e la barra dei menu scelgono sempre la stessa finestra.', segnalazione: 2934 },
         { testo: 'L\'accesso con Google funziona anche con un account di lavoro che passa dal login della tua azienda: alla fine la scheda si chiude da sola. Se nella scheda dell\'accesso scrivi un indirizzo, cerchi qualcosa o apri la home di Filo, diventa una scheda tua: chiuderla non annulla l\'accesso e non si chiude da sola.', segnalazione: 1806 },
+        { testo: '«Nascondi questo riquadro» ritrova l\'annuncio anche quando, in una lista di notizie o prodotti, cambia posto, e toglie anche un annuncio dentro un riquadro incorporato. «Blocca questo sito» dal tasto destro sulla scheda ti avvisa se il blocco dei siti è spento e lo riaccende con un clic.', segnalazione: 1813 },
       ],
     },
     {

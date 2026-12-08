@@ -21,10 +21,23 @@ const C = globalThis.SN_CONST;
 test('un riquadro nascosto si salva col sito della pagina e si ritrova solo lì', () => {
   const v = R.voce('https://www.sito.test/articolo?x=1', 'div.box:nth-of-type(2) > aside', 'Offerta\tdel\ngiorno');
   assert.equal(v, 'sito.test\tdiv.box:nth-of-type(2) > aside\tOfferta del giorno');
-  assert.deepEqual(R.selettoriPer([v], 'https://m.sito.test/altra'), ['div.box:nth-of-type(2) > aside']);
-  assert.deepEqual(R.selettoriPer([v], 'https://articolo.test/'), []);
+  const id = R.voce('https://www.sito.test/', '#promo', 'Offerta');
+  assert.deepEqual(R.selettoriPer([v, id], 'https://m.sito.test/altra'), ['#promo']);
+  assert.deepEqual(R.selettoriPer([v, id], 'https://articolo.test/'), []);
+  assert.deepEqual(R.testiPer([v, id], 'https://articolo.test/'), []);
   assert.equal(R.leggibile(v), 'sito.test: «Offerta del giorno»');
   assert.deepEqual(R.senzaSiti([v, R.voce('https://altro.test/', '#ad', '')], ['sito.test']), ['altro.test\t#ad\t']);
+});
+
+test('#1813.1: un riquadro scelto per posizione e con un testo si ritrova dal testo, non dal posto', () => {
+  const v = R.voce('https://sito.test/', 'section.feed > div.card:nth-of-type(2)', 'Offerta del giorno');
+  // Il foglio non lo nasconde per posizione: alla visita dopo al secondo posto c'è un'altra notizia.
+  assert.deepEqual(R.selettoriPer([v], 'https://sito.test/'), []);
+  assert.deepEqual(R.testiPer([v], 'https://sito.test/'), [{ selettore: 'section.feed > div.card', nota: 'Offerta del giorno' }]);
+  // Senza testo resta la posizione, l'unico segno che c'è.
+  const muto = R.voce('https://sito.test/', 'section.feed > div.card:nth-of-type(2)', '');
+  assert.deepEqual(R.selettoriPer([muto], 'https://sito.test/'), ['section.feed > div.card:nth-of-type(2)']);
+  assert.deepEqual(R.testiPer([muto], 'https://sito.test/'), []);
 });
 
 test('un selettore che uscirebbe dalla sua regola non entra nel foglio di stile', () => {
@@ -54,6 +67,25 @@ test('la chat legge e cambia i tre elenchi nuovi', () => {
   assert.ok(righe.some((r) => /siti dove la pubblicità passa: 1 voce: sito\.test/i.test(r)), righe.join('\n'));
   const r2 = V.righePerModello(S, { cerca: 'riquadri nascosti' }).righe;
   assert.ok(r2.some((r) => /sito\.test: «Offerta»/.test(r)), r2.join('\n'));
+});
+
+test('#1813.1: la chat salva pubblicità e finestre per sito intero, come il tasto destro, e toglie anche le voci di prima', () => {
+  for (const [chiave, percorso] of [['pubblicita_consentita', 'security.adblock.eccezioni'], ['finestre_consentite', 'security.popupConsentiti']]) {
+    const S = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
+    const add = P.buildPreferencePartial(chiave, 'aggiungi m.sito.it', { attuali: S });
+    assert.deepEqual(add.elenco.voci, ['sito.it'], chiave);
+    const seg = percorso.split('.');
+    const metti = (v) => { seg.slice(0, -1).reduce((o, k) => (o[k] = o[k] || {}), S)[seg[seg.length - 1]] = v; };
+    const leggi = (p) => seg.reduce((o, k) => o && o[k], p);
+    // Dal tasto destro su m.sito.it la voce è sito.it: «togli m.sito.it» la trova.
+    metti(['sito.it', 'altro.test']);
+    const via = P.applicaElenco(P.buildPreferencePartial(chiave, 'togli m.sito.it', { attuali: S }).elenco, S);
+    assert.deepEqual(leggi(via.partial), ['altro.test'], chiave);
+    // Una voce salvata dalla chat prima, col nome intero, si toglie lo stesso.
+    metti(['m.sito.it']);
+    const vecchia = P.applicaElenco(P.buildPreferencePartial(chiave, 'togli www.sito.it', { attuali: S }).elenco, S);
+    assert.deepEqual(leggi(vecchia.partial), [], chiave);
+  }
 });
 
 test('menu della scheda: su un sito del web pubblicità e «Blocca questo sito», su una pagina di Filo niente', () => {

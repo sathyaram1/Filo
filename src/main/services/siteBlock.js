@@ -49,6 +49,18 @@ function matchesSuffix(host, set) {
   return false;
 }
 
+// Le voci di `voci` (la lista dell'utente com'è salvata) che fermano `url`, acceso o spento il blocco: la regola di
+// isBlacklistedHost, per chi chiede «è già fra i bloccati?» e per chi ce lo mette o lo toglie (#1813.1).
+function vociCheBloccano(url, voci) {
+  let host = '';
+  try { host = new URL(String(url || '')).hostname.toLowerCase().replace(/\.+$/, ''); } catch (_) { return []; }
+  if (!host || !Array.isArray(voci)) return [];
+  return voci.filter((v) => {
+    const d = typeof v === 'string' ? normalizeDomain(v) : '';
+    return isValidDomain(d) && matchesSuffix(host, new Set([d]));
+  });
+}
+
 // L'host è in blacklist? (blacklist dedicata dell'utente, oppure — se
 // abilitato — le liste pubbliche dell'ad-blocker.)
 function isBlacklistedHost(host) {
@@ -127,6 +139,7 @@ module.exports = {
   configureFromSettings,
   shouldBlockNavigation,
   isBlacklistedHost,
+  vociCheBloccano,
   matchesSuffix,
   normalizeDomain,
   setForTest,
