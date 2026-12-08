@@ -39,6 +39,20 @@ async function apri(openTab, { stato = STATO, owner = true, letturaFallita = fal
         Object.assign(window.__cr.stato.numeri, campi);
         return JSON.parse(JSON.stringify(window.__cr.stato));
       }
+      // Come ownerCrediti op reset (#2884): il conto da zero adesso, lo stesso rinnovo, annullabile per 15 minuti.
+      if (msg && msg.type === 'routine_crediti_reset') {
+        window.__cr.inviati.push({ reset: msg.account, annulla: msg.annulla === true });
+        if (falliscono) return { ok: false, error: 'Il server non risponde.' };
+        const acc = window.__cr.stato.accounts;
+        if (msg.annulla) {
+          acc[msg.account] = window.__cr.primaDelReset;
+        } else {
+          window.__cr.primaDelReset = acc[msg.account];
+          const ora = Date.now();
+          acc[msg.account] = { pct: 0, usdSettimana: 0, limite: acc[msg.account].limite, rinnovoAtMs: acc[msg.account].rinnovoAtMs, resetAtMs: ora, annullabileFinoMs: ora + 15 * 60 * 1000 };
+        }
+        return JSON.parse(JSON.stringify(window.__cr.stato));
+      }
       return orig(msg);
     };
   }, { s: stato, owner, letturaFallita, falliscono });
