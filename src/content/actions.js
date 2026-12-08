@@ -932,20 +932,33 @@
 
   // L'avviso sull'indirizzo lo calcola Filo, non il modello: si mostra SUBITO e
   // resta anche se la spiegazione non arriva mai (#725).
+  // Il posto dell'avviso si tiene subito, l'esame lo fa il main (#1816): marchi e siti più visitati non stanno nella pagina.
+  // Senza risposta resta l'esame che la pagina sa fare da sé (azioni, chiavi nell'indirizzo).
   function mostraAvvisoLink(el, url) {
-    const { codici, grave } = LinkSospetto.esame(url);
-    disegnaAvvisoLink(el, codici, grave);
+    const posto = document.createElement('div');
+    posto.hidden = true;
+    el.appendChild(posto);
+    return chrome.runtime.sendMessage({ type: MSG.LINK_ESAME, url }).catch(() => null).then((r) => {
+      const esito = r && Array.isArray(r.codici) ? r : { ...LinkSospetto.esame(url), avviso: '' };
+      riempiAvvisoLink(posto, esito);
+      return esito;
+    });
   }
 
   // Rosso solo per i casi sicuri, i dubbi in giallo (D17, #725.3). `prima`: l'avviso va sopra la spiegazione già scritta.
-  function disegnaAvvisoLink(el, codici, grave, prima = null) {
-    const avviso = LinkSospetto.avviso(codici);
-    if (!avviso) return;
+  function disegnaAvvisoLink(el, esito, prima = null) {
     const w = document.createElement('div');
+    el.insertBefore(w, prima);
+    riempiAvvisoLink(w, esito);
+  }
+
+  function riempiAvvisoLink(w, { codici, grave, avviso }) {
+    const testo = (typeof avviso === 'string' && avviso) || LinkSospetto.avviso(codici);
+    if (!testo) { w.remove(); return; }
     w.className = 'sn-menu-link-warn';
     w.dataset.tono = grave ? 'grave' : 'dubbio';
-    w.textContent = avviso;
-    el.insertBefore(w, prima);
+    w.textContent = testo;
+    w.hidden = false;
   }
 
   // Quello che Filo dice di un'immagine viene da byte che il sito non può leggere (altro dominio,
