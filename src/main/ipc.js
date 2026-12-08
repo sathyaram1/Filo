@@ -356,6 +356,10 @@ function registerIpcHandlers() {
     require('./services/permessiPagine').aperturaScelta(event.sender, url, azione);
     event.returnValue = true;
   });
+  ipcMain.on('filo:collegamento-a-file', (event, url) => {
+    try { require('./services/aperturaRifiutata').collegamentoCliccato(event.sender, url); } catch (_) {}
+    event.returnValue = true;
+  });
   // #965 — il clic su un link «scarica» verso un file da avviso: vero se l'avviso lo ferma prima che parta.
   ipcMain.on('filo:scaricamento-scelto', (event, url, nome) => {
     let fermo = false;
@@ -366,13 +370,6 @@ function registerIpcHandlers() {
       if (tab) fermo = win._filoTabs._sbScaricamentoScelto(tab, String(url || ''), String(nome || '')) === true;
     } catch (_) {}
     event.returnValue = fermo;
-  });
-  ipcMain.on('filo:indirizzo-rifiutato', (event, url) => {
-    try {
-      const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) win._filoTabs.indirizzoRifiutatoDallaPagina(wc, url);
-    } catch (_) {}
   });
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
   ipcMain.on('filo:senza-rete', (event, url) => {

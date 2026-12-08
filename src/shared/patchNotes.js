@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Un annuncio nascosto con «Nascondi questo riquadro» resta nascosto anche quando alla visita dopo pubblicizza un\'altra cosa, se porta una scritta come «Sponsorizzato». «Blocca questo sito» sulla scheda compare solo dove il blocco funziona, e su un sito già in elenco col blocco spento ti propone di riaccenderlo.', segnalazione: 1813 },
         { testo: 'Col Wi-Fi collegato ma Internet che non arriva, la home e le schede dicono che manca la connessione invece di suggerire un errore di battitura, e aprono il sito appena Internet torna.', segnalazione: 2988 },
+        { testo: 'Quando chiedi a Filo di aprire localhost:3000, un file o una mail, fa la cosa giusta invece di cercarlo su Google: la pagina si apre come dalla barra, la mail si apre nel tuo programma di posta, e di un file senza cartella, come index.html, ti dice che non sa dove sta. Se un sito apre un file del computer da un pulsante, Filo ti dice che l\'ha fermato.', segnalazione: 1318 },
       ],
     },
     {
