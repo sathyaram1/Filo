@@ -743,7 +743,8 @@ test('due file appesi insieme, mentre gli altri finiscono, si chiudono insieme: 
     // Guarda quando muoiono i due appesi: senza la regola il secondo moriva un tetto intero dopo il primo.
     writeFileSync(join(dir, 'z-testimone.test.mjs'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\n"
       + "import { readFileSync } from 'node:fs';\n"
-      + `const pid = (n) => { try { return Number(readFileSync(${JSON.stringify(join(dir, '_'))}.replace(/_$/, n + '.pid'), 'utf8')); } catch (_) { return 0; } };\n`
+      + `const FILE = ${JSON.stringify({ a: pid('a'), b: pid('b') })};\n`
+      + "const pid = (n) => { try { return Number(readFileSync(FILE[n], 'utf8')); } catch (_) { return 0; } };\n"
       + 'const vivo = (p) => { try { process.kill(p, 0); return true; } catch (_) { return false; } };\n'
       + "test('testimone', async () => {\n"
       + '  const morte = {};\n'
