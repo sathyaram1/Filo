@@ -165,6 +165,29 @@ describe('quali spec lanciare', () => {
           || (/\bcontrollaUscita\(/.test(s) && /contaUscite\(|require\('\.\/porteUscita'\)/.test(s)));
     });
 
+    // #3012: lo spec nomina la funzione, al singolare e dopo un'altra parola (`cookies-riquadro-rotto`); il servizio
+    // `riquadriRotti.js` sceglieva 15 spec di altre aree e non lui.
+    test('un nome composto si trova anche dentro il nome dello spec e al singolare, solo a parole intere', () => {
+      const conRiquadri = [...tracked, 'tests/cookies-riquadro-rotto.spec.mjs', 'tests/riquadro-rottame.spec.mjs',
+        'tests/riquadro-toccato.spec.mjs', 'tests/chat-tab-archive.spec.mjs', 'tests/guida-geo-block.spec.mjs'];
+      for (const f of ['src/main/services/riquadriRotti.js', 'src/main/services/riquadriRottiRegole.js', 'src/content/riquadroRotto.js']) {
+        const out = specsForChangedFiles([f], conRiquadri);
+        assert.ok(out.includes('tests/cookies-riquadro-rotto'), `${f} → ${out.join(',')}`);
+        assert.ok(!out.includes('tests/riquadro-rottame'), `${f}: «rottame» non è «rotto»`);
+      }
+      assert.ok(!specsForChangedFiles(['src/main/services/riquadriRotti.js'], conRiquadri).includes('tests/riquadro-toccato'),
+        'una parola sola al singolare non diventa un’area: porterebbe tutta la famiglia riquadro-*');
+      assert.ok(!specsForChangedFiles(['src/main/tabs.js'], conRiquadri).includes('tests/chat-tab-archive'),
+        'un nome di una parola si cerca solo in testa');
+      assert.ok(specsForChangedFiles(['src/main/services/geoBlock.js'], conRiquadri).includes('tests/guida-geo-block'));
+    });
+
+    test('sui file veri, il servizio dei riquadri rotti porta lo spec che lo prova', () => {
+      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+      assert.ok(veri.includes('tests/cookies-riquadro-rotto.spec.mjs'), 'lo spec non c’è più: aggiorna la prova');
+      assert.ok(specsForChangedFiles(['src/main/services/riquadriRotti.js'], veri).includes('tests/cookies-riquadro-rotto'));
+    });
+
     test('le prove dei giri (tests/verifica) non entrano per prefisso, e con l’elenco non si inventano nomi', () => {
       assert.deepEqual(specsForChangedFiles(['src/pages/giro1/giro1.js'], tracked), []);
     });
