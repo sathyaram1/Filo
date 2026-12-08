@@ -545,9 +545,37 @@
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
   if (!window.SN_VOCI_PAGINA.includes(vociMenu)) window.SN_VOCI_PAGINA.push(vociMenu);
 
+  // Un modello lasciato su un altro prende il suo posto: le colonne si riordinano come le icone.
+  const TIPO_MODELLO = 'application/x-filo-chat-pura-modello';
+  document.addEventListener('dragover', (e) => {
+    const su = e.target && e.target.closest && e.target.closest('.cp-modello[data-ref]');
+    if (su && e.dataTransfer && [...e.dataTransfer.types].includes(TIPO_MODELLO)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+  });
+  document.addEventListener('drop', (e) => {
+    const su = e.target && e.target.closest && e.target.closest('.cp-modello[data-ref]');
+    const ref = su && e.dataTransfer ? e.dataTransfer.getData(TIPO_MODELLO) : '';
+    if (!ref || ref === su.dataset.ref) return;
+    e.preventDefault();
+    const ms = modelli().slice();
+    const da = ms.findIndex((m) => m.ref === ref);
+    const a = ms.findIndex((m) => m.ref === su.dataset.ref);
+    if (da < 0 || a < 0) return;
+    const [m] = ms.splice(da, 1);
+    ms.splice(a, 0, m);
+    impostaModelli(ms);
+  });
+
   // Una domanda o una risposta si trascina in una chat come il suo testo; una conversazione come il suo titolo.
   document.addEventListener('dragstart', (e) => {
     const n = e.target && e.target.closest ? e.target : null;
+    const modello = n && n.closest('.cp-modello[data-ref]');
+    if (modello && e.dataTransfer) {
+      const m = modelli().find((x) => x.ref === modello.dataset.ref);
+      e.dataTransfer.setData(TIPO_MODELLO, modello.dataset.ref);
+      e.dataTransfer.setData('text/plain', m ? m.nome : modello.dataset.ref);
+      e.dataTransfer.effectAllowed = 'copyMove';
+      return;
+    }
     if (!n || !e.dataTransfer || !corrente && !n.closest('.cp-voce')) return;
     let testo = '';
     const voce = n.closest('.cp-voce[data-id]');
