@@ -1927,20 +1927,6 @@
       },
       describeDone: () => 'Scritto nel campo',
     },
-    SCORRI_PAGINA: {
-      costo: 0,
-      campo: 'web',
-      fonte: fonteAgita,
-      describe: () => 'Scorrere una pagina aperta',
-      describeDone: () => 'Scorsa la pagina',
-    },
-    ASPETTA_NELLA_PAGINA: {
-      costo: 0,
-      campo: 'web',
-      fonte: fonteAgita,
-      describe: (a) => (a && a.cerca ? ['Aspettare che la pagina mostri ', cit(String(a.cerca))] : 'Aspettare che la pagina mostri qualcosa'),
-      describeDone: () => 'Aspettato nella pagina',
-    },
     // #2086 — come la voce del menu della linguetta; si disfano l'una con l'altra. Costo 1.
     BLOCCA_SCHEDA: {
       costo: 1,
