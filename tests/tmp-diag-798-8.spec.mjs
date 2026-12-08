@@ -31,7 +31,7 @@ async function letture(urls) {
   { const h = document.createElement('div'); document.body.appendChild(h); const sr = h.attachShadow({ mode: 'open' });
     sr.innerHTML = `<iframe src="${urls.c}?inner"></iframe>`; const f = sr.querySelector('iframe'); await carica(f);
     out.inner = daQui(f.contentWindow); out.innerSuo = fnv(scena(f.contentDocument).toDataURL()); }
-  { const h = document.createElement('div'); h.innerHTML = '<template shadowrootmode="open"><p>x</p></template>'; document.body.appendChild(h);
+  { const h = document.createElement('div'); h.setHTMLUnsafe('<template shadowrootmode="open"><p>x</p></template>'); document.body.appendChild(h);
     const sr = h.shadowRoot; const f = document.createElement('iframe'); f.src = urls.c + '?dsd'; const p = carica(f); sr.appendChild(f); await p;
     out.dsd = daQui(f.contentWindow); out.dsdSuo = fnv(scena(f.contentDocument).toDataURL()); }
   { const f = document.createElement('iframe'); f.src = urls.c + '?mosso2'; let p = carica(f); document.body.appendChild(f); await p;
