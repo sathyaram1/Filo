@@ -524,6 +524,10 @@
     for (const k of Object.keys(ALTROVE)) if (Array.isArray((altrove || {})[k])) settings[k] = altrove[k];
     const tutte = voci();
     let scelte = cercaVoci(tutte, cerca, settings);
+    // Il modello di una funzione si cambia solo con un nome del registro: chi legge l'uno riceve anche l'altro (#1804.2).
+    if (scelte.some((v) => v.percorso === 'modelliFunzioni') && !scelte.some((v) => v.percorso === 'registroModelli')) {
+      scelte = tutte.filter((v) => scelte.includes(v) || v.percorso === 'registroModelli');
+    }
     const nessuna = !!String(cerca || '').trim() && !scelte.length;
     if (nessuna) scelte = tutte;
     return { settings, tutte, scelte, nessuna };
