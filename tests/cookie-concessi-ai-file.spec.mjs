@@ -1,6 +1,6 @@
-// #1272.4 — i file che Filo scarica da solo per una pagina (tasto destro su un'immagine, Copia e Salva immagine, Aiuto,
-// icona della scheda) portano i cookie che il loro sito darebbe alla pagina: a un altro sito solo quelli SameSite=None,
-// mai la sessione che il sito riserva alle visite partite da sé. La regola: tests/unit/perContoDellaScheda.test.mjs.
+// #1272.4 — i file che Filo scarica da solo per una pagina portano al più i cookie che il loro sito darebbe alla pagina.
+// Quando i byte tornano alla pagina (tasto destro, Copia, Aiuto) vale in più #1527: cookie solo col menu e solo all'host
+// del riquadro. Le regole: tests/unit/perContoDellaScheda.test.mjs e tests/unit/canaliDeiSiti.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
