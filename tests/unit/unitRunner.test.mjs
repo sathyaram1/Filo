@@ -720,6 +720,18 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
   }
 });
 
+test('un file ha finito solo se lo tengono acceso processi e tubi: un timer o una lettura in corso sono lavoro suo', () => {
+  assert.equal(lavoroInProgramma(['PipeWrap', 'PipeWrap', 'ProcessWrap', 'TCPServerWrap']), false);
+  for (const r of ['Timeout', 'Immediate', 'FSReqPromise', 'FSReqCallback', 'GetAddrInfoReqWrap', 'qualcosa di nuovo']) {
+    assert.equal(lavoroInProgramma(['PipeWrap', r]), true, `${r} è lavoro in programma: senza, il file si chiuderebbe mentre lavora`);
+  }
+  const vivo = { spawnargs: ['/bin/sh', '-c', 'x'.repeat(400)], pid: 7, exitCode: null, signalCode: null };
+  const morto = { spawnargs: ['node', 'b'], pid: 8, exitCode: 0, signalCode: null };
+  const [riga, ...altre] = figliVivi([vivo, morto, { fd: 1 }, null]);
+  assert.deepEqual(altre, [], 'solo i figli vivi, non i tubi né gli usciti');
+  assert.ok(riga.startsWith('7 /bin/sh -c x') && riga.length === 300, 'una riga di comando lunga si accorcia');
+});
+
 // #3004: dietro al primo node tiene per sé i passi di un file; chiuso il primo, l'appeso dietro di lui aspettava un altro
 // tetto intero, e cinque file appesi di fila costavano cinque tetti.
 test('un file che scrive i suoi passi si chiude dopo un tetto senza un suo passo, anche se non è il primo', () => {
