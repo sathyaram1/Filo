@@ -540,7 +540,7 @@ export function ambientePerITest(base, temp = '') {
   const { FILO_UNIT_DIR: _d, FILO_UNIT_TETTO_RIGA: _t, FILO_UNIT_TETTO_FERMO_MS: _f, ...env } = base || {};
   for (const k of IDENTITA_SESSIONE) delete env[k];
   if (temp) Object.assign(env, { TMPDIR: temp, TEMP: temp, TMP: temp, ...cartelleDeiTest(temp) });
-  return env;
+  return senzaFirma(env);
 }
 
 /**
