@@ -74,7 +74,7 @@ const segnaAttivazioni = (app) => app.evaluate(({ BrowserWindow }) => {
   }
 });
 const attivazioni = (app) => app.evaluate(() => globalThis.__attivazioni || []);
-// Una scheda che passa davanti la chiede la nuova scheda della shell: la prima finestra basta.
+// Nella chat della home la conferma è un pulsante sotto la risposta: il popup si apre da lì.
 const confermaDalBottone = async (page, testo) => {
   const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: testo });
   await expect(b, 'la proposta aspetta il sì col suo pulsante').toBeVisible({ timeout: 30_000 });
