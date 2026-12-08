@@ -34,7 +34,7 @@ test('nessuna prova e nessuno strumento apre Filo con _electron di Playwright fu
   const fuoriPorta = [];
   for (const p of [...sorgenti(join(RADICE, 'tests')), ...sorgenti(join(RADICE, 'scripts'))]) {
     const rel = relative(RADICE, p);
-    if (rel === PORTA) continue;
+    if (rel === PORTA || p === fileURLToPath(import.meta.url)) continue;
     const src = readFileSync(p, 'utf8');
     if (VIETATI.some((r) => r.test(src))) fuoriPorta.push(rel.split(sep).join('/'));
   }
