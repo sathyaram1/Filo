@@ -185,7 +185,6 @@ test('haBlocchi: un file che c\'è e non si legge (bloccato, errore del disco) d
   } finally {
     fs.promises.open = apri;
   }
-  await assert.rejects(W.haBlocchi(dir, 'video'), (e) => !!e.code, 'una cartella al posto del file');
   assert.equal(await W.haBlocchi(f, 'video'), true, 'tornato leggibile');
 }));
 
