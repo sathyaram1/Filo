@@ -37,8 +37,10 @@
   // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
   // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
   // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
-  // `null`: non è un numero.
-  function leggiNumero(t) {
+  // `scritti` (numeriScrittiIn), quando si conosce la conversazione: chi ha scritto il numero dice come leggerlo,
+  // la virgola un decimale e il punto le migliaia; uno che nessuno ha scritto col punto è il punto decimale che
+  // il prompt chiede (#1801.3). `null`: non è un numero.
+  function leggiNumero(t, scritti) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
     const sep = t.match(/[.,]/g);
@@ -46,8 +48,15 @@
     const testa = /^[1-9]\d{0,2}$/.test(gruppi[0]);
     if (sep.length === 1) {
       const [i, f] = gruppi;
-      if (f.length !== 3 || !testa) return { valore: Number(`${i}.${f}`) };
-      return f.endsWith('0') ? { valore: Number(i + f) } : { ambiguo: true };
+      const decimale = { valore: Number(`${i}.${f}`) };
+      if (f.length !== 3 || !testa) return decimale;
+      const migliaia = { valore: Number(i + f) };
+      const virgola = !!scritti && scritti.has(`${i},${f}`);
+      const punto = !!scritti && scritti.has(`${i}.${f}`);
+      if (virgola !== punto) return virgola ? decimale : migliaia;
+      if (virgola) return { ambiguo: true };
+      if (f.endsWith('0')) return migliaia;
+      return scritti && sep[0] === '.' ? decimale : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
     if (!testa) return null;
