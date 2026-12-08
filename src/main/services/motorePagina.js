@@ -364,5 +364,5 @@ async function aspetta(wc, { cerca = '', ms = 8000 } = {}) {
 }
 
 module.exports = {
-  leggi, tratti, clicca, scrivi, scorri, aspetta, motoreNellaPagina, PEZZO, TETTO_LETTURA, ATTESA_MAX_MS,
+  leggi, tratti, clicca, scrivi, scorri, aspetta, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
 };
