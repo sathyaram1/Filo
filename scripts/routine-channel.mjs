@@ -179,6 +179,7 @@ import { isRoutineInstance } from './lib/routine-role.mjs';
 import { leaseAtteso } from './lib/lease-atteso.mjs';
 import { letturaMemoria } from './lib/memoria-contenitore.mjs';
 import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricordaConsegnaIgnota } from './lib/consegne-ignote.mjs';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
