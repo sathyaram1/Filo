@@ -9,6 +9,7 @@
 const DOCUMENTI_SENZA_CAMPI_MAX = 10;
 
 const SEGNO = Symbol.for('filo.frenoLetture');
+const AVVOLTA = Symbol.for('filo.frenoLetture.avvolta');
 const ILLEGGIBILE = Symbol('corpo illeggibile');
 const AZIONI_DI_LETTURA = new Set(['runQuery', 'batchGet']);
 
