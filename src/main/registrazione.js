@@ -427,7 +427,12 @@ function partita(mio, d) {
 function scriviPezzo(mio, sorgente, byte) {
   if (!R.SORGENTI.includes(sorgente) || !byte || !byte.length || mio.chiuso) return;
   if (sistema && Array.isArray(sistema.senzaPezzi) && sistema.senzaPezzi.includes(sorgente)) return;
-  const buf = Buffer.from(byte.buffer ? new Uint8Array(byte.buffer, byte.byteOffset, byte.byteLength) : byte);
+  let buf = Buffer.from(byte.buffer ? new Uint8Array(byte.buffer, byte.byteOffset, byte.byteLength) : byte);
+  // Come Chromium sotto carico: il primo pezzo è un byte solo, e il resto non arriva prima che la pagina muoia.
+  if (sistema && Array.isArray(sistema.soloPrimoByte) && sistema.soloPrimoByte.includes(sorgente)) {
+    if (mio.scritti[sorgente]) return;
+    buf = buf.subarray(0, 1);
+  }
   mio.scritti[sorgente] = (mio.scritti[sorgente] || 0) + buf.length;
   const file = path.join(mio.dir, `${sorgente}.webm`);
   mio.code[sorgente] = (mio.code[sorgente] || Promise.resolve()).then(() => fs.promises.appendFile(file, buf)).catch((e) => {
@@ -463,7 +468,10 @@ function ferma({ via = 'barra' } = {}) {
       await Promise.all(Object.values(mio.code)).catch(() => {});
       if (st !== mio) { risolvi({ ok: true }); return; }
       // Il riquadro offre solo quello che sul disco c'è, e dice perché il resto manca.
-      const d = R.sulDisco(mio.presenti, byteDi(mio.dir));
+      const byte = await byteUtili(mio.dir);
+      // La pagina morta nel frattempo: il salvataggio l'ha già preso guasto().
+      if (st !== mio || mio.fase !== 'ferma') { risolvi({ ok: true }); return; }
+      const d = R.sulDisco(mio.presenti, byte);
       mio.presenti = d.presenti;
       for (const t of d.vuote) if (!mio.mancanti[t]) mio.mancanti[t] = 'vuota';
       mio.fase = 'fine';
@@ -488,9 +496,10 @@ function esc() {
 // `scelta`: { schermo, microfono, telecamera }. Ogni file tenuto finisce nei Download e nell'elenco degli scaricamenti.
 async function salva(mio, scelta) {
   if (st !== mio || mio.fase !== 'fine') return;
-  const p = R.daTenere(scelta, mio.presenti, byteDi(mio.dir));
-  if (p.rifiuto) { invia('registra:errore', { frase: p.rifiuto }); return; }
+  // Prima dell'attesa sul disco: un secondo clic su Salva non parte due volte.
   mio.fase = 'salva';
+  const p = R.daTenere(scelta, mio.presenti, await byteUtili(mio.dir));
+  if (p.rifiuto) { mio.fase = 'fine'; invia('registra:errore', { frase: p.rifiuto }); return; }
   const D = Downloads();
   const cartella = D.downloadsDir();
   const salvati = [];
@@ -523,11 +532,16 @@ async function salva(mio, scelta) {
   invia('registra:salvati', { file: salvati.map(({ id, sorgente, nome, byte }) => ({ id, sorgente, nome, byte })) });
 }
 
-// { sorgente: byte } dei file di lavoro come stanno sul disco; un file che non c'è vale 0.
-function byteDi(dir) {
-  return Object.fromEntries(R.SORGENTI.map((s) => {
-    try { return [s, fs.statSync(path.join(dir, `${s}.webm`)).size]; } catch (_) { return [s, 0]; }
-  }));
+// { sorgente: byte } dei file di lavoro come stanno sul disco. Vale 0 un file che non c'è o che non ha ancora un
+// fotogramma intero (il microfono: un pezzo d'audio): offrirlo o salvarlo farebbe fallire il salvataggio di tutti (#2972).
+async function byteUtili(dir) {
+  const W = require('./services/registrazioneWebm');
+  return Object.fromEntries(await Promise.all(R.SORGENTI.map(async (s) => {
+    const file = path.join(dir, `${s}.webm`);
+    let byte = 0;
+    try { byte = fs.statSync(file).size; } catch (_) { return [s, 0]; }
+    return [s, byte && await W.haBlocchi(file, s === 'microfono' ? 'audio' : 'video') ? byte : 0];
+  })));
 }
 
 function buttaLavoro(mio) {
@@ -576,7 +590,7 @@ async function recupera() {
     let data = new Date();
     try { data = fs.statSync(dir).birthtime || data; } catch (_) {}
     // Le tracce registrate non si sanno più: si tiene tutto quello che il disco ha, col conto del riquadro finale.
-    const p = R.daTenere(R.TUTTO, R.TUTTO, byteDi(dir));
+    const p = R.daTenere(R.TUTTO, R.TUTTO, await byteUtili(dir));
     let tutto = true;
     for (const f of p.file || []) {
       const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(f.sorgente, data));
@@ -601,6 +615,7 @@ const _perProve = {
   sistema(s) { sistema = s || null; },
   stato: () => (st ? { fase: st.fase, vista: st.vista, presenti: { ...st.presenti }, mancanti: { ...st.mancanti }, avviso: st.avviso, dir: st.dir, scritti: { ...st.scritti } } : null),
   controllaDisco: () => { if (st) controllaDisco(st); },
+  byteUtili: () => (st ? byteUtili(st.dir) : null),
 };
 
 module.exports = { attiva, avvia, ferma, inCorso, recupera, _perProve };

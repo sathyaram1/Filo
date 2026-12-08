@@ -300,16 +300,10 @@ test('una registrazione interrotta a metà non si perde: la pagina che muore e F
   await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
   await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
   await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
-  await p.waitForTimeout(2_500);
-  // Una copia dei file di lavoro, come li lascerebbe Filo chiuso di colpo.
-  const lavoro = (await stato(app)).dir;
-  await app.evaluate((_e, d) => { process.mainModule.require('node:fs').cpSync(d, `${d}-rimasta`, { recursive: true }); }, lavoro);
-  // La pagina della registrazione muore: quello che c'è si salva da sé.
-  await app.evaluate(({ BrowserWindow }) => {
-    const wc = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('filo://registra/')).webContents;
-    process.kill(wc.getOSProcessId(), 'SIGKILL');
-  });
-  await expect.poll(() => stato(app), { timeout: 20_000 }).toBeNull();
+  // Sotto carico lo schermo consegna il primo fotogramma anche dopo tre secondi (#2972): si aspetta che sia sul disco.
+  await expect.poll(async () => { const b = await app.evaluate(() => globalThis.__reg._perProve.byteUtili()); return b.schermo > 0 && b.telecamera > 0; },
+    { timeout: 30_000, message: 'schermo e telecamera non hanno scritto un fotogramma' }).toBe(true);
+  await uccidiLaPagina(app);
   await expect.poll(() => registrazioni(dir).length, { timeout: 10_000 }).toBe(2);
   // Alla riapertura la copia rimasta si salva anche lei, schermo e telecamera, e la cartella di lavoro si svuota.
   expect(await app.evaluate(() => globalThis.__reg.recupera())).toBe(2);
@@ -318,8 +312,45 @@ test('una registrazione interrotta a metà non si perde: la pagina che muore e F
     const d = await decodifica(app, join(dir, f));
     expect(d.video, f).toBeGreaterThan(0);
   }
-  expect(await app.evaluate(({ app: a }) => process.mainModule.require('node:fs')
-    .readdirSync(process.mainModule.require('node:path').join(a.getPath('userData'), 'registrazioni')))).toEqual([]);
+  expect(await lavoroRimasto(app)).toEqual([]);
+});
+
+// Una copia dei file di lavoro, come li lascerebbe Filo chiuso di colpo; poi la pagina della registrazione muore.
+async function uccidiLaPagina(app) {
+  const lavoro = (await stato(app)).dir;
+  await app.evaluate((_e, d) => { process.mainModule.require('node:fs').cpSync(d, `${d}-rimasta`, { recursive: true }); }, lavoro);
+  await app.evaluate(({ BrowserWindow }) => {
+    const wc = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('filo://registra/')).webContents;
+    process.kill(wc.getOSProcessId(), 'SIGKILL');
+  });
+  await expect.poll(() => stato(app), { timeout: 20_000 }).toBeNull();
+}
+const lavoroRimasto = (app) => app.evaluate(({ app: a }) => process.mainModule.require('node:fs')
+  .readdirSync(process.mainModule.require('node:path').join(a.getPath('userData'), 'registrazioni')));
+
+// #2972 — Chromium sotto carico consegna per primo un pezzo di un byte. Lo schermo che ha scritto solo quello non ha
+// niente da salvare: non deve far perdere la telecamera, né lasciare la cartella di lavoro e scaricamenti annullati.
+test('una traccia con un solo byte sul disco non fa perdere le altre: la pagina che muore e la riapertura salvano la telecamera', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await app.evaluate(() => globalThis.__reg._perProve.sistema({ soloPrimoByte: ['schermo'] }));
+  try {
+    await premiNellaBarra(app, 'registra');
+    const p = await finestra(app);
+    await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
+    await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
+    await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => { const s = await stato(app); return s.scritti.schermo === 1 && (await app.evaluate(() => globalThis.__reg._perProve.byteUtili())).telecamera > 0; },
+      { timeout: 30_000 }).toBe(true);
+    await uccidiLaPagina(app);
+  } finally {
+    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
+  }
+  await expect.poll(() => registrazioni(dir).map((n) => n.split(' ')[1]), { timeout: 10_000 }).toEqual(['telecamera']);
+  expect(await app.evaluate(() => globalThis.__reg.recupera())).toBe(1);
+  expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['telecamera', 'telecamera']);
+  for (const f of registrazioni(dir)) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
+  expect(await lavoroRimasto(app)).toEqual([]);
+  expect(await app.evaluate(() => globalThis.__dl.list().filter((r) => r.state !== 'completed').map((r) => `${r.filename} ${r.state}`))).toEqual([]);
 });
 
 // ── #2373.1 ──
@@ -347,22 +378,31 @@ test('fermata entro il primo secondo: schermo e telecamera offerti finiscono nei
   for (const f of salvati) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
 });
 
-test('una traccia che non ha scritto niente non si offre, e il riquadro dice perché', async ({ app }) => {
+async function telecameraNonOfferta(app, sistemaFinto, foto) {
   const dir = await cartellaDownload(app);
-  await app.evaluate(() => globalThis.__reg._perProve.sistema({ senzaPezzi: ['telecamera'] }));
+  await app.evaluate((_e, s) => globalThis.__reg._perProve.sistema(s), sistemaFinto);
   try {
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
     await registraTreSecondi(app, p);
     expect(await offerte(p)).toEqual(['schermo', 'microfono']);
     await expect(p.locator('#nota')).toContainText('La telecamera non ha fatto in tempo a registrare niente.');
-    await p.screenshot({ path: join(SHOTS, 'registra-riquadro-traccia-vuota.png') });
+    if (foto) await p.screenshot({ path: join(SHOTS, foto) });
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
   } finally {
     await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
   expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo']);
+}
+
+test('una traccia che non ha scritto niente non si offre, e il riquadro dice perché', async ({ app }) => {
+  await telecameraNonOfferta(app, { senzaPezzi: ['telecamera'] }, 'registra-riquadro-traccia-vuota.png');
+});
+
+// #2972: un file col solo primo byte ha byte sul disco ma nessun fotogramma, e vale quanto uno vuoto.
+test('una traccia che ha scritto un byte solo non si offre, e il riquadro dice perché', async ({ app }) => {
+  await telecameraNonOfferta(app, { soloPrimoByte: ['telecamera'] });
 });
 
 test('«Scarta» si annulla dallo stesso tasto e tiene tutto; lasciato andare butta i file di lavoro e non salva niente', async ({ app }) => {
