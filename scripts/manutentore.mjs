@@ -2085,6 +2085,7 @@ export function controlliLocali(cmd, argv) {
       return (a === 'scrivi' || a === 'sezione') && !versione ? `taccuino ${a} vuole --versione <V>, il numero che hai letto col taccuino: senza, un'indicazione dell'owner scritta in mezzo sparirebbe` : '';
     }
     case 'sveglia-tra': return Number(a) >= 5 ? '' : 'la sveglia più vicina è fra 5 minuti';
+    case 'reset': return ['A', 'B'].includes(a) && (b === undefined || b === 'annulla') ? '' : 'reset <A|B> [annulla]';
     case 'account': return a === 'primo' ? (['A', 'B', 'alterna'].includes(b) ? '' : 'account primo A, B o alterna')
       : (['A', 'B'].includes(a) && ['spento', 'acceso'].includes(b) ? '' : 'account <A|B> spento|acceso');
     case 'routine': return ['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese';
