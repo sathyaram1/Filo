@@ -34,6 +34,7 @@
         { testo: 'Il correttore conferma gli errori anche se continui a scrivere mentre li controlla: nelle caselle con la formattazione, come quelle delle email, una parola sbagliata non resta più sbiadita.', segnalazione: 2993 },
         { testo: 'Se in una scheda riaperta a metà lettura vai subito su un\'altra pagina, quella nuova parte dall\'inizio anche quando il computer è sotto sforzo, invece di saltare al punto della pagina di prima.', segnalazione: 2944 },
         { testo: 'Filo ha il suo logo: una f cucita col filo rosso su un bottone. Lo vedi nell\'icona dell\'app e in quella delle sue pagine. Su Windows la barra delle applicazioni mostra il logo di Filo invece di quello di Electron.', segnalazione: 2966 },
+        { testo: 'Su Linux con Wayland, quando un sito chiede di vedere lo schermo, accanto alle schede di Filo trovi «Schermo o finestra…»: apre il selettore del sistema una volta sola e quello che scegli arriva al sito.', segnalazione: 2968 },
         { testo: 'Una registrazione dello schermo interrotta all\'improvviso finisce nei Download anche quando una delle tracce non aveva ancora registrato niente: prima, in quel caso, non si salvava nessun file.', segnalazione: 2972 },
       ],
     },
