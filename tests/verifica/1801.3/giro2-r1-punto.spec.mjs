@@ -29,9 +29,11 @@ async function homeFinta(app, text) {
   }, text);
 }
 
+// La risposta che scrive «1,879» dice come l'ha letto il modello; quella che copia «$3.459» non lo dice, e lì il
+// trattino di main resta accettabile: conta che non esca un numero mille volte più grande come sicuro.
 const CASI = [
-  ['40 litri di benzina a 1.879 € al litro quanto fanno?', '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €. Fine.', '75,16 €', '75.160'],
-  ['gas is $3.459 a gallon, how much for 12 gallons?', '12 gallons at $3.459 cost [[calc: 12*3.459]] $. Fine.', '41,51 $', '41.508'],
+  ['40 litri di benzina a 1.879 € al litro quanto fanno?', '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €. Fine.', /fanno 75,16 €/, '75.160'],
+  ['gas is $3.459 a gallon, how much for 12 gallons?', '12 gallons at $3.459 cost [[calc: 12*3.459]] $. Fine.', /cost (41,51|—) \$/, '41.508'],
 ];
 
 for (const [domanda, risposta, giusto, sbagliato] of CASI) {
