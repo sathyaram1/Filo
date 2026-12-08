@@ -422,15 +422,16 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const epoca = epocaDi(lato);
   // Le cose successe si scrivono la prima volta e restano quelle: un evento arrivato in ritardo non riscrive un messaggio
   // già mandato. Si rifanno dopo una cancellazione, e quando una sua pagina diventa delicata o della rete di casa (un
-  // sito segnato dopo, un campo password): quello che il modello non deve avere esce anche dalle copie.
+  // sito segnato dopo, un campo password), e quando l'interruttore delle pagine cambia (#1299): quello che il modello non
+  // deve avere esce anche dalle copie.
   const riservate = (lista) => lista.filter((ev) => ev && ev.tipo === 'navigazione' && (ev.casa || ev.delicata)).map((ev) => ev.id).join(',');
   const eventiDi = (m) => {
     const k = FC().chiave(m);
     const memo = memoDi(k);
     const suoi = perMessaggio.get(k) || [];
     const fuori = riservate(suoi);
-    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori) {
-      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori };
+    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori || memo.eventi.conPagine !== conPagine) {
+      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori, conPagine };
     }
     return memo;
   };
