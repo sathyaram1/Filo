@@ -66,8 +66,9 @@ async function modelloFinto(app, { giri = [], aiuto = '{"text":"Ecco.","status":
       globalThis.__visti.push(JSON.parse(JSON.stringify(messages)));
       const testo = JSON.stringify(messages);
       // Le chiamate di sottofondo non sono giri della chat: la home che si rigenera quando arriva la chiave e il
-      // correttore sul campo di scrittura. Chi arriva prima dipende dai tempi, e un giro rubato toglie l'azione.
-      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"Bentornato.","suggestions":[]}'
+      // correttore sul campo di scrittura. Chi arriva prima dipende dai tempi, e un giro rubato toglie l'azione. La home
+      // senza saluto: il saluto entra nella chat come testo da fuori, e dopo lui anche un comando che legge chiede l'OK.
+      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"","suggestions":[]}'
         : (testo.includes('scritto in un campo editabile') ? '{"issues":[]}' : '');
       if (sottofondo) return { text: sottofondo, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (!testo.includes('toolCalls') && !messages.some((m) => m.role === 'tool') && giri.length === 0) {
