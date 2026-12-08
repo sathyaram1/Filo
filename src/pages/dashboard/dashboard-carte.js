@@ -1666,6 +1666,12 @@
     if (downloadsTimer) return;
     downloadsTimer = setTimeout(() => { downloadsTimer = null; caricaDownloads().catch(() => {}); }, 250);
   }
+  // Una risposta che arriva a pezzi annuncia ogni modello che finisce: la carta si rilegge una volta sola.
+  let chatPuraTimer = null;
+  function ricaricaChatPuraPresto() {
+    if (chatPuraTimer) return;
+    chatPuraTimer = setTimeout(() => { chatPuraTimer = null; caricaChatPura().catch(() => {}); }, 400);
+  }
 
   function init(deps) {
     d = deps;
