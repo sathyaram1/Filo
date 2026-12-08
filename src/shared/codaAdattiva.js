@@ -117,7 +117,7 @@
               scartati.push({ indice: job.indice, errore: err });
               break;
             }
-            if (!fermo) fermo = err || new Error('lavoro fallito');
+            ferma(err);
             return;
           }
           fatti++;
