@@ -51,6 +51,7 @@ test.beforeAll(async () => {
         return json(res, 200, { idToken: jwt('anon-1'), refreshToken: 'rt-anon', expiresIn: '3600', localId: 'anon-1' });
       }
       if (url === '/token') {
+        if (rinnovo.rifiutato) return json(res, 400, { error: { code: 400, message: 'INVALID_REFRESH_TOKEN' } });
         const rt = new URLSearchParams(raw).get('refresh_token');
         const email = rt === 'rt-owner' ? OWNER_EMAIL : UTENTE_EMAIL;
         const uid = rt === 'rt-owner' ? 'owner-1' : 'utente-1';
