@@ -136,7 +136,7 @@ async function* pezzi(L, size) {
   }
 }
 
-// { numero di traccia: TIPO_VIDEO | TIPO_AUDIO } dalle voci di Tracks. → [{ voce, num, tipo }]
+// Le voci di Tracks col loro numero e tipo. → [{ voce, num, tipo }]
 function voci(dati) {
   return figli(dati).map((f) => {
     if (f.id !== ID.VOCE) return { voce: f, num: null, tipo: 0 };
