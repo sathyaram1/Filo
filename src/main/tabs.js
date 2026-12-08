@@ -4331,7 +4331,7 @@ class TabManager {
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
-      if (tab.view && tab.view.webContents === wc) { this.anteprime.navigata(tab); this._misuraStoria(tab, wc); }
+      if (tab.view && tab.view.webContents === wc) { this.anteprime.navigata(tab); this._misuraStoria(tab, wc, url, { documento: true }); }
       if (tab._vistaNuova && tab._vistaNuova.wc === wc) tab._vistaNuova = null;
       // #590 — una navigazione già partita quando il suo sito è entrato in lista arriva lo stesso: si ferma qui.
       const bloccata = /^https?:\/\//i.test(url) && this._decisioneBlocco(tab, url);
