@@ -98,3 +98,18 @@ test('le voci ricordate hanno un tetto, e oltre si scordano le più vecchie', ()
   assert.equal(Arrivo.naviga(s, { url: 'https://mappa.example/', storico: true, pos: 0 }).ignota, true);
   assert.equal(Arrivo.naviga(s, { url: `https://mappa.example/@${Arrivo.MAX_VOCI + 49}`, storico: true, pos: Arrivo.MAX_VOCI + 50 }).ignota, false);
 });
+
+test('#1717.1 la voce scartata da Chromium si scorda, e le voci dopo ritrovano la loro ora un posto prima', () => {
+  let s = apri('https://sito.example/0');
+  s = Arrivo.naviga(s, { url: 'https://sito.example/1', adesso: T0 + 1 * ORA, pos: 1 });
+  s = Arrivo.naviga(s, { url: 'https://sito.example/2', adesso: T0 + 2 * ORA, pos: 2 });
+  // La vista comincia al posto 0: la voce 0 se ne va, e la pagina nuova arriva al posto 2.
+  s = Arrivo.scala(s, 0);
+  s = Arrivo.naviga(s, { url: 'https://sito.example/3', adesso: T0 + 3 * ORA, pos: 2 });
+  let indietro = Arrivo.naviga(s, { url: 'https://sito.example/2', storico: true, pos: 1 });
+  assert.equal(indietro.dal, iso(T0 + 2 * ORA));
+  indietro = Arrivo.naviga(indietro, { url: 'https://sito.example/1', storico: true, pos: 0 });
+  assert.equal(indietro.dal, iso(T0 + 1 * ORA));
+  // Le voci prima della vista non si spostano.
+  assert.equal(Arrivo.scala(s, 5).voci.get('1 https://sito.example/2'), iso(T0 + 2 * ORA));
+});
