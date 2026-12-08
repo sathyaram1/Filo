@@ -247,7 +247,7 @@ test('una data lontana da oggi con l\'anno detto fra le due letture: conta l\'an
     [GEN, 'nel 2025, giovedì 9 luglio, pioveva', undefined, [9, 6, [2026], [[2025, 'campo']]], 'il 9 luglio 2026 è giovedì (vicino a oggi); il 9 luglio 2025 è mercoledì (anno scritto nel testo del campo'],
     // Il 9 giugno 2026 era martedì, il 9 giugno 2027 è mercoledì.
     [DIC, 'nel 2026, mercoledì 9 giugno, pioveva', undefined, [9, 5, [2027], [[2026, 'campo']]], 'il 9 giugno 2027 è mercoledì (vicino a oggi); il 9 giugno 2026 è martedì (anno scritto nel testo del campo'],
-    [DIC, 'mercoledì 9 giugno, pioveva', { titolo: 'Diario 2026' }, [9, 5, [2027], [[2026, 'titolo']]], 'il 9 giugno 2026 è martedì (anno scritto nel titolo'],
+    [DIC, 'mercoledì 9 giugno, pioveva', { titolo: 'Diario 2026' }, [9, 5, [2027], [[2026, 'titolo']]], 'il 9 giugno 2027 è mercoledì (vicino a oggi); il 9 giugno 2026 è martedì (anno scritto nel titolo'],
   ];
   for (const [oggi, testo, intorno, [numero, mese, vicini, anni], riga] of casi) {
     assert.deepEqual(C.dateDi(testo.replace(/nel \d{4}, /, ''), oggi), [], 'senza l\'anno detto la data torna nell\'altra lettura');
