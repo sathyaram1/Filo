@@ -413,26 +413,18 @@ function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()
 // Il documento arrivato finché non disegna non riceve input: Chromium tiene a schermo quello di prima e scarta i clic
 // dati lì (il secondo di un doppio clic, #1822.3). Il main li vede lo stesso, e li conta solo quando il documento nuovo
 // dice dal preload di averne ricevuto uno. Una pagina senza preload smette di aspettare quando Chromium la mostra comunque.
-// La ricevuta la manda solo il preload delle pagine web: le pagine di Filo non aspettano, o perderebbero i loro clic.
+// La ricevuta la manda solo il preload dei siti: le pagine di Filo (filo://, vista ricreata al confine) non aspettano,
+// o perderebbero i loro clic (#1822.3 giro 1).
 const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
 const RICEVUTA_MS = 1000;
 function inAttesaDellaRicevuta(wc) {
   const documento = (wc._filoDocumento || 0) + 1;
   wc._filoDocumento = documento;
-  if (!conIlPreloadDellePagine(wc)) { fineAttesa(wc); return; }
+  if (/^filo:/i.test(urlDi(wc))) { fineAttesa(wc); return; }
   wc._filoSenzaRicevuta = true;
   wc._filoInputSospesi = [];
   const timer = setTimeout(() => { if (wc._filoDocumento === documento) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
   timer.unref?.();
-}
-
-function conIlPreloadDellePagine(wc) {
-  if (wc._filoPreloadDellePagine === undefined) {
-    let p = null;
-    try { p = typeof wc.getLastWebPreferences === 'function' ? wc.getLastWebPreferences() : null; } catch (_) {}
-    wc._filoPreloadDellePagine = Boolean(p && /(^|[\\/])page-preload\.js$/.test(String(p.preload || '')));
-  }
-  return wc._filoPreloadDellePagine;
 }
 
 function fineAttesa(wc) {
