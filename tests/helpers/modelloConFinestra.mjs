@@ -73,6 +73,7 @@ export async function modelloConFinestra(app, {
       }
       const tutto = testi.join('\n');
       const k = globalThis.__accettate.push(tutto) - 1;
+      globalThis.__accettateMessaggi.push(JSON.parse(JSON.stringify(messages)));
       const piano = piani[Math.min(k, piani.length - 1)];
       if (piano.guasto) { const e = new Error('guasto finto'); e.status = 500; throw e; }
       if (piano.finale) {
