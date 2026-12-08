@@ -5,6 +5,9 @@
 'use strict';
 
 const Categorie = require('../services/categorieSiti');
+const PageText = require('../services/pageText');
+const { perContoDellaScheda } = require('../services/perContoDellaScheda');
+const { leggiTesto } = require('../services/safe-fetch');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 // L'inizio della pagina che si legge dalla rete per un popup ancora coperto: basta per titolo, descrizione e prime righe.
@@ -17,43 +20,34 @@ const LEGGI_INIZIO_JS = `(() => { try {
     testo: ((document.body && document.body.innerText) || '').replace(/\\s+/g, ' ').slice(0, 1500) };
 } catch (e) { return null; } })()`;
 
-function entita(s) {
-  return String(s || '').replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, x) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' }[x]));
+// La pagina web da cui parte la navigazione coperta: per la rete di casa conta lei. La scheda stessa, se ha già una
+// pagina; se no chi l'ha aperta: la pagina che tiene la finestra, o il sito che ha aperto la scheda.
+function paginaDiPartenza(tab, wc) {
+  for (const leggi of [() => wc.getURL(), () => tab._chiestaDa && tab._chiestaDa.getURL(), () => tab._sbOrigine && tab._sbOrigine.da]) {
+    let u = '';
+    try { u = String(leggi() || ''); } catch (_) { u = ''; }
+    if (/^https?:/i.test(u)) return u;
+  }
+  return '';
 }
 
-// Titolo, descrizione, etichetta e prime righe da un pezzo di HTML, senza DOM: per il giudizio, non per mostrarli.
-function inizioDaHtml(html) {
-  const h = String(html || '');
-  const meta = (nome) => {
-    const re = new RegExp(`<meta[^>]+name=["']?${nome}["']?[^>]*>`, 'i');
-    const tag = (h.match(re) || [''])[0];
-    return entita((tag.match(/content=["']([^"']*)["']/i) || ['', ''])[1]);
-  };
-  const titolo = entita(((h.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || ['', ''])[1]).trim());
-  const corpo = h.replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
-  return { titolo, descrizione: meta('description'), rating: meta('rating'), testo: entita(corpo).replace(/\s+/g, ' ').trim().slice(0, 1500) };
-}
-
-async function inizioDaRete(ses, url) {
-  if (!ses || typeof ses.fetch !== 'function') return null;
+// L'inizio di `url` letto dalla rete come lo chiederebbe la scheda (perContoDellaScheda: sessione, proxy con la password,
+// identità, mai la rete di casa da una pagina che non ci sta), senza cookie. Un rinvio verso un altro sito non si segue:
+// il verdetto vale per il sito di `url`, e il rinvio lo copre e lo giudica la sua navigazione.
+async function inizioDaRete(wc, url, pagina) {
+  if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return null;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), RETE_MS);
   try {
-    const res = await ses.fetch(url, { redirect: 'follow', credentials: 'omit', signal: ctrl.signal });
-    if (!res || !res.body) return null;
-    const tipo = String((res.headers && res.headers.get && res.headers.get('content-type')) || '');
-    if (tipo && !/html|text/i.test(tipo)) return null;
-    const lettore = res.body.getReader();
-    const pezzi = [];
-    let n = 0;
-    while (n < INIZIO_BYTE) {
-      const { done, value } = await lettore.read();
-      if (done || !value) break;
-      pezzi.push(Buffer.from(value));
-      n += value.length;
-    }
-    try { lettore.cancel(); } catch (_) {}
-    return inizioDaHtml(Buffer.concat(pezzi).subarray(0, INIZIO_BYTE).toString('utf8'));
+    const res = await perContoDellaScheda({ wc, url: pagina || '' }, url, {
+      signal: ctrl.signal, accetta: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', lanSeLaPaginaCiSta: true,
+      redirectAmmesso: (da, prossimo) => Categorie.stessoSito(da.href, prossimo.href),
+    });
+    const tipo = String(res.headers.get('content-type') || '');
+    if (!res.ok || (tipo && !/html|text/i.test(tipo))) { try { await res.body?.cancel?.(); } catch (_) {} return null; }
+    const { testo } = await leggiTesto(res, INIZIO_BYTE);
+    const p = PageText.estrai(testo, { url });
+    return { titolo: p.titolo, descrizione: p.descrizione, rating: p.rating, testo: p.testo };
   } catch (_) {
     return null;
   } finally { clearTimeout(t); }
@@ -102,6 +96,7 @@ const metodi = {
   _catCopriFinestra(tab, url) {
     if (!this._catDaCoprire(tab, url)) return false;
     const wc = tab.view.webContents;
+    const pagina = paginaDiPartenza(tab, wc);
     const copertura = `finestra:${url}`;
     tab.url = url;
     tab._catCopertura = copertura;
@@ -117,9 +112,8 @@ const metodi = {
       const p = document.createElement('p'); p.textContent = ${JSON.stringify(d.hint || '')};
       document.body.replaceChildren(t, p);
     } catch (e) {} })()`, false)).catch(() => {});
-    const ses = wc.session;
     Promise.resolve()
-      .then(() => inizioDaRete(ses, url))
+      .then(() => inizioDaRete(wc, url, pagina))
       .then((inizio) => Categorie.giudica(url, inizio))
       .catch(() => null)
       .then(() => this._catDopoCopertura(tab, wc, url, copertura));
@@ -140,13 +134,13 @@ const metodi = {
     if (!NE || !NE.CHECK_CODE) return false;
     if (event) event.preventDefault();
     const wc = tab.view.webContents;
+    const pagina = paginaDiPartenza(tab, wc);
     const copertura = NE.buildUrl(url, NE.CHECK_CODE);
     tab.url = url;
     tab._catCopertura = copertura;
     try { wc.loadURL(copertura); } catch (_) { tab._catCopertura = null; return false; }
-    const ses = wc.session;
     Promise.resolve()
-      .then(() => inizioDaRete(ses, url))
+      .then(() => inizioDaRete(wc, url, pagina))
       .then((inizio) => Categorie.giudica(url, inizio))
       .catch(() => null)
       .then(() => this._catDopoCopertura(tab, wc, url, copertura));
@@ -216,4 +210,4 @@ function installCategorie(TabManager) {
   Object.assign(TabManager.prototype, metodi);
 }
 
-module.exports = { installCategorie, inizioDaHtml, LEGGI_INIZIO_JS };
+module.exports = { installCategorie, inizioDaRete, LEGGI_INIZIO_JS };

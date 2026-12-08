@@ -3,6 +3,7 @@
 // d'indirizzo (#590), e riquadriBloccati.js per i riquadri incorporati (#1277.1). Regole: tests/unit/siteBlock.test.mjs.
 
 const NomiSito = require('../../shared/nomiSito.js');
+const Sito = require('../../shared/stessoSito');
 
 let enabled = true;
 let useAdblockLists = true;
@@ -135,7 +136,21 @@ function status() {
   };
 }
 
+// Il sito su cui valgono un «Apri comunque» (#590) e un verdetto del modello (#985): il blog di una piattaforma che ospita
+// i siti di chiunque (wordpress.com, medium.com) è suo, non di tutta la piattaforma.
+function sitoDellHost(host) {
+  return Sito.sitoDi(host, { tutteLePiattaforme: true }) || null;
+}
+
+// Lo stesso, da un indirizzo: null fuori dal web.
+function sitoDi(url) {
+  const s = String(url || '');
+  return /^https?:\/\//i.test(s) ? sitoDellHost(s) : null;
+}
+
 module.exports = {
+  sitoDi,
+  sitoDellHost,
   configureFromSettings,
   shouldBlockNavigation,
   isBlacklistedHost,
