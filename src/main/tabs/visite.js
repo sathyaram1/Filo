@@ -108,7 +108,7 @@ class VisiteSchede {
     if (g > f.gesto) { f.gesto = g; f.fila = 0; }
     const primoDopoInput = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
     // La finestra la apre solo il primo cambio dopo l'input e i cambi dentro non la allungano: una giostra non la tiene aperta.
-    const conGesto = primoDopoInput || ora <= f.sceltaFino;
+    const conGesto = primoDopoInput || ora < f.sceltaFino;
     if (primoDopoInput) f.sceltaFino = ora + FRENO.scelta;
     const prima = f.ultima;
     f.ultima = ora;
