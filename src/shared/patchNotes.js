@@ -35,6 +35,7 @@
         { testo: 'Se in una scheda riaperta a metà lettura vai subito su un\'altra pagina, quella nuova parte dall\'inizio anche quando il computer è sotto sforzo, invece di saltare al punto della pagina di prima.', segnalazione: 2944 },
         { testo: 'Filo ha il suo logo: una f cucita col filo rosso su un bottone. Lo vedi nell\'icona dell\'app e in quella delle sue pagine. Su Windows la barra delle applicazioni mostra il logo di Filo invece di quello di Electron.', segnalazione: 2966 },
         { testo: 'Una registrazione dello schermo interrotta all\'improvviso finisce nei Download anche quando una delle tracce non aveva ancora registrato niente: prima, in quel caso, non si salvava nessun file.', segnalazione: 2972 },
+        { testo: 'Nella home, se lanci un comando mentre un altro gira ancora, la casella per scrivergli compare quando parte davvero, e quello che ci scrivi arriva a lui. Lo Stop sotto un comando in coda lo toglie dalla coda senza fermare quello che gira. Le Preferenze dicono con precisione quando Filo chiede un OK e quando la parola «conferma».', segnalazione: 892 },
       ],
     },
     {
