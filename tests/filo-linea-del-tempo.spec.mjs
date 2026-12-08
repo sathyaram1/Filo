@@ -634,7 +634,7 @@ test('su una pagina che continua a cambiare indirizzo da sola, ogni pagina scelt
 
 // #1525 — in privacy ogni salto fra siti ricrea la vista della scheda: il freno è della scheda e non riparte da zero.
 test('in privacy una pagina che salta da sola fra due siti lascia al più 30 visite dopo la prima', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(210_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   await shell.evaluate(() => window.filoShell.message({
     type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: [] } } },
@@ -647,15 +647,14 @@ test('in privacy una pagina che salta da sola fra due siti lascia al più 30 vis
     + '</script>');
   const percorso = new URL(url).pathname;
   await openTab(url);
-  await new Promise((r) => setTimeout(r, 25_000));
-  const salti = await app.evaluate(({ BrowserWindow }) => {
+  // Ogni salto ricrea la vista: il ritmo è della macchina (da 0,6 s a oltre 2 s sotto carico), si aspettano i salti, non un tempo (#2899).
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
       const t = w._filoTabs && w._filoTabs.tabs.find((x) => /[?&]n=/.test(x.url || ''));
       if (t) return Number(new URL(t.url).searchParams.get('n')) || 0;
     }
     return 0;
-  });
-  expect(salti).toBeGreaterThan(40);
+  }), { timeout: 150_000, intervals: [1_000] }).toBeGreaterThan(40);
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
   const visite = eventi(userData).filter((e) => e.tipo === 'navigazione' && new URL(e.url).pathname === percorso);
   // La prima, aperta da Filo, più trenta senza gesto: come quando la vista resta la stessa.
