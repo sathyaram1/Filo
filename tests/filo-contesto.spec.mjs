@@ -844,24 +844,35 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
     chat.push({ id: `vecchia-${i}`, oreFa: 24 * 10 + i, scambi });
   }
   await semina(app, { chat });
+  // I blocchi da indicizzare restano in volo finché la chat non è cancellata: la prova non dipende da quanto dura il
+  // turno, che su una macchina lenta finiva dopo l'indice e lasciava cancellare a giro chiuso (#2943).
   await app.evaluate(() => {
     const orig = globalThis.SN_PROVIDER_OPENROUTER.embed;
     globalThis.__embedTesti = [];
+    globalThis.__cancello = new Promise((r) => { globalThis.__apri = r; });
     globalThis.SN_PROVIDER_OPENROUTER.embed = async (a) => {
-      globalThis.__embedTesti.push({ t: Date.now(), testi: a.texts.slice() });
-      await new Promise((r) => setTimeout(r, 1200));
+      const blocco = a.texts.some((s) => /PAROLA-/.test(s));
+      globalThis.__embedTesti.push({ blocco, testi: a.texts.slice() });
+      if (blocco) await globalThis.__cancello;
       return orig(a);
     };
+    globalThis.__turno = globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'parlami di lisbona', threadHistory: [], chatId: 'scheda-x' });
   });
-  await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'parlami di lisbona', threadHistory: [], chatId: 'scheda-x' }));
+  await expect.poll(() => app.evaluate(() => globalThis.__embedTesti.filter((e) => e.blocco).length), { timeout: 30_000 }).toBeGreaterThan(0);
   // La più recente fra le vecchie è nell'ultimo blocco: la si cancella mentre i primi sono ancora in volo.
-  const tCanc = await app.evaluate(async () => { await globalThis.SN_FILO_CHATS.remove('vecchia-0'); return Date.now(); });
+  const nCanc = await app.evaluate(async () => {
+    await globalThis.SN_FILO_CHATS.remove('vecchia-0');
+    const n = globalThis.__embedTesti.length;
+    globalThis.__apri();
+    return n;
+  });
+  await app.evaluate(() => globalThis.__turno);
   await expect.poll(() => app.evaluate(() => globalThis.SN_RICORDI_FILO.indicizza([], '')), { timeout: 30_000 }).toBeUndefined();
-  const info = await app.evaluate((_e, tCanc) => ({
+  const info = await app.evaluate((_e, nCanc) => ({
     f: globalThis.SN_RICORDI_FILO.file(),
-    mandatiDopo: globalThis.__embedTesti.filter((e) => e.t > tCanc && e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
-    altriDopo: globalThis.__embedTesti.filter((e) => e.t > tCanc).length,
-  }), tCanc);
+    mandatiDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
+    altriDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.blocco).length,
+  }), nCanc);
   const righe = existsSync(info.f) ? readFileSync(info.f, 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x)) : [];
   expect(info.altriDopo).toBeGreaterThan(0);
   expect(info.mandatiDopo).toBe(0);
