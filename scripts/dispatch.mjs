@@ -620,15 +620,19 @@ function puntaDellaCartella() {
   }
 }
 
-// Scaricato adesso: una copia vecchia potrebbe essere la base del commit verificato, e la consegna passerebbe senza rebase.
-// '' se non si scarica: la consegna allora chiede l'ultimo main, come prima di #2236.
-export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH) {
+// Il valore è quello che il server ha letto all'apertura e controlla alla consegna (`dalServer`, #2953.1): uno solo.
+// main si scarica comunque, perché il controllo prima di spedire trovi quel commit. Senza il campo (server vecchio)
+// vale main scaricato adesso; '' se non si scarica: la consegna allora chiede l'ultimo main, come prima di #2236.
+export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH, dalServer = undefined) {
+  let scaricato = '';
   try {
     execFileSync('git', ['fetch', '--quiet', 'origin', refspecMain(main)], { cwd: root, stdio: 'ignore', timeout: 120000 });
-    return execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${main}^{commit}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().toLowerCase();
+    scaricato = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${main}^{commit}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().toLowerCase();
   } catch (_) {
-    return '';
+    scaricato = '';
   }
+  if (typeof dalServer === 'string') return /^[0-9a-f]{40}$/i.test(dalServer) ? dalServer.toLowerCase() : '';
+  return scaricato;
 }
 
 /** Il ramo non porta niente rispetto alla sua base con main (#1363): false anche se git non risponde. */
@@ -2793,6 +2797,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? conCommitProvato(payload) : {}),
       ...(role === 'fixer' && /^[0-9a-f]{40}$/i.test(String((payload && payload.shaVerificato) || '')) ? { shaVerificato: payload.shaVerificato } : {}),
+      ...(role === 'fixer' && typeof (payload && payload.mainAllaPresa) === 'string' ? { mainAllaPresa: payload.mainAllaPresa } : {}),
       // Il lavoro tocca anche filo-security (busta del server, #1159): le istruzioni del clone si accodano al ruolo.
       ...(payload && payload.lavoroServer && typeof payload.lavoroServer === 'object' ? { lavoroServer: payload.lavoroServer } : {}),
     };
@@ -2943,7 +2948,7 @@ export function emit(bucket, ctx) {
   else {
     writeRole(ROOT, bucket.role, {
       dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
-      main: riallinea ? mainAllaPresa() : '',
+      main: riallinea ? mainAllaPresa(ROOT, MAIN_BRANCH, ctx?.mainAllaPresa) : '',
     });
   }
   tettoNelMarcatore(ROOT, bucket, ctx);
