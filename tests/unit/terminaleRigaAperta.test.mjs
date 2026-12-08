@@ -18,16 +18,17 @@ const TETTO_MS = 15_000;
 const TMP = cartellaTemporanea('filo-riga-aperta-');
 process.on('exit', () => { try { togliCartella(TMP); } catch (_) {} });
 
-function esegui(sessione, comando) {
+function esegui(sessione, comando, mentreGira) {
   return new Promise((risolvi, rifiuta) => {
     let out = '';
     let err = '';
     const stop = setTimeout(() => rifiuta(new Error(`«${comando}» è rimasto in corso`)), TETTO_MS);
-    sessione.exec(comando, {
+    const voce = sessione.exec(comando, {
       onData: ({ chunk, stream }) => { if (stream === 'stderr') err += chunk; else out += chunk; },
       onExit: (e) => { clearTimeout(stop); risolvi({ out, err, ...e }); },
       onError: ({ message }) => { clearTimeout(stop); rifiuta(new Error(message)); },
     });
+    if (mentreGira) mentreGira(voce);
   });
 }
 
