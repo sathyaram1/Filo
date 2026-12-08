@@ -31,13 +31,11 @@ test('debug riprendi', async ({ app }) => {
   await page.evaluate(() => {
     window.__msg = [];
     const o = chrome.runtime.sendMessage.bind(chrome.runtime);
-    chrome.runtime.sendMessage = (m, ...r) => {
-      const p = o(m, ...r);
-      if (m && /chat/i.test(String(m.type))) {
-        window.__msg.push(`→ ${m.type} reqId=${m.reqId}`);
-        Promise.resolve(p).then((x) => window.__msg.push(`← ${m.type} ${JSON.stringify(x).slice(0, 200)}`), (e) => window.__msg.push(`✗ ${m.type} ${e}`));
-      }
-      return p;
+    chrome.runtime.sendMessage = (m, cb) => {
+      if (!(m && /chat/i.test(String(m.type)))) return o(m, cb);
+      const t0 = Date.now();
+      window.__msg.push(`→ ${m.type} reqId=${m.reqId || m.reasoningReqId}`);
+      return o(m, (x) => { window.__msg.push(`← ${m.type} +${Date.now() - t0}ms ${JSON.stringify(x).slice(0, 250)}`); if (cb) cb(x); });
     };
   });
   await chiedi(page, 'una domanda lenta');
