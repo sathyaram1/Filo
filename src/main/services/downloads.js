@@ -713,21 +713,41 @@ const chiaveAvviso = (rec) => ({ key: `download:${rec.id}` });
 // tutti i byte e aspetta solo la consegna (`_trasferito`, #941.2). `_viaDetto`: la fine va detta nello stesso avviso.
 const ANNUNCIO_MS = 600;
 const PAGINE_CHE_LO_MOSTRANO = /^filo:\/\/(newtab|downloads)\//i;
+function finestraDaAvvisare(rec, webContents) {
+  if (!records.has(rec.id) || rec._final || rec._trasferito || rec.state !== 'progressing') return null;
+  const win = finestraDi(webContents, rec);
+  const tm = win && win._filoTabs;
+  const attiva = tm && (tm.tabs || []).find((x) => x.id === tm.activeId);
+  let url = '';
+  try { url = (attiva && (attiva.view.webContents.getURL() || attiva.url)) || ''; } catch (_) { url = (attiva && attiva.url) || ''; }
+  return win && !PAGINE_CHE_LO_MOSTRANO.test(url) ? win : null;
+}
+function avvisaVia(win, rec, testo) {
+  require('./avvisoFinestra').allaCornice(win.webContents, {
+    text: `${testo}: ${shortName(rec.filename)}`,
+    opts: { ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 5, tipo: 'download_avviato', indirizzo: rec.url, actions: [{ label: 'Vedi nella home', apriHome: true }] },
+  });
+}
 function annunciaPartenza(rec, webContents) {
   const t = setTimeout(() => {
     try {
-      if (!records.has(rec.id) || rec._final || rec._trasferito || rec.state !== 'progressing') return;
-      const win = finestraDi(webContents, rec);
-      const tm = win && win._filoTabs;
-      const attiva = tm && (tm.tabs || []).find((x) => x.id === tm.activeId);
-      let url = '';
-      try { url = (attiva && (attiva.view.webContents.getURL() || attiva.url)) || ''; } catch (_) { url = (attiva && attiva.url) || ''; }
-      if (!win || PAGINE_CHE_LO_MOSTRANO.test(url)) return;
+      const win = finestraDaAvvisare(rec, webContents);
+      if (!win) return;
       rec._viaDetto = true;
-      require('./avvisoFinestra').allaCornice(win.webContents, {
-        text: `Scaricamento avviato: ${shortName(rec.filename)}`,
-        opts: { ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 5, tipo: 'download_avviato', indirizzo: rec.url, actions: [{ label: 'Vedi nella home', apriHome: true }] },
-      });
+      avvisaVia(win, rec, 'Scaricamento avviato');
+    } catch (_) {}
+  }, ANNUNCIO_MS);
+  t.unref?.();
+}
+// #2971 — L'attesa prima dei primi byte (un video in streaming) si dice con la chiave del via: via, fine o errore
+// prendono il suo posto invece di affiancarla in un altro angolo. `rec._attesa` spento: la domanda su dove salvare è aperta.
+function annunciaAttesa(rec, webContents) {
+  const t = setTimeout(() => {
+    try {
+      const win = rec._attesa && !rec._viaDetto && finestraDaAvvisare(rec, webContents);
+      if (!win) return;
+      rec._attesaDetta = true;
+      avvisaVia(win, rec, rec._attesa);
     } catch (_) {}
   }, ANNUNCIO_MS);
   t.unref?.();
