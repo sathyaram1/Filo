@@ -637,7 +637,8 @@
   // Un IBAN a gruppi di quattro ne ha nove; una password spezzata da uno spazio sta nella misura delle password.
   const MAX_PAROLE_PEZZO = 10;
   const MAX_PEZZO_SPEZZATO = 64;
-  // Oltre, il pezzo dentro una parola sola resta l'intera parola: tiene limitato il conto su un testo pieno di segni.
+  // Oltre, dentro una parola restano solo quello che segue e quello che precede un taglio (l'etichetta attaccata a una
+  // password con tanti segni, «wifi:a!b@c#…», #810.30): tiene limitato il conto su un testo pieno di segni.
   const MAX_SEGNI_PEZZO = 8;
   const NON_ALNUM = /[^\p{L}\p{N}]/u;
   // Una parte di una o due lettere è il resto di una password spezzata dove capita («Zq7#m R42k Lp»), come le cifre.
@@ -670,7 +671,14 @@
     if (m.tagli[m.tagli.length - 1] !== ch.length) m.tagli.push(ch.length);
     return m;
   }
+  // A passi, una pausa ogni PAROLE_PASSO parole: un registro o dei dati fanno decine di pezzi per riga, e chi conta
+  // fuori dal giro dei tasti non deve fermare l'app per tutta una finestra di testo (#810.30).
+  const PAROLE_PASSO = 16;
   function pezziScritti(testoScritto) {
+    const passi = pezziScrittiAPassi(testoScritto);
+    for (;;) { const r = passi.next(); if (r.done) return r.value; }
+  }
+  function* pezziScrittiAPassi(testoScritto) {
     const s = testo(testoScritto);
     const out = raccolta();
     out.push(...segretiNelTesto(s));
@@ -680,12 +688,19 @@
     // Ogni forma di formaScritta vuole una lettera latina, o soli cifre e trattini (carta, codice): gli altri si saltano.
     const puoEssere = (lunghezza, lat, nc) => lunghezza >= 4 && (lat > 0 || nc === 0);
     for (let i = 0; i < parole.length && !out.saturo; i++) {
+      if (i % PAROLE_PASSO === PAROLE_PASSO - 1) yield;
       const p = parole[i];
       const intera = p.w;
       metti(intera);
       metti(intera.replace(BORDI, ''));
       // I pezzi di un indirizzo o di una mail non sono valori: le loro impronte direbbero dove l'utente è andato.
       if (indirizzoOEmail(intera.replace(BORDI, ''))) continue;
+      for (const t of p.tagli) {
+        const capi = [];
+        if (p.seg[p.n] - p.seg[t] > MAX_SEGNI_PEZZO && p.off[p.n] - p.off[t] <= MAX_PEZZO_SPEZZATO) capi.push(intera.slice(p.off[t]));
+        if (p.seg[t] > MAX_SEGNI_PEZZO && p.off[t] <= MAX_PEZZO_SPEZZATO) capi.push(intera.slice(0, p.off[t]));
+        for (const v of capi) { metti(v); metti(v.replace(BORDI, '')); }
+      }
       for (let ia = 0; ia < p.tagli.length - 1; ia++) {
         const a = p.tagli[ia];
         let prima = '';
@@ -1139,7 +1154,7 @@
 
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, hostNominato, hostDi, stessoSito, linkNelTesto,
-    segretiNelTesto, pezziScritti, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
+    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO,
     ELENCO: { SEPARA, CONGIUNZIONE },

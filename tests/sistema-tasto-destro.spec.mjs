@@ -58,6 +58,20 @@ const righe = (page) => riquadro(page).locator('.dash-sis-elenco .sn-select-opti
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 const etichette = (page) => menuDi(page).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim()));
 
+// La riga di un'azione nel blocco della chat, srotolato come farebbe l'utente. Il blocco è quello che ha la riga, non
+// l'ultimo: dopo un OK la ripresa del turno apre un blocco suo, che compare e se ne va mentre si cerca (#2849).
+async function rigaDellaChat(page, testo) {
+  await expect(page.locator('#bubbles .dash-activity:not([data-phase="done"])')).toHaveCount(0, { timeout: 20_000 });
+  const conRiga = { has: page.locator('.dash-activity-row', { hasText: testo }) };
+  const blocco = page.locator('#bubbles .dash-activity').filter(conRiga).last();
+  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
+  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
+  const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
+  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg').filter(conRiga).last().locator('.dash-activity-seg-head').click();
+  await expect(riga).toBeVisible();
+  return riga;
+}
+
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
@@ -191,15 +205,7 @@ test('le righe di Bluetooth nella chat: Annulla scollega, rispegne, e sui prefer
   await computerFinto(app, { dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  const rigaDi = async (testo) => {
-    const blocco = page.locator('#bubbles .dash-activity').last();
-    await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-    if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-    const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
-    if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
-    await expect(riga).toBeVisible();
-    return riga;
-  };
+  const rigaDi = (testo) => rigaDellaChat(page, testo);
 
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'Cuffie', collega: true }) }] },
@@ -277,14 +283,7 @@ test('la riga di sistema nella chat: apre il riquadro della sua voce e si annull
   ]);
   await chiedi(page, 'volume al 60%');
   await expect.poll(() => app.evaluate(() => globalThis.__pc.volume.livello)).toBe(60);
-  // A lavoro finito il blocco è avvolto: lo si srotola, come farebbe l'utente.
-  const blocco = page.locator('#bubbles .dash-activity').last();
-  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-  // La riga sta nel nodo del suo giro di azioni: si apre col suo nome.
-  const riga = blocco.locator('.dash-activity-row', { hasText: 'Volume al 60%' }).first();
-  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
-  await expect(riga).toBeVisible();
+  const riga = await rigaDellaChat(page, 'Volume al 60%');
   await riga.click({ button: 'right' });
   const voci = await etichette(page);
   expect(voci).toContain('Apri il riquadro di sistema');

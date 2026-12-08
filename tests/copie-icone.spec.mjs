@@ -209,6 +209,32 @@ test('salvata e archiviata: riaperto Filo, home, «Aperti per dopo» e chat most
   }
 });
 
+// #2886.3 — l'icona dentro una voce dell'archivio di prima, che alla prima apertura il disco non riesce a scrivere, resta
+// nella voce: liberato il disco, il giro delle icone ne fa la copia.
+test('una scheda archiviata prima dell\'aggiornamento, aperta col disco che non scrive, tiene l\'icona e la copia dopo', async () => {
+  test.setTimeout(90_000);
+  const userData = cartellaTemporanea('filo-icone-disco-');
+  mkdirSync(userData, { recursive: true });
+  const png = `data:image/png;base64,${PNG_BLOG.toString('base64')}`;
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    archivedTabs: [{ id: 'vecchia', url: 'https://archiviata.example/a', title: 'Chiusa prima', favicon: png, closedAt: '2026-10-01T10:00:00.000Z' }],
+  }), 'utf8');
+  // Al posto della cartella delle copie c'è un file: ogni scrittura lì fallisce, come col disco pieno.
+  writeFileSync(join(userData, 'icone'), 'blocco');
+  let app = null;
+  try {
+    ({ app } = await avvia(userData));
+    const icona = () => app.evaluate(async () => ((await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.id === 'vecchia') || {}).favicon || '');
+    expect(await icona(), 'la voce tiene la sua immagine finché il disco non la scrive').toBe(png);
+    rmSync(join(userData, 'icone'), { force: true });
+    await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
+    await expect.poll(icona, { timeout: 20_000, message: 'liberato il disco, l\'icona diventa una copia' }).toMatch(/^filo:\/\/icone\//);
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
 test('«Aperti per dopo»: una pagina senza copia dell\'icona (da proxy, o un sito che non ne ha) mostra il globo', async () => {
   test.setTimeout(90_000);
   const userData = cartellaTemporanea('filo-icone-generica-');
@@ -218,7 +244,7 @@ test('«Aperti per dopo»: una pagina senza copia dell\'icona (da proxy, o un si
     savedPages: [
       { id: 'p1', url: 'https://con-icona.example/a', title: 'Con la sua icona', favicon: png, savedAt: '2026-10-01T10:00:00.000Z' },
       { id: 'p2', url: 'https://dal-proxy.example/b', title: 'Salvata da una scheda col proxy', favicon: '', proxy: { country: 'us', tier: null }, savedAt: '2026-10-02T10:00:00.000Z' },
-      { id: 'p3', url: 'https://senza-icona.example/c', title: 'Sito senza icona', favicon: '', iconaMancante: true, savedAt: '2026-10-03T10:00:00.000Z' },
+      { id: 'p3', url: 'https://senza-icona.example/c', title: 'Sito senza icona', favicon: '', iconaAssente: true, savedAt: '2026-10-03T10:00:00.000Z' },
     ],
   }), 'utf8');
   let app = null;
@@ -309,12 +335,13 @@ test.describe('dal proxy', () => {
         }] });
       }, { chiave: STORAGE_KEYS.SAVED_PAGES, porta: siti.porta });
 
-      await openTab(`http://blog.test:${siti.porta}/`);
+      const blog = await openTab(`http://blog.test:${siti.porta}/`);
       const M = await app.evaluate(() => globalThis.SN_MSG.MSG);
-      const dalBlog = (msg) => app.evaluate(async ({ BrowserWindow }, m) => {
+      // Da un sito il salvataggio di un link vuole un clic vero e recente, uno per salvataggio (#1822), come la voce del menu.
+      const dalBlog = async (msg) => { await blog.locator('h1').click(); return app.evaluate(async ({ BrowserWindow }, m) => {
         const tab = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url || '').includes('blog.test'));
         return tab.view.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: `chrome.runtime.sendMessage(${JSON.stringify(m)})` }]);
-      }, msg);
+      }, msg); };
       expect((await dalBlog({ type: M.SAVE_LINK, url: `http://regola.test:${siti.porta}/link`, title: 'Link' })).ok).toBe(true);
       // Il controllo: un link a un sito senza regola, salvato allo stesso modo, la sua icona la chiede.
       expect((await dalBlog({ type: M.SAVE_LINK, url: `http://negozio.test:${siti.porta}/link`, title: 'Negozio' })).ok).toBe(true);
@@ -332,7 +359,7 @@ test.describe('dal proxy', () => {
       expect(fuori, 'niente del sito con la regola esce dalla connessione vera').toEqual([]);
       const salvate = await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => /regola\.test/.test(p.url)));
       expect(salvate.map((p) => p.favicon)).toEqual(['', '']);
-      expect(salvate.find((p) => p.id === 'di-prima').iconaMancante, 'tolta la regola, la voce si completa ancora').toBeUndefined();
+      expect(salvate.find((p) => p.id === 'di-prima').iconaAssente, 'tolta la regola, la voce si completa ancora').toBeUndefined();
     } finally {
       await socks.close();
       await siti.close();

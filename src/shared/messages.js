@@ -385,6 +385,8 @@
     DOWNLOAD_RESUME: 'download_resume',
     // #1287 — rifà uno scaricamento fallito nella stessa voce. { id } → { ok, items } | { ok:false, error, items }
     DOWNLOAD_RIPROVA: 'download_riprova',
+    // «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione del file. { id } → { ok, items } | { ok:false, error, items }
+    DOWNLOAD_RISCARICA: 'download_riscarica',
     // #588.8 — fa partire il trascinamento di sistema del file scaricato dalla superficie che lo chiede. { id } → { ok }
     DOWNLOAD_TRASCINA: 'download_trascina',
     // #1287 — la risposta della finestra in incognito che si chiude con scaricamenti in corso: solo dalla sua barra.
@@ -535,8 +537,6 @@
     // main inoltra alla shell, che clicca il bottone reale e riusa il comportamento esistente.
     SHELL_ACTION: 'shell_action',                   // { command }
     REPLACE_MISSPELLING: 'replace_misspelling',     // { suggestion }
-    // main → frame cliccato, a ogni tasto destro: il browser vede un campo anche dentro un blocco sigillato (#471).
-    CAMPO_SOTTO_IL_CLIC: 'campo_sotto_il_clic',     // { scrivibile }
 
     // «Vetro smerigliato» della tab attiva: il content script campiona il colore dominante in
     // cima al viewport, il main lo mette sullo snapshot e la shell tinge la tab attiva.
@@ -581,7 +581,8 @@
     PERMESSI_SITI_CAMBIATI: 'permessi_siti_cambiati', // main → pagine di Filo: le risposte ricordate sono cambiate, da qualunque strada
 
     // §2.1 — segnali di attività della tab riportati dal content script, per la
-    // decisione di auto-archiviazione. Throttled. { lastInteractionAt?, scrollPct?, mediaPct?, formDirty?, impronte? }
+    // decisione di auto-archiviazione. Throttled. { scrollPct?, mediaPct?, formDirty?, impronte? } L'ultima interazione
+    // non passa da qui: la dice il gesto vero dei preload (src/preload/presenza.js).
     TAB_ACTIVITY: 'tab_activity',
     // Main → ogni frame: «rimanda adesso se hai testo da inviare» (la pulizia sta
     // per decidere, #824). { impronte: del documento di prima } → TAB_ACTIVITY con formDirty.
@@ -1117,10 +1118,10 @@
     FILO_MEMORY_VIEW: 'filo_memory_view',
     // Toglie UNA riga: { modulo, riga } oppure { lezione: { ts, text }, fonti? } (`fonti` ritrova la riga in cui la
     // lezione è già stata riordinata). La riga resta nascosta nel quaderno (#872).
-    // Solo pagine filo://. Risposta: { ok, tolta } (false: non c'era più).
+    // Solo pagine filo://. Risposta: { ok, tolta, id, ids? (la lezione: tutte le sue nascoste), giaTolta? }.
     FILO_MEMORY_FORGET: 'filo_memory_forget',
-    // main → home: lezioni che Filo si è scritto da solo dopo un turno (#592.5). { chat, voci } (voci d'archivio
-    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta con la loro ×.
+    // main → home: lezioni che Filo si è scritto da solo (#592.5). { chat, turno, voci } (voci d'archivio
+    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta delle ore `turno` con la loro ×.
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
@@ -1128,7 +1129,8 @@
     FILO_QUADERNO: 'filo_quaderno',
     // La correzione di una riga: { via: { modulo, riga } | { lezione }, testo }. Risposta: { ok, corretta } o { ok:false, error }.
     FILO_MEMORY_EDIT: 'filo_memory_edit',
-    // Una riga nascosta torna in memoria: { id }. Risposta: { ok, rimessa }.
+    // Una riga nascosta torna in memoria: { id, da?, lezione? }. Risposta: { ok, rimessa, perSempre? } (`perSempre`: la
+    // lezione era stata cancellata per sempre dal quaderno).
     FILO_MEMORY_RESTORE: 'filo_memory_restore',
     // Una riga nascosta si cancella per sempre: { id }. Risposta: { ok, cancellata }.
     FILO_MEMORY_FOREVER: 'filo_memory_forever',

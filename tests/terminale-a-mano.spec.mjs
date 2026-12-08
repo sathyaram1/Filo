@@ -79,7 +79,10 @@ test('una cancellazione incollata conta come scritta da altri: chiede la parola 
   await expect(input).toHaveValue(comando);
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'una riga incollata che cancella vuole la parola, non basta un OK').toBe(true);
+  const domanda = await confirmState(page);
+  expect(domanda.hasInput, 'una riga incollata che cancella vuole la parola, non basta un OK').toBe(true);
+  expect(domanda.text, 'la domanda non dice «hai scritto» a chi ha incollato (#892.3)').toMatch(/^Il comando da lanciare nel terminale/);
+  expect(domanda.text).toContain('incollato o trascinato, non scritto tu');
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(comando);
 

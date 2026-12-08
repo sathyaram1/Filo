@@ -39,7 +39,7 @@ const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAI
 function conIContiFatti(action, messages, text) {
   const Calc = globalThis.SN_CALC;
   if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
-  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.stimatiIn(messages) });
+  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.tassiStimatiIn(messages) });
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
@@ -603,9 +603,9 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
-  // `cambiStimati`: il riquadro risolve i marker da sé mentre il testo scorre, e la nota sui cambi di riserva la
-  // deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.stimatiIn(messages) });
+  // `cambiStimati` (i tassi di riserva letti): il riquadro risolve i marker da sé mentre il testo scorre, e la nota
+  // sulla stima la deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.tassiStimatiIn(messages) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
@@ -872,6 +872,12 @@ Compattazione.imposta({
   },
   applicaMemoria: async (testo, fonti) => {
     const w = await FiloMem.scriviLezione(testo, fonti);
+    // Una memoria scritta dal riassunto si annuncia in chat come quelle del creatore di lezioni, con la sua × (#1835.1):
+    // sotto la risposta al messaggio che il riassunto indica in `annuncio` ({ chat, ts }).
+    const dove = fonti && fonti.annuncio;
+    if (w.scritta && w.riga && dove && typeof dove.chat === 'string' && dove.chat && typeof dove.ts === 'string') {
+      require('./archivioChat').annunciaLezioniImparate({ chat: dove.chat, righe: [w.riga], dopo: dove.ts }).catch(() => {});
+    }
     if (w.scritta && await FiloMem.lessonsBufferShouldCompact()) maybeRunCompactor().catch(() => {});
     return w;
   },

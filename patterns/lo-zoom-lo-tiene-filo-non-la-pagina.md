@@ -81,7 +81,12 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   scrive lo zoom dal main con `wc.setZoomLevel`, nemmeno per la scheda
   duplicata o riaperta (anche lei passa da `filo:zoom-ricordato`): su un
   documento senza zoom temporaneo cambia la memoria di Chromium e muove tutte
-  le schede del sito.
+  le schede del sito. Il livello salvato con una scheda riaperta o duplicata
+  vale solo per un sito che la memoria non conosce, per esempio dopo aver
+  riaperto Filo (`livelloDaRimettere`): se no la scheda resta diversa dalle
+  sorelle e ci salta al primo collegamento (#2815.3). Lo stesso sito in due
+  finestre normali segue lo zoom in tutte e due (prova in
+  `tests/zoom-per-sito.spec.mjs`).
 - **Il campo della percentuale** vale i tasti battuti dopo un clic vero nel
   campo, mai il `value` che ha nel documento: il sito lo scrive anche col
   comando di inserimento testo del browser, che conta come battuto. Si applica

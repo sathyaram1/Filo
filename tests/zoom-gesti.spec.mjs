@@ -83,6 +83,10 @@ test('Preferenze → Avanzate: la durata cambiata vale subito anche per la sched
   const prefs = await openTab('filo://preferences/preferences.html#sec-zoom-pagina');
   const durata = prefs.locator('#zoomRiquadroDurata');
   await expect(durata).toHaveValue('2000');
+  await expect(durata).toHaveAttribute('min', '500');
+  await expect(durata).toHaveAttribute('max', '10000');
+  await expect(prefs.locator('label[for="zoomRiquadroDurata"]')).toContainText('(millisecondi, da 500 a 10.000)');
+  await prefs.locator('#sec-zoom-pagina').screenshot({ path: 'tests/.shots/zoom-riquadro-preferenze.png' });
   await durata.fill('7000');
   await durata.dispatchEvent('change');
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).zoomPagina), { timeout: 5000 })
@@ -198,6 +202,32 @@ test('Editor: la modalità rotella scala il foglio, e chat, tasto destro e Ctrl+
   expect(await statoLetto(app)).toMatch(/Scheda davanti: 100%/);
 });
 
+test('Editor: cinque scatti di Ctrl+rotella in giù sul foglio danno gli stessi valori di cinque Ctrl-', async ({ openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForTimeout(1500);
+  const foglio = () => page.evaluate(() => document.getElementById('doc').style.zoom);
+  const tasti = [];
+  for (let i = 0; i < 5; i++) {
+    const prima = await foglio();
+    await page.keyboard.press('Control+Minus');
+    await expect.poll(foglio).not.toBe(prima);
+    tasti.push(await foglio());
+  }
+  await page.keyboard.press('Control+0');
+  await expect.poll(foglio).toBe('');
+  await page.waitForTimeout(1200);
+  const r = await page.locator('#doc').boundingBox();
+  const rotella = [];
+  for (let i = 0; i < 5; i++) {
+    const prima = await foglio();
+    await ctrlRotella(page, r.x + 50, r.y + 50, 100, () => expect.poll(foglio).not.toBe(prima));
+    rotella.push(await foglio());
+  }
+  expect(tasti).toEqual(['0.9', '0.8', '0.7', '0.6', '0.5']);
+  expect(rotella).toEqual(tasti);
+});
+
 // ── #1285 ──────────────────────────────────────────────────────────────────
 
 const MAPPA = `<!doctype html><html><head><meta charset="utf-8"><title>mappa</title>
@@ -227,7 +257,34 @@ test('D65: Ctrl+rotella sopra una mappa va alla mappa, fuori zooma la pagina; Ct
   expect(await page.evaluate(() => window.__mappa)).toBe(1);
 });
 
-const SPEGNE_PRESSIONI = `<!doctype html><html><head><meta charset="utf-8"><title>lavagna</title>
+// Il caso più comune di mappa: incorporata in un riquadro da un altro sito, che annulla il gesto lì dentro (#1720.1).
+const MAPPA_DI_UN_ALTRO_SITO = `<!doctype html><html><head><meta charset="utf-8"><title>mappa</title>
+<style>html,body{margin:0;height:100%}#mappa{position:absolute;left:0;top:0;width:300px;height:300px;background:#cde}</style></head>
+<body><div id="mappa"></div>
+<script>document.getElementById('mappa').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();parent.postMessage('mappa','*');},{passive:false});</script>
+</body></html>`;
+
+test('D65: Ctrl+rotella sopra una mappa incorporata da un altro sito va alla mappa, fuori zooma la pagina', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html(MAPPA_DI_UN_ALTRO_SITO, { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>con mappa</title>
+<style>html,body{margin:0;height:100%}iframe{position:absolute;left:0;top:0;width:500px;height:500px;border:0}</style></head>
+<body><iframe src="${dentro}"></iframe><p style="position:absolute;left:600px;top:300px">fuori</p>
+<script>window.__mappa=0;addEventListener('message',e=>{if(e.data==='mappa')window.__mappa++;});</script></body></html>`);
+  await page.waitForTimeout(1200);
+  await ctrlRotella(page, 150, 150, -100);
+  await expect.poll(() => page.evaluate(() => window.__mappa)).toBe(1);
+  await page.waitForTimeout(700);
+  expect(await percentuale(app, page)).toBe(100);
+  await expect(badge(page)).toHaveCount(0);
+
+  await page.waitForTimeout(800);
+  await ctrlRotella(page, 400, 400, -100, () => expect.poll(() => percentuale(app, page)).toBe(110));
+  await page.waitForTimeout(800);
+  await ctrlRotella(page, 700, 400, -100, () => expect.poll(() => percentuale(app, page)).toBe(120));
+  expect(await page.evaluate(() => window.__mappa)).toBe(1);
+});
+
+const SPEGNE_PRESSIONI =`<!doctype html><html><head><meta charset="utf-8"><title>lavagna</title>
 <style>html,body{margin:0;height:100%}</style></head>
 <body><canvas width="600" height="500"></canvas><a id="link" href="/altrove" style="position:absolute;left:650px;top:100px">un link</a>
 <script>for (const t of ['pointerdown','pointerup']) addEventListener(t, e => e.preventDefault(), true);

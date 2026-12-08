@@ -54,16 +54,22 @@ function indirizzoDi(percorso) {
 }
 
 // Il titolo della scheda di un file (#1905.14): quello della pagina, o il nome del file quando la pagina non ne ha uno
-// suo (un .txt, un HTML senza <title>), dove Chromium dà niente o l'indirizzo.
+// suo (un .txt, un HTML senza <title>), dove Chromium dà niente o l'indirizzo, anche codificato a metà («Fattura
+// %2312.txt», #2886.2). Anche il titolo d'attesa di una scheda rimandata (tabs.js, titoloInAttesa) passa di qui.
 function titoloDelFile(titolo, url) {
   const t = String(titolo || '').trim();
   const p = percorsoDi(url);
   const nome = p ? path.basename(p) : '';
   if (!nome) return t;
   const barre = (s) => s.replace(/\\/g, '/');
+  const pieno = (s) => { try { return decodeURIComponent(s); } catch (_) { return s; } };
   let decodificato = String(url || '');
   try { decodificato = decodeURI(decodificato); } catch (_) {}
-  const indirizzo = !t || /^file:/i.test(t) || t === decodificato || (/[\\/]/.test(t) && barre(t).endsWith(`/${barre(nome)}`));
+  // L'ultimo pezzo dell'indirizzo a ogni grado di decodifica: Chromium ne mostra uno qualunque.
+  const coda = String(url || '').split('/').pop();
+  const forme = [...new Set([nome, coda, pieno(coda), (() => { try { return decodeURI(coda); } catch (_) { return coda; } })()])].filter(Boolean);
+  const indirizzo = !t || /^file:/i.test(t) || t === decodificato
+    || [t, pieno(t)].some((x) => forme.includes(x) || (/[\\/]/.test(x) && forme.some((f) => barre(x).endsWith(`/${barre(f)}`))));
   return indirizzo ? nome : t;
 }
 

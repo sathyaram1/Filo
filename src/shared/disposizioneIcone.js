@@ -63,7 +63,7 @@
     undo: v('Annulla', 'undo', 'z', 'annullare', ['annulla']),
     redo: v('Rifai', 'redo', 'y', 'rifare', ['rifai']),
     hide: v('Nascondi', 'eyeOff', 'h', 'nascondere', ['nascondi', 'ripiega', 'chiudi lo', 'chiudi le']),
-    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'riapri la chat', 'guarda', 'vedi']),
+    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'guarda', 'vedi']),
     remove: v('Togli', 'remove', 't', 'togliere', ['togli', 'rimuovi', 'non tenerla', 'non tenerlo', 'scollega', 'non scaricare',
       'non rispondere']),
     delete: v('Elimina', 'trash', 'x', 'eliminare', ['elimina', 'cancella', 'dimentica', 'svuota']),

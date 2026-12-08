@@ -155,6 +155,8 @@ const dopoIlSi = new Map(); // wcId|ftn → { id, t }
 const DOPO_IL_SI_MS = 2 * 60 * 1000;
 
 function proponi(c, nome, segno) {
+  // Il «No» può arrivare mentre il modello guardava un altro riquadro dello stesso servizio (#760.1).
+  if (rifiutate.has(`${c.servizio}|${c.ospite}`)) return;
   const token = crypto.randomUUID();
   let url = '';
   let origin = '';
@@ -352,6 +354,18 @@ function ritira(wc, token) {
   try { wc.mainFrame.send('filo:broadcast', { type: MSG().RIQUADRO_COOKIE_RITIRA, token }); } catch (_) {}
 }
 
+// Una risposta sul servizio vale per ogni proposta che chiede la stessa cosa, anche nelle altre schede (#760.1).
+function ritiraProposte(chiede) {
+  const via = [...proposte].filter(([, p]) => chiede(p));
+  for (const [token, p] of via) {
+    proposte.delete(token);
+    let w = null;
+    try { w = require('electron').webContents.fromId(p.wcId); } catch (_) {}
+    if (w && !w.isDestroyed()) ritira(w, token);
+  }
+  return via.map(([, p]) => p);
+}
+
 // Il tasto destro sul riquadro: riattiva o toglie i cookie del suo servizio, e il riquadro si ricarica.
 async function cambia(msg, sender) {
   const c = contesto(sender);
@@ -359,15 +373,7 @@ async function cambia(msg, sender) {
   const attiva = !!(msg && msg.attiva);
   if (attiva && !riattivati.has(c.servizio) && !rifiutati(c)) return { ok: false };
   await scrivi(c.servizio, attiva);
-  let ritirate = 0;
-  for (const [token, p] of [...proposte]) {
-    if (p.servizio !== c.servizio) continue;
-    proposte.delete(token);
-    ritirate++;
-    let w = null;
-    try { w = require('electron').webContents.fromId(p.wcId); } catch (_) {}
-    if (w && !w.isDestroyed()) ritira(w, token);
-  }
+  const ritirate = ritiraProposte((p) => p.servizio === c.servizio).length;
   // Il tasto destro sul riquadro risponde alla proposta che c'era, come il suo «Sì» o il suo «No».
   if (ritirate) contaProposta(attiva ? 'accettata' : 'rifiutata');
   await ricarica(c.wc.id, c.figlio.frameTreeNodeId, segnoDi(msg));
@@ -386,21 +392,17 @@ async function risposta(msg, sender) {
   if (!(msg && msg.si === true)) {
     tieni(rifiutate, `${p.servizio}|${p.ospite}`);
     contaProposta('rifiutata');
+    // Il no vale per il servizio su quel sito: le altre proposte lì chiedevano la stessa cosa.
+    ritiraProposte((q) => q.servizio === p.servizio && q.ospite === p.ospite);
     return { ok: true };
   }
   conta(p.id, 'accettata');
   contaProposta('accettata');
   await scrivi(p.servizio, true);
   // Gli altri riquadri dello stesso servizio erano rotti per la stessa ragione: si ricaricano anche loro.
-  const fratelli = [...proposte].filter(([, q]) => q.servizio === p.servizio);
-  for (const [altro, q] of fratelli) {
-    proposte.delete(altro);
-    let w = null;
-    try { w = require('electron').webContents.fromId(q.wcId); } catch (_) {}
-    if (w && !w.isDestroyed()) ritira(w, altro);
-  }
+  const fratelli = ritiraProposte((q) => q.servizio === p.servizio);
   let ricaricato = false;
-  for (const q of [p, ...fratelli.map(([, x]) => x)]) {
+  for (const q of [p, ...fratelli]) {
     // Segnato prima del ricaricamento: il riquadro si può raccontare prima che la chiamata torni.
     const k = `${q.wcId}|${q.ftn}`;
     dopoIlSi.set(k, { id: q.id, t: Date.now() });

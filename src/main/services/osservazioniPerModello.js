@@ -16,6 +16,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
+const { noteDellaVoce } = require('./schermo');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
@@ -758,23 +759,17 @@ function fileReadsForPrompt(actions) {
     const id = E.perCanaleSistema(out.fileRead);
     const campi = { Titolo: out.title || '(senza titolo)' };
     const lettura = conTenuti(out, pezzo.testo);
-    const seguito = (da) => `file(leggi_editor) col fileId ${id} e da: ${da}`;
-    if (lettura.fuori) {
-      blocks.push(`[File dell'Editor ${id} letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
-        + 'del modello. Il testo non lo hai davanti: non inventarlo. Non rileggerlo in questo turno; sotto la tua risposta Filo '
-        + `dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi con ${seguito(pezzo.da)}.]\n`
-        + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi }));
+    const righe = globalThis.SN_EDITOR_SUMMARY.righePezzo({
+      soggetto: `File dell'Editor ${id}`, cosa: 'file', chiamata: `file(leggi_editor) col fileId ${id}`,
+      da: pezzo.da, totale: pezzo.totale, letti: lettura.testo.length, fuori: lettura.fuori, parziale: lettura.parziale,
+    });
+    if (righe.fuori || righe.finito) {
+      blocks.push(`${righe.fuori || righe.finito}\n${E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi })}`);
       continue;
     }
-    const fino = pezzo.da + lettura.testo.length;
-    const intero = pezzo.da === 0 && fino >= pezzo.totale;
-    blocks.push(`[${intero ? 'Contenuto completo' : `Caratteri da ${pezzo.da} a ${fino} su ${pezzo.totale}`} del file ${id}]\n`
-      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' })
-      + (lettura.parziale ? `\n[Letto fino al carattere ${fino} su ${pezzo.totale}: il resto non stava nella memoria del modello `
-        + 'insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in '
-        + `questo turno: se l'utente lo chiede, il seguito si legge con ${seguito(fino)}.]`
-        : fino < pezzo.totale ? `\n[Il file continua oltre quello che Filo legge in una volta: il seguito con ${seguito(fino)}. `
-          + 'Sotto la tua risposta Filo dice all\'utente quanto hai letto.]' : ''));
+    const intervallo = righe.intervallo ? righe.intervallo[0].toUpperCase() + righe.intervallo.slice(1) : 'Contenuto completo';
+    blocks.push(`[${intervallo} del file ${id}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
+      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' }));
   }
   return blocks.join('\n\n').trim();
 }
@@ -801,9 +796,6 @@ function conTenuti(out, testo) {
 // bastava, perché quella riga la sapeva scrivere anche il documento.
 function documentReadsForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
-  // Il tetto lo dichiara il modulo che tronca: una seconda copia qui si sfaserebbe subito.
-  let cap = 0;
-  try { cap = require('./documentRead').MAX_TEXT_CHARS; } catch (_) {}
   const blocks = [];
   for (const a of actions) {
     if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_DOCUMENTO') continue;
@@ -868,20 +860,22 @@ function documentReadsForPrompt(actions) {
     // aver dato chi gliel'ha mandato: passa dalla rete del canale di sistema.
     // #1596.1 — più documenti nello stesso turno si accorciano insieme alle pagine per stare nella finestra del modello.
     const lettura = conTenuti(out, out.text);
-    const rileggi = `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`;
-    if (lettura.fuori) {
-      blocks.push(`[Documento "${etichetta}" letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
-        + 'del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerlo in questo turno; '
-        + `sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi da solo con ${rileggi}.]`);
+    // #2885 — un esito di prima, col tetto vecchio, non porta `totale`: dice solo che è troncato.
+    const totale = Number(out.totale) > 0 ? Number(out.totale) : 0;
+    const righe = globalThis.SN_EDITOR_SUMMARY.righePezzo({
+      soggetto: `Documento "${etichetta}"`, cosa: 'documento',
+      chiamata: `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`,
+      da: totale ? Number(out.da) || 0 : 0, totale, letti: lettura.testo.length, fuori: lettura.fuori, parziale: lettura.parziale,
+    });
+    if (righe.fuori || righe.finito) {
+      blocks.push(righe.fuori || righe.finito);
       continue;
     }
+    if (righe.intervallo) meta.push(righe.intervallo);
     blocks.push(
-      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
-      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo, conIntestazione: true })
-      + (lettura.parziale ? `\n[Letto fino al carattere ${lettura.testo.length}: il resto non stava nella memoria del modello insieme `
-        + 'alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in questo '
-        + `turno: se l'utente lo chiede, lo rileggi da solo con ${rileggi}.]` : '')
-      + (out.truncated && !lettura.parziale ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
+      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
+      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo || '(vuoto)', conIntestazione: true })
+      + (!righe.avviso && !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
     );
   }
   return blocks.join('\n\n').trim();
@@ -932,14 +926,13 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 // La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
 // solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
 function avvisoCopiaScaricata(out) {
+  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
+    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
+  if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
   const scheda = out.schedaNonRisponde
-    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n'
-    : out.schedaInParte ? '[Della scheda aperta Filo ha solo la prima parte, perché è troppo grande per leggerla tutta: la parte '
-      + 'letta non contiene testo, ma la pagina continua oltre.]\n'
-      : '';
-  return `${scheda}[Il testo qui sopra non viene dalla scheda aperta dell'utente: è stato scaricato a parte, senza il suo accesso, `
-    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati. '
-    + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
+    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n' : '';
+  return `${scheda}${copia} Se il dato non c'è, dillo all'utente invece di concludere che la pagina non lo contiene.]`;
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
@@ -1071,12 +1064,11 @@ function pageReadsForPrompt(actions) {
     }
     const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
     const lettura = conTenuti(out, out.testo);
+    const ripartizione = (p) => globalThis.SN_FILO_CONTESTO.avvisoRipartizione({
+      soggetto: 'Pagina web', femminile: true, rileggi: (n) => `web(leggi) con lo stesso url${n > 0 ? ` e da: ${n}` : ''}`, totale, ...p,
+    });
     if (lettura.fuori) {
-      blocks.push('[Pagina web letta ma lasciata fuori: con le altre letture di questo turno non stava nella memoria del modello. '
-        + 'Restano titolo e indirizzo, il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerla in '
-        + 'questo turno; sotto la tua risposta Filo dice all\'utente quali pagine ha lasciato fuori, e se lui lo chiede la rileggi con '
-        + `web(leggi) e lo stesso url${da > 0 ? `, da: ${da}` : ''}.]\n`
-        + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true }));
+      blocks.push(`${ripartizione({ da, fuori: true })}\n${E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true })}`);
       continue;
     }
     const { parziale, testo } = lettura;
@@ -1093,9 +1085,7 @@ function pageReadsForPrompt(actions) {
         max: PageRead.MAX_TEXT_CHARS + 4000,
       });
     if (parziale) {
-      blocco += `\n[Letto fino al carattere ${finoQui} su ${totale}: il resto non stava nella memoria del modello insieme alle altre `
-        + 'letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerla in questo turno: se '
-        + `l'utente lo chiede, il seguito si legge con web(leggi), lo stesso url e da: ${finoQui}.]`;
+      blocco += `\n${ripartizione({ fino: finoQui })}`;
     } else if (out.troncata) {
       blocco += `\n[Letto fino al carattere ${fino} su ${totale}: la pagina continua. Se il dato che cerchi non è qui sopra, `
         + `richiama web(leggi) con lo stesso url e da: ${fino}.]`;
@@ -1145,9 +1135,7 @@ function vediSchermoPerModello(action, res) {
   const o = (res && res.output) || {};
   const finestre = (l) => E.imbusta({
     tipo: 'FINESTRE_APERTE',
-    testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}`
-      + (v && v.filo ? (v.attiva ? ' (di Filo, quella che l\'utente ha davanti)' : v.dietro ? ' (di Filo, scheda dietro)' : ' (di Filo)') : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
-      + (v && v.davanti ? ' (in primo piano subito dietro Filo: è «questa finestra» dell\'utente)' : '')).join('\n') || '(nessuna)',
+    testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}${noteDellaVoce(v)}`).join('\n') || '(nessuna)',
     conIntestazione: true,
   });
   const nota = o.nota ? `\n${E.perCanaleSistema(o.nota)}` : '';
@@ -1793,8 +1781,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // La descrizione «a cosa fatta», non quella del popup: un «vuole» dopo «Eseguita» faceva
     // credere al modello che fosse ancora da fare.
     let done = '';
-    try { done = descriviPerModello(action, { fatto: true }); } catch (_) {}
+    // #2887.1 — l'app che una mossa a griglia piena ha mandato nel «+»: senza il suo nome Filo non lo può dire.
+    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu)
+      ? res.output.finiteNelPiu.map((x) => String((x && x.nome) || '').trim()).filter(Boolean) : [];
+    try { done = descriviPerModello(nelPiu.length ? { ...action, _nelPiu: nelPiu } : action, { fatto: true }); } catch (_) {}
     done = String(done || describe()).replace(/\.+\s*$/, '');
+    if (nelPiu.length) return `Eseguita: ${done}. Diglielo nella risposta: senza, un'app che non vede più gli sembrerebbe sparita.`;
     // #949 — un cambio fatto da Filo dice cosa ha cambiato e come si torna indietro.
     if (type === 'IMPOSTA_PREFERENZA' || type === 'IMPOSTA_ESTETICA') {
       const costo = res.output && typeof res.output.costoModello === 'string' && res.output.costoModello

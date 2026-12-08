@@ -313,6 +313,8 @@
     stdinInput.type = 'text';
     stdinInput.className = 'dash-term-stdin';
     stdinInput.placeholder = 'Invio testo al comando…';
+    // Compare solo se la shell scarta il testo che il comando non legge (#892.3): nascosta, tiene fermo lo Stop.
+    stdinInput.style.visibility = 'hidden';
     const stopBtn = document.createElement('button');
     stopBtn.type = 'button';
     stopBtn.className = 'dash-term-stop';
@@ -426,10 +428,15 @@
       chat: chatDelComando,
       gettone: permesso.gettone,
       daFuori,
+      onStart: ({ testoAlComando }) => { if (testoAlComando) stdinInput.style.visibility = ''; },
       onData: ({ chunk, stream }) => appendOut(chunk, stream === 'stderr'),
-      onExit: ({ code, cwd }) => {
+      onExit: ({ code, cwd, avanzi }) => {
         if (cwd) setCwd(cwd);
-        finish(code === 0 ? null : `(uscita con codice ${code})`);
+        // Il testo mandato che il comando non ha letto la shell lo scarta (#892.3): lo si dice, non sparisce muto.
+        const scartate = avanzi > 0
+          ? `(il comando non ha letto ${avanzi === 1 ? '1 riga che gli hai mandato: scartata' : `${avanzi} righe che gli hai mandato: scartate`})`
+          : '';
+        finish([code === 0 ? '' : `(uscita con codice ${code})`, scartate].filter(Boolean).join(' ') || null);
         if (code !== 0) proponiVirgolette({ command, cwd: cwdDelComando, shell: shellDelComando, out, chat: chatDelComando, daFuori });
       },
       onError: ({ message }) => {

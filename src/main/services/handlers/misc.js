@@ -344,6 +344,7 @@ module.exports = function register(on, ctx) {
           askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
             // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
             if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
+            else entry.cartellaScelta(d);
             return d;
           }) : null));
           askTimer = setTimeout(ensureDest, ASK_AFTER_MS);
@@ -363,6 +364,8 @@ module.exports = function register(on, ctx) {
 
     // Mai arrivati agli header: nessuna voce aperta, nessun file da ripulire.
     if (!entry) return { ok: false, error: downloadError?.message || 'download fallito' };
+    entry.trasferito();
+    const esito = (r) => ({ ...r, annunciato: entry.annunciato() });
 
     // Se il trasferimento è fallito NON chiediamo dove salvare: sarebbe un
     // dialogo per un file che non c'è. Se invece era già aperto lo si aspetta
@@ -374,10 +377,10 @@ module.exports = function register(on, ctx) {
     const cancelled = entry.cancelled() || !!(dest && dest.cancelled);
 
     if (cancelled) { await dropPart(); return { ok: false, cancelled: true }; }
-    if (downloadError) { entry.fail(); await dropPart(); return { ok: false, error: downloadError.message || 'download fallito' }; }
+    if (downloadError) { entry.fail(); await dropPart(); return esito({ ok: false, error: downloadError.message || 'download fallito' }); }
     if (!dest || dest.error || !dest.filePath) {
       entry.fail(); await dropPart();
-      return { ok: false, error: (dest && dest.error) || 'destinazione non disponibile' };
+      return esito({ ok: false, error: (dest && dest.error) || 'destinazione non disponibile' });
     }
     // Conta il nome scelto nel dialogo: un nome da programma scritto lì chiede anche lui, e un sì già dato vale.
     if (!(await entry.permesso(path.basename(dest.filePath)))) { await dropPart(); return { ok: false, cancelled: true }; }
@@ -386,10 +389,10 @@ module.exports = function register(on, ctx) {
       await moveInto(result.partPath, dest.filePath);
     } catch (e) {
       entry.fail(); await dropPart();
-      return { ok: false, error: e?.message || 'scrittura fallita' };
+      return esito({ ok: false, error: e?.message || 'scrittura fallita' });
     }
     await entry.done(dest.filePath);
-    return { ok: true, path: dest.filePath, filename: path.basename(dest.filePath) };
+    return esito({ ok: true, path: dest.filePath, filename: path.basename(dest.filePath) });
   };
 
   on(MSG.DOWNLOAD_IMAGE, handleDownload);
@@ -562,6 +565,7 @@ module.exports = function register(on, ctx) {
   on(MSG.DOWNLOAD_PAUSE, internalOnly(contata('pausa', async (msg, s) => DL().pause(msg.id, ambito(s)))));
   on(MSG.DOWNLOAD_RESUME, internalOnly(contata('riprendi', async (msg, s) => DL().resume(msg.id, ambito(s)))));
   on(MSG.DOWNLOAD_RIPROVA, internalOnly(async (msg, s) => DL().riprova(msg.id, ambito(s))));
+  on(MSG.DOWNLOAD_RISCARICA, internalOnly(async (msg, s) => DL().riscarica(msg.id, ambito(s))));
   on(MSG.DOWNLOAD_TRASCINA, internalOnly(async (msg, s) => {
     if (!s || !s.wc || s.wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     return DL().trascina(s.wc, msg.id, ambito(s));

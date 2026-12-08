@@ -628,6 +628,8 @@ module.exports = function register(on, ctx) {
       return {
         ok: true, modelRegistry: d.modelRegistry || {}, models: d.models || {},
         providerSort: d.providerSort || '',
+        // La lista e i suoi tipi: le Opzioni chiedono a SN_CONST.ownKeyFreedProviders se l'interruttore della chiave propria toglie qualcuno.
+        excludedProviders: d.excludedProviders || [], excludedProviderReasons: d.excludedProviderReasons || [],
         contestoFilo: d.contestoFilo || {}, contestoFiloDiSerie: FC ? { ...FC.TETTI_DI_SERIE } : {},
         lunghezzaRisposte: d.lunghezzaRisposte || {},
         lunghezzaRisposteDiSerie: globalThis.SN_LUNGHEZZA_RISPOSTE ? { ...globalThis.SN_LUNGHEZZA_RISPOSTE.DI_SERIE } : {},

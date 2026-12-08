@@ -21,16 +21,17 @@
   // trentina, cento è fuori da qualunque caso vero.
   const MAX_SIGLE = 100;
 
-  // Ultima spiaggia se la fetch fallisce e non c'è cache: valori solo indicativi.
+  // Ultima spiaggia se la fetch fallisce e non c'è cache: valori solo indicativi. Mai tondi: chi mette la nota
+  // sulla stima riconosce un cambio dal tasso dentro il conto, e «150 € diviso 4» non deve sembrare ISK o ILS.
   const FALLBACK = {
     base: 'EUR',
     date: '2026-01-01',
     rates: {
-      USD: 1.08, GBP: 0.85, CHF: 0.94, JPY: 165, CNY: 7.8, CAD: 1.47, AUD: 1.65,
-      SEK: 11.2, NOK: 11.5, DKK: 7.46, INR: 92, BRL: 5.9, MXN: 19.5, TRY: 41,
-      PLN: 4.3, HUF: 395, CZK: 25.2, RON: 4.97, BGN: 1.96, ISK: 150, KRW: 1480,
-      ZAR: 19.8, THB: 37, IDR: 17200, ILS: 4.0, MYR: 4.9, NZD: 1.8, PHP: 62,
-      SGD: 1.45, HKD: 8.4,
+      USD: 1.0815, GBP: 0.8492, CHF: 0.9415, JPY: 164.7, CNY: 7.8315, CAD: 1.4715, AUD: 1.6485,
+      SEK: 11.23, NOK: 11.48, DKK: 7.4605, INR: 92.4, BRL: 5.9135, MXN: 19.47, TRY: 41.3,
+      PLN: 4.2815, HUF: 394.6, CZK: 25.17, RON: 4.9715, BGN: 1.9558, ISK: 149.7, KRW: 1479.5,
+      ZAR: 19.83, THB: 36.94, IDR: 17215.5, ILS: 4.0215, MYR: 4.9115, NZD: 1.8035, PHP: 62.35,
+      SGD: 1.4515, HKD: 8.4215,
     },
     stale: true,
   };
@@ -139,29 +140,38 @@
     if (!data.stale) return `Cambi attuali${date ? ` al ${date}` : ''}: ${elenco}`;
     // Cambi di riserva (#1260): non sono «attuali», e chi converte con questi lo deve dire.
     return `${INIZIO_STIMATI}${date ? `, fermi al ${date}` : ''} (la fonte dei cambi non risponde): ${elenco} `
-      + 'Una conversione fatta con questi è una stima: scrivilo accanto al risultato («circa, cambio non aggiornato»).';
+      + `Una conversione fatta con questi è una stima: scrivilo accanto al risultato («circa, ${global.SN_CALC.FRASE_CAMBIO}»).`;
   }
 
-  // L'inizio della riga dei cambi di riserva: chi risolve i marker lo cerca nelle istruzioni che il modello
-  // ha letto davvero, così la nota «cambio non aggiornato» segue i cambi usati, anche in una domanda dopo.
+  // L'inizio della riga dei cambi di riserva: chi risolve i marker la cerca nelle istruzioni che il modello ha letto
+  // davvero e ne prende i tassi, così la nota sulla stima va ai conti che li usano, anche in una domanda dopo.
   const INIZIO_STIMATI = 'Cambi NON aggiornati, solo indicativi';
-  function stimatiIn(cosa) {
-    if (typeof cosa === 'string') return cosa.includes(INIZIO_STIMATI);
-    if (!Array.isArray(cosa)) return false;
-    return cosa.some((m) => {
-      const c = m && m.content;
-      if (typeof c === 'string') return c.includes(INIZIO_STIMATI);
-      return Array.isArray(c) && c.some((p) => p && typeof p.text === 'string' && p.text.includes(INIZIO_STIMATI));
-    });
+  const RIGA_STIMATI_RE = new RegExp(`${INIZIO_STIMATI}[^\\n]*?1 EUR = ([^\\n]*?)\\.(?: |$)`, 'g');
+  const TASSO_RE = /(\d+(?:\.\d+)?) [A-Z]{3}\b/g;
+  function tassiStimatiIn(cosa) {
+    const testi = typeof cosa === 'string' ? [cosa]
+      : (Array.isArray(cosa) ? cosa : []).flatMap((m) => {
+        const c = m && m.content;
+        if (typeof c === 'string') return [c];
+        return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
+      });
+    const tassi = new Set();
+    for (const t of testi) {
+      for (const riga of t.matchAll(RIGA_STIMATI_RE)) {
+        for (const [, n] of riga[1].matchAll(TASSO_RE)) tassi.add(Number(n));
+      }
+    }
+    return [...tassi];
   }
 
-  // Mai tre decimali che finiscono per zero: «1.080» copiato nel conto la calcolatrice lo legge mille e ottanta
-  // (calcMarkers.js, leggiNumero); gli zeri in fondo non dicono niente e si tolgono.
+  // Mai un numero da uno a 999 con tre decimali: «1.085» o «1.080» copiati nel conto la calcolatrice non li legge
+  // come decimali (calcMarkers.js, leggiNumero). Gli zeri in fondo si tolgono, salvo quello che lo evita.
   function trimNum(n) {
     if (!Number.isFinite(n)) return String(n);
     const cifre = n >= 100 ? 1 : (n >= 10 ? 2 : 4);
-    return String(parseFloat(n.toFixed(cifre)));
+    const s = String(parseFloat(n.toFixed(cifre)));
+    return /^[1-9]\d*\.\d{3}$/.test(s) ? `${s}0` : s;
   }
 
-  global.SN_FX = { get, formatForPrompt, stimatiIn };
+  global.SN_FX = { get, formatForPrompt, tassiStimatiIn };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

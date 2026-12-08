@@ -358,6 +358,38 @@ test('anche le carte di sinistra si chiedono a Filo: un avviso si chiude, un tim
   expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).length)).toBe(0);
 });
 
+test('«metti il forno per primo», «per ultima»: il timer di sinistra si sposta davvero (#2914.1)', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  await modelloFinto(app, [
+    { strumenti: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"per prima"}' }] },
+    { testo: 'Il forno è il primo.' },
+    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"per ultima"}' }] },
+    { testo: 'Il forno è l’ultimo.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = Date.now();
+  await page.locator('#input').fill('metti il forno per primo');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il forno è il primo' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.1] «per prima» spostata in ${Date.now() - t0} ms, col modello finto`);
+
+  await page.locator('#input').fill('e adesso mettilo per ultimo');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il forno è l’ultimo' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+});
+
 test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì, e finito sparisce', async ({ app, shell }) => {
   test.setTimeout(60_000);
   const a = await home(app);
@@ -428,9 +460,10 @@ test('chiesta a parole col solo nome, la carta di sinistra si trova: la richiest
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Chiusi' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#accade .dash-carta[data-tipo="avviso"]')).toHaveCount(0);
   await expect(page.locator('#tieni .dash-carta[data-tipo="editor"]')).toHaveCount(1);
-  // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte.
+  // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte. La riga la scrive il catalogo
+  // (carteHome.mappa): si prova il senso (carte, avvisi compresi, che si tolgono), non la frase.
   const istruzioni = String((await app.evaluate(() => globalThis.__letti[0][0].content)) || '');
-  expect(istruzioni).toMatch(/a sinistra le carte di quello che sta accadendo[^\n]*avvisi/);
+  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*la × la toglie/);
   expect(istruzioni).not.toMatch(/si tolgono togliendo la cosa/);
   // La riga di attività nomina la carta tolta davvero, non l'Editor che ha «documento» fra i suoi nomi.
   await page.getByText('Ha sistemato 2 carte della home').click();

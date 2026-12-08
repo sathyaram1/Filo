@@ -34,9 +34,10 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 
-// Tetto sul testo restituito: un contratto intero ci sta, il prompt non esplode.
-// Oltre il tetto si tronca, e il troncamento si DICHIARA.
-const MAX_TEXT_CHARS = 16000;
+if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
+// Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
+// modello (#2885). Oltre, il seguito si chiede con `da`, e lo dice Filo sotto la risposta.
+const MAX_TEXT_CHARS = globalThis.SN_EDITOR_SUMMARY.TESTO_AL_MODELLO_MAX;
 
 // Tetto sul FILE prima di aprirlo: un PDF da mezzo giga bloccherebbe il main per minuti.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -698,19 +699,11 @@ function decodeText(buf) {
   return decodeTextDettaglio(buf).text;
 }
 
-function capText(text, max = MAX_TEXT_CHARS) {
-  const s = String(text == null ? '' : text);
-  if (s.length <= max) return { text: s, truncated: false };
-  // Il taglio cade dove capita, e un'emoji occupa DUE unità di testo: tagliando
-  // per numero di unità si resta con la prima metà, che da sola non è nessun
-  // carattere e si mostra come un rombo. Se in fondo resta una metà di coppia
-  // la si lascia fuori: un carattere in meno, nessun carattere rotto. È la
-  // stessa cura già messa al taglio dell'output dei comandi (#551, secondo
-  // giro); qui era rimasta fuori, ed è lo stesso taglio (quarto giro).
-  let n = max;
-  const ultimo = s.charCodeAt(n - 1);
-  if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
-  return { text: s.slice(0, n), truncated: true };
+// Il pezzo da `da` con la regola dei file dell'Editor (anche la cura delle emoji tagliate a metà). `truncated`: il
+// testo restituito non è il documento intero.
+function capText(text, da = 0) {
+  const p = globalThis.SN_EDITOR_SUMMARY.pezzoAlModello(text, da);
+  return { text: p.testo, truncated: p.da > 0 || p.fino < p.totale, da: p.da, fino: p.fino, totale: p.totale };
 }
 
 // unpdf è pdf.js senza visualizzatore, canvas e font: stessa qualità su encoding strani e
@@ -729,9 +722,11 @@ async function extractPdf(buf) {
  * Esito sempre nella stessa forma, anche in caso di rifiuto: chi formatta
  * l'osservazione per il modello non deve indovinare niente.
  */
-async function readDocument(input, { cwd } = {}) {
+async function readDocument(input, { cwd, da = 0 } = {}) {
   const base = {
     ok: false, path: '', name: '', kind: '', text: '', truncated: false,
+    // Quale pezzo del testo è `text`: dal carattere `da` a `fino`, su `totale` (#2885).
+    da: 0, fino: 0, totale: 0,
     pages: 0, empty: false, bytes: 0, error: null, detail: '',
     // Valorizzato SOLO quando il percorso chiesto non esisteva e si è aperto un
     // file dal nome quasi uguale: chi legge deve sapere che ha in mano un altro
@@ -803,8 +798,7 @@ async function readDocument(input, { cwd } = {}) {
       if (firma !== 'PK') return { ...base, error: 'office_failed', detail: 'il documento è danneggiato o protetto da password' };
       return { ...base, ok: true, empty: true, text: '' };
     }
-    const capped = capText(t);
-    return { ...base, ok: true, text: capped.text, truncated: capped.truncated };
+    return { ...base, ok: true, ...capText(t, da) };
   }
 
   let buf;
@@ -829,8 +823,7 @@ async function readDocument(input, { cwd } = {}) {
       // PDF scansionato: risposta onesta, niente OCR e soprattutto niente contenuto inventato.
       return { ...base, ok: true, kind: 'pdf', empty: true, text: '' };
     }
-    const capped = capText(text);
-    return { ...base, ok: true, kind: 'pdf', text: capped.text, truncated: capped.truncated };
+    return { ...base, ok: true, kind: 'pdf', ...capText(text, da) };
   }
 
   // Estensione non nota: decide il contenuto, non il rifiuto in blocco (vedi looksLikeText).
@@ -859,13 +852,11 @@ async function readDocument(input, { cwd } = {}) {
         + 'non vuol dire niente. Riaprilo e risalvalo in UTF-8',
     };
   }
-  const capped = capText(pulito.text);
   return {
     ...base,
     ok: true,
     kind: 'text',
-    text: capped.text,
-    truncated: capped.truncated,
+    ...capText(pulito.text, da),
     codifica: letto.codifica,
     bytesPersi: letto.bytesPersi + pulito.persi,
   };

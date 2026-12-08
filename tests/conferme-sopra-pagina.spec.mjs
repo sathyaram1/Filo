@@ -698,7 +698,7 @@ test('il clic che Filo dà da sé nell’altra finestra non ci porta l’utente:
     const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs);
     const t = w._filoTabs.tabs.find((x) => { try { return new URL(x.view.webContents.getURL()).hostname === altrove; } catch (_) { return false; } });
     const wc = t.view.webContents;
-    Permessi.clicDiFilo(wc);
+    Permessi.clicDiFilo(wc, [{ x: 20, y: 20 }]);
     wc.sendInputEvent({ type: 'mouseMove', x: 20, y: 20 });
     wc.sendInputEvent({ type: 'mouseDown', x: 20, y: 20, button: 'left', clickCount: 1 });
     wc.sendInputEvent({ type: 'mouseUp', x: 20, y: 20, button: 'left', clickCount: 1 });

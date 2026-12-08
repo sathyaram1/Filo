@@ -151,7 +151,7 @@ import os from 'node:os';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { pinnedRepoRoot, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
+import { repoDelLavoro, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
 import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
 import { githubNonRisponde } from './lib/motivi-del-server.mjs';
@@ -186,9 +186,7 @@ import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricor
 // Se questi strumenti sono la copia fissata fuori dal progetto
 // (lib/tools-pin.mjs), il progetto vero lo dicono loro: senza, i marcatori del
 // giro finirebbero accanto alla copia invece che dove li cerca chi consegna.
-const ROOT = process.env.FILO_REPO_ROOT
-  ? resolve(process.env.FILO_REPO_ROOT)
-  : (pinnedRepoRoot() || resolve(fileURLToPath(new URL('..', import.meta.url))));
+const ROOT = repoDelLavoro();
 
 // L'indirizzo del canale. `FILO_ROUTINE_API` esiste per i test e per un
 // eventuale ambiente di prova: NON è un segreto, è solo dove sta il server.

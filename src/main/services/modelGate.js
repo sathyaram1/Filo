@@ -223,9 +223,9 @@
       return fuori;
     }
     // Il pavimento della privacy (#1589): password, carte, codici usa e getta, chiavi e token non arrivano a nessun
-    // modello, da qualunque strada vengano, anche scritti dall'utente.
+    // modello, da qualunque strada vengano, anche scritti dall'utente. Letto in un thread: il processo non si ferma (#2844).
     function pavimento(valore) {
-      return (global.SN_PAVIMENTO || require('../../shared/pavimento.js')).oscuraTutto(valore);
+      return require('./pavimentoIsolato').oscuraTutto(valore);
     }
 
     async function custoditi() {
@@ -508,7 +508,7 @@
       const senzaCustoditi = prima.map((r) => ({ state: oscura(r.state), questions: oscura(r.questions) }));
       const toglie = (valori) => prima.some((r) => oscura(r.state, valori) !== r.state || oscura(r.questions, valori) !== r.questions);
       if (senzaCustoditi.some((r, i) => r.state !== prima[i].state || r.questions !== prima[i].questions)) contaTolti(action, lista, toglie);
-      const richieste = senzaCustoditi.map((r) => ({ state: pavimento(r.state), questions: pavimento(r.questions) }));
+      const richieste = await Promise.all(senzaCustoditi.map(async (r) => ({ state: await pavimento(r.state), questions: await pavimento(r.questions) })));
       let ultimo = null;
       for (const [indice, a] of usable.entries()) {
         const P = providerOf(a.provider);

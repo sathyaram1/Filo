@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaCloneServer } from './lib/git-server.mjs';
 import { cartellaDelServer } from './lib/ramo-server.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
-import { pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
@@ -28,7 +28,7 @@ const PN = globalThis.SN_PATCH_NOTES;
 
 const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || QUI);
+const ROOT = repoDelLavoro();
 
 // Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
 export const ORDINE_MAX = 200;

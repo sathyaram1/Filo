@@ -221,9 +221,9 @@
     return Math.floor(n / mag) * mag;
   }
 
-  // Coi crediti un modello fuori dalla loro regola non parte (#830.3): la stessa regola della chiamata e dell'avviso di voce
-  // e dettatura. Dal contesto il catalogo dei pesi aperti (`catalogoPesi`) e i pesi del registro condiviso
-  // (`pesiCondivisi`): una dichiarazione della voce vale solo se lui la conferma, come in registroConPesiCondivisi.
+  // Coi crediti un modello fuori dalla loro regola non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
+  // (#1694.1): `modo` 'crediti' vuol dire che paga Filo, deciso nel main da modelloParte.pagaFiloPer; i pesi valgono
+  // se il registro condiviso li conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
   let catalogoVisto = null;
   function creditiNonPagano(entry, c) {
     const C = global.SN_CONST;
@@ -232,11 +232,7 @@
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
     }
-    const P = global.SN_POLITICA_MODELLI;
-    const id = P && typeof P.idDiCatalogo === 'function' ? P.idDiCatalogo(entry.model) : entry.model;
-    const condivisi = c.pesiCondivisi || {};
-    const pesi = entry.weights != null && condivisi[id] === entry.weights ? entry.weights : undefined;
-    return !C.creditsAllowModel(entry.model, pesi);
+    return !C.creditsAllowModel(entry.model, C.pesiConfermati(entry, c.pesiCondivisi));
   }
 
   // ── La stima ─────────────────────────────────────────────────────────────

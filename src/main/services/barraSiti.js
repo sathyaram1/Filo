@@ -107,11 +107,6 @@ async function daChat(action) {
   const tipo = B.operazione(a);
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   if (tipo === 'elenca') return { executed: true, kept: false, output: { voci: B.descrivi(await leggi()) } };
-  // La stessa impostazione che scrive la freccia: chi esegue la salva e la annuncia alle home.
-  if (tipo === 'ripiega' || tipo === 'riapri') {
-    const ripiegata = tipo === 'ripiega';
-    return { executed: true, kept: false, output: { chat: ripiegata ? 'ripiegata' : 'aperta' }, impostazioni: { chatRipiegata: ripiegata } };
-  }
   const mossa = B.mossaDaChat(a);
   const esito = tipo === 'sposta' ? await spostaNellaGriglia(mossa) : await modifica(mossa);
   const voci = B.descrivi(esito.voci);

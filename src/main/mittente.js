@@ -5,11 +5,11 @@
 'use strict';
 
 function dipendenze() {
-  const { BrowserWindow, session } = require('electron');
+  const { BrowserWindow } = require('electron');
   return {
     finestre: () => BrowserWindow.getAllWindows(),
     finestraDi: (wc) => BrowserWindow.fromWebContents(wc),
-    sessioneDi: (partizione) => session.fromPartition(partizione),
+    finestraIncognitoDi: (ses) => require('./services/sessioni').finestraIncognito(ses),
     paginaDelloStrato: (wc) => require('./stratoDeiRiquadri').paginaDelloStrato(wc),
     riserveDi: (tm) => require('./tabs/riservaNuovaScheda').riserveDi(tm),
   };
@@ -27,15 +27,13 @@ function finestraDellaBarra(wc, dip = dipendenze()) {
   return null;
 }
 
-// La partizione della finestra in incognito a cui appartiene la pagina, '' se è di una normale. Una finestrella di
-// accesso ha la sessione della partizione di chi l'ha aperta, che è solo sua.
+// La partizione della finestra in incognito a cui appartiene la pagina, '' se è di una normale. Senza la finestra la
+// dice il marchio messo alla nascita della sessione: anche il jar di un sito in Privacy massima (#777) e la finestrella
+// di accesso aperta da lì sono della finestra incognito, pur in una sessione diversa dalla sua.
 function ambitoIncognitoDi({ win = null, wc = null } = {}, dip = dipendenze()) {
-  const tieneLaPartizione = (w) => !!(w && w._filoIncognito && w._filoTabs && w._filoTabs.partition);
-  if (tieneLaPartizione(win)) return win._filoTabs.partition;
+  if (win && win._filoIncognito && win._filoTabs && win._filoTabs.partition) return win._filoTabs.partition;
   const ses = wc && wc.session;
-  if (!ses) return '';
-  const w = dip.finestre().find((x) => tieneLaPartizione(x) && dip.sessioneDi(x._filoTabs.partition) === ses);
-  return w ? w._filoTabs.partition : '';
+  return ses ? dip.finestraIncognitoDi(ses) || '' : '';
 }
 
 // Il segno incognito: quello della finestra, oppure la sessione di una partizione incognito.

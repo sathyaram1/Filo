@@ -126,7 +126,7 @@
   //   SN_DASH_COMANDI     i comandi con lo slash e la colorazione dell'input
   //   SN_DASH_TERMINALE   cartella corrente, colori ANSI, comandi di shell
   //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
-  //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia e la chat ripiegata (#1803, #2711)
+  //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia (#1803, #2711)
   //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
   //   SN_DASH_TASTIERA    un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
   //
@@ -231,8 +231,6 @@
   Cerca.init({
     send, coda: Coda, host: $('cercaFilo'), colonna: $('right'), chat: inputEl, bubblesEl,
     pausaMs: () => self.SN_CONST.opzioniRicercaFilo(impostazioniHome && impostazioniHome.ricercaFilo).pausaMs,
-    // A chat ripiegata il risultato non si vedrebbe: la chat si riapre.
-    mostraFilo: () => self.SN_DASH_BARRA_SITI?.perInvio?.(),
   });
   // #590 — una pagina aperta da Filo che si è spostata da sé su un sito bloccato dopo la risposta.
   if (window.filo?.onAperturaFermata) {
@@ -414,14 +412,11 @@
     impostazioni: () => impostazioniHome,
     usa: (id) => Carte.usa(id),
   });
-  // I collegamenti dell'utente, app della griglia (#2711), e la freccia che ripiega la chat (#1803).
+  // I collegamenti dell'utente, app della griglia (#2711).
   const BarraSiti = self.SN_DASH_BARRA_SITI;
   BarraSiti.init({
     send,
-    dash: $('dash'),
     griglia: $('altro'),
-    freccia: $('ripiegaChat'),
-    bubbles: $('bubbles'),
     iconaDelSito: (url) => iconaDelSito(url),
   });
   // La riga del ripiego conta come detta solo con la home davanti (#662.2): arrivata con la home dietro, si ridice
@@ -977,9 +972,11 @@
   // prima vale quanto la cache che la risposta servirebbe: i suggerimenti che ha portato restano («Aggiorna» no).
   let giroDashboard = 0;
   let spinteDashboard = 0;
-  async function loadDashboard({ force = false } = {}) {
+  // `inVista`: la home è già a schermo con i suoi suggerimenti, che restano fino ai nuovi: passare da «…» rifà la carta
+  // due volte senza che cambi niente (#2939).
+  async function loadDashboard({ force = false, inVista = false } = {}) {
     const giro = ++giroDashboard;
-    renderSuggestions({ pronti: false });
+    if (!inVista) renderSuggestions({ pronti: false });
     const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD, force });
     if (giro !== giroDashboard) return;
     mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '');
@@ -1009,7 +1006,7 @@
   async function risvegliaHome() {
     await Accoglienza.maybeOpenOnboardingLater();
     if (Accoglienza.isActive()) return;
-    await loadDashboard();
+    await loadDashboard({ inVista: true });
   }
 
   // ===== Bolle conversazione =====
@@ -1131,7 +1128,7 @@
     CERCA_IMMAGINE: 'Cerco l\'immagine…',
     LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
     CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
-    LEGGI_IMPOSTAZIONI: 'Leggo come sei impostato…',
+    LEGGI_IMPOSTAZIONI: 'Leggo le tue impostazioni…',
     LEGGI_MEMORIA: 'Rileggo la memoria…',
     TOGLI_PERMESSO_SITO: 'Tolgo un permesso…',
     ESEGUI_COMANDO: 'Eseguo un comando…',
@@ -1262,7 +1259,7 @@
       return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
     };
     // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
-    let cambiStimati = false;
+    let cambiStimati = [];
     const testoGrezzoDelGiro = () => (globalThis.SN_CALC
       ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati })
       : streamedText);
@@ -1290,7 +1287,7 @@
           if (streamBubble) scriviInDiretta(streamBubble, rispostaPrima);
           return;
         }
-        if (data.cambiStimati === true) cambiStimati = true;
+        if (Array.isArray(data.cambiStimati)) cambiStimati = data.cambiStimati;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
@@ -1542,6 +1539,8 @@
       // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
       // replay storico.
       Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+      // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
+      if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
       // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
       // niente da dire) non lascia una bolla vuota sotto.
       if (!(r.text || '').trim() && !filoBubble.querySelector('.dash-bubble-actions, .filo-galleria') && !(filoBubble.textContent || '').trim()) {
@@ -1694,7 +1693,6 @@
     daModello = daModello || !!c.daModello;
     sending = true;
     scrittoQui = true;
-    BarraSiti.perInvio();
     Comandi.lasciaNonRisolto();
     Coda.fineRisali();
     // Chi scrive altro dopo aver fermato non vuole più riprendere: l'offerta finisce qui.
@@ -2739,12 +2737,13 @@
     else threadHistory.push({ role: 'filo', text: voce.text, actions: [], spontaneo: true });
   }
 
-  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto l'ultima sua risposta in quella chat.
-  // Le bolle del filo portano la loro chat; quelle del turno in diretta sono della chat di questa scheda.
+  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto la risposta di quel turno, con la
+  // regola della chat riaperta (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del
+  // turno in diretta sono della chat di questa scheda.
   function lezioniImparate(msg) {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
       .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
-    const bolla = bolle[bolle.length - 1];
+    const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), String(msg.turno || ''))];
     if (!bolla) return;
     const righe = Att.lezioniImparate(msg.voci, { chat: msg.chat });
     if (!righe.length) return;
@@ -2878,7 +2877,6 @@
       if (msg.settings) impostazioniHome = msg.settings;
       applySavedTheme().catch(() => {});
       if (msg.settings) Sistema.applicaImpostazioni(msg.settings);
-      if (msg.settings) BarraSiti.applicaImpostazioni(msg.settings);
       if (msg.settings && msg.settings.terminal) Term.applySettings(msg.settings.terminal);
       if (msg.settings && msg.settings.autonomia) Accoglienza.aggiornaSceltaAutonomia(msg.settings.autonomia.livello);
       if (msg.settings && msg.settings.contatori) Accoglienza.aggiornaSceltaContatori(msg.settings.contatori.attivi !== false);
@@ -3525,7 +3523,6 @@
       const settings = await self.SN_STORAGE?.getSettings?.();
       impostazioniHome = settings || null;
       Sistema.applicaImpostazioni(settings);
-      BarraSiti.applicaImpostazioni(settings);
       Term.setEnabled(!!settings?.terminal?.enabled);
       Term.setShell(settings?.terminal?.shell || 'powershell');
     } catch (_) {}
@@ -3543,8 +3540,6 @@
     const reopenId = onbState ? null : chatIdFromUrl();
     const eventoId = onbState ? null : eventoFromUrl();
     if (!onbState) contaQuandoVista();
-    // Si arriva per leggere una conversazione (l'intervista, una chat riaperta, un punto del filo): la chat si riapre.
-    if (onbState || reopenId || eventoId) BarraSiti.ripiega(false);
     // Suggerimenti, stato vivo e coda del filo insieme: niente di questo chiama il modello (#869).
     await Promise.all([
       onbState ? Promise.resolve() : loadDashboard().catch((e) => console.warn('[Filo] dashboard load', e)),
@@ -3558,7 +3553,6 @@
     // Nessuna intervista aperta: se l'ultima si era chiusa a metà, la home lo
     // dice — finché l'utente non risponde a quella riga.
     else Accoglienza.refreshOnboardingNotice().catch(() => {});
-    BarraSiti.pronta();
     richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
     riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
     // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap

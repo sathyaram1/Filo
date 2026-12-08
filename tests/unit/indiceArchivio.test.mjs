@@ -121,10 +121,23 @@ test('crediti finiti: niente ciclo, un avviso solo; riparte quando la configuraz
 });
 
 test('un modello che non esiste più: avviso col suo motivo, una volta', async () => {
-  const b = banco({ schede: 10, risposta: () => errore(404, { message: 'No endpoints found for emb-x' }) });
+  const b = banco({ schede: 10, risposta: () => errore(404, { message: 'No endpoints found for emb-x', code: 'MODEL_UNAVAILABLE' }) });
   await b.indice.indicizza();
   await b.indice.indicizza();
   assert.deepEqual(b.avvisi, [{ motivo: 'modello', modello: 'emb-1' }]);
+});
+
+// #1812.1: il router che non trova un servizio ammesso dall'account non dice che il modello è sparito.
+test('il modello lo dice l\'etichetta del fornitore, non il testo: i servizi esclusi dalla privacy dell\'account non sono un modello sparito', async () => {
+  const privacy = errore(404, { message: 'OpenRouter 404: No endpoints found matching your data policy (Free model publication)', code: 'DATA_POLICY' });
+  assert.equal(motivoFermo(privacy), 'fornitori');
+  assert.equal(motivoFermo(errore(404, { message: 'OpenRouter 404: No allowed providers are available', code: 'NO_PROVIDER_ALLOWED' })), 'fornitori');
+  // Senza etichetta il testo non basta a dire «sparito».
+  assert.equal(motivoFermo(errore(404, { message: 'OpenRouter 404: No endpoints available' })), 'rifiuto');
+  assert.equal(motivoFermo(errore(400, { message: 'model emb-x does not exist' })), 'rifiuto');
+  const b = banco({ schede: 10, risposta: () => privacy });
+  await b.indice.indicizza();
+  assert.deepEqual(b.avvisi, [{ motivo: 'fornitori', modello: 'emb-1' }]);
 });
 
 test('i motivi di un fermo: politica, limite di spesa, crediti; la rete e il server non fermano', () => {

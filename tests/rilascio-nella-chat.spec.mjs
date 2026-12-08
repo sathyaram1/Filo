@@ -23,9 +23,9 @@ function immaginiSulDisco(n = 1, { byte = PNG, nome = (i) => `foto ${i + 1}.png`
 }
 
 // Trascinamento vero, dal sistema, sul punto (x, y): `fasi` senza 'drop' lascia l'immagine sospesa sopra la pagina.
-async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'] } = {}) {
+async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'], items = [] } = {}) {
   const s = await page.context().newCDPSession(page);
-  const data = { items: [], files, dragOperationsMask: 1 };
+  const data = { items, files, dragOperationsMask: 1 };
   for (const type of fasi) await s.send('Input.dispatchDragEvent', { type, x, y, data });
   await s.detach().catch(() => {});
 }
@@ -168,6 +168,106 @@ test('sito che il rilascio lo gestisce (preventDefault): il file va alla pagina 
   await expect.poll(() => page.evaluate(() => window.ricevuti), { timeout: 8_000 }).toEqual(['foto 1.png']);
   await page.waitForTimeout(400);
   expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+});
+
+// Un'immagine della pagina presa col mouse: il dragstart parte davvero nella pagina, e Chromium consegna i dati che
+// poi si lasciano. Su Windows Chromium ci aggiunge il file dell'immagine: `files` lo mette a mano. `sel` è un selettore
+// della pagina o un locator, anche dentro un riquadro.
+async function trascinaDallaPagina(page, sel, { x, y, files }) {
+  const s = await page.context().newCDPSession(page);
+  await s.send('Input.setInterceptDrags', { enabled: true });
+  const r = await (typeof sel === 'string' ? page.locator(sel) : sel).boundingBox();
+  const px = r.x + r.width / 2;
+  const py = r.y + r.height / 2;
+  const preso = new Promise((ok) => s.once('Input.dragIntercepted', (e) => ok(e.data)));
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', buttons: 1, clickCount: 1 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px + 30, y: py + 30, button: 'left', buttons: 1 });
+  const data = { ...(await preso), files };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await s.send('Input.setInterceptDrags', { enabled: false }).catch(() => {});
+  await s.detach().catch(() => {});
+  return data;
+}
+
+// #2890 — su Windows Chromium dà il file anche all'immagine trascinata da una pagina: un gioco che si trascina le sue
+// icone non deve aprire l'Aiuto, nemmeno se al via riscrive i dati. #2890.1 — un'immagine da un altro programma porta
+// lo stesso indirizzo, HTML e file, ma non è partita dalla pagina: va all'Aiuto come prima.
+test('sito: un’icona presa dalla pagina e lasciata sulla pagina resta sua, anche col file; una da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const url = testServer.asset(PNG, 'image/png');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
+    <body style="margin:0;height:100vh"><img id="pezzo" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
+    <img id="riscritto" src="${url}" style="position:absolute;left:140px;top:40px;width:48px;height:48px">
+    <script>document.getElementById('riscritto').addEventListener('dragstart', (e) => {
+      e.dataTransfer.clearData(); e.dataTransfer.setData('text/plain', 'pezzo 2');
+    });</script></body></html>`);
+  const [foto] = immaginiSulDisco(1);
+  const presa = await trascinaDallaPagina(page, '#pezzo', { x: 400, y: 300, files: [foto] });
+  expect(presa.items.map((i) => i.mimeType)).toEqual(expect.arrayContaining(['text/uri-list', 'text/html']));
+  const riscritta = await trascinaDallaPagina(page, '#riscritto', { x: 400, y: 300, files: [foto] });
+  expect(riscritta.items.map((i) => i.mimeType)).toEqual(['text/plain']);
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  // La stessa immagine presa da un altro browser: nessun gesto partito qui, entra nell'Aiuto.
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 400, y: 300, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  const box = await barra.locator('#pannello').boundingBox();
+  const prima = (await statoAiuto(app, page)).allegati.length;
+  await lascia(barra, [foto], { x: box.x + box.width / 2, y: box.y + box.height / 2, items });
+  await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(prima + 1);
+});
+
+// #2890.2 — la pagina e i suoi riquadri incorporati sono documenti diversi: il gesto partito vale per tutta la scheda.
+// `sparisce`: il gioco toglie la pedina appena parte, e la fine del gesto non arriva a nessun frame.
+async function giocoConRiquadro(testServer, openTab, { sparisce = false } = {}) {
+  const url = testServer.asset(PNG, 'image/png');
+  const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh">
+    <img id="pedina" src="${url}" style="position:absolute;left:20px;top:20px;width:48px;height:48px">
+    ${sparisce ? `<script>document.getElementById('pedina').addEventListener('dragstart', (e) => {
+      setTimeout(() => e.target.remove(), 0);
+    });</script>` : ''}</body></html>`);
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
+    <body style="margin:0;height:100vh"><img id="fuori" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
+    <iframe src="${dentro}" style="position:fixed;left:300px;top:0;width:400px;height:400px;border:0"></iframe></body></html>`);
+  await expect.poll(() => page.frames().some((f) => f.url() === dentro && f !== page.mainFrame())).toBe(true);
+  await page.frames().find((f) => f.url() === dentro).waitForLoadState('domcontentloaded');
+  return { page, url };
+}
+
+test('sito con un riquadro: un’immagine che passa fra la pagina e il riquadro resta alla pagina; una da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const { page, url } = await giocoConRiquadro(testServer, openTab);
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, '#fuori', { x: 500, y: 200, files: [foto] });
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 500, y: 200, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+});
+
+test('sito con un riquadro: la pedina che sparisce mentre la trascini resta al gioco, e dopo un’immagine da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const { page, url } = await giocoConRiquadro(testServer, openTab, { sparisce: true });
+  const fr = page.frames().find((f) => f !== page.mainFrame());
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
+  await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  // Il mouse torna a muoversi sulla pagina, poi arriva un'immagine da un altro browser, lasciata nel riquadro.
+  await page.mouse.move(120, 300);
+  await page.mouse.move(140, 320);
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 500, y: 200, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
 });
 
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {

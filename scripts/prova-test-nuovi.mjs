@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { absolutizeOutput, pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
 import { cartellaDelServer } from './lib/ramo-server.mjs';
 import { PROVE_SERVER, provaTestNuovi, testoDellaProva, VERSIONE } from './lib/prova-test-nuovi.mjs';
@@ -100,7 +100,7 @@ export function testoDelRamo(e) {
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
-  const root = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+  const root = repoDelLavoro();
   absolutizeOutput(root);
   const argv = process.argv.slice(2);
   const o = { json: false };

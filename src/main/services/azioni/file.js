@@ -44,7 +44,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
     // Se quella cartella è sparita, un nome senza percorso si cerca da
     // dove il terminale riparte — la home — non in un posto che non
     // esiste (#551, quarto giro).
-    r = await DR.readDocument(percorso, { cwd: cartellaDelComando(getAssistantCwd(sender)) });
+    r = await DR.readDocument(percorso, { cwd: cartellaDelComando(getAssistantCwd(sender)), da: action.da });
   } catch (e) {
     console.warn('[Filo] lettura documento fallita', e?.message || e);
   }
@@ -90,6 +90,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       pages: r.pages || 0,
       empty: !!r.empty,
       truncated: !!r.truncated,
+      da: r.da || 0, fino: r.fino || 0, totale: r.totale || 0,
       // Con quale tabella il testo è stato letto e quanti byte il file
       // aveva rotti: un documento bucato non deve arrivare al modello
       // come se fosse intero (#551, sesto giro).

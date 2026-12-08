@@ -46,8 +46,11 @@ test('nessun altro modulo del main riscrive il conto con path.relative e «..»:
       if (statSync(p).isDirectory()) { giro(p); continue; }
       if (!p.endsWith('.js') || p.endsWith('dentroCartella.js')) continue;
       const testo = readFileSync(p, 'utf8');
-      // path.relative(…) seguito, entro tre righe, dal controllo su «..»: è la regola di contenimento scritta da capo.
-      if (/\.relative\([^\n]*\)[^\n]*(?:\n[^\n]*){0,3}?startsWith\(\s*[`'"]\.\./.test(testo)) copie.push(p.slice(ROOT.length + 1));
+      // La regola di contenimento scritta da capo: path.relative(…) seguito, entro tre righe, dal controllo su «..», o
+      // il confronto del prefisso col separatore, in tutte e due le direzioni (#2817.1: il protocollo filo:// l'aveva così).
+      const relativo = /\.relative\([^\n]*\)[^\n]*(?:\n[^\n]*){0,3}?startsWith\(\s*[`'"]\.\./;
+      const prefisso = /startsWith\([^)\n]*\+\s*(?:\w+\.)?sep\b|\+\s*(?:\w+\.)?sep\s*\)\s*\.startsWith\(|startsWith\([^)\n]*\+\s*[`'"][\\/]/;
+      if (relativo.test(testo) || prefisso.test(testo)) copie.push(p.slice(ROOT.length + 1));
     }
   };
   giro(join(ROOT, 'src', 'main'));

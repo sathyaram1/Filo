@@ -1,0 +1,89 @@
+// #892.3 — il testo della casella «Invio testo al comando…» va al comando in corso: quello che il comando non legge
+// la shell non lo esegue quando il comando finisce, e senza un comando in corso non parte niente.
+// Spawna /bin/sh e bash veri: ci sono su qualunque Linux e Mac. Su Windows la shell POSIX è WSL, fuori da qui.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const { createSession } = require(join(ROOT, 'src', 'main', 'services', 'shell.js'));
+
+const TETTO_MS = 15_000;
+const TMP = cartellaTemporanea('filo-testo-non-letto-');
+process.on('exit', () => { try { togliCartella(TMP); } catch (_) {} });
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+const SHELL = ['sh', 'bash'];
+const salta = { skip: process.platform === 'win32' && 'su Windows la shell POSIX è WSL' };
+
+function esegui(sessione, comando, mentreGira) {
+  return new Promise((risolvi, rifiuta) => {
+    let out = '';
+    let err = '';
+    const stop = setTimeout(() => rifiuta(new Error(`«${comando}» è rimasto in corso`)), TETTO_MS);
+    sessione.exec(comando, {
+      onData: ({ chunk, stream }) => { if (stream === 'stderr') err += chunk; else out += chunk; },
+      onExit: (e) => { clearTimeout(stop); risolvi({ out, err, ...e }); },
+      onError: ({ message }) => { clearTimeout(stop); rifiuta(new Error(message)); },
+    });
+    if (mentreGira) pausa(400).then(mentreGira).catch(rifiuta);
+  });
+}
+
+async function conSessione(shell, fn) {
+  const s = createSession({ shell, cwd: TMP });
+  try { await fn(s); } finally { s.kill(); }
+}
+
+test('le righe che il comando non legge non le esegue la shell, e l\'esito dice quante sono; chi legge le riceve', salta, async () => {
+  for (const shell of SHELL) {
+    await conSessione(shell, async (s) => {
+      const bersaglio = join(TMP, `${shell}-non-letto`);
+      const r = await esegui(s, 'sleep 1.5', () => {
+        assert.equal(s.write(`touch '${bersaglio}'\n`), true, `${shell}: col comando in corso il testo parte`);
+        assert.equal(s.write(`touch '${bersaglio}-2'\n`), true);
+      });
+      assert.equal(r.code, 0);
+      assert.equal(r.avanzi, 2, `${shell}: le righe non lette si contano: ${JSON.stringify(r)}`);
+      assert.doesNotMatch(r.out, /FILO_/, 'i marcatori della sessione non arrivano a chi guarda');
+      const dopo = await esegui(s, 'echo dopo');
+      assert.equal(dopo.out, 'dopo\n', `${shell}: la sessione resta viva e pulita: ${JSON.stringify(dopo)}`);
+      assert.equal(dopo.avanzi, undefined);
+      assert.equal(existsSync(bersaglio), false, `${shell}: la riga mandata al comando è diventata un comando della shell`);
+      assert.equal(existsSync(`${bersaglio}-2`), false);
+
+      const letto = await esegui(s, 'read x; echo "letto:$x"', () => { s.write('ciao\n'); });
+      assert.equal(letto.out, 'letto:ciao\n', `${shell}: un comando che chiede riceve ancora il testo`);
+      assert.equal(letto.avanzi, undefined, 'quello che il comando ha letto non si conta come scartato');
+    });
+  }
+});
+
+test('un testo senza a capo mandato al comando non blocca la sessione e non parte', salta, async () => {
+  for (const shell of SHELL) {
+    await conSessione(shell, async (s) => {
+      const bersaglio = join(TMP, `${shell}-senza-a-capo`);
+      const r = await esegui(s, 'sleep 1', () => { s.write(`touch '${bersaglio}'`); });
+      assert.equal(r.avanzi, 1, shell);
+      assert.equal((await esegui(s, 'echo dopo')).out, 'dopo\n');
+      assert.equal(existsSync(bersaglio), false, shell);
+    });
+  }
+});
+
+test('senza un comando in corso il testo della casella non arriva alla shell', salta, async () => {
+  for (const shell of SHELL) {
+    await conSessione(shell, async (s) => {
+      const bersaglio = join(TMP, `${shell}-senza-comando`);
+      await esegui(s, 'true');
+      assert.equal(s.write(`touch '${bersaglio}'\n`), false, `${shell}: il rifiuto si dice a chi scrive`);
+      assert.equal((await esegui(s, 'echo dopo')).out, 'dopo\n');
+      assert.equal(existsSync(bersaglio), false, shell);
+    });
+  }
+});
