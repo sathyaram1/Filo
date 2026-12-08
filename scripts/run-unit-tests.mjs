@@ -16,7 +16,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 /** Da QUESTO file, mai da dove è stato lanciato il comando. */
 export const REPO_ROOT = resolve(__dirname, '..');
 
-/** `FILO_UNIT_DIR`, `FILO_UNIT_TETTO_RIGA`, `FILO_UNIT_TETTO_FERMO_MS` e `FILO_UNIT_MARGINE_FINITE_MS` esistono solo per i test di questo lanciatore. */
+/** `FILO_UNIT_DIR`, `FILO_UNIT_TETTO_RIGA`, `FILO_UNIT_TETTO_FERMO_MS`, `FILO_UNIT_MARGINE_FINITE_MS` e `FILO_UNIT_MARGINE_LAVORO_MS` esistono solo per i test di questo lanciatore. */
 export const UNIT_DIR = process.env.FILO_UNIT_DIR
   ? resolve(process.env.FILO_UNIT_DIR)
   : resolve(REPO_ROOT, 'tests', 'unit');
