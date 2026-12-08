@@ -143,7 +143,7 @@ test('a callback e dentro un srcdoc annidato nel srcdoc della pagina: la domanda
   await p.frameLocator('#mio').locator('body').evaluate((b) => {
     const f = document.createElement('iframe');
     f.id = 'annidato';
-    f.srcdoc = document.documentElement.outerHTML.replace("'mio:'", "'annidato:'");
+    f.srcdoc = document.documentElement.outerHTML.replace('"mio"', '"annidato"');
     b.append(f);
   });
   const dentro = p.frameLocator('#mio').frameLocator('#annidato');
