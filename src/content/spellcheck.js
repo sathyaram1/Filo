@@ -1871,7 +1871,9 @@
     vecchio = String(vecchio ?? '');
     nuovo = String(nuovo ?? '');
     if (!lista.length || vecchio === nuovo) return { issues: lista, perse: false };
-    const { p, fineVecchio: fineCambio } = cambio(vecchio, nuovo);
+    // Lo spazio duro che un campo modificabile mette in fondo alla riga torna normale alla lettera dopo: non è un cambio,
+    // e contarlo perderebbe ogni risposta arrivata dopo il tasto seguente (#2993).
+    const { p, fineVecchio: fineCambio } = cambio(vecchio.replace(/ /g, ' '), nuovo.replace(/ /g, ' '));
     const delta = nuovo.length - vecchio.length;
     const out = [];
     for (const it of lista) {
@@ -2690,7 +2692,9 @@
     avviaRicerche(state);
     const base = rapido ? state.baseRapido : state.baseRagionato;
     const sigla = rapido ? 'r' : 'g';
-    if (base === d.testo && !state.inViaggio.some((v) => v.id[0] === sigla)) ricordaGiudicato(state, fonte);
+    // Con una zona da rivedere il testo non è giudicato per intero: ricordato così, il controllo che la riprende
+    // tornerebbe a questo giudizio e la zona resterebbe senza risposta, coi suoi dubbi sbiaditi per sempre (#2993).
+    if (base === d.testo && !state.riaperte[fonte] && !state.inViaggio.some((v) => v.id[0] === sigla)) ricordaGiudicato(state, fonte);
     renderOverlayContent(state);
     avvisaAscoltatori(state);
   }

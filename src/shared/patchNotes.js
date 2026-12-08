@@ -29,6 +29,7 @@
         { testo: 'Su un sito, con l\'Aiuto aperto, il secondo clic sulla sua icona nella barra laterale torna ad accendere il microfono per dettare.', segnalazione: [2938, 2989] },
         { testo: 'Duplicando una scheda dal tasto destro, la copia si apre subito accanto all\'originale invece che in fondo alla fila.', segnalazione: 2975 },
         { testo: 'In una pagina aperta dal computer, un collegamento a un Word o a una sottocartella non dice più «bloccato per sicurezza»: l\'avviso spiega perché non si apre in una scheda, e il Word lo apri col suo programma da lì. Un file della stessa cartella trascinato sul + o su una scheda si apre come col Ctrl+clic (Cmd+clic su Mac).', segnalazione: 1905 },
+        { testo: 'Il correttore conferma gli errori anche se continui a scrivere mentre li controlla: nelle caselle con la formattazione, come quelle delle email, una parola sbagliata non resta più sbiadita.', segnalazione: 2993 },
       ],
     },
     {
