@@ -127,6 +127,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
     await chiedi(page, 'apri anche la carbonara, ma tienila');
     await expect.poll(() => schedaAperta(shell, RICETTA), { timeout: 15_000 }).toBe(true);
     expect(await salvate(app)).toEqual(['p1', 'p3']);
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'Aperta, ed è rimasta in lista.' })).toBeVisible({ timeout: 20_000 });
     expect(esitoDelloStrumento((await chiamateAlModello(app))[5])).toContain('rimasta in «Aperti per dopo»');
   } finally {
     await ripristina(app);
