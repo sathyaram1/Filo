@@ -30,8 +30,7 @@ const EXTRA = [
   'notion.so', 'slack.com', 'zoom.us', 'trello.com', 'atlassian.com',
   'figma.com', 'canva.com', 'adobe.com', 'wordpress.com', 'wordpress.org',
   'mozilla.org', 'archive.org', 'imdb.com',
-  'gov.it', 'agid.gov.it', 'inps.it', 'agenziaentrate.gov.it',
-  'spid.gov.it', 'pagopa.it', 'governo.it',
+  'gov.it', 'agid.gov.it', 'pagopa.it', 'governo.it',
   // Siti veri di altri che portano il nome di un marchio dell'elenco
   'aruba.com', 'visitaruba.com', 'arubanetworks.com', 'arubainstanton.com', 'mediolanumforum.it', 'finecooking.com',
   'intesa.it', 'laposte.fr', 'laposte.net', 'laposte.com', 'lapostegroupe.com', 'lapostemobile.fr',
