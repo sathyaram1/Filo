@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.5', date: '2026-12-08',
+      features: [
+        { testo: 'Se non vuoi che la chat abbia davanti le pagine che hai visitato negli ultimi giorni, spegni «Manda al modello le pagine visitate» in Preferenze, nella sezione Memoria di Filo, o chiediglielo a parole. Le pagine aperte in incognito non gli arrivano mai. Quando gli chiedi di nuovo una cosa che gli avevi chiesto in un\'altra chat, Filo la tratta come detta da te.', segnalazione: [1299, 973, 592] },
+      ],
       fixes: [
         { testo: 'Un annuncio nascosto con «Nascondi questo riquadro» resta nascosto anche quando alla visita dopo pubblicizza un\'altra cosa, se porta una scritta come «Sponsorizzato». «Blocca questo sito» sulla scheda compare solo dove il blocco funziona, e su un sito già in elenco col blocco spento ti propone di riaccenderlo.', segnalazione: 1813 },
         { testo: 'Col Wi-Fi collegato ma Internet che non arriva, la home e le schede dicono che manca la connessione invece di suggerire un errore di battitura, e aprono il sito appena Internet torna.', segnalazione: 2988 },
