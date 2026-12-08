@@ -71,6 +71,7 @@ const COMPOSTI = [
   { file: 'src/main/services/pageRead.js', testo: 's = `https://${s}`', servizio: 'pagine-lette' },
   { file: 'src/main/services/pageRead.js', testo: 'trovati.push(`https://${m[1]}`)', perche: 'la chiave di confronto di un link scritto senza schema' },
   { file: 'src/main/services/pageRead.js', testo: '`https://${m[1]}`;', perche: 'la chiave di un indirizzo scritto dal modello, solo da confrontare' },
+  { file: 'src/main/services/hostResolve.js', testo: 'resolveProxy(`https://${host}/`)', perche: 'chiede a Electron se quel sito passerebbe da un proxy, senza contattarlo' },
 ];
 
 // Chiamate di rete che non contattano un servizio.
