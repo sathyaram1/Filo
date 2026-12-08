@@ -8,7 +8,9 @@
 const MAX_HOST = 20000;
 const MAX_DOC = 5000;
 const hsts = new Map();       // host → { sotto: includeSubDomains, fino: ms }
-const conUpgrade = new Map(); // indirizzo del documento (senza #) → true
+const conUpgrade = new Map(); // indirizzo di risposta del documento (senza #) → true
+// La politica è del documento, non dell'indirizzo che mostra: un'app di una pagina sola lo cambia da sé (pushState).
+const arrivati = new Map();   // `processId:routingId` del riquadro → indirizzo con cui è arrivato il suo documento
 
 const senzaFrammento = (u) => String(u || '').split('#')[0];
 const tieni = (m, k, v, max) => { m.delete(k); m.set(k, v); if (m.size > max) m.delete(m.keys().next().value); };
