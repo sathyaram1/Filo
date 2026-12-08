@@ -84,6 +84,24 @@ test('B che riscrive la sua voce al caricamento, Indietro di Filo, «avanti» de
   expect(s).toMatchObject({ paginaDal: due, paginaIgnota: false });
 });
 
+test('V1 B che scrive la sua voce solo la prima volta, «avanti» del sito: B riprende la sua ora', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const { s, due } = await avantiDelSito(app, shell, rete, pagina('Pagina B', '<script>if (!history.state) history.replaceState({ idx: 0 }, "")</script>'), null);
+  expect(s).toMatchObject({ paginaDal: due, paginaIgnota: false });
+});
+
+test('V2 B che riscrive la sua voce dopo il caricamento, «avanti» del sito: B riprende la sua ora', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const { s, due } = await avantiDelSito(app, shell, rete, pagina('Pagina B', '<script>setTimeout(() => history.replaceState({ k: Math.random() }, ""), 300)</script>'), null, 1200);
+  expect(s).toMatchObject({ paginaDal: due, paginaIgnota: false });
+});
+
+test('V3 B che riscrive la sua voce uguale a ogni caricamento, «avanti» del sito: B riprende la sua ora', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const { s, due } = await avantiDelSito(app, shell, rete, pagina('Pagina B', '<script>history.replaceState({ k: 1 }, "")</script>'), null);
+  expect(s).toMatchObject({ paginaDal: due, paginaIgnota: false });
+});
+
 test('B che cambia indirizzo senza ricaricare, Indietro di Filo due volte, «avanti» del sito due volte: B riprende la sua ora', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   const urlA = rete.pagina('example.org', '/a', pagina('Pagina A', AVANTI));
