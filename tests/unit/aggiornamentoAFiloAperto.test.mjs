@@ -98,18 +98,17 @@ function conPiattaforma(p, fn) {
 }
 const SISTEMI = ['win32', 'darwin', 'linux'];
 
-let casualeVero;
+// Un orologio finto solo per tutto il file: in Node 22 cancellare un timer di una sessione finta già chiusa (quello
+// che l'aggiornatore toglie a ogni avvio) inceppa la sessione nuova.
+const casualeVero = Math.random;
+before(() => mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-07T18:37:00Z') }));
+after(() => mock.timers.reset());
 beforeEach(() => {
   memoriaFinta();
-  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-07T18:37:00Z') });
   // Lo scarto a caso sta a metà: cinque minuti sopra l'intervallo.
-  casualeVero = Math.random;
   Math.random = () => 0.5;
 });
-afterEach(() => {
-  Math.random = casualeVero;
-  mock.timers.reset();
-});
+afterEach(() => { Math.random = casualeVero; });
 
 test('passato l\'intervallo il controllo riparte da solo, prima no', async () => {
   const u = aggiornatoreFinto(null);
