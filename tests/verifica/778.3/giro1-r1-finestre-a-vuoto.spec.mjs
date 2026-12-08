@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-test('r2 l\'elenco della registrazione e dei siti ritrova le finestre quando il sistema risponde a vuoto la prima volta', async () => {
+test('r1 l\'elenco della registrazione e dei siti ritrova le finestre quando il sistema risponde a vuoto la prima volta', async () => {
   const F = require('../../../src/main/services/fontiSchermo.js');
   let finestre = 0;
   const capturer = {
