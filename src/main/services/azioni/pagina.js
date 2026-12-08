@@ -134,11 +134,19 @@ const DETTI = {
 };
 const fallito = (r) => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci } : {});
 
+const VERSI = Object.freeze({ giu: 'giu', 'giù': 'giu', su: 'su', inizio: 'inizio', fine: 'fine' });
+
+// Guardare comprende scorrere (`verso`, o fino all'elemento) e aspettare che compaia un testo (`cerca`): tutte letture.
 async function azioneGuarda(action, ctx) {
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
   try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
-  const r = await Motore.leggi(s.wc, { da: Number(action.da) || 0 });
+  const cerca = String(action.cerca ?? '').trim();
+  const verso = VERSI[String(action.verso ?? '').trim().toLowerCase()] || '';
+  let r;
+  if (cerca) r = await Motore.aspetta(s.wc, { cerca, ms: Motore.ATTESA_MAX_MS });
+  else if (verso || riferimento(action)) r = await Motore.scorri(s.wc, { verso: verso || 'giu', rif: verso ? null : riferimento(action) });
+  else r = await Motore.leggi(s.wc, { da: Number(action.da) || 0 });
   if (!r.ok) return fallito(r);
   return { executed: true, kept: true, output: { paginaAgita: true, ...r } };
 }
