@@ -234,13 +234,7 @@ class PropostaEmail {
       const su = Math.round(fy - STACCO - height);
       y = su >= a.y ? su : Math.max(a.y, a.y + a.height - height);
     }
-    const campo = { x: fx - a.x, y: fy - a.y, width: fw, height: fh };
-    return {
-      b: { x, y, width, height },
-      campo,
-      vista: { width: a.width, height: a.height },
-      chiave: [campo.x, campo.y, campo.width, campo.height, a.width, a.height].map(Math.round).join(','),
-    };
+    return { x, y, width, height };
   }
 
   _stato() {
