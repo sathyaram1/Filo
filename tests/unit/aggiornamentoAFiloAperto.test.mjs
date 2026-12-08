@@ -100,9 +100,17 @@ const SISTEMI = ['win32', 'darwin', 'linux'];
 
 // Un orologio finto solo per tutto il file: in Node 22 cancellare un timer di una sessione finta già chiusa (quello
 // che l'aggiornatore toglie a ogni avvio) inceppa la sessione nuova.
+// La piattaforma si inietta: di serie Windows, dove la carta «Riavvia e aggiorna» c'è sempre.
 const casualeVero = Math.random;
-before(() => mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-07T18:37:00Z') }));
-after(() => mock.timers.reset());
+const piattaformaVera = process.platform;
+before(() => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-07T18:37:00Z') });
+  Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
+});
+after(() => {
+  mock.timers.reset();
+  Object.defineProperty(process, 'platform', { value: piattaformaVera, configurable: true });
+});
 beforeEach(() => {
   memoriaFinta();
   // Lo scarto a caso sta a metà: cinque minuti sopra l'intervallo.
