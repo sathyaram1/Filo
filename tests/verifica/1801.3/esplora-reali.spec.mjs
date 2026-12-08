@@ -63,7 +63,7 @@ for (const modello of MODELLI) {
 for (const d of [DOMANDE[0], DOMANDE[2]]) {
   test(`aiuto deepseek-flash: ${d}`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(200_000);
-    await prepara(app, 'HELP', 'deepseek-flash');
+    await prepara(app, 'HELP', 'gemma');
     const sito = await testServer.openReady(openTab, '<!doctype html><title>Distributore</title><h1>Distributore</h1><p>Benvenuto</p>');
     const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
     await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
