@@ -79,12 +79,24 @@ function fuori(indice, lunghezza) {
   return null;
 }
 
-// Una pagina nuova dentro la stessa vista toglie il davanti, come in ogni browser; un passo nella cronologia no.
-// `prima` è la misura precedente della stessa vista, `passo` dice se il movimento l'ha chiesto Filo (Indietro, Avanti).
-function paginaNuova(prima, ora, passo) {
-  if (!prima || !ora || passo) return false;
-  if (ora.a !== ora.n - 1) return false;
-  return ora.n > prima.n || ora.a === prima.a + 1;
+// La sola regola su cosa ha portato la voce attiva (#1717.1): 'nuova' (una pagina nuova, che toglie il davanti come in
+// ogni browser), 'storia' (un passo nella cronologia, chiesto da Filo o dalla pagina) o null (ricarica, sostituzione, non
+// si sa). `prima` e `ora` sono misure della stessa vista ({ n, a, url, avanti }), `passo` un passo chiesto da Filo.
+function movimento(prima, ora, passo) {
+  if (!ora) return null;
+  if (passo || ora.a < ora.n - 1) return 'storia';
+  if (!prima) return null;
+  if (ora.n > prima.n) return 'nuova';
+  // Una voce avanti, o una pagina nuova che taglia la sola voce davanti: le distingue l'indirizzo di quella voce.
+  if (ora.a === prima.a + 1) return ora.n === prima.n && !!ora.url && ora.url === prima.avanti ? 'storia' : 'nuova';
+  return ora.n === prima.n && ora.a > prima.a + 1 ? 'storia' : null;
+}
+
+// Il posto della voce attiva nella cronologia intera della scheda, dietro la vista compreso, o null se non si riapre:
+// resta lo stesso quando la vista rinasce su quella voce. `grezza` è l'indice attivo della vista.
+function posizione(storia, { attiva, indici } = {}, grezza) {
+  if (!Array.isArray(indici) || !Number.isInteger(grezza) || indici[attiva] !== grezza) return null;
+  return (storia && Array.isArray(storia.prima) ? storia.prima.length : 0) + attiva;
 }
 
 // La cronologia che una scheda chiusa porta con sé fuori dalla sessione (archivio, sessione salvata, #2886.3): le voci
