@@ -92,9 +92,14 @@ module.exports = function register(on, ctx) {
     const url = daFilo(origin, sender) && msg && msg.tabId != null
       ? indirizzoDellaScheda(msg.tabId) : String((sender && sender.tab && sender.tab.url) || '');
     if (!web(url)) return { web: false };
+    // `bloccato`: il sito qui si chiude davvero, in lista E col blocco acceso; in lista a blocco spento la voce resta e
+    // porta all'avviso con «Riaccendi» (#1813.2). `bloccabile`: la lista lo saprebbe fermare.
     let bloccato = false;
-    try { bloccato = await Eccezioni.inElenco('bloccati', url); } catch (_) {}
-    return { web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato };
+    try { bloccato = require('../siteBlock').status().enabled && await Eccezioni.inElenco('bloccati', url); } catch (_) {}
+    return {
+      web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato,
+      bloccabile: Eccezioni.puoEntrare('bloccati', url),
+    };
   });
 
   // Il riquadro sotto il tasto destro della pagina: il sito è quello della scheda, il selettore lo dice la pagina e
