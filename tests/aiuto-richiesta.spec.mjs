@@ -1,6 +1,6 @@
 // La richiesta che l'Aiuto manda al modello (#1717). #1098: sistema e cronologia restano uguali fra un passo e l'altro,
 // e il contesto del passo apre l'ultimo messaggio. #1449.4: dopo «Valuta» e il campo cambiato, l'immagine allegata a
-// una domanda arriva al modello nello stesso turno, come senza «Valuta».
+// una domanda arriva al modello nello stesso turno, come senza «Valuta», e nella forma che avrà ai turni dopo (#1717.1).
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
