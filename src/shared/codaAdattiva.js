@@ -58,6 +58,12 @@
     let fermo = null;
     const interrotto = () => Boolean(signal && signal.aborted);
     const attivi = new Map(); // id del lavoratore → la sua corsa
+    const sveglie = new Set();
+
+    function ferma(err) {
+      if (!fermo) fermo = err || new Error('lavoro fallito');
+      for (const sveglia of Array.from(sveglie)) sveglia();
+    }
 
     function rallenta() {
       riusciteDiFila = 0;
