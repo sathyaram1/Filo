@@ -462,7 +462,7 @@
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
-    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, VERSO_SCONOSCIUTO_GRIGLIA];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, rifiutoVerso(m.verso, true)];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
     if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
