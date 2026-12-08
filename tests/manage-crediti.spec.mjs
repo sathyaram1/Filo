@@ -162,7 +162,7 @@ test('Ho resettato: la riga di A va a 0% e dice quando; Annulla, dallo stesso ta
   const posto = await tasto.boundingBox();
   await tasto.click();
   await expect(page.locator('#mgCrResetAMsg')).toHaveText('Resettato: i dollari di A ripartono da zero.');
-  await expect(riga).toContainText(/^0% della settimana \(≈ 0 \$\)/);
+  await expect(riga).toContainText(/^0% della settimana \(≈\s0\s\$\)/);
   await expect(riga).toContainText('resettato ');
   await expect(page.locator('#mgCrRigaB')).toContainText('20% della settimana', { timeout: 1 });
   // Il secondo clic cade nello stesso punto e disfa.
