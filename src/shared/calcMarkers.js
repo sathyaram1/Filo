@@ -370,22 +370,51 @@
   const GIA_DETTO_RE = new RegExp(FRASE_CAMBIO.split(' ')
     .map((p) => (p.length > 3 ? `${p.slice(0, -1)}\\p{L}*` : p)).join('\\s+(?:\\p{L}+\\s+)?'), 'iu');
 
-  // Una conversione è un conto che usa un cambio: un prezzo per tre o diviso fra amici no (#1801.1). Senza la
-  // dichiarazione resta il ripiego: il tasso copiato tale e quale, mai uno vicino (12 rate non sono la corona a
-  // 11,72). In euro si arriva dividendo per il tasso; altrove il primo numero è l'importo (#1801.2).
-  function usaUnCambio(r, inEuro, tassi) {
+  // La valuta d'arrivo di una conversione che non finisce in euro: la sigla che il prompt fa scrivere dopo il marker.
+  const ARRIVO_RE = new RegExp(`^[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*(${EURO}|\\b[A-Z]{3}\\b)`);
+
+  // Una conversione è una stima se usa un cambio di riserva: un prezzo per tre o diviso fra amici no (#1801.1), né
+  // una valuta col tasso trovato sul web (#1801.3). Chi la dichiara dice da quale valuta parte, e il testo dopo il
+  // marker dove arriva. Senza, resta il ripiego: il tasso copiato tale e quale, mai uno vicino (12 rate non sono la
+  // corona a 11,72). In euro si arriva dividendo per il tasso; altrove il primo numero è l'importo (#1801.2).
+  function usaUnCambioStimato(r, { da, inEuro, dopo }, stimati) {
+    if (da && /^[A-Z]{3}$/.test(da)) {
+      const m = inEuro ? null : dopo.match(ARRIVO_RE);
+      const a = inEuro || (m && EURO_RE.test(m[1])) ? 'EUR' : (m ? m[1] : null);
+      if (stimati.some((c) => c.sigla === da || c.sigla === a)) return true;
+      if (a && (da !== 'EUR' || a !== 'EUR')) return false;
+    }
     const candidati = inEuro ? r.divisori : r.numeri.slice(1);
-    return candidati.some((n) => tassi.some((t) => Math.abs(n - t) <= t * 1e-9));
+    return candidati.some((n) => stimati.some(({ tasso: t }) => Math.abs(n - t) <= t * 1e-9));
   }
 
-  // `cambiStimati`: i tassi di riserva che il modello ha letto al posto di quelli del giorno (SN_FX.tassiStimatiIn).
+  // Come la conversazione scrive i numeri che la calcolatrice leggerebbe in due modi (leggiNumero), da testi o
+  // messaggi: il modello li copia nel conto, e chi li ha scritti dice se «1.879» è un prezzo al litro (#1801.3).
+  const SCRITTO_RE = /(?<!\d)(?<!\d[.,])[1-9]\d{0,2}[.,]\d{3}(?!\d)(?![.,]\d)/g;
+  function testiDi(cosa) {
+    return (Array.isArray(cosa) ? cosa : [cosa]).flatMap((m) => {
+      if (typeof m === 'string') return [m];
+      const c = m && (m.content !== undefined ? m.content : m.text);
+      if (typeof c === 'string') return [c];
+      return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
+    });
+  }
+  function numeriScrittiIn(cosa) {
+    const visti = new Set();
+    for (const t of testiDi(cosa)) for (const [n] of t.matchAll(SCRITTO_RE)) visti.add(n);
+    return [...visti];
+  }
+
+  // `cambiStimati`: i cambi di riserva che il modello ha letto al posto di quelli del giorno, { sigla, tasso }
+  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriScrittiIn della conversazione, da chi la conosce.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
-    const tassi = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
-      .filter((t) => Number.isFinite(t) && t > 0);
+    const stimati = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
+      .filter((c) => c && Number.isFinite(c.tasso) && c.tasso > 0);
+    const scritti = Array.isArray(opts && opts.numeriScritti) ? new Set(opts.numeriScritti) : null;
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
-      const { espr, valuta: dichiarata, euro, cambio } = separaUnita(raw);
+      const { espr, valuta: dichiarata, euro, da } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
       // In streaming la valuta arriva un pezzo DOPO il marker: finché dietro
       // non c'è niente non si sa se il risultato è un prezzo, e un numero a
