@@ -4,7 +4,8 @@
 // L'incognito non scrive e non vede l'elenco. La sola cosa finta è la rete (la submit e le schede pubbliche).
 
 import { test, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
