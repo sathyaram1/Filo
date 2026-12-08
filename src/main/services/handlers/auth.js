@@ -825,7 +825,7 @@ module.exports = function register(on, ctx) {
     const quale = msg && msg.quale;
     if (!['attuale', 'messoDaParte', 'indicazioni'].includes(quale)) return { ok: false, error: 'Non so cosa rimettere.' };
     try {
-      await scriviOwner(quale === 'indicazioni' ? { op: 'indicazioni.rimetti' } : { op: 'taccuino.rimetti', quale });
+      await scriviOwner(quale === 'indicazioni' ? { op: OP_TACCUINO.rimettiIndicazioni } : { op: OP_TACCUINO.rimetti, quale });
       return await taccuinoDaParte();
     } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
   }));
