@@ -559,16 +559,82 @@
   // Verifica (immediata) se l'host di un "/sito.tld" risolve, e popola la cache.
   // Usata sull'invio: in caso di dubbio (rete giù, errore) torna true così non
   // blocca mai una navigazione legittima.
-  async function ensureSiteResolved(host) {
-    if (!host) return true;
-    if (siteResolveCache.has(host)) return siteResolveCache.get(host);
-    let resolves = true;
-    try {
-      const r = await window.filo?.siteResolves?.({ host });
-      resolves = !(r && r.resolves === false);
-    } catch (_) { resolves = true; }
+  // 'esiste' | 'non_esiste' | 'senza_rete'. Il «senza rete» non va in cache: passa quando torna la connessione (#2988).
+  async function statoSito(host) {
+    if (!host) return 'esiste';
+    if (siteResolveCache.has(host)) return siteResolveCache.get(host) ? 'esiste' : 'non_esiste';
+    let r = null;
+    try { r = await window.filo?.siteResolves?.({ host }); } catch (_) { r = null; }
+    if (r && r.offline === true) return 'senza_rete';
+    const resolves = !(r && r.resolves === false);
     siteResolveCache.set(host, resolves);
-    return resolves;
+    return resolves ? 'esiste' : 'non_esiste';
+  }
+  async function ensureSiteResolved(host) {
+    return (await statoSito(host)) !== 'non_esiste';
+  }
+
+  // #2988 — «/sito» senza connessione: Filo lo dice e lo apre da sé quando la rete torna, invece di «Non trovo».
+  const RIPROVA_RETE_MS = 3000;
+  const inAttesaDiRete = new Map(); // host → { bubble, chiudi }
+  function apriAlRitornoDellaRete(text, host) {
+    const prima = inAttesaDiRete.get(host);
+    if (prima) { prima.chiudi(); prima.bubble.remove(); }
+    if (unresolvedLine && unresolvedLine.host === host) { unresolvedLine.el.remove(); unresolvedLine = null; }
+    if (document.body.dataset.state !== 'thread') goThread();
+    const bubble = makeBubble({ role: 'filo', text: `Non c’è connessione a Internet: apro ${host} appena torna.` });
+    const testo = () => bubble.querySelector('.dash-bubble-text') || bubble;
+    const row = document.createElement('div');
+    row.className = 'dash-bubble-actions';
+    const annulla = document.createElement('button');
+    annulla.type = 'button';
+    annulla.className = 'dash-action-btn';
+    annulla.textContent = 'Annulla';
+    annulla.title = `Non aprire ${host}`;
+    row.appendChild(annulla);
+    bubble.appendChild(row);
+    bubblesEl.appendChild(bubble);
+    bubblesEl.scrollTop = bubblesEl.scrollHeight;
+    if (inputEl.value.trim() === text) { inputEl.value = ''; autoGrowInput(); }
+    updateInputClass();
+
+    let timer = null;
+    let finito = false;
+    let inVolo = false;
+    const suOnline = () => controlla();
+    function chiudi() {
+      finito = true;
+      clearTimeout(timer);
+      window.removeEventListener('online', suOnline);
+      if (inAttesaDiRete.get(host)?.bubble === bubble) inAttesaDiRete.delete(host);
+    }
+    function concludi(frase) {
+      chiudi();
+      row.remove();
+      testo().textContent = frase;
+    }
+    async function controlla() {
+      if (finito || inVolo) return;
+      inVolo = true;
+      clearTimeout(timer);
+      const stato = await statoSito(host);
+      inVolo = false;
+      if (finito) return;
+      if (stato === 'senza_rete') { timer = setTimeout(controlla, RIPROVA_RETE_MS); return; }
+      if (stato === 'non_esiste') { chiudi(); bubble.remove(); showUnresolvedSite(text, host); return; }
+      contaComando('sito_diretto');
+      send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
+      concludi(`La connessione è tornata: ho aperto ${host}.`);
+    }
+    annulla.addEventListener('click', () => {
+      if (finito) return;
+      concludi(`Non apro ${host}.`);
+      // Annullare riporta a prima dell'Invio: il testo torna nel campo, se nel frattempo non ne è stato scritto un altro.
+      if (!inputEl.value.trim()) { inputEl.value = text; autoGrowInput(); updateInputClass(); }
+    });
+    window.addEventListener('online', suOnline);
+    inAttesaDiRete.set(host, { bubble, chiudi });
+    timer = setTimeout(controlla, RIPROVA_RETE_MS);
   }
 
   // #433 — Enter su "/sito" il cui host il DNS non conosce. Prima non succedeva
