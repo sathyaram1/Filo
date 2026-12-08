@@ -83,8 +83,15 @@
       ...parametri.filter(([k]) => !RICERCHE.test(k)).map(([k]) => k.toLowerCase()),
     ];
     if (parole.some((p) => AZIONI_DA_SOLE.test(p))) return true;
-    const bersaglio = parametri.some(([k, v]) => !COMANDI.test(k) && !RICERCHE.test(k) && v.length >= 4);
-    return bersaglio && parole.some((p) => AZIONI_SU_QUALCOSA.test(p));
+    const percorso = u.pathname.split('/').filter(Boolean).map(decodifica);
+    if (!percorso.some((p) => AZIONI_SU_QUALCOSA.test(p.toLowerCase())) && !parole.some((p) => AZIONI_SU_QUALCOSA.test(p))) return false;
+    // Il «su chi» è un codice, nel percorso (/ordini/48213/cancel) o in un parametro: non la vista o la provenienza che
+    // ogni link condiviso si porta dietro (?activeTab=readme, ?view=graph-rest-1.0, ?utm_source=newsletter).
+    return percorso.some((p) => !AZIONI_SU_QUALCOSA.test(p.toLowerCase()) && codice(p))
+      || parametri.some(([k, v]) => !COMANDI.test(k) && !RICERCHE.test(k) && codice(v));
+  }
+  function codice(v) {
+    return /^\d{3,}$/.test(v) || (v.length >= 6 && /^[\w-]+$/.test(v) && /\d/.test(v) && /[a-z]/i.test(v));
   }
 
   // `dove` è il sito a cui il link porta: un altro da quello giudicato quando il nome sta prima della «@».
