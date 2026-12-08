@@ -58,7 +58,7 @@ const frase = `${v.giornoAltro} ${v.numero} ${v.mese}, pioveva.`;
 for (const [nome, html, testo, dove] of [
   ['l\'anno nella stessa frase', PAGINA('Note'), `nel ${v.anno}, ${frase}`, 'nel testo del campo'],
   ['l\'anno nel titolo della pagina', PAGINA(`Diario ${v.anno}`), frase, 'nel titolo'],
-  ['l\'anno nell\'intestazione sopra il campo', PAGINA('Note', `<h1>Diario ${v.anno}</h1>`), frase, 'nella pagina prima del campo'],
+  ['l\'anno nell\'intestazione sopra il campo', PAGINA('Note', `<h1>Diario ${v.anno}</h1>`), frase, 'nel titolo'],
 ]) {
   test(`${nome}: la data giusta solo nell'altro anno arriva al modello col calendario dell'anno detto`, async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);
