@@ -24,7 +24,7 @@ test.beforeAll(async () => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/salva') salvati.push(u.searchParams.get('nome'));
     const rispondi = () => {
-      r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       r.end('<!doctype html><title>Modulo</title><h1>Modulo</h1><a href="/altro">Un collegamento</a>'
         + '<input aria-label="Nome" placeholder="Nome"> <button onclick="fetch(\'/salva?nome=\'+encodeURIComponent(document.querySelector(\'input\').value))'
         + '.then(()=>{document.getElementById(\'m\').textContent=\'Salvato\'})">Salva</button><p id="m"></p>');
