@@ -19,7 +19,7 @@ const LinkSuScheda = require('./linkSuScheda');
 const SchedaTrascinata = require('./schedaTrascinata');
 // Quanto dell'output di un comando lanciato a mano passa dal registro dei segreti letti: quanto una pagina.
 const MAX_STAMPATO = 8000000;
-const { hostResolves } = require('./services/hostResolve');
+const { statoHost } = require('./services/hostResolve');
 const DiskStorage = require('./shim/storage');
 const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
@@ -723,8 +723,9 @@ function registerIpcHandlers() {
       if (SB && SB.fidato(SB.voceFidata(String(host || '').slice(0, 300)))) return { ok: true, resolves: true, fidato: true };
     } catch (_) {}
     try {
-      const resolves = await hostResolves(host);
-      return { ok: true, resolves };
+      const stato = await statoHost(host);
+      // `offline`: il dubbio non è sul sito ma sulla rete, e la home lo dice invece di «Non trovo» (#2988).
+      return { ok: true, resolves: stato !== 'non_esiste', ...(stato === 'senza_rete' ? { offline: true } : {}) };
     } catch (_) {
       return { ok: true, resolves: true };
     }

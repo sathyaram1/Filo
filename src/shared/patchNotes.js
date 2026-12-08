@@ -11,6 +11,7 @@
     {
       version: '0.3.4', date: '2026-12-08',
       fixes: [
+        { testo: 'Scrivendo «/google.com» nella home senza connessione, Filo dice che manca Internet invece di «Non trovo» e apre il sito da solo appena la connessione torna. «Annulla» lo ferma.', segnalazione: 2988 },
         { testo: 'Dopo aver trascinato fuori dalla finestra la pedina di un gioco, la foto che porti sul sito da un altro programma apre l\'Aiuto al primo tentativo.', segnalazione: 2890 },
         { testo: 'Mentre un file scende, il tasto destro sulla sua riga, nella pagina Download e nel pannello, copia di nuovo il percorso. «Ri-scarica» funziona anche coi siti che danno collegamenti a tempo o che vogliono sapere da quale pagina arrivi, come già «Riprova».', segnalazione: 2817 },
         { testo: 'Le schede in incognito restano fuori dalla chat delle finestre normali: Filo non ne legge i titoli e non le guarda. Lo stesso vale al contrario, dalla chat in incognito.', segnalazione: 2363 },

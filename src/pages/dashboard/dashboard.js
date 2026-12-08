@@ -2597,8 +2597,9 @@
     // mai restare in silenzio (#433).
     if (text.startsWith('/') && Comandi.isSiteToken(text)) {
       const host = Comandi.siteHostOf(text);
-      const resolves = host ? await Comandi.ensureSiteResolved(host) : true;
-      if (resolves === false) { Comandi.updateInputClass(); Comandi.showUnresolvedSite(text, host); return true; }
+      const stato = host ? await Comandi.statoSito(host) : 'esiste';
+      if (stato === 'non_esiste') { Comandi.updateInputClass(); Comandi.showUnresolvedSite(text, host); return true; }
+      if (stato === 'senza_rete') { Comandi.apriAlRitornoDellaRete(text, host); return true; }
     }
     const fatto = await Comandi.handleSlashCommand(text, { incollato });
     // Chi la chiama, se non è un comando, la manda al modello: un «/qualcosa» che non è niente parte così (#1473).
