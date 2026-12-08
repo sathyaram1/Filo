@@ -169,16 +169,19 @@
     };
   }
 
-  // Il tetto di spesa per acquisto (in euro): oltre, il motore non clicca. Senza tetto, o senza importo in euro, decide il sì.
-  function oltreIlTetto(s, tetto) {
+  // Il tetto di spesa per acquisto è in euro: oltre, il motore non clicca. Con un tetto scelto, un importo che non si sa
+  // dire in euro (ignoto, o in un'altra valuta) si ferma anch'esso: il tetto è una promessa. → null, 'oltre', 'valuta', 'importo'.
+  function fermoDalTetto(s, tetto) {
     const n = Number(tetto);
-    if (!s || !(n > 0) || s.importo == null) return false;
-    if (s.valuta && s.valuta !== 'EUR') return false;
-    return s.importo > n;
+    if (!(n > 0)) return null;
+    if (!s || typeof s.importo !== 'number' || !Number.isFinite(s.importo)) return 'importo';
+    if (s.valuta && s.valuta !== 'EUR') return 'valuta';
+    return s.importo > n ? 'oltre' : null;
   }
+  const oltreIlTetto = (s, tetto) => fermoDalTetto(s, tetto) != null;
 
   global.SN_AGIRE_PAGINA = {
-    COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, classifica, credenziale, scontrino, prezzo, paginaDiPagamento, sitoDi,
-    moduloDiRicerca, oltreIlTetto, norma,
+    COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
+    paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
