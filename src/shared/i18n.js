@@ -146,7 +146,8 @@
     audio_host_fn_stt: 'la dettatura',
     audio_host_fn_altra: 'questa funzione',
     audio_host_warn_crediti: 'Con «%s» %s non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.',
-    audio_host_warn_excluded: 'Con «%s» %s non parte: lo serve solo %s, che Filo esclude.',
+    audio_host_warn_pesi: 'Con «%s» %s non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni l\'interruttore nella pagina Modelli.',
+    audio_host_warn_excluded:'Con «%s» %s non parte: lo serve solo %s, che Filo esclude.',
     audio_host_warn_excluded_many: 'Con «%s» %s non parte: lo servono solo %s, che Filo esclude.',
     audio_host_warn_mixed: 'Con «%s» %s non parte: lo serve anche %s, che Filo esclude.',
     audio_host_warn_mixed_many: 'Con «%s» %s non parte: lo servono anche %s, che Filo esclude.',
@@ -398,7 +399,6 @@
       'Filo funziona subito con modelli e chiavi predefiniti, senza configurare nulla. Disattiva per usare le tue chiavi e scegliere i tuoi modelli.',
     options_scelta_aggiungi: 'Cambia il modello di una funzione…',
     options_scelta_torna: 'Torna al predefinito',
-    options_scelta_crediti: 'coi crediti di Filo non parte: per usarlo metti una tua chiave OpenRouter qui sotto, o scegli un altro modello',
     options_scelta_torna_title: 'La funzione torna a usare il modello predefinito, e segue di nuovo gli aggiornamenti di Filo',
     options_open_weights_only: 'Solo modelli a pesi aperti',
     options_open_weights_only_desc:
@@ -408,6 +408,8 @@
       'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa ai suoi crediti, torna a valere tutta l\'esclusione.',
     options_own_key_all_providers_desc_open_weights:
       'Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente. Chi produce i modelli resta escluso anche con la tua chiave, come i fornitori che Filo ha visto servire male.',
+    options_own_key_all_providers_desc_nothing:
+      'Oggi questo interruttore non cambia niente: Filo non esclude nessun fornitore perché produce modelli, e quelli che ha visto servire male restano esclusi anche con la tua chiave.',
     options_open_weights_switched: 'Cambiano modello %s funzioni, che passano a: %s',
     options_open_weights_unavailable: 'Si fermano (nessun equivalente a pesi aperti): %s',
     options_open_weights_test_blocked:
@@ -646,8 +648,15 @@
     options_security_block_popups_desc:
       'Blocca le finestre che i siti aprono da soli (i classici popup pubblicitari). ' +
       'I link che apri tu cliccando con il tasto centrale o tenendo Ctrl (Cmd su Mac), o quelli con target="_blank", ' +
-      'restano normalmente aperti. Quando un popup viene bloccato, una piccola etichetta nella barra ' +
-      'in alto ti permette di aprirlo comunque se era legittimo.',
+      'restano normalmente aperti. Quando un popup viene bloccato, un avviso in basso a destra ti permette ' +
+      'di aprirlo comunque se era legittimo, o di consentire sempre le finestre di quel sito.',
+    options_security_popup_consentiti_title: 'Siti che possono aprire finestre',
+    options_security_popup_consentiti_desc: 'Qui il blocco dei popup non vale: questi siti aprono finestre da soli, anche le loro pubblicità.',
+    options_security_adblock_eccezioni_title: 'Siti dove la pubblicità passa',
+    options_security_adblock_eccezioni_desc: 'Qui pubblicità e tracker si caricano; sugli altri siti restano bloccati.',
+    options_security_riquadri_nascosti_title: 'Riquadri nascosti',
+    options_security_riquadri_nascosti_desc: 'Nascosti col tasto destro, «Nascondi questo riquadro»: tolto da qui, ricompare alla prossima apertura del sito.',
+    options_security_eccezione_togli: 'Togli',
     options_security_adblock: 'Blocca pubblicità e tracker',
     options_security_adblock_desc:
       'Usa liste di blocco pubbliche e gratuite (StevenBlack, EasyList e le sue liste per i siti ' +
@@ -776,7 +785,7 @@
     options_cookies_mode_default: 'Automatico (consigliato)',
     options_cookies_mode_default_desc:
       'Filo blocca a monte i tracker noti (Google Analytics, reti pubblicitarie, pixel dei social): lo script non ' +
-      'si carica nemmeno. Rifiuta da solo i banner dei cookie, nasconde quelli che non hanno un «rifiuta», dice ai siti che non vuoi essere profilato ' +
+      'si carica nemmeno. Rifiuta da solo i banner dei cookie, nasconde quelli che non hanno un «rifiuta», chiede ai siti di non profilarti ' +
       'e carica i video YouTube senza cookie. I cookie dei contenuti incorporati di siti dove non hai fatto l\'accesso durano ' +
       'solo la visita. I cookie utili a te (accessi, preferenze, le tue scelte sui siti) ' +
       'restano: non perdi quello che hai impostato.',
@@ -965,6 +974,8 @@
     security_import_tetto_btn_senza: 'Importa e togli il limite',
     security_import_senza_chiavi: 'Le chiavi API non sono nell’archivio. Quelle salvate qui restano come sono.',
     security_import_proxy_senza_credenziali: 'Il proxy arriva senza utente e password: per usarlo, scrivi di nuovo a Filo il suo indirizzo intero.',
+    security_import_scorciatoia_resta: 'La scorciatoia di «%1» resta %2, quella dell’archivio non entra. %3',
+    security_import_scorciatoia_illeggibile: 'La scorciatoia di «%1» resta %2: quella dell’archivio non si legge.',
     security_import_nulla_perso: 'Nulla di ciò che hai ora viene cancellato: ',
     // %1 = "le pagine salvate più vecchie", "gli appunti copiati più vecchi"… già uniti
     security_import_escono_mie: 'Di ciò che hai ora escono solo %1, coi numeri qui sotto: ',
@@ -1025,6 +1036,7 @@
     home_rimessa: '«%s» è di nuovo in lista.',
     home_rimessa_gia: '«%s» era già in lista.',
     home_rimetti_failed: 'Non si è rimessa: riprova.',
+    home_rimetti_sparita: '«%s» non c’è più fra le tolte di recente: non si può rimettere.',
 
     history_title: 'Cronologia AI',
     history_search_placeholder: 'Cerca…',
@@ -1132,7 +1144,6 @@
     schermo_pieno_file: 'un file del computer',
     schermo_pieno_senza_indirizzo: 'una pagina senza indirizzo',
     schermo_pieno_filo: 'una pagina di Filo',
-    schermo_pieno_menu_esci: 'Esci dallo schermo intero',
     schermo_pieno_menu_regola: 'Quanto resta questo avviso…',
   };
 

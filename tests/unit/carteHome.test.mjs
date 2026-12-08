@@ -35,6 +35,70 @@ test('una carta nuova del catalogo compare in fondo a chi aveva già salvato; to
   assert.ok(!doppia.destra.includes('editor'), 'una carta tolta non resta anche a destra');
 });
 
+test('le parole del verso dette come le dice l’utente: «all’inizio», «alla fine», «in cima», «primo»', () => {
+  for (const [parole, verso] of [['all\'inizio', 'cima'], ['all’inizio', 'cima'], ['Primo', 'cima'], ['in cima', 'cima'], ['alla fine', 'fondo'],
+    ['in fondo', 'fondo'], ['l\'ultimo', 'fondo'], ['giù', 'giu'], ['su', 'su'], ['', undefined], [null, undefined]]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'all\'inizio' }).layout), 'rapide,editor,mazzi,suggerimenti');
+});
+
+test('«per prima», «la prima», «per ultima»: una carta è femminile, e il «per» davanti non la ferma (#2914.1)', () => {
+  for (const [parole, verso] of [['per prima', 'cima'], ['Per Prima', 'cima'], ['la prima', 'cima'], ['per primo', 'cima'], ['il primo', 'cima'],
+    ['al primo posto', 'cima'], ['prima di tutte', 'cima'], ['in testa', 'cima'], ['per ultima', 'fondo'], ['per ultimo', 'fondo'],
+    ['l’ultima', 'fondo'], ['all\'ultimo posto', 'fondo'], ['in coda', 'fondo'], ['per  ultime', 'fondo'],
+    // Da sola «prima» resta il passo di un posto della griglia, quello del menu «Sposta prima».
+    ['prima', 'prima'], ['dopo', 'dopo'], ['cima', 'cima'], ['fondo', 'fondo']]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  // A destra: la carta va davvero in cima o in fondo.
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'per prima' }).layout), 'rapide,editor,mazzi,suggerimenti');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'per ultima' }).layout), 'mazzi,suggerimenti,rapide,editor');
+  // Nella griglia: «per prima» è il primo posto, «per ultima» l'ultimo, «prima» da sola un posto indietro.
+  const p = conTutte();
+  const id = p.griglia[4];
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'per prima' }).layout.griglia[0], id);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'per ultima' }).layout.griglia[C.CELLE - 1], id);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'prima' }).layout.griglia[3], id);
+  // Una parola che non è un verso: il rifiuto dice quelle buone.
+  assert.match(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'di traverso' }).errore, /su, giu, prima, dopo, cima o fondo/);
+});
+
+test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e «prima» da sola su una lista (#2914.2)', () => {
+  for (const [parole, verso] of [['in prima posizione', 'cima'], ['in ultima posizione', 'fondo'], ['in prima fila', 'cima'],
+    ['in ultima fila', 'fondo'], ['in cima a tutte', 'cima'], ['in fondo a tutte', 'fondo'], ['prima di tutte le altre', 'cima'],
+    ['dopo tutte le altre', 'fondo'], ['in testa a tutti', 'cima'], ['al primo posto di tutte', 'cima'], ['prima', 'prima'], ['dopo', 'dopo']]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  // A destra (Editor, Mazzi, Suggerimenti, Rapide): «prima» è un posto più su, «dopo» uno più giù, come nella griglia.
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,editor');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti');
+  // Il conto delle liste, lo stesso per le carte di sinistra: al bordo resta al bordo.
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'prima'), 0);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'dopo'), 2);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'a', 'su'), 0);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'c', 'giu'), 2);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'sinistra'), undefined);
+});
+
+test('le parole che il rifiuto suggerisce funzionano tutte, e quelle dello strumento valgono ovunque (#2914.2)', () => {
+  const suggerite = (errore) => errore.replace(/^verso sconosciuto: /, '').split(/, | o /);
+  const lista = suggerite(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'di traverso' }).errore);
+  for (const v of lista) assert.equal(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: v }).errore, undefined, v);
+  const p = conTutte();
+  const id = p.griglia[4];
+  const griglia = suggerite(C.applica(p, { tipo: 'sposta', carta: id, verso: 'di traverso' }).errore);
+  assert.ok(griglia.includes('sinistra') && griglia.includes('destra'), griglia.join());
+  for (const v of griglia) assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: v }).errore, undefined, v);
+  for (const v of C.VERSI) {
+    assert.ok(lista.includes(v) && griglia.includes(v), v);
+    assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', v) === undefined, false, v);
+  }
+});
+
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
   const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
   assert.equal(r.cambiato, true);
@@ -552,15 +616,136 @@ test('con una voce assente i posti si contano su quelli che si vedono, e la voce
   const fondo = C.applica(fisso, { tipo: 'sposta', carta: 'cerca', cella: C.CELLE - 1 }).layout;
   assert.equal(C.vista(fondo)[C.CELLE - 1], 'cerca');
   assert.equal(fondo.griglia.length, C.CELLE);
-  // Lì non c'è più un vuoto da far cadere per le voci assenti: tornate, prendono il primo posto libero.
-  assert.ok(!fondo.griglia.includes('bluetooth'));
-  assert.equal(C.vista(C.applica(fondo, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout)[0], 'bluetooth');
+  // Il fondo non c'entra col buco delle voci assenti (#2781.3): tornate, riprendono il loro posto, e la Ricerca resta lì.
+  const tornate = C.vista(C.applica(fondo, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout);
+  assert.deepEqual(tornate.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.equal(tornate[C.CELLE - 1], 'cerca');
   // Prima e dopo sono i vicini che si vedono.
   assert.equal(C.vista(C.applica(fisso, { tipo: 'sposta', carta: 'volume', verso: 'prima' }).layout)[8], 'volume');
   // Una voce che il computer non dice non si sposta: non c'è niente da mostrare.
   assert.match(C.applica(fisso, { tipo: 'sposta', carta: 'bluetooth', cella: 0 }).errore, /non la dice/);
   // Una carta tolta lasciata in un posto ci va, contato sullo schermo.
   assert.equal(C.vista(C.applica(fisso, { tipo: 'togli', carta: 'editor', cella: 9 }).layout)[9], 'editor');
+});
+
+// #2781.3 — l'utente ha messo le Impostazioni nell'ultimo posto prima del «+», con un vuoto prima.
+const IN_FONDO = { ...IERI, griglia: IERI.griglia.map((id, i) => (i === 5 ? null : i === C.CELLE - 1 ? 'impostazioni' : id)) };
+test('una voce assente fa scalare solo le app che la seguono fino al primo vuoto: un\'app messa dopo un vuoto resta lì', () => {
+  const fisso = C.applica(IN_FONDO, FISSO).layout;
+  const v = C.vista(fisso);
+  assert.equal(v[C.CELLE - 1], 'impostazioni', 'l\'app in fondo non sale');
+  assert.deepEqual(v.slice(7, 13), ['ora', 'rete', 'volume', null, null, null]);
+  assert.equal(v[5], null, 'il vuoto prima delle voci resta dov\'era');
+  assert.equal(C.descrivi(fisso).griglia[C.CELLE - 1], 'Impostazioni');
+  assert.deepEqual(fisso.griglia, IN_FONDO.griglia, 'i posti salvati restano');
+  // L'adattatore staccato e riattaccato: le app in fondo non salgono e non scendono.
+  const pieno = C.applica(IN_FONDO, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout;
+  for (const assenti of [['bluetooth'], [], ['bluetooth'], []]) {
+    const l = C.applica(pieno, { tipo: 'colloca', voci: C.ID_SISTEMA.filter((x) => !assenti.includes(x)), assenti }).layout;
+    assert.equal(C.vista(l)[C.CELLE - 1], 'impostazioni');
+    assert.deepEqual(l.griglia, pieno.griglia);
+  }
+  // Senza un vuoto dopo la voce scala tutto quello che la segue, come prima.
+  const piena = { ...IERI, griglia: [...IERI.griglia.slice(0, 12), ...Array.from({ length: 8 }, (_, i) => `sito:s${i}`)] };
+  const vp = C.vista(C.applica(piena, { tipo: 'colloca', voci: ['ora', 'rete', 'volume', 'batteria'], assenti: ['bluetooth'] }).layout);
+  assert.deepEqual(vp.slice(8, 11), ['rete', 'volume', 'batteria']);
+  assert.deepEqual(vp.slice(-2), ['sito:s7', null]);
+});
+
+test('dopo una mossa la griglia vista è quella che l\'utente ha lasciato, e la voce assente torna al suo posto', () => {
+  const fisso = C.applica(IN_FONDO, FISSO).layout;
+  // Ogni posto vuoto della vista riempito con un'app dal «+»: quello che si vede dopo è quello che si è lasciato.
+  const via = C.applica(fisso, { tipo: 'togli', carta: 'cerca' }).layout;
+  const vista0 = C.vista(via);
+  for (let cella = 0; cella < C.CELLE; cella += 1) {
+    if (vista0[cella] != null) continue;
+    const dopo = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella });
+    const attesa = vista0.slice();
+    attesa[cella] = 'cerca';
+    assert.deepEqual(C.vista(dopo.layout), attesa, `posto ${cella + 1}`);
+  }
+  // Riempito il doppio vuoto lasciato dal Bluetooth, il Bluetooth perde il posto: le app lasciate non si spostano.
+  const riempito = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella: 11 }).layout;
+  assert.ok(!riempito.griglia.includes('bluetooth'));
+  assert.equal(C.vista(riempito)[11], 'cerca');
+  // Altrove lo tiene: tornato, sta dopo la rete come prima.
+  const altrove = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella: 15 }).layout;
+  assert.deepEqual(C.vista(C.applica(altrove, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout).slice(7, 12),
+    ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+});
+
+test('#2711.2 un\'app che fa posto a un\'altra in una griglia piena finisce nel «+», e la mossa lo dice', () => {
+  const ids = Array.from({ length: 10 }, (_, i) => `sito:v${i}`);
+  const piena = C.applica(conTutte(), { tipo: 'collegamenti', ids }).layout;
+  assert.ok(!piena.griglia.includes(null));
+  // Un collegamento dal «+» lasciato su Memorie: Memorie va nel «+», e la mossa la nomina.
+  const sopra = C.applica(piena, { tipo: 'sposta', carta: 'sito:v9', cella: piena.griglia.indexOf('cronologia') });
+  assert.deepEqual(sopra.spinte, ['cronologia']);
+  assert.ok(sopra.layout.riposti.includes('cronologia'));
+  // Una carta di destra lasciata su un'app: lo stesso.
+  const carta = C.applica(piena, { tipo: 'togli', carta: 'editor', cella: 0 });
+  assert.deepEqual(carta.spinte, ['cerca']);
+  // Chi va nel «+» per sua mossa non è spinto da nessuno; uno scambio dentro la griglia non spinge nessuno.
+  assert.equal(C.applica(piena, { tipo: 'togli', carta: 'cerca' }).spinte, undefined);
+  assert.equal(C.applica(piena, { tipo: 'togli', carta: 'mazzi', nelPiu: true }).spinte, undefined);
+  assert.equal(C.applica(piena, { tipo: 'sposta', carta: 'cerca', cella: 5 }).spinte, undefined);
+  assert.equal(C.applica(conTutte(), { tipo: 'sposta', carta: 'cerca', cella: 15 }).spinte, undefined);
+  // La frase dell'avviso è una sola, per il nuovo e per chi gli ha fatto posto.
+  assert.equal(C.fraseNelPiu(['Memorie']), 'Memorie è nel «+»: le app della home sono piene');
+  assert.equal(C.fraseNelPiu(['Memorie', 'Bacheca', 'Download']), 'Memorie, Bacheca e Download sono nel «+»: le app della home sono piene');
+  assert.equal(C.fraseNelPiu([]), '');
+  const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
+  assert.match(SRC('pages', 'dashboard', 'dashboard-barra-siti.js'), /fraseNelPiu\(/);
+  assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-barra-siti.js'), /è nel «\+»: le app/);
+});
+
+test('#2887.1 a parole, l\'app finita nel «+» per far posto la nomina la riga della chat con la frase dell\'avviso, e la sa Filo', () => {
+  require(join(ROOT, 'src', 'shared', 'righeAttivita.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  require(join(ROOT, 'src', 'shared', 'azioniPerModello.js'));
+  const R = globalThis.SN_RIGHE_ATTIVITA;
+  // La frase a pezzi è la stessa dell'avviso, con un nome di sito nel suo riquadro.
+  assert.deepEqual(C.partiNelPiu(['Memorie', { citazione: 'Ricette' }]), ['Memorie', ' e ', { citazione: 'Ricette' }, ' sono nel «+»: le app della home sono piene']);
+  assert.deepEqual(C.partiNelPiu([]), []);
+  // CARTA_HOME su un collegamento: la riga dice chi è finito nel «+», un'app di Filo come parola sua.
+  const finite = [{ id: 'cerca', nome: 'Cerca nel filo' }];
+  const riga = R.riga({ type: 'CARTA_HOME', operazione: 'sposta', carta: 'Pieno 18', _output: { collegamento: 'Pieno 18', destra: [], finiteNelPiu: finite } });
+  assert.equal(riga.text, `Spostato fra le app della home · Pieno 18 · ${C.fraseNelPiu(['Cerca nel filo'])}`);
+  // BARRA_SITI con un collegamento spinto: il suo nome resta nel riquadro, mai cucito nelle parole di Filo.
+  const rigaB = R.riga({ type: 'BARRA_SITI', operazione: 'sposta', voce: 'Pieno 19', _output: { voce: 'Pieno 19', finiteNelPiu: [{ id: 'sito:x', nome: 'Ricette' }, { id: 'cronologia', nome: 'Memorie' }] } });
+  assert.equal(rigaB.text, 'Spostato fra le app della home · Pieno 19 · Ricette e Memorie sono nel «+»: le app della home sono piene');
+  assert.ok(rigaB.parti.some((p) => p && p.citazione === 'Ricette'));
+  assert.ok(!rigaB.parti.some((p) => p && p.citazione === 'Memorie'));
+  // Una carta di destra: la riga di sempre, più la coda.
+  const rigaC = R.riga({ type: 'CARTA_HOME', operazione: 'togli', carta: 'editor', _output: { destra: [], tolte: [{ titolo: 'Editor' }], finiteNelPiu: finite } });
+  assert.match(rigaC.text, /^Carta tolta · Editor · Cerca nel filo è nel «\+»/);
+  // Senza spinte le righe restano quelle di prima.
+  assert.equal(R.riga({ type: 'CARTA_HOME', operazione: 'sposta', carta: 'Pieno 18', _output: { collegamento: 'Pieno 18', destra: [] } }).text, 'Spostato fra le app della home · Pieno 18');
+  // Filo legge la frase fatta col nome, che come testo salvato sta nel recinto.
+  const M = globalThis.SN_AZIONI_PER_MODELLO;
+  const perFilo = M.descrivi({ type: 'CARTA_HOME', operazione: 'sposta', carta: 'Pieno 18', _nelPiu: ['Cerca nel filo'] }, { fatto: true });
+  assert.match(perFilo, /^Carta «Pieno 18» spostata nella home\. Per farle posto, voce 1 è nel «\+»: le app della home sono piene\n/);
+  assert.match(perFilo, /voce 1: Cerca nel filo/);
+  const perFiloB = M.descrivi({ type: 'BARRA_SITI', operazione: 'sposta', voce: 'Pieno 19', _nelPiu: ['Memorie'] }, { fatto: true });
+  assert.match(perFiloB, /Per farle posto, voce 1 è nel «\+»/);
+  assert.match(perFiloB, /voce 1: Memorie/);
+  // Senza `_nelPiu` la frase è quella di sempre.
+  assert.equal(globalThis.SN_ACTION_LEVELS.describeDone({ type: 'CARTA_HOME', operazione: 'sposta', carta: 'Pieno 18' }), 'Carta «Pieno 18» spostata nella home');
+});
+
+test('#2711.2 il segno di un collegamento sta in un posto solo, e il posto sotto il puntatore lo conta la griglia', () => {
+  const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
+  const sorgente = SRC('shared', 'carteHome.js');
+  assert.equal(sorgente.split(`'${C.PREFISSO_COLLEGAMENTO}'`).length - 1, 1, 'il prefisso è scritto una volta');
+  assert.doesNotMatch(sorgente, /\/\^sito:/);
+  assert.equal(C.collegamento(`${C.PREFISSO_COLLEGAMENTO}yt`), true);
+  assert.equal(C.collegamento('sitoXyt'), false);
+  // La griglia ha una sola regola per il posto sotto il puntatore: la usano i rilasci da dentro, da fuori e dalla fila.
+  const carte = SRC('pages', 'dashboard', 'dashboard-carte.js');
+  const barra = SRC('pages', 'dashboard', 'dashboard-barra-siti.js');
+  assert.equal(carte.split('.dash-altro-cella[data-cella]').length - 1, 1);
+  assert.doesNotMatch(barra, /dash-altro-cella/);
+  assert.match(barra, /Carte\(\)\.cellaSotto\(/);
 });
 
 test('quali voci nascoste stanno nel «+» lo decide una regola sola, anche prima di una lettura', () => {

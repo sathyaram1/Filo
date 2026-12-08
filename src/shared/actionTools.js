@@ -74,7 +74,7 @@
     },
     TOGLI_PERMESSO_SITO: {
       via: ['impostazioni', 'togli_permesso'],
-      description: 'toglie una risposta ricordata per un sito (permesso: microfono, fotocamera, appunti, posizione, notifiche, schermi, presenza, strumenti, rete, file, scaricamenti); senza permesso tutte.',
+      description: 'toglie le scelte di un sito o solo il permesso (microfono, fotocamera, appunti, posizione, notifiche, schermi, presenza, strumenti, rete, file, scaricamenti, app).',
       properties: { sito: S(), permesso: S() }, required: ['sito'],
     },
     INSTALLA_AGGIORNAMENTO: {
@@ -124,6 +124,11 @@
       via: ['scheda', 'sblocca'],
       description: 'toglie il blocco.',
       properties: { scheda: I() }, required: [],
+    },
+    OSSERVA_SCHEDA: {
+      via: ['scheda', 'osserva'],
+      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette.',
+      properties: { scheda: I(), spegni: B() }, required: [],
     },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],
@@ -244,16 +249,16 @@
     // ── home ──
     CARTA_HOME: {
       via: ['home', 'carta'],
-      // I posti sono quelli della griglia: una copia a mano proporrebbe al modello posti che non esistono.
+      // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso su|giu|cima|fondo, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
     BARRA_SITI: {
       via: ['home', 'barra_siti'],
-      description: 'siti e programmi fra le app della home: elenca|aggiungi|togli (elimina)|rinomina|sposta (verso|prima_di)|ripiega|riapri la chat',
+      description: 'siti e programmi fra le app della home: elenca|aggiungi|togli (elimina)|rinomina|sposta (verso|prima_di)',
       properties: { operazione: S(), elemento: S(), nome: S() },
       required: ['operazione'],
       risultato: true,
@@ -318,13 +323,13 @@
     },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
-      description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo.',
-      properties: { percorso: S() }, required: ['percorso'],
+      description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo; da: il seguito.',
+      properties: { percorso: S(), da: I() }, required: ['percorso'],
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,
-      description: 'il contenuto di un file dell\'Editor per id.',
-      properties: { fileId: S() }, required: ['fileId'],
+      description: 'un file dell\'Editor; da: il seguito.',
+      properties: { fileId: S(), da: I() }, required: ['fileId'],
     },
     APRI_FILE: {
       via: ['file', 'mostra'],
@@ -355,7 +360,7 @@
     },
     VEDI_SCHERMO: {
       via: ['computer', 'guarda'], risultato: true,
-      description: 'il testo di una finestra o di uno schermo; senza finestra l\'elenco di quelle aperte. Guarda soltanto.',
+      description: 'disposizione e aspetto di finestra o schermo; «Filo»: quella davanti all\'utente. Senza, l\'elenco.',
       properties: { finestra: S(), domanda: S() }, required: [],
     },
     VOLUME: {
@@ -482,8 +487,15 @@
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
-      description: 'elimina per sempre le schede chiuse su query, o tutto.',
-      properties: { query: S(), tutto: B() }, required: [],
+      description: 'elimina per sempre schede chiuse.',
+      // `periodo` è lo stesso di cancella_pagine: con un elenco diverso unisci() toglierebbe l'elenco a tutti e due.
+      properties: { query: S(), tutto: B(), periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), da: S(), a: S() }, required: [],
+      // «Di sempre» non è una finestra: senza altro da cercare vuol dire tutto l'archivio.
+      argomenti: (c) => {
+        if (c.periodo !== 'tutto') return;
+        delete c.periodo;
+        if (!['query', 'testo', 'da', 'a'].some((k) => typeof c[k] === 'string' && c[k].trim())) c.tutto = true;
+      },
     },
     ANNULLA_CAMBIO: {
       via: ['filo', 'annulla'],
@@ -652,6 +664,7 @@
           argsError = `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}`;
         }
       }
+      if (!argsError && TOOLS[type] && TOOLS[type].argomenti) TOOLS[type].argomenti(campi);
       const action = { ...campi, type, _callId: String(c.id || '') };
       if (argsError) action._argsError = argsError;
       out.push(action);

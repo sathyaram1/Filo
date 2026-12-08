@@ -83,6 +83,22 @@ test('#2555.6 uscire dallo schermo intero ha un disegno solo: la barra e la pill
   assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8'), /'shrink'/, 'la barra scrive il disegno a mano');
 });
 
+test('#2817.1 uscire dallo schermo intero ha un nome solo: pillola, barra e quadrato fra le schede lo prendono dall\'azione', () => {
+  const nome = I18n.t(D.ICONE.fullscreen.uscita.etichetta);
+  const barra = BarraLaterale.prototype._descrivi.call({}, 'fullscreen', { nav: { schermoIntero: true }, owner: false });
+  assert.equal(barra.etichetta, nome);
+  assert.equal(vociDellaPillola().find((v) => v.action === 'schermo-pieno:esci').label, nome);
+  // Nessuna superficie si scrive la frase per conto suo.
+  const altri = Object.entries(I18n.STRINGS).filter(([k, v]) => k !== D.ICONE.fullscreen.uscita.etichetta && /^esci d\w* schermo intero$/i.test(v));
+  assert.deepEqual(altri, []);
+  assert.match(readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8'), /nomeUscita/, 'il quadrato fra le schede non riceve il nome dell\'azione');
+  // #2817.3: nemmeno come riserva, che a passaggio rotto rimetterebbe in giro la frase vecchia senza che niente diventi rosso.
+  const copie = [...sorgenti(join(ROOT, 'src', 'main')), ...sorgenti(join(ROOT, 'src', 'renderer'))]
+    .filter((f) => /['"`]esci d\w* schermo intero['"`]/i.test(readFileSync(f, 'utf8')))
+    .map((f) => f.slice(ROOT.length + 1));
+  assert.deepEqual(copie, []);
+});
+
 function sorgenti(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sorgenti(join(dir, e.name))
     : e.name.endsWith('.js') ? [join(dir, e.name)] : []));

@@ -29,9 +29,12 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   chi tocca un riquadro chiede a lui `finestra`, `documento`, `riquadroDi` (chi
   ha scritto) o `qualcunoInArrivo` (prima di uno script alla cieca). Saltare un
   riquadro in arrivo non perde niente: non ha ancora un documento che ascolti, e
-  chi lo seguiva lo riprende quando arriva. Restano come prima i riquadri in una
-  radice ombra e quelli dentro un documento che la pagina si è scritta da sé, di
-  cui da qui l'arrivo non si vede. Il caricamento finito (`caricato`, immagini e
+  chi lo seguiva lo riprende quando arriva. In una radice ombra il load non si
+  vede: lì un riquadro è arrivato solo quando il suo preload lo dice, con la sua
+  finestra, e torna in arrivo quando quella finestra si chiude, cioè quando la
+  pagina lo sposta, anche fra due ombre che nessun osservatore vede (#798.8: un
+  tocco a metà ricarica gli toglieva la protezione dell'impronta). Restano come
+  prima quelli dentro un documento che la pagina si è scritta da sé. Il caricamento finito (`caricato`, immagini e
   script compresi) di un riquadro in un componente aperto lo dice lui stesso a
   chi lo ospita, con un messaggio al suo load (#1290.2). Vale anche per il main (#1429): codice
   eseguito in un riquadro prima del suo primo commit fa lo stesso danno, e chi
@@ -43,12 +46,16 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   **Chi tocca comunque** (la pagina, un messaggio, uno script in ogni frame) non
   spegne più Filo per sempre (#1438, #1560.1): Electron non lancia il preload sul
   documento vuoto di un sottoframe, e la finestra riusata tiene quel mondo
-  isolato vuoto. A caricamento finito il main lo dice a chi lo ospita
-  (`did-frame-finish-load`), che guarda nel mondo isolato del figlio e, se Filo
+  isolato vuoto. Appena il documento c'è il main lo dice a chi lo ospita
+  (`did-frame-navigate`, e di nuovo al load per chi al commit non aveva ancora
+  Filo): aspettare il load lasciava il riquadro muto finché arrivava l'ultima
+  immagine, o per sempre (#1726.1). Chi lo ospita guarda nel mondo isolato del figlio e, se Filo
   manca, ve lo fa partire col suo IPC in prestito: `src/preload/riquadri-ospitati.js`,
   lato main `src/main/services/riquadriOspitati.js` (i messaggi portano il segno
   del riquadro, `frame.send` al riquadro passa dal genitore). Lì dentro Filo
-  arriva dopo gli script del riquadro: la regola del non toccare resta. Sentinella
+  arriva dopo gli script del riquadro: la regola del non toccare resta. Con regole
+  strette sugli script (niente codice da testo, tipi fidati: posta, editor) la
+  compilazione di chi ospita passa lo stesso, e la prova lo tiene. Sentinella
   `tests/unit/riquadriInArrivo.test.mjs`; prove `tests/riquadro-in-arrivo.spec.mjs`,
   `tests/riquadro-toccato.spec.mjs` e `tests/iframe-context-menu.spec.mjs`.
 
@@ -120,7 +127,10 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   canvas, WebGL e audio: una pagina che crea un `iframe` vuoto e ne usa le
   funzioni legge senza la guardia. Le regole, provate negli spec:
   il preload entra in `srcdoc`, `data:`, `blob:` e negli indirizzi veri, non in
-  `about:blank`; il riquadro vuoto lo prepara la finestra che lo contiene,
+  `about:blank`, e l'elenco sta in un posto solo (`CON_PRELOAD` in
+  `vie-dei-riquadri.js`): chi avvia il preload lo legge, chi prepara da fuori
+  prende tutto il resto. Due elenchi darebbero a un documento due guardie, che
+  annullano il rumore, o nessuna (#798.7). Il riquadro vuoto lo prepara la finestra che lo contiene,
   dall'elemento (`contentWindow`, `contentDocument`) e, per indice o per nome,
   appena entra nel documento: dalle funzioni che inseriscono (nodi e testo
   HTML, anche nelle ombre) nella stessa riga, dall'osservatore per ciò che
@@ -146,13 +156,14 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   documento senza preload può essere uno di quelli: lì al load si preparano solo
   i vuoti. Uno che va su un'altra origine sì: avrà una
   finestra nuova. Restano scoperti, per indice, gli script di un documento della
-  stessa origine (`srcdoc` compreso) che girano prima del suo `load`, e un
+  stessa origine (`srcdoc` compreso) che girano prima del suo `load`, anche per
+  GPC e gli altri corpi dei riquadri vuoti (lì vale l'header, #1805.2), e un
   indirizzo che non arriva mai (un 204) o è lento: coprirli toglie a quei
-  riquadri il preload, e Filo vi arriva solo a caricamento finito da chi li
-  ospita. In Automatico restano aperti per scelta dell'owner (Automatico
+  riquadri il preload, e Filo vi arriva solo da chi li ospita, quando il loro
+  documento c'è. In Automatico restano aperti per scelta dell'owner (Automatico
   promette nessun impatto). In Privacy massima (D-221) un riquadro inserito da uno
   script si copre appena entra, fuori dai siti con accessi esenti: Filo vi arriva
-  a caricamento finito. Uno scritto nell'HTML resta scoperto finché carica
+  da chi lo ospita, al commit del documento. Uno scritto nell'HTML resta scoperto finché carica
   (coprirlo varrebbe per ogni riquadro del sito, costo che l'owner non ha scelto),
   e uno ancora vuoto dopo qualche secondo si copre. Scoperti per scelta dell'owner anche gli script di un
   documento che un riquadro già nella pagina riceve da un indirizzo `javascript:`
@@ -161,9 +172,15 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   dire intercettare ogni modo di dare un indirizzo a un riquadro, un elenco che
   per tre giri non ha tenuto. **Un preambolo per albero della stessa
   origine**: il preload di un riquadro della stessa origine chiede la guardia
-  alla finestra che lo contiene con un evento sull'elemento, il cui tipo è un
-  segreto della sessione; se nessuno risponde la inietta da sé. Senza, un canvas
-  annotato da uno e letto con le funzioni dell'altro uscirebbe pulito. **Nessun
+  alla finestra che lo contiene con un evento mandato a lei, che porta la
+  finestra del riquadro e il cui tipo è un segreto della sessione; se nessuno
+  risponde la inietta da sé. Senza, un canvas annotato da uno e letto con le
+  funzioni dell'altro uscirebbe pulito. Mandato all'elemento, da un'ombra
+  arrivava con l'ospite dell'ombra al posto del riquadro, e il riquadro restava
+  con una guardia sua (#798.7). **I sostituti hanno il prototipo del nativo che
+  sostituiscono** (`travesti` in `sembraNativa.js`, per la guardia, i riquadri
+  vuoti e i loro corpi): nati nella pagina e messi in un riquadro, chiesti al
+  riquadro sarebbero funzioni d'altri, e un sito riconoscerebbe Filo anche in Off. **Nessun
   segno sulla finestra**: una proprietà della guardia la vede ogni sito, e dice
   che lì c'è Filo; chi è già preparato lo sa la guardia, i test guardano il
   rumore (`tests/helpers/guardia.mjs`). **Ciò che il preambolo usa dopo l'avvio si prende all'avvio**

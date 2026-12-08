@@ -18,11 +18,15 @@
     'appref-ms', 'xll', 'library-ms', 'settingcontent-ms', 'diagcab',
     // Al doppio clic connettono il computer a quello di un altro, installano dalla rete o eseguono codice (#588.6).
     'rdp', 'appinstaller', 'vsto', 'search-ms', 'searchconnector-ms', 'accde', 'mde', 'msu', 'website',
+    // Temi (ThemeBleed: aperti mandano le credenziali di rete), pacchetti di provisioning, Access con codice (#1311.1).
+    'theme', 'themepack', 'deskthemepack', 'ppkg', 'ade', 'adp', 'accda', 'mda',
     // Immagini disco che Windows monta al doppio clic: il programma sta dentro,
     // e il disco montato non porta la marca di file scaricato (#588.1).
     'iso', 'img', 'vhd', 'vhdx',
     // Mac: pacchetti, immagini disco e script che il Finder lancia.
-    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'workflow', 'action',
+    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'terminal', 'workflow', 'action',
+    // Collegamenti che il Finder apre come `url` su Windows; .fileloc apre un file del disco (#1311.1).
+    'webloc', 'inetloc', 'fileloc',
     'scpt', 'scptd', 'applescript', 'prefpane', 'kext', 'osax',
     // Linux: installatori, immagini eseguibili e lanciatori. Snap e Flatpak li installa il centro software al
     // doppio clic, anche dalla rete (.flatpakref, .flatpakrepo) (#1399.4).
@@ -147,12 +151,13 @@
 
   // Una voce copre sé e i nomi sotto di lei dello stesso sito: né `sito.it.evil.com`, né `bob.github.io` per chi ha
   // scritto `alice.github.io`, né un cliente di una piattaforma sotto la voce (`x.s3.<regione>.backblazeb2.com` per
-  // `backblazeb2.com`). Un indirizzo che consegna i file di chiunque (Google Drive) non lo copre nessuna voce.
+  // `backblazeb2.com`). Un indirizzo che consegna i file di chiunque (Google Drive, archive.org/download/<voce>/…) non lo
+  // copre nessuna voce: col percorso, `url` dice anche se il file è di un utente della piattaforma (#1427).
   function fidato(url, elenco) {
     const host = comeSito(url);
     if (!host) return false;
     const S = stessoSito();
-    if (S.piattaforma(host, OSPITI)) return false;
+    if (S.piattaforma(host, OSPITI) || S.condiviso(url)) return false;
     const s = S.sitoDi(host, OSPITI);
     return !!s && normalizzaSiti(elenco).some((v) => (host === v || host.endsWith(`.${v}`)) && S.sitoDi(v, OSPITI) === s);
   }

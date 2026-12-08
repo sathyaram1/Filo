@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
@@ -950,6 +950,8 @@
       case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro({ uscitaMs: $('pannelloUscita').value }).uscitaMs;
       case 'avvisoSchermoPieno.durataMs': return opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs;
       case 'zoomPagina.riquadroMs': return opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs;
+      case 'osserva.attesaMs': return opzioniOsserva({ attesaMs: $('osservaAttesa').value }).attesaMs;
+      case 'osserva.turniOra': return opzioniOsserva({ turniOra: $('osservaTurniOra').value }).turniOra;
       case 'doppioTocco.sogliaMs': return window.SN_DOPPIO_TOCCO.sogliaMs($('doppioToccoSoglia').value);
       case 'doppioCtrl.acceso': return $('doppioCtrlAcceso').checked;
       case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.sogliaMs($('doppioCtrlSoglia').value);
@@ -1071,6 +1073,8 @@
       case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro(s.pannelloDestro).uscitaMs;
       case 'avvisoSchermoPieno.durataMs': return opzioniAvvisoSchermoPieno(s.avvisoSchermoPieno).durataMs;
       case 'zoomPagina.riquadroMs': return opzioniZoomPagina(s.zoomPagina).riquadroMs;
+      case 'osserva.attesaMs': return opzioniOsserva(s.osserva).attesaMs;
+      case 'osserva.turniOra': return opzioniOsserva(s.osserva).turniOra;
       case 'doppioTocco.sogliaMs': return window.SN_DOPPIO_TOCCO.normalizza(s.doppioTocco).sogliaMs;
       case 'doppioCtrl.acceso': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).acceso;
       case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).sogliaMs;
@@ -1279,6 +1283,8 @@
     if (vuole('pannelloDestro.uscitaMs')) $('pannelloUscita').value = String(pannello.uscitaMs);
     if (vuole('avvisoSchermoPieno.durataMs')) $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno(settings.avvisoSchermoPieno).durataMs);
     if (vuole('zoomPagina.riquadroMs')) $('zoomRiquadroDurata').value = String(opzioniZoomPagina(settings.zoomPagina).riquadroMs);
+    if (vuole('osserva.attesaMs')) $('osservaAttesa').value = String(opzioniOsserva(settings.osserva).attesaMs);
+    if (vuole('osserva.turniOra')) $('osservaTurniOra').value = String(opzioniOsserva(settings.osserva).turniOra);
     if (vuole('doppioTocco.sogliaMs')) $('doppioToccoSoglia').value = String(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).sogliaMs);
     if (vuole('doppioCtrl.acceso')) $('doppioCtrlAcceso').checked = window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).acceso;
     if (vuole('doppioCtrl.sogliaMs')) $('doppioCtrlSoglia').value = String(window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).sogliaMs);
@@ -1838,6 +1844,27 @@
       rip.hidden = s.diSerie;
       mostraErroreScorciatoia(s.id, '');
     }
+    // La colonna dei tasti è larga almeno quanto l'attesa più larga (#1265.1), «Premi i tasti…» o tutti i modificatori
+    // tenuti: una riga che ascolta non la allarga, e i ↺ non scivolano via da sotto il puntatore.
+    let misura = box.querySelector('.sc-misura');
+    if (!misura) {
+      misura = document.createElement('span');
+      misura.className = 'sc-tasti sc-misura';
+      misura.setAttribute('aria-hidden', 'true');
+      const tuttiTenuti = document.createElement('span');
+      mostraTasti(tuttiTenuti, [...modificatoriPremuti({ metaKey: true, ctrlKey: true, altKey: true, shiftKey: true }), '…'].join('+'));
+      misura.append(creaAttesa(document.createElement('span')), tuttiTenuti);
+    }
+    box.appendChild(misura);
+  }
+
+  function creaAttesa(el) {
+    el.textContent = '';
+    const s = document.createElement('span');
+    s.className = 'sc-attesa';
+    s.textContent = 'Premi i tasti…';
+    el.appendChild(s);
+    return el;
   }
 
   function creaRigaScorciatoia(box, s) {
@@ -1888,6 +1915,9 @@
     document.documentElement.dataset.filoCtrlZ = 'pagina';
     chiediTasti(true);
     caricaModuliEditor();
+    // Ascoltando la riga non si stringe (#1265.1): la colonna resterebbe senza la sua combinazione lunga, e il ↺ scivolerebbe
+    // via da sotto il puntatore, al primo clic come alla fine dell'ascolto.
+    tasti.style.minWidth = `${tasti.getBoundingClientRect().width}px`;
     riga.classList.add('sc-registra');
     mostraErroreScorciatoia(id, '');
     attesaTasti();
@@ -1899,11 +1929,7 @@
     const el = registrando.tasti;
     delete el.dataset.etichetta;
     if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
-    el.textContent = '';
-    const s = document.createElement('span');
-    s.className = 'sc-attesa';
-    s.textContent = 'Premi i tasti…';
-    el.appendChild(s);
+    creaAttesa(el);
   }
 
   function fermaRegistrazione() {
@@ -1914,6 +1940,7 @@
     if (r.ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
     else document.documentElement.dataset.filoCtrlZ = r.ctrlZ;
     chiediTasti(false);
+    r.tasti.style.minWidth = '';
     const tornaIlFuoco = document.activeElement === r.tasti;
     disegnaScorciatoie(scorciatoieSalvate);
     if (tornaIlFuoco) { const t = rigaScorciatoia(r.id)?.querySelector('.sc-tasti'); if (t) t.focus(); }
@@ -2137,12 +2164,8 @@
         if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) { if (msg.ripristino) scartaInSospeso(); riallinea(msg.settings); }
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
-        // Un backup importato (#1256.1): le impostazioni arrivano con SETTINGS_UPDATED, il resto si rilegge qui.
-        if (msg && msg.type === MSG.DATI_IMPORTATI && caricato) {
-          loadOnboardingArchive();
-          caricaStatoDocumenti();
-          caricaStatoTestoCampi();
-        }
+        // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
+        // arriva con le impostazioni, e riallinea lo ridisegna (tests/import-data-pagine-aperte.spec.mjs).
       });
     } catch (_) {}
     load();
@@ -2293,10 +2316,30 @@
     $('avvisoSchermoPienoDurata').addEventListener('blur', () => {
       $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs);
     });
+    const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
+    {
+      const [min, max] = window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs;
+      $('zoomRiquadroDurata').min = String(min);
+      $('zoomRiquadroDurata').max = String(max);
+      const etichetta = document.querySelector('label[for="zoomRiquadroDurata"]');
+      if (etichetta) etichetta.textContent = `Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da ${mille(min)} a ${mille(max)})`;
+    }
     $('zoomRiquadroDurata').addEventListener('change', persist);
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
+    // Limiti ed etichette dalla regola dei freni, come quelli del tasto destro a icone qui sopra.
+    for (const [id, chiave, testo] of [
+      ['osservaAttesa', 'attesaMs', 'Quanto silenzio aspettare dopo l\'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da %1 a %2)'],
+      ['osservaTurniOra', 'turniOra', 'Quanti turni in un\'ora al massimo: oltre, Filo smette di osservare e te lo dice (da %1 a %2; ogni turno è una risposta della chat)']]) {
+      const [min, max] = window.SN_CONST.OSSERVA_LIMITI[chiave];
+      $(id).min = String(min);
+      $(id).max = String(max);
+      const etichetta = document.querySelector(`label[for="${id}"]`);
+      if (etichetta) etichetta.textContent = testo.replace('%1', mille(min)).replace('%2', mille(max));
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
+    }
     for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco']) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });

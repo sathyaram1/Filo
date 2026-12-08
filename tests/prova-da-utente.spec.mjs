@@ -23,10 +23,14 @@ test.beforeAll(async () => {
   server = createServer((q, r) => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/salva') salvati.push(u.searchParams.get('nome'));
-    r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    r.end('<!doctype html><title>Modulo</title><h1>Modulo</h1><a href="/altro">Un collegamento</a>'
-      + '<input aria-label="Nome" placeholder="Nome"> <button onclick="fetch(\'/salva?nome=\'+encodeURIComponent(document.querySelector(\'input\').value))'
-      + '.then(()=>{document.getElementById(\'m\').textContent=\'Salvato\'})">Salva</button><p id="m"></p>');
+    const rispondi = () => {
+      r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      r.end('<!doctype html><title>Modulo</title><h1>Modulo</h1><a href="/altro">Un collegamento</a>'
+        + '<input aria-label="Nome" placeholder="Nome"> <button onclick="fetch(\'/salva?nome=\'+encodeURIComponent(document.querySelector(\'input\').value))'
+        + '.then(()=>{document.getElementById(\'m\').textContent=\'Salvato\'})">Salva</button><p id="m"></p>');
+    };
+    // `/lenta`: la pagina di partenza che sotto carico arriva dopo il primo passo (#2694).
+    if (u.pathname === '/lenta') setTimeout(rispondi, 4000); else rispondi();
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -34,13 +38,13 @@ test.beforeAll(async () => {
 test.afterAll(() => server && server.close());
 
 /** Lancia la prova col copione dato → { codice, uscita, esito, cartella }. */
-async function prova(copione, argomenti = [], { fornitore, home = false, senzaChiave = false } = {}) {
+async function prova(copione, argomenti = [], { fornitore, home = false, senzaChiave = false, pagina = '/modulo' } = {}) {
   const cartella = cartellaTemporanea('filo-prova-spec-');
   // Una chiave finta: Filo si accende coi modelli di prova, e nessuna chiamata vera parte da qui.
   const env = { ...process.env, OPENROUTER_API_KEY: 'k-test', FILO_CLAUDE_BIN: FINTO, FILO_CLAUDE_FINTO: JSON.stringify(copione) };
   if (senzaChiave) { delete env.OPENROUTER_API_KEY; delete env.FILO_DEFAULT_OPENROUTER_KEY; }
   if (fornitore) env.FILO_CLAUDE_FINTO_FORNITORE = fornitore;
-  const inizio = home ? [] : ['--start', `${base}/modulo`];
+  const inizio = home ? [] : ['--start', `${base}${pagina}`];
   const figlio = spawn(process.execPath, [join(ROOT, 'tests', 'agent', 'prova.mjs'), ...inizio, '--out', cartella, ...argomenti], { cwd: ROOT, env });
   let uscita = '';
   figlio.stdout.on('data', (b) => { uscita += b; });
@@ -69,6 +73,19 @@ test('le mosse arrivano alla pagina: il testo va nel campo cliccato, il clic sal
   togliCartella(r.cartella);
 });
 
+test('una pagina di partenza lenta si aspetta: il primo passo la vede già caricata, e le mosse ci arrivano', async () => {
+  salvati.length = 0;
+  const r = await prova([
+    { azione: 'scrivi', etichetta: '^Nome$', testo: 'Grace Hopper' },
+    { azione: 'clic', etichetta: '^Salva$' },
+    { azione: 'fine', esito: 'riuscito', perche: 'compare Salvato' },
+  ], ['--compito', 'salva il nome Grace Hopper'], { pagina: '/lenta' });
+  expect(r.esito, r.uscita).not.toBeNull();
+  expect(salvati, `${r.esito.riga}\n${r.uscita}`).toEqual(['Grace Hopper']);
+  expect(r.esito.passi.map((p) => p.mossa.azione)).toEqual(['scrivi', 'clic', 'fine']);
+  togliCartella(r.cartella);
+});
+
 test('quando la funzione non risponde l\'esito è non riuscito e dice il passo', async () => {
   const r = await prova([
     { azione: 'clic', etichetta: '^Salva$' },
@@ -89,10 +106,11 @@ test('al tetto dei passi si ferma e dice dove è arrivato', async () => {
 
 test('un modello che non risponde più ferma la prova al tetto dei minuti, e l\'esito dice dove era arrivata', async () => {
   const t0 = Date.now();
-  const r = await prova([{ azione: 'aspetta', secondi: 1 }, { muto: true }], ['--compito', 'aspetta', '--minuti', '0.5']);
+  // Il tetto conta anche l'accensione di Filo e la pagina di partenza: sotto carico mezzo minuto finiva prima del passo 1.
+  const r = await prova([{ azione: 'aspetta', secondi: 1 }, { muto: true }], ['--compito', 'aspetta', '--minuti', '0.75']);
   expect([r.codice, r.esito.esito], r.uscita).toEqual([1, 'fermo']);
-  expect(r.esito.riga).toMatch(/tetto dei 0\.5 minuti al passo 2/);
-  expect(Date.now() - t0).toBeLessThan(60_000);
+  expect(r.esito.riga).toMatch(/tetto dei 0\.75 minuti al passo 2/);
+  expect(Date.now() - t0).toBeLessThan(75_000);
   togliCartella(r.cartella);
 });
 
@@ -155,6 +173,25 @@ test('Ctrl+Tab e Ctrl+W, scritti come li scrive una persona, passano alla scheda
     { azione: 'fine', seBadge: '^view:Scrivi a Filo$', senzaBadge: '^shell:Modulo$' },
   ], ['--compito', 'chiudi la scheda del modulo']);
   expect(r.esito.esito, `${r.esito.riga}\n${r.uscita}`).toBe('riuscito');
+  togliCartella(r.cartella);
+});
+
+// Senza pause fra un tasto e l'altro (#2694): la scheda che una scorciatoia porta davanti si aspetta finché è pronta,
+// anche quando la sua pagina arriva dopo il passo successivo.
+test('tasti di scheda di fila, senza pause: Ctrl+Shift+T riapre una pagina lenta e la mossa dopo la trova pronta', async () => {
+  salvati.length = 0;
+  const r = await prova([
+    { azione: 'tasto', tasto: 'Control+t' },
+    { azione: 'tasto', tasto: 'Ctrl+Tab' },
+    { azione: 'tasto', tasto: 'Ctrl+W' },
+    { azione: 'tasto', tasto: 'Ctrl+Shift+T' },
+    { azione: 'scrivi', etichetta: '^Nome$', testo: 'Katherine Johnson' },
+    { azione: 'clic', etichetta: '^Salva$' },
+    { azione: 'fine', esito: 'riuscito', perche: 'compare Salvato' },
+  ], ['--compito', 'riapri il modulo chiuso e salva un nome'], { pagina: '/lenta' });
+  expect(r.esito, r.uscita).not.toBeNull();
+  expect(salvati, `${r.esito.riga}\n${r.uscita}`).toEqual(['Katherine Johnson']);
+  expect(r.esito.passi.map((p) => p.mossa.azione)).toEqual(['tasto', 'tasto', 'tasto', 'tasto', 'scrivi', 'clic', 'fine']);
   togliCartella(r.cartella);
 });
 

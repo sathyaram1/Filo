@@ -2,7 +2,8 @@
 // siti, proxy, crash) non cancella la strada del ritorno. Pura, senza Electron: tabs.js la applica alla vista.
 // Sentinella: tests/unit/storiaScheda.test.mjs.
 
-const tornabile = (url) => /^(https?|filo):/i.test(String(url || ''));
+// Un file del computer torna nella sessione della sua scheda (tabs.js, _recreateView), come dopo Ctrl+Shift+T (#1905.11).
+const tornabile = (url) => /^(https?|filo|file):/i.test(String(url || ''));
 
 function nuova() { return { prima: [], dopo: [] }; }
 
@@ -86,4 +87,16 @@ function paginaNuova(prima, ora, passo) {
   return ora.n > prima.n || ora.a === prima.a + 1;
 }
 
-module.exports = { nuova, vociDellaVista, conserva, salta, daCaduta, elenco, fuori, paginaNuova, tornabile };
+// La cronologia che una scheda chiusa porta con sé fuori dalla sessione (archivio, sessione salvata, #2886.3): le voci
+// più vicine, come la tiene Chromium, e solo quelle che si riaprono. null se non resta niente da tornare.
+const VOCI_CONSERVATE = 50;
+const voceDaConservare = (v) => (v && typeof v.url === 'string' && v.url.length <= 8192 && tornabile(v.url)
+  ? { url: v.url, titolo: typeof v.titolo === 'string' ? v.titolo.slice(0, 1000) : '' } : null);
+function perConservare(storia) {
+  if (!storia || typeof storia !== 'object' || !Array.isArray(storia.prima) || !Array.isArray(storia.dopo)) return null;
+  const prima = storia.prima.map(voceDaConservare).filter(Boolean).slice(-VOCI_CONSERVATE);
+  const dopo = storia.dopo.map(voceDaConservare).filter(Boolean).slice(0, VOCI_CONSERVATE);
+  return prima.length || dopo.length ? { prima, dopo } : null;
+}
+
+module.exports = { nuova, vociDellaVista, conserva, salta, daCaduta, elenco, fuori, paginaNuova, tornabile, perConservare, VOCI_CONSERVATE };

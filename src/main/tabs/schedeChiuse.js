@@ -2,10 +2,13 @@
 // le consegna le schede che chiude e riapre quello che lei restituisce; finita la pila si scende nell'archivio.
 // Sentinella: tests/unit/schedeChiuse.test.mjs.
 
+const { perConservare } = require('./storia');
+
 // Le più vecchie oltre il tetto restano nell'archivio, e la discesa le ritrova nello stesso ordine.
 const TETTO = 500;
 
-// Si riaprono le pagine web e i file del computer (#1905: tabs.js le riapre con la loro sessione).
+// Si riaprono le pagine web e i file del computer (#1905: tabs.js le riapre con la loro sessione). Unica regola per
+// pila, archivio e REOPEN_ARCHIVED_TAB (#1905.9).
 const riapribile = (url) => /^(?:https?:\/\/|file:)/i.test(String(url || ''));
 
 // Una home senza niente dietro né davanti, riaperta, non ridà niente: Chrome fa lo stesso con la sua.
@@ -18,11 +21,13 @@ function daRicordare(url, storia) {
   return !vuota || !!(storia && (storia.prima.length || storia.dopo.length));
 }
 
-// Una voce dell'archivio nella forma della pila: lì la cronologia non c'è, e il posto nella fila solo per quelle chiuse
-// in blocco.
+// Una voce dell'archivio nella forma della pila, cronologia compresa (#2886.3); il posto nella fila solo per quelle
+// chiuse in blocco.
 function daArchivio(e) {
   const g = gruppoDi(e);
+  const storia = perConservare(e.storia);
   return {
+    ...(storia ? { storia } : {}),
     url: e.url,
     scroll: typeof e.scrollPosition === 'number' ? e.scrollPosition : null,
     proxy: e.proxy && e.proxy.country ? { country: e.proxy.country, tier: e.proxy.tier || null } : null,
@@ -31,6 +36,7 @@ function daArchivio(e) {
     ...(/^data:image\//.test(e.favicon || '') ? { icona: e.favicon } : {}),
     ...(Date.parse(e.audioAt) > 0 ? { audioAt: Date.parse(e.audioAt) } : {}),
     ...(g && g.posto >= 0 ? { indice: g.posto } : {}),
+    ...(typeof e.fileBase === 'string' && e.fileBase ? { fileBase: e.fileBase } : {}),
   };
 }
 
@@ -186,4 +192,4 @@ function crea({ tetto = TETTO } = {}) {
   };
 }
 
-module.exports = { crea, daRicordare, daArchivio, posto, segnoTornata, gruppoDi, davantiFra, TETTO };
+module.exports = { crea, daRicordare, daArchivio, posto, segnoTornata, gruppoDi, davantiFra, riapribile, TETTO };

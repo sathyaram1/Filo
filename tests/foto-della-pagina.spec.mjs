@@ -53,9 +53,15 @@ async function rifiutate(chi, dove) {
     const r = await chi(type);
     expect(r?.nonTrovata, `${dove}: pagina non trovata`).toBeFalsy();
     expect(r?.dataUrl, `${type}: ${dove} ha avuto una foto`).toBeFalsy();
-    expect(r).toMatchObject({ ok: false, code: 'fuori_vista' });
+    // Il confine dei siti la rifiuta prima della regola delle foto (#589.1): «rifiutato», non «fuori vista».
+    expect(r).toMatchObject({ ok: false, code: 'forbidden' });
   }
 }
+
+// La barra in alto, da un sito, solo mentre l'utente ci ha disegnato sopra (#589.1).
+const disegnoSullaBarra = (app, si) => app.evaluate(({ BrowserWindow }, v) => {
+  BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoDisegnoSullaBarra = v;
+}, si);
 
 const attiva = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
@@ -70,8 +76,12 @@ test('la foto la ha solo la scheda in vista, ed è la sua: una scheda di sfondo 
 
   await rifiutate(a, 'la scheda di sfondo');
   expect(await fotoDi(app, b)).toBe('blu');
+  expect((await b('capture_feedback_topbar'))?.dataUrl, 'la barra senza disegno').toBeFalsy();
+  await disegnoSullaBarra(app, true);
   const barra = await b('capture_feedback_topbar');
   expect(barra?.ok, JSON.stringify(barra)).toBe(true);
+  await rifiutate(a, 'la scheda di sfondo, col disegno sulla barra');
+  await disegnoSullaBarra(app, false);
 
   // L'utente torna su A: adesso la foto è di A, e B resta fuori.
   await attiva(app, '127.0.0.1');
@@ -109,7 +119,8 @@ test('un popup di accesso fotografa sé stesso, anche dopo che l\'utente è pass
   const popup = dalPreload(app, 'client_id=filo5895');
 
   expect(await fotoDi(app, popup)).toBe('verde');
-  // Il popup non ha una barra sua: quella della finestra principale porta il sito in vista.
+  // Il popup non ha una barra sua: quella della finestra principale porta il sito in vista, anche col disegno sopra.
+  await disegnoSullaBarra(app, true);
   const barra = await popup('capture_feedback_topbar');
   expect(barra?.dataUrl, 'il popup ha avuto la barra della finestra principale').toBeFalsy();
   expect(barra).toMatchObject({ ok: false, code: 'fuori_vista' });

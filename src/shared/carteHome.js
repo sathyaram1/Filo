@@ -44,6 +44,34 @@
     { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
     { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
   ];
+  // Le pastiglie della carta Impostazioni rapide: le disegna la home e le nomina la mappa dell'assistente (#2363).
+  const PASTIGLIE = [
+    { id: 'tema', etichetta: 'Tema scuro' }, { id: 'terminale', etichetta: 'Terminale' }, { id: 'anteprima', etichetta: 'Anteprima schede' },
+  ];
+  const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
+  // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'crediti', lavoro: 'lavori' };
+  // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
+  function nomiSinistra() {
+    return unici(Object.values(ACCADE)).join(', ');
+  }
+  // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
+  // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
+  const CLIC = {
+    editor: 'voce → quel documento, carta → l\'Editor',
+    mazzi: 'voce → quel mazzo, carta → l\'app',
+    suggerimenti: 'clic → fa il suggerimento',
+    rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
+    cerca: 'la ricerca nella colonna',
+    perDopo: 'la sua pagina',
+    scaricamenti: 'la sua pagina',
+    cronologia: 'la sua pagina',
+    bacheca: 'la sua pagina',
+    impostazioni: 'il suo menu',
+    profilo: 'il suo menu',
+  };
+  const CLIC_COLLEGAMENTO = 'il sito o il programma';
+  const CLIC_SISTEMA = 'un riquadro coi comandi';
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
   // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
   // L'elenco è quello di src/shared/sistema.js, che nelle pagine si carica prima di questo file.
@@ -70,7 +98,8 @@
   // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
   // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
   const PREFISSO_COLLEGAMENTO = 'sito:';
-  const collegamento = (id) => typeof id === 'string' && /^sito:\S{1,200}$/.test(id);
+  const COLLEGAMENTO = new RegExp(`^${PREFISSO_COLLEGAMENTO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\S{1,200}$`);
+  const collegamento = (id) => typeof id === 'string' && COLLEGAMENTO.test(id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
   const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
@@ -127,34 +156,38 @@
   }
 
   // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
-  // salvata ma non si vedono e non lasciano un buco (#2781.2): la home, le mosse e Filo contano i posti di questa.
-  function vistaDi(l) {
-    const g = l.griglia.filter((id) => !l.assenti.includes(id));
-    return [...g, ...new Array(CELLE - g.length).fill(null)];
+  // salvata ma non si vedono e non lasciano un buco (#2781.2): lo chiudono solo le app che le seguono fino al primo
+  // posto vuoto, che diventa doppio, così un'app messa dopo un vuoto non si muove (#2781.3). La home, le mosse e Filo
+  // contano i posti di questa. `rientri`: [posto, voce] nell'ordine in cui escono, per rifare la salvata.
+  function senzaAssenti(l) {
+    const g = l.griglia.slice();
+    const rientri = [];
+    for (let p = 0; p < g.length;) {
+      if (!g[p] || !l.assenti.includes(g[p])) { p += 1; continue; }
+      const vuoto = g.indexOf(null, p + 1);
+      rientri.push([p, g[p]]);
+      g.splice(p, 1);
+      if (vuoto >= 0) g.splice(vuoto - 1, 0, null);
+      else g.push(null);
+    }
+    return { griglia: g, rientri };
   }
+  const vistaDi = (l) => senzaAssenti(l).griglia;
   const vista = (raw) => vistaDi(normalizza(raw));
 
-  // Dopo una mossa la griglia vista torna salvata: ogni voce assente rientra nel suo posto della vista di prima, e per
-  // farle spazio cade un posto vuoto dal fondo. Tornata, la voce riprende quel posto e chi la seguiva scala di uno.
-  // Con gli ultimi posti occupati dall'utente non c'è un vuoto da far cadere: la voce perde il posto e, tornata, prende
-  // il primo libero.
+  // Dopo una mossa la griglia vista torna salvata, all'inverso: ogni voce assente rientra nel suo posto della vista di
+  // prima e il doppio vuoto che la segue torna uno. Se quel vuoto l'utente l'ha riempito, rientrando la voce
+  // sposterebbe le app appena posate: perde il posto e, tornata, prende il primo libero.
   function salvataDa(vistaNuova, l) {
-    let piena = vistaNuova.length;
-    while (piena > 0 && vistaNuova[piena - 1] == null) piena -= 1;
-    const rientri = [];
-    let p = 0;
-    for (const id of l.griglia) {
-      if (id && l.assenti.includes(id)) rientri.push([p, id]);
-      else p += 1;
+    const g = vistaNuova.slice();
+    const { rientri } = senzaAssenti(l);
+    for (let i = rientri.length - 1; i >= 0; i -= 1) {
+      const [p, id] = rientri[i];
+      const vuoto = g.indexOf(null, p);
+      if (vuoto < 0 || (vuoto < g.length - 1 && g[vuoto + 1] != null)) continue;
+      g.splice(vuoto, 1);
+      g.splice(p, 0, id);
     }
-    rientri.splice(Math.max(0, CELLE - piena));
-    const g = [];
-    vistaNuova.forEach((id, i) => {
-      for (const [q, v] of rientri) if (q === i) g.push(v);
-      g.push(id);
-    });
-    for (const [q, v] of rientri) if (q >= vistaNuova.length) g.push(v);
-    while (g.length > CELLE && g.includes(null)) g.splice(g.lastIndexOf(null), 1);
     return g;
   }
   // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
@@ -334,22 +367,48 @@
     return senza;
   }
 
+  // Un verso in una lista di carte (destra e sinistra): un posto su o giù, e «prima» e «dopo» come nella griglia.
+  const PASSI_LISTA = { su: -1, giu: 1, prima: -1, dopo: 1 };
+  // Il posto di `id` dopo `verso`, contato nella lista senza di lui; undefined se il verso in una lista non vale.
+  function postoInLista(lista, id, verso) {
+    const n = lista.filter((x) => x !== id).length;
+    if (verso === 'cima') return 0;
+    if (verso === 'fondo') return n;
+    if (!Object.prototype.hasOwnProperty.call(PASSI_LISTA, verso)) return undefined;
+    return Math.min(n, Math.max(0, lista.indexOf(id) + PASSI_LISTA[verso]));
+  }
+
   function primaDa(destra, id, verso) {
-    const senza = destra.filter((x) => x !== id);
-    const at = destra.indexOf(id);
-    if (verso === 'cima') return senza[0] ?? null;
-    if (verso === 'fondo') return null;
-    if (verso === 'su') return at <= 0 ? senza[0] ?? null : destra[at - 1];
-    if (verso === 'giu') return at < 0 || at + 2 >= destra.length ? null : destra[at + 2];
-    return undefined;
+    const at = postoInLista(destra, id, verso);
+    return at === undefined ? undefined : destra.filter((x) => x !== id)[at] ?? null;
   }
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
+  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2). Una
+  // frase sola per l'avviso, la riga della chat e Filo; a pezzi, un nome può essere un riquadro `{ citazione }`.
+  function partiNelPiu(nomi) {
+    const n = lista(nomi).filter((x) => (typeof x === 'string' ? x : x && x.citazione));
+    if (!n.length) return [];
+    const out = [];
+    n.forEach((x, i) => { if (i) out.push(i === n.length - 1 ? ' e ' : ', '); out.push(x); });
+    out.push(` ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`);
+    return out;
+  }
+  const fraseNelPiu = (nomi) => partiNelPiu(nomi).map((p) => (typeof p === 'string' ? p : p.citazione)).join('');
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+  // Il rifiuto dice le parole buone, lette dalla tabella dei passi che le accetta, così chi l'ha chiesto (di solito il
+  // modello) riprova con una di quelle.
+  const paroleDi = (passi) => [...Object.keys(passi), 'cima', 'fondo'];
+  const sconosciuto = (passi) => { const p = paroleDi(passi); return `verso sconosciuto: ${p.slice(0, -1).join(', ')} o ${p[p.length - 1]}`; };
+  const VERSO_SCONOSCIUTO = sconosciuto(PASSI_LISTA);
+  const VERSO_SCONOSCIUTO_GRIGLIA = sconosciuto(PASSI);
+  // I versi che valgono ovunque, per lo strumento del modello: quelli delle liste, che la griglia accetta tutti
+  // (sentinella in tests/unit/carteHome.test.mjs).
+  const VERSI = paroleDi(PASSI_LISTA);
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
@@ -403,7 +462,7 @@
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
-    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, VERSO_SCONOSCIUTO_GRIGLIA];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
     if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
@@ -412,9 +471,18 @@
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
-  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
+  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
+  // «prima» da sola è un passo indietro nella griglia (il menu «Sposta prima»): vuol dire «in cima» solo con qualcosa
+  // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
   function versoDi(v) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const tutte = / (?:(?:a|di|fra|tra) )?tutt[eio](?: (?:le|gli|i) altr[eio])?$/;
+    const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
+      .replace(tutte, '').replace(/ (?:posto|posizione|fila)$/, '');
+    if (intero === 'prima') return 'prima';
+    if (s === 'dopo' && tutte.test(intero)) return 'fondo';
+    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
+    if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
     return SINONIMI_VERSO[s] || s || undefined;
   }
 
@@ -423,9 +491,13 @@
     const m0 = mossa && typeof mossa === 'object' ? mossa : {};
     const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
+    let toccata = null;
+    // `spinte`: le app che una mossa su un'altra ha fatto uscire dalla griglia piena, finite nel «+» (#2711.2).
     const fine = (layout, errore) => {
       const n = normalizza(layout);
-      return errore ? { layout: prima, cambiato: false, errore } : { layout: n, cambiato: !uguali(n, prima) };
+      if (errore) return { layout: prima, cambiato: false, errore };
+      const spinte = toccata ? n.riposti.filter((x) => x !== toccata && !prima.riposti.includes(x)) : [];
+      return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
     // Quello che il computer dice non è una scelta dell'utente: resta.
@@ -474,6 +546,7 @@
     const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
+    toccata = id;
     const rif = m.prima == null ? null : perId(m.prima);
     // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
     if (tipo === 'togli' && prima.destra.includes(id)) {
@@ -493,7 +566,7 @@
     if (tipo === 'sposta') {
       if (!prima.destra.includes(id)) return fine(prima, 'la carta non è fra quelle a destra: prima va rimessa');
       const dove = m.verso ? primaDa(prima.destra, id, m.verso) : rif;
-      if (dove === undefined) return fine(prima, 'verso sconosciuto');
+      if (dove === undefined) return fine(prima, VERSO_SCONOSCIUTO);
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove) });
     }
     return fine(prima, 'mossa sconosciuta');
@@ -524,10 +597,31 @@
     };
   }
 
+  // Le due colonne della home per la mappa dell'assistente (#2363): fissa per versione, sta nella parte in cache.
+  function mappa() {
+    const numeri = { 2: 'due', 3: 'tre', 4: 'quattro', 20: 'venti' };
+    const quanti = (n) => numeri[n] || String(n);
+    const pastiglie = [...PASTIGLIE.map((p) => p.etichetta.toLowerCase()), ...Object.values(INTERRUTTORI)].join(', ');
+    const clic = (id) => CLIC[id].replace('{pastiglie}', pastiglie);
+    const nome = (t) => `${t.titolo}${t.id === SEGNALAZIONI.id ? ` (o ${SEGNALAZIONI.titolo})` : ''}`;
+    // Chi apre la stessa cosa sta in un gruppo solo, nell'ordine del catalogo.
+    const gruppi = new Map();
+    for (const t of TASTI) gruppi.set(clic(t.id), [...(gruppi.get(clic(t.id)) || []), nome(t)]);
+    gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti']);
+    gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
+    return [
+      `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo, la × la toglie;`,
+      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
+        + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
+        + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
+    ].join('\n');
+  }
+
   global.SN_CARTE_HOME = {
+    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
-    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
-    carta, tasto, voceSistema, collegamento, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSO_SCONOSCIUTO, VERSI, postoInLista,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,

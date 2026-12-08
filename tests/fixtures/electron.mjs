@@ -96,14 +96,15 @@ function registraUsciteApp(app) {
   ].join('\n');
 }
 
-// L'ispettore consegna app.evaluate anche a metà di un lavoro della finestra incognito, e la chiamata ne ereditava il
-// contesto: una lettura della prova vedeva i dati dell'incognito (#2577). Chi vuole l'incognito lo chiede con runIncognito.
-// Sentinella: tests/fixture-evaluate-contesto.spec.mjs.
-function nelContestoNormale(app) {
+// L'ispettore consegna app.evaluate a metà di qualunque lavoro sincrono del main: la prova ne vedeva lo stato a metà,
+// un modulo ancora senza exports (#2945), e ne ereditava il contesto incognito (#2577). Il corpo aspetta il suo turno
+// e gira nel contesto normale; l'incognito si chiede con runIncognito. Sentinella: tests/fixture-evaluate-contesto.spec.mjs.
+export function evaluateAlSuoTurno(app) {
   const evaluate = app.evaluate.bind(app);
   app.evaluate = (fn, arg) => {
     if (typeof fn !== 'function') return evaluate(fn, arg);
-    return evaluate((moduli, [sorgente, a]) => {
+    return evaluate(async (moduli, [sorgente, a]) => {
+      await new Promise((r) => setImmediate(r));
       const f = (0, eval)(`(${sorgente})`);
       const S = globalThis.__filoStorage;
       return S ? S.runNormale(() => f(moduli, a)) : f(moduli, a);
@@ -180,7 +181,7 @@ export const test = base.extend({
       },
     });
     const usciteApp = registraUsciteApp(app);
-    nelContestoNormale(app);
+    evaluateAlSuoTurno(app);
     await use(app);
     await chiudiApp(app);
     // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.

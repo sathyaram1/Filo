@@ -118,6 +118,20 @@ test('servizio e incognito: il marchio è già lì quando le protezioni la leggo
   assert.equal(n.eDiIncognito(n.diIncognito(() => e.fromPartition('proxy:2'))), false);
 });
 
+// #1805.2 — il marchio porta la finestra incognito: il jar di un suo sito e il suo proxy sono suoi, non di nessun'altra.
+test('il marchio dell\'incognito dice di quale finestra è la sessione, anche per una sessione diversa dalla sua', () => {
+  const e = finto();
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  const finestra = n.diIncognito(() => e.fromPartition('filo-incognito-9'), 'filo-incognito-9');
+  const jar = n.diIncognito(() => e.fromPartition('filo-incognito-9-priv-a.example'), 'filo-incognito-9');
+  const proxy = n.diIncognito(() => e.fromPartition('proxy:9'), 'filo-incognito-9');
+  for (const s of [finestra, jar, proxy]) assert.equal(n.finestraIncognito(s), 'filo-incognito-9', s.nome);
+  assert.equal(n.finestraIncognito(e.fromPartition('filo-priv-a.example')), '');
+  assert.equal(n.finestraIncognito(e.defaultSession), '');
+  assert.equal(n.finestraIncognito(n.diServizio(() => e.fromPartition('filo-detonate-9'))), '');
+  assert.equal(n.finestraIncognito(null), '');
+});
+
 // ─── cookies.js vero, sul finto Electron ─────────────────────────────────
 
 const E = finto();
@@ -197,8 +211,20 @@ test('#777: in incognito con Privacy massima ogni sito ha il suo jar, della sola
   assert.ok(!/^persist:/.test(fidato));
   // I domini di Google stanno insieme come nelle finestre normali (#1123).
   assert.equal(inc('https://www.youtube.com/', 'filo-incognito-f1'), inc('https://mail.google.com/', 'filo-incognito-f1'));
-  // La sessione del jar nasce marcata incognito: segue le impostazioni dell'incognito.
+  // Il nome dello spazio del sito è quello delle finestre normali, da una regola sola (#1805.2): chi cambia il
+  // raggruppamento dei siti o i caratteri ammessi li cambia per tutte e due.
+  for (const u of ['https://www.youtube.com/', 'https://a.example/', 'https://xn--bcher-kva.example/', 'http://127.0.0.1:8080/']) {
+    const nor = Cookies.partitionForTab(u, { mode: 'privacy', incognito: false, trusted: [] }).partition.split('~')[0];
+    assert.equal(inc(u, 'filo-incognito-f1'), `filo-incognito-f1-${nor.replace(/^filo-/, '')}`, u);
+  }
+  const cookiesJs = file('src/main/services/cookies.js');
+  assert.equal((cookiesJs.match(/\[\^a-z0-9\.-\]/g) || []).length, 1, 'i caratteri ammessi nel nome del jar scritti due volte');
+  assert.equal((cookiesJs.match(/sitoDelContenitore\(String\(reg/g) || []).length, 1);
+  assert.doesNotMatch(cookiesJs.slice(cookiesJs.indexOf('function partizioneIncognito'), cookiesJs.indexOf('const jarIncognito')),
+    /sitoDelContenitore|replace\(/, 'il nome del jar in incognito ripete la regola delle finestre normali');
+  // La sessione del jar nasce marcata incognito, con la sua finestra: segue le impostazioni dell'incognito.
   assert.equal(Sessioni.eDiIncognito(E.fromPartition(a)), true);
+  assert.equal(Sessioni.finestraIncognito(E.fromPartition(a)), 'filo-incognito-f1');
   // Fuori da Privacy l'incognito resta com'è: la finestra tiene tutti i siti.
   assert.equal(Cookies.partitionForTab('https://a.example/', { mode: 'default', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
   assert.equal(Cookies.partitionForTab('filo://newtab/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
@@ -253,6 +279,7 @@ test('#756.1: «dimentica adesso» butta solo un jar effimero, mai quello di un 
   Cookies.configureFromSettings(privacyCon(5));
   const p = Cookies.partitionForTab('https://via.example/', { mode: 'privacy', trusted: [] }).partition;
   assert.equal(Cookies.jarEffimero(p), true);
+  E.fromPartition(p)._filoScelte = new Map([['http://via.example|media', true]]);
   assert.equal(await Cookies.dimenticaJar(p), true);
   assert.notEqual(Cookies.partitionForTab('https://via.example/', { mode: 'privacy', trusted: [] }).partition, p);
   const fid = Cookies.partitionForTab('https://fidato.example/', { mode: 'privacy', trusted: ['fidato.example'] }).partition;
@@ -262,8 +289,12 @@ test('#756.1: «dimentica adesso» butta solo un jar effimero, mai quello di un 
   assert.equal(Cookies.jarEffimero('proxy:3'), false);
   const inc = Cookies.partitionForTab('https://via.example/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-d1' }).partition;
   assert.equal(Cookies.jarEffimero(inc), true);
+  // Il permesso dato al sito in quella sessione se ne va come nella finestra normale (#1805.2).
+  E.fromPartition(inc)._filoScelte = new Map([['http://via.example|media', true]]);
   assert.equal(await Cookies.dimenticaJar(inc), true);
   assert.equal(E.fromPartition(inc).pulita, true);
+  assert.equal(E.fromPartition(inc)._filoScelte, undefined, 'in incognito il sito tiene il permesso dato prima di «Dimentica»');
+  assert.equal(E.fromPartition(p)._filoScelte, undefined, 'nella finestra normale il sito tiene il permesso');
 });
 
 // ─── sentinelle sul codice ───────────────────────────────────────────────
@@ -310,9 +341,10 @@ test('ogni partizione di incognito nasce marcata, e solo il controllo profondo c
       }
     }
   }
-  assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\)\)/);
-  assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\)\)/);
-  assert.match(file('src/main/tabs.js'), /this\.incognito \? Sessioni\.diIncognito\(crea\)/, 'il proxy di una finestra incognito segue il profilo normale');
+  // Col marchio va la finestra incognito a cui la sessione appartiene (#1805.2): chi la cerca la chiede a lui.
+  assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), partition\)/);
+  assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), finestra\)/);
+  assert.match(file('src/main/tabs.js'), /this\.incognito \? Sessioni\.diIncognito\(crea, this\.partition\)/, 'il proxy di una finestra incognito segue il profilo normale');
   const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
   assert.deepEqual(usano, ['src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
 });

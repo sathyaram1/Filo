@@ -1,5 +1,5 @@
-// #2711 — i siti e i programmi dell'utente (#1803) sono app della griglia della home, accanto a quelle di Filo, e la
-// freccia sopra il campo ripiega la chat (#1662). Ogni prova rifà i gesti dell'utente: un collegamento che c'era sopra
+// #2711 — i siti e i programmi dell'utente (#1803) sono app della griglia della home, accanto a quelle di Filo; la
+// freccia che ripiegava la chat non c'è più (#2872). Ogni prova rifà i gesti dell'utente: un collegamento che c'era sopra
 // il campo ora sta nella griglia; una scheda trascinata sulla griglia diventa un'app che resta al riavvio, si apre col
 // clic, si elimina e si rimette; Filo la cambia a parole; un programma lasciato lì parte al clic. Foto in tests/.shots/.
 
@@ -10,6 +10,10 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { createRequire } from 'node:module';
+
+const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '.shots');
 const scatta = async (page, nome) => {
@@ -84,7 +88,7 @@ test('#2711 un sito che stava sopra il campo della chat ora è un\'app della gri
   await expect(yt).toBeVisible();
   // Nella stessa griglia delle app di Filo, non sopra il campo.
   await expect(page.locator(`${GRIGLIA} .dash-altro-app[data-id="impostazioni"]`)).toBeVisible();
-  await expect(page.locator('#barraRiga [data-collegamento], #barraRiga img')).toHaveCount(0);
+  await expect(page.locator('#center [data-collegamento]')).toHaveCount(0);
   await expect(yt).toHaveAttribute('title', 'YouTube\nhttps://www.youtube.com/');
   await expect(yt.locator('.dash-altro-nome')).toHaveText('YouTube');
   // Ha il suo posto nella disposizione salvata, come ogni app.
@@ -207,57 +211,35 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   expect((await salvate(app)).map((v) => v.nome)).toEqual(['wikipedia.org', '<b>Esempio</b>']);
 });
 
-test('#1662 la freccia ripiega la chat: resta il campo; resta al riavvio; scrivere la riapre', async ({ app }) => {
-  test.setTimeout(90_000);
+test('#2872 sopra il campo non c\'è più la freccia: la chat si vede sempre, anche a chi l\'aveva ripiegata', async ({ app }) => {
+  test.setTimeout(60_000);
   let p = await conCollegamenti(app, [{ id: 'b', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube', icona: '' }]);
-  const freccia = p.locator('#ripiegaChat');
-  await expect(freccia).toHaveAttribute('title', 'Ripiega la chat');
-  await expect(p.locator('#threadView')).toBeVisible();
-  const sopraIlCampo = async (q) => {
-    const f = await q.locator('#ripiegaChat').boundingBox();
-    const c = await q.locator('#input').boundingBox();
-    return f.y + f.height <= c.y + 1 && c.y - (f.y + f.height) < 60;
-  };
-  expect(await sopraIlCampo(p)).toBe(true);
-
-  // Clic: la conversazione non si vede, il campo sì, la freccia resta sopra il campo; le app restano nella griglia.
-  await freccia.click();
-  await expect(p.locator('#threadView')).toBeHidden();
-  await expect(p.locator('#input')).toBeVisible();
-  await expect(freccia).toHaveAttribute('title', 'Riapri la chat');
-  expect(await sopraIlCampo(p)).toBe(true);
-  await expect(collegamento(p, 'YouTube')).toBeVisible();
-  await scatta(p, 'ripiegata');
-
-  // Riavvio: resta ripiegata.
-  await p.reload();
-  p = await home(app);
-  await expect(p.locator('#threadView')).toBeHidden();
-
-  // Tema scuro, ripiegata.
-  await imposta(p, { theme: 'dark' });
-  await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
-  await scatta(p, 'ripiegata-scura');
-  await imposta(p, { theme: 'light' });
-
-  // Clic di nuovo: la conversazione torna.
-  await p.locator('#ripiegaChat').click();
-  await expect(p.locator('#threadView')).toBeVisible();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata)).toBe(false);
-
-  // Ripiegata e scrivo: la chat si riapre e la risposta si vede.
-  await p.locator('#ripiegaChat').click();
-  await expect(p.locator('#threadView')).toBeHidden();
   await modelloFinto(app, [{ text: 'Eccomi, ti sento.' }]);
   try {
     await p.locator('#input').fill('ci sei?');
     await p.locator('#sendBtn').click();
-    await expect(p.locator('#threadView')).toBeVisible();
     await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
   } finally { await ripristina(app); }
+  // Chi aveva ripiegato la chat con la versione di prima ha l'impostazione salvata: riaperta la home, la vede lo stesso.
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ chatRipiegata: true }); });
+  await p.reload();
+  p = await home(app);
+  await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
+  // Fra la conversazione e il campo nessun tasto: la freccia è sparita, le app restano nella griglia.
+  await expect(p.locator('#ripiegaChat, .dash-ripiega')).toHaveCount(0);
+  await expect(collegamento(p, 'YouTube')).toBeVisible();
+  // La conversazione scende fino al campo: la fila della freccia ne teneva lontana 36 px in più.
+  const chat = await p.locator('#threadView').boundingBox();
+  const campo = await p.locator('#inputForm').boundingBox();
+  expect(campo.y - (chat.y + chat.height)).toBeLessThan(40);
+  await scatta(p, 'senza-freccia');
+  await imposta(p, { theme: 'dark' });
+  await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
+  await scatta(p, 'senza-freccia-scura');
+  await imposta(p, { theme: 'light' });
 });
 
-test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto, e ripiega la chat', async ({ app }) => {
+test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   await modelloFinto(app, [
@@ -267,8 +249,6 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     { text: 'In cima.' },
     { toolCalls: [{ id: 'b3', name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'YouTube', posto: 5 }) }] },
     { text: 'Al quinto posto.' },
-    { toolCalls: [{ id: 'b4', name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'ripiega' }) }] },
-    { text: 'Ripiegata.' },
   ]);
   try {
     await page.locator('#input').fill('aggiungi youtube alle app');
@@ -292,17 +272,11 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     const viste = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
     expect(viste).toContain('YouTube');
     expect(viste).not.toMatch(/sito:/);
-    // Ripiegare chiesto a Filo è la stessa impostazione della freccia; la risposta arrivata intanto accende la freccia.
-    await page.locator('#input').fill('ripiega la chat');
-    await page.locator('#sendBtn').click();
-    await expect(page.locator('#threadView')).toBeHidden({ timeout: 10_000 });
-    await expect(page.locator('#ripiegaChat')).toHaveAttribute('data-nuovo', '1');
-    expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata)).toBe(true);
   } finally { await ripristina(app); }
 });
 
 // La riga la scrive la home mentre Filo lavora, coi moduli che la pagina carica: qui, non nel main, si legge il sinonimo.
-test('#1803.2 nella chat della home la riga dice cosa è successo alle app: messo, già lì, letti, tolto, ripiegata', async ({ app }) => {
+test('#1803.2 nella chat della home la riga dice cosa è successo alle app: messo, già lì, letti, tolto', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   const metti = { operazione: 'metti', elemento: 'youtube.com', nome: 'YouTube' };
@@ -311,7 +285,6 @@ test('#1803.2 nella chat della home la riga dice cosa è successo alle app: mess
     ['rimettilo', metti, 'È già fra le app della home · YouTube'],
     ['quali siti ho?', { operazione: 'leggi' }, 'Letti i collegamenti della home'],
     ['toglilo', { operazione: 'rimuovi', elemento: 'YouTube' }, 'Tolto dalle app della home · YouTube'],
-    ['ripiega la chat', { operazione: 'ripiega' }, 'Chat della home ripiegata'],
   ];
   await modelloFinto(app, turni.flatMap(([, args], i) => [
     { toolCalls: [{ id: `r${i}`, name: 'BARRA_SITI', arguments: JSON.stringify(args) }] },
@@ -324,9 +297,7 @@ test('#1803.2 nella chat della home la riga dice cosa è successo alle app: mess
       await expect(page.locator('.dash-bubble-filo', { hasText: `Risposta ${i}.` })).toHaveCount(1, { timeout: 10_000 });
       await expect(page.locator('#bubbles')).toContainText(riga);
     }
-    await expect(page.locator('#threadView')).toBeHidden();
     await expect(collegamenti(page)).toHaveCount(0);
-    await page.locator('#ripiegaChat').click();
     await expect(page.locator('#bubbles')).not.toContainText('barra dei siti');
     await scatta(page, 'righe-chat');
   } finally { await ripristina(app); }
@@ -431,6 +402,136 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
   await collegamento(page, 'Sito 1').dragTo(page.locator('#input'));
   await expect(page.locator('#input')).toHaveValue(/https:\/\/sito1\.example\.org\//);
   await expect(collegamento(page, 'Sito 1')).toHaveCount(1);
+});
+
+// #2711.2 — a griglia piena un sito lasciato sopra un'app ne prende il posto: l'app è nel «+», e l'avviso lo dice.
+test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasciato sui Download: le app spostate sono nel «+», e l\'avviso le nomina', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await conCollegamenti(app, Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' })));
+  const { page, url, sorgente } = await homeConScheda(app, shell, openTab, testServer, 'Ricette di casa');
+  await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0);
+  const cellaDi = (id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
+  const memorie = Number(await cellaDi('cronologia').getAttribute('data-cella'));
+  await lasciaSullaGriglia(app, shell, page, sorgente, `${GRIGLIA} > .dash-altro-cella[data-cella="${memorie}"]`);
+  await expect.poll(() => postoDi(page, 'Ricette di casa'), { timeout: 8000 }).toBe(memorie);
+  await expect(cellaDi('cronologia')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Memorie è nel «+»: le app della home sono piene');
+  await scatta(page, 'griglia-piena-avviso');
+  await page.locator('#altroPiu').click();
+  await expect(page.locator('#altroFuori .dash-altro-app[data-id="cronologia"]')).toHaveCount(1);
+  await page.locator('#altroPiu').click();
+  expect((await salvate(app)).map((v) => v.url)).toContain(url);
+
+  // Un indirizzo da un'altra finestra lasciato sui Download: stesso posto sotto il puntatore, stesso avviso.
+  const download = Number(await cellaDi('scaricamenti').getAttribute('data-cella'));
+  const daFuori = testServer.html('<title>Da fuori</title><p>x</p>');
+  await page.evaluate(({ u, n }) => {
+    const dt = new DataTransfer();
+    dt.setData('text/uri-list', u);
+    const cella = document.querySelector(`#altro .dash-altro-griglia.vista > .dash-altro-cella[data-cella="${n}"]`);
+    const r = cella.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    cella.dispatchEvent(new DragEvent('dragover', o));
+    cella.dispatchEvent(new DragEvent('drop', o));
+  }, { u: daFuori, n: download });
+  const nuovo = page.locator(`${GRIGLIA} .dash-altro-app[data-collegamento][title$="${daFuori}"]`);
+  await expect.poll(() => nuovo.evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella)), { timeout: 8000 }).toBe(download);
+  await expect(cellaDi('scaricamenti')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Download è nel «+»');
+});
+
+const PIENI = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' }));
+const cellaApp = (page, id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
+// Col mouse, dentro la home: presa in `presa` (dall'angolo in alto a sinistra, di serie il centro) e lasciata al centro di `a`.
+async function trascinaInHome(page, da, a, presa) {
+  await da.scrollIntoViewIfNeeded();
+  const s = await da.boundingBox();
+  const t = await a.boundingBox();
+  const x0 = s.x + (presa ? presa.x : s.width / 2);
+  const y0 = s.y + (presa ? presa.y : s.height / 2);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + ((t.x + t.width / 2) - x0) * i / 8, y0 + ((t.y + t.height / 2) - y0) * i / 8);
+  await page.mouse.up();
+}
+
+// #2887.1 — dentro la home, a griglia piena, un'app presa dal «+» o una carta di destra lasciate sopra un'app ne prendono il
+// posto: quell'app va nel «+», e l'avviso lo dice.
+test('#2887.1 a griglia piena un sito preso dal «+» lasciato su Memorie e l\'Editor lasciato su Cerca: l\'avviso nomina l\'app finita nel «+»', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await conCollegamenti(app, PIENI);
+  await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0, { timeout: 10_000 });
+  const memorie = Number(await cellaApp(page, 'cronologia').getAttribute('data-cella'));
+  await page.locator('#altroPiu').click();
+  const dalPiu = page.locator('#altroFuori .dash-altro-app[aria-label="Pieno 19"]');
+  await expect(dalPiu).toBeVisible();
+  await trascinaInHome(page, dalPiu, cellaApp(page, 'cronologia'));
+  await expect.poll(() => postoDi(page, 'Pieno 19'), { timeout: 8000 }).toBe(memorie);
+  await expect(cellaApp(page, 'cronologia')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Memorie è nel «+»: le app della home sono piene');
+  await scatta(page, 'griglia-piena-dal-piu');
+  if (await page.locator('#altroFuori').isVisible()) await page.locator('#altroPiu').click();
+
+  const cerca = Number(await cellaApp(page, 'cerca').getAttribute('data-cella'));
+  await trascinaInHome(page, page.locator('#tieni .dash-carta[data-chiave="editor"]'), cellaApp(page, 'cerca'), { x: 40, y: 12 });
+  await expect.poll(async () => Number(await cellaApp(page, 'editor').getAttribute('data-cella')), { timeout: 8000 }).toBe(cerca);
+  await expect(cellaApp(page, 'cerca')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Cerca nel filo è nel «+»: le app della home sono piene');
+});
+
+// #2887.1 — a parole, a griglia piena: un sito del «+» messo al posto di un'app la manda nel «+». La riga della chat lo dice
+// con la frase dell'avviso, e Filo legge il nome per dirlo nella risposta.
+const ultimoEsito = async (app) => {
+  const c = await chiamateAlModello(app);
+  const t = [...(c[c.length - 1] || [])].reverse().find((m) => m.role === 'tool');
+  return String(t && t.content);
+};
+async function aParoleNelPiu(app, nome, chiamata, spinta, titolo) {
+    const page = await conCollegamenti(app, PIENI);
+    await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0, { timeout: 10_000 });
+    await modelloFinto(app, [{ toolCalls: [{ id: 'c1', ...chiamata }] }, { text: 'Fatto.' }]);
+    try {
+      await page.locator('#input').fill('metti il sito al posto di quell\'app');
+      await page.locator('#sendBtn').click();
+      await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toHaveCount(1, { timeout: 15_000 });
+      await expect.poll(async () => (await app.evaluate(async () => (await chrome.storage.local.get('filo_carte_home')).filo_carte_home)).riposti).toContain(spinta);
+      await expect(cellaApp(page, spinta)).toHaveCount(0);
+      const esito = await ultimoEsito(app);
+      expect(esito).toContain('è nel «+»: le app della home sono piene');
+      expect(esito).toContain(titolo);
+      // Aperto il blocco del turno, la riga dell'azione lo dice con la frase dell'avviso della home.
+      await page.locator('.dash-activity-head').last().click();
+      const riga = page.locator('#bubbles').getByRole('button', { name: `· ${titolo} è nel «+»: le app della home sono piene` });
+      await expect(riga).toBeVisible();
+      // Il blocco si apre con un'animazione: la foto aspetta la riga ferma.
+      await riga.hover();
+      await scatta(page, `chat-nel-piu-${nome}`);
+    } finally { await ripristina(app); }
+}
+test('#2887.1 a parole (CARTA_HOME) a griglia piena: Cerca nel filo mandato nel «+» lo dicono la riga della chat e Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await aParoleNelPiu(app, 'CARTA_HOME', { name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'Pieno 18', posto: 1 }) }, 'cerca', 'Cerca nel filo');
+});
+test('#2887.1 a parole (BARRA_SITI) a griglia piena: Memorie mandata nel «+» la dicono la riga della chat e Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await aParoleNelPiu(app, 'BARRA_SITI', { name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'sposta', voce: 'Pieno 19', prima_di: 'Memorie' }) }, 'cronologia', 'Memorie');
+});
+
+// #2711.2 — un backup importato con la home aperta: i suoi siti sono subito fra le app, senza ricaricare.
+test('#2711.2 importo un backup con dei siti e la home aperta li mostra subito fra le app', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await expect(collegamenti(page)).toHaveCount(0);
+  const zip = path.join(cartellaTemporanea('filo-imp-siti-'), 'siti.zip');
+  fs.writeFileSync(zip, buildExportZip({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia', icona: '' }] }));
+  const sicurezza = await openTab('filo://security/security.html');
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
+  await sicurezza.locator('#sec-import-btn').scrollIntoViewIfNeeded();
+  await sicurezza.locator('#sec-import-btn').click();
+  await expect.poll(() => confirmText(sicurezza), { timeout: 15_000 }).toContain('siti.zip');
+  await clickConfirm(sicurezza, 'ok');
+  await expect(collegamento(page, 'Wikipedia')).toHaveCount(1, { timeout: 10_000 });
+  expect(await app.evaluate(async () => globalThis.SN_CARTE_HOME.vista((await chrome.storage.local.get('filo_carte_home')).filo_carte_home))).toContain('sito:wiki');
 });
 
 // Un file vero del disco, lasciato sulla griglia come lo lascia il desktop: il File arriva da un campo di scelta (lo
@@ -561,45 +662,4 @@ test('#1803.1 un server locale scritto in «Aggiungi sito…» si apre in http, 
   const aperte = async () => (await schede(shell)).filter((t) => t.url === url).length;
   await voce.click();
   await expect.poll(aperte, { timeout: 8000 }).toBe(1);
-});
-
-test('#1803.1 arrivare nella home per leggere una conversazione riapre la chat ripiegata: chat riaperta, punto del filo, intervista', async ({ app, openTab }) => {
-  test.setTimeout(120_000);
-  const page = await home(app);
-  await modelloFinto(app, [{ text: 'La carbonara vuole guanciale e pecorino.' }]);
-  try {
-    await page.locator('#input').fill('come si fa la carbonara?');
-    await page.locator('#sendBtn').click();
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'guanciale' })).toBeVisible({ timeout: 10_000 });
-  } finally { await ripristina(app); }
-  const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).find((c) => JSON.stringify(c.messages || []).includes('carbonara')).id);
-  const evento = await app.evaluate(async (_e, c) => globalThis.SN_IL_FILO.ultimaDomanda(c), id);
-  expect(evento).toBeTruthy();
-  const ripiegata = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata);
-  const ripiega = async () => {
-    await imposta(page, { chatRipiegata: true });
-    await expect.poll(ripiegata).toBe(true);
-  };
-
-  // Una chat riaperta dall'archivio: la conversazione si vede, e la chat resta aperta anche nelle altre home.
-  await ripiega();
-  const riaperta = await openTab(`filo://newtab/?chat=${encodeURIComponent(id)}`);
-  await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'guanciale' })).toBeVisible({ timeout: 15_000 });
-  await expect(riaperta.locator('#threadView')).toBeVisible();
-  await expect.poll(ripiegata).toBe(false);
-
-  // Un punto del filo (dal quaderno delle memorie): il messaggio si illumina dove lo si vede.
-  await ripiega();
-  const punto = await openTab(`filo://newtab/?evento=${encodeURIComponent(evento)}`);
-  await expect(punto.locator('.dash-trovato')).toContainText('carbonara', { timeout: 15_000 });
-  await expect(punto.locator('#threadView')).toBeVisible();
-  await expect.poll(ripiegata).toBe(false);
-
-  // L'intervista di benvenuto rifatta dalle Preferenze.
-  await ripiega();
-  await page.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_RESTART_ONBOARDING }, ok)));
-  const intervista = await openTab('filo://newtab/?accoglienza=1');
-  await expect(intervista.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
-  await expect(intervista.locator('#threadView')).toBeVisible();
-  await expect.poll(ripiegata).toBe(false);
 });

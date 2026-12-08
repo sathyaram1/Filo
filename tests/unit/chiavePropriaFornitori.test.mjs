@@ -97,8 +97,53 @@ test('#962.1: il segno «inaffidabile» viene dalla lista in vigore, col tipo sc
   const motivi = [{ name: 'HostLento', kind: 'unreliable', note: 'risposte mescolate' }];
   assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, motivi), ['Novita', 'HostLento'], 'di serie + owner');
   // L'owner che toglie il segno a Novita (o la toglie dalla lista) la fa usare con la chiave propria.
-  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, [{ name: 'Novita', kind: 'producer' }]), []);
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google', 'Novita'], [{ name: 'Novita', kind: 'producer' }]), []);
   assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google'], []), []);
+});
+
+test('#1800.1: la politica sui modelli, che Filo legge in chat, dice cosa resta escluso con la propria chiave', () => {
+  require('../../src/shared/transparency.js');
+  const testo = globalThis.SN_TRANSPARENCY.asText('models');
+  const i = testo.search(/Con una tua chiave OpenRouter puoi/);
+  assert.ok(i >= 0, 'il documento parla della chiave propria');
+  const fine = testo.indexOf('\n\n', i);
+  const p = testo.slice(i, fine < 0 ? undefined : fine);
+  assert.doesNotMatch(p, /limiti valgono solo per i crediti|quello che vuoi/i);
+  assert.match(p, /servire male/);
+  assert.match(p, /Solo modelli a pesi aperti/);
+});
+
+test('#1800.2: il riassunto in cima alla politica non promette «qualunque modello» con la propria chiave', () => {
+  require('../../src/shared/transparency.js');
+  const testo = globalThis.SN_TRANSPARENCY.asText('models');
+  const i = testo.indexOf('In breve.');
+  assert.ok(i >= 0, 'il documento ha il riassunto');
+  const fine = testo.indexOf('\n\n', i);
+  const p = testo.slice(i, fine < 0 ? undefined : fine);
+  assert.doesNotMatch(p, /qualunque (altro )?modello|qualsiasi modello/i);
+  const chiave = p.slice(p.search(/chiave OpenRouter/));
+  assert.match(chiave, /interruttore/);
+  assert.match(chiave, /servire male/);
+  assert.match(chiave, /Solo modelli a pesi aperti/);
+});
+
+test('#1800.1: una voce dell’owner col tipo «Non scritto» resta esclusa anche con la chiave propria', () => {
+  const lista = ['Google', 'HostMuto', 'HostStrano'];
+  const motivi = [{ name: 'HostMuto', kind: '', note: '' }, { name: 'HostStrano', kind: 'boh' }];
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, motivi), ['HostMuto', 'HostStrano']);
+  assert.deepEqual(C.ownKeyFreedProviders(false, lista, motivi), ['Google'], 'toglie solo chi produce modelli');
+});
+
+test('#1800.1: ownKeyFreedProviders è la regola sola: con «solo pesi aperti» o senza produttori non toglie nessuno', () => {
+  assert.deepEqual(C.ownKeyFreedProviders(true), []);
+  assert.deepEqual(C.ownKeyFreedProviders(false, ['Novita', 'HostLento'], [{ name: 'HostLento', kind: 'unreliable' }]), []);
+  assert.deepEqual(C.ownKeyFreedProviders(false), PRODUTTORI, 'di serie: i produttori');
+  // La lista della chiave propria è la lista meno quelli che toglie, sempre.
+  for (const ow of [false, true]) {
+    const tolte = C.ownKeyFreedProviders(ow);
+    const tenute = C.ownKeyExcludedProviders(SALVATE_ACCESO, ow);
+    assert.deepEqual([...tenute, ...tolte].sort(), C.effectiveExcludedProviders(C.DEFAULT_EXCLUDED_PROVIDERS, ow).sort());
+  }
 });
 
 test('#962.2: con «solo pesi aperti» la chiave propria tiene tutta la lista, produttori compresi', () => {
@@ -272,4 +317,10 @@ test('nessun host ammesso con la chiave propria a interruttore spento: la frase 
   assert.equal(CE.rimedioNessunHost('predefiniti', err, effettive({ toggle: true, openWeightsOnly: true })), CE.RIMEDI_NESSUN_HOST.predefiniti, 'già acceso');
   // #962.2: con «solo pesi aperti» accenderlo non toglierebbe niente, quindi non si propone.
   assert.equal(CE.rimedioNessunHost('opzioni', err, effettive({ toggle: false, openWeightsOnly: true })), CE.RIMEDI_NESSUN_HOST.opzioni, 'pesi aperti');
+  // #1800.1: la frase chiede al calcolo, sulla lista e sui tipi dell'owner che le impostazioni portano.
+  const soloInaffidabili = { excludedProviders: ['Novita', 'HostLento'], excludedProviderReasons: [{ name: 'HostLento', kind: 'unreliable' }] };
+  assert.equal(CE.rimedioNessunHost('opzioni', err, soloInaffidabili), CE.RIMEDI_NESSUN_HOST.opzioni, 'niente da togliere');
+  const googleSegnato = { excludedProviders: ['Google'], excludedProviderReasons: [{ name: 'Google', kind: 'unreliable' }] };
+  assert.equal(CE.rimedioNessunHost('opzioni', err, googleSegnato), CE.RIMEDI_NESSUN_HOST.opzioni, 'tipo dell’owner sopra quello di serie');
+  assert.match(CE.rimedioNessunHost('opzioni', err, { excludedProviders: ['Google'], excludedProviderReasons: [] }), /fornitori esclusi/);
 });

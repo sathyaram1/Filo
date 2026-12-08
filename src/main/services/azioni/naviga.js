@@ -91,7 +91,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
       if (esito && esito.bloccata) return fermata(esito.bloccata.host, esito.bloccata.reason, esito.bloccata.target);
       opened = true;
       // Una scheda chiusa che la chat riapre col suo indirizzo è riaperta come dalla home (#1467, #1476).
-      if (typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url);
+      if (typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, tabId);
     }
   } catch (e) {
     console.warn('[Filo] apertura link fallita', e?.message || e);
@@ -515,6 +515,23 @@ async function azioneBloccaScheda(action, { sender, schedeViste }, on) {
   return { executed: true, kept: true, output: { titolo, ...(gia ? { gia: true } : {}) } };
 }
 
+// #2876 — «osserva questa scheda», «smetti di osservare»: quello che fa la voce del menu della linguetta. Senza numero
+// smette sull'unica osservata, se ce n'è una sola.
+async function azioneOsservaScheda(action, { sender, schedeViste }) {
+  const on = action.spegni !== true;
+  const Osserva = require('../osservaScheda');
+  const tm = winOf(sender)?._filoTabs;
+  if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
+  const accese = Osserva.stato();
+  const unica = !on && action.scheda == null && action.numero == null && accese.length === 1 ? tm.tabs.find((t) => t.id === accese[0].id) : null;
+  const b = unica ? { tab: unica } : await schedaDaBloccare(tm, action, schedeViste, sender);
+  if (!b || b.errore) return { executed: false, kept: true, output: { error: (b && b.errore) || 'numero di scheda non valido' } };
+  const titolo = (await nomeDellaScheda())(b.tab);
+  const r = on ? await Osserva.accendi(b.tab.id, { chiesto: 'chat' }) : await Osserva.spegni(b.tab.id);
+  if (!r.ok) return { executed: false, kept: true, output: { error: r.motivo, titolo } };
+  return { executed: true, kept: true, output: { titolo, ...(r.sito ? { sito: r.sito } : {}), ...(r.gia ? { gia: true } : {}) } };
+}
+
 module.exports = {
   NAVIGA: azioneNaviga,
   CERCA_WEB: azioneCercaWeb,
@@ -541,4 +558,5 @@ module.exports = {
   CHIUDI_SCHEDE: azioneChiudiSchede,
   BLOCCA_SCHEDA: (action, ctx) => azioneBloccaScheda(action, ctx, true),
   SBLOCCA_SCHEDA: (action, ctx) => azioneBloccaScheda(action, ctx, false),
+  OSSERVA_SCHEDA: azioneOsservaScheda,
 };

@@ -73,21 +73,23 @@ test('la visita ancora in caricamento è nel diario finché il filo non l’ha; 
 // Il gesto (un clic sulla scheda, la barra, indietro): senza, una pagina che cambia indirizzo da sola si frena (#1525).
 const gesto = () => ({ gesto: Date.now() });
 
-test('pushState è una pagina nuova, anche a cronologia piena; tornare indietro dentro la pagina pure', async () => {
-  const { v, scritte, fermo } = prepara();
+// I gesti sono distanti un decimo di secondo: due cambi a ridosso dello stesso gesto sono una scelta sola (#2791).
+test('pushState è una pagina nuova, anche a cronologia piena; tornare indietro dentro la pagina pure', () => conOrologioFinto(async () => {
+  const { v, scritte } = preparaTitoli();
   const wc = schedaFinta();
   for (let i = 0; i < 55; i++) {
     wc.push(`https://video.test/watch?v=${i}`);
     v.navigata(wc, 1, `https://video.test/watch?v=${i}`, { inPagina: i > 0, ...gesto() });
     v.titolo(wc, `Video ${i}`);
     v.caricata(wc);
+    await scorri(100);
   }
   wc.back();
   v.navigata(wc, 1, 'https://video.test/watch?v=53', { inPagina: true, ...gesto() });
   v.titolo(wc, 'Video 53');
-  await fermo();
+  await scorri(100);
   assert.equal(scritte.length, 56);
-});
+}));
 
 // Il titolo segue la pagina finché l'utente resta lì (verifica #866 giro 3): le app web lo scrivono dopo il caricamento.
 function preparaTitoli(tempi = { assestamento: 30, finestra: 400 }) {
@@ -283,6 +285,86 @@ test('un gesto vale per la pagina che segue, non per i cambi che la pagina fa do
   }
   await attendi(6_000);
   assert.deepEqual(scritte.map((s) => s.url), ['https://giostra.test/scelta']);
+}));
+
+// #2791 — il credito va al primo cambio dopo l'input: se è un giro della pagina caduto fra rilascio e clic, la pagina
+// scelta che arriva un istante dopo è una visita sua invece di sparire; i giri oltre la finestra restano della pagina.
+test('un giro della pagina fra il gesto e il suo cambio non toglie dal filo la pagina scelta', () => conOrologioFinto(async () => {
+  const { v, scritte } = preparaTitoli();
+  const wc = schedaFinta();
+  wc.push('https://giostra.test/');
+  v.navigata(wc, 1, 'https://giostra.test/');
+  v.caricata(wc);
+  await attendi(6_000);
+  for (let i = 1; i <= 5; i++) {
+    wc.push(`https://giostra.test/${i}`);
+    v.navigata(wc, 1, `https://giostra.test/${i}`, { inPagina: true });
+    v.titolo(wc, `Giro ${i}`);
+    await attendi(40);
+  }
+  // Rilascio, un giro, poi il clic; poco dopo un altro tasto: tasto premuto, giro, collegamento.
+  for (const [giro, scelta] of [['rilascio', 'scelta'], ['tasto', 'scelta-tasto']]) {
+    const input = Date.now();
+    await attendi(2);
+    wc.push(`https://giostra.test/giro/${giro}`);
+    v.navigata(wc, 1, `https://giostra.test/giro/${giro}`, { inPagina: true, gesto: input });
+    v.titolo(wc, `Giro ${giro}`);
+    await attendi(3);
+    wc.push(`https://giostra.test/${scelta}`);
+    v.navigata(wc, 1, `https://giostra.test/${scelta}`, { inPagina: true, gesto: input });
+    v.titolo(wc, scelta);
+    await attendi(200);
+    wc.push(`https://giostra.test/dopo-${scelta}`);
+    v.navigata(wc, 1, `https://giostra.test/dopo-${scelta}`, { inPagina: true, gesto: input });
+    v.titolo(wc, 'Dopo');
+    await attendi(300);
+  }
+  await attendi(6_000);
+  assert.deepEqual(scritte.map((s) => s.url), ['https://giostra.test/', 'https://giostra.test/1',
+    'https://giostra.test/giro/rilascio', 'https://giostra.test/scelta',
+    'https://giostra.test/giro/tasto', 'https://giostra.test/scelta-tasto']);
+}));
+
+// #2791 — una pagina che continua a girare dopo il clic: il giro a ridosso non riscrive la pagina scelta, e la finestra
+// non si allunga coi giri.
+test('un giro della pagina subito dopo la pagina scelta non ne prende il posto', () => conOrologioFinto(async () => {
+  const { v, scritte } = preparaTitoli();
+  const wc = schedaFinta();
+  wc.push('https://giostra.test/');
+  v.navigata(wc, 1, 'https://giostra.test/');
+  v.caricata(wc);
+  await attendi(6_000);
+  const clic = Date.now();
+  await attendi(2);
+  wc.push('https://giostra.test/scelta');
+  v.navigata(wc, 1, 'https://giostra.test/scelta', { inPagina: true, gesto: clic });
+  v.titolo(wc, 'Scelta');
+  for (let i = 1; i <= 20; i++) {
+    await attendi(30);
+    wc.push(`https://giostra.test/giro/${i}`);
+    v.navigata(wc, 1, `https://giostra.test/giro/${i}`, { inPagina: true, gesto: clic });
+    v.titolo(wc, `Giro ${i}`);
+  }
+  await attendi(6_000);
+  const urls = scritte.map((s) => s.url);
+  assert.ok(urls.includes('https://giostra.test/scelta'), urls.join(' '));
+  assert.ok(urls.length <= 3, urls.join(' '));
+}));
+
+// #2791 — un clic venuto dopo, mentre la pagina di prima carica ancora, apre una visita sua e la pagina di prima resta.
+test('un clic arrivato mentre la pagina carica ancora apre la sua visita, e la pagina di prima resta sul filo', () => conOrologioFinto(async () => {
+  const { v, scritte } = preparaTitoli();
+  const wc = schedaFinta();
+  wc.push('https://negozio.test/');
+  v.navigata(wc, 1, 'https://negozio.test/', gesto());
+  await attendi(3_000);
+  const clic = Date.now();
+  await attendi(2);
+  wc.push('https://negozio.test/sezione');
+  v.navigata(wc, 1, 'https://negozio.test/sezione', { inPagina: true, gesto: clic });
+  v.titolo(wc, 'Sezione');
+  await attendi(20_000);
+  assert.deepEqual(scritte.map((s) => s.url), ['https://negozio.test/', 'https://negozio.test/sezione']);
 }));
 
 test('un rinvio del sito dopo il caricamento resta una visita sua; quello prima del caricamento porta la visita dov’è arrivata', () => conOrologioFinto(async () => {

@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const { hostResolves, isCheckableHost } = require(
+const { hostResolves, statoHost, isCheckableHost } = require(
   join(__dirname, '..', '..', 'src', 'main', 'services', 'hostResolve.js'),
 );
 
@@ -71,6 +71,34 @@ test('#433 i nomi della rete locale non si interrogano (e non bloccano)', async 
     'srv.internal', 'wiki.intranet', 'router.home.arpa', 'NAS.LAN']) {
     assert.equal(isCheckableHost(h), false, `${h} non deve essere interrogato`);
     assert.equal(await hostResolves(h, { lookup: boom }), true, `${h} deve poter essere aperto`);
+  }
+});
+
+// #2988 — senza rete il resolver dice ENOTFOUND anche per google.com: la home diceva «Non trovo, errore di battitura».
+test('#2988 senza rete un lookup fallito è «senza rete», non «non esiste»', async () => {
+  const giu = () => true;
+  assert.equal(await statoHost('google.com', { lookup: fail('ENOTFOUND'), offline: giu }), 'senza_rete');
+  assert.equal(await statoHost('google.com', { lookup: fail('EAI_AGAIN'), offline: giu }), 'senza_rete');
+  assert.equal(await hostResolves('google.com', { lookup: fail('ENOTFOUND'), offline: giu }), true, 'senza rete il sito non diventa rosso');
+});
+
+test('#2988 con la rete il dominio inesistente resta «non esiste», e uno che risolve non chiede al sistema', async () => {
+  const su = () => false;
+  assert.equal(await statoHost('nonesistedavvero-xyz.io', { lookup: fail('ENOTFOUND'), offline: su }), 'non_esiste');
+  assert.equal(await statoHost('example.com', { lookup: fail('EAI_AGAIN'), offline: su }), 'esiste');
+  const boom = () => { throw new Error('un lookup riuscito non deve chiedere della rete'); };
+  assert.equal(await statoHost('example.com', { lookup: ok, offline: boom }), 'esiste');
+});
+
+test('#2988 il sistema che dice offline vale anche senza iniezione (SN_SISTEMA_MAIN)', async () => {
+  const prima = globalThis.SN_SISTEMA_MAIN;
+  try {
+    globalThis.SN_SISTEMA_MAIN = { offline: () => true };
+    assert.equal(await statoHost('google.com', { lookup: fail('ENOTFOUND') }), 'senza_rete');
+    globalThis.SN_SISTEMA_MAIN = { offline: () => false };
+    assert.equal(await statoHost('google.com', { lookup: fail('ENOTFOUND') }), 'non_esiste');
+  } finally {
+    globalThis.SN_SISTEMA_MAIN = prima;
   }
 });
 

@@ -7,27 +7,30 @@
   const N = global.SN_NOMI_PERMESSI || (typeof require === 'function' ? require('./nomiPermessi.js') : null);
   const { PARTI, esito } = N;
 
-  // «Microfono: consentito». Una parte che Filo non conosce non ha riga: non saprebbe dirne il nome.
+  // «Microfono: consentito». Una parte che Filo non conosce non ha riga: non saprebbe dirne il nome. La scelta di un
+  // riquadro di un altro sito nella pagina (`riquadro`, `sito`) lo nomina, e la sua azione porta l'origine dopo uno spazio.
   function rigaPermesso(scelta) {
-    const p = scelta && PARTI[scelta.parte];
+    const p = scelta && PARTI[N.base(scelta.parte)];
     if (!p) return null;
+    const riquadro = typeof scelta.riquadro === 'string' && scelta.riquadro && !/\s/.test(scelta.riquadro) ? scelta.riquadro : '';
     return {
-      label: N.etichetta(scelta),
+      label: `${riquadro && scelta.sito ? `${scelta.sito} · ` : ''}${N.etichetta(scelta)}`,
       icon: p.icona,
       hint: 'Togli',
-      action: `tab-permesso-togli:${scelta.parte}`,
+      action: `tab-permesso-togli:${scelta.parte}${riquadro ? ` ${riquadro}` : ''}`,
     };
   }
 
   const ORDINE_PARTI = Object.keys(PARTI);
 
-  // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi | Chiudi (decisione dell'owner, #2087).
+  // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi, eccezioni del sito | Chiudi (decisione
+  // dell'owner, #2087; le eccezioni #1276, `eccezioni`: lo stato del sito della scheda che dice il main).
   // `proxy`: lo stato del fornitore di rete; `permessi`: le scelte ricordate per il sito della scheda. Ogni azione
   // nomina il suo verbo dell'elenco unico (#2555.2): da lì icona e tasto, come nel resto del tasto destro; `icon` solo
   // per uno stato (Sblocca, l'audio già muto).
   const SCHEDA = 'la scheda';
   const SITO = 'il sito';
-  function voci(t, { proxy = null, permessi = [] } = {}) {
+  function voci(t, { proxy = null, permessi = [], eccezioni = null } = {}) {
     const tab = t || {};
     const gruppi = [];
     gruppi.push([
@@ -38,6 +41,10 @@
       tab.muted
         ? { label: 'Riattiva audio', verbo: 'mute', icon: 'volumeMute', oggetto: SCHEDA, action: 'tab-mute' }
         : { label: 'Muta', verbo: 'mute', oggetto: SCHEDA, action: 'tab-mute' },
+      // #2876 — Filo fa da solo quello che arriva nella scheda; solo sulle pagine web fuori dall'incognito.
+      ...(tab.osservata
+        ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva' }]
+        : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva' }] : []),
     ]);
     // Le voci del paese solo con un fornitore configurato: una voce che non può funzionare non compare.
     const paese = [];
@@ -68,9 +75,15 @@
     }
     // #756.1 — con la privacy massima Filo dimentica il sito un po' dopo che lo lasci: qui subito.
     if (tab.dimentica) sito.push({ label: 'Dimentica questo sito adesso', verbo: 'delete', oggetto: SITO, action: 'tab-dimentica-sito' });
+    if (eccezioni && eccezioni.web) {
+      sito.push(eccezioni.pubblicita
+        ? { label: 'Blocca la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-no' }
+        : { label: 'Consenti la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-si' });
+      if (!eccezioni.bloccato) sito.push({ label: 'Blocca questo sito', verbo: 'blockSite', oggetto: SITO, action: 'tab-blocca-sito' });
+    }
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')
-      .sort((a, b) => ORDINE_PARTI.indexOf(a.parte) - ORDINE_PARTI.indexOf(b.parte));
+      .sort((a, b) => ORDINE_PARTI.indexOf(N.base(a.parte)) - ORDINE_PARTI.indexOf(N.base(b.parte)));
     for (const s of scelte) {
       const r = rigaPermesso(s);
       if (r) sito.push(r);

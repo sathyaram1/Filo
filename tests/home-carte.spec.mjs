@@ -339,7 +339,7 @@ test('anche le carte di sinistra si chiedono a Filo: un avviso si chiude, un tim
   // Con la chiave la carta dei Crediti non c'è: nella colonna resta solo quello che succede.
   await modelloFinto(app, [
     { strumenti: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"togli","carta":"l\'avviso del backup"}' }] },
-    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"cima"}' }] },
+    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"all\'inizio"}' }] },
     { testo: 'Fatto: avviso chiuso e forno in cima.' },
   ]);
   await page.reload();
@@ -353,9 +353,88 @@ test('anche le carte di sinistra si chiedono a Filo: un avviso si chiude, un tim
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'avviso chiuso' })).toBeVisible({ timeout: 10_000 });
   await expect(avviso).toHaveCount(0);
-  await expect.poll(ordineSinistra).toEqual(['Forno', 'Pasta']);
+  await expect.poll(ordineSinistra, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
   // Lo sa anche il registro: chiuso è chiuso, non solo nascosto da questa scheda.
   expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).length)).toBe(0);
+});
+
+test('«metti il forno per primo», «per ultima»: il timer di sinistra si sposta davvero (#2914.1)', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  await modelloFinto(app, [
+    { strumenti: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"per prima"}' }] },
+    { testo: 'Il forno è il primo.' },
+    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"per ultima"}' }] },
+    { testo: 'Il forno è l’ultimo.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = Date.now();
+  await page.locator('#input').fill('metti il forno per primo');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il forno è il primo' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.1] «per prima» spostata in ${Date.now() - t0} ms, col modello finto`);
+
+  await page.locator('#input').fill('e adesso mettilo per ultimo');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il forno è l’ultimo' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+});
+
+test('«in prima posizione», «in ultima posizione», «prima» e «dopo»: le carte di sinistra e di destra si spostano (#2914.2)', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  const sposta = (id, carta, verso) => ({ strumenti: [{ id, name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta, verso }) }] });
+  await modelloFinto(app, [
+    sposta('c1', 'il timer del forno', 'in prima posizione'), { testo: 'Forno in prima posizione.' },
+    sposta('c2', 'il timer del forno', 'dopo'), { testo: 'Forno un posto giù.' },
+    sposta('c3', 'il timer del forno', 'prima'), { testo: 'Forno un posto su.' },
+    sposta('c4', 'il timer del forno', 'in ultima posizione'), { testo: 'Forno in ultima posizione.' },
+    sposta('c5', 'editor', 'in ultima posizione'), { testo: 'Editor in fondo.' },
+    sposta('c6', 'editor', 'prima'), { testo: 'Editor su di uno.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  const chiedi = async (frase, risposta) => {
+    const t0 = Date.now();
+    await page.locator('#input').fill(frase);
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
+    return t0;
+  };
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = await chiedi('metti il forno in prima posizione', 'Forno in prima posizione');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.2] «in prima posizione» spostata in ${Date.now() - t0} ms, col modello finto`);
+  await chiedi('mettilo dopo', 'Forno un posto giù');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+  await chiedi('metti il forno prima', 'Forno un posto su');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  await chiedi('ora mettilo in ultima posizione', 'Forno in ultima posizione');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+
+  expect((await ordineDestra(page))[0]).toBe('editor');
+  await chiedi('metti l’editor in ultima posizione', 'Editor in fondo');
+  await expect.poll(async () => (await ordineDestra(page)).at(-1), { timeout: 10_000 }).toBe('editor');
+  const prima = await ordineDestra(page);
+  await chiedi('sposta l’editor prima', 'Editor su di uno');
+  await expect.poll(async () => (await ordineDestra(page)).indexOf('editor'), { timeout: 10_000 }).toBe(prima.indexOf('editor') - 1);
 });
 
 test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì, e finito sparisce', async ({ app, shell }) => {
@@ -428,9 +507,10 @@ test('chiesta a parole col solo nome, la carta di sinistra si trova: la richiest
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Chiusi' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#accade .dash-carta[data-tipo="avviso"]')).toHaveCount(0);
   await expect(page.locator('#tieni .dash-carta[data-tipo="editor"]')).toHaveCount(1);
-  // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte.
+  // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte. La riga la scrive il catalogo
+  // (carteHome.mappa): si prova il senso (carte, avvisi compresi, che si tolgono), non la frase.
   const istruzioni = String((await app.evaluate(() => globalThis.__letti[0][0].content)) || '');
-  expect(istruzioni).toMatch(/a sinistra le carte di quello che sta accadendo[^\n]*avvisi/);
+  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*la × la toglie/);
   expect(istruzioni).not.toMatch(/si tolgono togliendo la cosa/);
   // La riga di attività nomina la carta tolta davvero, non l'Editor che ha «documento» fra i suoi nomi.
   await page.getByText('Ha sistemato 2 carte della home').click();

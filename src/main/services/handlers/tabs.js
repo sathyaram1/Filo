@@ -2,7 +2,7 @@
 // colore/attività dal content script, triage manuale e schede archiviate.
 
 const { soloFilo, filoNegatoAllaPagina } = require('./origine');
-const { daArchivio } = require('../../tabs/schedeChiuse');
+const { daArchivio, riapribile } = require('../../tabs/schedeChiuse');
 const { LIMITE_CORPO } = require('../testoInviato');
 
 module.exports = function register(on, ctx) {
@@ -34,9 +34,10 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Arriva dai content script di Filo, che la pagina non può chiamare: «Incolla» legge qui, e il sito resta senza permesso.
-  on(MSG.APPUNTI_DI_FILO, async (_msg, sender) => {
+  // «Incolla» di Filo legge qui, e il sito resta senza permesso; da un sito solo col menu appena aperto (#1527).
+  on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
+    if (!require('../appuntiDaiSiti').appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
     const { clipboard } = require('electron');
     let immagine = '';
     try {
@@ -181,11 +182,10 @@ module.exports = function register(on, ctx) {
   }
 
   on(MSG.TAB_ACTIVITY, async (msg, sender) => {
-    // Segnali di attività della tab (§2.1) → merge sullo snapshot.
+    // Segnali di attività della tab (§2.1) → merge sullo snapshot. L'ultima interazione no: la dice il gesto vero (ipc.js).
     const win = winOf(sender);
     if (win && win._filoTabs && sender?.tab?.id) {
       win._filoTabs.setTabActivity(sender.tab.id, {
-        lastInteractionAt: msg.lastInteractionAt,
         scrollPct: msg.scrollPct,
         mediaPct: msg.mediaPct,
         formDirty: msg.formDirty,
@@ -209,10 +209,19 @@ module.exports = function register(on, ctx) {
 
   on(MSG.SEARCH_ARCHIVED_TABS, soloFilo(async (msg) => searchArchivedTabs(msg.query)));
 
+  const periodoDaCancellare = (msg) => {
+    const p = msg && msg.periodo && typeof msg.periodo === 'object' ? msg.periodo : null;
+    if (!p) return null;
+    const testo = (x) => (typeof x === 'string' ? x.slice(0, 40) : undefined);
+    const r = globalThis.SN_FILO_EVENTI.periodo(testo(p.periodo), { da: testo(p.da), a: testo(p.a) });
+    return r && (r.da || r.a) ? r : null;
+  };
   // Spende una chiamata al modello per ogni blocco di schede: solo dalle pagine di Filo.
   // L'avanzamento torna solo alla pagina che ha chiesto, col numero della sua richiesta.
   on(MSG.ARCHIVIO_DA_CANCELLARE, soloFilo(async (msg, sender) => archivioDaCancellare(msg && msg.query, {
     tutto: !!(msg && msg.tutto === true),
+    // La finestra di chiusura che il modello della chat ha letto nella richiesta (#825.5); una che non si legge non vale.
+    periodo: periodoDaCancellare(msg),
     avanzamento: (fatte, totali) => {
       const wc = sender && sender.wc;
       if (!wc || wc.isDestroyed()) return;
@@ -285,7 +294,7 @@ module.exports = function register(on, ctx) {
       if (!voce) return { ok: false, error: 'not_found' };
     }
     const url = voce ? voce.url : msg.url;
-    if (win && win._filoTabs && typeof url === 'string' && /^(https?|file):/i.test(url)) {
+    if (win && win._filoTabs && riapribile(url)) {
       // Scroll e paese come li aveva: la stessa porta di Ctrl+Shift+T, che dopo questa non la riapre di nuovo.
       if (voce) await win._filoTabs.riapriDallArchivio(voce);
       else await win._filoTabs.riapri(daArchivio({ url, scrollPosition: msg.scrollPct, proxy: msg && msg.proxy }));

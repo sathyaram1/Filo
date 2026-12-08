@@ -9,7 +9,7 @@ const { session } = require('electron');
 const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
-const { completaClientHints } = require('./clientHints');
+const { completaClientHints, origineSicura, chiestiPer } = require('./clientHints');
 
 const MODES = { MANUAL: 'manual', DEFAULT: 'default', PRIVACY: 'privacy' };
 
@@ -113,12 +113,13 @@ function registrableOf(url) {
   return Sito.sitoDi(url);
 }
 
-// Chiave di partizione per-sito in modalità privacy. Slug sicuro per il nome di
-// partizione Electron (solo [a-z0-9.-]). Se il sito è "fidato" la partizione è
-// PERSISTENTE ('persist:'): resta isolata per-sito ma sopravvive alla sessione,
-// così l'utente resta connesso. Altrimenti è effimera (in RAM).
+// Il nome dello spazio dei cookie di un sito, uguale in finestra normale e in incognito (#777): Google e YouTube in uno
+// solo (#1123), e solo i caratteri ammessi nel nome di una partizione.
+function spazioDelSito(reg) {
+  return 'priv-' + String(Google.sitoDelContenitore(String(reg || '').toLowerCase())).replace(/[^a-z0-9.-]/gi, '_');
+}
 function baseDelSito(reg) {
-  return 'filo-priv-' + String(reg || '').replace(/[^a-z0-9.-]/gi, '_');
+  return 'filo-' + spazioDelSito(reg);
 }
 
 // I domini di Google sono un sito solo per la fiducia: ne basta uno nell'elenco (#1123).
@@ -204,7 +205,8 @@ function ensureHeaderHook(ses) {
     gpcState.set(ses, state);
     ses.webRequest.onBeforeSendHeaders((details, callback) => {
       const s = gpcState.get(ses);
-      const headers = /^(https?|wss?):/i.test(details.url) ? completaClientHints(details.requestHeaders) : { ...details.requestHeaders };
+      const headers = origineSicura(details.url)
+        ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
       callback({ requestHeaders: headers });
     });
@@ -248,6 +250,9 @@ function osservaRichieste(fn, esito) {
 // sulla lista dei siti bloccati si ferma qui e la scheda finisce su una pagina d'errore.
 let permessoFn = null;
 function permettiRichieste(fn) { permessoFn = typeof fn === 'function' ? fn : null; }
+// Chi decide se il riquadro di una pagina va fermato (riquadriBloccati.js): lo dice e mette il segnaposto.
+let riquadroFermatoFn = null;
+function fermaRiquadri(fn) { riquadroFermatoFn = typeof fn === 'function' ? fn : null; }
 
 // Registra (se manca) l'unico listener onBeforeRequest della sessione. Tracker e
 // ad-blocking restano spenti finché applyTrackerBlocking non accende i filtri.
@@ -279,9 +284,15 @@ function ensureRequestHook(ses) {
     const pagina = details.resourceType === 'mainFrame';
     // La finestra di servizio segue i redirect fino in fondo, anche attraverso un host-tracker; le risorse no.
     const segue = pagina && Sessioni.eDiServizio(ses);
-    if ((s.enabled && !segue && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
+    const annuncio = !pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url) && !ad.paginaInEccezione(details);
+    if ((s.enabled && !segue && isTrackerUrl(details.url)) || annuncio) {
       callback({ cancel: true });
       if (ad) ad.chiudiInPagina(details);
+      return;
+    }
+    // Un sito della lista dei bloccati non entra nemmeno dentro un riquadro di un'altra pagina (#1277.1).
+    if (details.resourceType === 'subFrame' && riquadroFermatoFn && riquadroFermatoFn(details)) {
+      callback({ cancel: true });
       return;
     }
     if (ad && ad.ricordaRichiesta) ad.ricordaRichiesta(details);
@@ -515,16 +526,22 @@ function buttaJar(partition, ses) {
   }
   scaricamenti.delete(partition);
   fidatiDaButtare.delete(partition);
+  const nuova = g.n ? `${base}~${g.n}` : base;
+  passaRiquadri(ses, nuova).then(() => svuotaSessione(ses)).then(() => g.svuota.delete(idx));
+  const site = sitoDelJar.get(base);
+  try { if (site && jarWipe) jarWipe(site); } catch (_) {}
+}
+
+// Quello che un sito dimenticato perde, da ogni strada (uscita, «Dimentica adesso», incognito chiuso): i permessi dati
+// in quella sessione, i dati, gli accessi, le connessioni aperte.
+function svuotaSessione(ses) {
   try { require('./permessiPagine').dimenticaSessione(ses); } catch (_) {}
   const pulisci = (fn) => Promise.resolve().then(fn).catch(() => {});
-  const nuova = g.n ? `${base}~${g.n}` : base;
-  passaRiquadri(ses, nuova).then(() => Promise.all([
+  return Promise.all([
     pulisci(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
     pulisci(() => ses.clearAuthCache()),
     pulisci(() => typeof ses.closeAllConnections === 'function' && ses.closeAllConnections()),
-  ])).then(() => g.svuota.delete(idx));
-  const site = sitoDelJar.get(base);
-  try { if (site && jarWipe) jarWipe(site); } catch (_) {}
+  ]);
 }
 
 // Il jar effimero di un sito in Privacy (finestra normale o incognito): quello che «Dimentica questo sito adesso» butta.
@@ -541,12 +558,7 @@ async function dimenticaJar(partition) {
   if (!jarEffimero(partition)) return false;
   const inc = jarIncognito.get(partition);
   if (inc) {
-    const ses = inc.ses;
-    await Promise.all([
-      Promise.resolve().then(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
-      Promise.resolve().then(() => ses.clearAuthCache()),
-      Promise.resolve().then(() => typeof ses.closeAllConnections === 'function' && ses.closeAllConnections()),
-    ].map((p) => p.catch(() => {})));
+    await svuotaSessione(inc.ses);
     return true;
   }
   clearTimeout(uscite.get(partition));
@@ -617,9 +629,9 @@ function partitionForTab(url, { mode, incognito, trusted, finestra } = {}) {
 function partizioneIncognito(url, finestra) {
   const reg = registrableOf(url);
   if (!reg || !finestra || /^persist:/.test(finestra)) return null;
-  const partition = `${finestra}-priv-${String(Google.sitoDelContenitore(reg)).replace(/[^a-z0-9.-]/gi, '_')}`;
+  const partition = `${finestra}-${spazioDelSito(reg)}`;
   if (!jarIncognito.has(partition)) {
-    const ses = Sessioni.diIncognito(() => session.fromPartition(partition));
+    const ses = Sessioni.diIncognito(() => session.fromPartition(partition), finestra);
     try { registerFiloProtocolForSession(ses); } catch (_) {}
     jarIncognito.set(partition, { ses, finestra });
   }
@@ -669,7 +681,7 @@ function chiudiIncognito(finestra) {
   for (const [p, j] of [...jarIncognito]) {
     if (j.finestra !== finestra) continue;
     jarIncognito.delete(p);
-    Promise.resolve().then(() => j.ses.clearData ? j.ses.clearData() : j.ses.clearStorageData()).catch(() => {});
+    svuotaSessione(j.ses);
   }
 }
 
@@ -895,6 +907,7 @@ module.exports = {
   chiudiHost,
   osservaRichieste,
   permettiRichieste,
+  fermaRiquadri,
   ensureSiteSession,
   sessioneDelleSchede,
   copiaCookie,

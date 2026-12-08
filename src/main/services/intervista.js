@@ -11,6 +11,7 @@ const { broadcastToTabs } = require('./broadcast');
 const { contaSe, winOf } = require('./handlersComuni');
 const { applySettingsUpdate } = require('./impostazioniEffettive');
 const { maybeRunLessonAgent, maybeRunCompactor } = require('./chiamateModello');
+const { annunciaLezioniImparate } = require('./archivioChat');
 
 // Ogni scrittura dello stato dell'intervista viene ANNUNCIATA a tutte le schede: di schede
 // nuove se ne aprono quante si vuole, e senza annuncio la seconda resterebbe indietro.
@@ -128,21 +129,32 @@ async function contaScelteIntervista() {
 // l'ultimo atto dell'accoglienza, al posto di un "fatto".
 // Vale per tutte e tre le strade che la chiudono: il modello che dichiara
 // `fine`, la parola di stop riconosciuta dall'app, il pulsante «Salta».
-function finishOnboarding({ userMessage = '', filoReply = '', stateText = '', lessons = true, fonti = [] } = {}) {
+// `lessons` di serie è no: le lezioni partono solo col permesso calcolato dal chiamante, come negli altri turni (#1543).
+// La riga «Ho imparato» va sotto il primo messaggio della home, che prende il posto della chat e si mostra in cima;
+// senza quel messaggio, sotto il turno che ha chiuso (`chat` e `turno`) (#592.5).
+function finishOnboarding({ userMessage = '', filoReply = '', conversazioni = '', lessons = false, fonti = [], chat = '', turno = '' } = {}) {
   const done = (d) => broadcastToTabs({
     type: MSG.FILO_ONBOARDING_DONE,
     message: d?.message || '', suggestions: d?.suggestions || [], ts: d?.ts || new Date().toISOString(),
   });
-  const first = lessons
-    ? maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti })
+  let righe = [];
+  const annuncia = (dove) => (righe.length ? annunciaLezioniImparate({ ...(dove || { chat, turno }), righe }) : Promise.resolve());
+  const first = lessons === true
+    ? maybeRunLessonAgent({ userMessage, filoReply, conversazioni, fonti }).then((r) => { righe = Array.isArray(r) ? r : []; })
     : Promise.resolve();
   first
     .then(() => maybeRunCompactor())
     // Il primo messaggio della home personale è il primo turno di Filo nel filo (#869), dopo l'accoglienza.
     .then(() => FiloParla.giro({ subito: [{ tipo: 'accoglienza' }] }))
+    .then(async (d) => {
+      const s = d && d.scritto;
+      await annuncia(s && s.chat && s.ts ? { chat: s.chat, turno: s.ts } : null);
+      return d;
+    })
     .then(done)
     .catch((e) => {
       console.warn('[Filo] chiusura onboarding', e);
+      annuncia(null).catch(() => {});
       // La home personale non è arrivata (chiave assente, provider giù): si dice comunque che è
       // finita e il client la genera per la sua strada. Restare dentro sarebbe il vicolo cieco.
       done(null);

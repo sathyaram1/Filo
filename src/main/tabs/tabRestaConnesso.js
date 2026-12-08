@@ -514,9 +514,11 @@ const restaConnessoMethods = {
     const s = tab && tab._semina;
     if (!s) return null;
     if (Date.now() - s.at > SEMINA_MS) { tab._semina = null; return null; }
-    let origin = '';
-    try { origin = new URL(href).origin; } catch (_) { return null; }
-    if (origin !== s.origin) return null;
+    // Vale l'indirizzo del frame che chiede e quello della cornice principale, non quello che dichiara il messaggio (#1527).
+    const origineDi = (u) => { try { return new URL(String(u || '')).origin; } catch (_) { return ''; } };
+    let principale = '';
+    try { principale = (wc.mainFrame && wc.mainFrame.url) || wc.getURL(); } catch (_) { principale = ''; }
+    if (origineDi(href) !== s.origin || origineDi(principale) !== s.origin) return null;
     tab._semina = null;
     return { locale: s.locale, sessione: s.sessione, database: s.database || [] };
   },

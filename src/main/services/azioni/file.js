@@ -18,10 +18,15 @@ async function azioneLeggiFile(action) {
   } catch (e) {
     console.warn('[Filo] lettura file editor fallita', e?.message || e);
   }
+  // Il tetto è quello della chat dell'Editor, e oltre si legge a pezzi con `da` (#1475.1).
+  const pezzo = globalThis.SN_EDITOR_SUMMARY.pezzoAlModello((r && r.text) || '', action.da);
   return {
     executed: !!(r && r.ok),
     kept: true,
-    output: { fileRead: String(fileId == null ? '' : fileId), found: !!(r && r.ok), title: (r && r.title) || '', text: (r && r.text) || '' },
+    output: {
+      fileRead: String(fileId == null ? '' : fileId), found: !!(r && r.ok), title: (r && r.title) || '', text: pezzo.testo,
+      da: pezzo.da, fino: pezzo.fino, totale: pezzo.totale,
+    },
   };
 }
 
@@ -39,7 +44,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
     // Se quella cartella è sparita, un nome senza percorso si cerca da
     // dove il terminale riparte — la home — non in un posto che non
     // esiste (#551, quarto giro).
-    r = await DR.readDocument(percorso, { cwd: cartellaDelComando(getAssistantCwd(sender)) });
+    r = await DR.readDocument(percorso, { cwd: cartellaDelComando(getAssistantCwd(sender)), da: action.da });
   } catch (e) {
     console.warn('[Filo] lettura documento fallita', e?.message || e);
   }
@@ -85,6 +90,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       pages: r.pages || 0,
       empty: !!r.empty,
       truncated: !!r.truncated,
+      da: r.da || 0, fino: r.fino || 0, totale: r.totale || 0,
       // Con quale tabella il testo è stato letto e quanti byte il file
       // aveva rotti: un documento bucato non deve arrivare al modello
       // come se fosse intero (#551, sesto giro).
@@ -154,9 +160,11 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
 
 async function azioneApriFile(action) {
   // Un file su un altro computer non diventa un bottone: al clic Windows si presenterebbe a quel computer con
-  // l'identità dell'utente, e il nome lo sceglie il modello (#1499). Ogni campo dove il bottone può trovarlo.
+  // l'identità dell'utente, e il nome lo sceglie il modello (#1499). Salvo dentro una cartella dei documenti che
+  // l'utente ha scelto: la regola è quella della ricerca e dell'apertura (#1499.1). Ogni campo dove il bottone può trovarlo.
   const DR = require('../documentRead');
-  const percorsi = [action.percorso, action.path].map((v) => DR.percorsoDelFile(v));
+  const Indice = require('../documentiIndice');
+  const percorsi = await Promise.all([action.percorso, action.path].map((v) => Indice.fileDaAprire(v)));
   if (percorsi.some((v) => v === null)) {
     return { executed: false, kept: false, output: { rete: true, error: 'il file sta su un altro computer della rete' } };
   }
@@ -168,9 +176,12 @@ async function azioneApriFile(action) {
   const p = String(action.percorso ?? action.path ?? '').trim();
   let dove = '';
   if (/^(~([\\/]|$)|[\\/]|[a-z]:[\\/])/i.test(p)) {
-    try { dove = await require('../documentiIndice').doveSta(DR.normalizePath(p)); } catch (_) {}
+    try { dove = await Indice.doveSta(DR.normalizePath(p)); } catch (_) {}
   }
-  return { executed: true, kept: true, ...(dove ? { output: { dove } } : {}) };
+  // Il bottone di un file di rete lo disegna la pagina solo con questo segno: l'elenco lo conosce il main.
+  const inElenco = !!pulito && DR.percorsoDiRete(pulito);
+  const output = { ...(dove ? { dove } : {}), ...(inElenco ? { inElenco: true } : {}) };
+  return { executed: true, kept: true, ...(Object.keys(output).length ? { output } : {}) };
 }
 
 async function azioneEliminaFile(action, { confirmed, sender }) {

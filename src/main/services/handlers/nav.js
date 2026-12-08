@@ -114,8 +114,10 @@ module.exports = function register(on, ctx) {
       const parole = (Array.isArray(msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').join('\n');
       // `parole` le manda solo la barra della home, con quello che l'utente ha scritto: per il giudizio sui siti è un
       // indirizzo scritto a mano.
-      // Un clic su un collegamento di Filo vale per la pagina d'arrivo come un clic su un sito; l'Invio di chi scrive no.
-      const origine = parole.trim() ? { tipo: 'scritto' } : { tipo: 'filo', gesto: require('../permessiPagine').gestoDellUtente(sender?.wc) };
+      // Il clic o l'Invio dell'utente su Filo vale per la pagina d'arrivo come un clic sul sito (#814.12); fra l'Invio e
+      // l'apertura la barra può aspettare il controllo che il sito esista.
+      const P = require('../permessiPagine');
+      const origine = parole.trim() ? { tipo: 'scritto', gesto: P.gestoDellUtente(sender?.wc, P.GESTO_FILO_MS) } : { tipo: 'filo', gesto: P.gestoDellUtente(sender?.wc) };
       const r = await apriDaFilo(url, { wc: sender?.wc, parole, apri: () => win._filoTabs.openTab(url, { origine }) });
       return { ok: true, ...r };
     }
@@ -127,7 +129,7 @@ module.exports = function register(on, ctx) {
       return require('../fileDelComputer').apriDaUnClic(win, url);
     }
     if (/^filo:/i.test(url) && isFilo(origin)) contaPagina(url, msg.via, win);
-    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto } } : {});
+    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto }, mittente: sender.wc } : {});
     return { ok: true };
   });
 
@@ -242,7 +244,8 @@ module.exports = function register(on, ctx) {
     if (win?._filoTabs) {
       // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
       if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
-      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/');
+      const mittente = daPaginaNonDiFilo(sender) ? sender.wc : null;
+      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/', { mittente });
       if (msg.url) apri(); else contata('new-tab', apri);
     }
     return { ok: true };
@@ -316,10 +319,10 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   };
 
-  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender) => frameBridge(msg, sender, {
-    type: MSG.TOP_FRAME_COMMAND,
-    surface: String(msg?.surface || ''),
-  }));
+  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender, origin) => {
+    if (!require('../appuntiDaiSiti').sceltaDallUtenteQui(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return frameBridge(msg, sender, { type: MSG.TOP_FRAME_COMMAND, surface: String(msg?.surface || '') });
+  });
 
   on(MSG.CLOSE_OTHER_MENUS, async (msg, sender) => frameBridge(msg, sender, {
     type: MSG.CLOSE_OTHER_MENUS,

@@ -3,9 +3,9 @@
 // repo. Regole: tests/unit/letturaDiff.test.mjs. Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>]
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TOOLS_ROOT, pinnedRepoRoot, absolutizeOutput, absolutizeRecipe } from './lib/tools-pin.mjs';
+import { TOOLS_ROOT, repoDelLavoro, absolutizeOutput, absolutizeRecipe } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { cartellaConsegna } from './lib/consegna-file.mjs';
 import { PROVE_SERVER, rigaDelConto, testoDelConto } from './lib/conta-prove.mjs';
@@ -88,7 +88,7 @@ function leggiRichiestaDaFile(f) {
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
-  const root = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+  const root = repoDelLavoro();
   absolutizeOutput(root);
   const o = opzioni(process.argv.slice(2));
   if (o.errore) { console.error(`${o.errore}. Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>]`); process.exit(1); }

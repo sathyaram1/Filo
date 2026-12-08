@@ -94,7 +94,6 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
   await configura(app, false);
   const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
   const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
-  const prima = (await impostazioni(app)).models[A.DECKS_CHAT];
 
   await modelloFinto(app, [
     { toolCalls: [leggi('modello del deck builder'), cambia('deck builder: claude')] },
@@ -102,9 +101,13 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
     { text: 'Fatto: i Mazzi usano claude.' },
   ]);
   await scrivi(chat, 'cambia il modello del deck builder con haiku, è lentissimo');
+  await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
+  await chat.screenshot({ path: 'tests/.shots/conferma-mazzi-adesso.png' });
   const { testo, t0 } = await conferma(chat);
   expect(testo).toMatch(/Modello per «Mazzi: chat di ricerca carte, parere su una carta, etichette automatiche, filtro dei risultati di ricerca»/);
-  expect(testo).toMatch(new RegExp(`Adesso:\\s*${prima.split(',')[0].trim()}`));
+  // I Mazzi girano su due catene: «Adesso» le dice tutte e due, e nessun confronto prende la prima per tutte (#1804.1).
+  expect(testo).toMatch(/Adesso:\s*chat di ricerca carte, parere su una carta: deepseek, ripiego gemma; etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma-lite \(nella tua configurazione\)/);
+  expect(testo).not.toMatch(/quello che usa adesso/);
   await expect.poll(async () => { const s = await impostazioni(app); return mazzi.map((a) => s.models[a]); }, { timeout: 8_000 }).toEqual(mazzi.map(() => 'claude'));
   // L'attesa si misura: dal sì al cambio salvato.
   const attesa = Date.now() - t0;
@@ -136,7 +139,9 @@ test('«metti qualcosa di più veloce sul correttore» senza nome: Filo legge i 
     { text: 'Fatto.' },
   ]);
   await scrivi(chat, 'metti qualcosa di più veloce sul correttore');
-  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/registro dei modelli/);
+  // Con le righe arriva come usarle: dire il modello di adesso e proporne uno dell'elenco (#1804.1).
+  await expect.poll(() => visto(app), { timeout: 10_000 })
+    .toMatch(/Nella riga «registro dei modelli» qui sopra ci sono i modelli che si possono usare adesso\. Prima di cambiare il modello di una funzione di' all'utente quello di adesso/);
   const tutto = await visto(app);
   // Il modello di adesso di ogni funzione e, per ogni modello usabile, prezzo e chi lo serve.
   expect(tutto).toMatch(/Dettatura \(trascrizione audio dal microfono\): /);
@@ -218,4 +223,80 @@ test('solo pesi aperti: «deck builder: claude» si rifiuta prima dell\'OK, i Ma
   expect(await visto(app)).toMatch(/non parte con «solo modelli a pesi aperti»/);
   const dopo = (await impostazioni(app)).models;
   expect(mazzi.map((a) => dopo[a])).toEqual(mazzi.map((a) => prima[a]));
+});
+
+// #1804.1 — i modelli che la chat legge sono quelli che la conferma accetta: uno che adesso non partirebbe non è
+// nell'elenco, resta solo il conto di quelli lasciati fuori.
+test('solo pesi aperti: la lettura dei modelli lascia fuori claude e dice quanti non partono', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await listino(app);
+  await configura(app, false);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ openWeightsOnly: true }));
+  await modelloFinto(app, [{ toolCalls: [leggi('modelli più veloci per il correttore')] }, { text: 'Ecco i modelli.' }]);
+  await scrivi(chat, 'quali modelli posso mettere sul correttore?');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ecco i modelli.' })).toBeVisible({ timeout: 20_000 });
+  const tutto = await visto(app);
+  const registro = (tutto.match(/[^\n]*registro dei modelli \(soprannome → modello vero\)[^\n]*/) || [''])[0];
+  expect(registro, 'la riga del registro non è arrivata').toMatch(/deepseek-flash → deepseek\/deepseek-v4-flash/);
+  expect(registro).not.toMatch(/claude → anthropic/);
+  expect(registro).toMatch(/\(\d+ (altro non parte|altri non partono) adesso, per la politica sui modelli o le impostazioni: non proporli\)/);
+});
+
+// #1804.1 — una famiglia tornata di serie può finire su catene diverse: la risposta e la riga dell'attività le dicono
+// tutte, ognuna col suo nome, non quella della prima funzione per tutte e quattro.
+test('«mazzi: di serie» coi modelli propri: la risposta e l\'attività dicono il modello di ogni funzione dei Mazzi', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await listino(app);
+  await configura(app, false);
+  const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
+  const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  await app.evaluate(async (_e, mz) => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...s.models, ...Object.fromEntries(mz.map((a) => [a, 'claude'])) } });
+  }, mazzi);
+  await modelloFinto(app, [{ toolCalls: [cambia('mazzi: di serie')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
+  await scrivi(chat, 'rimetti i mazzi di serie');
+  await conferma(chat);
+  await expect.poll(async () => { const s = await impostazioni(app); return mazzi.map((a) => s.models[a]); }, { timeout: 8_000 })
+    .toEqual(['deepseek, gemma', 'deepseek, gemma', 'deepseek-flash, gemma-lite', 'deepseek-flash, gemma-lite']);
+  const veri = await app.evaluate(() => {
+    const reg = globalThis.SN_TEST_MODELS.registry;
+    return ['deepseek', 'deepseek-flash'].map((n) => reg[n].model);
+  });
+
+  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Impostazione applicata: Modello per «Mazzi/);
+  const esito = ((await visto(app)).match(/[^\n]*Impostazione applicata: Modello per «Mazzi[^\n]*/) || [''])[0];
+  expect(esito).toMatch(/chat di ricerca carte, parere su una carta: deepseek, ripiego gemma; etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma-lite \(nella tua configurazione\)/);
+  for (const m of veri) expect(esito, `l'esito non nomina ${m}`).toContain(`${m} servito da`);
+  // La riga sta nell'attività del messaggio, che a risposta finita si ripiega: conta il testo che ci si legge aprendola.
+  const riga = chat.locator('.dash-activity-row', { hasText: 'Impostato · ' }).last();
+  for (const m of veri) await expect(riga).toContainText(m, { timeout: 10_000 });
+});
+
+// #1804.1 — il modello di adesso si conta in un posto: con una catena salvata su un modello ritirato la lettura e la
+// conferma dicono tutte e due il sostituto, quello che parte davvero.
+test('un modello ritirato: la lettura e la conferma dicono lo stesso modello di adesso', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await listino(app);
+  await configura(app, false);
+  const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
+  await app.evaluate(async (_e, az) => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...s.models, ...Object.fromEntries(az.map((a) => [a, 'anthropic/claude-3.5-haiku'])) } });
+  }, [A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT]);
+  await modelloFinto(app, [{ toolCalls: [leggi('modello del correttore'), cambia('correttore: deepseek-flash')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
+  await scrivi(chat, 'metti deepseek-flash sul correttore');
+  const { testo } = await conferma(chat);
+  expect(testo).toMatch(/Adesso:\s*anthropic\/claude-haiku-4\.5 \(nella tua configurazione\)/);
+  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/: anthropic\/claude-haiku-4\.5 \(nella tua configurazione\)/);
+  expect(await visto(app)).not.toMatch(/: anthropic\/claude-3\.5-haiku/);
 });

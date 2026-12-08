@@ -42,7 +42,8 @@ test('le due porte del GPC passano dalla stessa regola, e i client hints dall\'u
   const hook = cookies.slice(cookies.indexOf('function ensureHeaderHook'), cookies.indexOf('function applyGpc'));
   assert.match(hook, /'Sec-GPC'/);
   assert.match(hook, /!senzaGpc\(details\.url\)/, 'l\'header Sec-GPC si manda senza guardare senzaGpc');
-  assert.match(hook, /completaClientHints\(details\.requestHeaders\)/, 'l\'unico onBeforeSendHeaders non completa i client hints');
+  assert.match(hook, /completaClientHints\(details\.requestHeaders\b/, 'l\'unico onBeforeSendHeaders non completa i client hints');
+  assert.match(hook, /origineSicura\(details\.url\)/, 'i client hints partono anche verso i siti in chiaro (#1644)');
   assert.equal((cookies.match(/onBeforeSendHeaders\(/g) || []).length, 1,
     'Electron tiene un solo onBeforeSendHeaders per sessione: il secondo sostituirebbe il primo');
   const perPagina = cookies.slice(cookies.indexOf('function gpcPerPagina'), cookies.indexOf('// ─── blocco tracker'));

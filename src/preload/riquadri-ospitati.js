@@ -1,5 +1,5 @@
 // Un riquadro dello stesso sito toccato mentre carica eredita la finestra del documento vuoto iniziale, ed Electron lì
-// non rilancia il preload: dentro Filo non c'è (#1438, #1560.1). A caricamento finito il main lo dice a chi lo ospita, che
+// non rilancia il preload: dentro Filo non c'è (#1438, #1560.1). Al commit del documento il main lo dice a chi lo ospita, che
 // ve lo fa partire nel mondo isolato del riquadro, con l'IPC che passa da sé. Regole: patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
 
 'use strict';
@@ -14,9 +14,9 @@ const CANALI = Object.freeze({
   arriva: 'filo:ospitato-arriva',
 });
 
-// Dove il preload entra da sé in un riquadro: un documento a about:blank Filo non l'ha mai, e d'altra origine (data:
-// compreso) il riquadro non eredita la finestra.
-const CON_PRELOAD = /^(https?|blob):|^about:srcdoc$/i;
+// Dove il preload entra da sé in un riquadro (vie-dei-riquadri.js): solo lì può mancare a un documento che eredita la
+// finestra. Uno d'altra origine (data: compreso) la finestra non la eredita.
+const CON_PRELOAD = require('./vie-dei-riquadri.js').RE_CON_PRELOAD;
 const MONDO = 999;
 
 function emettitore() {

@@ -124,7 +124,119 @@ test('conta anche il gestore oncontextmenu, finché c\'è', () => {
   pulisci();
 });
 
-test('chi ascoltava e non ha mostrato niente non conta più, e il segreto non lo indovina chi non lo sa', () => {
+// #975.1 — un gestore solo per tanti eventi è un menu se sul tasto destro annulla quello del browser, non per il conto.
+const TIPI_JQUERY = ['click', 'dblclick', 'mousedown', 'mouseup', 'mouseover', 'mouseout', 'keydown', 'keyup', 'focusin', 'contextmenu'];
+const iscrivi = (f, via = false) => { for (const t of TIPI_JQUERY) finestra[via ? 'removeEventListener' : 'addEventListener'](t, f); };
+
+test('un gestore solo per tanti eventi che sul tasto destro annulla il menu del browser conta; uno che guarda e basta no', () => {
+  const menu = function (e) { if (e.type === 'contextmenu') { e.preventDefault(); return; } };
+  const registra = function (e) { return [e.type, e.clientX, e.clientY]; };
+  const vecchioStile = function (e) { if (e.type === 'contextmenu') return false; };
+  iscrivi(registra);
+  assert.equal(ascolta(), false, 'il registratore di sessione non è un menu');
+  iscrivi(menu);
+  assert.equal(ascolta(), true);
+  iscrivi(menu, true);
+  iscrivi(vecchioStile);
+  assert.equal(ascolta(), true, 'return false annulla come preventDefault');
+  iscrivi(vecchioStile, true);
+  // Un oggetto con handleEvent si legge dal suo handleEvent.
+  const oggetto = { handleEvent(e) { if (e.type === 'contextmenu') e.preventDefault(); } };
+  iscrivi(oggetto);
+  assert.equal(ascolta(), true);
+  iscrivi(oggetto, true);
+  iscrivi(registra, true);
+  assert.equal(ascolta(), false);
+});
+
+test('jQuery e zone.js: il gestore unico conta se fra quelli del sito c\'è il tasto destro', () => {
+  const handle = function (e) { return typeof jQuery !== 'undefined' ? jQuery.event.dispatch.apply(this, arguments) : undefined; };
+  const dati = { events: { click: [{ handler() {} }] }, handle };
+  // Sulla finestra jQuery 3 tiene i dati in una proprietà che non si elenca.
+  Object.defineProperty(finestra, 'jQuery37100123456781', { value: dati, configurable: true });
+  try {
+    iscrivi(handle);
+    assert.equal(ascolta(), false, 'solo clic: il tasto destro non è suo');
+    dati.events.contextmenu = [{ handler() {}, selector: '.riga' }];
+    assert.equal(ascolta(), true);
+    dati.events.contextmenu = [];
+    assert.equal(ascolta(), false);
+  } finally {
+    iscrivi(handle, true);
+    delete finestra.jQuery37100123456781;
+  }
+  const zona = function (event) { return globalCallback(this, event, false); };
+  iscrivi(zona);
+  try {
+    assert.equal(ascolta(), false);
+    finestra.__zone_symbol__contextmenufalse = [{ callback() {} }];
+    assert.equal(ascolta(), true);
+  } finally {
+    iscrivi(zona, true);
+    pulisci();
+  }
+});
+
+// #1707.1 — il gestore unico che smista per tipo passa il tasto destro a un metodo: conta cosa fa quel metodo.
+test('un gestore unico che passa il tasto destro a un metodo del suo oggetto conta se il metodo annulla il menu', () => {
+  class Smista {
+    handleEvent(e) { const f = this['on' + e.type]; if (f) f.call(this, e); }
+    oncontextmenu(e) { e.preventDefault(); }
+  }
+  class Guarda {
+    handleEvent(e) { const f = this['on' + e.type]; if (f) f.call(this, e); }
+    onContextMenu(e) { this.visti = (this.visti || 0) + e.clientX; }
+  }
+  for (const [nome, o, atteso] of [['smista', new Smista(), true], ['guarda e basta', new Guarda(), false]]) {
+    for (const [via, f] of [['oggetto', o], ['legato', o.handleEvent.bind(o)], ['legato due volte', o.handleEvent.bind(o).bind(null)]]) {
+      iscrivi(f);
+      assert.equal(ascolta(), atteso, `${nome}, ${via}`);
+      iscrivi(f, true);
+    }
+  }
+  assert.equal(ascolta(), false);
+  // bind resta quello di prima per chi lo usa o lo ispeziona.
+  const somma = function (a, b) { return this.k + a + b; }.bind({ k: 1 }, 2);
+  assert.equal(somma(3), 6);
+  assert.equal(Function.prototype.bind.toString(), 'function bind() { [native code] }');
+  assert.equal(Function.prototype.bind.name, 'bind');
+  assert.equal(Function.prototype.bind.length, 1);
+});
+
+test('uno smistamento con switch conta per quello che chiama nel ramo del tasto destro; per nome, anche da una freccia', () => {
+  class Switch {
+    handleEvent(e) { switch (e.type) { case 'contextmenu': this.apriMenu(e); break; case 'keydown': this.chiudi(e); break; } }
+    apriMenu(e) { this.disegna(e); }
+    disegna(e) { e.preventDefault(); }
+    chiudi() {}
+  }
+  class SoloTasti {
+    handleEvent(e) { switch (e.type) { case 'contextmenu': this.annota(e); break; case 'keydown': this.chiudi(e); break; } }
+    annota(e) { this.visti = e.clientX; }
+    chiudi(e) { e.preventDefault(); }
+  }
+  finestra.apriMenuGlobale = function (e) { e.preventDefault(); };
+  const globale = function (e) { switch (e.type) { case 'contextmenu': apriMenuGlobale(e); break; } };
+  const conChi = new (class { constructor() { this.h = (e) => { const f = this['on' + e.type]; if (f) f.call(this, e); }; } })();
+  try {
+    for (const [nome, f, atteso] of [
+      ['switch su un metodo che annulla', new Switch().handleEvent.bind(new Switch()), true],
+      ['switch come oggetto', new Switch(), true],
+      ['switch che annulla solo sui tasti', new SoloTasti(), false],
+      ['switch su una funzione globale', globale, true],
+      ['freccia che smista per nome', conChi.h, true],
+    ]) {
+      iscrivi(f);
+      assert.equal(ascolta(), atteso, nome);
+      iscrivi(f, true);
+    }
+  } finally {
+    pulisci();
+  }
+});
+
+// Per ultima: il punto segnato (qui la finestra stessa) resta segnato fino al prossimo caricamento.
+test('chi ascoltava e non ha mostrato niente lì non conta più, e il segreto non lo indovina chi non lo sa', () => {
   const f = () => {};
   finestra.addEventListener('contextmenu', f);
   assert.equal(ascolta(), true);

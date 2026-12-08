@@ -104,6 +104,16 @@
   const DOVE_ALTRO_MODELLO = 'in Opzioni → Modelli per azione';
   const FRASE_CONTESTO_PIENO = 'c\'è più testo di quanto il modello riesca a leggere insieme: chiedimi meno pagine alla volta, '
     + 'accorcia il messaggio o ricomincia in una chat nuova.';
+  // #1596.1 — la frase nomina quello che il turno ha letto davvero: `letture` è { pagine, documenti } (i file dell'Editor
+  // contano fra i documenti); con letture ma senza né pagine né documenti resta il messaggio da accorciare.
+  function fraseContestoPieno(letture) {
+    const p = Number(letture && letture.pagine) || 0;
+    const d = Number(letture && letture.documenti) || 0;
+    if (!letture || (p && !d)) return FRASE_CONTESTO_PIENO;
+    const cosa = p && d ? 'meno pagine e documenti' : d ? 'meno documenti' : '';
+    return `c'è più testo di quanto il modello riesca a leggere insieme: ${cosa ? `chiedimi ${cosa} alla volta, ` : ''}`
+      + 'accorcia il messaggio o ricomincia in una chat nuova.';
+  }
 
   // Il tipo di contenuto che il modello non legge (#1345), dal testo del rifiuto: il 404 del router («No endpoints found
   // that support image input») o un host che dice di non accettarlo. '' per ogni altro rifiuto, «troppe immagini» compreso.
@@ -259,11 +269,12 @@
   function rimedioNessunHost(dove, err, effettive) {
     if (err && err.reason === 'crediti') return rimedioCrediti(dove, !!err.chiaveRifiutata);
     const base = RIMEDI_NESSUN_HOST[dove] || RIMEDI_NESSUN_HOST.opzioni;
-    // Il vincolo del produttore vale anche con la chiave propria: accendere i fornitori esclusi non lo scioglie, e con
-    // «solo pesi aperti» l'interruttore non toglie niente (#962.2).
+    // Il vincolo del produttore vale anche con la chiave propria: accendere i fornitori esclusi non lo scioglie. Se
+    // accenderlo toglie qualcuno lo dice solo SN_CONST.ownKeyFreedProviders (#1800.1).
+    const e = effettive || {};
     const spento = Boolean(err && err.keySource === 'own') && err.reason !== 'produttore'
-      && !Array.isArray(effettive && effettive.excludedProvidersOwnKey)
-      && !(effettive && effettive.openWeightsOnly === true);
+      && !Array.isArray(e.excludedProvidersOwnKey)
+      && globalThis.SN_CONST.ownKeyFreedProviders(e.openWeightsOnly === true, e.excludedProviders, e.excludedProviderReasons).length > 0;
     return spento ? `${base} ${RIMEDI_NESSUN_HOST.chiavePropria}` : base;
   }
   function fraseNessunHost({ modello, funzione, motivo, rimedio: dove } = {}) {
@@ -288,6 +299,7 @@
       ...(err.memoria ? { memoria: true } : {}),
       ...(err.code === 'RISPOSTA_TAGLIATA' ? { finishReason: err.finishReason || null, vuota: !!err.vuota } : {}),
       ...(err.reason === 'crediti' ? { reason: 'crediti' } : {}),
+      ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
     };
   }
 
@@ -306,6 +318,7 @@
     if (res && res.memoria) e.memoria = true;
     if (res && typeof res.finishReason === 'string' && res.finishReason) e.finishReason = res.finishReason;
     if (res && res.vuota) e.vuota = true;
+    if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
     return e;
   }
 
@@ -318,7 +331,7 @@
 
     if (e && e.code === 'RISPOSTA_TAGLIATA') return fraseTagliata(e.finishReason, { vuota: !!e.vuota });
     // #1596 — la chat ha già accorciato pagine e conversazione e ancora non ci sta: cambiare modello non è il rimedio.
-    if (e && e.code === 'CONTESTO_PIENO') return FRASE_CONTESTO_PIENO;
+    if (e && e.code === 'CONTESTO_PIENO') return fraseContestoPieno(e.letture);
     // Guasto di rete: la prima cosa da controllare è la connessione. Va PRIMA
     // dell'analisi HTTP perché qui non c'è nessuna risposta da interpretare.
     if (isTransientNetwork(e)) {

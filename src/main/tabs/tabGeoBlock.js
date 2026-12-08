@@ -6,6 +6,7 @@ const ProxyTab = require('../services/proxyTab');
 const GeoBlock = require('../services/geoBlock');
 const GeoBlockRules = require('../services/geoBlockRules');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
+const TestoPagina = require('./testoPagina');
 
 const geoBlockMethods = {
   // Qui solo rilevamento, segnale interno e azione (#151). Un segnale solo per navigazione:
@@ -113,6 +114,7 @@ const geoBlockMethods = {
     try {
       tab.view.webContents.send('filo:broadcast', { type: T, url, country, countryLabel: label });
     } catch (_) {}
+    tab._geoInAttesa = { country: String(country || '').toLowerCase() };
     // I contatori (#1473): la risposta, o la pagina che se ne va senza (tabs.js); mai il sito né il paese.
     if (!tab._proposte) tab._proposte = {};
     ContatoriHomePagina.misura('propostaMostrata', tab._proposte, 'apri_da_altro_paese', {
@@ -127,9 +129,13 @@ const geoBlockMethods = {
 
   // L'utente ha accettato la proposta inline: instrada la tab dal paese indicato
   // (cookie jar separato → nella tab proxata non sarà loggato, come avvertito).
-  async geoProposeAccept(tabId, country) {
+  // `soloProposta`: chi accetta è la pagina (#1527), e vale solo la proposta mostrata a quella scheda, per quel paese.
+  async geoProposeAccept(tabId, country, { soloProposta = false } = {}) {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return { ok: false, error: 'no_tab' };
+    const inAttesa = tab._geoInAttesa;
+    if (soloProposta && !(inAttesa && inAttesa.country === String(country || '').toLowerCase())) return { ok: false, error: 'forbidden' };
+    tab._geoInAttesa = null;
     // Accettando, l'host esce dallo stato "settled/dismissed": è una scelta esplicita.
     let host = '';
     try { host = tab.geoBlock ? tab.geoBlock.host : (tab.url ? new URL(tab.url).hostname : ''); } catch (_) {}
@@ -146,6 +152,7 @@ const geoBlockMethods = {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return { ok: false, error: 'no_tab' };
     this._geoState(tab);
+    tab._geoInAttesa = null;
     let host = '';
     try { host = url ? new URL(url).hostname : (tab.geoBlock ? tab.geoBlock.host : ''); } catch (_) {}
     if (host) tab.geoDismissed.add(host);
@@ -155,8 +162,9 @@ const geoBlockMethods = {
   },
 
   // Campiona titolo e testo visibile e applica i pattern noti. Best-effort, mai bloccante:
-  // ricontrolla che la scheda non abbia navigato altrove nel frattempo.
-  _geoTextCheck(tab) {
+  // ricontrolla che la scheda non abbia navigato altrove nel frattempo. Il testo è la lettura del caricamento che
+  // anche l'archivio usa (#1095); `nuova` per il campione ritardato.
+  _geoTextCheck(tab, { nuova = false } = {}) {
     const wc = tab.view && tab.view.webContents;
     if (!wc || (wc.isDestroyed && wc.isDestroyed())) return;
     let url = '';
@@ -164,11 +172,10 @@ const geoBlockMethods = {
     if (!/^https?:\/\//i.test(url)) return;
     if (tab.geoBlock && tab.geoBlock.url === url) return; // già rilevato
     try {
-      wc.executeJavaScript(
-        '(function(){try{return document.title+"\\n"+(((document.body&&document.body.innerText)||"").slice(0,3000));}catch(e){return "";}})()',
-        false,
-      ).then((txt) => {
-        if (typeof txt !== 'string') return;
+      TestoPagina.delCaricamento(tab, { nuova }).then((r) => {
+        if (!r) return;
+        // L'inizio della pagina com'è, non il principale prima: l'avviso sta spesso nel lettore sopra l'articolo.
+        const txt = `${r.titolo}\n${r.inizio || r.testo}`;
         const hit = GeoBlock.matchText(txt);
         let current = '';
         try { current = wc.getURL() || ''; } catch (_) { return; }

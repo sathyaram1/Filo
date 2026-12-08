@@ -618,6 +618,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 }
 .sn-scelta-row > label { margin: 0; }
 .sn-scelta-row > .sn-chain-warn,
+.sn-scelta-row > .sn-chain-msg,
 .sn-scelta-row > .sn-chain-costo { grid-column: 2 / 3; margin-top: 0; }
 .sn-scelte-add { max-width: 320px; margin: 6px 0 10px; }
 .sn-page .sn-advanced-models[hidden] { display: none; }
@@ -737,7 +738,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-chain-opt-nick { font-weight: 600; }
 .sn-chain-opt-label { color: var(--sn-muted); margin-left: 8px; }
 /* Sotto la pillola, non dentro: il modello resta scelto ma la funzione con lui non parte. */
-.sn-chain-warn { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
+.sn-chain-warn, .sn-chain-msg { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
 .sn-chain-warn p { margin: 2px 0 0; }
 /* Il costo di un uso accanto al modello (#819): piccolo e tenue, la spiegazione sta nell'hover. */
 .sn-chain-cost { color: var(--sn-muted); font-size: 11px; white-space: nowrap; padding: 0 4px 0 2px; cursor: help; }
@@ -815,6 +816,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-riquadri-list li,
 .sn-page #sec-safebrowse-fidati-list li,
 .sn-page #sec-cat-list li,
+.sn-page .sn-sec-eccezioni-list li,
 .sn-page #sec-perm-list li {
   display: flex;
   align-items: center;
@@ -835,10 +837,16 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-riquadri-list li button,
 .sn-page #sec-safebrowse-fidati-list li button,
 .sn-page #sec-cat-list li button,
+.sn-page .sn-sec-eccezioni-list li button,
 .sn-page #sec-perm-list li button {
   font-size: 12px;
   padding: 2px 8px;
 }
+/* #1813 — le eccezioni per sito stanno sotto l'interruttore che scavalcano. */
+.sn-page .sn-sec-eccezioni { margin: 10px 0 0 24px; }
+.sn-page .sn-sec-eccezioni > .sn-muted { margin-bottom: 6px; }
+.sn-page .sn-sec-eccezioni-list { list-style: none; padding: 0; margin: 0; }
+.sn-page .sn-sec-eccezioni-list .sn-sec-eccezione-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* #984 — una categoria: il nome, sotto come Filo la riconosce; spenta resta in elenco, più chiara. */
 .sn-page #sec-cat-list .sn-cat-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sn-page #sec-cat-list .sn-cat-nota { display: block; margin-top: 2px; color: var(--sn-muted); font-size: 12px; line-height: 1.4; }

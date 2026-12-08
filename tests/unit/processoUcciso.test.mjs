@@ -5,12 +5,13 @@
 import '../helpers/senzaSessione.mjs';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const { letturaMemoria, testoMemoria, cgroupDi, uccisiPerMemoria, sessioneClaude } = await import('../../scripts/lib/memoria-contenitore.mjs');
@@ -104,11 +105,11 @@ describe('il segno della corsa di finish:check', () => {
   // Un processo vero che apre il segno e aspetta di essere ucciso: SIGKILL non lascia eseguire niente.
   const lancia = (root) => new Promise((ok) => {
     const modulo = pathToFileURL(join(REPO, 'scripts', 'lib', 'corsa-controlli.mjs')).href;
-    const c = spawn(process.execPath, ['--input-type=module', '-e',
+    const c = figlioDiProva(['--input-type=module', '-e',
       `const { apriCorsa } = await import(${JSON.stringify(modulo)}); const c = apriCorsa(${JSON.stringify(root)}, { sha: 'abcdef1234567890' }); c.fase('spec delle aree toccate — lotto 2/3'); console.log('pronto'); setInterval(() => {}, 1000);`,
       // Nella riga di comando come quello vero: un processo vivo che non è finish:check non tiene viva la corsa.
       'finish-local',
-    ], { stdio: ['ignore', 'pipe', 'inherit'] });
+    ], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
     setTimeout(() => c.kill('SIGKILL'), TETTO_ATTESA_MS).unref();
     c.stdout.once('data', () => ok(c));
   });
@@ -149,10 +150,10 @@ describe('il segno della corsa di finish:check', () => {
     // Un gestore dei segnali girerebbe solo a prova finita: la corsa fermata lancerebbe ancora il lotto dopo.
     const root = repo();
     const modulo = pathToFileURL(join(REPO, 'scripts', 'lib', 'corsa-controlli.mjs')).href;
-    const c = spawn(process.execPath, ['--input-type=module', '-e',
+    const c = figlioDiProva(['--input-type=module', '-e',
       `import { spawnSync } from 'node:child_process'; const { apriCorsa } = await import(${JSON.stringify(modulo)}); apriCorsa(${JSON.stringify(root)}); console.log('pronto'); spawnSync('sleep', ['20']); spawnSync('sleep', ['20']);`,
       'finish-local',
-    ], { stdio: ['ignore', 'pipe', 'inherit'] });
+    ], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
     await new Promise((ok) => c.stdout.once('data', ok));
     const finito = fine(c);
     const da = Date.now();
@@ -171,7 +172,7 @@ describe('il segno della corsa di finish:check', () => {
     const root = repo();
     apriCorsa(root, { sha: 'abcdef1234567890', proc: { pid: 2 ** 22 + 11, on: () => {} } });
     const r = await new Promise((ok) => {
-      const p = spawn(process.execPath, [join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
+      const p = figlioDiProva([join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
         cwd: root, env: { ...process.env, FILO_REPO_ROOT: root, FILO_NO_BEAT: '1', FILO_ASPETTA_FETTA_MS: '0' },
       });
       let so = ''; let se = '';
@@ -226,7 +227,7 @@ describe('il segno della corsa di finish:check', () => {
     assert.equal(corsaInterrotta(root), null);
     assert.equal(autopsiaDelWorker(root, { mio: true }, { memoria: () => ({}) }).corsa, null);
     const r = await new Promise((ok) => {
-      const p = spawn(process.execPath, [join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
+      const p = figlioDiProva([join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
         cwd: root, env: { ...process.env, FILO_REPO_ROOT: root, FILO_NO_BEAT: '1', FILO_ASPETTA_FETTA_MS: '0' },
       });
       let so = '';

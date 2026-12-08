@@ -5,6 +5,7 @@
 // `corpi`: espressioni che valgono ciascuna una funzione (finestra). Per indice (window[i]) un riquadro si prende senza
 // passare da niente di intercettabile: va sistemato appena nasce, dopo ogni via che lo crea e al suo load.
 const V = require('./vie-dei-riquadri.js');
+const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 
 function buildRiquadriVuotiSource(corpi) {
   return `(function(){
@@ -14,14 +15,17 @@ function buildRiquadriVuotiSource(corpi) {
   var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply, protoDi = Object.getPrototypeOf;
   var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener, allora = Promise.prototype.then;
   function campo(x, k) { return x && R(proprio, x, [k]) ? x[k] : undefined; }
-  // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, stessa lunghezza, testo nativo;
-  // i corpi lo usano per i loro.
+  // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, lunghezza e prototipo da
+  // travesti, testo nativo; i corpi lo usano per i loro.
   var finti = new WeakMap();
   function comeNativo(f, v, nome) {
-    try { def(f, 'length', { __proto__: null, value: v.length, configurable: true }); } catch (e) {}
+    travesti(f, v);
     finti.set(f, 'function ' + nome + '() { [native code] }');
     return f;
   }
+  ${TRAVESTI}
+  // Ogni sostituto rilancia i suoi errori con pulisci (#1616.1); anche i corpi.
+  ${PULISCI}
   var corpi = [${corpi.join(',\n')}];
   var lungo = (D(window, 'length') || D(Window.prototype, 'length') || {}).get;
   var urlDi = (D(Document.prototype, 'URL') || {}).get;
@@ -34,8 +38,8 @@ function buildRiquadriVuotiSource(corpi) {
   var finestreDi = CORNICI.map(function (c) {
     return ((window[c] && D(window[c].prototype, 'contentWindow')) || {}).get;
   }).filter(Boolean);
-  // Un documento a about:blank non ha un preload suo: il riquadro appena nato, o rimandato lì dalla pagina.
-  var VUOTO = /^about:blank([?#]|$)/i;
+  // Un documento senza preload suo (about:blank): il riquadro appena nato, o rimandato lì dalla pagina.
+  var senzaPreload = ${V.sorgenteSenzaPreload()};
   var visti = new WeakSet();
   var fuori = new WeakSet();
   var sistemate = [];
@@ -48,8 +52,8 @@ function buildRiquadriVuotiSource(corpi) {
     if (!d || visti.has(d)) return d;
     visti.add(d);
     var u = '';
-    try { u = String(R(urlDi, d, [])); } catch (e) {}
-    if (!VUOTO.test(u)) return d;
+    try { u = '' + R(urlDi, d, []); } catch (e) {}
+    if (!u || !senzaPreload(u)) return d;
     for (var i = 0; i < corpi.length; i++) { try { corpi[i](w); } catch (e) {} }
     aggancia(w, d);
     try { sistemate.push(new WeakRef(w)); } catch (e) {}
@@ -164,12 +168,14 @@ function buildRiquadriVuotiSource(corpi) {
       var FP = w.Function.prototype, t = FP.toString;
       // Una funzione nata in un altro riquadro (la pagina, con le sue maschere) la racconta il toString del suo (#1616).
       var m = { toString() {
-        var f = typeof this === 'function' && finti.get(this);
-        if (f) return f;
-        if (typeof this === 'function') {
-          try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== m) return R(casa.toString, this, []); } catch (e) {}
-        }
-        return R(t, this, arguments);
+        try {
+          var f = typeof this === 'function' && finti.get(this);
+          if (f) return f;
+          if (typeof this === 'function') {
+            try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== m) return R(casa.toString, this, []); } catch (e) {}
+          }
+          return R(t, this, arguments);
+        } catch (e) { throw pulisci(e); }
       } }.toString;
       def(FP, 'toString', { __proto__: null, value: comeNativo(m, t, 'toString'), writable: true, enumerable: false, configurable: true });
     } catch (e) {}
@@ -180,7 +186,7 @@ function buildRiquadriVuotiSource(corpi) {
     if (typeof v !== 'function') return;
     var m = { [nome]() {
       var giro = se(this, arguments), r;
-      try { r = R(v, this, arguments); } finally { if (giro) spazza(); }
+      try { r = R(v, this, arguments); } catch (e) { throw pulisci(e); } finally { if (giro) spazza(); }
       if (poi) { try { poi(this, r); } catch (e) {} }
       return r;
     } }[nome];
@@ -191,13 +197,13 @@ function buildRiquadriVuotiSource(corpi) {
     if (!x) return;
     var v = campo(x, 'value');
     if (typeof v === 'function') {
-      var m = { [nome]() { spazza(); var r = R(v, this, arguments); applicaA(r); return r; } }[nome];
+      var m = { [nome]() { spazza(); var r; try { r = R(v, this, arguments); } catch (e) { throw pulisci(e); } applicaA(r); return r; } }[nome];
       try { def(o, nome, { __proto__: null, value: comeNativo(m, v, nome), writable: x.writable, enumerable: x.enumerable, configurable: true }); } catch (e) {}
       return;
     }
     var g = campo(x, 'get');
     if (typeof g !== 'function') return;
-    var nuovo = D({ get [nome]() { spazza(); var r = R(g, this, []); applicaA(r); return r; } }, nome).get;
+    var nuovo = D({ get [nome]() { spazza(); var r; try { r = R(g, this, []); } catch (e) { throw pulisci(e); } applicaA(r); return r; } }, nome).get;
     try { def(o, nome, { __proto__: null, get: comeNativo(nuovo, g, 'get ' + nome), set: x.set, enumerable: x.enumerable, configurable: true }); } catch (e) {}
   }
   function dopoLaScrittura(o, nome) {
@@ -205,7 +211,7 @@ function buildRiquadriVuotiSource(corpi) {
     var s = campo(x, 'set');
     if (typeof s !== 'function') return;
     var se = SE.testo(0);
-    var nuovo = D({ set [nome](v) { var giro = se(this, [v]); try { R(s, this, [v]); } finally { if (giro) spazza(); } } }, nome).set;
+    var nuovo = D({ set [nome](v) { var giro = se(this, [v]); try { R(s, this, [v]); } catch (e) { throw pulisci(e); } finally { if (giro) spazza(); } } }, nome).set;
     try { def(o, nome, { __proto__: null, get: x.get, set: comeNativo(nuovo, s, 'set ' + nome), enumerable: x.enumerable, configurable: true }); } catch (e) {}
   }
   function proto(w, nome) { var c = w[nome]; return c && c.prototype; }

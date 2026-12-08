@@ -23,15 +23,19 @@ const SU_RICHIESTA = {
   'src/content/redteamAttack.js': 'il riquadro dell’attacco di prova',
   'src/shared/modelCaps.js': 'i modelli della dettatura, chiesti col menu',
   'src/shared/ttsVoices.js': 'le voci della lettura: nessuno le legge dalla pagina',
+  'src/shared/ttsChunk.js': 'i blocchi della lettura ad alta voce, al primo «Leggi»',
   'src/shared/dictationSegmenter.js': 'la dettatura',
   'src/shared/ascolto.js': 'la dettatura e il microfono delle chat',
   'src/shared/voceChat.js': 'il microfono delle chat',
   'src/shared/trascriviMedia.js': 'i tetti di «Trascrivi» su un audio, letti al clic',
   'src/content/trascriviMediaPagina.js': '«Trascrivi» e i lettori disegnati dal sito: al tasto destro o al primo vocale',
+  'src/shared/allegatiSegnalazione.js': 'le immagini di una segnalazione fatta all’Aiuto',
+  'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',
+  'src/shared/spiegazioni.js': 'le spiegazioni al passaggio, quando si apre un riquadro di risposta o l’Aiuto',
 };
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le
-// icone del tasto destro, #2555.2), col margine per crescere.
+// icone del tasto destro, #2555.2), 2.50 MB il 6 dicembre e riportato a 2.45 spostando tre moduli su richiesta (#2903).
 const TETTO_SUBITO = 2_500_000;
 
 function corpo(src, nome) {

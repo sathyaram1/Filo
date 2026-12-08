@@ -1,4 +1,5 @@
 // Protocollo messaggi tra content script, background e pagine.
+// Un tipo che un content script chiede dentro i siti va anche in DOMANDE_WEB (services/impostazioniPerOrigine.js).
 
 (function (global) {
   'use strict';
@@ -45,7 +46,7 @@
     CLEAR_HISTORY: 'clear_history',
     GET_SAVED_PAGES: 'get_saved_pages',
     REMOVE_SAVED_PAGE: 'remove_saved_page',       // { id }
-    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id } — rimette una tolta di recente (anche l'«Annulla»): la voce la tiene il main
+    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id, url? } — rimette una tolta di recente (anche l'«Annulla»): la voce la tiene il main
     GET_PAGINE_TOLTE: 'get_pagine_tolte',         // {} → { ok, tolte } — le tolte di recente (#844.1)
     DIMENTICA_PAGINA_TOLTA: 'dimentica_pagina_tolta', // { id } — la toglie anche dalle tolte, per sempre
     // broadcast alle pagine di Filo: l'elenco o le tolte sono cambiati, da qualunque strada (#839.3)
@@ -384,6 +385,8 @@
     DOWNLOAD_RESUME: 'download_resume',
     // #1287 — rifà uno scaricamento fallito nella stessa voce. { id } → { ok, items } | { ok:false, error, items }
     DOWNLOAD_RIPROVA: 'download_riprova',
+    // «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione del file. { id } → { ok, items } | { ok:false, error, items }
+    DOWNLOAD_RISCARICA: 'download_riscarica',
     // #588.8 — fa partire il trascinamento di sistema del file scaricato dalla superficie che lo chiede. { id } → { ok }
     DOWNLOAD_TRASCINA: 'download_trascina',
     // #1287 — la risposta della finestra in incognito che si chiude con scaricamenti in corso: solo dalla sua barra.
@@ -578,7 +581,8 @@
     PERMESSI_SITI_CAMBIATI: 'permessi_siti_cambiati', // main → pagine di Filo: le risposte ricordate sono cambiate, da qualunque strada
 
     // §2.1 — segnali di attività della tab riportati dal content script, per la
-    // decisione di auto-archiviazione. Throttled. { lastInteractionAt?, scrollPct?, mediaPct?, formDirty?, impronte? }
+    // decisione di auto-archiviazione. Throttled. { scrollPct?, mediaPct?, formDirty?, impronte? } L'ultima interazione
+    // non passa da qui: la dice il gesto vero dei preload (src/preload/presenza.js).
     TAB_ACTIVITY: 'tab_activity',
     // Main → ogni frame: «rimanda adesso se hai testo da inviare» (la pulizia sta
     // per decidere, #824). { impronte: del documento di prima } → TAB_ACTIVITY con formDirty.
@@ -844,6 +848,9 @@
     // siti di proposito (lo manda il content script della pagina); la pagina non ne riceve i verdetti, solo il conto.
     // Oltre LOTTO_MAX link → { ok:false, error:'troppi', max }; un esame già in coda → { ok:false, error:'occupato' }.
     SAFEBROWSE_LINKS: 'safebrowse_links',          // { urls: string[] } → { ok, esaminati }
+    // #1310 — solo pagine filo:// (Sicurezza): il giudizio AI fermo per il limite di spesa del mese. Lo stesso stato
+    // arriva in broadcast alle pagine di Filo quando cambia.
+    SAFEBROWSE_GIUDIZIO_STATO: 'safebrowse_giudizio_stato', // {} → { ok, fermo, motivo?, finoAl? }; broadcast { fermo, motivo?, finoAl? }
     // #1004 — la pagina, o un suo riquadro (il modulo di pagamento di un altro sito), mostra un campo password o carta:
     // il sito della scheda diventa delicato. Il sito lo dà il main, dalla scheda.
     CAMPI_DELICATI: 'campi_delicati', // { hasPassword, hasPayment } (campi a schermo) → { ok }
@@ -945,6 +952,12 @@
     ICONA_DEL_SITO: 'icona_del_sito',               // (sito) {} → { ok, icona: data:image/… } l'icona della scheda, per il menu a icone (#2555)
     // Filo spento o riacceso su un sito dal tasto destro (#843): da un sito vale per la sua scheda, che ricava il main.
     FILO_SPENTO_IMPOSTA: 'filo_spento_imposta', // { spento, siti? (solo da Filo), avvisa? } → { ok, sito, siti, cambiati }
+    // Le eccezioni per sito (#1813): da un sito valgono per la sua scheda, che ricava il main; da Filo `tabId` o `url`.
+    ECCEZIONE_SITO: 'eccezione_sito', // { chi: pubblicita|popup|bloccati|riquadro|bloccoSiti, dentro, tabId?, url?, voce? (solo da Filo), avvisa? } → { ok, sito, cambiata }
+    ECCEZIONI_SITO_STATO: 'eccezioni_sito_stato', // { tabId? (solo da Filo) } → { web, sito, pubblicita, bloccato }
+    RIQUADRO_NASCONDI: 'riquadro_nascondi', // (sito) { selettore, nota } | { incorporato: true } (da un riquadro incorporato) → { ok } il riquadro sotto il tasto destro, ricordato per il sito
+    RIQUADRO_NEL_PUNTO: 'riquadro_nel_punto', // (main → pagina) { x, y } nasconde il riquadro incorporato in quel punto della pagina
+    RIQUADRI_PER_TESTO: 'riquadri_per_testo', // (pagina) {} → { regole: [{ selettore, nota }] }; (main → pagina) { regole } quando cambiano
 
     // === Account "Accedi con Google" (vedi src/main/auth/) ===
     // Login/logout/stato. Tutto vive nel main process: i token non sono mai
@@ -954,6 +967,8 @@
     AUTH_SIGNIN_CLIC: 'auth_signin_clic',
     // «Lascia stare» sull'attesa dell'accesso: solo da Filo, toglie il freno delle riaperture (#1351) → { ok }.
     AUTH_SIGNIN_LASCIA: 'auth_signin_lascia',
+    // L'icona del profilo durante l'attesa: solo da Filo, riporta davanti la scheda di Google se c'è (#1281) → { ok, riportata }.
+    AUTH_SIGNIN_TORNA: 'auth_signin_torna',
     AUTH_SIGNOUT: 'auth_signout',                  // → { ok }
     AUTH_STATUS: 'auth_status',                    // { senzaRete? } → { ok, signedIn, isAdmin, profile|null, uid (non con senzaRete), remembered, googleNelleSchede }; a un sito solo { ok, signedIn, isAdmin }
     AUTH_COLLEGA_GOOGLE: 'auth_collega_google',    // solo da Filo: apre l'accesso web a Google in una scheda (#1123) → { ok } | { ok: false, error }
@@ -1074,6 +1089,9 @@
     FILO_PAGINE_CAMBIATE: 'filo_pagine_cambiate',
     // ANNUNCIO (main → schede): Filo ha scritto di sua iniziativa. { chat, i, ts, testo, fuso }.
     FILO_PARLA: 'filo_parla',
+    // ANNUNCIO (main → pagine di Filo): la conversazione di una scheda osservata ha un turno o una riga nuova (#2876).
+    // { chat }; la home rilegge la coda del filo.
+    OSSERVA_AGGIORNATA: 'osserva_aggiornata',
     // Una riga scritta in chat senza passare da un modello: la risposta a un
     // comando con lo slash (l'elenco dei comandi, la conferma di un timer, il
     // resoconto del riordino), il comando di terminale che l'utente ha digitato
@@ -1100,16 +1118,21 @@
     // in righe e lezioni ancora da riordinare. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe }], lezioni: [{ ts, text }] }
     FILO_MEMORY_VIEW: 'filo_memory_view',
-    // Toglie UNA riga: { modulo, riga } oppure { lezione: { ts, text } }. La riga resta nascosta nel quaderno (#872).
-    // Solo pagine filo://. Risposta: { ok, tolta } (false: non c'era più).
+    // Toglie UNA riga: { modulo, riga } oppure { lezione: { ts, text }, fonti? } (`fonti` ritrova la riga in cui la
+    // lezione è già stata riordinata). La riga resta nascosta nel quaderno (#872).
+    // Solo pagine filo://. Risposta: { ok, tolta, id, ids? (la lezione: tutte le sue nascoste), giaTolta? }.
     FILO_MEMORY_FORGET: 'filo_memory_forget',
+    // main → home: lezioni che Filo si è scritto da solo (#592.5). { chat, turno, voci } (voci d'archivio
+    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta delle ore `turno` con la loro ×.
+    FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste }
     FILO_QUADERNO: 'filo_quaderno',
     // La correzione di una riga: { via: { modulo, riga } | { lezione }, testo }. Risposta: { ok, corretta } o { ok:false, error }.
     FILO_MEMORY_EDIT: 'filo_memory_edit',
-    // Una riga nascosta torna in memoria: { id }. Risposta: { ok, rimessa }.
+    // Una riga nascosta torna in memoria: { id, da?, lezione?, fonti? }. Risposta: { ok, rimessa, ricordata? } (con
+    // `lezione`, `ricordata`: dopo questo passo la lezione è di nuovo in memoria, da qualunque posto).
     FILO_MEMORY_RESTORE: 'filo_memory_restore',
     // Una riga nascosta si cancella per sempre: { id }. Risposta: { ok, cancellata }.
     FILO_MEMORY_FOREVER: 'filo_memory_forever',

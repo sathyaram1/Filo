@@ -225,6 +225,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
   const fileRisk = !!(doubleExt || autoDl);
   const sensitive = hasPassword || hasPayment;
   const fatti = { autoDl, doubleExt, insecureForm };
+  const file = segnaliDeiFile(doubleExt, autoDl);
   // `diPagina`: l'avviso parla di cosa fa la pagina (un file, un modulo), non di chi è il sito; la fiducia nel sito (#967) non lo tace.
 
   // La whitelist certifica l'IDENTITÀ: niente impersonazione/LLM. Restano i controlli indipendenti dal contenuto:
@@ -235,7 +236,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     const message = buildMessage({ level, norm, cert, hasPassword, hasPayment, ...fatti });
     return {
       level, reasons: reasons.concat(certBad ? ['cert_' + cert.status] : [], ['whitelisted']),
-      norm, message, cert, needsLlm: false, whitelisted, scope, diPagina: fileRisk || insecureForm,
+      norm, message, cert, needsLlm: false, whitelisted, scope, diPagina: fileRisk || insecureForm, file,
     };
   }
 
@@ -252,13 +253,14 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     return {
       level: 'pericoloso',
       reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], sandboxBad ? ['sandbox_dangerous'] : []),
-      norm, message, imp, ageDays, cert, needsLlm: false, whitelisted, hosted, scope,
+      norm, message, imp, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, file,
     };
   }
 
   const llmSus = llm && llm.suspicious;
   const impSus = weakTypo || broad;
-  const suspectTriggers = !!(impSus || young || certBad || (sigs.some((s) => s.kind === 'insecure_transport') && sensitive) || fileRisk || insecureForm || sandboxSus || llmSus);
+  const salti = troppiSalti(ctx) ? Math.floor(Number(ctx.salti)) : 0;
+  const suspectTriggers = !!(impSus || young || certBad || (sigs.some((s) => s.kind === 'insecure_transport') && sensitive) || fileRisk || insecureForm || sandboxSus || llmSus || salti);
   if (suspectTriggers) {
     let message = buildMessage({ level: 'sospetto', norm, imp: impSus, ageDays: young ? ageDays : null, cert, hasPassword, hasPayment, sandbox, hosted, ...fatti });
     // Su una pagina ospitata il dominio è della piattaforma: nominarlo farebbe credere che la pagina sia sua.
@@ -268,14 +270,21 @@ function evaluate(url, ctx = {}, asyncData = {}) {
         body: `Questa pagina è su ${hosted}, dove chiunque può pubblicare: non l'ha scritta chi gestisce ${norm.hostUnicode || norm.host}.`,
       };
     }
+    if (salti && !impSus && !certBad && !fileRisk && !insecureForm) {
+      message = {
+        title: 'Arrivata dopo troppi salti',
+        body: `Prima di arrivare qui la scheda ha cambiato pagina da sola ${salti} volte di fila, senza un tuo clic: è un trucco usato per nascondere dove porta un link.`,
+      };
+    }
     // LLM rinforza il testo se ha una motivazione fissa.
-    if (llmSus && llm.reason && !impSus && !young && !certBad) {
+    if (llmSus && llm.reason && !impSus && !young && !certBad && !salti) {
       message = message.parti ? messaggio(message.title, [message.parti, ` ${llm.reason}`]) : { ...message, body: `${message.body} ${llm.reason}`.trim() };
     }
     return {
       level: 'sospetto',
       reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], llmSus ? ['llm'] : []),
-      norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, diPagina: fileRisk || insecureForm,
+      norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, diPagina: fileRisk || insecureForm, file,
+      ...(salti ? { salti } : {}),
     };
   }
 
@@ -293,6 +302,11 @@ function checkSync(url, ctx = {}) {
   return evaluate(url, ctx, {});
 }
 
+// #1310 — Salti automatici di fila nella stessa scheda (`ctx.salti`, contati da tabSafebrowse.js): oltre la soglia la
+// pagina d'arrivo è sospetta senza giudizio del modello. Larga di proposito: un accesso SSO rimbalza 3-5 volte.
+const SALTI_SOSPETTI = 10;
+const troppiSalti = (ctx) => Number(ctx && ctx.salti) > SALTI_SOSPETTI;
+
 // I segnali di cui parla un avviso: chiuderlo li tace, uno nuovo dello stesso sito avvisa ancora (#1308). Il trasporto
 // http e il campo password sono rinforzi che la pagina aperta aggiunge al verdetto del link (un «confermo» li copre già),
 // e le voci di servizio non sono segnali. Età del dominio, certificato e giudizio AI arrivano anche dopo il clic su
@@ -301,10 +315,32 @@ function checkSync(url, ctx = {}) {
 const NON_SEGNALI = new Set(['insecure_transport', 'sensitive_input', 'whitelisted', 'clean', 'link', 'unparsable', 'local_host',
   'young_domain', 'llm']);
 const SOLO_SITO = 'sito';
+// Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file non vale per un altro,
+// e quella data al sito intero non copre un file travestito (`eTravestito`, tabSafebrowse.js giaChiuso). Chi chiede se
+// un segnale è di un file lo chiede a `eDiFile`: l'elenco è questo solo.
+const SEGNALI_DI_FILE = ['double_extension', 'auto_download'];
+const SEGNALE_SALTI = 'salti';
+const eTravestito = (s) => String(s).startsWith('double_extension:');
+const eDiFile = (s) => SEGNALI_DI_FILE.some((k) => String(s).startsWith(k + ':'));
+function segnaliDeiFile(doubleExt, autoDl) {
+  const chiave = (n) => (typeof n === 'string' ? ESE.nomeVero(n).trim().toLowerCase() : '');
+  const out = [];
+  if (doubleExt) out.push(`double_extension:${chiave(doubleExt.name)}`);
+  if (autoDl) out.push(`auto_download:${chiave(autoDl.name)}`);
+  return out;
+}
 function segnaliDi(verdict) {
+  const file = (verdict && Array.isArray(verdict.file)) ? verdict.file.filter((f) => typeof f === 'string') : [];
   const s = [...new Set(((verdict && verdict.reasons) || [])
-    .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_')))];
+    .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_'))
+    .flatMap((r) => {
+      if (!SEGNALI_DI_FILE.includes(r)) return [r];
+      const suoi = file.filter((f) => f.startsWith(r + ':'));
+      return suoi.length ? suoi : [`${r}:`];
+    }))];
+  // I salti di fila (#1310) non sono un motivo del motore, che i contatori conoscono: l'avviso ne parla, e chiuderlo li tace.
+  if (verdict && verdict.salti) s.push(SEGNALE_SALTI);
   return s.length ? s : [SOLO_SITO];
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, eDiFile, SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };

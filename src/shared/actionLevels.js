@@ -14,6 +14,11 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  // Voce e frasi per cancellare una conversazione: la regola è di SN_FILO_APP (#1711.1). `a._app` lo mette il main.
+  function perCancellare(a) {
+    if (!global.SN_FILO_APP && typeof require === 'function') { try { require('./filoApp.js'); } catch (_) {} }
+    return global.SN_FILO_APP.perCancellare(a && a._app);
+  }
   // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
   const alPercento = (p) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
@@ -315,6 +320,14 @@
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }
 
+  // `_nelPiu`: i nomi delle app che la mossa ha mandato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
+  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js).
+  function conNelPiu(fatta, a) {
+    const C = global.SN_CARTE_HOME;
+    const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
+    return frase ? `${String(fatta || '').replace(/\.+\s*$/, '')}. Per farle posto, ${frase}` : fatta;
+  }
+
   // L'operazione la riconosce src/shared/barraSiti.js; dove non è caricato (una pagina) resta la parola detta.
   function barraSiti() {
     if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
@@ -341,8 +354,6 @@
     const voce = corto(detto ?? (a && a.indirizzo));
     const frase = (parti) => (fatto ? piatto(parti) : parti);
     if (op === 'elenca') return fatto ? 'Letti i collegamenti della home' : 'Leggere i collegamenti della home';
-    if (op === 'ripiega') return fatto ? 'Chat della home ripiegata' : 'Ripiegare la chat della home';
-    if (op === 'riapri') return fatto ? 'Chat della home riaperta' : 'Riaprire la chat della home';
     // Dell'esito si leggono solo i segni: il nome resta quello detto nella richiesta.
     const B = fatto ? barraSiti() : null;
     const gia = B && B.giaCosi && a && a._output ? B.giaCosi(op, { gia: !!a._output.gia, invariata: !!a._output.invariata }) : '';
@@ -1184,13 +1195,14 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? 'Una conversazione l\'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «Cancella la conversazione per sempre»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».' : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
         if (a && a.per_sempre === true) {
-          return [`Cancellare per sempre ${quale} `, cit(t || 'senza titolo'),
-            '.\nTutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più.'];
+          const c = perCancellare(a);
+          return [`Cancellare ${c.resta ? 'dal filo ' : ''}per sempre ${quale} `, cit(t || 'senza titolo'),
+            `.\nTutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più.${c.resta ? ` ${c.resta}` : ''}`];
         }
         return [`Nascondere ${quale} `, cit(t || 'senza titolo'),
           '.\nEsce dalla home e da quello che Filo ricorda; la rimetti cercandola nel filo o chiedendolo a Filo.'];
@@ -1246,6 +1258,8 @@
         return !!(built && !built.rifiuto && built.allenta);
       },
       dove: (a) => { const built = prefBuilt(a); return (built && built.dove) || ''; },
+      // Il setter legge chiave e valore in ogni forma (false, «spento», off): due proposte che scrivono lo stesso sono una.
+      modifica: (a) => { const built = prefBuilt(a); return built && !built.rifiuto ? built : null; },
       // Un setter che vuole sempre l'OK (`chiede` in preferences.js) sta fuori dal perimetro: un clic, a ogni livello.
       perimetro: (a) => {
         if (a && a._invariato) return true;
@@ -1490,7 +1504,7 @@
       costo: 1,
       campo: null,
       describe: (a) => descriviCarta(a, false),
-      describeDone: (a) => descriviCarta(a, true),
+      describeDone: (a) => conNelPiu(descriviCarta(a, true), a),
     },
     // #1803, #2711 — i collegamenti fra le app della home. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
     // chat parte poi a un clic: costo 3, così lo conferma chi l'ha chiesto e mai solo un testo letto in una pagina.
@@ -1501,7 +1515,7 @@
       },
       campo: (a) => (programmaDellaBarra(a) ? 'file' : null),
       describe: (a) => descriviBarraSiti(a, false),
-      describeDone: (a) => descriviBarraSiti(a, true),
+      describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
     },
     // ── estetica del CONTENUTO della pagina via chat (#185) ───────────────────
     // Filo cambia l'aspetto del testo della pagina che l'utente sta guardando
@@ -1863,14 +1877,36 @@
         return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
       },
     },
-    // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
-    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite.
-    SALVA_PER_DOPO: {
-      costo: 1,
+    // #2876 — come la voce del menu della linguetta. Accendere chiede il sì: da lì Filo fa da solo quello che scrivono
+    // altri. Spegnere toglie autonomia, costo 1. Un turno nato dalla scheda osservata non fa né l'uno né l'altro.
+    OSSERVA_SCHEDA: {
+      costo: (a) => (a && a.spegni === true ? 1 : 2),
       campo: null,
       describe: (a) => {
-        const link = String((a && a.url) || '').trim();
-        if (link) return ['Salvare per dopo il link ', cit(link.slice(0, 120))];
+        const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (a && a.spegni === true) return t ? ['Smettere di osservare ', cit(t)] : 'Smettere di osservare la scheda';
+        return t ? ['Osservare ', cit(t), ': quello che ci arriva scritto lo faccio da solo'] : 'Osservare questa scheda: quello che ci arriva scritto lo faccio da solo';
+      },
+    },
+    // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
+    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite, e pesa come
+    // aprirlo (#1282.1): il sito si sente chiedere l'icona subito, e dalla lista si apre con un clic.
+    SALVA_PER_DOPO: {
+      costo: (a) => costoIndirizzo(a, 1),
+      campo: (a) => (indirizzoDi(a) ? 'web' : null),
+      uscita: indirizzoCheEsce,
+      describe: (a) => {
+        const link = indirizzoDi(a);
+        if (link && a._nonCompare) {
+          const primo = a._exfilReason ? `Salvare per dopo un link che ${a._exfilReason}, scritto a memoria da Filo` : 'Salvare per dopo un indirizzo scritto a memoria da Filo';
+          return [`${primo}:\n`, cit(link, true), `\n\n${RISCHIO_INVENTATO}`];
+        }
+        if (link && a._exfil) {
+          const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
+          return [`Salvare per dopo un link${why}:\n`, cit(link, true),
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno: il sito riceve subito una richiesta, e dalla lista il link si apre con un clic. Salva solo se l\'hai chiesto tu.'];
+        }
+        if (link) return ['Salvare per dopo il link ', cit(link, true)];
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Salvare per dopo ', cit(t), ' e chiuderne la scheda'] : 'Salvare per dopo la pagina e chiuderne la scheda';
       },
@@ -1968,6 +2004,7 @@
     MOSTRA_SCHEDA: fatta,
     BLOCCA_SCHEDA: fatta,
     SBLOCCA_SCHEDA: fatta,
+    OSSERVA_SCHEDA: fatta,
     RIAPRI_SCHEDA: senza('nonRaggiungibile'),
     SALVA_PER_DOPO: fatta,
     TOGLI_SALVATA: fatta,
@@ -2070,6 +2107,22 @@
   function describeDone(action) {
     return piatto(describeDoneParts(action));
   }
+
+  // Cosa cambierebbe l'azione, non come l'ha scritta il modello (#2796.2): la `modifica` del registro se la voce la
+  // dichiara, se no i campi del modello. I campi del main (`_`) restano fuori, e le chiavi in ordine.
+  function firmaModifica(action) {
+    const a = action && typeof action === 'object' ? action : {};
+    const type = String(a.type || '').toUpperCase();
+    const entry = REGISTRY[type];
+    let m = null;
+    try { m = entry && typeof entry.modifica === 'function' ? entry.modifica(a) : null; } catch (_) { m = null; }
+    const ordinato = (v) => {
+      if (Array.isArray(v)) return v.map(ordinato);
+      if (!v || typeof v !== 'object') return v;
+      return Object.fromEntries(Object.keys(v).filter((k) => !k.startsWith('_') && typeof v[k] !== 'function').sort().map((k) => [k, ordinato(v[k])]));
+    };
+    try { return `${type}::${m ? 'modifica' : 'azione'}::${JSON.stringify(ordinato(m || a))}`; } catch (_) { return `${type}::?`; }
+  }
   // La stessa a pezzi, come `describeParts`: il bottone dopo l'OK la disegna coi riquadri (#2648.1).
   function describeDoneParts(action) {
     if (!action || typeof action !== 'object') return [];
@@ -2125,5 +2178,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, piatto, describeDone, describeDoneParts, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
+  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

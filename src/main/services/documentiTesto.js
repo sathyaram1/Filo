@@ -31,6 +31,13 @@ function tipoDi(percorso) {
   return '';
 }
 
+// Quello che Filo apre col programma del sistema (bottone in chat, avviso di un file aperto): un documento o
+// un'immagine, mai un programma. Il percorso può averlo scritto un modello o una pagina.
+const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.tif', '.tiff']);
+function apribileColProgramma(percorso) {
+  return !!tipoDi(percorso) || IMMAGINI.has(path.extname(String(percorso || '')).toLowerCase());
+}
+
 function taglia(t) {
   const s = String(t || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
   if (s.length <= MAX_CARATTERI) return s;
@@ -98,4 +105,4 @@ async function estrai(percorso) {
   }
 }
 
-module.exports = { estrai, tipoDi, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };
+module.exports = { estrai, tipoDi, apribileColProgramma, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };

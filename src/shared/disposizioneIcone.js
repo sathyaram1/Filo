@@ -63,7 +63,7 @@
     undo: v('Annulla', 'undo', 'z', 'annullare', ['annulla']),
     redo: v('Rifai', 'redo', 'y', 'rifare', ['rifai']),
     hide: v('Nascondi', 'eyeOff', 'h', 'nascondere', ['nascondi', 'ripiega', 'chiudi lo', 'chiudi le']),
-    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'riapri la chat', 'guarda', 'vedi']),
+    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'guarda', 'vedi']),
     remove: v('Togli', 'remove', 't', 'togliere', ['togli', 'rimuovi', 'non tenerla', 'non tenerlo', 'scollega', 'non scaricare',
       'non rispondere']),
     delete: v('Elimina', 'trash', 'x', 'eliminare', ['elimina', 'cancella', 'dimentica', 'svuota']),
@@ -117,6 +117,8 @@
     shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
       'cambia la scorciatoia']),
     country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
+    // #2876: Filo fa da solo quello che arriva nella scheda.
+    observe: v('Osserva', 'osserva', 'o', 'osservare la scheda', ['osserva questa scheda', 'smetti di osservare']),
     stayLogged: v('Accesso', 'key', 'r', 'tenere l\'accesso', ['tieni l\'accesso', 'non tenere l\'accesso', 'resta connesso',
       'non restare connesso']),
     openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),
@@ -125,6 +127,11 @@
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
+    hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
+    ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
+    blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
+    allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -138,16 +145,17 @@
     // Di cosa parlano i menu a icone della finestra, nella riga del nome a riposo (#2555.7).
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
-    scaricamento: 'lo scaricamento',
+    scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
   // Dietro il «+» per scelta dell'owner: la dimensione della pagina, i controlli del filmato, il red-team.
   const COMUNI = Object.freeze({
     fila: Object.freeze(['siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
-    altro: Object.freeze(['feedback', 'zoom', 'filoOff', 'redteam']),
+    altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'filoOff', 'redteam']),
     oggetti: Object.freeze({ siteMenu: ['sito'], cookie: ['riquadro'], stopReading: ['lettura'], showOriginal: ['pagina'],
-      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'] }),
+      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'], hideBox: ['riquadro'],
+      ads: ['sito'] }),
   });
 
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».

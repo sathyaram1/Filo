@@ -12,7 +12,9 @@ const ASSESTAMENTO_TITOLO = 1_500;
 const FINESTRA_TITOLO = 30_000;
 // Una pagina che cambia indirizzo da sola non riempie il filo (#1525): senza un gesto dell'utente o di Filo, un cambio
 // a ridosso del precedente resta la stessa visita, e dopo una fila lunga ogni cambio fino al prossimo tocco.
-const FRENO = Object.freeze({ gesto: 5_000, raffica: 5_000, fila: 30 });
+// `scelta`: il credito va al primo cambio dopo l'input, che può essere un giro della pagina caduto fra rilascio e clic;
+// i cambi entro questi ms da lui passano il freno come visite loro: al peggio una in più per gesto, mai la scelta persa (#2791).
+const FRENO = Object.freeze({ gesto: 5_000, raffica: 5_000, fila: 30, scelta: 50 });
 
 const registrabile = (url) => /^(https?|file):/i.test(String(url || ''));
 const senzaFrammento = (url) => String(url || '').split('#')[0];
@@ -101,10 +103,13 @@ class VisiteSchede {
     const ora = Date.now();
     const k = chiave && typeof chiave === 'object' ? chiave : wc;
     let f = this.freni.get(k);
-    if (!f) { f = { ultima: -Infinity, fila: 0, gesto: 0, aperta: false }; this.freni.set(k, f); }
+    if (!f) { f = { ultima: -Infinity, fila: 0, gesto: 0, aperta: false, sceltaFino: -Infinity }; this.freni.set(k, f); }
     const g = Number(gesto) || 0;
     if (g > f.gesto) { f.gesto = g; f.fila = 0; }
-    const conGesto = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
+    const primoDopoInput = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
+    // La finestra la apre solo il primo cambio dopo l'input e i cambi dentro non la allungano: una giostra non la tiene aperta.
+    const conGesto = primoDopoInput || ora < f.sceltaFino;
+    if (primoDopoInput) f.sceltaFino = ora + FRENO.scelta;
     const prima = f.ultima;
     f.ultima = ora;
     const inAttesa = this.inAttesa.has(wc);

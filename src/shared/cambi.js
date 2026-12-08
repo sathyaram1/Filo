@@ -30,6 +30,10 @@
     return l ? l.nome.toLowerCase() : (v == null ? 'nessuno' : String(v));
   };
   const nomeCategoria = (c) => { const L = livelliPrivacy(); return L ? L.nomeCategoria(c) : String(c); };
+  const riquadroLeggibile = (x) => {
+    if (!global.SN_RIQUADRI_NASCOSTI && typeof require === 'function') require('./riquadriNascosti.js');
+    return global.SN_RIQUADRI_NASCOSTI ? global.SN_RIQUADRI_NASCOSTI.leggibile(x) : String(x);
+  };
   const millisecondi = (v) => `${intero(Math.round(Number(v)))} ms`;
   const lettereDoppie = (l) => {
     const D = global.SN_DOPPIO_TOCCO;
@@ -46,15 +50,12 @@
     const t = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.get ? global.SN_THEME_TOKENS.get(k) : null;
     return t && t.label ? t.label.toLowerCase() : 'un dettaglio';
   }
-  // Il nome del censimento dei modelli, uno per funzione («Mazzi — ricerca carte in chat»): quello generico si ripete.
-  // Il nome della griglia di Opzioni → Modelli, lo stesso della conferma e della pagina (#1804).
+  // Il nome della griglia di Opzioni → Modelli, uno per funzione («Mazzi — chat di ricerca carte»): lo dà la griglia.
   function etichettaFunzione(k) {
     const MC = global.SN_MODEL_CHAIN;
-    const I18n = global.SN_I18N;
     try {
-      const riga = MC && MC.actionLabels ? MC.actionLabels().find(([a]) => a === k) : null;
-      const t = riga && I18n ? I18n.t(riga[1]) : '';
-      if (t && t !== riga[1]) return t;
+      const nome = MC && MC.etichetta ? MC.etichetta(k) : '';
+      if (nome && nome !== k) return nome;
     } catch (_) {}
     const C = global.SN_CONST;
     const l = C && C.actionLabel ? C.actionLabel(k) : k;
@@ -177,6 +178,8 @@
     'pannelloDestro.bloccato': { nome: 'pannello degli strumenti bloccato aperto', valore: sino('bloccato', 'sopra la pagina'), livello: 1 },
     'avvisoSchermoPieno.durataMs': { nome: 'durata dell\'avviso del sito a schermo intero', valore: millisecondi, livello: 1 },
     'zoomPagina.riquadroMs': { nome: 'tempo in vista della percentuale dello zoom', valore: millisecondi, livello: 1 },
+    'osserva.attesaMs': { nome: 'attesa della scheda osservata dopo l\'ultimo messaggio', valore: millisecondi, livello: 1 },
+    'osserva.turniOra': { nome: 'turni in un\'ora della scheda osservata', valore: numero, livello: 1 },
     'doppioTocco.sogliaMs': { nome: 'tempo per il doppio tocco di una lettera', valore: millisecondi, livello: 1 },
     'doppioTocco.lettere': { nome: 'lettere col doppio tocco nella home', valore: lettereDoppie, livello: 1 },
     'doppioCtrl.acceso': { nome: 'doppio Ctrl con le lettere di Filo', valore: ATTIVO, livello: 1 },
@@ -244,6 +247,8 @@
     },
     'security.protectIpLeak': { nome: 'protezione dell\'IP locale (WebRTC)', valore: ATTIVA, livello: 2 },
     'security.blockPopups': { nome: 'blocco dei popup non richiesti', valore: ATTIVO, livello: 2 },
+    'security.popupConsentiti': { nome: 'siti che possono aprire finestre', elenco: true, livello: 2 },
+    'security.riquadriNascosti': { nome: 'riquadri nascosti', elenco: true, leggibile: riquadroLeggibile, livello: 1 },
     'security.safeBrowse.enabled': { nome: 'avviso sui siti pericolosi', valore: ATTIVO, livello: 2 },
     'security.safeBrowse.safeBrowsingKey': { nome: 'chiave del controllo dei siti pericolosi', segreto: true },
     'security.safeBrowse.networkSignals': { nome: 'controlli di rete sui siti', valore: sino('attivi', 'spenti'), livello: 2 },
@@ -259,6 +264,7 @@
     'security.riquadriRotti.modello': { nome: 'riconoscimento con un modello dei contenuti incorporati rotti', valore: ATTIVO, livello: 1 },
     'security.fingerprint.mode': { nome: 'protezione dal fingerprinting', valori: { off: 'spenta', default: 'automatica', privacy: 'privacy massima' }, livello: 2 },
     'security.adblock.enabled': { nome: 'blocco di pubblicità e tracker', valore: ATTIVO, livello: 2 },
+    'security.adblock.eccezioni': { nome: 'siti dove la pubblicità passa', elenco: true, livello: 2 },
     'security.adSkip.enabled': { nome: 'salta le pubblicità dei video', valore: ATTIVO, livello: 1 },
     'security.youtubeAds.enabled': { nome: 'blocca le pubblicità di YouTube', valore: ATTIVO, livello: 1 },
     'security.siteBlock.enabled': { nome: 'blocco dei siti in blacklist', valore: ATTIVO, livello: 2 },
@@ -300,7 +306,6 @@
     'timer:ferma': 'fermare la suoneria chiude il giro del timer: rimetterlo non avrebbe più niente da far suonare',
     'timer:pausa': 'pausa e ripresa di un timer sono il suo pulsante play: si riprende da lì',
     'zoom:propria': 'una pagina che scala da sé il suo contenuto (l\'editor) tiene lei il suo zoom',
-    chatRipiegata: 'ripiegare la chat della home è il gesto della sua freccia, che la riapre: una riga nel filo a ogni clic sarebbe rumore',
     'autonomia.*': 'quanto Filo fa da solo si alza solo con la parola «conferma» (#1312): un «annulla» lo rialzerebbe con un clic',
   };
 
@@ -885,7 +890,19 @@
     return { cambi: results.map((c) => ({ id: c.id, frase: c.frase, date: c.date })), termini, allargata };
   }
 
+  // L'ultimo valore che il registro ha visto dare a un'impostazione; undefined se non l'ha mai vista cambiare. Dice se
+  // un valore salvato è una scelta o un vecchio valore di serie scritto insieme agli altri (#841, #1877.2).
+  function ultimoValore(eventi, chiave) {
+    let ultimo;
+    for (const e of Array.isArray(eventi) ? eventi : []) {
+      if (!e || e.tipo !== 'impostazioni' || !Array.isArray(e.cambi)) continue;
+      for (const c of e.cambi) if (c && c.chiave === chiave) ultimo = c.dopo;
+    }
+    return ultimo;
+  }
+
   global.SN_CAMBI = {
+    ultimoValore,
     cercaPerChat,
     VOCI,
     ESCLUSIONI,

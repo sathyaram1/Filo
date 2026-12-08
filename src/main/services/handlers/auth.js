@@ -197,6 +197,20 @@ async function decryptLivelliFields(out, C, priv) {
   if (toccato) out.livelli = copia;
 }
 
+// La consegna con la prova accanto (#2505): classe e conti in chiaro, tabella, elementi e motivo nella busta dell'owner.
+async function decryptConsegnaField(out, C, priv) {
+  const c = out.consegna;
+  if (!c || typeof c !== 'object' || !C.isEncrypted(c.testo)) return;
+  const { testo, ...resto } = c;
+  let dettaglio = null;
+  if (priv) {
+    try { dettaglio = JSON.parse(await C.decrypt(testo, priv)); } catch (e) {
+      console.warn('[auth] decifratura di consegna.testo fallita:', e?.message || e);
+    }
+  }
+  out.consegna = { ...resto, dettaglio };
+}
+
 // `privKey` opzionale: il batch della dashboard la legge una volta per tutti i documenti,
 // invece di rileggerla dal disco 500 volte per una lista.
 async function decryptFeedbackObject(fields, privKey) {
@@ -221,6 +235,7 @@ async function decryptFeedbackObject(fields, privKey) {
   }
   await decryptPipelineField(out, C, priv);
   await decryptLivelliFields(out, C, priv);
+  await decryptConsegnaField(out, C, priv);
 
   // `priority` è un intero, non testo: logica dedicata. Se è già un numero resta invariato.
   if (C.isEncrypted(out.priority)) {
@@ -263,17 +278,23 @@ module.exports = function register(on, ctx) {
   let giudiciFermi = null;
   // L'avviso porta l'email di chi usa Filo: va alle superfici di Filo, mai a tutte le schede,
   // dove arrivano anche i content script dei siti visitati.
-  const avvisaLeSuperficiDiFilo = (m) => {
+  // Mai due avvisi uguali di fila: l'accesso e l'uscita dal menu avvisano da sé, e li sente anche `suAccount`.
+  let ultimoAvviso = '';
+  const avvisaLeSuperficiDiFilo = () => {
+    const m = { type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile: auth.getProfile(), remembered: auth.isRemembered() };
+    const chiave = JSON.stringify(m);
+    if (chiave === ultimoAvviso) return false;
+    ultimoAvviso = chiave;
     if (typeof ctx.broadcastToFiloPages === 'function') ctx.broadcastToFiloPages(m);
     else ctx.broadcastToTabs(m);
-    // L'owner entrato o uscito cambia chi vede Bacheca e Mazzi senza che l'interruttore si muova (#1592).
-    try { require('../inPausa').accessoCambiato(); } catch (_) {}
+    return true;
   };
   // La copia della foto del profilo arriva dopo l'accesso (#1273): barra, shell e home la ridisegnano da qui.
-  if (typeof auth.suFoto === 'function') {
-    auth.suFoto((profile) => avvisaLeSuperficiDiFilo({
-      type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile, remembered: auth.isRemembered(),
-    }));
+  if (typeof auth.suFoto === 'function') auth.suFoto(() => avvisaLeSuperficiDiFilo());
+  // Le porte senza un avviso loro (rinnovo rifiutato, sessione ricaricata) arrivano alle pagine aperte (#991.2).
+  // Al giro dopo: durante l'accesso `remembered` si scrive subito dopo il cambio di sessione.
+  if (typeof auth.suAccount === 'function') {
+    auth.suAccount(() => setImmediate(() => { if (avvisaLeSuperficiDiFilo()) giudiciFermi?.colpo('accesso'); }));
   }
 
   // I token restano nel main process: qui torniamo solo il profilo pubblico
@@ -307,7 +328,8 @@ module.exports = function register(on, ctx) {
   on(MSG.AUTH_COLLEGA_GOOGLE, soloFilo(async (msg, sender) => {
     const win = sender && sender.win;
     let daUrl = '';
-    try {
+    // La scheda d'accesso sta nella finestra normale: da incognito l'arrivo è quello di sempre, mai la pagina che guardi (#1281).
+    if (!(sender && sender.isIncognito)) try {
       const tabs = win && win._filoTabs;
       const attiva = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
       daUrl = (attiva && attiva.url) || '';
@@ -327,11 +349,12 @@ module.exports = function register(on, ctx) {
     return accedi(origin, sender);
   });
   on(MSG.AUTH_SIGNIN_LASCIA, soloFilo(() => { auth.lasciaStare(); return { ok: true }; }));
+  on(MSG.AUTH_SIGNIN_TORNA, soloFilo(() => ({ ok: true, riportata: auth.tornaAllaScheda() })));
   async function accedi(origin, sender) {
     try {
       const profile = await auth.signIn();
       const remembered = auth.isRemembered();
-      avvisaLeSuperficiDiFilo({ type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile, remembered });
+      avvisaLeSuperficiDiFilo();
       // Nel main e non nelle pagine: all'accesso si arriva da molte porte
       // (menu account, bacheca, posta, red-team, siti), e l'avviso vale per tutte.
       if (auth.isSignedIn() && !remembered) {
@@ -360,7 +383,7 @@ module.exports = function register(on, ctx) {
       auth.signOut();
       // La copia dei feedback non resta sul disco di chi è uscito.
       listaInMano.dimentica();
-      avvisaLeSuperficiDiFilo({ type: MSG.AUTH_CHANGED, signedIn: false, isAdmin: false, profile: null });
+      avvisaLeSuperficiDiFilo();
       giudiciFermi?.colpo('accesso');
       return { ok: true };
     } catch (e) {
@@ -611,6 +634,8 @@ module.exports = function register(on, ctx) {
       return {
         ok: true, modelRegistry: d.modelRegistry || {}, models: d.models || {},
         providerSort: d.providerSort || '',
+        // La lista e i suoi tipi: le Opzioni chiedono a SN_CONST.ownKeyFreedProviders se l'interruttore della chiave propria toglie qualcuno.
+        excludedProviders: d.excludedProviders || [], excludedProviderReasons: d.excludedProviderReasons || [],
         contestoFilo: d.contestoFilo || {}, contestoFiloDiSerie: FC ? { ...FC.TETTI_DI_SERIE } : {},
         lunghezzaRisposte: d.lunghezzaRisposte || {},
         lunghezzaRisposteDiSerie: globalThis.SN_LUNGHEZZA_RISPOSTE ? { ...globalThis.SN_LUNGHEZZA_RISPOSTE.DI_SERIE } : {},

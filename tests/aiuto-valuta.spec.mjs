@@ -51,8 +51,13 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
         && String(messages[0].content).includes('aiuta l\'utente a navigare/usare la pagina');
       if (dellAiuto) globalThis.__chiamate.push({ model: attempts[0].model, messages: JSON.parse(tutto), conFoto });
       if (senzaFoto && conFoto) throw Object.assign(new Error('This model does not support image input'), { status: 400 });
-      const ultimo = JSON.stringify(messages[messages.length - 1]);
-      const scelta = risposte.find(([parola]) => ultimo.includes(parola)) || risposte[risposte.length - 1];
+      // La parola si cerca nella richiesta, dopo il contesto del passo: l'outline nomina anche gli altri campi della
+      // pagina col loro testo, e una parola presa da lì sceglieva la risposta di un altro campo.
+      const u = messages[messages.length - 1].content;
+      const ultimo = typeof u === 'string' ? u : u.map((p) => p.text || '').join('\n');
+      const finePasso = globalThis.SN_CONST.PROMPTS.helpPasso({}).trim().split('\n').pop();
+      const richiesta = ultimo.includes(finePasso) ? ultimo.slice(ultimo.lastIndexOf(finePasso) + finePasso.length) : ultimo;
+      const scelta = risposte.find(([parola]) => richiesta.includes(parola)) || risposte[risposte.length - 1];
       return fine(scelta[1]);
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;

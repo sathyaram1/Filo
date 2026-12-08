@@ -223,9 +223,12 @@
   // Così le parole scritte nell'Aiuto sopra un sito (`daPagina`, src/shared/filoApp.js → conProvenienza, #1508).
   const ESTERNO_AIUTO = "dall'Aiuto, in un messaggio scritto sopra un sito";
   const daPaginaIl = (m) => !!m && m.role === 'user' && m.daPagina === true;
+  // Così il testo arrivato in una scheda osservata (#2876), che il filo tiene come messaggio della sua conversazione.
+  const osservataIl = (m) => !!m && m.role === 'user' && typeof m.osservata === 'string' && !!m.osservata;
+  const ESTERNO_OSSERVA = 'da una scheda che Filo osserva, scritto da altri';
   function daFuoriDi(messaggi) {
-    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m))
-      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : m.esterno }))
+    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m) || osservataIl(m))
+      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : osservataIl(m) ? ESTERNO_OSSERVA : m.esterno }))
       .filter((x) => x.testo.trim());
   }
 
@@ -332,7 +335,10 @@
     const daFuori = daFuoriIl(m);
     const testo = daFuori ? '' : (intero ? String(m.text == null ? '' : m.text) : tienilo(m.text, tetto, m.chat));
     if (m.role === 'user') {
-      const corpo = conCitazioni(testo, m.rispostaA);
+      // Il testo di una scheda osservata (#2876): la domanda di adesso porta la cornice intera, i messaggi passati il segno.
+      const O = osservataIl(m) ? global.SN_OSSERVA : null;
+      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA))
+        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n` : '') + conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
@@ -879,8 +885,9 @@
     });
   }
 
-  // La riga sotto la risposta sulle pagine rimaste fuori (#1596): `pagine` è [{ url, parziale }]. Nomina i siti e non i
-  // titoli, perché la frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina.
+  // La riga sotto la risposta sulle letture rimaste fuori (#1596): `pagine` è [{ url, parziale, tipo }], `tipo`
+  // 'documento' per i documenti e i file dell'Editor (#1596.1). Nomina i siti e non i titoli né i nomi dei file, perché la
+  // frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina o chi ha mandato il file.
   function sitoDi(url) {
     try { return new URL(String(url || '')).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
   }
@@ -889,20 +896,47 @@
     if (!siti.length) return '';
     return ` (${siti.length === 1 ? siti[0] : `${siti.slice(0, -1).join(', ')} e ${siti[siti.length - 1]}`})`;
   }
+  const eDocumento = (p) => p.tipo === 'documento';
+  // `altri`: la lista segue un'altra dello stesso tipo, e si dice «un'altra», «altri 2».
+  function nomeLetture(lista, altri) {
+    const nome = (n, [uno, molti, unAltro, altriN]) => (altri ? (n === 1 ? unAltro : `${altriN} ${n}`) : (n === 1 ? uno : `${n} ${molti}`));
+    const pagine = lista.filter((p) => !eDocumento(p));
+    const documenti = lista.filter(eDocumento);
+    const parti = [];
+    if (pagine.length) parti.push(`${nome(pagine.length, ['una pagina', 'pagine', 'un\'altra', 'altre'])}${elencoSiti(pagine)}`);
+    if (documenti.length) parti.push(nome(documenti.length, ['un documento', 'documenti', 'un altro', 'altri']));
+    return parti.join(' e ');
+  }
   function frasePagineLasciate(pagine) {
     const lista = (Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object');
     if (!lista.length) return '';
     const fuori = lista.filter((p) => !p.parziale);
     const meta = lista.filter((p) => p.parziale);
+    const unTipo = (l) => l.every(eDocumento) || !l.some(eDocumento);
+    const altri = fuori.length > 0 && unTipo([...fuori, ...meta]);
     const parti = [];
-    if (fuori.length) parti.push(`ho lasciato fuori ${fuori.length === 1 ? 'una pagina' : `${fuori.length} pagine`}${elencoSiti(fuori)}`);
-    if (meta.length) {
-      const quali = meta.length === 1 ? (fuori.length ? 'un\'altra' : 'una pagina') : (fuori.length ? `altre ${meta.length}` : `${meta.length} pagine`);
-      parti.push(`di ${quali}${elencoSiti(meta)} ho tenuto solo l'inizio`);
-    }
+    if (fuori.length) parti.push(`ho lasciato fuori ${nomeLetture(fuori, false)}`);
+    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo l'inizio`);
     const piu = lista.length > 1;
+    const conDocumenti = lista.some(eDocumento);
+    const pronome = piu ? (conDocumenti ? 'rileggerli' : 'rileggerle') : (conDocumenti ? 'rileggerlo' : 'rileggerla');
     return `Il modello non riusciva a leggere tutto insieme, così ${parti.join(' e ')}. `
-      + `Se ${piu ? 'ti servono, chiedimi di rileggerle' : 'ti serve, chiedimi di rileggerla'}.`;
+      + `Se ${piu ? 'ti servono' : 'ti serve'}, chiedimi di ${pronome}.`;
+  }
+  // Il rovescio della frase qui sopra, per il modello: una lettura tolta (`fuori`) o accorciata fino al carattere `fino`
+  // dalla ripartizione del turno. Un testo solo per pagine, documenti e file dell'Editor (#1702.1); `rileggi(n)` è la
+  // chiamata che riprende dal carattere n.
+  function avvisoRipartizione({ soggetto, femminile = false, rileggi, da = 0, fuori = false, fino = 0, totale = 0 }) {
+    const lo = femminile ? 'la' : 'lo';
+    if (fuori) {
+      return `[${soggetto} ${femminile ? 'letta ma lasciata' : 'letto ma lasciato'} fuori: con le altre letture di questo turno `
+        + 'non stava nella memoria del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. '
+        + `Non rilegger${lo} in questo turno; sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo `
+        + `chiede ${lo} rileggi da solo con ${rileggi(da)}.]`;
+    }
+    return `[Letto fino al carattere ${fino}${totale > 0 ? ` su ${totale}` : ''}: il resto non stava nella memoria del modello `
+      + 'insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non '
+      + `rilegger${lo} in questo turno: se l'utente lo chiede, il seguito lo leggi da solo con ${rileggi(fino)}.]`;
   }
 
   // Quello che il modello ha già davanti dall'archivio: i pezzi ripescati nei turni prima e le conversazioni rilette
@@ -1068,6 +1102,6 @@
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,
     troppoLungo, tettoDopoRifiuto, rifiutaImmagini, pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
     RILETTURA_MIN, capRilettura, rilettureDopoRifiuto, giaDavanti, senzaCancellati, ricordoComeAzione,
-    eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO, pagineDaTenere, frasePagineLasciate,
+    eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO, pagineDaTenere, frasePagineLasciate, avvisoRipartizione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

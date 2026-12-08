@@ -46,3 +46,23 @@ test('pagina Sicurezza e chat prendono i nomi da qui, e nessuno ne tiene una cop
     assert.doesNotMatch(testo, /options_site_perms_(part_|yes|no)|'Presenza al computer'|senza un tuo clic', g:/, f.join('/'));
   }
 });
+
+test('#1069.2 #482.1 la scelta su una cartella o su un\'app la scrive e la rilegge solo questo modulo, e il nome torna dal percorso', () => {
+  for (const p of ['/home/anna/Documenti/esportazioni', 'C:\\Users\\agenti AI\\Documents\\fatture 2026', '/tmp/50%|a:b']) {
+    const parte = N.parteFile(p);
+    assert.equal(N.base(parte), 'file');
+    assert.equal(N.percorso(parte), p, 'il percorso torna intero, anche con spazi, % e |');
+    assert.ok(!parte.slice('file:'.length).includes('|'), 'la chiave «origine|parte» resta divisibile');
+  }
+  assert.equal(N.nome(N.parteFile('/home/anna/Documenti/esportazioni')), 'Modifica di esportazioni');
+  assert.equal(N.nome(N.parteFile('C:\\Users\\agenti AI\\Documents\\fatture 2026')), 'Modifica di fatture 2026');
+  assert.equal(N.base(N.parteApp('zoom')), 'app');
+  assert.equal(N.nome(N.parteApp('zoom')), 'Apertura di Zoom');
+  assert.equal(N.percorso(N.parteApp('zoom')), '');
+  assert.equal(N.percorso('audio'), '');
+  // Il gestore dei permessi chiede qui il formato: nessun «file:» o «app:» scritto o tagliato a mano.
+  const permessi = leggi('src', 'main', 'services', 'permessiPagine.js');
+  assert.doesNotMatch(permessi, /[`'"](?:file|app):(?:\$\{|[`'"])|\.slice\(\s*(?:5|4|FILE\.length)\s*\)|decodeURIComponent/);
+  assert.match(permessi, /NomiPermessi\.parteFile\(/);
+  assert.match(permessi, /NomiPermessi\.parteApp\(/);
+});

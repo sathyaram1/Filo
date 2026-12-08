@@ -136,6 +136,28 @@ test('in una cartella qualunque la pagina legge le sue risorse e le sottocartell
   assert.equal(F.permesso(c, join(casa, '.ssh', 'id_rsa')), false);
 }));
 
+// #1905.15 — un collegamento della pagina a un Word o a una sottocartella accanto non è «bloccato per sicurezza».
+test('un collegamento che la pagina non segue ha il suo perché se sta nella cartella; nascosto, fuori o in casa no', () => conCasa((casa) => {
+  const dir = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(dir, 'capitoli'), { recursive: true });
+  mkdirSync(join(dir, '.privata'), { recursive: true });
+  writeFileSync(join(dir, 'lettera.docx'), 'PK');
+  writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK');
+  const c = F.concessioneDi(join(dir, 'indice.html'));
+  const url = (...p) => require('node:url').pathToFileURL(join(...p)).href;
+  assert.deepEqual(F.motivoNella(c, url(dir, 'lettera.docx')), { motivo: 'tipo', percorso: join(dir, 'lettera.docx') });
+  assert.equal(F.motivoNella(c, `${url(dir, 'capitoli')}/`).motivo, 'cartella');
+  assert.equal(F.motivoNella(c, url(dir, 'manca.docx')).motivo, 'assente');
+  assert.equal(F.motivoNella(c, url(dir, '.privata', 'conti.docx')), null, 'una cartella nascosta resta chiusa per sicurezza');
+  assert.equal(F.motivoNella(c, url(casa, 'Scaricati', 'altro.docx')), null, 'fuori dalla cartella');
+  assert.equal(F.motivoNella(null, url(dir, 'lettera.docx')), null, 'senza concessione');
+  writeFileSync(join(casa, 'vicino.docx'), 'PK');
+  assert.equal(F.motivoNella(F.concessioneDi(join(casa, 'appunti.html')), url(casa, 'vicino.docx')), null, 'la casa non si concede intera');
+  const D = require('../../src/main/services/documentiTesto.js');
+  assert.equal(D.apribileColProgramma(join(dir, 'lettera.docx')), true, 'un Word si offre al suo programma');
+  for (const no of ['setup.exe', 'avvia.sh', 'archivio.zip', 'collegamento.lnk']) assert.equal(D.apribileColProgramma(join(dir, no)), false, no);
+}));
+
 test('aperto un file nella cartella di casa, la pagina legge solo sé e i file che nomina', () => conCasa((casa) => {
   writeFileSync(join(casa, 'appunti.html'), `<link rel="stylesheet" href="stile.css"><img src='img/a.png'>
     <img srcset="b.png 1x, c.png 2x"><div style="background:url(&quot;d.jpg&quot;)"></div><style>i{background:url(e.webp)}</style>
@@ -194,9 +216,57 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
     assert.ok(!dir[d].some((v) => /^(https?|wss?):$|\*|'self'/.test(v) || /\./.test(v)), `${d}: niente rete`);
   }
   assert.ok(!dir['connect-src'].includes('file:'), 'fetch e XHR non leggono file');
-  for (const d of ['frame-src', 'worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  for (const d of ['worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  // Una cornice mostra un file della concessione (#1905.13), mai il web, un data: o un blob: scritti dalla pagina.
+  assert.deepEqual(dir['frame-src'], ['file:']);
   assert.deepEqual(dir['form-action'], ["'none'"]);
 });
+
+// #1905.14 — Un file senza titolo suo si chiama col suo nome, non «Nuova scheda» né l'indirizzo.
+test('il titolo della scheda di un file: quello della pagina, o il nome del file', () => {
+  const u = F.indirizzoDi(join(cartellaTemporanea('titolo-'), 'appunti di viaggio.txt'));
+  for (const t of ['', '  ', u, decodeURI(u), F.percorsoDi(u)]) assert.equal(F.titoloDelFile(t, u), 'appunti di viaggio.txt', JSON.stringify(t));
+  assert.equal(F.titoloDelFile('Referto esami', u), 'Referto esami');
+  assert.equal(F.titoloDelFile('appunti di viaggio.txt', u), 'appunti di viaggio.txt');
+  assert.equal(F.titoloDelFile('', 'https://a.example/'), '', 'un indirizzo che non è un file resta com\'è');
+});
+
+// #2886.2 — Cancelletto e percentuale nel nome: Chromium dà l'indirizzo codificato a metà, la linguetta il nome vero.
+test('il nome di un file col cancelletto o la percentuale arriva sulla linguetta com\'è, non codificato', () => {
+  const dir = cartellaTemporanea('titolo-segni-');
+  for (const nome of ['Fattura #12.txt', 'sconto 50%.txt', 'a%20b #1.txt']) {
+    const u = F.indirizzoDi(join(dir, nome));
+    const coda = u.slice(u.lastIndexOf('/') + 1);
+    const metaCodificato = coda.replace(/%20/g, ' ');
+    for (const t of [u, coda, metaCodificato, decodeURI(u), decodeURI(u).replace(/^file:\/\//, '')]) {
+      assert.equal(F.titoloDelFile(t, u), nome, `${nome} da ${JSON.stringify(t)}`);
+    }
+    assert.equal(F.titoloDelFile('Fattura di dicembre', u), 'Fattura di dicembre', 'un titolo suo resta');
+  }
+});
+
+// #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
+// copre non allarga niente.
+test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => conCasa((casa) => {
+  const libro = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(libro, 'capitoli'), { recursive: true });
+  const indice = join(libro, 'indice.html');
+  const capitolo = join(libro, 'capitoli', 'uno.html');
+  const foto = join(libro, 'foto.png');
+  const madre = F.concessionePer(indice);
+  const figlia = F.concessionePer(capitolo, { madre });
+  assert.equal(F.baseDella(madre, F.indirizzoDi(indice)), null, 'la base di sé stessa non si scrive');
+  assert.equal(F.baseDella(figlia, F.indirizzoDi(capitolo)), F.indirizzoDi(indice));
+  const riaperta = F.concessionePer(capitolo, { base: F.baseDella(figlia, F.indirizzoDi(capitolo)) });
+  assert.equal(F.permesso(riaperta, foto), true, 'riaperto vede la foto dell\'indice');
+  assert.equal(F.permesso(riaperta, indice), true, 'e Indietro torna all\'indice');
+  assert.equal(F.permesso(F.concessionePer(capitolo), foto), false, 'senza base solo la sua cartella');
+  const altrove = join(casa, 'Scaricati', 'altrove', 'x.html');
+  const finta = F.concessionePer(capitolo, { base: F.indirizzoDi(altrove) });
+  assert.equal(F.permesso(finta, altrove), false, 'una base che non copre il file non vale');
+  assert.equal(F.permesso(F.concessionePer(capitolo, { base: F.indirizzoDi(join(casa, 'x.html')) }), join(casa, 'Scaricati', 'y.png')), false,
+    'una base nella casa non concede la casa');
+}));
 
 // #1905.2 — Apertura in scheda e lettura dei documenti riconoscono lo stesso percorso: una pulizia, una ricerca tollerante.
 test('un percorso fra virgolette o apici, come lo copia «Copia come percorso», è lo stesso file, non una ricerca', () => {

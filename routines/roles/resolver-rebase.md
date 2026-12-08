@@ -85,7 +85,7 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
 2. Non migliorare, non ritoccare, non aggiungere: ogni riga cambiata oltre il
    conflitto è codice che nessuno ha verificato. Le novità spostate dallo
    strumento non contano: non cambiano niente oltre al blocco in cui stanno.
-3. Lancia `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
+3. Lancia in sottofondo `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
    da come hai risolto un conflitto lo sistemi lì, nelle righe del conflitto;
    ogni altro rosso, compresi quelli elencati dal server, resta com'è e va nel
    report. La cartella delle prove dei giri non la

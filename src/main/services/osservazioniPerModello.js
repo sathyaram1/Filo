@@ -16,6 +16,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
+const { noteDellaVoce } = require('./schermo');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
@@ -132,12 +133,12 @@ function impostazioniLetteForPrompt(actions) {
     blocchi.push(`[Impostazioni di Filo lette con impostazioni(leggi) (${testa}): sono i valori veri di quel momento, `
       + 'rispondi con questi; se nel frattempo ne hai cambiata una, rileggila. Per cambiarne una usa la chiave fra parentesi quadre.]\n'
       + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
-    // #1602 — i modelli usabili: nomi ed etichette li scrive chi cura il registro, quindi nel recinto anche loro.
-    if (Array.isArray(o.registro) && o.registro.length) {
-      blocchi.push('[Modelli che si possono usare adesso, dal registro dei modelli. Prima di cambiare il modello di una funzione '
-        + 'di\' all\'utente quello di adesso; se non ne nomina uno, proponi il più adatto fra questi dicendo modello e chi lo serve, '
-        + 'e cambialo con la chiave modello_funzione: la conferma la chiede Filo. Mai un modello che qui non c\'è.]\n'
-        + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.registro.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
+    // #1602 — i modelli usabili stanno già fra le righe, nel recinto: qui solo come usarli, senza ripeterli.
+    if (o.modelliUsabili === true) {
+      blocchi.push('[Nella riga «registro dei modelli» qui sopra ci sono i modelli che si possono usare adesso. Prima di cambiare '
+        + 'il modello di una funzione di\' all\'utente quello di adesso; se non ne nomina uno, proponi il più adatto fra quelli '
+        + 'dicendo modello e chi lo serve, e cambialo con la chiave modello_funzione: la conferma la chiede Filo. Mai un modello '
+        + 'che lì non c\'è.]');
     }
   }
   return blocchi.join('\n\n').trim();
@@ -752,17 +753,35 @@ function fileReadsForPrompt(actions) {
       blocks.push(`[File "${E.perCanaleSistema(out.fileRead)}" non trovato: non esiste (più) nell'editor]`);
       continue;
     }
-    const body = String(out.text || '');
-    const taglio = body.length > 8000;
-    blocks.push(`[Contenuto completo del file ${E.perCanaleSistema(out.fileRead)}]\n`
-      + E.imbustaCampi({
-        tipo: 'TESTO_SALVATO',
-        campi: { Titolo: out.title || '(senza titolo)' },
-        corpo: (taglio ? tagliaInteri(body, 8000) : body) || '(vuoto)',
-      })
-      + (taglio ? '\n…(contenuto troncato: qui sopra ci sono i primi 8000 caratteri)' : ''));
+    // Un esito di prima di #1475.1 porta il testo intero, senza `totale`: si taglia qui con la stessa regola.
+    const pezzo = Number.isFinite(out.totale) ? { testo: String(out.text || ''), da: Number(out.da) || 0, totale: out.totale }
+      : globalThis.SN_EDITOR_SUMMARY.pezzoAlModello(out.text, 0);
+    const id = E.perCanaleSistema(out.fileRead);
+    const campi = { Titolo: out.title || '(senza titolo)' };
+    const lettura = conTenuti(out, pezzo.testo);
+    const righe = globalThis.SN_EDITOR_SUMMARY.righePezzo({
+      soggetto: `File dell'Editor ${id}`, cosa: 'file', chiamata: `file(leggi_editor) col fileId ${id}`,
+      da: pezzo.da, totale: pezzo.totale, letti: lettura.testo.length, fuori: lettura.fuori, parziale: lettura.parziale,
+    });
+    if (righe.fuori || righe.finito) {
+      blocks.push(`${righe.fuori || righe.finito}\n${E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi })}`);
+      continue;
+    }
+    const intervallo = righe.intervallo ? righe.intervallo[0].toUpperCase() + righe.intervallo.slice(1) : 'Contenuto completo';
+    blocks.push(`[${intervallo} del file ${id}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
+      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' }));
   }
   return blocks.join('\n\n').trim();
+}
+
+// #1596 — quanto di una lettura resta davanti al modello quando le letture del turno insieme non stavano nella sua
+// finestra (`tenuti`, scritto da turnoChat): fuori del tutto, o solo l'inizio.
+function conTenuti(out, testo) {
+  const t = String(testo || '');
+  if (!Number.isFinite(out.tenuti)) return { testo: t, fuori: false, parziale: false };
+  const tenuti = Math.max(0, Math.min(t.length, out.tenuti));
+  if (tenuti === 0) return { testo: '', fuori: true, parziale: false };
+  return tenuti < t.length ? { testo: tagliaInteri(t, tenuti), fuori: false, parziale: true } : { testo: t, fuori: false, parziale: false };
 }
 
 // Re-immissione del TESTO di un documento letto dal disco con LEGGI_DOCUMENTO
@@ -777,9 +796,6 @@ function fileReadsForPrompt(actions) {
 // bastava, perché quella riga la sapeva scrivere anche il documento.
 function documentReadsForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
-  // Il tetto lo dichiara il modulo che tronca: una seconda copia qui si sfaserebbe subito.
-  let cap = 0;
-  try { cap = require('./documentRead').MAX_TEXT_CHARS; } catch (_) {}
   const blocks = [];
   for (const a of actions) {
     if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_DOCUMENTO') continue;
@@ -842,10 +858,24 @@ function documentReadsForPrompt(actions) {
     // dati, due marcature, e la pulizia che impedisce al documento di
     // scriversele da sé. Il nome del file lo sceglie l'utente ma glielo può
     // aver dato chi gliel'ha mandato: passa dalla rete del canale di sistema.
+    // #1596.1 — più documenti nello stesso turno si accorciano insieme alle pagine per stare nella finestra del modello.
+    const lettura = conTenuti(out, out.text);
+    // #2885 — un esito di prima, col tetto vecchio, non porta `totale`: dice solo che è troncato.
+    const totale = Number(out.totale) > 0 ? Number(out.totale) : 0;
+    const righe = globalThis.SN_EDITOR_SUMMARY.righePezzo({
+      soggetto: `Documento "${etichetta}"`, cosa: 'documento',
+      chiamata: `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`,
+      da: totale ? Number(out.da) || 0 : 0, totale, letti: lettura.testo.length, fuori: lettura.fuori, parziale: lettura.parziale,
+    });
+    if (righe.fuori || righe.finito) {
+      blocks.push(righe.fuori || righe.finito);
+      continue;
+    }
+    if (righe.intervallo) meta.push(righe.intervallo);
     blocks.push(
-      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
-      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: out.text, conIntestazione: true })
-      + (out.truncated ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
+      `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
+      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo || '(vuoto)', conIntestazione: true })
+      + (!righe.avviso && !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
     );
   }
   return blocks.join('\n\n').trim();
@@ -891,6 +921,18 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
   return `[Della pagina${indirizzo ? ` "${indirizzo}"` : ''} Filo ha solo la prima parte, perché ${perche}: la parte letta ${dove}. `
     + `Se il dato non c'è${out.troncata && !oltre ? ' nemmeno nei pezzi che seguono' : ''}, dillo all'utente invece di `
     + 'concludere che la pagina non lo contiene.]';
+}
+
+// La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
+// solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
+function avvisoCopiaScaricata(out) {
+  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
+    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
+  if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
+  const scheda = out.schedaNonRisponde
+    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n' : '';
+  return `${scheda}${copia} Se il dato non c'è, dillo all'utente invece di concludere che la pagina non lo contiene.]`;
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
@@ -1020,19 +1062,16 @@ function pageReadsForPrompt(actions) {
       }
       continue;
     }
-    // #1596 — `tenuti`: quanto ne è rimasto quando le letture del turno insieme non stavano nella finestra del modello.
     const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
-    const tenuti = Number.isFinite(out.tenuti) ? Math.max(0, Math.min(out.testo.length, out.tenuti)) : out.testo.length;
-    if (tenuti === 0) {
-      blocks.push('[Pagina web letta ma lasciata fuori: con le altre letture di questo turno non stava nella memoria del modello. '
-        + 'Restano titolo e indirizzo, il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerla in '
-        + 'questo turno; sotto la tua risposta Filo dice all\'utente quali pagine ha lasciato fuori, e se lui lo chiede la rileggi con '
-        + `web(leggi) e lo stesso url${da > 0 ? `, da: ${da}` : ''}.]\n`
-        + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true }));
+    const lettura = conTenuti(out, out.testo);
+    const ripartizione = (p) => globalThis.SN_FILO_CONTESTO.avvisoRipartizione({
+      soggetto: 'Pagina web', femminile: true, rileggi: (n) => `web(leggi) con lo stesso url${n > 0 ? ` e da: ${n}` : ''}`, totale, ...p,
+    });
+    if (lettura.fuori) {
+      blocks.push(`${ripartizione({ da, fuori: true })}\n${E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true })}`);
       continue;
     }
-    const parziale = tenuti < out.testo.length;
-    const testo = parziale ? tagliaInteri(out.testo, tenuti) : out.testo;
+    const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
     const meta = [out.fonte === 'scheda' ? 'letta dalla scheda aperta' : 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
@@ -1046,20 +1085,14 @@ function pageReadsForPrompt(actions) {
         max: PageRead.MAX_TEXT_CHARS + 4000,
       });
     if (parziale) {
-      blocco += `\n[Letto fino al carattere ${finoQui} su ${totale}: il resto non stava nella memoria del modello insieme alle altre `
-        + 'letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerla in questo turno: se '
-        + `l'utente lo chiede, il seguito si legge con web(leggi), lo stesso url e da: ${finoQui}.]`;
+      blocco += `\n${ripartizione({ fino: finoQui })}`;
     } else if (out.troncata) {
       blocco += `\n[Letto fino al carattere ${fino} su ${totale}: la pagina continua. Se il dato che cerchi non è qui sopra, `
         + `richiama web(leggi) con lo stesso url e da: ${fino}.]`;
     }
     if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
     if (out.video && out.video.nota) blocco += `\n${E.perCanaleSistema(out.video.nota)}`;
-    if (out.schedaNonRisponde) {
-      blocco += '\n[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata): '
-        + 'questo testo è stato scaricato a parte e può non essere quello che vede l\'utente, per esempio dove ha fatto l\'accesso. '
-        + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
-    }
+    if (out.copiaScaricata || out.schedaNonRisponde) blocco += `\n${avvisoCopiaScaricata(out)}`;
     if (out.soloJavaScript) {
       blocco += '\n[La pagina è quasi vuota: forse si costruisce in JavaScript. Se il dato non c\'è, aprila con scheda(apri) con '
         + 'background: true e poi rileggila con web(leggi), che la legge dalla scheda.]';
@@ -1102,17 +1135,22 @@ function vediSchermoPerModello(action, res) {
   const o = (res && res.output) || {};
   const finestre = (l) => E.imbusta({
     tipo: 'FINESTRE_APERTE',
-    testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}`
-      + (v && v.filo ? ' (di Filo)' : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
-      + (v && v.davanti ? ' (in primo piano subito dietro Filo: è «questa finestra» dell\'utente)' : '')).join('\n') || '(nessuna)',
+    testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}${noteDellaVoce(v)}`).join('\n') || '(nessuna)',
     conIntestazione: true,
   });
   const nota = o.nota ? `\n${E.perCanaleSistema(o.nota)}` : '';
   const nome = E.perCanaleSistema(String(o.finestra || (action && action._finestra && action._finestra.nome) || action.finestra || ''));
+  const accendi = 'chiamando impostazioni(imposta) con chiave guarda_schermo e valore true: il sistema gli mostra il popup e gli basta un clic';
+  if (o.spenta && o.delicata) {
+    return `Non ho guardato «${nome}»: è una pagina delicata, e con l'impostazione «Filo può guardare lo schermo» spenta Filo non la fa `
+      + `vedere a un modello. Dillo all'utente in una riga; se vuole che la guardi lo stesso, proponigli di accenderla ${accendi}.`;
+  }
   if (o.spenta) {
-    return 'Non ho guardato niente: l\'impostazione «Filo può guardare lo schermo» è spenta, e da spenta Filo non cattura nessuna finestra. '
-      + 'Proponi all\'utente di accenderla chiamando adesso impostazioni(imposta) con chiave guarda_schermo e valore true: il sistema gli mostra '
-      + 'il popup e gli basta un clic. Non riprovare a guardare finché non è accesa.';
+    const proprie = Array.isArray(o.elenco) && o.elenco.length
+      ? `Da spenta si guardano solo le pagine di Filo:\n${finestre(o.elenco)}\nSe l'utente intendeva una di queste, richiama computer(guarda) col suo nome. `
+      : '';
+    return 'Non ho guardato niente: l\'impostazione «Filo può guardare lo schermo» è spenta, e da spenta Filo non guarda le finestre delle altre '
+      + `app né lo schermo. ${proprie}Se intendeva qualcosa fuori da Filo, proponigli di accenderla ${accendi}, e non riprovare finché non è accesa.`;
   }
   if (res && res.needsConfirm) {
     return `In attesa dell'OK dell'utente per guardare «${nome}»: il popup è davanti a lui. Quando lo dà, la finestra si guarda e la `
@@ -1133,7 +1171,8 @@ function vediSchermoPerModello(action, res) {
       + 'Se una è chiaramente quella che intende l\'utente, richiama computer(guarda) col suo nome esatto; se non si capisce, chiediglielo.';
   }
   if (Array.isArray(o.elenco)) {
-    return `Finestre che si possono guardare adesso:\n${finestre(o.elenco)}${nota}\n`
+    const fuori = o.soloFilo ? '\nLe finestre delle altre app e lo schermo non sono in elenco: si guardano solo con l\'impostazione «Filo può guardare lo schermo» accesa.' : '';
+    return `Finestre che si possono guardare adesso:\n${finestre(o.elenco)}${nota}${fuori}\n`
       + 'Richiama computer(guarda) con in «finestra» il nome esatto di quella che intende l\'utente. Se dalla richiesta non si capisce quale, '
       + 'chiediglielo elencando le candidate.';
   }
@@ -1578,6 +1617,15 @@ function toolResultText({ action, res, rendered }, giro = null) {
       ? 'Scheda bloccata: le pulizie e le chiusure di tutte o di un sito la lasciano, e per chiuderla a mano l\'utente sceglie «Sblocca e chiudi». Dillo in una riga.'
       : 'Scheda sbloccata: si chiude come le altre. Dillo in una riga.', o.titolo);
   }
+  if (type === 'OSSERVA_SCHEDA' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    const accendi = action.spegni !== true;
+    if (o.error) return `Osservazione NON ${accendi ? 'accesa' : 'spenta'}: ${o.error}. Dillo in una riga.`;
+    if (o.gia) return conTitolo(accendi ? 'La scheda era già osservata. Dillo in una riga.' : 'La scheda non era osservata. Dillo in una riga.', o.titolo);
+    return conTitolo(accendi
+      ? 'Da adesso osservi la scheda: quello che ci arriva scritto lo leggi e lo fai, e lo racconti nella conversazione «Osservo <sito>» della home. Si spegne dall\'occhio sulla linguetta, dal tasto destro sulla scheda o chiedendolo. Dillo in una riga.'
+      : 'Non osservi più la scheda. Dillo in una riga.', o.titolo);
+  }
   if (type === 'RIAPRI_SCHEDA' && res.output && !res.needsConfirm && !res.output.nonRaggiungibile && !res.output.tagliato) {
     const o = res.output;
     if (o.trovata === false) return 'Scheda NON riaperta: quell\'id non è fra le schede chiuse. Cercala con scheda(chiuse) e usa l\'id che ti torna.';
@@ -1733,8 +1781,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // La descrizione «a cosa fatta», non quella del popup: un «vuole» dopo «Eseguita» faceva
     // credere al modello che fosse ancora da fare.
     let done = '';
-    try { done = descriviPerModello(action, { fatto: true }); } catch (_) {}
+    // #2887.1 — l'app che una mossa a griglia piena ha mandato nel «+»: senza il suo nome Filo non lo può dire.
+    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu)
+      ? res.output.finiteNelPiu.map((x) => String((x && x.nome) || '').trim()).filter(Boolean) : [];
+    try { done = descriviPerModello(nelPiu.length ? { ...action, _nelPiu: nelPiu } : action, { fatto: true }); } catch (_) {}
     done = String(done || describe()).replace(/\.+\s*$/, '');
+    if (nelPiu.length) return `Eseguita: ${done}. Diglielo nella risposta: senza, un'app che non vede più gli sembrerebbe sparita.`;
     // #949 — un cambio fatto da Filo dice cosa ha cambiato e come si torna indietro.
     if (type === 'IMPOSTA_PREFERENZA' || type === 'IMPOSTA_ESTETICA') {
       const costo = res.output && typeof res.output.costoModello === 'string' && res.output.costoModello

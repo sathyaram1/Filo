@@ -1,9 +1,119 @@
-// Cosa passa il confine fra Filo e una pagina che non è filo:// (i content script di un sito):
-// liste di ciò che è AMMESSO, mai di ciò che si toglie: spinte, impostazioni, magazzino, azioni.
-// Regole e sentinelle: tests/unit/impostazioniPerOrigine.test.mjs.
+// Cosa passa il confine fra Filo e una pagina che non è filo:// (i content script di un sito): liste di
+// ciò che è AMMESSO, mai di ciò che si toglie: canali, domande, spinte, impostazioni, magazzino, azioni.
+// Regole e sentinelle: tests/unit/impostazioniPerOrigine.test.mjs e tests/unit/domandeDaiSiti.test.mjs.
 'use strict';
 
 const OGNI_VOCE = '*';
+
+// I canali del main su cui parla il preload delle pagine web (src/main/ipc.js li dichiara 'sito'): ognuno guarda da sé
+// il frame che chiede. Gli altri rispondono solo alla barra e alle pagine di Filo (#589.1, #1527).
+const CANALI_WEB = Object.freeze(new Set([
+  'filo:message', 'ai-stream:start', 'ai-stream:abort',
+  'filo:avvio-pagina', 'filo:fp-config', 'filo:gpc', 'filo:adblock-css', 'filo:permessi-stato', 'filo:adblock-tokens',
+  'filo:youtube-regole', 'filo:youtube-rotto', 'filo:riquadro-mostra', 'filo:permessi-si', 'filo:permessi-scrittura',
+  'filo:presenza', 'filo:immesso-utente', 'filo:immessi-in-attesa', 'filo:gesto-pagina', 'filo:gesto-di-filo',
+  'filo:schermo-vecchio', 'filo:passkey-diagnosi', 'filo:apertura-scelta', 'filo:scaricamento-scelto',
+  'filo:indirizzo-rifiutato', 'filo:senza-rete', 'filo:trascino-immagine', 'filo:rilascio-riquadro', 'filo:strato-menu',
+  'filo:gesto-trascinamento',
+  'filo:dizionario-sbagliate', 'filo:dizionario-proposte', 'filo:menu-di-riserva', 'filo:finestra-davanti',
+  'filo:chiudi-pagina', 'filo:cmd-freccia', 'filo:trascina-bordo', 'filo:conferma', 'filo:conferma-ritira',
+  'filo:documento-riscritto', 'filo:esc-usato', 'filo:pezzi-aperti',
+]));
+
+// Le domande (tipi di filo:message) che il codice di Filo dentro le pagine fa davvero: da un sito ogni altra si
+// rifiuta. Chi ne aggiunge una in un content script la mette qui, col suo confine qui sotto.
+const DOMANDE_WEB = Object.freeze(new Set([
+  '_storage:get', '_storage:set', '_storage:remove', 'get_settings', 'update_settings',
+  'accesso_credenziali', 'ad_skip_click', 'ad_skip_config', 'ad_skip_here', 'ai_request',
+  'aiuto_alla_pagina', 'aiuto_allo_strato', 'aiuto_apri_file', 'aiuto_cerca_documenti', 'aiuto_documenti_ferma',
+  'aiuto_esito', 'aiuto_ferma', 'aiuto_mostra_file', 'aiuto_stato', 'aiuto_trascina_file',
+  'appunti_di_filo', 'apri_collegamento_filo', 'apri_comunque', 'audio_host_check', 'auth_signin_clic', 'auth_status',
+  'avvisi_in_coda', 'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati',
+  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab',
+  'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
+  'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
+  'copy_text_to_clipboard', 'correttore_impara', 'credits_award_feedback', 'download_image', 'download_link',
+  'download_media', 'eccezione_sito', 'eccezioni_sito_stato', 'esc_chiedi_tasto', 'esc_consumato', 'exit_fullscreen',
+  'feedback_annotate', 'feedback_clear_draw', 'feedback_l0_anticipa', 'fetch_link_meta', 'fila_finestra',
+  'fila_finestra_esegui', 'filo_aiuto_nuovo', 'filo_aiuto_testo_di_altri', 'filo_confirm_action',
+  'filo_confirm_rifiutata', 'filo_conversazione_app', 'filo_decidi_pagina', 'filo_run_action', 'filo_spento_imposta',
+  'frame_translate_done', 'fullscreen_state', 'geo_propose_accept', 'geo_propose_dismiss', 'get_clipboard_history',
+  'gettone_scheda', 'icon_layout_drop', 'icon_layout_get', 'icona_del_sito', 'image_bytes', 'image_copied',
+  'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'link_fermato', 'menu_del_sito_imposta',
+  'menu_del_sito_scelto', 'nav_back', 'open_home', 'open_new_tab', 'open_options', 'open_spellcheck_page', 'open_url',
+  'path_collectable', 'proposta_email', 'push_clipboard_entry', 'redteam_submit', 'redteam_visibility',
+  'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadro_apri', 'riquadro_cookie_cambia',
+  'riquadro_cookie_risposta', 'riquadro_cookie_segnala', 'riquadro_cookie_stato', 'riquadro_nascondi',
+  'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
+  'save_path', 'save_streaming_video', 'scheda_nel_riquadro', 'set_saved_page_thumb', 'shell_action',
+  'shortcut_receipt', 'spiegazione_anticipata_usata', 'strato_menu_aggiorna', 'strato_menu_apri',
+  'strato_menu_chiudi', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
+  'toggle_fullscreen', 'translate_frames', 'trascrivi_media_prepara', 'tts_reading_state', 'tts_reading_status',
+  'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'visto_sospendi', 'wallet_invite_open', 'web_search',
+]));
+
+// Le fotografie: da un sito le chiede solo la scheda in primo piano, che inquadra sé stessa;
+// una di sfondo avrebbe la pagina che l'utente sta guardando.
+const DOMANDE_WEB_IN_VISTA = Object.freeze(new Set(['capture_visible_tab', 'capture_feedback_topbar']));
+
+// Quelle che cambiano ciò che l'utente guarda (barra, schermo intero, schede e finestre davanti, l'ombra del
+// feedback, la lettura altrove): da un sito solo la scheda in primo piano, da ogni suo riquadro.
+const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
+  'shell_action', 'toggle_fullscreen', 'exit_fullscreen', 'open_url', 'open_new_tab', 'open_home', 'open_options',
+  'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
+  'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
+  'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda',
+]));
+// Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
+const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)
+  && !(type === 'feedback_annotate' && !(msg && msg.on))
+  && !(type === 'gettone_scheda' && msg && msg.op === 'nascondi');
+
+// La barra in alto porta i titoli delle altre schede: a un sito la si fotografa solo mentre
+// l'utente ci ha disegnato sopra, l'unico motivo per cui il riquadro del feedback la chiede.
+const DOMANDE_WEB_COL_DISEGNO = Object.freeze(new Set(['capture_feedback_topbar']));
+
+// Il «Ha funzionato?» dell'Aiuto pubblica i passi per chi userà Filo su quel sito: da un sito vale solo per
+// l'indirizzo della pagina che lo chiede, o un sito scriverebbe i percorsi di un altro.
+const INDIRIZZO_DELLA_DOMANDA = new Map([['save_path', (msg) => msg && msg.payload && msg.payload.session && msg.payload.session.rawUrl]]);
+function sulSitoDelMittente(type, msg, indirizzi) {
+  const leggi = INDIRIZZO_DELLA_DOMANDA.get(type);
+  if (!leggi) return true;
+  const host = hostDi(leggi(msg));
+  return Boolean(host) && (indirizzi || []).some((u) => hostDi(u) === host);
+}
+
+// `inVista`: il frame principale di ciò che l'utente vede (le foto); `schedaInVista`: chi chiede sta in ciò che l'utente
+// guarda e usa, da qualunque suo riquadro. Le calcola il main con la regola di appuntiDaiSiti.js.
+function domandaAmmessaDaUnSito(type, { inVista = false, schedaInVista = false, disegnoSullaBarra = false, indirizzi = [] } = {}, msg = null) {
+  if (typeof type !== 'string' || !DOMANDE_WEB.has(type)) return false;
+  if (DOMANDE_WEB_IN_VISTA.has(type) && inVista !== true) return false;
+  if (vuoleLaScheda(type, msg) && schedaInVista !== true) return false;
+  if (!sulSitoDelMittente(type, msg, indirizzi)) return false;
+  return !DOMANDE_WEB_COL_DISEGNO.has(type) || disegnoSullaBarra === true;
+}
+
+// Quelle che il codice di Filo nelle pagine fa solo dopo un gesto dell'utente (Salva per dopo, l'invio di un
+// feedback, gli scaricamenti, un altro paese, il «Ha funzionato?», l'invito, le voci del menu) e gli scomparti che scrive solo
+// così (dizionario, correzioni): da un sito vogliono un gesto vero e recente su quella scheda.
+const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
+  'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback', 'credits_award_feedback',
+  'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
+  'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
+  'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open',
+]));
+const CHIAVI_STORAGE_WEB_COL_GESTO = Object.freeze(['sn_personal_dict', 'sn_autocorrect']);
+// Un gesto, una scrittura: la lista tiene le ultime mille, e un «Ha funzionato?» costa due chiamate al modello.
+const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path']));
+
+/** La domanda di un sito vuole un gesto dell'utente? PURA. */
+function vuoleUnGesto(type, msg = null) {
+  if (DOMANDE_WEB_COL_GESTO.has(type)) return true;
+  let chiavi = [];
+  if (type === '_storage:set') chiavi = msg && msg.obj && typeof msg.obj === 'object' ? Object.keys(msg.obj) : [];
+  else if (type === '_storage:remove') chiavi = msg ? [].concat(msg.keys) : [];
+  return chiavi.some((k) => CHIAVI_STORAGE_WEB_COL_GESTO.includes(k));
+}
 
 // Ciò che i content script leggono davvero, campo per campo anche dentro le sezioni
 // (`true` solo per valori tutti dell'utente): un segreto aggiunto domani resta a casa.
@@ -80,12 +190,12 @@ const SPINTE_WEB = Object.freeze(new Set([
 const SPINTE_WEB_IN_VISTA = Object.freeze(new Set(['show_toast']));
 
 // Gli scomparti del magazzino che i content script usano. `settings` si legge
-// (ritagliato) ma non si scrive mai da un sito.
+// (ritagliato) ma non si scrive mai da un sito. Il segno dei feedback no: uguale su ogni sito,
+// riconoscerebbe l'utente ovunque; al feedback mandato da un sito lo mette il main (#589.1).
 const CHIAVI_STORAGE_WEB = Object.freeze([
   'settings',
   'sn_personal_dict',
   'sn_autocorrect',
-  'sn_feedback_client_id',
 ]);
 const CHIAVI_STORAGE_WEB_SCRITTURA = Object.freeze(CHIAVI_STORAGE_WEB.filter((k) => k !== 'settings'));
 
@@ -158,6 +268,18 @@ function impostazioniPerWeb(settings, indirizzi = []) {
   if (own(out, 'blocklist')) out.blocklist = esclusiDelSito(out.blocklist, indirizzi);
   if (out.menuDelSito && own(out.menuDelSito, 'siti')) out.menuDelSito.siti = esclusiDelSito(out.menuDelSito.siti, indirizzi);
   return out;
+}
+
+// Le risposte che portano l'elenco di tutti i siti: a un sito torna solo la sua voce, come nella lettura delle
+// impostazioni. Una domanda ammessa che risponde con dati degli altri siti si ritaglia qui (#589.1).
+const RISPOSTE_WEB = new Map([
+  ['filo_spento_imposta', (r, indirizzi) => ({ ...r, siti: esclusiDelSito(r.siti, indirizzi) })],
+  ['menu_del_sito_imposta', (r, indirizzi) => ({ ...r, siti: esclusiDelSito(r.siti, indirizzi) })],
+]);
+function rispostaPerUnSito(type, risposta, indirizzi = []) {
+  const ritaglia = RISPOSTE_WEB.get(type);
+  if (!ritaglia || !risposta || typeof risposta !== 'object' || !own(risposta, 'siti')) return risposta;
+  return ritaglia(risposta, indirizzi);
 }
 
 function impostazioniPerOrigine(settings, origine, indirizzi = [origine]) {
@@ -306,6 +428,18 @@ function storagePerOrigine(valore, origine, chiave = 'settings', indirizzi = [or
 }
 
 module.exports = {
+  CANALI_WEB,
+  DOMANDE_WEB,
+  DOMANDE_WEB_IN_VISTA,
+  DOMANDE_WEB_SCHEDA_IN_VISTA,
+  DOMANDE_WEB_COL_DISEGNO,
+  DOMANDE_WEB_COL_GESTO,
+  CHIAVI_STORAGE_WEB_COL_GESTO,
+  DOMANDE_WEB_UNA_PER_GESTO,
+  domandaAmmessaDaUnSito,
+  vuoleUnGesto,
+  RISPOSTE_WEB,
+  rispostaPerUnSito,
   CAMPI_WEB,
   CAMPI_WEB_SCRITTURA,
   SPINTE_WEB,

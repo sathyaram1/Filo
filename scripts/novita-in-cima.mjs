@@ -2,13 +2,11 @@
 // Uso, dal clone: node scripts/novita-in-cima.mjs [--commit]: senza --commit dice cosa sposterebbe e non tocca niente.
 // Regole: scripts/lib/novita-in-cima.mjs; sentinella: tests/unit/novitaInCima.test.mjs.
 
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { absolutizeOutput, pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { testoRiportaInCima } from './lib/novita-in-cima.mjs';
 import { riportaNelClone } from './routine-channel.mjs';
 
-const root = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const root = repoDelLavoro();
 absolutizeOutput(root);
 const args = process.argv.slice(2);
 const ignoti = args.filter((a) => a !== '--commit');

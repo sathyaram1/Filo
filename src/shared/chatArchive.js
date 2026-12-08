@@ -415,6 +415,17 @@
       .map((v) => v.x);
   }
 
+  // La ricerca stretta pretende ogni parola com'è scritta, ma un nome o una sigla fra `forti` (nomiDi) vale solo intero:
+  // «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene». Per la ricerca a parole e per il campo
+  // «Cerca nel filo» (SN_FILO_CODA.cerca), che devono trovare le stesse chat (#1711.1).
+  function combaciaStretta(forti) {
+    const nomi = new Map((Array.isArray(forti) ? forti : []).filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
+    return (testo, t) => {
+      const p = pagliaio(testo);
+      return nomi.has(t) ? contieneTermine(p, nomi.get(t)) : p.basso.includes(t);
+    };
+  }
+
   function filtraPerTipo(chats, o) {
     const kind = normalizeKindOrNull(o.kind);
     return (Array.isArray(chats) ? chats : []).filter((c) => {
@@ -451,9 +462,7 @@
       titoloDi: titoli && ((c) => titoli.get(c.id)),
       pesi: pesiDelleParole(termini, candidate.map((c) => hays.get(c.id))),
     });
-    // Un nome resta un nome anche qui: «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene».
-    const nomi = new Map(forti.filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
-    const combacia = (h, t) => (nomi.has(t) ? contieneTermine(h, nomi.get(t)) : h.basso.includes(t));
+    const combacia = combaciaStretta(forti);
     const conTutte = candidate.filter((c) => tutte.every((t) => combacia(hays.get(c.id), t)));
     if (conTutte.length) return { results: taglia(ordina(conTutte, forti.length ? forti : tutte)), termini: tutte, allargata: false };
 
@@ -537,6 +546,9 @@
     if (rispostaA) out.rispostaA = rispostaA;
     // Scritto nell'Aiuto sopra un sito: riletto è testo da fuori (#1508, src/shared/filoContesto.js → daFuoriDi).
     if (role === 'user' && turn.daPagina === true) out.daPagina = true;
+    // Della conversazione di una scheda osservata (#2876): dell'utente è il testo scritto da altri su quel sito, riletto
+    // è testo da fuori come sopra; di Filo è una riga dell'osservatore (spenta, saltata).
+    if (typeof turn.osservata === 'string' && turn.osservata.trim()) out.osservata = turn.osservata.trim().slice(0, 200);
     // Le schede lasciate nel messaggio (#2085): il filo ridisegna i gettoni anche a scheda chiusa.
     const G = global.SN_SCHEDE_IN_CHAT;
     if (role === 'user' && G && Array.isArray(turn.schede) && turn.schede.length) {
@@ -760,6 +772,8 @@
     search,
     searchWide,
     terminiCheDistinguono,
+    combaciaStretta,
+    testoDellaChat,
     chiedeLeNascoste,
     contieneTermine,
     posizioneTermine,

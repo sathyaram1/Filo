@@ -1,6 +1,7 @@
 // `npm run manutentore -- rapporti` (#2083): il costo di un feedback e di una finestra chiesto al server, le pagine col
 // cursore, il conto per area dalle schede locali, la cache per ruolo (#2121). La rete è finta (fetch sostituito); il server vero ha le sue prove.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -31,12 +32,12 @@ function serverFinto(t, risposte) {
 }
 
 test('la richiesta: numero, sotto-numeri, finestra per date o per giorni, pagine', () => {
-  assert.deepEqual(M.richiestaRapporti(['rapporti'], NOW), { ok: true, dati: {}, tutte: false, cache: false, rifiuti: false, json: false });
+  assert.deepEqual(M.richiestaRapporti(['rapporti'], NOW), { ok: true, dati: {}, tutte: false, cache: false, rifiuti: false, sessioni: false, json: false });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '#1790', '--sottonumeri', '--somma'], NOW).dati, { numero: '1790', sottonumeri: true, somma: true });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--giorni', '7', '--somma'], NOW).dati, { da: '2026-10-28T12:00:00.000Z', somma: true });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--giorni=2', '--a', '2026-11-01'], NOW).dati, { da: '2026-10-30T00:00:00.000Z', a: '2026-11-01' });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--da', '2026-10-28', '--a', '2026-11-04T08:00Z', '--limite', '200', '--cursore', 'ab12', '--tutte'], NOW),
-    { ok: true, dati: { da: '2026-10-28', a: '2026-11-04T08:00Z', cursore: 'ab12', limite: 200 }, tutte: true, cache: false, rifiuti: false, json: false });
+    { ok: true, dati: { da: '2026-10-28', a: '2026-11-04T08:00Z', cursore: 'ab12', limite: 200 }, tutte: true, cache: false, rifiuti: false, sessioni: false, json: false });
 });
 
 test('le richieste storte si fermano prima del server, col perché', async (t) => {
@@ -195,6 +196,87 @@ test('rapporti --cache: i dollari scritti dal rapporto vincono sulla stima al pr
   assert.doesNotMatch(M.righeCache(M.contoCache([{ report: { cache, tokens: {} } }])).join('\n'), /senza i dollari/);
 });
 
+// #2869: sotto ogni ruolo, cosa riempie il contesto e cosa ha preceduto i rewarm, sommati sui rapporti che li portano.
+test('rapporti --cache somma per ruolo i token dei risultati per strumento e i rewarm per causa, e li stampa sotto la riga del ruolo', () => {
+  const report = (perStrumento, perCausa) => ({
+    role: 'resolver', models: ['claude-opus-5-5'], costUsd: 50, turns: 300, rewarmTurns: 3, rewarmTokens: 300000, tokens: { cacheWrite: 2000000 },
+    contesto: { tokPerCar: 0.5, misurata: true, tok: 0, perStrumento, bash: [], risultati: [] },
+    rewarm: { perCausa, voci: [] },
+  });
+  const c = M.contoCache([
+    { ruolo: 'resolver', report: report({ Bash: { n: 10, tok: 300000 }, Read: { n: 4, tok: 100000 } }, { Agent: { turni: 2, tok: 200000, usd: 1, s: 900, scaduti: 2, scadutiUsd: 1 } }) },
+    { ruolo: 'resolver', report: report({ Bash: { n: 5, tok: 100000 } }, { Agent: { turni: 1, tok: 100000, usd: 0.5, s: 30, scaduti: 0, scadutiUsd: 0 }, Bash: { turni: 1, tok: 50000, usd: 2, s: 400, scaduti: 1, scadutiUsd: 2 } }) },
+    // Un rapporto nato prima dei due campi conta nel resto, non qui.
+    { ruolo: 'resolver', report: { role: 'resolver', costUsd: 5, turns: 10, tokens: { cacheWrite: 1 } } },
+    { ruolo: 'verifier', report: { role: 'verifier', costUsd: 1, turns: 5, tokens: { cacheWrite: 1 } } },
+  ]);
+  const r = c.perRuolo.find((g) => g.ruolo === 'resolver');
+  assert.equal(r.biglietti, 3);
+  assert.equal(r.conContesto, 2);
+  assert.deepEqual(r.contesto, { Bash: { n: 15, tok: 400000 }, Read: { n: 4, tok: 100000 } });
+  assert.equal(r.conCause, 2);
+  assert.deepEqual(r.cause, {
+    Agent: { turni: 3, tok: 300000, usd: 1.5, s: 930, scaduti: 2, scadutiUsd: 1 },
+    Bash: { turni: 1, tok: 50000, usd: 2, s: 400, scaduti: 1, scadutiUsd: 2 },
+  });
+  assert.deepEqual(c.totale.cause, r.cause);
+  const testo = M.righeCache(c).join('\n');
+  assert.match(testo, /\n {2}resolver: 3 biglietti[^\n]*\n {4}contesto, token dei risultati \(2 rapporti\): 0\.50 M tok · Bash 0\.40 M tok \(80\.0 %, 15 risultati\), Read 0\.10 M tok \(20\.0 %, 4 risultati\)\n {4}rewarm per causa \(2 rapporti\): Bash 1 = 2\.00 \$ \(attesa media 400 s, 1 oltre 300 s = 2\.00 \$\), Agent 3 = 1\.50 \$ \(attesa media 310 s, 2 oltre 300 s = 1\.00 \$\)\n {4}rewarm dopo un'attesa oltre 270 s, per comando \(2 rapporti, voci elencate\): nessuno\n {2}verifier/);
+  // Un ruolo senza rapporti nuovi non ha righe di dettaglio; il totale sì.
+  assert.match(testo, /\n {2}verifier: [^\n]*\n {2}TOTALE: [^\n]*\n {4}contesto, token dei risultati \(2 rapporti\)/);
+});
+
+// #2793: quali comandi di prova tengono il ruolo fermo oltre i 4 minuti e mezzo, e quanto costa la riscrittura che segue.
+test('rapporti --cache divide per comando di prova i rewarm dopo un’attesa oltre 270 s, e conta quelle spostate in sottofondo', () => {
+  const voce = (strumento, cosa, s, usd) => ({ strumento, cosa, s, tok: 100000, usd });
+  const report = (voci) => ({ role: 'verifier', costUsd: 30, turns: 100, tokens: { cacheWrite: 1 }, rewarm: { perCausa: {}, voci } });
+  const c = M.contoCache([
+    { ruolo: 'verifier', report: report([
+      voce('Bash', 'npx playwright test tests/verifica/2555 (spostata)', 501, 1.2),
+      voce('Bash', 'npx playwright test tests/verifica/2555', 300, 1),
+      voce('Bash', 'npm run finish:check', 280, 2),
+      // Sotto il tetto non si conta: la cache non era a rischio.
+      voce('Bash', 'npm run test:unit', 200, 3),
+    ]) },
+    { ruolo: 'resolver', report: report([
+      voce('Bash', 'npm run test:unit', 400, 1.5),
+      voce('Bash', 'node "/tmp/filo-strumenti-1/scripts/spec-su-main.mjs" tests/x.spec.mjs', 330, 1),
+      voce('Bash', 'npx playwright test tests/x.spec.mjs --workers 2', 290, 0.5),
+      voce('Agent', 'Lettura del diff', 600, 1),
+      voce('notifica', 'Background command finished', 900, 2),
+      voce('Bash', 'git log', 280, 0.1),
+    ]) },
+  ]);
+  const v = c.perRuolo.find((g) => g.ruolo === 'verifier');
+  assert.equal(v.conVoci, 1);
+  assert.deepEqual(v.oltre, {
+    'prove del giro': { turni: 2, s: 801, usd: 2.2, spostate: 1 },
+    'finish:check': { turni: 1, s: 280, usd: 2, spostate: 0 },
+  });
+  const r = c.perRuolo.find((g) => g.ruolo === 'resolver');
+  assert.deepEqual(Object.keys(r.oltre).sort(), ['altro comando', 'notifica', 'sotto-agente', 'spec mirati', 'spec-su-main', 'unit']);
+  assert.equal(c.totale.conVoci, 2);
+  const testo = M.righeCache(c).join('\n');
+  assert.match(testo, /\n {2}verifier: [^\n]*\n {4}rewarm per causa[^\n]*\n {4}rewarm dopo un'attesa oltre 270 s, per comando \(1 rapporti, voci elencate\): prove del giro 2 = 2\.20 \$ \(attesa media 401 s, 1 spostate in sottofondo al timeout\), finish:check 1 = 2\.00 \$ \(attesa media 280 s\)\n/);
+  assert.match(testo, /TOTALE: [^\n]*(\n {4}[^\n]*)*\n {4}rewarm dopo un'attesa oltre 270 s, per comando \(2 rapporti, voci elencate\): prove del giro 2 = 2\.20 \$/);
+});
+
+test('ogni comando di prova che i ruoli nominano ha la sua famiglia nel conto delle attese', () => {
+  const f = (cosa) => M.famigliaAttesa({ strumento: 'Bash', cosa });
+  assert.equal(f('npm run finish:check'), 'finish:check');
+  assert.equal(f('npm run test:importanti'), 'prove importanti');
+  assert.equal(f('npm run test:unit -- tests/unit/x.test.mjs'), 'unit');
+  assert.equal(f('npx playwright test tests/verifica/2793'), 'prove del giro');
+  assert.equal(f('node "/tmp/filo-strumenti-1/scripts/spec-su-main.mjs" tests/a.spec.mjs'), 'spec-su-main');
+  assert.equal(f('node "/tmp/filo-strumenti-1/scripts/prova-test-nuovi.mjs"'), 'prova-test-nuovi');
+  assert.equal(f('node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" deliver status --status done'), 'consegna');
+  assert.equal(f('npm run test:prova -- --compito "x"'), 'test:prova');
+  assert.equal(f('FILO_TEST_SCALE=1.25 npx playwright test tests/a.spec.mjs'), 'spec mirati');
+  assert.equal(f('git status'), 'altro comando');
+  assert.equal(M.famigliaAttesa({ strumento: 'Task' }), 'sotto-agente');
+  assert.equal(M.famigliaAttesa({ strumento: 'compattazione' }), 'compattazione');
+});
+
 // #2188: i rifiuti di Edit si misurano prima e dopo con un comando, dalla nota del rapporto o, per i rapporti nati
 // prima della nota, dagli strumenti falliti del biglietto.
 const NOTA_NUOVA = 'rifiuti di scrittura: non letto 4 (letto prima 1, letto in un\'altra cartella 0, solo dalla shell 2, mai letto 1), modificato dopo la lettura 1 (shell in mezzo 1, senza shell in mezzo 0)';
@@ -251,4 +333,118 @@ test('rapporti --rifiuti legge tutte le pagine e stampa il conto; non va con --c
   const o = JSON.parse(j.out.join('\n'));
   assert.equal(o.totale.nonLettoTot, 6);
   assert.equal(o.totale.modificatoTot, 2);
+});
+
+// #2123: l'insieme delle sessioni, su rapporti finti come li dà il server (una riga per biglietto).
+const BIGLIETTI_SESSIONI = [
+  {
+    ticket: 'a', role: 'resolver', num: '#100', createdAtMs: 1,
+    report: {
+      // Come arriva dal rilascio: la spesa per modello e il contesto iniziale stanno nelle note.
+      role: 'resolver', costUsd: 10, models: ['claude-opus-5-5', 'claude-haiku-5-5'],
+      orchestrator: { costUsd: 1 },
+      tools: { errors: 3 },
+      notes: [
+        'spesa per modello: claude-opus-5-5 8.0000 $ in 30 turni; claude-haiku-5-5 2.0000 $ in 20 turni',
+        'contesto iniziale: prima richiesta 40000, dopo il ruolo 60000',
+        'orchestratore: spesa per modello: claude-opus-5-5 1.0000 $ in 3 turni',
+      ],
+    },
+    strumentiFalliti: [
+      { nome: 'Bash: npm run test:unit', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/1/package.json' },
+      { nome: 'Edit', errore: 'File has not been read yet. Read it first before writing to it.' },
+      { nome: 'Bash: npm ci', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/2/package.json' },
+    ],
+    attese: [{ cosa: 'Bash: npm run finish:check', secondi: 2463 }, { cosa: 'API: attesa dichiarata dal fornitore', secondi: 5000 }],
+  },
+  {
+    ticket: 'b', role: 'verifier', num: '#101', createdAtMs: 2,
+    report: { costUsd: 4, models: ['claude-sonnet-5'], tools: { errors: 2 }, contestoIniziale: { primo: 30000, ruolo: 0 } },
+    strumentiFalliti: [{ nome: 'Bash: npm ci', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/3/package.json' }],
+    attese: [{ cosa: 'Grep', secondi: 45 }],
+  },
+  // Un server che conservasse i due campi: valgono come le note.
+  { ticket: 'c', role: 'resolver', num: '#102', createdAtMs: 3,
+    report: { costUsd: 3, models: ['claude-opus-5-5'], perModello: { 'claude-opus-5-5': { usd: 3, turni: 9 } }, contestoIniziale: { primo: 50000, ruolo: 80000 } } },
+  // Nato prima del campo, con più modelli: la sua spesa non si divide, e si dice quanta è.
+  { ticket: 'd', role: 'resolver', num: '#103', createdAtMs: 4, report: { costUsd: 2, models: ['claude-opus-5-5', 'claude-haiku-5-5'], contestoIniziale: { primo: 42000, ruolo: 62000 } } },
+  { ticket: 'e', role: 'resolver', num: '#104', createdAtMs: 5, report: { costUsd: 0, contestoIniziale: { primo: 60000, ruolo: 90000 } } },
+  { ticket: 'f', role: 'verifier', num: '#105', createdAtMs: 6, nonFidato: true },
+];
+
+test('rapporti --sessioni: spesa per modello dalle note o dai campi, falliti per causa e strumento, le più lente, contesto iniziale per ruolo', () => {
+  const c = M.contoSessioni(BIGLIETTI_SESSIONI);
+  assert.equal(c.biglietti, 6);
+  assert.equal(c.conRapporto, 5);
+  assert.equal(c.nonFidati, 1);
+  assert.equal(c.usd, 20);
+  assert.deepEqual(c.perModello, [
+    { modello: 'claude-opus-5-5', usd: 12, biglietti: 2 },
+    { modello: 'claude-sonnet-5', usd: 4, biglietti: 1 },
+    { modello: 'claude-haiku-5-5', usd: 2, biglietti: 1 },
+  ]);
+  assert.deepEqual(c.senzaDettaglio, { usd: 2, parti: 1 });
+  // Lo stesso errore da cartelle diverse e strumenti diversi è una causa sola.
+  assert.deepEqual(c.falliti.perCausa.map((x) => [x.strumento, x.causa, x.n, x.biglietti, x.ruoli]), [
+    ['Bash', 'npm ERR! code ENOENT at …', 3, 2, ['resolver', 'verifier']],
+    ['Edit', 'File has not been read yet. Read it first before writing to it.', 1, 1, ['resolver']],
+  ]);
+  assert.deepEqual(c.falliti.perStrumento.map((x) => [x.strumento, x.n]), [['Bash', 3], ['Edit', 1]]);
+  assert.deepEqual([c.falliti.elencati, c.falliti.dichiarati, c.falliti.biglietti], [4, 5, 2]);
+  // L'attesa del fornitore non è una chiamata.
+  assert.deepEqual(c.lente.map((x) => [x.secondi, x.ruolo, x.num, x.cosa]), [[2463, 'resolver', '#100', 'Bash: npm run finish:check'], [45, 'verifier', '#101', 'Grep']]);
+  assert.equal(c.attese, 3);
+  assert.deepEqual(c.contestoIniziale, [
+    { ruolo: 'resolver', primo: { n: 4, media: 48000, primaMeta: 45000, secondaMeta: 51000 }, conIlRuolo: { n: 4, media: 73000, primaMeta: 70000, secondaMeta: 76000 } },
+    { ruolo: 'verifier', primo: { n: 1, media: 30000 }, conIlRuolo: null },
+  ]);
+
+  const testo = M.righeSessioni(c, { da: '2026-10-28', a: '2026-11-04' }).join('\n');
+  assert.match(testo, /^Sessioni dal 2026-10-28 al 2026-11-04: 6 biglietti \(5 col rapporto, 1 non fidati: solo numeri/);
+  assert.match(testo, /\nSpesa per modello, 20\.00 \$ in tutto:\n {2}claude-opus-5-5 \(Opus 5\.5\): 12\.00 \$ \(60\.0 %\) in 2 biglietti\n {2}claude-sonnet-5 \(Sonnet 5\): 4\.00 \$/);
+  assert.match(testo, /\n {2}senza la divisione per modello[^\n]*: 2\.00 \$ \(10\.0 %\) in 1 parti/);
+  assert.match(testo, /\nChiamate fallite per causa, 4 in 2 biglietti; i rapporti ne dichiarano 5[^\n]*\n {2}Bash · npm ERR! code ENOENT at …: 3 \(75\.0 %\) in 2 biglietti \(resolver, verifier\)/);
+  assert.match(testo, /\n {2}41 min 3 s · resolver #100 · Bash: npm run finish:check\n {2}45 s · verifier #101 · Grep/);
+  assert.match(testo, /\n {2}resolver: prima richiesta 48\.0k su 4 \(45\.0k → 51\.0k\) · dopo le istruzioni del ruolo 73\.0k su 4 \(70\.0k → 76\.0k\)/);
+  assert.match(testo, /\n {2}verifier: prima richiesta 30\.0k su 1 · dopo le istruzioni del ruolo -/);
+});
+
+test('rapporti --sessioni senza niente da contare dice «nessuna» in ogni voce, e oltre dieci cause conta le altre', () => {
+  const vuoto = M.righeSessioni(M.contoSessioni([]));
+  assert.equal(vuoto.filter((r) => /^ {2}nessun/.test(r)).length, 5, vuoto.join('\n'));
+  const tante = Array.from({ length: 12 }, (_, i) => ({ ticket: `t${i}`, role: 'resolver', strumentiFalliti: [{ nome: `Strumento${String.fromCharCode(65 + i)}`, errore: 'rotto' }] }));
+  const testo = M.righeSessioni(M.contoSessioni(tante)).join('\n');
+  assert.match(testo, /\n {2}e altre 2 cause: --json per l'elenco intero/);
+  assert.match(testo, /\n {2}e altre 2 voci: --json per l'elenco intero/);
+});
+
+test('la causa di un errore lascia fuori percorsi, testi fra virgolette e numeri, e tiene le parole', () => {
+  assert.equal(M.causaErrore('Exit code 1  ENOENT: no such file, open \'/tmp/a b/x.json\''), 'Exit code N ENOENT: no such file, open \'…\'');
+  assert.equal(M.causaErrore('Command timed out after 270000ms'), 'Command timed out after Nms');
+  assert.equal(M.causaErrore('fatal: couldn\'t find remote ref worker/abc-20261206T0954'), 'fatal: couldn\'t find remote ref worker…');
+  assert.equal(M.causaErrore('x'.repeat(300)).length, 100);
+});
+
+test('rapporti --sessioni legge tutte le pagine della finestra; non va con --somma, --cache o un cursore; --json dà i numeri', async (t) => {
+  assert.equal(M.richiestaRapporti(['rapporti', '--giorni', '7', '--sessioni'], NOW).tutte, true);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--sessioni', '--cache']), /un conto per volta/);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--sessioni', '--somma']), /--sessioni le legge tutte/);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--sessioni', '--cursore', 'x']), /--sessioni legge la finestra intera/);
+  const finestra = { da: '2026-10-28T12:00:00.000Z', a: '2026-11-04T12:00:00.000Z' };
+  const pagine = {
+    '': { ok: true, finestra, rapporti: BIGLIETTI_SESSIONI.slice(0, 3), cursore: 'p2' },
+    p2: { ok: true, finestra, rapporti: BIGLIETTI_SESSIONI.slice(3), cursore: null },
+  };
+  const s = serverFinto(t, { rapporti: (b) => [200, pagine[b.dati.cursore || '']] });
+  assert.equal(await M.main(['rapporti', '--giorni', '7', '--sessioni'], CHIAVE), 0);
+  assert.equal(s.corpi.length, 2);
+  assert.equal(s.corpi[0].dati.somma, undefined);
+  assert.match(s.out.join('\n'), /^Sessioni dal 2026-10-28T12:00:00\.000Z al 2026-11-04T12:00:00\.000Z: 6 biglietti/);
+  const j = serverFinto(t, { rapporti: (b) => [200, pagine[b.dati.cursore || '']] });
+  assert.equal(await M.main(['rapporti', '--giorni', '7', '--sessioni', '--json'], CHIAVE), 0);
+  const o = JSON.parse(j.out.join('\n'));
+  assert.deepEqual(o.finestra, finestra);
+  assert.equal(o.perModello[0].modello, 'claude-opus-5-5');
+  assert.equal(o.falliti.perCausa[0].n, 3);
+  assert.equal(o.lente.length, 2);
 });

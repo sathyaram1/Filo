@@ -10,11 +10,14 @@ import { espandiInclusioni } from './lib/role-text.mjs';
 import './lib/freno-letture.mjs';
 import '../src/shared/schede.js';
 import { RIFIUTI_DEFINITIVI } from './lib/feedback-cloud.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
 
 const SS = globalThis.SN_SCHEDE;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const CARTELLA_PREDEFINITA = resolve(ROOT, '..', 'filo-schede');
+const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Dalla copia fissata degli strumenti è il clone, non la copia (#2841): lì partono gli agenti, ed è la radice del loro testo.
+const ROOT = repoDelLavoro();
+export const CARTELLA_PREDEFINITA = resolve(QUI, '..', 'filo-schede');
 export const INDICE = 'indice.json';
 // I non fidati aperti, fuori dall'indice, con la loro perizia: li scrive elenca, li leggono rami e incroci (#2337.3).
 export const NON_FIDATI = 'non-fidati.json';
@@ -502,16 +505,17 @@ function diMandate(r) {
   console.log(`Schede della cartella che il feedback non aveva: ${r.mandate} salvate adesso${restano}${rifiutate}.`);
 }
 
-async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dryRun }) {
+// `lancio` sostituisce i pezzi di orchestratore-locale solo nelle prove: dove parte l'agente lo tiene tests/unit/schedeRadice.test.mjs.
+export async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dryRun }, lancio = null) {
   if (!voci.length) { console.log('Niente da fare.'); return 0; }
   if (dryRun) { console.log(`(prova a vuoto) ${voci.length} agenti ${modello}, ${paralleli} alla volta: ${voci.map((v) => `#${v.num}`).join(', ')}`); return 0; }
-  const { trovaClaude, argomentiClaude, leggiUscitaClaude, envFiglio, accessoDaStatus, SENZA_ACCESSO, esegui } = await import('./orchestratore-locale.mjs');
+  const { trovaClaude, argomentiClaude, leggiUscitaClaude, envFiglio, accessoDaStatus, SENZA_ACCESSO, esegui } = lancio || await import('./orchestratore-locale.mjs');
   const bin = trovaClaude();
   if (!bin) { console.error('Non trovo Claude Code da riga di comando (FILO_CLAUDE_BIN, o `claude` nel PATH). Non ho lanciato niente.'); return 3; }
   const env = envFiglio(process.env, { cwd: ROOT });
   const auth = await esegui(bin, ['auth', 'status'], { env, timeoutMs: 60_000 });
   if (!accessoDaStatus(auth.stdout)) { console.error(SENZA_ACCESSO); return 3; }
-  const dirRuoli = join(ROOT, 'routines', 'roles');
+  const dirRuoli = join(QUI, 'routines', 'roles');
   const ruolo = espandiInclusioni(readFileSync(join(dirRuoli, 'scheda.md'), 'utf8'), dirRuoli);
   let costo = 0;
   let falliti = 0;

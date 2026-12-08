@@ -118,24 +118,51 @@ describe('quali spec lanciare', () => {
       assert.deepEqual(specsForChangedFiles(['src/shared/constructor.js', 'src/shared/toString.js'], conAutonomia), []);
     });
 
-    // #600.2: il punto del main che chiede se un'azione parte non portava nessuna prova nell'app. Un file nuovo che
-    // prende la stessa decisione fa rosso qui finché non entra nella mappa.
-    test('chi decide se un’azione parte, chiede o è rifiutata porta le prove dell’autonomia, sui file veri', () => {
+    // #600.2, #600.3 e #600.4: chi decide se un'azione parte, chiede o è rifiutata (livelli, classificatore dei
+    // comandi, freno sui collegamenti), e chi applica quella decisione, non portava nessuna prova nell'app. Un file
+    // nuovo che la prende o la applica fa rosso qui finché non entra nella mappa; uno che ne prende più d'una porta
+    // l'unione dei gruppi, quindi si controlla che il gruppo ci sia, non che sia l'unico.
+    const sorgenti = (dir) => readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
+      d.isDirectory() ? sorgenti(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []);
+    const chiDecideLancia = (prove, sicuri, decide) => {
       const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
-      const sorgenti = (dir) => readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
-        d.isDirectory() ? sorgenti(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []);
-      const decidono = sorgenti('src').filter((f) => {
-        const s = readFileSync(resolve(ROOT, f), 'utf8');
-        return f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s);
-      });
-      assert.ok(decidono.includes('src/main/services/autonomiaFonti.js'), decidono.join(','));
-      for (const f of new Set([...decidono, ...PROVE_DI_CHI_DECIDE.keys()])) {
+      const decidono = sorgenti('src').filter((f) => decide(f, readFileSync(resolve(ROOT, f), 'utf8')));
+      for (const s of sicuri) assert.ok(decidono.includes(s), `${s} non riconosciuto fra: ${decidono.join(',')}`);
+      const mappati = [...PROVE_DI_CHI_DECIDE].filter(([, p]) => prove.every((x) => p.includes(x))).map(([f]) => f);
+      for (const f of new Set([...decidono, ...mappati])) {
         assert.ok(existsSync(resolve(ROOT, f)), `${f} non c’è più: la mappa punta a un file che non esiste`);
+        const gruppi = PROVE_DI_CHI_DECIDE.get(f) || [];
+        for (const p of prove) assert.ok(gruppi.includes(p), `${f} manca nella mappa con ${p}`);
         const out = specsForChangedFiles([f], veri);
-        assert.ok(out.includes('tests/autonomia') && out.includes('tests/filo-action-levels'), `${f} → ${out.join(',')}`);
-        assert.deepEqual(out.filter((s) => s.startsWith('tests/filo-')), ['tests/filo-action-levels'],
-          'il nome esatto, non la famiglia filo-*');
+        for (const p of gruppi) assert.ok(out.includes(`tests/${p}`), `${f} → ${out.join(',')}: manca ${p}`);
+        // Un gemello fuori mappa dà quello che il file porta per nome: la mappa aggiunge solo nomi esatti.
+        const perNome = new Set(specsForChangedFiles([f.replace(/\.js$/, '.cjs')], veri));
+        assert.deepEqual(out.filter((s) => !perNome.has(s)).sort(),
+          gruppi.map((p) => `tests/${p}`).filter((s) => !perNome.has(s)).sort(), 'il nome esatto, non la famiglia filo-*');
       }
+    };
+
+    test('chi decide se un’azione parte, chiede o è rifiutata porta le prove dell’autonomia, sui file veri', () => {
+      chiDecideLancia(['autonomia', 'filo-action-levels'], ['src/main/services/autonomiaFonti.js'],
+        (f, s) => f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s));
+    });
+
+    // Il livello di un comando lo calcola il classificatore, ma lo applicano anche il registro dei costi e il punto che
+    // giudica un comando scritto a mano nella home.
+    test('chi decide il livello di un comando del terminale porta le prove del terminale, sui file veri', () => {
+      chiDecideLancia(['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'],
+        ['src/shared/cmdSovrascritture.js', 'src/shared/actionLevels.js', 'src/main/services/autonomiaFonti.js'],
+        (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s)
+          || (s.includes('SN_CMD_CLASSIFY') && /\.classify(?:Detail)?\(/.test(s)));
+    });
+
+    // Il verdetto lo calcola urlExfil; lo applicano la porta che chiude a guasto e chiede l'OK al clic, e chi la chiama
+    // prima di lasciar uscire qualcosa (cookies.js ha un suo controllaUscita, che non c'entra).
+    test('chi decide il freno sui collegamenti che portano fuori i dati porta le prove dell’esfiltrazione, sui file veri', () => {
+      chiDecideLancia(['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'],
+        ['src/main/services/porteUscita.js', 'src/main/services/verdettiUscite.js', 'src/main/services/handlers.js'],
+        (f, s) => /global\.SN_URL_EXFIL\s*=|\.valutaUscita\(|\bfunction chiudiAGuasto\(|require\('\.\/verdettiUscite'\)/.test(s)
+          || (/\bcontrollaUscita\(/.test(s) && /contaUscite\(|require\('\.\/porteUscita'\)/.test(s)));
     });
 
     test('le prove dei giri (tests/verifica) non entrano per prefisso, e con l’elenco non si inventano nomi', () => {

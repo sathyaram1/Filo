@@ -148,6 +148,8 @@ che nessuno ha chiesto, non si fa — lo scrivi nel report e diventerà un
 feedback suo. È ciò che una correzione aggiunge a generare i rilievi del giro
 dopo, e un difetto in un'aggiunta è tuo.
 
+<!-- includi: _consegna-con-prova.md -->
+
 Quando il lavoro è quasi chiuso lancia `npm run finish:check`, in sottofondo:
 un rosso lì ti tornerebbe indietro come rilievo grave. Il suo esito lo leggi
 prima di consegnare, e il rilascio aspetta che sia finito.
@@ -166,11 +168,13 @@ il rilievo che riproduce.
 
 ## Consegna
 
-I tre testi (report, frase, changelog) li scrivi tu.
+I tre testi (report, frase, changelog) li scrivi tu, e la consegna con la prova
+accanto (qui sopra) la passi con `--consegna`; non serve solo a una domanda che
+ferma il lavoro.
 
 ```bash
 node scripts/routine-channel.mjs deliver status --status revision_capability \
-  --notes "[il tuo report]" --frase "[la frase]" [--domanda <file.json>] [--prova <cartella della prova>]
+  --notes "[il tuo report]" --frase "[la frase]" --consegna <file.json> [--domanda <file.json>] [--prova <cartella della prova>]
 ```
 
 Infine rilascia il biglietto:

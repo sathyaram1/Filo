@@ -85,6 +85,8 @@
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
     }
     .sc-attesa { color: var(--sn-muted); }
+    .sc-misura { grid-column: 2; flex-direction: column; align-items: start; visibility: hidden; pointer-events: none; min-height: 0; height: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }
+    .sc-misura > span { display: inline-flex; align-items: center; gap: 4px; }
     .sc-ripristina {
       background: transparent;
       border: none;
@@ -401,7 +403,7 @@
 
     <section id="sec-terminal">
       <h2>Modalità terminale</h2>
-      <p class="sn-muted">Filo usa il terminale del computer per le richieste che lo vogliono, come «quanto spazio ho sul disco?». Quello che legge parte subito. Per il resto vale il livello di autonomia che hai scelto: con Normale, prima di cancellare o di lanciare un comando che non riconosce ti chiede un OK, e la parola «conferma» se nella conversazione ha letto cose scritte da altri. Nella home, un messaggio che inizia con <code>/</code> seguito da un programma del computer va alla shell con le stesse regole; il resto è un messaggio per Filo. Un comando incollato o trascinato conta come scritto da altri: per cancellare ti chiede la parola «conferma».</p>
+      <p class="sn-muted">Filo usa il terminale del computer per le richieste che lo vogliono, come «quanto spazio ho sul disco?». Quello che legge parte subito. Per il resto vale il livello di autonomia che hai scelto: con Normale, prima di cambiare qualcosa o di lanciare un comando che non riconosce ti chiede un OK, e la parola «conferma» se nella conversazione ha letto cose scritte da altri. Un comando che cancella senza passare dal cestino vuole sempre la parola «conferma». Nella home, un messaggio che inizia con <code>/</code> seguito da un programma del computer va alla shell con lo stesso livello; il resto è un messaggio per Filo. Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente, incollato o trascinato conta come scritto da altri.</p>
       <div class="sn-toggle-row">
         <label>
           <input type="checkbox" id="terminalEnabled" />
@@ -420,7 +422,7 @@
 
     <section id="sec-schermo">
       <h2>Guardare lo schermo</h2>
-      <p class="sn-muted">Chiedi in chat «cosa mi sta chiedendo questa finestra?» o «leggimi l'errore di Word». Filo cattura quella finestra, la fa leggere a un modello che vede le immagini e ti risponde. La prima volta che guarda una finestra di un'altra app ti chiede l'OK. Non clicca, non scrive e non salva l'immagine.</p>
+      <p class="sn-muted">Chiedi in chat «cosa mi sta chiedendo questa finestra?» o «leggimi l'errore di Word». Filo cattura quella finestra, la fa leggere a un modello che vede le immagini e ti risponde. La prima volta che guarda una finestra di un'altra app ti chiede l'OK. Da spento guarda solo le pagine di Filo, tranne quelle delicate come banca e posta. Non clicca, non scrive e non salva l'immagine.</p>
       <div class="sn-toggle-row">
         <label>
           <input type="checkbox" id="schermoGuarda" />
@@ -669,8 +671,17 @@
 
       <section id="sec-zoom-pagina">
         <h2>Zoom della pagina</h2>
-        <label for="zoomRiquadroDurata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da 500 a 10.000)</label>
-        <input type="number" id="zoomRiquadroDurata" min="500" max="10000" step="500" style="width:120px;" />
+        <label for="zoomRiquadroDurata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi)</label>
+        <input type="number" id="zoomRiquadroDurata" step="500" style="width:120px;" />
+      </section>
+
+      <!-- #2876 — i freni della scheda osservata. -->
+      <section id="sec-osserva">
+        <h2>Scheda osservata</h2>
+        <label for="osservaAttesa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto silenzio aspettare dopo l'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi)</label>
+        <input type="number" id="osservaAttesa" step="100" style="width:120px;" />
+        <label for="osservaTurniOra" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanti turni in un'ora al massimo: oltre, Filo smette di osservare e te lo dice (ogni turno è una risposta della chat)</label>
+        <input type="number" id="osservaTurniOra" step="1" style="width:120px;" />
       </section>
 
       <!-- #2372 — i tempi della home: il doppio tocco di una lettera e la ricerca nel filo nella colonna destra. -->

@@ -72,7 +72,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   prepareBranch, newWorkBranch, tentativiPrecedenti, ramoLegatoDaRiprendere, allineaAMain, withCheckpoint,
@@ -86,7 +86,7 @@ import { fileRiscritti, fusionePropria, fusioniCheCitano, numeroFeedback } from 
 import {
   baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto,
   proveScritteDa, puliziaDelPass, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto, testoPuliziaFuoriNumero,
-  proveRiparateNelGiro, testoRiparatePerChiVerifica,
+  proveRiparateNelGiro, testoRiparatePerChiVerifica, proveAltruiDelRamo, testoProveAltrui,
 } from './lib/prove-tolte.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { avvisoForzatura, installa as installaCecita } from './lib/orchestratore-cieco.mjs';
@@ -98,7 +98,7 @@ import {
   leggiBigliettoAMano, leggiMarcatoreBiglietto, bigliettoFinito, annotaTetto,
 } from './lib/routine-ticket.mjs';
 import { startBeat, stopBeat } from './lib/routine-beat.mjs';
-import { TOOLS_ROOT, pinTools, pinnedRepoRoot, pinnedOrigin, absolutizeRecipe, absolutizeOutput } from './lib/tools-pin.mjs';
+import { TOOLS_ROOT, pinTools, repoDelLavoro, pinnedOrigin, absolutizeRecipe, absolutizeOutput } from './lib/tools-pin.mjs';
 import { strumentiIndietro } from './lib/strumenti-vecchi.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './lib/dirty-tree.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lib/lockfile-del-commit.mjs';
@@ -114,7 +114,6 @@ import { sessioneCloud } from './lib/sessione-cloud.mjs';
 import { letturaMancante, ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lib/lettura-diff.mjs';
 import { leggiRispostaCritica, scriviRispostaCritica } from './lib/risposta-critica.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 // DUE radici, e tenerle separate è il punto (lib/tools-pin.mjs):
 //   ROOT       il PROGETTO, dove si lavora e dove parla git;
 //   TOOLS_ROOT gli STRUMENTI che stanno girando, che in cloud sono una copia
@@ -122,9 +121,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 //              di un feedback, si porta dietro gli strumenti di QUEL ramo.
 // Quando gli strumenti sono una copia fissata, il progetto lo dicono loro: non
 // si chiede a nessuno di ricordarsi di passarlo.
-const ROOT = process.env.FILO_REPO_ROOT
-  ? resolve(process.env.FILO_REPO_ROOT)
-  : (pinnedRepoRoot() || resolve(__dirname, '..'));
+const ROOT = repoDelLavoro();
 // Lo stato locale e' solo un ripiego: quello vero vive sul server. Sta fra i
 const STATE_DIR = stateDir(ROOT);
 // Le ricette dei ruoli seguono gli STRUMENTI, non il progetto: su un ramo
@@ -438,6 +435,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--ferma': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La cartella della prova da utente, allegata al report (#2539).
   '--prova': { tipo: 'cartella', comandi: ['--record-fixed'] },
+  // La consegna con la prova accanto (#2505) di chi riprende un primo lavoro fermo su una domanda.
+  '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
@@ -499,10 +498,11 @@ export function leggiOpzioniRegistrazione(list) {
  * Il payload della consegna «corretto», con la domanda se c'è. `sha`: la punta della cartella, che il registro del
  * ramo confronta con quella che troverà dopo (#1148; senza, il server segna il buco). PURA.
  */
-export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova } = {}) {
+export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova, consegna } = {}) {
   const p = { report: String(report || ''), userNote: String(frase || ''), branch: String(branch || '') };
   if (domanda && typeof domanda === 'object') p.domanda = domanda;
   if (prova && typeof prova === 'object') p.prova = prova;
+  if (consegna && typeof consegna === 'object') p.consegna = consegna;
   if (ferma === true) p.stop = true;
   if (/^[0-9a-f]{40}$/.test(String(sha || ''))) p.sha = String(sha);
   if (motivo && typeof motivo === 'object' && motivo.tipo) p.motivo = motivo;
@@ -620,15 +620,19 @@ function puntaDellaCartella() {
   }
 }
 
-// Scaricato adesso: una copia vecchia potrebbe essere la base del commit verificato, e la consegna passerebbe senza rebase.
-// '' se non si scarica: la consegna allora chiede l'ultimo main, come prima di #2236.
-export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH) {
+// Il valore è quello che il server ha letto all'apertura e controlla alla consegna (`dalServer`, #2953.1): uno solo.
+// main si scarica comunque, perché il controllo prima di spedire trovi quel commit. Senza il campo (server vecchio)
+// vale main scaricato adesso; '' se non si scarica: la consegna allora chiede l'ultimo main, come prima di #2236.
+export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH, dalServer = undefined) {
+  let scaricato = '';
   try {
     execFileSync('git', ['fetch', '--quiet', 'origin', refspecMain(main)], { cwd: root, stdio: 'ignore', timeout: 120000 });
-    return execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${main}^{commit}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().toLowerCase();
+    scaricato = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${main}^{commit}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().toLowerCase();
   } catch (_) {
-    return '';
+    scaricato = '';
   }
+  if (typeof dalServer === 'string') return /^[0-9a-f]{40}$/i.test(dalServer) ? dalServer.toLowerCase() : '';
+  return scaricato;
 }
 
 /** Il ramo non porta niente rispetto alla sua base con main (#1363): false anche se git non risponde. */
@@ -743,8 +747,11 @@ const ROLE_FILE = {
   perizia: 'perizia.md',
 };
 // Un halt che non è un guasto ha il suo testo: un `--guasto` qualunque fermerebbe il lavoro per niente, fino allo sblocco del manutentore (#1796).
+// Il ramo sparito con la fermata registrata (#2960): il lavoro aspetta l'owner, e un guasto lo fermerebbe anche dopo la sua risposta.
+export const HALT_RAMO_PERSO = 'ramo_perso';
 const HALT_KIND_FILE = {
   strumenti_vecchi: 'halt-strumenti-vecchi.md',
+  [HALT_RAMO_PERSO]: 'halt-ramo-perso.md',
 };
 // Il correttore ha due casi (payload.case), e la ripresa dopo la risposta
 // dell'owner non è un rebase: un caso sconosciuto vale il riallineamento.
@@ -1526,6 +1533,47 @@ export function esitoDelPassaggio(r, stato) {
   return `→ ${stato} NON registrato (${(r && motivoRifiuto(r)) || 'nessuna risposta'})`;
 }
 
+/**
+ * La fermata di un lavoro il cui ramo non c'è più (`positionOnBranch` permanent): `design` col motivo `branch` e la
+ * domanda per l'owner, che il server vuole da chi si ferma (#1790). La fermata slega il ramo sparito, così «riprendi»
+ * riparte da capo come primo lavoro (#2960). PURA.
+ */
+export function fermataRamoSparito(bucket, messaggio) {
+  const id = String((bucket && bucket.id) || '');
+  const ramo = String((bucket && bucket.branch) || '');
+  return {
+    status: 'design', reason: 'branch',
+    notes: "La lavorazione automatica non può proseguire: il lavoro già fatto su questa modifica non si trova più, quindi non c'è niente da cui ripartire.",
+    domanda: {
+      titolo: 'Il lavoro già fatto non si trova più',
+      priorita: 'importante',
+      contesto: 'Il lavoro su questa richiesta era stato salvato, ma adesso non si trova più: la lavorazione automatica non ha niente da cui ripartire.',
+      problema: 'Si può rifare il lavoro da capo, oppure lasciar perdere la richiesta. Scegli quale strada prendere.',
+      opzioni: [
+        { testo: 'Rifarlo da capo', pro: 'La richiesta arriva comunque agli utenti.', contro: 'Si paga di nuovo il lavoro già fatto una volta.', azione: { tipo: 'riprendi', feedbackId: id } },
+        { testo: 'Archiviarlo', pro: 'Non costa altro lavoro.', contro: 'La richiesta non arriva agli utenti; si può ripristinare dagli archiviati.', azione: { tipo: 'archivia', feedbackId: id } },
+      ],
+      consiglio: { opzione: 0, perche: 'La richiesta era già stata giudicata da fare: rifarla costa un primo lavoro e la porta agli utenti.' },
+      collegamenti: [{ tipo: 'feedback', id }],
+      notePerAgenti: `dispatch non trova il ramo ${ramo || '(nessuno)'}: ${String(messaggio || '').slice(0, 600)}. `
+        + 'Un ramo mai spinto lo slega da sé il server alla presa del lavoro (#2960); qui arriva un ramo sparito dopo delle spinte, '
+        + 'o uno che il server non ha potuto controllare. Alla fermata il server toglie il ramo dal feedback e lo tiene in ramoSlegato: '
+        + 'con «riprendi» il lavoro riparte da main come primo lavoro, che dice la ripartenza persa (#2516).',
+    },
+  };
+}
+
+/**
+ * Il halt dopo la fermata del ramo sparito: registrata non è un guasto (il lavoro aspetta l'owner); non registrata lo è,
+ * e il perché del rifiuto entra nel messaggio del guasto, che arriva al feedback e al manutentore (#2960). PURA.
+ */
+export function haltDelRamoSparito(esito, messaggio) {
+  const riga = `${messaggio} ${esitoDelPassaggio(esito, 'design')}`;
+  return esito && esito.outcome === 'ok'
+    ? { kind: HALT_RAMO_PERSO, message: String(messaggio), riga }
+    : { kind: 'permanent', message: rigaPerGuasto(riga, 480), riga };
+}
+
 /** Una consegna di `--record-*` non registrata per un guasto, con l'istruzione sola dei casi che ce l'hanno. PURA. */
 export function consegnaNonRegistrata(cosa, sent) {
   return { rejected: true, serverDown: true, message: testoGuasto(cosa, sent), sospesa: (sent && sent.sospesa) || '' };
@@ -1917,7 +1965,7 @@ export function fixedReplyText(id, reply, conDomanda = false) {
   if (reply && reply.giro === 'pieno') return `stato ${id}: consegnato; il server chiede la verifica del riallineamento, torna in coda per la verifica`;
   return `stato ${id}: consegnato, torna in coda per la verifica`;
 }
-async function recordFixed(id, report = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '') {
+async function recordFixed(id, report = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '', consegna = null) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // La consegna vale per un commit, come la critica (stessa regola, stessa
@@ -1998,7 +2046,7 @@ async function recordFixed(id, report = '', frase = '', ferma = false, domanda =
   if (prova && !prova.ok) return { rejected: true, formatRejected: true, message: prova.errore };
   const sent = await deliverToChannel('fixed', fixedPayload({
     report, frase, branch: next.branch || '', ferma, sha: puntaDellaCartella(), domanda, motivo, riallineamento: esito.riallineamento,
-    prova: prova && prova.prova,
+    prova: prova && prova.prova, consegna,
   }));
   if (prova && sent.outcome === 'ok') process.stderr.write(`${pa.testoProvaConsegnata(prova.prova, sent.prova)}\n`);
   if (sent.outcome === 'refused') {
@@ -2303,7 +2351,7 @@ export function usageText() {
     '                         da parte: registra il commit che toglie SOLO le loro prove del giro, dopo aver',
     '                         rilanciato quelle a cui ha tolto un caso o un aiuto (un caso rosso resta rosso);',
     '                         più tardi, per una prova dimenticata, il commit è l\'ultimo e da solo',
-    '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--ticket <b>]',
+    '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--consegna <file.json>] [--ticket <b>]',
     '                         il report non è facoltativo: da qui esce un esito, e l’owner legge questo',
     '  --record-secaudit <id> <pass|fail> --nota <file.md> [--ticket <b>]',
     '                         la nota dice cosa hai controllato e cosa hai trovato;',
@@ -2340,9 +2388,10 @@ export function usageText() {
 // `vivo`: un altro lavora nella cartella, e i suoi marcatori (ruolo compreso) non si toccano (#1480).
 function emitHalt(kind, message, { vivo = false } = {}) {
   const vecchi = kind === 'strumenti_vecchi';
-  process.stderr.write(`[dispatch] ${vivo ? 'LAVORO VIVO' : vecchi ? 'STRUMENTI VECCHI, non è un guasto' : `GUASTO (${kind})`}: ${message}\n`);
+  const perso = kind === HALT_RAMO_PERSO;
+  process.stderr.write(`[dispatch] ${vivo ? 'LAVORO VIVO' : vecchi ? 'STRUMENTI VECCHI, non è un guasto' : perso ? 'RAMO PERSO, il lavoro aspetta l\'owner: non è un guasto' : `GUASTO (${kind})`}: ${message}\n`);
   emit({ role: 'halt', kind, message, ...(vivo ? { lavoroVivo: true } : {}) }, {});
-  return { exit: vivo ? USCITA_LAVORO_VIVO : vecchi ? 2 : 3 };
+  return { exit: vivo ? USCITA_LAVORO_VIVO : vecchi || perso ? 2 : 3 };
 }
 
 /** Il motivo di un errore imprevisto, da ricopiare dentro `--guasto "…"`: una riga, senza virgolette né `$`. PURA. */
@@ -2748,6 +2797,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? conCommitProvato(payload) : {}),
       ...(role === 'fixer' && /^[0-9a-f]{40}$/i.test(String((payload && payload.shaVerificato) || '')) ? { shaVerificato: payload.shaVerificato } : {}),
+      ...(role === 'fixer' && typeof (payload && payload.mainAllaPresa) === 'string' ? { mainAllaPresa: payload.mainAllaPresa } : {}),
       // Il lavoro tocca anche filo-security (busta del server, #1159): le istruzioni del clone si accodano al ruolo.
       ...(payload && payload.lavoroServer && typeof payload.lavoroServer === 'object' ? { lavoroServer: payload.lavoroServer } : {}),
     };
@@ -2789,18 +2839,16 @@ async function finalizeBucket(bucket, fromServer) {
     if (!pos.ok) {
       if (pos.kind === 'permanent') {
         // Riprovare ogni 6h all'infinito è inutile: il feedback esce dal giro
-        // automatico e compare in dashboard, dove l'owner può decidere.
-        const inDesign = await deliverToChannel('status', {
-          status: 'design', reason: 'branch',
-          notes: "La lavorazione automatica non può proseguire: il ramo di lavoro di questa modifica non esiste più, quindi non c'è nulla su cui continuare. Serve una tua decisione (rimetterlo in coda per rifarlo da capo, oppure archiviarlo).",
-        });
+        // automatico con la domanda per l'owner (senza, il server rifiuta la fermata).
+        const inDesign = await deliverToChannel('status', fermataRamoSparito(bucket, pos.message));
         clearState(bucket.id);
-        process.stderr.write(`[dispatch] ${bucket.id}: ${pos.message} ${esitoDelPassaggio(inDesign, 'design')}\n`);
+        const fermo = haltDelRamoSparito(inDesign, pos.message);
+        process.stderr.write(`[dispatch] ${bucket.id}: ${fermo.riga}\n`);
         // Non si ripiega su un altro lavoro: il biglietto vale per QUESTO
         // feedback e per nessun altro, e mettersi a fare altro tenendoselo in
         // mano lascerebbe il semaforo preso su un lavoro che nessuno sta
         // facendo — con il giro che esce dicendo che è andato tutto bene.
-        return emitHalt('permanent', pos.message);
+        return emitHalt(fermo.kind, fermo.message);
       }
       return emitHalt('transient', pos.message, { vivo: !!pos.vivo });
     }
@@ -2900,7 +2948,7 @@ export function emit(bucket, ctx) {
   else {
     writeRole(ROOT, bucket.role, {
       dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
-      main: riallinea ? mainAllaPresa() : '',
+      main: riallinea ? mainAllaPresa(ROOT, MAIN_BRANCH, ctx?.mainAllaPresa) : '',
     });
   }
   tettoNelMarcatore(ROOT, bucket, ctx);
@@ -2917,9 +2965,12 @@ export function emit(bucket, ctx) {
   const server = ctx && ctx.lavoroServer ? testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim() : '';
   const compito = bucket.role === 'compito' ? testoDelCompito(ctx && ctx.compito) : '';
   // Un'istruzione, non un dato del payload: chi verifica deve giudicare il cambio prima di fidarsi del verde (#2838).
-  const riparate = bucket.role === 'verifier' ? testoRiparatePerChiVerifica(proveRiparateNelGiro(bucket.num || ctx?.feedback?.num, ROOT)) : '';
-  const corpo = server || serial || compito || riparate
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate].filter(Boolean).join('\n\n') : base;
+  const numGiro = bucket.num || ctx?.feedback?.num;
+  const riparate = bucket.role === 'verifier' ? testoRiparatePerChiVerifica(proveRiparateNelGiro(numGiro, ROOT)) : '';
+  // La consegna non le rilancia più (#2931): il loro cambio lo giudica chi verifica, dal diff.
+  const altrui = bucket.role === 'verifier' ? testoProveAltrui(proveAltruiDelRamo(numGiro, ROOT), { chi: 'verifica' }) : '';
+  const corpo = server || serial || compito || riparate || altrui
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
@@ -3085,7 +3136,7 @@ if (isMainModule) {
       const ferma = opz['--ferma'] === true;
       const [, id, ...rest] = conBiglietto(argv);
       if (!id) { console.error('Uso: --record-fixed <id> "report" [--motivo "…" (obbligatorio per il correttore)] [--frase "…"] [--domanda <file.json>] [--prova <cartella>]'); process.exit(1); }
-      if (SEMBRA_OPZIONE(id)) { console.error(idCheSembraOpzione(id, '--motivo "…", --frase "…", --domanda <file.json>, --prova <cartella> e --ferma')); process.exit(1); }
+      if (SEMBRA_OPZIONE(id)) { console.error(idCheSembraOpzione(id, '--motivo "…", --frase "…", --domanda <file.json>, --prova <cartella>, --consegna <file.json> e --ferma')); process.exit(1); }
       const senza = fermaSenzaDomanda(ferma, opz['--domanda']);
       if (senza) { console.error(senza); process.exit(1); }
       // La frase è la riga in chiaro per chi ha mandato il feedback; il resto è il report per l'owner,
@@ -3095,7 +3146,7 @@ if (isMainModule) {
       // Un'altra cosa coi trattini davanti finirebbe sepolta nel report cifrato (#565).
       const altra = rest.find((a) => sembraOpzioneNelReport(a));
       if (altra) {
-        console.error(`Argomento non capito: ${altra} — non ho consegnato niente. Qui ci sono solo --motivo "…", --frase "…", --domanda <file.json>, --prova <cartella> e --ferma; il resto è il report, un testo solo fra virgolette.`);
+        console.error(`Argomento non capito: ${altra} — non ho consegnato niente. Qui ci sono solo --motivo "…", --frase "…", --domanda <file.json>, --prova <cartella>, --consegna <file.json> e --ferma; il resto è il report, un testo solo fra virgolette.`);
         process.exit(1);
       }
       // Anche di qui esce un esito — il lavoro torna in coda a un'altra
@@ -3113,7 +3164,14 @@ if (isMainModule) {
       const siFerma = !!(domanda && domanda.blocca !== false);
       const motivo = motivoDellaConsegna(opz['--motivo'], readMarker(ROOT)?.role, { siFerma });
       if (!motivo.ok) { console.error(`${motivo.errore} Non ho consegnato niente.`); process.exit(1); }
-      const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '');
+      let consegna = null;
+      if (opz['--consegna']) {
+        const { leggiConsegna } = await import('./lib/consegna.mjs');
+        const l = leggiConsegna(opz['--consegna'], ROOT);
+        if (l.errore) { console.error(`${l.errore}\nNon ho consegnato niente.`); process.exit(1); }
+        consegna = l.consegna;
+      }
+      const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '', consegna);
       if (s.rejected) esciRespinto(s);
       console.log(fixedReplyText(id, s.reply, ferma || !!domanda));
       process.exit(0);

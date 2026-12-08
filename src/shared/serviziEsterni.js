@@ -239,7 +239,7 @@
       occasione: 'con una categoria di siti bloccata accesa, quando un sito apre da sé un popup, una scheda o un rinvio verso un sito che nessun elenco conosce: una volta per sito, prima di mostrarlo',
       riceve: 'una richiesta della pagina, senza i tuoi cookie, dalla rete della scheda',
       frase: 'chiedendo la pagina al sito senza i tuoi cookie',
-      dove: ['src/main/tabs/tabCategorie.js'], prova: ["credentials: 'omit'"],
+      dove: ['src/main/tabs/tabCategorie.js', 'src/main/services/perContoDellaScheda.js'], prova: ['lanSeLaPaginaCiSta: true', "credenziali = 'omit'"],
     },
     {
       id: 'pagine-lette', nome: 'Le pagine che l’agente legge per risponderti',
@@ -279,13 +279,13 @@
     },
     {
       id: 'icone-dei-siti', nome: 'I siti che Filo ti suggerisce, per la loro icona',
-      base: [], indirizzo: 'il /favicon.ico di un sito che Filo non ha fra le pagine salvate e le schede archiviate, se non lo apri sempre da un altro paese; per una di queste rimasta senza copia, l’icona che la sua pagina dichiarava',
+      base: [], indirizzo: 'il /favicon.ico di un sito che Filo non ha fra le pagine salvate e le schede archiviate, se non lo apri sempre da un altro paese; per una di queste rimasta senza copia, l’icona che la sua pagina dichiarava e il /favicon.ico del sito, e se lì l’icona non c’è la home del sito, per leggere dove la tiene',
       quando: 'funzione',
-      occasione: 'quando la home mostra i siti che Filo ti suggerisce, e in chat i siti che Filo apre per te, se Filo non ne ha già la copia (da una scheda aperta, una pagina salvata o una scheda archiviata); una trovata non si richiede finché Filo resta aperto. Per una pagina salvata o archiviata rimasta senza copia (un link salvato, una scheda chiusa prima che l’icona arrivasse, le voci di prima che Filo ne tenesse la copia) una volta sola: pochi secondi dopo che la salvi o chiudi la scheda, dopo l’avvio per le voci di prima, o quando la home la mostra; mai per una scheda passata da un proxy, né per un sito che hai chiesto di aprire sempre da un altro paese',
+      occasione: 'quando la home mostra i siti che Filo ti suggerisce, e in chat i siti che Filo apre per te, se Filo non ne ha già la copia (da una scheda aperta, una pagina salvata o una scheda archiviata); una trovata non si richiede finché Filo resta aperto. Per una pagina salvata o archiviata rimasta senza copia (un link salvato, una scheda chiusa prima che l’icona arrivasse, le voci di prima che Filo ne tenesse la copia) finché il sito risponde: pochi secondi dopo che la salvi o chiudi la scheda, dopo ogni avvio, o quando la home la mostra. Se il sito dice che l’icona non c’è non la si chiede più; se la richiesta non riesce per un problema momentaneo del sito si riprova dopo dieci minuti, poi sempre più di rado, fino a una volta a settimana; se a mancare è la tua connessione (nemmeno un sito che rispondeva risponde: in quel caso Filo richiede il /favicon.ico di uno fino a tre siti fra le tue pagine che avevano già risposto, fermandosi al primo che risponde) si riprova ogni dieci minuti, se nell’ultimo giorno un sito aveva dato la sua icona; dopo giri in cui nessun sito ha risposto, le icone rimaste in attesa si richiedono quando una scheda riceve di nuovo la sua, e se nessun sito risponde nemmeno allora (poteva essere l’icona della pagina d’accesso di un Wi-Fi) alla scheda seguente, non più di una volta ogni dieci secondi e al massimo dieci volte; mai per una scheda passata da un proxy, né per un sito che hai chiesto di aprire sempre da un altro paese',
       riceve: 'la richiesta dell’icona, senza cookie',
       frase: 'Filo usa quella che ha già scaricato per una scheda aperta',
       dove: ['src/main/services/iconeSiti.js', 'src/main/services/handlers/tabs.js', 'src/main/services/iconeVecchie.js'],
-      via: 'cercaIconaSito', prova: ['/favicon.ico', '.cercaIconaSito(', 'iconaPer(sessione(), [u]'],
+      via: 'cercaIconaSito', prova: ['/favicon.ico', '.cercaIconaSito(', 'iconaPer(ses, lista, { cookie: false', 'await dichiarate(ses, g.pagina)'],
     },
     {
       id: 'foto-profilo-google', nome: 'Google, per la foto del tuo account',

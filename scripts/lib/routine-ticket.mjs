@@ -22,6 +22,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { pinnedRepoRoot } from './tools-pin.mjs';
 
 // Oltre questa età il marcatore non è più credibile: il semaforo lato server
 // dura al massimo otto ore, quindi un biglietto più vecchio è certamente morto
@@ -177,7 +178,8 @@ export function segnaBigliettoFinito(root, ticket, perche, { now = Date.now() } 
  * Il biglietto del giro in corso, o '' se non c'è.
  *
  * Stessa precedenza del marcatore di ruolo: variabile esplicita > marcatore di
- * QUESTA directory > marcatore del checkout principale. L'ultimo passaggio
+ * QUESTA directory (o del clone a cui è fissata, se è la copia degli
+ * strumenti) > marcatore del checkout principale. L'ultimo passaggio
  * serve ai ruoli che lavorano dentro una cartella di lavoro separata, dove
  * `.claude/` è un'altra cartella ma il marcatore l'ha scritto dispatch nel
  * checkout principale.
@@ -189,10 +191,14 @@ export function readTicket(root, { now = Date.now() } = {}) {
   return marker ? marker.ticket : '';
 }
 
-/** Il marcatore fresco: questa directory, poi il checkout principale. null se non c'è. */
+/** Il marcatore fresco: questa directory, il clone di una copia fissata, il checkout principale. null se non c'è. */
 function readFreshMarker(root, now = Date.now()) {
   const here = readMarkerFrom(root);
   if (isFresh(here, now)) return here;
+
+  // Uno strumento lanciato dalla copia fissata passa la radice della copia: il marcatore sta nel clone del lavoro (#2841).
+  const clone = pinnedRepoRoot(root);
+  if (clone && clone !== resolve(root)) return readFreshMarker(clone, now);
 
   try {
     const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],

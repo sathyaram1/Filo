@@ -870,8 +870,8 @@ test('#496 con le due date scelte a mano la scheda scrive la finestra che sta gu
 // Ogni lavorazione che il riquadro «Feedback lavorati» conta deve uscire da
 // una porta sola della sezione sotto: una fetta, i fermati, quelle ancora in
 // mezzo al giro, o una riga che dice perché non si sa. Fino al giro 18 si
-// scartava in silenzio ogni lavorazione su cui il verificatore non era ancora
-// partito, cioè ogni lavoro in mano alla correzione in quel momento: su
+// scartava in silenzio ogni lavorazione su cui la verifica non era ancora
+// partita, cioè ogni lavoro in mano alla correzione in quel momento: su
 // quattrocento segnalazioni sparivano trentasei lavorazioni su quarantotto, e
 // la riga che dichiarava chi restava fuori ne contava sette.
 

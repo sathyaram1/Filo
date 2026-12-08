@@ -55,6 +55,8 @@ async function comeFilo(win, wc, richiesta, scheda = null) {
   const info = {
     tab: scheda, url: scheda ? scheda.url : INDIRIZZO, isShell: false, win,
     isIncognito: !!(win && win._filoIncognito), wc: scheda ? scheda.wc : wc, frame: null,
+    // La voce l'ha scelta l'utente con un clic vero sul menu di Filo: nessun IPC porta questo segno (appuntiDaiSiti.js).
+    dalMenuDiFilo: true,
   };
   const run = () => require('./services/registroCambi').con({ via: 'interfaccia', dove: 'menu' }, () => handleMessage(richiesta, info));
   try {

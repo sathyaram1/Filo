@@ -48,7 +48,10 @@ la cartella.
 - La consegna della correzione (`verify-local.mjs corretto`, `dispatch.mjs --record-fixed`)
   rilancia una volta le prove cancellate o cambiate, com'erano, sul codice nuovo: una ancora
   rossa la respinge (#679, una prova rossa cancellata insieme alla correzione; togliere il
-  solo caso rosso e tenere il file è la stessa porta). Dopo un riallineamento contano solo
+  solo caso rosso e tenere il file è la stessa porta). Il rilancio gira in una copia del ramo,
+  con la cartella del giro com'era al suo percorso di sempre: in una cartella rinominata una
+  prova che cerca il proprio nome (una mappa prova → file) era rossa per costruzione, e chi
+  correggeva doveva tenerla nel giro anche con la porta chiusa (#2753). Dopo un riallineamento contano solo
   le prove che ha toccato il ramo: quelle che main ha cambiato nel frattempo sono di altri
   lavori e non si rilanciano. Le prove dei rilievi messi da parte escono appena la risposta
   alla critica li elenca, in un commit che toglie solo quelle registrato da chi ha scritto la
@@ -79,6 +82,12 @@ la cartella.
   persona: a chi verifica dopo dispatch elenca le prove riparate della cartella, lui guarda il loro
   cambio, e se la prova nuova non riproduce più il rilievo scrive il rilievo; giudicata, toglie la riga
   nel commit della critica.
+- **Le prove dei giri di altri lavori, arrivate da main, non sono una porta del proprio giro**
+  (#2931: in #794.2 il rilievo chiedeva una regola che trovava il titolo di una prova di un altro
+  lavoro, e nessuna strada consegnava). Il ramo che le cambia o le toglie non le rilancia com'erano:
+  la consegna le elenca, e dispatch le elenca a chi verifica, che ne giudica il cambio dal diff.
+  Proprie restano la cartella del giro, quelle dove il ramo ha aggiunto un file e ogni file che main
+  non aveva; senza main tutte (`giroAltrui`).
 - **Un file di supporto della cartella** (un aiuto, una pagina, dei dati) non è una prova, ma
   le prove ne dipendono (#746): quale file carica una prova lo decide Playwright (un import
   senza estensione, una cartella col suo indice, un file nuovo che fa ombra), non il nome

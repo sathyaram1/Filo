@@ -17,9 +17,11 @@ async function servi(app, pagine, { eta = {}, ritardo = 0, partizione = null } =
   await app.evaluate(async ({ session }, { pg, eta, exe, ritardo, partizione }) => {
     globalThis.__sbMeta = [];
     globalThis.__sbEta = [];
+    globalThis.__sbInvii = [];
     const nostri = new Set(Object.keys(pg).map((k) => k.split('/')[0]));
     const risposta = (req) => {
       const u = new URL(req.url);
+      if (req.method === 'POST') globalThis.__sbInvii.push(req.url);
       const html = pg[u.hostname + u.pathname];
       if (typeof html === 'string') return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
       if (html) return new Response(html.corpo, { headers: { 'content-type': 'text/html; charset=utf-8', ...html.intestazioni } });
@@ -352,6 +354,43 @@ test('una pagina aperta da Filo su richiesta: la pagina di ringraziamento non d�
   for (const [url, livello] of await livelliGrazie()) expect(livello, url).toBe('safe');
 });
 
+const idDi = (app, host) => app.evaluate(({ BrowserWindow }, h) => {
+  for (const w of BrowserWindow.getAllWindows()) for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
+    try { if (new URL(t.view.webContents.getURL()).hostname === h) return t.id; } catch (_) {}
+  }
+  return null;
+}, host);
+
+// #814.12 — L'Invio nella barra della home e la riapertura di una scheda chiusa sono gesti dell'utente su Filo: valgono
+// per la pagina che aprono quanto il clic sul sito, come chiederla a parole nella chat.
+test('un indirizzo scritto nella barra della home con Invio, o una scheda chiusa riaperta: la pagina di ringraziamento non dà avvisi', async ({ app, shell, openTab }) => {
+  await servi(app, {
+    'programmi-scritti.it/latest/download': '<p>Grazie</p><script>setTimeout(() => { location.href = "/scritto.exe"; }, 1000);</script>',
+    // La prima visita, senza un gesto, avvisa: è la riapertura quella da provare.
+    'programmi-riaperti.it/grazie': '<p>Grazie</p><script>setTimeout(() => { location.href = "/riaperto-" + (localStorage.getItem("visto") ? "due" : "uno") + ".exe"; localStorage.setItem("visto", "1"); }, 1000);</script>',
+  });
+  // Il controllo che il sito esista risponde sì: qui i nomi finti non si risolvono.
+  await app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('net:resolves'); ipcMain.handle('net:resolves', () => ({ resolves: true })); });
+
+  const casa = await openTab('filo://newtab/');
+  const input = casa.locator('#input');
+  await input.waitFor({ state: 'visible', timeout: 8000 });
+  await input.fill('/programmi-scritti.it/latest/download');
+  await input.press('Enter');
+  await expect.poll(() => statoDi(shell, 'scritto.exe'), { timeout: 10000 }).toBe('pending');
+  const scritto = await avvisoDi(app, 'programmi-scritti.it', { ms: 2500 });
+  expect(scritto.level, scritto.title).toBe('safe');
+
+  await openTab('https://programmi-riaperti.it/grazie');
+  expect((await avvisoDi(app, 'programmi-riaperti.it')).title).toBe('Scaricamento partito da solo');
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), await idDi(app, 'programmi-riaperti.it'));
+  await expect.poll(() => idDi(app, 'programmi-riaperti.it'), { timeout: 5000 }).toBeNull();
+  await shell.evaluate(() => window.filoShell.tabs.riapriChiusa());
+  await expect.poll(() => statoDi(shell, 'riaperto-due.exe'), { timeout: 10000 }).toBe('pending');
+  const riaperta = await avvisoDi(app, 'programmi-riaperti.it', { ms: 2500 });
+  expect(riaperta.level, riaperta.title).toBe('safe');
+});
+
 async function riquadro(p, pezzo) {
   for (let i = 0; i < 80; i++) {
     const f = p.frames().find((x) => x.url().includes(pezzo));
@@ -489,11 +528,13 @@ test('il clic che Filo dà da sé sul «Salta» di una pubblicità non rende vol
   const box = await (await p.$('#b')).boundingBox();
   // Come il «Salta» automatico (services/adSkip.js): Filo segna il clic come suo e lo manda come input vero.
   await app.evaluate(({ BrowserWindow }, pt) => {
+    const rq = process.mainModule.require;
+    const Permessi = rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js'));
     for (const w of BrowserWindow.getAllWindows()) {
       for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
         const wc = t.view.webContents;
         if (!/salta-pubblicita/.test(wc.getURL())) continue;
-        wc._filoClicDiFiloFino = Date.now() + 1500;
+        Permessi.clicDiFilo(wc, [pt]);
         wc.sendInputEvent({ type: 'mouseMove', x: pt.x, y: pt.y });
         wc.sendInputEvent({ type: 'mouseDown', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
         wc.sendInputEvent({ type: 'mouseUp', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
@@ -727,4 +768,56 @@ test('un modulo password in un riquadro verso http: «Dati in chiaro» senza upg
   await expect(con.frameLocator('iframe').locator('input[type=password]')).toBeVisible();
   await new Promise((ok) => setTimeout(ok, 2500));
   expect((await avvisoDi(app, 'sites.google.com', { ms: 0 })).title).not.toBe('Dati in chiaro');
+});
+
+// L'invio del modulo, e dove arriva: è il browser a dire se l'avviso aveva ragione.
+async function inviaEGuarda(app, page, verso) {
+  await page.fill('input[name=utente]', 'mario');
+  await page.fill('input[type=password]', 'segreta');
+  await page.click('button');
+  await expect.poll(() => app.evaluate((_e, v) => globalThis.__sbInvii.filter((u) => u.endsWith(v)), verso), { timeout: 8000 }).not.toEqual([]);
+  return app.evaluate((_e, v) => globalThis.__sbInvii.find((u) => u.endsWith(v)), verso);
+}
+
+// #1809.1 — il meta della politica fuori dalla testata il browser lo ignora: il modulo parte in chiaro, e l'avviso resta.
+test('il meta dell\'upgrade in fondo alla pagina invece che nella testata: «Dati in chiaro», e il modulo arriva in http', async ({ app, openTab }) => {
+  await servi(app, {
+    'banca-meta-fondo.it/accesso': `<!doctype html><html><head><title>Accedi</title></head><body>${MODULO('http://banca-meta-fondo.it/entra')}`
+      + '<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"></body></html>',
+    'banca-meta-testata.it/accesso': '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"></head>'
+      + `<body>${MODULO('http://banca-meta-testata.it/entra')}</body></html>`,
+  });
+  const fondo = await openTab('https://banca-meta-fondo.it/accesso');
+  expect((await avvisoDi(app, 'banca-meta-fondo.it', { livello: 'sospetto' })).title).toBe('Dati in chiaro');
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      const t = tm && tm.tabs.find((x) => x.sbAvviso && /banca-meta-fondo/.test(x.sbAvviso.url));
+      if (t) tm._sbScelta(t, 'continua');
+    }
+  });
+  expect(await inviaEGuarda(app, fondo, '/entra')).toBe('http://banca-meta-fondo.it/entra');
+
+  const testata = await openTab('https://banca-meta-testata.it/accesso');
+  await expect(testata.locator('input[type=password]')).toBeVisible();
+  expect((await avvisoDi(app, 'banca-meta-testata.it', { ms: 3000 })).level).toBe('safe');
+  expect(await inviaEGuarda(app, testata, 'banca-meta-testata.it/entra')).toBe('https://banca-meta-testata.it/entra');
+});
+
+// #1809.1 — l'upgrade dell'intestazione è del documento: l'app di una pagina sola che cambia indirizzo da sé lo tiene.
+test('un\'app di una pagina sola con l\'upgrade nell\'intestazione passa all\'accesso senza ricaricare: niente «Dati in chiaro», e il modulo arriva in https', async ({ app, openTab }) => {
+  const app1 = `<title>App</title><div id="vista">Home</div><script>
+    setTimeout(() => {
+      history.pushState({}, '', '/accesso');
+      document.getElementById('vista').innerHTML = ${JSON.stringify(MODULO('http://app-una-pagina.it/entra'))};
+    }, 300);
+  </script>`;
+  await servi(app, { 'app-una-pagina.it/': { corpo: app1, intestazioni: { 'content-security-policy': 'upgrade-insecure-requests' } } });
+  const page = await openTab('https://app-una-pagina.it/');
+  await expect(page.locator('input[type=password]')).toBeVisible();
+  expect(page.url()).toBe('https://app-una-pagina.it/accesso');
+  // Il controllo dei riquadri e il content script hanno visto il modulo: nessuno dei due avvisa.
+  await new Promise((ok) => setTimeout(ok, 3000));
+  expect((await avvisoDi(app, 'app-una-pagina.it', { ms: 0 })).title).not.toBe('Dati in chiaro');
+  expect(await inviaEGuarda(app, page, '/entra')).toBe('https://app-una-pagina.it/entra');
 });

@@ -88,7 +88,8 @@ test('a Normale un giudizio che non arriva è un errore col perché, anche coi d
 
   // Il doppione si chiude per regola, le altre restano: nessuna valutata.
   await expect.poll(() => titoli(shell), { timeout: 15_000 }).toEqual(['Doppia', 'Utile', 'Vecchia']);
-  await expect.poll(() => esitoDopoLOk(app), { timeout: 10_000 }).toContain('NON riuscita: PULISCI_TAB');
+  // L'esito nomina l'azione con le parole della conferma, non col nome dello strumento.
+  await expect.poll(() => esitoDopoLOk(app), { timeout: 10_000 }).toMatch(/NON riuscita: Riordinare le schede e archiviare[^\n]*\(perché: [^\n]*crediti sono finiti/);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'i crediti sono finiti' }).last()).toBeVisible({ timeout: 15_000 });
   // Dopo l'OK il perché sta sotto il bottone, come a Conservativo.
   await expect(page.locator('.dash-bubble-actions .dash-action-btn').first()).toHaveText(/Chiusi solo un doppione · riprova/, { timeout: 15_000 });

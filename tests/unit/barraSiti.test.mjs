@@ -201,9 +201,12 @@ test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla
   assert.equal(no.executed, false);
   assert.match(no.output.error, /non c'è questo collegamento/);
   assert.equal((await S.daChat({ type: 'BARRA_SITI', operazione: 'balla' })).output.error, 'operazione sconosciuta');
-  // Ripiegare a parole scrive l'impostazione della freccia, e non tocca la barra.
-  assert.deepEqual((await S.daChat({ type: 'BARRA_SITI', operazione: 'ripiega' })).impostazioni, { chatRipiegata: true });
-  assert.deepEqual((await S.daChat({ type: 'BARRA_SITI', operazione: 'riapri' })).impostazioni, { chatRipiegata: false });
+  // La chat della home non si ripiega più (#2872): né a parole, né scrivendo un'impostazione.
+  for (const operazione of ['ripiega', 'riapri']) {
+    const r = await S.daChat({ type: 'BARRA_SITI', operazione });
+    assert.equal(r.output.error, 'operazione sconosciuta', operazione);
+    assert.equal(r.impostazioni, undefined, operazione);
+  }
   assert.equal(nomi(await S.leggi()), 'YouTube');
 });
 
@@ -405,7 +408,6 @@ test('dalla chat: un sito costa 1, un programma chiede conferma (costo 3) e si m
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com' }), 1);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'YouTube' }), 1);
-  assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'ripiega' }), 1);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'elenca' }), 0);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'metti', elemento: 'C:\\Giochi\\x.exe' }), 3);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: '/usr/games/x' }), 3);

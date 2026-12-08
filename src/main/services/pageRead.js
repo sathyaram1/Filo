@@ -92,6 +92,9 @@ function serializzaVisibile(opz) {
   // almeno il primo pezzo. Senza scadenza la scheda in ritardo la ferma solo chi aspetta fuori, e non arriva niente.
   const scadenza = opz && Number(opz.scadenza) > 0 ? Number(opz.scadenza) : Infinity;
   const minimo = opz && Number(opz.minimo) > 0 ? Number(opz.minimo) : 0;
+  // Oltre `limite` si smette anche sotto il minimo: una prima parte senza testo (migliaia di elementi nascosti) non lo
+  // raggiunge mai, e la lettura arrivava alla scadenza esterna senza consegnare niente (#1130.3).
+  const limite = opz && Number(opz.limite) > 0 ? Number(opz.limite) : Infinity;
   let fuoriTempo = false;
   const SALTA = {
     SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, CANVAS: 1, VIDEO: 1,
@@ -187,7 +190,11 @@ function serializzaVisibile(opz) {
     const tag = String(nodo.tagName || '').toUpperCase();
     if (SALTA[tag]) return;
     elementi++;
-    if ((elementi & 63) === 0 && n >= minimo && Date.now() > scadenza) { fuoriTempo = true; tagliata = true; return; }
+    if ((elementi & 63) === 0 && ((n >= minimo && Date.now() > scadenza) || Date.now() > limite)) {
+      fuoriTempo = true;
+      tagliata = true;
+      return;
+    }
     let cs = null;
     try { cs = stile(nodo); } catch (_) {}
     if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs))) return;
@@ -326,7 +333,10 @@ async function leggiDallaScheda(wc) {
   require('./segretiLetti').primaDiLeggere(wc);
   const r = await conMisuraVera(wc, () => {
     // La scadenza si fissa qui, non nella pagina: conta anche l'attesa di una pagina ancora occupata a fare altro.
-    const opz = { scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2 };
+    // Il limite lascia un quinto della scadenza esterna per riportare quello che si è letto.
+    const opz = {
+      scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2, limite: Date.now() + tempi.scadenzaScheda * 0.8,
+    };
     const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)})`;
     return conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), tempi.scadenzaScheda);
   });
@@ -626,6 +636,10 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     }
     if (schedaVuota && (!esito.ok || !String(esito.testo || '').trim())) { esito = schedaVuota; fonte = 'scheda'; }
   }
+  // #1307.6 — la copia scaricata che prende il posto della scheda aperta porta con sé quello che si sapeva della scheda:
+  // che è una copia (senza l'accesso dell'utente) e che la scheda, letta solo in parte, continua oltre.
+  const copiaScaricata = !!scheda && fonte === 'rete';
+  const schedaInParte = copiaScaricata && !!(schedaVuota && schedaVuota.lettaInParte);
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
@@ -637,6 +651,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     scaricataInParte: !!esito.scaricataInParte,
     lettaInParte: !!esito.lettaInParte,
     schedaNonRisponde,
+    copiaScaricata,
+    schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
     sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
     video: esito.video || null,
@@ -774,7 +790,8 @@ function ricordaLetturaRiservata(testo, url) {
   const t = String(testo || '');
   if (!t.trim()) return;
   const pezzi = new Set();
-  for (const m of t.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)) pezzi.add(m[0].toLowerCase());
+  // I tetti di un indirizzo email (64 e 255): senza, una parola lunga senza spazi costava un minuto (#2885).
+  for (const m of t.matchAll(/[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,255}\.[a-z]{2,}/gi)) pezzi.add(m[0].toLowerCase());
   const compatto = t.replace(/(\d)[ .\-](?=\d)/g, '$1');
   for (const w of compatto.split(/[^A-Za-z0-9]+/)) {
     if (w.length >= 8 && (w.match(/\d/g) || []).length >= 4) pezzi.add(w.toLowerCase());
@@ -1030,8 +1047,19 @@ function urlConParole(modulo, parole) {
   return u.href;
 }
 
+// Il testo intero di una scheda aperta, con la stessa lettura di LEGGI_PAGINA ma senza la rete: chi osserva una scheda
+// (#2876) lo confronta con la lettura prima. → { ok, url, titolo, testo } | { ok: false }; lancia se la scheda tace.
+async function testoDellaScheda(wc) {
+  if (!wc || (wc.isDestroyed && wc.isDestroyed())) return { ok: false };
+  const url = wc.getURL();
+  const l = await leggiLaScheda(wc, `${wc.id}|osserva`, url, 0);
+  const e = l && (l.esito || l.vuota);
+  return e ? { ok: true, url: e.url || url, titolo: e.titolo || '', testo: String(e.testo || '') } : { ok: false };
+}
+
 const api = {
   leggiPagina,
+  testoDellaScheda,
   contestoChat,
   annotaLink,
   linkNelTesto,

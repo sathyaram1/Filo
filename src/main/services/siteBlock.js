@@ -1,8 +1,9 @@
-// Blocco apertura siti in blacklist (#170.3) e delle categorie scelte (#984): decide se una navigazione top-level va bloccata.
-// Non notifica e non conosce le schede: lo chiama solo _decisioneBlocco di tabs.js,
-// l'unico passaggio di ogni cambio d'indirizzo (#590). Regole: tests/unit/siteBlock.test.mjs.
+// Blocco apertura siti in blacklist (#170.3) e delle categorie scelte (#984): decide se un indirizzo va bloccato.
+// Non notifica e non conosce le schede: lo chiamano _decisioneBlocco di tabs.js, l'unico passaggio di ogni cambio
+// d'indirizzo (#590), e riquadriBloccati.js per i riquadri incorporati (#1277.1). Regole: tests/unit/siteBlock.test.mjs.
 
 const NomiSito = require('../../shared/nomiSito.js');
+const Sito = require('../../shared/stessoSito');
 
 let enabled = true;
 let useAdblockLists = true;
@@ -47,6 +48,18 @@ function matchesSuffix(host, set) {
     h = h.slice(dot + 1);
   }
   return false;
+}
+
+// Le voci di `voci` (la lista dell'utente com'è salvata) che fermano `url`, acceso o spento il blocco: la regola di
+// isBlacklistedHost, per chi chiede «è già fra i bloccati?» e per chi ce lo mette o lo toglie (#1813.1).
+function vociCheBloccano(url, voci) {
+  let host = '';
+  try { host = new URL(String(url || '')).hostname.toLowerCase().replace(/\.+$/, ''); } catch (_) { return []; }
+  if (!host || !Array.isArray(voci)) return [];
+  return voci.filter((v) => {
+    const d = typeof v === 'string' ? normalizeDomain(v) : '';
+    return isValidDomain(d) && matchesSuffix(host, new Set([d]));
+  });
 }
 
 // L'host è in blacklist? (blacklist dedicata dell'utente, oppure — se
@@ -123,10 +136,25 @@ function status() {
   };
 }
 
+// Il sito su cui valgono un «Apri comunque» (#590) e un verdetto del modello (#985): il blog di una piattaforma che ospita
+// i siti di chiunque (wordpress.com, medium.com) è suo, non di tutta la piattaforma.
+function sitoDellHost(host) {
+  return Sito.sitoDi(host, { tutteLePiattaforme: true }) || null;
+}
+
+// Lo stesso, da un indirizzo: null fuori dal web.
+function sitoDi(url) {
+  const s = String(url || '');
+  return /^https?:\/\//i.test(s) ? sitoDellHost(s) : null;
+}
+
 module.exports = {
+  sitoDi,
+  sitoDellHost,
   configureFromSettings,
   shouldBlockNavigation,
   isBlacklistedHost,
+  vociCheBloccano,
   matchesSuffix,
   normalizeDomain,
   setForTest,

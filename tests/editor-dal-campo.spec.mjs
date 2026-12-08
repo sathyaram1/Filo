@@ -284,6 +284,62 @@ test('l\'editor chiuso mentre arriva: la home non resta sotto il velo, e il test
     .some((f) => JSON.stringify(f.content).includes('Chiudo a metà')))).toBe(true);
 });
 
+// #2820.1 — in incognito l'Editor salva solo in memoria: la carta della home incognito lo sa lo stesso, e la finestra
+// normale non sente niente.
+test('in incognito l\'editor chiuso mentre arriva: la carta conta il documento, la finestra normale no', async ({ app, openTab, shell }) => {
+  test.setTimeout(90_000);
+  const normale = await durataNellePreferenze(app, openTab, '4s');
+  await normale.evaluate(() => {
+    window.__annunciEditor = 0;
+    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === 'editor_documenti_cambiati') window.__annunciEditor++; });
+  });
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  // Le due home hanno lo stesso indirizzo: quella della finestra incognito la segna il main.
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito);
+    const t = w && w._filoTabs && w._filoTabs.tabs[0];
+    if (!t || !t.view || !String(t.view.webContents.getURL()).startsWith('filo://newtab')) return false;
+    try { await t.view.webContents.executeJavaScript('document.documentElement.dataset.provaIncognito = "1"; true'); } catch (_) { return false; }
+    return true;
+  }), { timeout: 10_000 }).toBe(true);
+  let h = null;
+  await expect.poll(async () => {
+    for (const w of app.windows()) {
+      if (!w.url().startsWith('filo://newtab')) continue;
+      if (await w.evaluate(() => document.documentElement.dataset.provaIncognito === '1').catch(() => false)) { h = w; return true; }
+    }
+    return false;
+  }, { timeout: 10_000 }).toBe(true);
+  const carta = h.locator('#tieni .dash-carta[data-tipo="editor"]');
+  await expect(carta.locator('.dash-carta-stato')).toHaveText('nessun documento', { timeout: 15_000 });
+  await expect.poll(() => h.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo').trim())).toBe('4s');
+  const davantiIncognito = () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoIncognito)._filoTabs;
+    const t = tm.tabs.find((x) => x.id === tm.activeId);
+    return t ? t.url : '';
+  });
+
+  await h.fill('#input', 'Segreto a metà');
+  await carta.locator('.dash-carta-az.principale').click();
+  const ed = await finestraCon(app, (u) => u.startsWith('filo://editor/'));
+  await expect.poll(() => ed.locator('#doc').innerText(), { timeout: 8000, intervals: [20] }).toContain('Segreto a metà');
+  expect(await davantiIncognito()).toMatch(/^filo:\/\/newtab/);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoIncognito)._filoTabs;
+    tm.closeTab(tm.tabs.find((x) => x.url.startsWith('filo://editor/')).id);
+  });
+  await expect(h.locator('.dash-velo-editor')).toHaveCount(0, { timeout: 1500 });
+  expect(await davantiIncognito()).toMatch(/^filo:\/\/newtab/);
+  await expect(carta.locator('.dash-carta-stato')).toHaveText('1 documento', { timeout: 3000 });
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Apri l’Editor');
+  mkdirSync(SHOTS, { recursive: true });
+  await h.screenshot({ path: `${SHOTS}/incognito-chiuso-mentre-arriva.png` });
+
+  // La finestra normale non ha sentito l'incognito, e il suo Editor resta vuoto.
+  expect(await normale.evaluate(() => window.__annunciEditor)).toBe(0);
+  await expect(normale.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-stato')).toHaveText('nessun documento');
+});
+
 test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia solo quel paragrafo', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await app.evaluate(async () => {
@@ -294,11 +350,14 @@ test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__aiutoVisto = [];
+    // Il documento sta nel contesto del passo, in testa all'ultimo messaggio accanto allo screenshot (#1098).
+    const tuttoIlTesto = (messages) => messages.map((m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''))).join('\n');
     const risponde = async ({ attempts, messages }) => {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
-      globalThis.__aiutoVisto.push(sistema);
+      globalThis.__aiutoVisto.push(tuttoIlTesto(messages));
       return { ...base, text: JSON.stringify({ text: 'Fatto: più breve.', formatta: [{ op: 'riscrivi', target: 'selection', testo: 'Ci vediamo giovedì.' }] }) };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risponde;
@@ -351,11 +410,13 @@ test('«riscrivi» su più paragrafi tiene il testo intorno, e una selezione tro
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__aiutoVisto = [];
+    const tuttoIlTesto = (messages) => messages.map((m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''))).join('\n');
     const risponde = async ({ attempts, messages }) => {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
-      globalThis.__aiutoVisto.push(sistema);
+      globalThis.__aiutoVisto.push(tuttoIlTesto(messages));
       return { ...base, text: JSON.stringify({ text: 'Fatto.', formatta: [{ op: 'riscrivi', target: 'selection', testo: globalThis.__riscritto }] }) };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risponde;

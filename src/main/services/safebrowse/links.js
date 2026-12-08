@@ -40,7 +40,7 @@ function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   if (!v || !LIVELLI.has(v.level)) return null;
   return {
     url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null,
-    diPagina: !!v.diPagina, reasons: v.reasons || [],
+    diPagina: !!v.diPagina, reasons: v.reasons || [], file: v.file || [],
   };
 }
 

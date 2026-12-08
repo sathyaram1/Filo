@@ -553,16 +553,10 @@ function ammessa(sender, s) {
   return !inIncognito(sender) || o.incognito;
 }
 
-// Una scheda in incognito sta in una finestra in incognito; un popup di accesso aperto da lei, nella sua sessione.
-// Non basta una sessione effimera: in Privacy ogni sito non fidato ne ha una sua.
+// Il segno lo dà mittente.js, l'unico posto: anche per un popup di accesso o per il jar di un sito in Privacy.
 function inIncognito(sender) {
   if (sender.isIncognito) return true;
-  try {
-    const { session } = require('electron');
-    const ses = sender.wc && sender.wc.session;
-    return !!ses && BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs && w._filoTabs.partition
-      && session.fromPartition(w._filoTabs.partition) === ses);
-  } catch (_) { return false; }
+  try { return require('./mittente').incognitoDi(sender.wc, sender.win); } catch (_) { return false; }
 }
 
 function pulisci(msg) {

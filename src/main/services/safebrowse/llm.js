@@ -66,7 +66,8 @@ function parse(text) {
   return { suspicious: true, reasonKey: key && REASONS[key] ? key : null, reason: reasonText, confidence };
 }
 
-// Torna { suspicious, reason, confidence }, o null se l'LLM manca o fallisce. Non lancia.
+// Torna { suspicious, reason, confidence }, { fermo: 'limite' } col limite di spesa del mese finito (#1310), o null se
+// l'LLM manca o fallisce. Non lancia.
 async function judge(meta, runLlm) {
   if (typeof runLlm !== 'function') return null;
   try {
@@ -76,8 +77,8 @@ async function judge(meta, runLlm) {
     ];
     const text = await runLlm(messages);
     return parse(text);
-  } catch (_) {
-    return null;
+  } catch (e) {
+    return e && e.code === 'LIMIT_REACHED' ? { fermo: 'limite' } : null;
   }
 }
 

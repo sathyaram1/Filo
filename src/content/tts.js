@@ -24,7 +24,7 @@
   const { MSG } = global.SN_MSG;
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
-  const Chunk = global.SN_TTS_CHUNK;
+  const Chunk = () => global.SN_TTS_CHUNK; // letto alla prima lettura: la pagina lo carica su richiesta
 
   // Dipendenze iniettate da content.js (vedi init in fondo).
   let deps = {
@@ -135,7 +135,7 @@
     if (!text.trim()) return null;
 
     const tokens = [];
-    for (const t of Chunk.tokenize(text)) {
+    for (const t of Chunk().tokenize(text)) {
       const sp = spans.find((x) => t.start >= x.globalStart && t.start < x.globalStart + x.len);
       if (!sp) continue;
       const range = document.createRange();
@@ -286,7 +286,7 @@
       s.letti = Math.max(s.letti || 0, baseChar + (e.charIndex || 0));
       segnaLettura(s);
       if (!readTokens.length || (e.name && e.name !== 'word')) return;
-      setHighlight(Chunk.charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
+      setHighlight(Chunk().charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
     };
     u.onend = () => { if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); contaLettura(s, true); } };
     // Se la voce del browser fallisce la lettura finisce comunque: uno stato «sta leggendo»
@@ -328,7 +328,7 @@
           if (!sessionAlive(s)) return;
           const d = audio.duration;
           if (!d || !isFinite(d)) return;
-          setHighlight(Chunk.tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
+          setHighlight(Chunk().tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
         };
       }
       audio.play().catch(() => finish(false));
@@ -385,7 +385,7 @@
     if (sistema) { playBrowserChunk(s, full, 0); return; }
     // Senza token non c'è evidenziazione possibile: un chunk unico, from=-1.
     const chunks = readTokens.length
-      ? Chunk.chunkTokens(readTokens, {})
+      ? Chunk().chunkTokens(readTokens, {})
       : [{ from: -1, to: -1, start: 0, end: full.length }];
 
     // Al più il chunk corrente e il successivo in volo; i già letti li serve la cache del main.

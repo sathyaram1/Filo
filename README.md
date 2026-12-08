@@ -155,7 +155,7 @@ Un messaggio IPC nuovo:
 ```bash
 npm run test:smoke     # smoke headless con screenshot (tests/.smoke/)
 npm run test:unit      # unit test Node (veloci)
-npm test               # suite Playwright completa (~810 spec, ~6.070 casi): non si lancia a mano, gira in GitHub a ogni fusione su main
+npm test               # suite Playwright completa (~850 spec, ~6.350 casi): non si lancia a mano, gira in GitHub a ogni fusione su main
 npm run test:importanti # i cammini principali su un avvio solo, rossi sopra i 4 minuti
 npm run finish:check   # in locale: unit test + prove importanti + spec delle aree toccate dal ramo
 ```

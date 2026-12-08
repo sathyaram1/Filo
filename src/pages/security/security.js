@@ -40,6 +40,10 @@
     $('sec-block-popups-desc').textContent = I18n.t('options_security_block_popups_desc');
     $('sec-adblock-label').textContent = I18n.t('options_security_adblock');
     $('sec-adblock-desc').textContent = I18n.t('options_security_adblock_desc');
+    for (const e of ECCEZIONI) {
+      $(`${e.id}-title`).textContent = I18n.t(`${e.chiave}_title`);
+      $(`${e.id}-desc`).textContent = I18n.t(`${e.chiave}_desc`);
+    }
     $('sec-ytads-label').textContent = I18n.t('options_security_ytads');
     $('sec-ytads-desc').textContent = I18n.t('options_security_ytads_desc');
     $('sec-adskip-label').textContent = I18n.t('options_security_adskip');
@@ -413,6 +417,11 @@
             .replace('%2', () => euro(prev.tettoSceso.dopo)) : '',
         prev.chiavi === false ? I18n.t('security_import_senza_chiavi') : '',
         prev.proxySenzaCredenziali ? I18n.t('security_import_proxy_senza_credenziali') : '',
+        ...(Array.isArray(prev.scorciatoieScartate) ? prev.scorciatoieScartate : []).map((s) => I18n
+          .t(s.perche ? 'security_import_scorciatoia_resta' : 'security_import_scorciatoia_illeggibile')
+          .replace('%1', () => String(s.azione || ''))
+          .replace('%2', () => String(s.resta || ''))
+          .replace('%3', () => String(s.perche || ''))),
       ].filter(Boolean);
       const escono = [
         prev.pagineMieFuori ? I18n.t('security_import_escono_pagine') : '',
@@ -466,6 +475,30 @@
     }
   }
 
+  // «Gestisci i permessi di questo sito» dal tasto destro sulla domanda di un sito (#586.1) arriva con #permessi=<origine>:
+  // le sue righe si evidenziano e la lista viene in vista, una volta.
+  const sitoDellIndirizzo = () => {
+    const m = /^#permessi=(.+)$/.exec(location.hash);
+    try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; }
+  };
+  let sitoDaIndirizzo = sitoDellIndirizzo();
+  // La pagina già aperta riceve l'indirizzo nuovo come cambio di hash.
+  window.addEventListener('hashchange', () => {
+    sitoDaIndirizzo = sitoDellIndirizzo();
+    if (sitoDaIndirizzo) renderSitePerms();
+  });
+  function portaAlSito(list) {
+    if (!sitoDaIndirizzo) return;
+    const sue = [...list.querySelectorAll('li.sec-perm-sito')];
+    sitoDaIndirizzo = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    (sue[0] || list).scrollIntoView({ block: 'center' });
+    for (const li of sue) {
+      li.classList.add('sn-card-highlight');
+      li.addEventListener('animationend', () => li.classList.remove('sn-card-highlight'), { once: true });
+    }
+  }
+
   // Le risposte date ai siti che restano fra un avvio e l'altro: si vedono tutte qui e si tolgono una per una.
   async function renderSitePerms() {
     const list = $('sec-perm-list');
@@ -481,6 +514,7 @@
       li.style.border = 'none';
       li.textContent = I18n.t('options_site_perms_empty');
       list.appendChild(li);
+      portaAlSito(list);
       return;
     }
     for (const s of scelte) {
@@ -500,8 +534,10 @@
         renderSitePerms();
       });
       li.append(testo, btn);
+      if (sitoDaIndirizzo && s.origine === sitoDaIndirizzo) li.classList.add('sec-perm-sito');
       list.appendChild(li);
     }
+    portaAlSito(list);
   }
 
   // ─── cronologia appunti (#256) ────────────────────────────────────────────
@@ -906,6 +942,13 @@
     }
   }
 
+  // #1310 — il giudizio AI fermo per il limite di spesa del mese, sotto la sua casella; la frase la scrive il main.
+  function mostraGiudizioFermo(stato) {
+    const fermo = !!(stato && stato.fermo && stato.frase);
+    $('sec-safebrowse-llm-fermo-testo').textContent = fermo ? stato.frase : '';
+    $('sec-safebrowse-llm-fermo').hidden = !fermo;
+  }
+
   async function load() {
     fillStaticText();
     renderSitePerms();
@@ -955,6 +998,7 @@
     $('sec-safebrowse-llm').checked = sb.llmJudge !== false;
     $('sec-safebrowse-sandbox').checked = sb.sandbox !== false;
     syncSafebrowseEnabled();
+    chrome.runtime.sendMessage({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO }).then(mostraGiudizioFermo, () => {});
     sbFidati = fidatiDaMostrare(Array.isArray(sb.trustedSites) ? sb.trustedSites : []);
     renderFidati();
 
@@ -972,6 +1016,7 @@
     renderBannerSites();
     renderLoggedSites();
     renderEmbedSites();
+    renderEccezioni(sec);
     // Il testo lasciato nella casella dei fidati torna lì: un sito valido è già nell'elenco, il resto con l'avviso.
     const bozza = typeof cookies.bozza === 'string' ? cookies.bozza : '';
     $('cookie-wl-input').value = bozza;
@@ -1155,6 +1200,55 @@
       li.appendChild(btn);
       list.appendChild(li);
     }
+  }
+
+  // #1813 — le eccezioni per sito nascono dal tasto destro e dalla chat; qui si rivedono e si tolgono, sotto
+  // l'interruttore che scavalcano. `percorso`: dove stanno dentro `security`.
+  const ECCEZIONI = [
+    { id: 'sec-popup-consentiti', chiave: 'options_security_popup_consentiti', percorso: ['popupConsentiti'], testo: (x) => leggibile(x) },
+    { id: 'sec-adblock-eccezioni', chiave: 'options_security_adblock_eccezioni', percorso: ['adblock', 'eccezioni'], testo: (x) => leggibile(x) },
+    { id: 'sec-riquadri-nascosti', chiave: 'options_security_riquadri_nascosti', percorso: ['riquadriNascosti'], testo: (x) => window.SN_RIQUADRI_NASCOSTI.leggibile(x) },
+  ];
+  const eccezioniMostrate = {};
+  const eccezioniDi = (sec, e) => {
+    const v = e.percorso.reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), sec);
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
+  };
+  function renderEccezioni(sec, { soloCambiate = false } = {}) {
+    for (const e of ECCEZIONI) {
+      const v = eccezioniDi(sec || {}, e);
+      if (soloCambiate && (eccezioniMostrate[e.id] || []).join('\n') === v.join('\n')) continue;
+      eccezioniMostrate[e.id] = v;
+      disegnaEccezioni(e);
+    }
+  }
+  function disegnaEccezioni(e) {
+    const voci = eccezioniMostrate[e.id] || [];
+    const list = $(`${e.id}-list`);
+    list.innerHTML = '';
+    $(e.id).hidden = !voci.length;
+    for (const x of voci) {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.className = 'sn-sec-eccezione-testo';
+      span.textContent = e.testo(x);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-btn-secondary';
+      btn.textContent = I18n.t('options_security_eccezione_togli');
+      btn.addEventListener('click', () => togliEccezione(e, x));
+      li.appendChild(span);
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+  }
+  function togliEccezione(e, x) {
+    const nuovo = (eccezioniMostrate[e.id] || []).filter((y) => y !== x);
+    eccezioniMostrate[e.id] = nuovo;
+    disegnaEccezioni(e);
+    const security = {};
+    e.percorso.reduce((o, k, i) => (o[k] = i === e.percorso.length - 1 ? nuovo : {}), security);
+    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security } })).catch(() => {});
   }
 
   // I siti di cui ti fidi (#967): ci entrano dal «Continua» sull'avviso sospetto o dall'«Apri comunque» di «Non trovo»,
@@ -1878,6 +1972,7 @@
   // salvataggio da qui non deve riscrivere l'elenco com'era all'apertura.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.SAFEBROWSE_GIUDIZIO_STATO) mostraGiudizioFermo(msg);
       if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) {
         const p = JSON.stringify(msg.settings.proxy || {});
         if (p !== lastProxy) { lastProxy = p; renderProxyBox(); }
@@ -1891,6 +1986,8 @@
         // Una categoria aggiunta dalla chat, o riconosciuta dal main, compare mentre la pagina è aperta.
         const cb = msg.settings.security && msg.settings.security.siteBlock;
         if (cb && catFirma(cb) !== catFirma(catSb)) { catSb = cb; renderCategorieBloccate(); }
+        // Un'eccezione data dal tasto destro o dalla chat compare mentre la pagina è aperta.
+        if (msg.settings.security) renderEccezioni(msg.settings.security, { soloCambiate: true });
       }
       const c = msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings && msg.settings.security && msg.settings.security.cookies;
       if (!c) return;

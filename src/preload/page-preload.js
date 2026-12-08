@@ -15,6 +15,8 @@
 
 const { ipcRenderer, webFrame } = require('electron');
 const path = require('node:path');
+// Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
+const { firmato } = require('./sembraNativa.js');
 
 // Prima di qualunque HTML scritto da Filo: la CSP della pagina non è la sua (#1122).
 try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo CS] mondo esente', e); }
@@ -22,6 +24,8 @@ try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo
 // Prima di ogni ascoltatore: una pagina che si riscrive non spegne Filo (#686.1).
 let riscrittura = null;
 try { riscrittura = require('./riscrittura.js')(); } catch (e) { console.error('[Filo CS] riscrittura', e); }
+let pezziAperti = null;
+try { pezziAperti = require('./pezziAperti.js')((si) => ipcRenderer.send('filo:pezzi-aperti', si)); } catch (e) { console.error('[Filo CS] pezzi aperti', e); }
 
 // Prima che nasca un riquadro: chi lo tocca mentre carica il suo indirizzo gli toglie il preload (#1560).
 try {
@@ -185,6 +189,24 @@ function escPrimaAFilo(e, ascolto, UI) {
   } catch (_) {}
 }
 
+// Riscritto il documento, i suoi ascolti vengono prima dei nostri e il primo qui sopra non è più primo (#859.1): l'Esc lo
+// prende il main e lo manda qui, ai nostri ascolti; se nessuno lo ferma torna alla pagina (src/main/escAiPezziDiFilo.js).
+// Non è segnato come nostro: il primo ascolto, che lo anticiperebbe una seconda volta, lo lascia passare.
+ipcRenderer.on('filo:esc-dal-main', (_event, giro, mod) => {
+  let usato = false;
+  try {
+    const con = new Set(Array.isArray(mod) ? mod : []);
+    const tasto = new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true,
+      shiftKey: con.has('shift'), ctrlKey: con.has('control'), altKey: con.has('alt'), metaKey: con.has('meta'),
+    });
+    if (riscrittura && typeof riscrittura.anticipa === 'function') usato = riscrittura.anticipa(tasto, null);
+  } catch (_) {}
+  // Prima della risposta: il pezzo chiuso da questo Esc non tiene al main l'Esc dopo.
+  try { pezziAperti?.ricontrolla(); } catch (_) {}
+  try { ipcRenderer.send('filo:esc-usato', giro, !!usato); } catch (_) {}
+});
+
 // Il clic destro si rigioca, in copia, quando l'handler vero è pronto; un gesto dato intanto lo scarta senza menu.
 // L'ascolto dei gesti nasce qui, prima degli script del sito, che in cattura potrebbero fermarli.
 let tastoDestroInAttesa = null;
@@ -245,36 +267,38 @@ const AVVIO = (() => {
 // se la protezione è spenta (livello 0) non iniettiamo nulla.
 // Un riquadro la riceve, col seme della pagina principale, se è del suo stesso sito o è contenuto suo (srcdoc,
 // data:, blob:): lo decide il main dal frame che chiede (#798). I widget di altri siti restano come sono, scelta a sé
-// (#405). I riquadri vuoti non ricevono il preload: li raggiunge la guardia della pagina (fingerprint-guard.js).
+// (#405). Un riquadro fuori dall'elenco dei documenti col preload (vie-dei-riquadri.js) lo prepara la guardia della
+// pagina (fingerprint-guard.js): una regola sola, o un documento avrebbe due guardie o nessuna.
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (IS_SUBFRAME ? /^(https?|data|blob):|^about:srcdoc$/i.test(loc) : /^https?:/i.test(loc)) {
+  if (IS_SUBFRAME ? require('./vie-dei-riquadri.js').RE_CON_PRELOAD.test(loc) : /^https?:/i.test(loc)) {
     // Il frame principale l'ha già nella risposta di avvio; un riquadro la chiede da sé.
     const cfg = (IS_SUBFRAME ? ipcRenderer.sendSync('filo:fp-config', loc, { riquadro: true }) : (AVVIO && AVVIO.fp))
       || { level: 0, seed: 0 };
     if (cfg && cfg.level > 0) {
       // Un riquadro della stessa origine chiede prima la guardia della finestra che lo contiene: se gliela monta lei,
-      // le due finestre condividono ciò che sanno dei canvas (fingerprint-guard.js, ascolta).
+      // le due finestre condividono ciò che sanno dei canvas (fingerprint-guard.js, alCanale). Alla finestra, non al suo
+      // elemento: dentro un'ombra la richiesta arriverebbe dall'ospite dell'ombra, e nessuno la riconoscerebbe.
       let unito = false;
       if (IS_SUBFRAME && cfg.canale) {
         try {
-          const el = window.frameElement;
-          if (el) unito = !el.dispatchEvent(new Event(cfg.canale, { cancelable: true, composed: true }));
+          if (window.frameElement) unito = !window.parent.dispatchEvent(new MessageEvent(cfg.canale, { cancelable: true, source: window }));
         } catch (_) { unito = false; }
       }
       if (!unito) {
         const { buildGuardSource } = require('./fingerprint-guard.js');
-        webFrame.executeJavaScript(buildGuardSource(cfg.seed, cfg.level, cfg.canale, cfg.sonda, cfg.esenti), false).catch(() => {});
+        webFrame.executeJavaScript(firmato(buildGuardSource(cfg.seed, cfg.level, cfg.canale, cfg.sonda, cfg.esenti)), false).catch(() => {});
       }
     }
   }
 } catch (e) { /* la protezione non deve MAI bloccare il caricamento della pagina */ }
 
-// Il mondo della pagina come in Chrome (window.chrome pieno, passkey condizionale in sospeso, passkey del telefono dal
-// QR): regole in preload/mondo-chrome.js. In ogni frame http(s), finestrelle di accesso comprese, prima degli script del sito.
+// Il mondo della pagina come in Chrome (passkey condizionale in sospeso, passkey del telefono dal QR; window.chrome
+// arriva coi corpi dei riquadri vuoti, qui sotto): regole in preload/mondo-chrome.js. In ogni frame http(s), finestrelle
+// di accesso comprese, prima degli script del sito.
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) webFrame.executeJavaScript(require('./mondo-chrome.js').buildSource(), false).catch(() => {});
+  if (/^https?:/i.test(loc)) webFrame.executeJavaScript(firmato(require('./mondo-chrome.js').buildSource()), false).catch(() => {});
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // Il testo mandato su un collegamento sempre aperto e a cui il server ha risposto è arrivato al sito (#824.4): la sonda
@@ -314,6 +338,9 @@ try {
   if (!IS_SUBFRAME && /^https?:/i.test(loc)) nascondi({ ipcRenderer, webFrame, href: loc, gate: GATE_PUBBLICITA, risposta: AVVIO && AVVIO.adblock });
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
+// #1277.1 — il segnaposto dei riquadri di un sito della lista dei bloccati, in ogni frame che ne ospita uno.
+try { require('./riquadroBloccato.js')({ ipcRenderer }); } catch (_) { /* mai bloccare il caricamento */ }
+
 // Il sito è entrato o uscito dall'elenco coi banner dei cookie: la sua risposta va via prima che i suoi script
 // la leggano (regola e chiavi le decide il main, tabs/tabCookies.js). Solo nel frame principale.
 if (!IS_SUBFRAME) try {
@@ -348,6 +375,8 @@ try {
     const { buildSchermoVecchioCorpo, EVENTO_SCHERMO_VECCHIO } = require('./schermo-vecchio.js');
     const { buildRiquadriVuotiSource } = require('./riquadri-vuoti.js');
     const corpi = [buildSchermoVecchioCorpo()];
+    // window.chrome uguale nella pagina e nei riquadri vuoti che si crea (#1616.1); un srcdoc ha il preload suo.
+    if (/^https?:/i.test(loc) || (IS_SUBFRAME && /^about:srcdoc$/i.test(loc))) corpi.push(require('./mondo-chrome.js').buildChromeCorpo());
     // GPC dal primo script in ogni frame (#753, preload/gpc.js): il frame principale l'ha nella risposta di avvio.
     if (/^(https?|blob|data|about):/i.test(loc)) {
       const gpc = AVVIO && !IS_SUBFRAME ? AVVIO.gpc : ipcRenderer.sendSync('filo:gpc', loc);
@@ -376,9 +405,16 @@ try {
       const { buildStatoPermessiCorpo, SCRITTURA, SCRITTURA_FINE, SCRITTURA_NIENTE, SI_DATO, PARTI_LETTE } = require('./stato-permessi.js');
       corpi.push(buildStatoPermessiCorpo(statoPermessi));
       // La pagina chiede di scrivere su un file che ha già; a risposta data rilegge il permesso da Chromium (#1069).
-      ascolti.push([SCRITTURA, () => {
-        ipcRenderer.invoke('filo:permessi-scrittura').catch(() => null)
-          .then((r) => window.dispatchEvent(new Event(r === null ? SCRITTURA_NIENTE : SCRITTURA_FINE)));
+      // Il dettaglio è «numero, tipo, nome» della maniglia: la risposta torna col numero di chi ha chiesto (#1069.2).
+      ascolti.push([SCRITTURA, (e) => {
+        let n = '';
+        let chi = null;
+        try {
+          const p = String(e.detail == null ? '' : e.detail).split('\n');
+          if (p.length >= 3 && /^\d{1,12}$/.test(p[0])) { n = p[0]; chi = { cartella: p[1] === 'directory', nome: p.slice(2).join('\n') }; }
+        } catch (_) {}
+        ipcRenderer.invoke('filo:permessi-scrittura', chi).catch(() => null)
+          .then((r) => window.dispatchEvent(new Event((r === null ? SCRITTURA_NIENTE : SCRITTURA_FINE) + (n ? `:${n}` : ''))));
       }]);
       for (const parte of new Set(Object.values(PARTI_LETTE))) {
         ascolti.push([SI_DATO + parte, (e) => { try { if (ipcRenderer.sendSync('filo:permessi-si', parte) === true) e.preventDefault(); } catch (_) {} }]);
@@ -389,7 +425,7 @@ try {
     ascolta();
     new MutationObserver(ascolta).observe(document, { childList: true });
     // Senza gesto: con `true` la pagina riceverebbe un clic mai fatto.
-    webFrame.executeJavaScript(buildRiquadriVuotiSource(corpi), false).catch(() => {});
+    webFrame.executeJavaScript(firmato(buildRiquadriVuotiSource(corpi)), false).catch(() => {});
   }
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
@@ -634,7 +670,6 @@ const chromeShim = {
       },
       async set(obj) { await filoMessage({ type: '_storage:set', obj }); },
       async remove(keys) { await filoMessage({ type: '_storage:remove', keys }); },
-      async clear() { await filoMessage({ type: '_storage:clear' }); },
     },
     onChanged: {
       addListener(fn) {
@@ -645,14 +680,6 @@ const chromeShim = {
         });
       },
     },
-  },
-  tabs: {
-    async create({ url } = {}) {
-      const r = await filoMessage({ type: '_tabs:create', url });
-      return { id: r.id };
-    },
-    async query() { return []; },
-    async remove(id) { await filoMessage({ type: '_tabs:remove', id }); },
   },
 };
 
@@ -677,6 +704,7 @@ try {
     if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
   }, true);
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
+    ipc: ipcRenderer,
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
@@ -688,6 +716,7 @@ try {
       if (voci.length) { try { ipcRenderer.send('filo:rilascio-riquadro', voci); } catch (_) {} }
     },
   } : {
+    ipc: ipcRenderer,
     pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
     consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
     pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
@@ -701,8 +730,7 @@ try {
 try {
   let ultimoGesto = 0;
   let ultimoDiFilo = 0;
-  // Gli stessi tasti che nella pagina non sono un gesto (TASTI_SENZA_GESTO in services/permessiPagine.js).
-  const SENZA_GESTO = new Set(['Escape', 'Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'OS', 'Super', 'Hyper', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Symbol', 'SymbolLock']);
+  const Presenza = require('./presenza.js');
   const suUiDiFilo = (e) => {
     const ui = globalThis.SN_FILO_UI;
     if (!ui || typeof ui.aperti !== 'function') return false;
@@ -721,7 +749,7 @@ try {
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
-    if (!e.isTrusted || (e.type === 'keydown' && SENZA_GESTO.has(e.key))) return;
+    if (!e.isTrusted || (e.type === 'keydown' && Presenza.SENZA_GESTO.has(e.key))) return;
     const ora = Date.now();
     if (suUiDiFilo(e)) {
       // pointerdown e mousedown dello stesso clic sono un gesto solo.
@@ -735,17 +763,14 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true); } catch (_) {}
+    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente.
+    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY } : null;
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
-  // La rotella non è un gesto per finestre e permessi: dice solo che l'utente è lì (#1618.1). Una ogni due secondi basta.
-  let ultimaRotella = -Infinity;
-  const rotella = (e) => {
-    if (!e.isTrusted || performance.now() - ultimaRotella < 2000) return;
-    ultimaRotella = performance.now();
-    try { ipcRenderer.send('filo:rotella'); } catch (_) {}
-  };
+  const presenza = Presenza.presenza(ipcRenderer);
+  const rotella = (e) => { if (e.isTrusted) presenza(); };
   const SCHEMI_APRIBILI = /^(https?|mailto|tel|sms):/i;
   // Il pulsante d'invio cliccato porta dove lo manda il suo modulo: con GET i campi diventano la domanda dell'indirizzo.
   const indirizzoDelModulo = (percorso) => {
@@ -805,9 +830,8 @@ try {
     return true;
   };
   const ascolta = (win) => {
-    // Solo l'inizio di un gesto, come nella pagina: il rilascio dello stesso clic non è un gesto nuovo (il tocco finisce).
     const proprio = win === window;
-    for (const ev of ['pointerdown', 'mousedown', 'keydown', 'touchend']) {
+    for (const ev of Presenza.GESTI) {
       win.addEventListener(ev, proprio ? gestoProprio : gestoSeguito, { capture: true, passive: true });
     }
     win.addEventListener('wheel', rotella, { capture: true, passive: true });
@@ -917,8 +941,8 @@ try {
   ascolta();
   // La riscrittura da capo (document.open, la ricevuta scritta dalla pagina che l'ha aperta) toglie gli ascolti.
   new MutationObserver(ascolta).observe(document, { childList: true });
-  webFrame.executeJavaScript(`(()=>{const w=window,d=EventTarget.prototype.dispatchEvent,E=Event;
-    Object.defineProperty(w,'close',{value:function close(){d.call(w,new E(${JSON.stringify(CHIUDI)}))},writable:true,configurable:true,enumerable:true})})()`, false).catch(() => {});
+  webFrame.executeJavaScript(firmato(`(()=>{const w=window,d=EventTarget.prototype.dispatchEvent,E=Event;
+    Object.defineProperty(w,'close',{value:function close(){d.call(w,new E(${JSON.stringify(CHIUDI)}))},writable:true,configurable:true,enumerable:true})})()`), false).catch(() => {});
 } catch (_) {}
 try { require('./finestra-per-nome.js').installa({ ipcRenderer, webFrame, sottoriquadro: IS_SUBFRAME }); } catch (e) { console.error('[Filo CS] finestra per nome', e); }
 
@@ -1008,7 +1032,11 @@ function injectStyles() {
 
 // La testa del documento riscritto è nuova: i fogli di Filo vanno rimessi.
 if (riscrittura) {
-  riscrittura.allaRiscrittura(() => {
+  riscrittura.allaRiscrittura((r) => {
+    if (r && r.daCapo) {
+      try { ipcRenderer.send('filo:documento-riscritto'); } catch (_) {}
+      try { pezziAperti?.riscritto(); } catch (_) {}
+    }
     if (!stiliMessi) return;
     if (document.head) injectStyles();
     else document.addEventListener('DOMContentLoaded', injectStyles, { once: true });
@@ -1063,7 +1091,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo CS] tipiImmagine', e); } // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo CS] indirizziTrascinati', e); } // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'riferimentiChat.js')); } catch (e) { console.error('[Filo CS] riferimentiChat', e); } // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
-  try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo CS] allegatiSegnalazione', e); } // #1664 — le immagini di una segnalazione dell'Aiuto: PRIMA di sidebar.js
+  suRichiesta(['SN_ALLEGATI_SEGNALAZIONE'], () => { try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo CS] allegatiSegnalazione', e); } }); // #1664 — le immagini di una segnalazione dell'Aiuto
   try { require(path.join(SHARED_DIR, 'contenutoEsterno.js')); } catch (e) { console.error('[Filo CS] contenutoEsterno', e); } // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js e spellcheck.js
   // Per primo fra i moduli che toccano il DOM: chi disegna un pezzo di UI di
   // Filo dentro la pagina lo marca alla nascita, e chi cammina sulla pagina
@@ -1077,7 +1105,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'disposizioneIcone.js')); } catch (e) { console.error('[Filo CS] disposizioneIcone', e); } // dove sta ogni icona globale: PRIMA di menuIcons
   try { require(path.join(SHARED_DIR, 'gestiContati.js')); } catch (e) { console.error('[Filo CS] gestiContati', e); } // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
   try { require(path.join(SHARED_DIR, 'campoTesto.js')); } catch (e) { console.error('[Filo CS] campoTesto', e); } // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
-  try { require(path.join(SHARED_DIR, 'schedeInChat.js')); } catch (e) { console.error('[Filo CS] schedeInChat', e); } // #2085 — gettoni delle schede: PRIMA di sidebar.js
+  suRichiesta(['SN_SCHEDE_IN_CHAT'], () => { try { require(path.join(SHARED_DIR, 'schedeInChat.js')); } catch (e) { console.error('[Filo CS] schedeInChat', e); } }); // #2085 — gettoni delle schede nell'Aiuto
   try { require(path.join(SHARED_DIR, 'schedaTrascinata.js')); } catch (e) { console.error('[Filo CS] schedaTrascinata', e); } // #2084 — la scheda lasciata qui: PRIMA di content.js e sidebar.js
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo CS] testoDiAltri', e); } // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'ricercaCampo.js')); } catch (e) { console.error('[Filo CS] ricercaCampo', e); } // #824 — "è una ricerca?": PRIMA di content.js
@@ -1086,7 +1114,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'nomiSito.js')); } catch (e) { console.error('[Filo CS] nomiSito', e); } // #843 — il sito di «Spegni Filo su questo sito»
   suRichiesta(['SN_WALLET'], () => { try { require(path.join(SHARED_DIR, 'wallet.js')); } catch (e) { console.error('[Filo CS] wallet', e); } }); // #664 — «è un link d'invito?» per il tasto destro
   try { require(path.join(SHARED_DIR, 'filoMarkdown.js')); } catch (e) { console.error('[Filo CS] filoMarkdown', e); }
-  try { require(path.join(SHARED_DIR, 'spiegazioni.js')); } catch (e) { console.error('[Filo CS] spiegazioni', e); } // #2388 — le spiegazioni al passaggio di popup e Aiuto
+  suRichiesta(['SN_SPIEGAZIONI'], () => { try { require(path.join(SHARED_DIR, 'spiegazioni.js')); } catch (e) { console.error('[Filo CS] spiegazioni', e); } }); // #2388 — le spiegazioni al passaggio di popup e Aiuto
   try { require(path.join(SHARED_DIR, 'linkSospetto.js')); } catch (e) { console.error('[Filo CS] linkSospetto', e); } // #725 — link sospetti: euristica e frasi, PRIMA di actions.js
   try { require(path.join(SHARED_DIR, 'themeTokens.js')); } catch (e) { console.error('[Filo CS] themeTokens', e); }
   try { require(path.join(SHARED_DIR, 'suggerimento.js')); } catch (e) { console.error('[Filo CS] suggerimento', e); } // #2095 — il fumetto sui pezzi di Filo: DOPO filoUi e themeTokens
@@ -1125,6 +1153,7 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
   try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip', e); } // #737 — nei riquadri è già partito da solo
   try { require(path.join(SHARED_DIR, 'campoAccesso.js')); } catch (e) { console.error('[Filo CS] campoAccesso', e); } // #1124 — quali campi chiedono l'email
   try { require(path.join(CONTENT_DIR, 'propostaEmail.js')); } catch (e) { console.error('[Filo CS] propostaEmail', e); } // #1124 — anche nei riquadri: il campo può stare lì
@@ -1140,7 +1169,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo CS] translatePage', e); }
-  try { require(path.join(SHARED_DIR, 'ttsChunk.js')); } catch (e) { console.error('[Filo CS] ttsChunk', e); }
+  suRichiesta(['SN_TTS_CHUNK'], () => { try { require(path.join(SHARED_DIR, 'ttsChunk.js')); } catch (e) { console.error('[Filo CS] ttsChunk', e); } });
   suRichiesta(['SN_MODEL_CAPS'], () => { try { require(path.join(SHARED_DIR, 'modelCaps.js')); } catch (e) { console.error('[Filo CS] modelCaps', e); } });
   suRichiesta(['SN_TTS_VOICES'], () => { try { require(path.join(SHARED_DIR, 'ttsVoices.js')); } catch (e) { console.error('[Filo CS] ttsVoices', e); } });
   // Microfono e trascrizione: Detta e le chat; voceChat è il tasto microfono delle chat, a cui «Detta» passa la mano.
@@ -1165,6 +1194,7 @@ function loadScripts() {
 function start() {
   injectStyles();
   loadScripts();
+  try { pezziAperti?.segui(); } catch (_) {}
   // I moduli girano nel mondo isolato: il DOM è l'unico posto da cui i test
   // possono vedere che si sono caricati.
   try {

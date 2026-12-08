@@ -230,6 +230,34 @@ test('il taglio non spezza una emoji a metà', () => {
   assert.equal(r.letti, max - 1);
 });
 
+// #1475.1 — la chat di Filo legge un file dell'Editor con lo stesso tetto della chat dell'Editor, e il resto a pezzi.
+test('la chat di Filo legge un file di 40.000 caratteri intero, e oltre il tetto dice quanto ha letto e come avere il resto', () => {
+  const corto = `${'Capitolo della tesi sul bilancio. '.repeat(1200)}FINE_TESI`;
+  assert.ok(corto.length > 40000);
+  const intero = SUM.pezzoAlModello(corto);
+  assert.equal(intero.testo, corto.trim());
+  assert.equal(SUM.notaPezzo(intero), '', 'letto tutto: nessuna riga per chi scrive');
+
+  const totale = SUM.TESTO_AL_MODELLO_MAX + 50000;
+  const lungo = 'b'.repeat(totale);
+  const primo = SUM.pezzoAlModello(lungo);
+  assert.equal(primo.testo.length, SUM.TESTO_AL_MODELLO_MAX, 'lo stesso tetto della chat dell\'Editor');
+  assert.equal(primo.fino, SUM.TESTO_AL_MODELLO_MAX);
+  assert.equal(SUM.notaPezzo(primo), `Il documento è lungo: ho letto i primi 350.000 caratteri su ${totale.toLocaleString('it-IT')}. `
+    + 'Se ti serve il resto, chiedimi di leggere il seguito.');
+  const seguito = SUM.pezzoAlModello(lungo, primo.fino);
+  assert.equal(seguito.da, primo.fino);
+  assert.equal(seguito.fino, totale);
+  assert.equal(seguito.testo.length, 50000);
+  assert.equal(SUM.notaPezzo(seguito), '', 'il seguito arriva fino in fondo');
+  const mezzo = SUM.pezzoAlModello('c'.repeat(totale * 2), 1000);
+  assert.match(SUM.notaPezzo(mezzo), /^Il documento è lungo: ho letto i caratteri da 1\.000 a 351\.000 su /);
+  // Oltre la fine o con un `da` senza senso non si rompe niente.
+  assert.equal(SUM.pezzoAlModello('abc', 99).testo, '');
+  assert.equal(SUM.pezzoAlModello('abc', 'x').testo, 'abc');
+  assert.equal(SUM.pezzoAlModello(`a😀b`, 2).testo, '😀b', 'il seguito non parte a metà di una emoji');
+});
+
 test('vuoto o soli spazi: niente da mandare', () => {
   for (const t of ['', '   \n\t ', null, undefined]) {
     const r = SUM.testoAlModello(t);
@@ -345,4 +373,87 @@ test('titoloERiassunto legge le due righe, e senza etichette tiene tutto come ri
     { titolo: 'Note', riassunto: 'Note sparse.' });
   assert.deepEqual(SUM.titoloERiassunto('Solo un riassunto senza etichette.'),
     { titolo: '', riassunto: 'Solo un riassunto senza etichette.' });
+});
+
+// #2885.1 — file dell'Editor e documenti dal disco ricevevano due copie quasi uguali delle stesse frasi: chi ne correggeva
+// una lasciava indietro l'altra, e il modello riceveva indicazioni diverse per i due.
+test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'Editor e documenti', () => {
+  const file = (p) => SUM.righePezzo({ soggetto: 'File dell\'Editor t1', cosa: 'file', chiamata: 'file(leggi_editor) col fileId t1', ...p });
+  const doc = (p) => SUM.righePezzo({ soggetto: 'Documento "a.pdf"', cosa: 'documento', chiamata: 'file(leggi) e il percorso "a.pdf"', ...p });
+  const comune = (s) => String(s || '').replace(/file\(leggi_editor\) col fileId t1|file\(leggi\) e il percorso "a\.pdf"/g, 'Z')
+    .replace(/File dell'Editor t1|Documento "a\.pdf"/g, 'X').replace(/\bfile\b|\bdocumento\b/g, 'Y');
+
+  // Intero: nessun intervallo, nessun avviso.
+  assert.deepEqual(file({ da: 0, totale: 500, letti: 500 }), { intervallo: '', avviso: '', fino: 500 });
+  // Oltre il tetto: il seguito riprende da dove finisce il pezzo.
+  const primo = doc({ da: 0, totale: 400000, letti: 350000 });
+  assert.equal(primo.intervallo, 'caratteri da 0 a 350000 su 400000');
+  assert.match(primo.avviso, /^\[Il documento continua oltre quello che Filo legge in una volta: il seguito con file\(leggi\) e il percorso "a\.pdf" e da: 350000\./);
+  // Accorciato dalla ripartizione del turno: si riprende da dove il modello ha smesso di leggere, non dalla fine del pezzo.
+  const corto = file({ da: 1000, totale: 400000, letti: 2000, parziale: true });
+  assert.equal(corto.fino, 3000);
+  assert.match(corto.avviso, /^\[Letto fino al carattere 3000 su 400000: il resto non stava[\s\S]*il seguito lo leggi da solo con file\(leggi_editor\) col fileId t1 e da: 3000\.\]$/);
+  // Lasciato fuori: si rilegge dal suo inizio, e da 0 la chiamata non porta `da`.
+  assert.match(file({ da: 0, totale: 9, fuori: true }).fuori, /lo rileggi da solo con file\(leggi_editor\) col fileId t1\.\]$/);
+  assert.match(doc({ da: 700, totale: 900, fuori: true }).fuori, /lo rileggi da solo con file\(leggi\) e il percorso "a\.pdf" e da: 700\.\]$/);
+  // Oltre la fine: il modello sa che non c'è altro, invece di ricevere un pezzo vuoto.
+  assert.equal(doc({ da: 900, totale: 900, letti: 0 }).finito,
+    '[Documento "a.pdf": è lungo 900 caratteri, e dal carattere 900 non c\'è altro da leggere: il documento finisce prima.]');
+  // Lo stesso caso dà la stessa frase ai due, a meno del nome.
+  for (const p of [{ da: 0, totale: 400000, letti: 350000 }, { da: 5, totale: 400000, letti: 10, parziale: true },
+    { da: 5, totale: 9, fuori: true }, { da: 9, totale: 9 }, { da: 350000, totale: 400000, letti: 50000 }]) {
+    const a = file(p); const b = doc(p);
+    for (const k of ['intervallo', 'avviso', 'fuori', 'finito', 'fino']) assert.equal(comune(a[k]), comune(b[k]), `${k} per ${JSON.stringify(p)}`);
+  }
+});
+
+test('le letture di file dell\'Editor e di documenti scrivono le loro righe al modello con righePezzo, senza copie', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'osservazioniPerModello.js'), 'utf8');
+  const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n}\n', src.indexOf(`function ${nome}(`)));
+  for (const nome of ['fileReadsForPrompt', 'documentReadsForPrompt']) {
+    const c = corpo(nome);
+    assert.match(c, /SN_EDITOR_SUMMARY\.righePezzo\(/, `${nome} usa righePezzo`);
+    for (const frase of ['continua oltre quello che Filo legge', 'Letto fino al carattere', 'letto ma lasciato fuori', 'non c\'è altro da leggere', 'e da: ${']) {
+      assert.ok(!c.includes(frase), `${nome} non riscrive «${frase}»`);
+    }
+  }
+  // #1702.1 — le pagine erano la terza copia degli avvisi della ripartizione.
+  const pagine = corpo('pageReadsForPrompt');
+  assert.match(pagine, /SN_FILO_CONTESTO\.avvisoRipartizione\(/, 'pageReadsForPrompt usa avvisoRipartizione');
+  for (const frase of ['non stava nella memoria', 'lasciata fuori', 'letta ma']) {
+    assert.ok(!pagine.includes(frase), `pageReadsForPrompt non riscrive «${frase}»`);
+  }
+  // L'avviso della copia scaricata dice la prima parte vuota con l'avviso di sempre, non con una frase sua.
+  const copia = corpo('avvisoCopiaScaricata');
+  assert.match(copia, /avvisoLettaInParte\(/);
+  assert.ok(!copia.includes('Filo ha solo la prima parte'), 'avvisoCopiaScaricata non riscrive la frase della prima parte');
+});
+
+// #1702.1 — un testo solo per pagine, documenti e file dell'Editor: cambia solo il soggetto, il genere e come rileggere.
+test('avvisoRipartizione: lo stesso avviso per pagine, documenti e file dell\'Editor', () => {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const pagina = (p) => FC.avvisoRipartizione({ soggetto: 'Pagina web', femminile: true, rileggi: (n) => `web(leggi) con lo stesso url e da: ${n}`, ...p });
+  const doc = (p) => FC.avvisoRipartizione({ soggetto: 'Documento "a.pdf"', rileggi: (n) => `file(leggi) e il percorso "a.pdf" e da: ${n}`, ...p });
+  const comune = (s) => s.replace(/web\(leggi\) con lo stesso url|file\(leggi\) e il percorso "a\.pdf"/g, 'Z')
+    .replace(/Pagina web|Documento "a\.pdf"/g, 'X').replace(/letta ma lasciata|letto ma lasciato/g, 'L')
+    .replace(/rileggerla|rileggerlo/g, 'R').replace(/\b(la|lo) rileggi\b/g, 'P');
+  for (const p of [{ da: 700, fuori: true }, { fino: 3000, totale: 9000 }]) assert.equal(comune(pagina(p)), comune(doc(p)), JSON.stringify(p));
+  assert.match(pagina({ da: 0, fuori: true }), /^\[Pagina web letta ma lasciata fuori: [\s\S]*Non rileggerla in questo turno; [\s\S]*la rileggi da solo con web\(leggi\)/);
+  assert.match(doc({ fino: 3000, totale: 9000 }), /^\[Letto fino al carattere 3000 su 9000: [\s\S]*non rileggerlo in questo turno[\s\S]*e da: 3000\.\]$/);
+});
+
+// #1702.1 — il taglio dell'inizio (chat dell'Editor, titolo, riassunto) e quello del seguito (chat di Filo) erano due
+// copie della stessa cura per le emoji: ora il primo è il secondo da 0.
+test('testoAlModello è il primo pezzo di pezzoAlModello, emoji al confine comprese', async () => {
+  for (const [testo, max] of [['abc', 10], ['a'.repeat(9) + '😀' + 'b', 10], ['a'.repeat(10) + '😀', 10], ['  ciao  ', 2]]) {
+    const t = SUM.testoAlModello(testo, max);
+    const p = SUM.pezzoAlModello(testo, 0, max);
+    assert.deepEqual(t, { testo: p.testo, letti: p.fino, totale: p.totale, tagliato: p.fino < p.totale }, JSON.stringify([testo, max]));
+  }
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(join(SHARED, 'editorSummary.js'), 'utf8');
+  const corpo = src.slice(src.indexOf('function testoAlModello('), src.indexOf('\n  }\n', src.indexOf('function testoAlModello(')));
+  assert.match(corpo, /pezzoAlModello\(/, 'testoAlModello taglia con pezzoAlModello');
+  assert.equal(src.split('0xD800').length - 1, 1, 'la cura delle emoji tagliate sta in un posto solo');
 });

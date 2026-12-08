@@ -183,14 +183,16 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   const col = page.locator('#right');
   const menu = menuDi(page);
   const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
-  const fermo = async (apri, voce) => {
+  const fermo = async (apri, voce, prepara) => {
     await page.keyboard.press('Escape');
     await col.evaluate((c) => { c.scrollTop = 0; });
+    if (prepara) await prepara();
+    const prima = await col.evaluate((c) => c.scrollTop);
     await apri();
     await expect(voce ? menu.voce(voce).first() : menu.pannelli.first()).toBeVisible();
     // Il difetto segnalato arrivava entro 300 ms dall'apertura.
     await page.waitForTimeout(300);
-    expect(await col.evaluate((c) => c.scrollTop)).toBe(0);
+    expect(await col.evaluate((c) => c.scrollTop)).toBe(prima);
   };
   const destro = (loc) => async () => {
     const r = await loc.boundingBox();
@@ -204,7 +206,21 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   // Col fuoco già sul «+», come dopo averlo chiuso con Invio.
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
-  await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
+  // Da tastiera, col «+» tutto in vista, la colonna resta dov'è.
+  await fermo(() => page.keyboard.press('Shift+F10'), 'Mostra i tasti fuori vista', () => piu.evaluate((b) => {
+    b.scrollIntoView({ block: 'nearest' });
+    b.focus({ preventScroll: true });
+  }));
+  // Mezzo coperto dal bordo, il browser lo porta in vista prima di aprirne il menu (#2985): la colonna sale solo di
+  // quanto serve a scoprirlo, e niente di più.
+  await page.keyboard.press('Escape');
+  await col.evaluate((c) => { c.scrollTop = 0; });
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  const coperto = await piu.evaluate((b) => b.getBoundingClientRect().bottom - document.getElementById('right').getBoundingClientRect().bottom);
+  await page.keyboard.press('Shift+F10');
+  await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await col.evaluate((c) => c.scrollTop)).toBeLessThanOrEqual(Math.max(0, Math.ceil(coperto)) + 1);
   await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
@@ -225,12 +241,19 @@ test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorren
   await page.waitForTimeout(40);
   await page.keyboard.press('Enter');
   await expect(page.locator('#altroFuori')).toBeHidden();
-  const r = await piu.boundingBox();
   const primaDelMenu = await col.evaluate((c) => c.scrollTop);
-  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
+  // Il «+» sale mentre la colonna scorre: misurato subito prima, e preso in basso, il clic resta su di lui anche se
+  // sotto carico la colonna sale ancora di qualche decina di pixel (#2985, il clic cadeva sulle carte sotto).
+  const r = await piu.boundingBox();
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.85, { button: 'right' });
   await expect(menu.voce(VOCE).first()).toBeVisible();
-  const allApertura = await col.evaluate((c) => c.scrollTop);
+  // Sotto carico la salita può finire prima che il menu si veda (#2985): uno scorrimento di Filo, senza un gesto
+  // davanti, parte comunque a menu aperto.
+  const allApertura = await col.evaluate((c) => {
+    const t = c.scrollTop;
+    c.scrollBy({ top: t > 60 ? -60 : 60, behavior: 'smooth' });
+    return t;
+  });
   await page.waitForTimeout(600);
   const ferma = await col.evaluate((c) => c.scrollTop);
   console.log('colonna', primaDelMenu, allApertura, ferma);

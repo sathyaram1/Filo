@@ -482,6 +482,19 @@
     `<circle cx="12" cy="12" r="2.8"/>` +
     `<path d="M4 4l16 16"/>`;
 
+  // --- Le eccezioni per sito (#1813): il riquadro tolto (cornice barrata), la pubblicità (il megafono), consentire
+  //     (lo scudo col segno di spunta).
+  const boxOff =
+    `<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>` +
+    `<path d="M4 4l16 16"/>`;
+  const megaphone =
+    `<path d="M4 10v4h3l8 4.5v-13L7 10z"/>` +
+    `<path d="M18.5 9.5a3.5 3.5 0 0 1 0 5"/>` +
+    `<path d="M7 14l1.2 4.5"/>`;
+  const allow =
+    `<path d="M12 3.5l7 2.8v5.2c0 4.2-3 7.4-7 9-4-1.6-7-4.8-7-9V6.3z"/>` +
+    `<path d="M9 12l2.2 2.2L15.5 10"/>`;
+
   // --- Il sistema (#873): batteria, rete, Bluetooth. La batteria è un corpo con il polo a destra;
   //     la carica la dice una barra dentro, il fulmine quando è in carica.
   const batteryBody =
@@ -749,6 +762,11 @@
   const eye =
     `<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/>` +
     `<circle cx="12" cy="12" r="2.8"/>`;
+  // #2876 — la scheda osservata: l'occhio con i raggi sopra, Filo che sta di guardia.
+  const osserva =
+    `<path d="M3 14s3.2-5.5 9-5.5 9 5.5 9 5.5-3.2 5.5-9 5.5S3 14 3 14z"/>` +
+    `<circle cx="12" cy="14" r="2.5"/>` +
+    `<path d="M12 3v2.5M5.5 5.5l1.5 2M18.5 5.5l-1.5 2"/>`;
   const redo =
     `<path d="M20 10H9a5 5 0 0 0 0 10h4"/>` +
     `<path d="M16 6l4 4-4 4"/>`;
@@ -967,6 +985,9 @@
     globe:        (size) => wrap(globe, { size }),
     globeOff:     (size) => wrap(globeOff, { size }),
     eyeOff:       (size) => wrap(eyeOff, { size }),
+    boxOff:       (size) => wrap(boxOff, { size }),
+    megaphone:    (size) => wrap(megaphone, { size }),
+    allow:        (size) => wrap(allow, { size }),
     globePinned:  (size) => wrap(globePinned, { size }),
     // `livello` (0-100) disegna la carica dentro il corpo; senza, la batteria è vuota.
     battery:      (size, livello) => wrap(batteryBody + batteryLevel(livello), { size }),
@@ -1019,6 +1040,7 @@
     warning:      (size) => wrap(warning, { size }),
     blocked:      (size) => wrap(blocked, { size }),
     eye:          (size) => wrap(eye, { size }),
+    osserva:      (size) => wrap(osserva, { size }),
     redo:         (size) => wrap(redo, { size }),
     duplicate:    (size) => wrap(duplicate, { size }),
     move:         (size) => wrap(move, { size }),

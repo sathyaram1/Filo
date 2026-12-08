@@ -396,7 +396,7 @@ const SEGNO_DAI_TASTI = {
   stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA', 'TOGLI_SALVATA',
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'RIMEDIO_CREDITI', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
-    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA'],
+    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA'],
   // I tasti della finestra, l'icona Traduci della pagina e il pannello degli strumenti delle app sono gesti, non azioni
   // di Filo.
   barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA'],
@@ -458,6 +458,10 @@ test('un tasto respinto dal main non lascia niente; uno riuscito o fallito lasci
   assert.equal(A.gestoComeAzione('filo_memory_forget', { sempreAperta: 'a.it' }, { ok: false, code: 'forbidden', error: 'forbidden' }), null);
   assert.equal(A.gestoComeAzione('filo_memory_edit', {}, { ok: false, error: 'bad_request' }), null);
   assert.equal(A.gestoComeAzione('get_settings', {}, { ok: true }), null);
+  // La home che colloca da sé le voci del computer non fa un gesto dell'utente; spostare una carta sì.
+  assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora'], assenti: [] } }, { ok: true }), null);
+  assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'nascondi', chiave: 'meteo' } }, { ok: true }).action,
+    { tipo: 'nascondi', chiave: 'meteo', type: 'CARTA_HOME' });
   assert.deepEqual(A.gestoComeAzione('filo_memory_forget', { sempreAperta: 'a.it' }, { ok: true, tolta: true }),
     { action: { type: 'NON_TENERE_APERTA', sito: 'a.it' }, res: { executed: true } });
   assert.deepEqual(A.gestoComeAzione('filo_installa_aggiornamento', {}, { ok: false, error: 'Questa copia di Filo non si aggiorna da sé' }),
@@ -465,4 +469,103 @@ test('un tasto respinto dal main non lascia niente; uno riuscito o fallito lasci
   // Il testo di una segnalazione sì, le sue immagini no.
   const f = A.gestoComeAzione('submit_feedback', { payload: { text: ' non salva ', url: 'https://a.it/x', images: [{ dataUrl: 'data:…' }] } }, { ok: true });
   assert.deepEqual(f.action, { type: 'INVIA_FEEDBACK', testo: 'non salva', pagina: 'https://a.it/x' });
+});
+
+test('le voci del computer che la home colloca da sé non sono un gesto dell\'utente; una carta spostata sì', () => {
+  const ok = { ok: true, layout: {} };
+  assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora', 'rete'], assenti: ['batteria'] } }, ok), null);
+  assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'sposta', carta: 'rete', cella: 15 } }, ok),
+    { action: { tipo: 'sposta', carta: 'rete', cella: 15, type: 'CARTA_HOME' }, res: { executed: true } });
+});
+
+// #1561.2, #1561.7 — la porta vera (src/main/services/accaduti.js) senza Electron: disco e provenienza finti, il filo
+// della prova. Le richieste che accaduti.js fa dopo il suo caricamento passano di qui per tutta la vita del file.
+function portaDegliAccaduti() {
+  const { AsyncLocalStorage } = require('node:async_hooks');
+  const Module = require('node:module');
+  const als = new AsyncLocalStorage();
+  const finti = {
+    '../shim/storage': { inIncognito: () => false, onScrittura: () => () => {} },
+    './ilFilo': { transazione: (...a) => globalThis.SN_IL_FILO.transazione(...a), quandoFermo: () => Promise.resolve() },
+    './registroCambi': { con: (prov, fn) => als.run({ ...prov, padre: als.getStore() || null }, fn), corrente: () => als.getStore() || null },
+    './downloads': { indirizzoDi: () => '' },
+  };
+  if (!globalThis.__portaAccaduti) {
+    const vero = Module._load;
+    Module._load = function (r, parent, ...a) {
+      if (parent && /[\\/]services[\\/]accaduti\.js$/.test(parent.filename || '') && Object.prototype.hasOwnProperty.call(finti, r)) return finti[r];
+      return vero.call(this, r, parent, ...a);
+    };
+    globalThis.__portaAccaduti = { P: require('../../src/main/services/accaduti.js'), R: finti['./registroCambi'] };
+  }
+  return globalThis.__portaAccaduti;
+}
+const rifiutata = (p) => p.then(() => false, () => true);
+
+test('dentro una chat o nell\'Aiuto un\'azione o una ricerca senza la sua chat non entra nel filo; con la chat sì', async () => {
+  const { f } = nuovo();
+  const { P, R } = portaDegliAccaduti();
+  const az = { type: 'CERCA_WEB', query: 'sintomi della gotta' };
+  assert.equal(await rifiutata(P.azione(az, { executed: true }, { via: 'chat' })), true, 'un\'azione della chat senza chat è entrata');
+  assert.equal(await rifiutata(P.azione(az, { executed: true }, { via: 'assistente', chatId: '' })), true, 'un\'azione dell\'Aiuto senza chat è entrata');
+  assert.equal(await rifiutata(R.con({ via: 'assistente' }, () => P.ricerca({ testo: 'gotta' }))), true, 'una ricerca dell\'Aiuto senza chat è entrata');
+  assert.equal(await rifiutata(R.con({ conversazione: true }, () => P.ricerca({ testo: 'gotta' }))), true, 'la ricerca web dell\'Aiuto prima della sua conversazione è entrata');
+  assert.equal(await rifiutata(P.fileAperto({ percorso: '/tmp/referto.pdf' }, { ok: true }, { chat: '', conversazione: true })), true,
+    'il bottone di un file in una risposta senza la sua chat è entrato');
+  // La chat la prende anche chi scrive più in fondo, dentro un dettaglio annidato dell'azione.
+  await R.con({ via: 'chat', chat: 'c1' }, () => R.con({ via: 'chat', dove: 'x' }, () => P.ricerca({ testo: 'gotta' })));
+  // Fuori da una conversazione un tasto non ha chat e non serve.
+  await P.azione({ type: 'ZOOM_PAGINA' }, { executed: true }, { via: 'interfaccia' });
+  await P.fileAperto({ percorso: '/tmp/ricetta.pdf' }, { ok: true });
+  const acc = await f.accaduti();
+  assert.deepEqual(acc.map((e) => [e.tipo, e.chat || null]), [['ricerca', 'c1'], ['azione', null], ['azione', null]]);
+});
+
+test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazione, bottoni, ricerche, barra, Aiuto', async () => {
+  const { f, file } = nuovo();
+  const { P, R } = portaDegliAccaduti();
+  await Chats.append('conv', { role: 'user', text: 'ho la gotta?' });
+  await Chats.append('altra', { role: 'user', text: 'ciao' });
+  const da = 'conv';
+  // La segnalazione proposta da Filo, con le parole dell'utente (executeFiloAction con chatNelFilo).
+  await R.con({ via: 'chat', chat: da }, () => P.azione({ type: 'INVIA_FEEDBACK', testo: 'Ho chiesto a Filo: «PAROLE-UTENTE»' }, { needsConfirm: 2 }, { via: 'segnalazione', chatId: da }));
+  // I bottoni dentro la risposta: il file, «Rimetti i nomi», il calendario, «Apri» dell'Aiuto.
+  await P.fileAperto({ percorso: '/casa/PERCORSO-REFERTO.pdf' }, { ok: true }, { chat: da, conversazione: true });
+  await P.azioneDalPunto('RINOMINA_FILE', { file: 'a.pdf', nome: 'NOME-RIMESSO.pdf' }, { eseguita: true }, { chat: da, conversazione: true });
+  await P.azione({ type: 'EVENTO_CALENDARIO', titolo: 'Visita oncologica' }, { executed: true }, { via: 'interfaccia', chatId: da, conversazione: true });
+  // L'Aiuto: ricerca fra i documenti, ricerca web, comando della barra, un'azione confermata.
+  await P.azione({ type: 'CERCA_DOCUMENTI', cosa: 'referto' }, { executed: true }, { via: 'assistente', chatId: da });
+  await R.con({ conversazione: true, chat: da }, () => P.ricerca({ testo: 'sintomi della gotta' }));
+  await P.azione({ type: 'COMANDO_BARRA', comando: 'indietro' }, { executed: true }, { via: 'assistente', chatId: da });
+  await R.con({ via: 'assistente', chat: da }, () => P.azione({ type: 'ZOOM_PAGINA', percentuale: 150 }, { executed: true }, { via: 'conferma', chatId: da }));
+  await P.azione({ type: 'ZOOM_PAGINA' }, { executed: true }, { via: 'chat', chatId: 'altra' });
+  assert.equal((await f.accaduti()).filter((e) => e.chat === da).length, 8);
+  await Chats.remove(da);
+  const restano = await f.accaduti();
+  assert.deepEqual(restano.map((e) => e.chat), ['altra']);
+  for (const segno of ['PAROLE-UTENTE', 'PERCORSO-REFERTO', 'NOME-RIMESSO', 'Visita oncologica', 'gotta']) {
+    assert.ok(!leggi(file).includes(segno), `«${segno}» è rimasto sul disco dopo aver tolto la conversazione`);
+  }
+});
+
+test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
+  const tutti = sorgenti();
+  const testo = (p) => tutti.find((s) => s.p === p).testo;
+  const dash = testo('src/pages/dashboard/dashboard-attivita.js');
+  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'CALENDAR_ADD']) {
+    const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
+    assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);
+    for (const i of invii) assert.match(i, /chat: chatDelTasto\(/, `${tipo} parte senza la chat della risposta`);
+  }
+  const file = testo('src/main/services/handlers/file.js');
+  assert.match(file, /fileAperto\(\{ percorso: chiesto \}, r, dallaRisposta\(msg\)\)/);
+  assert.match(file, /NomiFile\.rimetti\(coppie, dallaRisposta\(msg\)\)/);
+  assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
+  assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
+  // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).
+  const turno = testo('src/main/services/turnoChat.js');
+  const chiamate = turno.split('executeFiloAction(').slice(1).map((s) => s.slice(0, 300));
+  assert.ok(chiamate.length >= 4);
+  for (const c of chiamate) assert.match(c, /chatId|chatNelFilo|conContesto/, `un'azione del turno parte senza la chat: ${c.slice(0, 80)}`);
+  assert.match(turno, /const conContesto = \{[^}]*chatNelFilo: chatId/);
 });

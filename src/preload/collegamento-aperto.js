@@ -5,7 +5,7 @@
 
 // Come il corpo di una richiesta letto dal main.
 const { LIMITE_CORPO: LIMITE } = require('../main/services/testoInviato.js');
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 // Messaggi mandati e non ancora seguiti da una risposta, per collegamento: oltre si tengono gli ultimi.
 const IN_ATTESA = 20;
 
@@ -118,7 +118,7 @@ function sorgenteSonda(nome) {
 // Nel frame che la carica, prima degli script del sito. Il nome segreto resta nel mondo di Filo, dove content.js lo legge.
 function installa({ webFrame } = {}) {
   const nome = `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-  try { webFrame.executeJavaScript(sorgenteSonda(nome), false).catch(() => {}); } catch (_) { return null; }
+  try { webFrame.executeJavaScript(firmato(sorgenteSonda(nome)), false).catch(() => {}); } catch (_) { return null; }
   globalThis.SN_COLLEGAMENTO_APERTO = nome;
   return nome;
 }

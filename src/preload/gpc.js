@@ -6,16 +6,20 @@
 function buildGpcCorpo() {
   return `(function(){
   'use strict';
-  var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty;
+  var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply;
   var nativo = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
-  var g = D({ get globalPrivacyControl() { return true; } }, 'globalPrivacyControl').get;
-  nativo(g, g, 'get globalPrivacyControl');
+  var nostri = new WeakSet(), haNostro = WeakSet.prototype.has, metti = WeakSet.prototype.add;
   return function (w) {
     var P;
     try { P = w.Navigator && w.Navigator.prototype; } catch (e) { return; }
     if (!P) return;
     var x = D(P, 'globalPrivacyControl');
-    if (x && x.get === g) return;
+    if (x && R(haNostro, nostri, [x.get])) return;
+    // Uno per finestra, travestito su un getter nativo dello stesso prototipo: prende quello della finestra.
+    var g = D({ get globalPrivacyControl() { return true; } }, 'globalPrivacyControl').get;
+    var simile = D(P, 'onLine');
+    nativo(g, (simile && simile.get) || g, 'get globalPrivacyControl');
+    R(metti, nostri, [g]);
     try { def(P, 'globalPrivacyControl', { __proto__: null, get: g, enumerable: true, configurable: true }); } catch (e) {}
   };
 })()`;

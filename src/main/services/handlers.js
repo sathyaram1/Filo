@@ -5,8 +5,10 @@
 const { BrowserWindow } = require('electron');
 const Defaults = require('./defaultsStore');
 const { fillMovedSlots } = require('./resolveSupportModel');
-const { azioneAmmessaDa } = require('./impostazioniPerOrigine');
-const { origineDi, daPaginaNonDiFilo } = require('./handlers/origine');
+const {
+  azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
+} = require('./impostazioniPerOrigine');
+const { origineDi, daPaginaNonDiFilo, daUnSito } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
@@ -25,7 +27,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const FiloState = globalThis.SN_FILO_STATE;
 const {
-  broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaCarteHome,
+  broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaAlLato, annunciaCarteHome,
   annunciaBarraSiti, annunciaIconaScheda,
 } = require('./broadcast');
 const {
@@ -74,6 +76,7 @@ async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false,
+  turnoDellUtente = false,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -81,6 +84,12 @@ async function eseguiAzioneFilo(action, {
   // barra d'aiuto, confermate o no. `sender` assente = chiamata interna del main.
   if (sender && !azioneAmmessaDa(action, sender?.tab?.url || sender?.url || '')) {
     return { executed: false, kept: false, rejected: true, code: 'forbidden' };
+  }
+  // #2876 — accendere, spegnere e frenare l'osservazione lo chiede solo l'utente (il suo messaggio o il suo clic sul sì):
+  // mai un turno nato da una scheda osservata. Il motivo sta in `error`, che è quello che il modello legge.
+  if (confirmed !== true) {
+    const error = await require('./osservaScheda').negatoAllOsservatore(action, { chatId, fontiLette, turnoDellUtente });
+    if (error) return { executed: false, kept: true, rejected: true, error, output: { error } };
   }
 
   // IMPOSTA_ESTETICA: il livello dipende dallo stato risultante, che solo il main conosce.
@@ -219,11 +228,11 @@ async function eseguiAzioneFilo(action, {
     if (b && (b.tab || b.chiusa)) action._titolo = (await nomeDellaScheda())(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
   }
   if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || (type === 'SALVA_PER_DOPO' && !linkDaSalvare)
-    || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') {
+    || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA') {
     const tm = winOf(sender)?._filoTabs;
     const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
       : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
-      : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
+      : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
         : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: require('./handlersComuni').targetWebTab(sender).tab };
     const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];
     if (tabs.length) { const nome = await nomeDellaScheda(); action._titolo = tabs.map(nome).join(', '); }
@@ -335,6 +344,8 @@ async function eseguiAzioneFilo(action, {
     action.id = chat.id;
     action._titolo = chat.title || ChatArchive.fallbackTitle(chat.messages);
     action._corrente = !!chatId && chat.id === chatId;
+    // Il riquadro dice dove resta la conversazione di un'altra app (#1711.1).
+    action._app = globalThis.SN_FILO_APP.eApp(chat.app) ? chat.app : '';
     if (type === 'TOGLI_CHAT') action.per_sempre = perSempreDetto(action.per_sempre);
   }
 
@@ -462,13 +473,20 @@ async function eseguiAzioneFilo(action, {
   }
 
   // ── guardare lo schermo (#778): gate duro e scelta della finestra, prima del gate dei livelli ──────────
-  // Spenta in Preferenze, Filo non elenca e non cattura niente. Il popup deve dire QUALE finestra: la sceglie
-  // qui il main, dal nome che ha dato il modello; all'OK vale quella mostrata.
+  // Spenta in Preferenze, Filo guarda solo le sue pagine (#2363); cosa resta fuori lo decide Schermo.prepara. Il popup
+  // deve dire QUALE finestra: la sceglie qui il main, dal nome che ha dato il modello; all'OK vale quella mostrata.
   if (type === 'VEDI_SCHERMO') {
     let s = {};
     try { s = await Storage.getSettings(); } catch (_) {}
     const mostrata = confirmed ? ((bersagliMostrati(sender, action) || {}).finestra || null) : null;
-    const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata });
+    let da = {};
+    try {
+      da = {
+        finestra: sender && sender.win ? sender.win.id : null, pagina: sender && sender.wc ? sender.wc.id : null,
+        incognito: !!(sender && (sender.isIncognito || (sender.win && sender.win._filoIncognito))) || require('../shim/storage').inIncognito(),
+      };
+    } catch (_) { da = {}; }
+    const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da });
     if (pre.esito) return pre.esito;
   }
 
@@ -715,16 +733,21 @@ function on(type, fn) {
 function conSegnoDelGesto(type, fn) {
   const A = globalThis.SN_FILO_ACCADUTI;
   if (!A || !A.GESTI || !Object.prototype.hasOwnProperty.call(A.GESTI, type)) return fn;
-  return async (msg, ...resto) => {
-    const res = await fn(msg, ...resto);
-    segnoDelGesto(type, msg, res);
+  return async (msg, sender, origin, ...resto) => {
+    const res = await fn(msg, sender, origin, ...resto);
+    segnoDelGesto(type, msg, res, origin);
     return res;
   };
 }
-function segnoDelGesto(type, msg, res) {
+// Un tasto dentro una risposta (il calendario) dice la sua chat, solo da una pagina di Filo: se ne va con lei (#1561.7).
+function segnoDelGesto(type, msg, res, origin) {
   try {
     const g = globalThis.SN_FILO_ACCADUTI.gestoComeAzione(type, msg, res);
-    if (g) azioneNelFilo(g.action, g.res, { via: 'interfaccia', chatId: '', incognito: require('../shim/storage').inIncognito() });
+    if (!g) return;
+    const daRisposta = String(origin || '').startsWith('filo://') && !!msg && typeof msg.chat === 'string';
+    azioneNelFilo(g.action, g.res, {
+      via: 'interfaccia', chatId: daRisposta ? msg.chat : '', conversazione: daRisposta, incognito: require('../shim/storage').inIncognito(),
+    });
   } catch (_) {}
 }
 
@@ -737,6 +760,7 @@ const handlerCtx = {
   filoWin,
   broadcastToTabs,
   broadcastToFiloPages,
+  annunciaAlLato,
   annunciaCarteHome,
   annunciaBarraSiti,
   ambitoDellaFinestra,
@@ -807,11 +831,29 @@ const handlerCtx = {
 
 require('./handlers/index')(on, handlerCtx);
 
+// Da una pagina che non è di Filo passano solo le domande della lista del confine, ognuna col suo (#589.1).
+function ammessaDaUnSito(msg, sender) {
+  const type = msg && msg.type;
+  // «In vista» è la regola di foto e appunti (appuntiDaiSiti.js): la foto la vuole dal frame principale, ciò che cambia
+  // quello che l'utente guarda anche in uso.
+  const ammessa = domandaAmmessaDaUnSito(type, {
+    inVista: Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender)),
+    schedaInVista: require('./appuntiDaiSiti').mittenteInUso(sender),
+    disegnoSullaBarra: Boolean(sender && sender.win && sender.win._filoDisegnoSullaBarra),
+    indirizzi: indirizziDelMittente(sender),
+  }, msg);
+  if (!ammessa || !vuoleUnGesto(type, msg)) return ammessa;
+  return require('./permessiPagine').gestoPerFilo(sender && sender.wc, DOMANDE_WEB_UNA_PER_GESTO.has(type) ? type : null);
+}
+
 async function handleMessage(msg, sender = {}) {
   const origin = origineDi(sender);
-  const fn = registry.get(msg.type);
+  const sito = daUnSito(origin, sender);
+  if (sito && !ammessaDaUnSito(msg, sender)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+  const fn = registry.get(msg && msg.type);
+  if (fn && sito) return rispostaPerUnSito(msg.type, await fn(msg, sender, origin), indirizziDelMittente(sender));
   if (fn) return fn(msg, sender, origin);
-  return { ok: false, error: `Tipo messaggio sconosciuto: ${msg.type}` };
+  return { ok: false, error: `Tipo messaggio sconosciuto: ${msg && msg.type}` };
 }
 
 Registro.collega({
@@ -876,6 +918,7 @@ FiloParla.collega({
 async function wireSafebrowse(settingsArg) {
   const SB = globalThis.SN_SAFEBROWSE;
   if (!SB || typeof SB.configure !== 'function') return;
+  if (typeof SB.suGiudizioFermo === 'function') SB.suGiudizioFermo(giudizioSitiCambiato);
   let settings = settingsArg;
   if (!settings) {
     try { settings = await Storage.getSettings(); } catch (_) { settings = {}; }
@@ -901,7 +944,27 @@ async function wireSafebrowse(settingsArg) {
     runLlm,
     enableSandbox: sb.sandbox !== false,
     enableNetwork: sb.networkSignals !== false,
+    limiteMese: settings.monthlyLimitEur,
   });
+}
+
+// #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
+// il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e
+// limite, e conta come detto solo quando una pagina davanti lo prende (all'avvio una scheda che lo mostri non c'è ancora).
+const GIUDIZIO_FERMO_DETTO = 'safebrowseGiudizioFermoDetto';
+const AVVISO_GIUDIZIO_FERMO = 'giudizio-siti-fermo';
+async function giudizioSitiCambiato(stato) {
+  try { broadcastToFiloPages({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO, ...stato }); } catch (_) {}
+  AvvisiFuoriPolitica.ritira(AVVISO_GIUDIZIO_FERMO);
+  if (!(stato && stato.fermo)) return;
+  const quale = `${stato.finoAl || ''}|${stato.limite == null ? '' : stato.limite}`;
+  try { if (await Storage.getRaw(GIUDIZIO_FERMO_DETTO, null) === quale) return; } catch (_) {}
+  const ora = globalThis.SN_SAFEBROWSE?.statoGiudizio?.() || {};
+  if (!ora.fermo || ora.finoAl !== stato.finoAl || ora.limite !== stato.limite) return;
+  AvvisiFuoriPolitica.avvisa(AVVISO_GIUDIZIO_FERMO, () => ({
+    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } },
+    alMostrare: () => { Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale).catch(() => {}); },
+  }));
 }
 
 // Su globalThis per evitare il ciclo di require fra TabManager e handlers.js.
@@ -929,8 +992,9 @@ globalThis.SN_EXECUTE_FILO_ACTION = executeFiloAction;
 // #778 — le prove mettono un sistema finto sotto la cattura delle finestre (_perProve.usaSistema).
 globalThis.SN_SCHERMO = Schermo;
 globalThis.SN_SEGRETI_LETTI = SegretiLetti;
-// Idem per la chat della home: i test ne ispezionano il prompt costruito (#158).
+// Idem per la chat della home: i test ne ispezionano il prompt costruito (#158). Dal main la chiama la scheda osservata.
 globalThis.SN_HANDLE_FILO_CHAT = handleFiloChat;
+require('./osservaScheda');  // #2876 — SN_OSSERVA_MAIN: la chiusura di una scheda la spegne (tabs.js)
 // #525 — chiusura + classificazione di una chat archiviata: gli spec devono
 // poter chiudere una chat come fa la home, senza reinventare la sequenza.
 globalThis.SN_CLOSE_FILO_CHAT = closeAndTriageChat;

@@ -163,7 +163,8 @@ usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino
   Un feedback rimasto senza scheda si decide sul titolo, e lo dici nel recap. Un FERMO di `stato` o `scrivi` vuol
   dire che il censimento non sta nei feedback (nessuna scheda, o le poche scritte con `--solo`): si decide sui titoli,
   e riscriverle tutte (`--da-zero`) è una scelta dell'owner, non tua. Poi `npm run manutentore -- contesto`
-  per la lettura intera, poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
+  per la lettura intera e `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una
+  chiamata lentissima, un contesto iniziale che cresce diventano un feedback), poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
   (qui sotto) ordine, N, pacchetti e attese li scrivi nel recap come proposta, senza applicarne nessuno. **Una volta
   sola** (#2269, la rosa non c'è più): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le
   sue regole (la scelta quotidiana delle 2, l'obiettivo di 2, la rosa che si riempie di giorno) e scrivi al loro posto
@@ -374,8 +375,9 @@ npm run manutentore -- stato | schede              # stato, segnali, N, pause e 
 npm run manutentore -- schede --deposito           # tutte le aperte, deposito compreso: la sola lettura che cresce con lui
 npm run manutentore -- leggi <N>                   # testi e note di un feedback, col suo costo finora
 npm run manutentore -- rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--tutte]
-npm run manutentore -- rapporti --giorni 7 --cache  # per ruolo: cache scritta, rewarm, attese oltre 5 min, saldo dell'ora
+npm run manutentore -- rapporti --giorni 7 --cache  # per ruolo: cache scritta, rewarm (anche per comando, dopo attese oltre 4,5 min), saldo dell'ora
 npm run manutentore -- rapporti --giorni 7 --rifiuti  # per ruolo: Edit e Write rifiutati (non letto, modificato), con la causa
+npm run manutentore -- rapporti --giorni 1 --sessioni  # spesa per modello, chiamate fallite per causa e strumento, le 10 più lente, contesto iniziale per ruolo
 npm run manutentore -- rami | incroci [N]          # i rami vivi coi file (app e server); chi tocca i file di N, o senza N i file in comune fra i rami
 npm run manutentore -- ordine                      # com'è adesso, quali numeri sono aperti, i pronti contro i 2×N
 npm run manutentore -- accendi 812,C-12,815 | accendi --niente   # numeri di feedback e id di compiti

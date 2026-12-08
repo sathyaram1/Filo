@@ -16,25 +16,34 @@
 
   // Cosa fare di un errore di un classificatore che gira su tanti lavori insieme (decideAll). `risposto`: il modello
   // ha già risposto almeno una volta, quindi un 400 è colpa di quella richiesta e non del modello. Prima della prima
-  // risposta, con nessun'altra richiesta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
+  // risposta, con nessun'altra richiesta mai caduta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
   // corta: un servizio giù ripiega in un attimo. Un 429 invece è un servizio che risponde: aspetta quanto chiede e si
   // riprova come sempre (#1118). Prove: tests/unit/cancelloDecisioni.test.mjs.
   const TENTATIVI_PRIMA_RISPOSTA = 1;
   const ATTESA_PRIMA_RISPOSTA_MS = 1500;
-  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+
+  // La regola unica «riprovo o mi fermo» per un errore del fornitore, di ogni coda che chiama modelli (anche l'indice
+  // delle schede chiuse): 'lento' (troppe richieste), 'passeggero' (server, rete giù), 'fatale' (il resto).
+  function tipoErrore(err) {
     const s = Number(err && err.status);
     if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
-    if (s === 400) return risposto ? 'scarta' : 'fatale';
-    let tipo = 'fatale';
-    if (s === 429) tipo = 'lento';
-    else if (s >= 500 || s === 408) tipo = 'passeggero';
-    else if (!s) {
+    if (s === 429) return 'lento';
+    if (s >= 500 || s === 408) return 'passeggero';
+    if (!s) {
       const W = global.SN_WALLET;
       const rete = W && typeof W.isNetworkError === 'function'
         ? W.isNetworkError(err)
         : /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|socket hang up/i.test(String((err && err.message) || ''));
-      if (rete) tipo = 'passeggero';
+      if (rete) return 'passeggero';
     }
+    return 'fatale';
+  }
+
+  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+    const s = Number(err && err.status);
+    if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
+    if (s === 400) return risposto ? 'scarta' : 'fatale';
+    const tipo = tipoErrore(err);
     if (tipo === 'passeggero' && !risposto && !altriInVolo && tentativo >= TENTATIVI_PRIMA_RISPOSTA) return 'fatale';
     return tipo;
   }
@@ -214,9 +223,9 @@
       return fuori;
     }
     // Il pavimento della privacy (#1589): password, carte, codici usa e getta, chiavi e token non arrivano a nessun
-    // modello, da qualunque strada vengano, anche scritti dall'utente.
+    // modello, da qualunque strada vengano, anche scritti dall'utente. Letto in un thread: il processo non si ferma (#2844).
     function pavimento(valore) {
-      return (global.SN_PAVIMENTO || require('../../shared/pavimento.js')).oscuraTutto(valore);
+      return require('./pavimentoIsolato').oscuraTutto(valore);
     }
 
     async function custoditi() {
@@ -499,25 +508,28 @@
       const senzaCustoditi = prima.map((r) => ({ state: oscura(r.state), questions: oscura(r.questions) }));
       const toglie = (valori) => prima.some((r) => oscura(r.state, valori) !== r.state || oscura(r.questions, valori) !== r.questions);
       if (senzaCustoditi.some((r, i) => r.state !== prima[i].state || r.questions !== prima[i].questions)) contaTolti(action, lista, toglie);
-      const richieste = senzaCustoditi.map((r) => ({ state: pavimento(r.state), questions: pavimento(r.questions) }));
+      const richieste = await Promise.all(senzaCustoditi.map(async (r) => ({ state: await pavimento(r.state), questions: await pavimento(r.questions) })));
       let ultimo = null;
       for (const [indice, a] of usable.entries()) {
         const P = providerOf(a.provider);
         const somma = { promptTokens: 0, completionTokens: 0, costUsd: 0, keySource: '' };
         let risposte = 0;
-        let inVolo = 0;
+        // Conta come «altra in volo» solo una richiesta mai caduta: con un servizio giù cadono tutte insieme, e
+        // ognuna vedeva le altre in volo, già cadute, e riprovava ancora (#2962).
+        const inVolo = new Set();
+        const cadute = new Set();
         let servedBy = null;
         // I numeri di ogni richiesta servita, per i contatori: partono insieme alla fine del giro.
         const servite = [];
-        const fai = async (req) => {
-          inVolo++;
+        const fai = async (req, i) => {
+          inVolo.add(i);
           let r;
           try {
             r = (await P.decisions({
               apiKey: a.apiKey, model: a.model, state: req.state, questions: req.questions,
               providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a), signal,
             })) || {};
-          } finally { inVolo--; }
+          } catch (e) { cadute.add(i); throw e; } finally { inVolo.delete(i); }
           risposte++;
           servite.push(chiamataDi(r, r.model || a.model, { tentativo: indice + 1, spesa: spesaDi(s, a.model, r.usage) }));
           const u = r.usage || {};
@@ -532,7 +544,7 @@
         const esito = await Coda.esegui(richieste, fai, {
           parallelo: parallel, signal,
           classifica: (err, tentativo) => {
-            const tipo = esitoDecisione(err, risposte > 0, tentativo, inVolo > 0);
+            const tipo = esitoDecisione(err, risposte > 0, tentativo, [...inVolo].some((j) => !cadute.has(j)));
             contaServizio('ripiego', action, tipo);
             return tipo;
           },
@@ -568,5 +580,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, hasProvider, supports, keyInfo, hostVerdict, limitError, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

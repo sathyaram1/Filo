@@ -35,7 +35,7 @@
     el.textContent = text;
     el.style.pointerEvents = 'auto';
     requestAnimationFrame(() => { el.style.opacity = '1'; });
-    window.SN_AVVISI.aTempo(el, 1600, () => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; });
+    window.SN_AVVISI.aTempo(el, window.SN_AVVISI.CONFERMA_MS, () => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; });
   }
 
   async function copia(testo, conferma) {

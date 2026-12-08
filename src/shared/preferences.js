@@ -103,6 +103,10 @@
     return global.SN_AVVISI;
   }
   const NOTIF_SEC_MAX = avvisiTempo().MAX_SEC;
+  function limitiOsserva(campo) {
+    const [min, max] = global.SN_CONST.OSSERVA_LIMITI[campo];
+    return `${cifre(min)}-${cifre(max)}`;
+  }
   const VOCE_MAX = 200;
 
   function tettoStile() {
@@ -115,6 +119,8 @@
   const PRINCIPALI = {
     bloccoSiti: { percorso: 'security.siteBlock.enabled', nome: 'il blocco dei siti in blacklist', chiave: 'blocco_siti' },
     sitiPericolosi: { percorso: 'security.safeBrowse.enabled', nome: 'l\'avviso sui siti pericolosi', chiave: 'navigazione_sicura' },
+    pubblicita: { percorso: 'security.adblock.enabled', nome: 'il blocco di pubblicità e tracker', chiave: 'blocco_pubblicita' },
+    popup: { percorso: 'security.blockPopups', nome: 'il blocco dei popup', chiave: 'blocco_popup' },
   };
   function principaleSpento(sotto, attuali) {
     const m = sotto && PRINCIPALI[sotto];
@@ -200,13 +206,10 @@
     const U = global.SN_MODEL_USAGE;
     if (!U || typeof U.list !== 'function') return [];
     const MC = global.SN_MODEL_CHAIN;
-    const I18n = global.SN_I18N;
-    const opzioni = new Map(MC && typeof MC.actionLabels === 'function' ? MC.actionLabels() : []);
     const nascoste = typeof U.funzioniNascoste === 'function' ? U.funzioniNascoste() : new Set();
     return U.list().filter((e) => e.from === 'user' && e.ref && !nascoste.has(e.ref)).map((e) => {
-      const chiave = opzioni.get(e.ref);
-      const tradotta = chiave && I18n ? I18n.t(chiave) : '';
-      const nome = tradotta && tradotta !== chiave ? tradotta : e.label;
+      const griglia = MC && typeof MC.etichetta === 'function' ? MC.etichetta(e.ref) : '';
+      const nome = griglia && griglia !== e.ref ? griglia : e.label;
       return { action: e.ref, nome, nomi: [nome, e.label, e.id, e.ref].filter(Boolean) };
     });
   }
@@ -252,19 +255,7 @@
   function doveModelloScelto(settings) {
     return settings && settings.useDefaultModels === false ? 'models' : 'modelliScelti';
   }
-  // La funzione nominata dentro una frase («modelli più veloci per la dettatura»): il nome più lungo che c'è, fra quelli
-  // delle persone e quelli di Opzioni → Modelli. null se non ne nomina nessuna.
-  function funzioneNelTesto(testo) {
-    const t = ` ${pianoChiave(testo).replace(/[«»"'’?!.,;:()]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-    const nomi = [...ALIAS_FUNZIONI.flatMap((a) => a.nomi), ...funzioniConModello().flatMap((f) => f.nomi.map(pianoChiave))]
-      .filter((n) => n && t.includes(` ${n} `)).sort((a, b) => b.length - a.length);
-    for (const n of nomi) {
-      const f = funzioneDetta(n);
-      if (f.f || f.famiglia) return f;
-    }
-    return null;
-  }
-  // «Chat con Filo: claude, deepseek» → { action, actions, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
+  // «Chat con Filo: claude, deepseek» → { action, actions, nomi, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
   // primo «→», «=» o «:» che ha a sinistra una funzione: gli id di OpenRouter possono contenere i due punti.
   // «Mazzi: haiku» cambia la famiglia intera; «<funzione>: di serie» rimette il modello dei Modelli predefiniti.
   function modelloDiFunzione(v) {
@@ -279,8 +270,9 @@
           const resto = testo.slice(idx + sep.length).trim();
           const fs = f.f ? [f.f] : f.famiglia.funzioni;
           const corto = (x) => (x.nome.startsWith(`${f.famiglia.nome} — `) ? x.nome.slice(f.famiglia.nome.length + 3) : x.nome);
-          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${fs.map(corto).join(', ')}`;
-          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nome };
+          const nomi = f.f ? [f.f.nome] : fs.map(corto);
+          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${nomi.join(', ')}`;
+          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nomi, nome };
           const pr = pianoChiave(resto);
           if (DI_SERIE.test(pr.replace(/^quell[oa]\s+/, '')) || TORNA_AL_PREDEFINITO.test(pr) || VOCE_AUTOMATICA.test(pr)) {
             return { ...base, refs: [], diSerie: true };
@@ -416,12 +408,15 @@
   }
   // #876 — i siti fidati si salvano come li usa Filo, uguali alla pagina Sicurezza: mail.google.com vale google.com, e fra
   // i programmi fidati una piattaforma che ospita i siti di chiunque (github.io) non entra, col perché.
+  // Come la voce del menu della scheda e del tasto destro: il sito intero dei cookie (services/cookies.js, registrableOf).
+  const sitoIntero = (d) => {
+    const S = stessoSito();
+    return { sito: (S && S.sitoDellaVoce(d)) || d };
+  };
   const RIDUZIONI = {
-    // Come la voce del menu della scheda: il sito intero dei cookie (services/cookies.js, registrableOf).
-    'security.cookies.bannerSites': (d) => {
-      const S = stessoSito();
-      return { sito: (S && S.sitoDellaVoce(d)) || d };
-    },
+    'security.cookies.bannerSites': sitoIntero,
+    'security.adblock.eccezioni': sitoIntero,
+    'security.popupConsentiti': sitoIntero,
     'security.cookies.trustedSites': (d) => {
       const S = stessoSito();
       const E = eseguibili();
@@ -508,6 +503,34 @@
       },
     };
   }
+  // #576.2 — i riquadri nascosti nascono dal tasto destro (serve l'elemento); dalla chat si tolgono per sito o tutti.
+  function riquadriNascostiDallaChat() {
+    const percorso = 'security.riquadriNascosti';
+    const R = () => global.SN_RIQUADRI_NASCOSTI || (typeof require === 'function' ? require('./riquadriNascosti.js') : null);
+    return {
+      keys: ['riquadri_nascosti', 'riquadri nascosti', 'nascondi questo riquadro', 'elementi nascosti', 'annunci nascosti',
+        'riquadri nascosti sui siti'],
+      scrive: [percorso],
+      aiuto: '"togli <siti>" | "svuota" (i riquadri nascosti col tasto destro, «Nascondi questo riquadro»; si tolgono per sito)',
+      costo: 1,
+      risk: 'Cambia i riquadri che hai nascosto sulle pagine: uno tolto ricompare alla prossima apertura del sito.',
+      build(v, attuali) {
+        if (!attuali || typeof attuali !== 'object') return null;
+        const o = opElenco(v, null);
+        if (!o || o.rifiuto) return o;
+        if (o.op !== 'togli' && o.voci.length) {
+          return { rifiuto: 'un riquadro si nasconde dal tasto destro sulla pagina, con «Nascondi questo riquadro»: dalla chat si tolgono (togli <sito>) o si svuotano' };
+        }
+        const prima = Array.isArray(dentro(attuali, percorso)) ? dentro(attuali, percorso) : [];
+        const dopo = o.op === 'togli' ? R().senzaSiti(prima, o.voci) : [];
+        const lista = o.voci.map(sitoLeggibile).join(', ');
+        if (o.op === 'togli' && dopo.length === prima.length) return { rifiuto: `nessun riquadro nascosto su ${lista}` };
+        const label = o.op === 'togli' ? `Riquadri nascosti → togli quelli di ${lista}` : 'Riquadri nascosti → svuota l\'elenco';
+        return { partial: nidifica(percorso, dopo), label };
+      },
+    };
+  }
+
   // #843 — spegnere Filo su un sito si disfa con una parola e non spegne protezioni (lì tacciono menu, correttore e
   // azioni sulla pagina): costo 1 nei due versi. Un sito alla volta: a costo 1 l'elenco intero non si riscrive.
   function sitiFiloSpento() {
@@ -1466,10 +1489,41 @@
     {
       scrive: ['zoomPagina.riquadroMs'],
       costo: 1,
-      aiuto: 'millisecondi 500-10000 (quanto resta in vista la percentuale dello zoom dopo un cambio coi tasti, la rotella, il pizzico o una richiesta in chat)',
+      get aiuto() {
+        const [min, max] = global.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs;
+        return `millisecondi ${cifre(min)}-${cifre(max)} (quanto resta in vista la percentuale dello zoom dopo un cambio coi tasti, la rotella, il pizzico o una richiesta in chat)`;
+      },
       keys: ['riquadro_zoom', 'riquadro dello zoom', 'percentuale dello zoom', 'percentuale zoom', 'durata percentuale zoom',
         'durata riquadro zoom', 'badge zoom'],
       build(v) { return msRiquadroZoom(v); },
+    },
+    // #2876 — i freni della scheda osservata.
+    {
+      scrive: ['osserva.attesaMs'],
+      costo: 1,
+      // I limiti si leggono dalla regola: copiati qui, Filo direbbe un intervallo vecchio quando la regola cambia.
+      get aiuto() {
+        return `millisecondi ${limitiOsserva('attesaMs')} (quanto silenzio aspetta la scheda osservata dopo l'ultimo messaggio prima di leggerla: i messaggi ravvicinati fanno un turno solo)`;
+      },
+      keys: ['attesa_osserva', 'attesa della scheda osservata', 'attesa scheda osservata', 'attesa osservazione', 'messaggi ravvicinati'],
+      build(v) {
+        return msSecondiDentro(v, global.SN_CONST.OSSERVA_LIMITI.attesaMs,
+          (n) => ({ partial: { osserva: { attesaMs: n } }, label: `Attesa della scheda osservata → ${cifre(n)} ms` }));
+      },
+    },
+    {
+      scrive: ['osserva.turniOra'],
+      costo: 1,
+      get aiuto() { return `numero ${limitiOsserva('turniOra')} (quanti turni in un'ora la scheda osservata può far partire prima di spegnersi con un avviso)`; },
+      keys: ['turni_ora_osserva', 'tetto della scheda osservata', 'turni all\'ora della scheda osservata', 'tetto osservazione', 'turni osservazione'],
+      build(v) {
+        const [min, max] = global.SN_CONST.OSSERVA_LIMITI.turniOra;
+        const m = String(v == null ? '' : v).replace(/\./g, '').match(/\d+/);
+        const n = m ? Number(m[0]) : NaN;
+        if (!Number.isFinite(n)) return { rifiuto: 'serve un numero di turni, per esempio 60' };
+        if (n < min || n > max) return { rifiuto: `i turni in un'ora vanno da ${min} a ${max}, e ${cifre(n)} è fuori` };
+        return { partial: { osserva: { turniOra: n } }, label: `Turni in un'ora della scheda osservata → ${cifre(n)}` };
+      },
     },
     // #2372 — la home: le lettere del doppio tocco, la loro soglia e la pausa della ricerca nella colonna.
     {
@@ -1562,8 +1616,8 @@
       costo: 2,
       allenta: (r) => r.partial.terminal.enabled === true,
       risk: 'Questa impostazione decide se Filo può eseguire comandi nella shell del tuo computer, cioè nel terminale. '
-        + 'Da acceso, quello che legge parte subito, quello che cambia qualcosa ti chiede prima un OK, '
-        + 'e per cancellare o per un comando che non riconosce devi scrivere «conferma». '
+        + 'Da acceso, quello che legge parte subito; con il livello Normale quello che cambia qualcosa o che Filo non '
+        + 'riconosce ti chiede prima un OK, e per cancellare senza cestino devi scrivere «conferma». '
         + 'Da spento, Filo non esegue nessun comando.',
       build(v) {
         const b = parsePrefBool(v);
@@ -1584,7 +1638,7 @@
       risk: 'Da accesa, quando glielo chiedi in chat Filo cattura l\'immagine di una finestra o dello schermo e la fa leggere '
         + 'a un modello che vede le immagini, insieme alla tua domanda. Quello che si vede in quella finestra arriva quindi al modello. '
         + 'La prima volta che guarda una finestra di un\'altra app, a ogni tua richiesta, ti chiede l\'OK dicendoti quale. '
-        + 'Filo guarda soltanto: non clicca, non scrive e non salva l\'immagine. Da spenta, non guarda niente fuori dalla chat.',
+        + 'Filo guarda soltanto: non clicca, non scrive e non salva l\'immagine. Da spenta, guarda solo le pagine di Filo, tranne quelle delicate come banca e posta.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
@@ -2127,7 +2181,7 @@
           label: `Modello per «${r.nome}» → ${detto}`,
           campo: `Modello per «${r.nome}»`,
           valore: detto,
-          modelloFunzione: { action: r.action, actions: r.actions, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
+          modelloFunzione: { action: r.action, actions: r.actions, nomi: r.nomi, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
         };
       },
     },
@@ -2586,6 +2640,29 @@
       risk: 'Cambia l’elenco dei siti che Filo non apre. Un sito tolto si riapre da ogni strada; uno aggiunto non si apre '
         + 'più finché non scegli «Apri comunque».',
     }),
+    elenco({
+      keys: ['pubblicita_consentita', 'pubblicità consentita', 'siti dove la pubblicità passa', 'eccezioni della pubblicità',
+        'eccezioni pubblicità', 'consenti la pubblicità', 'pubblicità su questo sito'],
+      percorso: 'security.adblock.eccezioni',
+      allentaSe: 'aggiungi',
+      sotto: 'pubblicita',
+      nome: 'Siti dove la pubblicità passa',
+      aiuto: 'siti dove il blocco di pubblicità e tracker non vale; gli altri restano bloccati',
+      risk: 'Cambia i siti dove Filo lascia passare pubblicità e tracker. Su un sito aggiunto annunci e script che seguono '
+        + 'cosa fai si caricano; uno tolto torna bloccato.',
+    }),
+    elenco({
+      keys: ['finestre_consentite', 'finestre consentite', 'popup consentiti', 'siti che possono aprire finestre',
+        'consenti i popup', 'consenti popup', 'popup su questo sito'],
+      percorso: 'security.popupConsentiti',
+      allentaSe: 'aggiungi',
+      sotto: 'popup',
+      nome: 'Siti che possono aprire finestre',
+      aiuto: 'siti dove il blocco dei popup non vale, anche per le loro pubblicità; sugli altri resta',
+      risk: 'Cambia i siti che possono aprire finestre da soli, comprese le loro pubblicità. Uno tolto torna a mostrare '
+        + 'l’avviso del popup bloccato.',
+    }),
+    riquadriNascostiDallaChat(),
     categorieBloccate(),
     interruttore({
       keys: ['categorie_pagine', 'riconosci le pagine delle categorie', 'riconoscimento delle pagine', 'pagine sconosciute',
@@ -3181,6 +3258,6 @@
   global.SN_PREF = {
     buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
     applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, PARAMETRI_COLORE_TAB,
-    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, funzioneNelTesto, nomiDetti, doveModelloScelto,
+    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, nomiDetti, doveModelloScelto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -41,11 +41,10 @@ function daFilo(origin, sender) {
 }
 
 // Un sito, o un content script che lui guida, apre una pagina di Filo solo col clic dell'utente, come quello sul menu
-// di Filo che la pagina non può fingere (#1506). Il clic vale anche dopo una risposta del server (l'invio del Red-team).
-const GESTO_PER_FILO_MS = 30000;
+// di Filo che la pagina non può fingere (#1506): lo stesso margine delle domande di Filo che vogliono un gesto.
 function filoNegatoAllaPagina(url, sender, origin) {
   if (daFilo(origin, sender) || !navigazioneVersoFilo(url)) return false;
-  return !require('../permessiPagine').gestoDellUtente(sender && sender.wc, GESTO_PER_FILO_MS);
+  return !require('../permessiPagine').gestoPerFilo(sender && sender.wc);
 }
 
 function soloFilo(handler) {
@@ -55,4 +54,12 @@ function soloFilo(handler) {
   };
 }
 
-module.exports = { daFilo, soloFilo, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo };
+/** Chi chiede è una pagina che non è di Filo? Una chiamata interna al main non porta né indirizzo né pagina. PURA. */
+function daUnSito(origin, sender) {
+  if (daFilo(origin, sender)) return false;
+  return daPaginaNonDiFilo(sender) || Boolean(origin) || Boolean(sender && (sender.wc || sender.tab || sender.frame));
+}
+
+module.exports = {
+  daFilo, soloFilo, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo, daUnSito,
+};

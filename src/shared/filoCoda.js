@@ -44,6 +44,8 @@
     if (Array.isArray(m.fotoInMemoria) && m.fotoInMemoria.length) v.fotoInMemoria = m.fotoInMemoria.slice();
     if (Array.isArray(m.guardate) && m.guardate.length) v.guardate = m.guardate.slice();
     if (m.spontaneo) v.spontaneo = true;
+    // Arrivato in una scheda osservata (#2876): la bolla dice da dove, non è dell'utente.
+    if (m.role === 'user' && typeof m.osservata === 'string' && m.osservata) v.osservata = m.osservata;
     // Le schede lasciate nel messaggio (#2085): senza, il filo riletto mostra i segni ⟦ ⟧ al posto dei gettoni.
     if (m.role === 'user' && Array.isArray(m.schede) && m.schede.length) v.schede = m.schede.slice();
     // I verdetti dei collegamenti di una frase di Filo (#868.6, #1505): la home li ritrova anche dopo un riavvio.
@@ -182,10 +184,12 @@
 
   // La conversazione della home che una scheda nuova continua: l'ultima, se non è passata un'ora di silenzio o se
   // l'ultima parola è di Filo che ha scritto da sé. L'accoglienza ha una fine sua e non si continua, né una chiusa apposta.
+  // Nemmeno quella di una scheda osservata (#2876): è testo di altri, e chi scrive nella home parla di altro.
   function chatCorrente(chats, { ora = Date.now() } = {}) {
     let ultima = null;
     for (const c of Array.isArray(chats) ? chats : []) {
       if (!c || eApp(c) || c.onboarding || !Array.isArray(c.messages) || !c.messages.length) continue;
+      if (c.messages.some((m) => m && m.osservata)) continue;
       if (!ultima || (ms(c.updatedAt) || 0) > (ms(ultima.updatedAt) || 0)) ultima = c;
     }
     if (!ultima || ultima.finita) return null;
@@ -264,19 +268,16 @@
     const forti = A.terminiCheDistinguono(A.paroleDi(q), q);
     const ts = largo ? forti : termini(q);
     if (!ts.length) return { messaggi: [], pagine: [], termini: [] };
-    // Un nome resta un nome anche nella ricerca stretta: «Ben» non trova «bene» (come in searchWide).
-    const nomi = new Map(forti.filter((w) => /\p{Lu}/u.test(w)).map((w) => [w.toLowerCase(), w]));
+    const stretta = A.combaciaStretta(forti);
     const contiene = (testo) => {
       const p = A.pagliaio(testo);
-      const trovata = largo ? (w) => A.contieneTermine(p, w)
-        : (w) => (nomi.has(w) ? A.contieneTermine(p, nomi.get(w)) : p.basso.includes(w));
+      const trovata = largo ? (w) => A.contieneTermine(p, w) : (w) => stretta(p, w);
       return una ? ts.some(trovata) : ts.every(trovata);
     };
     const perPunti = forti.length ? forti : ts;
     const lista = (Array.isArray(chats) ? chats : []).filter((c) => c && Array.isArray(c.messages));
     // Il peso di ogni parola si misura sulle conversazioni intere, come nella ricerca a parole.
-    const pesi = perPunti.length > 1 ? A.pesiDelleParole(perPunti, lista.map((c) => A.pagliaio(
-      [c.title || '', ...c.messages.map((m) => (m && m.text) || '')].join('\n')))) : null;
+    const pesi = perPunti.length > 1 ? A.pesiDelleParole(perPunti, lista.map((c) => A.pagliaio(A.testoDellaChat(c)))) : null;
     const messaggi = [];
     for (const c of lista) {
       const titolo = c.title ? A.pagliaio(c.title) : null;

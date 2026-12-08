@@ -132,7 +132,8 @@ test('il tema messo dalla chat e dalle Preferenze lascia lo stesso cambio nel fi
   expect('filo_cambi' in await storageGrezzo(app)).toBe(false);
 
   // Dalla chat resta anche l'azione: cosa è stato chiesto, com'è andata e quale cambio ha fatto.
-  await expect.poll(async () => (await accaduti(app, ['azione'])).length).toBe(1);
+  // Le voci del computer che la home colloca da sé all'avvio non sono un'azione dell'utente.
+  await expect.poll(async () => (await accaduti(app, ['azione'])).map((a) => a.nome)).toEqual(['IMPOSTA_PREFERENZA']);
   const [azione] = await accaduti(app, ['azione']);
   expect(azione).toMatchObject({ nome: 'IMPOSTA_PREFERENZA', parametri: { chiave: 'tema', valore: 'scuro' }, autore: 'filo', via: 'chat' });
   expect(azione.esito.eseguita).toBe(true);
@@ -310,12 +311,16 @@ test('la ricerca sul web e il comando della barra che l\'Aiuto fa da sé lascian
     // Il pannello dell'Aiuto chiede la ricerca e i comandi della barra per strade sue, non da executeFiloAction.
     const page = await openTab('filo://options/options.html');
     await page.waitForFunction(() => !!window.SN_MSG, null, { timeout: 10_000 });
+    // Il pannello scrive la domanda nella sua conversazione prima di chiedere: quello che fa dopo porta quella chat.
+    const conv = await page.evaluate(() => new Promise((r) => chrome.runtime.sendMessage({
+      type: window.SN_MSG.MSG.FILO_CONVERSAZIONE_APP, app: 'aiuto', rif: 'pannello-gotta', messaggi: [{ role: 'user', text: 'cerca sintomi della gotta' }],
+    }, r)));
+    expect(conv.ok, JSON.stringify(conv)).toBe(true);
     await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.WEB_SEARCH, query: 'sintomi della gotta' }));
     await expect.poll(async () => (await azioni('CERCA_WEB')).length).toBe(2);
     const [chat, aiuto] = await azioni('CERCA_WEB');
     expect(chat).toMatchObject({ via: 'chat', esito: { eseguita: true } });
-    expect(aiuto).toMatchObject({ via: 'assistente', autore: 'filo', parametri: { query: 'sintomi della gotta' }, esito: { eseguita: true } });
-    expect(aiuto.chat).toBeUndefined();
+    expect(aiuto).toMatchObject({ via: 'assistente', autore: 'filo', parametri: { query: 'sintomi della gotta' }, esito: { eseguita: true }, chat: conv.id });
 
     await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SHELL_ACTION, command: 'account', assistente: true }));
     await expect.poll(async () => (await azioni('COMANDO_BARRA')).map((e) => [e.parametri.comando, e.esito.eseguita, e.via])).toEqual([['account', true, 'assistente']]);
@@ -445,11 +450,15 @@ test('aprire e rinominare uno scaricamento dalla sua pagina e instradare una sch
     expect((await manda(dl, { type: 'download_open_file', id: scaricamento })).ok).toBe(true);
     const nome = await manda(dl, { type: 'file_rinomina', downloadId: scaricamento, nome: 'Bolletta luce ottobre' });
     expect(nome.ok).toBe(true);
+    // Nel filo lo scaricamento porta il nome che ha adesso (vale la sua ultima voce), anche dopo «Annulla» (#1561.4).
+    const nomeNelFilo = async () => (await accaduti(app, ['download'])).filter((e) => e.scaricamento === scaricamento).map((e) => e.file).pop();
+    await expect.poll(nomeNelFilo).toBe(nome.nome);
     expect((await manda(dl, { type: 'file_rimetti_nomi', coppie: [{ attuale: nome.a, prima: NOME }] })).ok).toBe(true);
+    await expect.poll(nomeNelFilo).toBe(NOME);
 
     await expect.poll(async () => (await azioni('APRI_FILE')).map((e) => [e.parametri.file, e.esito.eseguita, e.via])).toEqual([[NOME, true, 'interfaccia']]);
     await expect.poll(async () => (await azioni('RINOMINA_FILE')).map((e) => [e.parametri.file, e.parametri.nome, e.esito.eseguita, e.autore]))
-      .toEqual([[NOME, 'Bolletta luce ottobre.pdf', true, 'utente'], ['Bolletta luce ottobre.pdf', NOME, true, 'utente']]);
+      .toEqual([[NOME, nome.nome, true, 'utente'], [nome.nome, NOME, true, 'utente']]);
 
     // Il menu della scheda e la proposta sulla pagina bloccata: senza un fornitore non si instrada, e l'azione lo dice.
     const id = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean).activeId);
@@ -567,10 +576,17 @@ test('tolta dalla Cronologia la conversazione dell\'Aiuto, se ne vanno anche le 
     await manda(page, { type: 'shell_action', command: 'account', assistente: true });
     await expect.poll(async () => (await della('gotta')).map((e) => [e.tipo, e.chat])).toEqual([['ricerca', conv.id], ['azione', conv.id]]);
     expect((await accaduti(app, ['azione'])).filter((e) => e.nome === 'COMANDO_BARRA').map((e) => e.chat)).toEqual([conv.id]);
-    // Un'altra conversazione dell'Aiuto nella stessa scheda: quello che arriva dopo è suo, non di quella di prima.
+    // Un'altra conversazione dell'Aiuto nella stessa scheda: quello che arriva prima che si scriva non entra nel filo
+    // senza una chat (#1561.2), quello che arriva dopo è suo, non di quella di prima.
     await manda(page, { type: 'filo_aiuto_nuovo' });
+    await manda(page, { type: 'web_search', query: 'orari della palestra' });
+    const altra = await manda(page, {
+      type: 'filo_conversazione_app', app: 'aiuto', rif: 'pannello-2', soggetto: 'comune.it', dove: 'https://comune.it/piscina',
+      messaggi: [{ role: 'user', text: 'orari della piscina' }],
+    });
     await manda(page, { type: 'web_search', query: 'orari della piscina' });
-    await expect.poll(async () => (await della('piscina')).map((e) => e.chat)).toEqual([undefined, undefined]);
+    await expect.poll(async () => (await della('piscina')).map((e) => [e.tipo, e.chat])).toEqual([['ricerca', altra.id], ['azione', altra.id]]);
+    expect(await della('palestra'), 'senza la sua conversazione la ricerca dell\'Aiuto non entra sciolta').toEqual([]);
 
     expect((await manda(page, { type: 'filo_chat_delete', id: conv.id })).ok).toBe(true);
     await expect.poll(async () => (await della('gotta')).length).toBe(0);
@@ -641,4 +657,90 @@ test('una scheda rimessa alla riapertura di Filo resta la stessa nel filo: chius
     await new Promise((r) => srv.close(r));
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
   }
+});
+
+// #1561.2, #1561.7 — quello che nasce dentro una chat, anche dai bottoni della risposta premuti dall'utente, se ne va
+// con lei: la segnalazione che Filo propone (con le parole dell'utente), il file aperto, l'evento aggiunto.
+test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aperto e l\'evento aggiunto dai suoi bottoni', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  const dir = cartellaTemporanea('filo-referti-');
+  const referto = join(dir, 'referto-ortopedico.txt');
+  writeFileSync(referto, 'referto del ginocchio');
+  // Lo shell del sistema registra invece di aprire: il file e il .ics del calendario.
+  await app.evaluate(({ shell: s }) => {
+    globalThis.__aperti = [];
+    globalThis.__openPathVero = s.openPath;
+    s.openPath = async (p) => { globalThis.__aperti.push(p); return ''; };
+  });
+  const azioni = async () => accaduti(app, ['azione']);
+  try {
+    const page = await homeDi(app);
+    await modelloFinto(app, [
+      { text: 'Ecco il referto e la visita.', toolCalls: [
+        { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: referto }) },
+        { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita oncologica' }) },
+      ] },
+      { text: 'Fatto.' },
+    ]);
+    await scrivi(page, 'trova il referto e segna la visita', 'Ecco il referto e la visita.');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await azioni()).filter((e) => e.via === 'chat' && e.nome === 'APRI_FILE').length).toBe(1);
+    const { chat } = (await azioni()).find((e) => e.via === 'chat' && e.nome === 'APRI_FILE');
+    expect(typeof chat).toBe('string');
+    await page.locator('.dash-bubble-filo .dash-file-btn').first().click();
+    await page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti.length), { timeout: 10_000 }).toBe(2);
+    const daiBottoni = async () => (await azioni()).filter((e) => e.via === 'interfaccia' && /^(APRI_FILE|EVENTO_CALENDARIO)$/.test(e.nome))
+      .map((e) => [e.nome, e.chat]).sort();
+    await expect.poll(daiBottoni).toEqual([['APRI_FILE', chat], ['EVENTO_CALENDARIO', chat]]);
+
+    // Una risposta che non è riuscita: Filo propone la segnalazione, con le parole dell'utente.
+    await ripristina(app);
+    await modelloFinto(app, [{ text: 'Si è verificato un errore mentre salvavo il file, non è stato scritto niente.' }]);
+    await scrivi(page,'salva questo appunto: girasole viola', 'errore mentre salvavo');
+    await expect.poll(async () => (await azioni()).filter((e) => e.nome === 'INVIA_FEEDBACK').map((e) => e.chat), { timeout: 10_000 })
+      .toEqual([chat]);
+    const proposta = (await azioni()).find((e) => e.nome === 'INVIA_FEEDBACK');
+    expect(JSON.stringify(proposta.parametri), 'la proposta porta le parole dell\'utente').toContain('girasole viola');
+
+    const tolta = await page.evaluate((id) => new Promise((r) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id }, r)), chat);
+    expect(tolta.ok, JSON.stringify(tolta)).toBe(true);
+    await expect.poll(async () => (await accaduti(app)).filter((e) => e.chat === chat).length).toBe(0);
+    expect(await daiBottoni(), 'i bottoni premuti se ne sono andati con la chat').toEqual([]);
+    const disco = readFileSync(await app.evaluate(async () => { await globalThis.SN_IL_FILO.quandoFermo(); return globalThis.SN_IL_FILO.percorso(); }), 'utf8');
+    for (const resto of ['girasole viola', 'referto-ortopedico', 'Visita oncologica']) expect(disco, `«${resto}» resta nel filo`).not.toContain(resto);
+  } finally {
+    await ripristina(app);
+    await app.evaluate(({ shell: s }) => { if (globalThis.__openPathVero) s.openPath = globalThis.__openPathVero; }).catch(() => {});
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// #1561.4 — un avviso che nella home va nella colonna delle carte (ha già la sua carta) o ci vola dopo averlo letto è
+// un avviso della cornice come quello nell'angolo: entra nel filo, una volta.
+test('nella home gli avvisi della colonna entrano nel filo come quelli dell\'angolo, una volta sola', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await homeDi(app);
+  const testi = async () => (await accaduti(app, ['notifica'])).filter((e) => e.genere === 'finestra').map((e) => e.testo);
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w.webContents.send('shell:toast', { text: 'Scaricato: preventivo-tetto.pdf', opts: { durationSec: 8, tipo: 'download_finito', carta: 'download:prova123' } });
+    w._filoTabs._notifyBlocked({ host: 'casino-esempio.com', target: 'https://casino-esempio.com/premio', reason: 'lists' });
+    w.webContents.send('shell:toast', {
+      text: 'Stai finendo i crediti: ne restano per pochi giorni',
+      opts: { durationSec: 0, key: 'avviso-crediti', tipo: 'avviso_crediti', actions: [{ label: 'Come farli durare', verbo: 'openTab', openUrl: 'filo://credits/credits.html#avviso' }] },
+    });
+  });
+  await expect(shell.locator('.shell-notif[data-luogo="colonna"]', { hasText: 'preventivo-tetto' }), 'nella home l\'avviso con la sua carta sta nella colonna')
+    .toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(testi).toEqual(expect.arrayContaining([
+    'Scaricato: preventivo-tetto.pdf', expect.stringContaining('Sito bloccato'), 'Stai finendo i crediti: ne restano per pochi giorni',
+  ]));
+  // Letti, quelli dell'angolo volano nella colonna: restano un avviso ciascuno.
+  await new Promise((r) => setTimeout(r, 7000));
+  const visti = await testi();
+  for (const t of ['preventivo-tetto', 'Sito bloccato', 'finendo i crediti']) expect(visti.filter((x) => x.includes(t)), t).toHaveLength(1);
 });

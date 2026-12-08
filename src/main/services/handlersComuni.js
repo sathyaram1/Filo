@@ -26,10 +26,9 @@ function filoWin() {
 }
 
 // La finestra del tab MITTENTE: in incognito i comandi devono agire lì, e i link restare
-// effimeri, invece di dirottare sulla principale. Ripiego su filoWin() senza mittente.
+// effimeri, invece di dirottare sulla principale. filoWin() solo senza mittente (src/main/mittente.js).
 function winOf(sender) {
-  const w = sender && sender.win;
-  return (w && w._filoTabs) ? w : filoWin();
+  return sender ? require('../mittente').finestraPerMittente(sender) : filoWin();
 }
 
 // Le schede web in cui LEGGI_PAGINA cerca la pagina prima di scaricarla: prima la finestra di chi chiede, poi le

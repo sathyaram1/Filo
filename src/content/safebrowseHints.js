@@ -1,6 +1,6 @@
 // Indizi di pagina per il rilevamento siti pericolosi: la pagina chiede una password o i dati di pagamento?
 // Autonoma di proposito, senza niente di esterno: il main la esegue anche nei riquadri incorporati, dal sorgente
-// (PAGE_HINTS_JS, che le porta dentro le etichette non latine). Un modulo ospitato non ha campi password né di carta:
+// (PAGE_HINTS_JS, che le porta dentro le etichette dei campi segreti). Un modulo ospitato non ha campi password né di carta:
 // cosa chiede un campo di testo lo dice la sua etichetta.
 
 'use strict';
@@ -8,6 +8,11 @@
 function pageHints(doc, opz) {
   const nonLatine = opz && typeof opz.nonLatine === 'string' && opz.nonLatine ? `|${opz.nonLatine}` : '';
   const PASSWORD = new RegExp(`pass ?word|passwort|contrase[ñn]a|mot de passe|\\bsenha\\b|parola d.ordine|passcode|\\bpin\\b${nonLatine}`, 'i');
+  // Un codice OTP o di verifica apre l'accesso come una password (#731): l'elenco è quello dei campi segreti, portato qui
+  // come testo (opz.codici) perché questa funzione gira anche da sola nei riquadri.
+  const CODICE = opz && typeof opz.codici === 'string' && opz.codici ? new RegExp(opz.codici, 'i') : null;
+  // Una chiave API chiesta in un campo nascosto non è la password di un account (#729.1): chi chiama decide dove conta.
+  const CHIAVE_API = /api[\s_-]*(?:key|token|secret|schl(?:ü|ue)ssel)|(?:access|auth|bearer|secret)[\s_-]*token|chiave[\s_-]*(?:api|segreta)|clave[\s_-]*(?:de[\s_-]*)?api|cl[ée][\s_-]*(?:d.|de[\s_-]*)?api|token[\s_-]*(?:api|di[\s_-]*accesso|de[\s_-]*acceso)|(?:^|[^a-z0-9])(?:sk|hf)[-_]/i;
   // La stessa riga di pavimento.js, ricopiata perché qui non arriva niente da fuori (tests/unit/cvvAltreLingue.test.mjs).
   const CVV_ALTRE_LINGUE = 'cryptogramme|code[\\s_-]*(?:de[\\s_-]*)?s[ée]curit[ée]|c[óo]digo[\\s_-]*(?:de[\\s_-]*)?(?:seguridad|seguran[çc]a)|(?:karten)?pr(?:ü|ue|u)f(?:nummer|ziffer)|sicherheits[\\s_-]*code|beveiligings[\\s_-]*code|kod[\\s_-]*bezpiecze[ńn]stwa';
   const CARTA = new RegExp(['carta di (credito|debito)', 'numero (della |di )?carta', 'credit ?card', 'debit ?card',
@@ -19,7 +24,7 @@ function pageHints(doc, opz) {
   const PAGAMENTO = 'input[autocomplete*="cc-"], input[name*="card" i], input[name*="cardnumber" i]';
   const etichetta = (el) => {
     const parti = [el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('name'),
-      el.getAttribute('title')];
+      el.getAttribute('title'), el.getAttribute('autocomplete')];
     try { for (const l of el.labels || []) parti.push(l.textContent); } catch (_) {}
     const radice = el.getRootNode && el.getRootNode().getElementById ? el.getRootNode() : doc;
     for (const id of String(el.getAttribute('aria-labelledby') || '').split(/\s+/)) {
@@ -125,13 +130,14 @@ function pageHints(doc, opz) {
   let shownPassword = hasPassword && tutti('input[type="password"]').some(mostrato('pw'));
   let shownPayment = hasPayment && tutti(PAGAMENTO).some(mostrato('carta'));
   const delicati = hasPassword || hasPayment ? tutti('input[type="password"]').concat(tutti(PAGAMENTO)) : [];
+  const pwDiTesto = [];
   if (!shownPassword || !shownPayment) {
     try {
       for (const el of tutti(CAMPI)) {
         const testo = etichetta(el);
-        const pw = PASSWORD.test(testo);
+        const pw = PASSWORD.test(testo) || !!(CODICE && CODICE.test(testo));
         const carta = CARTA.test(testo);
-        if (pw) hasPassword = true;
+        if (pw) { hasPassword = true; pwDiTesto.push(el); }
         if (carta) hasPayment = true;
         if (pw || carta) delicati.push(el);
         if ((pw && !shownPassword) || (carta && !shownPayment)) {
@@ -141,6 +147,20 @@ function pageHints(doc, opz) {
         }
         if (shownPassword && shownPayment) break;
       }
+    } catch (_) {}
+  }
+  // `soloChiaveApi`: ogni campo segreto a schermo chiede una chiave API, nessuno una password o un codice d'accesso.
+  let soloChiaveApi = false;
+  if (shownPassword) {
+    try {
+      let chiave = false;
+      let altro = false;
+      for (const el of tutti('input[type="password"]').concat(pwDiTesto)) {
+        if (!mostratoIn(el, doc, 0)) continue;
+        if (CHIAVE_API.test(etichetta(el))) chiave = true;
+        else { altro = true; break; }
+      }
+      soloChiaveApi = chiave && !altro;
     } catch (_) {}
   }
   // Da una pagina https, un modulo con password o carta che invia a un indirizzo http: i dati viaggiano in chiaro. Gli
@@ -166,17 +186,20 @@ function pageHints(doc, opz) {
   const cspMeta = [];
   if (insecureForm) {
     try {
-      for (const m of doc.querySelectorAll('meta[http-equiv]')) {
+      // Il browser applica il meta della politica solo come figlio della testata: altrove lo ignora, e il modulo parte in chiaro.
+      for (const m of doc.querySelectorAll('head > meta[http-equiv]')) {
         if (/^content-security-policy$/i.test(m.getAttribute('http-equiv') || '')) cspMeta.push(String(m.getAttribute('content') || ''));
       }
     } catch (_) {}
   }
-  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo, cspMeta };
+  return { hasPassword, hasPayment, shownPassword, shownPayment, soloChiaveApi, insecureForm, insecureFormTo, cspMeta };
 }
 
-// Le etichette della password fuori dall'alfabeto latino sono quelle dei campi segreti: una lingua nuova va solo lì.
+// Le etichette della password fuori dall'alfabeto latino e quelle dei codici d'accesso sono quelle dei campi segreti:
+// una lingua nuova va solo lì.
 if (!globalThis.SN_CAMPI_SEGRETI) require('../shared/campiSegreti.js');
-const NON_LATINE = globalThis.SN_CAMPI_SEGRETI.crea({}, () => false).ETICHETTE_NON_LATINE;
-const PAGE_HINTS_JS = `((doc, opz) => (${pageHints})(doc, Object.assign({ nonLatine: ${JSON.stringify(NON_LATINE)} }, opz)))`;
+const { ETICHETTE_NON_LATINE: NON_LATINE, CODICI_ACCESSO: CODICI } = globalThis.SN_CAMPI_SEGRETI.crea({}, () => false);
+const DA_FUORI = { nonLatine: NON_LATINE, codici: CODICI };
+const PAGE_HINTS_JS = `((doc, opz) => (${pageHints})(doc, Object.assign(${JSON.stringify(DA_FUORI)}, opz)))`;
 
-module.exports = { pageHints: (doc, opz) => pageHints(doc, Object.assign({ nonLatine: NON_LATINE }, opz)), PAGE_HINTS_JS };
+module.exports = { pageHints: (doc, opz) => pageHints(doc, Object.assign({}, DA_FUORI, opz)), PAGE_HINTS_JS };

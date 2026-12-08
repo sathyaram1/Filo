@@ -87,7 +87,10 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   computer le dice: lo decide `vociNelPiu`, per la home e per il modello. Quelle che legge il computer prendono un posto
   solo quando il computer le dice (mossa `colloca`, dalla home), e quella che smette di dirle la registra la stessa
   mossa (`assenti`): la voce tiene il suo posto nella griglia salvata ma non lascia un buco, perché la home, le mosse e
-  il modello contano i posti di `vista`, la griglia senza le assenti (#2781.1, #2781.2). Il «+» non è un tasto:
+  il modello contano i posti di `vista`, la griglia senza le assenti (#2781.1, #2781.2). Il buco lo chiudono solo le
+  app che seguono la voce fino al primo posto vuoto: un'app messa dopo un vuoto non si muove (#2781.3). Un'app che fa
+  posto a un'altra in una griglia piena finisce nel «+»: la mossa la dice in `spinte`, e chi la mostra lo dice con
+  `fraseNelPiu`, la stessa frase del nuovo che non ci sta (#2711.2). Il «+» non è un tasto:
   non si trascina e non ha mosse, perché è la strada di ritorno garantita. Aperto, mostra tutto quello che è fuori
   vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo («Download» detto in chat è lo
   scaricamento a sinistra), e una voce del computer solo dal nome intero. Voci e nomi stanno in `SN_SISTEMA.CATALOGO`

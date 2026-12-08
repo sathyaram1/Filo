@@ -199,12 +199,18 @@ function richiestaSenzaRiservati(payload) {
     out.contesto = { ...p.contesto };
     for (const k of ['prima', 'dopo']) if (typeof p.contesto[k] === 'string') out.contesto[k] = delCampo(p.contesto[k]);
   }
-  // Le date da giudicare portano il pezzo del campo e le righe della pagina (o del titolo) che dicono l'anno.
+  // Le date da giudicare portano il pezzo del campo e le righe della pagina (o del titolo) che dicono l'anno. Escono solo
+  // i campi che il prompt legge: un testo in un campo in più partirebbe senza passare dal segnaposto.
   const testo = (t) => (typeof t === 'string' ? delCampo(t) : '');
+  const oggetti = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   if (Array.isArray(p.date)) {
-    out.date = p.date.filter((d) => d && typeof d === 'object').map((d) => ({
-      ...d, pezzo: testo(d.pezzo),
-      anni: (Array.isArray(d.anni) ? d.anni : []).map((a) => (a && typeof a === 'object' ? { ...a, riga: testo(a.riga) } : a)),
+    out.date = oggetti(p.date).map((d) => ({
+      pezzo: testo(d.pezzo),
+      letture: oggetti(d.letture).map((l) => ({
+        numero: l.numero, mese: l.mese,
+        vicini: (Array.isArray(l.vicini) ? l.vicini : []).filter(Number.isInteger),
+        anni: oggetti(l.anni).map((a) => ({ anno: a.anno, dove: a.dove, riga: testo(a.riga) })),
+      })),
     }));
   }
   return out;

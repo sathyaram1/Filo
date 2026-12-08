@@ -16,7 +16,7 @@ const TrascrizioneYoutube = require('./services/trascrizioneYoutube');
 const { registerFiloProtocolForSession } = require('./protocol');
 const GeoBlock = require('./services/geoBlock');
 const GeoBlockRules = require('./services/geoBlockRules');
-const { installSafebrowse } = require('./tabs/tabSafebrowse');
+const { installSafebrowse, avviataDa } = require('./tabs/tabSafebrowse');
 const { installCategorie } = require('./tabs/tabCategorie');
 const { installGeoBlock } = require('./tabs/tabGeoBlock');
 const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
@@ -37,6 +37,7 @@ const { paginaNonDiFilo } = require('./services/handlers/origine');
 const MenuDiRiserva = require('./menuDiRiserva');
 const IconaScheda = require('./services/iconaScheda');
 const ChiusuraConCaselle = require('./tabs/chiusuraConCaselle');
+const TestoPagina = require('./tabs/testoPagina');
 const AzioniContate = require('./services/azioniContate');
 const ContatoriFinestra = require('./services/contatoriFinestra');
 const ContatoriHomePagina = require('./services/contatoriHomePagina');
@@ -78,6 +79,8 @@ const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
 const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
+const Finestrelle = require('./finestrelle');
+const EscAiPezziDiFilo = require('./escAiPezziDiFilo');
 const Storia = require('./tabs/storia');
 const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
@@ -140,6 +143,10 @@ const ESC_ATTESA_PAGINA_CHE_RISPONDE_MS = 2500;
 // sta qui, dove arriva l'input vero: nella pagina un evento finto lo azzerava.
 const ESC_RIVENDICAZIONI_MAX = 10;
 
+// Quanto si aspetta la conferma del sistema a un cambio di schermo intero chiesto da Filo (su Mac l'animazione dura
+// quasi un secondo): oltre, l'evento della finestra è un gesto del sistema.
+const ECO_FINESTRA_MS = 3000;
+
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
 function tabDiWebContents(wc) {
@@ -179,6 +186,7 @@ function installaPermessi(ses) {
     },
     schedaDi: schedaPerPermessi,
     esterno: isOsDelegatedScheme,
+    app: (wc, url, gesto, riquadro) => appDallaPagina(wc, url, gesto, finestraDellaPagina(wc), riquadro),
     aggiorna: (wc) => {
       for (const w of BrowserWindow.getAllWindows()) {
         const tm = w._filoTabs;
@@ -312,24 +320,87 @@ function openExternalScheme(rawUrl) {
 
 // Un `filo://invito/…` fermato su una navigazione non si tace (#664): da qualunque porta (barra, «Apri in nuova tab», un
 // pulsante che naviga da script) riscatta e apre Crediti. Da una pagina solo dopo un gesto vero su quella pagina, contato
-// dal main (la pagina non lo può fingere); senza `wc` lo chiede Filo stesso. Prova: tests/link-invito.spec.mjs.
+// dal main (la pagina non lo può fingere), col margine della voce d'invito del menu; senza `wc` lo chiede Filo stesso.
+// Prove: tests/link-invito.spec.mjs, tests/domande-dai-siti.spec.mjs.
 function invitoFermato(rawUrl, { win = null, wc = null } = {}) {
   const W = globalThis.SN_WALLET;
   if (!W || !W.isInviteDeepLink(rawUrl)) return false;
-  if (wc && !Permessi.gestoRecente(wc) && !Permessi.navigazioneDaGesto(wc)) return true;
+  if (wc && !Permessi.gestoPerFilo(wc) && !Permessi.navigazioneDaGesto(wc)) return true;
   try { globalThis.SN_WALLET_MAIN?.portaDentroInvito?.(W.inviteCodeFromDeepLink(rawUrl), win); } catch (_) {}
   return true;
 }
-// Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo, niente «Apri comunque».
+function finestraDellaPagina(wc) {
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((x) => x && x.view && x.view.webContents === wc)) return w;
+    }
+  } catch (_) {}
+  return null;
+}
+
+// Un collegamento a un'app dell'elenco (src/shared/appEsterne.js, #482.1): la domanda nella striscia, al sì il sistema
+// apre l'indirizzo come l'ha letto il parser. Falso per ogni altro schema, che resta fermato con l'avviso. Il sistema senza
+// l'app (Mac e Linux rifiutano in silenzio) non lascia l'utente davanti a un pulsante che sembra rotto.
+// `riquadro`: l'origine del riquadro di un altro sito che ha chiesto; la domanda e il sì sono suoi, non della pagina.
+function appDallaPagina(wc, url, gesto, win, riquadro = null) {
+  return Permessi.chiediApp(wc, url, {
+    gesto,
+    riquadro,
+    apri: (u, app) => apriApp(u, app, win),
+    rifiutata: (app, sito) => avvisaApp(win, `Hai scelto di non aprire ${app.nome} da ${sito || 'questo sito'}. Lo cambi dal tasto destro sulla scheda.`, `app-negata:${app.id}`),
+  });
+}
+function avvisaApp(win, testo, unica, actions) {
+  if (!win || win.isDestroyed?.()) return;
+  try { win.webContents.send('shell:toast', { text: testo, opts: { unica, tipo: 'indirizzo_fermato', ...(actions ? { actions } : {}) } }); } catch (_) {}
+}
+function apriApp(u, app, win) {
+  const assente = () => avvisaApp(win, `${app.nome} non si è aperto: forse non è installato su questo computer. Installalo e clicca di nuovo il collegamento.`, `app-assente:${app.id}`);
+  try { Promise.resolve(shell.openExternal(u)).catch(assente); } catch (_) { assente(); }
+}
+
+// Un'app dell'elenco che Filo apre per conto suo (barra degli indirizzi, chat, trascinamento, una pagina di Filo): nessun
+// sito a cui legare un sì, quindi si chiede ogni volta, e l'app parte solo dal pulsante dell'avviso. Il pulsante porta un
+// numero che vale una volta: la shell non sceglie l'indirizzo.
+const appChieste = new Map();
+const APP_CHIESTA_MS = 10 * 60_000;
+function chiediAppDaFilo(rawUrl, win) {
+  const app = globalThis.SN_APP_ESTERNE?.appDi(rawUrl);
+  if (!app || !win || win.isDestroyed?.()) return false;
+  const id = randomUUID();
+  appChieste.set(app.id, { id, url: app.url, app, win, alle: Date.now() });
+  avvisaApp(win, `Vuoi aprire ${app.nome}?`, `app-da-filo:${app.id}`, [{ label: `Apri ${app.nome}`, apriApp: id }]);
+  return true;
+}
+function apriAppChiesta(id, win) {
+  for (const [chiave, c] of appChieste) {
+    if (c.id !== id) continue;
+    appChieste.delete(chiave);
+    if (c.win !== win || Date.now() - c.alle > APP_CHIESTA_MS) return false;
+    apriApp(c.url, c.app, win);
+    return true;
+  }
+  return false;
+}
+
+// Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo: le app note passano prima
+// dalla domanda (appDallaPagina), qui arriva ciò che non ha un modo sicuro di aprirsi.
 function avvisaIndirizzoFermato(rawUrl, win) {
   const a = avvisoIndirizzoFermato(rawUrl);
   if (!a || !win || win.isDestroyed?.()) return;
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato' } }); } catch (_) {}
 }
-// Vero se l'indirizzo ha avuto la sua strada (invito, posta al sistema); falso se è stato fermato, e allora lo dice.
+// Vero se l'indirizzo ha avuto la sua strada (invito, posta al sistema, la domanda di un'app); falso se è stato fermato,
+// e allora lo dice. Un'app chiesta da un sito passa dalla sua domanda, col suo gesto; quella chiesta da Filo dall'avviso.
 function fermaNavigazione(rawUrl, ctx) {
   if (invitoFermato(rawUrl, ctx) || openExternalScheme(rawUrl)) return true;
-  avvisaIndirizzoFermato(rawUrl, ctx && ctx.win);
+  const wc = ctx && ctx.wc;
+  const win = ctx && ctx.win;
+  let daFilo = !wc;
+  try { daFilo = daFilo || (!wc.isDestroyed() && Permessi.classifica(wc.getURL()).filo === true); } catch (_) {}
+  if (daFilo ? chiediAppDaFilo(rawUrl, win) : appDallaPagina(wc, rawUrl, Permessi.gestoDellUtente(wc), win)) return true;
+  avvisaIndirizzoFermato(rawUrl, win);
   return false;
 }
 // La pagina intera passa da will-navigate; qui solo i riquadri, e solo l'invito.
@@ -384,10 +455,9 @@ Cookies.permettiRichieste((d) => {
   return !!sito && siteBlockSiteOf(d.url) === sito;
 });
 
-// Il sito su cui vale un «Apri comunque» (#590): dominio registrabile, solo web.
+// Il sito su cui vale un «Apri comunque» (#590): lo stesso di un verdetto del modello (siteBlock.sitoDi).
 function siteBlockSiteOf(url) {
-  const s = String(url || '');
-  return /^https?:\/\//i.test(s) ? (Cookies.registrableOf(s) || null) : null;
+  return require('./services/siteBlock').sitoDi(url);
 }
 
 // Una pagina di una categoria bloccata (#984) non lascia tracce: niente contatori, errori visti né notifiche contate.
@@ -669,7 +739,9 @@ class TabManager {
     this._lastAppInteractionAt = Date.now();
     try {
       this.win.webContents.on('input-event', (_e, input) => {
-        if (GESTI_DELLA_BARRA.has(input && input.type)) this._lastAppInteractionAt = Date.now();
+        const tipo = input && input.type;
+        if (GESTI_DELLA_BARRA.has(tipo)) this._lastAppInteractionAt = Date.now();
+        if (tipo !== 'mouseWheel' && GESTI_DELLA_BARRA.has(tipo)) this._gestoBarraAlle = Date.now();
       });
     } catch (_) {}
     this._triageRunning = false;
@@ -804,8 +876,7 @@ class TabManager {
   // Idempotente; porta anche la finestra a tutto schermo di sistema, o i due
   // stati divergono. Ritorna lo stato risultante.
   setContentFullscreen(on) {
-    on = !!on;
-    if (!on) this.schermoPieno.nascondi();
+    on = !!on;    if (!on) this.schermoPieno.nascondi();
     // La modalità è cambiata: un'uscita ancora in attesa parla di un momento
     // che non c'è più.
     this.annullaUscitaSchermoIntero();
@@ -814,20 +885,41 @@ class TabManager {
     this.contentFullscreen = on;
     this.schedeInAlto.azzera();
     this.strato.nascondi();
+    Finestrelle.chiudiTutte(this.win);
     this.layout();
-    try {
-      if (typeof this.win.setFullScreen === 'function') this.win.setFullScreen(on);
-    } catch (_) {}
+    this._allaFinestra(on);
     // Uscita per una strada diversa dall'Esc sulla pagina che aveva chiesto lo schermo pieno:
     // lei resterebbe convinta di averlo, col lettore dentro una vista tornata sotto la barra.
     if (!on && this.pageFullscreen) this._exitPageFullscreen();
     try {
       const type = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
       this._broadcastToViews({ type, fullscreen: on });
-      // La shell cambia il quadrato in «Esci da schermo intero».
-      if (this.win && !this.win.isDestroyed() && !this.win.webContents.isDestroyed()) this.win.webContents.send('filo:broadcast', { type, fullscreen: on });
+      // Il quadrato fra le schede fa uscire: si chiama come l'azione, che la shell non ha (#2817.1).
+      const nomeUscita = globalThis.SN_I18N?.t?.(globalThis.SN_DISPOSIZIONE_ICONE?.ICONE?.fullscreen?.uscita?.etichetta || 'menu_exit_fullscreen');
+      if (this.win && !this.win.isDestroyed() && !this.win.webContents.isDestroyed()) this.win.webContents.send('filo:broadcast', { type, fullscreen: on, nomeUscita });
     } catch (_) {}
     return on;
+  }
+
+  // La finestra cambia quando il sistema conferma, e una richiesta che contraddice un cambio ancora in corso può cadere
+  // (su Linux un'uscita chiesta mentre entra): si tiene l'eco atteso dell'ultima richiesta che cambia qualcosa.
+  _allaFinestra(on) {
+    const w = this.win;
+    try {
+      if (!w || w.isDestroyed() || typeof w.setFullScreen !== 'function') return;
+      if (w.isFullScreen() !== on) this._ecoFinestra = { on, fino: Date.now() + ECO_FINESTRA_MS };
+      w.setFullScreen(on);
+    } catch (_) {}
+  }
+
+  // La finestra è entrata o uscita (window.js). L'eco di una nostra richiesta superata dalla successiva non cambia la
+  // modalità: si richiede quella voluta (#1461.6). Un cambio che non abbiamo chiesto è del sistema, e si adotta.
+  finestraCambiata(on) {
+    const eco = this._ecoFinestra;
+    const nostro = !!eco && eco.on === on && Date.now() <= eco.fino;    if (nostro) this._ecoFinestra = null;    if (this.contentFullscreen === on) { this.layout(); return; }
+    if (!nostro) { this.setContentFullscreen(on); return; }
+    this._allaFinestra(this.contentFullscreen);
+    this.layout();
   }
 
   toggleContentFullscreen() {
@@ -897,13 +989,7 @@ class TabManager {
     const wc = tab?.view?.webContents;
     if (!wc || wc.isDestroyed?.()) return false;
     const type = globalThis.SN_MSG?.MSG?.ESC_INOLTRATO || 'esc_inoltrato';
-    // Al frame con cui l'utente sta interagendo (#405): un menu aperto dentro un riquadro
-    // incorporato vive lì, e mandarlo al frame principale lo lascerebbe aperto.
-    let frame = null;
-    try {
-      const attivo = wc._filoActiveFrame;
-      frame = (attivo && !attivo.detached ? attivo : null) || wc.focusedFrame || wc.mainFrame;
-    } catch (_) { frame = null; }
+    const frame = EscAiPezziDiFilo.frameDellEsc(wc);
     try {
       if (frame && !frame.detached) frame.send('filo:broadcast', { type });
       else wc.send('filo:broadcast', { type });
@@ -988,7 +1074,7 @@ class TabManager {
   // SEMPRE su quella della finestra: lì vivono storage e protocollo.
   _partitionFor(url) {
     // Un file del computer sta nella sessione che gli tiene chiuso il resto del disco (fileDelComputer.js).
-    if (/^file:/i.test(String(url || ''))) return FileDelComputer.PARTIZIONE;
+    if (/^file:/i.test(String(url || ''))) return FileDelComputer.senzaConcessione();
     if (this.incognito) {
       // In Privacy anche l'incognito tiene ogni sito per sé (#777), coi jar della sola finestra; senza, tutto insieme.
       const { partition } = Cookies.partitionForTab(url, { mode: Cookies.currentMode(true), incognito: true, finestra: this.partition });
@@ -1010,7 +1096,7 @@ class TabManager {
   // separati, quindi niente login condivisi, ed è voluto. Le filo:// restano interne.
   _partitionForTab(tab, url) {
     // Prima del proxy: un file:// fuori dalla sua sessione leggerebbe tutto il disco.
-    if (/^file:/i.test(String(url || ''))) return (tab && tab._fileConcesso) || FileDelComputer.PARTIZIONE;
+    if (/^file:/i.test(String(url || ''))) return (tab && tab._fileConcesso) || FileDelComputer.senzaConcessione();
     if (tab && tab.proxy && url && !url.startsWith('filo://')) {
       return `proxy:${tab.id}`;
     }
@@ -1085,7 +1171,9 @@ class TabManager {
   // `idRimessa`: l'id che la scheda aveva prima di chiudere Filo, se nessuna lo porta già.
   // `fileDelComputer`: chi apre ha già deciso che il file locale l'ha chiesto l'utente (fileDelComputer.js).
   // `fileCome`: la concessione della scheda di un file da cui viene, se quella lo legge (FileDelComputer.concedi).
-  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null } = {}) {
+  // `fileBase`: il file da cui la scheda chiusa aveva la concessione (FileDelComputer.baseDi).
+  // `mittente`: il webContents del sito che chiede l'apertura; un invito da lì vuole un gesto dell'utente (#1527).
+  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null, dopoDi = null } = {}) {
     // #252 — INDIRIZZO UNICO per le pagine interne: riporta l'eventuale forma
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
@@ -1125,9 +1213,10 @@ class TabManager {
     }
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
-    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome }) : null;
+    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
-      fermaNavigazione(url, { win: this.win }); // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato
+      // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
+      fermaNavigazione(url, { win: this.win, wc: mittente || null });
       return null;
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
@@ -1150,7 +1239,10 @@ class TabManager {
     const tab = {
       id,
       view,
-      title: rinviata ? titoloInAttesa(url) : 'Nuova scheda',
+      // Il nome del sito fin dalla nascita: chiusa prima che il sito risponda, la scheda si riconosce dappertutto (#2934.1).
+      title: titoloInAttesa(url),
+      // Finché la pagina non dà il suo, il titolo è quello di Filo: Alt+S non lo salva come titolo vero (#2934).
+      _titoloInAttesa: true,
       url,
       // Il data: URL scaricato con la sessione della scheda: lo vede la barra, e salvati e archivio ne tengono la copia.
       favicon: '',
@@ -1216,7 +1308,10 @@ class TabManager {
     this._applySecurity(tab);
     // Anche la riserva, che è già figlia della finestra: aggiungerla di nuovo la porta in cima, come una vista nuova.
     this.win.contentView.addChildView(view);
-    this.tabs.push(tab);
+    // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
+    const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
+    if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
+    else this.tabs.push(tab);
     if (pronta) this._daRiserva(tab, pronta);
     // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
     if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
@@ -1394,11 +1489,19 @@ class TabManager {
     try { fn(evento, dati); } catch (_) {}
   }
 
+  // `daPagina`: l'ha chiesta un sito (link, modulo, script), non Filo (barra, home, cronologia, avanti e indietro, le
+  // sue pagine). `rimando`: un redirect di una navigazione già avvisata. `inPagina`: stesso documento.
+  // `_percorsoVerso`: dove sta andando, prima che la pagina arrivi.
   _seguiPercorso(tab, wc) {
-    const avvisa = (url, principale) => { if (principale && url) this._avvisaSorvegliante(tab, 'naviga', { url }); };
+    const avvisa = (e, url, inPagina, principale, rimando) => {
+      if (!principale || !url) return;
+      tab._percorsoVerso = url;
+      const daPagina = /^https?:/i.test(avviataDa(e));
+      this._avvisaSorvegliante(tab, 'naviga', { url, daPagina, rimando, inPagina: !!inPagina });
+    };
     try {
-      wc.on('did-start-navigation', (_e, url, _inPagina, principale) => avvisa(url, principale));
-      wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => avvisa(url, principale));
+      wc.on('did-start-navigation', (e, url, inPagina, principale) => avvisa(e, url, inPagina, principale, false));
+      wc.on('did-redirect-navigation', (e, url, inPagina, principale) => avvisa(e, url, inPagina, principale, true));
       wc.on('did-fail-load', (_e, code, _desc, url, principale) => {
         if (principale && code !== -3) this._avvisaSorvegliante(tab, 'fallita', { url, code });
       });
@@ -1507,6 +1610,7 @@ class TabManager {
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
     this._nelFilo('schedaChiusa', tab);
     EditorDalCampo.schedaChiusa(id);
+    try { globalThis.SN_OSSERVA_MAIN?.schedaChiusa(id); } catch (_) {}
     // Se la scheda che se ne va è quella che aveva chiesto il fullscreen al
     // sito (Ctrl+W funziona anche a tutto schermo), lo schermo intero resterebbe
     // acceso con la deroga dell'Esc appesa a una pagina che non esiste più:
@@ -1639,7 +1743,7 @@ class TabManager {
       if (!tab || this.incognito || tab._passaggio) return;
       const Archive = globalThis.SN_ARCHIVED_TABS;
       if (!Archive) return;
-      const url = tab.url || '';
+      const url = this._indirizzoDaRicordare(tab);
       if (!url || tab.isInternal || url.startsWith('filo://')) return;
       // Un file del computer si archivia per tornare (Ctrl+Shift+T dopo un riavvio, «riaprimi il report»), ma il suo
       // contenuto non va al modello che arricchisce l'archivio: lo legge solo chi lo chiede.
@@ -1648,13 +1752,15 @@ class TabManager {
       const coOpenUrls = this.tabs
         .filter((t) => t.id !== tab.id && t.url && /^https?:\/\//i.test(t.url))
         .map((t) => t.url);
-      const enrichPayload = { title: tab.title || '', content: tab.contentExtract || '', url };
-      Promise.resolve(
+      const testo = file ? Promise.resolve('') : this._testoAllaChiusura(tab);
+      const archiviata = Promise.resolve(
         Archive.archive({
           url,
           title: tab.title || url,
           // I byte che la scheda ha già scaricato con la sua sessione, proxy compreso: l'archivio ne tiene la copia (#1273).
           favicon: tab.favicon || '',
+          // Senza, l'icona che la pagina dichiarava: il riordino la chiede quando il sito torna (#1273.11).
+          ...(tab.favicon ? {} : { faviconDaChiedere: require('./services/iconeVecchie').dichiarataDa(tab, url) }),
           identityColor: tab.identityColor || null,
           openedAt: tab.openedAt || null,
           closedAt: new Date().toISOString(),
@@ -1664,6 +1770,8 @@ class TabManager {
           ...(giro ? { giro } : {}),
           ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
           ...(ultimoSuono(tab) > 0 ? { audioAt: new Date(ultimoSuono(tab)).toISOString() } : {}),
+          ...(file && FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
+          storia: this._storiaDaConservare(tab),
           coOpenUrls,
           scrollPosition: letturaNota(tab),
           // La location si salva, o riaprendo dall'archivio la scheda
@@ -1672,14 +1780,34 @@ class TabManager {
             ? { country: tab.proxy.country, tier: tab.proxy.tier || null }
             : null,
         }),
-      ).then((entry) => {
+      );
+      archiviata.then((entry) => {
         if (voce && this._pilaChiuse().archiviata(voce, entry) && entry) this._contaTornata(entry);
-        // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
-        if (entry && entry.id && !file) {
-          try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, enrichPayload); } catch (_) {}
-        }
+      }).catch(() => {});
+      const title = tab.title || '';
+      // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
+      Promise.all([archiviata, testo]).then(([entry, content]) => {
+        if (!entry || !entry.id || file) return;
+        try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, { title, content: content || '', url }); } catch (_) {}
       }).catch(() => {});
     } catch (_) { /* l'archiviazione non deve mai bloccare la chiusura */ }
+  }
+
+  // In archivio va la pagina com'è alla chiusura, anche se carica ancora o lo script l'ha riscritta dopo il caricamento
+  // (#1216.1, #1812): la vista si chiude a lettura finita (col tetto di ChiusuraConCaselle); il testo del caricamento
+  // resta il ripiego.
+  _testoAllaChiusura(tab) {
+    const wc = tab.view && tab.view.webContents;
+    let url = '';
+    try { url = wc && !wc.isDestroyed() ? wc.getURL() || '' : ''; } catch (_) { url = ''; }
+    if (!wc || tab.isInternal || !/^https?:\/\//i.test(url)) return Promise.resolve(tab.contentExtract || '');
+    ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
+    let tetto = null;
+    // Una pagina bloccata non risponde mai: l'arricchimento parte lo stesso, col ripiego.
+    const scaduto = new Promise((ok) => { tetto = setTimeout(() => ok(null), 3000); });
+    return Promise.race([TestoPagina.leggi(wc, TestoPagina.TETTO, { subito: true }), scaduto])
+      .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
+      .finally(() => { clearTimeout(tetto); ChiusuraConCaselle.segna(wc, false, 'testo'); });
   }
 
   // ─── riaprire le schede chiuse (Ctrl/Cmd+Shift+T, #1476) ─────────────────
@@ -1696,7 +1824,7 @@ class TabManager {
     tab._inUscita = true;
     if (tab._gruppoChiusura) tab._gruppoChiusura.posto = indice;
     if (tab._passaggio) return null;
-    const url = typeof tab.url === 'string' ? tab.url : '';
+    const url = this._indirizzoDaRicordare(tab);
     let storia = null;
     try { storia = Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', url); } catch (_) {}
     if (!SchedeChiuse.daRicordare(url, storia)) return null;
@@ -1715,6 +1843,7 @@ class TabManager {
       ...(/^data:image\//.test(tab.favicon || '') ? { icona: tab.favicon } : {}),
       ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab) } : {}),
       ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
+      ...(FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
     });
   }
 
@@ -1734,14 +1863,15 @@ class TabManager {
     const url = voce && typeof voce.url === 'string' ? voce.url : '';
     if (!url) return null;
     const prima = new Set(this.tabs.map((t) => t.id));
-    // Per il giudizio sui siti la riapertura è di Filo (#814).
+    // Per il giudizio sui siti la riapertura è di Filo (#814), e ogni sua porta è un comando dell'utente (#814.12).
     const id = this.openTab(url, {
       activate,
       rinvia,
       fileDelComputer,
+      fileBase: fileDelComputer && typeof voce.fileBase === 'string' ? voce.fileBase : null,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
-      origine: { tipo: 'filo' },
+      origine: { tipo: 'filo', gesto: true },
     });
     // Una pagina di Filo già aperta riporta lì (#252): quella scheda non prende posto né cronologia della chiusa.
     const tab = id && !prima.has(id) ? this.tabs.find((t) => t.id === id) : null;
@@ -1945,11 +2075,20 @@ class TabManager {
     return id;
   }
 
-  // Chi apre un indirizzo che è quello di una scheda chiusa (la chat, un collegamento del filo della home) la riapre.
-  async tornataPerIndirizzo(url) {
+  // Chi apre un indirizzo che è quello di una scheda chiusa (la chat, un collegamento del filo della home) la riapre,
+  // con la sua cronologia nella scheda `id` appena nata (#2886.3).
+  async tornataPerIndirizzo(url, id = null) {
     const A = !this.incognito && globalThis.SN_ARCHIVED_TABS;
     if (!A || !url) return;
-    try { this.tornata(await A.ultimaPer(url)); } catch (_) {}
+    try {
+      const e = await A.ultimaPer(url);
+      this.tornata(e);
+      const tab = e && id ? this.tabs.find((t) => t.id === id) : null;
+      const storia = tab ? SchedeChiuse.daArchivio(e).storia : null;
+      // Solo su una scheda che non ha ancora una strada sua: una già aperta e usata tiene la propria.
+      if (!storia || (tab.storia && (tab.storia.prima.length || tab.storia.dopo.length))) return;
+      if (this._vociDellaVista(tab).voci.length <= 1) tab.storia = storia;
+    } catch (_) {}
   }
 
   // Ogni strada che riporta una voce d'archivio passa di qui: il segno sul disco tiene la scelta oltre il riavvio.
@@ -2052,7 +2191,7 @@ class TabManager {
     // la vista, o le prime richieste partono dirette.
     // Le protezioni le dà il punto di nascita; da una finestra incognito segue le impostazioni dell'incognito.
     const crea = () => session.fromPartition(partition);
-    const ses = this.incognito ? Sessioni.diIncognito(crea) : crea();
+    const ses = this.incognito ? Sessioni.diIncognito(crea, this.partition) : crea();
     // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
     if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
     try {
@@ -2657,6 +2796,8 @@ class TabManager {
     const vivo = () => tab._giroIcona === giro && !!tab.view && tab.view.webContents === wc && !wc.isDestroyed();
     let pagina = '';
     try { pagina = wc.getURL() || ''; } catch (_) {}
+    // Se l'icona non arriva, una voce nata dalla scheda chiusa o salvata la chiede a questi indirizzi (iconeVecchie.js).
+    tab._iconeDichiarate = { pagina, lista };
     const interna = /^filo:/i.test(pagina);
     IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato }) => {
       if (!vivo()) return;
@@ -2735,6 +2876,8 @@ class TabManager {
       // #252 — qui la deduplica va saltata: chi duplica vuole una copia, non un
       // ritorno all'originale.
       allowDuplicate: true,
+      // Accanto all'originale, come in ogni browser: in fondo alla fila la si cerca (#2975).
+      dopoDi: tab.id,
       // La copia eredita l'«Apri comunque» della scheda, non ne concede uno nuovo:
       // la copia di una pagina «Sito bloccato» è ancora quella pagina (#590).
       apriComunque: this._siteAllowedIn(tab, tab.url),
@@ -2934,7 +3077,13 @@ class TabManager {
     }
   }
 
-  navigate(id, url) {
+  // Un clic o un tasto vero sulla barra della finestra appena prima: vale per la pagina che la barra apre (#814.12).
+  gestoSullaBarra() {
+    return Date.now() - (this._gestoBarraAlle || 0) < Permessi.GESTO_MS;
+  }
+
+  // `origine`: come in openTab, per il giudizio sui siti; senza, la pagina d'arrivo non porta un clic.
+  navigate(id, url, { origine = null } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
     tab._gestoFiloAt = Date.now();
@@ -2949,6 +3098,7 @@ class TabManager {
     }
     if (this._maybeBlockNavigation(tab, target)) return;
     this._rinviataPresa(tab);
+    if (origine) tab._sbOrigine = origine;
     // La WebContentsView va RICREATA (non basta un loadURL) quando cambia la
     // partizione (privacy, fra siti diversi) oppure quando si attraversa il
     // confine di fiducia interno↔esterno: il preload e contextIsolation sono
@@ -2998,6 +3148,7 @@ class TabManager {
     this._rinviataPresa(tab);
     tab._passaggioRinviato = null;
     const wasActive = tab.id === this.activeId;
+    if (opts.storia) this._fileDallaStoria(tab, url);
     const partition = this._partitionForTab(tab, url);
     // La pagina che la vista vecchia mostrava: se il primo salto della nuova si ferma sulla lista, si torna lì.
     let prima = '';
@@ -3015,6 +3166,8 @@ class TabManager {
     // Rinata su una voce della cronologia: la pagina riprende l'ora in cui era arrivata allora (#826.1).
     tab._arrivoStorico = opts.storia ? view.webContents : null;
     tab._vistaNuova = { wc: view.webContents, prima: /^(https?|filo):/i.test(prima) ? prima : '', meta: { url, titolo: opts.titolo || '' } };
+    // La pagina lasciata non c'è più: fino alla risposta la scheda si chiama col sito verso cui va, come alla nascita.
+    if (opts.nuova && !opts.loadUrl && /^https?:\/\//i.test(url)) { tab.title = titoloInAttesa(url); tab._titoloInAttesa = true; }
     tab.partition = partition;
     tab.isInternal = url.startsWith('filo://');
     tab.partitionSite = tab.isInternal ? null : Cookies.registrableOf(url);
@@ -3340,6 +3493,14 @@ class TabManager {
     return (n && tab.view && n.wc === tab.view.webContents && n.meta) || { url: '' };
   }
 
+  // Chiusa prima che risponda, una scheda partita verso un sito si ricorda e si archivia su quel sito, non sulla
+  // pagina lasciata, che la vista nuova non mostra più (#2934.1).
+  _indirizzoDaRicordare(tab) {
+    const inArrivo = this._inArrivo(tab).url;
+    if (inArrivo) return inArrivo;
+    return typeof tab.url === 'string' ? tab.url : '';
+  }
+
   _vociDellaVista(tab) {
     const inArrivo = this._inArrivo(tab);
     try {
@@ -3348,6 +3509,11 @@ class TabManager {
       for (let i = 0; i < h.length(); i++) entries.push(h.getEntryAtIndex(i) || {});
       return Storia.vociDellaVista(entries, h.getActiveIndex(), (u) => this._urlUtente(u, tab.view.webContents), inArrivo);
     } catch (_) { return Storia.vociDellaVista([], 0, (u) => u, inArrivo); }
+  }
+
+  // La cronologia intera della scheda per chi la tiene oltre la sessione: archivio e sessione salvata (#2886.3).
+  _storiaDaConservare(tab) {
+    try { return Storia.perConservare(Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', String(tab.url || ''))); } catch (_) { return null; }
   }
 
   // Indietro e Avanti hanno dove andare: nella vista, o nella cronologia che la scheda ha tenuto da quelle di prima.
@@ -3744,8 +3910,7 @@ class TabManager {
     // nel gestore dei permessi della sessione (#514, `installaPermessi`). Non
     // si rifiuta da qui perché quando questo evento arriva la finestra è già a
     // tutto schermo e la modalità è già stata adottata.
-    wc.on('enter-html-full-screen', () => {
-      this.pageFullscreen = true;
+    wc.on('enter-html-full-screen', () => {      this.pageFullscreen = true;
       this.pageFullscreenTabId = tab.id;
       // Dentro lo schermo intero di Filo un video si prende tutto lo schermo: le schede scese tornano su.
       this.schedeInAlto.nascondi();
@@ -3754,8 +3919,7 @@ class TabManager {
       // Davanti può già esserci la scheda che la pagina ha aperto con lo stesso clic: la pillola è per chi si vede.
       this._avvisaSchermoPieno();
     });
-    wc.on('leave-html-full-screen', () => {
-      // Solo la scheda che l'aveva chiesto spegne la modalità: l'uscita di una pagina appena
+    wc.on('leave-html-full-screen', () => {      // Solo la scheda che l'aveva chiesto spegne la modalità: l'uscita di una pagina appena
       // rifiutata non deve portarsi via lo schermo intero acceso dall'utente.
       if (!this.pageFullscreen || this.pageFullscreenTabId !== tab.id) return;
       this.pageFullscreen = false;
@@ -3771,6 +3935,7 @@ class TabManager {
     }));
     this._sbSeguiPuntatore(tab, wc);
     this.riquadri.segui(wc);
+    wc.on('did-frame-navigate', (_e, _url, _codice, _testo, _principale, processId, routingId) => EscAiPezziDiFilo.dimentica(wc, processId, routingId));
     wc.on('before-input-event', (event, input) => {
       // #514 — si segna qui perché questo evento arriva PRIMA che il documento
       // veda il tasto, ed è dentro quel giro che la pagina chiede lo schermo.
@@ -3793,6 +3958,16 @@ class TabManager {
       }
       // Un riquadro di Filo aperto sopra la pagina si chiude prima della modalità, come quando stava nel documento.
       if (this.riquadri.tasto(wc, input)) {
+        event.preventDefault();
+        return;
+      }
+      // Fuori dallo schermo intero solo con un menu o un riquadro di Filo aperto: senza, l'Esc resta della pagina, subito
+      // e coi suoi tasti (#1715.1, #1715.2). Sullo schermo pieno del video l'Esc che Filo non usa è l'uscita, come per
+      // il browser che se lo prende.
+      if (EscAiPezziDiFilo.tasto(wc, input, (w, mod) => {
+        if (this.schermoPienoDi(w)) this.setContentFullscreen(false);
+        else EscAiPezziDiFilo.allaPagina(w, mod);
+      }, { soloConPezzi: !this.contentFullscreen })) {
         event.preventDefault();
         return;
       }
@@ -3822,6 +3997,31 @@ class TabManager {
     // internal-preload.js, che non espone le API se l'origine non è filo:.
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
+    wc.on('will-frame-navigate', (event) => this._sbRiquadro(tab, wc, event));
+    // Un collegamento al web dentro la cornice di una pagina del computer: la CSP (frame-src file:) ferma il salto prima
+    // di will-frame-navigate, quindi col clic il sito si apre in una scheda normale dall'inizio del salto, come dalla
+    // pagina principale (#1905.12, #2886.2), e la cornice torna dov'era. Solo da una cornice che mostra già un file: una
+    // che nasce col sito dentro resta chiusa, senza spendere il clic dell'utente.
+    wc.on('did-start-navigation', (event) => {
+      const url = String((event && event.url) || '');
+      if (!event || event.isMainFrame !== false || event.isSameDocument || !WEB.test(url) || !FileDelComputer.inSessioneDiFile(wc)) return;
+      let da = '';
+      try { da = String((event.frame && event.frame.url) || ''); } catch (_) {}
+      if (!/^file:/i.test(da)) return;
+      let voci = 0;
+      try { voci = wc.navigationHistory.length(); } catch (_) {}
+      tab._corniceVersoIlWeb = { url, voci, alle: Date.now() };
+      this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
+    });
+    wc.on('did-fail-load', (_e, codice, _d, url, principale) => {
+      const c = tab._corniceVersoIlWeb;
+      if (principale || !c || c.url !== url || codice !== -30 || Date.now() - c.alle > 10000) return;
+      tab._corniceVersoIlWeb = null;
+      // La pagina d'errore della cornice è una voce in più della cronologia: si toglie tornando indietro di una.
+      try { if (wc.navigationHistory.length() > c.voci && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); } catch (_) {}
+    });
+    // Un riquadro che arriva al sito passando da un rimando del server (il contatore di clic di un annuncio) si giudica a ogni tappa.
+    wc.on('will-redirect', (event) => { if (event && event.isMainFrame === false) this._sbRiquadro(tab, wc, event); });
     wc.on('will-navigate', (event, url) => {
       const fraFile = this._fileDaFile(tab, url);
       // «Riprova» della pagina «File non trovato» di questa scheda torna al suo file (#1905.3).
@@ -3831,10 +4031,11 @@ class TabManager {
         try { wc.loadURL(riprovaFile); } catch (_) {}
         return;
       }
-      // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
+      // Una pagina del computer resta senza rete: il web si apre in una scheda normale, solo col clic (#1905.12).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
-        this._senzaRete(tab, url);
+        // Il clic come per le finestre (lo dice il preload, la pagina non lo finge), e una scheda per clic.
+        this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
         return;
       }
       // SICUREZZA: niente schemi non-web in cima. mailto/tel/sms non sono
@@ -3964,6 +4165,9 @@ class TabManager {
       if (!r || r.wc !== wc || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (indirizzoCanonico(details.url) !== r.verso) tab._riprova = null;
     });
+    this._seguiUscitaDalSito(tab, wc);
+    // #576.2 — a ogni pagina il foglio dei riquadri nascosti si rifà per il suo sito: quello di prima può restare attaccato.
+    wc.on('did-navigate', () => this._riquadriNascosti(tab, { rifai: true }));
     wc.on('did-navigate', (_e, url) => {
       if (tab._riprova &&!(globalThis.SN_NET_ERROR && globalThis.SN_NET_ERROR.isErrorPageUrl(url))) this._esitoRiprova(tab, wc, true);
     });
@@ -4015,6 +4219,8 @@ class TabManager {
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
     wc.on('did-start-navigation', (details) => this._sbInizioNavigazione(tab, wc, details));
+    wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => this._sbReindirizzata(tab, url, principale));
+    wc.on('did-navigate-in-page', (_e, url, principale) => { if (principale === true && tab.view.webContents === wc) this._sbInPagina(tab, url); });
     wc.on('did-start-navigation', (details) => this._catInizioNavigazione(tab, wc, details));
     wc.on('did-frame-navigate', (_e, _url, _code, _text, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
     wc.on('did-frame-finish-load', (_e, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
@@ -4024,15 +4230,21 @@ class TabManager {
     // (la pagina potrebbe avere altezza diversa o caricare contenuti lazy).
     wc.on('did-finish-load', () => {
       if (typeof tab.restoreZoomLevel === 'number') {
-        const z = tab.restoreZoomLevel;
+        let qui = '';
+        try { qui = wc.getURL(); } catch (_) {}
+        const z = ZoomPerSito.livelloDaRimettere(this._zoomPerSito, qui, tab.restoreZoomLevel);
         tab.restoreZoomLevel = null;
         // Dal preload, come ogni zoom: `wc.setZoomLevel` accenderebbe la memoria di Chromium e muoverebbe le altre schede del sito.
-        try { wc.send('filo:zoom-ricordato', z); } catch (_) {}
+        if (z != null) try { wc.send('filo:zoom-ricordato', z); } catch (_) {}
       }
       if (typeof tab.restoreScrollPct !== 'number') return;
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));
       tab.restoreScrollPct = null; // applica una volta sola
-      const js = `(()=>{try{const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
+      let caricata = '';
+      try { caricata = wc.getURL(); } catch (_) {}
+      // Il documento lo controlla anche la pagina: sotto carico lo script arriva quando la scheda ha già quello dopo,
+      // e il suo indirizzo qui non è ancora cambiato (#2944).
+      const js = `(()=>{try{if(location.href!==${JSON.stringify(caricata)})return;const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
       // Un'altra pagina, arrivata prima del caricamento o prima del secondo tentativo, non salta al punto di questa (#349.4).
       const run = () => { if (sullaPaginaNata(tab)) try { wc.executeJavaScript(js, false).catch(() => {}); } catch (_) {} };
       run();
@@ -4044,14 +4256,18 @@ class TabManager {
     wc.on('dom-ready', () => this._catGiudicaDopo(tab, wc));
     wc.on('did-finish-load', () => {
       this._geoTextCheck(tab);
-      setTimeout(() => this._geoTextCheck(tab), 2000);
+      setTimeout(() => this._geoTextCheck(tab, { nuova: true }), 2000);
       this._accessoDopoCarico(tab);
     });
 
     // #327 — l'URL che l'utente vede: con la pagina d'errore davanti, la scheda
     // è ancora "sul" sito fallito per titolo, sessione salvata e ricarica.
     const userUrl = (raw) => this._urlUtente(raw, wc);
-    wc.on('did-start-loading', () => update({ loading: true }));
+    wc.on('did-start-loading', () => {
+      // La lettura del testo qui non si azzera: parte anche per un riquadro caricato dopo la pagina (#1812.1). Un
+      // documento nuovo la azzera in did-navigate, un indirizzo nuovo nella stessa pagina la rifà da sé.
+      update({ loading: true });
+    });
     wc.on('did-stop-loading', () => {
       update({
         loading: false,
@@ -4067,21 +4283,14 @@ class TabManager {
       }
       if (!this._catVisitaInAttesa(wc)) this.visite.caricata(wc);
       TrascrizioneYoutube.precarica(wc, wc.getURL());
-      // §3.2 — cattura un estratto del contenuto (best-effort) da usare per la
-      // ricerca semantica dell'archivio e per il triage. Solo pagine web.
-      if (!tab.isInternal && /^https?:\/\//i.test(wc.getURL() || '')) {
-        try {
-          const letta = wc.getURL();
-          wc.executeJavaScript(
-            '(function(){try{return (document.body&&document.body.innerText||"").replace(/\\s+/g," ").slice(0,2000);}catch(e){return "";}})()',
-            false,
-          ).then((txt) => {
-            if (typeof txt === 'string' && txt && !wc.isDestroyed() && wc.getURL() === letta) tab.contentExtract = txt;
-          }).catch(() => {});
-        } catch (_) {}
-      }
+      // §3.2 — l'estratto per l'archivio e il triage: la stessa lettura del blocco geografico, se è già partita.
+      if (tab.view && tab.view.webContents === wc) TestoPagina.delCaricamento(tab).catch(() => {});
     });
-    wc.on('page-title-updated', (_e, title) => {
+    wc.on('page-title-updated', (_e, grezzo) => {
+      let qui = '';
+      try { qui = wc.getURL() || ''; } catch (_) {}
+      const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
+      if (title && tab.view && tab.view.webContents === wc) tab._titoloInAttesa = false;
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
@@ -4108,10 +4317,17 @@ class TabManager {
       // Testo e titolo letti sono della pagina di prima: sotto l'indirizzo nuovo partirebbero col suo nome (#1004).
       // Una pagina senza titolo non lo cambia mai: vale quello del documento nuovo, cioè l'indirizzo, come negli altri browser.
       tab.contentExtract = '';
+      tab._letturaTesto = null;
       if (/^https?:\/\//i.test(url || '')) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = nuovo || userUrl(url);
+        tab._titoloInAttesa = false;
+      } else if (/^file:/i.test(url || '') && tab.view && tab.view.webContents === wc) {
+        let nuovo = '';
+        try { nuovo = wc.getTitle() || ''; } catch (_) {}
+        tab.title = FileDelComputer.titoloDelFile(nuovo, url);
+        tab._titoloInAttesa = false;
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
@@ -4298,10 +4514,12 @@ class TabManager {
     // content script perché li mostri nel menu di correzione custom.
     wc.on('context-menu', (_e, params) => {
       if (this.strato.acceso) this.strato.segnaClic(wc, params);
+      // «Nascondi questo riquadro» da un riquadro incorporato toglie quello che sta in questo punto (#1813.1).
+      try { wc._filoTastoDestro = { nodo: params.frame ? params.frame.frameTreeNodeId : null, x: params.x, y: params.y, alle: Date.now() }; } catch (_) {}
+      // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
+      // solo il principale: nei campi dentro un riquadro i suggerimenti cadrebbero nel vuoto.
+      const target = params.frame && !params.frame.detached ? params.frame : wc;
       if (params.misspelledWord) {
-        // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
-        // solo il principale: nei campi dentro un riquadro i suggerimenti cadrebbero nel vuoto.
-        const target = params.frame && !params.frame.detached ? params.frame : wc;
         try {
           target.send('filo:broadcast', {
             type: '_spell:native',
@@ -4326,9 +4544,9 @@ class TabManager {
         }).catch(() => {});
         return { action: 'deny' };
       }
-      // Come per i salti: da una pagina del computer niente finestre sul web (#1905).
+      // Come per i salti: da una pagina del computer il web solo col clic, in una scheda normale (#1905.12).
       if (FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
-        this._senzaRete(tab, url);
+        this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url, referrer), sfondo: disposition === 'background-tab' });
         return { action: 'deny' };
       }
       if (this._fileDaFile(tab, url)) {
@@ -4372,7 +4590,9 @@ class TabManager {
       // fingerebbe l'accesso di un altro sito (#1066), e la sua richiesta segue la strada delle altre.
       const gesto = riaperta || (tab.isInternal === false && (this.security.blockPopups || accesso)
         && Permessi.perUnaFinestra(wc, url, referrer));
-      if (tab.isInternal === false && this.security.blockPopups && !gesto) {
+      // #1276.2 — un sito a cui l'utente ha consentito le finestre le apre anche da solo.
+      const consentito = tab.isInternal === false && require('./services/eccezioniSiti').popupConsentito(wc.getURL());
+      if (tab.isInternal === false && this.security.blockPopups && !gesto && !consentito) {
         // «Apri» sull'avviso la fa ripartire dalla pagina, perché l'accesso possa tornarle l'esito.
         if (accesso) tab._accessoBloccato = { url, nome: details.frameName || '', misure: details.features || '', pagina: wc.getURL() };
         this._notifyPopupBlocked(tab.id, url, wc);
@@ -4396,7 +4616,7 @@ class TabManager {
         daGesto,
         azioneMisurata,
         // `daSito`: l'indirizzo l'ha scelto la pagina, non un collegamento cliccato dall'utente (#985).
-        origine: tab.isInternal ? { tipo: 'filo' } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id, daSito: !scelta },
+        origine: tab.isInternal ? { tipo: 'filo', gesto: daGesto } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id, daSito: !scelta },
       };
       // Un blob: aperto dalla pagina si giudica come lei (src/main/tabs/tabSafebrowse.js).
       const daLei = (aperta) => {
@@ -4471,9 +4691,9 @@ class TabManager {
     if (da && da !== wc) this._richiamata(tab, da, chiede);
   }
 
-  // Le richieste che non caricano una pagina nuova le segnala il preload della pagina che tiene la finestra, mai la
-  // finestra stessa (#737.13): un nome, il focus di una finestra del suo sito chiesto dentro il clic, o il pulsante che
-  // l'aveva aperta premuto di nuovo, dove il focus di una finestra di un altro sito non si vede.
+  // Le richieste che non caricano una pagina nuova le segnala un preload: quello della pagina che tiene la finestra per
+  // un nome o per il pulsante che l'aveva aperta premuto di nuovo; quello della finestra per il focus, che vede chi
+  // l'ha chiamato e lo dice in `origine` (#737.14). Il clic lo vuole sempre sulla pagina che la tiene.
   richiamataDallaPagina(wc, frame, richiesta) {
     let chiede = '';
     try { chiede = (frame && frame.url) || ''; } catch (_) {}
@@ -4482,19 +4702,23 @@ class TabManager {
       if (tab) this._richiamata(tab, wc, chiede);
       return;
     }
-    if (!richiesta || typeof richiesta !== 'object' || !(richiesta.focus === true || richiesta.ripetuto === true)) return;
+    if (!richiesta || typeof richiesta !== 'object') return;
+    if (richiesta.focus === true) {
+      if (frame && frame.parent) return;
+      const tab = this.tabs.find((t) => t.view.webContents === wc);
+      if (tab && tab._chiestaDa && tab._chiestaDa !== wc) this._richiamata(tab, tab._chiestaDa, typeof richiesta.origine === 'string' ? richiesta.origine : '');
+      return;
+    }
+    if (richiesta.ripetuto !== true) return;
     let sito = '';
     try { sito = (frame && frame.origin) || ''; } catch (_) {}
     const origine = (t) => { try { return t.view.webContents.mainFrame.origin || ''; } catch (_) { return ''; } };
     const nome = typeof richiesta.nome === 'string' ? richiesta.nome : '';
     const url = typeof richiesta.url === 'string' ? richiesta.url : '';
     // Una finestra dello stesso sito dice da sé quando le chiedono il focus: lì il pulsante ripetuto non conta.
-    const tenute = this.tabs.filter((t) => t._chiestaDa === wc && Boolean(sito) && (origine(t) === sito) === (richiesta.focus === true));
-    const quella = richiesta.focus === true
-      ? (nome && tenute.find((t) => t._nomeFinestra === nome)) || tenute.find((t) => { try { return t.view.webContents.getURL() === url; } catch (_) { return false; } })
-      : (nome && tenute.find((t) => t._nomeFinestra === nome)) || tenute.filter((t) => t._apertaPer === (url || 'about:blank')).pop();
+    const tenute = this.tabs.filter((t) => t._chiestaDa === wc && Boolean(sito) && origine(t) !== sito);
     // Il pulsante ripetuto nomina la sua finestra: un riquadro di un altro sito non porta davanti quelle della pagina.
-    const tab = quella || (richiesta.focus === true && tenute.length === 1 ? tenute[0] : null);
+    const tab = (nome && tenute.find((t) => t._nomeFinestra === nome)) || tenute.filter((t) => t._apertaPer === (url || 'about:blank')).pop();
     if (tab) this._richiamata(tab, wc, chiede);
   }
 
@@ -4571,11 +4795,14 @@ class TabManager {
   //     di login concatenato (es. scelta account → verifica) resta una vera
   //     finestra (ricorsivamente hardened), tutto il resto torna dentro Filo
   //     come scheda normale — mai finestre libere non gestite.
-  // `origine`: la scheda da cui nasce il popup. Il suo «Apri comunque» vale anche qui (#590).
-  _hardenAuthPopup(win, origine = null) {
+  // `origine`: la scheda da cui nasce il popup. `madre`: chi la apre (la scheda, o la finestrella di una finestra
+  // concatenata), il cui «Apri comunque» vale anche qui (#590).
+  _hardenAuthPopup(win, origine = null, madre = origine) {
     if (!win || !win.webContents) return;
     // Nata da una finestra in incognito, è incognito anche lei: il suo IPC resta in memoria e i contatori non la vedono.
     if (this.incognito) win._filoIncognito = true;
+    // Parla per la finestra di Filo da cui nasce: le sue schede, i suoi scaricamenti (src/main/mittente.js, #1523).
+    win._filoOrigine = this.win;
     const pwc = win.webContents;
     // Senza barra dell'indirizzo il titolo è l'unico posto dove si legge il sito: lo scrive Filo, mai la pagina (#1066).
     const mostraSito = () => {
@@ -4602,25 +4829,30 @@ class TabManager {
     registraFinestraDelSito(win, this.win);
     Permessi.seguiGesti(pwc);
     MenuDiRiserva.segui(pwc);
+    // Le scorciatoie di Filo valgono anche col cursore nel sito, come dal suo strato del menu (#2934.1).
+    collegaScorciatoie(pwc, win);
     this._stratoNellaFinestrella(win, pwc);
     try {
       pwc.setWebRTCIPHandlingPolicy(
         this.security.protectIpLeak ? 'default_public_interface_only' : 'default',
       );
     } catch (_) { /* policy non supportata in qualche build */ }
-    if (origine && origine.siteBlockAllowed && origine._permessoRichieste) {
-      const wcId = pwc.id;
-      permessiApriComunque.set(wcId, origine.siteBlockAllowed);
-      pwc.once('destroyed', () => permessiApriComunque.delete(wcId));
+    // Il suo «Apri comunque» (#1813.1): nasce da quello di chi la apre, ora, e finisce come quello della scheda.
+    const permesso = madre && madre.siteBlockAllowed
+      ? { siteBlockAllowed: madre.siteBlockAllowed, _permessoRichieste: !!madre._permessoRichieste } : null;
+    if (permesso) {
+      this._registraPermessoRichieste(permesso, pwc);
+      this._seguiUscitaDalSito(permesso, pwc);
     }
     let mostrata = false;
     pwc.on('did-navigate', () => { mostrata = true; });
     const seguita = origine ? this._finestrellaAperta(origine, win) : null;
     if (origine) win.once('closed', () => this._accessoDopoFinestrella(origine, seguita));
-    // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo.
-    const ferma = (event) => {
+    // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo; un rimbalzo del server fermato
+    // la lascia su una pagina che ha già passato la mano e non va più avanti (#1277.2): si chiude anche quella.
+    const ferma = (event, rimbalzo = false) => {
       event.preventDefault();
-      if (!mostrata) setImmediate(() => { try { win.close(); } catch (_) {} });
+      if (!mostrata || rimbalzo) setImmediate(() => { try { win.close(); } catch (_) {} });
     };
     pwc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc: pwc }));
     // Una pagina di Filo qui girerebbe col preload delle pagine web (#1506).
@@ -4630,7 +4862,7 @@ class TabManager {
         this._esternoDallaPagina(pwc, origine ? origine.id : null, url, undefined, { navigazione: true });
         return;
       }
-      if (this._maybeBlockNavigation(origine, url)) ferma(event);
+      if (this._maybeBlockNavigation(permesso, url)) ferma(event);
     });
     // SICUREZZA (#309) — come per le schede: will-navigate non copre i redirect
     // lato server, e un fornitore d'identità ostile potrebbe rimbalzare qui.
@@ -4641,7 +4873,7 @@ class TabManager {
         return;
       }
       if (event.isMainFrame === false) return;
-      if (this._maybeBlockNavigation(origine, url)) ferma(event);
+      if (this._maybeBlockNavigation(permesso, url)) ferma(event, true);
     });
     pwc.setWindowOpenHandler(({ url, referrer, features }) => {
       if (isWebUnsafeNav(url) || navigazioneVersoFilo(url, { finestrella: true })) {
@@ -4657,19 +4889,19 @@ class TabManager {
         return { action: 'deny' };
       }
       if (accesso && gesto) {
-        if (this._maybeBlockNavigation(origine, url)) return { action: 'deny' };
+        if (this._maybeBlockNavigation(permesso, url)) return { action: 'deny' };
         return this._allowAuthPopup(url, features);
       }
       this.openTab(url, {
         activate: true,
-        apriComunque: this._siteAllowedIn(origine, url),
-        permessoRichieste: this._siteAllowedIn(origine, url) && !!(origine && origine._permessoRichieste),
+        apriComunque: this._siteAllowedIn(permesso, url),
+        permessoRichieste: this._siteAllowedIn(permesso, url) && !!(permesso && permesso._permessoRichieste),
         origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc), daSito: !scelta },
       });
       return { action: 'deny' };
     });
-    pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine));
-    this._sbGuardaFinestrella(win, origine);
+    pwc.on('did-create-window', (child) => this._hardenAuthPopup(child, origine, permesso));
+    this._sbGuardaFinestrella(win, origine, permesso);
   }
 
   // La finestrella è una pagina del sito come una scheda: il suo menu del tasto destro sta nel suo strato (#1054), mai
@@ -4725,7 +4957,8 @@ class TabManager {
       // Il clic dell'utente su un indirizzo fermato (zoommtg:, ms-teams:…) lo dice (#482); la pagina da sola resta muta.
       const dalClic = Permessi.perUnaFinestra(wc, url, referrer)
         || (navigazione && (Permessi.gestoPerLaNavigazione(wc) || Permessi.navigazioneDaGesto(wc)));
-      if (dalClic) avvisaIndirizzoFermato(url, this.win);
+      if (appDallaPagina(wc, url, Boolean(dalClic), this.win)) return;
+      if (dalClic) this._avvisaFermato(this.tabs.find((t) => t.id === tabId), url);
       return;
     }
     // Per l'invito il clic che ha fatto partire la navigazione lo conta `invitoFermato`, che lo spegne all'arrivo (#664).
@@ -4753,22 +4986,80 @@ class TabManager {
     try { this.win.webContents.send('shell:toast', { text: a.testo, opts: { unica: `${a.chiave}:${tab.id}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
   }
 
+  apriAppChiesta(id) {
+    return apriAppChiesta(String(id || ''), this.win);
+  }
+
   // Il collegamento file: che Chromium ha rifiutato a una pagina (page-preload.js): vale solo dopo un input vero, che
   // la pagina non può fingere.
   indirizzoRifiutatoDallaPagina(wc, url) {
     if (!/^file:/i.test(String(url || '')) || !Permessi.gestoRecente(wc)) return;
     // Da un file aperto, uno che la sua scheda legge non è rifiutato: si segue, qui o in una scheda nuova.
-    if (this._fileDaFile(this.tabs.find((t) => t.view && t.view.webContents === wc), url)) return;
-    avvisaIndirizzoFermato(url, this.win);
+    const tab = this.tabs.find((t) => t.view && t.view.webContents === wc);
+    if (this._fileDaFile(tab, url)) return;
+    this._avvisaFermato(tab, url);
   }
 
   // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
   // in una nuova (target, Ctrl/Cmd+clic, clic centrale, window.open, il tasto destro), dall'«Apri» del popup (#1905.2).
   _fileDaFile(tab, url) {
+    return this._daUnFile(tab, url) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+  }
+
+  _daUnFile(tab, url) {
     if (!tab || !tab._fileConcesso || !/^file:/i.test(String(url || ''))) return false;
     let da = '';
     try { da = String(tab.view.webContents.getURL() || ''); } catch (_) {}
-    return /^file:/i.test(da) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+    return /^file:/i.test(da);
+  }
+
+  // Un indirizzo fermato sulla pagina di `tab`: un file della cartella che la pagina di un file legge, ma che lei non
+  // segue (una cartella, un Word), dice il perché vero (#1905.15); il resto è fermato per sicurezza. Vero nel primo caso.
+  _avvisaFermato(tab, url) {
+    const m = this._daUnFile(tab, url) ? FileDelComputer.motivoDaLink(tab._fileConcesso, url) : null;
+    if (m) FileDelComputer.avvisaNonAperto(this.win, m);
+    else avvisaIndirizzoFermato(url, this.win);
+    return !!m;
+  }
+
+  // Un collegamento a un file lasciato sulla fila delle schede (#1905.15) vale come il Ctrl+clic sulla pagina davanti,
+  // da cui parte il trascinamento: sul «+» una scheda nuova, al centro di una scheda quella, con la sua concessione.
+  fileSullaFila(url, { id = null } = {}) {
+    const davanti = this.tabs.find((t) => t.id === this.activeId);
+    if (!this._fileDaFile(davanti, url)) { this._avvisaFermato(davanti, url); return null; }
+    if (id == null) return this._apriFileDaFile(davanti, url) || null;
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab) return null;
+    if (this._fileDaFile(tab, url)) {
+      try { tab.view.webContents.loadURL(url); } catch (_) {}
+    } else {
+      const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso });
+      if (!nuova) return null;
+      FileDelComputer.revoca(tab._fileConcesso);
+      tab._fileConcesso = nuova;
+      this._recreateView(tab, url, { nuova: true });
+    }
+    this.activate(id);
+    return id;
+  }
+
+  // Un collegamento al web da una pagina del computer (#1905.12): col clic vero dell'utente si apre in una scheda
+  // normale nuova, fuori dalla sessione del file, che resta senza rete; senza clic non porta da nessuna parte. La
+  // pagina non legge i file accanto (#1905.1): l'indirizzo porta solo quello che porterebbe in un browser.
+  _webDaFile(tab, url, { gesto = false, sfondo = false } = {}) {
+    if (!gesto) { this._senzaRete(tab, url); return; }
+    let da = '';
+    try { da = tab._urlNavigato || tab.view.webContents.getURL(); } catch (_) {}
+    this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
+  }
+
+  // Un file della cronologia della scheda che la sua concessione non copre più (la scheda è passata al web dalla barra,
+  // o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11). Solo dalla
+  // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
+  _fileDallaStoria(tab, url) {
+    if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
+    const nuova = FileDelComputer.concedi(url);
+    if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
   }
 
   // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
@@ -4781,10 +5072,12 @@ class TabManager {
     });
   }
 
-  // Il tasto destro «Apri in nuova tab» su un collegamento della pagina di un file: null se la scheda non lo legge.
+  // Il tasto destro «Apri in nuova tab» su un collegamento della pagina di un file: l'id della scheda nuova, vero se
+  // un avviso ha detto perché non si apre (una cartella, un Word), null se non è un file della sua cartella.
   apriFileDallaScheda(tabId, url) {
     const tab = this.tabs.find((t) => t.id === tabId);
-    return this._fileDaFile(tab, url) ? this._apriFileDaFile(tab, url) : null;
+    if (this._fileDaFile(tab, url)) return this._apriFileDaFile(tab, url);
+    return this._daUnFile(tab, url) && FileDelComputer.motivoDaLink(tab._fileConcesso, url) ? this._avvisaFermato(tab, url) : null;
   }
 
   // Il lasciapassare che «Apri» dà alla finestra di accesso che la pagina richiede su suo ordine: una volta, subito.
@@ -4808,8 +5101,8 @@ class TabManager {
     const eredita = this._siteAllowedIn(origine, url);
     if (apriComunque) this._contaApriComunque(url);
     // Per il giudizio sui siti il popup resta chiesto dalla pagina: il clic su «Apri» è sulla notifica, non sul sito.
-    // Senza una scheda di partenza è l'«Apri comunque» della chat.
-    const da = (!origine || origine.isInternal) ? { tipo: 'filo' }
+    // Senza una scheda di partenza è l'«Apri comunque» della chat; da una pagina di Filo il clic su «Apri» è suo.
+    const da = (!origine || origine.isInternal) ? { tipo: 'filo', gesto: true }
       : { tipo: 'link', da: origine._urlNavigato || origine.view.webContents.getURL(), gesto: false };
     this.openTab(url, {
       activate: true,
@@ -4925,7 +5218,12 @@ class TabManager {
   // `daScheda`: la pagina dove l'utente ha scelto il link (menu di riserva, una pagina di Filo, l'assistente sopra una
   // pagina), dove compare l'avviso che lo precede (#965).
   apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '', azioneMisurata = null } = {}) {
-    if (isWebUnsafeNav(url)) return fermaNavigazione(url, { win: this.win });
+    if (isWebUnsafeNav(url)) {
+      // Un'app dell'elenco scelta su una pagina dal menu (quello di Filo o di riserva) chiede come il clic (#482.1).
+      const pwc = daScheda && daScheda.isInternal === false && this.tabs.includes(daScheda) && daScheda.view && daScheda.view.webContents;
+      if (pwc && !pwc.isDestroyed() && appDallaPagina(pwc, url, Boolean(gesto), this.win)) return true;
+      return fermaNavigazione(url, { win: this.win });
+    }
     if (this._maybeBlockNavigation(null, url)) return false;
     const origine = paginaNonDiFilo(fromUrl) ? { tipo: 'link', da: String(fromUrl), gesto: !!gesto } : { tipo: 'filo', gesto: !!gesto };
     // Un collegamento da una pagina di Filo a un'altra, in una scheda nuova (#1468).
@@ -5185,13 +5483,36 @@ class TabManager {
   }
 
   // Il sì di un «Apri comunque» vale anche per il blocco delle richieste di quel webContents.
-  _registraPermessoRichieste(tab) {
+  // `tab`: chi porta il permesso, una scheda o una finestrella (che passa il suo `wc`).
+  _registraPermessoRichieste(tab, wc = tab.view.webContents) {
     if (!tab.siteBlockAllowed || !tab._permessoRichieste) return;
-    const wc = tab.view.webContents;
     const wcId = wc.id;
     const nuovo = !permessiApriComunque.has(wcId);
     permessiApriComunque.set(wcId, tab.siteBlockAllowed);
     if (nuovo) wc.once('destroyed', () => permessiApriComunque.delete(wcId));
+  }
+
+  // Prima che la pagina nuova chieda le sue risorse: un rimbalzo del server conta come il link.
+  _seguiUscitaDalSito(tab, wc) {
+    const lascia = (e, u, _inPagina, principale) => {
+      const url = typeof u === 'string' ? u : (e && e.url) || '';
+      const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
+      if (main && url) this._lasciaIlSito(tab, wc, url);
+    };
+    wc.on('did-start-navigation', lascia);
+    wc.on('did-redirect-navigation', lascia);
+  }
+
+  // «Apri comunque» vale per attraversare quel link (#1277.3): la pagina principale che passa a un altro sito del web lo
+  // chiude, per le navigazioni e per le richieste, qui e nelle schede e finestrelle che nasceranno da qui. Una regola
+  // sola per scheda e finestrella (#1813.1).
+  _lasciaIlSito(tab, wc, url) {
+    if (!tab.siteBlockAllowed) return;
+    const sito = siteBlockSiteOf(url);
+    if (!sito || sito === tab.siteBlockAllowed) return;
+    tab.siteBlockAllowed = null;
+    tab._permessoRichieste = false;
+    if (wc) permessiApriComunque.delete(wc.id);
   }
 
   // Una pagina che sta per un indirizzo (errore di rete, «Sito bloccato») ne prende il posto nella storia, e
@@ -5215,6 +5536,40 @@ class TabManager {
   riapplicaListaBloccati(opts) {
     if (opts && opts.mentreScrive) this._listaCambiaFino = Date.now() + LISTA_FERMA_MS;
     for (const tab of this.tabs) this._seguiLista(tab);
+  }
+
+  // #576.2 — l'elenco dei riquadri nascosti è cambiato: ogni scheda rimette il foglio del suo sito.
+  riapplicaRiquadriNascosti() {
+    for (const tab of this.tabs) this._riquadriNascosti(tab);
+  }
+
+  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important. Un foglio
+  // inserito non si toglie (removeInsertedCSS lo lascia lì): ogni versione ha un cancello, e la si spegne mettendolo
+  // sulla radice. `rifai`: una pagina nuova, che parte senza fogli.
+  _riquadriNascosti(tab, { rifai = false } = {}) {
+    if (tab.isInternal) return;
+    let wc = null;
+    try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
+    const Eccezioni = require('./services/eccezioniSiti');
+    const url = wc.getURL();
+    // Quelli che si riconoscono dal testo li nasconde la pagina (#1813.1): a una pagina nuova li chiede lei.
+    const testi = Eccezioni.testiRiquadri(url);
+    const firmaTesti = JSON.stringify(testi);
+    if (!rifai && tab._riquadriTesti && tab._riquadriTesti.wc === wc && tab._riquadriTesti.firma !== firmaTesti) {
+      try { wc.mainFrame.send('filo:broadcast', { type: globalThis.SN_MSG?.MSG?.RIQUADRI_PER_TESTO || 'riquadri_per_testo', regole: testi }); } catch (_) {}
+    }
+    tab._riquadriTesti = { wc, firma: firmaTesti };
+    const firma = Eccezioni.cssRiquadri(url);
+    const prima = rifai ? null : tab._riquadriCss;
+    if (prima && prima.wc === wc && prima.firma === firma) return;
+    if (prima && prima.wc === wc && prima.cancello) {
+      wc.executeJavaScript(`document.documentElement && document.documentElement.setAttribute(${JSON.stringify(prima.cancello)}, '')`).catch(() => {});
+    }
+    tab._riquadriCss = { wc, firma, cancello: '' };
+    if (!firma) return;
+    const cancello = `data-filo-rq-${Math.random().toString(36).slice(2, 10)}`;
+    tab._riquadriCss.cancello = cancello;
+    wc.insertCSS(Eccezioni.cssRiquadri(url, cancello), { cssOrigin: 'user' }).catch(() => {});
   }
 
   // Con `ora` (la scheda viene guardata) la lista vale subito, anche se è a metà.
@@ -5292,6 +5647,9 @@ class TabManager {
         canFwd: t.canFwd,
         muted: !!t.muted,
         bloccata: !!t.bloccata,
+        // Il sito che Filo osserva in questa scheda (#2876): il segno sulla linguetta e la voce del tasto destro.
+        osservata: t.osservata || null,
+        osservabile: !globalThis.SN_OSSERVA.nonOsservabile({ url: t.url, incognito: !!this.incognito, interna: !!t.isInternal }),
         color: t.color || null,
         identityColor: t.identityColor || null,
         openedAt: t.openedAt || null,
@@ -5372,9 +5730,14 @@ class TabManager {
     const visioni = kept.map((t) => letturaValida(visioneNota(t)) || null);
     // #2086 — il blocco sopravvive al riavvio.
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
+    // Il capitolo di un indice torna con la cartella dell'indice (#1905.11).
+    const basi = kept.map((t) => FileDelComputer.baseDi(t._fileConcesso, t.url));
+    // Indietro e Avanti tornano dopo un riavvio (#2886.3).
+    const storie = kept.map((t) => this._storiaDaConservare(t));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
+      ...(storie.some(Boolean) ? { storie } : {}), activeIndex };
   }
 
   _sessionKey() {
@@ -5446,6 +5809,8 @@ class TabManager {
     const visioni = [];
     const bloccate = [];
     const ignote = [];
+    const basi = [];
+    const storie = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -5462,6 +5827,8 @@ class TabManager {
         const savedVisioni = Array.isArray(saved.visioni) ? saved.visioni : [];
         const savedBloccate = Array.isArray(saved.bloccate) ? saved.bloccate : [];
         const savedIgnote = Array.isArray(saved.ignote) ? saved.ignote : [];
+        const savedBasi = Array.isArray(saved.basi) ? saved.basi : [];
+        const savedStorie = Array.isArray(saved.storie) ? saved.storie : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
@@ -5475,6 +5842,8 @@ class TabManager {
             visioni.push(letturaValida(savedVisioni[i]) || null);
             bloccate.push(savedBloccate[i] === true);
             ignote.push(savedIgnote[i] === true);
+            basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
+            storie.push(Storia.perConservare(savedStorie[i]));
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -5498,10 +5867,11 @@ class TabManager {
       const perIndice = urls.map((url, i) => {
         // Una scheda su un sito della lista torna sulla pagina «Sito bloccato»:
         // non sparisce dalla sessione e il sito non si riapre da solo (#590).
-        // Un file del computer nella sessione salvata l'aveva aperto l'utente: torna com'era.
-        const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo' }, idRimessa: ids[i], fileDelComputer: true, restoreScrollPct: letture[i] });
+        // Un file del computer nella sessione salvata l'aveva aperto l'utente: torna com'era. Nessuno l'ha chiesta adesso.
+        const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo', gesto: false }, idRimessa: ids[i], fileDelComputer: true, fileBase: basi[i], restoreScrollPct: letture[i] });
         const nata = id ? this.tabs.find((t) => t.id === id) : null;
         if (!nata) return null;
+        if (storie[i]) nata.storia = storie[i];
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
         this.visite.giaVista(nata.view.webContents, url);
         // §1.2/§1.3 — ripristina subito il colore identità salvato: la barra
@@ -5727,11 +6097,8 @@ function erroreDiPulizia(frase, code = '') {
 function leggiEstratto(tab) {
   let tetto = null;
   const lettura = Promise.resolve()
-    .then(() => tab.view.webContents.executeJavaScript(
-      '(function(){try{return (document.body&&document.body.innerText||"").replace(/\\s+/g," ").slice(0,800);}catch(e){return "";}})()',
-      false,
-    ))
-    .catch(() => '');
+    .then(() => TestoPagina.leggi(tab.view.webContents, 800))
+    .then((r) => (r && r.testo) || '', () => '');
   const scaduto = new Promise((r) => { tetto = setTimeout(() => r(''), ESTRATTO_TETTO_MS); });
   return Promise.race([lettura, scaduto]).finally(() => clearTimeout(tetto));
 }
@@ -5755,8 +6122,9 @@ function aperturaValida(v) {
   return Number.isFinite(t) && t > 0 && t <= Date.now() + 60_000 ? new Date(t).toISOString() : null;
 }
 
-// Una scheda riaperta in coda porta il nome del suo sito finché la pagina non le dà il titolo vero.
+// Una scheda porta il nome del suo sito, o del suo file, finché la pagina non le dà il titolo vero.
 function titoloInAttesa(url) {
+  if (/^file:/i.test(String(url || ''))) return FileDelComputer.titoloDelFile('', url) || 'Nuova scheda';
   const host = hostOf(url);
   return host ? host.replace(/^www\./i, '') : 'Nuova scheda';
 }

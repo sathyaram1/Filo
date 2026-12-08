@@ -173,22 +173,75 @@
     disegnaGruppo(r, g);
     return r;
   }
+  // Un gruppo può avere migliaia di pagine (#1095): nel DOM ne stanno un primo schermo, le altre arrivano scorrendo
+  // l'elenco aperto. Le righe si riconciliano per id (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
+  const RIGHE_A_PEZZI = 60;
+  const firmaRiga = (p) => `${p.url}\u0000${p.titolo || ''}\u0000${p.ts || ''}\u0000${p.altrove ? 1 : 0}`;
+  function riempiRiga(a, p) {
+    a._pagina = p;
+    if (a._firma === firmaRiga(p)) return;
+    a._firma = firmaRiga(p);
+    const dove = global.SN_FILO_CODA.daAprire(p);
+    a.href = dove ? dove.url : '#';
+    a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
+    a.replaceChildren(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
+    if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
+  }
+  function nuovaRiga(p) {
+    const a = el('a', 'dash-pagina');
+    a.dataset.id = p.id;
+    // La voce di adesso, non quella della prima volta: la riga resta fra un ridisegno e l'altro.
+    a.addEventListener('click', (e) => { e.preventDefault(); riapri(a._pagina).catch(() => {}); });
+    riempiRiga(a, p);
+    return a;
+  }
+  let osservaAltre = null;
+  function sentinella(r) {
+    const s = el('div', 'dash-pagine-altre');
+    s.setAttribute('aria-hidden', 'true');
+    if (!osservaAltre && typeof IntersectionObserver === 'function') {
+      osservaAltre = new IntersectionObserver((voci) => {
+        for (const v of voci) {
+          const gruppo = v.isIntersecting && v.target.closest('.dash-pagine');
+          if (!gruppo || !gruppo._gruppo) continue;
+          gruppo._quante = (gruppo._quante || RIGHE_A_PEZZI) + RIGHE_A_PEZZI;
+          disegnaRighe(gruppo);
+        }
+      }, { rootMargin: '400px 0px' });
+    }
+    if (osservaAltre) osservaAltre.observe(s);
+    return s;
+  }
+  function disegnaRighe(r) {
+    const g = r._gruppo;
+    const elenco = r.querySelector('.dash-pagine-elenco');
+    const tutte = g.pagine.slice().reverse();
+    const pagine = tutte.slice(0, Math.max(RIGHE_A_PEZZI, r._quante || 0));
+    const vecchie = new Map();
+    for (const a of elenco.querySelectorAll(':scope > .dash-pagina')) vecchie.set(a.dataset.id, a);
+    const righe = pagine.map((p) => {
+      const a = vecchie.get(String(p.id));
+      if (!a) return nuovaRiga(p);
+      vecchie.delete(String(p.id));
+      riempiRiga(a, p);
+      return a;
+    });
+    for (const a of vecchie.values()) a.remove();
+    let s = elenco.querySelector(':scope > .dash-pagine-altre');
+    if (tutte.length > pagine.length) { if (!s) s = sentinella(r); righe.push(s); } else if (s) { if (osservaAltre) osservaAltre.unobserve(s); s.remove(); }
+    // Solo i nodi fuori posto si spostano: una riga che resta non si stacca.
+    let prima = elenco.firstChild;
+    for (const n of righe) {
+      if (n === prima) { prima = n.nextSibling; continue; }
+      elenco.insertBefore(n, prima);
+    }
+  }
   function disegnaGruppo(r, g) {
     r._gruppo = g;
     r.querySelector('.dash-pagine-ora').textContent = ora(g.ts);
     r.querySelector('.dash-pagine-testo').textContent = testoGruppo(g);
     r.querySelector('.dash-pagine-testa').title = r.classList.contains('dash-pagine-aperte') ? 'Chiudi le pagine' : 'Mostra le pagine';
-    const elenco = r.querySelector('.dash-pagine-elenco');
-    elenco.replaceChildren(...g.pagine.slice().reverse().map((p) => {
-      const a = el('a', 'dash-pagina');
-      a.dataset.id = p.id;
-      const dove = global.SN_FILO_CODA.daAprire(p);
-      a.href = dove ? dove.url : '#';
-      a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
-      a.append(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
-      if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
-      a.addEventListener('click', (e) => { e.preventDefault(); riapri(p).catch(() => {}); });      return a;
-    }));
+    disegnaRighe(r);
   }
   function apriGruppo(r, aperta = !r.classList.contains('dash-pagine-aperte')) {
     r.classList.toggle('dash-pagine-aperte', aperta);
@@ -668,10 +721,12 @@
     segnaGiorni();
   }
 
-  function rigaNascosta(id, prima) {
+  // `app`: la conversazione era di un'altra app (#974); la voce che la cancella lo deve sapere (#1711.1).
+  function rigaNascosta(id, prima, app = '') {
     const riga = el('div', 'dash-nascosta');
     riga.dataset.nascosta = id;
     riga.dataset.ts = prima.dataset.ts || '';
+    if (app) riga.dataset.app = app;
     const ic = el('span', 'dash-nascosta-ico');
     ic.innerHTML = icona('eyeOff', 13);
     const b = el('button', 'dash-nascosta-rimetti', 'Rimetti');
@@ -693,10 +748,12 @@
   function nascostaAltrove(id) {
     if (!d || !id) return;
     const gia = [...d.bubblesEl.querySelectorAll('.dash-nascosta')].some((n) => n.dataset.nascosta === id);
-    const primo = [...d.bubblesEl.querySelectorAll('[data-chat]')].find((n) => n.dataset.chat === id);
-    if (!gia && primo && primo.parentNode) rigaNascosta(id, primo);
+    const nodi = [...d.bubblesEl.querySelectorAll('[data-chat]')].filter((n) => n.dataset.chat === id);
+    if (!gia && nodi[0] && nodi[0].parentNode) rigaNascosta(id, nodi[0], appDi(nodi));
     togliChat(id);
   }
+
+  const appDi = (nodi) => (nodi.find((n) => n.dataset.app) || { dataset: {} }).dataset.app || '';
 
   // Nascondere si disfa (#1295): al posto della conversazione resta una riga che la rimette, finché la pagina è aperta.
   // La riga nasce prima della risposta: l'annuncio del main toglie le bolle anche da qui, e potrebbe arrivare prima.
@@ -706,7 +763,7 @@
     if (vicino && vicino.isConnected && !nodi.includes(vicino)) nodi.unshift(vicino);
     // Chi l'ha nascosta da tastiera ritrova il fuoco su «Rimetti», non sulla pagina.
     const daTastiera = nodi.some((n) => n.contains(document.activeElement));
-    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0]) : null;
+    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0], appDi(nodi)) : null;
     const b = riga && riga.querySelector('button');
     if (riga) riga.hidden = true;
     let res = null;
@@ -758,28 +815,31 @@
       const id = bolla.dataset.chat;
       return [
         { type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { nascondiConversazione(id).catch(() => {}); } },
-        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(), azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
       ];
     }
     const nascosta = e.closest('.dash-nascosta');
     if (nascosta && nascosta.dataset.nascosta) {
       const id = nascosta.dataset.nascosta;
+      const app = nascosta.dataset.app || '';
       return [
         { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } },
-        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(app), azione: 'chat-archive', onClick: () => { cancellaConversazione(id, { app }).catch(() => {}); } },
       ];
     }
     return [];
   }
 
   // «Togli», a parole, nasconde (#1295.1): la voce che cancella dice che cancella. Una sola conferma per la conversazione
-  // visibile e per quella nascosta, dalla home o dalla ricerca. Vero se l'ha cancellata.
-  const VOCE_CANCELLA = 'Cancella la conversazione per sempre';
-  async function cancellaConversazione(id) {
+  // visibile e per quella nascosta, dalla home o dalla ricerca; quella di un'altra app dice che lì resta. Vero se
+  // l'ha cancellata.
+  const voceCancella = (app) => global.SN_FILO_APP.perCancellare(app).voce;
+  async function cancellaConversazione(id, { app = '' } = {}) {
     const C = global.SN_CONFIRM_UI;
+    const c = global.SN_FILO_APP.perCancellare(app);
     const ok = C ? await C.confirm({
-      title: 'Cancellare la conversazione per sempre?',
-      text: 'Tutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più cercando.',
+      title: c.titolo,
+      text: `Tutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più cercando.${c.resta ? ` ${c.resta}` : ''}`,
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return false;
@@ -830,6 +890,16 @@
     });
     try {
       global.chrome.runtime.onMessage.addListener((m) => {
+        // #2876 — un turno della scheda osservata è scritto da un'altra strada: entra al suo posto, anche se la home sta
+        // rispondendo adesso (allora appena ha finito).
+        if (m && m.type === MSG.OSSERVA_AGGIORNATA) {
+          const prova = (n) => {
+            if (d && d.occupata() && n > 0) { setTimeout(() => prova(n - 1), 1000); return; }
+            allinea({ daAltrove: true }).catch(() => {});
+          };
+          prova(120);
+          return;
+        }
         if (m && m.type === MSG.FILO_PAGINE_CAMBIATE) {
           // Una visita e il titolo che la pagina si dà subito dopo: una rilettura sola.
           clearTimeout(attesaPagine);
@@ -848,6 +918,6 @@
   }
 
   global.SN_DASH_CODA = {
-    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, VOCE_CANCELLA, togliIndirizzo, segnaGiorni, nomeDelGiorno,
+    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, voceCancella, togliIndirizzo, segnaGiorni, nomeDelGiorno,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

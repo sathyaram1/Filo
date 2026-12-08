@@ -24,7 +24,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, broadcastToTabs } = require('./broadcast');
 const { Schermo, unUsoContato, contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk, actionSignature } = require('./porteUscita');
+const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
 const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
@@ -41,7 +41,7 @@ const {
 } = require('./chiamateModello');
 const {
   archiviaDomanda, appendToChatArchive, citazioneDelMessaggio, affidaChat, archiviaAperturaAccoglienza,
-  archiviaCongedoAccoglienza, closeAndTriageChat,
+  archiviaCongedoAccoglienza, closeAndTriageChat, annunciaLezioniImparate,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
 
@@ -319,6 +319,19 @@ const finestreNote = new Map();
 const ATTESA_LISTINO_MS = 2000;
 // I modelli della chat che hanno rifiutato le immagini dei turni passati: da lì in avanti ricevono la nota (#1166).
 const modelliSenzaFoto = new Set();
+// #1596.1 — le letture riuscite che entrano nella ripartizione della finestra: 'pagina', 'documento' (dal disco o file
+// dell'Editor), '' le altre. Il testo è quello che gli esiti mandano al modello, e che `tenuti` accorcia.
+function letturaRipartita(x) {
+  const o = x && x.res && x.res.output;
+  if (!o || typeof o !== 'object') return '';
+  const tipo = String((x.action && x.action.type) || '').toUpperCase();
+  if (tipo === 'LEGGI_PAGINA') return 'pageRead' in o && o.ok && o.testo ? 'pagina' : '';
+  if (tipo === 'LEGGI_DOCUMENTO') return 'documentRead' in o && o.ok && !o.empty && o.text ? 'documento' : '';
+  if (tipo === 'LEGGI_FILE') return 'fileRead' in o && o.found && o.text ? 'documento' : '';
+  return '';
+}
+const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
+const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO']);
 function entroIl(p, ms, ripiego) {
   let timer = null;
   return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
@@ -349,8 +362,13 @@ async function handleFiloChat(richiesta) {
   }
 }
 
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '' }, volo) {
   const inizioTurno = Date.now();
+  // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
+  // adesso, lezioni, segnalazioni) e sporca il compito da subito, come una lettura di pagina.
+  const sitoOsservato = !internal && typeof osservata === 'string' ? osservata.trim().slice(0, 200) : '';
+  if (sitoOsservato) daModello = true;
+  const turnoDellUtente = !internal && !daModello;
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
     : globalThis.SN_SCHEDE_IN_CHAT.allinea(String(userMessage || ''), schede).filter(Boolean);
@@ -393,7 +411,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (sender && sender.wc && !onbActive) affidaChat(chatId, sender.wc);
     if (onbActive) await archiviaAperturaAccoglienza(chatId, onbBefore);
     const { archiviata, domanda } = await archiviaDomanda(chatId, {
-      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni,
+      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato,
     }, { onboarding: onbActive });
     const eidDomanda = domanda && domanda.role === 'user' && archiviata.eids ? archiviata.eids[archiviata.eids.length - 1] : '';
     if (eidDomanda) fontiTurno.push(eidDomanda);
@@ -432,13 +450,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Il congedo è l'ultima cosa che l'utente legge dell'accoglienza: finisce
     // in archivio come ogni altra battuta. Questo turno esce di qui e non
     // passa dal salvataggio della risposta più in basso.
-    await archiviaCongedoAccoglienza(chatId, bye);
+    const congedoTs = await archiviaCongedoAccoglienza(chatId, bye);
     releaseOnboardingResume();
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno, come la chiusura normale (#1312.2).
-    const lessons = !Onboarding.haTestoDiAltri(closed)
+    const lessons = !messaggioDaFuori && !Onboarding.haTestoDiAltri(closed)
       && await lezioniAutomaticheConsentite({ sender, fontiLette: chatId ? await fontiDellaChat(chatId) : [] });
-    finishOnboarding({ userMessage, filoReply: bye, stateText: '', lessons });
-    return { text: bye, actions: [], onboardingClosed: true };
+    finishOnboarding({ userMessage, filoReply: bye, lessons, chat: chatId, turno: congedoTs || '' });
+    return { text: bye, actions: [], onboardingClosed: true, ...(congedoTs ? { ts: congedoTs } : {}) };
   }
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
@@ -473,7 +491,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
-  const testoDellEsito = (x, giro) => esitoNelTetto(toolResultText(x, giro), x.rendered || x.action);
+  // Un file dell'Editor o un documento dal disco ha il tetto della chat dell'Editor (#1475.1, #2885): nel suo turno non si
+  // impagina col tetto di un esito, lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per
+  // i turni dopo, sì (`fileInteri`).
+  const fileInteri = new Map();
+  const testoDellEsito = (x, giro) => {
+    const testo = toolResultText(x, giro);
+    if (!LETTURE_COL_TETTO_DELL_EDITOR.has(String((x.action && x.action.type) || '').toUpperCase())) return esitoNelTetto(testo, x.rendered || x.action);
+    fileInteri.set(GiroAzioni.perIlModello(x.action), x.rendered || x.action);
+    return testo;
+  };
+  const conFileNelTetto = (m) => (m && m.role === 'tool' && fileInteri.has(m.tool_call_id)
+    ? { ...m, content: esitoNelTetto(m.content, fileInteri.get(m.tool_call_id)) } : m);
   // Gli esiti di più azioni scritti insieme: il tetto vale per ognuno. Sotto il tetto il blocco resta quello di sempre.
   const esitiNelTetto = (azioni) => {
     const testo = observationsForPrompt(azioni);
@@ -584,6 +613,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Gli indirizzi che il modello ha davanti, per la regola dell'indirizzo scritto (#553, src/main/services/pageRead.js).
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, paroleUtente);
+  // Un indirizzo scritto nella scheda osservata compare come quelli di una pagina letta (#2876).
+  if (sitoOsservato) PageRead.annotaLink(provenienza, String(userMessage || ''), { ripete: true });
   for (const a of azioniViste) PageRead.annotaAzione(provenienza, a);
   // Quello che la chat ha davanti e non ha scritto l'utente entra nel registro dei segreti letti (#810). Anche
   // le frasi di Filo: riaperta dalla Cronologia, la chat non ha più l'esito che aveva portato il codice.
@@ -597,6 +628,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Un'immagine incollata o trascinata in chat l'ha fatta qualcun altro: guardarla è una lettura (#1312).
   if (imageList.length && !internal) {
     await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' });
+  } else if (sitoOsservato) {
+    await segnaFonte(chatId, fontiLette, globalThis.SN_OSSERVA.fonteLetta(sitoOsservato));
   } else if (!internal && (daFuori === true || daModello === true)) {
     // Così un testo incollato o trascinato nel campo, o un suggerimento scritto da un modello: la strada B lo conta (#1840).
     await segnaFonte(chatId, fontiLette, daFuori === true
@@ -636,7 +669,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const fatte = interruptedActionsForPrompt(m.actions, { fermato: !!m.fermato });
         if (fatte) parts.push(fatte);
       }
-      const obs = observationsForPrompt(fuori ? [...(Array.isArray(m.actions) ? m.actions : []), fuori] : m.actions);
+      // Anche qui un esito oltre il tetto va a pagine: un file dell'Editor letto in un turno interrotto tornava intero (#1702.1).
+      const obs = esitiNelTetto(fuori ? [...(Array.isArray(m.actions) ? m.actions : []), fuori] : m.actions);
       if (obs) parts.push(obs);
       // Com'è andata (#1294): dall'archivio se la storia viene da lì, se no le proposte ancora ferme sulla conferma, che
       // gli esiti da leggere non dicono (#1130.2).
@@ -662,7 +696,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const giaLetta = origineGiaLettaInChat(chatId);
   // #1373 — la ripresa dopo l'OK porta com'è andata, come il risultato di uno strumento: il registro lo scrive, non la scheda.
   const esitoDopoOk = dopoOk ? globalThis.SN_ESITO.perModello(globalThis.SN_ESITO.vociArchivio(dopoOk)) : '';
-  const domandaConCitazione = [FCx.conCitazioni(String(userMessage || ''), citazione.citata), esitoDopoOk].filter(Boolean).join('\n');
+  const domandaDelTurno = sitoOsservato ? globalThis.SN_OSSERVA.cornice(sitoOsservato, userMessage) : String(userMessage || '');
+  const domandaConCitazione = [FCx.conCitazioni(domandaDelTurno, citazione.citata), esitoDopoOk].filter(Boolean).join('\n');
   const gettoniLetti = notaDeiGettoni(lettureGettoni);
   // Le note di questo turno sulla domanda: tornano con lei nei turni dopo (src/main/services/contestoFilo.js).
   let origineImmagini = '';
@@ -694,18 +729,20 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
   const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
-  // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260).
-  let cambiStimati = false;
+  // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260):
+  // le arrivano i tassi letti, perché la nota va solo ai conti che li usano (#1801.1).
+  let cambiStimati = [];
   // Quello che il giro in corso ha già mostrato: fermato a metà, resta nella bolla e quindi nell'archivio (#868.13).
   let scrittoNelGiro = '';
   const onText = canPush ? (payload) => {
     if (payload && payload.reset) scrittoNelGiro = '';
     else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
-    push('filo:answer', cambiStimati ? { ...payload, cambiStimati } : payload);
+    push('filo:answer', cambiStimati.length ? { ...payload, cambiStimati } : payload);
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
+  const idChiamate = GiroAzioni.idDelleChiamate();
   const onToolCall = canPush
-    ? (c) => push('filo:action', { kind: 'start', type: String(c.name || '').toUpperCase(), callId: c.id || '' })
+    ? (c) => push('filo:action', { kind: 'start', type: String(c.name || '').toUpperCase(), callId: idChiamate.id(c.id) })
     : null;
 
   // Indice COMPATTO delle capacità, sempre in contesto: l'agente sa SE Filo fa una cosa
@@ -716,7 +753,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Gli stessi per ogni utente, sistema e ruolo: stanno in testa alla richiesta, e un byte diverso rompe la cache da lì.
   const tools = Tools ? Tools.definitions() : null;
   const cambi = await cambiP;
-  cambiStimati = Fx.stimatiIn(cambi);
+  cambiStimati = Fx.tassiStimatiIn(cambi);
   // SPEC-CONTESTO § La richiesta: il CONTESTO dell'utente si fotografa e resta com'era fino al prossimo taglio del
   // tratto; quello che cambia dopo arriva nella domanda. Il sistema lo sa solo il main process (la pagina non ha
   // `process`): senza, il modello indovina Windows e su un Mac propone PowerShell e percorsi `C:\`.
@@ -875,7 +912,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let exhausted = true;
   // I giri con azioni: i «passi» della frase che dice che Filo si è fermato senza risposta.
   let passi = 0;
-  const proposte = GiroAzioni.proposteInAttesa(actionSignature);
+  const proposte = GiroAzioni.proposteInAttesa(globalThis.SN_ACTION_LEVELS.firmaModifica);
   // I seguiti (#1296) entrano prima di ogni chiamata al modello, dopo gli esiti del passo prima: sono parole
   // dell'utente come la domanda, e lo sanno le uscite (#810, #530, #868.6), l'archivio e la scheda.
   const seguitiLetti = [];
@@ -984,14 +1021,15 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (nuova.transcript.length >= String(o.transcript || '').length) continue;
       delete o.intera;
       Object.assign(o, nuova);
-      threadMessages[y.i] = Tools.toolMessage(y.x.action._callId, `${testoDellEsito(y.x, y.giro)}${y.coda}`);
+      threadMessages[y.i] = Tools.toolMessage(GiroAzioni.perIlModello(y.x.action),`${testoDellEsito(y.x, y.giro)}${y.coda}`);
       stretta = true;
     }
     return stretta;
   };
-  // #1596 — le pagine lette in questo turno fra i messaggi per il modello: { x, i, giro, coda, round, ordine }. Quando
-  // insieme non stanno nella finestra restano le ultime chieste (nell'ordine delle chiamate), le altre si accorciano o
-  // lasciano titolo e indirizzo, e la risposta lo dice.
+  // #1596 — le letture di questo turno fra i messaggi per il modello: { x, i, giro, coda, round, ordine, tipo }. Pagine,
+  // documenti dal disco e file dell'Editor (#1596.1) stanno nella stessa ripartizione: quando insieme non stanno nella
+  // finestra restano le ultime chieste (nell'ordine delle chiamate), le altre si accorciano o lasciano il rimando, e la
+  // risposta lo dice.
   const pagineLette = [];
   const pagineVive = () => pagineLette.filter((p) => p.x.res.output.tenuti !== 0)
     .sort((a, b) => b.round - a.round || a.ordine - b.ordine);
@@ -1014,11 +1052,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const prima = lunghezzaDi(p);
       if (tenere[k] >= prima) return;
       const o = p.x.res.output;
-      const visibile = Number.isFinite(o.tenuti) ? o.tenuti : String(o.testo || '').length;
+      const visibile = Number.isFinite(o.tenuti) ? o.tenuti : testoLetto(o).length;
       const resta = tenere[k] ? visibile - (prima - tenere[k]) : 0;
       // Sotto il minimo un pezzo di pagina non serve al modello: resta il rimando.
       o.tenuti = resta >= globalThis.SN_FILO_CONTESTO.PAGINA_MIN / 2 ? resta : 0;
-      threadMessages[p.i] = Tools.toolMessage(p.x.action._callId, `${testoDellEsito(p.x, p.giro)}${p.coda}`);
+      threadMessages[p.i] = Tools.toolMessage(GiroAzioni.perIlModello(p.x.action),`${testoDellEsito(p.x, p.giro)}${p.coda}`);
       stretta = true;
     });
     return stretta;
@@ -1036,14 +1074,25 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const eccesso = FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tettoRispostaChat, margine: FC.MARGINE_PAGINE });
     if (eccesso > 0 && eccesso <= altre) lasciaFuoriPagine(eccesso);
   };
-  // Le pagine rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
+  // Le letture rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
   const pagineLasciate = () => {
-    const chiave = (o) => `${o.url || o.pageRead || ''}|${Number(o.da) || 0}`;
-    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map((p) => chiave(p.x.res.output)));
-    return pagineLette.map((p) => p.x.res.output)
-      .filter((o) => Number.isFinite(o.tenuti) && !intere.has(chiave(o)))
-      .map((o) => ({ url: o.url || o.pageRead || '', parziale: o.tenuti > 0 }));
+    const chiave = (p) => {
+      const o = p.x.res.output;
+      return `${p.tipo}|${o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''}|${Number(o.da) || 0}`;
+    };
+    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map(chiave));
+    return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
+      .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
   };
+  // #1475.1, #2885 — un file dell'Editor o un documento oltre il tetto di una lettura: lo dice Filo sotto la risposta, non
+  // il modello se vuole.
+  const fileOltreIlTetto = () => [...new Set(pagineLette
+    .filter((p) => p.tipo === 'documento' && !Number.isFinite(p.x.res.output.tenuti))
+    .map((p) => globalThis.SN_EDITOR_SUMMARY.notaPezzo(p.x.res.output)).filter(Boolean))];
+  const contoLetture = () => ({
+    pagine: pagineLette.filter((p) => p.tipo === 'pagina').length,
+    documenti: pagineLette.filter((p) => p.tipo === 'documento').length,
+  });
   // Il modello della chat rifiuta una richiesta più lunga della sua finestra: il tratto si stringe quanto dice il
   // rifiuto e si rifà lo stesso giro. Il tetto che ha funzionato vale per i turni dopo con quel modello.
   let strette = 0;
@@ -1190,7 +1239,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         }
         // #1596 — più niente da accorciare: la frase dice cosa può fare l'utente, non «cambia modello».
         if (e && e.code !== 'TETTO_RISPOSTA' && globalThis.SN_FILO_CONTESTO.troppoLungo(e)) {
-          try { e.code = 'CONTESTO_PIENO'; } catch (_) {}
+          try { e.code = 'CONTESTO_PIENO'; e.letture = contoLetture(); } catch (_) {}
         }
         throw e;
       }
@@ -1204,7 +1253,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // citare LO STESSO id, e la scheda ci riconosce l'azione già raccontata in diretta.
       const toolCalls = (Array.isArray(r.toolCalls) ? r.toolCalls : [])
         .map((c, i) => ({ ...c, id: String(c.id || '') || `call_${round}_${i}` }));
-      let actions = Tools ? Tools.toolCallsToActions(toolCalls) : [];
+      let actions = Tools ? Tools.toolCallsToActions(toolCalls).map(idChiamate.assegna) : [];
       // Il tetto ha tagliato gli argomenti di un'azione: il modello lo sa, e il turno si ferma con «Continua» invece di
       // rifare la stessa azione troppo lunga a ogni giro.
       const tagliataInAzione = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) && actions.some((a) => a._argsError);
@@ -1246,9 +1295,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // Aperture di pagina e letture di fila partono insieme; il resto in ordine (regole in giroAzioni.js).
       const avvia = (a, { contesto, fonti }) => (a._argsError
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
-        : proposte.giaInAttesa(a) ? Promise.resolve(GiroAzioni.RIPETUTA)
         : executeFiloAction(a, {
-          sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste,
+          sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
           avanzamento: canPush ? (fatti, totali, dettaglio) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
@@ -1256,22 +1304,23 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
           }) : null,
           segnale: turno.ctrl.signal,
         }));
-      const dopo = async (a, esito) => {
+      // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
+      // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
+      const ritira = async (a, res) => {
         rawActions.push(a);
-        const res = proposte.ripetuta(a, esito) ? GiroAzioni.RIPETUTA : esito;
-        // Una copia non è un'azione nuova: i contatori la contano una volta, con l'esito della prima.
-        if (!res.ripetuta) conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
-        // Fermata (#810): l'archivio la salva come tale.
-        if (res.output && res.output.blocked === 'segreto') a._output = res.output;
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
         delete a._perimetro;
         delete a._cartella;
-        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima, e il nodo aperto in diretta non l'aspetta più.
-        if (res.ripetuta) {
-          results.push({ action: a, res, rendered: { ...a } });
-          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
-          return;
-        }
+        results.push({ action: a, res, rendered: { ...a } });
+        push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+      };
+      const dopo = async (a, res) => {
+        rawActions.push(a);
+        conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
+        // Fermata (#810): l'archivio la salva come tale.
+        if (res.output && res.output.blocked === 'segreto') a._output = res.output;
+        delete a._perimetro;
+        delete a._cartella;
         const rendered = { ...a };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
@@ -1310,18 +1359,21 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         await segnaFonteLetta(chatId, fontiLette, rendered);
       };
       const partite = await GiroAzioni.eseguiGiro(actions, {
-        contesto: azioniViste, fonti: fontiLette, avvia, dopo, fermo: () => turno.fermato,
+        contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
       });
+      idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
       // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
       // (#2173), vuole un giro dopo l'esito: il turno resta uno. Vale per gli strumenti e per il formato vecchio (#2173.1).
       const seguitoSenzaRisposta = turno.seguiti.length > 0 || seguitiLetti.length > seguitiConGiro;
-      // A qualunque giro, uno di sole proposte già in attesa chiude: il testo l'ha scritto sapendo che aspettano l'OK.
-      const chiude = !seguitoSenzaRisposta && (GiroAzioni.soloRipetute(results) || (passi === 1 && !onbActive
+      // A qualunque giro, uno che ripropone modifiche già in attesa e per il resto rifà letture con lo stesso esito chiude:
+      // il testo l'ha scritto sapendo che aspettano l'OK, e richiamarlo non gli darebbe niente di nuovo.
+      const senzaNovita = proposte.senzaNovita(results, (x) => toolResultText(x, { risposta: false }));
+      const chiude = !seguitoSenzaRisposta && (senzaNovita || (passi === 1 && !onbActive
         && GiroAzioni.chiudeIlTurno(results, {
           testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
         })));
@@ -1344,7 +1396,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (chiude) {
         giroChiusura = [
           Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }),
-          ...results.map((x) => Tools.toolMessage(x.action._callId, testoDellEsito(x, { risposta: diRisposta }))),
+          ...results.map((x) => Tools.toolMessage(GiroAzioni.perIlModello(x.action), testoDellEsito(x, { risposta: diRisposta }))),
         ];
         exhausted = false;
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
@@ -1366,12 +1418,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       results.forEach((x, i) => {
         const giro = { risposta: diRisposta };
         const coda = fraLeNote && i === results.length - 1 ? ` ${RISPOSTA_FRA_LE_NOTE}` : '';
-        threadMessages.push(Tools.toolMessage(x.action._callId, `${testoDellEsito(x, giro)}${coda}`));
+        threadMessages.push(Tools.toolMessage(GiroAzioni.perIlModello(x.action), `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });
-        if (o && 'pageRead' in o && o.ok && o.testo && String(x.action.type || '').toUpperCase() === 'LEGGI_PAGINA') {
-          pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i });
-        }
+        const tipo = letturaRipartita(x);
+        if (tipo) pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i, tipo });
       });
       if (tagliataInAzione) { exhausted = false; interrotta = r.finishReason; azioneTagliata = true; break; }
     }
@@ -1400,7 +1451,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       let res = null;
       try {
         res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true,
+          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente,
         });
       } catch (_) { res = null; }
       if (!res || !res.needsConfirm) continue;
@@ -1480,7 +1531,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     textReply = unisciTesti([CE.chiudiRecinto(textReply), azioneTagliata ? CE.FRASE_AZIONE_TAGLIATA : CE.rispostaInterrotta(interrotta)]);
   }
   // #1596 — le pagine lette e rimaste fuori dalla finestra: lo sa l'utente, e lo sa il modello ai turni dopo.
-  textReply = unisciTesti([textReply, globalThis.SN_FILO_CONTESTO.frasePagineLasciate(pagineLasciate())]);
+  textReply = unisciTesti([textReply, globalThis.SN_FILO_CONTESTO.frasePagineLasciate(pagineLasciate()), ...fileOltreIlTetto()]);
   // #1373 — dopo l'OK il modello riprende sempre: a lavoro finito non ha niente da aggiungere, e il silenzio è la risposta.
   const mutoDopoOk = dopoOk && !String(textReply || '').trim() && !rawActions.length;
   // #2383 — i marcatori di fonte si controllano qui, prima che la risposta si salvi o si mostri: resta l'etichetta solo
@@ -1498,8 +1549,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #360 — Filo ha ammesso una mancanza e non ha proposto niente: la proposta di
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
-  let proposal = internal
-    ? null // turno di prosecuzione automatica: il "messaggio utente" è un nudge nostro
+  let proposal = internal || sitoOsservato
+    ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
     let versione = '';
@@ -1510,7 +1561,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // La proposta è un'uscita come le altre: passa dalla porta con quello che la chat ha letto (#810).
     // Se la risposta citata porta un segreto letto da fuori, la proposta parte senza citarla.
     // La segnalazione la propone Filo, non l'ha chiesta l'utente: è fuori dal perimetro del compito (#530).
-    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione' };
+    // Nel filo resta con la sua chat (#1561.2): porta le parole dell'utente, e togliendo la chat se ne va.
+    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '' };
     let res = await executeFiloAction(proposal, conContesto);
     if (res.output && res.output.blocked === 'segreto') {
       proposal = maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory, citaRisposta: false });
@@ -1530,7 +1582,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #947 — il documento che la risposta nomina ha il suo bottone anche se il modello non l'ha mostrato con APRI_FILE:
   // «eccolo» senza niente da cliccare è una promessa che dipende dal modello.
   for (const a of fileNominatiDallaRisposta(textReply, renderedActions)) {
-    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta });
+    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, chatNelFilo: chatId || '' });
     if (res && res.kept && res.executed && !res.needsConfirm) {
       renderedActions.push({ ...a, _executed: true, ...(res.output ? { _output: res.output } : {}) });
       conto.recupero('file_aggiunto');
@@ -1547,6 +1599,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // l'ha provocata. `onbActive` marca la chat dell'intervista di benvenuto:
   // quella è SEMPRE una conversazione, qualunque cosa dica il classificatore.
   // Una ripresa dopo l'OK chiusa muta non lascia niente nella conversazione (#1373).
+  // L'ora della risposta nell'archivio: le lezioni imparate dopo ci si appendono (#592.5).
+  let rispostaTs = '';
   if (chatId && !mutoDopoOk) {
     // `actions`: ciò che è successo, più le azioni fermate (#810). `esiti`: com'è andata ognuna, anche la fallita e quella
     // ferma sulla conferma (#1294, #1130.2). Una conferma data dopo la aggiunge la scheda (FILO_CHAT_NOTE).
@@ -1569,11 +1623,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Gli esiti di questo turno restano davanti al modello anche dalle altre schede, finché il messaggio è recente.
     const risposta = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
     if (risposta && risposta.role === 'filo') ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
+    if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') rispostaTs = risposta.ts;
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
       const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
       ContestoFilo.ricordaGiro(chatId, risposta.ts, {
-        messaggi: [...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])],
+        messaggi: [...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])].map(conFileNelTetto),
         testo: dopoIlGiro ? `${textReply}\n\n${dopoIlGiro}` : textReply,
         reasoningDetails: giroChiusura ? [] : reasoningDetails,
         azioni: renderedActions,
@@ -1610,7 +1665,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let intervistaLetta = false;
   if (onbActive) {
     let after = await FiloMem.getOnboarding();
-    intervistaLetta = Onboarding.haTestoDiAltri(after);
     if (textReply && textReply !== '(vuoto)') {
       after = Onboarding.appendTurn(after, {
         role: 'filo', text: textReply,
@@ -1620,6 +1674,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ...(renderedActions.some((x) => x && x._output && x._output.sceltaPrivacy) ? { privacy: true } : {}),
       });
     }
+    // Dopo il turno di Filo appeso: una pagina letta proprio nel turno che chiude conta come testo di altri (#1543).
+    intervistaLetta = Onboarding.haTestoDiAltri(after);
     const tetto = !after.done && Onboarding.shouldForceClose(after);
     if (tetto) after = Onboarding.close(after);
     await saveOnboarding(after, { via: tetto ? 'tetto' : '' });
@@ -1627,20 +1683,23 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     onboardingClosed = !!after.done;
     if (!internal) releaseOnboardingResume();
   }
-  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano con lo stato (#868).
-  let statoLezioni = stateText;
+  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano come contesto (#868), lo stato
+  // di Filo (schede, sveglie, notifiche) no: da lì non si impara (#592.5).
+  let conversazioniLezioni = '';
   try {
-    if (filo) statoLezioni = `${stateText}\n\n${FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti))}`;
+    if (filo) conversazioniLezioni = FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti));
   } catch (_) {}
+  const imparatoQui = { chat: chatId, turno: rispostaTs };
   if (onboardingClosed) {
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno (#1312.2).
     const lessons = !intervistaLetta && await lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette });
-    finishOnboarding({ userMessage, filoReply: textReply, stateText: statoLezioni, fonti: fontiTurno, lessons });
-  } else if (!mutoDopoOk) {
+    finishOnboarding({ userMessage, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno, lessons, ...imparatoQui });
+  } else if (!mutoDopoOk && !sitoOsservato) {
     // I seguiti letti sono parte della domanda a cui la risposta risponde.
     const domandaIntera = [String(userMessage || ''), ...testiDeiSeguiti].filter(Boolean).join('\n');
     lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette })
-      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, stateText: statoLezioni, fonti: fontiTurno }) : null))
+      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno }) : []))
+      .then((righe) => annunciaLezioniImparate({ ...imparatoQui, righe }))
       .catch(() => {});
   }
   // F4 — Feedback autonomo: fire-and-forget, non blocca la risposta all'utente.
@@ -1648,10 +1707,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // quella anonima non parte: una sola segnalazione per lo stesso buco. Nemmeno dopo
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
-  if (!fermata) maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed: !!proposal, chatId }).catch(() => {});
+  if (!fermata && !sitoOsservato) maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed: !!proposal, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,
+    // L'ora della risposta in archivio: la bolla la prende, e le lezioni imparate dopo la ritrovano (#1835.1).
+    ...(rispostaTs ? { ts: rispostaTs } : {}),
     // Note di lavoro e ragionamento strutturato dell'ultimo giro: la scheda li tiene con la
     // conversazione, e il ragionamento torna al modello al turno dopo.
     notes: notes.map((n) => Fonti.nascondi(n).trim()).filter(Boolean), reasoningDetails,

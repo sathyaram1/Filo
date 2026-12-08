@@ -191,7 +191,7 @@ module.exports = function register(on, ctx) {
         const apri = (segna) => {
           const id = tm.openTab(url, { origine });
           // Il collegamento a una scheda chiusa (il clic centrale nel filo della home, il «Riapri» della chat) la riapre.
-          if (id && typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url);
+          if (id && typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, id);
           if (segna) segna(tm.tabs.find((t) => t.id === id));
         };
         const da = schedaDi(tm, sender);
@@ -222,9 +222,14 @@ module.exports = function register(on, ctx) {
 
   // Il testo che l'assistente di pagina propone per un campo della pagina esce verso il sito: passa dalla porta
   // delle uscite prima di comparire (#810). Torna solo il verdetto e la frase, mai il segreto.
-  on(MSG.CONTROLLA_CAMPO, async (msg, sender) => {
+  // Da un sito solo un testo uscito da una risposta dell'Aiuto a quella scheda: uno scelto dalla pagina farebbe della
+  // porta un oracolo sui segreti letti altrove (#589.1).
+  on(MSG.CONTROLLA_CAMPO, async (msg, sender, origin) => {
     const testo = String((msg && msg.testo) || '');
     if (!testo.trim()) return { ok: true, blocca: false };
+    if (require('./origine').daUnSito(origin, sender) && !require('../risposteAiuto').proposto(sender && sender.wc, testo)) {
+      return { ok: true, blocca: true, frase: 'non ho scritto nel campo' };
+    }
     const u = await controllaUscita({ type: 'CAMPO_PAGINA', testo }, { sender, parole: paroleDa(msg) });
     return { ok: true, blocca: !!u.blocca, frase: u.blocca ? u.frase : '' };
   });
@@ -250,7 +255,7 @@ module.exports = function register(on, ctx) {
   // Lo stato porta schede aperte, notifiche e il messaggio della home con le pagine salvate: a un sito non si dà (#589.12).
   on(MSG.FILO_GET_STATE, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    const { state, stateText } = await FiloState.assemble();
+    const { state, stateText } = await FiloState.assemble({ finestra: winOf(sender)?.id ?? null });
     return { ok: true, state, stateText };
   });
 
@@ -377,10 +382,18 @@ module.exports = function register(on, ctx) {
     // La riga resta fra le nascoste del quaderno (#872): l'id serve al suo «Rimetti».
     const via = lezione ? { lezione: msg.lezione } : { modulo: msg.modulo, riga: msg.riga };
     const com = await FiloMem.descriviRiga(via);
-    const id = await FiloMem.hideLine(via);
+    // La × della lezione imparata (#592.5): dopo il riordino la lezione vive in una riga, ritrovata dalle sue fonti.
+    const fonti = lezione && Array.isArray(msg.fonti) ? msg.fonti.filter((f) => typeof f === 'string' && f.length <= 200).slice(0, 50) : [];
+    // Una lezione può stare in più righe, o essere stata staccata da una riga che l'ha unita ad altro: `ids` sono tutte
+    // le nascoste, e il «Rimetti» della chat le rimette insieme (#1835.1). Il quaderno mostra ogni posto a sé, e la sua ×
+    // toglie solo quello che tocca (#1835.2).
+    const ids = lezione && msg.da === 'chat' ? await FiloMem.hideLesson(msg.lezione, { fonti }) : [await FiloMem.hideLine(via, { fonti })].filter(Boolean);
+    const id = ids[0] || null;
     // L'Annulla sotto «Mi ricorderò» della chat (#1467) dice da dove viene; di serie è il quaderno.
     if (id) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'togli', com);
-    return { ok: true, tolta: !!id, id: id || null };
+    // Non trovata perché l'utente l'aveva già tolta altrove: la riga in chat non deve dire che è ancora nel profilo.
+    const giaTolta = !id && lezione ? await FiloMem.lezioneGiaTolta(msg.lezione) : false;
+    return { ok: true, tolta: !!id, id, ...(lezione ? { ids } : {}), ...(giaTolta ? { giaTolta: true } : {}) };
   });
 
   // ── Il quaderno delle memorie (#872) ─────────────────────────────────────
@@ -460,8 +473,12 @@ module.exports = function register(on, ctx) {
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);
-    if (rimessa) contatori()?.memoriaCorretta('quaderno', 'ripristina', com);
-    return { ok: true, rimessa };
+    if (rimessa) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'ripristina', com);
+    // Il «Rimetti» della chat (#1835.3): la riga dice se il modello la vede di nuovo, anche quando dal quaderno un posto
+    // della lezione è stato cancellato per sempre o rimesso prima.
+    if (!msg.lezione || typeof msg.lezione !== 'object') return { ok: true, rimessa };
+    const fonti = Array.isArray(msg.fonti) ? msg.fonti.filter((f) => typeof f === 'string' && f.length <= 200).slice(0, 50) : [];
+    return { ok: true, rimessa, ricordata: rimessa || await FiloMem.lezioneRicordata(msg.lezione, { fonti }) };
   });
 
   on(MSG.FILO_MEMORY_FOREVER, async (msg, sender, origin) => {
@@ -653,7 +670,9 @@ module.exports = function register(on, ctx) {
     }
     const rif = app === 'aiuto' ? `${recinto}|${String(msg.rif == null ? '' : msg.rif)}` : msg.rif;
     const chat = await globalThis.SN_CONVERSAZIONI_APP.annota({ app, rif, soggetto, dove, messaggi: msg.messaggi, daPagina });
-    if (chat && app === 'aiuto') ctx.segnaChatAiuto(sender, chat.id);
+    // Anche l'Aiuto ospitato in una pagina di Filo, che scrive nella conversazione dell'app (l'Editor): quello che fa
+    // se ne va con lei (#1561.2).
+    if (chat) ctx.segnaChatAiuto(sender, chat.id);
     return chat ? { ok: true, id: chat.id } : { ok: false, error: 'niente da scrivere' };
   });
 
@@ -914,7 +933,7 @@ module.exports = function register(on, ctx) {
     ok: true, lavori: require('../lavoriInCorso').elenco(ctx.ambitoDellaFinestra(sender && sender.win)),
   })));
   on(MSG.EDITOR_RECENTI, soloFilo(async () => require('../editorFiles').recenti()));
-  require('../editorFiles').seguiCambi(() => ctx.broadcastToFiloPages({ type: MSG.EDITOR_DOCUMENTI_CAMBIATI }));
+  require('../editorFiles').seguiCambi((incognito) => ctx.annunciaAlLato(incognito, { type: MSG.EDITOR_DOCUMENTI_CAMBIATI }));
 
   // L'Editor che nasce dal campo (#2389): la bozza la manda solo una home, la prende solo l'editor preparato per lei.
   const DalCampo = require('../editorDalCampo');

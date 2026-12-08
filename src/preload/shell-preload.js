@@ -58,7 +58,7 @@ contextBridge.exposeInMainWorld('filoShell', {
       ipcRenderer.on('tabs:permesso-fine', fine);
       return () => { ipcRenderer.removeListener('tabs:permesso', chiedi); ipcRenderer.removeListener('tabs:permesso-fine', fine); };
     },
-    rispondiPermesso: (id, si, fonte) => ipcRenderer.invoke('tabs:permesso-risposta', { id, si, fonte }),
+    rispondiPermesso: (id, si, fonte, unaVolta) => ipcRenderer.invoke('tabs:permesso-risposta', { id, si, fonte, unaVolta: unaVolta === true }),
     // Il microfono di Filo per una pagina web (#586): si apre qui, e alla pagina vanno solo i campioni.
     onMicrofono: (fn) => {
       const w = (_event, info) => { try { fn(info || {}); } catch (_) {} };
@@ -69,7 +69,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     microfonoDati: (id, dati) => ipcRenderer.send('shell:microfono-dati', { id, dati }),
     microfonoFine: (id) => ipcRenderer.send('shell:microfono-fine', { id }),
     permessi: (id) => ipcRenderer.invoke('tabs:permessi', { id }),
-    dimenticaPermessi: (id, parte) => ipcRenderer.invoke('tabs:permessi-dimentica', { id, parte }),
+    dimenticaPermessi: (id, parte, riquadro) => ipcRenderer.invoke('tabs:permessi-dimentica', { id, parte, riquadro }),
+    apriApp: (id) => ipcRenderer.invoke('tabs:apri-app', { id }),
     // Proxy per-tab ("Apri da un altro paese") + stato (configurato, location).
     setProxy: (id, country, tier) => ipcRenderer.invoke('tabs:set-proxy', { id, country, tier }),
     clearProxy: (id) => ipcRenderer.invoke('tabs:clear-proxy', { id }),
@@ -80,6 +81,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     restaConnesso: (id, on, sito) => ipcRenderer.invoke('tabs:resta-connesso', { id, on, sito }),
     // «Dimentica questo sito adesso» (#756.1).
     dimenticaSito: (id) => ipcRenderer.invoke('tabs:dimentica-sito', { id }),
+    // «Osserva questa scheda» / «Smetti di osservare» e l'occhio sulla linguetta (#2876).
+    osserva: (id) => ipcRenderer.invoke('tabs:osserva', { id }),
   },
   // I `type` corrispondono a MSG.* in src/shared/messages.js.
   downloads: {
@@ -99,6 +102,7 @@ contextBridge.exposeInMainWorld('filoShell', {
     // #950 — rimette il nome con cui il file era arrivato (l'«Annulla» dell'avviso «Nome dato»).
     rimettiNome: (id, luogo) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti_nome', id, luogo }),
     riprova: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riprova', id }),
+    riscarica: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riscarica', id }),
     trascina: (id) => ipcRenderer.invoke('filo:message', { type: 'download_trascina', id }),
     // La risposta alla domanda della finestra in incognito che si chiude: 'finire' | 'annulla'.
     chiusura: (scelta) => ipcRenderer.invoke('filo:message', { type: 'download_chiusura', scelta }),

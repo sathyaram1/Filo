@@ -19,6 +19,14 @@ test('scheda qualunque: Blocca in cima, poi Duplica e Muta, e Chiudi in fondo; n
   assert.deepEqual(etichette(M.voci({ id: 1 })), ['Blocca', 'Duplica', 'Muta', '|', 'Chiudi']);
 });
 
+test('#2876 — una pagina di un sito si osserva dal tasto destro, quella osservata si smette da lì; le altre non hanno la voce', () => {
+  assert.deepEqual(etichette(M.voci({ id: 1, osservabile: true })), ['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', '|', 'Chiudi']);
+  const smetti = M.voci({ id: 1, osservabile: true, osservata: 'web.whatsapp.com' }).find((v) => v.action === 'tab-osserva');
+  assert.equal(smetti.label, 'Smetti di osservare');
+  assert.equal(smetti.verbo, 'observe');
+  assert.equal(M.voci({ id: 1 }).some((v) => v.action === 'tab-osserva'), false, 'pagina di Filo o incognito: la voce non compare');
+});
+
 test('bloccata e muta: Sblocca, Riattiva audio, e «Chiudi» diventa «Sblocca e chiudi»', () => {
   const v = M.voci({ id: 1, bloccata: true, muted: true });
   assert.deepEqual(etichette(v), ['Sblocca', 'Duplica', 'Riattiva audio', '|', 'Sblocca e chiudi']);

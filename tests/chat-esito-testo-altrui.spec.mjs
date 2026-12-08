@@ -125,7 +125,10 @@ test('#2648.1 il cambio di un\'impostazione chiesto in chat e il suo annullo ten
     const bottone = page.locator('.dash-action-btn', { hasText: 'Impostazione applicata' });
     await expect(bottone).toBeVisible({ timeout: 10_000 });
     const b = await pezzi(bottone);
-    expect(b.dentro).toContain(VALORE);
+    // Con «Ora usa…» (#1602) la ricevuta passa i 140 caratteri del bottone: il valore si vede tagliato, nel suo
+    // riquadro, e la ricevuta intera si legge all'hover.
+    expect(b.dentro).toMatch(/^fornitore-nuovo\/modello-x Filo l'ha già/);
+    expect(await bottone.getAttribute('title')).toContain(VALORE);
     expect(b.fuori).not.toContain('controllato');
     // La riga del diario: «Impostato · modello per «…»: … → …».
     const riga = page.locator('.dash-activity-row', { hasText: /Impostato/ }).last();

@@ -172,10 +172,10 @@ module.exports = function register(on, ctx) {
       const senzaPremio = conPseudonimo && WM.notaInvio ? WM.notaInvio(msg && msg.ref) : '';
       return { ok: true, wallet: true, credits: 0, inArrivo: conPseudonimo && !senzaPremio, senzaPremio };
     }
-    const { SN_CONST } = globalThis;
-    const amount = (msg && Number(msg.credits)) || SN_CONST.CREDIT.FEEDBACK_SEND;
-    const r = await Credits.award({ kind: 'feedback_sent', credits: amount, ref: msg?.ref || null });
-    return { ok: true, ...r };
+    // L'importo non lo sceglie chi chiede, e il saldo non torna indietro: la domanda arriva anche dal riquadro dentro
+    // i siti, a cui basta la cifra del premio (#589.1).
+    const r = await Credits.award({ kind: 'feedback_sent', credits: globalThis.SN_CONST.CREDIT.FEEDBACK_SEND, ref: msg?.ref || null });
+    return { ok: true, credits: r.credits };
   });
 
   // Cosa legge chi ha segnalato quando gli si dice che è risolto. La scelta — la frase in

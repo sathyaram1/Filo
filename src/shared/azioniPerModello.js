@@ -24,8 +24,11 @@
     MOSTRA_SCHEDA: ['_titolo'],
     BLOCCA_SCHEDA: ['_titolo'],
     SBLOCCA_SCHEDA: ['_titolo'],
+    OSSERVA_SCHEDA: ['_titolo'],
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
+    CARTA_HOME: ['_nelPiu'],
+    BARRA_SITI: ['_nelPiu'],
   };
 
   // L'utente vede sempre il testo vero, nel popup come nel diario: un «voce 1» in una risposta gli nomina una cosa

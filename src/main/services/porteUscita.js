@@ -28,7 +28,7 @@ const decisioneAutonomia = (...a) => require('./autonomiaFonti').decisioneAutono
 // shell.js) resta separata e off-limits all'LLM: qui non la tocchiamo.
 // ⚠️ La cartella NON si appunta sul "mittente" del messaggio: quello è un
 // oggetto costruito da capo a ogni messaggio che arriva da una pagina (vedi
-// senderInfo in ipc.js). Appuntarcela sopra vuol dire dimenticarla appena
+// senderInfo in mittente.js). Appuntarcela sopra vuol dire dimenticarla appena
 // l'utente scrive di nuovo — e, peggio, appena CONFERMA: la conferma di un
 // comando è per forza un messaggio nuovo, quindi il comando che l'utente ha
 // approvato leggendo «scriverò in questa cartella» girava nella sua cartella
@@ -71,8 +71,9 @@ function displayCwd(cwd) {
   if (!p) return '';
   let home = '';
   try { home = require('node:os').homedir() || ''; } catch (_) {}
-  if (home && (p === home || p.startsWith(`${home}/`) || p.startsWith(`${home}\\`))) {
-    return `~${p.slice(home.length).replace(/\\/g, '/')}`;
+  if (home && require('./dentroCartella').dentro(home, p)) {
+    const resto = require('node:path').relative(home, p).replace(/\\/g, '/');
+    return resto ? `~/${resto}` : '~';
   }
   return p;
 }
@@ -694,11 +695,9 @@ function motivoEliminazione(p, perimetro) {
   if (!C) return 'non si sa dove sta';
   const m = C.fuoriPerimetro(p, perimetro);
   if (m) return fraseFuori(m);
-  const nodePath = require('node:path');
   const full = String(C.pulisciPercorso(p));
-  if (perimetro.home && nodePath.isAbsolute(full)) {
-    const rel = nodePath.relative(full, perimetro.home);
-    if (!rel || (!rel.startsWith('..') && !nodePath.isAbsolute(rel))) return 'è la tua cartella personale, o la contiene';
+  if (perimetro.home && require('node:path').isAbsolute(full) && require('./dentroCartella').dentro(full, perimetro.home)) {
+    return 'è la tua cartella personale, o la contiene';
   }
   return '';
 }
@@ -885,7 +884,6 @@ module.exports = {
   setAssistantCwd,
   cartellaDelComando,
   displayCwd,
-  actionSignature,
   pendingConfirmKey,
   recordPendingConfirm,
   consumePendingConfirm,

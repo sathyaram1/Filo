@@ -3,7 +3,6 @@
 
 async function esportaInUnFile({ win, chiavi = false } = {}) {
   const { dialog } = require('electron');
-  const fsp = require('node:fs/promises');
   const DiskStorage = require('../shim/storage');
   const { buildExportZip } = require('./exportData');
   const K = globalThis.SN_CONST.STORAGE_KEYS;
@@ -34,7 +33,9 @@ async function esportaInUnFile({ win, chiavi = false } = {}) {
     filters: [{ name: 'ZIP', extensions: ['zip'] }],
   });
   if (res.canceled || !res.filePath) return { ok: false, canceled: true };
-  await fsp.writeFile(res.filePath, zip);
+  // A metà scrittura il file scelto non deve esistere già rovinato: chi lo apre subito, o un backup di prima con lo
+  // stesso nome, vedrebbe un archivio troncato (#2795). Prova: tests/unit/esportazioneIntera.test.mjs.
+  await require('./scritturaAtomica').scrivi(res.filePath, zip);
   return { ok: true, path: res.filePath, bytes: zip.length };
 }
 

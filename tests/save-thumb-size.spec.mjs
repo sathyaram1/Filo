@@ -292,7 +292,12 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     { id: 'n3', url: 'https://c.example/', title: 'Senza miniatura', favicon: '', thumbnail: '', savedAt: '2026-05-03T09:00:00.000Z', category: 'Da leggere', categoryId: 'c1', categoryConfidence: 0.5 },
   ];
   const categorie = [{ id: 'c1', name: 'Da leggere', createdAt: '2026-05-01T08:00:00.000Z', thumbnailUrl: grande }];
-  writeFileSync(join(profilo, 'storage.json'), JSON.stringify({ savedPages: pagine, categories: categorie }), 'utf8');
+  // #2934.1 — anche le pagine tolte da «Aperti per dopo», che tornano con la loro miniatura quando si rimettono.
+  const tolte = [
+    { id: 't1', url: 'https://d.example/tolta', title: 'Tolta', favicon: '', thumbnail: grande, savedAt: '2026-05-02T08:00:00.000Z', toltaAt: '2026-05-06T08:00:00.000Z', indice: 1 },
+    { id: 't2', url: 'https://e.example/', title: 'Tolta piccola', favicon: '', thumbnail: piccola, savedAt: '2026-05-01T08:00:00.000Z', toltaAt: '2026-05-06T07:00:00.000Z', indice: 0 },
+  ];
+  writeFileSync(join(profilo, 'storage.json'), JSON.stringify({ savedPages: pagine, categories: categorie, savedPagesTolte: tolte }), 'utf8');
 
   const app = await electron.launch({
     args: [...argomentiScala, '.'],
@@ -309,14 +314,18 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
       };
       const pages = await globalThis.SN_STORAGE.getRaw('savedPages', []);
       const cats = await globalThis.SN_STORAGE.getRaw('categories', []);
+      const tolte = await globalThis.SN_STORAGE.getRaw('savedPagesTolte', []);
+      const conMisura = (p) => ({ ...p, thumbnail: undefined, misura: misura(p.thumbnail), uguale: p.thumbnail });
       return {
-        pages: pages.map((p) => ({ ...p, thumbnail: undefined, misura: misura(p.thumbnail), uguale: p.thumbnail })),
+        pages: pages.map(conMisura),
+        tolte: tolte.map(conMisura),
         cats: cats.map((c) => ({ ...c, thumbnailUrl: undefined, misura: misura(c.thumbnailUrl) })),
       };
     });
 
     let stato = null;
-    await expect.poll(async () => { stato = await leggi(); return stato.pages[0].misura?.mime; }, { timeout: 20000 }).toBe('image/jpeg');
+    await expect.poll(async () => { stato = await leggi(); return [stato.pages[0].misura?.mime, stato.tolte[0]?.misura?.mime]; }, { timeout: 20000 })
+      .toEqual(['image/jpeg', 'image/jpeg']);
 
     expect(stato.pages.map((p) => p.id)).toEqual(['g1', 'p2', 'n3']);
     pagine.forEach((orig, i) => {
@@ -327,15 +336,29 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     controllaPiccola(stato.pages[0].misura, 'miniatura vecchia');
     expect(stato.pages[1].uguale, 'una miniatura già piccola resta com\'era').toBe(piccola);
     expect(stato.pages[2].uguale).toBe('');
-    await expect.poll(async () => (await leggi()).cats[0].misura?.mime, { timeout: 10000 }).toBe('image/jpeg');
-    stato = await leggi();
+    // Le categorie non mostrano più miniature (#1282): restano come erano.
+    expect(stato.cats).toHaveLength(1);
     expect(stato.cats[0]).toMatchObject({ id: 'c1', name: 'Da leggere', createdAt: '2026-05-01T08:00:00.000Z' });
-    controllaPiccola(stato.cats[0].misura, 'miniatura della categoria');
+
+    expect(stato.tolte.map((p) => p.id)).toEqual(['t1', 't2']);
+    tolte.forEach((orig, i) => {
+      for (const k of ['url', 'title', 'savedAt', 'toltaAt', 'indice']) expect(stato.tolte[i][k], `${orig.id}.${k}`).toEqual(orig[k]);
+    });
+    controllaPiccola(stato.tolte[0].misura, 'miniatura vecchia di una pagina tolta');
+    expect(stato.tolte[1].uguale, 'una miniatura già piccola resta com\'era').toBe(piccola);
 
     // Una volta sola: una seconda passata non trova più niente da rifare.
     const fatte = await app.evaluate(() => globalThis.SN_SAVED_PAGES.rimpicciolisciMiniature());
     expect(fatte).toBe(0);
-    expect((await leggi()).pages[0].uguale).toBe(stato.pages[0].uguale);
+    const dopo = await leggi();
+    expect(dopo.pages[0].uguale).toBe(stato.pages[0].uguale);
+    expect(dopo.tolte[0].uguale).toBe(stato.tolte[0].uguale);
+
+    // Rimessa fra gli «Aperti per dopo», la pagina torna con la miniatura già rimpicciolita.
+    await app.evaluate(() => globalThis.SN_SAVED_PAGES.rimetti('t1'));
+    const rimessa = (await leggi()).pages.find((p) => p.id === 't1');
+    expect(rimessa && rimessa.uguale).toBe(stato.tolte[0].uguale);
+    controllaPiccola(rimessa.misura, 'miniatura della pagina rimessa');
   } finally {
     await chiudiApp(app);
     rmSync(profilo, { recursive: true, force: true });

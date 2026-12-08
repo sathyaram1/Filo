@@ -3,7 +3,7 @@
 // Non tocca la riproduzione. Lo riceve src/content/actions.js (mediaDelLettore); prova in tests/trascrivi-audio.spec.mjs.
 'use strict';
 
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
@@ -31,7 +31,7 @@ function sorgenteSonda(nome) {
 // Nel frame che la carica, prima degli script del sito. Il nome segreto resta nel mondo di Filo.
 function installa({ webFrame } = {}) {
   const nome = `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-  try { webFrame.executeJavaScript(sorgenteSonda(nome), false).catch(() => {}); } catch (_) { return null; }
+  try { webFrame.executeJavaScript(firmato(sorgenteSonda(nome)), false).catch(() => {}); } catch (_) { return null; }
   globalThis.SN_MEDIA_STACCATI = nome;
   return nome;
 }

@@ -414,15 +414,16 @@ async function sposta(da, a) {
 // `nome` è scritto da una persona o da un modello e passa dalla pulizia; con `esatto` (rimettere il nome di
 // prima, che il disco ha già accettato) si usa com'è, purché resti un nome nella stessa cartella.
 // Ogni nome cambiato entra nel filo da qui, com'è andata, chiunque l'abbia chiesto (#1561): la pagina degli scaricamenti,
-// «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme.
-async function rinomina(percorso, nome, { esatto = false, daSola } = {}) {
+// «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme. `chat` e
+// `conversazione`: «Rimetti i nomi» dentro una risposta, che se ne va con la sua chat (#1561.7).
+async function rinomina(percorso, nome, { esatto = false, daSola, chat, conversazione = false } = {}) {
   let url = '';
   try { url = require('./accaduti').indirizzoDelFile({ percorso: String(percorso || '') }); } catch (_) {}
   const r = await rinominaFile(percorso, nome, { esatto });
   if (!r.invariato) {
     const parametri = { file: path.basename(String(r.da || percorso || '')), nome: String(r.ok ? r.nome : (nome || '')) };
     const esito = r.ok ? { eseguita: true, fatto: `«${parametri.file}» ora si chiama «${r.nome}»` } : { eseguita: false, errore: r.frase || r.errore || 'non riuscito' };
-    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url }); } catch (_) {}
+    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url, chat, conversazione }); } catch (_) {}
   }
   return r;
 }
@@ -467,11 +468,11 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
 }
 
 // Rimette com'erano più file: `coppie` = [{ attuale, prima }] dove `prima` è il nome (non il percorso) di allora.
-async function rimetti(coppie) {
+async function rimetti(coppie, { chat, conversazione = false } = {}) {
   const esiti = [];
   for (const c of Array.isArray(coppie) ? coppie : []) {
     if (!c || !c.attuale || !c.prima) continue;
-    esiti.push({ ...(await rinomina(c.attuale, c.prima, { esatto: true })), richiesto: c.prima });
+    esiti.push({ ...(await rinomina(c.attuale, c.prima, { esatto: true, chat, conversazione })), richiesto: c.prima });
   }
   return esiti;
 }

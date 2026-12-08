@@ -143,19 +143,10 @@ function wireWindowCommon(win, tabs) {
   win.on('closed', () => {
     try { require('./services/handlers').broadcastLiveUpdate(); } catch (_) {}
   });
-  // Se la finestra va a tutto schermo per una strada che non è quella di Filo
-  // (gesto o scorciatoia del sistema, gestore finestre), adottiamo la modalità
-  // invece di limitarci al layout: altrimenti resterebbe uno schermo intero che
-  // Filo non sa di avere, e l'Esc non avrebbe niente da spegnere. Le due cose
-  // sono la stessa cosa nei due versi — l'uscita era già simmetrica qui sotto.
-  win.on('enter-full-screen', () => {
-    if (!tabs.contentFullscreen) tabs.setContentFullscreen(true);
-    else tabs.layout();
-  });
-  win.on('leave-full-screen', () => {
-    if (tabs.contentFullscreen) tabs.setContentFullscreen(false);
-    else tabs.layout();
-  });
+  // Uno schermo intero preso per una strada che non è quella di Filo (gesto del sistema, gestore finestre) si adotta,
+  // nei due versi: altrimenti l'Esc non avrebbe niente da spegnere. L'eco di una richiesta di Filo no (tabs.js).
+  win.on('enter-full-screen', () => tabs.finestraCambiata(true));
+  win.on('leave-full-screen', () => tabs.finestraCambiata(false));
   // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
   // sposta la finestra, è delle schede (#2382.1).
   const diBordo = () => {
@@ -179,6 +170,8 @@ function wireWindowCommon(win, tabs) {
 
   // Il menu a comparsa nasce con la barra pronta: il primo clic lo trova carico (#1090). Il setTimeout fa partire prima il ripristino delle schede.
   win.webContents.once('did-finish-load', () => {
+    // I valori di Chromium per gli hint dettagliati (#1616.3), prima che una pagina di accesso li chieda.
+    try { require('./services/clientHints').leggiValoriNativi(win.webContents); } catch (_) {}
     setTimeout(() => {
       try { require('./popup-menu').preparaMenu(win); } catch (_) {}
       // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
@@ -306,7 +299,7 @@ function createMainWindow() {
 function createIncognitoWindow() {
   // SENZA prefisso 'persist:': è quello che la rende una sessione in memoria.
   const partition = 'filo-incognito-' + randomUUID();
-  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition));
+  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition), partition);
   registerFiloProtocolForSession(ses);
 
   const win = new BrowserWindow({

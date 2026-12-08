@@ -14,7 +14,8 @@
 //   preverdetto(url)               il risultato di preverifica per quel link, se c'è.
 //   checkLink(url) / checkLinks()  i link di una pagina, coi soli controlli locali (links.js).
 //   dopoIlClic(url)                l'età del dominio di un link già cliccato con l'avviso a schermo.
-//   moduloInChiaro(hints, docs)    «Dati in chiaro» solo se il browser non cifra comunque (cifratura.js).
+//   moduloInChiaro(hints, frame)   «Dati in chiaro» solo se il browser non cifra comunque (cifratura.js).
+//   ATTESA_ETA_MS                  il tempo più lungo che l'età del dominio può farsi aspettare.
 //   recordCert(host, st)           registra l'esito del certificato visto da
 //                                  Electron (certificate-error / did-navigate).
 //   setProviders(fns)              inietta i fetcher di rete (Task 4/5).
@@ -86,8 +87,11 @@ const gsbLookup = gsb.createLookup({ search: (prefixes) => net.hashesSearch(pref
 //   opts.runLlm       funzione (messages) → testo, per il giudice LLM
 //   opts.enableSandbox  abilita la detonation (default true se Electron c'è)
 //   opts.enableNetwork  abilita RDAP/CT (default true)
+//   opts.limiteMese   il limite di spesa del mese: cambiato, il giudizio fermo dal limite riparte (#1310)
 function configure(opts = {}) {
   const { gsbKey, runLlm, enableSandbox = true, enableNetwork = true } = opts;
+  if (giudizioFermo && opts.limiteMese !== giudizioFermo.limite) cambiaFermo(null);
+  limiteMese = opts.limiteMese;
   const keyOf = typeof gsbKey === 'function' ? gsbKey : (gsbKey ? () => gsbKey : null);
   setProviders({
     gsb: keyOf ? ((rawUrl, _norm, info) => {
@@ -104,6 +108,54 @@ function configure(opts = {}) {
     destinazione: enableSandbox ? ((url, rete) => sandbox.destinazione(url, rimandi.siApre, { rete })) : null,
   });
   gsbKeyOf = keyOf;
+  controllaFermo().catch(() => {});
+}
+
+// #1310 — Col limite di spesa del mese finito il giudizio del modello si ferma: nessuna chiamata fino al mese dopo (il
+// mese dei costi, SN_COSTS) o finché il limite cambia. `suGiudizioFermo` sente ogni cambio: il main lo dice una volta.
+let giudizioFermo = null;
+let limiteMese;
+let suFermo = null;
+const meseDeiCosti = () => { try { return globalThis.SN_COSTS ? globalThis.SN_COSTS.monthKey() : ''; } catch (_) { return ''; } };
+function fermoOra() {
+  if (giudizioFermo && giudizioFermo.mese !== meseDeiCosti()) cambiaFermo(null);
+  return giudizioFermo;
+}
+function cambiaFermo(nuovo) {
+  if (!nuovo === !giudizioFermo) return;
+  giudizioFermo = nuovo;
+  try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
+}
+// Il fermo è solo il ricordo della decisione del cancello dei modelli, che guarda anche chi paga (la chiave propria o i
+// crediti di Filo): si rifà con la sua stessa regola, nei due versi, a ogni configurazione e a ogni giudizio saltato.
+// Vale l'ultimo partito: uno più vecchio ha letto impostazioni che una configurazione dopo ha già cambiato.
+let ultimoControllo = 0;
+async function controllaFermo() {
+  const C = globalThis.SN_COSTS;
+  const mio = ++ultimoControllo;
+  if (providers.llm && C && typeof C.isOverLimit === 'function') {
+    try {
+      const S = globalThis.SN_STORAGE;
+      const limite = S ? (await S.getSettings()).monthlyLimitEur : limiteMese;
+      const sopra = !!limite && await C.isOverLimit(limite);
+      if (mio === ultimoControllo) cambiaFermo(sopra ? { mese: meseDeiCosti(), limite } : null);
+    } catch (_) {}
+  }
+  return statoGiudizio();
+}
+// { fermo, motivo, finoAl, frase }: `finoAl` è il primo giorno del mese dopo, quando il limite riparte da zero; `frase`
+// la dicono l'avviso e la pagina Sicurezza.
+function statoGiudizio() {
+  const f = fermoOra();
+  if (!f) return { fermo: false };
+  const m = /^(\d{4})-(\d{2})$/.exec(f.mese);
+  const fino = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]), 1)) : null;
+  let giorno = '';
+  try { giorno = fino ? fino.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, '1° ') : ''; } catch (_) {}
+  return {
+    fermo: true, motivo: 'limite', finoAl: fino ? fino.toISOString() : null, limite: f.limite ?? null,
+    frase: `Il controllo AI dei siti è fermo${giorno ? ` fino al ${giorno}` : ' fino al mese prossimo'}: hai raggiunto il limite di spesa del mese. Gli altri controlli continuano.`,
+  };
 }
 
 // Esito certificato osservato dalla webview reale (la fonte più affidabile). Vale per l'host che l'ha mostrato: su una
@@ -292,6 +344,8 @@ const settle = (v) => Promise.resolve(v).then((r) => r, () => net.TRANSIENT);
 
 // crt.sh solo se RDAP non ha dato l'età. «Non si sa» di un registro che ha risposto conta come «fallito»: niente età.
 const esitoEta = (r, eta) => (eta(r) ? 'ok' : r && r.transient ? 'transitorio' : 'fallito');
+// I due registri uno dopo l'altro, ognuno fino al suo tetto: chi aspetta l'età (il «Continua» con la rotella) usa questo.
+const ATTESA_ETA_MS = net.RDAP_TIMEOUT_MS + net.CT_TIMEOUT_MS;
 async function lookupAge(reg, norm, ctOk, ctx) {
   let transient = false;
   if (providers.rdap) {
@@ -322,8 +376,16 @@ function chiediEta(norm, url, ctx, onParte = () => {}) {
   return once('age:' + reg, () => { onParte(); return lookupAge(reg, norm, ctOk, ctx); });
 }
 
+// Il giudizio si ricorda per pagina, con quello che la pagina chiedeva: «nessun dubbio» detto di un indirizzo senza
+// campi (un file da scaricare) non vale per la sua pagina d'accesso, che si giudica di nuovo (#1821 r5).
+function llmVisto(key, ctx) {
+  const e = llmCache.get(key);
+  return e && (e.pw || !(ctx && ctx.hasPassword)) && (e.pay || !(ctx && ctx.hasPayment)) ? e.r : undefined;
+}
+const llmRicorda = (key, ctx, r) => llmCache.set(key, { r, pw: !!(ctx && ctx.hasPassword), pay: !!(ctx && ctx.hasPayment) });
+
 // Assembla i dati di rete già noti (da cache) per il dominio.
-function assembleCached(norm, url) {
+function assembleCached(norm, url, ctx = {}) {
   if (!norm || !norm.registrable) return {};
   const reg = norm.registrable;
   return {
@@ -331,13 +393,13 @@ function assembleCached(norm, url) {
     ageDays: ageCache.get(reg),
     cert: certCache.get(norm.host),
     sandbox: sandboxCache.get(pageKey(norm, url)),
-    llm: llmCache.get(pageKey(norm, url)),
+    llm: llmVisto(pageKey(norm, url), ctx),
   };
 }
 
 function checkSync(url, ctx = {}) {
   const norm = normalizeMod.normalize(url);
-  const asyncData = norm ? assembleCached(norm, url) : {};
+  const asyncData = norm ? assembleCached(norm, url, ctx) : {};
   return engine.evaluate(url, ctx, asyncData);
 }
 
@@ -345,7 +407,7 @@ function checkSync(url, ctx = {}) {
 function analyze(url, ctx = {}, onUpdate) {
   const norm = normalizeMod.normalize(url);
   if (!norm || !norm.ok) return engine.evaluate(url, ctx, {});
-  const first = engine.evaluate(url, ctx, assembleCached(norm, url));
+  const first = engine.evaluate(url, ctx, assembleCached(norm, url, ctx));
 
   // Se è già pericoloso da blacklist/strict, non serve altro. Un verdetto Safe Browsing dato da una parte dell'indirizzo
   // si completa in sottofondo: la pagina può essere in lista con una categoria più grave di quella del sito.
@@ -353,7 +415,7 @@ function analyze(url, ctx = {}, onUpdate) {
     if (first.gsb && first.gsb.partial && providers.gsb && typeof onUpdate === 'function') {
       Promise.resolve(providers.gsb(url, norm)).then((r) => {
         if (!r || r.partial) return;
-        const next = engine.evaluate(url, ctx, { ...assembleCached(norm, url), gsb: r });
+        const next = engine.evaluate(url, ctx, { ...assembleCached(norm, url, ctx), gsb: r });
         if (verdictChanged(first, next)) onUpdate(next);
       }).catch(() => {});
     }
@@ -371,7 +433,7 @@ function analyze(url, ctx = {}, onUpdate) {
   if (isHomeNetwork(norm)) return first;
 
   const tasks = [];
-  const need = assembleCached(norm, url);
+  const need = assembleCached(norm, url, ctx);
   const key = pageKey(norm, url);
   // Il nome del sito esce verso i registri solo con lo stesso indizio che chiama il giudice (#894).
   const worthDeepening = deepWorth(first);
@@ -393,7 +455,7 @@ function analyze(url, ctx = {}, onUpdate) {
     }).catch(() => {}));
   } else if (need.gsb === undefined) contaSpento('gsb', key, ctx);
   const known = () => {
-    const data = assembleCached(norm, url);
+    const data = assembleCached(norm, url, ctx);
     if (data.gsb === undefined && gsbNow) data.gsb = gsbNow;
     return data;
   };
@@ -413,18 +475,25 @@ function analyze(url, ctx = {}, onUpdate) {
   const bKey = budgetKey(norm, url, ctx.budgetUrl);
   const deepTasks = (verdict) => {
     // Chi legge una pagina per il modello (LEGGI_PAGINA) li salta: la sandbox farebbe girare il codice di un sito scelto dal modello (#553).
-    if (ctx.senzaApprofondire || !deepWorth(verdict)) return [];
+    // Una raffica di salti automatici è già il sospetto: ogni tappa su una piattaforma è un proprietario nuovo, e il
+    // giudizio di ognuna consumerebbe la chiave condivisa (#1310).
+    if (ctx.senzaApprofondire || engine.troppiSalti(ctx) || !deepWorth(verdict)) return [];
     const siteKey = key + '|' + cluesOf(norm, ctx, verdict);
     const out = [];
     // In incognito nessun lavoro che consuma crediti o visita il sito di nuovo (#1081).
     if (ctx.incognito) return out;
     const esitoDi = (r) => (r ? 'ok' : 'fallito');
     const parte = (controllo, run) => () => { partiti++; return cronometra(controllo, key, ctx, run, esitoDi); };
-    if (llmCache.get(key) === undefined && !providers.llm) contaSpento('llm', key, ctx);
-    if (providers.llm && llmCache.get(key) === undefined) {
+    if (llmVisto(key, ctx) === undefined && !providers.llm) contaSpento('llm', key, ctx);
+    if (providers.llm && llmVisto(key, ctx) === undefined && fermoOra()) controllaFermo().catch(() => {});
+    if (providers.llm && llmVisto(key, ctx) === undefined && !fermoOra()) {
       const llm = providers.llm;
       const meta = buildLlmMeta(norm, ctx, verdict);
-      out.push(deepen('llm', bKey, key, siteKey, parte('llm', () => llm(meta)), (r) => llmCache.set(key, r), ctx));
+      const giudica = () => Promise.resolve(llm(meta)).then((r) => {
+        if (r && r.fermo === 'limite') { cambiaFermo({ mese: meseDeiCosti(), limite: limiteMese }); return null; }
+        return r;
+      });
+      out.push(deepen('llm', bKey, key, siteKey, parte('llm', giudica), (r) => llmRicorda(key, ctx, r), ctx));
     }
     // Riaprire una pagina già aperta è una seconda visita, senza cookie, che ripete quello che il suo indirizzo fa al
     // GET (una conferma, un token monouso): la finestra nascosta prova solo un link prima che si apra (#1081).
@@ -450,14 +519,15 @@ function analyze(url, ctx = {}, onUpdate) {
   return first;
 }
 
-// «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `docs`: il
-// documento del modulo e quelli che lo contengono. Oltre 50 destinazioni non si guardano una per una.
-function moduloInChiaro(hints, docs = []) {
+// «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `frame`: il
+// riquadro (WebFrameMain) del modulo, che porta con sé quelli che lo contengono; `altri`: documenti da cui eredita senza
+// contenerlo (chi ha scritto una finestrella vuota). Oltre 50 destinazioni non si guardano una per una.
+function moduloInChiaro(hints, frame, altri = []) {
   if (!hints || !hints.insecureForm) return false;
   const testi = (x) => (Array.isArray(x) ? x.filter((h) => typeof h === 'string') : []);
   const verso = testi(hints.insecureFormTo);
   return !cifratura.inviaCifrato({
-    docs: testi(docs), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
+    docs: cifratura.documentiDi(frame).concat(testi(altri)), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
   });
 }
 
@@ -509,15 +579,16 @@ function preverifica(url, ctx = {}) {
   return voce.pronto;
 }
 
+// La lista nera per un indirizzo da cui un link o una navigazione passa: la risposta, o null.
+function chiediAllaLista(u) {
+  const n = normalizeMod.normalize(u);
+  const gsb = providers.gsb;
+  return gsb && n && n.ok && !isHomeNetwork(n) ? once('gsb:' + u, () => gsb(u, n)).catch(() => null) : Promise.resolve(null);
+}
+
 async function preEsegui(voce, ctx) {
   const chieste = new Map();
-  const chiedi = (u) => {
-    if (chieste.has(u)) return;
-    const n = normalizeMod.normalize(u);
-    const gsb = providers.gsb;
-    chieste.set(u, gsb && n && n.ok && !isHomeNetwork(n)
-      ? once('gsb:' + u, () => gsb(u, n)).catch(() => null) : Promise.resolve(null));
-  };
+  const chiedi = (u) => { if (!chieste.has(u)) chieste.set(u, chiediAllaLista(u)); };
   chiedi(voce.link);
   voce.destinazione = await preDestinazione(voce, ctx);
   for (const p of voce.passi) chiedi(p);
@@ -556,8 +627,13 @@ function verdettoDelLink(voce, esiti) {
     if (dati.gsb === undefined && esiti.get(dest)) dati.gsb = esiti.get(dest);
     v = engine.evaluate(dest, {}, dati);
   }
-  const inLista = voce.passi.find((u) => u !== dest && esiti.get(u) && esiti.get(u).listed);
-  if (!inLista || (v && v.level === 'pericoloso')) return v;
+  const passaggio = passaggioInLista(voce.passi, dest, esiti);
+  return !passaggio || (v && v.level === 'pericoloso') ? v : passaggio;
+}
+
+function passaggioInLista(passi, dest, esiti) {
+  const inLista = passi.find((u) => u !== dest && esiti.get(u) && esiti.get(u).listed);
+  if (!inLista) return null;
   const g = esiti.get(inLista);
   return {
     level: 'pericoloso',
@@ -568,6 +644,18 @@ function verdettoDelLink(voce, esiti) {
     },
     gsb: g,
   };
+}
+
+// #1309 — I passaggi di un reindirizzamento già fatto: uno in lista fa avvisare sulla pagina d'arrivo, come un link
+// accorciato. Torna la promessa del verdetto «pericoloso», o null se non c'è niente da chiedere.
+const PASSAGGI_MAX = 20;
+function passaggi(passi, arrivo) {
+  const lista = [...new Set((Array.isArray(passi) ? passi : []).map(String))]
+    .filter((u) => u !== arrivo && /^https?:\/\//i.test(u)).slice(-PASSAGGI_MAX);
+  if (!lista.length || !providers.gsb) return null;
+  const esiti = new Map();
+  return track(Promise.all(lista.map((u) => chiediAllaLista(u).then((r) => { esiti.set(u, r); })))
+    .then(() => passaggioInLista(lista, arrivo, esiti)));
 }
 
 // Metadati (MAI contenuto pagina) passati all'LLM: solo provenienza/identità.
@@ -633,6 +721,7 @@ const API = {
   // #965 — il verdetto locale di un link non ancora aperto ({ url, level, message, scope } o null), e i link a fette.
   checkLink: (url, nome, scaricamento) => links.esaminaLink(url, checkSync, nome, scaricamento),
   dopoIlClic,
+  ATTESA_ETA_MS,
   moduloInChiaro,
   registraRisposta: cifratura.registraRisposta,
   checkLinks: (urls, opts = {}) => links.esaminaAFette(urls, { ...opts, checkSync }),
@@ -646,6 +735,10 @@ const API = {
   analyze,
   preverifica,
   preverdetto,
+  passaggi,
+  statoGiudizio,
+  controllaFermo,
+  suGiudizioFermo: (fn) => { suFermo = typeof fn === 'function' ? fn : null; },
   tipoLink: rimandi.tipo,
   evaluate: engine.evaluate,
   recordCert,
@@ -667,6 +760,7 @@ const API = {
   PRE_PER_ORA,
   _caches: { ageCache, certCache, sandboxCache, llmCache, deepBudget, deepFailed, preCache, preBudget, spentiVisti },
   _settled: settled,
+  _azzeraFermo: () => cambiaFermo(null),
   _gsbLookup: gsbLookup,
   // sotto-moduli (per test)
   normalize: normalizeMod.normalize,

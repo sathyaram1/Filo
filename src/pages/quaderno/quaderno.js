@@ -241,7 +241,7 @@
       e.append(' · ', b);
     }
     e.hidden = false;
-    window.SN_AVVISI.aTempo(e, id ? 9000 : 4000, () => { e.hidden = true; }, { pulsante: !!id });
+    window.SN_AVVISI.aTempo(e, id ? undefined : 4000, () => { e.hidden = true; }, { pulsante: !!id });
   }
 
   async function decidi(it, tieni) {

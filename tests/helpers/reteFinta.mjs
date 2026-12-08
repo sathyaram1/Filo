@@ -21,6 +21,11 @@ export const HOSTS = [
   'xn--mnchen-3ya.de', 'xn--80aswg.xn--p1ai',
   // Le due schede dello stesso sito dell'Aiuto di una scheda (#826).
   'example.org',
+  // Due nomi dello stesso sito: la lista dei bloccati vale per il nome, le eccezioni per il sito intero (#1813.1).
+  'm.sito.test', 'www.sito.test',
+  // Due siti di una piattaforma che ospita i siti di chiunque: per l'«Apri comunque» sono due (#1811.1).
+  // jimdofree.com perché Chromium non lo porta da sé in https.
+  'uno.jimdofree.com', 'due.jimdofree.com',
 ];
 
 export const test = filoTest.extend({

@@ -3,7 +3,7 @@
 // La chiamano il ponte del tasto destro (page-preload.js) e content.js. Regole: patterns/menu-contestuale-se-filo-sostituisce-il-menu-nativo.md.
 'use strict';
 
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 // Un menu nasce dove si è cliccato (spigolo sul cursore, o rovesciato contro il bordo): dentro questa distanza è suo.
 const VICINO_PX = 32;
@@ -13,10 +13,12 @@ const DISCENDENTI = 60;
 
 // Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` (una
 // sostituta di addEventListener che a chi la ispeziona sembra nativa, come nella guardia anti-fingerprint) e risponde
-// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «quello che
-// ascoltava qui non ha mostrato niente» (da lì in poi non conta). React iscrive la sua radice a tutti gli eventi:
-// conta solo se un elemento sul cammino ha davvero un onContextMenu. Lo stesso ascoltatore messo su finestra o documento
-// per tanti eventi diversi (registratori di sessione, gli strumenti dei test) guarda i clic, non apre menu.
+// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «in questo
+// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì).
+// React iscrive la sua radice a tutti gli eventi: conta solo se un elemento sul cammino ha davvero un onContextMenu.
+// Lo stesso ascoltatore messo su finestra o documento per tanti eventi (registratori di sessione, gli strumenti dei test,
+// jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo, il metodo
+// a cui passa il tasto destro (#1707.1) o i registri della libreria, mai il numero di eventi.
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
   return `(function(){
@@ -24,9 +26,12 @@ function sorgenteSonda(nome) {
   var CHIEDI = ${n} + ':c', FALLITO = ${n} + ':f';
   var EP = typeof EventTarget === 'function' && EventTarget.prototype;
   if (!EP || typeof EP.addEventListener !== 'function') return;
-  var oAdd = EP.addEventListener, oRem = EP.removeEventListener;
+  var oAdd = EP.addEventListener, oRem = EP.removeEventListener, oLega = Function.prototype.bind;
+  var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
+  var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf, chiama = Reflect.apply;
   var ascolti = new WeakMap();
-  var falliti = new WeakSet();
+  var legati = new WeakMap();
+  var falliti = new WeakMap();
   var tipiDi = new WeakMap();
   var TIPI_GENERICO = 8;
   var DOC = typeof document !== 'undefined' ? document : null;
@@ -49,6 +54,122 @@ function sorgenteSonda(nome) {
     var v = tipiDi.get(f);
     return !!v && typeof v !== 'string' && v.size >= TIPI_GENERICO;
   }
+  // Il testo vero del gestore, anche se la pagina ha riscritto toString.
+  function testoDi(f) {
+    try {
+      var g = typeof f === 'function' ? f : (f && typeof f.handleEvent === 'function' ? f.handleEvent : null);
+      return g ? String(aTesto.call(g)) : '';
+    } catch (e) { return ''; }
+  }
+  // jQuery e zone.js (Angular) iscrivono un gestore solo per ogni tipo e tengono a parte quelli del sito, per tipo.
+  function libreriaSulTastoDestro(t, f) {
+    try {
+      var z = t.__zone_symbol__contextmenufalse || t.__zone_symbol__contextmenutrue;
+      if (z && z.length) return true;
+      var ns = nomiDi(t);
+      for (var i = 0; i < ns.length; i++) {
+        if (ns[i].indexOf('jQuery') !== 0) continue;
+        var d = t[ns[i]];
+        if (typeof d === 'number') { var jq = window.jQuery; d = jq && jq.cache ? jq.cache[d] : null; }
+        if (d && typeof d === 'object' && d.handle === f && d.events && d.events.contextmenu && d.events.contextmenu.length) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  var ANNULLA = /preventDefault|returnValue|return\\s*(?:false|!1)\\b/;
+  // Chi smista per tipo passa il tasto destro a un metodo dell'oggetto che ascolta (handleEvent) o a cui è legato (bind):
+  // conta il metodo col tasto destro nel nome, se annulla il menu del browser.
+  function metodoSulTastoDestro(o) {
+    var visti = 0;
+    for (var p = o, giri = 0; p && p !== Object.prototype && p !== Function.prototype && giri < 8; p = protoDi(p), giri++) {
+      var ns = nomiDi(p);
+      for (var i = 0; i < ns.length && visti < 400; i++, visti++) {
+        if (!/context_?menu|right_?click/i.test(ns[i])) continue;
+        var d = descrittore(p, ns[i]);
+        if (d && typeof d.value === 'function' && ANNULLA.test(testoDi(d.value))) return true;
+      }
+    }
+    return false;
+  }
+  // Il ramo del tasto destro in uno smistamento (switch, if sul tipo): chi chiama lì, metodo dell'oggetto o funzione
+  // globale, annulla il menu del browser? Le chiamate fuori da quel ramo non contano: una chiusura sui tasti annulla anche lei.
+  // Due passi di chiamate: il metodo del tasto destro di solito ne chiama un altro che disegna il menu.
+  function chiamataCheAnnulla(s, su) {
+    var re = /contextmenu['"]/gi, m, visti = new Set();
+    function chiamati(testo, prof) {
+      var c = /(?:\\bthis\\.|[^\\w$.]|^)([A-Za-z_$][\\w$]*)\\s*\\(/g, k;
+      while ((k = c.exec(testo))) {
+        var nome = k[1], g = null;
+        if (/^(?:if|for|while|switch|return|function|typeof|new|catch)$/.test(nome)) continue;
+        try {
+          if (k[0].indexOf('this.') === 0) g = su ? su[nome] : null;
+          else if (Object.prototype.hasOwnProperty.call(window, nome)) g = window[nome];
+        } catch (e) { g = null; }
+        if (typeof g !== 'function' || visti.has(g) || visti.size > 40) continue;
+        visti.add(g);
+        var t = testoDi(g);
+        if (ANNULLA.test(t) || (prof > 1 && chiamati(t, prof - 1))) return true;
+      }
+      return false;
+    }
+    while ((m = re.exec(s))) {
+      if (chiamati(s.slice(m.index, m.index + 300).split(/\\bcase\\b|\\bbreak\\b|\\bdefault\\s*:/)[0], 2)) return true;
+    }
+    return false;
+  }
+  // Smista per nome ('on' + e.type) su un oggetto che da fuori non si vede (una funzione freccia della classe):
+  // il metodo del tasto destro non si legge, e lo smistamento per nome è di chi ha un metodo per ogni tipo.
+  var SMISTA_PER_NOME = /\\[\\s*['"]on['"]\\s*\\+\\s*[\\w$.]*\\btype\\s*\\]/;
+  // Sul tasto destro annulla il menu del browser: un registratore di sessione guarda e basta. Lo dice cosa fa il gestore
+  // col tasto destro (il suo testo, quello che chiama nel ramo del tasto destro, o il metodo a cui lo passa), mai quanti
+  // eventi ascolta.
+  function annullaIlMenu(t, f) {
+    if (libreriaSulTastoDestro(t, f)) return true;
+    try {
+      var g = f, su = f && typeof f === 'object' ? f : null;
+      for (var i = 0; i < 4; i++) {
+        var l = legati.get(g);
+        if (!l) break;
+        g = l.f;
+        if (!su && l.su && (typeof l.su === 'object' || typeof l.su === 'function')) su = l.su;
+      }
+      var s = testoDi(g);
+      if (/contextmenu/i.test(s) && ANNULLA.test(s)) return true;
+      if (chiamataCheAnnulla(s, su)) return true;
+      if (su) return metodoSulTastoDestro(su);
+      return SMISTA_PER_NOME.test(s);
+    } catch (e) { return false; }
+  }
+  // Il tipo di un punto: tag e classi suoi e del contenitore, poi i soli tag fino al body. Le righe di un elenco e il
+  // testo di un messaggio fatti allo stesso modo restano diversi se stanno in contenitori diversi; id e classi più su
+  // cambiano a ogni messaggio o stato della pagina, e il tipo no (#1707.1).
+  function tipoDi(el) {
+    function uno(x, conClassi) {
+      var c = '';
+      try { c = conClassi && (!DOC || x !== DOC.body) && typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
+      return x.localName + (c ? '.' + c : '');
+    }
+    var parti = [];
+    for (var x = el, i = 0; x && x.nodeType === 1 && i < 64; i++) {
+      parti.push(uno(x, i < 2));
+      if (DOC && x === DOC.body) break;
+      var su = x.parentNode;
+      x = su && su.nodeType === 11 ? su.host : su;
+    }
+    return parti.join('<');
+  }
+  function segnaFallito(nodo, punto) {
+    if (!punto || typeof punto !== 'object') return;
+    var s = falliti.get(nodo);
+    if (!s) { s = { punti: new WeakSet(), tipi: new Set() }; falliti.set(nodo, s); }
+    s.punti.add(punto);
+    if (punto.nodeType === 1) s.tipi.add(tipoDi(punto));
+  }
+  function fallitoQui(nodo, punto) {
+    var s = falliti.get(nodo);
+    if (!s || !punto || typeof punto !== 'object') return false;
+    return s.punti.has(punto) || (punto.nodeType === 1 && s.tipi.has(tipoDi(punto)));
+  }
   function segna(t, tipo, f, o) {
     contaTipo(t, tipo, f);
     if (tipo !== 'contextmenu' || !f || (typeof f !== 'function' && typeof f !== 'object')) return;
@@ -68,6 +189,12 @@ function sorgenteSonda(nome) {
       try { if (tipo === 'contextmenu') togli(this == null ? window : this, f, o); } catch (e) {}
       return oRem.apply(this, arguments);
     }, oRem, 'removeEventListener');
+    // Chi lega cosa: il gestore unico legato al suo oggetto (handleEvent.bind(this)) si legge risalendo a lui.
+    Function.prototype.bind = maschera(function bind(su) {
+      var b = chiama(oLega, this, arguments);
+      try { legati.set(b, { f: this, su: su }); } catch (e) {}
+      return b;
+    }, oLega, 'bind');
     mascheraToString();
   } catch (e) {}
 
@@ -103,13 +230,13 @@ function sorgenteSonda(nome) {
     var react = null;
     for (var i = 0; i < cammino.length; i++) {
       var nodo = cammino[i];
-      if (!nodo || falliti.has(nodo)) continue;
+      if (!nodo || fallitoQui(nodo, cammino[0])) continue;
       if (gestore(nodo)) return nodo;
       var m = ascolti.get(nodo);
       if (!m || !m.size) continue;
       if (nodo === window || nodo === DOC) {
         var proprio = false;
-        m.forEach(function (_b, f) { if (!generico(f)) proprio = true; });
+        m.forEach(function (_b, f) { if (!proprio && (!generico(f) || annullaIlMenu(nodo, f))) proprio = true; });
         if (!proprio) continue;
       }
       if (radiceReact(nodo)) {
@@ -125,7 +252,7 @@ function sorgenteSonda(nome) {
       try { e.stopImmediatePropagation(); if (chiAscolta(e.composedPath())) e.preventDefault(); } catch (x) {}
     }, true);
     oAdd.call(window, FALLITO, function (e) {
-      try { e.stopImmediatePropagation(); var nodo = chiAscolta(e.composedPath()); if (nodo) falliti.add(nodo); } catch (x) {}
+      try { e.stopImmediatePropagation(); var c = e.composedPath(), nodo = chiAscolta(c); if (nodo) segnaFallito(nodo, c[0]); } catch (x) {}
     }, true);
   }
   rispondi();
@@ -202,7 +329,7 @@ function copiaDelClic(e) {
 function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome = null } = {}) {
   // Web Crypto, non node:crypto: nella sandbox del preload Node non c'è (#834).
   const segreto = nome || `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-  try { webFrame.executeJavaScript(sorgenteSonda(segreto), false).catch(() => {}); } catch (_) {}
+  try { webFrame.executeJavaScript(firmato(sorgenteSonda(segreto)), false).catch(() => {}); } catch (_) {}
   const doc = () => finestra.document;
 
   function chiedi(suffisso, nodo) {
@@ -283,7 +410,7 @@ function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome
 
     // «Menu di <sito>» (#975): lo stesso tasto destro, ora per la pagina, nello stesso punto. Se il sito lo annulla
     // e un menu suo compare → 'menu'. Altrimenti la pagina non ha un menu suo lì: compare quello del browser, come
-    // con Shift, e chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
+    // con Shift, e in quel punto (e su quelli dello stesso tipo) chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
     async apri(s) {
       const d = doc();
       let nodo = s && s.nodo && s.nodo.isConnected ? s.nodo : null;

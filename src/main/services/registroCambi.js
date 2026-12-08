@@ -205,7 +205,8 @@ async function livelloDi(id) {
   await attesa();
   const lista = await leggiLista();
   const e = daRimettere(bersaglio(lista, id), lista);
-  return e ? { livello: K().livello(e), frase: K().frase(e), ...aPezzi(e), id: e.id, ...(await annulloAllenta(e)) } : null;
+  const chiavi = ((e && e.cambi) || []).map((c) => String((c && c.chiave) || ''));
+  return e ? { livello: K().livello(e), frase: K().frase(e), ...aPezzi(e), id: e.id, chiavi, ...(await annulloAllenta(e)) } : null;
 }
 function aPezzi(e) {
   const parti = K().fraseAPezzi(e);

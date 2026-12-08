@@ -12,3 +12,6 @@ porta.on('message', (e) => {
   try { r = leggiQui(msg.dati); } catch (_) { r = null; }
   porta.postMessage({ id: msg.id, r });
 });
+
+// Le regole si compilano prima della domanda vera, che intanto aspetta in coda (#2844): testo e allegato.
+require('./frasiDiProva').scalda((s) => leggiQui({ testo: s, allegati: [`data:text/plain;base64,${Buffer.from(s).toString('base64')}`] }));

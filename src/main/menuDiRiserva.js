@@ -102,7 +102,7 @@ async function mostra(wc, params, frame) {
   if (!win) win = BrowserWindow.fromWebContents(wc);
   if (!win || win.isDestroyed()) return;
   // In incognito l'elenco dei siti è quello della sessione, come per le sue pagine.
-  const incognito = !!win._filoIncognito;
+  const incognito = require('./mittente').incognitoDi(wc, win);
   const spento = incognito
     ? await require('./shim/storage').runIncognito(() => spentoQui(wc, frame))
     : await spentoQui(wc, frame);

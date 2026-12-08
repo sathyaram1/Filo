@@ -13,9 +13,8 @@ module.exports = function register(on, ctx) {
     const tabId = sender?.tab?.id;
     if (!win || !win._filoTabs || !tabId) return { ok: true, level: 'safe', message: null };
     const SB = globalThis.SN_SAFEBROWSE;
-    const docs = [msg.url, sender?.tab?.url].filter((u) => typeof u === 'string');
-    const insecureForm = SB ? SB.moduloInChiaro(msg, docs) : !!msg.insecureForm;
-    const ctxPage = { hasPassword: !!msg.hasPassword, hasPayment: !!msg.hasPayment, insecureForm };
+    const insecureForm = SB ? SB.moduloInChiaro(msg, sender?.frame) : !!msg.insecureForm;
+    const ctxPage = { hasPassword: !!msg.hasPassword, hasPayment: !!msg.hasPayment, insecureForm, chiaveApi: !!msg.chiaveApi };
     // #758 — un campo password nella PAGINA (non in un riquadro, che nominerebbe un sito non suo) è una pagina di
     // accesso: il sito vale quello della scheda.
     if (msg.hasPassword) {
@@ -51,6 +50,11 @@ module.exports = function register(on, ctx) {
     await globalThis.SN_DELICATE?.segnaCampi(sender.url, { incognito: !!win._filoTabs.incognito })?.catch?.(() => {});
     return { ok: true };
   });
+
+  on(MSG.SAFEBROWSE_GIUDIZIO_STATO, soloFilo(async () => {
+    const SB = globalThis.SN_SAFEBROWSE;
+    return { ok: true, ...(SB && SB.controllaFermo ? await SB.controllaFermo() : { fermo: false }) };
+  }));
 
   on(MSG.PAGINE_DELICATE_CAMPI, soloFilo(async () => {
     const D = globalThis.SN_DELICATE;
@@ -95,11 +99,11 @@ module.exports = function register(on, ctx) {
   }));
 
   // Geo-block accettato: instrada la tab dal paese indicato; il tabId arriva dal sender.
-  on(MSG.GEO_PROPOSE_ACCEPT, async (msg, sender) => {
+  on(MSG.GEO_PROPOSE_ACCEPT, async (msg, sender, origin) => {
     const win = winOf(sender);
     const tabId = sender?.tab?.id;
     if (!win || !win._filoTabs || !tabId) return { ok: false };
-    return win._filoTabs.geoProposeAccept(tabId, msg.country);
+    return win._filoTabs.geoProposeAccept(tabId, msg.country, { soloProposta: require('./origine').daUnSito(origin, sender) });
   });
 
   // Geo-block: proposta rifiutata o chiusa → non riproporla per questo dominio nel tab.

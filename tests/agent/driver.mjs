@@ -564,7 +564,27 @@ export async function pressKey(app, shell, key, dove = null) {
   if (!preso) await page.keyboard.press(t.playwright);
   await primaAlBrowser(app, page, { ...t.input, type: 'keyUp' });
   await sleep(200);
+  // Ctrl+T, Ctrl+W, Ctrl+Tab cambiano la scheda davanti: il tasto dopo deve trovarla pronta, non cadere sulla barra.
+  // Il tetto non è un errore: una pagina che non smette di caricare non ferma la prova.
+  if (preso) await aspettaSchedaDavanti(app, 15_000);
   return preso;
+}
+
+// Una scheda che carica ancora non ha i suoi interagibili: il passo dopo vedeva una pagina vuota, o la mossa cadeva su
+// un'altra superficie (#2694). L'unico criterio di «scheda pronta»: anche la preparazione della prova passa da qui.
+/** L'id della scheda davanti quando ha finito di caricare, ha la sua Page e il suo indirizzo passa `vale`; null al tetto. */
+export async function aspettaSchedaDavanti(app, ms = 30_000, vale = () => true) {
+  const fine = Date.now() + ms;
+  for (;;) {
+    const stato = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+      const wc = tm?.tabs?.find((t) => t.id === tm.activeId)?.view?.webContents;
+      return wc && !wc.isDestroyed() ? { id: tm.activeId, carica: wc.isLoading(), url: wc.getURL() } : null;
+    });
+    if (stato && !stato.carica && vale(stato.url) && (await paginaDellaScheda(app, stato.id, (p) => vale(p.url())))) return stato.id;
+    if (Date.now() > fine) return null;
+    await sleep(100);
+  }
 }
 
 // Lo stesso evento che riceve la vista di `page` quando una persona preme il tasto; true se un ascoltatore l'ha fermato.
@@ -595,12 +615,14 @@ export async function navigate(app, shell, url) {
     const active = tabs.find?.((t) => t.active) || tabs[0];
     if (active) await window.filoShell.tabs.navigate(active.id, u);
   }, url);
-  await sleep(1000);
+  await aspettaSchedaDavanti(app);
+  await sleep(250);
 }
 
 export async function openTab(app, shell, url) {
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  await sleep(1000);
+  await aspettaSchedaDavanti(app);
+  await sleep(250);
 }
 
 export { sleep };

@@ -2,9 +2,9 @@
 // lo dà lo script, se bastano lo giudica chi legge (#1363). Regole: tests/unit/contaProve.test.mjs.
 // Uso: node scripts/conta-prove.mjs [--base <sha>] [--head <sha>] [--server <clone>] [--json] (base: dove il ramo si stacca da origin/main)
 
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { absolutizeOutput, pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { PROVE_SERVER, testoDelConto } from './lib/conta-prove.mjs';
 import { contaDelLavoro, estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
 
@@ -19,7 +19,7 @@ export function testoDelServer({ ramo = '', base = '', head = '', conto, codice,
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
-  const root = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+  const root = repoDelLavoro();
   absolutizeOutput(root);
   const argv = process.argv.slice(2);
   const o = { json: false };

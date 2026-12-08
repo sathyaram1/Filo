@@ -64,9 +64,7 @@
   let lastNative = { word: '', suggestions: [], ts: 0 };
   const nativeWaiters = new Set();
 
-  // ============================================================================
   // Impostazioni
-  // ============================================================================
   const spentoQui = () => !settings || settings.sitoSpento === true;
   function erroriAttivi() { return !spentoQui() && settings.featureFlags?.spellcheck !== false; }
   function suggerimentiAttivi() { return !spentoQui() && settings.featureFlags?.spellcheckContext !== false && !!Coerenza(); }
@@ -92,9 +90,7 @@
     r.dataset.snCorrettore = erroriAttivi() ? 'errori' : 'senza-errori';
   }
 
-  // ============================================================================
   // Init
-  // ============================================================================
   function init(s) {
     settings = s;
     segnaRadice();
@@ -106,6 +102,7 @@
     document.addEventListener('focusin', onFocusIn, true);
     document.addEventListener('focusout', onFocusOut, true);
     window.addEventListener('keydown', annullaColTasto, true);
+    window.addEventListener('keydown', chiudeAlloInvio, true);
     window.addEventListener('scroll', queueSync, true);
     window.addEventListener('resize', queueSync, true);
     document.addEventListener('visibilitychange', riprendiRimandati);
@@ -158,9 +155,7 @@
     if (nomi.includes('timerRapido')) state.cambioDa = 0;
   }
 
-  // ============================================================================
   // Dizionari
-  // ============================================================================
   function usaDizionario(parole) {
     const lista = Array.isArray(parole) ? parole.map(String) : [];
     personalDict = new Set(lista.map((w) => w.toLowerCase()));
@@ -274,9 +269,7 @@
     } catch (_) { return ''; }
   }
 
-  // ============================================================================
   // Autocorrect
-  // ============================================================================
   async function loadAutocorrect() {
     try {
       const d = await chrome.storage.local.get(STORAGE_KEYS.AUTOCORRECT);
@@ -297,9 +290,7 @@
 
   function isWordCharLocal(c) { return !!c && /[\p{L}\p{N}'’\-]/u.test(c); }
 
-  // ============================================================================
   // La correzione automatica a fine parola (#1447)
-  // ============================================================================
   // Dalla memoria alla scheda arrivano solo le parole da non correggere: i conti a metà restano nel main.
   async function caricaImparato() {
     if (!A()) return;
@@ -375,59 +366,141 @@
   // Una parola chiusa da un tasto vero in questa casella: si corregge da sé, o si conta per quello che Filo impara. Mai
   // dopo: il testo già superato non cambia da solo, e un testo messo da uno script non si tocca.
   function fineParolaBattuta(state, evento) {
-    // Quello che scrive Filo (Incolla, dettatura, Modifica) arriva come una battuta ma non chiude una parola dell'utente.
-    if (suppressAutocorrect || !A() || state.filoScrive != null) return;
     const tipo = evento && evento.inputType;
     if (tipo !== 'insertText' && tipo !== 'insertLineBreak' && tipo !== 'insertParagraph') return;
-    const G = global.SN_GESTO;
+    // Slate mette la battuta nel suo `input`, dopo questo: scritta subito, la correzione la raddoppierebbe.
+    chiudiLaParola(state, { vero: evento.isTrusted, aEventoFinito: !campoDiTesto(state.el) });
+  }
+
+  // Invio e Maiusc+Invio chiudono la parola prima che l'editor crei la riga: una chat che invia manda il testo corretto.
+  function chiudeAlloInvio(e) {
+    if (e.key !== 'Enter' || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+    const el = editabileDellEvento(e);
+    const state = el && monitored.get(el);
+    if (!state || !state.attivo || campoDiTesto(el)) return;
+    chiudiLaParola(state, { vero: true, aCapo: true });
+  }
+
+  // La parola appena chiusa (`aCapo`: da un a capo non ancora scritto) si corregge da sé, o si conta per impararla.
+  // Le regole su chi la chiude stanno solo qui, per lo spazio come per Invio.
+  function chiudiLaParola(state, { vero, aCapo = false, aEventoFinito = false }) {
+    // Quello che scrive Filo (Incolla, dettatura, Modifica) arriva come una battuta ma non chiude una parola dell'utente.
+    if (suppressAutocorrect || !A() || state.filoScrive != null) return;
     const el = state.el;
+    const G = global.SN_GESTO;
     // In un riquadro chiuso di Filo il sito non arriva, e i tasti non escono dall'ombra (SN_FILO_UI): lì scrive solo
-    // l'utente. Altrove serve un tasto vero che chiude la parola, dentro questa casella.
-    if (radiceDi(el) ? !evento.isTrusted : !(G && G.prendi('automatica', G.CHIUDE, G.dentro(el)))) return;
-    const testo = getEditableText(el);
-    const pos = cursoreNelCampo(el);
-    const fine = A().fineDellaParola(testo, pos);
-    if (fine < 0) return;
+    // l'utente. Altrove serve un tasto vero che chiude la parola, dentro questa casella. Il gesto si prende solo su una
+    // parola chiusa: la lettera accentata riletta in ritardo non toglie quello della virgola.
+    const permesso = () => (radiceDi(el) ? !!vero : !!(G && G.prendi('automatica', G.CHIUDE, G.dentro(el))));
+    const campo = getEditableText(el);
+    const t = testoPerChiudere(el, cursoreNelCampo(el), aCapo);
+    if (!t) return;
+    const { testo, aCampo } = t;
+    const fine = A().fineDellaParola(testo, t.pos);
+    if (fine < 0 || !permesso()) return;
+    const fineC = aCampo(fine);
+    const nelCampo = (x) => ({ ...x, start: aCampo(x.start), end: aCampo(x.end) });
     // Si corregge e si conta solo una parola battuta dall'utente: una messa dal sito, anche prima che l'utente entrasse,
     // rimessa con la maiuscola gli direbbe che è nel dizionario.
     const chiusa = A().parolaPrima(testo, fine);
-    if (chiusa && (toccaPezzi(state.diSito, chiusa.start, fine) || toccaPezzi(state.visti, chiusa.start, fine))) return;
+    const inizio = chiusa ? aCampo(chiusa.start) : fineC;
+    if (chiusa && (toccaPezzi(state.diSito, inizio, fineC) || toccaPezzi(state.visti, inizio, fineC))) return;
     seguiIlTesto(state);
-    if (automaticaAttiva() && !state.rifiutateQui.some((x) => x.end === fine && testo.slice(x.start, x.end) === x.segment)) {
+    if (automaticaAttiva() && !state.rifiutateQui.some((x) => x.end === fineC && campo.slice(x.start, x.end) === x.segment)) {
       const c = A().correzioneAFineParola(testo, fine, {
         personali: autocorrectMap,
         rifiutate: new Set(imparato ? imparato.rifiutate : []),
         nomeDi,
         accento: giustaPerIlBrowser,
-        minuscolo: () => minuscoloQui(state, A().parolaPrima(testo, fine)?.start ?? fine),
+        minuscolo: () => minuscoloQui(state, inizio),
       });
-      if (c && correggiDaSe(state, c)) return;
+      if (c && aEventoFinito) {
+        const cc = nelCampo(c);
+        setTimeout(() => {
+          if (state.attivo && !suppressAutocorrect && state.filoScrive == null
+            && getEditableText(el).slice(cc.start, cc.end) === cc.originale) correggiDaSe(state, cc);
+        }, 0);
+        return;
+      }
+      if (c && correggiDaSe(state, nelCampo(c))) return;
     }
-    const w = A().parolaPrima(testo, fine);
-    if (w && erroriAttivi() && !A().dentroCodice(testo, fine)) contaRiscritta(state, w, testo);
+    if (chiusa && erroriAttivi() && !A().dentroCodice(testo, fine)) contaRiscritta(state, nelCampo(chiusa), campo);
+  }
+
+  // Il testo coi suoi a capo fra i paragrafi, che textContent toglie («Grazie.» e «marco» diventerebbero un indirizzo);
+  // `aCampo` riporta una sua posizione al campo. Oltre LUNGO vale il testo del campo.
+  function testoPerChiudere(el, pos, aCapo) {
+    if (pos < 0) return null;
+    if (campoDiTesto(el) || (!aCapo && getEditableText(el).length > LUNGO)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
+    const d = testoDaControllare(el);
+    let p = d.verso(pos);
+    if (!aCapo) return { testo: d.testo, pos: p, aCampo: d.aCampo };
+    // Fine di un paragrafo e inizio del dopo sono lo stesso punto del campo: a inizio riga non c'è niente da chiudere.
+    if (d.testo[p - 1] === '\n') {
+      if (!dopoUnTesto()) return null;
+      while (p > 0 && d.testo[p - 1] === '\n') p--;
+    }
+    return { testo: `${d.testo.slice(0, p)}\n${d.testo.slice(p)}`, pos: p + 1, aCampo: (q) => d.aCampo(q > p ? q - 1 : q) };
+  }
+  // Il cursore segue un testo, non un <br> o l'inizio di un blocco (U+FEFF: la riga vuota di Slate).
+  function dopoUnTesto() {
+    try {
+      const r = window.getSelection().getRangeAt(0);
+      let n = r.startContainer;
+      if (n.nodeType !== 3) { n = n.childNodes[r.startOffset - 1]; while (n && n.lastChild) n = n.lastChild; }
+      const prima = !n || n.nodeType !== 3 ? '' : n === r.startContainer ? n.nodeValue.slice(0, r.startOffset) : n.nodeValue;
+      return prima.split(String.fromCharCode(0xfeff)).join('') !== '';
+    } catch (_) { return false; }
   }
 
   function correggiDaSe(state, c) {
     const el = state.el;
     const testoPrima = getEditableText(el);
     const cursorePrima = cursoreNelCampo(el);
+    let esito = null;
     suppressAutocorrect = true;
     try {
-      sostituisciParola(el, c.start, c.end, c.originale, c.corretta);
+      esito = sostituisciParola(el, c.start, c.end, c.originale, c.corretta);
     } finally {
       // Dopo il flush degli eventi sincroni e dell'input riemesso da setRangeText.
       setTimeout(() => { suppressAutocorrect = false; }, 0);
     }
-    const testo = getEditableText(el);
     const end = c.start + c.corretta.length;
-    if (testo.slice(c.start, end) !== c.corretta) return false;
-    seguiIlTesto(state);
-    const voce = { id: ++progressivo, start: c.start, end, segment: c.corretta, originale: c.originale, fonte: c.fonte };
-    state.automatiche = [...state.automatiche.filter((x) => !(x.start < end && x.end > c.start)), voce].slice(-AUTOMATICHE_MAX);
-    state.ultimaAutomatica = { voce, testo, testoPrima, cursorePrima };
-    lampo(state, c.start, end);
-    contaAutomatica(c.fonte, 'fatta');
+    // Il lampo e l'annulla solo su una correzione che si vede davvero nel testo.
+    const conferma = () => {
+      const testo = getEditableText(el);
+      if (testo.slice(c.start, end) !== c.corretta) return false;
+      seguiIlTesto(state);
+      const voce = { id: ++progressivo, start: c.start, end, segment: c.corretta, originale: c.originale, fonte: c.fonte };
+      state.automatiche = [...state.automatiche.filter((x) => !(x.start < end && x.end > c.start)), voce].slice(-AUTOMATICHE_MAX);
+      state.ultimaAutomatica = { voce, testo, testoPrima, cursorePrima, modello: !!(esito && esito.modello) };
+      lampo(state, c.start, end);
+      contaAutomatica(c.fonte, 'fatta');
+      return true;
+    };
+    if (conferma()) return true;
+    if (!esito || !esito.modello) return false;
+    // Slate rifà il testo dal modello dopo l'evento; un annulla che arriva prima la conferma (confermaInSospeso).
+    const f = () => {
+      if (state.daConfermare !== f) return true;
+      if (!conferma()) return false;
+      state.daConfermare = null;
+      return true;
+    };
+    state.daConfermare = f;
+    dopoIlModello(el, f, () => { if (state.daConfermare === f) state.daConfermare = null; });
     return true;
+  }
+  function confermaInSospeso(state) {
+    if (state && state.daConfermare) state.daConfermare();
+  }
+
+  // `fatto()` appena l'editor ha ridisegnato il testo dal modello: dopo l'evento, o al più al fotogramma dopo.
+  function dopoIlModello(el, fatto, finito = () => {}) {
+    setTimeout(() => {
+      if (!el.isConnected || fatto()) { finito(); return; }
+      requestAnimationFrame(() => setTimeout(() => { if (el.isConnected) fatto(); finito(); }, 0));
+    }, 0);
   }
   // La famiglia del correttore (#1586): fonte ed esito della correzione da sé, mai la parola.
   function contaAutomatica(fonte, esito) {
@@ -441,17 +514,24 @@
     seguiIlTesto(state);
     const v = state.automatiche.find((x) => x.id === voce.id);
     if (!v || getEditableText(el).slice(v.start, v.end) !== v.segment) return false;
+    let esito = null;
     suppressAutocorrect = true;
     try {
-      sostituisciParola(el, v.start, v.end, v.segment, v.originale);
+      esito = sostituisciParola(el, v.start, v.end, v.segment, v.originale);
     } finally {
       setTimeout(() => { suppressAutocorrect = false; }, 0);
     }
-    if (getEditableText(el).slice(v.start, v.start + v.originale.length) !== v.originale) return false;
-    // Riscrivere la parola di chi scrive non è una correzione di Filo: un Ctrl+Z dopo non è il suo annullo.
-    try { global.SN_POPUP?.modificaDiFilo?.(null); } catch (_) {}
-    seguiIlTesto(state);
-    rifiutata(state, v);
+    const tornata = () => {
+      if (getEditableText(el).slice(v.start, v.start + v.originale.length) !== v.originale) return false;
+      // Riscrivere la parola di chi scrive non è una correzione di Filo: un Ctrl+Z dopo non è il suo annullo.
+      try { global.SN_POPUP?.modificaDiFilo?.(null); } catch (_) {}
+      seguiIlTesto(state);
+      rifiutata(state, v);
+      return true;
+    };
+    if (tornata()) return true;
+    if (!esito || !esito.modello) return false;
+    dopoIlModello(el, tornata);
     return true;
   }
 
@@ -464,10 +544,9 @@
     const coda = pos >= end ? testo.slice(end, pos) : null;
     if (coda !== null && coda.length <= CODA_MAX && !/[\n\r]/.test(coda) && testo.slice(start, end) === attesa) {
       const scritta = campoDiTesto(el) ? coda : coda.replace(/ /g, ' ');
-      applyFix(el, { start, end: pos }, nuova + scritta, { cursor: 'end', expectedSegment: attesa + coda, automatica: true });
-      return;
+      return applyFix(el, { start, end: pos }, nuova + scritta, { cursor: 'end', expectedSegment: attesa + coda, automatica: true });
     }
-    applyFix(el, { start, end }, nuova, { cursor: 'preserve', expectedSegment: attesa, automatica: true });
+    return applyFix(el, { start, end }, nuova, { cursor: 'preserve', expectedSegment: attesa, automatica: true });
   }
 
   // Gli editor di testo ricco (ProseMirror, Lexical) tengono un loro annulla e la scorciatoia non arriva al browser:
@@ -478,10 +557,13 @@
     const el = editabileDellEvento(e);
     const state = el && monitored.get(el);
     if (!state || campoDiTesto(el)) return;
+    confermaInSospeso(state);
     const u = state.ultimaAutomatica;
     if (!u || getEditableText(el) !== u.testo) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    // Scritta nel modello dell'editor, non sta nell'annulla del browser (che toglierebbe un'altra battuta): la riscrive Filo.
+    if (u.modello) { annullaAutomatica(el, u.voce); return; }
     state.annullando = u;
     state.filoScrive = TUTTO;
     try {
@@ -499,8 +581,15 @@
   // scritto. Il browser però riseleziona la parola, e il tasto dopo la cancellerebbe: il cursore torna dov'era.
   function primaDellAnnulla(state, e) {
     if (!e || e.inputType !== 'historyUndo') return;
+    confermaInSospeso(state);
     const u = state.ultimaAutomatica;
     state.annullando = u && getEditableText(state.el) === u.testo ? u : null;
+    if (state.annullando && u.modello && e.isTrusted) { // come col tasto (annullaColTasto)
+      state.annullando = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      annullaAutomatica(state.el, u.voce);
+    }
   }
   function dopoLAnnulla(state) {
     const u = state.annullando;
@@ -547,6 +636,7 @@
   // La parola corretta da sé sotto il tasto destro, finché è ancora come l'ha messa Filo.
   function automaticaSotto(el, clientX, clientY) {
     const state = el && monitored.get(el);
+    confermaInSospeso(state);
     if (!state || !state.automatiche.length) return null;
     seguiIlTesto(state);
     const pos = caretCharOffsetFromPoint(el, clientX, clientY);
@@ -681,9 +771,7 @@
     } catch (_) { return -1; }
   }
 
-  // ============================================================================
   // Quali campi
-  // ============================================================================
   // Textarea e campi modificabili, mai <input> (ricerche, password). Del campo modificabile si prende la radice, quella
   // con l'attributo: un figlio (lo <span> di un editor di chat) sballa allineamento e misure.
   function isSupportedEditable(el) {
@@ -768,9 +856,7 @@
     return ombraDegliStrati.radice;
   }
 
-  // ============================================================================
   // Fuoco
-  // ============================================================================
   function onFocusIn(e) {
     if (!attivo()) return;
     const el = editabileDellEvento(e);
@@ -846,7 +932,9 @@
       giudicati: { rapido: new Map(), ragionato: new Map() },
       // La correzione automatica (#1447), sulle posizioni del testo come i segni: le parole corrette da sé, l'ultima
       // (che l'annulla subito dopo riporta indietro), quelle riportate indietro e le parole contate per impararle.
-      automatiche: [], ultimaAutomatica: null, annullando: null, rifiutateQui: [], contate: [],
+      automatiche: [], ultimaAutomatica: null, annullando: null, rifiutateQui: [], contate: [], daConfermare: null,
+      // Gli `input` arrivati: un gesto che non ne porta uno l'ha scritto l'editor da sé (siAspettaDallUtente).
+      inputVisti: 0,
     };
     monitored.set(el, state);
     return state;
@@ -856,12 +944,17 @@
     const state = statoDi(el);
     if (!ascoltate.has(el)) {
       ascoltate.add(el);
-      el.addEventListener('input', (e) => { const vivo = monitored.get(el); if (vivo && vivo.attivo) suInput(vivo, e); });
+      el.addEventListener('input', (e) => {
+        const vivo = monitored.get(el);
+        if (vivo) vivo.inputVisti++;
+        if (vivo && vivo.attivo) suInput(vivo, e);
+      });
       // Prima del tasto si vede la casella che la chat ha svuotato da sé all'invio, senza un input: il messaggio partito
       // dice come si scrive qui (seguiIlTesto).
       el.addEventListener('beforeinput', (e) => {
         const vivo = monitored.get(el);
         if (!vivo) return;
+        scaricaIntento(vivo);
         if (vivo.attivo) seguiIlTesto(vivo);
         primaDellAnnulla(vivo, e);
         if (e.isTrusted) siAspettaDallUtente(vivo, e, ammessoDa(vivo, e, { consuma: false }));
@@ -938,12 +1031,13 @@
     if (activeEl) detach(activeEl);
   }
 
-  function suInput(state, evento) {
+  // `ammesso`: quello che spiega il cambio, già deciso dal gesto (scaricaIntento).
+  function suInput(state, evento, ammesso = null) {
     // Un `input` finto su un testo che non è cambiato non ha niente da rifare: ripetuto, darebbe al sito una misura.
     if (evento && !evento.isTrusted && !global.SN_FILO_UI?.veroONostro?.(evento) && state.codiceTesto != null
       && getEditableText(state.el) === state.codiceTesto && getEditableText(state.el) === state.testo) return;
     const storia = !!evento && (evento.inputType === 'historyUndo' || evento.inputType === 'historyRedo');
-    seguiIlTesto(state, ammessoDa(state, evento), { storia });
+    seguiIlTesto(state, ammesso || ammessoDa(state, evento), { storia });
     if (evento && evento.isTrusted) state.intento = null;
     if (state.annullando && evento && evento.inputType === 'historyUndo') dopoLAnnulla(state);
     fineParolaBattuta(state, evento);
@@ -983,9 +1077,7 @@
     return pos > 0 && /[.!?…\n]/.test(testo[pos - 1] || '');
   }
 
-  // ============================================================================
   // Lo strato dei segni
-  // ============================================================================
   // Stili copiati dall'editabile per allineare il testo invisibile dell'overlay.
   const COPIED_STYLE_PROPS = [
     'font-family', 'font-size', 'font-weight', 'font-style',
@@ -1074,8 +1166,12 @@
     const el = state.el;
     const u = state.riquadro;
     if (!o || !el || !u) return;
-    if (!state.inVista.length) {
+    // Lo strato dei valori dei segnaposti e dei lampi sta fuori dallo specchio, ma si taglia uguale: sopra l'intestazione
+    // si vedrebbe e prenderebbe il clic diretto a lei (#1115.7, #1115.8).
+    const valori = state.valori && state.valori.isConnected && state.valori.childElementCount ? state.valori : null;
+    if (!state.inVista.length && !valori) {
       if (state.ritaglio) { state.ritaglio = ''; o.style.clipPath = ''; }
+      if (state.valori && state.ritaglioValori) { state.ritaglioValori = ''; state.valori.style.clipPath = ''; }
       return;
     }
     const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + SPORGENZA_SEGNI };
@@ -1103,38 +1199,52 @@
       if (cs.position === 'fixed') break;
       if (posato) fuga = cs.position;
     }
-    const coperti = vuoto ? [] : copertiSuiSegni(state, v, u.top + u.height);
-    let clip = '';
-    if (vuoto) clip = 'inset(50%)';
+    const coperti = vuoto ? [] : copertiSuiSegni(state, v, u.top + u.height, valori);
+    // null: niente da tagliare; [] tutto tagliato.
+    let pezzi = null;
+    if (vuoto) pezzi = [];
     else if (coperti.length || v.l > box.l || v.t > box.t || v.r < box.r || v.b < box.b) {
-      let pezzi = [v];
+      pezzi = [v];
       for (const c of coperti) pezzi = senza(pezzi, c);
-      const n = (k) => Math.round(k * 10) / 10;
-      clip = pezzi.length
-        ? `path('${pezzi.map((p) => `M${n(p.l - box.l)} ${n(p.t - box.t)}H${n(p.r - box.l)}V${n(p.b - box.t)}H${n(p.l - box.l)}Z`).join('')}')`
-        : 'inset(50%)';
     }
+    const n = (k) => Math.round(k * 10) / 10;
+    // Lo specchio sta sul campo, lo strato dei valori nell'angolo della finestra: lo stesso ritaglio, da due origini.
+    const percorso = (x, y) => (!pezzi ? '' : pezzi.length
+      ? `path('${pezzi.map((p) => `M${n(p.l - x)} ${n(p.t - y)}H${n(p.r - x)}V${n(p.b - y)}H${n(p.l - x)}Z`).join('')}')`
+      : 'inset(50%)');
+    const clip = percorso(box.l, box.t);
     if (clip !== state.ritaglio) {
       state.ritaglio = clip;
       o.style.clipPath = clip;
+    }
+    if (state.valori) {
+      const clipValori = valori ? percorso(0, 0) : '';
+      if (clipValori !== (state.ritaglioValori || '')) {
+        state.ritaglioValori = clipValori;
+        state.valori.style.clipPath = clipValori;
+      }
     }
   }
 
   // Si chiede alla pagina chi sta in cima nei punti dei segni (la parola e i suoi puntini), dentro il campo: quello che
   // non è il campo lo copre, con tutto il suo strato.
-  function copertiSuiSegni(state, v, fondo) {
+  function copertiSuiSegni(state, v, fondo, valori) {
     const el = state.el;
     const radice = el.getRootNode();
     const q = radice && typeof radice.elementFromPoint === 'function' ? radice : document;
     const UI = global.SN_FILO_UI;
     const coperti = [];
     let punti = 0;
-    const prova = (x, y) => {
+    // `sotto`: il punto sta sotto un valore, che risponde al mouse; si guarda cosa c'è sotto di lui.
+    const prova = (x, y, sotto) => {
       if (punti >= PUNTI_RITAGLIO_MAX || x < v.l || x >= v.r || y < v.t || y >= Math.min(v.b, fondo)) return;
       if (coperti.some((c) => x >= c.l && x < c.r && y >= c.t && y < c.b)) return;
       punti++;
       let h = null;
-      try { h = q.elementFromPoint(x, y); } catch (_) { h = null; }
+      try {
+        h = sotto ? [...q.elementsFromPoint(x, y)].find((e) => !(UI && UI.inside(e)) && e !== ombraDegliStrati?.host) || null
+          : q.elementFromPoint(x, y);
+      } catch (_) { h = null; }
       if (!h || contiene(el, h) || contiene(h, el) || (UI && UI.inside(h))) {
         const velo = veli.find((w) => x >= w.l && x < w.r && y >= w.t && y < w.b);
         if (velo) dubbi.push({ x, y, velo });
@@ -1154,6 +1264,12 @@
           for (let i = 0; i <= passi; i++) prova(r.left + 1 + ((r.width - 2) * i) / passi, y);
         }
       }
+    }
+    for (const b of valori ? valori.querySelectorAll('.sn-spell-valore, .sn-spell-lampo') : []) {
+      const r = b.getBoundingClientRect();
+      if (!r.width || r.right <= v.l || r.left >= v.r || r.bottom <= v.t || r.top >= v.b) continue;
+      const passi = Math.min(4, Math.max(1, Math.ceil(r.width / 16)));
+      for (let i = 0; i <= passi; i++) prova(r.left + 1 + ((r.width - 2) * i) / passi, r.top + r.height / 2, true);
     }
     if (dubbi.length) for (const w of veliSopraIlCampo(state, dubbi)) coperti.push(w);
     return coperti;
@@ -1303,7 +1419,7 @@
   // attacca («Ciao Marcosì»). Qui hanno il loro a capo; `riporta` rimette i segni sulle posizioni di getEditableText,
   // su cui si disegna e si corregge, e `verso` porta una posizione del campo in quel testo.
   function testoDaControllare(el) {
-    if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p };
+    if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p, aCampo: (p) => p };
     let testo = '';
     let pos = 0;
     let serveACapo = false;
@@ -1356,15 +1472,17 @@
       if (br && br.parentNode) return { node: br.parentNode, offset: Array.prototype.indexOf.call(br.parentNode.childNodes, br) };
       return !testo && p === 0 ? { node: el, offset: 0 } : null;
     };
-    return { testo, riporta, verso, punto };
+    const aCampo = (p) => bordi[Math.max(0, Math.min(p, bordi.length - 1))];
+    return { testo, riporta, verso, punto, aCampo };
   }
 
   function renderOverlayContent(state) {
     state.inVista = segniInVista(state);
     disegnaSpecchio(state);
     allineaScorrimento(state);
-    ritaglia(state);
+    // Prima i valori: il ritaglio guarda anche dove stanno adesso.
     disegnaValori(state);
+    ritaglia(state);
     seguiIlCampo();
     passaggiInCorso(state);
     allineaProposte(state);
@@ -1621,9 +1739,7 @@
     return box;
   }
 
-  // ============================================================================
   // I segni
-  // ============================================================================
   // Chi cambia il testo perde i segni del modello che il cambio tocca: gli altri restano dov'erano finché un controllo
   // non li rinnova (#1111), sugli offset giusti per «Correggi».
   // `ammesso(pezzo)`: il pezzo nuovo l'ha scritto l'utente (ammessoDa). Un cambio che né lui né Filo spiegano è del sito.
@@ -1755,7 +1871,9 @@
     vecchio = String(vecchio ?? '');
     nuovo = String(nuovo ?? '');
     if (!lista.length || vecchio === nuovo) return { issues: lista, perse: false };
-    const { p, fineVecchio: fineCambio } = cambio(vecchio, nuovo);
+    // Lo spazio duro che un campo modificabile mette in fondo alla riga torna normale alla lettera dopo: non è un cambio,
+    // e contarlo perderebbe ogni risposta arrivata dopo il tasto seguente (#2993).
+    const { p, fineVecchio: fineCambio } = cambio(vecchio.replace(/ /g, ' '), nuovo.replace(/ /g, ' '));
     const delta = nuovo.length - vecchio.length;
     const out = [];
     for (const it of lista) {
@@ -1875,16 +1993,24 @@
     return null;
   }
 
-  // Un gesto vero che l'editor ferma per scrivere da sé (Lexical: la prima lettera di un paragrafo, l'incolla) non
-  // porta un `input`: il cambio che arriva subito dopo vale quanto quello che il gesto spiega, e niente di più.
+  // Un gesto vero che l'editor scrive da sé (Lexical, Slate, Draft.js) non porta un `input`: il cambio subito dopo vale
+  // quanto il gesto spiega, e niente di più, e chiude una parola come una battuta.
   const INTENTO_MS = 1000;
   function siAspettaDallUtente(state, e, ammesso) {
     if (!ammesso || PAGINA_DI_FILO || radiceDi(state.el)) return;
-    state.intento = { ammesso, alle: Date.now() };
-    setTimeout(() => {
-      if (!e.defaultPrevented || !state.attivo || state.intento?.ammesso !== ammesso) return;
-      if (getEditableText(state.el) !== state.testo) suInput(state, null);
-    }, 0);
+    scaricaIntento(state);
+    const intento = { ammesso, alle: Date.now(), evento: e, visti: state.inputVisti };
+    state.intento = intento;
+    setTimeout(() => scaricaIntento(state, intento), 0);
+  }
+  // Il cambio del gesto prima, anche se il tasto dopo arriva prima del giro dopo: o la sua virgola non chiuderebbe niente.
+  function scaricaIntento(state, solo = null) {
+    const i = state.intento;
+    if (!i || !i.evento || (solo && i !== solo)) return;
+    const e = i.evento;
+    i.evento = null;
+    if (state.inputVisti !== i.visti || !state.attivo) return;
+    if (getEditableText(state.el) !== state.testo) suInput(state, e, i.ammesso);
   }
 
   // Un cambio che né l'utente né Filo spiegano. Quello che il sito scrive è suo; una parola che il sito ricompone
@@ -2212,9 +2338,7 @@
     for (const f of [...state.ascoltatori]) { try { f(); } catch (_) {} }
   }
 
-  // ============================================================================
   // I due controlli del modello
-  // ============================================================================
   // Il rapido: dopo la pausa breve, al più ogni `ogniRapidoMs` mentre si continua a scrivere, e subito a ogni candidato
   // nuovo. Senza un gesto (#1070) quello già chiesto si sposta soltanto.
   function programmaRapido(state, { gesto = false, subito = false } = {}) {
@@ -2289,7 +2413,13 @@
         ...(suRichiesta ? { suRichiesta: true } : { parteDiUnUso: true }),
         ...(ripeti ? { riprova: true } : {}),
       })).then((res) => {
-        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) chiedeQui = res.motivo || 'sempre';
+        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) {
+          const nuovo = !chiedeQui;
+          chiedeQui = res.motivo || 'sempre';
+          // Da qui gli anni della pagina non contano più per le date: il segno del codice torna dove serve.
+          const s = nuovo && activeEl && monitored.get(activeEl);
+          if (s && s.attivo) { s.intorno = null; aggiornaCodice(s); }
+        }
         if (res && res.ok && typeof res.text === 'string') {
           esiti.set(chiave, { ok: true, text: res.text, senzaContesto: !!res.senzaContesto });
           while (esiti.size > ESITI_MAX) esiti.delete(esiti.keys().next().value);
@@ -2562,7 +2692,9 @@
     avviaRicerche(state);
     const base = rapido ? state.baseRapido : state.baseRagionato;
     const sigla = rapido ? 'r' : 'g';
-    if (base === d.testo && !state.inViaggio.some((v) => v.id[0] === sigla)) ricordaGiudicato(state, fonte);
+    // Con una zona da rivedere il testo non è giudicato per intero: ricordato così, il controllo che la riprende
+    // tornerebbe a questo giudizio e la zona resterebbe senza risposta, coi suoi dubbi sbiaditi per sempre (#2993).
+    if (base === d.testo && !state.riaperte[fonte] && !state.inViaggio.some((v) => v.id[0] === sigla)) ricordaGiudicato(state, fonte);
     renderOverlayContent(state);
     avvisaAscoltatori(state);
   }
@@ -2593,9 +2725,7 @@
     return true;
   }
 
-  // ============================================================================
   // I segnaposti (#1448)
-  // ============================================================================
   // Il valore di un segnaposto da cercare, per segnaposto e domanda: lo stesso segnaposto in un campo ripreso, o in un
   // testo tornato indietro, non ricerca. Una ricerca fallita non resta: «Cerca di nuovo» la rifà.
   const RICERCHE_MAX = 200;
@@ -2754,6 +2884,7 @@
     global.SN_FILO_UI?.mark(v);
     casaDegliStrati(state.el).appendChild(v);
     state.valori = v;
+    state.ritaglioValori = '';
     state.badge.clear();
     return v;
   }
@@ -2923,9 +3054,7 @@
     return { el, segno: b._snSegno };
   }
 
-  // ============================================================================
   // Per il tasto destro (content.js)
-  // ============================================================================
   // I segni sotto il punto, uno per tipo. Il tasto destro dice che non si sta scrivendo: anche la parola appena scritta
   // ha il suo segno.
   function segniSotto(el, clientX, clientY) {
@@ -3105,9 +3234,7 @@
     return { prev: prev.slice(0, 300), next: next.slice(0, 300) };
   }
 
-  // ============================================================================
   // La parola sotto il tasto destro
-  // ============================================================================
   // Trova la parola sotto al click in un editabile, restituisce
   // { word, start, end, sentence, prev, next } o null.
   function getWordAt(el, clientX, clientY) {
@@ -3374,9 +3501,7 @@
   }
 
 
-  // ============================================================================
   // La pagina intorno al campo
-  // ============================================================================
   // Il testo della pagina intorno al campo, dal più vicino: in una chat la conversazione (gli ultimi messaggi stanno
   // subito sopra la casella), altrove il contenuto principale. Niente di nascosto, niente UI di Filo, niente altri campi.
   const RADICI_CONTESTO = 'main, [role="main"], #main, article, [role="dialog"], dialog';
@@ -3472,7 +3597,10 @@
   }
 
   // La pagina intorno per le date senza anno (coerenza.dateDi): si rilegge al più ogni INTORNO_MS, non a ogni tasto.
+  // Dove il livello di privacy chiede prima, gli anni della pagina non arrivano al modello: non tolgono nemmeno il
+  // segno del codice a una data (#2925).
   function intornoDelCampo(state) {
+    if (chiedeQui) return null;
     const ora = Date.now();
     if (state.intorno && ora - state.intorno.t < INTORNO_MS) return state.intorno.v;
     const c = contestoDelCampo(state.el, { intorno: INTORNO_MAX });
@@ -3521,9 +3649,7 @@
     return '';
   }
 
-  // ============================================================================
   // Applicazione correzioni
-  // ============================================================================
   // Come una battuta, dall'editing del browser: il correttore nativo sposta i segni delle altre parole invece di
   // perderli (riscrivere il valore cancella tutto lo zigzag rosso del campo, #1111), e Ctrl+Z annulla la correzione.
   // Falso se il campo è rimasto com'era: allora lo si riscrive.
@@ -3589,9 +3715,22 @@
     const prima = getEditableText(el);
     const r = applicaCorrezione(el, range, replacement, opts);
     try {
-      if (getEditableText(el) !== prima) global.SN_POPUP?.modificaDiFilo?.(el, opts.automatica ? 'correzione-automatica' : 'correzione');
+      if (getEditableText(el) !== prima || (r && r.modello)) global.SN_POPUP?.modificaDiFilo?.(el, opts.automatica ? 'correzione-automatica' : 'correzione');
     } catch (_) {}
     return r;
+  }
+
+  // Slate, CKEditor 5, Quill e Lexical scartano i cambi al DOM e non vedono execCommand: la sostituzione si chiede col
+  // loro evento. Vero se l'editor la prende.
+  function chiediAllEditor(el, range, testo) {
+    try {
+      const win = (el.ownerDocument || document).defaultView || window;
+      const pezzo = new win.StaticRange({ startContainer: range.startContainer, startOffset: range.startOffset, endContainer: range.endContainer, endOffset: range.endOffset });
+      const ev = new win.InputEvent('beforeinput', {
+        inputType: 'insertReplacementText', data: testo, bubbles: true, cancelable: true, composed: true, targetRanges: [pezzo],
+      });
+      return !el.dispatchEvent(global.SN_FILO_UI?.nostro ? global.SN_FILO_UI.nostro(ev) : ev);
+    } catch (_) { return false; }
   }
 
   function applicaCorrezione(el, range, replacement, opts = {}) {
@@ -3603,6 +3742,7 @@
     // «Risolvi cancella tutta la frase» con offset vecchi.
     const expected = typeof opts.expectedSegment === 'string' ? opts.expectedSegment : null;
     const currentText = getEditableText(el);
+    let modello = false;
     if (expected !== null) {
       const actual = currentText.slice(range.start, range.end);
       if (actual !== expected) {
@@ -3658,19 +3798,31 @@
       sel.removeAllRanges();
       sel.addRange(r);
 
-      // Prima execCommand('insertText'): passa dal pipeline beforeinput/input nativo, così gli
-      // editor controllati (Slate, Lexical) aggiornano il modello invece di resettare il DOM.
+      // Prima all'editor, poi execCommand('insertText'), che passa dall'`input` nativo: ProseMirror e Draft.js rileggono
+      // da lì il loro modello; per ultima la mano sul DOM.
       let ok = false;
+      modello = safeReplacement.length > 0 && chiediAllEditor(el, r, safeReplacement);
       try {
-        if (safeReplacement.length > 0) {
+        if (modello) ok = true;
+        else if (safeReplacement.length > 0) {
           ok = doc.execCommand('insertText', false, safeReplacement);
         } else {
           ok = doc.execCommand('delete', false);
         }
       } catch (_) {}
-      // La battuta lascia il cursore dopo la parola inserita: la correzione a fine parola lo rimette dopo lo spazio, se
-      // no il tasto dopo scriverebbe attaccato alla parola.
-      if (ok && cursorMode === 'preserve' && caretBefore >= 0) {
+      // Slate, che ridisegna al giro dopo, rilegge intanto la selezione: il tasto dopo cancellerebbe il pezzo selezionato.
+      if (modello && getEditableText(el) === currentText) {
+        try {
+          if (cursorMode === 'preserve' && caretBefore >= 0) {
+            const cr = doc.createRange();
+            placeCaretAtOffset(el, caretBefore, cr);
+            sel.removeAllRanges();
+            sel.addRange(cr);
+          } else sel.collapse(r.endContainer, r.endOffset);
+        } catch (_) {}
+      } else if (ok && cursorMode === 'preserve' && caretBefore >= 0) {
+        // La battuta lascia il cursore dopo la parola inserita: la correzione a fine parola lo rimette dopo lo spazio, se
+        // no il tasto dopo scriverebbe attaccato alla parola.
         const delta = safeReplacement.length - (range.end - range.start);
         const cr = document.createRange();
         placeCaretAtOffset(el, caretBefore >= range.end ? caretBefore + delta : caretBefore, cr);
@@ -3710,9 +3862,10 @@
       }
     }
     // Una correzione scelta dall'utente, di una parola sola, insegna (#1447); quelle che Filo fa da sé no.
-    if (expected !== null && !opts.automatica && safeReplacement && !/\s/.test(expected.trim())
-      && getEditableText(el).slice(range.start, range.start + safeReplacement.length) === safeReplacement) {
-      accettata(expected, safeReplacement);
+    if (expected !== null && !opts.automatica && safeReplacement && !/\s/.test(expected.trim())) {
+      const messa = () => getEditableText(el).slice(range.start, range.start + safeReplacement.length) === safeReplacement;
+      if (messa()) accettata(expected, safeReplacement);
+      else if (modello) dopoIlModello(el, () => { if (!messa()) return false; accettata(expected, safeReplacement); return true; });
     }
     // Il segno corretto cade col testo che cambia (anche se l'input non è arrivato). Una correzione scelta dal menu è un
     // gesto: i controlli rileggono il pezzo. L'autocorrezione (`preserve`) arriva battendo, e lì li programma il tasto.
@@ -3729,11 +3882,10 @@
         programmaRagionato(state, { gesto: true });
       }
     }
+    return { modello };
   }
 
-  // ============================================================================
   // Le correzioni di «Valuta» (#1449)
-  // ============================================================================
   // Il testo del campo come lo legge il modello, con le sue righe; una correzione è un pezzo scritto su quel testo.
   function testoDelCampo(el) {
     try { return el && el.isConnected ? testoDaControllare(el).testo : ''; } catch (_) { return ''; }
@@ -3797,12 +3949,28 @@
     const tolto = campo.slice(r.start, r.end);
     // Il fuoco sta nell'Aiuto: la selezione di un campo modificabile vale per il browser solo nel campo a fuoco.
     if (!campoDiTesto(el)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-    applyFix(el, r, nuovo, { expectedSegment: tolto });
-    if (getEditableText(el) === campo) return { fermo: true };
-    if (nuovo) return { dove: trovato.start };
-    const ora = testoDaControllare(el).testo;
-    const p = trovato.start;
-    return { dove: p, tolto, sx: ora.slice(Math.max(0, p - INTORNO_TOLTO), p), dx: ora.slice(p, p + INTORNO_TOLTO) };
+    return quandoScritto(el, campo, applyFix(el, r, nuovo, { expectedSegment: tolto }), () => {
+      if (nuovo) return { dove: trovato.start };
+      const ora = testoDaControllare(el).testo;
+      const p = trovato.start;
+      return { dove: p, tolto, sx: ora.slice(Math.max(0, p - INTORNO_TOLTO), p), dx: ora.slice(p, p + INTORNO_TOLTO) };
+    });
+  }
+
+  // L'esito di una scrittura chiesta all'editor (`fix` di applyFix): Slate ridisegna dal modello solo al giro dopo, e
+  // `{ fermo }` letto subito direbbe che non ha scritto. Allora l'esito è una promessa.
+  function quandoScritto(el, campo, fix, fatto) {
+    if (getEditableText(el) !== campo) return fatto();
+    if (!fix || !fix.modello) return { fermo: true };
+    return new Promise((risolvi) => {
+      let dato = false;
+      dopoIlModello(el, () => {
+        if (getEditableText(el) === campo) return false;
+        dato = true;
+        risolvi(fatto());
+        return true;
+      }, () => { if (!dato) risolvi({ fermo: true }); });
+    });
   }
 
   // Abbastanza da ritrovare il punto anche se il campo è cambiato altrove, poco da fallire se si è scritto proprio lì.
@@ -3834,8 +4002,7 @@
       if (!r) continue;
       const c = campo.slice(r.start, r.end);
       if (!campoDiTesto(el)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-      applyFix(el, r, a.dopo ? pezzo + c : c + pezzo, { expectedSegment: c });
-      return getEditableText(el) !== campo ? { dove: p } : { fermo: true };
+      return quandoScritto(el, campo, applyFix(el, r, a.dopo ? pezzo + c : c + pezzo, { expectedSegment: c }), () => ({ dove: p }));
     }
     // Il pezzo stava da solo sulla sua riga di un editor ricco, o era tutto il campo: accanto non c'è un carattere da
     // riscrivere, e si scrive nel punto (#1690).
@@ -3872,9 +4039,7 @@
     return fatto;
   }
 
-  // ============================================================================
   // Suggerimenti correttore nativo (Electron)
-  // ============================================================================
   // Ritorna i suggerimenti nativi per `word` se sono recenti e riferiti a quella
   // parola; altrimenti []. Usato dal menu di correzione (content.js) come fonte
   // immediata e affidabile, in parallelo al suggerimento contestuale dell'LLM.
@@ -3930,9 +4095,7 @@
   }
 
 
-  // ============================================================================
   // API pubblica
-  // ============================================================================
   global.SN_SPELLCHECK = {
     init,
     updateSettings,

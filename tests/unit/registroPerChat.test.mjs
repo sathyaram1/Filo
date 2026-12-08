@@ -35,12 +35,12 @@ test('#1602: le funzioni si dicono coi nomi delle persone, in italiano e in ingl
   // Il nome di Opzioni → Modelli vale ancora, e sceglie la funzione sola anche dentro una famiglia.
   assert.deepEqual(azioniDi('Mazzi — parere su una carta'), [A.DECKS_OPINION]);
   assert.equal(P.funzioneDetta('calcolatrice').nessuna, true);
-  // Dentro una ricerca della chat («leggi» con «modelli»), la funzione nominata nella frase.
-  const nel = (t) => { const f = P.funzioneNelTesto(t); return f ? (f.f ? [f.f.action] : f.famiglia.funzioni.map((x) => x.action)) : null; };
-  assert.deepEqual(nel('modelli più veloci per la dettatura'), [A.TRANSCRIBE_AUDIO]);
-  assert.deepEqual(nel('il modello del deck builder'), mazzi);
-  assert.deepEqual(nel('modello della chat con filo'), [A.FILO_CHAT]);
-  assert.equal(nel('modelli più veloci'), null);
+  // Dentro una ricerca della chat («leggi» con «modelli»), la strada che la lettura usa: la ricerca delle voci.
+  const altrove = { modelliFunzioni: ['Dettatura (trascrizione audio dal microfono): whisper'], registroModelli: ['whisper → openai/whisper'] };
+  for (const cerca of ['modelli più veloci per la dettatura', 'il modello del deck builder', 'metti qualcosa di più veloce sul correttore']) {
+    const trovati = V.percorsiTrovati({}, { cerca, altrove });
+    assert.ok(trovati.includes('modelliFunzioni'), `${cerca}: ${trovati.join(', ')}`);
+  }
 });
 
 test('#1602: «cambia il modello del deck builder con haiku» scrive tutte le funzioni della famiglia, dove vanno', () => {
@@ -111,4 +111,53 @@ test('#1602: chi serve un modello e quanto ragiona, con le regole della politica
   assert.equal(R.ragionamento(REGISTRO.haiku), 'spento');
   assert.equal(R.ragionamento(REGISTRO.deepseek), 'alto');
   assert.equal(R.ragionamento(REGISTRO.gpt), 'come lo regola il modello');
+});
+
+// #1804.1 — dopo un cambio a tutta una famiglia ogni funzione può finire su una catena sua: la risposta le dice tutte.
+test('#1804.1: «mazzi: di serie» con catene diverse dice il modello di ogni funzione e chi serve ognuno', () => {
+  const CM = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const registro = {
+    deepseek: { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro', weights: 'open' },
+    'deepseek-flash': { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash', weights: 'open' },
+    gemma: { provider: 'openrouter', model: 'google/gemma-3-27b-it', weights: 'open' },
+  };
+  const [chat, parere, etichette, filtro] = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  const modelli = { [chat]: 'deepseek, gemma', [parere]: 'deepseek, gemma', [etichette]: 'deepseek-flash, gemma', [filtro]: 'deepseek-flash, gemma' };
+  const m = P.buildPreferencePartial('modello_funzione', 'mazzi: di serie', { attuali: { useDefaultModels: false } }).modelloFunzione;
+  const propri = CM.modelloDopoIlCambio(m, { modelli, scelti: {}, predefiniti: false, registro, settings: {} });
+  assert.equal(propri.catena, 'chat di ricerca carte, parere su una carta: deepseek, ripiego gemma; '
+    + 'etichette automatiche, filtro dei risultati di ricerca: deepseek-flash, ripiego gemma (nella tua configurazione)');
+  for (const vero of ['deepseek/deepseek-v4-pro', 'deepseek/deepseek-v4-flash', 'google/gemma-3-27b-it']) {
+    assert.equal(propri.servitoDa.split(vero).length, 2, `${vero} una volta sola in «${propri.servitoDa}»`);
+  }
+  // Coi Modelli predefiniti accesi i ripieghi e il «da dove» possono cambiare da funzione a funzione: si dicono tutti.
+  const sopra = { modelli: { ...modelli, [etichette]: 'deepseek-flash', [filtro]: 'deepseek-flash' }, scelti: { [chat]: 'deepseek, gemma', [parere]: 'deepseek, gemma' }, predefiniti: true, registro, settings: {} };
+  assert.equal(CM.modelloDopoIlCambio(m, sopra).catena, 'chat di ricerca carte, parere su una carta: deepseek, ripiego gemma (scelto da te sopra i Modelli predefiniti); '
+    + 'etichette automatiche, filtro dei risultati di ricerca: deepseek-flash (dai Modelli predefiniti)');
+  // Una famiglia sulla stessa catena e una funzione sola: una frase, senza nomi.
+  const uguali = { modelli: { [chat]: 'deepseek', [parere]: 'deepseek', [etichette]: 'deepseek', [filtro]: 'deepseek' }, scelti: {}, predefiniti: false, registro, settings: {} };
+  assert.equal(CM.modelloDopoIlCambio(m, uguali).catena, 'deepseek (nella tua configurazione)');
+  const dettatura = P.buildPreferencePartial('modello_funzione', 'dettatura: deepseek', { attuali: { useDefaultModels: false } }).modelloFunzione;
+  assert.equal(CM.modelloDopoIlCambio(dettatura, { modelli: { [A.TRANSCRIBE_AUDIO]: 'deepseek' }, scelti: {}, predefiniti: false, registro, settings: {} }).catena,
+    'deepseek (nella tua configurazione)');
+});
+
+// #1804.1 — il modello di adesso si conta in un posto: un modello ritirato si legge col sostituto che parte davvero.
+test('#1804.1: un modello ritirato si legge col suo sostituto, coi ripieghi e da dove viene', () => {
+  const inUso = { modelli: { [A.FILO_CHAT]: 'anthropic/claude-3.5-haiku, deepseek' }, scelti: {}, predefiniti: false };
+  assert.equal(V.modelloLeggibile(A.FILO_CHAT, inUso), 'anthropic/claude-haiku-4.5, ripiego deepseek (nella tua configurazione)');
+  assert.equal(V.modelloLeggibile(A.TTS, { modelli: {}, predefiniti: true }), 'nessuno (i Modelli predefiniti non ne danno uno)');
+});
+
+// #1804.1 — il nome di una funzione lo dà la griglia di Opzioni → Modelli: i cambi recenti e la chat lo chiedono a lei.
+test('#1804.1: i cambi recenti e la chat chiamano ogni funzione col nome della griglia di Opzioni → Modelli', () => {
+  const MC = globalThis.SN_MODEL_CHAIN;
+  const K = globalThis.SN_CAMBI;
+  for (const [a] of MC.actionLabels()) {
+    const nome = MC.etichetta(a);
+    assert.ok(nome && nome !== a, `${a} senza nome`);
+    assert.ok(K.fraseCambio({ chiave: `models.${a}`, prima: 'x', dopo: 'y' }).includes(`«${nome}»`), `${a}: ${K.fraseCambio({ chiave: `models.${a}`, prima: 'x', dopo: 'y' })}`);
+    const f = P.funzioneDetta(nome);
+    assert.equal(f.f && f.f.nome, nome, a);
+  }
 });

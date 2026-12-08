@@ -39,7 +39,7 @@ const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAI
 function conIContiFatti(action, messages, text) {
   const Calc = globalThis.SN_CALC;
   if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
-  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.stimatiIn(messages) });
+  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.tassiStimatiIn(messages) });
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
@@ -603,9 +603,9 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
-  // `cambiStimati`: il riquadro risolve i marker da sé mentre il testo scorre, e la nota sui cambi di riserva la
-  // deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.stimatiIn(messages) });
+  // `cambiStimati` (i tassi di riserva letti): il riquadro risolve i marker da sé mentre il testo scorre, e la nota
+  // sulla stima la deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.tassiStimatiIn(messages) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
@@ -701,10 +701,13 @@ async function testoRigheTolte() {
 }
 
 // `fonti`: gli eventi del filo di questo scambio (la domanda e la risposta), che le lezioni ricordano (#872).
-async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = [] }) {
+// `conversazioni`: i messaggi recenti, solo contesto; lo stato di Filo non entra (#592.5). Torna le lezioni scritte
+// ({ ts, text, fonti }), che la chat mostra con la loro × (archivioChat.annunciaLezioniImparate).
+async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '', fonti = [] }) {
+  const imparate = [];
   try {
     const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return;
+    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return imparate;
     const memory = await FiloMem.getMemory();
     const { profilo, preferenze } = FiloMem.renderMemoryForPrompt(memory);
     const lezioniText = await lessonsBufferText();
@@ -712,13 +715,13 @@ async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = 
     const tolte = await testoRigheTolte();
     const r = await handleAIRequest({
       action: ACTIONS.FILO_LESSON,
-      payload: { profilo, preferenze, lezioni: lezioniText, interazione, stato: stateText, tolte },
+      payload: { profilo, preferenze, lezioni: lezioniText, interazione, conversazioni, tolte },
       origin: 'filo:lesson',
       intera: true,
     });
     const text = (r?.text || '').trim();
     const contaLezione = (esito) => { try { globalThis.SN_CONTATORI_MAIN?.attivita('lezioni', esito); } catch (_) {} };
-    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return; }
+    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return imparate; }
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     let scritte = 0;
     let scartate = 0;
@@ -731,6 +734,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = 
       if (w.vuota) continue;
       if (w.rifiuto) console.warn('[Filo] lezione automatica scartata:', w.rifiuto);
       if (w.scritta) scritte += 1; else scartate += 1;
+      if (w.scritta && w.riga) imparate.push(w.riga);
     }
     contaLezione({ scritte, scartate });
     if (await FiloMem.lessonsBufferShouldCompact()) {
@@ -739,6 +743,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = 
   } catch (e) {
     console.warn('[Filo] lesson agent failed', e);
   }
+  return imparate;
 }
 
 // Compatta il buffer delle lezioni nei moduli di memoria. runCompactor() la forza subito:
@@ -867,6 +872,12 @@ Compattazione.imposta({
   },
   applicaMemoria: async (testo, fonti) => {
     const w = await FiloMem.scriviLezione(testo, fonti);
+    // Una memoria scritta dal riassunto si annuncia in chat come quelle del creatore di lezioni, con la sua × (#1835.1):
+    // sotto la risposta al messaggio che il riassunto indica in `annuncio` ({ chat, ts }).
+    const dove = fonti && fonti.annuncio;
+    if (w.scritta && w.riga && dove && typeof dove.chat === 'string' && dove.chat && typeof dove.ts === 'string') {
+      require('./archivioChat').annunciaLezioniImparate({ chat: dove.chat, righe: [w.riga], dopo: dove.ts }).catch(() => {});
+    }
     if (w.scritta && await FiloMem.lessonsBufferShouldCompact()) maybeRunCompactor().catch(() => {});
     return w;
   },

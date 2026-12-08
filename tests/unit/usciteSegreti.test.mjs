@@ -1542,6 +1542,9 @@ for (const [nome, scritto, pagina, valore, altro] of [
   ['un codice spezzato in quattro più due', 'il codice è 4829 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
   ['un codice a coppie', 'il codice è 48 29 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
   ['una password spezzata da due spazi', 'Zq7#m R42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  // #810.30 — più segni di quanti ne abbia un pezzo in mezzo a una parola.
+  ['una password con nove segni dopo i due punti', 'wifi:a!b@c#d$e%f^g&h*i(j', 'Password: a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(k'],
+  ['una password con nove segni prima del punto e virgola', 'a!b@c#d$e%f^g&h*i(j;ospiti', 'Password: a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(k'],
 ]) {
   test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
     const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
@@ -1648,6 +1651,86 @@ test('i pezzi della carta scritta di fila, letti insieme a lei, restano dell’u
   assert.deepEqual(letti(), [], 'dopo il riavvio un pezzo della carta è letto');
   SL.ricorda('Codici di backup: 7781 2290', negozio);
   assert.ok(SL.tutti().some((x) => x.valore === '7781'), 'un codice che non è un pezzo della carta non è più letto');
+  SL.usaDeposito(null);
+});
+
+// #810.30 — letta la pagina mentre la carta scritta dall'utente era ancora in viaggio: arrivato il testo, si tolgono
+// dai segreti letti la carta e i gruppi letti insieme a lei, come quando il testo arriva prima.
+test('arrivato il testo in viaggio, si tolgono dai letti anche i pezzi della carta letti insieme a lei', () => {
+  const negozio = X.fonteDallaPagina('negozio.example');
+  const pagina = 'Codici di backup: 4532 0151 1283 0366';
+  const pezzi = G.segretiNelTesto(pagina).map((x) => x.valore.replace(/\s/g, ''));
+  const letti = () => SL.tutti().map((x) => x.valore.replace(/\s/g, '')).filter((v) => pezzi.includes(v));
+  SL.usaDeposito(null);
+  const partito = Date.now() - 1000;
+  SL.ricorda(pagina, negozio);
+  assert.ok(letti().includes('45320151') && letti().includes('4532015112830366'), 'la pagina di prova non legge la carta e le coppie');
+  SL.ricorda('Codici di backup: 7781 2290', negozio);
+  SL.immessoDallUtente('1:1-1:1:0', '4532015112830366', partito);
+  assert.deepEqual(letti(), [], 'un pezzo della carta è rimasto fra i segreti letti');
+  assert.ok(SL.tutti().some((x) => x.valore === '7781'), 'è sparito un codice letto in un’altra lettura');
+  SL.usaDeposito(null);
+});
+
+// #810.30 — il ricordo di quello che l'utente ha scritto, pieno, toglie dal testo che ha portato più impronte: un elenco
+// di dati incollato dopo, nella stessa pagina o in un'altra, non cancella la password scritta prima.
+const elencoDiDati = (n) => {
+  let csv = '';
+  for (let i = 0; csv.length < n; i++) csv += `${i},Rossi${i},${(i * 13.7).toFixed(2)},IT,2025-0${(i % 9) + 1}-1${i % 9}\n`;
+  return csv.slice(0, n);
+};
+function passwordPrimaDellElenco(chiaveElenco, testoElenco, togliLotti = false) {
+  const PASSWORD = 'Zq7#mR42kLp';
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  const router = X.fonteDallaPagina('router.example');
+  SL.usaDeposito(d);
+  SL.immessoDallUtente('1:1-1:1:1', `wifi:${PASSWORD}`, Date.now());
+  SL.svuota();
+  if (togliLotti) d.testo = JSON.stringify(JSON.parse(d.testo).map(({ lotto, ...x }) => x));
+  SL.immessoDallUtente(chiaveElenco, testoElenco(PASSWORD), Date.now());
+  SL.svuota();
+  assert.ok(JSON.parse(d.testo).filter((x) => x.suo).length > 15000, 'l’elenco non ha riempito il ricordo: la prova non prova niente');
+  SL.usaDeposito(d);
+  SL.ricorda(`Password: ${PASSWORD}`, router);
+  SL.ricorda('Password: Kd8%vB31nXw', router);
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes(PASSWORD), 'dopo il riavvio la password scritta prima dell’elenco è fra i segreti letti');
+  SL.usaDeposito(null);
+}
+test('un elenco di dati incollato in un’altra pagina non cancella il ricordo della password scritta prima', () => {
+  passwordPrimaDellElenco('1:1-1:2:0', () => elencoDiDati(5000));
+});
+test('un elenco di dati incollato dopo nella stessa nota non cancella il ricordo della password scritta prima', () => {
+  passwordPrimaDellElenco('1:1-1:1:1', (pw) => `wifi:${pw}\n${elencoDiDati(5000)}`);
+});
+test('un elenco di dati incollato dopo non cancella il ricordo salvato da una versione di prima', () => {
+  passwordPrimaDellElenco('1:1-1:2:0', () => elencoDiDati(5000), true);
+});
+
+// #810.30 — una lettura subito dopo un testo lungo appena incollato, prima che Filo l'abbia contato, non lo conta tutto:
+// cerca il valore e conta solo attorno a dove compare. Un pezzo è sempre un tratto del testo compatto.
+test('una lettura subito dopo un testo lungo incollato non conta tutto il testo', () => {
+  const router = X.fonteDallaPagina('router.example');
+  const compatto = (t) => t.replace(/[\s-]/g, '').toLowerCase();
+  let registroLungo = '';
+  for (let i = 0; registroLungo.length < 40_000; i++) registroLungo += `2025-03-${(i % 28) + 1} 12:${i % 60}:${(i * 7) % 60} id=${100000 + i * 37} user=u${i} ok\n`;
+  for (const t of [registroLungo.slice(0, 3000), 'wifi:Zq7#m R42k Lp, carta 4111-1111 1111-1111 e IT60 X054 2811 1010 0000 0123 456']) {
+    for (const x of G.pezziScritti(t)) assert.ok(compatto(t).includes(compatto(x.valore)), `«${x.valore}» non è un tratto del testo`);
+  }
+  SL.usaDeposito(null);
+  let n = 0;
+  const intero = costoInUnita(() => G.pezziScritti(`${registroLungo}${n++}`));
+  // Ogni giro un elemento nuovo: un testo incollato adesso, che nessun conto di prima copre.
+  const lettura = costoInUnita(() => {
+    SL.immessoDallUtente(`1:1-1:6:${n}`, `${registroLungo}Xp4$tN83wQzk ${n++}`, Date.now());
+    SL.ricorda('Password: Kd8%vB31nXw', router);
+    SL.ricorda('Password: Xp4$tN83wQzk', router);
+  }, { tetto: intero.unita / 10 });
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes('Xp4$tN83wQzk'), 'la password scritta in fondo al testo è fra i segreti letti');
+  assert.ok(lettura.entro, `la lettura ha contato tutto il testo: ${lettura.come}`);
   SL.usaDeposito(null);
 });
 

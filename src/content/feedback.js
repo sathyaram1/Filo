@@ -40,7 +40,6 @@
   let activeStack = null;
   // Stacca ciò che l'apertura ha agganciato fuori dal riquadro (#1096).
   let pulizia = null;
-  let clientIdCache = null;
   // I testi in viaggio verso il server: un riquadro riaperto mentre aspettano non li ripropone come bozza (#1681).
   const inVolo = new Set();
   let daRiaprire = null;
@@ -53,23 +52,6 @@
     try { chrome.runtime.sendMessage({ type: MSG.FEEDBACK_ANNOTATE, on: !!on }); } catch (_) {}
   }
 
-  async function getClientId() {
-    if (clientIdCache) return clientIdCache;
-    try {
-      // Lo shim chrome.storage in Filo ritorna una Promise (no callback).
-      const r = await chrome.storage.local.get(['sn_feedback_client_id']);
-      let id = r?.sn_feedback_client_id;
-      if (!id) {
-        id = (global.crypto?.randomUUID?.() || String(Date.now() + Math.random()));
-        await chrome.storage.local.set({ sn_feedback_client_id: id });
-      }
-      clientIdCache = id;
-      return id;
-    } catch (_) {
-      clientIdCache = 'anon-' + Math.random().toString(36).slice(2);
-      return clientIdCache;
-    }
-  }
 
   function close() {
     if (!activeRoot) return;
@@ -923,23 +905,6 @@
         else apriQui(d);
       };
       try {
-        const clientId = await getClientId();
-        // S1.F2.2: hash deterministico del clientId per il match C5. Il confronto lo fa il main,
-        // che qui non ha la chiave privata.
-        const clientIdHash = await (async () => {
-          try {
-            const H = global.SN_FEEDBACK_CLIENT_ID_HASH;
-            if (H && H.hashClientId) return await H.hashClientId(clientId);
-            // Fallback: WebCrypto diretto, il modulo potrebbe non essere caricato nel preload.
-            const enc = new TextEncoder();
-            const buf = enc.encode(String(clientId || ''));
-            const hashBuf = await global.crypto.subtle.digest('SHA-256', buf);
-            const bytes = new Uint8Array(hashBuf);
-            let hex = '';
-            for (let i = 0; i < 16; i++) hex += bytes[i].toString(16).padStart(2, '0');
-            return hex;
-          } catch (_) { return ''; }
-        })();
         const outImages = images.slice();
         let senzaSchermata = '';
         // Il deposito tiene cinque immagini: la schermata che non ci sta si dice, non sparisce (#1681).
@@ -991,8 +956,7 @@
           url: sotto ? String(sotto.url || '') : location.href,
           title: sotto ? String(sotto.titolo || '') : document.title,
           userAgent: navigator.userAgent,
-          clientId,
-          clientIdHash,
+          // Il segno dell'installazione (clientId, clientIdHash) lo mette il main, per ogni pagina (#1822).
           images: outImages,
           files: files.slice(),
           submissionId,

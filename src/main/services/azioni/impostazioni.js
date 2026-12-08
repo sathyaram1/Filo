@@ -203,17 +203,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
   await applySettingsUpdate(partial);
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
-  let modello = null;
-  if (CM) {
-    const m = built.modelloFunzione;
-    const dopo = await modelliInUso();
-    const catena = String((dopo.modelli || {})[m.action] || '');
-    modello = {
-      catena: catena || 'nessuna',
-      servitoDa: CM.chiServe(catena, dopo.registro, dopo.settings),
-      dove: dopo.predefiniti ? (m.diSerie ? 'tornato ai Modelli predefiniti' : 'scelto da te sopra i Modelli predefiniti') : 'nella tua configurazione',
-    };
-  }
+  const modello = CM ? CM.modelloDopoIlCambio(built.modelloFunzione, await modelliInUso()) : null;
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
   const stile = globalThis.SN_ACTION_LEVELS.stileDellAccoglienza(action);
   const costo = typeof action._costoModello === 'string' && action._costoModello ? { costoModello: action._costoModello } : {};
@@ -288,7 +278,8 @@ async function azioneLeggiImpostazioni(action) {
   let effettive = null;
   try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
   // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
-  if (effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli')) {
+  const conRegistro = !!effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli');
+  if (conRegistro) {
     try {
       // #1602 — i modelli che non partirebbero adesso non si propongono: la stessa regola del controllo prima dell'OK.
       const CM = require('../costoModelli');
@@ -303,7 +294,8 @@ async function azioneLeggiImpostazioni(action) {
     } catch (_) {}
   }
   const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
-  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
+  // `modelliUsabili`: fra le righe c'è il registro dei modelli, e la chat riceve con lui come proporne uno (#1602).
+  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale, ...(conRegistro ? { modelliUsabili: true } : {}) } };
 }
 
 async function azioneTogliPermessoSito(action) {
@@ -403,8 +395,9 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
   const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina' }[op];
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
-  const verso = String(action.verso ?? '').trim().toLowerCase().replace('giù', 'giu') || undefined;
   const CH = globalThis.SN_CARTE_HOME;
+  // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
+  const verso = CH.versoDi(action.verso);
   // Un collegamento dell'utente detto per nome è la sua app della griglia (#2711): lo trova la sua voce, solo per nome
   // intero, indirizzo o sito, e dopo i nomi del catalogo.
   const voci = await require('../barraSiti').leggi();
@@ -449,7 +442,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
   if (rimostrata) await applySettingsUpdate({ homeSistema: { [voce]: true } });
-  const dove = await descriviCarte(esito.layout);
+  const dove = { ...await descriviCarte(esito.layout), ...await require('../carteHome').nomiSpinte(esito.spinte) };
   // La riga della chat nomina il collegamento toccato col nome che l'utente vede, mai col suo id.
   const coll = CH.collegamento(action.carta) ? voci.find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === action.carta) : null;
   if (coll) return { executed: true, kept: true, output: { ...dove, collegamento: coll.nome } };
