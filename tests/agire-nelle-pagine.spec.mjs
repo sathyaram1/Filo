@@ -211,7 +211,7 @@ test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'ac
     expect(await nellaScheda(app, '/accesso', 'document.querySelector("[name=email]").value'), 'l\'utente di un accesso è una credenziale').toBe('');
     expect((await schedaSu(app, '/accesso')).attiva, 'la scheda si mostra all\'utente').toBe(true);
     const letti = await esitiLetti(app);
-    expect(letti[1]).toMatch(/campo di accesso/);
+    expect(letti[1]).toMatch(/campo riservato/);
     expect(letti[2]).toMatch(/NON scritto[\s\S]*credenziale/);
     const accedi = await app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION(x, {}), { type: 'CLICCA', url, elemento: 3 });
     expect(accedi.needsConfirm, 'accedere passa da una conferma').toBeTruthy();
