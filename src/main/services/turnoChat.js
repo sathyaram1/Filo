@@ -732,12 +732,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260):
   // le arrivano i tassi letti, perché la nota va solo ai conti che li usano (#1801.1).
   let cambiStimati = [];
+  // Come la conversazione scrive «1,879» (domande, risposte, letture): il conto che lo copia lo legge così (#1801.3).
+  let numeriScritti = [];
   // Quello che il giro in corso ha già mostrato: fermato a metà, resta nella bolla e quindi nell'archivio (#868.13).
   let scrittoNelGiro = '';
   const onText = canPush ? (payload) => {
     if (payload && payload.reset) scrittoNelGiro = '';
     else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
-    push('filo:answer', cambiStimati.length ? { ...payload, cambiStimati } : payload);
+    push('filo:answer', {
+      ...payload,
+      ...(cambiStimati.length ? { cambiStimati } : {}),
+      ...(numeriScritti.length ? { numeriScritti } : {}),
+    });
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
   const idChiamate = GiroAzioni.idDelleChiamate();
