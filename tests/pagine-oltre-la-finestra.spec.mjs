@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
+import { idDellaRichiesta } from './helpers/chatFinta.mjs';
 
 const NEWTAB = 'filo://newtab/';
 const URL_RE = 'http://127\\.0\\.0\\.1:\\d+/\\d+';
