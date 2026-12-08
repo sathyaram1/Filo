@@ -145,6 +145,12 @@ async function menuNelRiquadro({ app, openTab, testServer }, { riscrive, fuocoSu
   await expect.poll(() => menuAperto(riquadro), { timeout: 8000 }).toBe(true);
   if (fuocoSullaPagina) await page.evaluate(() => document.getElementById('b').focus());
   await new Promise((r) => setTimeout(r, 300));
+  const dove = await app.evaluate(({ BrowserWindow }) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const wc = t.tabs.find((x) => x.id === t.activeId).view.webContents;
+    return { fuocoSullaPagina: wc.focusedFrame === wc.mainFrame, gestoNelRiquadro: !!wc._filoActiveFrame && wc._filoActiveFrame !== wc.mainFrame };
+  });
+  console.log('DOVE', JSON.stringify(dove));
   await esc(app, 1200);
   expect(await menuAperto(riquadro), 'il primo Esc doveva chiudere il menu nel riquadro').toBe(false);
 }
