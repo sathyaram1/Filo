@@ -92,6 +92,8 @@ test.beforeEach(() => {
   docs['config/bacheca'] = { openToAll: false };
   docs['config/mazzi'] = { openToAll: false };
   patch.length = 0;
+  rinnovo.breve = false;
+  rinnovo.rifiutato = false;
 });
 
 // Firestore ha l'indirizzo scritto nel codice: nel main il `fetch` globale lo ridirige al finto.
