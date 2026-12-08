@@ -2,7 +2,8 @@
 // le fusioni ferme si approvano, si scartano e compaiono da sole, le bocciature del controllo si saltano. Google e
 // il server sono finti; intestazioni di sicurezza e file della pagina sono quelli veri (firebase.json, site/approvazioni).
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve, dirname, normalize, extname } from 'node:path';
