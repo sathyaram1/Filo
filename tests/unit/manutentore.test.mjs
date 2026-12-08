@@ -1021,7 +1021,7 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
 
 // Il 06/11 la rosa scritta solo al mattino si è svuotata a metà giornata: quattordici ore di quota ferma (#2261). Dal
 // #2269 non c'è più la rosa: l'ordine è l'unica condizione, e a ogni accensione ha almeno 2×N lavori pronti.
-test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe è un criterio, niente rosa (#2269)', () => {
+test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, riscritto col criterio, niente rosa (#2269, #3016)', () => {
   const piatto = (t) => t.replace(/\s+/g, ' ');
   const ruolo = piatto(RUOLO);
   const ritmo = piatto(RUOLO.slice(RUOLO.indexOf('## Il ritmo'), RUOLO.indexOf('## La sessione accesa dal pacemaker')));
