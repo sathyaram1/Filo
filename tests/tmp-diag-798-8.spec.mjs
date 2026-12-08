@@ -16,6 +16,7 @@ async function letture(urls) {
   const prova = async (nome, dove, url) => {
     const f = document.createElement('iframe'); f.src = url; let p = carica(f); document.body.appendChild(f); await p;
     out[nome + 'Prima'] = daQui(f.contentWindow);
+    console.log('[diag] caso ' + nome);
     const r = dove(); p = carica(f); r.appendChild(f); out[nome + 'Carico'] = (await p) || 'ok';
     out[nome + 'Subito'] = daQui(f.contentWindow);
     try { out[nome + 'SuoSubito'] = fnv(scena(f.contentDocument).toDataURL()); } catch (e) { out[nome + 'SuoSubito'] = 'errore ' + e.message; }
