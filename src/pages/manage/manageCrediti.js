@@ -241,6 +241,8 @@
         const menu = window.SN_MANAGE_MENU;
         if (!menu || !owner) return;
         e.preventDefault();
+        // «Prova fino a» sta dentro il blocco della taratura: il menu è quello del campo più vicino.
+        e.stopPropagation();
         const voci = [];
         if (numeri && numeri[k] !== null) {
           voci.push({ testo: 'Togli il numero', titolo: 'Torna al valore predefinito', azione: () => { c.input.value = ''; salva(k); } });
