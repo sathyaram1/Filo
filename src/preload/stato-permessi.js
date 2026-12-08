@@ -44,10 +44,9 @@ function buildStatoPermessiCorpo(stato) {
   var ultimoGesto = 0;
   function gesto(e) { if (e.isTrusted && e.key !== 'Escape') ultimoGesto = Date.now(); }
   var chiedi = typeof N === 'function' ? N.requestPermission : null;
-  // La domanda parte sempre dalla pagina: da un riquadro vuoto Chromium non riconosce il sito che lo ha creato.
   var nativo = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
-  // Così anche un riquadro della stessa origine: da lì Chromium dice solo l'indirizzo, e un srcdoc non dice di chi è
-  // (un annuncio d'altro sito col suo srcdoc lo rende indecidibile, #1726.2). Un altro sito non arriva alla pagina.
+  // La domanda parte sempre dalla pagina: da un riquadro vuoto o srcdoc Chromium dice solo l'indirizzo, e un annuncio
+  // d'altro sito col suo srcdoc lo rende di nessuno (#1726.2). Un riquadro d'altra origine non arriva alla pagina.
   function chiediDallaPagina() {
     try {
       var T = window.top;
