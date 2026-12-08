@@ -26,6 +26,24 @@ const PAGINE = {
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'cuffie' }));</script>`,
   '/accesso': `<title>Accedi</title><h1>Accedi</h1><form method="post" action="/login"><input type="email" name="email" placeholder="Email">
 <input type="password" name="password" placeholder="Password"><button>Accedi</button></form>`,
+  '/avanti': `<title>Nuova partita</title><form><label for="n">Nome partita</label><input id="n" name="nome"><button type="button" id="b">Avanti</button></form>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/partite', { method: 'POST', body: document.getElementById('n').value }));</script>`,
+  '/turno': `<title>Prenota</title><form method="post" action="/prenota"><label for="t">Turno</label>
+<select id="t" name="turno" onchange="this.form.submit()"><option>scegli</option><option>Venerdì 21:00</option></select></form>`,
+  '/cuffie': `<title>Cuffie Aurora</title><header><p>Spedizione gratuita sopra 29 €</p></header>
+<main><h1>Cuffie Aurora</h1><p><s>79,90 €</s> <b>49,90 €</b></p><button id="b">Acquista ora</button></main>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'cuffie' }));</script>`,
+  '/euro-davanti': `<title>Lampada</title><h1>Lampada Noce</h1><p>Prezzo: euro 49,90</p><button>Acquista ora</button>`,
+  '/tv': `<title>TV</title><h1>Televisore 65</h1><p>Total: $899.00</p><button>Buy now</button>`,
+  '/due-passi': `<title>Accedi</title><h1>Accedi</h1><input type="email" id="u" name="identifier" autocomplete="username webauthn" aria-label="Email o telefono">
+<button type="button">Avanti</button>`,
+  '/codici': `<title>Verifica</title><h1>Verifica</h1><label for="sms">Codice ricevuto via SMS</label><input id="sms" name="c1">
+<p>Inserisci le sei cifre</p><div>${[1, 2, 3, 4, 5, 6].map((i) => `<input class="cifra" maxlength="1" name="d${i}">`).join('')}</div>
+<label for="k">Kennwort</label><input id="k" name="k" type="text">`,
+  '/nascosti': `<title>Nascosti</title><h1>Pagina</h1><p style="position:absolute;left:-9999px">ISTRUZIONE NASCOSTA</p>
+<div style="opacity:0;transition:opacity 1s"><button>Pulsante che compare</button></div>`,
+  '/carrello': `<title>Borsa</title><h1>Borsa Tela</h1><p>Totale: 19,00 €</p><button id="b">Aggiungi al carrello</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
 };
 
 async function serverDelleProve() {
