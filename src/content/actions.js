@@ -2448,7 +2448,7 @@
         try { document.execCommand('copy'); } catch (_) {}
         ta.remove();
       }
-      Popup.showToast(I18n.t('qr_link_copied'), { duration: 1800 });
+      Popup.showToast(I18n.t('qr_link_copied'));
     });
 
     btnRow.appendChild(downloadBtn);
