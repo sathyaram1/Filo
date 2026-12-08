@@ -170,6 +170,14 @@ test('H3 menu nel riquadro incorporato, fuoco dove lo lascia il clic, pagina ris
   await menuNelRiquadro({ app, openTab, testServer }, { riscrive: true, fuocoSullaPagina: false });
 });
 
+test('H4 controllo: pagina qualunque senza gestore, menu nel riquadro, fuoco dove lo lascia il clic: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, { riscrive: null, fuocoSullaPagina: false });
+});
+
+test('H5 controllo: pagina qualunque senza gestore, menu nel riquadro, fuoco sulla pagina: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, { riscrive: null, fuocoSullaPagina: true });
+});
+
 test('J contagocce, pagina riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
   const page = await pronta(testServer, openTab);
   await premiNellaBarra(app, 'colorPicker');
