@@ -3,7 +3,7 @@
 // un archivio con il record finale rovinato si importa lo stesso. Ogni prova asserisce quello che l'utente vede.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { clickConfirm, confirmText, confirmState } from './helpers/confirm.mjs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
