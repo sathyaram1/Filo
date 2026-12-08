@@ -4419,7 +4419,6 @@ class TabManager {
       if (isMainFrame === true && tab.view && tab.view.webContents === wc) this.anteprime.navigata(tab, { inPagina: true });
       if (isMainFrame === true) this.visite.navigata(wc, tab.id, url, { inPagina: true, gesto: gestoPerIlFilo(tab), chiave: tab });
       if (isMainFrame === true) this._accessoDopoCarico(tab);
-      if (isMainFrame === true) segnaPagina(tab, url, { inPagina: true });
       // YouTube passa da un video all'altro senza ricaricare: anche qui la pagina del video nuovo è pronta.
       if (isMainFrame === true) TrascrizioneYoutube.precarica(wc, url);
     });
