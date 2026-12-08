@@ -170,7 +170,7 @@
       let tutti = [];
       try { tutti = document.querySelectorAll(r.selettore); } catch (_) { continue; }
       for (const el of tutti) {
-        if (nascosti.has(el) || chiave(nota(el)) !== r.chiave) continue;
+        if (nascosti.has(el) || !(r.annuncio ? scrittaDi(el) : chiave(testoDi(el)) === r.chiave)) continue;
         nascosti.set(el, [el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')]);
         el.style.setProperty('display', 'none', 'important');
       }
