@@ -41,8 +41,17 @@ export async function preparaFilo(app, shell, chiave) {
     wc.once('did-finish-load', () => { clearTimeout(tetto); ok(); });
     wc.reload();
   }), { scheda, ms: ATTESA_HOME_MS });
-  for (const fine = Date.now() + ATTESA_HOME_MS; ; await d.sleep(100)) {
-    if (await paginaDellaScheda(app, scheda, (p) => p.url().startsWith('filo://newtab'))) return;
-    if (Date.now() > fine) throw new Error('la home ricaricata non ha la sua pagina per chi la pilota');
+  if ((await d.aspettaSchedaDavanti(app, ATTESA_HOME_MS, eHome)) !== scheda) {
+    throw new Error(`la home ricaricata non ha la sua pagina per chi la pilota (${await indirizzoDavanti(app)})`);
   }
+}
+
+const eHome = (url) => url.startsWith('filo://newtab');
+
+function indirizzoDavanti(app) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+    const wc = tm?.tabs?.find((t) => t.id === tm.activeId)?.view?.webContents;
+    return wc && !wc.isDestroyed() ? wc.getURL() || 'senza indirizzo' : 'nessuna scheda';
+  });
 }
