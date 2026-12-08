@@ -8,6 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argomentiScala } from './scala.mjs';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
+import { alSuoTurno } from './electronAlTurno.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const richiedi = createRequire(import.meta.url);
