@@ -354,7 +354,7 @@ module.exports = function register(on, ctx) {
     try {
       const profile = await auth.signIn();
       const remembered = auth.isRemembered();
-      avvisaLeSuperficiDiFilo({ type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile, remembered });
+      avvisaLeSuperficiDiFilo();
       // Nel main e non nelle pagine: all'accesso si arriva da molte porte
       // (menu account, bacheca, posta, red-team, siti), e l'avviso vale per tutte.
       if (auth.isSignedIn() && !remembered) {
