@@ -383,7 +383,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   ora += 5;
   assert.equal(P.gestoDellaPagina(tasto, tasto.mainFrame, { key: 'Enter', code: 'Enter' }), true, 'la pagina riferisce il tasto');
   assert.equal(P.gestoPerFilo(tasto), true, 'il tasto ricevuto vale');
-  assert.equal(P.gestoPerUnaFinestra(tasto, 'https://subito.example/'), true, 'anche per una finestra');
+  assert.equal(P.gestoPerUnaFinestra(tasto, 'https://sito.example/'), true, 'anche per una finestra');
 
   // #1822.3 giro 1 — una pagina di Filo non manda ricevute: il suo clic subito dopo l'apertura vale subito.
   const diFilo = schedaFinta(P, { preload: '/app/src/preload/internal-preload.js' });
