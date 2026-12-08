@@ -542,6 +542,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     if (!prima || prima.percento !== percento) stato.annuncia();
   });
   au.on('update-not-available', () => {
+    stato.controllo = false;
+    stato.ultimoRiuscito = Date.now();
     stato.rifiutata = null;
     if (stato.fase !== 'pronto') stato.fase = 'aggiornato';
     console.log('[updater] già aggiornato');
