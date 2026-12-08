@@ -1,5 +1,5 @@
-// Le azioni di Filo dentro una pagina aperta (#575, #1656): guarda, clicca, scrivi, scorri, aspetta, anche in una scheda
-// dietro. Il motore è src/main/services/motorePagina.js; costo e conferme dal registro (actionLevels.js), i giudizi sui
+// Le azioni di Filo dentro una pagina aperta (#575, #1656): guarda (anche scorrendo o aspettando), clicca, scrivi, anche
+// in una scheda dietro. Il motore è src/main/services/motorePagina.js; costo e conferme dal registro (actionLevels.js), i giudizi sui
 // clic dalle regole fisse di src/shared/agirePagina.js. Qui non si decide se un clic compra: lo si legge.
 
 'use strict';
