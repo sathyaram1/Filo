@@ -59,7 +59,7 @@
       id: 'agisci-nella-pagina', title: 'Filo agisce dentro le pagine', category: 'assistant',
       desc: 'Chiedendolo a Filo nella home, lavora dentro un sito al posto tuo: legge la pagina, clicca, compila i campi, sceglie nelle tendine, scorre e aspetta che compaia qualcosa, anche in una scheda aperta dietro che ti mostra quando ha finito («aprimi l’episodio 2 di…» arriva al video e lo avvia). Leggere e cliccare per navigare li fa da solo; inviare un modulo, accedere a un sito o comprare li fa solo dopo la tua conferma, e per un acquisto la conferma mostra lo scontrino: importo, valuta, sito, se ci hai già comprato e l’articolo.',
       invoke: 'Chiedilo a Filo nella home: «crea una partita su EDHPlay», «aprimi l’episodio 2 di…», «compila il modulo con…». Il tetto di spesa per acquisto si cambia chiedendolo a Filo («tetto per acquisto 50 euro»).',
-      doesNot: 'Non scrive mai password, codici o dati della carta: quando servono ti mostra la scheda e ti dice cosa scrivere. Non entra nei riquadri di un altro sito dentro la pagina (per esempio la finestra di pagamento) e non compra oltre il tetto per acquisto che hai scelto. L’Aiuto sopra un sito non lo fa: lo fa la chat della home.',
+      doesNot: 'Non scrive mai password, codici o dati della carta: quando servono ti mostra la scheda e ti dice cosa scrivere. Non entra nei riquadri di un altro sito dentro la pagina (per esempio la finestra di pagamento) e non compra oltre il tetto per acquisto che hai scelto; con un tetto, non compra nemmeno quando il prezzo non è in euro o non si legge. L’Aiuto sopra un sito non lo fa: lo fa la chat della home.',
     },
     {
       id: 'reopen-closed-tab', title: 'Riapri l’ultima scheda chiusa', category: 'navigation',
