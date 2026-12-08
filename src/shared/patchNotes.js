@@ -28,6 +28,7 @@
         { testo: 'Il Campanello, la suoneria nuova di timer e sveglie, arriva anche a chi usava già Filo, se non ne aveva scelta una. Ogni «Copiato» e ogni avviso con «Annulla» restano il tempo che le Preferenze dicono accanto alla durata degli avvisi, in qualunque pagina.', segnalazione: 1877 },
         { testo: 'Su un sito, con l\'Aiuto aperto, il secondo clic sulla sua icona nella barra laterale torna ad accendere il microfono per dettare.', segnalazione: [2938, 2989] },
         { testo: 'Duplicando una scheda dal tasto destro, la copia si apre subito accanto all\'originale invece che in fondo alla fila.', segnalazione: 2975 },
+        { testo: 'Il correttore conferma gli errori anche se continui a scrivere mentre li controlla: nelle caselle con la formattazione, come quelle delle email, una parola sbagliata non resta più sbiadita.', segnalazione: 2993 },
       ],
     },
     {
