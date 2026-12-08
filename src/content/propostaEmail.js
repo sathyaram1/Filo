@@ -17,11 +17,10 @@
   const PASSO_MS = 300;
   const ANELLI_MAX = 8;
   // Un campo che l'utente non vede non riceve la proposta: la pagina la farebbe comparire dove lui sta per cliccare.
-  // Qui gli stili e i nodi sopra; quello che la scheda disegna davvero lo guarda il main (campoDisegnato.js).
   const OPACITA_MIN = 0.25;
   const LARGO_MIN = 20;
   const ALTO_MIN = 10;
-  // Un fuoco nato da un clic dell'utente sul campo (o sulla sua etichetta) poco prima non l'ha deciso la pagina.
+  // Un fuoco nato da un clic dell'utente sul campo poco prima non l'ha deciso la pagina.
   const GESTO_MS = 1500;
 
   // Per campo: la sua chiave (stabile finché il nodo vive) e l'ultimo valore scritto dall'utente stesso.
