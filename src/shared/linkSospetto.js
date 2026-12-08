@@ -110,19 +110,6 @@
     return nominato.brand ? { codice: 'nome_altrui:' + nominato.dove + '|' + dove, grave: true } : codiceImitazione(come, dove);
   }
 
-  // Dove un rinvio scrive la destinazione: in un parametro (google.com/url?q=, Outlook), nel percorso (Proofpoint,
-  // urldefense.com/v3/__https://…__) o codificata alla Proofpoint (u=https-3A__sito_percorso).
-  function indirizziDentro(u) {
-    const out = [];
-    for (let pezzo of [decodifica(u.pathname), decodifica(u.hash), ...u.searchParams.values()]) {
-      if (/^https?-3A__/i.test(pezzo)) {
-        pezzo = pezzo.replace(/-([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/_/g, '/');
-      }
-      for (const m of pezzo.matchAll(/https?:\/\/[^\s"'<>]+/gi)) out.push(m[0]);
-    }
-    return out;
-  }
-
   function decodifica(s) {
     try { return decodeURIComponent(s || ''); } catch (_) { return s || ''; }
   }
