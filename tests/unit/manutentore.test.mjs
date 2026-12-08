@@ -1038,9 +1038,9 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, riscritto
   assert.doesNotMatch(ruolo.replace(/\*\*Una volta sola\*\* \(#2269[^]*?contano come importanti\./, ''), /\b(la|una|nella|della|alla) rosa\b/i,
     'la rosa resta nominata solo per dire che non c\'è più e per toglierla dal taccuino');
   assert.doesNotMatch(ruolo, /la 2 è solo tua|Scrivi la rosa|priorità 3 e 2/);
-  // La classe è il primo criterio, non un filtro.
+  // Dopo il criterio (#3016) i rami vivi: chi tocca i file di un ramo vivo aspetta.
   const ordine = piatto(RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')));
-  assert.match(ordine, /\*\*La classe è il primo criterio, non un filtro\.\*\*.*tocca i file probabili di un ramo vivo \(`incroci <N>`\) aspetta.*entra uno di classe più bassa in un'area libera/);
+  assert.match(ordine, /\*\*I rami vivi\.\*\* Scegli col criterio, poi guarda i rami vivi.*tocca i file probabili di un ramo vivo \(`incroci <N>`\) aspetta.*entra il prossimo del criterio in un'area libera/);
   assert.match(ordine, /Un compito può stare davanti a un feedback/);
   assert.match(ordine, /\*\*Un lavoro già iniziato non si mette in attesa di un lavoro non iniziato\*\*: lo tieni nell'ordine, sopra i primi lavori che deve precedere/);
   // Con un ordine decide il posto, iniziati o nuovi (#2411): il ruolo dice la sequenza del server.
