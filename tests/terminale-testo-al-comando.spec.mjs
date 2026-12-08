@@ -103,8 +103,16 @@ test('lo Stop sotto un comando in coda lo toglie dalla coda senza fermare quello
   await input.fill('/echo secondo partito');
   await input.press('Enter');
   const secondo = bolle.nth(prima + 1);
+  // I lavori in corso della home: il comando tolto dalla coda non deve restarci «in corso» per sempre.
+  const comandiInCorso = async () => {
+    const r = await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.LAVORI_IN_CORSO }));
+    return (r?.lavori || []).filter((l) => l.tipo === 'comando').map((l) => l.testo).sort();
+  };
+  await expect.poll(comandiInCorso, { timeout: 10_000 }).toEqual(['echo secondo partito', 'sleep 3; echo primo finito']);
   await secondo.locator('.dash-term-stop').click({ timeout: 10_000 });
   await expect(secondo.locator('.dash-term-exit')).toHaveText('(interrotto)');
+  await expect.poll(comandiInCorso, { message: 'fra i lavori in corso resta solo quello che gira', timeout: 5_000 })
+    .toEqual(['sleep 3; echo primo finito']);
 
   await expect(primo.locator('.dash-term-controls'), 'il primo finisce da sé').toHaveCount(0, { timeout: 12_000 });
   await expect(primo.locator('.dash-term-out'), 'il primo arriva in fondo').toHaveText('primo finito\n');
