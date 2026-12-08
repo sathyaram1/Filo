@@ -79,7 +79,7 @@ test('r1 senza annuncio, Non consentire dal riquadro srcdoc della pagina: il sit
   await expect.poll(() => esiti(p), { timeout: 10_000 }).toEqual(['mio:denied/denied']);
 });
 
-test('riquadro con un indirizzo dello stesso sito, Non consentire: il sito riceve il no', async ({ shell, openTab, testServer }) => {
+test('r1 riquadro con un indirizzo dello stesso sito, Non consentire: il sito riceve il no', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const dentro = testServer.html(`<body>${bottone('stesso')}`);
