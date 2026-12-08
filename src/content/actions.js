@@ -1774,17 +1774,13 @@
     return '';
   }
 
-  // La risposta arriva a video salvato, anche dopo minuti: se tarda, un avviso dice subito che è partito.
+  // La risposta arriva a video salvato, anche dopo minuti. Attesa, via e fine li dice la finestra, in un avviso solo
+  // (#2971): qui solo i no che arrivano prima che il salvataggio parta.
   async function salvaInStreaming(audio, indirizzo = '') {
-    let partito = null;
-    const avviso = setTimeout(() => { partito = Popup.showToast(I18n.t(audio ? 'toast_audio_streaming_started' : 'toast_video_streaming_started')); }, 700);
     let res = null;
     try {
       res = await chrome.runtime.sendMessage({ type: MSG.SAVE_STREAMING_VIDEO, kind: audio ? 'audio' : 'video', titolo: document.title || '', indirizzo });
     } catch (_) { res = null; }
-    clearTimeout(avviso);
-    try { if (partito && partito.close) partito.close(); } catch (_) {}
-    // La fine di un salvataggio lungo la dice la finestra, dovunque sia l'utente: qui non si ripete.
     if (res?.cancelled || res?.annunciato) return;
     if (res?.ok) { Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved')); return; }
     // Una build senza la funzione (quelle da negozio) dice com'era prima: lo streaming non ha un file.
