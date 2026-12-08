@@ -55,7 +55,7 @@ test('r1 con il ricordo di un anno d\'uso, un indirizzo nuovo non ferma Filo men
     const wc = await app.evaluate(({ webContents }, u) => webContents.getAllWebContents().find((w) => w.getURL() === u).id, url);
     const dopo = await ritardoMassimo(app, 3000,
       `() => globalThis.SN_CACHE_SITI.ricordaRichiesta({ webContentsId: ${wc}, url: 'https://nuovo-indirizzo.esempio-cdn.com/a.js', resourceType: 'script' })`);
-    console.log('MISURA', { fermo, dopo, scritto: await app.evaluate((_e, f) => require('node:fs').statSync(f).mtimeMs > Date.now() - 4000, join(userData, 'cache-siti-terzi.json')) });
+    console.log('MISURA', { fermo, dopo, scritto: Date.now() - statSync(join(userData, 'cache-siti-terzi.json')).mtimeMs });
     expect(dopo, `ritardo più lungo del processo principale (a riposo: ${fermo} ms)`).toBeLessThan(50);
   } finally {
     await chiudiApp(app);
