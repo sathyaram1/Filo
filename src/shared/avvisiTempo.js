@@ -233,7 +233,7 @@
     // un cursore fermo, lo stesso elemento aspetterebbe per sempre (#2858). Ferma solo un movimento da qui in poi.
     o.lascia(el);
     o.segui(el);
-    const t = durata(ms, { pulsante }) || (etichetta ? Number(ms) || 0 : 0);
+    const t = etichetta ? tempoConferma(ms) : durata(ms, { pulsante, testo: el.textContent, azioni: pulsantiDi(el) });
     const h = t > 0 ? o.avvia(t, fine) : { annulla() {} };
     el.__snATempo = h;
     return {
