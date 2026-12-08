@@ -1170,8 +1170,23 @@ export function righeCorseFerme(cf) {
 }
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
-  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '', t.testo.trim() || '(vuoto)']
+  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
+    ...(t.nonFidato ? ['TACCUINO ARRIVATO VUOTO: il testo non è fidato e non ti arriva. Riscrivilo da capo e dillo nella prima riga del recap.', ''] : []),
+    t.testo.trim() || '(vuoto)', ...righeIndicazioni(t)]
   : [String(t || 'Non letto.')]);
+
+const nomeCanale = (c) => ({ owner: 'dal canale dell\'owner', manutentore: 'dal manutentore', chiave: 'con una chiave' }[c] || 'canale non detto');
+const rigaIndicazione = (x) => `- ${x.id || '?'} (${x.giorno || '?'}, ${nomeCanale(x.canale)}${x.fiducia === 'non_fidato' ? ', non fidata' : ''}): ${unaRiga(x.testo)}`;
+
+/** Le indicazioni accanto al testo (#3016): un elenco loro, con id per toglierle, e il conto di quelle che non vedi. PURA. */
+export function righeIndicazioni(t) {
+  const lista = Array.isArray(t && t.indicazioni) ? t.indicazioni : [];
+  const nascoste = Number(t && t.indicazioniNonFidate) || 0;
+  if (!lista.length && !nascoste) return [];
+  return ['', `## Indicazioni dell'owner (${lista.length}; una superata o esaurita la togli con «indicazione togli <id>»)`, '',
+    ...lista.map(rigaIndicazione),
+    ...(nascoste ? [`${nascoste === 1 ? 'Una indicazione mandata' : `${nascoste} indicazioni mandate`} con una chiave non fidata che non vedi: l'owner le vede in Gestione.`] : [])];
+}
 
 /** Il contesto intero della decisione del mattino e della chat (§ 4, § 9). PURA rispetto ai suoi ingressi. */
 export function testoIntero({ ruolo, stato, taccuino, schede, locali = [], rami = [], fuori = null, giorni = 30, ferme = null, spesa = null }) {
