@@ -98,6 +98,8 @@ function allineaFinestre() {
 
 const riallinea = () => { if (aSchermo.size) setImmediate(allineaFinestre); };
 const GESTI = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'mouseWheel', 'touchStart', 'gestureTapDown']);
+// Il sì vale come gesto per la scheda solo se un input vero è arrivato alla vista poco prima.
+const GESTO_PER_IL_SI_MS = 5000;
 const seguiti = new WeakSet();
 function finestraDi(wc) {
   try { const w = BrowserWindow.fromWebContents(wc); if (w) return w; } catch (_) {}
@@ -308,6 +310,11 @@ class ConfermeSopraPagina {
     this.coda = this.coda.filter((v) => v !== voce);
     // La vista ha già tolto il suo popup: niente «via» da mandarle.
     this.mostrata = null;
+    // Il sì dato qui è il gesto per ciò che la domanda fa partire nella scheda: le domande che da un sito vogliono un
+    // gesto («Apri da un altro paese», gli scaricamenti) non lo trovavano, il clic era caduto su questa vista (#2958).
+    if (d.ok === true && Date.now() - (this.gestoAlle || 0) < GESTO_PER_IL_SI_MS) {
+      try { require('./services/permessiPagine').gestoSulloStrato(voce.wc); } catch (_) {}
+    }
     voce.resolve(d.ok === true);
     this.posa();
   }
@@ -357,6 +364,9 @@ class ConfermeSopraPagina {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
     collegaScorciatoie(wc, this.win);
+    wc.on('input-event', (_e, input) => {
+      if (input && GESTI.has(input.type) && dellUtente(wc, input)) this.gestoAlle = Date.now();
+    });
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'conferma:esito') this._esito(dati);
       else if (canale === 'conferma:tasto') this._tasto(dati);

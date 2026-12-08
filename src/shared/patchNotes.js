@@ -45,6 +45,7 @@
         { testo: 'Quando salvi dal tasto destro un video in streaming, un avviso solo in alto dice che Filo lo prepara, che sta scendendo e che è arrivato, al posto di due messaggi in due angoli.', segnalazione: 2971 },
         { testo: 'L\'Aiuto sa da quando hai davanti la pagina anche se ci torni coi pulsanti «indietro» e «avanti» del sito, o se è una pagina che avevi già aperto prima nella stessa scheda.', segnalazione: 1717 },
         { testo: 'Nella scheda osservata le ore scritte corte come sui social, «Adesso», «1 min», «1 h», non fanno più rispondere Filo quando scorrono, e un messaggio che arriva un attimo dopo che Filo ha guardato la pagina arriva lo stesso.', segnalazione: 2876 },
+        { testo: 'Quando un contenuto è bloccato in Italia e Filo ti propone di aprirlo da un altro paese, il tuo sì apre davvero la pagina da lì.', segnalazione: 2958 },
       ],
     },
     {
