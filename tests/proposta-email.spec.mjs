@@ -345,10 +345,13 @@ test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, :
     await page.waitForTimeout(900);
     // Morbide: senza la cura ognuno dice da sé che è rosso.
     expect.soft(await mostrata(app), `campo ${id}`).toBe(false);
-    await page.waitForTimeout(600);
+    // L'utente scrive credendo di essere altrove: le battute arrivano al campo nascosto (#1819, giro 3).
+    await page.keyboard.type('chi');
+    await page.waitForTimeout(900);
+    expect.soft(await mostrata(app), `campo ${id} dopo le battute`).toBe(false);
     await clicSottoIlCampo(app, page, id);
     await page.waitForTimeout(300);
-    expect.soft(await page.inputValue(`#${id}`), `campo ${id}`).toBe('');
+    expect.soft(await page.inputValue(`#${id}`), `campo ${id}`).toBe('chi');
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await expect.poll(() => mostrata(app)).toBe(false);
   }
