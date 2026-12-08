@@ -52,13 +52,10 @@ test('Preferenze, manifesto e riquadro dell\'impostazione mostrano le stesse fra
   for (const n of ['normale', 'cancella', 'home']) assert.ok(term.desc.includes(F[n]), `manifesto: manca la frase ${n}`);
   assert.ok(globalThis.SN_CAPABILITIES.get('delete-files').doesNot.includes(F.cancella));
 
-  const risk = globalThis.SN_PREFERENCES_DSL
-    ? null : null;
-  void risk;
-  const pref = readFileSync(join(ROOT, 'src', 'shared', 'preferences.js'), 'utf8');
-  assert.match(pref, /F\.normale, F\.cancella/, 'il riquadro dell\'impostazione usa le stesse frasi');
+  const { risk } = globalThis.SN_PREF.buildPreferencePartial('terminale', 'true');
+  for (const n of ['normale', 'cancella']) assert.ok(risk.includes(F[n]), `riquadro dell'impostazione: manca la frase ${n}`);
 
-  for (const testo of [term.desc, globalThis.SN_CAPABILITIES.get('delete-files').doesNot, ...Object.values(F)]) {
+  for (const testo of [term.desc, globalThis.SN_CAPABILITIES.get('delete-files').doesNot, risk, ...Object.values(F)]) {
     assert.doesNotMatch(testo, /\{terminale:/, 'nessun segnaposto rimasto');
     assert.doesNotMatch(testo, /senza (passare dal )?cestino vuole sempre la parola/, 'la parola non è «sempre»: dopo una lettura è un no');
     assert.doesNotMatch(testo, /[.»;][A-ZÀ-Ý]/, 'manca uno spazio dopo la fine di una frase');
