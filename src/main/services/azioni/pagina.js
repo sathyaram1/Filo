@@ -12,7 +12,6 @@ const { winOf, targetWebTab, schedeLeggibili } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
 
 const R = () => globalThis.SN_AGIRE_PAGINA;
-const TIPI = Object.freeze(['ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA', 'SCORRI_PAGINA', 'ASPETTA_NELLA_PAGINA']);
 // Quello che la conferma ha mostrato, per clic: al sì si clicca solo se la pagina dice ancora lo stesso.
 const MOSTRATI_TTL_MS = 30 * 60 * 1000;
 const mostrati = new Map();
