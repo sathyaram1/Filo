@@ -39,12 +39,14 @@
   // `code` è il codice errore Chromium (negativo) o CRASH_CODE; `desc` la
   // descrizione simbolica (es. "ERR_NAME_NOT_RESOLVED") o il motivo del crash.
   // `altroPaese`: la scheda era instradata da un altro paese (cambia il consiglio).
-  function buildUrl(targetUrl, code, desc, { altroPaese } = {}) {
+  // `senzaRete`: il nome non si è trovato perché non arriva Internet, non perché manca il sito (#2988.1).
+  function buildUrl(targetUrl, code, desc, { altroPaese, senzaRete } = {}) {
     const params = new URLSearchParams();
     params.set('url', String(targetUrl || ''));
     params.set('code', String(code == null ? '' : code));
     if (desc) params.set('desc', String(desc));
     if (altroPaese) params.set('via', 'paese');
+    if (senzaRete) params.set('rete', 'no');
     return `${ERROR_PAGE_URL}?${params.toString()}`;
   }
 
