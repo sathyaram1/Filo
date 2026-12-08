@@ -1809,11 +1809,31 @@ export async function main(argvIn, { root = ROOT, env = process.env, chiamaOwner
     console.log(`${q.compito || `#${q.numero}`} sbloccato: lo riprende chi arriva dopo.`);
     return 0;
   }
-  // L'indicazione dell'owner dalla chat: col suo canale se c'è, se no con la chiave (stessa riga datata).
-  if (cmd === 'indicazione' && !cred) {
-    const testo = senzaOpzioni(argv.slice(1)).join(' ').trim();
-    const { chiamaOwner } = await import('./domanda.mjs');
-    try { const r = await chiamaOwner({ op: 'indicazione', testo }, { funzione: 'ownerManutentore' }); console.log(`Nel taccuino (versione ${r.versione}).`); return 0; } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+  // L'indicazione dell'owner: col suo canale quando c'è il suo token, anche con una chiave accanto (#3016).
+  if (cmd === 'indicazione') {
+    const q = richiestaIndicazione(argv.slice(1));
+    const canale = canaleIndicazione({ tokenAdmin: await tokenAdminDi(env), cred });
+    if (!canale) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}, o il token dell'owner (FILO_ADMIN_REFRESH_TOKEN). Non ho chiamato il server.`); return 1; }
+    const riga = (x) => (q.togli ? `Indicazione ${x.id || q.togli} tolta dall'elenco.` : rigaIndicazioneScritta(x));
+    if (canale === 'owner') {
+      try {
+        const r = await (await proprietario())(q.togli ? { op: 'indicazione.togli', id: q.togli } : { op: 'indicazione', testo: q.testo }, { funzione: 'ownerManutentore' });
+        console.log(riga(r));
+        return 0;
+      } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+    }
+    const r = await chiama(cred, q.togli ? 'taccuino.indicazione.togli' : 'taccuino.indicazione', q.togli ? { id: q.togli } : { testo: q.testo });
+    if (r.ok === false) { console.error(rifiuto(r)); return 4; }
+    console.log(riga(r));
+    return 0;
+  }
+  // Il testo che il manutentore fidato non legge si legge solo dal canale dell'owner (#3016).
+  if (cmd === 'taccuino' && arg === 'messo-da-parte') {
+    if (!(await tokenAdminDi(env))) { console.error('RIFIUTATO: il taccuino messo da parte si legge dal canale dell\'owner, col suo token (FILO_ADMIN_REFRESH_TOKEN). Non ho chiamato il server.'); return 1; }
+    try {
+      console.log(righeMessoDaParte(await (await proprietario())({ op: 'taccuino.messoDaParte' }, { funzione: 'ownerManutentore' })).join('\n'));
+      return 0;
+    } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
   }
   if (!cred) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Non ho chiamato il server.`); return 1; }
   const esito = (r, riga) => {
