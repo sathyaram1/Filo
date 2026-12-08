@@ -476,9 +476,11 @@
   // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
   function versoDi(v) {
     const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const tutte = / (?:(?:a|di|fra|tra) )?tutt[eio](?: (?:le|gli|i) altr[eio])?$/;
     const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
-      .replace(/ (?:posto|di tutt[eio]|fra tutt[eio])$/, '');
+      .replace(tutte, '').replace(/ (?:posto|posizione|fila)$/, '');
     if (intero === 'prima') return 'prima';
+    if (s === 'dopo' && tutte.test(intero)) return 'fondo';
     const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
     if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
     return SINONIMI_VERSO[s] || s || undefined;
