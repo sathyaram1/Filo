@@ -520,14 +520,14 @@ function analyze(url, ctx = {}, onUpdate) {
 }
 
 // «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `frame`: il
-// riquadro (WebFrameMain) del modulo, che porta con sé quelli che lo contengono. Oltre 50 destinazioni non si guardano
-// una per una.
-function moduloInChiaro(hints, frame) {
+// riquadro (WebFrameMain) del modulo, che porta con sé quelli che lo contengono; `altri`: documenti da cui eredita senza
+// contenerlo (chi ha scritto una finestrella vuota). Oltre 50 destinazioni non si guardano una per una.
+function moduloInChiaro(hints, frame, altri = []) {
   if (!hints || !hints.insecureForm) return false;
   const testi = (x) => (Array.isArray(x) ? x.filter((h) => typeof h === 'string') : []);
   const verso = testi(hints.insecureFormTo);
   return !cifratura.inviaCifrato({
-    docs: cifratura.documentiDi(frame), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
+    docs: cifratura.documentiDi(frame).concat(testi(altri)), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
   });
 }
 
