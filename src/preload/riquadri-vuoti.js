@@ -54,6 +54,7 @@ function buildRiquadriVuotiSource(corpi) {
     var u = '';
     try { u = '' + R(urlDi, d, []); } catch (e) {}
     if (!u || !senzaPreload(u)) return d;
+    try { console.log('[diag] applica', u, new Error().stack); } catch (e) {}
     for (var i = 0; i < corpi.length; i++) { try { corpi[i](w); } catch (e) {} }
     aggancia(w, d);
     try { sistemate.push(new WeakRef(w)); } catch (e) {}
