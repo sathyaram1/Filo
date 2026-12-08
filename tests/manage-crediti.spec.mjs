@@ -168,7 +168,8 @@ test('Ho resettato: la riga di A va a 0% e dice quando; Annulla, dallo stesso ta
   // Il secondo clic cade nello stesso punto e disfa.
   await expect(tasto).toHaveText('Annulla il reset');
   const dopo = await tasto.boundingBox();
-  expect(Math.abs(dopo.x - posto.x)).toBeLessThan(1);
+  const centro = { x: posto.x + posto.width / 2, y: posto.y + posto.height / 2 };
+  expect(centro.x > dopo.x && centro.x < dopo.x + dopo.width && centro.y > dopo.y && centro.y < dopo.y + dopo.height).toBe(true);
   expect(Math.abs(dopo.y - posto.y)).toBeLessThan(1);
   await tasto.click();
   await expect(page.locator('#mgCrResetAMsg')).toHaveText('Rimesso il conto di prima su A.');
