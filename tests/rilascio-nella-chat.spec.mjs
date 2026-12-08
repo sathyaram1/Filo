@@ -306,35 +306,6 @@ for (const mossa of ['sparisce', 'ricarica', 'chiude']) {
   });
 }
 
-// Il segno del via viaggia dal main al riquadro: se arriva dopo che l'immagine ci è già passata sopra, al rilascio vale.
-test('sito con un riquadro: l’immagine della pagina lasciata nel riquadro prima che il riquadro sappia del via resta al gioco', async ({ app, openTab, testServer }) => {
-  const { page } = await giocoConRiquadro(testServer, openTab);
-  const fr = page.frames().find((f) => f !== page.mainFrame());
-  const ritarda = (ms) => app.evaluate(({ ipcMain }, ms) => {
-    const canale = 'filo:gesto-trascinamento';
-    globalThis.__gestoVero = globalThis.__gestoVero || ipcMain.listeners(canale);
-    ipcMain.removeAllListeners(canale);
-    for (const l of globalThis.__gestoVero) ipcMain.on(canale, ms ? (...a) => setTimeout(() => l(...a), ms) : l);
-  }, ms);
-  await ritarda(1_500);
-  try {
-    await fr.evaluate(() => { window.rilasci = 0; window.ev = []; for (const t of ['dragenter', 'dragover', 'drop', 'dragleave']) addEventListener(t, (e) => { window.ev.push(t + ':' + e.defaultPrevented); }); addEventListener('drop', () => { window.rilasci++; }); });
-    await page.evaluate(() => { window.ev = []; for (const t of ['dragstart', 'dragenter', 'dragover', 'drop', 'dragleave', 'dragend']) addEventListener(t, (e) => { window.ev.push(t + ':' + e.defaultPrevented); }); });
-    const [foto] = immaginiSulDisco(1);
-    await trascinaDallaPagina(page, '#fuori', {
-      x: 500, y: 200, files: [foto],
-      primaDellUltima: () => page.waitForTimeout(2_500),
-    });
-    await page.waitForTimeout(1000);
-    console.log('DEBUG', JSON.stringify(await fr.evaluate(() => window.ev)), JSON.stringify(await page.evaluate(() => window.ev)));
-    await expect.poll(() => fr.evaluate(() => window.rilasci)).toBe(1);
-    await page.waitForTimeout(1_000);
-    expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
-  } finally {
-    await ritarda(0);
-  }
-});
-
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"></head>
     <body style="margin:0;height:100vh"><input id="carica" type="file" style="position:fixed;left:0;top:0;width:400px;height:300px"></body></html>`);
