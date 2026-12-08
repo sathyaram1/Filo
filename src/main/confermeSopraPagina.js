@@ -308,6 +308,11 @@ class ConfermeSopraPagina {
     this.coda = this.coda.filter((v) => v !== voce);
     // La vista ha già tolto il suo popup: niente «via» da mandarle.
     this.mostrata = null;
+    // Il sì dato qui è il gesto per ciò che la domanda fa partire nella scheda: le domande che da un sito vogliono un
+    // gesto («Apri da un altro paese», gli scaricamenti) non lo trovavano, il clic era caduto su questa vista (#2958).
+    if (d.ok === true && Date.now() - (this.gestoAlle || 0) < GESTO_PER_IL_SI_MS) {
+      try { require('./services/permessiPagine').gestoSulloStrato(voce.wc); } catch (_) {}
+    }
     voce.resolve(d.ok === true);
     this.posa();
   }
