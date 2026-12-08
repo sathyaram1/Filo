@@ -15,9 +15,9 @@
 
 'use strict';
 
-const { BRANDS, nominaMarchio, legitBrandOf } = require('./brands');
-const { skeleton, skeletonCoppie } = require('./confusables');
-const { piuVisitato } = require('./piuVisitati');
+const { BRANDS, nominaMarchio, legitBrandOf, restoDaTruffa, refusoDiMarchio } = require('./brands');
+const { skeleton, skeletonCoppie, coppie } = require('./confusables');
+const { esente } = require('./piuVisitati');
 
 // Damerau-Levenshtein: la trasposizione di due adiacenti conta 1, così «amzaon» dista 1 da
 // «amazon».
