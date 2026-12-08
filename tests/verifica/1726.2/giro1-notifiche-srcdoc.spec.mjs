@@ -58,7 +58,7 @@ test('con l\'annuncio accanto, Consenti dal riquadro srcdoc della pagina: il sit
   await expect.poll(() => esiti(p), { timeout: 10_000 }).toEqual(['mio:granted/granted']);
 });
 
-test('con l\'annuncio accanto, Non consentire dal riquadro srcdoc della pagina: il sito riceve il no, come in Chrome', async ({ shell, openTab, testServer }) => {
+test('r1 con l\'annuncio accanto, Non consentire dal riquadro srcdoc della pagina: il sito riceve il no, come in Chrome', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const p = await apri(openTab, testServer);
