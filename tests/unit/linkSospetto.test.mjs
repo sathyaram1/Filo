@@ -169,6 +169,19 @@ test('un titolo che si chiama come un’azione non è un pulsante', () => {
   }
 });
 
+// #1816 — cancellare, confermare, reimpostare vogliono un codice su cui agire, nel percorso o in un parametro; la vista o la
+// provenienza che un link condiviso si porta dietro non lo sono.
+test('un’azione nel percorso avvisa col codice su cui agisce, non coi parametri di un link condiviso', () => {
+  for (const u of ['https://www.npmjs.com/package/reset?activeTab=readme', 'https://learn.microsoft.com/en-us/graph/api/delete?view=graph-rest-1.0',
+    'https://www.ikea.com/it/it/customer-service/cancel?ref=footer', 'https://example.org/blog/verify?utm_source=newsletter']) {
+    assert.ok(!LS.analizza(u).includes('side_effect'), `avviso a sproposito su ${u}`);
+  }
+  for (const u of ['https://shop.example.it/ordini/cancel/48213', 'https://shop.example.it/ordini/48213/cancel',
+    'https://example.it/email/confirm/a8f3k29dk3l2', 'https://example.it/account/delete?id=4821']) {
+    assert.ok(LS.analizza(u).includes('side_effect'), `nessun avviso su ${u}`);
+  }
+});
+
 test('le imitazioni vere continuano a farsi riconoscere', () => {
   // Il contrappeso del test qui sopra: stringere la tolleranza non deve
   // spegnere il controllo. Comprese le scritture con una lettera che ne vale
