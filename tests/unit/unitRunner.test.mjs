@@ -691,14 +691,23 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     writeFileSync(join(dir, 'c-ferma-a-meta.test.mjs'), "import { test } from 'node:test';\ntest('finita', () => {});\n"
       + "test('ferma a metà', async () => { setInterval(() => {}, 1000); await new Promise(() => {}); });\n");
     writeFileSync(join(dir, 'd-sano.test.mjs'), "import { test } from 'node:test';\ntest('sano', () => {});\n");
+    // Ancora al lavoro dopo una prova finita, per più del margine (#2997.1): una chiusura del file dopo ogni prova, e una
+    // prova che un timer registra dopo la pausa.
+    writeFileSync(join(dir, 'f-chiusura-lunga.test.mjs'), "import { test, afterEach } from 'node:test';\n"
+      + `afterEach(() => new Promise((ok) => setTimeout(ok, ${2 * margine})));\n`
+      + "test('prima della chiusura lunga', () => {});\ntest('dopo la chiusura lunga', () => {});\n");
+    writeFileSync(join(dir, 'g-prova-dal-timer.test.mjs'), "import { test } from 'node:test';\n"
+      + `test('subito', () => {});\nsetTimeout(() => test('registrata dal timer', () => {}), ${2 * margine});\n`);
     const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine) };
     delete env.NODE_TEST_CONTEXT;
-    const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=4'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
+    const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=7'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
     const uscita = `${r.stdout}\n${r.stderr}`;
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
-    for (const p of ['lascia un figlio vivo', 'seconda prova', "lunga dopo l'await", 'finita', 'sano', "figlio dopo l'await"]) assert.match(r.stdout, new RegExp(`^ok \\d+ - ${p}$`, 'm'), uscita);
+    for (const p of ['lascia un figlio vivo', 'seconda prova', "lunga dopo l'await", 'finita', 'sano', "figlio dopo l'await",
+      'prima della chiusura lunga', 'dopo la chiusura lunga', 'subito', 'registrata dal timer']) assert.match(r.stdout, new RegExp(`^ok \\d+ - ${p}$`, 'm'), uscita);
+    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
     assert.match(r.stdout, /ROSSO: .*e-await-poi-figlio\.test\.mjs ha dato l'esito di tutte le sue prove/, uscita);
-    assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito/, uscita);
+    assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito: lo tenevano acceso questi processi figli rimasti vivi: \d+ \S+ -e setInterval/, uscita);
     assert.match(r.stdout, /^not ok \d+ - .*a-figlio-vivo\.test\.mjs$/m, 'node lo dà rosso, col suo nome');
     assert.match(r.stdout, /ROSSO: .*c-ferma-a-meta\.test\.mjs non è andato avanti per 20 secondi ed è stato chiuso/, uscita);
     assert.doesNotMatch(r.stdout, /c-ferma-a-meta\.test\.mjs ha dato l'esito/, 'una prova ancora in corso non è un file finito');
