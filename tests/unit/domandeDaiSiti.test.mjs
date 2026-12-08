@@ -326,7 +326,7 @@ test('il segno ripetuto dopo un clic solo cade sullo stesso gesto: una domanda �
 
 // #1822.3 — il documento arrivato che non ha ancora disegnato non riceve input: il clic dato lì è per la pagina di prima,
 // e conta per la nuova solo quando lei dice di averlo ricevuto.
-test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza, dopo i 4 s in cui Chromium tiene quella di prima', (t) => {
+test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza, dopo i 4 s in cui Chromium tiene quella di prima', async (t) => {
   const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
   let ora = 9_000_000;
   t.mock.method(Date, 'now', () => ora);
