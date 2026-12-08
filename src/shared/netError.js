@@ -127,6 +127,14 @@
     hint: 'Qualcosa è andato storto mentre la pagina era aperta. Ricaricala per continuare.',
   };
 
+  // Il computer vede la sua rete ma Internet non arriva (#2988.1): a riaprire la pagina ci pensa il main, perché
+  // l'evento `online` qui non arriva mai.
+  const SENZA_INTERNET = {
+    title: 'Non c’è connessione a Internet',
+    hint: 'Il computer è collegato alla rete, ma Internet non arriva: controlla il router o la linea. La pagina si ricaricherà da sola appena torna.',
+    offline: true,
+  };
+
   const DEFAULT_INFO = {
     title: 'Impossibile caricare la pagina',
     hint: 'Il caricamento non è riuscito. Controlla la connessione e riprova.',
