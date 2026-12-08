@@ -110,7 +110,8 @@ test('il registro prende il costo del clic da `_bersaglio` scritto dal main; sen
   assert.equal(L.costoFor({ type: 'CLICCA', elemento: 3 }), 0);
   assert.equal(L.costoFor({ type: 'CLICCA', elemento: 3, _bersaglio: { genere: 'acquisto', costo: 3 } }), 3);
   assert.equal(L.costoFor({ type: 'CLICCA', elemento: 3, _bersaglio: { genere: 'invio', costo: 2 } }), 2);
-  for (const t of ['ELEMENTI_PAGINA', 'SCRIVI_NELLA_PAGINA', 'SCORRI_PAGINA', 'ASPETTA_NELLA_PAGINA']) assert.equal(L.costoFor({ type: t }), 0, t);
+  for (const t of ['ELEMENTI_PAGINA', 'SCRIVI_NELLA_PAGINA']) assert.equal(L.costoFor({ type: t }), 0, t);
+  assert.equal(L.costoFor({ type: 'ELEMENTI_PAGINA', verso: 'giu', cerca: 'Episodio' }), 0, 'scorrere e aspettare sono letture');
   const parti = L.describeParts({ type: 'CLICCA', _bersaglio: { genere: 'acquisto', costo: 3, etichetta: 'Paga ora', sito: 'negozio.example' },
     _scontrino: { importo: 12.99, valuta: 'EUR', sito: 'negozio.example', venditoreUsato: false, articolo: 'Cuffie' } });
   const elenco = parti.find((p) => p && p.elenco);
