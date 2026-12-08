@@ -2730,6 +2730,15 @@
       risk: 'Cambia i siti da cui un programma scaricato non chiede conferma: da un sito in elenco un programma scende '
         + 'e si apre senza domande.',
     }),
+    // #575 — li annota Filo dopo un acquisto confermato; l'utente li vede e li toglie da qui.
+    elenco({
+      keys: ['venditori_usati', 'venditori già usati', 'siti dove ho comprato', 'negozi dove ho comprato', 'venditori usati'],
+      percorso: 'acquistiPagina.venditori',
+      allentaSe: 'aggiungi',
+      nome: 'Siti dove hai già comprato con Filo',
+      aiuto: 'siti dove hai già comprato con Filo: lo scontrino di un acquisto dice se il venditore è fra questi',
+      risk: 'Cambia i siti che lo scontrino di un acquisto segna come venditore già usato.',
+    }),
     elenco({
       keys: ['siti_fidati_cookie', 'siti fidati cookie', 'siti fidati per i cookie', 'tieni l\'accesso', 'tieni l\'accesso su',
         'tieni l\'accesso qui', 'non tenere l\'accesso', 'siti dove l\'accesso resta', 'resta connesso', 'resta connessa',
