@@ -119,6 +119,13 @@ async function eseguiAzioneFilo(action, {
   const preparata = await TabellaAzioni.prepara(TABELLA, 'prepara', type, action, opzioni);
   if (preparata) return preparata;
 
+  // #575 — quanto costa un clic in una pagina (acquisto, invio, accesso) e se un campo è di credenziali lo leggono le
+  // regole fisse sulla pagina, qui prima del cancello: `_bersaglio` e `_scontrino` li scrive solo questo punto.
+  if (type === 'CLICCA' || type === 'SCRIVI_NELLA_PAGINA') {
+    const fermo = await require('./azioni/pagina').prepara(type, action, { sender, schedeViste, confirmed });
+    if (fermo) return fermo;
+  }
+
   // ── chi decide se parte (#530) ─────────────────────────────────────────────
   // Il registro dà costo, campo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM; la risposta
   // la dà SN_AUTONOMIA col livello scelto dall'utente e lo stato del compito. Fuori registro o senza costo:
