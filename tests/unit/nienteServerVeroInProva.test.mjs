@@ -43,10 +43,11 @@ function codaDiSpinte(tipo) {
 
 /** Le quattro strade che parlano col server, ognuna senza la sua fetch: → l'esito, e il motivo se si è fermata. */
 const STRADE = {
-  canale: async (deps) => {
+  // L'indirizzo del canale si legge all'avvio: quello finto lo provano i casi coi processi figli.
+  canale: async () => {
     const { call } = await import('../../scripts/routine-channel.mjs');
     const r = await call('routineDeliver', { ticket: BIGLIETTO, intent: 'verdict' }, { sleep: async () => {}, attempts: 1 });
-    return { arrivata: r.status === 200, motivo: r.body.detail, deps };
+    return { arrivata: r.status === 200, motivo: r.body.detail };
   },
   spinteRoutine: async (deps) => {
     const { S, dir } = await codaDiSpinte('routine');
