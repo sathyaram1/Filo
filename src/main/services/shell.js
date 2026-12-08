@@ -476,24 +476,38 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     catch (err) {
       session.current = null;
       next.cb.onError && next.cb.onError({ message: err.message || String(err) });
+      return;
     }
+    try { next.cb.onStart && next.cb.onStart(); } catch (_) {}
   }
 
+  // Ritorna la voce del comando: è la chiave con cui `write` e `togli` sanno a quale comando parlano.
   function exec(command, cb = {}) {
     if (session.dead) {
       cb.onError && cb.onError({ message: session._spawnError || 'shell non disponibile' });
-      return;
+      return null;
     }
-    session.queue.push({ command: String(command == null ? '' : command), cb });
+    const voce = { command: String(command == null ? '' : command), cb };
+    session.queue.push(voce);
     pump();
+    return voce;
   }
 
-  // Il testo va al comando in corso, mai alla shell: senza comando, col comando già finito, o su una shell che non
-  // scarta le righe non lette (PowerShell, cmd), lo leggerebbe lei come comando suo, fuori dai livelli (#892.3).
-  function write(text) {
+  // Il testo va solo al comando a cui è destinato, e solo mentre gira: senza comando, col comando già finito, o su una
+  // shell che non scarta le righe non lette (PowerShell, cmd), lo leggerebbe lei come comando suo, fuori dai livelli
+  // (#892.3); a un altro comando arriverebbe testo scritto sotto un comando ancora in coda (#892.6).
+  function write(text, voce) {
     const cur = session.current;
-    if (session.dead || !cfg.drena || !cur || cur.drenando) return false;
+    if (session.dead || !cfg.drena || !cur || cur !== voce || cur.drenando) return false;
     try { proc.stdin.write(String(text == null ? '' : text)); return true; } catch (_) { return false; }
+  }
+
+  // Un comando ancora in coda si toglie senza fermare quello che gira (#892.6). Vero se era in coda.
+  function togli(voce) {
+    const i = session.queue.indexOf(voce);
+    if (i === -1) return false;
+    session.queue.splice(i, 1);
+    return true;
   }
 
   function chiudi() {
