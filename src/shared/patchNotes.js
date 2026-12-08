@@ -40,6 +40,7 @@
         { testo: 'Anche le lettere del doppio Ctrl, premute nella finestrella con cui ti colleghi a un sito, non salvano né chiudono la pagina che aspetta dietro e non mettono a schermo intero la finestra dietro. Cerca, Aiuto e Riapri scheda chiusa agiscono sulla finestra da cui è nata la finestrella, che torna davanti.', segnalazione: 2866 },
         { testo: 'Una registrazione dello schermo fermata appena partita tiene anche schermo e telecamera, e il riquadro finale offre solo quello che c\'è davvero. Se il disco quasi pieno la ferma, c\'è ancora posto per salvare tutto. Su Linux con Wayland lo schermo da registrare si sceglie nel selettore del sistema. Chiesto a Filo, il doppio Ctrl sa che R registra lo schermo.', segnalazione: 2373 },
         { testo: '«Menu di …» compare anche sui siti che seguono tutti i gesti con un ascolto solo e passano il tasto destro a una parte loro. Se lo scegli sul testo di una mail dove il sito non ha menu, resta sulle righe dell\'elenco anche quando righe e mail sono fatte allo stesso modo. Nei campi chiusi dentro un componente del sito, Incolla mette anche le immagini. Quando escludi un sito, il menu di Filo si spegne subito anche nella scheda già aperta.', segnalazione: [975, 471, 589] },
+        { testo: 'Quattro vecchie Novità e il foglietto «Se Filo non si apre» per Linux non ti danno più del maschile.', segnalazione: 2817 },
       ],
     },
     {
@@ -496,7 +497,7 @@
         { testo: 'Trascrivi lascia a schermo la porzione scelta con sopra il suo testo, selezionabile come in un PDF: prendi solo la parola o la riga che ti serve e la copi con Ctrl+C (Cmd+C su Mac), o tutto con «Copia tutto». Funziona anche su un\'immagine, dal tasto destro, e chiedendolo a Filo.', segnalazione: 2374 },
       ],
       fixes: [
-        { testo: 'Ctrl+W (Cmd+W su Mac) chiude sempre la scheda che stai guardando, anche se ci sei appena tornato.', segnalazione: 871 },
+        { testo: 'Ctrl+W (Cmd+W su Mac) chiude sempre la scheda che stai guardando, anche appena ci torni.', segnalazione: 871 },
         { testo: 'Nell\'editor, «# », «- », «1. » o «> » scritti in una riga vuota trasformano quella riga, non il paragrafo sotto, senza lasciare una riga vuota in più; l\'elenco resta un elenco quando salvi, e Annulla ti riporta i caratteri che avevi scritto.', segnalazione: 2279 },
         { testo: 'Il testo che incolli o detti con Filo nella casella di un sito, e quello che ti rimette dopo una ricarica, il sito lo conta come scritto da te: su Reddit il commento non risulta più vuoto quando lo invii.', segnalazione: 2052 },
         { testo: 'Il clic su una scheda e sulla sua X funziona anche se la mano si muove un poco mentre premi, subito dopo aver trascinato quella scheda fuori dalla fila e quando c\'è un menu del tasto destro aperto lì accanto: il menu si chiude e il clic arriva.', segnalazione: 2382 },
@@ -816,7 +817,7 @@
       ],
       fixes: [
         'Anche l\'Aiuto su un sito ora sta sopra la pagina: le domande che gli scrivi, le sue risposte e il testo che propone per un campo, finché non lo accetti, il sito non li legge più, nemmeno se li selezioni o li copi.',
-        'Quando rifai o riprendi l\'intervista di benvenuto, Filo non ti tratta più come appena arrivato e resta su quello che vi dite, senza tirare in ballo cose delle conversazioni passate.',
+        'Quando rifai o riprendi l\'intervista di benvenuto, Filo non ti tratta più come una persona appena arrivata e resta su quello che vi dite, senza tirare in ballo cose delle conversazioni passate.',
         'Quando riapri Filo, i feed, le ricerche finite e le pagine che non tocchi da ore o da giorni vanno nel filo della home. Prima restavano quasi sempre aperte. Le schede che apri o riprendi appena riaperto restano dove sono. La barra si riordina per colore anche quando non si chiude niente, e un avviso dice com\'è andata: quante schede ha chiuso, che servivano tutte o che non è riuscito a valutarle. Se ne ha chiuse, «Riapri» le riporta indietro.',
       ],
     },
@@ -910,7 +911,7 @@
         { testo: 'Quando un errore chiede di scegliere un altro modello, manda in Opzioni → Modelli per azione e ha il tasto per andarci. Prima nominava una pagina che solo chi gestisce Filo ha. Un\'immagine copiata la cui descrizione non può arrivare, per esempio coi crediti finiti, nella cronologia degli appunti non resta più su «Descrizione…».', segnalazione: 1344 },
         { testo: 'Quando Filo scarica da solo un\'immagine di un altro sito, per descriverla, copiarla, salvarla o leggerla nell\'Aiuto, a quel sito manda solo i cookie che manderebbe la pagina. Prima mandava anche quelli del tuo accesso, che il sito tiene per quando lo apri tu. Vale anche per l\'icona delle schede.', segnalazione: 1272 },
         { testo: 'Se di una pagina molto lunga che hai aperto Filo riesce a leggere solo l\'inizio, non ti risponde più che quello che cerchi non c\'è: ti dice che il resto non l\'ha letto. Se la scheda non risponde in tempo, ti avverte che ha letto una copia scaricata a parte, che può essere diversa da quella che vedi.', segnalazione: 1307 },
-        { testo: 'Nella home una pagina che finisce di caricarsi mentre sei lì entra subito nel suo gruppo di pagine, col titolo che si dà. Prima compariva solo dopo essere passato a un\'altra scheda e tornato, e se intanto toglievi una pagina dal gruppo il conto restava sbagliato.', segnalazione: 1307 },
+        { testo: 'Nella home una pagina che finisce di caricarsi mentre sei lì entra subito nel suo gruppo di pagine, col titolo che si dà. Prima compariva solo se passavi a un\'altra scheda e tornavi, e se intanto toglievi una pagina dal gruppo il conto restava sbagliato.', segnalazione: 1307 },
       ],
     },
     {
@@ -1208,7 +1209,7 @@
     {
       version: '0.2.237', date: '2026-10-07',
       features: [
-        { testo: 'Su ogni pagina, spingendo il mouse contro il bordo sinistro, si apre una barra con indietro, avanti, ricarica, home, incognito, schermo intero e chiudi scheda, e in fondo l\'ora, la cronologia, le app, il profilo e le impostazioni. La apri anche dalla linguetta a sinistra delle schede o con Ctrl+Shift+B (Cmd+Shift+B su Mac). Le icone del tasto destro si trascinano nella barra e ritorno, o lo chiedi a Filo a parole, e restano dove le metti. Col tasto destro su Indietro e Avanti vedi le pagine della scheda e ci torni con un clic, anche dopo essere passato dalla home. In Preferenze → Impostazioni avanzate, col tasto destro sulla striscia o chiedendolo a Filo nascondi la striscia, spegni l\'apertura dal bordo o cambi quanto aspetta e quanto resta aperta.', segnalazione: 871 },
+        { testo: 'Su ogni pagina, spingendo il mouse contro il bordo sinistro, si apre una barra con indietro, avanti, ricarica, home, incognito, schermo intero e chiudi scheda, e in fondo l\'ora, la cronologia, le app, il profilo e le impostazioni. La apri anche dalla linguetta a sinistra delle schede o con Ctrl+Shift+B (Cmd+Shift+B su Mac). Le icone del tasto destro si trascinano nella barra e ritorno, o lo chiedi a Filo a parole, e restano dove le metti. Col tasto destro su Indietro e Avanti vedi le pagine della scheda e ci torni con un clic, anche dopo un passaggio dalla home. In Preferenze → Impostazioni avanzate, col tasto destro sulla striscia o chiedendolo a Filo nascondi la striscia, spegni l\'apertura dal bordo o cambi quanto aspetta e quanto resta aperta.', segnalazione: 871 },
         { testo: 'Adesso scegli tu quanto Filo fa da solo. In Preferenze, sotto «Autonomia di Filo», ci sono Conservativo, Normale e Automatico, e il livello scelto si vede sempre nella nuova scheda, accanto a dove scrivi. A Normale Filo fa da solo le cose che si rimediano, come ricordarsi una regola o mandare la segnalazione che gli hai chiesto. Quando ha appena letto cose scritte da altri, come una pagina web, una ricerca o un documento, ti chiede di più, e il riquadro dice cosa ha letto.', segnalazione: 530 },
       ],
       fixes: [

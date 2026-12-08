@@ -24,20 +24,24 @@ const W = globalThis.SN_WALLET;
 // La regola sola per ogni testo fisso rivolto all'utente (#1593, #2817): il saluto («il benvenuto» è il nome, non lui),
 // un aggettivo che apre la frase, il tu con un participio o un aggettivo («sei entrato», «eri arrivato», «sei libero»),
 // «essere/restare» dopo un verbo al tu («non vuoi essere profilato»: con un altro soggetto, «può essere salvato», è
-// passivo e non parla dell'utente), i participi dell'accesso dopo «restare/essere» senza un soggetto davanti («il
-// sito resta connesso» non è l'utente) e dopo un «resta» che apre la frase, «da loggato».
+// passivo e non parla dell'utente), «essere» senza soggetto dopo «dopo/prima di/senza/per» («dopo essere passato»;
+// le frasi dove il soggetto è un'altra cosa stanno in ALTRO_SOGGETTO), i participi dell'accesso dopo «restare/essere»
+// senza un soggetto davanti («il sito resta connesso» non è l'utente) e dopo un «resta» che apre la frase, «come appena
+// arrivato», «da loggato».
 const AGG = 'pront|sicur|stanc|liber|sol|brav|pien|conness|accolt|entrat|arrivat';
 const ACCESSO = String.raw`(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`;
 const NON_AGG = String.raw`(?!(?:sott|sopr|dentr|tant|quant|molt|tutt|soltant|spess|ancor|quest|quell|cert|cos)[oa]\b)`;
 const PARTICIPIO = String.raw`${NON_AGG}(?:[a-zàèéìòù]+(?:at|it|ut|tt|ss|st|rs|rt|nt|s)|${AGG})[oa]\b`;
-const INTANTO = String.raw`(?:(?:già|non|ancora|più|sempre|davvero|stat[oa])\s+)?`;
+const INTANTO = String.raw`(?:(?:già|non|ancora|appena|più|sempre|davvero|stat[oa])\s+)?`;
 const GENERATE = new RegExp([
   String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b(?![:_/-]\w)`,
   String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa](?=\s*[?!,]|\s+(?:a|ad|per|di)\b)`,
   String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Ss]aresti|[Rr]esti|[Rr]imani|[Rr]estavi)\s+${INTANTO}${PARTICIPIO}`,
   String.raw`\b(?:[Vv]uoi|[Pp]uoi|[Dd]evi|[Pp]otresti|[Dd]ovresti|[Vv]orresti|[Pp]referisci|[Rr]ischi|[Ee]viti|[Ss]metti|[Ss]peri|[Tt]emi|[Aa]ccetti|[Ss]cegli)\s+(?:di\s+)?(?:non\s+)?(?:più\s+)?(?:essere|esser|restare|rimanere|stare|sentirti)\s+${INTANTO}${PARTICIPIO}`,
+  String.raw`\b(?:[Dd]opo|[Pp]rima\s+di|[Ss]enza|[Pp]er)\s+(?:non\s+)?(?:essere|esser|esserti|esserci|restare|rimanere)\s+${INTANTO}${PARTICIPIO}`,
   String.raw`(?<!\b(?:Google|sito|siti|servizio|account|che)\s)\b(?:[Rr]estare|[Ee]ssere)\s+${ACCESSO}`,
   String.raw`(?:^|[.!?:;«(]\s*)(?:[Nn]on\s+)?[Rr]esta\s+${ACCESSO}`,
+  String.raw`\bcome\s+appena\s+${ACCESSO}`,
   String.raw`\bda\s+(?:loggat|sloggat)[oa]\b`,
 ].join('|'));
 
@@ -97,11 +101,20 @@ const A_FILO = {
   'src/pages/dashboard/dashboard.js': ['da dove ti eri fermato'],
   'src/shared/constants.js': ['anche se non sei sicuro', 'o non ne sei sicuro', 'solo se sei sicuro'],
 };
+// Frasi passive dove chi «è» qualcosa non è l'utente, valide in ogni testo. Ognuna deve esistere ancora.
+const ALTRO_SOGGETTO = [
+  'troppo lungo per essere salvato', 'serve per non essere più segnata', 'Sta per essere pubblicato',
+  'interruttore per restare solo su quelli', 'prima di essere corretto, e', 'scritta per essere letta da chiunque',
+  'per essere fermato più avanti', 'il problema passa sotto gli occhi senza essere visto',
+  'solo dopo essere stato risolto',
+];
+const senzaAltroSoggetto = (t) => ALTRO_SOGGETTO.reduce((x, frase) => x.split(frase).join(' '), t);
 // Le parole con cui l'utente chiede una cosa a Filo, riconosciute in ogni genere: sono sue, come fra «».
 const PAROLE_DELL_UTENTE = /^(?:non )?resta(?:re)? conness[oa](?: su| qui)?$/;
 
 // Ogni testo fisso dei sorgenti: le stringhe dei .js (una somma di pezzi letta intera, perché una frase spezzata su due
-// righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti.
+// righe resta una frase), il testo e gli attributi degli .html, le righe dei documenti, i paragrafi delle guide che
+// accompagnano l'installazione (build/*.txt, una frase va a capo a metà).
 function testiDeiSorgenti() {
   const file = [];
   const giu = (d) => {
@@ -112,6 +125,7 @@ function testiDeiSorgenti() {
   };
   giu(join(ROOT, 'src'));
   giu(join(ROOT, 'transparency'));
+  giu(join(ROOT, 'build'));
   const out = [];
   const daJs = (rel, sorgente, riga0 = 0) => {
     const sf = ts.createSourceFile(rel, sorgente, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
@@ -146,6 +160,12 @@ function testiDeiSorgenti() {
       for (const m of corpo.matchAll(/\s[\w-]+="([^"]*)"/g)) out.push([rel, rel, m[1]]);
     } else if (p.endsWith('.md')) {
       s.split('\n').forEach((t, i) => out.push([`${rel}:${i + 1}`, rel, t]));
+    } else if (p.endsWith('.txt')) {
+      let riga = 1;
+      for (const par of s.split(/\n[ \t]*\n/)) {
+        out.push([`${rel}:${riga + (par.match(/^\s*\n/) || [''])[0].split('\n').length - 1}`, rel, par.replace(/\s+/g, ' ').trim()]);
+        riga += par.split('\n').length + 1;
+      }
     } else if (p.endsWith('.json')) {
       const tutte = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(tutte) : []);
       for (const t of tutte(JSON.parse(s))) out.push([rel, rel, t]);
@@ -161,7 +181,7 @@ test('nessun testo fisso di Filo dà un genere all\'utente (#2817)', () => {
     require(join(ROOT, 'src', 'shared', f));
   }
   const testi = [];
-  const metti = (dove, t) => { if (typeof t === 'string') testi.push([dove, senzaCitate(t)]); };
+  const metti = (dove, t) => { if (typeof t === 'string') testi.push([dove, senzaAltroSoggetto(senzaCitate(t))]); };
   for (const [k, t] of Object.entries(globalThis.SN_I18N.STRINGS)) metti(`i18n ${k}`, t);
   for (const [k, x] of Object.entries(globalThis.SN_CAMBI.VOCI)) metti(`cambi ${k}`, x && x.nome);
   for (const s of globalThis.SN_PREF.PREF_SETTERS) { metti(`preferenza ${s.keys[0]}`, s.aiuto); metti(`preferenza ${s.keys[0]}`, s.risk); }
@@ -196,17 +216,23 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
   for (const [rel, frasi] of Object.entries(A_FILO)) {
     for (const f of frasi) assert.ok(letti(rel, f), `${rel}: «${f}» non c'è più, toglila da A_FILO`);
   }
+  for (const f of ALTRO_SOGGETTO) assert.ok(DAI_SORGENTI.some(([, , t]) => t.includes(f)), `«${f}» non c'è più, toglila da ALTRO_SOGGETTO`);
+  assert.ok(letti('build/Se-Filo-non-si-apre-Linux.txt', 'tieni quel file in una cartella tua (la home, o una cartella Applicazioni'),
+    'la guida per Linux, letta per paragrafi');
+  assert.ok(letti('build/Se Filo non si apre.txt', 'Apri comunque'), 'la guida per Mac');
   for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
     'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
     'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?', 'dice ai siti che non vuoi essere profilato',
     'Leggo come sei impostato…', 'se te ne sei già occupato', 'così non resti bloccato', 'quando sei raggruppato per tag',
-    'puoi sentirti sicura', 'sei stata brava', 'eri rimasto lì', 'Resta connesso qui']) {
+    'puoi sentirti sicura', 'sei stata brava', 'eri rimasto lì', 'Resta connesso qui', 'anche se ci sei appena tornato',
+    'non ti tratta più come appena arrivato', 'solo dopo essere passato a un\'altra scheda', 'navighi senza essere tracciato',
+    'per non essere profilato', 'prima di essere entrata', 'dopo esserti collegato', 'una cartella che ti sei fatto']) {
     assert.match(t, GENERATE, t);
   }
   for (const t of ['il file può essere salvato', 'deve essere spento', 'sei mesi fa', 'sei sotto il limite', 'sei in pausa',
     'il sito resta connesso', 'Google nelle schede resta collegato', 'l\'elenco mostra il sito che resta connesso',
     '[resta connesso] «no» non salvati', 'ti do il benvenuto', 'benvenuto:testo-di-altri', 'Pronto: aspetta il PC',
-    'Arrivata dopo troppi salti']) {
+    'Arrivata dopo troppi salti', 'come appena detto', 'dopo essere usciti tutti e due', 'per essere sicuri che']) {
     assert.doesNotMatch(t, GENERATE, t);
   }
 });
