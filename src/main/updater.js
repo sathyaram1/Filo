@@ -334,6 +334,11 @@ function rifiuta(info) {
 function seguiImpostazioni(settings) {
   const automatici = automaticiDa(settings);
   const modo = R.modoScelto(settings);
+  const ore = R.oreScelte(settings);
+  if (ore !== stato.ogniOre) {
+    stato.ogniOre = ore;
+    if (updater && giro) programmaGiro();
+  }
   if (automatici === stato.automatici && modo === stato.modo) return;
   const cambiaAutomatici = automatici !== stato.automatici;
   stato.automatici = automatici;
