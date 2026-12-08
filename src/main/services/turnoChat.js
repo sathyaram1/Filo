@@ -1222,7 +1222,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
       if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
       tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
-      if (Calc) numeriScritti = Calc.numeriScrittiIn([...conversazioneScheda, ...threadMessages]);
+      if (Calc) {
+        const esempi = [SN_CONST.NUMERI_NEL_MARKER];
+        numeriScritti = [...Calc.numeriScrittiIn(paroleUtente, esempi), ...Calc.numeriLettiIn([...conversazioneScheda, ...threadMessages], esempi)];
+      }
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
       const giro = () => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
