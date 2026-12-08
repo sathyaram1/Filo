@@ -851,6 +851,8 @@
     SALVA_PER_DOPO: 'non ho salvato il link',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
+    // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
+    SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
   });
 
   // Le uscite che non sono azioni del registro: il testo che l'assistente di pagina scrive in un campo, lo
