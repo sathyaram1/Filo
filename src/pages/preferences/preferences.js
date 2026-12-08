@@ -1047,6 +1047,7 @@
       case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
+      case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
       case 'terminal.shell': return (s.terminal && s.terminal.shell) || '';
       case 'tts.voice': return tts.voice || '';
       case 'tts.rate': return Number(tts.rate) || 1;
