@@ -43,11 +43,17 @@ function skeleton(s) {
   return out;
 }
 
-// Lo scheletro con le coppie che a occhio fanno una lettera sola (arnazon, tvvitter). Solo per l'uguaglianza:
-// dentro una parola più lunga la coppia è quasi sempre vera (stearns non contiene steam).
+// Le coppie che a occhio fanno una lettera sola (arnazon, tvvitter): l'unico posto che le elenca, per il sosia e per
+// il blocco a pagina piena.
+function coppie(s) {
+  return s.replace(/rn/g, 'm').replace(/vv/g, 'w');
+}
+
+// Lo scheletro con le coppie. Solo per l'uguaglianza: dentro una parola più lunga la coppia è quasi sempre vera
+// (stearns non contiene steam).
 function skeletonCoppie(s) {
   if (!s || typeof s !== 'string') return '';
-  return skeleton(s.normalize('NFC').toLowerCase().replace(/rn/g, 'm').replace(/vv/g, 'w'));
+  return skeleton(coppie(s.normalize('NFC').toLowerCase()));
 }
 
 // Vero se hanno lo stesso scheletro senza essere identiche: si somigliano otticamente.
