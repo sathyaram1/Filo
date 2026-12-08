@@ -269,7 +269,7 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
   }
 
-  window.__mgCrediti = { carica, salva };
+  window.__mgCrediti = { carica, salva, resetta };
   rifletti();
   // Aperta direttamente sui Crediti (scheda ricordata), la scheda può essersi mostrata prima di questo file.
   if (document.querySelector('.mg-tab[data-tab="crediti"].mg-tab--active')) carica();
