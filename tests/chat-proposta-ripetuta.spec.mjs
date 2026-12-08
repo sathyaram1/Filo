@@ -2,7 +2,7 @@
 // dopo, con una proposta sola e la sua frase, invece di richiamarlo fino al budget. Modello finto; regola in giroAzioni.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, ripristina, chiamateAlModello, idDellaRichiesta } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import {
   CONFIRM_HOST, clickConfirm, aspettaConfermaPronta, scrollConfirmToEnd, fillConfirmInput,
