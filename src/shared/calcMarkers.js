@@ -331,7 +331,12 @@
     if (i < 0) return { espr: raw, valuta: false };
     const [, unita = '', da] = raw.slice(i + 1).trim().match(UNITA_RE) || [];
     const euro = UNITA_EURO_RE.test(unita);
-    return { espr: raw.slice(0, i).trim(), valuta: euro || /^valuta$/i.test(unita), euro, cambio: !!da };
+    return {
+      espr: raw.slice(0, i).trim(),
+      valuta: euro || /^valuta$/i.test(unita),
+      euro,
+      da: da ? (UNITA_EURO_RE.test(da) ? 'EUR' : da.toUpperCase()) : null,
+    };
   }
 
   // ----------------------------------------------------------------
