@@ -472,19 +472,54 @@
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
   const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
-  // «prima» da sola è un passo indietro nella griglia (il menu «Sposta prima»): vuol dire «in cima» solo con qualcosa
-  // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
-  function versoDi(v) {
-    const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
-    const tutte = / (?:(?:a|di|fra|tra) )?tutt[eio](?: (?:le|gli|i) altr[eio])?$/;
-    const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
-      .replace(tutte, '').replace(/ (?:posto|posizione|fila)$/, '');
-    if (intero === 'prima') return 'prima';
-    if (s === 'dopo' && tutte.test(intero)) return 'fondo';
-    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
-    if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
-    return SINONIMI_VERSO[s] || s || undefined;
+  // Il verso lo porta la parola di testa (primo, ultimo, cima, fondo…), qualunque cosa le stia intorno (#2914.3): le
+  // parole vuote si saltano, e un elenco chiuso del resto ricadrebbe nel rifiuto alla prima parola nuova.
+  const VUOTE = new Set(['a', 'ad', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle', 'in', 'nel', 'nello', 'nella', 'nell',
+    'nei', 'negli', 'nelle', 'sul', 'sullo', 'sulla', 'sull', 'sui', 'sugli', 'sulle', 'da', 'dal', 'dallo', 'dalla', 'dall',
+    'dai', 'dagli', 'dalle', 'di', 'd', 'del', 'dello', 'della', 'dell', 'dei', 'degli', 'delle', 'il', 'lo', 'la', 'l', 'i',
+    'gli', 'le', 'un', 'una', 'uno', 'e']);
+  const DAVANTI = new Set([...VUOTE, 'verso', 'per', 'come', 'proprio', 'tutto', 'tutta', 'più']);
+  const DI = /^(?:di|d|del|dello|della|dell|dei|degli|delle)$/;
+  // Le parole che mettono una carta accanto a un'altra: dopo di loro o viene un insieme («le altre») o un'altra carta.
+  const RELAZIONI = new Set(['prima', 'dopo', 'sopra', 'sotto', 'accanto', 'davanti', 'dietro', 'vicino', 'fra', 'tra', 'oltre']);
+  const TUTTE = /^(?:tutt[aeio]|altr[ei]|ogn[iu]\w*|ciascun[oa]?|qualunque|qualsiasi|resto)$/;
+  const INSIEMI = new Set(['lista', 'elenco', 'colonna', 'colonne', 'fila', 'riga', 'righe', 'griglia', 'home', 'pagina',
+    'schermata', 'gruppo', 'carte', 'app', 'posto', 'posti', 'posizione', 'posizioni', 'destra', 'sinistra']);
+  // «Le altre», «la lista», «tutti i timer»: un insieme, non una carta. Vuoto vale insieme: «prima di» da solo.
+  function insieme(parole) {
+    const piene = parole.filter((p) => !VUOTE.has(p));
+    return piene.some((p) => TUTTE.test(p)) || piene.every((p) => INSIEMI.has(p));
   }
+  // «prima» seguita da un «di» è un avverbio («prima della pasta»), senza è l'ordinale («prima posizione»).
+  const avverbio = (parole, j) => parole[j] !== 'prima' || !parole[j + 1] || DI.test(parole[j + 1]);
+  // → { verso, carta }: `carta` quando le parole nominano un'altra carta («prima della pasta», «in fondo dopo il
+  // forno»): lì il posto è preciso, e non diventa la cima o il fondo.
+  function leggiVerso(v) {
+    const intero = String(v == null ? '' : v).toLowerCase().replace(/[’‘`´]/g, '\'').replace(/[,.;:!?«»"()]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    if (!intero) return { verso: undefined, carta: false };
+    const parole = intero.split(/[\s']+/).filter(Boolean);
+    let i = 0;
+    while (i < parole.length - 1 && DAVANTI.has(parole[i])) i++;
+    const testa = parole[i];
+    const resto = parole.slice(i + 1);
+    const precisa = { verso: intero, carta: true };
+    // «prima» e «dopo» da sole sono il passo di un posto (il menu «Sposta prima»); «per prima», «la prima» no (#2914.1).
+    if (testa === 'dopo' || (testa === 'prima' && (resto.length ? DI.test(resto[0]) : i === 0))) {
+      if (!resto.length) return { verso: testa, carta: false };
+      return insieme(resto) ? { verso: testa === 'prima' ? 'cima' : 'fondo', carta: false } : precisa;
+    }
+    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(testa);
+    const verso = ordinale ? (ordinale[1] === 'prim' ? 'cima' : 'fondo') : SINONIMI_VERSO[testa] || testa;
+    const nominaCarta = resto.some((p, j) => RELAZIONI.has(p) && avverbio(resto, j) && !insieme(resto.slice(j + 1)));
+    if (nominaCarta) return precisa;
+    if (verso === 'cima' || verso === 'fondo' || !resto.length || insieme(resto)) return { verso, carta: false };
+    return { verso: intero, carta: false };
+  }
+  const versoDi = (v) => leggiVerso(v).verso;
+  // Il rifiuto di un verso che non vale: a chi nomina un'altra carta dice come chiedere quel posto preciso.
+  const VERSO_CON_CARTA = 'il verso nomina un\'altra carta: il posto accanto a lei si chiede con prima_di, la carta che starà subito dopo';
+  const rifiutoVerso = (verso, griglia) => (leggiVerso(verso).carta ? VERSO_CON_CARTA : griglia ? VERSO_SCONOSCIUTO_GRIGLIA : VERSO_SCONOSCIUTO);
 
   function applica(raw, mossa) {
     const prima = normalizza(raw);
