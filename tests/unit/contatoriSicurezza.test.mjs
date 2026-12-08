@@ -160,7 +160,7 @@ test('scelte, categorie, lavori, tipi, regole, verbi e tetti sono quelli del cod
   const uscitePerNome = [...Object.keys(Exfil.USCITE), ...Object.keys(Exfil.USCITE_PAGINA)];
   assert.deepEqual(S.VERBI.filter((v) => v !== S.ALTRO).sort(), uscitePerNome.filter((u) => !S.VERBO_DI[u]).sort());
   for (const [u, v] of Object.entries(S.VERBO_DI)) assert.ok(uscitePerNome.includes(u) && S.VERBI.includes(v), `${u} si conta come ${v}`);
-  assert.equal(S.chiaveUscita('custodito', 'password', 'SCRIVI_NELLA_PAGINA'), 'custodito:password:CAMPO_PAGINA');
+  assert.equal(S.chiaveUscita('custodito', 'chiave', 'SCRIVI_NELLA_PAGINA'), 'custodito:chiave:CAMPO_PAGINA');
 
   const automatiche = [...new Set(Object.values(Tetto.GRUPPI))].map((g) => `automatiche_${g}`);
   assert.deepEqual(S.TETTI_CODICE.filter((t) => t.startsWith('automatiche_')).sort(), automatiche.sort());
