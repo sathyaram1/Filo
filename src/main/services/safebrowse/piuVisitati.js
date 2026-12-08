@@ -41,4 +41,10 @@ function piuVisitato(dominio) {
   return false;
 }
 
-module.exports = { piuVisitato };
+// Un sito in elenco perde l'avviso del marchio nel nome, ma non una pagina ospitata (blog, pagine GitHub): il nome lo
+// sceglie chi ci pubblica, e un blog «paypal-assistenza» con abbastanza visite entrerebbe nell'elenco.
+function esente(norm) {
+  return !!norm && !norm.ospitato && piuVisitato(norm.registrable);
+}
+
+module.exports = { piuVisitato, esente };
