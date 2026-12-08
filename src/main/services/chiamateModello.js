@@ -461,7 +461,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const scelta = action === ACTIONS.CHAT_PURA && modelloScelto
     ? globalThis.SN_CHAT_PURA.registroCon(modelloScelto, settings.modelRegistry) : null;
   if (action === ACTIONS.CHAT_PURA && modelloScelto && !scelta) {
-    throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'NO_MODEL_FOR_ACTION', action });
+    throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'MODELLO_SCONOSCIUTO', action });
   }
   if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
   const configurata = modelloDi || action;
