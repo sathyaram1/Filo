@@ -34,7 +34,11 @@
     campi[k] = { input: $(id), salva: $(`${id}Save`), msg: $(`${id}Msg`), inScrittura: false, esito: { testo: '', tipo: null } };
   }
   const righe = { A: $('mgCrRigaA'), B: $('mgCrRigaB') };
+  const resets = { A: { tasto: $('mgCrResetA'), msg: $('mgCrResetAMsg'), inCorso: false }, B: { tasto: $('mgCrResetB'), msg: $('mgCrResetBMsg'), inCorso: false } };
+  const rigaTaratura = $('mgCrTaraturaRiga');
   const avviso = $('mgCrAvviso');
+  // Quando il tasto «Annulla il reset» torna «Ho resettato»: allo scadere dell'annulla dato dal server.
+  let timerAnnulla = 0;
 
   let owner = false;
   // null = non letti: i campi restano vuoti e lo dicono, invece di mostrare un valore inventato.
