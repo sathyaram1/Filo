@@ -878,10 +878,17 @@ module.exports = function register(on, ctx) {
     let host = '';
     try { host = new URL(arrivo).hostname; } catch (_) { return ferma; }
     const { codici, grave } = globalThis.SN_LINK_SOSPETTO.esame(arrivo);
-    return { sospetto: true, grave, codici: ['rinvio:' + host, ...codici] };
+    const tutti = ['rinvio:' + host, ...codici];
+    return { sospetto: true, grave, codici: tutti, avviso: globalThis.SN_LINK_SOSPETTO.avviso(tutti) };
   }
 
   on(MSG.LINK_FERMATO, async (msg) => anteprimaFerma(String((msg && msg.url) || '')) || {});
+
+  on(MSG.LINK_ESAME, async (msg) => {
+    const LS = globalThis.SN_LINK_SOSPETTO;
+    const { codici, grave } = LS.esame(String((msg && msg.url) || ''));
+    return { codici, grave, avviso: LS.avviso(codici) };
+  });
 
   on('fetch_link_meta', async (msg, sender, origin) => {
     let rinvio = null;
