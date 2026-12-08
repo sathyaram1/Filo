@@ -307,11 +307,15 @@ Gestione → Automazioni.
 
 ## Spesa, account e compiti
 
-**Spesa e account.** Si dosa sulla settimana, con N: più lavoro all'inizio, meno vicino al rinnovo; il limite delle 5
-ore non c'è più. Usa prima B, poi A: non c'è riserva su A, perché anche a quote finite Filo resta usabile coi crediti
-API dell'account. Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa della
+**Spesa e account.** Si dosa sulla settimana, con N: più lavoro all'inizio, meno vicino al rinnovo. Sugli account
+dell'owner il limite delle 5 ore non c'è: una sessione che non parte non si spiega mai così. Usa prima B, poi A: non c'è
+riserva su A (era per l'owner, che a quota finita usa Filo coi crediti API; le routine invece a quota finita si fermano,
+su A come su B). Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa della
 settimana nel contesto (o `spesa`) dà per account dollari e percentuale, quanto resta, le ultime 24 ore, le accensioni e
-se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo.
+se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo. Fra il 100% stimato e la soglia dell'owner
+(170% di partenza) un account fa un lavoro alla volta, e si mostra al 99% «oltre la stima»: la quota vera la misura il
+server dai lavori che non partono, e la taratura misurata compare nella spesa. Quando l'owner ti dice che ha resettato
+la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` per qualche minuto, se era sbagliato).
 
 **Compiti.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback: `compito "<titolo>" -`
 lo apre e risponde col suo id (`C-12`). Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
