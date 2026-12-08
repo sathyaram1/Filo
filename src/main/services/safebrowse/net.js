@@ -114,7 +114,7 @@ async function rdapAgeDays(registrable) {
   if (!registrable) return null;
   const out = await fetchOutcome(`https://rdap.org/domain/${encodeURIComponent(registrable)}`, {
     headers: { Accept: 'application/rdap+json' },
-  });
+  }, RDAP_TIMEOUT_MS);
   if (out.transient) return TRANSIENT;
   const data = out.data;
   if (!data || !Array.isArray(data.events)) return null;
