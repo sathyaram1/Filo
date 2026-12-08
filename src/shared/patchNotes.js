@@ -46,6 +46,7 @@
         { testo: 'L\'Aiuto sa da quando hai davanti la pagina anche se ci torni coi pulsanti «indietro» e «avanti» del sito, o se è una pagina che avevi già aperto prima nella stessa scheda.', segnalazione: 1717 },
         { testo: 'Nella scheda osservata le ore scritte corte come sui social, «Adesso», «1 min», «1 h», non fanno più rispondere Filo quando scorrono, e un messaggio che arriva un attimo dopo che Filo ha guardato la pagina arriva lo stesso.', segnalazione: 2876 },
         { testo: 'Quando un contenuto è bloccato in Italia e Filo ti propone di aprirlo da un altro paese, il tuo sì apre davvero la pagina da lì.', segnalazione: 2958 },
+        { testo: 'Un annuncio nascosto con «Nascondi questo riquadro» resta nascosto anche quando alla visita dopo pubblicizza un\'altra cosa, se porta una scritta come «Sponsorizzato». «Blocca questo sito» sulla scheda compare solo dove il blocco funziona, e su un sito già in elenco col blocco spento ti propone di riaccenderlo.', segnalazione: 1813 },
       ],
     },
     {
