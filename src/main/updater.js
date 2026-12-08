@@ -644,9 +644,14 @@ function initAutoUpdater(impostazioni) {
     if (!settings) { try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {} }
     await togliAvvisiSuperati(versioneInUso());
     const chiesta = await richiestaValida(versioneInUso());
-    await avviaAggiornatore(autoUpdater, {
-      automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings),
+    const avviato = avviaAggiornatore(autoUpdater, {
+      automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings), ogniOre: R.oreScelte(settings),
     });
+    // Un computer che va solo in sospensione riaprirebbe Filo di rado: il risveglio vale un controllo (#3013).
+    try { require('electron').powerMonitor.on('resume', alRisveglio); } catch (e) {
+      console.error('[updater] risveglio non ascoltato:', e?.message || e);
+    }
+    await avviato;
   })().catch((e) => console.error('[updater] avvio fallito:', e?.message || e));
 }
 
