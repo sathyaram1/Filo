@@ -33,7 +33,7 @@ const inFlightStreams = new Map(); // requestId → AbortController
 // possiede: i comandi successivi della stessa scheda riusano lo stesso
 // processo (variabili, $env, cwd persistono). Muore alla chiusura della scheda.
 const shellSessions = new Map(); // webContents.id → sessione shell persistente
-const comandiInCorso = new Map(); // webContents.id → chiude la carta del comando nella home (#870)
+const comandiInCorso = new Map(); // `${webContents.id}:${execId}` → { chi, voce, chiudi }: il comando e la sua carta nella home (#870)
 const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
 const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
 
@@ -669,9 +669,14 @@ function registerIpcHandlers() {
     let quanto = 0;
     const ambito = require('./services/downloads').scopeOfWindow(senderInfo(event).win);
     const fineLavoro = require('./services/lavoriInCorso').inizia({ tipo: 'comando', chat, testo: command, wc: event.sender, ambito });
-    comandiInCorso.set(key, fineLavoro);
-    const chiudi = () => { fineLavoro(); if (comandiInCorso.get(key) === fineLavoro) comandiInCorso.delete(key); };
-    session.exec(command, {
+    const chiave = `${key}:${execId}`;
+    const comando = { chi: key, voce: null, chiudi: null };
+    comando.chiudi = () => { fineLavoro(); if (comandiInCorso.get(chiave) === comando) comandiInCorso.delete(chiave); };
+    comandiInCorso.set(chiave, comando);
+    const chiudi = comando.chiudi;
+    comando.voce = session.exec(command, {
+      // La casella del testo al comando compare quando il comando parte, non quando entra in coda (#892.6).
+      onStart: () => send('start', { testoAlComando: session.testoAlComando === true }),
       onData: (d) => {
         const pezzo = String((d && d.chunk) || '');
         stampato.push(pezzo);
@@ -735,19 +740,23 @@ function registerIpcHandlers() {
     try { return { ok: true, cwd: defaultCwd() }; } catch (_) { return { ok: false }; }
   });
 
-  // Testo grezzo verso lo stdin del comando interattivo in corso.
-  ipcMain.on('shell:input', (event, { text } = {}) => {
+  // Testo grezzo verso lo stdin del comando della casella, e di nessun altro (#892.6).
+  ipcMain.on('shell:input', (event, { execId, text } = {}) => {
+    const c = comandiInCorso.get(`${event.sender.id}:${execId}`);
     const s = shellSessions.get(event.sender.id);
-    if (s) s.write(String(text == null ? '' : text));
+    if (c && s) s.write(String(text == null ? '' : text), c.voce);
   });
 
   // Uccide la shell intera, non il solo comando: su Windows è l'unico modo di
   // interrompere in modo affidabile. Costo accettato: le variabili si perdono.
-  ipcMain.on('shell:abort', (event) => {
-    const fine = comandiInCorso.get(event.sender.id);
-    if (fine) { fine(); comandiInCorso.delete(event.sender.id); }
-    const s = shellSessions.get(event.sender.id);
-    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(event.sender.id); }
+  // Un comando ancora in coda esce solo dalla coda: lo Stop sotto di lui non ferma quello che gira (#892.6).
+  ipcMain.on('shell:abort', (event, { execId } = {}) => {
+    const key = event.sender.id;
+    const c = comandiInCorso.get(`${key}:${execId}`);
+    const s = shellSessions.get(key);
+    if (c && s && s.togli(c.voce)) { c.chiudi(); return; }
+    for (const altro of [...comandiInCorso.values()]) if (altro.chi === key) altro.chiudi();
+    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(key); }
   });
 
   // Solo la barra parla su questi canali, e agisce sulla sua finestra: mai su un'altra per ripiego (#1527).

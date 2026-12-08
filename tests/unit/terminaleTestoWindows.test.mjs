@@ -71,10 +71,11 @@ async function suWindows(shell, attesa, nome) {
     assert.equal(sessione.dead, false, sessione._spawnError);
     sessione.proc.stderr.on('data', (d) => { morte.stderr += d; });
     sessione.proc.once('exit', (codice, segnale) => { morte.uscita = segnale || codice; });
-    const uscita = new Promise((ok) => sessione.exec(attesa, { onExit: ok, onError: (e) => ok({ errore: e, morte }) }));
+    let voce = null;
+    const uscita = new Promise((ok) => { voce = sessione.exec(attesa, { onExit: ok, onError: (e) => ok({ errore: e, morte }) }); });
     await new Promise((r) => setTimeout(r, 300));
     const bersaglio = path.join(dir, 'da-non-cancellare');
-    const partito = sessione.write(`Remove-Item -Recurse -Force "${bersaglio}"\r\n`);
+    const partito = sessione.write(`Remove-Item -Recurse -Force "${bersaglio}"\r\n`, voce);
     const esito = await uscita;
     await new Promise((r) => setTimeout(r, 500));
     const eseguita = readFileSync(registro, 'utf8').split('\n').some((r) => r.includes(bersaglio));

@@ -1615,10 +1615,14 @@
       // La modalità terminale dà a Filo accesso alla shell: conferma esplicita.
       costo: 2,
       allenta: (r) => r.partial.terminal.enabled === true,
-      risk: 'Questa impostazione decide se Filo può eseguire comandi nella shell del tuo computer, cioè nel terminale. '
-        + 'Da acceso, quello che legge parte subito; con il livello Normale quello che cambia qualcosa o che Filo non '
-        + 'riconosce ti chiede prima un OK, e per cancellare senza cestino devi scrivere «conferma». '
-        + 'Da spento, Filo non esegue nessun comando.',
+      // Le frasi su cosa chiede un comando stanno coi livelli (SN_AUTONOMIA.FRASI_TERMINALE), uguali in Preferenze.
+      get risk() {
+        if (!global.SN_AUTONOMIA && typeof require === 'function') require('./autonomia.js');
+        const F = (global.SN_AUTONOMIA && global.SN_AUTONOMIA.FRASI_TERMINALE) || {};
+        return ['Questa impostazione decide se Filo può eseguire comandi nella shell del tuo computer, cioè nel terminale.',
+          'Da acceso, quello che legge parte subito.', F.normale, F.cancella,
+          'Da spento, Filo non esegue nessun comando.'].filter(Boolean).join(' ');
+      },
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
