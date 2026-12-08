@@ -502,6 +502,12 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     stato.rifiutata = null;
+    // Ritrovata da un controllo a Filo aperto, una versione già pronta (o ferma su Mac e Linux) non si riscarica:
+    // rifarebbe l'avviso a ogni giro (#3013).
+    if (info?.version && (info.version === stato.pronta || info.version === stato.bloccata)) {
+      stato.versioneTrovata = info.version;
+      return;
+    }
     stato.versione = info?.version || null;
     stato.versioneTrovata = info?.version || null;
     contaAggiornamento('trovato', String(info?.version || '?'));
