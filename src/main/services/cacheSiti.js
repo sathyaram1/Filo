@@ -47,9 +47,11 @@ function carica() {
   try {
     const buf = Disco.leggiSync(file());
     if (!buf) return;
+    // Rovinato si butta, non si mette da parte: è un elenco di siti visitati, e perderlo costa solo qualche copia in cache.
     try { dati = JSON.parse(Disco.togliBom(buf.toString('utf8'))); } catch (_) {
-      try { Disco.mettiDaParteSync(file()); } catch (_) {}
-      console.warn('[Filo] cache dei siti: il file degli indirizzi presi da altri non si legge, messo da parte');
+      sporco = true;
+      programma();
+      console.warn('[Filo] cache dei siti: il file degli indirizzi presi da altri non si legge, riparte vuoto');
       return;
     }
   } catch (e) {
