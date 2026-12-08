@@ -1,7 +1,8 @@
 // La regola di fixture-evaluate-contesto.spec.mjs per le prove che aprono Filo da sé (#3009): da electron.launch della
 // porta comune e dall'ispettore di filoSenzaPlaywright una chiamata fatta mentre il main lavora aspetta il suo turno.
 import { test, expect } from '@playwright/test';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { apriFiloSenzaPlaywright } from './helpers/filoSenzaPlaywright.mjs';
