@@ -350,29 +350,23 @@ function seguiGesti(wc) {
     wc.on('input-event', (_e, input) => {
       const type = (input && input.type) || '';
       segnaTastoGiu(wc, input);
-      if (!GESTI.has(type) || !aSchermo(wc) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
-      const avvio = AVVII_DI_UN_GESTO.has(type);
-      if (avvio) wc._filoGestoDiFilo = false;
-      else if (wc._filoGestoDiFilo) return;
-      wc._filoGestoAlle = Date.now();
-      // Il conto dei download senza clic (#2294) vuole l'ultimo gesto anche dopo una navigazione, che azzera quello sopra.
-      if (avvio) wc._filoGestoVeroAlle = wc._filoGestoAlle;
-      // Un sito che annulla il `contextmenu` spegne il `context-menu` qui sotto, non il tasto destro vero (#589.4 giro 2).
-      if (tastoDelMenu(input)) segnaMenu(wc, wc.mainFrame);
+      if (!GESTI.has(type) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
+      contaInput(wc, { type, menu: tastoDelMenu(input) });
     });
     // Un riquadro di un altro sito non passa da `input-event`: lì il tasto destro e i tasti premuti arrivano da qui.
     // Il menu tiene anche il riquadro dove l'utente l'ha aperto: un evento finto della pagina non arriva qui (#589.4).
+    // Lo manda il documento che ha ricevuto il clic: è anche la sua ricevuta.
     wc.on('context-menu', (_e, params) => {
-      if (!aSchermo(wc)) return;
+      ricevutaDellaPagina(wc, params && params.frame);
       wc._filoGestoAlle = Date.now();
       segnaMenu(wc, params && params.frame);
     });
     // Un tasto che Filo tiene per sé (una scorciatoia) o premuto sull'avviso del sito non è arrivato alla pagina (#737.1):
     // chi lo ferma lo fa negli altri ascolti, quindi si guarda dopo che sono passati tutti.
     wc.on('before-input-event', (e, input) => {
-      if (!input || input.type !== 'keyDown' || !tastoPerLaPagina(input) || (e && e.daAvvisoSito) || !aSchermo(wc)) return;
+      if (!input || input.type !== 'keyDown' || !tastoPerLaPagina(input) || (e && e.daAvvisoSito)) return;
       queueMicrotask(() => {
-        if (!(e && e.defaultPrevented)) { wc._filoGestoDiFilo = false; wc._filoGestoAlle = wc._filoGestoVeroAlle = Date.now(); }
+        if (!(e && e.defaultPrevented)) contaInput(wc, { type: 'keyDown', tasto: true });
       });
     });
     wc.on('did-start-navigation', (e, url, isInPlace, isMainFrame) => {
