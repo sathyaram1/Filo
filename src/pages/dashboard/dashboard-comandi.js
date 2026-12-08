@@ -570,9 +570,6 @@
     siteResolveCache.set(host, resolves);
     return resolves ? 'esiste' : 'non_esiste';
   }
-  async function ensureSiteResolved(host) {
-    return (await statoSito(host)) !== 'non_esiste';
-  }
 
   // #2988 — «/sito» senza connessione: Filo lo dice e lo apre da sé quando la rete torna, invece di «Non trovo».
   const RIPROVA_RETE_MS = 3000;
