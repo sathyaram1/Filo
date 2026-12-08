@@ -19,8 +19,9 @@ async function tokenOwner() {
  * arriva com'è, lo legge chi chiama. deps: { fetchImpl, idToken() → Promise<string>, url, tempoMs }.
  */
 export async function chiamaOwnerFiducia(data, deps = {}) {
-  // Dentro una prova il server vero non si tocca mai.
-  if (!deps.fetchImpl && process.env.NODE_TEST_CONTEXT) return { ok: false, motivo: 'niente server vero dentro una prova' };
+  if (serverVeroInProva({ fetchImpl: deps.fetchImpl, url: deps.url || URL_FIDUCIA, credenzialeVera: !deps.idToken })) {
+    return { ok: false, motivo: MOTIVO_IN_PROVA };
+  }
   try {
     const idToken = deps.idToken ? await deps.idToken() : await tokenOwner();
     if (!idToken) return { ok: false, motivo: 'nessuna credenziale dell’owner su questa macchina (node scripts/admin-login.mjs)' };
