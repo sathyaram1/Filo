@@ -241,18 +241,11 @@ test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorren
   await page.waitForTimeout(40);
   await page.keyboard.press('Enter');
   await expect(page.locator('#altroFuori')).toBeHidden();
-  const r = await piu.boundingBox();
   const primaDelMenu = await col.evaluate((c) => c.scrollTop);
-  await page.evaluate(() => {
-    window.__diag = [];
-    new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.classList && n.classList.contains('sn-menu')) window.__diag.push('menu+ ' + performance.now().toFixed(0)); for (const n of m.removedNodes) if (n.classList && n.classList.contains('sn-menu')) window.__diag.push('menu- ' + performance.now().toFixed(0)); } }).observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener('contextmenu', (e) => window.__diag.push('ctx ' + (e.target.id || e.target.className) + ' ' + performance.now().toFixed(0) + ' top=' + document.getElementById('right').scrollTop), true);
-    document.getElementById('right').addEventListener('scroll', (e) => window.__diag.push('scroll ' + e.target.scrollTop + ' ' + performance.now().toFixed(0)));
-  });
-  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
-  await page.waitForTimeout(800);
-  console.log('DIAG', primaDelMenu, JSON.stringify(r), (await page.evaluate(() => window.__diag)).join(' | '));
+  // Il «+» sale mentre la colonna scorre: misurato subito prima, e preso in basso, il clic resta su di lui anche se
+  // sotto carico la colonna sale ancora di qualche decina di pixel (#2985, il clic cadeva sulle carte sotto).
+  const r = await piu.boundingBox();
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.85, { button: 'right' });
   await expect(menu.voce(VOCE).first()).toBeVisible();
   // Sotto carico la salita può finire prima che il menu si veda (#2985): uno scorrimento di Filo, senza un gesto
   // davanti, parte comunque a menu aperto.
