@@ -62,15 +62,25 @@ async function spostamenti(figlio) {
   return out;
 }
 
-test('un riquadro già caricato e spostato in un\'ombra per altre strade ha il rumore della pagina', async ({ openTab, testServer }) => {
-  test.setTimeout(120_000);
-  const figlio = testServer.html(`<!doctype html><meta charset="utf-8"><body><script>${IMPRONTA}parent.postMessage({ lettura: location.search, valore: impronta() }, '*');</script></body>`);
-  const pagina = `<!doctype html><meta charset="utf-8"><title>spostamenti</title><script>${IMPRONTA}</script><body><p>ok</p></body>`;
-  const page = await testServer.openReady(openTab, pagina);
-  await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
-  const on = await page.evaluate(spostamenti, figlio);
-  console.log(JSON.stringify(on, null, 1));
-  for (const caso of ['insertBefore', 'replaceChildren', 'antenato', 'ombraInOmbra', 'dueDiFila', 'toccatoCorpo', 'toccatoOmbra']) {
-    for (const k of ['lettura', 'suo', 'script']) expect.soft(on[caso][k], `${caso}: ${k}`).toBe(on.pagina);
-  }
-});
+async function setFpMode(openTab, mode) {
+  const sec = await openTab('filo://security/');
+  await sec.waitForSelector('input[name="fp-mode"]', { timeout: 8_000 });
+  await sec.locator(`input[name="fp-mode"][value="${mode}"]`).check();
+  await expect(sec.locator('#savedHint')).toHaveClass(/sn-show/, { timeout: 4_000 });
+}
+
+for (const modo of ['default', 'privacy']) {
+  test(`${modo}: un riquadro già caricato e spostato in un'ombra per altre strade ha il rumore della pagina`, async ({ openTab, testServer }) => {
+    test.setTimeout(120_000);
+    if (modo !== 'default') await setFpMode(openTab, modo);
+    const figlio = testServer.html(`<!doctype html><meta charset="utf-8"><body><script>${IMPRONTA}parent.postMessage({ lettura: location.search, valore: impronta() }, '*');</script></body>`);
+    const pagina = `<!doctype html><meta charset="utf-8"><title>spostamenti</title><script>${IMPRONTA}</script><body><p>ok</p></body>`;
+    const page = await testServer.openReady(openTab, pagina);
+    await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+    const on = await page.evaluate(spostamenti, figlio);
+    console.log(modo, JSON.stringify(on));
+    for (const caso of ['insertBefore', 'replaceChildren', 'antenato', 'ombraInOmbra', 'dueDiFila', 'toccatoCorpo', 'toccatoOmbra']) {
+      for (const k of ['lettura', 'suo', 'script']) expect.soft(on[caso][k], `${caso}: ${k}`).toBe(on.pagina);
+    }
+  });
+}
