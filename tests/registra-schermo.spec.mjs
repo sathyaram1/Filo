@@ -31,6 +31,13 @@ async function finestra(app) {
   return p;
 }
 const stato = (app) => app.evaluate(() => globalThis.__reg._perProve.stato());
+// Un tasto che chiude la finestra la distrugge col proprio clic, a volte prima che Playwright ne abbia la conferma
+// (#3010): si tollera solo la pagina chiusa, e si prova che la registrazione e la sua finestra non ci sono più.
+async function cliccaEChiudi(app, tasto) {
+  await tasto.click().catch((e) => { if (!/has been closed|Target closed/.test(String(e))) throw e; });
+  await expect.poll(() => stato(app)).toBeNull();
+  await expect.poll(() => app.windows().some((w) => !w.isClosed() && w.url().startsWith('filo://registra/'))).toBe(false);
+}
 const cartellaDownload = (app) => app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
 function registrazioni(dir) {
   try { return readdirSync(dir).filter((n) => n.endsWith('.webm')).sort(); } catch (_) { return []; }
@@ -125,8 +132,7 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
   expect(voce && voce.state).toBe('completed');
   // I file di lavoro non restano.
   expect(await stato(app)).toMatchObject({ fase: 'salvato' });
-  await p.locator('#salvati [data-azione="chiudi"]').click();
-  await expect.poll(() => stato(app)).toBeNull();
+  await cliccaEChiudi(app, p.locator('#salvati [data-azione="chiudi"]'));
   const lavoro = await app.evaluate(({ app: a }) => {
     const fs = process.mainModule.require('node:fs');
     try { return fs.readdirSync(process.mainModule.require('node:path').join(a.getPath('userData'), 'registrazioni')); } catch (_) { return []; }
@@ -249,8 +255,7 @@ test('Mac senza il permesso dello schermo: un riquadro lo dice e porta alle impo
     await p.locator('#apri-impostazioni').click();
     await expect.poll(() => app.evaluate(() => globalThis.__aperti))
       .toEqual(['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture']);
-    await p.locator('#avviso-riquadro [data-azione="chiudi"]').click();
-    await expect.poll(() => stato(app)).toBeNull();
+    await cliccaEChiudi(app, p.locator('#avviso-riquadro [data-azione="chiudi"]'));
   } finally {
     await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
@@ -536,10 +541,8 @@ test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richie
     await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
-    // Chiuso senza scegliere: niente parte, niente resta aperto. Il clic che chiude la finestra può chiuderla prima che
-    // Playwright ne abbia la conferma.
-    await p.locator('#salvati [data-azione="chiudi"]').click().catch((e) => { if (!/closed/.test(String(e))) throw e; });
-    await expect.poll(() => stato(app)).toBeNull();
+    // Chiuso senza scegliere: niente parte, niente resta aperto.
+    await cliccaEChiudi(app, p.locator('#salvati [data-azione="chiudi"]'));
     await app.evaluate(() => { globalThis.__reg._perProve.sistema({ selettore: 'wayland', dalSelettore: async () => null }); });
     const r = await app.evaluate(() => globalThis.__reg.avvia({}));
     expect(r).toMatchObject({ ok: false, annullata: true });
