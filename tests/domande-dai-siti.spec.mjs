@@ -540,7 +540,9 @@ test('il clic dato alla pagina di prima ancora a schermo non vale per il sito ar
       await expect.poll(() => sullaScheda(app, 'dipinta'), { timeout: 10_000 }).toBeGreaterThanOrEqual(quando === 'dopo il disegno' ? 1 : 0);
       await sullaScheda(app, 'clic');
       if (quando !== 'dopo il disegno') expect(await sullaScheda(app, 'dipinta'), `${quando}: il sito non doveva aver disegnato`).toBe(0);
+      console.log('STATO', quando, await sullaScheda(app, 'stato'));
       await sullaScheda(app, 'chiedi');
+      console.log('STATO dopo', quando, await sullaScheda(app, 'stato'));
       expect(await dizionario(), quando).toEqual(quando === 'dopo il disegno' ? null : ['Sathya', 'Filo']);
     } finally { await sito.chiudi(); }
   }
