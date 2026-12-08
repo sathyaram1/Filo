@@ -1714,6 +1714,22 @@
         };
       },
     },
+    // #3013 — controllare più o meno spesso non cede niente e non costa: senza conferma.
+    {
+      scrive: ['aggiornamenti.ogniOre'],
+      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_ORE.join(' | ')} (ogni quante ore Filo, finché resta aperto, controlla se c'è una versione nuova; di serie ${global.SN_CONST.DEFAULT_SETTINGS.aggiornamenti.ogniOre})`,
+      keys: ['aggiornamenti_ogni_ore', 'ogni quanto cercare aggiornamenti', 'controllo aggiornamenti', 'cerca aggiornamenti ogni',
+        'cerca versioni nuove', 'frequenza aggiornamenti', 'intervallo aggiornamenti', 'controlla aggiornamenti ogni'],
+      costo: 1,
+      build(v) {
+        const ore = global.SN_CONST.AGGIORNAMENTI_ORE;
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/^ogni\s+/, '');
+        const h = /^(un'?\s*)?ora$/.test(s) ? 1 : durataDetta(s, 'h');
+        if (h && h.rifiuto) return h;
+        if (!ore.includes(h)) return { rifiuto: `Filo può cercare le versioni nuove ogni ${ore.join(', ')} ore: scegline uno.` };
+        return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
+      },
+    },
     // #1124 — il sito riceve l'email solo quando l'utente la sceglie: accendere e spegnere non cede niente.
     {
       scrive: ['propostaEmail.attiva'],
