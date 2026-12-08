@@ -29,9 +29,12 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   chi tocca un riquadro chiede a lui `finestra`, `documento`, `riquadroDi` (chi
   ha scritto) o `qualcunoInArrivo` (prima di uno script alla cieca). Saltare un
   riquadro in arrivo non perde niente: non ha ancora un documento che ascolti, e
-  chi lo seguiva lo riprende quando arriva. Restano come prima i riquadri in una
-  radice ombra e quelli dentro un documento che la pagina si è scritta da sé, di
-  cui da qui l'arrivo non si vede. Il caricamento finito (`caricato`, immagini e
+  chi lo seguiva lo riprende quando arriva. In una radice ombra il load non si
+  vede: lì un riquadro è arrivato solo quando il suo preload lo dice, con la sua
+  finestra, e torna in arrivo quando quella finestra si chiude, cioè quando la
+  pagina lo sposta, anche fra due ombre che nessun osservatore vede (#798.8: un
+  tocco a metà ricarica gli toglieva la protezione dell'impronta). Restano come
+  prima quelli dentro un documento che la pagina si è scritta da sé. Il caricamento finito (`caricato`, immagini e
   script compresi) di un riquadro in un componente aperto lo dice lui stesso a
   chi lo ospita, con un messaggio al suo load (#1290.2). Vale anche per il main (#1429): codice
   eseguito in un riquadro prima del suo primo commit fa lo stesso danno, e chi
