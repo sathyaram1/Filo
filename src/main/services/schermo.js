@@ -415,17 +415,24 @@ function crea({ sistema = null } = {}) {
       nota = 'Le finestre delle altre app su questo Mac si vedono solo col permesso «Registrazione schermo».';
     } else {
       const proprie = new Set(s.maniglieFilo());
-      const [diSchermo, diFinestra] = await Promise.all([fontiVere('screen', 0), fontiVere('window', 0, finestre)]);
-      senzaFinestre = !diFinestra.length;
-      const altre = diFinestra.filter((f) => f.nome.trim() && !proprie.has(maniglia(f.id)));
+      let diFinestra;
+      [diSchermo, diFinestra] = await Promise.all([schermi || fontiVere('screen', 0), finestre ? fontiVere('window', 0, finestre) : null]);
+      parziale = !diFinestra;
+      senzaFinestre = !!diFinestra && !diFinestra.length;
+      const altre = (diFinestra || []).filter((f) => f.nome.trim() && !proprie.has(maniglia(f.id)));
       let info = {};
       try { info = s.schermi(); } catch (_) {}
-      const schermi = nomiSchermi(diSchermo, info);
       // Il sistema le dà nell'ordine in cui sono sovrapposte: la prima è quella appena lasciata per scrivere a Filo,
       // cioè «questa finestra».
-      esterne = [...altre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
+      esterne = altre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) }));
+      nominatiPrima = nomiSchermi(diSchermo, info).map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }));
     }
-    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso, senzaFinestre };
+    // Gli schermi prendono il nome per primi, così il loro non dipende dalle finestre: chi nomina uno schermo lo trova
+    // anche nell'elenco parziale (#778.3). Nell'elenco restano dopo le finestre.
+    const unici = nomiUnici([...nominatiPrima, ...esterne, ...filo.map(voceDiFilo)]);
+    const n = nominatiPrima.length;
+    const voci = [...unici.slice(n, n + esterne.length), ...unici.slice(0, n), ...unici.slice(n + esterne.length)];
+    return { voci, nota, permesso, senzaFinestre, parziale, schermi: diSchermo };
   }
 
   function elencaFilo(da) {
