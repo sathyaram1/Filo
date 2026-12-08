@@ -477,7 +477,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const cached = (noCache || skipCache) ? null : await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
     try { globalThis.SN_CONTATORI_MAIN?.servitaDaCache(action); } catch (_) {}
-    return { text: conIContiFatti(action, messages, cached.text), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
+    return { text: conIContiFatti(action, messages, cached.text, payload), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
   }
 
   const attempts = buildAttemptChain(settings, model, configurata);
