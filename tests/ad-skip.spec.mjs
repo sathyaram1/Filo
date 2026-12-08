@@ -4,7 +4,7 @@
 // Chromium apre youtube.com solo in https (è nella sua lista HSTS): il lettore finto passa da un server https locale.
 
 import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer as createHttpsServer } from 'node:https';
 import { request as richiestaHttp } from 'node:http';
