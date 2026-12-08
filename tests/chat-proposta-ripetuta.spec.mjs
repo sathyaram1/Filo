@@ -144,7 +144,9 @@ test('il giro che chiude il turno con gli stessi id: al messaggio dopo il modell
   const giro = { text: FRASE, toolCalls: [leggi('l1'), proposta('c1', false)] };
   const r = await turno(app, [giro, giro, { text: 'Il tema è quello di sistema.' }]);
   expect(r.chiamate).toBe(2);
-  await chiedi(r.page, 'e il tema com\'è?');
+  // La conferma aperta copre il tasto di invio: si scrive e si manda con Invio, senza rispondere alla proposta.
+  await r.page.locator('#input').fill('e il tema com\'è?');
+  await r.page.locator('#input').press('Enter');
   await expect(r.page.locator('.dash-bubble-filo', { hasText: 'Il tema è quello di sistema.' })).toBeVisible({ timeout: 30_000 });
   await expect(r.page.locator('#stopBtn')).toBeHidden({ timeout: 60_000 });
   const chiamate = await chiamateAlModello(app);
