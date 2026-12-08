@@ -610,7 +610,7 @@
     function concludi(frase) {
       chiudi();
       row.remove();
-      testo().textContent = frase;
+      bubble.textContent = frase;
     }
     async function controlla() {
       if (finito || inVolo) return;
