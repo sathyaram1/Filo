@@ -18,7 +18,7 @@
   // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
-    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK; per un comando che non riconosce un OK, e la parola «conferma» se nella conversazione ha letto cose scritte da altri.',
+    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK. Se nella conversazione ha letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso, come uno che sovrascrive un file, cambia i permessi, avvia un programma o uno script o installa col gestore del sistema, e per uno che non riconosce.',
     cancella: 'Un comando che cancella senza passare dal cestino vuole la parola «conferma», e dopo aver letto cose scritte da altri Filo non lo lancia: lo scrivi tu nella home.',
     home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
   });
