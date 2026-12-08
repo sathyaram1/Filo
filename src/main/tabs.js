@@ -3546,7 +3546,7 @@ class TabManager {
       const h = wc.navigationHistory;
       const n = h.length();
       const a = h.getActiveIndex();
-      const voce = (i) => String((i >= 0 && i < n && h.getEntryAtIndex(i)) ? h.getEntryAtIndex(i).url || '' : '');
+      const voce = (i) => { const e = i >= 0 && i < n ? h.getEntryAtIndex(i) : null; return String((e && e.url) || ''); };
       ora = { wc, n, a, url: voce(a), avanti: voce(a + 1) };
     } catch (_) { return; }
     const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
