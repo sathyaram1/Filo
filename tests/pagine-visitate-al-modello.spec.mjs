@@ -73,9 +73,10 @@ test('due pagine del mini server arrivano al modello nella loro riga; spente dal
   await scrivi(home, 'e cosa mangiano?', 'Pesci e foche.');
   const chiamate = await app.evaluate(() => globalThis.__chiamate);
   const tre = richiesta(chiamate[chiamate.length - 1]);
+  // Le schede ancora aperte restano in TAB APERTE: escono le righe delle pagine visitate.
   expect(tre).toContain('quanto vivono?');
-  expect(tre).not.toContain('Orche che cacciano le foche');
-  expect(tre).not.toContain('sito-pubblico.test');
+  expect(tre).not.toContain('Pagine aperte dal messaggio prima');
+  expect(tre).not.toMatch(/sito-pubblico\.test: \d+ pagin/);
 
   // Riaperte le Preferenze, la casella è com'è stata lasciata.
   await pref.reload();
