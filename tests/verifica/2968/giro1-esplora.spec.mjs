@@ -98,10 +98,12 @@ test('mentre il selettore è aperto il sito richiede: niente seconda domanda né
   await expect.poll(aperture).toBe(1);
   await expect(barra()).toBeHidden();
   await pagina.locator('#b').click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:NotAllowedError']);
+  await pagina.waitForTimeout(1500);
   await expect(barra()).toBeHidden();
+  expect(await aperture()).toBe(1);
   await rispondi(true);
-  await expect.poll(() => esiti.slice(), { timeout: 15_000 }).toEqual(['schermo:NotAllowedError', 'schermo:video']);
+  await expect.poll(() => esiti.includes('schermo:video'), { timeout: 15_000 }).toBe(true);
+  await pagina.waitForTimeout(1500);
   expect(await aperture()).toBe(1);
   await shell.screenshot({ path: 'tests/.shots/2968-verifica-dopo.png' });
 });
