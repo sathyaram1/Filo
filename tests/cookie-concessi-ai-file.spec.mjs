@@ -56,7 +56,7 @@ async function cookieDellaPagina(page, sito, percorso) {
   return nomi(v.cookie);
 }
 
-test('la foto di un altro sito, letta da tasto destro, Copia, Salva e Aiuto, porta solo i cookie che quel sito concede alla pagina', async ({ app, openTab, testServer }) => {
+test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla pagina, tasto destro, Copia e Aiuto nessuno', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   // localhost e 127.0.0.1 sono due siti diversi, come una banca e la pagina che ne mostra un'immagine.
   const sito = await sitoFoto('localhost');
