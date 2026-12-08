@@ -351,7 +351,7 @@ async function leggiDallaScheda(wc) {
     const opz = {
       scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2, limite: Date.now() + tempi.scadenzaScheda * 0.8,
     };
-    const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)})`;
+    const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)}, ${regoleVisibilita.toString()})`;
     return conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), tempi.scadenzaScheda);
   });
   return r && typeof r.html === 'string' ? r : null;
