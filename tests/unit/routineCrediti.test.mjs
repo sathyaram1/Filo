@@ -43,8 +43,34 @@ test('rinnovo: il campo data nell ora di questo computer va e torna in milliseco
 });
 
 test('leggiNumeri: un numero assente è null, non zero', () => {
-  assert.deepEqual(RC.leggiNumeri({ riservaA: 10, usdPer100: 2150 }), { riservaA: 10, tettoB: null, usdPer100: 2150, rinnovoA: null, rinnovoB: null });
-  assert.deepEqual(RC.leggiNumeri(null), { riservaA: null, tettoB: null, usdPer100: null, rinnovoA: null, rinnovoB: null });
+  assert.deepEqual(RC.leggiNumeri({ riservaA: 10, usdPer100: 2150 }), { riservaA: 10, tettoB: null, usdPer100: 2150, rinnovoA: null, rinnovoB: null, provaFino: null });
+  assert.deepEqual(RC.leggiNumeri(null), { riservaA: null, tettoB: null, usdPer100: null, rinnovoA: null, rinnovoB: null, provaFino: null });
+});
+
+// #2884: la soglia della prova è un numero dell'owner, coi limiti del server.
+test('valida: «Prova fino a» fra 100 e 1000; vuoto torna al 170%', () => {
+  assert.deepEqual(RC.valida({ provaFino: '150' }), { ok: true, valori: { provaFino: 150 } });
+  assert.deepEqual(RC.valida({ provaFino: '' }), { ok: true, valori: { provaFino: null } });
+  assert.match(RC.valida({ provaFino: '99' }).testo, /Prova fino a: da 100 a 1\.000\. Non salvato\./);
+  assert.equal(RC.PROVA_FINO_PREDEFINITA, 170);
+});
+
+test('rigaAccount: vivo oltre la stima al 99% coi dollari contati, un lavoro alla volta, e l’ora del reset', () => {
+  const reset = new Date(2026, 11, 5, 15, 10).getTime();
+  const oltre = piana('B', { pct: 99, oltreStima: true, pctStimata: 100.5, prova: true, usdSettimana: 2613, limite: null, resetAtMs: reset, rinnovoAtMs: reset + 4 * 86400e3 });
+  assert.match(oltre, /^99% della settimana, oltre la stima \(≈ 2\.613 \$\) · un lavoro alla volta · rinnova .* · resettato sab 5 dic, 15:10$/);
+  assert.doesNotMatch(oltre, /resta/, 'oltre la stima non resta un numero inventato');
+  assert.doesNotMatch(piana('B', { pct: 40 }), /resettato|oltre la stima|alla volta/);
+});
+
+test('testoMisure: la taratura misurata per account, accanto al numero dell’owner', () => {
+  const at = new Date(2026, 11, 5, 15, 0).getTime();
+  assert.equal(RC.testoMisure({ A: { misura: { usd: 2667, atMs: at } }, B: { misura: null } }).replace(/ /g, ' '), 'Misurata: A ≈ 2.667 $ il 05/12.');
+  assert.equal(RC.testoMisure({ A: {}, B: { misura: { usd: 0, atMs: at } } }), '');
+  assert.equal(RC.testoMisure(null), '');
+  assert.equal(RC.resetAnnullabile({ annullabileFinoMs: at + 1 }, at), true);
+  assert.equal(RC.resetAnnullabile({ annullabileFinoMs: at }, at), false);
+  assert.equal(RC.resetAnnullabile({}, at), false);
 });
 
 test('rigaAccount: percentuale, limite, passo di oggi, rinnovo, e perché è fermo; un numero mancante è un trattino', () => {
