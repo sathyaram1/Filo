@@ -282,11 +282,6 @@
       const b = a._bersaglio || {};
       return b.etichetta ? aPezzi('⌨', ['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
     },
-    SCORRI_PAGINA: () => ({ icon: '↕', text: 'Scorsa la pagina' }),
-    ASPETTA_NELLA_PAGINA: (a) => {
-      const o = a._output || {};
-      return { icon: '⏳', text: o.cercato && !o.trovato ? 'Aspettato, ma non è comparso' : 'Aspettato nella pagina' };
-    },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
       return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
