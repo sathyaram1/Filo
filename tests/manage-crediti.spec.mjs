@@ -96,7 +96,7 @@ test('si salva solo il campo toccato: virgola come decimale, Invio come Salva; v
 
   await page.locator('#mgCrTaratura').fill('');
   await page.locator('#mgCrTaraturaSave').click();
-  await expect(page.locator('#mgCrTaraturaMsg')).toHaveText('Tolta: vale quella predefinita, 2.150 $.');
+  await expect(page.locator('#mgCrTaraturaMsg')).toHaveText('Tolta: vale quella predefinita, 2.150 $, o quella misurata.');
   expect((await page.evaluate(() => window.__cr.inviati)).pop()).toEqual({ usdPer100: null });
   // La riserva salvata prima resta al suo posto.
   await expect(page.locator('#mgCrRiservaA')).toHaveValue('12,5');
