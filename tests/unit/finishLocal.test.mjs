@@ -173,7 +173,7 @@ describe('quali spec lanciare', () => {
       for (const f of ['src/main/services/riquadriRotti.js', 'src/main/services/riquadriRottiRegole.js', 'src/content/riquadroRotto.js']) {
         const out = specsForChangedFiles([f], conRiquadri);
         assert.ok(out.includes('tests/cookies-riquadro-rotto'), `${f} → ${out.join(',')}`);
-        assert.ok(!out.includes('tests/riquadro-rottame'), `${f}: «rottame» non è «rotto»`);
+        assert.ok(!out.includes('tests/cookies-riquadro-rottame'), `${f}: «rottame» non è «rotto»`);
       }
       assert.ok(!specsForChangedFiles(['src/main/services/riquadriRotti.js'], conRiquadri).includes('tests/riquadro-toccato'),
         'una parola sola al singolare non diventa un’area: porterebbe tutta la famiglia riquadro-*');
