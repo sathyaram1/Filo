@@ -37,7 +37,7 @@ const CASI = [
 ];
 
 for (const [domanda, risposta, giusto, sbagliato] of CASI) {
-  test(`r1 nella chat della home «${domanda}» dà ${giusto}, non ${sbagliato}`, async ({ app, shell }) => {
+  test(`r1 nella chat della home «${domanda}» non dà ${sbagliato}`, async ({ app, shell }) => {
     test.setTimeout(60_000);
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
