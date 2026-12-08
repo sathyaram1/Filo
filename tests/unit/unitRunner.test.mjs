@@ -707,6 +707,29 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
   }
 });
 
+// #3004: dietro al primo node tiene per sé i passi di un file; chiuso il primo, l'appeso dietro di lui aspettava un altro
+// tetto intero, e cinque file appesi di fila costavano cinque tetti.
+test('un file che scrive i suoi passi si chiude dopo un tetto senza un suo passo, anche se non è il primo', () => {
+  const g = guardiaPerFile(1000, 60_000, { conPassi: (f) => f !== 'senza' });
+  assert.equal(g([{ via: 'a' }, { via: 'b' }, { via: 'senza' }, { via: 'z' }, {}, { passo: 'a' }, { passo: 'b' }], 0), null);
+  assert.equal(g([{ passo: 'b' }, { fine: 'z' }, { via: 'y' }], 300), null);
+  assert.equal(g([{}, { passo: 'y' }, { fine: 'y' }, { via: 'x' }], 900), null, 'a fermo dal suo ultimo passo, b da 300');
+  assert.deepEqual(g([{ passo: 'x' }], 1000), { file: ['a'] }, 'a fermo un tetto per i suoi passi: si chiude, anche se node ne ha appena mandato uno');
+  assert.equal(g([{ fine: 'a' }, {}, {}], 1100), null, 'b diventa il primo: i passi che node teneva per sé arrivano adesso, ma sono vecchi');
+  assert.deepEqual(g([{ passo: 'x' }], 1300), { file: ['b', 'senza'] },
+    'b senza un suo passo da un tetto; «senza» non scrive passi: vale da quando è partito, come per chi non ha il segnale');
+  assert.equal(g([{ fine: 'b' }, { fine: 'senza' }, { passo: 'x' }], 1400), null);
+  assert.equal(g([{ passo: 'x' }], 2350), null, 'x va avanti coi suoi passi');
+  assert.equal(g([{ fine: 'x' }], 2400), null);
+
+  const vecchia = guardiaPerFile(1000, 60_000);
+  vecchia([{ via: 'a' }, { via: 'b' }, { passo: 'a' }, { passo: 'b' }, {}], 0);
+  assert.equal(vecchia([{ via: 'z' }, { fine: 'z' }], 900), null);
+  assert.deepEqual(vecchia([], 1000), { file: ['a'] }, 'senza conPassi i passi non contano: solo il primo, come prima');
+  assert.equal(vecchia([{ fine: 'a' }, {}], 1100), null);
+  assert.equal(vecchia([], 1300), null, 'e b aspetta il suo tetto da quando è diventato il primo');
+});
+
 // #1235: chiusa la corsa, gli esiti dei file finiti dietro all'ultimo appeso sparivano.
 test('in fondo alla corsa l\'appeso che resta dopo una chiusura si chiude da solo; se dopo è partito qualcosa che non finisce, è ferma la corsa', () => {
   const coda = guardiaPerFile(1000);
