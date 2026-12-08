@@ -44,8 +44,8 @@ async function schedaPerAgire(action, { sender, schedeViste }) {
     if (!b) return { errore: 'numero di scheda non valido' };
     if (b.errore) return { errore: b.errore };
     tab = b.tab;
-  } else if (String(action.url || '').trim()) {
-    const s = PageRead.trovaScheda(String(action.url).trim(), schedeLeggibili(sender));
+  } else if (globalThis.SN_ACTION_LEVELS.indirizzoDi(action)) {
+    const s = PageRead.trovaScheda(globalThis.SN_ACTION_LEVELS.indirizzoDi(action), schedeLeggibili(sender));
     const x = s && schedaDelWc(s.wc);
     if (!x) return { errore: 'nessuna scheda aperta su quell\'indirizzo: aprila con scheda(apri), anche con background: true' };
     tab = x.tab;
