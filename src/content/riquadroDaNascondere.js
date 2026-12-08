@@ -201,6 +201,6 @@
     applica();
   }
 
-  global.SN_RIQUADRO_DA_NASCONDERE = { scegli, selettore, nota, incorporatoNelPunto, nascondiPerTesto };
+  global.SN_RIQUADRO_DA_NASCONDERE = { scegli, selettore, nota, incorporatoNelPunto, nascondiPerTesto, scrittaAnnuncio };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_RIQUADRO_DA_NASCONDERE;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
