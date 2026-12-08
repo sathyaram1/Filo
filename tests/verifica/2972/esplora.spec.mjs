@@ -1,0 +1,51 @@
+// Esplorazione, da cancellare: la forma dei primi cluster che Chromium scrive per lo schermo col microfono.
+import { test, expect } from '../../fixtures/electron.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { premiNellaBarra } from '../../helpers/barra.mjs';
+
+test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
+
+function vint(b, o, marca) {
+  let len = 1;
+  while (len <= 8 && !(b[o] & (0x80 >> (len - 1)))) len++;
+  let v = marca ? b[o] : b[o] & (0xff >> len);
+  let ign = v === (0xff >> len);
+  for (let i = 1; i < len; i++) { v = v * 256 + b[o + i]; if (b[o + i] !== 0xff) ign = false; }
+  return { v, len, ign: !marca && ign };
+}
+function forma(b) {
+  const out = [];
+  let o = 0;
+  const h = vint(b, 0, true); const m = vint(b, h.len, false); o = h.len + m.len + m.v;
+  const s = vint(b, o, true); const sm = vint(b, o + s.len, false); o += s.len + sm.len;
+  let cl = null;
+  while (o < b.length && out.length < 6) {
+    const i = vint(b, o, true); const mm = vint(b, o + i.len, false);
+    const d = o + i.len + mm.len;
+    if (i.v === 0x1f43b675) { cl = { ignota: mm.ign, blocchi: [] }; out.push(cl); o = mm.ign ? d : d; continue; }
+    if (i.v === 0xa3 && cl) { const t = vint(b, d, false); cl.blocchi.push(`${t.v}@${b.readInt16BE(d + t.len)}`); }
+    o = mm.ign ? d : d + mm.v;
+  }
+  return out.map((c) => `${c.ignota ? 'ignota' : 'nota'}: ${c.blocchi.slice(0, 12).join(' ')}${c.blocchi.length > 12 ? ` …(${c.blocchi.length})` : ''}`);
+}
+
+test('forma dei cluster', async ({ app }) => {
+  await app.evaluate(({ app: a }) => {
+    const rq = process.mainModule.require; const p = rq('node:path');
+    globalThis.__reg = rq(p.join(a.getAppPath(), 'src', 'main', 'registrazione.js'));
+  });
+  await premiNellaBarra(app, 'registra');
+  let p = null;
+  await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith('filo://registra/')) || null; return !!p; }, { timeout: 15_000 }).toBe(true);
+  await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
+  await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
+  await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
+  await p.waitForTimeout(4_000);
+  await p.locator('#ferma').click();
+  await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
+  const dir = (await app.evaluate(() => globalThis.__reg._perProve.stato())).dir;
+  for (const s of ['schermo', 'telecamera', 'microfono']) {
+    try { console.log(`[forma] ${s}:\n  ${forma(readFileSync(join(dir, `${s}.webm`))).join('\n  ')}`); } catch (e) { console.log(`[forma] ${s}: ${e.message}`); }
+  }
+});
