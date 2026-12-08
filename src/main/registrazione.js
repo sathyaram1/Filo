@@ -468,7 +468,9 @@ function ferma({ via = 'barra' } = {}) {
       await Promise.all(Object.values(mio.code)).catch(() => {});
       if (st !== mio) { risolvi({ ok: true }); return; }
       // Il riquadro offre solo quello che sul disco c'è, e dice perché il resto manca.
-      const d = R.sulDisco(mio.presenti, byteDi(mio.dir));
+      const byte = await byteUtili(mio.dir);
+      if (st !== mio) { risolvi({ ok: true }); return; }
+      const d = R.sulDisco(mio.presenti, byte);
       mio.presenti = d.presenti;
       for (const t of d.vuote) if (!mio.mancanti[t]) mio.mancanti[t] = 'vuota';
       mio.fase = 'fine';
