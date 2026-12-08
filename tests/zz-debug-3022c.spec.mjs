@@ -13,6 +13,12 @@ test('debug riordino', async ({ app, shell, openTab, testServer }) => {
     return `${t} riord=${tm._riordinatoAlle} spost=${tm._spostataAManoAlle} tabs=${tm.tabs.map((x) => `${x.url.slice(0, 30)}|${x.identityColor}|${x.bloccata ? 'B' : ''}`).join(' ; ')}`;
   }, tag);
   console.log('S', await stato('prima'));
+  const t0 = Date.now();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
+    return tm.tabs.map((t) => !!t._identitaNota).join(',');
+  }), { timeout: 10_000 }).toBe('true,true,true,true');
+  console.log('NOTA dopo', Date.now() - t0);
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
     const colori = ['#2040ff', '#20c040', '#ff2020', '#ffd000'];
