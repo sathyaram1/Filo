@@ -450,14 +450,22 @@ async function handleAIRequest({ intera = false, conSeguito = false, ...opts }) 
   return r;
 }
 
-async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null }) {
-  const settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
+async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null }) {
+  let settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return handleTranscription({ settings, payload, origin, signal });
   // NIENTE payload.modelOverride: il modello di una funzione viene SOLO dalla configurazione
   // effettiva, o un chiamante potrebbe imporne uno scritto nel codice. `modelloDi` nomina
   // un'altra funzione di cui prendere il modello («Valuta» usa quello della chat, #1449): lo decide il main.
+  // Unica eccezione la chat pura (#1381): lì il modello lo sceglie l'utente per la conversazione, e passa dagli
+  // stessi cancelli (politica, esclusione, pesi aperti) di una voce del registro.
+  const scelta = action === ACTIONS.CHAT_PURA && modelloScelto
+    ? globalThis.SN_CHAT_PURA.registroCon(modelloScelto, settings.modelRegistry) : null;
+  if (action === ACTIONS.CHAT_PURA && modelloScelto && !scelta) {
+    throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'NO_MODEL_FOR_ACTION', action });
+  }
+  if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
   const configurata = modelloDi || action;
-  const model = modelForAction(settings, configurata);
+  const model = scelta ? scelta.ref : modelForAction(settings, configurata);
   // Nome CONCRETO del modello primario, non il nickname: l'assistente deve poter dire che
   // modello è (#158). Un problema di configurazione invece ferma tutto subito.
   let modelName = model;
