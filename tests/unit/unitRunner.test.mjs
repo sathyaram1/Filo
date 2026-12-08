@@ -661,6 +661,9 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   assert.ok(MARGINE_FINITE_MS >= 60_000 && MARGINE_FINITE_MS <= 5 * 60_000, 'il margine è breve, ma non tanto da chiudere un await in cima al file');
   assert.match(testoFileFiniti([join(ROOT, 'tests', 'unit', 'x.test.mjs')], 60_000, ROOT),
     /^\[test:unit\] ROSSO: tests\/unit\/x\.test\.mjs ha dato l'esito di tutte le sue prove ma per 1 minuto non è uscito: .*processo figlio\. È stato chiuso; gli altri file sono andati avanti\.$/);
+  const x = join(ROOT, 'tests', 'unit', 'x.test.mjs');
+  assert.match(testoFileFiniti([x], 60_000, ROOT, { [x]: ['42 /bin/sh -c sleep 600'] }),
+    /non è uscito: lo tenevano acceso questi processi figli rimasti vivi: 42 \/bin\/sh -c sleep 600\. È stato chiuso;/, 'il rosso dice cosa cercare (#2992)');
   const env = ambientePerITest({ FILO_UNIT_MARGINE_FINITE_MS: '1', FILO_UNIT_FINITE: '/x', PATH: 'p' });
   assert.equal(env.PATH, 'p');
   for (const k of ['FILO_UNIT_MARGINE_FINITE_MS', 'FILO_UNIT_FINITE']) assert.ok(!(k in env), `${k}: le manopole e il file dei segnali non arrivano ai test`);
