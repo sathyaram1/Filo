@@ -36,7 +36,7 @@ const pagina = (copertura) => `<!doctype html><meta charset="utf-8"><head><style
 </style></head><body style="margin:0;background:#fff;font:16px sans-serif">
   <p style="position:absolute;left:40px;top:10px;margin:0">Scrivi il tuo nome e premi Avanti</p>
   <input type="email" id="email" autocomplete="email">
-  <div id="nome" class="${copertura}"></div>
+  <div id="nome" class="${copertura}"><span id="testo"></span></div>
   <button id="avanti">Avanti</button>
   <script>
     window.letti = [];
