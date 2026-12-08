@@ -334,7 +334,7 @@
   }
 
   global.SN_AUTONOMIA = Object.freeze({
-    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
+    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, FRASI_TERMINALE, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
     TABELLA, CAMPI, MANOPOLE, RISPOSTE, SEGRETI, SENZA_GUARDIANO,
     livelloValido, livelloDa, livelloAttivo, selezionabile, infoLivello, livelliSelezionabili, unisciPiuStretta, indice,
     costoValido, campoValido, classeValida, costoEffettivo, costoReale, classeFonte, stato, FONTI_SENZA_PESO_COSTO_4, fontiPerCosto,
