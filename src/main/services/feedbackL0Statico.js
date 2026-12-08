@@ -97,13 +97,9 @@ function programmaRiposo() {
 }
 
 // Anche un testo di due righe resta fuori dal processo principale: la prima lettura compila le espressioni delle regole,
-// mezzo secondo (#2844). Un lettore nuovo le compila con questa prova, prima della domanda vera (id 0: nessuno la aspetta).
-const PROVA = 'Il codice del mio telefono è 4829 e la password = hunter22; quello del pc è 5512, l’altra “Mela77”.';
+// mezzo secondo (#2844). Il lettore nuovo le compila da sé appena acceso (feedbackL0StaticoFiglio.js).
 function prepara() {
-  if (!senzaFiglio && !figlio) {
-    figlio = avvia();
-    try { if (figlio) figlio.postMessage({ id: 0, dati: { testo: PROVA, allegati: [`data:text/plain;base64,${Buffer.from(PROVA).toString('base64')}`] } }); } catch (_) {}
-  }
+  if (!senzaFiglio && !figlio) figlio = avvia();
   if (figlio) programmaRiposo();
 }
 
