@@ -11,6 +11,7 @@
     {
       version: '0.3.4', date: '2026-12-08',
       fixes: [
+        { testo: 'Su un sito, con l\'Aiuto aperto, il secondo clic sulla sua icona nella barra laterale torna ad accendere il microfono per dettare.', segnalazione: [2938, 2989] },
         { testo: 'Mentre un file scende, il tasto destro sulla sua riga, nella pagina Download e nel pannello, copia di nuovo il percorso. «Ri-scarica» funziona anche coi siti che danno collegamenti a tempo o che vogliono sapere da quale pagina arrivi, come già «Riprova».', segnalazione: 2817 },
         { testo: 'Le schede in incognito restano fuori dalla chat delle finestre normali: Filo non ne legge i titoli e non le guarda. Lo stesso vale al contrario, dalla chat in incognito.', segnalazione: 2363 },
         { testo: 'Una scheda che chiudi prima che il sito risponda porta il nome del sito, nella barra e fra le chiuse di recente, invece di «Nuova scheda». Nella finestrella con cui ti colleghi a un sito Alt+H apre l\'Aiuto anche mentre scrivi nome e password, e da lì le scorciatoie e la barra dei menu scelgono sempre la stessa finestra.', segnalazione: 2934 },
