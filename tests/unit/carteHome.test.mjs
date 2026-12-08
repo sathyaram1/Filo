@@ -261,7 +261,7 @@ test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, po
 
 test('tutte le app del catalogo, carte tolte comprese, stanno nei venti posti senza passare dal «+»', () => {
   let l = conTutte();
-  for (const c of ['editor', 'mazzi', 'suggerimenti', 'rapide']) l = C.applica(l, { tipo: 'togli', carta: c }).layout;
+  for (const c of C.IDS) l = C.applica(l, { tipo: 'togli', carta: c }).layout;
   assert.equal(l.griglia.filter(Boolean).length, C.ID_TASTI.length + C.IDS.length + C.ID_SISTEMA.length);
   assert.ok(l.griglia.filter(Boolean).length <= C.CELLE);
   assert.deepEqual(l.riposti, []);
