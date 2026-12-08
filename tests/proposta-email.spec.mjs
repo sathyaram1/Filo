@@ -140,7 +140,7 @@ test('freccia giù e Invio scelgono l\'email; la pagina non riceve quei tasti', 
 test('freccia giù e Invio appena comparsa non scelgono l\'email, e la freccia arriva alla pagina', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, PAGINA);
-  await page.evaluate(() => document.getElementById('e').focus());
+  await page.click('#e');
   await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
   await tasto(app, 'Down');
   await tasto(app, 'Return');
