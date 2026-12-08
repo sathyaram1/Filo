@@ -149,4 +149,4 @@ async function ctFirstSeenDays(registrable) {
   return { firstSeenDays: days >= 0 ? days : 0 };
 }
 
-module.exports = { hashesSearch, rdapAgeDays, ctFirstSeenDays, fetchJson, fetchOutcome, TRANSIENT, CT_MAX_BYTES };
+module.exports = { hashesSearch, rdapAgeDays, ctFirstSeenDays, fetchJson, fetchOutcome, TRANSIENT, CT_MAX_BYTES, RDAP_TIMEOUT_MS, CT_TIMEOUT_MS };
