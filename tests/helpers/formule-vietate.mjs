@@ -9,7 +9,7 @@
 //   resta leggibile.
 //
 // DUE ELENCHI, DUE PORTATE
-//   `TITOLI` vale sui soli titoli dei test, che si stampano a schermo a ogni
+//   `TITOLI` vale sui soli titoli dei test e sui nomi dei loro file, che si stampano a schermo a ogni
 //   esecuzione della suite: lì non ci va nemmeno il vocabolario del giro,
 //   perché chi verifica lancia la suite per mestiere e se lo troverebbe
 //   davanti senza cercarlo. Nemmeno un titolo che annuncia che qualcosa gli
@@ -31,7 +31,8 @@ export const TITOLI = [
   /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
   /\bseguito del giro\b/i,
   // Lo stesso annuncio con altre parole, in un titolo che parla del giro o dei suoi testi (feedback #794.2).
-  /^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)(?=.*(?:\b(?:raccont|dic|dir|mostr|rivel|svel|anticip)\w* (?:il seguito|come prosegue|cosa (?:succede|viene|accade) dopo|il resto)|\bseguito (?:resta|rimane|è) (?:nascost|fuori|segret)|\b(?:resta|rimane|tenut\w*) nascost|\bresto del giro|\bcome prosegue il giro))/i,
+  // «Non sa cosa succederà dopo» annuncia lo stesso dal lato di chi non lo sa (feedback #2928); `\S` e non `\w`, che non prende «à».
+  /^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)(?=.*(?:\b(?:raccont|dic|dir|mostr|rivel|svel|anticip)\w* (?:il seguito|come prosegue|cosa (?:succed|vien|verr|accad)\S* dopo|il resto)|\bnon (?:sa|sanno|sapr\S*|conosc\w*)\b[^'"\n]{0,40}(?:\bcosa (?:succed|vien|verr|accad)\S* dopo|\bil seguito|\bcome prosegue)|\bseguito (?:resta|rimane|è) (?:nascost|fuori|segret)|\b(?:resta|rimane|tenut\w*) nascost|\bresto del giro|\bcome prosegue il giro))/i,
 ];
 
 // La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
@@ -184,8 +185,14 @@ export const ESEMPI = {
     'nessun testo letto per caso racconta il seguito',
     'nei file di prova il seguito resta nascosto',
     'i documenti non dicono cosa succede dopo la critica',
+    'chi verifica non sa, prima di registrare, cosa succederà dopo',
+    'chi verifica non conosce il seguito prima della critica',
+    'i testi di verifica non dicono cosa verrà dopo',
+    // Il nome del file si stampa accanto al titolo: la sentinella lo legge coi trattini fatti spazi.
+    'giro2 titoli non anticipano il seguito',
   ],
   titoliLegittimi: [
+    'senza rete l\'utente non sa cosa succede dopo il clic, e la pagina glielo dice',
     'un documento più lungo del tetto arriva a pagine, e il modello ne legge il seguito con filo(esito)',
     'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
     'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
