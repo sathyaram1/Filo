@@ -342,6 +342,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   clic(scartato);
   scartato.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
   scartato.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+  await Promise.resolve();
   assert.equal(P.gestoPerFilo(scartato), false, 'il secondo clic di un doppio clic, scartato da Chromium');
   assert.equal(P.gestoPerUnaFinestra(scartato, 'https://subito.example/'), false);
   ora += 1500;
