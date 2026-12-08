@@ -29,6 +29,8 @@ let base = '';
 // I documenti config/bacheca e config/mazzi come su Firestore: null = non esiste.
 const docs = {};
 const patch = [];
+// `breve`: il token dura zero e ogni richiesta lo rinnova; `rifiutato`: il servizio non rinnova più la sessione.
+const rinnovo = { breve: false, rifiutato: false };
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
 function jwt(uid, extra = {}) {
