@@ -1241,7 +1241,6 @@ test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche 
       const p = join(dir, e.name);
       if (e.isDirectory()) { if (!e.name.startsWith('.') && e.name !== 'node_modules') cammina(p); continue; }
       if (!/\.(test|spec)\.mjs$/.test(e.name)) continue;
-      // Il nome del file si stampa accanto a ogni titolo, quindi passa le stesse formule (feedback #2928).
       const nome = e.name.replace(/\.(test|spec)\.mjs$/, '').replace(/[-_]+/g, ' ');
       if (TITOLI.some((r) => r.test(nome))) colpevoli.push(`${e.name}: il nome del file`);
       for (const { riga, testo } of pezziDelFile(read(p, 'utf8'))) {
