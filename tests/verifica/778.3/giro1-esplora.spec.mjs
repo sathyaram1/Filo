@@ -68,7 +68,7 @@ test('esplora: sessanta richieste dello schermo col suo nome, mediana del popup'
     const prima = await app.evaluate(() => globalThis.__vs_quando.length);
     await chiedi(page, `guarda lo schermo ${i}`);
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
-    tempi.push(await app.evaluate((k) => Date.now() - globalThis.__vs_quando[k], prima));
+    tempi.push(await app.evaluate((_e, k) => Date.now() - globalThis.__vs_quando[k], prima));
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'ok' })).toHaveCount(i + 1, { timeout: 30_000 });
