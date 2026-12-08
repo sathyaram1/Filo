@@ -42,5 +42,13 @@ test('diag', async ({ openTab, testServer }) => {
   await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
   const on = await page.evaluate(letture, urls);
   console.log(JSON.stringify(on, null, 1));
+  const sec = await openTab('filo://security/');
+  await sec.waitForSelector('input[name="fp-mode"]', { timeout: 8_000 });
+  await sec.locator('input[name="fp-mode"][value="off"]').check();
+  await expect(sec.locator('#savedHint')).toHaveClass(/sn-show/, { timeout: 4_000 });
+  const p2 = await openTab(pagina + '?off');
+  await p2.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
+  const off = await p2.evaluate(letture, urls);
+  console.log('OFF', JSON.stringify(off, null, 1));
   expect(on.pagina).toBeTruthy();
 });
