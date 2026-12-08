@@ -147,7 +147,7 @@ test('al modello entra la riga all’ora d’inizio, non lo scambio; i ricordi n
   assert.ok(!tratto.includes('SEGRETO-DEL-CAPITOLO'), 'lo scambio intero non deve entrare nel contesto');
   assert.ok(tratto.includes("conversazione nell'Editor su «tesi»"));
   assert.ok(!FC.tratti(filo).some((t) => t.chat === 'ed1'), 'una riga non è uno scambio da ripescare');
-  const recenti = FS.conversazioniRecenti(filo, ORA).righe.join('\n');
+  const recenti = FS.conversazioniRecenti(filo, ORA).righe.map((r) => r.riga).join('\n');
   assert.match(recenti, /\] \(conversazione nell'Editor/);
   assert.ok(!recenti.includes('utente: (conversazione'));
 });
