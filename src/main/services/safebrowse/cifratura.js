@@ -64,7 +64,7 @@ function eHsts(host, ora = Date.now()) {
   return false;
 }
 
-// Un caricamento vero (non uno cambio d'indirizzo nella stessa pagina) dà al riquadro un documento nuovo.
+// Un caricamento vero (non un cambio d'indirizzo nella stessa pagina) dà al riquadro un documento nuovo.
 function documentoArrivato(url, processId, routingId) {
   tieni(arrivati, `${processId}:${routingId}`, senzaFrammento(url), MAX_DOC);
 }
