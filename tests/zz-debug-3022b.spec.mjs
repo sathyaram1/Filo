@@ -53,5 +53,6 @@ test('debug riprendi', async ({ app }) => {
     console.log('T', i * 500, JSON.stringify(s));
     await page.waitForTimeout(500);
   }
-  console.log('RIS', JSON.stringify(await app.evaluate(() => globalThis.__ris)));
+  console.log('MSG', JSON.stringify(await page.evaluate(() => window.__msg)));
+  console.log('RIS',JSON.stringify(await app.evaluate(() => globalThis.__ris)));
 });
