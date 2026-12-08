@@ -648,7 +648,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
 
 const lancia = (args, temp, { avanzamento = null, finite = null } = {}) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento, finite });
 
-const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, MARGINE_FINITE_MS), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
+const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, MARGINE_FINITE_MS, REPO_ROOT, r.figli), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
   .filter(Boolean).join('\n');
 
 async function main() {
