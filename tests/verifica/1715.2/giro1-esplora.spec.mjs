@@ -161,6 +161,28 @@ test('H3 menu nel riquadro incorporato, fuoco dove lo lascia il clic, pagina ris
   await menuNelRiquadro({ app, openTab, testServer }, { riscrive: true, fuocoSullaPagina: false });
 });
 
+test('J contagocce, pagina riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+  const page = await pronta(testServer, openTab);
+  await premiNellaBarra(app, 'colorPicker');
+  await expect(page.locator('.sn-color-overlay')).toBeVisible({ timeout: 8000 });
+  await page.mouse.move(100, 100, { steps: 3 });
+  await new Promise((r) => setTimeout(r, 300));
+  await esc(app);
+  await expect(page.locator('.sn-color-overlay')).toHaveCount(0, { timeout: 2000 });
+});
+
+test('K ritaglio dello schermo, pagina riscritta, finestra normale: il primo Esc rinuncia', async ({ app, openTab, testServer }) => {
+  const page = await pronta(testServer, openTab);
+  await app.evaluate(({ BrowserWindow }) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return t.tabs.find((x) => x.id === t.activeId).view.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: 'SN_ACTIONS.takePartialScreenshot(); true' }], true);
+  });
+  await expect(page.locator('.sn-region-overlay')).toBeAttached({ timeout: 10_000 });
+  await new Promise((r) => setTimeout(r, 300));
+  await esc(app);
+  await expect(page.locator('.sn-region-overlay')).toHaveCount(0, { timeout: 2000 });
+});
+
 test('I menu aperto e sito con un suo riquadro modale che chiude con Esc: il primo Esc chiude solo il menu di Filo', async ({ app, openTab, testServer }) => {
   const page = await pronta(testServer, openTab);
   await apriMenu(page);
