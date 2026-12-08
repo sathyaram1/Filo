@@ -213,7 +213,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
     dove = ordine.indexOf(rif.chiave);
   } else {
     dove = CH.postoInLista(mobili.map((x) => x.chiave), v.chiave, verso);
-    if (dove === undefined) return no(CH.VERSO_SCONOSCIUTO);
+    if (dove === undefined) return no(CH.rifiutoVerso(verso));
   }
   ordine.splice(dove, 0, v.chiave);
   const esito = await Carte.modifica({ tipo: 'ordina-sinistra', ordine, chiave: v.chiave });
