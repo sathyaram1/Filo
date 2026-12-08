@@ -542,10 +542,9 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
         const file = u.ok ? u.out.split(/\r?\n/).filter(Boolean) : [];
         if (!file.length) return { errore: `fusione di prova non riuscita (${primaRiga(fusa.out)})`, mainSha };
         // Un conflitto sul solo registro delle novità si risolve tenendo le righe dei due lati, come farà il server.
-        if (file.length !== 1 || file[0] !== FILE_NOVITA) return { ...decidiEsito({ conflitto: file }), mainSha };
-        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: true, nessunHook });
-        if (!n.ok) {
-          scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
+        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: file, nessunHook });
+        if (!n || !n.ok) {
+          if (n) scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
           return { ...decidiEsito({ conflitto: file }), mainSha };
         }
       } else {
