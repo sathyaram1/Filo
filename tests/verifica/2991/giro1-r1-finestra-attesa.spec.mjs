@@ -11,7 +11,7 @@ test('r1 la prova «Aiuto su un sito» aspetta la finestra prima di leggerne le 
   expect(inizio, 'la prova «Aiuto su un sito» non si trova').toBeGreaterThan(-1);
   const firma = src.slice(inizio, src.indexOf('=>', inizio));
   const corpo = src.slice(inizio, src.indexOf('\n});', inizio));
-  const leggeLaFinestra = /getAllWindows\(\)\.find\([^)]*_filoTabs\)\._filoTabs/.test(corpo);
+  const leggeLaFinestra = /getAllWindows\(\)\.find\(.*?_filoTabs\)\._filoTabs/.test(corpo);
   expect(!leggeLaFinestra || /\bshell\b/.test(firma) || /primaFinestra|firstWindow|expect\.poll/.test(corpo),
     'legge la finestra delle schede senza aspettarla: con la sola fixture `app` può non esserci ancora').toBe(true);
 });
