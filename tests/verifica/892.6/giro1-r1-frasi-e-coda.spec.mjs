@@ -83,12 +83,8 @@ test('un comando in coda: la casella compare quando parte, il testo arriva a lui
   expect(testo2).not.toMatch(/non ha letto/);
 
   // Stop su un comando in coda: il primo continua.
-  await input.fill('/sleep 3; echo ancora-vivo-892');
-  await input.press('Enter');
-  await expect(page.locator('.dash-term-cmd')).toHaveCount(3, { timeout: 10_000 });
-  await input.fill('/echo mai-892');
-  await input.press('Enter');
-  await expect(page.locator('.dash-term-cmd')).toHaveCount(4, { timeout: 10_000 });
+  await lancia(page, '/sleep 3; echo ancora-vivo-892', 3);
+  await lancia(page, '/echo mai-892', 4);
   await uscite.nth(3).locator('.dash-term-stop').click();
   await expect(uscite.nth(2)).toContainText('ancora-vivo-892', { timeout: 15_000 });
   await expect(uscite.nth(3)).not.toContainText('mai-892');
