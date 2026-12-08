@@ -431,7 +431,7 @@
   }
 
   // `cambiStimati`: i cambi di riserva che il modello ha letto al posto di quelli del giorno, { sigla, tasso }
-  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriScrittiIn della conversazione, da chi la conosce.
+  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriScrittiIn più numeriLettiIn della conversazione, da chi la conosce.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
