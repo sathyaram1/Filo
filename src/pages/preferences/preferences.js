@@ -1584,6 +1584,17 @@
     }
   }
 
+  function opzioniOreAggiornamenti() {
+    const sel = $('aggiornamentiOgniOre');
+    sel.textContent = '';
+    for (const h of window.SN_CONST.AGGIORNAMENTI_ORE) {
+      const o = document.createElement('option');
+      o.value = String(h);
+      o.textContent = h === 1 ? 'Ogni ora' : `Ogni ${h} ore`;
+      sel.appendChild(o);
+    }
+  }
+
   function scriviStatoTestoCampi(r) {
     const n = Number(r && r.campi) || 0;
     $('testoCampiStato').textContent = !n ? 'Nessun testo conservato'
