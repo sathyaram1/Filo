@@ -534,6 +534,7 @@ test('il clic dato alla pagina di prima ancora a schermo non vale per il sito ar
     try {
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      console.log('STATO prima', quando, await sullaScheda(app, 'stato'));
       await sullaScheda(app, 'clic');
       // Il secondo clic di un doppio clic lento (Windows lo riconosce fino a mezzo secondo): il documento d'arrivo c'è già.
       if (quando === 'doppio clic') await new Promise((r) => setTimeout(r, 450));
