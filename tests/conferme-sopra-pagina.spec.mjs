@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { confermaSopraPagina, nelMondoDiFilo, confirmState, clickConfirm, pointWhenConfirmAppears, mouseClickConfirm, aspettaConfermaPronta, CONFIRM_HOST, staccoDelFilo } from './helpers/confirm.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo, puntatoreCheSegue } from './helpers/barra.mjs';
-import { nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
+import { paginaDelloStrato } from './helpers/riquadri.mjs';
 
 test.setTimeout(60_000);
 
