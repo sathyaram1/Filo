@@ -253,7 +253,7 @@ async function modelliScegliibili() {
   const registro = [];
   for (const [ref, voce] of Object.entries(reg)) {
     if (!voce || typeof voce !== 'object' || ref === L().NOME_DI_PASSAGGIO) continue;
-    if (Array.isArray(voce.outputs) && !voce.outputs.includes('text')) continue;
+    if (!perConversare(voce.provider, voce.model, modalitaDellaVoce(voce))) continue;
     if (!C.buildModelAttempts([ref], reg, C.PROVIDER_ORDER, eff.apiKeys || {}).length) continue;
     const v = await Parte.verdetto({ provider: voce.provider, model: voce.model, weights: voce.weights }, { action, eff, filoPays, hostSempre: false });
     if (!v.ok) continue;
