@@ -325,12 +325,16 @@ compattamenti e a una sessione morta. Cinque sezioni, ognuna sotto la sua intest
 - `## problemi` che segui, uno per riga: segnale, ipotesi, prossimo controllo e quando;
 - `## esperimenti` in corso e conclusi, con la misura prima e dopo;
 - `## misure` che tieni d'occhio: fusioni al giorno, costo per fusione, riallineamenti, guasti per famiglia;
-- `## indicazioni` dell'owner, con la data («priorità a ciò che cambia la grafica», 31/10): la decisione del mattino
-  le legge, il recap dice come le hai applicate; le togli tu, o l'owner, quando sono esaurite. Resta l'ultima: le
-  indicazioni nuove arrivano in coda al taccuino, e così cadono dentro di lei.
+- `## indicazioni`: come applichi quelle dell'owner, e quelle scritte nel testo prima che avessero un elenco loro.
 
-Un taccuino che non ha ancora queste intestazioni lo riscrivi intero una volta (`taccuino scrivi - --versione <V>`),
-tenendo ogni indicazione dell'owner; da lì in poi, a sezioni.
+**Le indicazioni dell'owner** stanno in un elenco a parte, accanto al testo, ognuna con `id`, giorno, canale e
+fiducia: la decisione del mattino le legge, il recap dice come le hai applicate. Una riscrittura del testo non le
+tocca, e un'indicazione non cambia la fiducia del testo. Restano finché tu o l'owner non le togliete
+(`indicazione togli <id>`): quando ne arriva una che supera una vecchia, togli la vecchia subito, e così quelle
+esaurite.
+
+Un taccuino che non ha ancora queste intestazioni lo riscrivi intero una volta (`taccuino scrivi - --versione <V>`);
+da lì in poi, a sezioni.
 
 Il registro delle decisioni (i principi delle domande chiuse) sta a parte e si legge insieme (`registro <parole>`).
 
