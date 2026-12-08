@@ -12,7 +12,8 @@ require('../../src/shared/linkSospetto.js');
 const LS = globalThis.SN_LINK_SOSPETTO;
 const { evaluate, checkSync } = require('../../src/main/services/safebrowse/engine.js');
 const { esaminaLink } = require('../../src/main/services/safebrowse/links.js');
-const { piuVisitato } = require('../../src/main/services/safebrowse/piuVisitati.js');
+const { piuVisitato, esente } = require('../../src/main/services/safebrowse/piuVisitati.js');
+const { normalize } = require('../../src/main/services/safebrowse/normalize.js');
 const ELENCO = require('../../src/vendor/siti-piu-visitati/elenco.js');
 const { dominiDa, pseudoRegistro, testoElenco } = await import('../../scripts/aggiorna-piu-visitati.mjs');
 
