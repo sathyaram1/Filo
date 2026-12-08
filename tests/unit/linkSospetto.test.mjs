@@ -16,6 +16,9 @@ const ROOT = join(__dirname, '..', '..');
 
 require(join(ROOT, 'src', 'shared', 'linkSospetto.js'));
 const LS = globalThis.SN_LINK_SOSPETTO;
+const { piuVisitato } = require(join(ROOT, 'src/main/services/safebrowse/piuVisitati.js'));
+// Un esempio della regola di ripiego dev'essere fuori dall'elenco dei più visitati: entrato lì, va cambiato esempio.
+const fuoriElenco = (u) => assert.equal(piuVisitato(new URL(u).hostname.replace(/^www\./, '')), false, `${u} è fra i più visitati: scegli un altro esempio`);
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(LS, 'SN_LINK_SOSPETTO assente');
@@ -60,6 +63,7 @@ test('ogni codice prodotto dall’euristica ha la sua frase', () => {
     assert.ok(f[0].length > 20 && /\.$/.test(f[0]), `la frase di "${c}" non è una frase: ${f[0]}`);
   }
   assert.equal(LS.frasi(['typosquatting:paypal.com']).length, 1);
+  assert.equal(LS.frasi(['nome_altrui:poste.it|accesso-sicuro.net']).length, 1);
 });
 
 test('più avvisi insieme restano leggibili, e i casi vuoti non mostrano niente', () => {
@@ -119,7 +123,7 @@ test('l’avviso non afferma più di quello che il controllo sa', () => {
   // Il controllo guarda l'indirizzo, non il sito: nessuna delle frasi può
   // dichiarare un fatto. Una che afferma trasforma ogni falso allarme in
   // un'accusa, e chi legge smette di crederci (#725).
-  for (const c of ['side_effect', 'token_in_url', 'typosquatting:paypal.com']) {
+  for (const c of ['side_effect', 'token_in_url', 'typosquatting:paypal.com', 'nome_altrui:paypal.com|accesso-sicuro.net']) {
     const f = LS.frasi([c])[0];
     assert.match(f, /potrebbe|può|sembra/i, `la frase di "${c}" afferma invece di ipotizzare: ${f}`);
   }
@@ -183,6 +187,232 @@ test('le imitazioni vere continuano a farsi riconoscere', () => {
   }
 });
 
+// #725.8 — il menu conosceva quattordici nomi famosi e prendeva per vero un nome
+// famoso su qualunque dominio di primo livello; il controllo all'apertura della
+// pagina ne conosceva una quarantina, coi loro domini ufficiali. Adesso il
+// giudizio sul marchio è uno solo, quello del controllo all'apertura.
+const Pagina = require(join(ROOT, 'src', 'main', 'services', 'safebrowse', 'engine.js'));
+const { BRANDS } = require(join(ROOT, 'src', 'main', 'services', 'safebrowse', 'brands.js'));
+
+const IMITAZIONI_ITALIANE = {
+  'https://poste.it.accesso-sicuro.net/login': 'Poste Italiane',
+  'https://intesasanpaolo.com.accesso.net/': 'Intesa Sanpaolo',
+  'https://unicredit-sicurezza.com/': 'UniCredit',
+  'https://whatsapp-web.com.accesso.net/': 'WhatsApp',
+  'https://bancoposta-online.com/': 'Poste Italiane',
+  'https://paypal.support/': 'PayPal',
+  'https://netflix.top/': 'Netflix',
+  'https://amazon.shop/': 'Amazon',
+};
+
+test('le imitazioni di Poste, banche e WhatsApp si fanno riconoscere dal menu del link', () => {
+  // Il successo per chi legge: l'avviso c'è e nomina il marchio che il link
+  // usa, così capisce di chi diffidare.
+  for (const [u, marchio] of Object.entries(IMITAZIONI_ITALIANE)) {
+    const avviso = LS.avviso(LS.analizza(u));
+    assert.ok(avviso.includes(marchio), `nessun avviso che nomini ${marchio} su ${u}: «${avviso}»`);
+    assert.match(avviso, /imitazione/i, `l’avviso su ${u} non dice che può essere un’imitazione`);
+  }
+});
+
+test('un’imitazione somiglia al sito vero dello stesso Paese', () => {
+  assert.deepEqual(LS.analizza('https://arnazon.it/'), ['typosquatting:amazon.it']);
+  assert.deepEqual(LS.analizza('https://p0ste.it/'), ['typosquatting:poste.it']);
+  assert.match(LS.avviso(LS.analizza('https://arnazon.it/')), /somiglia ad amazon\.it/);
+});
+
+test('il menu del link e l’avviso all’apertura della pagina danno lo stesso giudizio', () => {
+  // La stessa pagina non può essere sospetta per uno e pulita per l'altro.
+  const ufficiali = BRANDS.flatMap((b) => b.domains.map((d) => `https://${d}/`));
+  const corpus = [
+    ...Object.keys(IMITAZIONI_ITALIANE),
+    ...ufficiali,
+    'https://paypa1.com/login', 'https://gooogle.com/', 'https://arnazon.com/', 'https://youtub3.com/',
+    'https://xn--80ak6aa92e.com/', 'https://tvvitter.com/', 'https://paypal-login.github.io/',
+    'https://gitlab.com/gitlab-org/gitlab', 'https://utente.github.io/blog/', 'https://google.co/search?q=filo',
+    'https://amazon.de/dp/B00ABCDEF', 'https://wa.me/393331234567', 'https://bancoposta.poste.it/',
+    'https://esempio-tranquillo.test/articolo', 'http://127.0.0.1:8080/', 'https://it.wikipedia.org/wiki/PayPal',
+  ];
+  for (const u of corpus) {
+    const menu = LS.analizza(u).some((c) => /^(typosquatting|omografo|nome_altrui):/.test(c));
+    const pagina = !!Pagina.evaluate(u).imp;
+    assert.equal(menu, pagina, `${u}: menu ${menu ? 'sospetto' : 'pulito'}, apertura ${pagina ? 'sospetta' : 'pulita'}`);
+  }
+  for (const u of ufficiali) assert.deepEqual(LS.analizza(u), [], `avviso sul sito vero ${u}`);
+});
+
+test('l’elenco dei marchi è uno solo: il menu non ne tiene uno suo', () => {
+  const src = readFileSync(join(ROOT, 'src', 'shared', 'linkSospetto.js'), 'utf8');
+  assert.ok(!/POPULAR|'paypal\.com'|'amazon\.it'/.test(src),
+    'linkSospetto.js ha di nuovo un suo elenco di siti famosi: i due controlli divergeranno');
+});
+
+test('l’avviso all’apertura della pagina riconosce le stesse imitazioni', () => {
+  for (const u of Object.keys(IMITAZIONI_ITALIANE)) {
+    assert.notEqual(Pagina.evaluate(u).level, 'safe', `nessun avviso all’apertura di ${u}`);
+  }
+});
+
+// #725.8 giro 1 — col giudizio unico il menu ereditava i falsi allarmi dell'apertura: indirizzi ufficiali che
+// l'elenco non conosceva e parole vere che contengono un marchio.
+const SITI_VERI = [
+  'https://www.cloud.it/', 'https://telegra.ph/pagina', 'https://revolut.me/mario',
+  'https://apple.co/3abcdEf', 'https://telegram.me/filo', 'https://cdn.discordapp.com/attachments/1/2/foto.png',
+  'https://www.aboutamazon.it/', 'https://www.postemobile.it/', 'https://www.nexigroup.com/', 'https://www.imposte.it/',
+  'https://www.posterlounge.it/', 'https://www.revolution.it/', 'https://www.pineapple.com/',
+  'https://www.otherwise.com/', 'https://www.connexion.fr/', 'https://www.arubanetworks.com/', 'https://bnl.gov/',
+  'https://www.google.com/url?q=https://www.poste.it/',
+  // Giro 2: le pagine d'accesso dei gestori SPID accreditati e altri indirizzi ufficiali dei marchi.
+  'https://spid.register.it/login/selfcare/login', 'https://spid.intesigroup.com/', 'https://loginspid.infocamere.it/',
+  'https://spid.intesa.it/', 'https://www.intesa.it/', 'https://github.blog/changelog/', 'https://discordstatus.com/',
+  'https://discord.gift/abc', 'https://www.dhlparcel.nl/nl', 'https://gls-us.com/', 'https://gls-spain.es/',
+  // Giro 4: La Poste francese, le sedi nazionali di GLS e DHL.
+  'https://www.laposte.fr/', 'https://www.laposte.net/', 'https://www.lapostemobile.fr/', 'https://gls-poland.com/',
+  'https://www.gls-info.nl/', 'https://www.dhlecommerce.co.uk/',
+  // Giro 5: il sito di Postepay; un nome corto (BPER, eBay) che sta dentro il nome di un altro sito.
+  'https://www.postepay.it/', 'https://bperfectcosmetics.com/', 'https://www.thebay.com/',
+  'https://urldefense.com/v3/__https://www.poste.it/__;!!AbC!x$', 'https://www.poste.it@www.poste.it/', 'https://mario.rossi@example.com/',
+];
+
+test('i siti veri con un nome vicino a un marchio non si prendono l’avviso, né nel menu né all’apertura', () => {
+  for (const u of SITI_VERI) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito nel menu su ${u}`);
+    assert.equal(Pagina.evaluate(u).level, 'safe', `avviso a sproposito all’apertura di ${u}`);
+  }
+});
+
+// Decisione dell'owner (riallineamento a main): un nome a una lettera da un marchio, anche se è una parola vera, dà
+// l'avviso che si chiude e non il blocco; regola in safebrowse/signals.js (#728).
+test('un nome a una lettera da un marchio avvisa nel menu e all’apertura, senza bloccare', () => {
+  for (const u of ['https://www.pcloud.com/', 'https://www.posten.no/', 'https://appel.fr/', 'https://www.stream.it/']) {
+    fuoriElenco(u);
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('typosquatting:')), `nessun avviso nel menu su ${u}`);
+    assert.equal(Pagina.evaluate(u).level, 'sospetto', `all’apertura di ${u}`);
+  }
+});
+
+test('una parola vera non copre il marchio attaccato accanto', () => {
+  // Il contrappeso: la parola vale solo dove sta, non scavalca un trattino e non copre un secondo nome.
+  for (const u of ['https://accesso-poste.net/', 'https://risposte-poste.com/', 'https://poste-rimborso.wordpress.com/',
+    'https://ebay-login.com/', 'https://wise-transfer.com/', 'https://p-a-y-p-a-l.com/',
+    // Un nome corto conta attaccato alle parole da truffa, prima o dopo.
+    'https://myebay-login.com/', 'https://secureebay.com/', 'https://inpsrimborso.com/', 'https://accessoinps.com/',
+    'https://bperonline.com/']) {
+    assert.ok(LS.analizza(u).some((c) => /^(typosquatting|omografo|nome_altrui):/.test(c)), `nessun avviso su ${u}`);
+  }
+});
+
+test('il nome attaccato ad altre parole in un sottodominio, o un indirizzo ufficiale intero, fa scattare l’avviso', () => {
+  const casi = {
+    'https://posteitaliane.it.accesso-sicuro.net/': 'Poste Italiane',
+    'https://bancopostaonline.accesso.net/': 'Poste Italiane',
+    'https://intesasanpaolomobile.accesso.net/': 'Intesa Sanpaolo',
+    'https://unicreditonline.verifica.net/': 'UniCredit',
+    'https://whatsappweb.accesso.net/': 'WhatsApp',
+    'https://steamcommunity.com.accesso.net/': 'Steam',
+    'https://login-microsoftonline-com.sicuro.net/': 'Microsoft',
+    'https://office.com.accesso.net/': 'Microsoft',
+    'https://x.com.accesso.net/': 'X (Twitter)',
+  };
+  for (const [u, marchio] of Object.entries(casi)) {
+    assert.ok(LS.avviso(LS.analizza(u)).includes(marchio), `nessun avviso che nomini ${marchio} su ${u}`);
+    assert.notEqual(Pagina.evaluate(u).level, 'safe', `nessun avviso all’apertura di ${u}`);
+  }
+});
+
+test('le imitazioni degli enti, delle banche e dei corrieri italiani hanno l’avviso, i loro siti no', () => {
+  const casi = {
+    'https://inps-rimborso.com/': 'INPS', 'https://agenziaentrate-rimborsi.com/': 'Agenzia delle Entrate',
+    'https://agenzia-entrate.info/': 'agenziaentrate.gov.it', 'https://aruba-rinnovo.com/': 'Aruba',
+    'https://spid-accesso.com/': 'SPID', 'https://bper-sicurezza.com/': 'BPER Banca',
+    'https://mediolanum-accesso.com/': 'Banca Mediolanum', 'https://fineco-sicurezza.com/': 'Fineco',
+    'https://isybank-verifica.com/': 'Isybank', 'https://brt-spedizioni.info/': 'BRT',
+    'https://telepass-pedaggi.com/': 'Telepass', 'https://gls-consegna.com/': 'GLS', 'https://dhl-pacco.com/': 'DHL',
+    'https://bnl-sicurezza.com/': 'BNL', 'https://montepaschi-accesso.com/': 'Monte dei Paschi di Siena',
+    'https://bancobpm-verifica.com/': 'Banco BPM',
+  };
+  for (const [u, marchio] of Object.entries(casi)) {
+    assert.ok(LS.avviso(LS.analizza(u)).includes(marchio), `nessun avviso che nomini ${marchio} su ${u}`);
+  }
+  for (const u of ['https://www.inps.it/', 'https://www.agenziaentrate.gov.it/', 'https://www.aruba.it/', 'https://www.bper.it/',
+    'https://www.bancamediolanum.it/', 'https://www.finecobank.com/', 'https://www.brt.it/', 'https://www.gls-italy.com/',
+    'https://www.dhl.com/it-it/', 'https://www.telepass.com/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso sul sito vero ${u}`);
+  }
+});
+
+test('un link che passa da un rinvio si giudica per dove porta', () => {
+  // Il menu guardava solo il rinvio e taceva; l'apertura guarda l'indirizzo d'arrivo.
+  const casi = {
+    'https://www.google.com/url?q=https://poste.it.accesso-sicuro.net/': 'Poste Italiane',
+    'https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fposte.it.accesso-sicuro.net%2F&data=x': 'Poste Italiane',
+    'https://l.facebook.com/l.php?u=https%3A%2F%2Fpaypal.support%2F': 'PayPal',
+    // Giro 2: la destinazione nel percorso o codificata a modo suo (i collegamenti protetti di Proofpoint).
+    'https://urldefense.com/v3/__https://poste.it.accesso-sicuro.net/login__;!!AbC123!xYz$': 'Poste Italiane',
+    'https://urldefense.proofpoint.com/v2/url?u=https-3A__paypal.support_login&d=DwMFaQ&c=abc': 'PayPal',
+    'https://web.archive.org/web/2020/https://netflix.top/': 'Netflix',
+    'https://esempio.it/?next=%2Fvai%3Fu%3Dhttps%3A%2F%2Fpaypal.support': 'PayPal',
+  };
+  for (const [u, marchio] of Object.entries(casi)) {
+    assert.ok(LS.avviso(LS.analizza(u)).includes(marchio), `nessun avviso che nomini ${marchio} su ${u}`);
+  }
+  assert.deepEqual(LS.analizza('https://accounts.google.com/ServiceLogin?continue=https://mail.google.com/mail/'), []);
+});
+
+test('un indirizzo ufficiale prima della chiocciola non fa passare per vero il sito dopo', () => {
+  // https://www.paypal.com@altro.net si legge come PayPal e porta ad altro.net: l'apertura guarda giustamente
+  // solo il sito d'arrivo, il menu giudica il link com'è scritto.
+  const casi = {
+    'https://www.paypal.com@accesso-sicuro.net/login': 'PayPal',
+    'https://www.poste.it:login@verifica-conto.net/': 'Poste Italiane',
+    'https://login:www.paypal.com@evil.net/': 'PayPal',
+    'https://www.paypal.com%2Flogin@evil.net/': 'PayPal',
+    'https://paypa1.com@verifica-conto.net/': 'paypal.com',
+    // Giro 3: una seconda chiocciola in codice dopo il nome non lo sposta.
+    'https://www.poste.it%40verifica-conto.net@accesso-sicuro.net/': 'Poste Italiane',
+    'https://www.paypal.com%40conto.net@accesso-sicuro.net/login': 'PayPal',
+    'https://www.poste.it%2540conto.net@accesso-sicuro.net/': 'Poste Italiane',
+  };
+  for (const [u, marchio] of Object.entries(casi)) {
+    assert.ok(LS.avviso(LS.analizza(u)).includes(marchio), `nessun avviso che nomini ${marchio} su ${u}`);
+  }
+  assert.deepEqual(LS.analizza('https://user:pass@example.com/'), []);
+});
+
+test('un gestore SPID usa il nome di SPID, non quello degli altri marchi', () => {
+  // I gestori accreditati valgono solo per SPID: non entrano nella whitelist e non coprono un altro nome.
+  assert.ok(LS.avviso(LS.analizza('https://paypal.register.it/')).includes('PayPal'));
+  assert.ok(LS.avviso(LS.analizza('https://spid.accesso-sicuro.net/')).includes('SPID'));
+  assert.ok(LS.avviso(LS.analizza('https://spid.gov.it.accesso.net/')).includes('SPID'));
+});
+
+// #725.8, decisione dell'owner: sui marchi entrati con questo lavoro un nome a una lettera dà l'avviso che si chiude
+// con «Continua», e il blocco solo con un altro segnale. Sono siti veri: SAP Ariba, İş Bankası, banche portoghesi.
+test('un nome a una lettera da un marchio nuovo avvisa, e blocca solo con un altro segnale', () => {
+  const vicini = { 'https://www.bancobic.pt/': 'bancobpm.it', 'https://arubas.com/': 'aruba.it', 'https://isybanc.com/': 'isybank.com' };
+  for (const [u, vero] of Object.entries(vicini)) {
+    fuoriElenco(u);
+    assert.match(LS.avviso(LS.analizza(u)), new RegExp('somiglia ad? ' + vero.replace(/\./g, '\\.')), `menu su ${u}`);
+    assert.equal(Pagina.evaluate(u).level, 'sospetto', `all’apertura di ${u}`);
+    assert.equal(Pagina.evaluate(u, { hasPassword: true }).level, 'pericoloso', `${u} che chiede la password`);
+    assert.equal(Pagina.evaluate(u, {}, { ageDays: 3 }).level, 'pericoloso', `${u} registrato da tre giorni`);
+    assert.equal(Pagina.evaluate(u, {}, { cert: { status: 'self_signed' } }).level, 'pericoloso', `${u} col certificato autofirmato`);
+  }
+  // I sosia fatti di lettere che si somigliano si bloccano da soli.
+  for (const u of ['https://paypa1.com/', 'https://arnazon.it/', 'https://g00gle.com/']) {
+    assert.equal(Pagina.evaluate(u).level, 'pericoloso', `${u} non più bloccato`);
+  }
+});
+
+test('gli indirizzi da cui Steam distribuisce i file sono suoi, il nome di Steam altrove su quella rete no', () => {
+  for (const u of ['https://steamuserimages-a.akamaihd.net/ugc/1234567890/ABCDEF0123456789/', 'https://steamcdn-a.akamaihd.net/apps/570/header.jpg']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso nel menu su ${u}`);
+    assert.equal(Pagina.evaluate(u).level, 'safe', `avviso all’apertura di ${u}`);
+  }
+  assert.ok(LS.avviso(LS.analizza('https://steam-login.akamaihd.net/')).includes('Steam'));
+  assert.ok(LS.avviso(LS.analizza('https://steamcdn-a.akamaihd.net@accesso-sicuro.net/')).includes('Steam'));
+});
+
 test('il nome vero c’è tutto, ma a comandare è un altro dominio', () => {
   // #725.2 — le forme delle mail di phishing: il nome del sito vero davanti a
   // un altro dominio, prima di una «@», o legato col trattino a un'altra parola.
@@ -237,11 +467,11 @@ test('i nomi scritti per intero in un’altra lingua, e i siti che usano un nome
     'https://пример.рф/', 'https://яндекс.рф/', 'https://münchen.de/', 'https://ελληνικά.gr/',
     'https://日本語.jp/', 'https://😀.com/', 'https://рост.рф/', 'https://сок.ru/', 'https://кот.bg/',
     'https://facebook.github.io/react/', 'https://microsoft.github.io/vscode/',
-    'https://apple.stackexchange.com/questions/1', 'https://apple-pie.it/', 'https://pineapple.com/',
+    'https://apple.stackexchange.com/questions/1', 'https://pineapple.com/',
     'https://appleinsider.com/', 'https://x-plane.com/', 'https://googleblog.com/', 'https://amazonaws.com/',
     'https://www.youtube-nocookie.com/embed/abc',
     'https://login.microsoftonline.com/', 'https://aws.amazon.com/', 'https://www.amazon.co.uk/',
-    'https://paypal.com.co/', 'https://utente:segreto@esempio.it/',
+    'https://utente:segreto@esempio.it/',
   ];
   for (const u of innocenti) {
     assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
@@ -322,7 +552,7 @@ test('sui servizi dove ognuno apre il suo sito, il sito è di chi l’ha aperto'
   }
   assert.deepEqual(LS.analizza('https://paypa1.vercel.app/'), ['typosquatting:paypal.com']);
   // Lì il nome è una parola scelta da chi l'ha aperto: somigliare non basta.
-  for (const u of ['https://apply.vercel.app/', 'https://ample.netlify.app/', 'https://googly.github.io/', 'https://amazon.com.co/', 'https://amazon.com.mx/']) {
+  for (const u of ['https://apply.vercel.app/', 'https://ample.netlify.app/', 'https://googly.github.io/', 'https://amazon.com.mx/']) {
     assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
   }
 });
@@ -349,4 +579,153 @@ test('il nome vero col trattino si vede in ogni pezzo, non solo nel nome del sit
     assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
   }
   assert.ok(LS.analizza('https://paypal-login.appspot.com/').some((c) => c.startsWith('nome_altrui:paypal.com')));
+});
+
+// #725.8 giro 6: google.com sta anche fra i domini di Gmail, e l'avviso diceva «usa il nome di Gmail (google.com)».
+test('l’avviso nomina il marchio di cui il dominio è il sito principale, non un suo prodotto', () => {
+  for (const [u, atteso] of [
+    ['https://google-login.xyz/', 'Google (google.com)'],
+    ['https://appleid-verify.com/', 'Apple (apple.com)'],
+    ['https://microsoft-login.xyz/', 'Microsoft (microsoft.com)'],
+    ['https://www.google.com@accesso-sicuro.net/', 'Google (google.com)'],
+    ['https://icloud-verifica.com/', 'iCloud (icloud.com)'],
+    ['https://gmail-accesso.com/', 'Gmail (gmail.com)'],
+    ['https://office365-login.com/', 'Microsoft 365 (office.com)'],
+    ['https://poste.it.accesso-sicuro.net/', 'Poste Italiane (poste.it)'],
+  ]) {
+    const testo = LS.avviso(LS.analizza(u));
+    assert.ok(testo.includes(`usa il nome di ${atteso},`), `${u} → ${testo}`);
+  }
+});
+
+test('un marchio che è una parola conta da solo, uno distintivo anche attaccato: stessa regola del controllo all’apertura (#732)', () => {
+  for (const u of ['https://pineapple.com/', 'https://appleinsider.com/', 'https://pineapple.github.io/', 'https://x-plane.com/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  }
+  for (const [u, marchio] of [
+    ['https://paypallogin.github.io/', 'paypal.com'], ['https://paypallogin.com/', 'paypal.com'],
+    ['https://netflixaccount-verify.net/', 'netflix.com'], ['https://apple-pie.it/', 'apple.com'],
+    ['https://appleid-verifica.com/', 'apple.com'], ['https://apple-id.evil.com/', 'apple.com'],
+  ]) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}`);
+  }
+});
+
+test('dal tasto destro avvisano gli stessi marchi del controllo all’apertura, non solo i più famosi (#732)', () => {
+  for (const [u, marchio] of [['https://chase-login.com/', 'chase.com'], ['https://wise-transfer.com/', 'wise.com'], ['https://gmail-verify.com/', 'gmail.com']]) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}`);
+  }
+  for (const u of ['https://chase.com/', 'https://steamcommunity.com/', 'https://amazonia.org/', 'https://google-gemini.github.io/', 'https://otherwise.github.io/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  }
+});
+
+test('i domini con cui i marchi servono file, immagini e allegati non sono imitazioni, chi ci si appoggia sì (#732)', () => {
+  for (const u of [
+    'https://raw.githubusercontent.com/microsoft/vscode/main/README.md', 'https://lh3.googleusercontent.com/a/foto.jpg',
+    'https://fonts.googleapis.com/css2?family=Inter', 'https://storage.googleapis.com/secchio/file.pdf',
+    'https://s3.amazonaws.com/secchio/file.pdf', 'https://cdn.discordapp.com/attachments/1/2/foto.png',
+    'https://media.discordapp.net/x.png', 'https://i.ebayimg.com/images/x.jpg', 'https://mmg.whatsapp.net/x',
+  ]) assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  for (const u of ['https://paypal-login.s3.amazonaws.com/', 'https://paypal-login.storage.googleapis.com/', 'https://paypal.wordpress.com/']) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:paypal.com|')), `nessun avviso su ${u}`);
+  }
+});
+
+test('un marchio-parola scritto con lettere finte e attaccato a un’altra parola avvisa dal tasto destro come all’apertura (#732)', () => {
+  for (const [u, marchio] of [
+    ['https://аpplelogin.com/', 'apple.com'], ['https://сhaselogin.com/', 'chase.com'],
+    ['https://аpplelogin.github.io/', 'apple.com'], ['https://app1elogin.com/', 'apple.com'],
+  ]) assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}: ${LS.analizza(u)}`);
+});
+
+test('«vv» e «rn» latini non sono lettere finte, e le parole come amazonite o rosebay non sono il marchio: tasto destro e apertura tacciono uguale (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const u of ['https://improvvise.it/', 'https://cene-improvvise.it/', 'https://avviserai.it/', 'https://avviserà.it/', 'https://ravviserai.com/', 'https://stearns.com/',
+    'https://amazonite.com/', 'https://amazonite-gioielli.it/', 'https://rosebay.com/', 'https://forebay.org/', 'https://rosebay.github.io/']) {
+    assert.deepEqual(LS.analizza(u), [], u);
+    assert.equal(evaluate(u).level, 'safe', u);
+  }
+  assert.ok(LS.analizza('https://rosebay-ebay.com/').some((c) => c.startsWith('nome_altrui:ebay.com|')));
+  assert.ok(LS.analizza('https://stearncommunity.com/').some((c) => c.startsWith('nome_altrui:steampowered.com|')));
+});
+
+test('su una piattaforma che ospita altri il nome nudo di un marchio è suo solo se lo dice l’elenco dei siti ufficiali: tasto destro e apertura rispondono uguale (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  const imita = (u) => LS.analizza(u).some((c) => /^(nome_altrui|typosquatting|omografo):/.test(c));
+  for (const u of ['https://amazon.github.io/', 'https://sub.amazon.github.io/', 'https://youtube.github.io/', 'https://google.github.io/',
+    'https://facebook.github.io/react/', 'https://x.github.io/', 'https://amazon.netlify.app/', 'https://amazon.de/', 'https://amazon-ion.github.io/']) {
+    assert.equal(imita(u), evaluate(u).level !== 'safe', `le due strade non concordano su ${u}: ${LS.analizza(u)}`);
+  }
+  assert.ok(LS.analizza('https://amazon.github.io/').some((c) => c.startsWith('nome_altrui:amazon.com|')));
+  assert.deepEqual(LS.analizza('https://amazon.de/'), []);
+});
+
+test('i siti dei marchi stessi non sono imitazioni, né all’apertura né dal tasto destro (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['www.postepay.it', 'protonvpn.com', 'account.protonvpn.com', 'transferwise.com', 'ebayinc.com', 'www.microsoftstore.com',
+    'www.amazontrust.com', 'gitlab-static.net', 'amazon.com.mx', 'ebay.com.my', 'yahoo.co.jp', 'github.blog', 'githubcopilot.com',
+    'stripe.dev', 'revolut.me', 'telegram.me', 'binance.us', 'aliexpress.ru', 'shopify.dev', 'dropbox.tech', 'apple.news']) {
+    const u = 'https://' + h + '/';
+    assert.equal(evaluate(u).level, 'safe', h + ' apertura');
+    assert.deepEqual(LS.analizza(u), [], h + ' tasto destro');
+  }
+});
+
+test('un sosia con «rn» per m o «vv» per w avvisa all’apertura come dal tasto destro: una lettura sola (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['grnail.com', 'grnail-login.com', 'rnicrosoftlogin.com', 'vvhatsapp-login.com', 'arnazonlogin.com', 'tvvitterlogin.com', 'p4ypallogin.com']) {
+    const u = 'https://' + h + '/';
+    assert.ok(LS.analizza(u).some((c) => /^(nome_altrui|typosquatting):/.test(c)), h + ' tasto destro: ' + LS.analizza(u));
+    assert.notEqual(evaluate(u).level, 'safe', h + ' apertura');
+  }
+  for (const h of ['improvvise.it', 'stearns.com', 'avviserai.it']) assert.equal(evaluate('https://' + h + '/').level, 'safe', h);
+});
+
+// #725.3 — l'avviso accusava indirizzi normalissimi: una parola cercata, una pagina di manuale, l'impronta di un file.
+test('una parola d’azione cercata o nel nome di una pagina non è un comando; un comando, o un’azione su qualcosa, sì', () => {
+  for (const u of [
+    'https://www.google.com/search?q=delete', 'https://duckduckgo.com/?q=cancel+account', 'https://esempio.it/search?query=confirm',
+    'https://linux.die.net/man/1/reset', 'https://esempio.it/docs/remove', 'https://esempio.it/guida/verify',
+  ]) assert.ok(!LS.analizza(u).includes('side_effect'), `avviso d’azione a sproposito su ${u}`);
+  for (const u of [
+    'https://esempio.it/account/delete?token=abcdef123456', 'https://esempio.it/ordini/cancel?id=48213',
+    'https://esempio.it/newsletter/unsubscribe', 'https://esempio.it/logout', 'https://esempio.it/azione?do=Confirm',
+    'https://esempio.it/?action=delete&id=12',
+  ]) assert.ok(LS.analizza(u).includes('side_effect'), `nessun avviso d’azione su ${u}`);
+});
+
+test('l’impronta di un file in cache (hash=) non è una chiave d’accesso, un codice d’accesso sì', () => {
+  for (const u of ['https://cdn.esempio.it/app.js?hash=3f2a9c1b7e4d5a6b', 'https://esempio.it/img.png?v=2&hash=a1b2c3d4e5f6a7b8c9']) {
+    assert.ok(!LS.analizza(u).includes('token_in_url'), u);
+  }
+  assert.ok(LS.analizza('https://esempio.it/?token=abcdefghijkl123').includes('token_in_url'));
+});
+
+test('a una lettera da un marchio corto l’avviso è un dubbio, mai il rosso; il rosso resta ai casi sicuri (D17)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['apply.com', 'ample.com', 'apples.com', 'applet.com', 'goggle.com', 'twister.com', 'linked.com', 'papal.com',
+    'payal.com', 'amazone.com']) {
+    const u = 'https://' + h + '/';
+    const { codici, grave } = LS.esame(u);
+    assert.equal(grave, false, `rosso su ${h}`);
+    assert.ok(codici.every((c) => c.startsWith('typosquatting:')), `${h}: ${codici}`);
+    assert.notEqual(evaluate(u).level, 'pericoloso', `blocco a pagina piena su ${h}`);
+  }
+  for (const u of ['https://paypa1.com/', 'https://раураl.com/', 'https://www.paypal.com@accesso-sicuro.net/',
+    'https://www.poste.it%40verifica-conto.net@accesso-sicuro.net/', 'https://аpple.com.secure-login.net/']) {
+    assert.equal(LS.esame(u).grave, true, `non rosso su ${u}`);
+  }
+  for (const u of ['https://paypal-login.com/', 'https://esempio.it/logout', 'https://esempio.it/?token=abcdefghijkl123']) {
+    const e = LS.esame(u);
+    assert.ok(e.codici.length && e.grave === false, `${u}: ${JSON.stringify(e)}`);
+  }
+  // Un rinvio porta con sé la gravità di dove arriva.
+  assert.equal(LS.esame('https://www.google.com/url?q=https://paypa1.com/login').grave, true);
+});
+
+test('il rinvio che il main ha seguito si dice per primo, con l’indirizzo finale leggibile', () => {
+  const testo = LS.avviso(['rinvio:xn--80ak6aa92e.com', 'omografo:apple.com']);
+  assert.ok(testo.startsWith('⚠️ Il link rimanda a аррӏе.com.'), testo);
+  assert.equal(LS.frasi(['rinvio:']).length, 0);
 });

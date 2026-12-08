@@ -22,6 +22,7 @@ const FILE_ESCLUSI = {
   'src/shared/transparency.js': 'testi e fonti dei documenti di trasparenza',
   'src/shared/patchNotes.js': 'testo del changelog',
   'src/vendor/public-suffix-list/privata.js': 'dati della Public Suffix List: l’indirizzo è la fonte che scripts/aggiorna-psl.mjs clona',
+  'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
   'src/shared/sitiComuni.js': 'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
@@ -64,6 +65,7 @@ const COMPOSTI = [
   { file: 'src/shared/urlExfil.js', testo: '`http://${u.slice(s[0].length)}`', perche: 'la forma web di un indirizzo con un altro schema, per giudicarlo prima che parta (#2293)' },
   { file: 'src/shared/nomiSito.js', testo: '`http://${s}`).hostname', perche: 'ne estrae il nome del sito' },
   { file: 'src/shared/tabTriage.js', testo: 's = `https://${s}`', perche: 'ne estrae il nome del sito da tenere sempre aperto' },
+  { file: 'src/shared/linkSospetto.js', testo: "const come = 'https://' + nome[0]", perche: 'giudica il nome scritto prima della chiocciola di un link, senza aprirlo' },
   { file: 'src/shared/urlExfil.js', testo: "new URL('https://' + url)", perche: 'analizza un indirizzo che potrebbe portare fuori dati' },
   { file: 'src/shared/urlExfil.js', testo: 'new URL(`https://${url}`)', perche: 'analizza un indirizzo che potrebbe portare fuori dati' },
   { file: 'src/shared/urlExfil.js', testo: 'l : `https://${l}`', perche: 'la chiave di confronto di un link scritto in chat' },

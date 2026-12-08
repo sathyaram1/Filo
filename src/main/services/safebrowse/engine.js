@@ -7,6 +7,7 @@
 const { normalize } = require('./normalize');
 const { isWhitelisted, hostedPlatform, pagePath } = require('./whitelist');
 const { localSignals } = require('./signals');
+const { legitBrandOf } = require('./brands');
 
 const ESE = globalThis.SN_ESEGUIBILI || (require('../../../shared/eseguibili.js'), globalThis.SN_ESEGUIBILI);
 
@@ -343,4 +344,29 @@ function segnaliDi(verdict) {
   return s.length ? s : [SOLO_SITO];
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, eDiFile, SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+// Il marchio che l'indirizzo imita, dal solo indirizzo: è il giudizio dell'avviso all'apertura, e lo chiede
+// anche il menu dei link (#725.8), così la stessa pagina non è sospetta per uno e pulita per l'altro.
+function imitazione(url) {
+  const v = evaluate(url);
+  if (!v.imp) return null;
+  const n = v.norm;
+  const somiglia = v.imp.reason === 'typo' || v.imp.reason === 'confusable';
+  const straniero = /[^\x00-\x7f]/.test(v.imp.sld || '');
+  return {
+    somiglia, straniero, grave: v.level === 'pericoloso', brand: v.imp.brand, reason: v.imp.reason, publicSuffix: n.publicSuffix,
+    dove: n.registrableUnicode || n.registrable,
+  };
+}
+
+// Il sito che un pezzo d'indirizzo nomina (www.paypal.com prima della chiocciola, #725.8): il dominio e, se è un
+// sito ufficiale, il suo marchio. Nulla se non nomina un sito.
+function sitoNominato(url) {
+  const n = normalize(url);
+  if (!n || !n.ok || n.isIp || n.single || n.suffixOnly || !n.registrable) return null;
+  return { registrable: n.registrable, dove: n.registrableUnicode || n.registrable, brand: legitBrandOf(n.registrable) };
+}
+
+module.exports = {
+  evaluate, checkSync, imitazione, sitoNominato, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, eDiFile,
+  SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS,
+};

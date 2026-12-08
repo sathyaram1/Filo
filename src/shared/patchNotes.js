@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Un annuncio nascosto con «Nascondi questo riquadro» resta nascosto anche quando alla visita dopo pubblicizza un\'altra cosa, se porta una scritta come «Sponsorizzato». «Blocca questo sito» sulla scheda compare solo dove il blocco funziona, e su un sito già in elenco col blocco spento ti propone di riaccenderlo.', segnalazione: 1813 },
         { testo: 'Col Wi-Fi collegato ma Internet che non arriva, la home e le schede dicono che manca la connessione invece di suggerire un errore di battitura, e aprono il sito appena Internet torna.', segnalazione: 2988 },
+        { testo: 'L\'avviso d\'imitazione non accusa più i siti veri: i siti nazionali dei marchi, link come apple.co ed ebay.us e i siti più visitati del web si aprono senza avviso. Riconosce invece le imitazioni di Poste, banche ed enti italiani, anche dietro un rinvio. Col tasto destro su un link il rosso resta per i casi sicuri, i dubbi sono in giallo.', segnalazione: [725, 732, 965, 1304, 1307] },
       ],
     },
     {

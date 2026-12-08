@@ -43,6 +43,13 @@ function skeleton(s) {
   return out;
 }
 
+// Lo scheletro con le coppie che a occhio fanno una lettera sola (arnazon, tvvitter). Solo per l'uguaglianza:
+// dentro una parola più lunga la coppia è quasi sempre vera (stearns non contiene steam).
+function skeletonCoppie(s) {
+  if (!s || typeof s !== 'string') return '';
+  return skeleton(s.normalize('NFC').toLowerCase().replace(/rn/g, 'm').replace(/vv/g, 'w'));
+}
+
 // Vero se hanno lo stesso scheletro senza essere identiche: si somigliano otticamente.
 function looksLike(a, b) {
   if (!a || !b) return false;
@@ -51,4 +58,4 @@ function looksLike(a, b) {
   return sa.length > 0 && sa === sb;
 }
 
-module.exports = { skeleton, looksLike, MAP };
+module.exports = { skeleton, skeletonCoppie, looksLike, MAP };

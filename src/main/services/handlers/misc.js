@@ -870,6 +870,17 @@ module.exports = function register(on, ctx) {
     return null;
   }
 
+  // La destinazione sospetta di un rinvio arriva al menu come la lista nera (#1307.1): il menu ha giudicato solo il primo
+  // indirizzo, e senza questi codici taceva sul sosia a cui il link porta davvero.
+  function rinvioFermo(arrivo) {
+    const ferma = anteprimaFerma(arrivo);
+    if (!ferma || !ferma.sospetto) return ferma;
+    let host = '';
+    try { host = new URL(arrivo).hostname; } catch (_) { return ferma; }
+    const { codici, grave } = globalThis.SN_LINK_SOSPETTO.esame(arrivo);
+    return { sospetto: true, grave, codici: ['rinvio:' + host, ...codici] };
+  }
+
   on(MSG.LINK_FERMATO, async (msg) => anteprimaFerma(String((msg && msg.url) || '')) || {});
 
   on('fetch_link_meta', async (msg, sender, origin) => {
@@ -897,7 +908,7 @@ module.exports = function register(on, ctx) {
         // chi passa sopra un link non l'ha ancora aperto.
         const r = await perContoDellaScheda(sender, String(url), {
           signal: controller.signal, accetta: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-          redirectAmmesso: (_da, prossimo) => !(rinvio = anteprimaFerma(prossimo.href)),
+          redirectAmmesso: (_da, prossimo) => !(rinvio = rinvioFermo(prossimo.href)),
         });
         const reader = r.body?.getReader?.();
         if (reader) {
