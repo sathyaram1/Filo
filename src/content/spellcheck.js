@@ -2291,6 +2291,7 @@
       ...state.codice.filter((c) => c.fonte === 'segnaposto'),
       ...delModello.filter((m) => m.tipo === 'segnaposto' && valido(m)),
     ] : [];
+    try { console.warn('[DBG]', JSON.stringify({ mod: state.modello.map((m) => [m.fonte, m.tipo, m.segno, m.start, m.end, m.segment, m.cerca && m.cerca.chiave]), del: delModello.filter((m) => m.tipo === 'segnaposto').map((m) => [m.start, m.end, m.segment, m.motivo, valido(m), ignorato(state, m, testo)]), cod: state.codice.filter((c) => c.fonte === 'segnaposto').map((c) => [c.start, c.end, c.segment]), ric: [...ricerche.entries()] })); } catch (e) { console.warn('[DBG] err', e && e.message); }
     const sulleX = (x) => x.segno === 'errore' && xVolute.some((s) => x.start < s.end && x.end > s.start);
     // Nemmeno il modello segna il testo del sito (soloDellUtente).
     const tieni = (x) => valido(x) && !sulleX(x) && !ignorato(state, x, testo) && !toccaPezzi(state.diSito, x.start, x.end)
