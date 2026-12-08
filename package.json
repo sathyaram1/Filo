@@ -3,6 +3,9 @@
   "version": "0.3.3",
   "private": true,
   "license": "Apache-2.0",
+  "author": {
+    "name": "Filo"
+  },
   "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
   "main": "src/main/main.js",
   "scripts": {

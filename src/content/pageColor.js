@@ -187,6 +187,8 @@
     // «load» della pagina finché il sito non la manda, e un favicon che non arriva la lasciava in caricamento (#1456).
     function fromFavicon() {
       return new Promise((resolve) => {
+        // Sulle pagine di Filo l'icona è il logo: il suo rosso non è il colore di un sito, e la scheda resta neutra (#2966).
+        if (location.protocol === 'filo:') return resolve(null);
         let href = '';
         try {
           const link = document.querySelector(

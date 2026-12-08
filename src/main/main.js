@@ -32,10 +32,9 @@ try { require('./cancellaTutto').allAvvio(app); } catch (e) { console.error('[Fi
 // Prima di qualsiasi sessione, che caricherebbe subito i dizionari del correttore scaricandoli da Google (#1084).
 try { require('./services/dizionari').prepara(app); } catch (_) {}
 
-// Su Windows serve un AppUserModelID esplicito perché la taskbar mostri
-// l'icona giusta (e non quella di Electron di default).
+// Su Windows serve un AppUserModelID esplicito perché la taskbar mostri l'icona giusta; Mac e Linux non ne hanno uno.
 if (process.platform === 'win32') {
-  try { app.setAppUserModelId('ai.filo.desktop'); } catch (_) {}
+  try { app.setAppUserModelId(require('./idApp').idApp(app)); } catch (_) {}
 }
 
 // UA pulita (il perché in src/main/userAgent.js). `userAgentFallback` è quella
