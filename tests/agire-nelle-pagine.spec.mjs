@@ -230,6 +230,9 @@ test('i campi della carta bastano a fare del clic un acquisto, anche se il pulsa
   expect(r.describe).toContain('Importo: 19,00');
   const scritto = await esegui({ type: 'SCRIVI_NELLA_PAGINA', url, elemento: 1, testo: '4111111111111111' });
   expect(scritto.output.credenziale, 'il numero della carta non lo scrive').toBe(true);
+  const scorsa = await esegui({ type: 'ELEMENTI_PAGINA', url, verso: 'fine' });
+  expect(scorsa.executed, 'scorrere rilegge la pagina').toBe(true);
+  expect(scorsa.output.testo).toContain('Totale 19,00 €');
 });
 
 test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'accesso chiede conferma', async ({ app }) => {
