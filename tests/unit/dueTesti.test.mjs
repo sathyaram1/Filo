@@ -105,11 +105,11 @@ test('il canale manda DUE testi distinti: il report e la frase', async () => {
 });
 
 test('la correzione consegna il report E la frase (non solo il report)', async () => {
-  const { srv, ricevuti, port } = await fintoServer();
   // `--record-fixed` passa dallo stato locale del giro: gli si dà una cartella
   // usa-e-getta, così non tocca niente di reale; la guardia sull'identità
   // rifiuta le consegne fatte da un'altra versione del codice.
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     mkdirSync(resolve(casa, 'stato'), { recursive: true });
     writeFileSync(resolve(casa, 'stato', 'fid-900.json'), JSON.stringify({
