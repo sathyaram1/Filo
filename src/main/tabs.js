@@ -2750,7 +2750,7 @@ class TabManager {
       const k = chiaveColore(t.url);
       if (k && t.identityColor && !noti.has(k)) noti.set(k, t.identityColor);
     }
-    const colore = (t) => t.identityColor || (!t._identitaNota && noti.get(chiaveColore(t.url))) || null;
+    const colore = (t) => t.identityColor || null;
     // Le bloccate restano al loro posto (#2086): si riordinano le altre, negli spazi che lasciano.
     const withIdx = before.map((t, i) => ({ t, i, c: colore(t) })).filter((x) => !x.t.bloccata);
     withIdx.sort((a, b) => compareRainbow(a.c, b.c) || a.i - b.i);
