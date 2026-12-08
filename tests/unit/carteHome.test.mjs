@@ -279,7 +279,8 @@ test('il nome come lo dice l’utente porta alla carta giusta', () => {
   assert.equal(C.risolvi('DECK'), 'mazzi');
   assert.equal(C.risolvi('la posta'), null);
   assert.equal(C.risolvi(''), null);
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'togli', carta: 'i suggerimenti' }).layout), 'editor,mazzi,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'togli', carta: 'i suggerimenti' }).layout), 'editor,mazzi,rapide,chatPura');
+  assert.equal(C.risolvi('la chat pura'), 'chatPura');
 });
 
 // #2372, #2781 — i tasti della griglia: la ricerca, le app, le impostazioni e il profilo si spostano e vanno nel «+».
