@@ -553,6 +553,7 @@ function guasto() {
   const mio = st;
   if (!mio) return;
   if (mio.fase === 'registra' || mio.fase === 'ferma' || mio.fase === 'fine') {
+    console.warn('[DIAG] guasto', mio.fase, Date.now() - mio.inizio, JSON.stringify(mio.diag || []));
     mio.fase = 'fine';
     mio.durataMs = mio.durataMs || Date.now() - mio.inizio;
     clearInterval(mio.timerDisco);
