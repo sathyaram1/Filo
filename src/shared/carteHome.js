@@ -33,11 +33,6 @@
     { id: 'cronologia', titolo: 'Memorie', icona: 'memory', url: 'filo://quaderno/quaderno.html', nomi: ['memorie', 'quaderno', 'quaderno delle memorie', 'cronologia'] },
     { id: 'bacheca', titolo: 'Bacheca', icona: 'checklist', url: 'filo://board/board.html', nomi: ['bacheca', 'segnalazioni'] },
   ];
-  // Le app nate dopo la griglia (#2781) prendono di serie i posti dopo Impostazioni e Profilo, non quelli delle altre.
-  const APP_DOPO = [
-    { id: 'chatPura', titolo: 'Chat pura', icona: 'models', url: 'filo://chatpura/chatpura.html', nomi: ['chat pura', 'chat coi modelli', 'confronta modelli', 'modelli a confronto', 'parla coi modelli'] },
-  ];
-  APP.push(...APP_DOPO);
   // Con la Bacheca in pausa (#1592) il suo tasto porta alle sole segnalazioni dell'utente: così lo vedono la home e
   // l'agente.
   const SEGNALAZIONI = { id: 'bacheca', titolo: 'Segnalazioni', icona: 'feedback', url: 'filo://board/board.html#segnalazioni' };
