@@ -1203,13 +1203,18 @@ export function righeSpesa(spesa) {
   // #1787: un numero che il server non ha dato (conto delle accensioni partito dopo, storia corta) non compare, mai uno zero.
   const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
   const righe = Object.entries(spesa.accounts).sort(([a], [b]) => a.localeCompare(b)).map(([a, x]) => {
-    const p = x && Number.isFinite(Number(x.pct)) ? `, ${Math.round(Number(x.pct))}% della quota` : '';
     const s = x || {};
-    const resta = num(s.pct) !== null && num(s.limite) !== null ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
+    // #2884: vivo oltre il 100% stimato il server dà 99; la stima intera dice di quanto.
+    const p = num(s.pct) === null ? '' : s.oltreStima === true
+      ? `, oltre la stima (${num(s.pctStimata) === null ? '?' : Math.round(num(s.pctStimata))}% contato)` : `, ${Math.round(num(s.pct))}% della quota`;
+    const resta = num(s.pct) !== null && num(s.limite) !== null && s.oltreStima !== true ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
     const giorno = num(s.usd24h) !== null ? `, ultime 24 ore ${usd(s.usd24h)}` : '';
     const acc = [num(s.accensioniSettimana) !== null ? `${num(s.accensioniSettimana)} in settimana` : '',
       num(s.accensioni24h) !== null ? `${num(s.accensioni24h)} nelle ultime 24 ore` : ''].filter(Boolean).join(', ');
-    return `- ${unaRiga(a)}: ${usd(x && x.usdSettimana)} dal ${quando(x && x.settimanaDaMs)}${p}${resta}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(x && x.rinnovoAtMs)}${x && x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`;
+    const prova = s.prova === true ? ', un lavoro alla volta' : '';
+    const misura = s.misura && num(s.misura.usd) !== null ? `, taratura misurata ${usd(s.misura.usd)} il ${quando(s.misura.atMs)}` : '';
+    const reset = num(s.resetAtMs) !== null ? `, resettato il ${quando(s.resetAtMs)}` : '';
+    return `- ${unaRiga(a)}: ${usd(s.usdSettimana)} dal ${quando(s.settimanaDaMs)}${p}${resta}${prova}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(s.rinnovoAtMs)}${reset}${misura}${s.fermo ? `, fermo: ${unaRiga(s.fermo)}` : ''}.`;
   });
   if (spesa.freni === 'numeri_assenti') righe.push('Senza riserva di A né tetto di B i crediti non frenano: dosa tu sulla settimana.');
   return righe;
