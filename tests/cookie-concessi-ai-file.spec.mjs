@@ -129,12 +129,21 @@ test('la foto del sito della pagina, su un\'altra origine, dal tasto destro port
     const dallaPagina = await cookieDellaPagina(page, sito, '/foto.png?la-pagina');
     expect(dallaPagina).toEqual(['libero', 'medio', 'nondetto', 'stretto']);
 
-    const letta = await nelMondoDiFilo(app, new URL(page.url()).hostname,
-      `SN_ACTIONS.scaricaImmagine(${JSON.stringify(src + '?per-filo')}, document.getElementById('foto')).then((d) => d.slice(0, 22), (e) => 'errore: ' + e.message)`);
-    expect(letta).toBe('data:image/png;base64,');
+    const leggi = (percorso) => nelMondoDiFilo(app, new URL(page.url()).hostname,
+      `SN_ACTIONS.scaricaImmagine(${JSON.stringify(src + percorso)}, document.getElementById('foto')).then((d) => d.slice(0, 22), (e) => 'errore: ' + e.message)`);
+
+    // Senza il menu la pagina non ottiene niente a nome dell'utente (#1527): qui, sulla rete di casa, niente richiesta.
+    expect(await leggi('?senza-menu')).toMatch(/^errore: /);
+    expect(sito.dalMain('/foto.png?senza-menu')).toEqual([]);
+
+    // Col menu aperto sull'immagine la stessa lettura porta quello che porterebbe la pagina.
+    await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
+    await expect(menuDi(page).locator('.sn-menu button', { hasText: 'Copia immagine' })).toBeVisible();
+    expect(await leggi('?per-filo')).toBe('data:image/png;base64,');
     const letture = sito.dalMain('/foto.png?per-filo');
     expect(letture.length).toBeGreaterThan(0);
     expect(letture.map((v) => nomi(v.cookie))).toEqual(letture.map(() => dallaPagina));
+    await page.keyboard.press('Escape');
   } finally {
     await sito.chiudi();
   }
