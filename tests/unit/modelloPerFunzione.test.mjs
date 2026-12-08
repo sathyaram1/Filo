@@ -117,6 +117,28 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
   });
 });
 
+// #1804.2 — una famiglia coi predefiniti: i ripieghi che restano dietro la scelta sono quelli di ogni funzione.
+test('una famiglia coi predefiniti: la conferma dice i ripieghi di ogni funzione, non quelli della prima per tutte', async () => {
+  const { verificaCambio } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const reg = { ...REG, gemma: { provider: 'openrouter', model: 'google/gemma-3-27b-it' }, lite: { provider: 'openrouter', model: 'google/gemma-3-4b-it' } };
+  const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  const nomi = ['chat', 'parere', 'etichette', 'filtro'];
+  const diverse = { [A.DECKS_CHAT]: 'deepseek, gemma', [A.DECKS_OPINION]: 'deepseek, gemma', [A.DECKS_AUTOTAG]: 'flash, lite', [A.DECKS_SEARCH_FILTER]: 'flash' };
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults: { models: diverse, modelRegistry: reg } }, async (Defaults) => {
+    const r = await verificaCambio({ action: mazzi[0], actions: mazzi, nomi, refs: ['kimi'] }, { Defaults });
+    assert.equal(r.rifiuto, undefined, r.rifiuto);
+    assert.match(r.costo, /Se non risponde, come il predefinito: chat, parere passano a «gemma»; etichette passa a «lite»; filtro non ha ripieghi\./);
+    assert.doesNotMatch(r.costo, /Se non risponde passa a «gemma»/);
+    // Quello che si salva dice gli stessi ripieghi della frase.
+    assert.deepEqual(mazzi.map((a) => r.catene[a]), ['kimi, gemma', 'kimi, gemma', 'kimi, lite', 'kimi']);
+  });
+  const uguali = Object.fromEntries(mazzi.map((a) => [a, 'deepseek, gemma']));
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults: { models: uguali, modelRegistry: reg } }, async (Defaults) => {
+    const r = await verificaCambio({ action: mazzi[0], actions: mazzi, nomi, refs: ['kimi'] }, { Defaults });
+    assert.match(r.costo, /Se non risponde passa a «gemma», come il predefinito\./);
+  });
+});
+
 test('il confronto dei costi: pari, ignoto, e nessun confronto se è lo stesso modello', () => {
   const ctx = { modo: 'dollari', listino: S.listinoDaCatalogo(CATALOGO), registro: {} };
   assert.equal(S.confronto(A.FILO_CHAT, { ref: 'deepseek', registry: REG }, { ref: 'deepseek', registry: REG }, ctx), '');
