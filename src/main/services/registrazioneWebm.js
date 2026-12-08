@@ -91,92 +91,116 @@ function delBlocco(dati) {
   return { traccia: t.v, tempo: dati.readInt16BE(t.len) };
 }
 
+// La sola lettura del file, per riscrivi() e haBlocchi(): ciò che il riquadro offre è ciò che il salvataggio scrive
+// (#2972: due letture diverse davano il video per assente quando il primo cluster aveva solo audio).
+// Dà in ordine: { tipo: 'testa', tutto }, poi { tipo: 'elemento', id, tutto, dati } per ogni elemento intero del segmento,
+// e per ogni cluster 'apri', un { tipo: 'figlio', id, tutto, dati, blocco } per figlio intero, 'chiudi'. Si ferma al troncamento.
+async function* pezzi(L, size) {
+  const h = await testa(L, 0);
+  if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) throw new Error('non è un WebM');
+  const seg = await testa(L, h.fine);
+  yield { tipo: 'testa', tutto: Buffer.from(await L.prendi(0, h.fine)) };
+  if (!seg || seg.id !== ID.SEGMENTO) throw new Error('WebM senza segmento');
+  const fineSeg = seg.fine === null ? size : Math.min(size, seg.fine);
+  let p = seg.dati;
+  while (p < fineSeg) {
+    const e = await testa(L, p);
+    if (!e) return;
+    if (e.id === ID.CLUSTER) {
+      yield { tipo: 'apri' };
+      let q = e.dati;
+      const limite = e.fine === null ? fineSeg : Math.min(e.fine, fineSeg);
+      let troncato = false;
+      while (q < limite) {
+        const c = await testa(L, q);
+        if (!c || c.fine === null) { troncato = !c; break; }
+        if (e.fine === null && DEL_SEGMENTO.has(c.id)) break;
+        if (c.fine > size) { troncato = true; break; }
+        const tutto = Buffer.from(await L.prendi(c.inizio, c.fine - c.inizio));
+        const dati = tutto.subarray(c.dati - c.inizio);
+        let blocco = null;
+        if (c.id === ID.BLOCCO_SEMPLICE) blocco = delBlocco(dati);
+        else if (c.id === ID.GRUPPO) { const b = figli(dati).find((f) => f.id === ID.BLOCCO); blocco = b ? delBlocco(b.dati) : null; }
+        yield { tipo: 'figlio', id: c.id, tutto, dati, blocco };
+        q = c.fine;
+      }
+      yield { tipo: 'chiudi' };
+      if (troncato) return;
+      p = q;
+      continue;
+    }
+    if (e.fine === null || e.fine > size) return;
+    const tutto = Buffer.from(await L.prendi(e.inizio, e.fine - e.inizio));
+    yield { tipo: 'elemento', id: e.id, tutto, dati: tutto.subarray(e.dati - e.inizio) };
+    p = e.fine;
+  }
+}
+
+// { numero di traccia: TIPO_VIDEO | TIPO_AUDIO } dalle voci di Tracks. → [{ voce, num, tipo }]
+function voci(dati) {
+  return figli(dati).map((f) => {
+    if (f.id !== ID.VOCE) return { voce: f, num: null, tipo: 0 };
+    const campi = figli(f.dati);
+    const num = campi.find((x) => x.id === ID.NUMERO);
+    return { voce: f, num: num ? uint(num.dati) : null, tipo: uint((campi.find((x) => x.id === ID.TIPO) || { dati: Buffer.alloc(0) }).dati) };
+  });
+}
+
 // `tieni`: { video, audio } (di serie tutte e due). → { durataMs, video, audio, byte }
 async function riscrivi(sorgente, destinazione, { video = true, audio = true } = {}) {
   const fin = await fs.promises.open(sorgente, 'r');
   let fout = null;
   try {
-    const size = (await fin.stat()).size;
-    const L = new Lettore(fin, size);
-    const h = await testa(L, 0);
-    if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) throw new Error('non è un WebM');
-    fout = await fs.promises.open(destinazione, 'w');
-    const S = new Scrittore(fout);
-    await S.aggiungi(Buffer.from(await L.prendi(0, h.fine)));
-    const seg = await testa(L, h.fine);
-    if (!seg || seg.id !== ID.SEGMENTO) throw new Error('WebM senza segmento');
-    // Il segmento resta di misura ignota, come lo scrive MediaRecorder: la sua coda si può ancora troncare.
-    await S.aggiungi(Buffer.concat([idBuf(ID.SEGMENTO), Buffer.from([0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff])]));
-    const fineSeg = seg.fine === null ? size : Math.min(size, seg.fine);
+    const L = new Lettore(fin, (await fin.stat()).size);
+    let S = null;
     const tolte = new Set();
     const tenute = { video: false, audio: false };
     let scala = 1_000_000;
     let posDurata = -1;
     let tempoMax = 0;
-    let p = seg.dati;
-    while (p < fineSeg) {
-      const e = await testa(L, p);
-      if (!e) break;
-      if (e.id === ID.CLUSTER) {
-        const parti = [];
-        let tempoCluster = 0;
-        let blocchi = 0;
-        let q = e.dati;
-        const limite = e.fine === null ? fineSeg : Math.min(e.fine, fineSeg);
-        let troncato = false;
-        while (q < limite) {
-          const c = await testa(L, q);
-          if (!c || c.fine === null) { troncato = !c; break; }
-          if (e.fine === null && DEL_SEGMENTO.has(c.id)) break;
-          if (c.fine > size) { troncato = true; break; }
-          const tutto = Buffer.from(await L.prendi(c.inizio, c.fine - c.inizio));
-          const dati = tutto.subarray(c.dati - c.inizio);
-          let blocco = null;
-          if (c.id === ID.BLOCCO_SEMPLICE) blocco = delBlocco(dati);
-          else if (c.id === ID.GRUPPO) { const b = figli(dati).find((f) => f.id === ID.BLOCCO); blocco = b ? delBlocco(b.dati) : null; }
-          if (c.id === ID.TEMPO) tempoCluster = uint(dati);
-          if (blocco) {
-            if (tolte.has(blocco.traccia)) { q = c.fine; continue; }
-            tempoMax = Math.max(tempoMax, tempoCluster + blocco.tempo);
-            blocchi++;
-          }
-          parti.push(tutto);
-          q = c.fine;
+    let parti = [];
+    let tempoCluster = 0;
+    let blocchi = 0;
+    for await (const x of pezzi(L, L.size)) {
+      if (x.tipo === 'testa') {
+        fout = await fs.promises.open(destinazione, 'w');
+        S = new Scrittore(fout);
+        await S.aggiungi(x.tutto);
+        // Il segmento resta di misura ignota, come lo scrive MediaRecorder: la sua coda si può ancora troncare.
+        await S.aggiungi(Buffer.concat([idBuf(ID.SEGMENTO), Buffer.from([0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff])]));
+      } else if (x.tipo === 'apri') {
+        parti = []; tempoCluster = 0; blocchi = 0;
+      } else if (x.tipo === 'figlio') {
+        if (x.id === ID.TEMPO) tempoCluster = uint(x.dati);
+        if (x.blocco) {
+          if (tolte.has(x.blocco.traccia)) continue;
+          tempoMax = Math.max(tempoMax, tempoCluster + x.blocco.tempo);
+          blocchi++;
         }
+        parti.push(x.tutto);
+      } else if (x.tipo === 'chiudi') {
         if (blocchi) await S.aggiungi(elemento(ID.CLUSTER, parti));
-        if (troncato) break;
-        p = q;
-        continue;
-      }
-      if (e.fine === null || e.fine > size) break;
-      const tutto = Buffer.from(await L.prendi(e.inizio, e.fine - e.inizio));
-      const dati = tutto.subarray(e.dati - e.inizio);
-      if (e.id === ID.TRACCE) {
-        const voci = figli(dati).filter((f) => {
-          if (f.id !== ID.VOCE) return true;
-          const campi = figli(f.dati);
-          const num = campi.find((x) => x.id === ID.NUMERO);
-          const tipo = uint((campi.find((x) => x.id === ID.TIPO) || { dati: Buffer.alloc(0) }).dati);
+      } else if (x.id === ID.TRACCE) {
+        const tenuteQui = voci(x.dati).filter(({ num, tipo }) => {
           const via = (tipo === TIPO_VIDEO && !video) || (tipo === TIPO_AUDIO && !audio);
-          if (via && num) tolte.add(uint(num.dati));
+          if (via && num !== null) tolte.add(num);
           else if (tipo === TIPO_VIDEO) tenute.video = true;
           else if (tipo === TIPO_AUDIO) tenute.audio = true;
           return !via;
         });
-        await S.aggiungi(elemento(ID.TRACCE, voci.map((f) => f.tutto)));
-      } else if (e.id === ID.INFO) {
-        const campi = figli(dati).filter((f) => f.id !== ID.DURATA);
+        await S.aggiungi(elemento(ID.TRACCE, tenuteQui.map((v) => v.voce.tutto)));
+      } else if (x.id === ID.INFO) {
+        const campi = figli(x.dati).filter((f) => f.id !== ID.DURATA);
         const s = campi.find((f) => f.id === ID.SCALA);
         if (s) scala = uint(s.dati) || scala;
         const durata = Buffer.concat([idBuf(ID.DURATA), Buffer.from([0x88]), Buffer.alloc(8)]);
         const info = elemento(ID.INFO, [...campi.map((f) => f.tutto), durata]);
         posDurata = S.pos + info.length - 8;
         await S.aggiungi(info);
-      } else if (e.id !== ID.SEEKHEAD && e.id !== ID.CUES) {
+      } else if (x.id !== ID.SEEKHEAD && x.id !== ID.CUES) {
         // Indice e posizioni puntano ai byte di prima: senza, il lettore cerca da sé.
-        await S.aggiungi(tutto);
+        await S.aggiungi(x.tutto);
       }
-      p = e.fine;
     }
     await S.svuota();
     if (posDurata >= 0) {
