@@ -411,7 +411,7 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
     const adesso = inCorso[0] ?? null;
     if (adesso !== primo) { primo = adesso; dal = ora; }
     const finite = inCorso.filter((f) => proveFinite.has(f) && !detteFinite.has(f)
-      && ora - Math.max(proveFinite.get(f), f === primo ? dal : -Infinity) >= margine);
+      && ora - Math.max(proveFinite.get(f).da, f === primo ? dal : -Infinity) >= proveFinite.get(f).margine);
     if (finite.length) {
       for (const f of finite) detteFinite.add(f);
       return { finite };
