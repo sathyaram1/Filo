@@ -22,6 +22,7 @@ async function servi(app, pagine, { eta = {}, ritardo = 0, partizione = null } =
     const risposta = (req) => {
       const u = new URL(req.url);
       if (req.method === 'POST') globalThis.__sbInvii.push(req.url);
+      (globalThis.__sbTutte = globalThis.__sbTutte || []).push(req.method + ' ' + req.url);
       const html = pg[u.hostname + u.pathname];
       if (typeof html === 'string') return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
       if (html) return new Response(html.corpo, { headers: { 'content-type': 'text/html; charset=utf-8', ...html.intestazioni } });
