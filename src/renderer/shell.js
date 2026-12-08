@@ -3239,7 +3239,7 @@
       bt.className = 'permesso-btn permesso-fonte';
       bt.dataset.tipo = String(f.tipo || '');
       const nome = f.questa ? 'Questa scheda' : String(f.nome || '');
-      bt.dataset.tip = nome;
+      bt.dataset.tip = String(f.aiuto || nome);
       const vista = document.createElement('span');
       vista.className = 'permesso-fonte-vista';
       if (typeof f.anteprima === 'string' && f.anteprima.startsWith('data:image/')) {
