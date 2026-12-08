@@ -260,8 +260,11 @@ test('un marker mai chiuso si prende solo la sua espressione', () => {
   assert.ok(c.entro, c.come);
 });
 
+// I cambi di riserva come li passa chi risolve i marker (SN_FX.tassiStimatiIn).
+const riserva = (tassi) => ({ cambiStimati: Object.entries(tassi).map(([sigla, tasso]) => ({ sigla, tasso })) });
+
 test('una conversione coi cambi di riserva lo dice accanto al risultato', () => {
-  const stima = { cambiStimati: [92, 1.08, 149.7, 4.0215] };
+  const stima = riserva({ INR: 92, USD: 1.08, ISK: 149.7, ILS: 4.0215 });
   assert.equal(risolvi('3000 rupie sono [[calc: 3000/92 | eur]] €.', stima),
     '3000 rupie sono 32,61 € (stima, cambio non aggiornato).');
   // La nota una volta sola, e non se il modello l'ha già detto.
