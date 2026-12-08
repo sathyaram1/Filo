@@ -587,11 +587,48 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
 // questo processo: un aggiornatore riavviato non scorda l'«Installa» dell'utente.
 function avviaAggiornatore(au, opzioni = {}) {
   collega(au, opzioni);
+  programmaGiro();
   // Non checkForUpdatesAndNotify: la sua notifica di sistema promette un'installazione alla chiusura.
   return Promise.resolve().then(() => au.checkForUpdates()).catch((e) => {
     console.error('[updater] controllo update fallito:', e?.message || e);
     avvisaSeAggiornamentoBloccato(stato.versioneTrovata);
-  });
+  }).finally(() => { stato.controllo = false; });
+}
+
+// ── A Filo aperto (#3013): lo stesso controllo dell'avvio, ogni `ogniOre` e al risveglio dalla sospensione ──
+
+let giro = null;
+let attesaRisveglio = null;
+let giroInCorso = false;
+
+function programmaGiro() {
+  clearTimeout(giro);
+  giro = null;
+  if (!updater) return;
+  giro = setTimeout(controlloDiGiro, R.attesaControllo(stato.ogniOre, Math.random()));
+  if (giro && typeof giro.unref === 'function') giro.unref();
+}
+
+// Gli eventi di collega decidono scaricamento e carte, come all'avvio. Uno scaricamento in corso o un riavvio già
+// partito saltano il giro: ne partirebbe un secondo.
+function controlloDiGiro() {
+  const u = updater;
+  programmaGiro();
+  if (!u || giroInCorso || stato.scaricamento || stato.fase === 'scarica' || riavvioInCorso) return Promise.resolve();
+  giroInCorso = true;
+  return Promise.resolve().then(() => u.checkForUpdates())
+    .catch((e) => console.error('[updater] controllo a Filo aperto non riuscito:', e?.message || e))
+    .finally(() => { giroInCorso = false; stato.controllo = false; });
+}
+
+function alRisveglio() {
+  if (!updater) return;
+  clearTimeout(attesaRisveglio);
+  attesaRisveglio = setTimeout(() => {
+    attesaRisveglio = null;
+    if (R.controllaAlRisveglio({ ultimoRiuscito: stato.ultimoRiuscito, ora: Date.now() })) controlloDiGiro();
+  }, R.ATTESA_RISVEGLIO_MS);
+  if (attesaRisveglio && typeof attesaRisveglio.unref === 'function') attesaRisveglio.unref();
 }
 
 function initAutoUpdater(impostazioni) {
