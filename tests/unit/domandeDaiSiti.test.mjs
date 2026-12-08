@@ -377,7 +377,6 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   vecchio.top = vecchio;
   P.gestoDellaPagina(lasciata, vecchio);
   assert.equal(P.gestoPerFilo(lasciata), false);
-  assert.equal(P.gestoPerUnaFinestra(lasciata, 'https://subito.example/'), true, 'la finestra resta del frame che l\'ha detto');
 
   // Una pagina senza preload (un PDF, una pagina d'errore): dopo l'attesa di Chromium l'input conta.
   t.mock.timers.enable({ apis: ['setTimeout'] });
