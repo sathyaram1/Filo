@@ -740,19 +740,23 @@ function registerIpcHandlers() {
     try { return { ok: true, cwd: defaultCwd() }; } catch (_) { return { ok: false }; }
   });
 
-  // Testo grezzo verso lo stdin del comando interattivo in corso.
-  ipcMain.on('shell:input', (event, { text } = {}) => {
+  // Testo grezzo verso lo stdin del comando della casella, e di nessun altro (#892.6).
+  ipcMain.on('shell:input', (event, { execId, text } = {}) => {
+    const c = comandiInCorso.get(`${event.sender.id}:${execId}`);
     const s = shellSessions.get(event.sender.id);
-    if (s) s.write(String(text == null ? '' : text));
+    if (c && s) s.write(String(text == null ? '' : text), c.voce);
   });
 
   // Uccide la shell intera, non il solo comando: su Windows è l'unico modo di
   // interrompere in modo affidabile. Costo accettato: le variabili si perdono.
-  ipcMain.on('shell:abort', (event) => {
-    const fine = comandiInCorso.get(event.sender.id);
-    if (fine) { fine(); comandiInCorso.delete(event.sender.id); }
-    const s = shellSessions.get(event.sender.id);
-    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(event.sender.id); }
+  // Un comando ancora in coda esce solo dalla coda: lo Stop sotto di lui non ferma quello che gira (#892.6).
+  ipcMain.on('shell:abort', (event, { execId } = {}) => {
+    const key = event.sender.id;
+    const c = comandiInCorso.get(`${key}:${execId}`);
+    const s = shellSessions.get(key);
+    if (c && s && s.togli(c.voce)) { c.chiudi(); return; }
+    for (const altro of [...comandiInCorso.values()]) if (altro.chi === key) altro.chiudi();
+    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(key); }
   });
 
   // Solo la barra parla su questi canali, e agisce sulla sua finestra: mai su un'altra per ripiego (#1527).
