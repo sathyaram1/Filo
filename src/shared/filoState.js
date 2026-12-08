@@ -161,8 +161,10 @@
         const testo = t.length > CARATTERI_CONVERSAZIONE ? `${t.slice(0, CARATTERI_CONVERSAZIONE)}…` : t;
         // La riga di una conversazione di un'altra app (#974) non l'ha detta nessuno dei due: è un fatto.
         if (m.riga) return { riga: `- [${formatRelativeTime(m.ts)}] ${testo}`, utente: false };
-        const utente = m.role === 'user' && !m.daModello;
-        return { riga: `- [${formatRelativeTime(m.ts)}] ${utente ? 'utente' : 'Filo'}: ${testo}`, utente };
+        // Senza la regola non si sa chi l'ha scritta: nel dubbio, dentro il recinto.
+        const FC = global.SN_FILO_CONTESTO;
+        const utente = !!(FC && typeof FC.fraseDellUtente === 'function' && FC.fraseDellUtente(m));
+        return { riga: `- [${formatRelativeTime(m.ts)}] ${m.role === 'user' ? 'utente' : 'Filo'}: ${testo}`, utente };
       }),
       tolti: recenti.length - presi.length,
     };
