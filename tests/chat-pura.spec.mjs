@@ -161,7 +161,17 @@ test('Ferma tiene la conversazione, Riprova la completa; eliminata si ritrova e 
   await chiedi(page, 'Una domanda lenta');
   await expect(page.locator('.cp-risposta .cp-rotella')).toHaveCount(1);
   await expect(page.locator('#ferma')).toBeVisible();
+  await app.evaluate(() => {
+    const S = globalThis.SN_CHAT_PURA_SVC;
+    const f = S.ferma;
+    globalThis.__dbg = [];
+    S.ferma = (...a) => { const n = f(...a); globalThis.__dbg.push(['ferma', a, n]); return n; };
+  });
   await page.locator('#ferma').click();
+  await page.waitForTimeout(1500);
+  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)), JSON.stringify(await app.evaluate(async () => {
+    const S = globalThis.SN_CHAT_PURA_SVC; const l = await S.elenco(); const c = await S.leggi(l[0].id); return c.turni[0].risposte;
+  })));
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'fermata', { timeout: 5000 });
   await expect(page.locator('#ferma')).toBeHidden();
   await app.evaluate(() => { globalThis.__cp_attesa = null; globalThis.__cp_sblocca(); });
