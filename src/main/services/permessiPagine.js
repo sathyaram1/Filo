@@ -426,6 +426,15 @@ function inAttesaDellaRicevuta(wc) {
   timer.unref?.();
 }
 
+function conIlPreloadDellePagine(wc) {
+  if (wc._filoPreloadDellePagine === undefined) {
+    let p = null;
+    try { p = typeof wc.getLastWebPreferences === 'function' ? wc.getLastWebPreferences() : null; } catch (_) {}
+    wc._filoPreloadDellePagine = Boolean(p && /(^|[\\/])page-preload\.js$/.test(String(p.preload || '')));
+  }
+  return wc._filoPreloadDellePagine;
+}
+
 function fineAttesa(wc) {
   wc._filoSenzaRicevuta = false;
   const sospesi = wc._filoInputSospesi || [];
