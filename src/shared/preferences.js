@@ -2917,7 +2917,7 @@
       aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio; spento, non le ha davanti e le ritrova solo se gliele chiedi)',
       costo: 1,
       keys: ['pagine_al_modello', 'manda al modello le pagine visitate', 'pagine visitate al modello', 'pagine visitate nel contesto',
-        'pagine visitate nella chat', 'manda le pagine visitate', 'invia le pagine visitate', 'pagine visitate', 'paginealmodello', 'pagineAlModello.enabled'],
+        'pagine visitate nella chat', 'manda le pagine visitate', 'invia le pagine visitate', 'pagine visitate', 'paginealmodello', 'paginealmodello.enabled'],
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
