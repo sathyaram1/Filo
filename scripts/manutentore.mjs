@@ -1730,7 +1730,7 @@ const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   novita | novita consegna <file.json> | chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
-  registro [parole] | spesa
+  registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
