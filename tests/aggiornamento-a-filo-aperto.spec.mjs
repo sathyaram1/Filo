@@ -41,6 +41,6 @@ test('Preferenze: «Cerca versioni nuove» è a 3 ore di serie, si cambia e la s
   await expect(pref.locator('#aggiornamentiOgniOre')).toHaveValue('6', { timeout: 8_000 });
 
   // Cambiata altrove (in chat, o da un'altra finestra), la pagina aperta la segue.
-  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ aggiornamenti: { ogniOre: 24 } }));
+  await pref.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { aggiornamenti: { ogniOre: 24 } } }));
   await expect(pref.locator('#aggiornamentiOgniOre')).toHaveValue('24', { timeout: 8_000 });
 });
