@@ -9,7 +9,21 @@ for (const [nome, corpo] of [
     const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Banca</title></head><body>${corpo}</body></html>`);
     await page.waitForTimeout(3000);
     const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+    await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      globalThis.__log = [];
+      const orig = tm.openHelp.bind(tm);
+      tm.openHelp = (id) => {
+        const t = tm.tabs.find((x) => x.id === id);
+        globalThis.__log.push({ id, trovata: !!t, attiva: tm.activeId, coperta: t ? tm.avvisoSito.coperta() === t : null });
+        const s = t.view.webContents.send.bind(t.view.webContents);
+        t.view.webContents.send = (...a) => { globalThis.__log.push({ send: a[0], p: JSON.stringify(a[1]).slice(0, 200) }); return s(...a); };
+        return orig(id);
+      };
+    });
     await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+    await page.waitForTimeout(1000);
+    console.log('LOG', nome, JSON.stringify(await app.evaluate(() => globalThis.__log)));
     await page.waitForTimeout(4000);
     const stato = await app.evaluate(({ BrowserWindow }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
