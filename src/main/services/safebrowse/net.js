@@ -70,6 +70,8 @@ async function hashesSearch(prefixes, apiKey) {
 const TRANSIENT = Object.freeze({ transient: true });
 // crt.sh di un sito grande sono decine di megabyte: oltre il tetto il sito ha migliaia di certificati e l'età resta «non si sa».
 const CT_MAX_BYTES = 3 * 1024 * 1024;
+// I tetti dei due registri dell'età: l'attesa più lunga dell'età ne è la somma (ATTESA_ETA_MS in index.js).
+const RDAP_TIMEOUT_MS = TIMEOUT_MS;
 const CT_TIMEOUT_MS = 8000;
 
 // { data } | { missing } (il servizio ha risposto: non lo sa) | { tooBig } | TRANSIENT.
