@@ -322,12 +322,15 @@ test('archivio grande: mentre giudica il pannello dice quante schede ha guardato
   await configure(app);
   const schede = [{ title: 'Gatti persiani', gatto: true }];
   for (let i = 0; i < 200; i++) schede.push({ title: i === 120 ? 'Gatto vecchio' : `Vecchia ${i}`, senzaVettore: true });
-  // Il blocco con «Vecchia 199» fallisce al tentativo e alla ripresa.
-  await seedArchive(app, schede, { guasti: 2, guastiSu: 'Vecchia 199', ritardo: 300 });
+  // Il blocco con «Vecchia 199» fallisce al tentativo e alla ripresa. Un giudizio dura più dell'intervallo con cui
+  // Playwright rilegge la nota: l'avanzamento resta a schermo abbastanza da vederlo.
+  await seedArchive(app, schede, { guasti: 2, guastiSu: 'Vecchia 199', ritardo: 1000 });
   await fakeChat(app, [
     { toolCalls: [{ id: 'c4', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"gatti"}' }] },
     { text: 'Ecco.' },
   ]);
+  // La richiesta arriva dopo il passaggio dell'indice, sempre: era la corsa che a volte lo rendeva rosso (#2969).
+  await expect.poll(() => app.evaluate(() => globalThis.__indice.giri), { timeout: 20_000 }).toBeGreaterThan(0);
 
   await chiedi(page, 'cancella dall\'archivio le pagine sui gatti');
   const note = page.locator('.dash-delete-panel .dash-delete-note');
