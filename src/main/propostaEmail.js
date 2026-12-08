@@ -177,7 +177,6 @@ class PropostaEmail {
   }
 
   fine() {
-    clearTimeout(this._timerRiguarda);
     this._lascia(this.c);
     this.c = null;
     this._nascondi();
