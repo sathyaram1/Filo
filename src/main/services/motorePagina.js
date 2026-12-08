@@ -22,16 +22,18 @@ function regole() {
   return sorgenteRegole;
 }
 
-// Gira dentro la pagina, nel mondo isolato: tutto quello che usa sta qui dentro (si ricopia come testo).
-function motoreNellaPagina(cmd) {
+// Gira dentro la pagina, nel mondo isolato: tutto quello che usa sta qui dentro (si ricopia come testo). Cosa si vede lo
+// dice la regola della lettura (`regoleVisibilita`, pageRead.js), quali campi sono segreti quella comune (campiSegreti.js).
+function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etichetteSegrete) {
   const R = globalThis.SN_AGIRE_PAGINA;
-  const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap() });
+  const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap(), scritti: [] });
+  if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
+  const V = regoleVisibilita();
   const corto = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
-  const stile = (el) => { try { return (el.ownerDocument.defaultView || window).getComputedStyle(el); } catch (_) { return null; } };
+  const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
   const nascosto = (el) => {
-    if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return true;
     const cs = stile(el);
-    return !!cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity) <= 0.02);
+    return !!cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs));
   };
   const tag = (el) => String(el.tagName || '').toLowerCase();
   const tipoDi = (el) => String(el.getAttribute('type') || '').toLowerCase();
