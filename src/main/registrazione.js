@@ -534,14 +534,26 @@ async function salva(mio, scelta) {
 
 // { sorgente: byte } dei file di lavoro come stanno sul disco. Vale 0 un file che non c'è o che non ha ancora un
 // fotogramma intero (il microfono: un pezzo d'audio): offrirlo o salvarlo farebbe fallire il salvataggio di tutti (#2972).
+// Uno che c'è ma non si legge conta come presente: il salvataggio fallisce, lo dice, e i file di lavoro restano (#2972.1).
 async function byteUtili(dir) {
   const W = require('./services/registrazioneWebm');
   return Object.fromEntries(await Promise.all(R.SORGENTI.map(async (s) => {
     const file = path.join(dir, `${s}.webm`);
     let byte = 0;
-    try { byte = fs.statSync(file).size; } catch (_) { return [s, 0]; }
-    return [s, byte && await W.haBlocchi(file, s === 'microfono' ? 'audio' : 'video') ? byte : 0];
+    try { byte = fs.statSync(file).size; } catch (e) { return [s, e && e.code === 'ENOENT' ? 0 : 1]; }
+    if (!byte) return [s, 0];
+    try {
+      bloccatoPerProva(s);
+      return [s, await W.haBlocchi(file, s === 'microfono' ? 'audio' : 'video') ? byte : 0];
+    } catch (_) { return [s, byte]; }
   })));
+}
+
+// Come un file tenuto un attimo da un altro programma (un antivirus): chi lo apre riceve EBUSY.
+function bloccatoPerProva(sorgente) {
+  if (sistema && Array.isArray(sistema.illeggibili) && sistema.illeggibili.includes(sorgente)) {
+    throw Object.assign(new Error(`EBUSY: resource busy or locked, open '${sorgente}.webm'`), { code: 'EBUSY' });
+  }
 }
 
 function buttaLavoro(mio) {
