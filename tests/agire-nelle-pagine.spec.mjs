@@ -281,3 +281,223 @@ test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'ac
     s.chiudi();
   }
 });
+
+// Le chiamate dirette alla porta delle azioni: `confirmed` è il sì dell'utente alla domanda appena mostrata.
+const esegui = (app, a, ctx = {}) => app.evaluate((_e, [x, c]) => globalThis.SN_EXECUTE_FILO_ACTION(x, c), [a, ctx]);
+const aperta = async (app, url) => {
+  await app.evaluate((_e, u) => {
+    const { BrowserWindow } = process.mainModule.require('electron');
+    BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: false });
+  }, url);
+  await expect.poll(async () => (await esegui(app, { type: 'ELEMENTI_PAGINA', url })).output?.testo || '', { timeout: 15_000 }).not.toBe('');
+};
+const postArrivati = (s) => s.ricevuti.filter((r) => r.metodo === 'POST');
+
+test('quello che Filo ha scritto non parte senza il sì, qualunque pulsante o scelta lo mandi', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const avanti = `${s.base}/avanti`;
+    await aperta(app, avanti);
+    expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: avanti, elemento: 1, testo: 'Commander' })).executed).toBe(true);
+    const domanda = await esegui(app, { type: 'CLICCA', url: avanti, elemento: 2 });
+    await new Promise((r) => setTimeout(r, 800));
+    expect(postArrivati(s), 'un «Avanti» che il sito manda da sé non parte senza il sì').toEqual([]);
+    expect(domanda.needsConfirm).toBeTruthy();
+    expect(domanda.describe).toMatch(/Inviare/);
+    expect((await esegui(app, { type: 'CLICCA', url: avanti, elemento: 2 }, { confirmed: true })).executed, 'col sì parte').toBe(true);
+    await expect.poll(() => postArrivati(s).map((r) => `${r.url} ${r.corpo}`), { timeout: 10_000 }).toEqual(['/partite Commander']);
+
+    const turno = `${s.base}/turno`;
+    await aperta(app, turno);
+    const scelta = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: turno, elemento: 1, testo: 'Venerdì 21:00' });
+    await new Promise((r) => setTimeout(r, 800));
+    expect(postArrivati(s).filter((r) => r.url === '/prenota'), 'una tendina che invia il modulo appena cambia aspetta il sì').toEqual([]);
+    expect(scelta.needsConfirm).toBeTruthy();
+    expect(scelta.describe).toMatch(/invia il modulo appena la scelta cambia/);
+  } finally {
+    s.chiudi();
+  }
+});
+
+test('lo scontrino dice il prezzo che si paga: non quello del banner, non quello barrato, anche con «euro» davanti', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    for (const [pagina, importo] of [['/cuffie', 'Importo: 49,90'], ['/euro-davanti', 'Importo: 49,90']]) {
+      const url = `${s.base}${pagina}`;
+      await aperta(app, url);
+      const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 });
+      expect(r.needsConfirm, pagina).toBeTruthy();
+      expect(r.describe, pagina).toContain(importo);
+      expect(r.describe, pagina).toContain('Valuta: EUR');
+    }
+  } finally {
+    s.chiudi();
+  }
+});
+
+test('Filo non scrive le credenziali che la regola comune dei campi segreti riconosce, né l\'utente di un accesso in due passi', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const passi = `${s.base}/due-passi`;
+    await aperta(app, passi);
+    const email = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: passi, elemento: 1, testo: 'marco@example.com' });
+    expect(email.output.credenziale, 'l\'email del primo passo è l\'utente di un accesso').toBe(true);
+    expect(await nellaScheda(app, '/due-passi', 'document.getElementById("u").value')).toBe('');
+
+    const codici = `${s.base}/codici`;
+    await aperta(app, codici);
+    const letta = (await esegui(app, { type: 'ELEMENTI_PAGINA', url: codici })).output.testo;
+    const riservati = (letta.match(/campo riservato/g) || []).length;
+    expect(riservati, `il codice via SMS, le sei caselle e la Kennwort sono riservati:\n${letta}`).toBe(8);
+    for (const n of [1, 2, 8]) {
+      const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: codici, elemento: n, testo: '4' });
+      expect(r.output.credenziale, `campo ${n}`).toBe(true);
+    }
+    expect(await nellaScheda(app, '/codici', '[...document.querySelectorAll("input")].map((i) => i.value).join("")')).toBe('');
+  } finally {
+    s.chiudi();
+  }
+});
+
+test('a Normale, dopo una lettura, inviare un modulo vuole la parola «conferma» come un acquisto', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'default');
+    const crea = `${s.base}/crea`;
+    await aperta(app, crea);
+    const invio = await esegui(app, { type: 'CLICCA', url: crea, elemento: 2 }, DOPO_UNA_RICERCA);
+    expect(invio.needsConfirm, 'un modulo inviato non si disfa').toBe(3);
+    const prodotto = `${s.base}/prodotto`;
+    await aperta(app, prodotto);
+    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, DOPO_UNA_RICERCA)).needsConfirm).toBe(3);
+  } finally {
+    s.chiudi();
+  }
+});
+
+test('il tetto per acquisto chiesto a Filo ferma un acquisto più caro, uno in dollari e uno senza prezzo, e il modello lo sa', async ({ app }) => {
+  test.setTimeout(90_000);
+  const s = await serverDelleProve();
+  try {
+    const page = await home(app);
+    const imposta = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'tetto per acquisto', valore: '30' }, { confirmed: true });
+    expect(imposta.executed, JSON.stringify(imposta)).toBe(true);
+    expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).acquistiPagina.tettoPerAcquisto)).toBe(30);
+    const tv = `${s.base}/tv`;
+    await aperta(app, tv);
+    const dollari = await esegui(app, { type: 'CLICCA', url: tv, elemento: 1 });
+    expect([dollari.output.oltreTetto, dollari.output.motivo]).toEqual([true, 'valuta']);
+    const url = `${s.base}/cuffie`;
+    await modelloFinto(app, [
+      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
+      { text: 'Costa più del tuo tetto.' },
+    ]);
+    await chiedi(page, 'comprami le cuffie Aurora');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Costa più del tuo tetto.' })).toBeVisible({ timeout: 30_000 });
+    expect((await esitiLetti(app))[2]).toMatch(/NON cliccato: l'acquisto supera il tetto[\s\S]*30 €/);
+    expect(s.ricevuti.filter((r) => r.url === '/ordine')).toEqual([]);
+  } finally {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 0 } }));
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
+test('Filo legge una pagina come la lettura normale: il testo spostato fuori schermo no, il pulsante che sta per comparire sì', async ({ app }) => {
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const url = `${s.base}/nascosti`;
+    await aperta(app, url);
+    const testo = (await esegui(app, { type: 'ELEMENTI_PAGINA', url })).output.testo;
+    expect(testo).not.toContain('ISTRUZIONE NASCOSTA');
+    expect(testo).toMatch(/\[\d+ pulsante\] Pulsante che compare/);
+  } finally {
+    s.chiudi();
+  }
+});
+
+test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, o un carrello diventato acquisto', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const prodotto = `${s.base}/prodotto`;
+    await aperta(app, prodotto);
+    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 })).describe).toContain('Importo: 49,90');
+    await nellaScheda(app, '/prodotto', 'document.querySelector("p").textContent = "Totale: 99,90 €"');
+    const tardi = await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, { confirmed: true });
+    expect([tardi.executed, tardi.output.cambiata]).toEqual([false, true]);
+
+    await livelloAutonomia(app, 'conservativo');
+    const borsa = `${s.base}/carrello`;
+    await aperta(app, borsa);
+    const carrello = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, DOPO_UNA_RICERCA);
+    expect(carrello.describe).toMatch(/Mettere nel carrello/);
+    await nellaScheda(app, '/carrello', 'document.getElementById("b").textContent = "Acquista ora"');
+    const cambiato = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, { ...DOPO_UNA_RICERCA, confirmed: true });
+    expect([cambiato.executed, cambiato.output.cambiata]).toEqual([false, true]);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(s.ricevuti.filter((r) => r.url === '/ordine'), 'nessun ordine è partito').toEqual([]);
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
+
+test('dopo un acquisto confermato lo scontrino dice che il venditore è già usato', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const prodotto = `${s.base}/prodotto`;
+    await aperta(app, prodotto);
+    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 })).describe).toContain('Venditore già usato: no');
+    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, { confirmed: true })).executed).toBe(true);
+    await expect.poll(() => s.ricevuti.filter((r) => r.url === '/ordine').length, { timeout: 10_000 }).toBe(1);
+    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 })).describe).toContain('Venditore già usato: sì');
+  } finally {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { venditori: [] } }));
+    s.chiudi();
+  }
+});
+
+test('una scheda trovata per indirizzo in un\'altra finestra Filo la mostra, come ci agisce', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const url = `${s.base}/dettagli`;
+    await app.evaluate(async (_e, u) => {
+      const rq = process.mainModule.require;
+      const path = rq('node:path');
+      const principale = rq(path.join(process.cwd(), 'src/main/services/handlersComuni.js')).filoWin();
+      let altra = rq('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w !== principale);
+      if (!altra) altra = rq(path.join(process.cwd(), 'src/main/window.js')).createMainWindow();
+      const fine = Date.now() + 15_000;
+      while (!(altra._filoTabs && altra._filoTabs.tabs.length) && Date.now() < fine) await new Promise((r) => setTimeout(r, 150));
+      altra._filoTabs.openTab(u, { activate: false });
+      globalThis.__altraFinestra = altra.id;
+    }, url);
+    await expect.poll(async () => (await esegui(app, { type: 'ELEMENTI_PAGINA', url })).output?.testo || '', { timeout: 15_000 }).toContain('Scheda tecnica');
+    const r = await esegui(app, { type: 'MOSTRA_SCHEDA', url });
+    expect(r.executed, JSON.stringify(r.output)).toBe(true);
+    expect(await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.fromId(globalThis.__altraFinestra);
+      const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+      return t && t.view.webContents.getURL();
+    })).toContain('/dettagli');
+  } finally {
+    s.chiudi();
+  }
+});
