@@ -284,27 +284,37 @@ test('sito con un riquadro: la pedina che sparisce mentre la trascini resta al g
 
 // #2890.3 — il gesto finisce fuori dalla finestra (sul desktop, su un altro programma): il mouse non ripassa sulla
 // scheda, e la fine deve arrivare lo stesso anche se il gioco ha tolto la pedina o il suo riquadro.
-for (const mossa of ['sparisce', 'ricarica', 'chiude']) {
-  test(`sito con un riquadro: la pedina lasciata fuori dalla finestra dopo che il gioco ${mossa === 'sparisce' ? 'l’ha tolta' : mossa === 'ricarica' ? 'ha ricaricato il riquadro' : 'ha tolto il riquadro'}, l’immagine che arriva dopo da un altro programma va all’Aiuto`, async ({ app, openTab, testServer }) => {
-    const { page, url } = await giocoConRiquadro(testServer, openTab, { mossa });
-    const fr = page.frames().find((f) => f !== page.mainFrame());
-    await fr.evaluate(() => { window.primaDelGesto = true; });
-    const fatta = {
-      sparisce: () => fr.evaluate(() => !document.getElementById('pedina')),
-      ricarica: () => fr.evaluate(() => window.primaDelGesto !== true && document.readyState === 'complete').catch(() => false),
-      chiude: () => page.evaluate(() => !document.querySelector('iframe')),
-    }[mossa];
-    const [foto] = immaginiSulDisco(1);
-    await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), {
-      x: 150, y: 250, files: [foto], fasi: ['dragEnter', 'dragOver', 'dragCancel'],
-      primaDellUltima: () => expect.poll(fatta).toBe(true),
-    });
-    await page.waitForTimeout(500);
-    expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
-    // Sulla pagina: il riquadro ricaricato è un documento nuovo, e il segno rimasto sarebbe nella pagina.
-    await poiDaUnAltroProgramma(app, page, url, foto, { x: 150, y: 250 });
+async function pedinaLasciataFuori(app, openTab, testServer, mossa) {
+  const { page, url } = await giocoConRiquadro(testServer, openTab, { mossa });
+  const fr = page.frames().find((f) => f !== page.mainFrame());
+  await fr.evaluate(() => { window.primaDelGesto = true; });
+  const fatta = {
+    sparisce: () => fr.evaluate(() => !document.getElementById('pedina')),
+    ricarica: () => fr.evaluate(() => window.primaDelGesto !== true && document.readyState === 'complete').catch(() => false),
+    chiude: () => page.evaluate(() => !document.querySelector('iframe')),
+  }[mossa];
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), {
+    x: 150, y: 250, files: [foto], fasi: ['dragEnter', 'dragOver', 'dragCancel'],
+    primaDellUltima: () => expect.poll(fatta).toBe(true),
   });
+  await page.waitForTimeout(500);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+  // Sulla pagina: il riquadro ricaricato è un documento nuovo, e il segno rimasto sarebbe nella pagina.
+  await poiDaUnAltroProgramma(app, page, url, foto, { x: 150, y: 250 });
 }
+
+test('sito con un riquadro: la pedina tolta dal gioco e lasciata fuori dalla finestra, l’immagine che arriva dopo da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  await pedinaLasciataFuori(app, openTab, testServer, 'sparisce');
+});
+
+test('sito con un riquadro: il gioco ricarica il riquadro e la pedina finisce fuori dalla finestra, l’immagine che arriva dopo da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  await pedinaLasciataFuori(app, openTab, testServer, 'ricarica');
+});
+
+test('sito con un riquadro: il gioco toglie il riquadro e la pedina finisce fuori dalla finestra, l’immagine che arriva dopo da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  await pedinaLasciataFuori(app, openTab, testServer, 'chiude');
+});
 
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"></head>
