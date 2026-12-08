@@ -17,7 +17,6 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
 });
 
 test('r1 la stessa chat ripresa in una nuova scheda della home mostra la sua pagina', async ({ app }) => {
-  void tm;
   const prima = await home(app);
   try {
     await modelloFinto(app, giri(pagina('p1', SCHEMA, 'La cellula')));
