@@ -169,7 +169,7 @@ test('Ferma tiene la conversazione, Riprova la completa; eliminata si ritrova e 
   });
   await page.locator('#ferma').click();
   await page.waitForTimeout(1500);
-  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)), JSON.stringify(await app.evaluate(async () => {
+  console.log('DBG', JSON.stringify(await app.evaluate(() => [globalThis.__dbg, (globalThis.__cp_chiamate || []).length, globalThis.__cp_abort])), JSON.stringify(await app.evaluate(async () => {
     const S = globalThis.SN_CHAT_PURA_SVC; const l = await S.elenco(); const c = await S.leggi(l[0].id); return c.turni[0].risposte;
   })));
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'fermata', { timeout: 5000 });
