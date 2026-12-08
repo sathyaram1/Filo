@@ -245,14 +245,18 @@ test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'u
   expect(await mostrata(app), 'clic sull\'etichetta di un campo coperto').toBe(false);
   await page.evaluate(() => document.activeElement.blur());
 
-  // Cominciando a scrivere l'inizio dell'email nel campo dato dalla pagina compare; un testo messo dalla pagina con
-  // execCommand, che arriva come un input vero, no.
+  // Scrivere nel campo dato dalla pagina, anche l'inizio dell'email, non basta: le battute vanno anche in un campo
+  // coperto (#1819, giro 3). Un testo messo dalla pagina con execCommand nemmeno.
   await page.evaluate(() => document.getElementById('vero').focus());
   await page.evaluate(() => document.execCommand('insertText', false, 'c'));
   await page.waitForTimeout(900);
   expect(await mostrata(app), 'testo messo dalla pagina').toBe(false);
   await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); e.focus(); });
   await page.keyboard.type('chi');
+  await page.waitForTimeout(900);
+  expect(await mostrata(app), 'battute nel campo dato dalla pagina').toBe(false);
+  // Cliccato, il campo in cui l'utente ha già scritto l'inizio la riceve.
+  await page.click('#vero');
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); });
   await expect.poll(() => mostrata(app)).toBe(false);
