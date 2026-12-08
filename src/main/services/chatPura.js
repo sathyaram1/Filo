@@ -260,7 +260,7 @@ async function modelliScegliibili() {
   if (conChiave) {
     const nelRegistro = new Set(registro.map((m) => m.modello));
     const tutti = (await catalogoInCache()).filter(scriveTesto);
-    for (const meta of C.MODEL_CAPS_SORT ? C.MODEL_CAPS_SORT(tutti) : tutti) {
+    for (const meta of tutti) {
       if (!L().eDelCatalogo(meta.id) || nelRegistro.has(meta.id)) continue;
       const v = await Parte.verdetto({ provider: 'openrouter', model: meta.id }, { action, eff, filoPays, hostSempre: false });
       if (!v.ok) continue;
