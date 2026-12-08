@@ -1039,6 +1039,74 @@ test('l\'avviso della strada vecchia fa negare dopo la scelta solo la domanda de
   assert.deepEqual(await presenta(null), { esiti: [true], consegne: [{ video: sorgente }] }, 'l\'avviso vale una domanda sola');
 });
 
+// #2968: su Wayland schermi e finestre si scelgono nel selettore del sistema, aperto una volta sola e solo dopo il clic.
+test('Wayland: la voce del selettore apre il selettore del sistema una volta, e la sua scelta arriva al sito', async (t) => {
+  const F = require('../../src/main/services/fontiSchermo.js');
+  const vero = F.dalSelettore;
+  t.after(() => { F.dalSelettore = vero; });
+  const aperture = [];
+  F.dalSelettore = () => new Promise((ok) => aperture.push(ok));
+  Permessi._usaFontiSchermo(async () => [{ ...F.VOCE_SELETTORE }]);
+  const ses = sessioneConSchermo();
+  const presenta = async (wc) => {
+    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    const consegne = [];
+    const esiti = [];
+    const gdm = getDisplayMedia(ses, consegne);
+    ses.richiesta(wc, 'media', (si) => { esiti.push(si); gdm(si); }, { mediaTypes: [] });
+    await attendi();
+    return { esiti, consegne, domanda: ses.avvisi.filter((a) => a.evento === 'chiedi' && a.dati.tipo === 'schermo').at(-1) };
+  };
+  const nuovaScheda = () => {
+    const wc = wcFinto('https://riunione.example/');
+    wc.forcefullyCrashRenderer = () => { wc.fermata = true; };
+    Permessi.seguiGesti(wc);
+    return wc;
+  };
+
+  const wc = nuovaScheda();
+  const { esiti, consegne, domanda } = await presenta(wc);
+  assert.deepEqual(domanda.dati.fonti, [{ ...F.VOCE_SELETTORE }], 'alla cornice va la voce del selettore, col suo aiuto');
+  assert.equal(aperture.length, 0, 'il selettore non si apre prima della scelta nella cornice');
+  Permessi.rispondi(domanda.dati.id, true, 'selettore');
+  await attendi();
+  assert.equal(aperture.length, 1, 'il clic apre il selettore del sistema');
+  assert.deepEqual(esiti, [], 'il sito aspetta il selettore');
+  const intanto = await presenta(wc);
+  assert.deepEqual(intanto.esiti, [false], 'col selettore aperto la scheda non chiede di nuovo');
+  assert.equal(intanto.domanda.dati.id, domanda.dati.id, 'nessuna domanda nuova');
+  const sorgente = { id: 'screen:5:0', name: 'Scelto nel sistema' };
+  aperture[0](sorgente);
+  await attendi();
+  assert.deepEqual(esiti, [true]);
+  assert.deepEqual(consegne, [{ video: sorgente }]);
+  assert.equal(aperture.length, 1, 'una richiesta sola al sistema');
+  assert.deepEqual(Permessi.segniDi(wc), { usati: ['schermo'], negati: [] });
+
+  // Chiuso senza scegliere: un no.
+  const chiuso = await presenta(wc);
+  Permessi.rispondi(chiuso.domanda.dati.id, true, 'selettore');
+  await attendi();
+  aperture[1](null);
+  await attendi();
+  assert.deepEqual(chiuso.esiti, [false]);
+  assert.deepEqual(chiuso.consegne, []);
+  assert.equal(wc.fermata, undefined);
+
+  // La pagina cambia col selettore aperto: la scelta non va alla pagina nuova, e quella resta viva.
+  const altra = nuovaScheda();
+  const via = await presenta(altra);
+  Permessi.rispondi(via.domanda.dati.id, true, 'selettore');
+  await attendi();
+  altra.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  aperture[2](sorgente);
+  await attendi();
+  assert.deepEqual(via.esiti, [false]);
+  assert.deepEqual(via.consegne, []);
+  assert.equal(altra.fermata, undefined);
+  assert.equal(altra._filoSelettoreAperto, false);
+});
+
 test('un riquadro di un altro sito non chiede le notifiche col nome di chi lo ospita e non ne eredita il sì', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://giornale.example/articolo');
