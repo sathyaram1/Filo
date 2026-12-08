@@ -966,10 +966,6 @@ test('tre domande di fila sullo stesso argomento vecchio: lo scambio arriva una 
     }],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }, { text: 'Non era caro.' }, { text: 'Lì vicino trovi il castello.' }]);
-  await app.evaluate(() => {
-    const R = globalThis.SN_RICORDI_FILO; const orig = R.cerca; globalThis.__diag = [];
-    R.cerca = async (q, o) => { const t0 = Date.now(); const r = await orig(q, o); globalThis.__diag.push({ q, ms: Date.now() - t0, n: r.length, vecchi: (o.vecchi || []).length }); return r; };
-  });
   await page.reload();
   await expect(page.locator('#input')).toBeVisible();
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
