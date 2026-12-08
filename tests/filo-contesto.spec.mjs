@@ -1094,3 +1094,40 @@ test('senza la finestra nota, il rifiuto accorcia la rilettura nello stesso turn
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco il riassunto del trasloco.' })).toHaveCount(2, { timeout: 30_000 });
   expect(await app.evaluate(() => globalThis.__rifiutate)).toBe(1);
 });
+
+// #2796.4 — un modello che ripete lo stesso id a ogni giro: la rilettura del secondo giro, accorciata dopo il rifiuto, torna
+// al modello col suo id, in quel turno e al messaggio dopo; un esito senza la sua chiamata, molti fornitori lo rifiutano.
+test('la rilettura accorciata in un giro che ripete l\'id del modello: al messaggio dopo il modello riceve il suo id', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await primaScheda(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { esito: 100000 } }));
+  await preparaModello(app, []);
+  await seminaTrasloco(app);
+  await modelloConFinestra(app, {
+    posto: 40000,
+    piani: [
+      { strumenti: [{ nome: 'LEGGI_IMPOSTAZIONI', args: { cerca: 'tema' }, id: 'r1' }] },
+      { strumenti: [{ nome: 'CERCA_CHAT', args: { id: 'trasloco-lungo' }, id: 'r1' }] },
+      { finale: 'RIASSUNTO PRONTO' },
+      { finale: 'SECONDA RISPOSTA' },
+    ],
+  });
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible();
+  await scrivi(page, 'com\'è il tema? e riassumimi la conversazione sul trasloco');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RIASSUNTO PRONTO' })).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__rifiutate), 'la rilettura intera non ci stava').toBeGreaterThan(0);
+  await scrivi(page, 'grazie, e adesso?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'SECONDA RISPOSTA' })).toBeVisible({ timeout: 30_000 });
+
+  const richieste = await app.evaluate(() => globalThis.__accettateMessaggi);
+  for (const [k, quando] of [[richieste.length - 2, 'a fine turno'], [richieste.length - 1, 'al messaggio dopo']]) {
+    const { chiesti, risposti, senzaChiamata } = idDellaRichiesta(richieste[k]);
+    expect(chiesti, quando).toEqual(['r1', 'r1']);
+    expect(risposti, `${quando}: ogni esito risponde all'id scritto dal modello`).toEqual(['r1', 'r1']);
+    expect(senzaChiamata, quando).toEqual([]);
+    const rilettura = richieste[k].filter((m) => m.role === 'tool').map((m) => String(m.content || ''))[1];
+    expect(rilettura, quando).toContain('trasloco, punto 0:');
+    expect(rilettura, quando).toContain('parte centrale omessa');
+  }
+});
