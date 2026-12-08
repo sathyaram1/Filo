@@ -807,6 +807,8 @@ function scaricamentoFallito() {
   if (!stato.scaricamento && !stato.chiesto) return;
   if (stato.pronta) return;
   stato.scaricamento = null;
+  // Senza, un rifiuto che non passa dall'evento d'errore lascerebbe «scarica», e i controlli a Filo aperto salterebbero.
+  if (stato.fase === 'scarica') stato.fase = 'errore';
   stato.errore = 'Lo scaricamento non è riuscito. Riprova fra poco.';
   stato.annuncia();
 }
