@@ -51,6 +51,7 @@ test('home: mkdir, chmod e rm, scritti a mano e incollati', async ({ app }) => {
     esiti[`${nome} incollato`] = await chiede(app, page, cmd, true);
   }
   expect(esiti).toEqual({
+    'chmod scritto per primo': 'ok',
     'mkdir scritto': 'ok', 'mkdir incollato': 'ok',
     'chmod scritto': 'ok', 'chmod incollato': 'parola',
     'rm scritto': 'parola', 'rm incollato': 'parola',
