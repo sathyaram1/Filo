@@ -45,8 +45,6 @@
     ELEMENTI_PAGINA: 'target',
     CLICCA: 'click',
     SCRIVI_NELLA_PAGINA: 'typeText',
-    SCORRI_PAGINA: 'expand',
-    ASPETTA_NELLA_PAGINA: 'hourglass',
     TRASCRIVI_MEDIA: 'transcribe',
     CERCA_DOCUMENTI: 'search',
     LEGGI_TRASPARENZA: 'transparency',
