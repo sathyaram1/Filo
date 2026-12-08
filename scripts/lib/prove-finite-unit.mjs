@@ -22,6 +22,14 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
   let prove = 0;
   let inCorso = 0;
   let dette = false;
+  // Uno al secondo basta a un tetto di minuti, e tiene piccolo il file che il lanciatore rilegge.
+  let ultimoPasso = -Infinity;
+  const passo = () => {
+    const ora = Date.now();
+    if (ora - ultimoPasso < 1000) return;
+    ultimoPasso = ora;
+    scrivi({ passo: file });
+  };
   const forse = () => {
     if (!corpoFinito || !prove || inCorso || dette) return;
     dette = true;
