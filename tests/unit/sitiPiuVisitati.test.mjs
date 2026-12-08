@@ -115,3 +115,32 @@ test('confronto a tappeto: apertura, tasto destro e clic danno lo stesso verdett
   assert.deepEqual(diversi, []);
   for (const s of SOSIA) assert.equal(strade(s).menu, true, s);
 });
+
+// #1816 — l'elenco misura le visite, non l'onestà: ci sono finiti dei sosia, che restano avvisati dalle tre strade.
+test('un sosia che sta fra i più visitati avvisa ancora: nome da truffa o marchio con una lettera sbagliata', () => {
+  const SOSIA_VISITATI = ['apple-paypal-inr.com', 'payindia-google.com', 'b2bamazon186.com', 'discord-ch.site', 'netflixsurveys.com',
+    'tiktoklinksafety.com', 'stripe-club.com', 'winance.exchange', 'cocbase.net', 'googll.store', 'shopifya.net', 'icloudph.com'];
+  for (const s of SOSIA_VISITATI) {
+    assert.equal(piuVisitato(s), true, `${s} non è più nell'elenco: scegli un altro esempio`);
+    assert.deepEqual(strade(s), { apertura: true, menu: true, clic: true }, s);
+  }
+});
+
+test('una pagina ospitata fra i più visitati non è esente: il nome lo sceglie chi ci pubblica', () => {
+  const ospitata = ELENCO.domini.split('\n').find((d) => /\.(github\.io|blogspot\.com)$/.test(d));
+  assert.ok(ospitata, 'nessuna pagina ospitata nell’elenco: la prova va riscritta');
+  assert.equal(piuVisitato(ospitata), true);
+  assert.equal(esente(normalize(`https://${ospitata}/`)), false, ospitata);
+  assert.equal(esente(normalize('https://repubblica.it/')), true);
+});
+
+// #1816 — il tasto destro e il clic leggono la destinazione di un rimando nello stesso modo.
+test('dentro un rimando il tasto destro e il clic vedono lo stesso sosia', () => {
+  for (const s of ['https://href.li/?https://paypal.support/', 'https://www.google.com/url?q=https://poste.it.accesso-sicuro.net/',
+    'https://l.facebook.com/l.php?u=https%3A%2F%2Fpaypal.support%2F', 'https://urldefense.com/v3/__https://paypal.support/login__;!!abc',
+    'https://web.archive.org/web/2020/https://paypal.support/', 'https://esempio.it/esci?next=https://paypal.support/']) {
+    const r = strade(s);
+    assert.deepEqual({ menu: r.menu, clic: r.clic }, { menu: true, clic: true }, s);
+  }
+  assert.deepEqual(strade('https://www.google.com/url?q=https://www.repubblica.it/'), { apertura: false, menu: false, clic: false });
+});
