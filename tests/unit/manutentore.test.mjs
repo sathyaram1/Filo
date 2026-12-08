@@ -685,6 +685,19 @@ test('una priorità 3 non si abbassa: il rifiuto arriva prima del server, che no
   assert.equal(s.corpi[0].passphrase, 'chiave-di-prova');
 });
 
+test('la credenziale viene tutta dall\'ambiente passato: biglietto e ruolo del processo non la cambiano (#2918)', async (t) => {
+  const prima = { ruolo: process.env.FILO_ROUTINE_ROLE, biglietto: process.env.FILO_ROUTINE_TICKET };
+  process.env.FILO_ROUTINE_ROLE = 'manutentore'; process.env.FILO_ROUTINE_TICKET = 'biglietto-del-processo';
+  t.after(() => {
+    if (prima.ruolo === undefined) delete process.env.FILO_ROUTINE_ROLE; else process.env.FILO_ROUTINE_ROLE = prima.ruolo;
+    if (prima.biglietto === undefined) delete process.env.FILO_ROUTINE_TICKET; else process.env.FILO_ROUTINE_TICKET = prima.biglietto;
+  });
+  const s = serverFinto(t, { stato: [200, { ok: true }] });
+  await M.main(['stato'], CHIAVE);
+  await M.main(['stato'], { root: CHIAVE.root, env: { FILO_ROUTINE_ROLE: 'manutentore', FILO_ROUTINE_TICKET: 'biglietto-passato' } });
+  assert.deepEqual(s.corpi.map((c) => [c.passphrase, c.ticket]), [['chiave-di-prova', undefined], [undefined, 'biglietto-passato']]);
+});
+
 // #2291: con la priorità di adesso ignota (schede illeggibili, o il feedback non fra le schede) il controllo lasciava
 // passare l'abbassamento, e una 3 scendeva a 1 senza l'owner.
 test('priorità di adesso ignota: niente scrittura sotto la 3; alzare a 3 resta possibile', async (t) => {
