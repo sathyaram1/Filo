@@ -14,17 +14,19 @@ require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'preferences.js'));
 require(join(ROOT, 'src', 'shared', 'cambi.js'));
 require(join(ROOT, 'src', 'shared', 'vociImpostazioni.js'));
+require(join(ROOT, 'src', 'shared', 'filoContesto.js'));
 const C = globalThis.SN_CONST;
 const P = globalThis.SN_PREF;
+const FC = globalThis.SN_FILO_CONTESTO;
 
 test('la regola: acceso di serie e con ogni valore che non sia un no esplicito, mai dall\'incognito', () => {
   assert.equal(C.DEFAULT_SETTINGS.pagineAlModello.enabled, true);
-  assert.equal(C.pagineAlModello(null), true);
-  assert.equal(C.pagineAlModello({}), true);
-  assert.equal(C.pagineAlModello(C.DEFAULT_SETTINGS), true);
-  assert.equal(C.pagineAlModello({ pagineAlModello: { enabled: false } }), false);
-  assert.equal(C.pagineAlModello({ pagineAlModello: { enabled: true } }, { incognito: true }), false);
-  assert.equal(C.pagineAlModello(null, { incognito: true }), false);
+  assert.equal(FC.pagineAlModello(null), true);
+  assert.equal(FC.pagineAlModello({}), true);
+  assert.equal(FC.pagineAlModello(C.DEFAULT_SETTINGS), true);
+  assert.equal(FC.pagineAlModello({ pagineAlModello: { enabled: false } }), false);
+  assert.equal(FC.pagineAlModello({ pagineAlModello: { enabled: true } }, { incognito: true }), false);
+  assert.equal(FC.pagineAlModello(null, { incognito: true }), false);
 });
 
 test('a parole si spegne e si riaccende, sulla stessa voce della casella', () => {
