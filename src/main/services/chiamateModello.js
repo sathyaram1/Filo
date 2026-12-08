@@ -170,17 +170,9 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
       adesso: Date.now(), documento: payload.documento || null, cambi,
     }) }];
-    // «Valuta» (#1449): il testo del campo arriva grezzo, e qui diventa la richiesta (o la coda della domanda) imbustata.
-    const campo = payload.esterno && payload.esterno.testoDaValutare;
-    const userText = campo && typeof campo.testo === 'string'
-      ? PROMPTS.richiestaValuta({ testo: campo.testo, domanda: payload.userMessage || '' })
-      : (payload.userMessage || testoDelTurnoAutomatico(payload));
-    // #1449.4 — le immagini del messaggio che in cronologia non ci sono ancora (il turno che porta il testo del campo).
-    const immagini = (Array.isArray(payload.immaginiDelTurno) ? payload.immaginiDelTurno : [])
-      .filter((u) => typeof u === 'string' && IMMAGINE_IN_LINEA.test(u));
-    const allegati = PROMPTS.allegatiAiuto(immagini.length);
-    if (userText || allegati) parts.push({ type: 'text', text: [userText, allegati].filter(Boolean).join('\n\n') });
-    for (const url of immagini) parts.push({ type: 'image_url', image_url: { url } });
+    // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
+    const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
+    if (userText) parts.push({ type: 'text', text: userText });
     if (video) parts.push({ type: 'text', text: video });
     // #2085 — le schede lasciate nel messaggio, lette come LEGGI_PAGINA.
     const G = globalThis.SN_SCHEDE_IN_CHAT;
