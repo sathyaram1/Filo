@@ -580,16 +580,56 @@ test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 vis
   expect(prima).toBeGreaterThanOrEqual(1);
   expect(prima).toBeLessThanOrEqual(30);
   const nuove = () => visite().map((e) => new URL(e.url).pathname).slice(prima);
+  const scelte = () => nuove().filter((p) => !p.startsWith('/giro/'));
   await page.locator('#scegli').click();
-  await expect.poll(nuove, { timeout: 10_000 }).toEqual(['/scelta']);
+  await expect.poll(scelte, { timeout: 10_000 }).toEqual(['/scelta']);
   await page.locator('#tasto').focus();
   await page.keyboard.press('Enter');
-  await expect.poll(nuove, { timeout: 10_000 }).toEqual(['/scelta', '/scelta-tasto']);
+  await expect.poll(scelte, { timeout: 10_000 }).toEqual(['/scelta', '/scelta-tasto']);
   await page.locator('#premi').click();
-  await expect.poll(nuove, { timeout: 10_000 }).toEqual(['/scelta', '/scelta-tasto', '/premuta']);
+  await expect.poll(scelte, { timeout: 10_000 }).toEqual(['/scelta', '/scelta-tasto', '/premuta']);
   await page.waitForTimeout(1000);
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
-  expect(nuove()).toEqual(['/scelta', '/scelta-tasto', '/premuta']);
+  expect(scelte()).toEqual(['/scelta', '/scelta-tasto', '/premuta']);
+  // Al più il giro fatto al rilascio e quello fatto al tasto: un gesto non apre la porta agli altri.
+  expect(nuove().length).toBeLessThanOrEqual(5);
+});
+
+// #2791 — una pagina che continua a girare anche dopo il clic: il giro che arriva subito dopo non prende il posto della
+// pagina scelta, col clic veloce, col tasto tenuto un attimo e con Invio.
+test('su una pagina che continua a cambiare indirizzo da sola, ogni pagina scelta resta sul filo', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
+  const scegli = 'k++;history.pushState(null,"","/scelta-"+k);document.title="Scelta "+k';
+  const url = testServer.html('<!doctype html><title>Giostra</title>'
+    + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a><script>'
+    + 'let i=0,k=0;setInterval(()=>{i++;history.pushState(null,"","/giro/"+i);document.title="Giro "+i},40);'
+    + 'const a=document.getElementById("scegli");'
+    + `a.onclick=()=>{${scegli};return false};a.onkeydown=(e)=>{if(e.key==="Enter"){${scegli};e.preventDefault()}};`
+    + '</script>');
+  const origine = new URL(url).origin;
+  const scelte = () => eventi(userData).filter((e) => e.tipo === 'navigazione' && e.url.startsWith(origine))
+    .map((e) => new URL(e.url).pathname).filter((p) => p.startsWith('/scelta-'));
+  const page = await openTab(url);
+  await page.waitForTimeout(1_500);
+  const link = page.locator('#scegli');
+  const gesti = [
+    () => link.click(),
+    async () => {
+      const box = await link.boundingBox();
+      await page.mouse.move(box.x + 10, box.y + 10);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+    },
+    async () => { await link.focus(); await page.keyboard.press('Enter'); },
+  ];
+  for (let n = 0; n < 6; n++) {
+    await gesti[n % 3]();
+    await page.waitForTimeout(800);
+  }
+  await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
+  expect(scelte()).toEqual(['/scelta-1', '/scelta-2', '/scelta-3', '/scelta-4', '/scelta-5', '/scelta-6']);
 });
 
 // #1525 — in privacy ogni salto fra siti ricrea la vista della scheda: il freno è della scheda e non riparte da zero.
