@@ -1289,6 +1289,7 @@
           return;
         }
         if (Array.isArray(data.cambiStimati)) cambiStimati = data.cambiStimati;
+        if (Array.isArray(data.numeriScritti)) numeriScritti = data.numeriScritti;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
