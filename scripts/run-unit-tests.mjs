@@ -471,6 +471,13 @@ export function testoFileChiusi(chiusi, fermoMs, root = REPO_ROOT) {
   return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} non è andato avanti per ${tempo} ed è stato chiuso; gli altri file sono andati avanti.`).join('\n');
 }
 
+/** I file chiusi perché, finite le prove, non uscivano. PURA. */
+export function testoFileFiniti(chiusi, margineMs, root = REPO_ROOT) {
+  const tempo = durataDetta(margineMs);
+  return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} ha dato l'esito di tutte le sue prove ma per ${tempo} non è uscito: `
+    + 'lo teneva acceso qualcosa rimasto aperto, di solito un processo figlio. È stato chiuso; gli altri file sono andati avanti.').join('\n');
+}
+
 function chiudiAlbero(c) {
   // Chiuso da solo, il genitore di node --test lascerebbe vivi i figli appesi: va tolto l'albero intero.
   if (process.platform === 'win32') {
