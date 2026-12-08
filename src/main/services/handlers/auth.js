@@ -820,8 +820,7 @@ module.exports = function register(on, ctx) {
       if (e?.reason === 'op_sconosciuta') return { ok: false, error: 'Il server non conosce ancora il reset: arriva col prossimo aggiornamento del server.' };
       return { ok: false, error: erroreCrediti(e) };
     }
-    const freni = r && (r.riserva === 'attivi' || r.riserva === 'numeri_assenti') ? r.riserva : '';
-    return { ok: true, numeri: globalThis.SN_ROUTINE_CREDITI.leggiNumeri(r && r.numeri), accounts: accountsCrediti(r), freni };
+    return Object.assign({ ok: true }, creditiDaStato(r));
   }));
   on(MSG.ROUTINE_CREDITI_SET, ownerOnly(async (msg) => {
     const RC = globalThis.SN_ROUTINE_CREDITI;
