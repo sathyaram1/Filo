@@ -415,6 +415,13 @@ async function schedeNumerate(win, schedeViste) {
 // «recente», quella usata subito prima, come un colpo di Ctrl+Tab (#2376).
 async function schedaDaMostrare(tm, action, schedeViste) {
   const verso = String(action.verso ?? '').trim().toLowerCase();
+  // #575 — la scheda aperta dietro in questo stesso turno non ha ancora un numero: si ritrova dall'indirizzo.
+  const url = String(action.url ?? '').trim();
+  if (url && action.scheda == null) {
+    const schede = (tm.tabs || []).filter((t) => t && t.view && t.view.webContents).map((t) => ({ wc: t.view.webContents, url: t.url, tab: t }));
+    const s = PageRead.trovaScheda(url, schede);
+    return s ? { tab: s.tab } : { errore: 'nessuna scheda aperta su quell\'indirizzo' };
+  }
   if (!['dopo', 'prima', 'recente'].includes(verso) || action.scheda != null) return schedaPerNumero(tm, action, schedeViste);
   const tabs = Array.isArray(tm.tabs) ? tm.tabs : [];
   if (tabs.length < 2) return { errore: 'c\'è una scheda sola: non ce n\'è un\'altra su cui passare' };
