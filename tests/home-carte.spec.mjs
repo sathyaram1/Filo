@@ -390,6 +390,53 @@ test('«metti il forno per primo», «per ultima»: il timer di sinistra si spos
   await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
 });
 
+test('«in prima posizione», «in ultima posizione», «prima» e «dopo»: le carte di sinistra e di destra si spostano (#2914.2)', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  const sposta = (id, carta, verso) => ({ strumenti: [{ id, name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta, verso }) }] });
+  await modelloFinto(app, [
+    sposta('c1', 'il timer del forno', 'in prima posizione'), { testo: 'Forno in prima posizione.' },
+    sposta('c2', 'il timer del forno', 'dopo'), { testo: 'Forno un posto giù.' },
+    sposta('c3', 'il timer del forno', 'prima'), { testo: 'Forno un posto su.' },
+    sposta('c4', 'il timer del forno', 'in ultima posizione'), { testo: 'Forno in ultima posizione.' },
+    sposta('c5', 'editor', 'in ultima posizione'), { testo: 'Editor in fondo.' },
+    sposta('c6', 'editor', 'prima'), { testo: 'Editor su di uno.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  const chiedi = async (frase, risposta) => {
+    const t0 = Date.now();
+    await page.locator('#input').fill(frase);
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
+    return t0;
+  };
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = await chiedi('metti il forno in prima posizione', 'Forno in prima posizione');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.2] «in prima posizione» spostata in ${Date.now() - t0} ms, col modello finto`);
+  await chiedi('mettilo dopo', 'Forno un posto giù');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+  await chiedi('metti il forno prima', 'Forno un posto su');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  await chiedi('ora mettilo in ultima posizione', 'Forno in ultima posizione');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+
+  expect((await ordineDestra(page))[0]).toBe('editor');
+  await chiedi('metti l’editor in ultima posizione', 'Editor in fondo');
+  await expect.poll(async () => (await ordineDestra(page)).at(-1), { timeout: 10_000 }).toBe('editor');
+  const prima = await ordineDestra(page);
+  await chiedi('sposta l’editor prima', 'Editor su di uno');
+  await expect.poll(async () => (await ordineDestra(page)).indexOf('editor'), { timeout: 10_000 }).toBe(prima.indexOf('editor') - 1);
+});
+
 test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì, e finito sparisce', async ({ app, shell }) => {
   test.setTimeout(60_000);
   const a = await home(app);
