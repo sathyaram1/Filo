@@ -482,6 +482,10 @@ function soloTagDiRilascio(au) {
 
 function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
   updater = au;
+  clearTimeout(giro);
+  clearTimeout(attesaRisveglio);
+  giro = null;
+  giroInCorso = false;
   soloTagDiRilascio(au);
   Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, ogniOre });
   senzaInstallatore.clear();
