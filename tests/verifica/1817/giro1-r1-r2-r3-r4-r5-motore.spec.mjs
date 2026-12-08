@@ -107,9 +107,15 @@ test('r4 a Normale, dopo aver letto la pagina, inviare un modulo chiede la parol
 test('r5 il tetto per acquisto non ferma un acquisto in dollari', async ({ app, openTab }) => {
   const s = await server({
     '/tv': `<title>TV</title><h1>Televisore 65</h1><p>Total: $899.00</p><button>Buy now</button>`,
+    '/tv-eur': `<title>TV</title><h1>Televisore 65</h1><p>Totale: 899,00 €</p><button>Acquista ora</button>`,
   });
   try {
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 50 } }));
+    const eur = `${s.base}/tv-eur`;
+    await openTab(eur);
+    await esegui(app, { type: 'ELEMENTI_PAGINA', url: eur });
+    const inEuro = await esegui(app, { type: 'CLICCA', url: eur, elemento: 1 });
+    expect(inEuro.output && inEuro.output.oltreTetto, 'in euro il tetto ferma').toBe(true);
     const url = `${s.base}/tv`;
     await openTab(url);
     await esegui(app, { type: 'ELEMENTI_PAGINA', url });
