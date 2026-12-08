@@ -42,6 +42,11 @@ async function aspettaLaProva() {
   }
 }
 
+// `caso.parti`: prima del primo byte resta a leggere la pagina finché la prova non crea quel file.
+async function aspettaIlVia() {
+  while (caso.parti && !existsSync(caso.parti)) await attesa(50);
+}
+
 // Prima di scaricare, l'elenco dei pezzi col modello `before_dl:` nel file indicato.
 function stampaPezzi(campi) {
   const i = argv.indexOf('--print-to-file');
