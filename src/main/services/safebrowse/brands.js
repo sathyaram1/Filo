@@ -96,7 +96,7 @@ const ALTRI_INDIRIZZI = {
     'googleonlinesecurity.blogspot.com', 'googlewebmastercentral.blogspot.com', 'googleresearch.blogspot.com',
     'googledevelopers.blogspot.com', 'googleappsupdates.blogspot.com', 'googlechromereleases.blogspot.com',
     'googleprojectzero.blogspot.com', 'googletesting.blogspot.com', 'googlecloudplatform.blogspot.com',
-    'google.org', 'googleblog.com', 'googledrive.com', 'googlevideo.com', 'googlesyndication.com', 'googleadservices.com', 'googlesource.com',
+    'google.org', 'googleblog.com', 'googledrive.com', 'googlesource.com', 'googleapps.com',
     'googlecreativelab.github.io', 'googlearchive.github.io', 'googleprojectzero.github.io', 'google-ai-edge.github.io',
     'googleads.github.io', 'googlecontainertools.github.io', 'googlegenomics.github.io', 'google-marketing-solutions.github.io',
     'google-pay.github.io', 'googlecolab.github.io', 'google-developer-training.github.io', 'googleforgames.github.io',
