@@ -125,7 +125,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 - a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
-  la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente), domanda di
+  una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente), una misura della quota che ha
+  spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap), domanda di
   processo di un worker, richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
