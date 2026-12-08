@@ -1184,7 +1184,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
   const archiviaGiaFatto = async ({ conIlGiro = false } = {}) => {
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
-    const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati }) : scrittoNelGiro).trim() : '';
+    const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
     const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(unisciTesti(aMeta ? [...risposta, aMeta] : risposta), renderedActions);
     const giaScritta = citate.text;
