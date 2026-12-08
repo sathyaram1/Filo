@@ -124,3 +124,17 @@ test('«File non trovato» (#1905.3): il file sta in un campo suo, mai fra i ber
   assert.equal(d.file, true);
   assert.equal(NE.describe(NE.FILE_CODE, 'illeggibile').title, 'Il file non si apre');
 });
+
+test('#2988.1 nome non trovato perché Internet non arriva: la pagina dice la rete, non il refuso', () => {
+  const u = NE.buildUrl('https://google.com/', -105, 'ERR_NAME_NOT_RESOLVED', { senzaRete: true });
+  const p = NE.parse(u);
+  assert.equal(p.senzaRete, true);
+  assert.equal(p.target, 'https://google.com/');
+  const d = NE.describe(p.code, p.desc, { senzaRete: p.senzaRete });
+  assert.equal(d.title, 'Non c’è connessione a Internet');
+  assert.doesNotMatch(d.hint, /refuso/);
+  assert.equal(d.offline, true);
+  // Senza la marca resta il refuso.
+  assert.equal(NE.parse(NE.buildUrl('https://google.com/', -105, 'ERR_NAME_NOT_RESOLVED')).senzaRete, false);
+  assert.match(NE.describe(-105, 'ERR_NAME_NOT_RESOLVED').hint, /refuso/);
+});
