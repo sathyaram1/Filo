@@ -17,7 +17,7 @@
 // della tab attiva. Un click a y<SHELL_HEIGHT va alla shell, altrimenti alla view
 // (con y-SHELL_HEIGHT nelle coordinate della pagina view).
 
-import { _electron as electron } from 'playwright';
+import { electron } from '../helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
