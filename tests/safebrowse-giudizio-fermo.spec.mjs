@@ -4,7 +4,7 @@
 // arriva alla prima scheda. L'avviso e la prima fermata: tests/safebrowse-salti-e-passaggi.spec.mjs.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
