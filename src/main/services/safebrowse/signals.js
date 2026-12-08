@@ -115,11 +115,11 @@ function cercaMarchi(norm) {
     }
     // ── TYPO puro (bassa distanza di edit sulla label) ──────────────────
     // Non sul nome di un sito ospitato: lì è una parola scelta dall'utente (email.github.io, team.netlify.app).
-    if (!strict && sld !== token && !norm.ospitato && !visitato) {
+    if (!strict && sld !== token && !norm.ospitato) {
       const th = typoThreshold(token.length);
       if (th > 0 && Math.abs(sld.length - token.length) <= th) {
         const dist = osaDistance(sld, token);
-        if (dist > 0 && dist <= th) {
+        if (dist > 0 && dist <= th && !(visitato && !refusoDiMarchio(token, dist))) {
           const hit = { brand, reason: 'typo', sld, distance: dist };
           if (typoBloccante(sld, brand, dist)) strict = hit;
           else if (!weak) weak = hit;
