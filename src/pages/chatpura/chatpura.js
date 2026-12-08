@@ -218,6 +218,7 @@
     box.replaceChildren(...ms.map((m) => {
       const c = el('div', 'cp-modello');
       c.dataset.ref = m.ref;
+      c.draggable = true;
       const n = el('span', 'cp-modello-nome', m.nome);
       n.title = m.ref === m.nome ? m.ref : `${m.nome} (${m.ref})`;
       const via = el('button', 'cp-icona');
