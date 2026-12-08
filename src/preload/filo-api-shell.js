@@ -4,22 +4,25 @@ module.exports = function creaFiloApiShell(ipcRenderer, nuovoNumero) {
   return {
     // Esecuzione shell (modalità terminale della dashboard), gemella di aiStream.
     // onData({chunk, stream}), onExit({code, cwd}), onError({message}).
-    // onStart({testoAlComando}) quando la shell l'ha preso. Ritorna { sendInput(text), abort() }.
+    // onStart({testoAlComando}) quando il comando parte davvero, uscito dalla coda della shell.
+    // Ritorna { sendInput(text), abort() }: tutti e due parlano solo a questo comando.
     shellExec: ({ command, cwd, shell, chat, gettone, daFuori, onStart, onData, onExit, onError }) => {
       const execId = `sh${Date.now()}_${nuovoNumero()}`;
+      const offStart = (_e, data) => onStart && onStart({ testoAlComando: !!(data && data.testoAlComando === true) });
       const offData = (_e, data) => onData && onData(data);
       const offExit = (_e, data) => { cleanup(); onExit && onExit(data); };
       const offError = (_e, data) => { cleanup(); onError && onError(data); };
       const cleanup = () => {
+        ipcRenderer.removeListener(`shell:${execId}:start`, offStart);
         ipcRenderer.removeListener(`shell:${execId}:data`, offData);
         ipcRenderer.removeListener(`shell:${execId}:exit`, offExit);
         ipcRenderer.removeListener(`shell:${execId}:error`, offError);
       };
+      ipcRenderer.on(`shell:${execId}:start`, offStart);
       ipcRenderer.on(`shell:${execId}:data`, offData);
       ipcRenderer.on(`shell:${execId}:exit`, offExit);
       ipcRenderer.on(`shell:${execId}:error`, offError);
       ipcRenderer.invoke('shell:start', { execId, command, cwd, shell, chat, gettone, daFuori: daFuori === true })
-        .then((r) => { if (r && r.ok && onStart) onStart({ testoAlComando: r.testoAlComando === true }); })
         .catch(() => {});
       return {
         sendInput: (text) => ipcRenderer.send('shell:input', { execId, text }),
