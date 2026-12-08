@@ -55,7 +55,7 @@ test.beforeAll(async () => {
         const rt = new URLSearchParams(raw).get('refresh_token');
         const email = rt === 'rt-owner' ? OWNER_EMAIL : UTENTE_EMAIL;
         const uid = rt === 'rt-owner' ? 'owner-1' : 'utente-1';
-        return json(res, 200, { id_token: jwt(uid, { email }), refresh_token: rt, expires_in: '3600', user_id: uid });
+        return json(res, 200, { id_token: jwt(uid, { email }), refresh_token: rt, expires_in: rinnovo.breve ? '60' : '3600', user_id: uid });
       }
       if (url.includes('/databases/(default)/documents/')) {
         const doc = url.split('/databases/(default)/documents/')[1];
