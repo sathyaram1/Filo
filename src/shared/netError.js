@@ -134,7 +134,8 @@
 
   // { title, hint, offline } per (code, desc). `desc` (es. ERR_…) resta il
   // dettaglio tecnico che la pagina mostra in piccolo.
-  function describe(code, desc, { altroPaese } = {}) {
+  function describe(code, desc, { altroPaese, senzaRete } = {}) {
+    if (senzaRete) return { ...SENZA_INTERNET };
     if (String(code) === CRASH_CODE) return { ...CRASH_INFO, offline: false };
     if (String(code) === FILE_CODE) {
       return desc === 'illeggibile'
