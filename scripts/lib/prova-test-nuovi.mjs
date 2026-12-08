@@ -112,7 +112,8 @@ export function esitiDaPlaywright(rapporto) {
 export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLancioElectron, env = process.env, cwdRel = '' } = {}) {
   const cwd = cwdRel ? join(dir, cwdRel) : dir;
   const rel = cwdRel ? voce.file.slice(cwdRel.length + 1) : voce.file;
-  const { NODE_TEST_CONTEXT: _figlio, ...pulito } = env;
+  const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
+  const pulito = senzaFirma(resto);
   if (voce.tipo === 'unit') {
     const r = lancia(process.execPath, ['--test', '--test-reporter=tap', rel], { cwd, env: pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
     if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
