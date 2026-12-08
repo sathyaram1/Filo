@@ -4181,9 +4181,27 @@ class TabManager {
       this._erroreVisto(`rete:${Math.trunc(Number(code)) || 0}`);
       this._contaNavigazione((N) => N.navFallita(code, !!tab.proxy));
       this._esitoRiprova(tab, wc, false);
-      try {
-        if (!wc.isDestroyed()) wc.loadURL(NE.buildUrl(failed, code, desc, { altroPaese: !!tab.proxy }));
-      } catch (_) {}
+      const mostra = (senzaRete) => {
+        try {
+          if (wc.isDestroyed()) return;
+          wc.loadURL(NE.buildUrl(failed, code, desc, { altroPaese: !!tab.proxy, senzaRete }));
+          if (senzaRete) ErroreSenzaRete.riapriAlRitorno(wc, failed);
+        } catch (_) {}
+      };
+      // Un nome non trovato può essere un refuso o Internet che non arriva: prima di dire «refuso» si chiede alla rete.
+      if (tab.proxy || !ErroreSenzaRete.daControllare(code)) { mostra(false); return; }
+      const mio = {};
+      tab._nomeNonTrovato = mio;
+      ErroreSenzaRete.senzaRete(failed).then((sr) => {
+        // Nel frattempo la scheda è andata altrove: la pagina d'errore la coprirebbe.
+        if (tab._nomeNonTrovato !== mio) return;
+        tab._nomeNonTrovato = null;
+        mostra(sr);
+      });
+    });
+    wc.on('did-start-navigation', (details) => {
+      if (!tab._nomeNonTrovato || !details || details.isMainFrame === false || details.isSameDocument) return;
+      if (!/^chrome-error:/i.test(String(details.url || ''))) tab._nomeNonTrovato = null;
     });
     // L'esito di «Riprova» lo dà solo il viaggio verso il sito ritentato: Indietro, Avanti o un'altra pagina lo annullano.
     wc.on('did-start-navigation', (details) => {
