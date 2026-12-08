@@ -430,8 +430,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const memo = memoDi(k);
     const suoi = perMessaggio.get(k) || [];
     const fuori = riservate(suoi);
-    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori || memo.eventi.conPagine !== conPagine) {
-      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori, conPagine };
+    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori || memo.eventi.visite !== visiteAlModello) {
+      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori, visite: visiteAlModello };
     }
     return memo;
   };
