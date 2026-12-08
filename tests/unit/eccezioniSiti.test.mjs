@@ -100,3 +100,14 @@ test('menu della scheda: su un sito del web pubblicità e «Blocca questo sito»
   assert.deepEqual(etichette(gia).filter((l) => /pubblicità|sito/.test(l)), ['Blocca la pubblicità qui']);
   assert.equal(gia.find((x) => x.label === 'Blocca la pubblicità qui').action, 'tab-pubblicita-no');
 });
+
+test('#1813.2: nella lista dei bloccati entra solo un sito che la lista sa fermare', () => {
+  const E = require('../../src/main/services/eccezioniSiti.js');
+  for (const u of ['http://127.0.0.1:8080/x', 'http://192.168.1.1/', 'http://localhost:3000/', 'http://[::1]/', 'http://router/']) {
+    assert.equal(E.puoEntrare('bloccati', u), false, u);
+  }
+  for (const u of ['https://www.sito.it/a', 'http://m.sito.test/', 'https://münchen.de/']) assert.equal(E.puoEntrare('bloccati', u), true, u);
+  assert.equal(E.puoEntrare('bloccati', 'filo://home/'), false);
+  // Pubblicità e finestre valgono per sito, anche numerico.
+  assert.equal(E.puoEntrare('pubblicita', 'http://127.0.0.1:8080/x'), true);
+});
