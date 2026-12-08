@@ -313,7 +313,7 @@
   function invia(motivo) {
     const c = corrente;
     if (!c || c.muto) return;
-    const r = rettangolo(c.el, { utente: c.dalUtente });
+    const r = c.dalUtente ? rettangolo(c.el, { utente: c.dalUtente === 'clic' }) : { x: 0, y: 0, w: 0, h: 0, ancora: null };
     if (!r) { c.muto = true; return; }
     const valore = String(c.el.value || '');
     const digitato = valore === c.dati.digitato;
