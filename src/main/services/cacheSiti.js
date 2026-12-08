@@ -106,8 +106,9 @@ function ricordaRichiesta(d) {
     if (wc && !wc.isDestroyed()) {
       top = origineDi(wc.getURL());
       const ses = wc.session;
-      if (ses && require('./sessioni').eDiServizio(ses)) return;
-      resta = !!ses && typeof ses.isPersistent === 'function' && ses.isPersistent() && !require('./sessioni').eDiIncognito(ses);
+      const Sessioni = require('./sessioni');
+      if (ses && Sessioni.eDiServizio(ses)) return;
+      resta = !!ses && typeof ses.isPersistent === 'function' && ses.isPersistent() && !Sessioni.eDiIncognito(ses);
     }
   } catch (_) {}
   if (!top || top === res) return;
