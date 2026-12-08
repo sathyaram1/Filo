@@ -1164,9 +1164,26 @@ export function righeCorseFerme(cf) {
   return [
     `Corse in coda senza lavori da più di ${Number(cf.sogliaMin) || '?'} minuti (${corse.length}):`,
     ...corse.map((c) => `- ${unaRiga(c.repo)} ${unaRiga(c.workflow)} ${unaRiga(c.sha).slice(0, 12)} corsa ${Number(c.id) || '?'}, in coda da ${Number(c.minuti) || 0} min, `
-      + `${c.feedback ? `la aspetta #${unaRiga(c.feedback)}` : c.pc ? 'la aspetta il finish sul PC dell\'owner' : 'nessun feedback la aspetta'}${c.url ? ` ${unaRiga(c.url)}` : ''}`),
+      + `${c.feedback ? `la aspetta #${unaRiga(c.feedback)}` : c.pc ? 'la aspetta il finish sul PC dell\'owner' : 'nessun feedback la aspetta'}${c.url ? ` ${unaRiga(c.url)}` : ''}`
+      + (c.feedback || c.pc ? '' : pezzoAnnullo(c.annullo))),
     ...errori.map((e) => `- non lette: ${unaRiga(e).slice(0, 200)}`),
   ];
+}
+
+/** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */
+export function pezzoAnnullo(a) {
+  if (!a || typeof a !== 'object') return '; annullamento: il server non dice niente';
+  if (a.nonDaQui) return `; non si annulla da sé: ${unaRiga(a.nonDaQui).slice(0, 200)}`;
+  if (a.illeggibile) return `; annullamento: ${unaRiga(a.illeggibile).slice(0, 200)}`;
+  const alle = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  const u = a.ultimo && typeof a.ultimo === 'object' ? a.ultimo : null;
+  const ultimo = u ? `, l'ultimo ${u.esito === 'success' ? 'riuscito' : u.esito === 'failure' ? 'fallito' : unaRiga(u.esito || '?')}${Number(u.ms) > 0 ? ` il ${alle(Number(u.ms))}` : ''}${u.url ? ` ${unaRiga(u.url)}` : ''}` : '';
+  const n = Number(a.tentativi) || 0;
+  const tetto = Number(a.tetto) || 0;
+  const tentato = n ? `annullamento tentato ${n} ${n === 1 ? 'volta' : 'volte'} nelle ultime 24 ore${ultimo}` : `annullamento non ancora tentato nelle ultime 24 ore${ultimo}`;
+  if (a.inCorso) return `; ${tentato}; l'azione ci sta riprovando adesso`;
+  if (tetto && n >= tetto) return `; ${tentato}; al tetto di ${tetto}, si riprova${Number(a.riprovaMs) > 0 ? ` dopo il ${alle(Number(a.riprovaMs))}` : ' più avanti'}`;
+  return `; ${tentato}; il server lo chiede al prossimo giro`;
 }
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
