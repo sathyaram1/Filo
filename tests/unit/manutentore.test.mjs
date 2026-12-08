@@ -1029,7 +1029,7 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, riscritto
   assert.ok(ritmo.includes('**L\'ordine non resta mai corto.**'), 'la regola sta nel ritmo, fuori dalla voce del mattino');
   assert.match(regola, /A ogni battito e sveglia l'ordine contiene almeno \*\*2×N\*\* lavori che possono partire subito: quelli in attesa, fermi, che restano locali o in mano all'owner non contano/);
   assert.match(regola, /La spesa si regola con N, non svuotando l'ordine/);
-  for (const r of ['decisione incrementale', 'scala delle classi', 'classe ereditata da chi blocca', 'incroci coi rami vivi', 'riscrivi l\'ordine', 'taccuino', 'recap del giorno dopo']) {
+  for (const r of ['riscrivi l\'ordine col criterio di «Le regole dell\'ordine»', 'tutti gli aperti', 'incroci coi rami vivi', 'non allunghi quello di ieri', 'taccuino', 'recap del giorno dopo']) {
     assert.ok(regola.includes(r), r);
   }
   assert.match(regola, /In una giornata a secco no\./);
