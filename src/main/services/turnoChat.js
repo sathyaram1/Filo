@@ -515,7 +515,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const componiFilo = (tetti) => ContestoFilo.componi({
     chatId, inVista, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
     osserva: esitiNelTetto,
-    immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
+    immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi, impostazioni: settingsChat,
   });
   try {
     settingsChat = await getEffectiveSettings();
