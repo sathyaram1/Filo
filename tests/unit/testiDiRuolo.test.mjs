@@ -64,10 +64,10 @@ test('i tre ambiti della verifica condividono livelli, critica e registrazione',
 
 // Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: che poi
 // correggerà lui, o quanti giri restano, non deve leggerlo da nessuna parte.
-// La pulizia messa prima o dopo le correzioni dice che chi l'ha registrata c'è ancora quando si corregge.
+// Una pulizia collocata rispetto alle correzioni lega la critica a quello che viene dopo.
 const PULIZIA_E_CORREZIONI = /(?:prima d(?:i ogni|ella|elle)|anche dopo (?:la|le)) correzion/i;
 
-test('nessun testo di verifica anticipa il seguito del giro', () => {
+test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
     const t = readRoleInstructions('verifier', { scope });
     for (const spia of [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/]) {
@@ -79,13 +79,16 @@ test('nessun testo di verifica anticipa il seguito del giro', () => {
 // Vale anche per ciò che si incontra senza cercarlo fuori dal ruolo (documenti nominati da CLAUDE.md, compito
 // locale, aiuto, intestazioni degli strumenti), letto unito perché una frase va a capo dove capita.
 test('le formule vietate prendono le frasi che lo dicono e lasciano stare quelle legittime', async () => {
-  const { OVUNQUE, ESEMPI } = await import('../helpers/formule-vietate.mjs');
-  for (const f of ESEMPI.vietati) assert.ok(OVUNQUE.some((r) => r.test(f)), `non presa: «${f}»`);
-  for (const f of ESEMPI.legittimi) assert.ok(!OVUNQUE.some((r) => r.test(f)), `presa per sbaglio: «${f}»`);
+  const { svela, TITOLI, ESEMPI, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
+  for (const t of ESEMPI.titoliVietati) assert.ok(TITOLI.some((r) => r.test(t)), `titolo non preso: «${t}»`);
+  for (const t of ESEMPI.titoliLegittimi) assert.ok(!TITOLI.some((r) => r.test(t)), `titolo preso per sbaglio: «${t}»`);
+  for (const f of ESEMPI.vietati) assert.ok(svela(f).length, `non presa: «${f}»`);
+  for (const f of ESEMPI.legittimi) assert.deepEqual(svela(f), [], `presa per sbaglio: «${f}»`);
+  for (const c of ESEMPI.commentiVietati) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: «${c}»`);
 });
 
-test('i documenti e le intestazioni che si leggono senza cercarli non anticipano il seguito del giro', async () => {
-  const { OVUNQUE } = await import('../helpers/formule-vietate.mjs');
+test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
+  const { svela, unisciDocumento } = await import('../helpers/formule-vietate.mjs');
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
   const { buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
   const comune = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
@@ -113,11 +116,10 @@ test('i documenti e le intestazioni che si leggono senza cercarli non anticipano
   ];
   const colpevoli = [];
   for (const [nome, testo] of superfici) {
-    const unito = testo.replace(/\s+/g, ' ');
-    for (const formula of [...OVUNQUE, PULIZIA_E_CORREZIONI]) {
-      const m = unito.match(formula);
-      if (m) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, m.index - 30), m.index + m[0].length + 10)}»`);
-    }
+    const unito = unisciDocumento(testo);
+    const m = unito.match(PULIZIA_E_CORREZIONI);
+    const presi = [...svela(unito), ...(m ? [{ indice: m.index, testo: m[0] }] : [])];
+    for (const p of presi) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, p.indice - 30), p.indice + p.testo.length + 10)}»`);
   }
   assert.deepEqual(colpevoli, [], 'frasi da riscrivere (il seguito del giro non si anticipa)');
 });
