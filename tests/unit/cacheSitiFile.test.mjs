@@ -41,6 +41,6 @@ test('un file rovinato riparte vuoto, e sul disco non resta l\'elenco di prima',
   writeFileSync(f, '{"siti": {"https://giornale.it": ["https://cdn.giornale.it"');
   const C = nuovo(dir);
   assert.deepEqual(C.terziDi('https://giornale.it/'), []);
-  await new Promise((r) => setTimeout(r, 2500));
-  assert.deepEqual(JSON.parse(readFileSync(f, 'utf8')), { siti: {} });
+  const vuoto = () => { try { return JSON.stringify(JSON.parse(readFileSync(f, 'utf8'))) === '{"siti":{}}'; } catch (_) { return false; } };
+  await aspettaChe(vuoto, { cosa: 'il file rovinato riscritto vuoto' });
 });
