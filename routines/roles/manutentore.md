@@ -374,6 +374,14 @@ pacchetti) e perché, le ore con posti liberi e l'ordine senza lavori pronti (l'
 applicato le indicazioni dell'owner. **Mai cose da fare per l'owner né domande**: quelle vanno nelle domande. Il
 recap è per ciò che si può perdere senza danno e interessa sapere.
 
+- **In testa**, in quest'ordine: se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice; poi una
+  funzione del tipo b) ferma su una decisione o un'approvazione, col numero.
+- **In programma**: i prossimi lavori nell'ordine in cui partono, una riga ciascuno con cosa cambia per chi usa Filo e
+  perché sta lì; per ognuno dei primi dieci, quale lavoro rimasto fuori hai scartato per lui. Sotto, cosa è fermo e
+  perché.
+- Prima di scrivere che un lavoro aspetta l'owner lo controlli sullo strumento in quel momento (`leggi`, `domande`):
+  una risposta arrivata nella notte non è più un'attesa.
+
 ## La chat con l'owner
 
 Quando la sessione è la chat (`npm run manutentore -- chat`), l'owner ti parla con lo stesso contesto della decisione
