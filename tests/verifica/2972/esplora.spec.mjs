@@ -54,8 +54,8 @@ test('primo fotogramma in ritardo', async ({ app }) => {
         const b = new Uint8Array(await new Blob(parti).arrayBuffer());
         let bin = ''; for (const x of b) bin += String.fromCharCode(x);
         return btoa(bin);
-      })()`, true);
-    } finally { w.destroy(); }
+      })().catch((e) => 'ERR ' + e.name + ' ' + e.message)`, true);
+    } catch (e) { return 'ERRMAIN ' + (e && e.message ? e.message : JSON.stringify(e)); } finally { w.destroy(); }
   });
   const b = Buffer.from(r, 'base64');
   console.log(`[ritardo] ${b.length} byte\n  ${forma(b).join('\n  ')}`);
