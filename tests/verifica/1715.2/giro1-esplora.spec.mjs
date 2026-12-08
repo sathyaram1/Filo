@@ -3,6 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuAperto } from '../../helpers/menuContestuale.mjs';
 import { premiNellaBarra } from '../../helpers/barra.mjs';
+import { statoDi, conta, paginaDelloStrato, tastoSullaScheda } from '../../helpers/riquadri.mjs';
 
 const sito = (extra = '') => `<!doctype html><html><head><script>
   window.__log = [];
