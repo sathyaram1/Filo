@@ -76,7 +76,21 @@ export async function annullaUna(id, { api, attendi = (ms) => new Promise((r) =>
   if ((f.status === 202 || f.status === 200) && await finita()) return { id, esito: 'forzata', motivo: `cancel: ${c.status}` };
   const dopo = await leggi();
   if (dopo && dopo.status === 'completed') return { id, esito: 'annullata', motivo: '' };
-  return { id, esito: 'non_annullata', motivo: `cancel: ${c.status}, force-cancel: ${f.status}` };
+  const rifiuti = `cancel: ${detto(c)}, force-cancel: ${detto(f)}`;
+  // #3023: una corsa che GitHub non ha mai avviato (nessun lavoro) risponde 409 a tutti e due e resta in coda per
+  // sempre; non ha registri né esiti da perdere, e l'unico modo di toglierla è cancellarla.
+  const j = await api('GET', `actions/runs/${id}/jobs`);
+  const senzaLavori = j.status === 200 && j.json && Number(j.json.total_count) === 0;
+  if (!senzaLavori) return { id, esito: 'non_annullata', motivo: rifiuti };
+  const d = await api('DELETE', `actions/runs/${id}`);
+  if ((d.status === 204 || d.status === 200) && !(await leggi())) return { id, esito: 'tolta', motivo: `mai avviata da GitHub; ${rifiuti}` };
+  return { id, esito: 'non_annullata', motivo: `mai avviata da GitHub; ${rifiuti}, delete: ${detto(d)}` };
+}
+
+/** Lo stato di una risposta col messaggio di GitHub, su una riga. PURA. */
+function detto(r) {
+  const m = r && r.json && typeof r.json.message === 'string' ? r.json.message.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  return `${r ? r.status : '?'}${m ? ` «${m}»` : ''}`;
 }
 
 /** Tutte, una alla volta; `ok` falso se una del cancello è rimasta viva. */
