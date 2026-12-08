@@ -67,7 +67,7 @@ test('due pagine del mini server arrivano al modello nella loro riga; spente dal
   await casella.scrollIntoViewIfNeeded();
   await pref.locator('#pagineAlModello').locator('xpath=ancestor::section[1]').screenshot({ path: 'tests/.shots/pagine-al-modello-preferenze.png' });
   await casella.uncheck();
-  await expect.poll(() => app.evaluate(async () => globalThis.SN_CONST.pagineAlModello(await globalThis.SN_STORAGE.getSettings())), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => app.evaluate(async () => globalThis.SN_FILO_CONTESTO.pagineAlModello(await globalThis.SN_STORAGE.getSettings())), { timeout: 10_000 }).toBe(false);
 
   await home.bringToFront();
   await scrivi(home, 'e cosa mangiano?', 'Pesci e foche.');
