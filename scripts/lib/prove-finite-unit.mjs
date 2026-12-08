@@ -31,13 +31,15 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
   // L'URL con cui node ha caricato il file (dal percorso reale): con un altro URL l'import lo rieseguirebbe da capo.
   let principale = null;
   try { principale = pathToFileURL(realpathSync(file)).href; } catch (_) { /* senza, vale la coda vuota */ }
-  // Finite = corpo del file eseguito tutto (un `await` in cima fra due prove, #2997), nessuna prova in corso con le
-  // chiusure del file comprese, e niente in programma: una prova registrata da un timer arriva dopo la pausa.
+  // Finite = corpo del file eseguito tutto (un `await` in cima fra due prove, #2997), coda di node vuota con le
+  // preparazioni e chiusure dei gruppi (un `before` che aspetta un programma esterno, #2997.1), nessuna prova in corso
+  // con le chiusure del file comprese. Il lavoro ancora in programma va nel segnale: decide il margine.
   let corpoFinito = !principale;
+  let codaVuota = false;
   let avviato = false;
   let prove = 0;
   let inCorso = 0;
-  let dette = false;
+  let dette = null;
   // Uno al secondo basta a un tetto di minuti, e tiene piccolo il file che il lanciatore rilegge.
   let ultimoPasso = -Infinity;
   const passo = () => {
