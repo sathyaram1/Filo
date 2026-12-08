@@ -59,6 +59,9 @@ async function fakeChat(app, giri) {
 
 // Archivio finto: `schede` = [{ title, gatto, senzaVettore? }]. Il vettore dice
 // «gatto» o «altro»; il giudice finto prende le righe col titolo sui gatti.
+// Una scheda `senzaVettore` resta senza anche quando l'indice in sottofondo
+// passa (#2969): con un vettore uguale per tutte diventerebbe «sui gatti».
+// `__indice.giri` conta i suoi passaggi.
 // `guasti`: quante chiamate del giudice falliscono prima di rispondere (con
 // `guastiSu`, solo quelle che contengono quel testo); `ritardo`: ms per giudizio;
 // `indiceGiu`: l'indicizzazione risponde con un errore di rete.
