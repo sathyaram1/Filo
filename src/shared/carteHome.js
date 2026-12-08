@@ -487,7 +487,7 @@
     'schermata', 'gruppo', 'carte', 'app', 'posto', 'posti', 'posizione', 'posizioni', 'destra', 'sinistra']);
   // «Le altre», «la lista», «tutti i timer»: un insieme, non una carta. Vuoto vale insieme: «prima di» da solo.
   function insieme(parole) {
-    const piene = parole.filter((p) => !VUOTE.has(p));
+    const piene = parole.filter((p) => !LEGAMI.has(p));
     return piene.some((p) => TUTTE.test(p)) || piene.every((p) => INSIEMI.has(p));
   }
   // «prima» seguita da un «di» è un avverbio («prima della pasta»), senza è l'ordinale («prima posizione»).
