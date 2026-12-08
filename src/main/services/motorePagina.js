@@ -71,14 +71,46 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
+  const segreto = (c) => { try { return !!(S.segreti && S.segreti.campoSegreto(c)); } catch (_) { return false; } };
   const datiCampo = (c) => ({
     tipo: tag(c) === 'input' ? (tipoDi(c) || 'text') : tag(c),
     auto: String(c.getAttribute('autocomplete') || ''),
     nome: `${c.getAttribute('name') || ''} ${c.id || ''} ${c.getAttribute('placeholder') || ''} ${c.getAttribute('aria-label') || ''}`.trim(),
     visibile: !nascosto(c),
+    segreto: segreto(c),
   });
-  const PREZZO = /(€|\$|£|\beur\b|\busd\b|\bgbp\b|\bchf\b)\s?\d[\d.,\s]*|\d[\d.,\s]*\s?(€|\$|£|\beur\b|\beuro\b|\busd\b|\bgbp\b|\bchf\b)/i;
-  const prezzoIn = (s) => { const m = PREZZO.exec(String(s || '')); return m ? m[0].trim().slice(0, 40) : ''; };
+  const moduloDi = (el) => (el.form || (el.closest && el.closest('form')) || null);
+  // I campi in cui Filo ha scritto e che tengono ancora un valore, nello stesso modulo di `el` (o fuori da ogni modulo).
+  const scrittiAccanto = (el) => {
+    const f = moduloDi(el);
+    S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected; });
+    return S.scritti.map((r) => r.deref())
+      .filter((c) => moduloDi(c) === f && String((c.isContentEditable ? c.innerText : c.value) || '').trim())
+      .map(datiCampo);
+  };
+  const prezzoIn = (s) => { const m = R.PREZZO_TESTO.exec(String(s || '')); return m ? m[0].trim().slice(0, 40) : ''; };
+  // Un prezzo che non è quello da pagare: barrato, o nella testata, nel menu, nel piede della pagina.
+  const FUORI = 's, del, strike, header, nav, footer, [role="banner"], [role="navigation"], [role="contentinfo"]';
+  const barrato = (x) => {
+    for (let y = x, i = 0; y && y.nodeType === 1 && i < 6; y = y.parentElement, i++) {
+      const cs = stile(y);
+      if (cs && /line-through/.test(cs.textDecorationLine || cs.textDecoration || '')) return true;
+    }
+    return false;
+  };
+  // Il prezzo scritto più vicino al pulsante, prima di lui (poi dopo): il più piccolo elemento che lo contiene intero.
+  const prezzoVicino = (el, contenitore) => {
+    const prima = [];
+    const dopo = [];
+    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 6000)) {
+      if (x === el || (x.contains && x.contains(el)) || !prezzoIn(x.textContent)) continue;
+      if (Array.from(x.children).some((c) => prezzoIn(c.textContent))) continue;
+      if ((x.closest && x.closest(FUORI)) || nascosto(x) || barrato(x)) continue;
+      (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? prima : dopo).push(x);
+    }
+    const x = prima.length ? prima[prima.length - 1] : dopo[0];
+    return x ? prezzoIn(x.textContent) : '';
+  };
   const prezzi = (el) => {
     const out = [];
     const metti = (s) => { const p = prezzoIn(s); if (p && !out.includes(p)) out.push(p); };
@@ -92,14 +124,16 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     const meta = document.querySelector('meta[property="product:price:amount"], meta[property="og:price:amount"], [itemprop="price"]');
     if (meta) metti(`${meta.getAttribute('content') || meta.textContent || ''} ${(document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"], [itemprop="priceCurrency"]') || { getAttribute: () => '' }).getAttribute('content') || ''}`);
-    if (!out.length) metti((document.body && document.body.innerText) || '');
+    if (!out.length) metti(prezzoVicino(el, contenitore));
+    if (!out.length && contenitore !== document.body && document.body) metti(prezzoVicino(el, document.body));
     return out.slice(0, 6);
   };
   const tratti = (el) => {
-    const form = el.form || (el.closest && el.closest('form'));
+    const form = moduloDi(el);
     const t = tag(el);
     const campiPagina = Array.from(document.querySelectorAll('input, select, textarea')).slice(0, 300).map(datiCampo);
     const metaValuta = document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"]');
+    const alCambio = (x) => !!x && ['onchange', 'oninput', 'onclick'].some((a) => x.hasAttribute(a));
     return {
       tag: t,
       tipo: tipoDi(el),
@@ -107,13 +141,16 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       testo: corto(etichettaDi(el), 200),
       valore: t === 'input' && /^(submit|button)$/.test(tipoDi(el)) ? corto(el.value, 100) : '',
       href: t === 'a' ? String(el.href || '') : '',
-      campo: campo(el) ? datiCampo(el) : null,
+      campo: campo(el) || (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) ? datiCampo(el) : null,
       modulo: form ? {
         metodo: String(form.getAttribute('method') || 'get').toLowerCase(),
         azione: String(form.action || ''),
         ruolo: String(form.getAttribute('role') || ''),
         campi: Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo),
+        senzaInvio: !form.querySelector('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]'),
       } : null,
+      scritti: scrittiAccanto(el),
+      alCambio: (campo(el) || /^(checkbox|radio)$/.test(tipoDi(el))) && (alCambio(el) || (form && ['onchange', 'oninput'].some((a) => form.hasAttribute(a)))),
       inviaModulo: !!form && ((t === 'button' && (tipoDi(el) === '' || tipoDi(el) === 'submit')) || (t === 'input' && /^(submit|image)$/.test(tipoDi(el)))),
       campiPagina,
       riquadri: Array.from(document.querySelectorAll('iframe')).map((f) => String(f.src || '')).filter(Boolean).slice(0, 40),
