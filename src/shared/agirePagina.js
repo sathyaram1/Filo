@@ -59,7 +59,7 @@
   }
 
   const campoCarta = (c) => !!c && (CARTA_AUTO.test(norma(c.auto)) || CARTA_NOME.test(norma(c.nome)));
-  const campoPassword = (c) => !!c && (norma(c.tipo) === 'password' || /^(current-password|new-password)$/.test(norma(c.auto)));
+  const campoPassword = (c) => !!c && (norma(c.tipo) === 'password' || /(^| )(current-password|new-password)( |$)/.test(norma(c.auto)));
   const testuale = (c) => !!c && /^(text|email|tel|search|url|number|input|textarea|)$/.test(norma(c.tipo));
 
   // Un campo che Filo non scrive mai: password, codici, utenti di un accesso, dati della carta.
