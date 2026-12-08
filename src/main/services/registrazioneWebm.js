@@ -220,7 +220,7 @@ async function riscrivi(sorgente, destinazione, { video = true, audio = true } =
 
 // C'è almeno un blocco intero di quel tipo ('video' | 'audio')? MediaRecorder può consegnare per primo un pezzo di un
 // byte solo: un file così ha byte ma niente da salvare, e riscrivi() lo rifiuta. Si ferma al primo blocco trovato.
-// Un file che c'è e non si riesce a leggere (bloccato da un antivirus, errore del disco) non è un «no": l'errore esce (#2972.1).
+// Un file che c'è e non si riesce a leggere (bloccato da un antivirus, errore del disco) non è un «no»: l'errore esce (#2972.1).
 async function haBlocchi(sorgente, tipo) {
   const voluto = tipo === 'audio' ? TIPO_AUDIO : TIPO_VIDEO;
   let fin = null;
