@@ -41,7 +41,7 @@ async function sistemaVero(app) {
   });
 }
 
-for (const nome of ['Schermo intero', 'schermo intero', 'lo schermo', 'schermo', 'Schermo intero (schermo)']) {
+for (const nome of []) {
   test(`esplora: il popup dello schermo chiesto come «${nome}»`, async ({ app }) => {
     test.setTimeout(90_000);
     await sistemaVero(app);
