@@ -218,6 +218,23 @@ function soloTruffa(s, soloItaliane = false, visti = new Map()) {
   return visti.get(s);
 }
 
+// Fra i siti più visitati ci finisce anche qualche sosia popolare (#1816): il marchio nel nome resta un avviso se il resto
+// del nome è quello di una truffa (netflixsurveys, payindia-google, b2bamazon186, apple-paypal-inr, discord-ch).
+const PAROLE_TRUFFA_VISITATI = [...PAROLE_TRUFFA, 'survey', 'safety', 'safe', 'club'].filter((w) => w.length >= 3);
+function restoDaTruffa(sld, token) {
+  const unito = sld.replace(/-/g, '');
+  const i = unito.indexOf(token);
+  if (i < 0) return false;
+  const resto = unito.slice(0, i) + unito.slice(i + token.length);
+  return resto.length <= 2 || /\d{2}/.test(resto)
+    || PAROLE_TRUFFA_VISITATI.some((w) => resto.startsWith(w) || resto.endsWith(w) || resto.endsWith(w + 's'))
+    || BRANDS.some((b) => b.token !== token && b.token.length >= 5 && resto.includes(b.token));
+}
+// …e il marchio distintivo con una lettera sbagliata (winance, cocbase, googll): una parola vera non lo è quasi mai.
+function refusoDiMarchio(token, dist) {
+  return dist === 1 && token.length >= 6 && !MARCHI_PAROLA.has(token);
+}
+
 // Un marchio-parola di quattro lettere sta dentro troppe parole, e wise è anche un suffisso (shopwise, likewise):
 // conta solo davanti a parole da truffa, senza plurale inglese (wiselogin e nexirimborso sì, shopwise e wisecards no).
 // Un numero da solo non è una parola da truffa: steam2024 è una festa della scienza, steamlogin2024 un sosia.
