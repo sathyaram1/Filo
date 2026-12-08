@@ -3,7 +3,8 @@
 // resta fra le «Tolte di recente» oltre l'avviso, la ricarica e il riavvio, e da lì torna in lista.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
