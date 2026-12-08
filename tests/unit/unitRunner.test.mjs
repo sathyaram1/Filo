@@ -649,7 +649,7 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   assert.equal(g([{}], 5500), null, 'un passo del primo arrivato dopo il segnale: il margine riparte da lì');
   assert.equal(g([], 6499), null);
   assert.deepEqual(g([], 6500), { finite: ['a'] });
-  assert.deepEqual(g([], 15_500), { file: ['a'] }, 'il tetto lungo resta, per chi non si è chiuso');
+  assert.deepEqual(g([], 15_500), { file: ['a', 'c'] }, 'il tetto lungo resta, per chi non si è chiuso e per chi ha ripreso');
 
   const fine = guardiaPerFile(10_000, 1000);
   fine([{ via: 'a' }, {}, { finite: 'a' }], 0);
