@@ -70,12 +70,13 @@ async function inElenco(chi, url) {
 }
 
 // Aggiunge o toglie il sito della pagina `url` dall'elenco `chi` ('pubblicita' | 'popup' | 'bloccati'). Torna il sito
-// ('' se la pagina non ne ha uno) e se l'elenco è cambiato.
+// ('' se la pagina non ne ha uno), se l'elenco è cambiato e, `fuori`, se la voce non varrebbe per la pagina.
 async function sitoInElenco(chi, url, dentro) {
   const sito = sitoDi(url);
   if (!sito) return { sito: '', cambiata: false };
   const dove = ELENCHI[chi];
   if (!dove) return { sito: '', cambiata: false };
+  if (dentro && !puoEntrare(chi, url)) return { sito, cambiata: false, fuori: true };
   const cambiata = await scrivi((sec) => {
     const ora = dove.leggi(sec);
     // Una voce più larga già in elenco (sito.it per www.sito.it) vale per la stessa pagina: si toglie anche lei.
