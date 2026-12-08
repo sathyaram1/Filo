@@ -704,7 +704,7 @@ test('priorità di adesso ignota: niente scrittura sotto la 3; alzare a 3 resta 
   const s = serverFinto(t, { schede: [200, { ok: true, schede: [schedaServer(812, 2)] }], priorita: (b) => [200, { ok: true, numero: b.dati.numero, da: null, a: b.dati.priorita }] });
   assert.equal(await M.main(['priorita', '1994', '1'], CHIAVE), 1);
   assert.match(s.err.join('\n'), /#1994: non so la priorità di adesso/);
-  assert.deepEqual(s.corpi.map((c) => c.op), ['schede']);
+  assert.deepEqual(s.corpi.map((c) => c.op), ['schede', 'leggi'], 'senza scheda la chiede al feedback (#3016), qui senza risposta');
   assert.equal(await M.main(['priorita', '1994', '3'], CHIAVE), 0);
   assert.equal(await M.main(['priorita', '812', '1'], CHIAVE), 0);
   assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati), [{ numero: '1994', priorita: 3 }, { numero: '812', priorita: 1 }]);
