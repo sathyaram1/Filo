@@ -2093,6 +2093,7 @@
     mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     buildPresetOptions();
     opzioniTestoCampi();
+    opzioniOreAggiornamenti();
     preparaShell();
     $('aggiornamentiQuando').hidden = !shellDiWindows();
     populateNotifSounds();
