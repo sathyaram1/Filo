@@ -4,6 +4,8 @@
 
 'use strict';
 
+const { destinazioni } = require('./rimandi');
+
 // Link per messaggio dalla pagina: oltre, il main rifiuta col numero e la pagina spezza.
 const LOTTO_MAX = 500;
 // Quanto il main resta occupato per giro prima di cedere il passo al resto di Filo.
