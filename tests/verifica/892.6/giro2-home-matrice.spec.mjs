@@ -20,8 +20,9 @@ async function newtabPage(app) {
 
 async function chiede(app, page, testo, incollato) {
   const input = page.locator('#input');
+  // Un comando rifiutato torna nella barra: si svuota prima, come farebbe chi scrive il successivo.
+  await input.fill('');
   if (incollato) {
-    await input.fill('');
     await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), testo);
     await input.focus();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+V' : 'Control+V');
