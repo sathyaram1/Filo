@@ -393,7 +393,7 @@ async function ospiteConSchermo(openTab, testServer, suYouTube, { subito }) {
   // Il gesto di Playwright che apre la scheda deve essere scaduto.
   await page.waitForTimeout(5500);
   await frame.evaluate(() => window.__mostra());
-  await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000 }).toBe(true);
+  await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000, intervals: [50] }).toBe(true);
   expect((await frame.evaluate(() => window.__clic)).every((c) => c.vero)).toBe(true);
   return page;
 }
@@ -406,13 +406,30 @@ test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo i
   expect(await page.evaluate(() => [!!document.fullscreenElement, window.__fs.includes('si')])).toEqual([false, false]);
 });
 
-test('subito dopo il «Salta» di Filo, il clic dell\'utente sul sito ospite lo manda a schermo intero', async ({ openTab, testServer, suYouTube }) => {
+// #1727.1 — il clic di Filo si riconosce dal punto: quello dell'utente subito dopo, altrove, conta per tutto ciò che
+// vuole un gesto (schermo intero, frame delle scorciatoie, orologio dell'attività).
+const schedaDavanti = (app, fai) => app.evaluate(({ BrowserWindow }, f) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  const tab = tm.tabs.find((t) => t.id === tm.activeId);
+  const wc = tab.view.webContents;
+  if (f === 'azzera') { wc._filoActiveFrame = null; tab.lastInteractionAt = 1; return null; }
+  return {
+    dalSalta: wc._filoClicDiFiloAlle ? Date.now() - wc._filoClicDiFiloAlle : null,
+    framePagina: wc._filoActiveFrame === wc.mainFrame,
+    attivita: tab.lastInteractionAt,
+  };
+}, fai);
+
+test('subito dopo il «Salta» di Filo, il clic dell\'utente sul sito ospite conta: schermo intero, scorciatoie e attività', async ({ app, openTab, testServer, suYouTube }) => {
   const page = await ospiteConSchermo(openTab, testServer, suYouTube, { subito: false });
-  // Dentro il tempo in cui il clic di Filo vale come attivazione per Chromium, ma dopo quello in cui oscura i clic.
-  await page.waitForTimeout(1600);
+  await schedaDavanti(app, 'azzera');
   await page.click('#pieno');
+  const dopo = await schedaDavanti(app);
+  expect(dopo.dalSalta, 'il clic cade nel secondo e mezzo che prima oscurava ogni clic').toBeLessThan(1500);
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
   expect(await page.evaluate(() => window.__fs)).toEqual(['si']);
+  expect(dopo.framePagina, 'Spiega e Traduci vanno alla pagina toccata').toBe(true);
+  expect(dopo.attivita, 'l\'orologio dell\'attività riparte').toBeGreaterThan(1000);
 });
 
 // #737.1 giro 2 — il clic di Filo sul lettore non vale come gesto per le finestre del sito ospite.

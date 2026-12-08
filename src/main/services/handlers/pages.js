@@ -28,15 +28,18 @@ module.exports = function register(on, ctx) {
   const vocePropria = (sender, id) => Boolean(sender && sender.wc && sender.wc._filoVociSalvate
     && sender.wc._filoVociSalvate.has(`${id}|${origineDi(sender.url)}`));
 
-  // L'icona è quella che la scheda ha già scaricato con la sua sessione (#1273): l'indirizzo che manda la pagina non si segue.
-  // Senza mittente chiama il main stesso (la scorciatoia), che icona e proxy della scheda li passa già.
+  // L'icona è quella che la scheda ha già scaricato con la sua sessione (#1273): l'indirizzo che manda la pagina non si segue,
+  // e senza copia vale quello che la scheda ha visto dichiarare (#1273.11).
+  // Senza mittente chiama il main stesso (la scorciatoia), che icona e proxy della scheda li passa già: handleMessage gli
+  // dà `{}`, che qui non è una scheda.
   // Da una scheda col proxy la voce lo ricorda: un'icona mancante non si chiederà fuori dal proxy.
   on(MSG.SAVE_PAGE, async (msg, sender, origin) => {
     const page = { ...(msg.page || {}) };
     let proxy = msg.proxy || null;
-    if (sender) {
+    if (sender && Object.keys(sender).length) {
       const tab = schedaDi(sender);
       page.favicon = tab && tab.favicon && tab._origineIcona === origineDi(page.url) ? tab.favicon : '';
+      page.faviconDaChiedere = page.favicon ? '' : require('../iconeVecchie').dichiarataDa(tab, page.url);
       proxy = tab ? tab.proxy : null;
     }
     const entry = await SavedPages.save(page, { proxy, daUnSito: daUnSito(origin, sender) });

@@ -900,17 +900,26 @@ function radioLetta(voce, acceso) {
   ritocca(grezzo, [voce]);
 }
 
-// Il lettore dorme quando nessuno guarda: la rete che cade, e su Linux la batteria che scende, si vedono senza
-// processi; ogni dieci minuti, alla corrente come a batteria e su ogni sistema, una lettura intera che poi si spegne
-// (il Bluetooth non dà segnali senza leggerlo, D-176). Così i cambi che contano arrivano anche a home chiusa.
+// Il lettore dorme quando nessuno guarda (home chiusa, o l'utente fermo davanti): la rete che cade, e su Linux la
+// batteria, si vedono senza processi; il resto con una lettura intera che poi si spegne, e quando la decide solo
+// guardiaPeriodica. Ogni dieci minuti, alla corrente come a batteria e su ogni sistema (il Bluetooth non dà segnali
+// senza leggerlo, D-176); ogni minuto con una home in vista e una batteria, perché l'utente fermo la veda scendere e salire (#873.1).
 const GUARDIA_MS = 30 * 1000;
 const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
+const LETTURA_RADA_MS = 60 * 1000;
+let guardiaMs = GUARDIA_MS;
+let letturaRadaMs = LETTURA_RADA_MS;
 let guardia = null;
 let ultimaGuardia = 0;
 let guardiaInProva = false;
-// La lettura intera tocca quando l'ultima, di guardia o della home, ha almeno dieci minuti.
-function guardiaPeriodica(ora, ultimaLettura) {
-  return ora - (Number(ultimaLettura) || 0) >= GUARDIA_PERIODICA_MS;
+// La lettura al minuto serve solo a mostrare una batteria che c'è e non si legge già da file: un fisso resta ai dieci minuti (#1696.2).
+function letturaRada(inVista, batteria, daFile) {
+  const c = (x) => !!x && Number.isFinite(x.livello);
+  return !!inVista && c(batteria) && !c(daFile);
+}
+// `homeInVista`: vero quando letturaRada lo dice.
+function guardiaPeriodica(ora, ultimaLettura, { homeInVista = false } = {}) {
+  return ora - (Number(ultimaLettura) || 0) >= (homeInVista ? letturaRadaMs : GUARDIA_PERIODICA_MS);
 }
 function sottoSoglia(prima, dopo) {
   const soglie = (globalThis.SN_FILO_ACCADUTI && globalThis.SN_FILO_ACCADUTI.SOGLIE_BATTERIA) || [];
@@ -936,17 +945,22 @@ function guarda() {
   const online = lettoreProve ? null : onlineDaElectron();
   const rete = ultimoPerFilo.rete && typeof ultimoPerFilo.rete.online === 'boolean' ? ultimoPerFilo.rete.online : null;
   let leggi = reteDaRileggere(guardiaRete, online, rete);
+  const inVista = osservatoreInVista() && !schermoBloccato();
   const b = ultimoPerFilo.batteria;
-  if (!leggi && !lettoreProve && b && Number.isFinite(b.livello) && process.platform === 'linux') {
-    const ora = batteriaLinux();
-    if (ora && Number.isFinite(ora.livello) && (ora.collegata !== b.collegata || sottoSoglia(b.livello, ora.livello))) leggi = true;
+  const daFile = b && Number.isFinite(b.livello) ? batteriaDaFile() : null;
+  if (!leggi && daFile && Number.isFinite(daFile.livello)) {
+    if (daFile.collegata !== b.collegata || sottoSoglia(b.livello, daFile.livello)) leggi = true;
+    else if (inVista && stato && stato.batteria && daFile.livello !== stato.batteria.livello) {
+      ritocca({ ...stato, batteria: { ...stato.batteria, livello: daFile.livello, inCarica: daFile.inCarica } });
+    }
   }
-  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0))) leggi = true;
+  const homeInVista = letturaRada(inVista, b, daFile);
+  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0), { homeInVista })) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
 function sorveglia() {
   if (guardia) return;
-  guardia = setInterval(guarda, GUARDIA_MS);
+  guardia = setInterval(guarda, guardiaMs);
   if (guardia.unref) guardia.unref();
 }
 
@@ -998,26 +1012,6 @@ function correggiCorrente(collegata) {
 // caricatore lo dicono coi loro avvisi (on-ac, on-battery): qui null.
 let batteriaDaFile = () => (lettoreProve || process.platform !== 'linux' ? null : batteriaLinux());
 
-// L'utente fermo davanti alla home vede la batteria scendere (#873.1): su Linux dal file letto a ogni giro dell'attesa,
-// altrove una lettura rada, solo a batteria (il colore della soglia vale solo lì). Gira dentro aspettaRitorno: è la
-// stessa regola che decide quando l'utente non c'è, non una seconda.
-const LETTURA_RADA_MS = 60 * 1000;
-let letturaRadaMs = LETTURA_RADA_MS;
-let ultimaRada = 0;
-function batteriaSenzaUtente() {
-  const prima = stato && stato.batteria;
-  if (!prima) return;
-  const b = batteriaDaFile();
-  if (b) {
-    if (b.collegata !== prima.collegata) correggiCorrente(b.collegata);
-    else if (b.livello !== prima.livello && !schermoBloccato()) ritocca({ ...stato, batteria: { ...prima, livello: b.livello, inCarica: b.inCarica } });
-    return;
-  }
-  if (prima.collegata || schermoBloccato() || letturaInCorso || Date.now() - ultimaRada < letturaRadaMs) return;
-  ultimaRada = Date.now();
-  letturaDiGuardia().catch(() => {});
-}
-
 function statoInattivita() {
   try { return inattivita(ASSENTE_DOPO_S); } catch (_) { return 'unknown'; }
 }
@@ -1051,7 +1045,6 @@ function osservatoreInVista() {
 function aspettaRitorno() {
   if (ritorno) return;
   ritorno = setInterval(() => {
-    batteriaSenzaUtente();
     const presente = utenteCe();
     if (presente || !osservatoreInVista()) {
       clearInterval(ritorno);
@@ -1184,11 +1177,16 @@ const _perProve = {
   veglia(ms) { vegliaMs = Number(ms) > 0 ? Number(ms) : VEGLIA_MS; },
   // Lo stato d'inattività che darebbe il sistema ('active' | 'idle' | 'locked'); senza argomento, sempre presente.
   inattivita(v) { inattivita = () => (typeof v === 'string' ? v : 'active'); },
-  // La lettura rada con l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
-  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; ultimaRada = 0; },
+  // La lettura intera con una home in vista e l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
+  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; },
   batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
-  // La sorveglianza a home chiusa anche col lettore finto: il suo giro di 30 secondi, e quando tocca la lettura intera.
-  sorveglianza(acceso = true) { guardiaInProva = !!acceso; ultimaGuardia = 0; },
+  // La sorveglianza anche col lettore finto, col suo giro ogni `ogniMs` (di serie 30 secondi).
+  sorveglianza(acceso = true, ogniMs) {
+    guardiaInProva = !!acceso;
+    ultimaGuardia = 0;
+    guardiaMs = Number(ogniMs) > 0 ? Number(ogniMs) : GUARDIA_MS;
+    if (guardia) { clearInterval(guardia); guardia = null; sorveglia(); }
+  },
   guarda: () => guarda(),
   GUARDIA_MS,
   GUARDIA_PERIODICA_MS,
@@ -1215,7 +1213,9 @@ globalThis.SN_SISTEMA_MAIN = api;
 module.exports = {
   ...api,
   guardiaPeriodica,
+  letturaRada,
   GUARDIA_PERIODICA_MS,
+  LETTURA_RADA_MS,
   GIRO_MS,
   VEGLIA_MS,
   VECCHIO_MS,

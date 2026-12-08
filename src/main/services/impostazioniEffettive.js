@@ -71,7 +71,9 @@ function withDefaults(settings) {
   const excludedProviders = SN_CONST.effectiveExcludedProviders(baseExcluded, openWeightsOnly);
   // Con la chiave propria e il suo interruttore (#962) le richieste pagate con lei hanno una lista loro; quale vale lo
   // decide la chiave con cui una chiamata parte davvero (SN_CONST.excludedProvidersForKey).
-  const excludedProvidersOwnKey = SN_CONST.ownKeyExcludedProviders(settings, openWeightsOnly, baseExcluded, d.excludedProviderReasons);
+  // I tipi scritti dall'owner viaggiano con la lista: la frase «nessun host» li rilegge per sapere se accenderlo serve.
+  const excludedProviderReasons = Array.isArray(d.excludedProviderReasons) ? d.excludedProviderReasons : [];
+  const excludedProvidersOwnKey = SN_CONST.ownKeyExcludedProviders(settings, openWeightsOnly, baseExcluded, excludedProviderReasons);
 
   if (settings.useDefaultModels === false) {
     // Anche chi gestisce i modelli da sé usa la chiave personale se non ne ha scritta una:
@@ -82,7 +84,7 @@ function withDefaults(settings) {
     // Un fornitore salvato che Filo non ha più (Gemini) spegnerebbe ogni funzione che cerca la sua chiave.
     const provider = Defaults.fornitoreUsabile(settings.provider) ? settings.provider : d.provider;
     const modelRegistry = SN_CONST.registroConPesiCondivisi(settings.modelRegistry, d.modelRegistry);
-    return { ...settings, modelRegistry, provider, apiKeys, openWeightsOnly, excludedProviders, excludedProvidersOwnKey, providerSort, security };
+    return { ...settings, modelRegistry, provider, apiKeys, openWeightsOnly, excludedProviders, excludedProviderReasons, excludedProvidersOwnKey, providerSort, security };
   }
   // OpenRouter (#598): fra la chiave dell'utente e quella di fabbrica c'è la
   // PERSONALE creata dal server al riscatto dell'invito (il suo tetto sono i
@@ -95,6 +97,7 @@ function withDefaults(settings) {
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
     openWeightsOnly,
     excludedProviders,
+    excludedProviderReasons,
     excludedProvidersOwnKey,
     providerSort,
     apiKeys,
@@ -355,18 +358,29 @@ function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
 // Si confronta anche il MOTIVO, non solo il sì/no: la home scrive un messaggio
 // diverso per ognuno, e col solo sì/no restava a chiedere una cosa già fatta.
 let _statoProntezza = null;
+let _avvisiChiesti = 0;
+async function statoProntezza() {
+  const s = await getEffectiveSettings();
+  const ora = SN_CONST.canServeAction(s, ACTIONS.FILO_CHAT)
+    || SN_CONST.canServeAction(s, ACTIONS.FILO_DASHBOARD);
+  return { ora, stato: ora ? 'ok' : `no:${SN_CONST.whyCannotServe(s, [ACTIONS.FILO_DASHBOARD, ACTIONS.FILO_CHAT])}` };
+}
 async function avvisaSeLaProntezzaCambia() {
-  let ora = false;
-  let stato = '';
-  try {
-    const s = await getEffectiveSettings();
-    ora = SN_CONST.canServeAction(s, ACTIONS.FILO_CHAT)
-      || SN_CONST.canServeAction(s, ACTIONS.FILO_DASHBOARD);
-    stato = ora ? 'ok' : `no:${SN_CONST.whyCannotServe(s, [ACTIONS.FILO_DASHBOARD, ACTIONS.FILO_CHAT])}`;
-  } catch (_) { return; }
-  if (_statoProntezza === stato) return;
-  _statoProntezza = stato;
-  broadcastToTabs({ type: MSG.FILO_READY_CHANGED, ready: ora });
+  _avvisiChiesti += 1;
+  let p;
+  try { p = await statoProntezza(); } catch (_) { return; }
+  if (_statoProntezza === p.stato) return;
+  _statoProntezza = p.stato;
+  broadcastToTabs({ type: MSG.FILO_READY_CHANGED, ready: p.ora });
+}
+// All'avvio, prima di ogni finestra: senza un punto di partenza il primo salvataggio qualunque annunciava un cambio
+// che non c'era (#2949). Se intanto è arrivato un avviso (la configurazione condivisa, #663) il seme si scarta: un
+// avviso in più costa un giro a vuoto, uno perso lascia la home sul cartello.
+async function seminaProntezza() {
+  const giro = _avvisiChiesti;
+  let p;
+  try { p = await statoProntezza(); } catch (_) { return; }
+  if (_statoProntezza === null && giro === _avvisiChiesti) _statoProntezza = p.stato;
 }
 
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
@@ -404,12 +418,18 @@ function righeModelli(settings, effettive, listino = null, fuori = null) {
 
 // Una funzione cambiata a mano (#1346) il cui modello l'owner ha tolto dal registro torna al predefinito: lo farebbe già
 // effectiveModels, ma in silenzio. Qui la scelta si toglie (resta nel registro dei cambi, annullabile) e si dice.
+// Un ripiego sparito dal registro cade senza avviso: il modello scelto resta (#1698.1).
 async function riportaSceltePerse() {
   const settings = await Storage.getSettings();
   if (settings.useDefaultModels === false) return [];
-  const perse = SN_CONST.sceltePerse(settings.modelliScelti, Defaults.get().modelRegistry);
+  const d = Defaults.get();
+  const { perse, ripulite } = SN_CONST.scelteDaRiallineare(settings.modelliScelti, d.modelRegistry, d.models);
+  if (!perse.length && !ripulite.length) return [];
+  await applySettingsUpdate({ modelliScelti: Object.fromEntries([
+    ...ripulite.map((p) => [p.azione, p.catena]),
+    ...perse.map((p) => [p.azione, '']),
+  ]) });
   if (!perse.length) return [];
-  await applySettingsUpdate({ modelliScelti: Object.fromEntries(perse.map((p) => [p.azione, ''])) });
   const nomi = perse.map((p) => `«${actionLabelForSettings(p.azione)}»`).join(', ');
   const text = perse.length === 1
     ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
@@ -563,6 +583,7 @@ module.exports = {
   funzioneDi: actionLabelForSettings,
   erroreModello: modelConfigError,
   riportaSceltePerse,
+  seminaProntezza,
   righeModelli,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };

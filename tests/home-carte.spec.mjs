@@ -358,6 +358,38 @@ test('anche le carte di sinistra si chiedono a Filo: un avviso si chiude, un tim
   expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).length)).toBe(0);
 });
 
+test('«metti il forno per primo», «per ultima»: il timer di sinistra si sposta davvero (#2914.1)', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  await modelloFinto(app, [
+    { strumenti: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"per prima"}' }] },
+    { testo: 'Il forno è il primo.' },
+    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"per ultima"}' }] },
+    { testo: 'Il forno è l’ultimo.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = Date.now();
+  await page.locator('#input').fill('metti il forno per primo');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il forno è il primo' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.1] «per prima» spostata in ${Date.now() - t0} ms, col modello finto`);
+
+  await page.locator('#input').fill('e adesso mettilo per ultimo');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il forno è l’ultimo' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+});
+
 test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì, e finito sparisce', async ({ app, shell }) => {
   test.setTimeout(60_000);
   const a = await home(app);

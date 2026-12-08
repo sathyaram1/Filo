@@ -64,3 +64,55 @@ test('un errore qualunque del modello non è il limite: il giudizio non si ferma
   assert.equal(avvisi.length, 0);
   assert.equal(SB.statoGiudizio().fermo, false);
 });
+
+// Il conto dei costi come lo vede il cancello dei modelli: la spesa è oltre il limite, e conta solo se paga la chiave propria.
+function contoConChi(paga) {
+  const stato = { paga };
+  globalThis.SN_COSTS = { monthKey: () => '2026-12', isOverLimit: async (limite) => !!limite && stato.paga === 'own' };
+  return stato;
+}
+const limiteFinito = async () => { chiamate++; throw Object.assign(new Error('limite'), { code: 'LIMIT_REACHED' }); };
+
+test('fermato con la chiave propria, tolta la chiave per usare i crediti di Filo: il giudizio riparte come il cancello', async (t) => {
+  t.after(() => { delete globalThis.SN_COSTS; });
+  const conto = contoConChi('own');
+  let risposte = 0;
+  const modello = async (m) => { if (conto.paga === 'own') return limiteFinito(m); risposte++; return '{"suspicious": false}'; };
+  SB.configure({ runLlm: modello, limiteMese: 1, enableSandbox: false, enableNetwork: false });
+  await SB.controllaFermo();
+  assert.equal(SB.statoGiudizio().fermo, true);
+  // Tolta la chiave: le impostazioni salvate riconfigurano, e la decisione si rifà con chi paga adesso.
+  conto.paga = 'factory';
+  SB.configure({ runLlm: modello, limiteMese: 1, enableSandbox: false, enableNetwork: false });
+  await SB.controllaFermo();
+  assert.equal(SB.statoGiudizio().fermo, false);
+  assert.deepEqual(avvisi.map((a) => a.fermo), [true, false]);
+  await giudica(PAGINE[0]);
+  assert.equal(risposte, 1, 'il modello si chiama di nuovo');
+  assert.equal(chiamate, 0);
+});
+
+test('chi paga cambia senza toccare le impostazioni: il primo sito dubbio saltato rifà la decisione', async (t) => {
+  t.after(() => { delete globalThis.SN_COSTS; });
+  const conto = contoConChi('own');
+  SB.configure({ runLlm: limiteFinito, limiteMese: 1, enableSandbox: false, enableNetwork: false });
+  await SB.controllaFermo();
+  assert.equal(SB.statoGiudizio().fermo, true);
+  conto.paga = 'personal';
+  await giudica(PAGINE[0]);
+  await new Promise((ok) => setImmediate(ok));
+  assert.equal(SB.statoGiudizio().fermo, false);
+  assert.equal(chiamate, 0, 'il sito saltato non ha chiamato il modello');
+});
+
+test('il cancello dice limite e il conto lo conferma: la decisione rifatta resta ferma, senza un secondo avviso', async (t) => {
+  t.after(() => { delete globalThis.SN_COSTS; });
+  contoConChi('own');
+  SB.configure({ runLlm: limiteFinito, limiteMese: 1, enableSandbox: false, enableNetwork: false });
+  await SB.controllaFermo();
+  for (const u of PAGINE) await giudica(u);
+  await new Promise((ok) => setImmediate(ok));
+  assert.equal(SB.statoGiudizio().fermo, true);
+  assert.equal(chiamate, 0);
+  assert.equal(avvisi.length, 1);
+});

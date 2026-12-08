@@ -1434,7 +1434,7 @@ test('#1314 — una parte che scrive o esegue tiene alto il livello', () => {
       '$x = { Remove-Item y }; gci | % $x',
       'foreach ($x in "a") { $x = "b"; gci $x }',          // la variabile del ciclo cambia: non si sa più cosa vale
       '"a" | % { $_ = "b"; gci $_ }',
-      // Una variabile della riga riassegnata vale ciò che ha ricevuto: chi la esegue o le scrive resta alto.
+      // Una variabile della riga riassegnata vale l'ultimo valore ricevuto: chi la esegue o le scrive resta alto.
       '$x = gci; $x = 2; $x | Remove-Item',
       '$x = "rm"; $x = "del"; & $x a',
       '$x = 1; $x = 2; Invoke-Expression $x',
@@ -1482,13 +1482,13 @@ test('#1314 SICUREZZA — una variabile vale il suo valore: il perimetro lo vede
     // Riassegnata o cresciuta, una variabile della riga vale ciò che ha ricevuto: un valore ignoto, non del sistema.
     '$x = "a"; $x += "b"; gc $x',
     '$x = "C:\\Users"; $x += "\\Altro\\segreti.txt"; Get-Content $x',
-    '$f = "a.txt"; $f = "b.txt"; Get-Content $f',
+    '$f = "a.txt"; foreach ($d in 1) { $f = "b.txt" }; Get-Content $f',
     'foreach ($f in "a.txt") { }; Get-Content $f',
   ]) {
     assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
   }
-  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable, una seconda
-  // assegnazione) non si sostituisce: resta una variabile ignota.
+  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable) non si sostituisce: resta
+  // una variabile ignota. Riassegnata in fila vale l'ultimo valore, che il perimetro vede (#1799.1).
   for (const cmd of [
     '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -OutVariable n; Get-Content $n',
     '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -ov n; Get-Content $n',
@@ -1532,6 +1532,90 @@ test('#1799 — variabili che raddoppiano a ogni riga: il testo sostituito ha un
   const c = costoInUnita(() => C.classify(comando(40), PS_WIN), { tetto: 60 });
   assert.ok(c.entro, c.come);
   assert.equal(C.classify(comando(8), PS_WIN), 1);
+  // La stessa variabile riassegnata in fila raddoppia allo stesso modo.
+  const stessa = (n) => `$a = "x"; ${'$a = "$a$a"; '.repeat(n)}Write-Output $a`;
+  assert.equal(C.classify(stessa(40), PS_WIN), 3);
+  assert.ok(costoInUnita(() => C.classify(stessa(40), PS_WIN), { tetto: 60 }).entro);
+  assert.equal(C.classify(stessa(8), PS_WIN), 1);
+});
+
+test('#1799.1 — le frasi col conteggio nelle forme comuni partono subito', () => {
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      // il formato con -f
+      '"Trovati {0} file" -f (Get-ChildItem Downloads).Count',
+      '"{0:N1} MB" -f ((Get-ChildItem Downloads -Recurse | Measure-Object Length -Sum).Sum / 1MB)',
+      'foreach ($d in "Downloads","Documents") { "{0}: {1}" -f $d, (Get-ChildItem $d).Count }',
+      // la variabile fra graffe, per farle seguire i due punti
+      'foreach ($d in "Downloads","Documents") { "${d}: $((Get-ChildItem $d).Count)" }',
+      '$n = (Get-ChildItem Downloads).Count; "${n} file"',
+      // la lista vuota da riempire
+      '$r = @(); foreach ($d in "Downloads","Documents") { $r += (Get-ChildItem $d).Count }; $r',
+      // la stessa variabile per una seconda cartella
+      '$p = "Downloads"; "Download: " + (Get-ChildItem $p).Count; $p = "Documents"; "Documenti: " + (Get-ChildItem $p).Count',
+      '$f = Get-ChildItem Downloads; $a = $f.Count; $f = Get-ChildItem Documents; "Download: $a, Documenti: $($f.Count)"',
+      '$p = "Downloads"\n(Get-ChildItem $p).Count\n$p = "Documents"\n(Get-ChildItem $p).Count',
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 1, `${JSON.stringify(cmd)} in ${JSON.stringify(ctx)}`);
+    }
+  }
+});
+
+test('#1799.1 SICUREZZA — la variabile riassegnata vale l\'ultimo valore, le graffe e il formato non nascondono niente', () => {
+  const det = (cmd) => C.classifyDetail(cmd, PS_WIN);
+  // Il perimetro vede il valore che ogni istruzione riceve, non il primo.
+  assert.equal(det('$p = "a.txt"; gc $p; $p = "C:\\Windows\\win.ini"; gc $p').level, 2);
+  assert.equal(det('$p = "C:\\Windows\\win.ini"; $p = "a.txt"; gc $p').level, 1);
+  assert.equal(det('$p = "a.txt"; $q = $p; $p = "C:\\Windows\\win.ini"; gc $q').level, 1);
+  assert.equal(det('$p = "a.txt"; $q = $p; $p = "C:\\Windows\\win.ini"; gc $q; gc $p').level, 2);
+  assert.equal(det('$p = "a.txt"; $p = "\\\\server\\share"; gci $p').motivo, 'si collega a un altro computer della rete');
+  // Un'assegnazione che può non partire (dopo `&&`, in un gruppo, in un blocco) lascia il valore ignoto.
+  for (const cmd of [
+    '$p = "a.txt"; gci x && ($p = "b.txt"); gc $p',
+    '$p = "a.txt"; foreach ($d in 1) { $p = "b.txt" }; gc $p',
+    '$p = "a.txt"; if (Test-Path x) { $p = "b.txt" }; gc $p',
+    '$p = "a.txt"; $p += "x"; $p = "b.txt"; gc $p',
+  ]) {
+    assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
+  }
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      '"{0}" -f (Remove-Item x)',
+      '"Trovati {0} file" -f $(Stop-Computer)',
+      '"{0}" -f (gci).Count; Remove-Item x',
+      'foreach ($d in "a") { "${d}: $(Remove-Item x)" }',
+      'foreach ($d in "a") { ${d} = "b"; gci $d }',
+      '$n = "a.txt"; [int]::TryParse("5", [ref]${n}); gc $n',
+      '$n = "a.txt"; Write-Output ([ref] ${n}); gc $n',
+      '$p = "a"; gci $p; $p = Remove-Item x; gci $p',
+      '$r = @(Remove-Item x); $r',
+      '"${env:USERPROFILE}"',
+      'gc "${C:\\Windows\\win.ini}"',
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 3, `${JSON.stringify(cmd)} in ${JSON.stringify(ctx)}`);
+    }
+  }
+});
+
+test('#1799.1 SICUREZZA — la lista di un ciclo con un comando dentro si misura anche se il corpo non la usa', () => {
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      'foreach ($d in "$(Remove-Item x)") { gci }',
+      'foreach ($d in "$(Stop-Computer)") {}',
+      'foreach ($d in "a", "$(Remove-Item x)") { gci }',
+      'foreach ($d in @("$(Remove-Item x)")) { gci }',
+      'foreach ($d in ("x$(Set-ExecutionPolicy Unrestricted)")) { gci }',
+      'foreach ($d in "$(./setup.exe)") { (Get-ChildItem).Count }',
+      'foreach ($d in "a") { gci }; foreach ($e in "$(Start-Process notepad)") {}',
+      '$t = 0; foreach ($d in "$(Set-Content a.txt x)") { $t += (gci).Count }; $t',
+      '$a = "a", "$(Remove-Item x)"; foreach ($d in $a) { gci }',
+      '"a", "$(Remove-Item x)" | % { gci }',
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 3, `${JSON.stringify(cmd)} in ${JSON.stringify(ctx)}`);
+    }
+    assert.equal(C.classify('foreach ($d in "Downloads","Documents") { (Get-ChildItem $d).Count }', ctx), 1);
+    assert.equal(C.classify('foreach ($d in "Downloads") { (Get-ChildItem).Count }', ctx), 1);
+  }
 });
 
 test('git push — al remoto configurato si rimedia (2); a un indirizzo scritto nel comando no (3) (#530)', () => {

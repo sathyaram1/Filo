@@ -91,7 +91,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
       if (esito && esito.bloccata) return fermata(esito.bloccata.host, esito.bloccata.reason, esito.bloccata.target);
       opened = true;
       // Una scheda chiusa che la chat riapre col suo indirizzo è riaperta come dalla home (#1467, #1476).
-      if (typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url);
+      if (typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, tabId);
     }
   } catch (e) {
     console.warn('[Filo] apertura link fallita', e?.message || e);

@@ -92,6 +92,51 @@ test('la proposta insieme alla stessa lettura a ogni giro: il turno si chiude al
   await expect(r.page.locator('.dash-bubble-filo', { hasText: FRASE }).last()).toBeVisible();
 });
 
+// #2796.3 — il modello finto, come alcuni veri, rimanda gli stessi id a ogni giro: il secondo giro ha letto davvero, e il
+// diario lo dice nel suo nodo invece di scriverlo sul primo e lasciare un «Non partita».
+async function letturaEPropostaStessiId(app, argomenti) {
+  const lettura = { id: 'l1', name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify(argomenti) };
+  const r = await turno(app, [{ text: FRASE, toolCalls: [lettura, proposta('c1', false)] }]);
+  expect(r.chiamate).toBe(2);
+  const nodi = r.page.locator('.dash-activity-seg-label');
+  await expect(nodi).toHaveCount(2);
+  await expect(nodi.nth(1)).toContainText('Lette le impostazioni');
+  await expect(r.page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
+}
+
+test('la lettura della voce degli aggiornamenti e la proposta con gli stessi id a ogni giro: il diario dice la seconda lettura', async ({ app }) => {
+  test.setTimeout(120_000);
+  await letturaEPropostaStessiId(app, { cerca: 'aggiornamenti' });
+});
+
+test('la lettura di tutte le impostazioni e la proposta con gli stessi id a ogni giro: il diario dice la seconda lettura', async ({ app }) => {
+  test.setTimeout(120_000);
+  await letturaEPropostaStessiId(app, {});
+});
+
+test('due letture diverse con lo stesso id in due giri: due righe nel diario, al modello torna il suo id', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  const lettura = (cerca) => ({ id: 'l1', name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify({ cerca }) });
+  await modelloFinto(app, [
+    { toolCalls: [lettura('aggiornamenti')] },
+    { toolCalls: [lettura('tema')] },
+    { text: 'Ecco come sono impostati.' },
+  ]);
+  await chiedi(page, 'come sono gli aggiornamenti e il tema?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco come sono impostati.' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 60_000 });
+  const chiamate = await chiamateAlModello(app);
+  expect(chiamate.length).toBe(3);
+  const ultima = chiamate[2];
+  const chiesti = ultima.filter((m) => m.role === 'assistant' && m.tool_calls).flatMap((m) => m.tool_calls.map((c) => c.id));
+  const risposti = ultima.filter((m) => m.role === 'tool').map((m) => m.tool_call_id);
+  expect(chiesti).toEqual(['l1', 'l1']);
+  expect(risposti, 'ogni esito risponde all\'id scritto dal modello').toEqual(['l1', 'l1']);
+  await expect(page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
+  await expect(page.locator('.dash-activity-seg-label')).toHaveCount(2);
+});
+
 test('la stessa proposta più volte nella stessa risposta: un pulsante, un nodo nel diario', async ({ app }) => {
   test.setTimeout(120_000);
   const r = await turno(app, [

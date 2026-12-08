@@ -4,7 +4,6 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 require('../shared/registrazione.js');
 
@@ -35,11 +34,11 @@ function cartellaLavoro() {
 
 function piattaforma() { return (sistema && sistema.piattaforma) || process.platform; }
 
-// Il selettore del sistema c'è da macOS 15 (Darwin 24): lì lo schermo si sceglie nella finestra di macOS.
-function selettoreDiSistema() {
-  if (sistema && 'selettore' in sistema) return !!sistema.selettore;
-  if (process.platform !== 'darwin') return false;
-  return Number(String(os.release()).split('.')[0]) >= 24;
+const Fonti = () => require('./services/fontiSchermo');
+// 'mac' | 'wayland' | '': chi sceglie lo schermo (fontiSchermo.js).
+function selettore() {
+  if (sistema && 'selettore' in sistema) return sistema.selettore || '';
+  return Fonti().selettore();
 }
 
 function statoPermesso(tipo) {
@@ -110,7 +109,7 @@ function sessioneDellaRegistrazione() {
       if (st) st.fonte = null;
       cb(fonte ? { video: fonte } : {});
     } catch (_) { try { cb({}); } catch (_e) {} }
-  }, { useSystemPicker: selettoreDiSistema() });
+  }, { useSystemPicker: selettore() === 'mac' });
   sessione = ses;
   return ses;
 }
@@ -265,7 +264,7 @@ function avvia({ win = null, via = 'barra' } = {}) {
   const dir = path.join(cartellaLavoro(), id);
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { return Promise.resolve({ ok: false, frase: 'Non riesco a preparare la registrazione sul disco.' }); }
   st = {
-    id, dir, via, fase: 'prepara', filo: win || null, win: null, vista: '', fonte: null, sistema: selettoreDiSistema(),
+    id, dir, via, fase: 'prepara', filo: win || null, win: null, vista: '', fonte: null, selettore: selettore(),
     presenti: { schermo: false, microfono: false, telecamera: false }, mancanti: {}, scritti: {}, file: {}, code: {},
     inizio: 0, durataMs: 0, avviso: esito.stato === 'avviso' ? R.fraseDisco(esito) : '', nota: '', data: new Date(),
   };
@@ -280,7 +279,7 @@ async function prepara(mio) {
   const p = piattaforma();
   try { mio.tema = require('./confermeSopraPagina').temaDi((await globalThis.SN_STORAGE.getSettings()) || {}); } catch (_) { mio.tema = null; }
   // Lo schermo: prima di macOS 15 serve il permesso «Registrazione schermo», e senza non c'è niente da registrare.
-  if (p === 'darwin' && !mio.sistema && statoPermesso('screen') !== 'granted') {
+  if (p === 'darwin' && mio.selettore !== 'mac' && statoPermesso('screen') !== 'granted') {
     const s = statoPermesso('screen');
     if (s === 'not-determined') { try { await electron().desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }); } catch (_) {} }
     if (statoPermesso('screen') !== 'granted') { mio.mancanti.schermo = 'permesso'; return mostraAvviso(mio, 'schermo'); }
@@ -295,7 +294,15 @@ async function prepara(mio) {
   mio.win = creaFinestra();
   await mio.win.loadURL(PAGINA);
   if (st !== mio) return;
-  if (mio.sistema) { parti(mio); return; }
+  if (mio.selettore === 'mac') { parti(mio); return; }
+  if (mio.selettore === 'wayland') {
+    const fonte = await (sistema && sistema.dalSelettore ? sistema.dalSelettore() : Fonti().dalSelettore());
+    if (st !== mio) return;
+    if (!fonte) { annullata(mio); return; }
+    mio.fonte = fonte;
+    parti(mio);
+    return;
+  }
   const fonti = await fontiDelloSchermo();
   if (st !== mio) return;
   if (!fonti.length) { mio.mancanti.schermo = 'assente'; return mostraAvviso(mio, 'schermo'); }
@@ -306,17 +313,10 @@ async function prepara(mio) {
 
 async function fontiDelloSchermo() {
   if (sistema && sistema.fonti) return sistema.fonti();
-  const { desktopCapturer } = electron();
-  const prendi = (tipo) => Promise.resolve(desktopCapturer.getSources({ types: [tipo], thumbnailSize: ANTEPRIMA_FONTI })).catch(() => []);
-  const lista = (await Promise.all([prendi('screen'), prendi('window')])).flat();
+  // Le finestre di Filo si possono registrare: fuori resta solo questa.
   const mia = st && st.win && !st.win.isDestroyed() ? st.win.getMediaSourceId() : '';
-  const img = (t) => { try { return t && !t.isEmpty() ? t.toDataURL() : ''; } catch (_) { return ''; } };
-  const schermi = lista.filter((f) => String(f.id).startsWith('screen:'));
-  return [
-    ...schermi.map((f, i) => ({ id: f.id, tipo: 'schermo', nome: schermi.length > 1 ? `Schermo ${i + 1}` : 'Schermo intero', anteprima: img(f.thumbnail), sorgente: f })),
-    ...lista.filter((f) => String(f.id).startsWith('window:') && f.id !== mia && String(f.name || '').trim())
-      .map((f) => ({ id: f.id, tipo: 'finestra', nome: String(f.name), anteprima: img(f.thumbnail), sorgente: f })),
-  ];
+  const { schermi, finestre } = await Fonti().elenca({ anteprima: ANTEPRIMA_FONTI, proprie: new Set([mia]) });
+  return [...schermi, ...finestre];
 }
 
 // La partenza vera: la pagina chiede schermo, microfono e telecamera; le tracce già negate non le chiede.
@@ -337,6 +337,13 @@ function mostraAvviso(mio, traccia) {
     if (st === mio) mostraVista('avviso', { traccia, frase, pannello: mio.mancanti[traccia] === 'permesso' && haPannello(traccia) });
   };
   vai().catch(() => chiudi());
+}
+
+// L'utente ha detto no nella scelta (di Filo o del sistema): niente da dire, si chiude.
+function annullata(mio) {
+  if (st !== mio) return;
+  if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' });
+  chiudi();
 }
 
 function fallita(mio, { frase }) {
@@ -363,10 +370,7 @@ function dallaPagina(canale, a, b) {
     return;
   }
   if (canale === 'registra:annulla') {
-    if (mio.fase === 'scelta' || mio.fase === 'avviso') {
-      if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' });
-      chiudi();
-    }
+    if (mio.fase === 'scelta' || mio.fase === 'avviso') annullata(mio);
     return;
   }
   if (canale === 'registra:manca') {
@@ -377,7 +381,7 @@ function dallaPagina(canale, a, b) {
   if (canale === 'registra:fallita') {
     mio.mancanti.schermo = ['permesso', 'assente'].includes(d.motivo) ? d.motivo : 'errore';
     // Chiudere il selettore del sistema non è un errore: è un no.
-    if (d.motivo === 'permesso' && mio.sistema) { if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' }); chiudi(); return; }
+    if (d.motivo === 'permesso' && mio.selettore === 'mac') { annullata(mio); return; }
     mostraAvviso(mio, 'schermo');
     return;
   }
@@ -422,6 +426,7 @@ function partita(mio, d) {
 
 function scriviPezzo(mio, sorgente, byte) {
   if (!R.SORGENTI.includes(sorgente) || !byte || !byte.length || mio.chiuso) return;
+  if (sistema && Array.isArray(sistema.senzaPezzi) && sistema.senzaPezzi.includes(sorgente)) return;
   const buf = Buffer.from(byte.buffer ? new Uint8Array(byte.buffer, byte.byteOffset, byte.byteLength) : byte);
   mio.scritti[sorgente] = (mio.scritti[sorgente] || 0) + buf.length;
   const file = path.join(mio.dir, `${sorgente}.webm`);
@@ -457,6 +462,10 @@ function ferma({ via = 'barra' } = {}) {
       clearTimeout(t);
       await Promise.all(Object.values(mio.code)).catch(() => {});
       if (st !== mio) { risolvi({ ok: true }); return; }
+      // Il riquadro offre solo quello che sul disco c'è, e dice perché il resto manca.
+      const d = R.sulDisco(mio.presenti, byteDi(mio.dir));
+      mio.presenti = d.presenti;
+      for (const t of d.vuote) if (!mio.mancanti[t]) mio.mancanti[t] = 'vuota';
       mio.fase = 'fine';
       mostraVista('fine');
       risolvi({ ok: true, via });
@@ -471,7 +480,7 @@ function esc() {
   const mio = st;
   if (!mio) return;
   if (mio.fase === 'registra') { ferma({ via: 'finestra' }); return; }
-  if (mio.fase === 'scelta') { if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, annullata: true, frase: 'Registrazione annullata.' }); chiudi(); return; }
+  if (mio.fase === 'scelta') { annullata(mio); return; }
   if (mio.fase === 'fine') { invia('registra:ferma', { salvaEChiudi: true }); return; }
   if (mio.fase === 'salvato' || mio.fase === 'avviso') chiudi();
 }
@@ -479,11 +488,7 @@ function esc() {
 // `scelta`: { schermo, microfono, telecamera }. Ogni file tenuto finisce nei Download e nell'elenco degli scaricamenti.
 async function salva(mio, scelta) {
   if (st !== mio || mio.fase !== 'fine') return;
-  const presenti = { ...mio.presenti };
-  // Un file che sul disco non c'è (la telecamera non ha mai mandato un pezzo) non si offre e non si salva.
-  for (const s of ['schermo', 'telecamera']) if (presenti[s] && !esisteNonVuoto(path.join(mio.dir, `${s}.webm`))) presenti[s] = false;
-  if (presenti.microfono && !presenti.schermo && !presenti.telecamera && !esisteNonVuoto(path.join(mio.dir, 'microfono.webm'))) presenti.microfono = false;
-  const p = R.piano(scelta, presenti);
+  const p = R.daTenere(scelta, mio.presenti, byteDi(mio.dir));
   if (p.rifiuto) { invia('registra:errore', { frase: p.rifiuto }); return; }
   mio.fase = 'salva';
   const D = Downloads();
@@ -507,6 +512,7 @@ async function salva(mio, scelta) {
   } catch (e) {
     // Quello già salvato resta; i file di lavoro restano finché il resto non è salvo, e il riquadro lascia riprovare.
     mio.fase = 'fine';
+    console.warn('[Filo] registrazione non salvata:', e && e.message ? e.message : e);
     const pieno = e && (e.code === 'ENOSPC' || e.code === 'EDQUOT');
     invia('registra:errore', { frase: pieno ? 'Non c\'è spazio sul disco per salvare: libera un po\' di spazio e riprova.' : 'Non sono riuscito a salvare: riprova.' });
     return;
@@ -517,7 +523,12 @@ async function salva(mio, scelta) {
   invia('registra:salvati', { file: salvati.map(({ id, sorgente, nome, byte }) => ({ id, sorgente, nome, byte })) });
 }
 
-function esisteNonVuoto(f) { try { return fs.statSync(f).size > 0; } catch (_) { return false; } }
+// { sorgente: byte } dei file di lavoro come stanno sul disco; un file che non c'è vale 0.
+function byteDi(dir) {
+  return Object.fromEntries(R.SORGENTI.map((s) => {
+    try { return [s, fs.statSync(path.join(dir, `${s}.webm`)).size]; } catch (_) { return [s, 0]; }
+  }));
+}
 
 function buttaLavoro(mio) {
   mio.chiuso = true;
@@ -564,14 +575,17 @@ async function recupera() {
     const dir = path.join(cartellaLavoro(), id);
     let data = new Date();
     try { data = fs.statSync(dir).birthtime || data; } catch (_) {}
-    const sorgenti = R.SORGENTI.filter((s) => esisteNonVuoto(path.join(dir, `${s}.webm`)));
-    // Il solo microfono serve solo se non c'è un video che lo porta già.
-    const tenute = sorgenti.filter((s) => s !== 'microfono' || sorgenti.length === 1);
+    // Le tracce registrate non si sanno più: si tiene tutto quello che il disco ha, col conto del riquadro finale.
+    const p = R.daTenere(R.TUTTO, R.TUTTO, byteDi(dir));
     let tutto = true;
-    for (const s of tenute) {
-      const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(s, data));
+    for (const f of p.file || []) {
+      const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(f.sorgente, data));
       const voce = D.beginManual({ url: '', filename: path.basename(dest), scope: '' });
-      try { await require('./services/registrazioneWebm').riscrivi(path.join(dir, `${s}.webm`), dest); await voce.done(dest); n++; } catch (_) {
+      try {
+        await require('./services/registrazioneWebm').riscrivi(path.join(dir, `${f.sorgente}.webm`), dest, { video: f.video, audio: f.audio });
+        await voce.done(dest);
+        n++;
+      } catch (_) {
         tutto = false;
         try { voce.cancel(); } catch (_e) {}
         try { fs.rmSync(dest, { force: true }); } catch (_e) {}

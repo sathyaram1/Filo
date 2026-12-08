@@ -16,6 +16,8 @@ for (const f of ['constants.js', 'tasti.js', 'preferences.js', 'cambi.js', 'voce
 const T = globalThis.SN_TASTI;
 const P = globalThis.SN_PREF;
 const { comandoDaTasto, configura } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+// Come Electron passa alla voce della barra un tasto premuto; un clic col mouse ha triggeredByAccelerator falso.
+const DAL_TASTO = { triggeredByAccelerator: true };
 
 const tasto = (key, mods = {}, altro = {}) => ({
   type: 'keyDown', key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : '',
@@ -372,8 +374,7 @@ test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Prefere
   const mandati = [];
   const wc = { sendInputEvent: (e) => mandati.push(e) };
   const voci = piatte(template('darwin', { registrando: true, aFuoco: () => wc }));
-  const ruoliColTasto = ['quit', 'hide', 'hideOthers', 'cut', 'copy', 'paste', 'pasteAndMatchStyle', 'selectAll', 'minimize'];
-  assert.deepEqual(voci.filter((v) => ruoliColTasto.includes(v.role)).map((v) => v.role), [], 'un role fa la sua cosa senza passare da Filo');
+  // Quali role hanno un tasto lo sa Electron: lo chiede alla barra vera tests/scorciatoie-personalizzate.spec.mjs.
   // Fuori dall'ascolto la barra resta quella coi role del sistema.
   assert.ok(piatte(template('darwin')).some((v) => v.role === 'quit'));
   assert.ok(!piatte(template('darwin', { registrando: true })).some((v) => v.role === 'quit'));
@@ -396,7 +397,7 @@ test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Prefere
       const voce = voci.find((v) => v.accelerator === `Cmd+${lettera}`);
       assert.ok(voce && typeof voce.click === 'function', `Cmd+${lettera} non è nella barra rifatta`);
       mandati.length = 0;
-      voce.click();
+      voce.click(voce, null, DAL_TASTO);
       assert.deepEqual(mandati.map((e) => [e.type, e.keyCode, e.modifiers.join('+')]), [['keyDown', lettera, 'meta'], ['keyUp', lettera, 'meta']]);
       // Le Preferenze lo ricevono come Cmd+lettera e lo rifiutano col motivo.
       const premuto = T.scorciatoiaDaEvento({ key: lettera.toLowerCase(), code: `Key${lettera}`, metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }, 'darwin');
@@ -414,14 +415,58 @@ test('su Mac la barra dei menu, che vede i tasti per prima, li rigira alle Prefe
   const wc = { sendInputEvent: (e) => mandati.push(e) };
   let fatto = 0;
   const voce = oRegistra('CommandOrControl+Shift+T', () => { fatto += 1; }, true, () => wc);
-  voce();
+  voce(null, null, DAL_TASTO);
   assert.equal(fatto, 1, 'senza registrazione la voce fa la sua cosa');
   registraTasti(wc, true);
-  voce();
+  voce(null, null, DAL_TASTO);
   assert.equal(fatto, 1, 'mentre si registra la voce non apre la scheda');
   assert.deepEqual(mandati.map((e) => [e.type, e.keyCode, e.modifiers.join('+')]),
     [['keyDown', 'T', 'meta+shift'], ['keyUp', 'T', 'meta+shift']]);
+  mandati.length = 0;
+  voce(null, null, { triggeredByAccelerator: false });
+  assert.equal(fatto, 2, 'un clic col mouse sulla voce apre la scheda anche mentre si registra');
+  assert.deepEqual(mandati, []);
   registraTasti(wc, false);
-  voce();
-  assert.equal(fatto, 2);
+  voce(null, null, DAL_TASTO);
+  assert.equal(fatto, 3);
+});
+
+test('#1265.1: su Mac, mentre una riga aspetta i tasti, un clic col mouse su una voce della barra fa la cosa della voce', () => {
+  const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const { registraTasti } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+  // Electron finto: le voci di sistema rifatte senza role chiedono a lui di fare la loro cosa.
+  const fatti = [];
+  const percorsoElectron = require.resolve('electron', { paths: [join(ROOT, 'src', 'main')] });
+  const vero = require.cache[percorsoElectron];
+  require.cache[percorsoElectron] = { id: percorsoElectron, filename: percorsoElectron, loaded: true, exports: {
+    app: { quit: () => fatti.push('quit') },
+    Menu: { sendActionToFirstResponder: (a) => fatti.push(a) },
+  } };
+  const mandati = [];
+  const wc = { sendInputEvent: (e) => mandati.push(e) };
+  const voci = template('darwin', { registrando: true, aFuoco: () => wc }).flatMap((m) => m.submenu || []);
+  registraTasti(wc, true);
+  try {
+    for (const [nome, cosa] of [['Esci da Filo', 'quit'], ['Copia', 'copy:'], ['Incolla', 'paste:'], ['Seleziona tutto', 'selectAll:'], ['Nascondi Filo', 'hide:'], ['Riduci a icona', 'performMiniaturize:']]) {
+      const voce = voci.find((v) => v.label === nome);
+      fatti.length = 0;
+      mandati.length = 0;
+      voce.click(voce, null, { triggeredByAccelerator: false });
+      assert.deepEqual(fatti, [cosa], `${nome} col mouse non ha fatto la sua cosa`);
+      assert.deepEqual(mandati, [], `${nome} col mouse è arrivato alle Preferenze come un tasto`);
+      // Dal tasto invece va alle Preferenze, che lo rifiutano col motivo.
+      voce.click(voce, null, DAL_TASTO);
+      assert.deepEqual(fatti, [cosa], `${nome} dal tasto ha fatto la sua cosa invece di andare alle Preferenze`);
+      assert.equal(mandati.length, 2, nome);
+    }
+    // Le voci di Filo col tasto: dal mouse nessuna arriva alle Preferenze.
+    for (const voce of voci.filter((v) => v.accelerator && typeof v.click === 'function')) {
+      mandati.length = 0;
+      try { Promise.resolve(voce.click(voce, null, { triggeredByAccelerator: false })).catch(() => {}); } catch (_) { /* senza Electron vero la voce può lanciare */ }
+      assert.deepEqual(mandati, [], `${voce.label} col mouse è arrivato alle Preferenze come un tasto`);
+    }
+  } finally {
+    registraTasti(wc, false);
+    if (vero) require.cache[percorsoElectron] = vero; else delete require.cache[percorsoElectron];
+  }
 });

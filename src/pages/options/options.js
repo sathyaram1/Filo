@@ -216,10 +216,13 @@
     const label = document.createElement('label');
     label.textContent = ModelChain.etichetta(action);
     const adatto = ModelChain.makeValidator(action, regPredefinito);
-    const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain.getValue()); }, {
-      validate: (ref) => { const v = adatto(ref); return v.ok ? partiCoiCrediti(ref) : v; },
+    const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain); }, {
+      // Le regole della chat prima dell'OK (#1698.1): un nome che il registro non ha, e un modello che non partirebbe.
+      validate: (ref) => { const v = adatto(ref); return v.ok ? nomeNoto(ref) : v; },
+      // Chi serve il modello non si è saputo adesso (`incerto`): resta l'avviso sotto la fila, la scelta passa.
+      verifica: (ref) => partirebbe(action, ref).then((v) => (v.incerto ? { ok: true } : v)),
       isKnown: ModelChain.makeKnownCheck(regPredefinito),
-      avvisoDi: (ref) => ModelChain.avvisoHostAudio(action, ref, regPredefinito()[ref]),
+      avvisoDi: (ref) => partirebbe(action, ref).then((v) => (v.ok ? '' : v.frase)),
       costoDi: (ref) => costoPredefinito(action, ref),
       readOptions: opzioniPredefinite,
     });
@@ -238,15 +241,14 @@
     return chain;
   }
 
-  // Coi predefiniti e senza una chiave propria paga Filo: un id scritto a mano che i crediti non pagano non partirebbe
-  // (#1698). I soprannomi del registro li sceglie l'owner; il giudizio col catalogo lo ripete il main a parole.
-  function partiCoiCrediti(ref) {
-    const C = window.SN_CONST;
-    const id = String(ref || '').trim();
-    if (!id || regPredefinito()[id] || !C.isRawModelId(id) || $('apiKey').value.trim()) return { ok: true };
-    if (C.creditsAllowModel(id.replace(/^openrouter\//, ''))) return { ok: true };
-    return { ok: false, reason: I18n.t('options_scelta_crediti') };
+  // Con i predefiniti non ancora arrivati non si accusa nessun nome di non esistere.
+  function nomeNoto(ref) {
+    const reg = regPredefinito();
+    const frase = Object.keys(reg).length ? window.SN_CONST.rifiutoNomiIgnoti(ref, reg, 'fra i modelli predefiniti') : '';
+    return frase ? { ok: false, frase } : { ok: true };
   }
+
+  const partirebbe = (action, ref) => ModelChain.verdettoAvvio(action, ref, regPredefinito(), { chiavePropria: Boolean($('apiKey').value.trim()) });
 
   function riempiAggiungi() {
     const sel = $('aggiungiScelta');
@@ -280,10 +282,11 @@
     renderOpenWeightsImpact();
   }
 
-  // Uguale al predefinito non è una scelta: si salva vuota, e la funzione resta a seguire l'owner.
-  async function salvaScelta(action, valore) {
-    const v = pulisci(valore);
-    const scelta = v && v !== pulisci(catenaPredefinita(action)) ? v : '';
+  // Si salva quello che salverebbe la chat (SN_CONST.sceltaDaSalvare), e la fila mostra quello che si è salvato.
+  async function salvaScelta(action, chain) {
+    const fila = pulisci(chain.getValue());
+    const scelta = window.SN_CONST.sceltaDaSalvare(fila, catenaPredefinita(action));
+    if (scelta && scelta !== fila) chain.imposta(scelta);
     if (scelta) inAttesa.delete(action);
     if (scelta === pulisci(ultimeScelte[action])) return;
     await scriviScelta(action, scelta);
@@ -367,10 +370,15 @@
     if (eraAcceso === true && !on) ensureProviderModels('openrouter');
   }
 
-  // Con «solo pesi aperti» l'interruttore della chiave propria non toglie niente (#962.2): la pagina lo dice, non lo nasconde.
+  // Quando l'interruttore della chiave propria non toglie niente la pagina lo dice, non lo nasconde (#962.2); se toglie
+  // qualcuno lo decide SN_CONST.ownKeyFreedProviders sulla lista dell'owner, non questa pagina (#1800.1).
   function descriviChiavePropria() {
     const on = $('openWeightsOnly').checked;
-    $('ownKeyAllProviders-desc').textContent = I18n.t(on ? 'options_own_key_all_providers_desc_open_weights' : 'options_own_key_all_providers_desc');
+    const pol = defaultModelsPublic || {};
+    const toglie = window.SN_CONST.ownKeyFreedProviders(on, pol.excludedProviders, pol.excludedProviderReasons).length > 0;
+    const chiave = toglie ? 'options_own_key_all_providers_desc'
+      : on ? 'options_own_key_all_providers_desc_open_weights' : 'options_own_key_all_providers_desc_nothing';
+    $('ownKeyAllProviders-desc').textContent = I18n.t(chiave);
   }
 
   function renderOpenWeightsImpact() {
@@ -434,7 +442,10 @@
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
       if (r && r.ok && r.modelRegistry) {
         registry = r.modelRegistry;
-        defaultModelsPublic = { models: r.models || {}, modelRegistry: registry };
+        defaultModelsPublic = {
+          models: r.models || {}, modelRegistry: registry,
+          excludedProviders: r.excludedProviders, excludedProviderReasons: r.excludedProviderReasons,
+        };
         sceltaGeneraleHost = r.providerSort || '';
       }
     } catch (_) {}

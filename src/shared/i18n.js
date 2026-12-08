@@ -146,7 +146,8 @@
     audio_host_fn_stt: 'la dettatura',
     audio_host_fn_altra: 'questa funzione',
     audio_host_warn_crediti: 'Con «%s» %s non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.',
-    audio_host_warn_excluded: 'Con «%s» %s non parte: lo serve solo %s, che Filo esclude.',
+    audio_host_warn_pesi: 'Con «%s» %s non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni l\'interruttore nella pagina Modelli.',
+    audio_host_warn_excluded:'Con «%s» %s non parte: lo serve solo %s, che Filo esclude.',
     audio_host_warn_excluded_many: 'Con «%s» %s non parte: lo servono solo %s, che Filo esclude.',
     audio_host_warn_mixed: 'Con «%s» %s non parte: lo serve anche %s, che Filo esclude.',
     audio_host_warn_mixed_many: 'Con «%s» %s non parte: lo servono anche %s, che Filo esclude.',
@@ -398,7 +399,6 @@
       'Filo funziona subito con modelli e chiavi predefiniti, senza configurare nulla. Disattiva per usare le tue chiavi e scegliere i tuoi modelli.',
     options_scelta_aggiungi: 'Cambia il modello di una funzione…',
     options_scelta_torna: 'Torna al predefinito',
-    options_scelta_crediti: 'coi crediti di Filo non parte: per usarlo metti una tua chiave OpenRouter qui sotto, o scegli un altro modello',
     options_scelta_torna_title: 'La funzione torna a usare il modello predefinito, e segue di nuovo gli aggiornamenti di Filo',
     options_open_weights_only: 'Solo modelli a pesi aperti',
     options_open_weights_only_desc:
@@ -408,6 +408,8 @@
       'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa ai suoi crediti, torna a valere tutta l\'esclusione.',
     options_own_key_all_providers_desc_open_weights:
       'Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente. Chi produce i modelli resta escluso anche con la tua chiave, come i fornitori che Filo ha visto servire male.',
+    options_own_key_all_providers_desc_nothing:
+      'Oggi questo interruttore non cambia niente: Filo non esclude nessun fornitore perché produce modelli, e quelli che ha visto servire male restano esclusi anche con la tua chiave.',
     options_open_weights_switched: 'Cambiano modello %s funzioni, che passano a: %s',
     options_open_weights_unavailable: 'Si fermano (nessun equivalente a pesi aperti): %s',
     options_open_weights_test_blocked:
@@ -783,7 +785,7 @@
     options_cookies_mode_default: 'Automatico (consigliato)',
     options_cookies_mode_default_desc:
       'Filo blocca a monte i tracker noti (Google Analytics, reti pubblicitarie, pixel dei social): lo script non ' +
-      'si carica nemmeno. Rifiuta da solo i banner dei cookie, nasconde quelli che non hanno un «rifiuta», dice ai siti che non vuoi essere profilato ' +
+      'si carica nemmeno. Rifiuta da solo i banner dei cookie, nasconde quelli che non hanno un «rifiuta», chiede ai siti di non profilarti ' +
       'e carica i video YouTube senza cookie. I cookie dei contenuti incorporati di siti dove non hai fatto l\'accesso durano ' +
       'solo la visita. I cookie utili a te (accessi, preferenze, le tue scelte sui siti) ' +
       'restano: non perdi quello che hai impostato.',

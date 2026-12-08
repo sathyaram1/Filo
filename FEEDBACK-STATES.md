@@ -47,6 +47,8 @@ DB3 esistente), poi "Risolti".
 **Campi ortogonali (NON stati):** `starred` (bool), `priority` (0–3), `statusReason`
 (string breve opzionale per il sottotesto in dashboard, MAI per la logica: `clarify`,
 `loop`, `decisione`, `secaudit`, `l5`, `arenato`, `attesa_chiusa`, `guasto`, `locale`, `in_correzione` (§4c),
+`branch` (il ramo di lavoro è sparito da GitHub dopo delle spinte: la fermata lo slega, e «riprendi» rifà da capo;
+un ramo mai spinto non si ferma, si slega e riparte come primo lavoro, #2960),
 `fidato` (§5, §4b), `worker` (attacco o spam giudicato da chi lavorava, §3),
 `attesa_origine`, `origine_bloccata`, `origine_chiusa`, `origine_mancante` (§4c),
 `legacy-ignored` (§8);
@@ -187,7 +189,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   risolve, chi corregge e chi verifica, mai il controllo di sicurezza; da lì decide l'owner
   come per i giudici (conferma, falso positivo → `todo`, archivia).
 - ogni fermata per l'owner (`clarify`, `decisione`, `loop`, `arenato`, `attesa_chiusa`, e
-  `locale` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
+  `locale` e `branch` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
   stato, e il feedback prende `domandaId` (§5, #1358). `design` + `locale` senza domanda
   non torna più al PC: un feedback fidato prende il segno dei lavori server (`localOnly`)
   e torna `todo` col segnalibro sul ramo; uno non fidato resta `design` col motivo
@@ -556,6 +558,11 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
 - In coda: `todo | working | revision_capability | revision_security | done(non rilasciato)`
 - Il segno `localOnly` (#908) non sposta di scheda (#1575): la pratica sta nella scheda del suo stato con l'etichetta «server».
 - Aspettano (#903): `waitsFor: [{ id, num }]` (in chiaro, da 1 a 20, scrive l'admin da Gestione, `npm run feedback -- <n> --aspetta-anche 676,663.2` (aggiunge), `--aspetta 676,663.2` (l'elenco intero) / `--aspetta-niente` e `feedback:apri --aspetta`; inesistenti, sé stesso e giri si rifiutano; un'attesa già scritta non si rifiuta perché il suo aspettato è sparito; `--aspetta` che toglierebbe un'attesa non fusa si rifiuta senza scrivere, a meno di `--sostituisci` (#1756), e la risposta dice quelle che sostituisce; ogni scrittura (riga di comando, pacchetti, Gestione) ricalcola dall'elenco letto e scrive solo se nel frattempo il documento non è cambiato, altrimenti rilegge (#1756.1, `SN_FB_ATTESE.scriviSullaLettura`); `feedback:leggi` le stampa, una per riga col loro stato): finché un aspettato non è fuso (`done`, o `archived` con `resolvedInVersion`) né biglietti né accensioni per un `todo` o un ramo in revisione, poi entra in coda da solo; se uno si chiude senza fusione o sparisce, il pacemaker lo porta in `design` (`statusReason: attesa_chiusa`) con la domanda e toglie quell'attesa.
+  - **L'indice delle attese** (#2853): accanto a `waitsFor` il server tiene `idAttesi`, i soli id in chiaro. Chi cerca
+    chi aspetta un feedback (la fusione che scioglie le attese, il pacchetto che le prende) interroga quello, non la
+    raccolta intera. Lo scrive il server insieme alle attese; dopo una scrittura della Gestione o degli script lo
+    riallinea il trigger delle scritture; i documenti di prima li indicizza una migrazione del pacemaker, e fino a lì
+    chi cerca legge tutto come prima.
   - **La priorità risale le attese** (#1630, decisione dell'owner del 23/10): se B aspetta A, `priority` di A
     vale almeno quella di B, lungo tutta la catena (C aspetta B che aspetta A → A ≥ B ≥ C), e **solo verso
     l'alto**: un'attesa tolta o B riabbassato non riabbassano niente. Scatta quando la priorità di un feedback

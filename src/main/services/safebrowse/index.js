@@ -125,15 +125,19 @@ function cambiaFermo(nuovo) {
   giudizioFermo = nuovo;
   try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
 }
-// Il limite può essere già finito prima che un sito dubbio chieda il giudizio (dopo un riavvio, o speso in chat): la
-// spesa e il limite li conosce il conto dei costi, con la stessa regola del cancello dei modelli.
+// Il fermo è solo il ricordo della decisione del cancello dei modelli, che guarda anche chi paga (la chiave propria o i
+// crediti di Filo): si rifà con la sua stessa regola, nei due versi, a ogni configurazione e a ogni giudizio saltato.
+// Vale l'ultimo partito: uno più vecchio ha letto impostazioni che una configurazione dopo ha già cambiato.
+let ultimoControllo = 0;
 async function controllaFermo() {
   const C = globalThis.SN_COSTS;
-  if (!giudizioFermo && providers.llm && C && typeof C.isOverLimit === 'function') {
+  const mio = ++ultimoControllo;
+  if (providers.llm && C && typeof C.isOverLimit === 'function') {
     try {
       const S = globalThis.SN_STORAGE;
       const limite = S ? (await S.getSettings()).monthlyLimitEur : limiteMese;
-      if (limite && !giudizioFermo && await C.isOverLimit(limite)) cambiaFermo({ mese: meseDeiCosti(), limite });
+      const sopra = !!limite && await C.isOverLimit(limite);
+      if (mio === ultimoControllo) cambiaFermo(sopra ? { mese: meseDeiCosti(), limite } : null);
     } catch (_) {}
   }
   return statoGiudizio();
@@ -478,6 +482,7 @@ function analyze(url, ctx = {}, onUpdate) {
     const esitoDi = (r) => (r ? 'ok' : 'fallito');
     const parte = (controllo, run) => () => { partiti++; return cronometra(controllo, key, ctx, run, esitoDi); };
     if (llmVisto(key, ctx) === undefined && !providers.llm) contaSpento('llm', key, ctx);
+    if (providers.llm && llmVisto(key, ctx) === undefined && fermoOra()) controllaFermo().catch(() => {});
     if (providers.llm && llmVisto(key, ctx) === undefined && !fermoOra()) {
       const llm = providers.llm;
       const meta = buildLlmMeta(norm, ctx, verdict);

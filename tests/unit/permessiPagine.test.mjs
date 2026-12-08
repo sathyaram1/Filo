@@ -519,18 +519,40 @@ test('il clic che Filo dà da sé a una pagina non è un gesto, nemmeno riferito
     const wc = wcFinto('https://blog.example/');
     wc.mainFrame = { parent: null };
     Permessi.seguiGesti(wc);
-    Permessi.clicDiFilo(wc);
-    wc.emetti('input-event', {}, { type: 'mouseDown' });
-    Permessi.gestoDellaPagina(wc, wc.mainFrame);
-    wc.emetti('input-event', {}, { type: 'mouseUp' });
+    // La vista lo vede ingrandito (zoom 1,25), la pagina e il riquadro nella loro misura.
+    Permessi.clicDiFilo(wc, [{ x: 500, y: 250 }, { x: 400, y: 200 }, { x: 40, y: 30 }]);
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 500, y: 250 });
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 400.4, y: 199.6 });
+    wc.emetti('input-event', {}, { type: 'mouseUp', x: 500, y: 250 });
+    assert.equal(Permessi.gestoRecente(wc), false, 'il main non lo conta come input dell\'utente');
     ora += 300;
-    Permessi.gestoDellaPagina(wc, { parent: wc.mainFrame });
+    Permessi.gestoDellaPagina(wc, { parent: wc.mainFrame }, null, { x: 40, y: 30 });
     assert.equal(Permessi.gestoPerUnaFinestra(wc), false, 'nessuna finestra dal clic di Filo');
     Permessi.gestoDellaPagina(wc, wc.mainFrame, { key: 'x' });
     assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'il tasto premuto intanto dall\'utente');
     ora += 2000;
-    Permessi.gestoDellaPagina(wc, wc.mainFrame);
-    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'passato il clic di Filo, il clic dell\'utente torna a valere');
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 400, y: 200 });
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'passato il clic di Filo, il clic dell\'utente nello stesso punto torna a valere');
+  } finally { orologio.mock.restore(); }
+});
+
+test('#1727.1 — mezzo secondo dopo il clic di Filo, il clic dell\'utente altrove è un gesto, in ogni ascolto', async () => {
+  let ora = 3_500_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const wc = wcFinto('https://blog.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    ora += 500;
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 700, y: 90 });
+    assert.equal(Permessi.gestoRecente(wc), true, 'il main vede il clic dell\'utente sulla pagina');
+    assert.equal(Permessi.attivazioneDiFilo(wc), false, 'schermo intero e appunti tornano al sito');
+    assert.equal(Permessi.inputDellUtente(wc, { type: 'mouseDown', x: 700, y: 90 }), true);
+    assert.equal(Permessi.inputDellUtente(wc, { type: 'mouseDown', x: 41, y: 32 }), false, 'nel punto di Filo è il suo');
+    assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 700, y: 90 }), true, 'il preload lo riferisce come gesto');
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true);
+    assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, null), true, 'un clic senza punto non è di Filo');
   } finally { orologio.mock.restore(); }
 });
 
@@ -544,17 +566,17 @@ test('#1278 — dopo il clic di Filo lo schermo intero e gli altri poteri del ge
     Permessi.seguiGesti(wc);
     for (const p of Permessi.SOLO_COL_GESTO) assert.ok(Permessi.INNOCUI.has(p), `${p} è fra quelli che Chrome concede`);
     assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'senza il clic di Filo passa');
-    Permessi.clicDiFilo(wc);
-    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 40, y: 30 });
     ora += 2500;
     for (const p of Permessi.SOLO_COL_GESTO) {
       assert.deepEqual(chiedi(ses, wc, p, { requestingUrl: 'https://blog.example/' }), [false], `${p} dopo il «Salta»`);
       assert.equal(ses.controllo(wc, p, 'https://blog.example', { requestingUrl: 'https://blog.example/' }), false, `${p} al controllo`);
     }
     assert.deepEqual(chiedi(ses, wc, 'screen-wake-lock', { requestingUrl: 'https://blog.example/' }), [true], 'ciò che non vuole il gesto passa');
-    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 300, y: 120 });
     assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'il clic dell\'utente dopo il «Salta»');
-    Permessi.clicDiFilo(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
     ora += Permessi.GESTO_MS;
     assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'l\'attivazione del clic di Filo è scaduta');
   } finally { orologio.mock.restore(); }
@@ -621,10 +643,8 @@ test('un modificatore da solo o una scorciatoia di Filo non sono un gesto dato a
 });
 
 test('il riquadro di un altro sito scarta gli stessi tasti della pagina', () => {
-  const preload = readFileSync(new URL('../../src/preload/page-preload.js', import.meta.url), 'utf8');
-  const m = /const SENZA_GESTO = new Set\((\[[^\]]*\])\)/.exec(preload);
-  assert.ok(m, 'la lista nel preload del riquadro');
-  assert.deepEqual(JSON.parse(m[1].replace(/'/g, '"')), [...Permessi.TASTI_SENZA_GESTO]);
+  const { SENZA_GESTO } = require('../../src/preload/presenza.js');
+  assert.deepEqual([...SENZA_GESTO], [...Permessi.TASTI_SENZA_GESTO], 'la lista dei preload');
 });
 
 // #737.1 giro 3 — il gesto vale per il frame che l'ha ricevuto e i suoi antenati, non per i riquadri di altri siti.
@@ -1173,4 +1193,25 @@ test('#482.1 un collegamento a Zoom dopo un clic chiede «vuole aprire Zoom»; a
   const wc3 = wcFinto('https://finestrella.example/');
   wc3.session = senzaStriscia;
   assert.equal(Permessi.chiediApp(wc3, zoom, { gesto: true, apri }), false, 'senza la striscia resta l\'avviso');
+});
+
+// #1726.1 — Chi decide sulle notifiche guarda l'origine del riquadro, come ciò che il riquadro legge: un srcdoc della
+// pagina vale come lei, anche se il suo indirizzo non dice di chi è.
+test('#1726.1 un riquadro srcdoc della pagina vale come la pagina per le notifiche; uno d\'altra origine o con origine opaca no', () => {
+  const wc = wcFinto('https://sito.example/articolo');
+  const cima = { origin: 'https://sito.example', url: 'https://sito.example/articolo', parent: null };
+  const scritto = { origin: 'https://sito.example', url: 'about:srcdoc', parent: cima };
+  const altro = { origin: 'https://altro.example', url: 'https://altro.example/w', parent: cima };
+  wc.mainFrame = { ...cima, framesInSubtree: [cima, scritto, altro] };
+  const sotto = (url) => ({ isMainFrame: false, requestingUrl: url });
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc')), false, 'la richiesta dal srcdoc è della pagina');
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc'), 'https://sito.example/'), false, 'il controllo dal srcdoc pure');
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('https://altro.example/w')), true);
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('https://altro.example/w'), 'https://altro.example/'), true);
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc'), 'null'), true, 'un srcdoc in sandbox ha origine opaca');
+  // Due srcdoc che non sono d'accordo sull'origine: non si sa chi chiede, e vale il no.
+  wc.mainFrame.framesInSubtree.push({ origin: 'null', url: 'about:srcdoc', parent: cima });
+  assert.equal(Permessi.riquadroDiAltri(wc, sotto('about:srcdoc')), true);
+  assert.equal(Permessi.comeLaPagina(wc, 'https://sito.example'), true);
+  assert.equal(Permessi.comeLaPagina(wc, 'null'), false);
 });

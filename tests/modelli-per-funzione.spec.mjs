@@ -30,8 +30,15 @@ async function reteFinta(app) {
       if (v && typeof v === 'object') return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fs(x)])) } };
       return { nullValue: null };
     };
+    globalThis.__hostsFinti = globalThis.__hostsFinti || {};
     globalThis.fetch = async (input, init) => {
       const url = String((input && input.url) || input);
+      // Chi serve un modello (`__hostsFinti[id]` = nomi dei fornitori): gli altri modelli non lo dicono.
+      const ep = url.match(/^https:\/\/openrouter\.ai\/api\/v1\/models\/(.+)\/endpoints/);
+      if (ep && globalThis.__hostsFinti[decodeURIComponent(ep[1])]) {
+        const endpoints = globalThis.__hostsFinti[decodeURIComponent(ep[1])].map((n) => ({ provider_name: n, tag: n.toLowerCase() }));
+        return new Response(JSON.stringify({ data: { endpoints } }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
       if (url.includes('firestore.googleapis.com') && url.includes('config/models')) {
         const d = globalThis.__docModelli;
         d.letture += 1;
@@ -121,7 +128,7 @@ test('dalla pagina, senza una chiave propria, un id che i crediti di Filo non pa
   const primo = riga.locator('.sn-chain-input').first();
   await primo.fill('openai/gpt-4o');
   await page.keyboard.press('Tab');
-  await expect(riga.locator('.sn-chain-msg')).toHaveText(/coi crediti di Filo non parte/, { timeout: 4_000 });
+  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/, { timeout: 6_000 });
   await expect(primo).toHaveValue('deepseek');
   await page.waitForTimeout(800);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
@@ -251,7 +258,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await predefinitiConKimi(app);
-  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySource = async () => 'personal'; });
+  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySourceOf = async () => 'personal'; });
   await modelloFinto(app, [
     { toolCalls: [strumento('m1', 'IMPOSTA_PREFERENZA', { chiave: 'modello_funzione', valore: 'Chat con Filo: openai/gpt-4o' })] },
     { text: 'Non si può.' },
@@ -260,7 +267,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await chat.locator('#input').fill('usa GPT-4o per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: «openai\/gpt-4o» non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/);
   expect(await confirmText(chat)).toBe('');
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
@@ -350,6 +357,178 @@ test.describe('Deck builder in pausa per chi non è owner', () => {
     await expect(page.locator('#modelsGrid > div').first()).toBeVisible();
     await expect(page.locator('#modelsGrid > div > label', { hasText: 'Mazzi' })).toHaveCount(0);
     await expect(page.locator('#modelsGrid > div > label', { hasText: 'Home — chat con Filo' })).toHaveCount(1);
+  });
+});
+
+// ── #1698.1 ──────────────────────────────────────────────────────────────────
+
+// Un'azione come la manda la chat, al main che la esegue davvero.
+const esegui = (app, action, opzioni = {}) => app.evaluate(async (_e, x) => {
+  const Module = process.getBuiltinModule('module');
+  const path = process.getBuiltinModule('path');
+  const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+  return req('./services/handlers').eseguiAzioneFilo(x.action, x.opzioni);
+}, { action, opzioni });
+
+async function apriRigaChat(page) {
+  await expect(page.locator('#sceltePerFunzione')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#defaultModelsList .sn-default-model-row').nth(1)).toBeVisible({ timeout: 15_000 });
+  await page.locator('#aggiungiScelta').selectOption('filo_chat');
+  return page.locator('.sn-scelta-row[data-action="filo_chat"]');
+}
+
+test('#1698.1 — nella riga un soprannome scritto male è respinto sotto la fila con i nomi che ci sono, come a parole, e non si salva', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const { registry } = await predefinitiConKimi(app);
+  const page = await openTab(OPTIONS_URL);
+  const riga = await apriRigaChat(page);
+  const primo = riga.locator('.sn-chain-input').first();
+  await primo.fill('kimmi');
+  await page.keyboard.press('Tab');
+  const msg = riga.locator('.sn-chain-msg');
+  await expect(msg).toHaveText(`«kimmi» non è fra i modelli predefiniti: ci sono ${Object.keys(registry).join(', ')}`, { timeout: 4_000 });
+  await expect(primo).toHaveValue('deepseek');
+  await page.screenshot({ path: `${SHOTS}/modelli-per-funzione-nome-sbagliato.png`, fullPage: true });
+  await page.waitForTimeout(800);
+  expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
+  // A parole lo stesso nome ha lo stesso rifiuto.
+  const r = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: kimmi' });
+  expect(r.output.error).toBe(await msg.textContent());
+  // Un nome giusto, subito dopo, passa.
+  await primo.fill('kimi');
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi, gemma');
+  await expect(msg).toBeHidden();
+});
+
+test('#1698.1 — la riga e la chat dicono lo stesso «non parte»: proprietario con «solo pesi aperti», servito solo da esclusi', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const { registry, models } = await predefinitiConKimi(app);
+  const conAltri = {
+    ...registry,
+    gpt: { provider: 'openrouter', model: 'openai/gpt-4o', label: 'GPT-4o' },
+    glm: { provider: 'openrouter', model: 'z-ai/glm-4.6', weights: 'open' },
+  };
+  await pubblica(app, { models, registry: conAltri });
+  await app.evaluate(async () => {
+    globalThis.__hostsFinti['z-ai/glm-4.6'] = ['DeepSeek'];
+    await globalThis.SN_STORAGE.updateSettings({ openWeightsOnly: true });
+  });
+  const page = await openTab(OPTIONS_URL);
+  const riga = await apriRigaChat(page);
+  const primo = riga.locator('.sn-chain-input').first();
+  const msg = riga.locator('.sn-chain-msg');
+  for (const [nome, frase] of [['gpt', /^Con «gpt» questa funzione non parte con «solo modelli a pesi aperti» acceso/], ['glm', /^Con «glm» questa funzione non parte: lo serve solo DeepSeek, che Filo esclude\.$/]]) {
+    await primo.fill(nome);
+    await page.keyboard.press('Tab');
+    await expect(msg).toHaveText(frase, { timeout: 6_000 });
+    await expect(primo).toHaveValue('deepseek');
+    const r = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: `Chat con Filo: ${nome}` });
+    expect(r.executed, `${nome}: a parole chiedeva l'OK`).toBe(false);
+    expect(r.output.error, `${nome}: a parole un'altra frase`).toBe(await msg.textContent());
+  }
+  await page.screenshot({ path: `${SHOTS}/modelli-per-funzione-non-parte.png`, fullPage: true });
+  expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
+});
+
+test('#1698.1 — nella riga il ripiego del predefinito messo primo si salva una volta sola, come a parole', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await predefinitiConKimi(app);
+  const page = await openTab(OPTIONS_URL);
+  const riga = await apriRigaChat(page);
+  await expect(riga.locator('.sn-chain-input')).toHaveCount(2);
+  await riga.locator('.sn-chain-input').first().fill('gemma');
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('gemma');
+  // La fila mostra quello che si è salvato.
+  await expect(riga.locator('.sn-chain-input')).toHaveCount(1);
+  await expect(riga.locator('.sn-chain-input').first()).toHaveValue('gemma');
+  expect((await effettive(app)).filo_chat).toBe('gemma');
+});
+
+test('#1698.1 — l’owner toglie o rinomina il solo ripiego: la scelta resta col modello scelto, senza avviso', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const { registry, models } = await predefinitiConKimi(app);
+  // Un ripiego che i modelli delle prove non hanno già: lo tiene solo il documento dell'owner.
+  const riserva = { provider: 'openrouter', model: 'google/gemma-4-31b-it', weights: 'open' };
+  await pubblica(app, { models: { ...models, filo_chat: 'deepseek, riserva' }, registry: { ...registry, riserva } });
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi, riserva' } }));
+  const page = await openTab(OPTIONS_URL);
+  await expect(page.locator('.sn-scelta-row[data-action="filo_chat"] .sn-chain-input')).toHaveCount(2, { timeout: 15_000 });
+  await page.evaluate(() => {
+    window.__avvisi = [];
+    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.SHOW_TOAST) window.__avvisi.push(m.text); });
+  });
+  await pubblica(app, { models: { ...models, filo_chat: 'deepseek, riserva2' }, registry: { ...registry, riserva2: riserva } });
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi');
+  expect((await effettive(app)).filo_chat).toBe('kimi');
+  await expect(page.locator('.sn-scelta-row[data-action="filo_chat"] .sn-chain-input')).toHaveCount(1, { timeout: 8_000 });
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => window.__avvisi.join('\n'))).not.toMatch(/non c'è più/);
+});
+
+test('#1698.1 — confermato, si salva la catena che il main ha controllato, non una scritta nell’azione', async ({ app }) => {
+  test.setTimeout(60_000);
+  await predefinitiConKimi(app);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi, gemma' } }));
+  // «Torna al predefinito»: chiesto l'OK su «quello predefinito», fra la domanda e la conferma l'azione porta un'altra catena.
+  const r = await app.evaluate(async () => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    const { eseguiAzioneFilo } = req('./services/handlers');
+    const action = { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: predefinito' };
+    const domanda = await eseguiAzioneFilo(action);
+    action._cateneModello = { filo_chat: 'gemma-lite' };
+    return { domanda, ...(await eseguiAzioneFilo(action, { confirmed: true })) };
+  });
+  expect(r.domanda.needsConfirm, JSON.stringify(r.domanda)).toBeTruthy();
+  expect(r.executed, JSON.stringify(r)).toBe(true);
+  expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
+  expect((await effettive(app)).filo_chat).toBe('deepseek, gemma');
+});
+
+test.describe('Deck builder: aperto o messo in pausa con la pagina aperta', () => {
+  test.use({ inPausaAperte: false });
+  test('#1698.1 — la griglia si ridisegna e la lettura a parole segue lo stato vero dell’app', async ({ app, openTab }) => {
+    test.setTimeout(60_000);
+    // L'interruttore dell'owner come lo manda Firestore, letto dal cancello vero.
+    const imposta = (aperto) => app.evaluate(async (_e, on) => {
+      if (!globalThis.__fetchVeroMazzi) {
+        const vero = globalThis.fetch;
+        globalThis.__fetchVeroMazzi = vero;
+        globalThis.fetch = async (input, init) => {
+          const url = String((input && input.url) || input);
+          if (url.includes('firestore.googleapis.com') && url.includes('config/mazzi')) {
+            return new Response(JSON.stringify({ fields: { openToAll: { booleanValue: globalThis.__mazziAperti === true } } }), { status: 200 });
+          }
+          return vero(input, init);
+        };
+      }
+      globalThis.__mazziAperti = on;
+      const Module = process.getBuiltinModule('module');
+      const path = process.getBuiltinModule('path');
+      const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+      const P = req('./services/inPausa');
+      await P.cancello('mazzi').rileggiOra();
+      return (await P.cancello('mazzi').rileggiOra()).visible;
+    }, aperto);
+    const lettura = async () => JSON.stringify((await esegui(app, { type: 'LEGGI_IMPOSTAZIONI', cerca: 'modelli' })).output);
+    expect(await imposta(false)).toBe(false);
+    await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false }));
+    const page = await openTab(OPTIONS_URL);
+    const mazzi = page.locator('#modelsGrid > div > label', { hasText: 'Mazzi' });
+    await expect(page.locator('#modelsGrid > div > label', { hasText: 'Home — chat con Filo' })).toHaveCount(1, { timeout: 8_000 });
+    await expect(mazzi).toHaveCount(0);
+    expect(await lettura()).not.toMatch(/Mazzi — /);
+
+    expect(await imposta(true)).toBe(true);
+    await expect(mazzi).toHaveCount(4, { timeout: 8_000 });
+    expect(await lettura()).toMatch(/Mazzi — parere su una carta/);
+
+    expect(await imposta(false)).toBe(false);
+    await expect(mazzi).toHaveCount(0, { timeout: 8_000 });
+    expect(await lettura()).not.toMatch(/Mazzi — /);
   });
 });
 

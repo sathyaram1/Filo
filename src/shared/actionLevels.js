@@ -315,6 +315,14 @@
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }
 
+  // `_nelPiu`: i nomi delle app che la mossa ha mandato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
+  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js).
+  function conNelPiu(fatta, a) {
+    const C = global.SN_CARTE_HOME;
+    const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
+    return frase ? `${String(fatta || '').replace(/\.+\s*$/, '')}. Per farle posto, ${frase}` : fatta;
+  }
+
   // L'operazione la riconosce src/shared/barraSiti.js; dove non è caricato (una pagina) resta la parola detta.
   function barraSiti() {
     if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
@@ -1490,7 +1498,7 @@
       costo: 1,
       campo: null,
       describe: (a) => descriviCarta(a, false),
-      describeDone: (a) => descriviCarta(a, true),
+      describeDone: (a) => conNelPiu(descriviCarta(a, true), a),
     },
     // #1803, #2711 — i collegamenti fra le app della home. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
     // chat parte poi a un clic: costo 3, così lo conferma chi l'ha chiesto e mai solo un testo letto in una pagina.
@@ -1501,7 +1509,7 @@
       },
       campo: (a) => (programmaDellaBarra(a) ? 'file' : null),
       describe: (a) => descriviBarraSiti(a, false),
-      describeDone: (a) => descriviBarraSiti(a, true),
+      describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
     },
     // ── estetica del CONTENUTO della pagina via chat (#185) ───────────────────
     // Filo cambia l'aspetto del testo della pagina che l'utente sta guardando
