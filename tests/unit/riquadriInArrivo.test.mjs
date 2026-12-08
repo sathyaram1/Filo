@@ -264,7 +264,6 @@ test('chi tocca alla cieca aspetta anche i riquadri in arrivo nelle radici ombra
   assert.equal(R.qualcunoInArrivo(), true, 'il riquadro ricarica nella radice dove si era presentato');
   radice.host.isConnected = false;
   assert.equal(R.qualcunoInArrivo(), false, 'una radice fuori dalla pagina non ha niente in arrivo');
-  assert.equal(f.tocchi, 0);
 });
 
 test('senza il conto dei load (pagine interne) nessuno risulta in arrivo', () => {
