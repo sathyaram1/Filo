@@ -313,7 +313,7 @@ test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo s
   assert.match(C.applica(via.layout, { tipo: 'sposta', carta: 'impostazioni', verso: 'su' }).errore, /rimess/);
   for (const nome of ['+', 'piu', 'altro']) assert.ok(C.applica(C.predefinita(), { tipo: 'togli', carta: nome }).errore, nome);
   // Le carte restano dove sono: un tasto non le scavalca e una carta rimessa lascia la griglia com'era.
-  assert.equal(ordine(via.layout), 'editor,mazzi,suggerimenti,rapide');
+  assert.equal(ordine(via.layout), 'editor,mazzi,suggerimenti,rapide,chatPura');
   assert.deepEqual(C.applica(C.predefinita(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.griglia, C.predefinita().griglia);
   // «Come all'inizio» rimette anche la griglia.
   assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, C.predefinita());
