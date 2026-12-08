@@ -315,9 +315,9 @@ decisioni dell'owner non è pronto: apri la domanda, e resta fuori dall'ordine f
 3. **Quello che toglie lavoro.** Una scheda con `risolto_su_main` si accende lo stesso: la sessione lo ricontrolla e lo
    chiude con la prova. Un doppione di un lavoro non iniziato si unisce con lui in un pacchetto; un pacchetto già aperto
    non si allarga, ma uno nuovo può assorbire il vecchio (se non è iniziato) e il doppione.
-4. **La classe è il primo criterio, non un filtro.** Scegli prima per classe, poi guarda i rami vivi: un lavoro che
+4. **I rami vivi.** Scegli col criterio, poi guarda i rami vivi: un lavoro che
    tocca i file probabili di un ramo vivo (`incroci <N>`) aspetta, in attesa di quel ramo o dopo nell'ordine, e intanto
-   entra uno di classe più bassa in un'area libera. `rami` e `incroci` leggono anche i rami di filo-security dal suo
+   entra il prossimo del criterio in un'area libera. `rami` e `incroci` leggono anche i rami di filo-security dal suo
    clone, che preparano alla prima lettura se manca e aggiornano da sé, in sola lettura; se non si prepara o non si
    aggiorna lo dicono col passo che manca, e il titolo dei rami dice «dell'app»: allora i lavori del server li decidi
    alla cieca. Quando incroci risponde «Non so», la scheda non
