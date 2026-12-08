@@ -151,13 +151,13 @@ test('trascinare i Mazzi sopra l’Editor li scambia', () => {
 
 test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
   const p = C.predefinita();
-  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'suggerimenti', verso: 'su' }).layout), 'editor,suggerimenti,mazzi,rapide');
-  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'giu' }).layout), 'mazzi,editor,suggerimenti,rapide');
-  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'cima' }).layout), 'rapide,editor,mazzi,suggerimenti');
-  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'fondo' }).layout), 'mazzi,suggerimenti,rapide,editor');
+  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'suggerimenti', verso: 'su' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura');
+  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'giu' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura');
+  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'cima' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura');
+  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'fondo' }).layout), 'mazzi,suggerimenti,rapide,chatPura,editor');
   const fermo = C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'su' });
   assert.equal(fermo.cambiato, false);
-  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'giu' }).cambiato, false);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'chatPura', verso: 'giu' }).cambiato, false);
 });
 
 test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
