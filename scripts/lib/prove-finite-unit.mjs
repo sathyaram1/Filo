@@ -78,4 +78,9 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     const fine = () => { passo(); inCorso = Math.max(0, inCorso - 1); guarda(); };
     if (typeof t?.after === 'function') t.after(fine); else fine();
   });
+  // Node corre le chiusure in cima al file quando la sua coda si vuota; quella aggiunta qui va dopo quelle del file.
+  after((t) => {
+    const vuota = () => { codaVuota = true; guarda(); };
+    if (typeof t?.after === 'function') t.after(vuota); else vuota();
+  });
 }
