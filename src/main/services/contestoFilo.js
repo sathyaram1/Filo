@@ -359,13 +359,13 @@ async function vociDiPagine(visite, acc) {
 }
 
 // Le cose successe nel filo da `da`: gli accaduti, i cambi (un cambio ritoccato conta all'ora dell'ultimo ritocco) e le
-// pagine visitate.
-async function eventiDa(da, incognito) {
+// pagine visitate (`pagine: false`, senza: SN_CONST.pagineAlModello).
+async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
   const leggi = async (fn) => { try { return (await fn()) || []; } catch (_) { return []; } };
   const [acc, cambi, visite] = await Promise.all([
     leggi(() => F().accaduti({ da }, { incognito })),
     leggi(() => F().cambi({ incognito })),
-    leggi(() => F().pagine({ da, a: null }, { incognito })),
+    conVisite ? leggi(() => F().pagine({ da, a: null }, { incognito })) : [],
   ]);
   const t0 = Date.parse(da);
   const dalCambio = (c) => ({ tipo: 'cambio', id: c.id, ts: c.agg || c.ts, cambio: c });
