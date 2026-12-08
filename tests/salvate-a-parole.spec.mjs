@@ -109,6 +109,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
     await expect.poll(() => salvate(app)).toEqual(['p1', 'p3']);
     // Il turno dopo ha ancora davanti quello che la ricerca aveva trovato: l'id viene da lì.
     const chiamate = await chiamateAlModello(app);
+    console.log('DEBUGCHIAMATE', JSON.stringify(chiamate.map((c) => c.map((m) => [m.role, String(typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).slice(0, 160), m.tool_calls ? JSON.stringify(m.tool_calls).slice(0, 120) : '']))));
     expect(JSON.stringify(chiamate[2])).toContain('[p2] Campeggio sul lago di Bolsena');
     expect(esitoDelloStrumento(chiamate[3])).toContain('tolta da «Aperti per dopo»');
     // Il titolo l'ha scritto il sito: sta nel suo riquadro, non fra le parole di Filo (#2648).
