@@ -72,8 +72,7 @@ test('il segno del via arrivato da un altro frame dopo il passaggio vale al rila
 
   // 'subito': nessuno ha accettato il passaggio, lo aveva preso Filo.
   const b = scheda();
-  const sopra = evento('dragover');
-  lancia(b.win, sopra);
+  lancia(b.win, evento('dragover'));
   b.dalMain(true);
   lancia(b.win, evento('drop'));
   assert.deepEqual(b.consegnati, [], 'il file della pagina è finito alla chat');
