@@ -300,7 +300,10 @@ test('lo schermo intero col sistema vero: il popup arriva senza aspettare le fin
     const richieste = await app.evaluate(() => globalThis.__vs_richieste);
     expect(richieste.length).toBeGreaterThan(1);
     expect(richieste.every((r) => r === 'screen')).toBe(true);
-    expect(await app.evaluate(() => globalThis.__vs_occhio.length)).toBe(1);
+    const esito = (await app.evaluate(() => globalThis.__vs_chat))[1];
+    expect(esito, esito).toContain('Schermo intero');
+    expect(esito, esito).not.toContain('non è più aperta');
+    expect(await app.evaluate(() => globalThis.__vs_occhio.length), esito).toBe(1);
   } finally {
     await app.evaluate(({ desktopCapturer }) => { if (globalThis.__vs_vera) desktopCapturer.getSources = globalThis.__vs_vera; });
   }
