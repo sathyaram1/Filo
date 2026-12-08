@@ -1226,6 +1226,7 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
 module.exports = {
   initAutoUpdater,
   avviaAggiornatore,
+  alRisveglio,
   installaAllAvvioSeServe,
   seguiImpostazioni,
   installaAggiornamento,
