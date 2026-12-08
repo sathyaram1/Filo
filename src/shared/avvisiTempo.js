@@ -76,7 +76,7 @@
     if (ms === 0) return 0;
     const o = opzioni !== null && typeof opzioni === 'object' ? opzioni : { sec: opzioni };
     const annulla = conAnnulla(o.azioni);
-    const chiesto = annulla ? PULSANTE_MS : eCopia(o.testo) ? CONFERMA_MS : Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
+    const chiesto = annulla ? PULSANTE_MS : !o.pulsante && eCopia(o.testo) ? CONFERMA_MS : Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
     const c = classe(chiesto, o.pulsante || annulla);
     const base = c === 'pulsante' ? Math.max(chiesto, PULSANTE_MS) : chiesto;
     const propria = c === 'breve' ? ('brevi' in o ? propri(o.brevi) : breviSec)
