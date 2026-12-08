@@ -890,11 +890,11 @@ test('il giorno del contesto è quello italiano', () => {
   assert.match(M.giornoDi(Date.parse('2026-10-31T23:30:00Z')), /^2026-11-01$/);
 });
 
-test('indicazione con la chiave: la manda al server, che la accoda come quella dell\'owner, senza riscrivere il taccuino (#2340.3)', async (t) => {
-  const s = serverFinto(t, { 'taccuino.indicazione': () => [200, { ok: true, versione: 5 }] });
+test('indicazione con la sola chiave: la manda al server, senza riscrivere il taccuino, e dice canale e fiducia (#2340.3, #3016)', async (t) => {
+  const s = serverFinto(t, { 'taccuino.indicazione': () => [200, { ok: true, id: 'I-5', canale: 'chiave', fiducia: 'non_fidato', taccuinoFidato: true }] });
   assert.equal(await M.main(['indicazione', 'meno', 'riallineamenti'], CHIAVE), 0);
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['taccuino.indicazione', { testo: 'meno riallineamenti' }]]);
-  assert.match(s.out.join('\n'), /versione 5/);
+  assert.match(s.out.join('\n'), /Indicazione I-5 nell'elenco, con una chiave, NON fidata.*Il testo del taccuino è rimasto fidato\./);
   assert.equal('conIndicazione' in M, false, 'il formato dell\'indicazione non ha una copia nello strumento');
 });
 
