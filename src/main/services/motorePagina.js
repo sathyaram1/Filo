@@ -169,7 +169,7 @@ function motoreNellaPagina(cmd) {
         return `[${r} ${tipoDi(el) === 'radio' ? 'opzione' : 'casella'} «${et}»: ${el.checked ? 'scelta' : 'non scelta'}]`;
       }
       if (campo(el)) {
-        if (R.credenziale(tr)) return `[${r} campo di accesso «${et}»: Filo non lo compila, lo scrive l'utente]`;
+        if (R.credenziale(tr)) return `[${r} campo riservato «${et}»: Filo non lo compila, lo scrive l'utente]`;
         const v = el.isContentEditable ? el.innerText : el.value;
         return `[${r} campo${et ? ` «${et}»` : ''}${v ? `: «${corto(v, 80)}»` : ': vuoto'}]`;
       }
