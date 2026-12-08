@@ -263,8 +263,9 @@
     const attaccato = ANNO_ATTACCATO.exec(intero.slice(fine, fine + 12));
     if (attaccato) vicini.unshift({ anno: dueCifre(Number(attaccato[1]), oggi.getFullYear()), dove: 'campo', riga: rigaDi(intero, inizio, fine + attaccato[0].length), dist: 0 });
     const altri = [];
+    // Lontana da oggi, le due letture si equivalgono e l'anno detto sceglie fra loro: conta anche se è una delle due (#2925.1).
     for (const d of vicini) {
-      if (proprie.includes(d.anno) || altri.some((x) => x.anno === d.anno)) continue;
+      if ((!lontana && proprie.includes(d.anno)) || altri.some((x) => x.anno === d.anno)) continue;
       if (altri.length < DATE().anniMax) altri.push(d);
     }
     return { letture, lontana, proprie, altri };
