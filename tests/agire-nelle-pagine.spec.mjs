@@ -197,6 +197,7 @@ test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, 
     for (const riga of ['Scontrino', 'Importo: 49,90', 'Valuta: EUR', 'Sito: 127.0.0.1', 'Venditore già usato: no', 'Articolo: Cuffie Aurora']) {
       expect(testo).toContain(riga);
     }
+    await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-scontrino.png' });
     await page.waitForTimeout(800);
     expect(s.ricevuti.filter((r) => r.url === '/ordine'), 'senza il sì l\'ordine non parte').toEqual([]);
     await clickConfirm(page, 'cancel');
