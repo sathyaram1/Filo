@@ -865,25 +865,55 @@ function avvisoVecchio(wc, chiede, origine) {
 
 function chiediLoSchermo({ ses, wc, origine, chiede, callback, schedaDi }) {
   const vecchia = avvisoVecchio(wc, chiede, origine);
-  if (!gestoPer(wc, chiede) || [...inAttesa.values()].some((p) => p.wc === wc && p.tipo === 'schermo')) { callback(false); return; }
+  const aperta = (wc && wc._filoSelettoreAperto) || [...inAttesa.values()].some((p) => p.wc === wc && p.tipo === 'schermo');
+  if (!gestoPer(wc, chiede) || aperta) { callback(false); return; }
+  const consegna = (video) => {
+    if (!video) { callback(false); return; }
+    const atteso = { video, preso: false };
+    ses._filoSchermoAtteso = atteso;
+    try { callback(true); } finally { ses._filoSchermoAtteso = null; }
+    if (!atteso.preso) { fermaLaStradaVecchia(wc); return; }
+    segnaUsati(wc, origine, ['schermo']);
+  };
   Promise.resolve(fontiDelloSchermo(ses)).then((fonti) => {
     if (!fonti.length || !wc || wc.isDestroyed()) { callback(false); return; }
-    const pubbliche = fonti.map(({ id, tipo, nome, anteprima, scheda }) => ({ id, tipo, nome, anteprima, ...(scheda === wc ? { questa: true } : {}) }));
+    const pubbliche = fonti.map(({ id, tipo, nome, anteprima, aiuto, scheda }) => ({ id, tipo, nome, anteprima, ...(aiuto ? { aiuto } : {}), ...(scheda === wc ? { questa: true } : {}) }));
     chiedi({
       ses, wc, origine, tipo: 'schermo', parti: ['schermo'], fonti: pubbliche, schedaDi,
       callback: (si, id) => {
         const f = si && !vecchia ? fonti.find((x) => x.id === id) : null;
-        const video = !f ? null : f.scheda ? (f.scheda.isDestroyed() ? null : f.scheda.mainFrame) : f.sorgente;
-        if (!video) { callback(false); return; }
-        const atteso = { video, preso: false };
-        ses._filoSchermoAtteso = atteso;
-        try { callback(true); } finally { ses._filoSchermoAtteso = null; }
-        if (!atteso.preso) { fermaLaStradaVecchia(wc); return; }
-        segnaUsati(wc, origine, ['schermo']);
+        if (f && f.tipo === 'selettore') {
+          dalSelettoreDelSistema(wc).then(({ sorgente, cambiata }) => {
+            if (!sorgente && !cambiata) segnaNegati(wc, origine, ['schermo']);
+            consegna(cambiata ? null : sorgente);
+          });
+          return;
+        }
+        consegna(!f ? null : f.scheda ? (f.scheda.isDestroyed() ? null : f.scheda.mainFrame) : f.sorgente);
       },
     });
   }, () => callback(false));
 }
+
+// Il selettore del sistema (Wayland) risponde dopo il clic: intanto la scheda non riapre la domanda (sarebbe un secondo
+// selettore), e una pagina nuova non riceve lo schermo scelto per quella di prima. Chiuderlo senza scegliere è un no.
+function dalSelettoreDelSistema(wc) {
+  let cambiata = false;
+  const segui = (e, _url, isInPlace, isMainFrame) => {
+    const principale = e && typeof e.isMainFrame === 'boolean' ? e.isMainFrame : isMainFrame;
+    const stessa = e && typeof e.isSameDocument === 'boolean' ? e.isSameDocument : isInPlace;
+    if (principale && !stessa) cambiata = true;
+  };
+  wc._filoSelettoreAperto = true;
+  try { wc.on('did-start-navigation', segui); } catch (_) {}
+  return Promise.resolve().then(() => Fonti().dalSelettore()).catch(() => null).then((sorgente) => {
+    wc._filoSelettoreAperto = false;
+    try { wc.removeListener('did-start-navigation', segui); } catch (_) {}
+    return { sorgente: sorgente || null, cambiata: cambiata || wc.isDestroyed() };
+  });
+}
+
+const Fonti = () => require('./fontiSchermo');
 
 function fermaLaStradaVecchia(wc) {
   try { if (wc && !wc.isDestroyed()) wc.forcefullyCrashRenderer(); } catch (_) {}
