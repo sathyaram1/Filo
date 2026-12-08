@@ -28,6 +28,18 @@ test('debug riprendi', async ({ app }) => {
     const orig = globalThis.SN_HANDLE_FILO_CHAT;
     globalThis.SN_HANDLE_FILO_CHAT = async (...a) => { const r = await orig(...a); globalThis.__ris.push(JSON.stringify(r).slice(0, 300)); return r; };
   });
+  await page.evaluate(() => {
+    window.__msg = [];
+    const o = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => {
+      const p = o(m, ...r);
+      if (m && /chat/i.test(String(m.type))) {
+        window.__msg.push(`→ ${m.type} reqId=${m.reqId}`);
+        Promise.resolve(p).then((x) => window.__msg.push(`← ${m.type} ${JSON.stringify(x).slice(0, 200)}`), (e) => window.__msg.push(`✗ ${m.type} ${e}`));
+      }
+      return p;
+    };
+  });
   await chiedi(page, 'una domanda lenta');
   await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(900);
