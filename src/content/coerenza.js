@@ -271,7 +271,7 @@
     return { letture, lontana, proprie, altri };
   }
   // Quello che il modello riceve di una lettura: il calendario lo scrive il prompt, da numero, mese e anni.
-  const perIlModello = (n, mese, { proprie, altri }) => ({ numero: n, mese, vicini: proprie, anni: altri.map((d) => ({ anno: d.anno, dove: d.dove, riga: d.riga })) });
+  const perIlModello = (n, mese, { proprie, altri }) => ({ numero: n, mese, vicini: proprie.filter((a) => !altri.some((d) => d.anno === a)), anni:altri.map((d) => ({ anno: d.anno, dove: d.dove, riga: d.riga })) });
 
   // Una data scritta con il suo giorno della settimana: torna il segno se non tornano, altrimenti null. Senza anno e con
   // un altro anno scritto intorno torna la data `daGiudicare`, senza segno, con le sue letture per il controllo ragionato.
