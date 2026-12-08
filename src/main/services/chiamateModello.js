@@ -611,7 +611,7 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
   // `cambiStimati` (i tassi di riserva letti): il riquadro risolve i marker da sé mentre il testo scorre, e la nota
   // sulla stima la deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, ...letturaDeiConti(messages) });
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, ...letturaDeiConti(messages, action, payload) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
