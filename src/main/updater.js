@@ -528,7 +528,7 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       Promise.resolve().then(() => stato.automatici && scaricaVerificata(au)).catch((e) => {
         console.error('[updater] scaricamento fallito:', e?.message || e);
         // Un rifiuto che non passa dall'evento d'errore lascerebbe «scarica» per sempre, e i giri dopo salterebbero.
-        if (stato.fase === 'scarica' && !stato.scaricamento) stato.fase = 'errore';
+        if (stato.fase === 'scarica') { stato.fase = 'errore'; stato.scaricamento = null; }
       });
     }
   });
