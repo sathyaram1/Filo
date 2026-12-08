@@ -2061,7 +2061,7 @@
       if (!region) { Popup.showToast(I18n.t('toast_region_cancelled')); return; }
       const { dataUrl, blob } = region;
       const copied = await immagineNegliAppunti(dataUrl, async () => blob);
-      if (copied) Popup.showToast(I18n.t('toast_copied_saving'), { duration: 3000 });
+      if (copied) Popup.showToast(I18n.t('toast_copied_saving'));
       const desc = await descrizioneCoperta(dataUrl, region.perModello, region.rect, region.vista).catch(() => null);
       try {
         chrome.runtime.sendMessage({
