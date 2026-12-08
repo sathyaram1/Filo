@@ -796,8 +796,11 @@ module.exports = function register(on, ctx) {
   // scrittura torna con la rilettura, così la pagina mostra quello che c'è davvero.
   const testoO = (v) => (typeof v === 'string' ? v : '');
   const isoO = (v) => (typeof v === 'string' ? v : null);
+  const OP_TACCUINO = Object.freeze({
+    leggi: 'taccuino.messoDaParte', rimetti: 'taccuino.rimetti', rimettiIndicazioni: 'indicazioni.rimetti', togli: 'indicazione.togli',
+  });
   async function taccuinoDaParte() {
-    const r = await callSecurityFunction('ownerManutentore', { op: 'taccuino.messoDaParte' });
+    const r = await callSecurityFunction('ownerManutentore', { op: OP_TACCUINO.leggi });
     const a = r && r.attuale;
     const m = r && r.messoDaParte;
     return {
