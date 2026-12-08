@@ -61,8 +61,9 @@ function scheda() {
 }
 
 test('il segno del via arrivato da un altro frame dopo il passaggio vale al rilascio: il file resta alla pagina', () => {
-  // 'dopo': la pagina non ha accettato il passaggio, Filo aspetta il drop.
+  // 'dopo': la pagina ha accettato il passaggio ma il drop non lo prende.
   const a = scheda();
+  a.win.addEventListener('dragover', (e) => e.preventDefault());
   lancia(a.win, evento('dragover'));
   a.dalMain(true);
   const drop = lancia(a.win, evento('drop'));
