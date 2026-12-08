@@ -383,7 +383,7 @@ module.exports = function register(on, ctx) {
       auth.signOut();
       // La copia dei feedback non resta sul disco di chi è uscito.
       listaInMano.dimentica();
-      avvisaLeSuperficiDiFilo({ type: MSG.AUTH_CHANGED, signedIn: false, isAdmin: false, profile: null });
+      avvisaLeSuperficiDiFilo();
       giudiciFermi?.colpo('accesso');
       return { ok: true };
     } catch (e) {
