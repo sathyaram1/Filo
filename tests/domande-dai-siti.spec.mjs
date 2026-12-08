@@ -521,6 +521,7 @@ function sullaScheda(app, cosa) {
       return null;
     }
     const nelSito = (code) => wc.executeJavaScriptInIsolatedWorld(999, [{ code }]);
+    if (c === 'stato') { const o = Date.now(); return JSON.stringify({ attesa: wc._filoInAttesaDelDisegno, doc: wc._filoDocumento, g: o - (wc._filoGestoAlle || 0), ui: o - (wc._filoGestoUiAlle || 0), vero: o - (wc._filoGestoVeroAlle || 0), dal: o - (wc._filoPaginaDal || 0), vis: await nelSito('document.visibilityState + performance.getEntriesByType("paint").length') }); }
     if (c === 'dipinta') return String(wc.getURL()).startsWith('http://sito-pubblico.test') ? nelSito("performance.getEntriesByType('paint').length") : -1;
     return nelSito("chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)");
   }, cosa);
