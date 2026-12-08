@@ -581,8 +581,9 @@ function crea({ sistema = null } = {}) {
       if (togli.length) await new Promise((r) => setTimeout(r, 120));
       let sc = null;
       const { img, pagine } = await Foto.copertureIntorno(wcs, async () => {
-        const fonti = await s.fonti({ tipi: ['window', 'screen'], lato: latoCattura() });
-        sc = fonti.find((x) => x.immagine && !(typeof x.immagine.isEmpty === 'function' && x.immagine.isEmpty()));
+        const lato = latoCattura();
+        const f = await Fonti.dalSelettore({ prendi: (tipi) => s.fonti({ tipi, lato }) });
+        sc = f && f.immagine && !(typeof f.immagine.isEmpty === 'function' && f.immagine.isEmpty()) ? f : null;
         return sc ? sc.immagine : null;
       });
       if (!sc) return { errore: 'nel selettore del sistema non è stato scelto niente' };
