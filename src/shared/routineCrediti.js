@@ -121,8 +121,12 @@
     // Senza lettura la percentuale È i dollari delle routine; con la lettura quelli restano a parte, come routine.
     const sett = !letta && usd !== null ? usd : usdDi(p);
     const routine = letta && usd !== null ? `, routine ${dollari(usd)}` : '';
-    const parti = [`${pct(s.pct)} della settimana${sett === null ? '' : ` (${dollari(sett)}${routine})`}${numero(s.limite) === null ? '' : `, limite ${pct(s.limite)}`}`];
-    if (p !== null) {
+    // Vivo oltre il 100% stimato (#2884): il server lo dà al 99%, e i dollari sono quelli contati, non 99 punti.
+    const oltre = s.oltreStima === true;
+    const quanto = oltre ? (usd === null ? '' : ` (${dollari(usd)})`) : sett === null ? '' : ` (${dollari(sett)}${routine})`;
+    const parti = [`${pct(s.pct)} della settimana${oltre ? ', oltre la stima' : ''}${quanto}${numero(s.limite) === null ? '' : `, limite ${pct(s.limite)}`}`];
+    if (s.prova === true) parti.push('un lavoro alla volta');
+    if (p !== null && !oltre) {
       const resta = Math.max(0, (numero(s.limite) === null ? 100 : numero(s.limite)) - p);
       const usdResta = usdDi(resta);
       parti.push(`resta ${pct(resta)}${usdResta === null ? '' : ` (${dollari(usdResta)})`}`);
