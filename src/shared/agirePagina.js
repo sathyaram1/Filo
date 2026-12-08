@@ -62,10 +62,12 @@
   const campoPassword = (c) => !!c && (norma(c.tipo) === 'password' || /(^| )(current-password|new-password)( |$)/.test(norma(c.auto)));
   const testuale = (c) => !!c && /^(text|email|tel|search|url|number|input|textarea|)$/.test(norma(c.tipo));
 
-  // Un campo che Filo non scrive mai: password, codici, utenti di un accesso, dati della carta.
+  // Un campo che Filo non scrive mai: password, codici, utenti di un accesso, dati della carta. Nella pagina il motore
+  // aggiunge `segreto`, il giudizio della regola comune dei campi segreti (src/shared/campiSegreti.js, tutte le lingue).
   function credenziale(t) {
     const c = t && t.campo;
     if (!c) return false;
+    if (c.segreto === true) return true;
     if (campoPassword(c) || campoCarta(c)) return true;
     if (SEGRETO_AUTO.test(norma(c.auto)) || SEGRETO_NOME.test(norma(c.nome))) return true;
     // L'utente di un accesso: un campo di testo nello stesso modulo di una password.
