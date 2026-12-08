@@ -59,14 +59,16 @@ test('cambiato il tema dalla home aperta, la carta dei suggerimenti resta quella
   await home.locator(CARTA).screenshot({ path: 'tests/.shots/2939-suggerimenti-dopo-il-tema.png' });
 });
 
+const annunciaPronto = (app, ready = true) => app.evaluate((_e, pronto) => {
+  const rq = process.mainModule.require;
+  rq(rq('node:path').join(process.cwd(), 'src/main/services/handlers.js'))
+    .broadcastToTabs({ type: globalThis.SN_MSG.MSG.FILO_READY_CHANGED, ready: pronto });
+}, ready);
+
 test('Filo che diventa pronto con la home aperta: i suggerimenti uguali restano, quelli nuovi arrivano senza «…»', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const home = await homeConSuggerimento(app, openTab);
-  const annuncia = () => app.evaluate(() => {
-    const rq = process.mainModule.require;
-    rq(rq('node:path').join(process.cwd(), 'src/main/services/handlers.js'))
-      .broadcastToTabs({ type: globalThis.SN_MSG.MSG.FILO_READY_CHANGED, ready: true });
-  });
+  const annuncia = () => annunciaPronto(app);
   await annuncia();
   await expect.poll(() => home.evaluate(() => window.__pronti)).toBe(1);
   await rispostaDellaHomeArrivata(home);
@@ -78,4 +80,29 @@ test('Filo che diventa pronto con la home aperta: i suggerimenti uguali restano,
   await expect(home.locator(`${CARTA} .dash-carta-voce`, { hasText: 'Rileggi il capitolo due' })).toBeVisible({ timeout: 10_000 });
   await expect(home.locator(`${CARTA} .dash-carta-voce`, { hasText: 'Riprendi la tesi' })).toBeVisible();
   expect(await home.evaluate(() => window.__stati)).not.toContain('…');
+});
+
+// #2939.1: l'annuncio di prontezza passa dalla stessa strada della home che torna davanti, che a una richiesta
+// fallita lascia la carta com'era invece di svuotarla.
+test('una prontezza cambiata con la richiesta dei suggerimenti in errore lascia la carta com\'era', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const home = await homeConSuggerimento(app, openTab);
+  await app.evaluate(() => {
+    const mem = globalThis.SN_FILO_MEMORY;
+    globalThis.__gcVero = mem.gcTimers;
+    globalThis.__richiesteFallite = 0;
+    mem.gcTimers = async () => { globalThis.__richiesteFallite += 1; throw new Error('guasto interno di prova'); };
+  });
+  try {
+    for (const pronto of [true, false]) {
+      const prima = await app.evaluate(() => globalThis.__richiesteFallite);
+      await annunciaPronto(app, pronto);
+      await expect.poll(() => app.evaluate(() => globalThis.__richiesteFallite)).toBeGreaterThan(prima);
+      await rispostaDellaHomeArrivata(home);
+      await cartaFerma(home);
+    }
+    expect(await home.evaluate(() => window.__pronti)).toBe(2);
+  } finally {
+    await app.evaluate(() => { globalThis.SN_FILO_MEMORY.gcTimers = globalThis.__gcVero; });
+  }
 });

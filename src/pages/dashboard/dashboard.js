@@ -972,11 +972,9 @@
   // prima vale quanto la cache che la risposta servirebbe: i suggerimenti che ha portato restano («Aggiorna» no).
   let giroDashboard = 0;
   let spinteDashboard = 0;
-  // `inVista`: la home è già a schermo con i suoi suggerimenti, che restano fino ai nuovi: passare da «…» rifà la carta
-  // due volte senza che cambi niente (#2939).
-  async function loadDashboard({ force = false, inVista = false } = {}) {
+  async function loadDashboard({ force = false } = {}) {
     const giro = ++giroDashboard;
-    if (!inVista) renderSuggestions({ pronti: false });
+    renderSuggestions({ pronti: false });
     const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD, force });
     if (giro !== giroDashboard) return;
     mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '');
@@ -988,6 +986,7 @@
   }
 
   // Come loadDashboard, ma la home è già a schermo: niente passaggio dal vuoto, cambia solo se il main ha di meglio.
+  // È l'unica strada della home in vista (tornata davanti, prontezza cambiata): una copia della regola resta indietro (#2939.1).
   async function aggiornaDashboardInSilenzio() {
     const giro = giroDashboard;
     const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD });
@@ -1006,7 +1005,7 @@
   async function risvegliaHome() {
     await Accoglienza.maybeOpenOnboardingLater();
     if (Accoglienza.isActive()) return;
-    await loadDashboard({ inVista: true });
+    await aggiornaDashboardInSilenzio();
   }
 
   // ===== Bolle conversazione =====
