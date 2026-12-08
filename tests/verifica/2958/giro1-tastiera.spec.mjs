@@ -5,7 +5,7 @@ import { confermaSopraPagina, confirmState, aspettaConfermaPronta } from '../../
 
 test.setTimeout(60_000);
 
-test('proposta «Apri da un altro paese»: Invio sul popup la accetta come il clic', async ({ app, openTab, testServer }) => {
+test('proposta «Apri da un altro paese»: Tab fino al sì e Invio la accetta come il clic', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, '<p>Contenuto non disponibile nel tuo paese</p>');
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.__geo = [];
