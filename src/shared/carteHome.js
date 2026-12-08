@@ -511,7 +511,8 @@
     }
     const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(testa);
     const verso = ordinale ? (ordinale[1] === 'prim' ? 'cima' : 'fondo') : SINONIMI_VERSO[testa] || testa;
-    const nominaCarta = resto.some((p, j) => RELAZIONI.has(p) && avverbio(resto, j) && !insieme(resto.slice(j + 1)));
+    const dallaTesta = parole.slice(i);
+    const nominaCarta = dallaTesta.some((p, j) => RELAZIONI.has(p) && avverbio(dallaTesta, j) && !insieme(dallaTesta.slice(j + 1)));
     if (nominaCarta) return precisa;
     if (verso === 'cima' || verso === 'fondo' || !resto.length || insieme(resto)) return { verso, carta: false };
     return { verso: intero, carta: false };
