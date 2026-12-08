@@ -97,4 +97,7 @@ function inviaCifrato({ docs = [], destinazioni = [], cspMeta = [] } = {}, ora =
   return d.length > 0 && d.every((h) => eHsts(h, ora));
 }
 
-module.exports = { registraRisposta, inviaCifrato, eHsts, chiedeUpgrade, leggiHsts, _svuota: () => { hsts.clear(); conUpgrade.clear(); } };
+module.exports = {
+  registraRisposta, documentoArrivato, segui, documentiDi, inviaCifrato, eHsts, chiedeUpgrade, leggiHsts,
+  _svuota: () => { hsts.clear(); conUpgrade.clear(); arrivati.clear(); },
+};
