@@ -241,7 +241,7 @@ test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorren
   // davanti, parte comunque a menu aperto.
   const allApertura = await col.evaluate((c) => {
     const t = c.scrollTop;
-    c.scrollBy({ top: -60, behavior: 'smooth' });
+    c.scrollBy({ top: t > 60 ? -60 : 60, behavior: 'smooth' });
     return t;
   });
   await page.waitForTimeout(600);
