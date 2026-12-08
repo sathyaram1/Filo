@@ -184,8 +184,11 @@ async function trascinaDallaPagina(page, sel, { x, y, files, fasi = ['dragEnter'
   await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', buttons: 1, clickCount: 1 });
   await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px + 30, y: py + 30, button: 'left', buttons: 1 });
   const data = { ...(await preso), files };
-  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
-  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  for (const [i, type] of fasi.entries()) {
+    if (i === fasi.length - 1 && primaDellUltima) await primaDellUltima();
+    await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  }
+  if (fasi.at(-1) === 'drop') await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
   await s.send('Input.setInterceptDrags', { enabled: false }).catch(() => {});
   await s.detach().catch(() => {});
   return data;
