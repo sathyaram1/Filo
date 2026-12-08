@@ -712,33 +712,30 @@ test('il messaggio della home e il creatore di lezioni sanno di cosa si è parla
   await app.evaluate(() => {
     globalThis.__home = [];
     globalThis.__lezioni = [];
+    globalThis.__homeChiesta = false;
     const prima = globalThis.SN_PROVIDERS.completeWithFallback;
     globalThis.SN_PROVIDERS.completeWithFallback = globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => {
       const tutto = (args.messages || []).map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
-      (globalThis.__tutte = globalThis.__tutte || []).push({ t: Date.now(), s: tutto.slice(0, 90).replace(/\s+/g, ' '), ciao: tutto.includes('UTENTE: ciao') });
       const base = { model: args.attempts[0].model, provider: args.attempts[0].provider, usage: {}, toolCalls: [], finishReason: 'stop' };
-      if (tutto.includes('preparare la dashboard')) { globalThis.__home.push(tutto); return { ...base, text: '{"message":"Ciao","suggestions":[]}' }; }
+      // Un messaggio che Filo scrive da sé prima che la prova lo chieda (l'avviso del portachiavi, dove manca) entrerebbe
+      // nel filo a un'ora qualunque: davanti al secondo turno ne sporca il compito, e le lezioni giustamente non partono.
+      if (tutto.includes('preparare la dashboard')) {
+        if (!globalThis.__homeChiesta) return { ...base, text: '{}' };
+        globalThis.__home.push(tutto);
+        return { ...base, text: '{"message":"Ciao","suggestions":[]}' };
+      }
       if (tutto.includes('analizzare l\'ultima interazione')) { globalThis.__lezioni.push(tutto); return { ...base, text: 'NULLA DA IMPARARE' }; }
       return prima(args);
     };
   });
-  await app.evaluate(() => {
-    const L = globalThis.SN_ACTION_LEVELS; const o = L.ingressi; globalThis.__aut = [];
-    L.ingressi = (a, c) => { if (a && a.type === 'SALVA_LEZIONE') globalThis.__aut.push({ t: Date.now(), k: 'ingressi' }); return o(a, c); };
-    const C = globalThis.SN_CONST; const oc = C.canServeAction;
-    try { C.canServeAction = (s, act) => { const r = oc(s, act); if (act === C.ACTIONS.FILO_LESSON) globalThis.__aut.push({ t: Date.now(), k: 'serve', r }); return r; }; } catch (e) { globalThis.__aut.push({ k: 'frozen' }); }
-  });
-  const r1 = await app.evaluate(async () => { const t0 = Date.now(); const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }); return { t0, t1: Date.now(), text: r && r.text, ok: r && r.ok, err: r && r.error }; });
-  const r2 = await app.evaluate(async () => { const t0 = Date.now(); const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }); return { t0, t1: Date.now(), text: r && r.text, ok: r && r.ok, err: r && r.error }; });
-  try { await expect.poll(() => app.evaluate(() => globalThis.__lezioni.length), { timeout: 20_000 }).toBeGreaterThan(1); } catch (e) {
-    console.log('DIAGFAIL', JSON.stringify({ r1, r2, aut: await app.evaluate(() => globalThis.__aut) }));
-    console.log('DIAGEV', await app.evaluate(async () => { const e = await globalThis.SN_IL_FILO.esporta(); return String(e.toString('utf8')).split('\n').map((r) => r.slice(0, 260)).join('\n'); }));
-    throw e;
-  }
-  console.log('DIAG708', JSON.stringify(await app.evaluate(() => globalThis.__aut)), JSON.stringify(await app.evaluate(() => globalThis.__lezioni.map((l) => ({ ciao: l.includes('UTENTE: ciao'), conv: l.includes('CONVERSAZIONI RECENTI'), fis: l.includes('esame di fisica') })))));
-  const lezione = await app.evaluate(() => globalThis.__lezioni[globalThis.__lezioni.length - 1]);
+  await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }));
+  await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }));
+  // La lezione del turno dell'altra scheda, qualunque delle due arrivi per ultima.
+  await expect.poll(() => app.evaluate(() => globalThis.__lezioni.filter((l) => l.includes('UTENTE: ciao')).length), { timeout: 20_000 }).toBe(1);
+  const lezione = await app.evaluate(() => globalThis.__lezioni.find((l) => l.includes('UTENTE: ciao')));
   expect(lezione).toContain('CONVERSAZIONI RECENTI');
   expect(lezione).toContain('esame di fisica');
+  await app.evaluate(() => { globalThis.__homeChiesta = true; });
   await app.evaluate(() => globalThis.__filoHandlers.handleMessage(
     { type: globalThis.SN_MSG.MSG.FILO_GENERATE_DASHBOARD, force: true },
     { url: 'filo://newtab/' },
