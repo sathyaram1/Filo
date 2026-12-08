@@ -396,6 +396,7 @@
   }
 
   window.addEventListener('pointerdown', premuto, true);
+  window.addEventListener('keydown', battuto, true);
   document.addEventListener('focusin', (e) => entra(bersaglio(e), 'focus'), true);
   document.addEventListener('focusout', (e) => {
     if (corrente && bersaglio(e) === corrente.el) chiudi();
