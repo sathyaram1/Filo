@@ -129,7 +129,11 @@
   }
 
   // «12,99 €», «€ 1.234,56», «$12.99», «1,234.56 USD» → { importo, valuta } o null.
-  const VALUTE = [[/€|\beur\b|\beuro\b/, 'EUR'], [/\$|\busd\b/, 'USD'], [/£|\bgbp\b/, 'GBP'], [/\bchf\b/, 'CHF'], [/¥|\bjpy\b/, 'JPY']];
+  // Le valute riconosciute, una volta sola: le usa chi legge l'importo qui e chi raccoglie i prezzi nella pagina (PREZZO_TESTO).
+  const SEGNI_VALUTA = [['€|\\beur\\b|\\beuro\\b', 'EUR'], ['\\$|\\busd\\b', 'USD'], ['£|\\bgbp\\b', 'GBP'], ['\\bchf\\b', 'CHF'], ['¥|\\bjpy\\b|\\byen\\b', 'JPY']];
+  const VALUTE = SEGNI_VALUTA.map(([s, v]) => [new RegExp(s), v]);
+  const UN_SEGNO = `(?:${SEGNI_VALUTA.map(([s]) => s).join('|')})`;
+  const PREZZO_TESTO = new RegExp(`${UN_SEGNO}\\s?\\d[\\d.,\\s  ]*|\\d[\\d.,\\s  ]*\\s?${UN_SEGNO}`, 'i');
   function prezzo(s) {
     const t = String(s == null ? '' : s).toLowerCase();
     const m = /(\d{1,3}(?:[.,\s  ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)/.exec(t.replace(/(\d)[\s  ](\d{3})(?!\d)/g, '$1$2'));
