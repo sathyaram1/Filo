@@ -376,13 +376,17 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  *   che la tenevano ferma, e l'avviso li nomina (#1573).
  * - Le righe `{ finite }` e `{ riprende }` vengono dal file stesso, non da node: un file in corso con le prove finite
  *   da `margine` (per il primo, anche dal suo ultimo passo) si dice in `{ finite: [...] }`, una volta sola.
+ * - Anche `{ passo }` viene dal file stesso. Un file per cui `conPassi` dice sì si chiude dopo un tetto senza un suo
+ *   passo, ovunque sia nella fila: dietro al primo node tiene i suoi passi per sé, e ogni appeso aspettava un tetto
+ *   intero dopo la chiusura di quello davanti (#3004).
  */
-export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS) {
+export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, { conPassi = null } = {}) {
   const partenza = new Map();
   const finiti = new Set();
   const chiusi = new Set();
   const proveFinite = new Map();
   const detteFinite = new Set();
+  const passi = new Map();
   let primo = null;
   let dal = null;
   let ultimaFine = null;
@@ -397,6 +401,7 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
         if (!chiusi.has(r.fine)) { ultimaFine = ora; chiusiSenzaFine = false; }
       } else if (r.finite) proveFinite.set(r.finite, ora);
       else if (r.riprende) proveFinite.delete(r.riprende);
+      else if (r.passo) passi.set(r.passo, ora);
       else dal = ora;
     }
     const inCorso = [...partenza.keys()].filter((f) => !finiti.has(f));
@@ -408,16 +413,23 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       for (const f of finite) detteFinite.add(f);
       return { finite };
     }
-    if (primo === null || ora - dal < tetto) return null;
+    if (primo === null) return null;
+    const fermiDaSe = conPassi
+      ? inCorso.filter((f) => conPassi(f) && !chiusi.has(f) && ora - Math.max(partenza.get(f), passi.get(f) ?? -Infinity) >= tetto)
+      : [];
+    const chiudi = (file) => {
+      for (const f of file) chiusi.add(f);
+      sospetti = chiusiSenzaFine ? [...sospetti, ...file] : file;
+      chiusiSenzaFine = true;
+      partitiAllaChiusura = partenza.size;
+      return { file };
+    };
+    if (ora - dal < tetto) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
     dal = ora;
     if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
     const muta = ultimaFine === null || ora - ultimaFine >= tetto;
     const file = muta ? inCorso.filter((f) => f === primo || ora - partenza.get(f) >= tetto) : [primo];
-    for (const f of file) chiusi.add(f);
-    sospetti = chiusiSenzaFine ? [...sospetti, ...file] : file;
-    chiusiSenzaFine = true;
-    partitiAllaChiusura = partenza.size;
-    return { file };
+    return chiudi([...new Set([...file, ...fermiDaSe])]);
   };
   giudica.sospetti = () => (chiusiSenzaFine ? [...sospetti] : []);
   return giudica;
@@ -584,7 +596,8 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   const chiusi = [];
   const finiti = [];
   let eFermo = guardiaFermo(tetto);
-  const fileFermo = guardiaPerFile(tetto, margine);
+  // I passi li scrive il precaricato di PROVE_FINITE, solo nei file di prova.
+  const fileFermo = guardiaPerFile(tetto, margine, { conPassi: finite ? isTestFile : null });
   const tempo = avanzamento && orologioMacchina();
   const letti = new Map();
   const righeNuove = (file) => {
