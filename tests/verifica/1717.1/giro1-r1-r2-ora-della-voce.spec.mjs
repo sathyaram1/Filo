@@ -74,5 +74,6 @@ test('r2 una scheda con più di cinquanta pagine aperte di fila: Indietro ripren
   }
   await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
   await suPagina(app, urls[N - 2]);
-  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ url: urls[N - 2], paginaDal: due, paginaIgnota: false });
+  expect(arrivata, 'la pagina di prima aveva la sua ora').toBeTruthy();
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ url: urls[N - 2], paginaDal: arrivata, paginaIgnota: false });
 });
