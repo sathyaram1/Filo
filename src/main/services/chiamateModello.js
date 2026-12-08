@@ -21,7 +21,6 @@ const { unUsoContato } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
 const { decisioneAutonomia } = require('./autonomiaFonti');
 const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./osservazioniPerModello');
-const { IMMAGINE_IN_LINEA } = require('./storiaAiuto');
 
 // ─── helpers (identici al background.js originale) ──────────────────────────
 
