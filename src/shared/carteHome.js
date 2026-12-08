@@ -478,7 +478,7 @@
     'nei', 'negli', 'nelle', 'sul', 'sullo', 'sulla', 'sull', 'sui', 'sugli', 'sulle', 'da', 'dal', 'dallo', 'dalla', 'dall',
     'dai', 'dagli', 'dalle', 'di', 'd', 'del', 'dello', 'della', 'dell', 'dei', 'degli', 'delle', 'il', 'lo', 'la', 'l', 'i',
     'gli', 'le', 'un', 'una', 'uno', 'e']);
-  const DAVANTI = new Set([...VUOTE, 'verso', 'per', 'come', 'proprio', 'tutto', 'tutta', 'più']);
+  const DAVANTI = new Set([...LEGAMI,'verso', 'per', 'come', 'proprio', 'tutto', 'tutta', 'più']);
   const DI = /^(?:di|d|del|dello|della|dell|dei|degli|delle)$/;
   // Le parole che mettono una carta accanto a un'altra: dopo di loro o viene un insieme («le altre») o un'altra carta.
   const RELAZIONI = new Set(['prima', 'dopo', 'sopra', 'sotto', 'accanto', 'davanti', 'dietro', 'vicino', 'fra', 'tra', 'oltre']);
