@@ -234,10 +234,12 @@ async function azionePausaAudio(action, { sender, schedeViste }) {
 async function azioneMostraScheda(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
-  const b = await schedaDaMostrare(tm, action, schedeViste);
+  const b = await schedaDaMostrare(tm, action, schedeViste, sender);
   if (!b) return { executed: false, kept: true, output: { error: 'manca il numero della scheda, o il verso (dopo o prima)' } };
   if (b.errore) return { executed: false, kept: true, output: { error: b.errore } };
-  tm.activate(b.tab.id);
+  // Trovata per indirizzo può stare in un'altra finestra: si porta davanti quella.
+  (b.tm || tm).activate(b.tab.id);
+  if (b.tm && b.tm !== tm && b.win && !b.win.isDestroyed()) { try { b.win.show(); b.win.focus(); } catch (_) {} }
   return { executed: true, kept: true, output: { titolo: (await nomeDellaScheda())(b.tab) } };
 }
 
