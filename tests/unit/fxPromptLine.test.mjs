@@ -131,7 +131,7 @@ test('nessun cambio esce con tre decimali che la calcolatrice leggerebbe come mi
 test('i cambi di riserva non sono numeri tondi', async () => {
   globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
   globalThis.fetch = async () => { throw new Error('rete giù'); };
-  const tassi = Fx.tassiStimatiIn(Fx.formatForPrompt(await fxNuovo().get()));
+  const tassi = Fx.tassiStimatiIn(Fx.formatForPrompt(await fxNuovo().get())).map((c) => c.tasso);
   assert.ok(tassi.length >= 20, `${tassi}`);
   for (const t of tassi) assert.ok(!Number.isInteger(t), `${t} è tondo`);
 });
