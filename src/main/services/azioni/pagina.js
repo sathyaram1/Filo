@@ -190,29 +190,9 @@ async function azioneScrivi(action, ctx) {
   return { executed: true, kept: true, output: { paginaAgita: true, scritto: true, valore: r.valore, url: s.url } };
 }
 
-async function azioneScorri(action, ctx) {
-  const s = await schedaPerAgire(action, ctx);
-  if (s.errore) return errore(s.errore);
-  const verso = String(action.verso || 'giu').toLowerCase().replace('giù', 'giu');
-  const r = await Motore.scorri(s.wc, { verso: ['giu', 'su', 'inizio', 'fine'].includes(verso) ? verso : 'giu', rif: riferimento(action) });
-  if (!r.ok) return fallito(r);
-  return { executed: true, kept: true, output: { paginaAgita: true, ...r } };
-}
-
-async function azioneAspetta(action, ctx) {
-  const s = await schedaPerAgire(action, ctx);
-  if (s.errore) return errore(s.errore);
-  const r = await Motore.aspetta(s.wc, { cerca: action.cerca ?? action.testo ?? '', ms: Number(action.secondi) > 0 ? Number(action.secondi) * 1000 : 8000 });
-  if (!r.ok) return fallito(r);
-  return { executed: true, kept: true, output: { paginaAgita: true, ...r } };
-}
-
 module.exports = {
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
-  SCORRI_PAGINA: azioneScorri,
-  ASPETTA_NELLA_PAGINA: azioneAspetta,
 };
 Object.defineProperty(module.exports, 'prepara', { value: prepara, enumerable: false });
-Object.defineProperty(module.exports, 'TIPI', { value: TIPI, enumerable: false });
