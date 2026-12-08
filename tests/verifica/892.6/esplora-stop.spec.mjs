@@ -22,7 +22,7 @@ test('esplora: Stop sul primo, il secondo in coda', async ({ app }) => {
   await lancia(page, '/sleep 5; echo primo-892', 1);
   await lancia(page, '/echo secondo-892', 2);
   await page.locator('.dash-term').nth(0).locator('.dash-term-stop').click();
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(12000);
   console.log('PRIMO:', await page.locator('.dash-term').nth(0).innerText());
   console.log('SECONDO:', await page.locator('.dash-term').nth(1).innerText());
   await page.screenshot({ path: 'tests/.shots/892-6-esplora-stop.png' }).catch(() => {});
