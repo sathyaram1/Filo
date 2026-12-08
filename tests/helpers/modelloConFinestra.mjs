@@ -5,8 +5,9 @@
 // rifiuta, con le misure (o senza, `misure: false`). `listino`: il listino di OpenRouter dice la stessa finestra.
 // `piani`: uno per richiesta accettata; `strumenti` chiama azioni prendendo l'indirizzo dagli esiti già tornati
 // (`urlDa`, o il gruppo 1 di `gruppoDa`) e il punto da cui riprendere da quello che ha davanti (il gruppo 1 di `daDa`, come
-// farebbe un modello vero), `finale` risponde dicendo quali `marchi` (MARCHIO_<nome>) ha davanti, `guasto` fallisce come
-// un fornitore giù. `posto`:
+// farebbe un modello vero), con l'`id` dato se c'è (alcuni modelli ripetono lo stesso a ogni giro), `finale` risponde
+// dicendo quali `marchi` (MARCHIO_<nome>) ha davanti, `guasto` fallisce come un fornitore giù. Le richieste accettate
+// stanno in `__accettate` come testo e in `__accettateMessaggi` come messaggi. `posto`:
 // al posto di `finestra`, i caratteri liberi oltre la prima richiesta della chat (la finestra si misura lì, e il listino
 // la dice da allora: Filo lo legge prima di mandare le letture).
 // `anthropic`: il rifiuto arriva com'è dietro OpenRouter, dentro «Provider returned error», e passa dal lettore vero
