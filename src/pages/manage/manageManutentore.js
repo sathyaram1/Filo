@@ -60,6 +60,131 @@
     msg.classList.toggle('is-error', !!errore);
   }
 
+  // ── Il taccuino che il manutentore fidato non legge (#3016) ──
+  let taccuino = null;
+  const aperte = new Set();
+  const GIORNO_MS = 24 * 60 * 60 * 1000;
+  const FMT_IL = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long' });
+  const il = (iso) => { const ms = Date.parse(iso || ''); return Number.isFinite(ms) ? FMT_IL.format(new Date(ms)) : '–'; };
+
+  /** Le righe da mostrare: ognuna una cosa da recuperare, col testo da leggere e cosa rimettere. */
+  function righeTaccuino(t) {
+    if (!t) return [];
+    const out = [];
+    if (t.attuale) out.push({ chiave: 'attuale', cosa: `Taccuino non fidato dal ${il(t.attuale.at)}: il manutentore lo riceve vuoto`, quando: t.attuale.at, corpo: t.attuale.testo, rimetti: 'attuale' });
+    // Quello messo da parte resta in vista se è da recuperare (non fidato), o per un giorno dopo una rimessa, per annullarla.
+    const m = t.messoDaParte;
+    if (m && (m.fiducia !== 'fidato' || Date.now() - Date.parse(m.il || '') < GIORNO_MS)) {
+      out.push({ chiave: 'messoDaParte', cosa: `Taccuino messo da parte il ${il(m.il)}`, quando: m.il, corpo: m.testo, rimetti: 'messoDaParte' });
+    }
+    const nf = Array.isArray(t.indicazioniNonFidate) ? t.indicazioniNonFidate : [];
+    if (nf.length) {
+      out.push({
+        chiave: 'indicazioni', cosa: nf.length === 1 ? 'Un’indicazione non fidata: il manutentore non la vede' : `${nf.length} indicazioni non fidate: il manutentore non le vede`,
+        corpo: nf.map((x) => `${x.id} (${x.giorno || '–'}): ${x.testo}`).join('\n'), rimetti: 'indicazioni', scarta: nf.map((x) => x.id),
+      });
+    }
+    return out;
+  }
+
+  function messaggioTaccuino(testo, errore = false) {
+    if (!tacMsg) return;
+    tacMsg.textContent = testo;
+    tacMsg.classList.toggle('is-error', errore);
+  }
+
+  // Il secondo clic della conferma cade sullo stesso bottone; senza, dopo 4 s torna com'era.
+  function conConferma(b, etichetta, azione) {
+    let armato = 0;
+    b.addEventListener('click', () => {
+      if (!armato) {
+        b.textContent = 'Conferma';
+        armato = setTimeout(() => { armato = 0; b.textContent = etichetta; }, 4000);
+        return;
+      }
+      clearTimeout(armato); armato = 0;
+      b.textContent = etichetta;
+      azione();
+    });
+  }
+
+  function bottone(etichetta, titolo) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sn-btn sn-btn-secondary';
+    b.textContent = etichetta;
+    b.title = titolo;
+    return b;
+  }
+
+  async function scriviTaccuino(richiesta, fatto) {
+    for (const b of tacBox.querySelectorAll('button')) b.disabled = true;
+    let r = null;
+    try { r = await send(richiesta); } catch (e) { r = { ok: false, error: (e && e.message) || 'canale giù' }; }
+    if (r && r.ok) { taccuino = r; messaggioTaccuino(fatto); } else messaggioTaccuino(`Non riuscito: ${String((r && r.error) || 'nessuna risposta')}`, true);
+    disegnaTaccuino();
+  }
+
+  function disegnaTaccuino() {
+    if (!tacBox) return;
+    tacBox.textContent = '';
+    if (!owner) return;
+    for (const riga of righeTaccuino(taccuino)) {
+      const el = document.createElement('div');
+      el.className = 'mg-taccuino-riga';
+      el.dataset.chiave = riga.chiave;
+      const cosa = document.createElement('span');
+      cosa.className = 'mg-taccuino-cosa';
+      cosa.textContent = riga.cosa;
+      if (riga.quando) cosa.title = riga.quando;
+      const corpo = document.createElement('div');
+      corpo.className = 'mg-recap-testo mg-taccuino-corpo';
+      corpo.setAttribute('role', 'document');
+      corpo.textContent = riga.corpo || '';
+      corpo.hidden = !aperte.has(riga.chiave);
+      const leggi = bottone(corpo.hidden ? 'Leggi' : 'Chiudi', 'Il testo che il manutentore non legge');
+      leggi.addEventListener('click', () => {
+        corpo.hidden = !corpo.hidden;
+        if (corpo.hidden) aperte.delete(riga.chiave); else aperte.add(riga.chiave);
+        leggi.textContent = corpo.hidden ? 'Leggi' : 'Chiudi';
+      });
+      const rimetti = bottone('Rimetti', riga.chiave === 'indicazioni' ? 'Le rimanda dal tuo canale: il manutentore le vede' : 'Lo riscrive dal tuo canale: il manutentore lo legge');
+      conConferma(rimetti, 'Rimetti', () => scriviTaccuino({ type: T_RIMETTI, quale: riga.rimetti }, riga.chiave === 'indicazioni'
+        ? 'Rimesse: il manutentore le vede dalla prossima accensione.'
+        : riga.chiave === 'messoDaParte' ? 'Rimesso. Il testo che c’era è messo da parte: «Rimetti» lo riporta.' : 'Rimesso: il manutentore lo legge dalla prossima accensione.'));
+      el.append(cosa, leggi, rimetti);
+      if (riga.scarta) {
+        const scarta = bottone('Scarta', 'Le toglie: il manutentore non le vedrà');
+        conConferma(scarta, 'Scarta', () => scriviTaccuino({ type: T_SCARTA, ids: riga.scarta }, 'Scartate.'));
+        el.append(scarta);
+      }
+      el.append(corpo);
+      el.addEventListener('contextmenu', (e) => {
+        const menu = window.SN_MANAGE_MENU;
+        if (!menu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        menu.apri(e.clientX, e.clientY, [
+          { testo: corpo.hidden ? 'Leggi' : 'Chiudi', azione: () => leggi.click() },
+          { testo: 'Copia il testo', azione: () => { navigator.clipboard?.writeText(riga.corpo || '').catch(() => {}); } },
+          { testo: 'Rileggi dal server', azione: () => { carica(); } },
+        ]);
+      });
+      tacBox.append(el);
+    }
+  }
+
+  async function caricaTaccuino(nato) {
+    let r = null;
+    try { r = await send({ type: T_GET }); } catch (e) { r = { ok: false, error: (e && e.message) || 'canale giù' }; }
+    if (nato !== tick) return;
+    if (r && r.ok) { taccuino = r; if (tacMsg && tacMsg.classList.contains('is-error')) messaggioTaccuino(''); } else {
+      taccuino = null;
+      messaggioTaccuino(`Non ho potuto leggere il taccuino messo da parte: ${String((r && r.error) || 'nessuna risposta')}`, true);
+    }
+    disegnaTaccuino();
+  }
+
   function rigaN(stato) {
     if (!nRiga) return;
     if (!owner || !stato) { nRiga.textContent = ''; return; }
