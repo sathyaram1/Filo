@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const CHIAVI = Object.freeze(['riservaA', 'tettoB', 'usdPer100', 'rinnovoA', 'rinnovoB']);
+  const CHIAVI = Object.freeze(['riservaA', 'tettoB', 'usdPer100', 'rinnovoA', 'rinnovoB', 'provaFino']);
   const RINNOVI = Object.freeze(['rinnovoA', 'rinnovoB']);
   // Gli stessi intervalli del server (crediti.validaNumeri): un rinnovo è un istante in millisecondi.
   const REGOLE = Object.freeze({
@@ -14,8 +14,11 @@
     usdPer100: Object.freeze({ min: 0.01, max: 1e6, etichetta: 'Taratura' }),
     rinnovoA: Object.freeze({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2100, 0, 1), etichetta: 'Rinnovo di A' }),
     rinnovoB: Object.freeze({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2100, 0, 1), etichetta: 'Rinnovo di B' }),
+    provaFino: Object.freeze({ min: 100, max: 1000, etichetta: 'Prova fino a' }),
   });
   const TARATURA_PREDEFINITA = 2150;
+  // La soglia della prova quando l'owner non ne ha scritta una (crediti.PROVA_FINO_PCT del server, #2884).
+  const PROVA_FINO_PREDEFINITA = 170;
 
   function numero(v) {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
