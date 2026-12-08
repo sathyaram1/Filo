@@ -254,6 +254,41 @@ test('una pagina nuova nella scheda riaperta non eredita la lettura di quella di
   }
 });
 
+// #2944 — sotto carico lo script del ritorno al punto arrivava alla pagina quando la scheda aveva già il documento dopo,
+// e lo faceva saltare a metà. Qui il ritardo è fisso: gli script restano in coda finché la pagina dopo non ha caricato.
+test('il ritorno al punto arrivato in ritardo non sposta la pagina dopo nella stessa scheda', async ({ testServer }) => {
+  test.setTimeout(90_000);
+  const [primo, nuova] = ['Primo', 'Nuova'].map((t) => testServer.html(ARTICOLO.replace('Articolo lungo', t)));
+  const userData = cartellaTemporanea('filo-lettura-in-ritardo-');
+  let app;
+  try {
+    app = await lancia(userData);
+    await primaFinestra(app);
+    await app.evaluate(({ BrowserWindow }, [u, dopo]) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const id = tm.openTab(u, { restoreScrollPct: 50 });
+      const wc = tm.tabs.find((t) => t.id === id).view.webContents;
+      const esegui = wc.executeJavaScript.bind(wc);
+      const inCoda = [];
+      globalThis.__ritorniTrattenuti = 0;
+      wc.executeJavaScript = (js, ...resto) => {
+        if (!/scrollTo\(/.test(js)) return esegui(js, ...resto);
+        globalThis.__ritorniTrattenuti += 1;
+        return new Promise((ok) => inCoda.push(() => esegui(js, ...resto).then(ok, ok)));
+      };
+      wc.once('did-finish-load', () => setImmediate(() => {
+        wc.once('did-finish-load', () => { wc.executeJavaScript = esegui; inCoda.splice(0).forEach((f) => f()); });
+        tm.navigate(id, dopo);
+      }));
+    }, [primo, nuova]);
+    await inCima(app, nuova);
+    expect(await app.evaluate(() => globalThis.__ritorniTrattenuti), 'il ritorno al punto della prima pagina è partito').toBeGreaterThan(0);
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
 // #349.4 — le strade che dopo la riapertura riusano la lettura salvata: se una tornasse alla posizione della pagina
 // ricaricata (in cima, o ancora da caricare) l'articolo ripartirebbe dall'inizio.
 test('chiusa, archiviata dalla pulizia o duplicata mentre si carica, la scheda riaperta riparte dal punto', async ({ testServer }) => {

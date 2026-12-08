@@ -4240,7 +4240,11 @@ class TabManager {
       if (typeof tab.restoreScrollPct !== 'number') return;
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));
       tab.restoreScrollPct = null; // applica una volta sola
-      const js = `(()=>{try{const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
+      let caricata = '';
+      try { caricata = wc.getURL(); } catch (_) {}
+      // Il documento lo controlla anche la pagina: sotto carico lo script arriva quando la scheda ha già quello dopo,
+      // e il suo indirizzo qui non è ancora cambiato (#2944).
+      const js = `(()=>{try{if(location.href!==${JSON.stringify(caricata)})return;const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
       // Un'altra pagina, arrivata prima del caricamento o prima del secondo tentativo, non salta al punto di questa (#349.4).
       const run = () => { if (sullaPaginaNata(tab)) try { wc.executeJavaScript(js, false).catch(() => {}); } catch (_) {} };
       run();
