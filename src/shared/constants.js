@@ -265,6 +265,9 @@
     // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un
     // altro mazzo. Output JSON tipizzato.
     DECKS_CHAT: 'decks_chat_ai',
+    // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
+    // quello di partenza di una conversazione nuova; vuoto, quello della chat.
+    CHAT_PURA: 'chat_pura_ai',
     // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
