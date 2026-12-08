@@ -167,8 +167,7 @@ selezione).
 - **Né sotto un campo che l'utente non vede**, anche dopo il suo gesto: quasi trasparente (anche per un antenato o un
   riquadro), più piccolo di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra,
   testo, segnaposto, cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca
-  per punti non lo vede, si cerca fra i nodi). Coperto da un nodo che prende i clic conta quando l'utente ha solo
-  scritto: un clic arrivato al campo dice che lo vede. Il controllo si ripete mentre è a schermo. Sono freni, non la
+  per punti non lo vede, si cerca fra i nodi). Il controllo si ripete mentre è a schermo. Sono freni, non la
   cura: non si aggiunge una voce all'elenco a ogni porta.
 - **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
 
