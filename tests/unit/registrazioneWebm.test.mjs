@@ -124,7 +124,7 @@ test('haBlocchi: un fotogramma intero del tipo chiesto c\'è, il primo byte o la
   const testa = Buffer.concat([el(0x1a45dfa3, el(0x4282, 'webm')), ignoto(0x18538067,
     el(0x1549a966, el(0x2ad7b1, u(1_000_000, 3))),
     el(0x1654ae6b, el(0xae, el(0xd7, u(1)), el(0x83, u(1)), el(0x86, 'V_VP8'))))]);
-  const soloAudio = Buffer.concat([testa.subarray(0, testa.length), ignoto(0x1f43b675, el(0xe7, u(0)), blocco(2, 0))]);
+  const soloAudio = Buffer.concat([testa, ignoto(0x1f43b675, el(0xe7, u(0)), blocco(2, 0))]);
   assert.equal(await W.haBlocchi(f('intero.webm', intero), 'video'), true);
   assert.equal(await W.haBlocchi(f('intero.webm', intero), 'audio'), true);
   assert.equal(await W.haBlocchi(f('troncato.webm', webm({ troncato: true })), 'video'), true);
