@@ -19,26 +19,105 @@ function sessioni() {
 
 // La cache non si toglie per sito visitato: le copie di ciò che il sito ha preso da altri indirizzi (le immagini di una
 // CDN) restano se non si nomina anche quell'indirizzo. Si ricordano qui, per origine della pagina (#1810 r1).
-// I tetti tengono la memoria ferma su una sessione lunghissima: passati, lo dice il log.
+// Le sessioni che restano sul disco li ricordano anche dopo un riavvio, come la loro cache (#1810.1); quelle che
+// muoiono con Filo (incognito, siti non fidati in Privacy) solo in memoria. Prove: tests/cronologia-cache-siti*.spec.mjs.
+// I tetti tengono ferme memoria e file su un uso lunghissimo: passati, lo dice il log.
 const TERZI_PER_SITO = 2000;
 const SITI = 20_000;
 const terzi = new Map();
+const effimeri = new Map();
 let tettoDetto = false;
+
+const FILE = 'cache-siti-terzi.json';
+const RIPOSO_MS = 1500;
+let caricato = false;
+let bloccato = false;  // il file c'è ma non si legge: non si sovrascrive
+let sporco = false;
+let timer = null;
+const Disco = require('./scritturaAtomica');
+
+function file() {
+  return require('node:path').join(process.env.FILO_USER_DATA || require('electron').app.getPath('userData'), FILE);
+}
+
+function carica() {
+  if (caricato) return;
+  caricato = true;
+  let dati = null;
+  try {
+    const buf = Disco.leggiSync(file());
+    if (!buf) return;
+    try { dati = JSON.parse(Disco.togliBom(buf.toString('utf8'))); } catch (_) {
+      try { Disco.mettiDaParteSync(file()); } catch (_) {}
+      console.warn('[Filo] cache dei siti: il file degli indirizzi presi da altri non si legge, messo da parte');
+      return;
+    }
+  } catch (e) {
+    bloccato = true;
+    console.warn('[Filo] cache dei siti: il file degli indirizzi presi da altri non si apre:', e?.message || e);
+    return;
+  }
+  const siti = dati && typeof dati.siti === 'object' && !Array.isArray(dati.siti) ? dati.siti : {};
+  for (const [top, lista] of Object.entries(siti)) {
+    if (origineDi(top) !== top || !Array.isArray(lista) || terzi.size >= SITI) continue;
+    const s = new Set(lista.filter((o) => origineDi(o) === o).slice(0, TERZI_PER_SITO));
+    if (s.size) terzi.set(top, s);
+  }
+}
+
+function contenuto() {
+  const siti = {};
+  for (const [top, s] of terzi) siti[top] = [...s];
+  return JSON.stringify({ siti });
+}
+
+function programma() {
+  if (bloccato) return;
+  sporco = true;
+  if (timer) return;
+  timer = setTimeout(() => {
+    timer = null;
+    if (!sporco) return;
+    sporco = false;
+    Disco.scrivi(file(), contenuto()).catch((e) => { sporco = true; console.warn('[Filo] cache dei siti: indirizzi presi da altri non scritti:', e?.message || e); });
+  }, RIPOSO_MS);
+  timer.unref?.();
+}
+
+function scriviSubito() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  if (!sporco || bloccato) return;
+  sporco = false;
+  try { Disco.scriviSync(file(), contenuto()); } catch (_) { sporco = true; }
+}
+try {
+  const { app } = require('electron');
+  if (app && typeof app.on === 'function') for (const ev of ['before-quit', 'will-quit']) app.on(ev, scriviSubito);
+} catch (_) {}
+
 function ricordaRichiesta(d) {
   if (!d || d.resourceType === 'mainFrame' || !d.webContentsId) return;
   const res = origineDi(d.url);
   if (!res) return;
   let top = '';
+  let resta = false;
   try {
     const wc = require('electron').webContents.fromId(d.webContentsId);
-    top = wc && !wc.isDestroyed() ? origineDi(wc.getURL()) : '';
+    if (wc && !wc.isDestroyed()) {
+      top = origineDi(wc.getURL());
+      const ses = wc.session;
+      if (ses && require('./sessioni').eDiServizio(ses)) return;
+      resta = !!ses && typeof ses.isPersistent === 'function' && ses.isPersistent() && !require('./sessioni').eDiIncognito(ses);
+    }
   } catch (_) {}
   if (!top || top === res) return;
-  let s = terzi.get(top);
+  carica();
+  const mappa = resta ? terzi : effimeri;
+  let s = mappa.get(top);
   if (!s) {
-    if (terzi.size >= SITI) terzi.delete(terzi.keys().next().value);
+    if (mappa.size >= SITI) mappa.delete(mappa.keys().next().value);
     s = new Set();
-    terzi.set(top, s);
+    mappa.set(top, s);
   }
   if (s.has(res)) return;
   if (s.size >= TERZI_PER_SITO) {
@@ -46,10 +125,12 @@ function ricordaRichiesta(d) {
     return;
   }
   s.add(res);
+  if (resta) programma();
 }
 function terziDi(url) {
-  const s = terzi.get(origineDi(url));
-  return s ? [...s] : [];
+  carica();
+  const o = origineDi(url);
+  return [...new Set([...(terzi.get(o) || []), ...(effimeri.get(o) || [])])];
 }
 
 // `altre`: gli indirizzi da cui le pagine avevano preso, ricordati altrove (la scheda chiusa li porta con sé).
