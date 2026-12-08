@@ -106,6 +106,37 @@ test('#2988 il sistema che dice offline vale anche senza iniezione (SN_SISTEMA_M
   }
 });
 
+// #2988.1 — Wi-Fi agganciato al router ma Internet che non arriva: il sistema dice «in rete», nessun nome si risolve.
+test('#2988.1 col sistema in rete ma nessun nome che si risolve è «senza rete», non «non esiste»', async () => {
+  const su = () => false;
+  const diretto = async () => true;
+  assert.equal(await statoHost('google.com', { lookup: tuttoGiu('ENOTFOUND'), offline: su, diretto }), 'senza_rete');
+  assert.equal(await statoHost('google.com', { lookup: tuttoGiu('EAI_AGAIN'), offline: su, diretto }), 'senza_rete');
+  assert.equal(await hostResolves('google.com', { lookup: tuttoGiu('ENOTFOUND'), offline: su, diretto }), true);
+  // Con Internet il refuso resta un refuso.
+  assert.equal(await statoHost('gogle-xyz-nonesiste.com', { lookup: fail('ENOTFOUND'), offline: su, diretto }), 'non_esiste');
+});
+
+test('#2988.1 dietro un proxy il DNS del computer non dice niente della rete: si resta a «non esiste»', async () => {
+  const chiesti = [];
+  const lookup = async (h) => { chiesti.push(h); throw errore('ENOTFOUND'); };
+  assert.equal(await statoHost('nonesistedavvero-xyz.io', { lookup, offline: () => false, diretto: async () => false }), 'non_esiste');
+  assert.deepEqual(chiesti, ['nonesistedavvero-xyz.io'], 'i nomi certi non si chiedono');
+});
+
+test('#2988.1 i nomi certi: ne basta uno, uno lento non blocca, le domande insieme ne fanno una', async () => {
+  assert.equal(await reteRaggiungibile({ lookup: async (h) => { if (h === NOMI_CERTI[2]) return ok(); throw errore('ENOTFOUND'); } }), true);
+  const mai = () => new Promise(() => {});
+  const t0 = Date.now();
+  assert.equal(await reteRaggiungibile({ lookup: mai, attesa: 200 }), false);
+  assert.ok(Date.now() - t0 < 2000, 'un resolver che non risponde non tiene ferma la risposta');
+  let n = 0;
+  const lento = async () => { n++; await new Promise((r) => setTimeout(r, 50)); return ok(); };
+  const [a, b] = await Promise.all([reteRaggiungibile({ lookup: lento }), reteRaggiungibile({ lookup: lento })]);
+  assert.equal(a && b, true);
+  assert.equal(n, NOMI_CERTI.length);
+});
+
 test('#433 i domini pubblici restano soggetti al controllo', async () => {
   assert.equal(isCheckableHost('example.com'), true);
   assert.equal(isCheckableHost('mylan.com'), true);   // non basta contenere "lan"
