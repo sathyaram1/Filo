@@ -357,7 +357,8 @@ test('#1813.2: un annuncio nascosto si ritrova dalla sua scritta, anche quando a
     .toEqual(['Notizia tre', 'Notizia uno', 'Il comune ha sponsorizzato la sagra', 'Notizia due']);
   // Uno spazio sponsorizzato fisso, con la scritta in un elemento suo, che a ogni visita mostra un prodotto diverso.
   const slot = (p) => `<div class="card" style="width:360px;height:80px;margin:8px;${giallo}"><small>Sponsorizzato</small><b>${p}</b></div>`;
-  const vetrina = rete.pagina('sito.test', '/vetrina', (n) => `<section class="feed">${card('Prodotto A') + slot(n === 1 ? 'Frullatore' : 'Tostapane') + card('Prodotto B')}</section>`);
+  // Su un altro sito: su sito.test la voce di prima nasconde già ogni riquadro così con la sua scritta.
+  const vetrina = rete.pagina('articolo.test', '/vetrina', (n) => `<section class="feed">${card('Prodotto A') + slot(n === 1 ? 'Frullatore' : 'Tostapane') + card('Prodotto B')}</section>`);
   await tab.evaluate((u) => { location.href = u; }, vetrina);
   await expect.poll(() => tab.url()).toBe(vetrina);
   await pronta(tab);
