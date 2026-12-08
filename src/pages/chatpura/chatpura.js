@@ -50,7 +50,7 @@
     if (e === 'troppi_turni') return `Questa conversazione ha già ${Number(r.max).toLocaleString('it-IT')} domande: aprine una nuova.`;
     if (e === 'troppi_modelli') return `Si possono affiancare al massimo ${r.max} modelli: togline uno prima.`;
     if (e === 'titolo_lungo') return `Il titolo può avere al massimo ${r.max} caratteri.`;
-    if (e === 'eliminata') return 'Questa conversazione è fra le eliminate: ripristinala per continuare.';
+    if (e === 'eliminata') return 'Questa conversazione è fra le eliminate: rimettila fra le conversazioni per continuare.';
     if (e === 'non_trovata') return 'Questa conversazione non c\'è più.';
     return 'Non ci sono riuscito: riprova.';
   }
