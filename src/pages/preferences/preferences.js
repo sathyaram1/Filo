@@ -1549,7 +1549,6 @@
     const el = $('documentiStato');
     if (!el || !statoDocumenti) return;
     const s = statoDocumenti;
-    const cifre = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
     const n = Number(s.documenti) || 0;
     let t = n === 1 ? 'Un documento' : `${cifre(n)} documenti`;
     if (s.scansioni) t += `, di cui ${cifre(s.scansioni)} ${s.scansioni === 1 ? 'scansione' : 'scansioni'} senza testo`;
@@ -1584,7 +1583,6 @@
 
   function scriviStatoTestoCampi(r) {
     const n = Number(r && r.campi) || 0;
-    const cifre = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
     $('testoCampiStato').textContent = !n ? 'Nessun testo conservato'
       : `${n === 1 ? 'Un campo' : `${cifre(n)} campi`} in ${r.pagine === 1 ? 'una pagina' : `${cifre(r.pagine)} pagine`}`;
     $('testoCampiCancella').disabled = !n;
@@ -2298,14 +2296,15 @@
       // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
     }
-    // I limiti del campo e della sua etichetta sono quelli che l'app rispetta: si leggono, non si riscrivono.
-    for (const [id, campo, testo] of [['menuIconeIcona', 'icona', 'Grandezza delle icone (pixel, da %1 a %2)'],
-      ['menuIconeColonne', 'colonne', 'Icone per riga (da %1 a %2)']]) {
-      const [min, max] = window.SN_CONST.MENU_ICONE_LIMITI[campo];
+    // I limiti del campo e della sua etichetta sono quelli che l'app rispetta: si leggono, non si riscrivono. La frase
+    // sta nella pagina, qui si mettono solo i numeri (#2876.3).
+    const limitiDelCampo = (id, [min, max]) => {
       $(id).min = String(min);
       $(id).max = String(max);
-      const etichetta = document.querySelector(`label[for="${id}"]`);
-      if (etichetta) etichetta.textContent = testo.replace('%1', min).replace('%2', max);
+      for (const el of document.querySelectorAll(`label[for="${id}"] [data-limite]`)) el.textContent = cifre(el.dataset.limite === 'max' ? max : min);
+    };
+    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne']]) {
+      limitiDelCampo(id, window.SN_CONST.MENU_ICONE_LIMITI[campo]);
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
@@ -2318,27 +2317,13 @@
     $('avvisoSchermoPienoDurata').addEventListener('blur', () => {
       $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs);
     });
-    const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
-    {
-      const [min, max] = window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs;
-      $('zoomRiquadroDurata').min = String(min);
-      $('zoomRiquadroDurata').max = String(max);
-      const etichetta = document.querySelector('label[for="zoomRiquadroDurata"]');
-      if (etichetta) etichetta.textContent = `Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da ${mille(min)} a ${mille(max)})`;
-    }
+    limitiDelCampo('zoomRiquadroDurata', window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs);
     $('zoomRiquadroDurata').addEventListener('change', persist);
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
-    // Limiti ed etichette dalla regola dei freni, come quelli del tasto destro a icone qui sopra.
-    for (const [id, chiave, testo] of [
-      ['osservaAttesa', 'attesaMs', 'Quanto silenzio aspettare dopo l\'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da %1 a %2)'],
-      ['osservaTurniOra', 'turniOra', 'Quanti turni in un\'ora al massimo: oltre, Filo smette di osservare e te lo dice (da %1 a %2; ogni turno è una risposta della chat)']]) {
-      const [min, max] = window.SN_CONST.OSSERVA_LIMITI[chiave];
-      $(id).min = String(min);
-      $(id).max = String(max);
-      const etichetta = document.querySelector(`label[for="${id}"]`);
-      if (etichetta) etichetta.textContent = testo.replace('%1', mille(min)).replace('%2', mille(max));
+    for (const [id, chiave] of [['osservaAttesa', 'attesaMs'], ['osservaTurniOra', 'turniOra']]) {
+      limitiDelCampo(id, window.SN_CONST.OSSERVA_LIMITI[chiave]);
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
     }

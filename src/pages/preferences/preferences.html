@@ -643,9 +643,9 @@
 
       <section id="sec-menu-icone">
         <h2>Tasto destro</h2>
-        <label for="menuIconeIcona" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Grandezza delle icone (pixel)</label>
+        <label for="menuIconeIcona" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Grandezza delle icone (pixel, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeIcona" step="1" style="width:120px;" />
-        <label for="menuIconeColonne" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Icone per riga</label>
+        <label for="menuIconeColonne" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Icone per riga (da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeColonne" step="1" style="width:120px;" />
       </section>
 
@@ -671,16 +671,16 @@
 
       <section id="sec-zoom-pagina">
         <h2>Zoom della pagina</h2>
-        <label for="zoomRiquadroDurata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi)</label>
+        <label for="zoomRiquadroDurata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="zoomRiquadroDurata" step="500" style="width:120px;" />
       </section>
 
       <!-- #2876 — i freni della scheda osservata. -->
       <section id="sec-osserva">
         <h2>Scheda osservata</h2>
-        <label for="osservaAttesa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto silenzio aspettare dopo l'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi)</label>
+        <label for="osservaAttesa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto silenzio aspettare dopo l'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="osservaAttesa" step="100" style="width:120px;" />
-        <label for="osservaTurniOra" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanti turni in un'ora al massimo: oltre, Filo smette di osservare e te lo dice (ogni turno è una risposta della chat)</label>
+        <label for="osservaTurniOra" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanti turni in un'ora al massimo: oltre, Filo smette di osservare e te lo dice (da <span data-limite="min">-</span> a <span data-limite="max">-</span>; ogni turno è una risposta della chat)</label>
         <input type="number" id="osservaTurniOra" step="1" style="width:120px;" />
       </section>
 

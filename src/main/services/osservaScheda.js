@@ -69,10 +69,12 @@ async function riga(st, testo) {
   } catch (e) { console.warn('[Osserva] riga non scritta:', e?.message || e); }
 }
 
+// Prima di leggere si contano i cambi: quello che arriva da qui in poi il giro dopo lo vede ancora come nuovo.
 async function leggi(st) {
   const t = trova(st.id);
   const wc = t && wcDi(t.tab);
   if (!wc) return null;
+  st.nLetto = await contatore(st);
   try {
     const r = await require('./pageRead').testoDellaScheda(wc);
     return r && r.ok ? O().righe(r.testo) : null;
@@ -98,7 +100,8 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
   const sito = O().host(t.tab.url) || String(t.tab.url);
   const st = {
     id: t.tab.id, sito, chat: require('node:crypto').randomUUID(), chatAperta: false, chiesto,
-    viste: null, ultima: null, n: null, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [], righe: 0, misure: [], timer: null,
+    viste: null, ultima: null, n: null, nLetto: null, seguito: false, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [],
+    righe: 0, misure: [], timer: null,
   };
   osservate.set(st.id, st);
   chatDiOsservatore.add(st.chat);
@@ -109,8 +112,8 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
   // La lettura di adesso fa da base: quello che c'è già non si esegue.
   st.occupata = true;
   try {
-    st.n = await contatore(st);
     const base = await leggi(st);
+    st.n = st.nLetto;
     if (base) { st.viste = O().segna(null, base); st.ultima = base; }
   } finally { st.occupata = false; }
   if (!osservate.has(st.id)) return { ok: false, motivo: 'La scheda si è chiusa.' };
@@ -162,11 +165,14 @@ async function giroOra(st) {
   // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
   const { attesaMs } = await opzioni();
   if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
+  const testoPrima = st.ultima;
   const rileggi = await leggiEFai(st);
   if (osservate.get(st.id) !== st) return;
-  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno o fra
-  // le due letture sì: dopo si rilegge comunque.
-  st.n = await contatore(st);
+  const conto = O().contoDopoLaLettura({
+    primaDiLeggere: st.nLetto, dopo: await contatore(st), seguito: st.seguito, stessoTesto: O().stessoTesto(testoPrima, st.ultima),
+  });
+  st.n = conto.n;
+  st.seguito = conto.seguito;
   st.primo = rileggi ? Date.now() : 0;
   st.ultimo = st.primo;
 }

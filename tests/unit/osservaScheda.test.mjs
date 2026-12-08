@@ -51,7 +51,11 @@ test('un contatore lento o un orologio a minuti, fermi fra due letture, non sono
 
 test('un\'ora relativa che scorre da sola («adesso», «1 minuto fa», «2 minuti fa») non è un messaggio; un messaggio che la dice sì', () => {
   const passi = [['adesso', '1 minuto fa'], ['1 minuto fa', '2 minuti fa'], ['Marco · adesso', 'Marco · 1 minuto fa'],
-    ['just now', '1 minute ago'], ['1 hour ago', '2 hours ago'], ['un\'ora fa', '2 ore fa'], ['ieri', '2 giorni fa']];
+    ['just now', '1 minute ago'], ['1 hour ago', '2 hours ago'], ['un\'ora fa', '2 ore fa'], ['ieri', '2 giorni fa'],
+    // Scritta corta, come su Facebook, Instagram e X: anche quando cambia unità (#2876.3).
+    ['Adesso', '1 min'], ['1 min', '2 min'], ['59 min', '1 h'], ['23 h', '1 g'], ['6 g', '1 sett'], ['now', '1m'], ['59m', '1h'],
+    ['23h', '1d'], ['6d', '1w'], ['59 sec', '1 min'], ['1 h fa', '2 h fa'], ['Marco Rossi · Adesso · 🌐', 'Marco Rossi · 1 min · 🌐'],
+    ['@marco · now', '@marco · 1m'], ['Adesso', '1 minuto fa']];
   for (const [prima, dopo] of passi) {
     const ultima = ['Marco ha pubblicato una foto', prima];
     const adesso = ['Marco ha pubblicato una foto', dopo];
@@ -61,6 +65,10 @@ test('un\'ora relativa che scorre da sola («adesso», «1 minuto fa», «2 minu
   // Senza una riga sparita al suo posto, un messaggio con dentro un'ora relativa arriva.
   assert.deepEqual(O.senzaScorrevoli(['Anna: arrivo adesso'], ['Marco: ciao'], ['Marco: ciao', 'Anna: arrivo adesso']), ['Anna: arrivo adesso']);
   assert.deepEqual(O.senzaScorrevoli(['Anna: ciao'], ['adesso'], ['Anna: ciao']), ['Anna: ciao']);
+  // Un post nuovo con la sua ora corta, accanto a quello di prima che resta, arriva.
+  assert.deepEqual(O.senzaScorrevoli(['Luca: foto nuova', 'Adesso'], ['Marco: ciao', '1 min'], ['Luca: foto nuova', 'Adesso', 'Marco: ciao', '1 min']),
+    ['Luca: foto nuova', 'Adesso']);
+  assert.deepEqual(O.senzaScorrevoli(['Anna: metti la traccia 5'], ['Anna: 5 min'], ['Anna: metti la traccia 5']), ['Anna: metti la traccia 5']);
 });
 
 test('una riga arrivata fra le due letture non si segna vista: resta da leggere, e il giro dopo la porta al modello', () => {
@@ -90,6 +98,22 @@ test('una riga arrivata fra le due letture non si segna vista: resta da leggere,
   assert.deepEqual(O.nuove(r4.viste, ['Ora: 21:06', 'Anna: ciao']), []);
 });
 
+test('un cambio arrivato durante o subito dopo una lettura fa rileggere; una pagina che cambia per la lettura stessa non rilegge per sempre', () => {
+  // Niente durante la lettura: il conto resta quello.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 7, dopo: 7 }), { n: 7, seguito: false });
+  // Un messaggio dopo la lettura: si tiene il conto di prima, e il giro dopo vede il cambio.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 7, dopo: 9 }), { n: 7, seguito: true });
+  // La rilettura nata così ha trovato altro testo: si continua a seguire.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 9, dopo: 11, seguito: true, stessoTesto: false }), { n: 9, seguito: true });
+  // Ha ritrovato lo stesso testo: i cambi erano della lettura, il giro si chiude.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 9, dopo: 11, seguito: true, stessoTesto: true }), { n: 11, seguito: false });
+  // Lo stesso testo senza essere una rilettura nata dai cambi (l'orologio fermo) non chiude niente.
+  assert.deepEqual(O.contoDopoLaLettura({ primaDiLeggere: 9, dopo: 11, seguito: false, stessoTesto: true }), { n: 9, seguito: true });
+  assert.equal(O.stessoTesto(['a', 'b'], ['a', 'b']), true);
+  assert.equal(O.stessoTesto(['a', 'b'], ['a', 'c']), false);
+  assert.equal(O.stessoTesto(null, ['a']), false);
+});
+
 test('il segno del compito che ha letto una scheda osservata: chi lo scrive e chi lo riconosce usano lo stesso', () => {
   const f = O.fonteLetta('web.whatsapp.com');
   assert.equal(f.classe, 5);
@@ -113,13 +137,19 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
   }
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
-  for (const id of ['osservaAttesa', 'osservaTurniOra']) {
+  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
+  for (const id of ['osservaAttesa', 'osservaTurniOra', 'menuIconeIcona', 'menuIconeColonne', 'zoomRiquadroDurata']) {
     const campo = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
     assert.doesNotMatch(campo, /\b(min|max)=/, `${id}: i limiti li mette la pagina dalla regola`);
-    assert.doesNotMatch(html.match(new RegExp(`<label for="${id}"[^>]*>([^<]*)`))[1], /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
+    const etichetta = html.match(new RegExp(`<label for="${id}"[^>]*>(.*?)</label>`))[1];
+    assert.doesNotMatch(etichetta.replace(/<[^>]*>/g, ''), /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
+    assert.match(etichetta, /data-limite="min"[\s\S]*data-limite="max"/, `${id}: i due posti dei limiti`);
+    // La frase sta solo nella pagina (#2876.3): lo script che mette i numeri non ne tiene una copia.
+    const frase = etichetta.replace(/<[^>]*>/g, '').split(/[(:]/)[0].trim();
+    assert.ok(frase.length > 8 && !js.includes(frase.replace(/'/g, '\\\'')) && !js.includes(frase), `${id}: «${frase}» copiata nello script`);
   }
-  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
   assert.match(js, /SN_CONST\.OSSERVA_LIMITI\[chiave\]/);
+  assert.equal((js.match(/toLocaleString\('it-IT', \{ useGrouping: true \}\)/g) || []).length, 1, 'una copia sola del modo di scrivere i numeri');
 });
 
 test('quali schede si osservano: solo pagine dei siti, niente incognito', () => {
