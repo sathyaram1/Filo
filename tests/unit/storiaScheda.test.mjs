@@ -100,13 +100,33 @@ test('vista caduta senza voci: sta fra il dietro e il davanti, e Ricarica non ha
   assert.deepEqual(Storia.vociDellaVista([{ url: 'about:blank' }, { url: 'https://a/' }], 1).indici, [1]);
 });
 
-test('una pagina nuova nella vista toglie il davanti; un passo chiesto da Filo o indietro no', () => {
-  assert.equal(Storia.paginaNuova({ n: 1, a: 0 }, { n: 2, a: 1 }, false), true);
-  assert.equal(Storia.paginaNuova({ n: 3, a: 0 }, { n: 2, a: 1 }, false), true);
-  assert.equal(Storia.paginaNuova({ n: 2, a: 0 }, { n: 2, a: 1 }, true), false);
-  assert.equal(Storia.paginaNuova({ n: 2, a: 1 }, { n: 2, a: 0 }, false), false);
-  assert.equal(Storia.paginaNuova({ n: 2, a: 1 }, { n: 2, a: 1 }, false), false);
-  assert.equal(Storia.paginaNuova(null, { n: 1, a: 0 }, false), false);
+test('una pagina nuova nella vista toglie il davanti; un passo chiesto da Filo o dalla pagina no', () => {
+  const M = Storia.movimento;
+  assert.equal(M({ n: 1, a: 0 }, { n: 2, a: 1 }, false), 'nuova');
+  assert.equal(M({ n: 3, a: 0, avanti: 'https://a/b' }, { n: 2, a: 1, url: 'https://a/c' }, false), 'nuova');
+  assert.equal(M({ n: 2, a: 0 }, { n: 2, a: 1 }, true), 'storia');
+  assert.equal(M({ n: 2, a: 1 }, { n: 2, a: 0 }, false), 'storia', 'Indietro chiesto dalla pagina: resta il davanti');
+  assert.equal(M({ n: 2, a: 1 }, { n: 2, a: 1 }, false), null, 'ricarica o sostituzione');
+  assert.equal(M(null, { n: 1, a: 0 }, false), null);
+  assert.equal(M({ n: 4, a: 0 }, { n: 4, a: 3 }, false), 'storia', 'un salto di più voci avanti');
+});
+
+test('#1717.1 una voce avanti chiesta dalla pagina è un passo; una pagina nuova che taglia la sola voce davanti no', () => {
+  const prima = { n: 2, a: 0, url: 'https://a/a', avanti: 'https://a/b' };
+  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/b', avanti: '' }, false), 'storia');
+  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/c', avanti: '' }, false), 'nuova');
+});
+
+test('#1717.1 il posto di una voce resta lo stesso quando la vista rinasce su di lei', () => {
+  const vista = Storia.vociDellaVista([{ url: 'https://a/1' }, { url: 'https://a/2' }, { url: 'https://a/3' }], 1);
+  const s = { prima: [v('https://z/0')], dopo: [] };
+  assert.equal(Storia.posizione(s, vista, 1), 2);
+  // Indietro fuori dalla vista: la vista nuova nasce sulla voce subito prima, al posto subito prima.
+  const salto = Storia.salta(s, vista.voci, 'indietro', 0);
+  const rinata = Storia.vociDellaVista([{ url: salto.meta.url }], 0);
+  assert.equal(Storia.posizione(salto.storia, rinata, 0), 0);
+  // Una voce che non si riapre non ha posto.
+  assert.equal(Storia.posizione(s, Storia.vociDellaVista([{ url: 'about:blank' }], 0), 0), null);
 });
 
 test('una vista appena nata conta già la pagina che sta caricando: due Indietro di fila non la perdono', () => {
