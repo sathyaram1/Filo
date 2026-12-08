@@ -644,6 +644,13 @@
       if ($('scelta').hidden) return;
       if (!$('scelta').contains(e.target) && !$('aggiungi').contains(e.target)) chiudiScelta();
     });
+    // Esc chiude la scelta anche col fuoco su un modello appena scelto, non solo nel campo di ricerca.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || $('scelta').hidden || e.target === $('cerca')) return;
+      e.preventDefault();
+      chiudiScelta();
+      $('aggiungi').focus();
+    });
     const campo = $('domanda');
     campo.addEventListener('input', () => { adatta(); salvaBozza(); });
     campo.addEventListener('keydown', (e) => {
