@@ -154,15 +154,16 @@ selezione).
   e Invio sceglie solo un'evidenziazione arrivata a pausa finita; spostandosi la proposta riarma la pausa e perde
   l'evidenziazione. Il menu dentro la pausa offre solo di spegnerla.
 - **Sotto l'avviso del sito sospetto non compare**: la scheda coperta non è quella che l'utente vede.
-- **Compare solo dove l'utente ha cliccato o scrive** (D-366, #1124.3): il fuoco dato dalla pagina, anche a un campo
-  che si vede come l'autofocus di Google, non la mostra finché l'utente non clicca nel campo o ci batte un tasto.
-  Vale il clic vero il cui percorso contiene il campo, non la sua etichetta (la pagina la mette dove vuole e il clic
-  la attraversa fino al campo nascosto), e il tasto vero premuto nel campo, non l'`input` (è isTrusted anche con
-  l'`execCommand` della pagina, che così non fa nemmeno da «scritto dall'utente»). In un riquadro il gesto che monta
-  i content script lo passa il page-preload. Prima si riconoscevano i campi invisibili dagli stili e poi dai pixel:
-  ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro della pagina a forma di
-  campo) e toglieva la proposta a campi veri (#1819 giri 1 e 2). Prezzo scelto dall'owner: un clic in più sui siti
-  che danno il fuoco da soli.
+- **Compare solo dove l'utente ha cliccato** (D-366, #1124.3): il fuoco dato dalla pagina, anche a un campo che si
+  vede come l'autofocus di Google, non la mostra finché l'utente non clicca nel campo. Vale il clic vero il cui
+  percorso contiene il campo, non la sua etichetta (la pagina la mette dove vuole e il clic la attraversa fino al
+  campo nascosto). Scrivere non basta: le battute vanno nel campo a fuoco anche se la pagina lo copre e ripete le
+  lettere in una casella sua (#1819 giro 3; la scelta è tornata all'owner). Il tasto vero premuto nel campo dice
+  solo che il testo è dell'utente, non l'`input` (è isTrusted anche con l'`execCommand` della pagina). In un
+  riquadro il gesto che monta i content script lo passa il page-preload. Prima si riconoscevano i campi invisibili
+  dagli stili e poi dai pixel: ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro
+  della pagina a forma di campo) e toglieva la proposta a campi veri (#1819 giri 1 e 2). Prezzo scelto dall'owner:
+  un clic in più sui siti che danno il fuoco da soli.
 - **Né sotto un campo che l'utente non vede**, anche dopo il suo gesto: quasi trasparente (anche per un antenato o un
   riquadro), più piccolo di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra,
   testo, segnaposto, cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca
