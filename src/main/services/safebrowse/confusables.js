@@ -64,4 +64,4 @@ function looksLike(a, b) {
   return sa.length > 0 && sa === sb;
 }
 
-module.exports = { skeleton, skeletonCoppie, looksLike, MAP };
+module.exports = { skeleton, skeletonCoppie, coppie, looksLike, MAP };
