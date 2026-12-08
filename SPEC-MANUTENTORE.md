@@ -259,8 +259,8 @@ i due testi, e rimettere di nuovo annulla.
 (`sezione`, `testo`, `versione`) riscrive il corpo di una sola sezione e lascia
 il resto del taccuino identico byte per byte; una sezione che manca si
 aggiunge prima di `indicazioni`. Ha la stessa guardia di `taccuino.scrivi`:
-la versione letta, e se nel frattempo il taccuino è cambiato (un'indicazione
-dell'owner, un'altra scrittura) rifiuta con `taccuino_cambiato` e il
+la versione letta, e se nel frattempo il testo è cambiato (un'altra
+scrittura, una rimessa dell'owner) rifiuta con `taccuino_cambiato` e il
 manutentore rilegge. `taccuino.scrivi` resta per riscriverlo intero (la prima
 volta nelle cinque sezioni, o per riordinarlo).
 
