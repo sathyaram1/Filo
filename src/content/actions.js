@@ -1121,13 +1121,14 @@
         (async () => {
           const url = indirizzoDelLink(linkEl);
           const anchorText = nomeDelLink(linkEl).slice(0, 200);
-          const flags = LinkSospetto.analizza(url);
           el.textContent = '';
-          mostraAvvisoLink(el, url);
+          const esame = mostraAvvisoLink(el, url);
           const body = document.createElement('div');
           body.className = 'sn-menu-link-body';
           body.textContent = I18n.t('menu_link_loading');
           el.appendChild(body);
+          const flags = [...(await esame).codici];
+          if (cancelled) return;
 
           // Quando il sito non si contatta lo decide il main (#1307). Un sito bloccato non si spiega: si dice che è in lista.
           let ogTitle = '', ogDescription = '', r = null;
