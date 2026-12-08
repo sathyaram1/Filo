@@ -15,8 +15,8 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
-  // Le Preferenze promettono un tempo per «Copiato» e uno per un avviso con «Annulla» (#1877.2): ogni conferma «Copiato»
-  // parte da CONFERMA_MS e ogni avviso con un pulsante da almeno PULSANTE_MS, in qualunque pagina.
+  // Le Preferenze promettono un tempo per «Copiato» e uno per un avviso con «Annulla» (#1877.2): ogni conferma di copia
+  // parte da CONFERMA_MS, ogni avviso con «Annulla» da PULSANTE_MS e gli altri con un pulsante da almeno quello.
   const CONFERMA_MS = 2200;
   const PULSANTE_MS = 7000;
 
