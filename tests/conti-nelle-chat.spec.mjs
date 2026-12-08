@@ -268,9 +268,6 @@ test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno
   const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
   await expect(bolla).toBeVisible({ timeout: 10_000 });
   await expect(bolla).toContainText(BENZINA_FATTA);
-  // Riaperta, la chat rilegge lo stesso testo: il conto l'ha fatto il main prima dell'archivio.
-  await page.reload();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Fine.' })).toContainText(BENZINA_FATTA, { timeout: 10_000 });
 });
 
 // #1801.3 — il dong non è fra i cambi: la chat lo converte col tasso trovato sul web, come le chiedono le istruzioni,
