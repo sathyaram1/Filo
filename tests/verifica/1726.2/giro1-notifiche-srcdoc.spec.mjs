@@ -69,7 +69,7 @@ test('r1 con l\'annuncio accanto, Non consentire dal riquadro srcdoc della pagin
   expect(await p.evaluate(() => Notification.permission)).toBe('denied');
 });
 
-test('senza annuncio, Non consentire dal riquadro srcdoc della pagina: il sito riceve il no', async ({ shell, openTab, testServer }) => {
+test('r1 senza annuncio, Non consentire dal riquadro srcdoc della pagina: il sito riceve il no', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const p = await apri(openTab, testServer, { annuncio: false });
