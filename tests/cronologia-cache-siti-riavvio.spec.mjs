@@ -194,9 +194,8 @@ test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: «Svuota l
     await sitoFidatoVisitato(srv, userData, url);
     const { app, shell } = await lancia(userData);
     try {
-      await inPrivacy(app);
       expect(await app.evaluate(() => globalThis.SN_CACHE_SITI.svuota())).toBe(true);
-      await visita(app, shell, srv, url);
+      await visita(app, shell, srv, url, { fidato: true });
       expect(conti(srv, url), '[sito, altro indirizzo]').toEqual([2, 2]);
     } finally { await esci(app); }
   } finally { await srv.chiudi(); try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
