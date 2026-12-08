@@ -3,7 +3,7 @@
 // chiude e il fuoco torna nella chat. Le foto (chiara, scura, col «+» aperto, con la ricerca) vanno in tests/.shots/.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
