@@ -85,7 +85,10 @@ for (const [mossa, codice] of Object.entries(MOSSE)) {
       chiude: () => page.evaluate(() => !document.querySelector('iframe')),
     }[mossa];
     const file = foto();
-    await trascina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [file], primaDellUltima: () => expect.poll(fatta).toBe(true) });
+    // DevTools dà la fine del gesto al processo sotto il punto, non a quello da cui è partito (il sistema sì): per un
+    // riquadro di un altro sito la fine si fa sopra il riquadro, se no non arriva a nessuno.
+    const fine = mossa === 'sparisce' ? { x: 500, y: 200 } : { x: 150, y: 250 };
+    await trascina(page, page.frameLocator('iframe').locator('#pedina'), { ...fine, files: [file], primaDellUltima: () => expect.poll(fatta).toBe(true) });
     await page.waitForTimeout(500);
     expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
     await daUnAltroProgramma(app, page, url, file, { x: 150, y: 250 });
