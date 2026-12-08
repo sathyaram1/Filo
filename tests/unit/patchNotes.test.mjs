@@ -81,6 +81,12 @@ test('si registra su globalThis con la sua API', () => {
   assert.ok(Array.isArray(PN.NOTES) && PN.NOTES.length > 0);
 });
 
+// #2966.1: chi aggiorna Filo non sa cos'è Electron, e un suo difetto lo vedeva solo chi avvia Filo dai sorgenti.
+test('nessuna riga di novità nomina Electron', () => {
+  const conElectron = righeDi(PN.NOTES).filter((t) => /electron/i.test(t));
+  assert.deepEqual(conElectron, []);
+});
+
 test('sopra package.json c\'è al massimo il blocco della prossima versione, in cima', () => {
   // Un numero diverso da quello che il server pubblicherà fa aspettare le righe oltre la versione che le porta.
   assert.deepEqual(problemiInCima(pkg, PN.NOTES), []);
