@@ -205,6 +205,31 @@ test('H6 controllo: pagina qualunque, menu nel riquadro, Esc alla vista che ha l
   expect(dopoVista).toBe(false);
 });
 
+test('L risposta sulla parola, pagina riscritta, finestra normale, tastiera tornata alla pagina: Esc la chiude', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const orig = globalThis.SN_PROVIDER_OPENROUTER;
+    globalThis.SN_PROVIDER_OPENROUTER = { ...orig, streamComplete: async ({ onDelta }) => { onDelta('The word.'); return { text: 'The word.', usage: {} }; } };
+  });
+  const p = await pronta(testServer, openTab);
+  await p.locator('#t').dblclick();
+  await app.evaluate(({ BrowserWindow }) => globalThis.__filoShortcuts.dispatch('translate-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs)));
+  await expect.poll(async () => (await statoDi(app, p, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('The word');
+  const strato = await paginaDelloStrato(app, p);
+  const v = await p.locator('#vuoto').boundingBox();
+  await strato.mouse.click(v.x + 5, v.y + v.height / 2);
+  await new Promise((r) => setTimeout(r, 400));
+  await expect.poll(() => conta(app, p, '.sn-popup')).toBe(1);
+  await tastoSullaScheda(app, p, 'Escape');
+  await expect.poll(() => conta(app, p, '.sn-popup'), { timeout: 3000 }).toBe(0);
+});
+
 test('J contagocce, pagina riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
   const page = await pronta(testServer, openTab);
   await premiNellaBarra(app, 'colorPicker');
