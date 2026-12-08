@@ -64,6 +64,30 @@ function eHsts(host, ora = Date.now()) {
   return false;
 }
 
+// Un caricamento vero (non uno cambio d'indirizzo nella stessa pagina) dà al riquadro un documento nuovo.
+function documentoArrivato(url, processId, routingId) {
+  tieni(arrivati, `${processId}:${routingId}`, senzaFrammento(url), MAX_DOC);
+}
+
+function segui(app, webContents) {
+  const ascolta = (wc) => wc.on('did-frame-navigate', (_e, url, _c, _t, _p, pid, rid) => documentoArrivato(url, pid, rid));
+  app.on('web-contents-created', (_e, wc) => ascolta(wc));
+  try { for (const wc of webContents.getAllWebContents()) ascolta(wc); } catch (_) {}
+}
+
+// Gli indirizzi d'arrivo del documento di `frame` (WebFrameMain) e di quelli che lo contengono, da cui eredita la
+// politica; di un riquadro mai visto arrivare, l'indirizzo di adesso.
+function documentiDi(frame) {
+  const out = [];
+  for (let f = frame, n = 0; f && n < 50; n++) {
+    try {
+      out.push(arrivati.get(`${f.processId}:${f.routingId}`) || f.url);
+      f = f.parent;
+    } catch (_) { break; }
+  }
+  return out.filter((u) => typeof u === 'string' && u);
+}
+
 // Il modulo dei documenti `docs` (la pagina e quelle che la contengono) verso gli host `destinazioni` viaggia cifrato.
 // `cspMeta`: le politiche che la pagina scrive nei suoi meta, che valgono quanto l'intestazione.
 function inviaCifrato({ docs = [], destinazioni = [], cspMeta = [] } = {}, ora = Date.now()) {
