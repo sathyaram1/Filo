@@ -355,14 +355,16 @@ export function provaFusione(base, root = ROOT) {
 
 // Le prove nell'app di una decisione presa in un file col nome di un altro: per nome restavano fuori, e una modifica a
 // cosa chiede un livello arrivava rossa su main (#600.1 il registro, #600.2 il punto del main, #600.3 comandi e link).
+// Un file che prende più decisioni porta l'unione dei loro gruppi (#600.4).
 const PROVE_AUTONOMIA = ['autonomia', 'filo-action-levels'];
 const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
 const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
+const unione = (...gruppi) => [...new Set(gruppi.flat())];
 export const PROVE_DI_CHI_DECIDE = new Map([
-  ['src/shared/actionLevels.js', PROVE_AUTONOMIA],
+  ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
-  ['src/main/services/handlers.js', PROVE_AUTONOMIA],
-  ['src/main/services/autonomiaFonti.js', PROVE_AUTONOMIA],
+  ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
+  ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
   ['src/shared/cmdBase.js', PROVE_COMANDI],
   ['src/shared/cmdGruppi.js', PROVE_COMANDI],
@@ -371,6 +373,11 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
 ]);
 
 /**
