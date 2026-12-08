@@ -1113,9 +1113,9 @@ function pageReadsForPrompt(actions) {
   return blocks.join('\n\n').trim();
 }
 
-// #575, #1656 — quello che il motore riporta da una pagina (guarda, clicca, scorri, aspetta): il testo e i nomi degli
-// elementi li ha scritti il sito, ed entrano imbustati; fuori dalla busta solo le righe di Filo.
-const AGITE = new Set(['ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA', 'SCORRI_PAGINA', 'ASPETTA_NELLA_PAGINA']);
+// #575, #1656 — quello che il motore riporta da una pagina (guarda, anche scorrendo o aspettando, clicca, scrivi): il
+// testo e i nomi degli elementi li ha scritti il sito, ed entrano imbustati; fuori dalla busta solo le righe di Filo.
+const AGITE = new Set(['ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA']);
 function pagineAgiteForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
   const E = globalThis.SN_ESTERNO;
