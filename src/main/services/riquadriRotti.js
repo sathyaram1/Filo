@@ -162,7 +162,7 @@ const DOPO_IL_SI_MS = 2 * 60 * 1000;
 
 function proponi(c, nome, segno) {
   // Il «No» può arrivare mentre il modello guardava un altro riquadro dello stesso servizio (#760.1).
-  if (rifiutate.has(`${c.servizio}|${c.ospite}`)) return;
+  if (sottoUnNo(c)) return;
   const token = crypto.randomUUID();
   let url = '';
   let origin = '';
