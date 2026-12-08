@@ -223,5 +223,6 @@ test('la carta della home elenca le conversazioni e ne apre una nuova', async ({
   const carta = home.locator('.dash-carta', { hasText: 'Chat pura' });
   await expect(carta).toBeVisible({ timeout: 10_000 });
   await expect(carta).toContainText('Filosofia del tempo');
+  await carta.scrollIntoViewIfNeeded();
   await home.screenshot({ path: 'tests/.shots/chat-pura-carta-home.png' });
 });
