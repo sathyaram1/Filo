@@ -8,7 +8,8 @@
 // non resta su disco; il backup la riporta uguale.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'node:fs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { join, resolve, dirname } from 'node:path';
