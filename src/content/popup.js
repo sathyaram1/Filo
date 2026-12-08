@@ -1056,7 +1056,7 @@
     // La posa si rifà insieme al disegno, non al prossimo passo di rendering (#502); reset, fine ed errore lo annullano,
     // o un disegno in ritardo coprirebbe quello che hanno scritto loro.
     const ridisegno = unoPerFotogramma(() => scrollaConservando(popup, () => {
-      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, cambiStimati: popup.cambiStimati }));
+      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, ...popup.conti }));
     }));
 
     port.onMessage.addListener((m) => {
