@@ -103,10 +103,13 @@ class VisiteSchede {
     const ora = Date.now();
     const k = chiave && typeof chiave === 'object' ? chiave : wc;
     let f = this.freni.get(k);
-    if (!f) { f = { ultima: -Infinity, fila: 0, gesto: 0, aperta: false }; this.freni.set(k, f); }
+    if (!f) { f = { ultima: -Infinity, fila: 0, gesto: 0, aperta: false, sceltaFino: -Infinity }; this.freni.set(k, f); }
     const g = Number(gesto) || 0;
     if (g > f.gesto) { f.gesto = g; f.fila = 0; }
-    const conGesto = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
+    const primoDopoInput = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
+    // La finestra la apre solo il primo cambio dopo l'input e i cambi dentro non la allungano: una giostra non la tiene aperta.
+    const conGesto = primoDopoInput || ora <= f.sceltaFino;
+    if (primoDopoInput) f.sceltaFino = ora + FRENO.scelta;
     const prima = f.ultima;
     f.ultima = ora;
     const inAttesa = this.inAttesa.has(wc);
