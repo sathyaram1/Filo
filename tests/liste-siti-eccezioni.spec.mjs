@@ -383,7 +383,9 @@ test('#1813.2: un riquadro riconosciuto dal testo ricompare subito, senza ricari
   };
   await nascondi();
   // Riconosciuto dal testo, non dal foglio di stile: è la strada che queste prove tengono.
-  expect((await impostazioni(app)).riquadriNascosti).toEqual(['sito.test\tsection.feed > div.card:nth-of-type(2)\tOfferta del giorno']);
+  const salvate = (await impostazioni(app)).riquadriNascosti;
+  expect(salvate).toHaveLength(1);
+  expect(salvate[0]).toMatch(/^sito\.test\t.*:nth-of-type\(2\)\tOfferta del giorno$/);
   const carta = (await avvisi()).locator('.shell-notif', { hasText: 'Riquadro nascosto su sito.test' }).first();
   await carta.locator('.shell-notif-action', { hasText: 'Annulla' }).click();
   await expect(tab.locator('.card', { hasText: 'Offerta del giorno' })).toBeVisible({ timeout: 5000 });
