@@ -4,7 +4,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from '../../helpers/confirm.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
-import { writeFileSync, statSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 async function newtabPage(app) {
