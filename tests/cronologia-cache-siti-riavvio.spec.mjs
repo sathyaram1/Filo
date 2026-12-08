@@ -66,11 +66,18 @@ async function serverContato() {
 const commessa = (app, url) => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().some((w) => { try { return w.getURL() === u; } catch (_) { return false; } }), url);
 const conti = (srv, url) => { const p = new URL(url).pathname; return [srv.conti.get(`/res${p}.svg`) || 0, srv.conti.get(`/res${p}-cdn.svg`) || 0]; };
 
-async function visita(app, shell, srv, url, { chiudi = true } = {}) {
+// La scheda del sito usa il suo barattolo persistente, non la sessione comune né uno effimero: è lì che sta la sua cache.
+const nelBarattoloFidato = (app, url) => app.evaluate(({ webContents, session }, u) => {
+  const s = webContents.getAllWebContents().find((w) => w.getURL() === u).session;
+  return s !== session.defaultSession && s.isPersistent();
+}, url);
+
+async function visita(app, shell, srv, url, { chiudi = true, fidato = false } = {}) {
   const p = new URL(url).pathname;
   const t = await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
   await expect.poll(() => commessa(app, url), { timeout: 20_000 }).toBe(true);
   await expect.poll(() => (srv.conti.get(`/res${p}.svg`) || 0) > 0 && (srv.conti.get(`/res${p}-cdn.svg`) || 0) > 0, { timeout: 10_000 }).toBe(true);
+  if (fidato) expect(await nelBarattoloFidato(app, url), 'la scheda è nel barattolo del sito fidato').toBe(true);
   await new Promise((r) => setTimeout(r, 800));
   if (chiudi) {
     await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
