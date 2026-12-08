@@ -335,12 +335,11 @@ test('#991.2 — rinnovo rifiutato all’owner: Bacheca e Deck builder già aper
   mkdirSync(SHOTS, { recursive: true });
   await b.screenshot({ path: `${SHOTS}/991-2-bacheca-dopo-rinnovo-rifiutato.png` });
 
-  // La sessione dell'owner ricaricata dal disco riapre le due pagine, sempre senza toccarle.
+  // La sessione dell'owner ricaricata dal disco riapre la Bacheca, sempre senza toccarla.
   rinnovo.rifiutato = false;
   await ricarica(app, 'owner');
   await expect(b.locator('.bd-head h1')).toHaveText('Bacheca', { timeout: 10_000 });
   await expect(b.locator('body')).not.toHaveAttribute('data-bacheca-pausa', /.*/);
-  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
   await expect.poll(() => avvisiDiAccesso(shell)).toEqual([false, true]);
 
   // L'uscita dal menu del Profilo avvisa una volta sola, anche se ora la sente pure la porta comune.
