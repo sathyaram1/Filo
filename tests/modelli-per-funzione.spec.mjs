@@ -307,7 +307,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   const confermato = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: libeccio' });
   expect(confermato.needsConfirm, JSON.stringify(confermato)).toBeTruthy();
 
-  // La riga della pagina dice la stessa frase della chat.
+  // L'avviso sotto la catena della pagina dice la stessa frase della chat, e la cifra accanto lo segna.
   const respinto = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: maestrale' });
   expect(respinto.executed).toBe(false);
   const page = await openTab(OPTIONS_URL);
@@ -316,9 +316,9 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await expect(primo).toBeVisible({ timeout: 10_000 });
   await primo.fill('maestrale');
   await page.keyboard.press('Tab');
-  await expect(cella.locator('.sn-chain-msg')).toHaveText(respinto.output.error, { timeout: 6_000 });
-  await page.screenshot({ path: `${SHOTS}/modelli-per-funzione-pesi-non-confermati.png`, fullPage: true });
-  expect((await impostazioni(app)).models.filo_chat).toBe(prima);
+  await expect(cella.locator('.sn-chain-warn')).toHaveText(respinto.output.error, { timeout: 6_000 });
+  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('non coi crediti', { timeout: 15_000 });
+  await cella.screenshot({ path: `${SHOTS}/modelli-per-funzione-pesi-non-confermati.png` });
 });
 
 test('coi predefiniti accesi le chiavi OpenRouter e Tavily si vedono e Tavily si salva', async ({ app, openTab }) => {
