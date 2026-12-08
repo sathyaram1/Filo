@@ -49,22 +49,40 @@ test('pannello degli scaricamenti: tasto destro su un file in arrivo → Pausa, 
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="l" href="${srv.base}/lento.pdf">Scarica</a></body></html>`);
     await page.locator('#l').click();
     await expect.poll(async () => (await lento(shell))?.state, { timeout: 15000 }).toBe('progressing');
+    await expect.poll(async () => (await lento(shell))?.savePath || '', { timeout: 10000 }).not.toBe('');
     const rec = await lento(shell);
+
+    // #2817.3 — il percorso c'è già mentre il file scende: la pagina Scaricamenti lo copia dal tasto destro, come su main.
+    const dl = await openTab('filo://downloads/downloads.html');
+    const voce = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'lento.pdf' }) });
+    await expect(voce).toBeVisible({ timeout: 10000 });
+    await voce.click({ button: 'right' });
+    const menu = menuDi(dl);
+    await expect(menu.voce('Annulla')).toBeVisible();
+    await menu.voce('Copia percorso').click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(rec.savePath);
+    await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+
     await app.evaluate(({ BrowserWindow }, it) => {
       BrowserWindow.getAllWindows().find((x) => x._filoTabs).webContents.send('shell:download', { kind: 'ask', item: it });
     }, rec);
     const riga = shell.locator('#dl-panel .dl-row', { hasText: 'lento.pdf' });
     await expect(riga).toBeVisible({ timeout: 10000 });
 
-    // Le stesse azioni dei pulsanti della riga, a icone; a riposo la riga del nome dice di cosa parla il menu.
+    // Le stesse azioni dei pulsanti della riga, più il percorso, a icone; a riposo la riga del nome dice di cosa parla il menu.
     await riga.click({ button: 'right' });
     const celle = await aspettaGriglia(app, ['Pausa', 'Annulla']);
-    expect(celle.map((c) => c.detto)).toEqual(['Pausa · P', 'Annulla · X', 'Rimuovi · T']);
+    expect(celle.map((c) => c.nome)).toEqual(['Pausa', 'Annulla', 'Copia percorso', 'Rimuovi']);
+    expect(celle[0].detto).toBe('Pausa · P');
     expect(await rigaDelNome(app)).toEqual({ testo: 'lo scaricamento', riposo: true });
     await fotoDelMenu(app, join(SHOTS, 'scaricamenti-pannello-menu-in-arrivo.png'));
     expect(await rigaDelNome(app, 'Pausa')).toEqual({ testo: 'Pausa · P', riposo: false });
     expect(await rigaDelNome(app, '')).toEqual({ testo: 'lo scaricamento', riposo: true });
-    await scegli(app, 'Pausa');
+    await scegli(app, 'Copia percorso');
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(rec.savePath);
+    await expect.poll(() => menuInVista(app)).toBe(false);
+
+    await sceltaDalPannello(app, riga, 'Pausa');
     await expect.poll(async () => (await lento(shell))?.state, { timeout: 10000 }).toBe('paused');
     await expect(riga.locator('.dl-row-btn', { hasText: 'Riprendi' })).toBeVisible();
 

@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.4', date: '2026-12-08',
+      fixes: [
+        { testo: 'Mentre un file scende, il tasto destro sulla sua riga, nella pagina Download e nel pannello, copia di nuovo il percorso. «Ri-scarica» funziona anche coi siti che danno collegamenti a tempo o che vogliono sapere da quale pagina arrivi, come già «Riprova».', segnalazione: 2817 },
+      ],
+    },
+    {
       version: '0.3.3', date: '2026-12-07',
       fixes: [
         { testo: 'Anche una durata vaga come «qualche mezz\'ora» o «un paio di quarti d\'ora» fa chiedere a Filo un numero, invece di diventare mezz\'ora o un quarto d\'ora.', segnalazione: 1689 },

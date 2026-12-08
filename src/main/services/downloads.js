@@ -1450,6 +1450,20 @@ function prendiRiprova(scope, url) {
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
 
+// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
+// dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), con la pagina da cui
+// partiva. Con la pagina i byte li prende il main (#1684.1): a un download partito da qui Chromium toglie il Referer da
+// ogni strada, e i siti protetti rispondono 403. `riusa`: la riga che riparte, vuoto per una copia nuova.
+function rifacimento(rec, riusa) {
+  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
+  if (!/^https?:/i.test(indirizzo)) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
+  const ses = sessioneDi(rec);
+  if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
+  if (!rec._pagina) return { ses, indirizzo };
+  require('./riprovaConPagina').riprova({ id: riusa, scope: scopeOf(rec), ses, indirizzo, pagina: rec._pagina, nome: rec.filename });
+  return { ses, indirizzo, conPagina: true };
+}
+
 function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
@@ -1470,21 +1484,9 @@ function riprova(id, scope = '') {
   if (rec.state !== 'interrupted' && rec.state !== 'cancelled') {
     return { ok: false, error: 'Questo scaricamento non è fallito', ...elenco(scope) };
   }
-  // Si rifà il clic: dall'indirizzo cliccato (dopo un riavvio resta solo quello finale), con la pagina da cui partiva.
-  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo)) {
-    return { ok: false, error: 'Questo file non ha un indirizzo da cui riscaricarlo', ...elenco(scope) };
-  }
-  const ses = sessioneDi(rec);
-  if (!ses || typeof ses.downloadURL !== 'function') {
-    return { ok: false, error: 'Non sono riuscito a far ripartire lo scaricamento', ...elenco(scope) };
-  }
-  // Con la pagina da cui partiva, i byte li prende il main (#1684.1): a un download partito da qui Chromium toglie il
-  // Referer da ogni strada (intestazioni di downloadURL, onBeforeSendHeaders), e i siti protetti rispondono 403.
-  if (rec._pagina) {
-    require('./riprovaConPagina').riprova({ id: rec.id, scope: scopeOf(rec), ses, indirizzo, pagina: rec._pagina, nome: rec.filename });
-    return { ok: true, ...elenco(scope) };
-  }
+  const { errore, ses, indirizzo, conPagina } = rifacimento(rec, rec.id);
+  if (errore) return { ok: false, error: errore, ...elenco(scope) };
+  if (conPagina) return { ok: true, ...elenco(scope) };
   const k = chiaveRiprova(scope, indirizzo);
   riprove.set(k, (riprove.get(k) || []).concat(rec.id));
   // La riga riparte subito: il server può metterci un attimo a rispondere, e un clic senza effetto sembra rotto.
@@ -1518,15 +1520,15 @@ function riprova(id, scope = '') {
   return { ok: true, ...elenco(scope) };
 }
 
-// «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione da cui era arrivato (un file dell'incognito resta
+// «Ri-scarica»: una copia nuova, rifatta come «Riprova», nella sessione da cui era arrivato (un file dell'incognito resta
 // lì), qualunque superficie lo chieda: la shell non ha la sessione della finestra (#2817.1).
 function riscarica(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   if (rec.via === 'streaming') return riprova(id, scope);
-  const indirizzo = String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo)) return { ok: false, error: 'Questo file non ha un indirizzo da cui riscaricarlo', ...elenco(scope) };
-  const ses = sessioneDi(rec);
+  const { errore, ses, indirizzo, conPagina } = rifacimento(rec, '');
+  if (errore) return { ok: false, error: errore, ...elenco(scope) };
+  if (conPagina) return { ok: true, ...elenco(scope) };
   try {
     ses.downloadURL(indirizzo);
   } catch (_) {

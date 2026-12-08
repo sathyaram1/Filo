@@ -20,12 +20,14 @@
   // Gli scaricamenti «a mano» (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
   const pausa = (r) => (r.canPause === false ? [] : [r.state === 'paused' ? 'riprendi' : 'pausa']);
   const dinuovo = (r) => (!http(r) ? [] : [r.state === 'interrupted' ? 'riprova' : 'riscarica']);
+  // Il percorso c'è già mentre il file scende.
+  const percorso = (r) => (r.savePath ? ['copiaPercorso'] : []);
 
   // `o.domandaApri`: la domanda «è un programma: aprirlo?» aperta sulla riga. `o.rinominabile`: Filo sa dare un nome a
   // quel file adesso.
   function tasto(r, o = {}) {
     if (r.state === 'pending') return ['scarica', 'nonScaricare', 'rimuovi'];
-    if (attivo(r)) return [...pausa(r), 'annulla', 'rimuovi'];
+    if (attivo(r)) return [...pausa(r), 'annulla', ...percorso(r), 'rimuovi'];
     if (o.domandaApri) return ['apriComunque', 'apriCartella', 'lasciaStare'];
     const presente = r.state === 'completed' && !r.missing;
     return [
@@ -33,7 +35,7 @@
       'apriCartella',
       ...(presente && o.rinominabile && !r.exe ? ['daiNome'] : []),
       ...(presente && r.nomeOriginale ? ['rimettiNome'] : []),
-      ...(r.savePath ? ['copiaPercorso'] : []),
+      ...percorso(r),
       ...dinuovo(r),
       'rimuovi',
     ];
