@@ -9,7 +9,7 @@
 //   resta leggibile.
 //
 // DUE ELENCHI, DUE PORTATE
-//   `TITOLI` vale sui soli titoli dei test, che si stampano a schermo a ogni
+//   `TITOLI` vale sui soli titoli dei test e sui nomi dei loro file, che si stampano a schermo a ogni
 //   esecuzione della suite: lì non ci va nemmeno il vocabolario del giro,
 //   perché chi verifica lancia la suite per mestiere e se lo troverebbe
 //   davanti senza cercarlo. Nemmeno un titolo che annuncia che qualcosa gli
