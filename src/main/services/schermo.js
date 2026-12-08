@@ -5,6 +5,9 @@
 
 const Foto = require('./fotoDellaPagina');
 const { interseca } = require('./campiNeiRiquadri');
+const Fonti = require('./fontiSchermo');
+
+const { sessioneWayland } = Fonti;
 
 // Il lato lungo chiesto al sistema e quello che va al modello: un 4K resta leggibile, una PNG da decine di MB no.
 const LATO_CATTURA = 2560;
@@ -13,8 +16,6 @@ const QUALITA = 85;
 const SELETTORE = 'selettore';
 const PANNELLO_MAC = 'mac-registrazione-schermo';
 const MAX_CHIAVI = 64;
-const RIPROVE_FONTI = 2;
-const PAUSA_FONTI = 250;
 
 const FRASE_MAC = 'macOS fa vedere a Filo le finestre delle altre app solo col permesso «Registrazione schermo». '
   + 'Concedilo in Impostazioni di sistema → Privacy e sicurezza → Registrazione schermo, poi riapri Filo';
@@ -26,13 +27,6 @@ function normalizza(s) {
 
 function acceso(settings) {
   return !!(settings && settings.schermo && settings.schermo.guarda === true);
-}
-
-// Chromium su Linux cattura dal selettore del sistema (PipeWire) quando la sessione è Wayland, anche con Filo su X:
-// lì non si elencano le finestre, e ogni cattura apre il selettore.
-function sessioneWayland(env = process.env, piattaforma = process.platform) {
-  if (piattaforma !== 'linux') return false;
-  return String(env.XDG_SESSION_TYPE || '').toLowerCase() === 'wayland' && !!env.WAYLAND_DISPLAY;
 }
 
 function maniglia(id) {
@@ -260,7 +254,8 @@ function sistemaVero() {
       const uri = require('./comandiSistema').uriImpostazioni(chiave);
       if (uri) await electron.shell.openExternal(uri);
     },
-    fonti: async ({ tipi = ['window', 'screen'], lato = 0 } = {}) => {
+    // Una richiesta al sistema, così com'è: quando e quante le decide fontiSchermo.js.
+    fonti: async ({ tipi, lato = 0 }) => {
       const lista = await electron.desktopCapturer.getSources({
         types: tipi, thumbnailSize: { width: lato, height: lato }, fetchWindowIcons: false,
       });
@@ -383,16 +378,9 @@ function crea({ sistema = null } = {}) {
     return !!(s && s.has(String(id)));
   }
 
-  // Un tipo per richiesta (#778.2): su X11 schermi e finestre chiesti insieme tornavano vuoti quasi una volta su due,
-  // lo schermo da solo mai. Una risposta vuota non è vera (le finestre di Filo ci sono sempre): si richiede con una pausa.
-  async function fontiVere(tipo, lato, { volte = 1 + RIPROVE_FONTI, pausaPrima = false } = {}) {
-    const suo = tipo === 'screen' ? 'schermo' : 'finestra';
-    let l = [];
-    for (let i = 0; i < volte && !l.length; i++) {
-      if (i > 0 || pausaPrima) await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
-      l = (await S().fonti({ tipi: [tipo], lato })).filter((f) => f.tipo === suo);
-    }
-    return l;
+  // Come si chiedono, e quando si richiedono, lo decide fontiSchermo.js per tutti.
+  function fontiVere(tipo, lato, riprove = {}) {
+    return Fonti.perTipo(tipo, (tipi) => S().fonti({ tipi, lato }), riprove);
   }
 
   function latoCattura() {
@@ -410,13 +398,17 @@ function crea({ sistema = null } = {}) {
     return S().finestreFilo().filter((w) => !!w.incognito === incognito);
   }
 
-  async function elenca({ finestre = {}, da = {} } = {}) {
+  // `finestre: false`: senza le finestre delle altre app (l'elenco esce `parziale`); `schermi`: quelli già chiesti.
+  async function elenca({ finestre = {}, da = {}, schermi = null } = {}) {
     const s = S();
     const filo = pagineDiFilo(da);
     let esterne = [];
+    let nominatiPrima = [];
     let nota = '';
     let permesso = '';
     let senzaFinestre = false;
+    let parziale = false;
+    let diSchermo = [];
     if (s.wayland()) {
       esterne = [{ id: SELETTORE, tipo: 'selettore', filo: false, nome: 'Una finestra o lo schermo, scelti da te nel selettore del sistema' }];
     } else if (s.piattaforma() === 'darwin' && s.permessoMac() !== 'granted') {
@@ -424,17 +416,24 @@ function crea({ sistema = null } = {}) {
       nota = 'Le finestre delle altre app su questo Mac si vedono solo col permesso «Registrazione schermo».';
     } else {
       const proprie = new Set(s.maniglieFilo());
-      const [diSchermo, diFinestra] = await Promise.all([fontiVere('screen', 0), fontiVere('window', 0, finestre)]);
-      senzaFinestre = !diFinestra.length;
-      const altre = diFinestra.filter((f) => f.nome.trim() && !proprie.has(maniglia(f.id)));
+      let diFinestra;
+      [diSchermo, diFinestra] = await Promise.all([schermi || fontiVere('screen', 0), finestre ? fontiVere('window', 0, finestre) : null]);
+      parziale = !diFinestra;
+      senzaFinestre = !!diFinestra && !diFinestra.length;
+      const altre = (diFinestra || []).filter((f) => f.nome.trim() && !proprie.has(maniglia(f.id)));
       let info = {};
       try { info = s.schermi(); } catch (_) {}
-      const schermi = nomiSchermi(diSchermo, info);
       // Il sistema le dà nell'ordine in cui sono sovrapposte: la prima è quella appena lasciata per scrivere a Filo,
       // cioè «questa finestra».
-      esterne = [...altre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
+      esterne = altre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) }));
+      nominatiPrima = nomiSchermi(diSchermo, info).map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }));
     }
-    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso, senzaFinestre };
+    // Gli schermi prendono il nome per primi, così il loro non dipende dalle finestre: chi nomina uno schermo lo trova
+    // anche nell'elenco parziale (#778.3). Nell'elenco restano dopo le finestre.
+    const unici = nomiUnici([...nominatiPrima, ...esterne, ...filo.map(voceDiFilo)]);
+    const n = nominatiPrima.length;
+    const voci = [...unici.slice(n, n + esterne.length), ...unici.slice(0, n), ...unici.slice(n + esterne.length)];
+    return { voci, nota, permesso, senzaFinestre, parziale, schermi: diSchermo };
   }
 
   function elencaFilo(da) {
@@ -488,12 +487,25 @@ function crea({ sistema = null } = {}) {
       }
       return { voci, scelta };
     };
-    // Le finestre tornate vuote si richiedono solo se la scelta non c'è: lo schermo e le pagine di Filo non aspettano
-    // le riprove (#778.2).
-    let elencate = tutto ? await elenca({ finestre: { volte: 1 }, da: da || {} }) : elencaFilo(da || {});
+    // Le finestre delle altre app si aspettano solo se la scelta può dipendere da loro: la voce del popup, lo schermo
+    // col suo nome e la pagina di Filo nominata non le aspettano (dove il sistema non ne dà, tre secondi; #778.3).
+    // Tornate vuote, si richiedono solo se la scelta non c'è (#778.2).
+    const nomi = [richiesta, senzaNote(richiesta)].map(normalizza).filter(Boolean);
+    const certa = ({ voci, scelta }) => {
+      const v = scelta.voce;
+      if (!v) return false;
+      if (mostrata && mostrata.id) return true;
+      const suoi = [v.nome, v.tipo === 'schermo' ? String(v.nome).replace(/\s*\([^()]*\)$/, '') : ''].map(normalizza);
+      return nomi.some((q) => suoi.includes(q) || (scegliFilo(voci, q, da || {}) || {}).voce === v);
+    };
+    let elencate = tutto ? await elenca({ finestre: false, da: da || {} }) : elencaFilo(da || {});
     let trovata = scegliIn(elencate);
+    if (elencate.parziale && !certa(trovata)) {
+      elencate = await elenca({ finestre: { volte: 1 }, da: da || {}, schermi: elencate.schermi });
+      trovata = scegliIn(elencate);
+    }
     if (elencate.senzaFinestre && !trovata.scelta.voce) {
-      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true }, da: da || {} });
+      elencate = await elenca({ finestre: { volte: Fonti.RIPROVE, pausaPrima: true }, da: da || {}, schermi: elencate.schermi });
       trovata = scegliIn(elencate);
     }
     const { nota, permesso } = elencate;
@@ -570,8 +582,9 @@ function crea({ sistema = null } = {}) {
       if (togli.length) await new Promise((r) => setTimeout(r, 120));
       let sc = null;
       const { img, pagine } = await Foto.copertureIntorno(wcs, async () => {
-        const fonti = await s.fonti({ tipi: ['window', 'screen'], lato: latoCattura() });
-        sc = fonti.find((x) => x.immagine && !(typeof x.immagine.isEmpty === 'function' && x.immagine.isEmpty()));
+        const lato = latoCattura();
+        const f = await Fonti.dalSelettore({ prendi: (tipi) => s.fonti({ tipi, lato }) });
+        sc = f && f.immagine && !(typeof f.immagine.isEmpty === 'function' && f.immagine.isEmpty()) ? f : null;
         return sc ? sc.immagine : null;
       });
       if (!sc) return { errore: 'nel selettore del sistema non è stato scelto niente' };

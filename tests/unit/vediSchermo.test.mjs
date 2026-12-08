@@ -442,7 +442,7 @@ test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestr
     const r = await S.prepara(action, { settings: ACCESA, chiave: `s${i}` });
     attesa += Date.now() - inizio;
     assert.equal(r.voce && r.voce.id, 'screen:1:0', JSON.stringify(r.esito && r.esito.output));
-    assert.equal(sis.conti.finestre - finestre, 1, 'le finestre vuote non si richiedono quando lo schermo è già scelto');
+    assert.equal(sis.conti.finestre - finestre, 0, 'lo schermo nominato col suo nome non aspetta le finestre (#778.3)');
     // L'OK del popup: lo schermo mostrato c'è ancora, e si guarda.
     const ok = await S.prepara(action, { settings: ACCESA, chiave: `s${i}`, mostrata: { id: 'screen:1:0', nome: 'Schermo intero' } });
     assert.equal(ok.voce && ok.voce.id, 'screen:1:0');
@@ -464,6 +464,68 @@ test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestr
   const tutto = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: ACCESA, chiave: 'e' });
   assert.deepEqual(tutto.esito.output.elenco.map((v) => v.nome), ['Documento1 - Word', 'Errore di Word', 'Schermo intero', 'Filo: Ricette']);
   assert.equal(sis.conti.insieme, 0);
+});
+
+test('la scelta che non dipende dalle finestre delle altre app non le aspetta; quella che può dipenderne sì (#778.3)', async () => {
+  // Come X senza gestore delle finestre: le finestre rispondono vuote dopo tre secondi (qui 400 ms), lo schermo subito.
+  const sis = sistemaFinto();
+  const base = sis.fonti;
+  sis.fonti = async (o) => {
+    if (o.tipi.includes('window')) { await new Promise((ok) => setTimeout(ok, 400)); sis.conti.finestre += 1; return []; }
+    return base(o);
+  };
+  const S = Schermo.crea({ sistema: sis });
+  const quante = async (finestra, extra = {}) => {
+    const prima = sis.conti.finestre;
+    const action = { type: 'VEDI_SCHERMO', finestra };
+    const t0 = Date.now();
+    const r = await S.prepara(action, { settings: ACCESA, chiave: 'k', ...extra });
+    return { finestre: sis.conti.finestre - prima, ms: Date.now() - t0, action, r };
+  };
+  for (const nome of ['Schermo intero', 'schermo  INTERO', '- Schermo intero (schermo)', 'Filo', 'questa pagina', 'Filo: Ricette']) {
+    const q = await quante(nome);
+    assert.ok(q.action._finestra, `${nome}: ${JSON.stringify(q.r.esito && q.r.esito.output)}`);
+    assert.equal(q.finestre, 0, `${nome} non chiede le finestre`);
+    assert.ok(q.ms < 300, `${nome}: ${q.ms} ms`);
+  }
+  // All'OK del popup: la voce mostrata è lo schermo o una pagina di Filo, e si ritrova per id.
+  for (const mostrata of [{ id: 'screen:1:0', nome: 'Schermo intero' }, { id: 'filo:1', nome: 'Filo: Ricette' }]) {
+    const q = await quante(mostrata.nome, { mostrata });
+    assert.equal(q.r.voce && q.r.voce.id, mostrata.id);
+    assert.equal(q.finestre, 0);
+  }
+  // Un nome che può essere quello di una finestra, l'elenco intero e una voce del popup che era una finestra le chiedono.
+  for (const [nome, extra, volte] of [['Errore di Word', {}, 3], ['schermo', {}, 1], ['', {}, 3], ['Errore di Word', { mostrata: { id: 'window:102:0', nome: 'Errore di Word' } }, 3]]) {
+    const q = await quante(nome, extra);
+    assert.equal(q.finestre, volte, `«${nome}» ${JSON.stringify(extra)}`);
+  }
+});
+
+test('gli schermi prendono il nome prima delle finestre: lo schermo nominato è lo stesso con e senza l\'elenco delle finestre', async () => {
+  const sis = sistemaFinto();
+  const base = sis.fonti;
+  sis.fonti = async (o) => [...(o.tipi.includes('window') ? [{ id: 'window:8:0', nome: 'Schermo intero', tipo: 'finestra', displayId: '' }] : []), ...(await base(o))];
+  const S = Schermo.crea({ sistema: sis });
+  const elenco = (await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: ACCESA, chiave: 'n' })).esito.output.elenco;
+  assert.deepEqual(elenco.map((v) => [v.nome, v.tipo]), [
+    ['Schermo intero (2)', 'finestra'], ['Documento1 - Word', 'finestra'], ['Errore di Word', 'finestra'], ['Schermo intero', 'schermo'], ['Filo: Ricette', 'finestra'],
+  ]);
+  const schermo = { type: 'VEDI_SCHERMO', finestra: 'Schermo intero' };
+  await S.prepara(schermo, { settings: ACCESA, chiave: 'n' });
+  assert.equal(schermo._finestra.id, 'screen:1:0');
+  const finestra = { type: 'VEDI_SCHERMO', finestra: 'Schermo intero (2)' };
+  await S.prepara(finestra, { settings: ACCESA, chiave: 'n' });
+  assert.equal(finestra._finestra.id, 'window:8:0');
+  // Con due schermi, «Schermo 2» senza le note che Filo aggiunge al nome resta suo.
+  const due = sistemaFinto();
+  const base2 = due.fonti;
+  due.fonti = async (o) => [...(await base2(o)), ...(o.tipi.includes('screen') ? [{ id: 'screen:2:0', nome: 'Screen 2', tipo: 'schermo', displayId: '2' }] : [])];
+  const S2 = Schermo.crea({ sistema: due });
+  const prima = due.conti.finestre;
+  const secondo = { type: 'VEDI_SCHERMO', finestra: 'Schermo 2' };
+  await S2.prepara(secondo, { settings: ACCESA, chiave: 'd' });
+  assert.equal(secondo._finestra.id, 'screen:2:0');
+  assert.equal(due.conti.finestre - prima, 0);
 });
 
 test('una richiesta nuova torna a chiedere; nella stessa la finestra già guardata parte da sola', async () => {

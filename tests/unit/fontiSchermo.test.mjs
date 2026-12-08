@@ -44,6 +44,52 @@ test('l\'elenco: schermi chiesti a parte dalle finestre, coi nomi di Filo, senza
   assert.equal(uno.schermi[0].nome, 'Schermo intero');
 });
 
+test('uno schermo tornato vuoto si richiede; le finestre, che l\'elenco aspetta, una volta sola (#778.3)', async () => {
+  let vuoteSchermo = 2;
+  const chiamate = [];
+  const dc = {
+    getSources: async (o) => {
+      chiamate.push(o.types.join('+'));
+      if (o.types[0] === 'screen') return vuoteSchermo-- > 0 ? [] : [{ id: 'screen:1:0', name: 'x' }];
+      return [];
+    },
+  };
+  const { schermi, finestre } = await F.elenca({ capturer: dc });
+  assert.deepEqual(schermi.map((s) => s.nome), ['Schermo intero']);
+  assert.deepEqual(finestre, []);
+  assert.equal(chiamate.filter((c) => c === 'screen').length, 1 + F.RIPROVE);
+  assert.equal(chiamate.filter((c) => c === 'window').length, 1);
+  assert.ok(chiamate.every((c) => !c.includes('+')), 'mai insieme');
+  // Un sistema che non risponde lascia l'elenco vuoto, senza errori.
+  const rotto = await F.elenca({ capturer: { getSources: async () => { throw new Error('x'); } } });
+  assert.deepEqual([rotto.schermi, rotto.finestre], [[], []]);
+});
+
+test('perTipo: una richiesta per tipo, riprova le risposte vuote con la pausa e tiene solo il suo tipo', async () => {
+  const viste = [];
+  let n = 0;
+  const prendi = async (tipi) => { viste.push(tipi); n += 1; return n < 3 ? [{ id: 'window:1:0' }] : [{ id: 'screen:1:0' }, { id: 'window:2:0' }]; };
+  const t0 = Date.now();
+  const l = await F.perTipo('screen', prendi);
+  assert.deepEqual(l.map((f) => f.id), ['screen:1:0']);
+  assert.deepEqual(viste, [['screen'], ['screen'], ['screen']]);
+  assert.ok(Date.now() - t0 >= 2 * F.PAUSA - 20);
+  assert.deepEqual(await F.perTipo('window', async () => [], { volte: 1 }), []);
+});
+
+test('Filo che guarda lo schermo chiede schermi e finestre con le stesse regole: nessuno le riscrive da sé', () => {
+  const dir = new URL('../../src/main/', import.meta.url);
+  const schermo = readFileSync(new URL('services/schermo.js', dir), 'utf8');
+  assert.match(schermo, /Fonti\.perTipo\(/);
+  assert.match(schermo, /Fonti\.dalSelettore\(/);
+  assert.doesNotMatch(schermo, /setTimeout\(ok, PAUSA|RIPROVE_FONTI|function sessioneWayland/);
+  // Schermi e finestre in una richiesta sola: solo il selettore di Wayland, qui.
+  for (const f of ['services/schermo.js', 'registrazione.js', 'services/permessiPagine.js']) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    assert.doesNotMatch(src, /\[\s*'(screen|window)'\s*,\s*'(screen|window)'\s*\]/, `${f} chiede schermi e finestre insieme`);
+  }
+});
+
 test('su Wayland una richiesta sola apre il selettore e torna con la scelta; chiuso senza scegliere è null', async () => {
   const dc = finto([{ id: 'screen:7:0', name: 'Scelto' }]);
   const f = await F.dalSelettore({ capturer: dc });
