@@ -139,6 +139,34 @@ test('haBlocchi: un fotogramma intero del tipo chiesto c\'è, il primo byte o la
   await W.riscrivi(join(dir, 'troncato.webm'), join(dir, 'out.webm'));
 }));
 
+// #2972 — Chromium col primo fotogramma in ritardo scrive un primo cluster di solo audio e il video dal secondo: il
+// controllo deve dire ciò che il salvataggio scriverebbe, su ogni forma di file, non solo guardando il primo cluster.
+test('haBlocchi dice sì esattamente quando riscrivi() salverebbe fotogrammi di quel tipo, anche dopo un primo cluster di un tipo solo', () => prova(async (dir) => {
+  const testa = Buffer.concat([el(0x1a45dfa3, el(0x4282, 'webm'))]);
+  const corpo = (...cluster) => Buffer.concat([testa, ignoto(0x18538067,
+    el(0x1549a966, el(0x2ad7b1, u(1_000_000, 3))),
+    el(0x1654ae6b,
+      el(0xae, el(0xd7, u(1)), el(0x83, u(2)), el(0x86, 'A_OPUS')),
+      el(0xae, el(0xd7, u(2)), el(0x83, u(1)), el(0x86, 'V_VP8'))),
+    ...cluster)]);
+  const forme = {
+    'prima solo audio': corpo(ignoto(0x1f43b675, el(0xe7, u(0)), blocco(1, 0), blocco(1, 60)), ignoto(0x1f43b675, el(0xe7, u(120)), blocco(2, 0), blocco(1, 0))),
+    'prima solo video': corpo(ignoto(0x1f43b675, el(0xe7, u(0)), blocco(2, 0)), ignoto(0x1f43b675, el(0xe7, u(40)), blocco(1, 0))),
+    'cluster noto poi ignoto': corpo(el(0x1f43b675, el(0xe7, u(0)), blocco(1, 0)), ignoto(0x1f43b675, el(0xe7, u(60)), blocco(2, 0))),
+    'solo audio, troncato': corpo(ignoto(0x1f43b675, el(0xe7, u(0)), blocco(1, 0)), ignoto(0x1f43b675, el(0xe7, u(60)), blocco(2, 0))).subarray(0, -2),
+  };
+  for (const [nome, b] of Object.entries(forme)) {
+    const f = join(dir, `${nome}.webm`);
+    writeFileSync(f, b);
+    for (const [tipo, numero] of [['audio', 1], ['video', 2]]) {
+      await W.riscrivi(f, join(dir, 'out.webm'), { audio: tipo === 'audio', video: tipo === 'video' });
+      const salvati = leggi(readFileSync(join(dir, 'out.webm'))).blocchi.filter((x) => x.traccia === numero).length;
+      assert.equal(await W.haBlocchi(f, tipo), salvati > 0, `${nome}, ${tipo}: ${salvati} fotogrammi salvati`);
+    }
+  }
+  assert.equal(await W.haBlocchi(join(dir, 'prima solo audio.webm'), 'video'), true, 'il video del secondo cluster c\'è');
+}));
+
 test('un file che non è un WebM è un errore, non un file vuoto nei Download', () => prova(async (dir) => {
   writeFileSync(join(dir, 'in.webm'), Buffer.from('non sono un video'));
   await assert.rejects(W.riscrivi(join(dir, 'in.webm'), join(dir, 'out.webm')), /WebM/);
