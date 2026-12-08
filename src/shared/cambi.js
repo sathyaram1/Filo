@@ -306,7 +306,6 @@
     'security.pagineDelicate.righeScartate': 'le righe scartate dai siti delicati sono un avviso sulla casella, non una scelta',
     'security.privacy.righeScartate': 'le righe scartate dai siti in anticipo sono un avviso sulla casella, non una scelta',
     'pricing.*': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
-    'acquistiPagina.venditori': 'i siti dove l\'utente ha già comprato con Filo li annota Filo dopo l\'acquisto confermato: il gesto vero è l\'acquisto, già nel filo',
     usdToEur: 'il cambio dollaro-euro serve ai conti e nessuna pagina lo scrive',
     azzeramento: 'cancellare tutti i dati non lascia traccia: è proprio quello che si è chiesto',
     migrazione: 'un valore di serie che cambia con un aggiornamento non l\'ha scelto nessuno: un file di dati vecchio lo riceve come chi installa adesso',
