@@ -155,8 +155,35 @@
     return parti.join(' · ');
   }
 
+  const FMT_GIORNO = (() => {
+    try { return new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit' }); } catch (_) { return null; }
+  })();
+
+  /**
+   * Le tarature misurate dal server, per la riga della taratura (#2884): «Misurata: A ≈ 2.667 $ il 05/12.» Senza
+   * misure, vuota: resta il solo numero dell'owner.
+   */
+  function testoMisure(accounts) {
+    const a = accounts && typeof accounts === 'object' ? accounts : {};
+    const pezzi = [];
+    for (const k of ['A', 'B']) {
+      const m = a[k] && a[k].misura;
+      const usd = numero(m && m.usd);
+      const at = numero(m && m.atMs);
+      if (usd === null || usd <= 0 || at === null) continue;
+      pezzi.push(`${k} ${dollari(usd)} il ${FMT_GIORNO ? FMT_GIORNO.format(new Date(at)) : new Date(at).toISOString().slice(0, 10)}`);
+    }
+    return pezzi.length ? `Misurata: ${pezzi.join(', ')}.` : '';
+  }
+
+  /** Il reset dell'account si annulla ancora a `nowMs`? (il server dà fino a quando). */
+  function resetAnnullabile(a, nowMs) {
+    const fino = numero(a && a.annullabileFinoMs);
+    return fino !== null && fino > nowMs;
+  }
+
   global.SN_ROUTINE_CREDITI = Object.freeze({
-    CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA,
-    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount,
+    CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA, PROVA_FINO_PREDEFINITA,
+    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, testoMisure, resetAnnullabile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
