@@ -362,6 +362,9 @@ class ConfermeSopraPagina {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
     collegaScorciatoie(wc, this.win);
+    wc.on('input-event', (_e, input) => {
+      if (input && GESTI.has(input.type) && dellUtente(wc, input)) this.gestoAlle = Date.now();
+    });
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'conferma:esito') this._esito(dati);
       else if (canale === 'conferma:tasto') this._tasto(dati);
