@@ -29,13 +29,6 @@ function acceso(settings) {
   return !!(settings && settings.schermo && settings.schermo.guarda === true);
 }
 
-// Chromium su Linux cattura dal selettore del sistema (PipeWire) quando la sessione è Wayland, anche con Filo su X:
-// lì non si elencano le finestre, e ogni cattura apre il selettore.
-function sessioneWayland(env = process.env, piattaforma = process.platform) {
-  if (piattaforma !== 'linux') return false;
-  return String(env.XDG_SESSION_TYPE || '').toLowerCase() === 'wayland' && !!env.WAYLAND_DISPLAY;
-}
-
 function maniglia(id) {
   const m = /^window:(\d+):/.exec(String(id || ''));
   return m ? m[1] : '';
