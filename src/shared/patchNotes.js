@@ -11,6 +11,7 @@
     {
       version: '0.3.4', date: '2026-12-08',
       fixes: [
+        { testo: 'Col Wi-Fi collegato ma Internet che non arriva, la home e le schede dicono che manca la connessione invece di suggerire un errore di battitura, e aprono il sito appena Internet torna.', segnalazione: 2988 },
         { testo: 'Una data scritta senza anno, lontana da oggi, col giorno della settimana sbagliato nell\'anno che hai scritto vicino («nel 2025, giovedì 9 luglio») o nel titolo della pagina («Diario 2026») ora si segna, anche se in un altro anno il giorno tornerebbe.', segnalazione: 2925 },
         { testo: 'Quando chiedi a Filo di cambiare il modello dei Mazzi coi Modelli predefiniti, la conferma ti dice su quale modello ripiega ogni funzione. Se chiedi un modello più veloce per una funzione, Filo te ne propone uno fra quelli che puoi usare.', segnalazione: 1804 },
         { testo: 'Quando le conversazioni di giorni fa sono poche, Filo ritrova quella giusta anche su un computer lento, invece di rispondere senza.', segnalazione: 3005 },
