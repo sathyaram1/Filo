@@ -134,7 +134,7 @@ test('il raggio del «No» si decide in un punto solo, e registro, racconto, pro
   assert.deepEqual(usi, ['const rifiutate', 'function ricordaNo', 'function sottoUnNo']);
   assert.equal(codice.filter((r) => /servizio\}\|\$\{/.test(r)).length, 1, 'la chiave del «No» si compone solo in chiaveNo');
   assert.doesNotMatch(src, /\.ospite\s*===/, 'nessun confronto a mano del sito: il raggio lo dice sottoUnNo');
-  const corpo = (nome) => (src.match(new RegExp(`\\nfunction ${nome}\\([\\s\\S]*?\\n\\}\\n`)) || [''])[0];
+  const corpo = (nome) => (src.match(new RegExp(`\\n(?:async )?function ${nome}\\([\\s\\S]*?\\n\\}\\n`)) || [''])[0];
   assert.match(corpo('proponi'), /\bsottoUnNo\(c\)/);
   assert.match(corpo('segnala'), /\bsottoUnNo\(c\)/);
   assert.match(corpo('risposta'), /\bricordaNo\(p\)[\s\S]*ritiraProposte\(sottoUnNo\)/);
