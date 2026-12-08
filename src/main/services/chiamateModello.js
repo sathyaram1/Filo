@@ -35,10 +35,15 @@ function formatKnownPathsForPrompt(rawPaths) {
 // fatti: la bolla e la cronologia che torna al modello leggono numeri, mai «[[calc: …]]» (#724.5, #1260).
 // Se il modello ha letto i cambi di riserva, la conversione lo dice.
 const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
+// Quello che chi risolve i marker deve sapere dei messaggi che il modello ha letto: anche il riquadro che li risolve
+// mentre il testo scorre (handleStream).
+function letturaDeiConti(messages) {
+  return { cambiStimati: Fx.tassiStimatiIn(messages), numeriScritti: globalThis.SN_CALC.numeriScrittiIn(messages || []) };
+}
 function conIContiFatti(action, messages, text) {
   const Calc = globalThis.SN_CALC;
   if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
-  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.tassiStimatiIn(messages) });
+  return Calc.resolveCalcMarkers(text, letturaDeiConti(messages));
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
