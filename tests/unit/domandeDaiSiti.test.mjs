@@ -359,8 +359,38 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   ricevuto.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
   assert.equal(P.gestoPerFilo(ricevuto), false);
   ora += 5;
-  assert.equal(P.segnoDiFilo(ricevuto, ricevuto.mainFrame), true, 'il clic ricevuto dall\'interfaccia di Filo nella pagina');
+  assert.equal(P.gestoDellaPagina(ricevuto, ricevuto.mainFrame), true, 'la pagina riferisce il clic che ha avuto');
   assert.equal(P.gestoPerFilo(ricevuto), true);
+
+  // #1822.3 giro 1 — il segno del clic su Filo lo può mandare il sito da solo: non è la ricevuta del clic scartato.
+  const segno = schedaFinta(P);
+  arriva(segno);
+  ora += 450;
+  clic(segno);
+  ora += 100;
+  assert.equal(P.segnoDiFilo(segno), false, 'il segno non convalida il clic dato alla pagina di prima');
+  assert.equal(P.gestoPerFilo(segno), false, 'né lo fa contare per il sito arrivato');
+  assert.equal(P.gestoPerFilo(segno, 'save_page'), false);
+
+  // #1822.3 giro 1 — anche il tasto dato alla pagina arrivata conta con la sua ricevuta.
+  const tasto = schedaFinta(P);
+  arriva(tasto);
+  ora += 500;
+  tasto.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
+  tasto.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+  await Promise.resolve();
+  assert.equal(P.gestoPerFilo(tasto), false);
+  ora += 5;
+  assert.equal(P.gestoDellaPagina(tasto, tasto.mainFrame, { key: 'Enter', code: 'Enter' }), true, 'la pagina riferisce il tasto');
+  assert.equal(P.gestoPerFilo(tasto), true, 'il tasto ricevuto vale');
+  assert.equal(P.gestoPerUnaFinestra(tasto, 'https://subito.example/'), true, 'anche per una finestra');
+
+  // #1822.3 giro 1 — una pagina di Filo non manda ricevute: il suo clic subito dopo l'apertura vale subito.
+  const diFilo = schedaFinta(P, { preload: '/app/src/preload/internal-preload.js' });
+  arriva(diFilo);
+  ora += 300;
+  clic(diFilo);
+  assert.equal(P.gestoDellUtente(diFilo), true, 'il clic sulla pagina di Filo appena aperta');
 
   const destro = schedaFinta(P);
   arriva(destro);
