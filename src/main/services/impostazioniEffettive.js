@@ -117,14 +117,15 @@ async function getEffectiveSettings() {
 // I modelli delle funzioni come girano adesso, per chi li racconta (LEGGI_IMPOSTAZIONI, il registro per la chat): le
 // catene in uso, quelle scelte sopra i Modelli predefiniti che valgono davvero, e il registro che le risolve.
 async function modelliInUso() {
-  const settings = await Storage.getSettings();
-  const eff = withDefaults(settings);
+  return modelliInUsoDa(await Storage.getSettings());
+}
+function modelliInUsoDa(settings, eff = withDefaults(settings)) {
   const predefiniti = settings.useDefaultModels !== false;
   const scelti = {};
   if (predefiniti) {
     for (const [azione, catena] of Object.entries(settings.modelliScelti || {})) {
       const refs = SN_CONST.parseModelRefs(catena);
-      if (refs.length && refs.join(', ') === String((eff.models || {})[azione] || '')) scelti[azione] = refs.join(', ');
+      if (refs.length && refs.join(', ') === SN_CONST.parseModelRefs((eff.models || {})[azione]).join(', ')) scelti[azione] = refs.join(', ');
     }
   }
   return { modelli: eff.models || {}, scelti, predefiniti, registro: eff.modelRegistry || {}, settings: eff };
@@ -138,15 +139,11 @@ function modelForAction(settings, action) {
 }
 
 // Errore di CONFIGURAZIONE scritto per l'utente: quale funzione non parte, perché e dove
-// si imposta. Il nome è quello che l'utente legge nelle Opzioni, dove il messaggio manda.
+// si imposta. Il nome è quello della griglia delle Opzioni, dove il messaggio manda: lo dà la griglia.
 function actionLabelForSettings(action) {
   try {
-    const rows = globalThis.SN_MODEL_CHAIN?.actionLabels?.() || [];
-    const row = rows.find(([a]) => a === action);
-    if (row) {
-      const label = I18n.t(row[1]);
-      if (label && label !== row[1]) return label;
-    }
+    const nome = globalThis.SN_MODEL_CHAIN?.etichetta?.(action);
+    if (nome && nome !== action) return nome;
   } catch (_) {}
   return (SN_CONST.actionLabel && SN_CONST.actionLabel(action)) || action || '';
 }
@@ -391,16 +388,11 @@ async function seminaProntezza() {
 // Col listino ogni modello del registro porta il suo prezzo: «usa un modello più economico per X» ha di che scegliere.
 // `fuori`: i soprannomi che adesso non partirebbero, col perché (#1602): non si propongono, si contano.
 function righeModelli(settings, effettive, listino = null, fuori = null) {
-  const predefiniti = settings.useDefaultModels !== false;
-  const scelti = settings.modelliScelti || {};
   const reg = effettive.modelRegistry || {};
   const funzioni = (globalThis.SN_MODEL_CHAIN?.actionLabels?.() || []).map(([a]) => a);
-  const modelliFunzioni = funzioni.map((a) => {
-    const catena = modelForAction(effettive, a);
-    const sua = predefiniti && String(scelti[a] || '').trim() && catena === SN_CONST.parseModelRefs(scelti[a]).join(', ');
-    const da = !predefiniti ? 'scelto da te' : sua ? 'scelto da te per questa funzione' : 'predefinito';
-    return `${actionLabelForSettings(a)}: ${catena || 'nessun modello'} (${da})`;
-  });
+  // Il modello di adesso lo conta SN_VOCI_IMPOSTAZIONI.modelloLeggibile, lo stesso della conferma prima dell'OK.
+  const inUso = modelliInUsoDa(settings, effettive);
+  const modelliFunzioni = funzioni.map((a) => `${actionLabelForSettings(a)}: ${globalThis.SN_VOCI_IMPOSTAZIONI.modelloLeggibile(a, inUso)}`);
   const R = globalThis.SN_REGISTRO_PER_CHAT;
   const esclusi = fuori && typeof fuori === 'object' ? fuori : {};
   const registroModelli = Object.entries(reg).filter(([nick]) => !esclusi[nick]).map(([nick, e]) => {

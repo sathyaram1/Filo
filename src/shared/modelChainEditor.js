@@ -70,23 +70,26 @@
     const actions = (Usage && typeof Usage.userActions === 'function'
       ? Usage.userActions().filter(Boolean)
       : [...keys.keys()]).filter((a) => !nascoste.has(a));
-    const labelOf = (action) => {
-      if (keys.has(action)) return keys.get(action);
-      // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
-      // restituisce identica, quindi la cella mostra il nome giusto invece del codice interno.
-      const entry = Usage && typeof Usage.list === 'function'
-        ? Usage.list().find((e) => e.ref === action && e.from === 'user')
-        : null;
-      return (entry && entry.label) || action;
-    };
-    return actions.map((action) => [action, labelOf(action)]);
+    // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
+    // restituisce identica, quindi la cella mostra il nome giusto invece del codice interno.
+    return actions.map((action) => [action, keys.get(action) || nomeCensimento(action)]);
+  }
+  function nomeCensimento(action) {
+    const Usage = global.SN_MODEL_USAGE;
+    const entry = Usage && typeof Usage.list === 'function'
+      ? Usage.list().find((e) => e.ref === action && e.from === 'user')
+      : null;
+    return (entry && entry.label) || action;
   }
 
   // Il nome di una funzione com'è scritto nella griglia: chi la nomina altrove (avvisi delle Opzioni e di Modelli
-  // predefiniti) lo chiede qui, così le pagine non la chiamano in due modi.
+  // predefiniti, la chat, i cambi recenti, gli errori di configurazione) lo chiede qui, così non la chiamano in due modi.
   function etichetta(action) {
     const row = actionLabels().find(([a]) => a === action);
-    return row ? t(row[1]) : action;
+    if (!row) return action;
+    const nome = t(row[1]);
+    // Una chiave senza traduzione caricata non è un nome: vale quello del censimento.
+    return nome === row[1] && new Map(labelKeys()).get(action) === row[1] ? nomeCensimento(action) : nome;
   }
 
   function splitRefs(value) {

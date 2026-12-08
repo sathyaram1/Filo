@@ -50,15 +50,12 @@
     const t = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.get ? global.SN_THEME_TOKENS.get(k) : null;
     return t && t.label ? t.label.toLowerCase() : 'un dettaglio';
   }
-  // Il nome del censimento dei modelli, uno per funzione («Mazzi — ricerca carte in chat»): quello generico si ripete.
-  // Il nome della griglia di Opzioni → Modelli, lo stesso della conferma e della pagina (#1804).
+  // Il nome della griglia di Opzioni → Modelli, uno per funzione («Mazzi — chat di ricerca carte»): lo dà la griglia.
   function etichettaFunzione(k) {
     const MC = global.SN_MODEL_CHAIN;
-    const I18n = global.SN_I18N;
     try {
-      const riga = MC && MC.actionLabels ? MC.actionLabels().find(([a]) => a === k) : null;
-      const t = riga && I18n ? I18n.t(riga[1]) : '';
-      if (t && t !== riga[1]) return t;
+      const nome = MC && MC.etichetta ? MC.etichetta(k) : '';
+      if (nome && nome !== k) return nome;
     } catch (_) {}
     const C = global.SN_CONST;
     const l = C && C.actionLabel ? C.actionLabel(k) : k;

@@ -206,13 +206,10 @@
     const U = global.SN_MODEL_USAGE;
     if (!U || typeof U.list !== 'function') return [];
     const MC = global.SN_MODEL_CHAIN;
-    const I18n = global.SN_I18N;
-    const opzioni = new Map(MC && typeof MC.actionLabels === 'function' ? MC.actionLabels() : []);
     const nascoste = typeof U.funzioniNascoste === 'function' ? U.funzioniNascoste() : new Set();
     return U.list().filter((e) => e.from === 'user' && e.ref && !nascoste.has(e.ref)).map((e) => {
-      const chiave = opzioni.get(e.ref);
-      const tradotta = chiave && I18n ? I18n.t(chiave) : '';
-      const nome = tradotta && tradotta !== chiave ? tradotta : e.label;
+      const griglia = MC && typeof MC.etichetta === 'function' ? MC.etichetta(e.ref) : '';
+      const nome = griglia && griglia !== e.ref ? griglia : e.label;
       return { action: e.ref, nome, nomi: [nome, e.label, e.id, e.ref].filter(Boolean) };
     });
   }
@@ -258,19 +255,7 @@
   function doveModelloScelto(settings) {
     return settings && settings.useDefaultModels === false ? 'models' : 'modelliScelti';
   }
-  // La funzione nominata dentro una frase («modelli più veloci per la dettatura»): il nome più lungo che c'è, fra quelli
-  // delle persone e quelli di Opzioni → Modelli. null se non ne nomina nessuna.
-  function funzioneNelTesto(testo) {
-    const t = ` ${pianoChiave(testo).replace(/[«»"'’?!.,;:()]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-    const nomi = [...ALIAS_FUNZIONI.flatMap((a) => a.nomi), ...funzioniConModello().flatMap((f) => f.nomi.map(pianoChiave))]
-      .filter((n) => n && t.includes(` ${n} `)).sort((a, b) => b.length - a.length);
-    for (const n of nomi) {
-      const f = funzioneDetta(n);
-      if (f.f || f.famiglia) return f;
-    }
-    return null;
-  }
-  // «Chat con Filo: claude, deepseek» → { action, actions, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
+  // «Chat con Filo: claude, deepseek» → { action, actions, nomi, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
   // primo «→», «=» o «:» che ha a sinistra una funzione: gli id di OpenRouter possono contenere i due punti.
   // «Mazzi: haiku» cambia la famiglia intera; «<funzione>: di serie» rimette il modello dei Modelli predefiniti.
   function modelloDiFunzione(v) {
@@ -285,8 +270,9 @@
           const resto = testo.slice(idx + sep.length).trim();
           const fs = f.f ? [f.f] : f.famiglia.funzioni;
           const corto = (x) => (x.nome.startsWith(`${f.famiglia.nome} — `) ? x.nome.slice(f.famiglia.nome.length + 3) : x.nome);
-          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${fs.map(corto).join(', ')}`;
-          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nome };
+          const nomi = f.f ? [f.f.nome] : fs.map(corto);
+          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${nomi.join(', ')}`;
+          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nomi, nome };
           const pr = pianoChiave(resto);
           if (DI_SERIE.test(pr.replace(/^quell[oa]\s+/, '')) || TORNA_AL_PREDEFINITO.test(pr) || VOCE_AUTOMATICA.test(pr)) {
             return { ...base, refs: [], diSerie: true };
@@ -2192,7 +2178,7 @@
           label: `Modello per «${r.nome}» → ${detto}`,
           campo: `Modello per «${r.nome}»`,
           valore: detto,
-          modelloFunzione: { action: r.action, actions: r.actions, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
+          modelloFunzione: { action: r.action, actions: r.actions, nomi: r.nomi, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
         };
       },
     },
@@ -3269,6 +3255,6 @@
   global.SN_PREF = {
     buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
     applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, PARAMETRI_COLORE_TAB,
-    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, funzioneNelTesto, nomiDetti, doveModelloScelto,
+    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, nomiDetti, doveModelloScelto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

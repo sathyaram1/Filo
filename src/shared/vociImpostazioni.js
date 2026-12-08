@@ -438,14 +438,39 @@
 
   // Il valore come lo legge una persona. I segreti non escono mai.
   const MAX_ELENCO = 100;
-  // Il modello di una funzione com'è adesso: `modelli` sono le catene in uso (coi Modelli predefiniti, le loro più le
-  // scelte fatte sopra), `scelti` quelle scelte sopra i predefiniti. I nomi sono quelli del registro dei modelli.
-  function modelloLeggibile(azione, { modelli, scelti, predefiniti } = {}) {
-    const refs = String((modelli && modelli[azione]) || '').split(',').map((x) => x.trim()).filter(Boolean);
-    if (!refs.length) return predefiniti ? 'nessuno (i Modelli predefiniti non ne danno uno)' : 'nessuno';
-    const ripieghi = refs.length > 1 ? `, ripiego ${refs.slice(1).join(', ')}` : '';
-    const da = !predefiniti ? '' : (scelti && has(scelti, azione) ? ' (scelto da te sopra i Modelli predefiniti)' : ' (dai Modelli predefiniti)');
-    return `${refs[0]}${ripieghi}${da}`;
+  // Il modello di una funzione com'è adesso, l'unico conto per la lettura, la conferma e la risposta dopo un cambio:
+  // `modelli` sono le catene in uso, `scelti` quelle scelte sopra i Modelli predefiniti (modelliInUso nel main). Un
+  // modello ritirato si legge col suo sostituto, quello che parte davvero (SN_CONST.parseModelRefs).
+  function modelloAdesso(azione, { modelli, scelti, predefiniti } = {}) {
+    const C = global.SN_CONST;
+    const raw = String((modelli && modelli[azione]) || '');
+    const refs = C && C.parseModelRefs ? C.parseModelRefs(raw) : raw.split(',').map((x) => x.trim()).filter(Boolean);
+    const da = !predefiniti ? 'nella tua configurazione' : (scelti && has(scelti, azione) ? 'scelto da te sopra i Modelli predefiniti' : 'dai Modelli predefiniti');
+    return { refs, da };
+  }
+  function partiLeggibili(azione, inUso) {
+    const { refs, da } = modelloAdesso(azione, inUso);
+    if (!refs.length) return { testo: 'nessuno', da: inUso.predefiniti ? 'i Modelli predefiniti non ne danno uno' : '' };
+    return { testo: `${refs[0]}${refs.length > 1 ? `, ripiego ${refs.slice(1).join(', ')}` : ''}`, da };
+  }
+  const conDa = (p) => (p.da ? `${p.testo} (${p.da})` : p.testo);
+  function modelloLeggibile(azione, inUso = {}) {
+    return conDa(partiLeggibili(azione, inUso));
+  }
+  // Più funzioni insieme (una famiglia): quelle col modello uguale in un gruppo solo, ognuna col suo nome, perché
+  // il modello della prima non vale per tutte. Il «da dove» uguale per tutte si dice una volta, in fondo.
+  function modelliLeggibili(azioni, inUso = {}, nomi = []) {
+    const parti = (azioni || []).map((a) => partiLeggibili(a, inUso));
+    if (!parti.length) return '';
+    const unDa = new Set(parti.map((p) => p.da)).size === 1;
+    const gruppi = new Map();
+    parti.forEach((p, i) => {
+      const t = unDa ? p.testo : conDa(p);
+      if (!gruppi.has(t)) gruppi.set(t, []);
+      gruppi.get(t).push(nomi[i] || azioni[i]);
+    });
+    const corpo = gruppi.size === 1 ? [...gruppi.keys()][0] : [...gruppi].map(([t, n]) => `${n.join(', ')}: ${t}`).join('; ');
+    return unDa ? conDa({ testo: corpo, da: parti[0].da }) : corpo;
   }
   function valoreLeggibile(percorso, settings, { tema = 'light', sistema = '', cerca = '' } = {}) {
     const v = leggi(settings, percorso);
@@ -551,6 +576,6 @@
   }
 
   global.SN_VOCI_IMPOSTAZIONI = {
-    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloLeggibile, righePerModello, percorsiTrovati, riallineaPagina,
+    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

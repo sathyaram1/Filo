@@ -133,12 +133,12 @@ function impostazioniLetteForPrompt(actions) {
     blocchi.push(`[Impostazioni di Filo lette con impostazioni(leggi) (${testa}): sono i valori veri di quel momento, `
       + 'rispondi con questi; se nel frattempo ne hai cambiata una, rileggila. Per cambiarne una usa la chiave fra parentesi quadre.]\n'
       + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
-    // #1602 — i modelli usabili: nomi ed etichette li scrive chi cura il registro, quindi nel recinto anche loro.
-    if (Array.isArray(o.registro) && o.registro.length) {
-      blocchi.push('[Modelli che si possono usare adesso, dal registro dei modelli. Prima di cambiare il modello di una funzione '
-        + 'di\' all\'utente quello di adesso; se non ne nomina uno, proponi il più adatto fra questi dicendo modello e chi lo serve, '
-        + 'e cambialo con la chiave modello_funzione: la conferma la chiede Filo. Mai un modello che qui non c\'è.]\n'
-        + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.registro.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
+    // #1602 — i modelli usabili stanno già fra le righe, nel recinto: qui solo come usarli, senza ripeterli.
+    if (o.modelliUsabili === true) {
+      blocchi.push('[Nella riga «registro dei modelli» qui sopra ci sono i modelli che si possono usare adesso. Prima di cambiare '
+        + 'il modello di una funzione di\' all\'utente quello di adesso; se non ne nomina uno, proponi il più adatto fra quelli '
+        + 'dicendo modello e chi lo serve, e cambialo con la chiave modello_funzione: la conferma la chiede Filo. Mai un modello '
+        + 'che lì non c\'è.]');
     }
   }
   return blocchi.join('\n\n').trim();

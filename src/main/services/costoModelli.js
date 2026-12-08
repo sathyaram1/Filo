@@ -158,7 +158,7 @@ async function stimaFunzione(action, { Defaults } = {}) {
 // senza, col registro personale. Una famiglia («i mazzi») si controlla funzione per funzione.
 // → { rifiuto, perModello } oppure { costo, attuale } (la frase del costo e dell'avviso, o perché manca).
 const ATTESA_CHAT_MS = 4000;
-async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { Defaults } = {}) {
+async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {}, { Defaults } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
   const Caps = globalThis.SN_MODEL_CAPS;
@@ -179,7 +179,7 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
   const a0 = azioni[0];
   let inUso = null;
   try { inUso = await require('./impostazioniEffettive').modelliInUso(); } catch (_) {}
-  const attuale = inUso && V && V.modelloLeggibile ? [...new Set(azioni.map((a) => V.modelloLeggibile(a, inUso)))].join('; ') : '';
+  const attuale = inUso && V && V.modelliLeggibili ? V.modelliLeggibili(azioni, inUso, nomi) : '';
   const scelti = settings.modelliScelti || {};
   const sceltaDi = (a) => String(scelti[a] || '').trim();
   const chi = nome ? `«${nome}» usa` : 'questa funzione usa';
@@ -192,9 +192,11 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
     if (azioni.some((a) => !catenaDiSerie(a, settings, d))) return { rifiuto: 'i Modelli predefiniti non hanno un modello per questa funzione' };
     return { costo: '', attuale };
   }
-  const adesso = predefiniti
-    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a0] || '')[0]
-    : C.parseModelRefs((settings.models || {})[a0] || '')[0];
+  const adessoDi = (a) => (predefiniti
+    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a] || '')[0]
+    : C.parseModelRefs((settings.models || {})[a] || '')[0]);
+  // Una famiglia su modelli diversi non ha un «modello di adesso» solo: niente confronto, lo dice «Adesso» per ognuna.
+  const adesso = new Set(azioni.map(adessoDi)).size > 1 ? null : adessoDi(a0);
   // Coi predefiniti si salva quello che salverebbe la riga della pagina: un modello uguale al predefinito non è una scelta.
   const catene = predefiniti ? Object.fromEntries(azioni.map((a) => [a, C.sceltaSopraPredefinito(lista, (d.models || {})[a])])) : null;
   if (predefiniti && azioni.every((a) => !catene[a] && !sceltaDi(a))) return { rifiuto: `${chi} già questo modello, quello predefinito: non cambia niente` };
@@ -227,7 +229,7 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
   ]);
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
   if (!ctx) return { costo: [LISTINO_IN_RITARDO, dietro].filter(Boolean).join(' '), attuale, ...salva };
-  const paragone = S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
+  const paragone = adesso === null ? '' : S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
   const conCifre = lista.length === 1 && / contro /.test(paragone);
   // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
   const senzaConfronto = !paragone || azioni.length > 1;
@@ -259,10 +261,19 @@ function pezzoDelCambio(built, settings, d) {
 function chiServe(catena, registry, settings = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const R = globalThis.SN_REGISTRO_PER_CHAT;
-  return globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
+  return [...new Set(globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
     const v = S.voceDi(r, registry);
     return v ? `${v.model} servito da ${R.fornitore({ ...v, weights: registry && registry[r] && registry[r].weights }, settings)}` : '';
-  }).filter(Boolean).join('; ');
+  }).filter(Boolean))].join('; ');
+}
+
+// La risposta dopo un cambio di modello (`inUso`: modelliInUso, letto dopo il salvataggio): cosa usa adesso ogni
+// funzione toccata e chi serve ognuno dei suoi modelli. Una famiglia coi modelli diversi li dice tutti, ognuno col suo nome.
+function modelloDopoIlCambio(m, inUso) {
+  const V = globalThis.SN_VOCI_IMPOSTAZIONI;
+  const azioni = (m && (m.actions || [m.action])) || [];
+  const refs = [...new Set(azioni.flatMap((a) => V.modelloAdesso(a, inUso).refs))];
+  return { catena: V.modelliLeggibili(azioni, inUso, m.nomi) || 'nessuno', servitoDa: chiServe(refs.join(', '), inUso.registro, inUso.settings) };
 }
 
 // Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '': la regola di
@@ -303,4 +314,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
