@@ -40,6 +40,13 @@ test('#1813.1: un riquadro scelto per posizione e con un testo si ritrova dal te
   assert.deepEqual(R.testiPer([muto], 'https://sito.test/'), []);
 });
 
+test('#1813.2: la scritta da annuncio vale come pezzo a sé, mai dentro una frase', () => {
+  const { scrittaAnnuncio } = require('../../src/content/riquadroDaNascondere.js');
+  for (const [t, s] of [['Offerta del giorno · Sponsorizzato', 'Sponsorizzato'], ['Sponsored', 'Sponsored'], ['PUBBLICITÀ', 'PUBBLICITÀ'],
+    ['Scarpe | Annuncio', 'Annuncio'], ['Ad:', 'Ad'], ['Prodotto\nSponsorizzata', 'Sponsorizzata']]) assert.equal(scrittaAnnuncio(t), s, t);
+  for (const t of ['Il comune ha sponsorizzato la sagra', 'La pubblicità in tv cala', 'Adidas in saldo', '', null]) assert.equal(scrittaAnnuncio(t), '', String(t));
+});
+
 test('un selettore che uscirebbe dalla sua regola non entra nel foglio di stile', () => {
   for (const cattivo of ['#a{}body', 'div;x', '#a } body { display:none', '<b>', '@import x', 'a\\7b', '> div', '']) {
     assert.equal(R.selettoreBuono(cattivo), false, cattivo);
