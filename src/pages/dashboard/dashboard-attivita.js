@@ -635,8 +635,6 @@
     ELEMENTI_PAGINA: (n) => (n > 1 ? `guardato una pagina ${n} volte` : 'guardato una pagina'),
     CLICCA: (n) => (n > 1 ? `fatto ${n} clic nella pagina` : 'cliccato nella pagina'),
     SCRIVI_NELLA_PAGINA: (n) => (n > 1 ? `scritto in ${n} campi` : 'scritto in un campo'),
-    SCORRI_PAGINA: (n) => (n > 1 ? `scorso la pagina ${n} volte` : 'scorso la pagina'),
-    ASPETTA_NELLA_PAGINA: (n) => (n > 1 ? `aspettato nella pagina ${n} volte` : 'aspettato nella pagina'),
     TRASCRIVI_MEDIA: (n) => (n > 1 ? `trascritto ${n} audio` : 'trascritto un audio'),
     VEDI_SCHERMO: (n) => (n > 1 ? `guardato lo schermo ${n} volte` : 'guardato lo schermo'),
     CERCA_DOCUMENTI: (n) => (n > 1 ? `cercato fra i tuoi documenti ${n} volte` : 'cercato fra i tuoi documenti'),
