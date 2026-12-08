@@ -8,16 +8,30 @@ import { png } from '../scripts/lib/bmp-png.mjs';
 
 const ICONE = join(process.cwd(), 'assets', 'icons');
 
-test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browser', async ({ openTab, shell }) => {
-  // La linguetta di una pagina interna porta l'icona da 32 px: la schermata prima delle asserzioni, per il confronto con main.
+// Il rosso del logo non è un colore dell'interfaccia: le schede delle pagine di Filo, che lo portano come icona, restano
+// neutre come col logo di prima, che non aveva colore (src/content/pageColor.js).
+test('le schede delle pagine di Filo mostrano il logo e restano senza tinta', async ({ app, openTab, shell, page: _ }) => {
   await openTab('filo://downloads/downloads.html');
   await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.favicon')].some((e) => /data:image\//.test(e.style.backgroundImage))),
     { timeout: 10000 }).toBe(true);
+  // Il colore di una scheda arriva entro due secondi dalla pagina letta (tre invii, l'ultimo a 2 s): qui se ne aspettano tre.
+  await shell.waitForTimeout(3000);
+  const schede = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return w._filoTabs.tabs.map((t) => ({ id: t.id, url: t.url, colore: t.identityColor || null }));
+  });
+  const interne = schede.filter((t) => /^filo:/.test(t.url));
+  expect(interne.length).toBeGreaterThan(1);
+  expect(interne.filter((t) => t.colore)).toEqual([]);
+  const tinte = await shell.evaluate((ids) => ids.map((id) => document.querySelector(`.tab[data-id="${id}"]`)?.style.getPropertyValue('--tab-bg-eff') || ''),
+    interne.map((t) => t.id));
+  expect(tinte.filter(Boolean)).toEqual([]);
   mkdirSync('tests/.shots', { recursive: true });
   await shell.screenshot({ path: 'tests/.shots/logo-app-scheda.png' });
-  // Importato qui, dopo la schermata: così lo spec corso su main la lascia comunque, per il confronto.
-  const { leggiPng } = await import('../scripts/lib/icone-logo.mjs');
+});
 
+test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browser', async ({ openTab }) => {
+  const { leggiPng } = await import('../scripts/lib/icone-logo.mjs');
   const page = await openTab('filo://asset/icons/filo-logo.svg');
   const coppie = [
     { svg: 'filo-logo-piccolo.svg', png: 'icon-16.png', lato: 16, margine: 0 },
