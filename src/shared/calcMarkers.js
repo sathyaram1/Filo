@@ -37,9 +37,11 @@
   // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
   // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
   // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
-  // `scritti` (numeriScrittiIn), quando si conosce la conversazione: chi ha scritto il numero dice come leggerlo,
-  // la virgola un decimale e il punto le migliaia; uno che nessuno ha scritto col punto è il punto decimale che
-  // il prompt chiede (#1801.3). `null`: non è un numero.
+  // `scritti` (numeriScrittiIn e numeriLettiIn), quando si conosce la conversazione: l'utente dice come leggere il
+  // numero che ha scritto, la virgola un decimale e il punto le migliaia. Un testo che non ha scritto lui (pagina, web,
+  // risposta di Filo) lo dice solo se il modello ha cambiato la virgola nel punto decimale che il prompt chiede: a
+  // copiarlo com'è, «$3.459» vale tre o tremila. Uno che nessuno ha scritto col punto è quel punto decimale (#1801.3).
+  // `null`: non è un numero.
   function leggiNumero(t, scritti) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
@@ -49,13 +51,18 @@
     if (sep.length === 1) {
       const [i, f] = gruppi;
       const decimale = { valore: Number(`${i}.${f}`) };
-      if (f.length !== 3 || !testa) return decimale;
+      if (!DUE_LETTURE_RE.test(t)) return decimale;
       const migliaia = { valore: Number(i + f) };
-      const virgola = !!scritti && scritti.has(`${i},${f}`);
-      const punto = !!scritti && scritti.has(`${i}.${f}`);
+      const ha = (forma) => !!scritti && scritti.has(forma);
+      const virgola = ha(`${i},${f}`);
+      const punto = ha(`${i}.${f}`);
       if (virgola !== punto) return virgola ? decimale : migliaia;
       if (virgola) return { ambiguo: true };
+      const lettaVirgola = ha(`${LETTO}${i},${f}`);
+      const lettoPunto = ha(`${LETTO}${i}.${f}`);
+      if (lettaVirgola && !lettoPunto && sep[0] === '.') return decimale;
       if (f.endsWith('0')) return migliaia;
+      if (lettaVirgola || lettoPunto) return { ambiguo: true };
       return scritti && sep[0] === '.' ? decimale : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
