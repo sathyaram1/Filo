@@ -43,8 +43,14 @@ test('#1813.1: un riquadro scelto per posizione e con un testo si ritrova dal te
 test('#1813.2: la scritta da annuncio vale come pezzo a sé, mai dentro una frase', () => {
   const { scrittaAnnuncio } = require('../../src/content/riquadroDaNascondere.js');
   for (const [t, s] of [['Offerta del giorno · Sponsorizzato', 'Sponsorizzato'], ['Sponsored', 'Sponsored'], ['PUBBLICITÀ', 'PUBBLICITÀ'],
-    ['Scarpe | Annuncio', 'Annuncio'], ['Ad:', 'Ad'], ['Prodotto\nSponsorizzata', 'Sponsorizzata']]) assert.equal(scrittaAnnuncio(t), s, t);
-  for (const t of ['Il comune ha sponsorizzato la sagra', 'La pubblicità in tv cala', 'Adidas in saldo', '', null]) assert.equal(scrittaAnnuncio(t), '', String(t));
+    ['Scarpe | Annuncio', 'Annuncio'], ['Ad:', 'Ad'], ['Prodotto\nSponsorizzata', 'Sponsorizzata'],
+    ['Scarpe · Sponsorizzato da Corrimarca', 'Sponsorizzato da Corrimarca'], ['Contenuti sponsorizzati', 'Contenuti sponsorizzati'],
+    ['Sponsored by Nike', 'Sponsored by Nike'], ['Annuncio pubblicitario', 'Annuncio pubblicitario']]) assert.equal(scrittaAnnuncio(t), s, t);
+  for (const t of ['Il comune ha sponsorizzato la sagra', 'La pubblicità in tv cala', 'Adidas in saldo', '', null,
+    'Sponsor da record per la squadra', 'Sponsorizzato da Nike, scopri di più sul nuovo modello']) assert.equal(scrittaAnnuncio(t), '', String(t));
+  // «AD» maiuscolo sono anche le iniziali nel cerchietto di un autore: vale solo come etichetta del riquadro.
+  assert.equal(scrittaAnnuncio('AD'), '');
+  assert.equal(scrittaAnnuncio('AD', true), 'AD');
 });
 
 test('un selettore che uscirebbe dalla sua regola non entra nel foglio di stile', () => {
