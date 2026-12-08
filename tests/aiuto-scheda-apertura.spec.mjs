@@ -424,3 +424,52 @@ test('«di questa pagina non si sa l\'ora» si salva e resta tale dopo un riavvi
   expect(primo).toContain('tornata dalla cronologia');
   expect(primo).not.toContain('meno di un minuto fa');
 });
+
+test('elenco, articolo, Indietro, di nuovo lo stesso articolo dal collegamento: l\'articolo è appena arrivato', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const urlA = rete.pagina('example.org', '/elenco', pagina('Elenco', '<a id="vai" href="/articolo">articolo</a>'));
+  const urlB = rete.pagina('example.org', '/articolo', pagina('Articolo'));
+  const pageA = await apri(app, shell, urlA);
+  const id = await idDi(app, urlA);
+  await pageA.click('#vai');
+  await suPagina(app, urlB);
+  const due = dueOreFa();
+  await datata(app, id, due);
+
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  const tornata = await suPagina(app, urlA);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 5_000 }).toBe(urlA);
+  const clic = Date.now();
+  await tornata.click('#vai');
+  await suPagina(app, urlB);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 5_000 }).toBe(urlB);
+  const s = await schedaPerId(app, id);
+  expect(s.paginaIgnota).toBe(false);
+  expect(s.paginaDal, 'il clic di adesso è un arrivo nuovo, non il ritorno della visita di due ore fa').not.toBe(due);
+  expect(Date.parse(s.paginaDal)).toBeGreaterThanOrEqual(clic - 1000);
+});
+
+test('una scheda con più di cinquanta pagine aperte di fila: Indietro riprende l\'ora della pagina di prima', async ({ app, shell, rete }) => {
+  test.setTimeout(120_000);
+  // Chromium tiene 50 voci per vista: oltre, ogni pagina nuova ne scarta una.
+  const N = 54;
+  const urls = [];
+  for (let i = 0; i < N; i++) {
+    urls.push(rete.pagina('example.org', `/p${i}`, pagina(`Pagina ${i}`, i < N - 1 ? `<a id="vai" href="/p${i + 1}">avanti</a>` : '')));
+  }
+  let page = await apri(app, shell, urls[0]);
+  const id = await idDi(app, urls[0]);
+  const ore = [];
+  for (let i = 1; i < N; i++) {
+    ore[i - 1] = (await schedaPerId(app, id)).paginaDal;
+    await page.click('#vai');
+    page = await suPagina(app, urls[i]);
+    await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 5_000 }).toBe(urls[i]);
+  }
+  for (const k of [N - 2, N - 3]) {
+    await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+    await suPagina(app, urls[k]);
+    expect(ore[k], 'la pagina aveva la sua ora').toBeTruthy();
+    await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ url: urls[k], paginaDal: ore[k], paginaIgnota: false });
+  }
+});
