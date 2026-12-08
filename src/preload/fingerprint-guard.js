@@ -468,10 +468,11 @@ const PROPAGAZIONE = `
   function alCanale(e) {
     try {
       var cw = R(fonte, e, []);
-      try { console.log('[diag] canale', '' + cw.location.href, !!R(cornice, cw, [])); } catch (x) {}
+      try { console.log('[diag] canale', '' + cw.location.href, !!R(cornice, cw, []), preparata(cw), LIVELLO); } catch (x) {}
       if (!cw || !cornice || !R(cornice, cw, [])) return;
       segna(cw);
       prepara(cw, true);
+      try { console.log('[diag] dopo', preparata(cw), '' + cw.HTMLCanvasElement.prototype.toDataURL); } catch (x) {}
       if (preparata(cw)) R(annulla, e, []);
     } catch (x) {}
   }
