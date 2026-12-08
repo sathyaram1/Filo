@@ -33,7 +33,8 @@ const etichetteSegrete = () => (etichette == null ? (etichette = globalThis.SN_C
 // dice la regola della lettura (`regoleVisibilita`, pageRead.js), quali campi sono segreti quella comune (campiSegreti.js).
 function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etichetteSegrete) {
   const R = globalThis.SN_AGIRE_PAGINA;
-  const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap(), scritti: [] });
+  const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap() });
+  if (!Array.isArray(S.scritti)) S.scritti = [];
   if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
   const V = regoleVisibilita();
   const corto = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
