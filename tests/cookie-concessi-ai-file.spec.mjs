@@ -70,10 +70,14 @@ test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla 
     await cookieDelSito(app, paginaHost, `${sito.origine}/`);
     const dallaPagina = await cookieDellaPagina(page, sito, '/foto.png?la-pagina');
     expect(dallaPagina).toEqual(['libero']);
+    // Ogni tasto destro rilegge la foto per la descrizione: anche quella lettura torna alla pagina.
+    const nuove = (da) => sito.dalMain('/foto.png').slice(da).map((v) => nomi(v.cookie));
+    const senzaCookie = (da) => expect(nuove(da)).toEqual(nuove(da).map(() => []));
 
     // Tasto destro: descrizione e origine partono dai byte che scarica il main.
     await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
     await expect.poll(() => sito.dalMain('/foto.png').length, { timeout: 15_000 }).toBeGreaterThan(0);
+    senzaCookie(0);
     await page.keyboard.press('Escape');
 
     let prima = sito.dalMain('/foto.png').length;
