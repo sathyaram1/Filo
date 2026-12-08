@@ -204,8 +204,11 @@
   // (#1289): durata delle Preferenze per la sua classe, fermo col puntatore sopra, e con la durata 0 si chiude
   // con un clic o dal tasto destro. Rimostrato, lo stesso elemento riparte da capo.
   let orologioPagina = null;
-  // `etichetta`: la conferma è scritta al posto del testo di un pulsante o di una riga («Copiato»); con la durata 0
-  // tiene la sua di serie, perché un pulsante fermo su «Copiato» non direbbe più cosa fa.
+  function pulsantiDi(el) {
+    try { return el.querySelectorAll ? Array.from(el.querySelectorAll('button'), (b) => ({ label: b.textContent })) : null; } catch (_) { return null; }
+  }
+  // `etichetta`: la conferma è scritta al posto del testo di un pulsante o di una riga («Copiato»), e il tempo è quello
+  // di tempoConferma().
   function aTempo(el, ms, chiudi, { pulsante = false, etichetta = false } = {}) {
     if (!el || typeof chiudi !== 'function') return { annulla() {} };
     if (!orologioPagina) orologioPagina = orologio();
