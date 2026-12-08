@@ -1396,7 +1396,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (chiude) {
         giroChiusura = [
           Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }),
-          ...results.map((x) => Tools.toolMessage(x.action._callId, testoDellEsito(x, { risposta: diRisposta }))),
+          ...results.map((x) => Tools.toolMessage(GiroAzioni.perIlModello(x.action), testoDellEsito(x, { risposta: diRisposta }))),
         ];
         exhausted = false;
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
