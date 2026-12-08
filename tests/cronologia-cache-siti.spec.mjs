@@ -1,56 +1,11 @@
 // Cancellare schede chiuse o pagine visitate toglie dalla cache le copie dei loro siti e di ciò che quei siti hanno preso
-// da altri indirizzi (#825.1, #1810 r1 e r5). Ogni strada da sola: le schede chiuse, le pagine del filo, l'archivio svuotato.
+// da altri indirizzi (#825.1, #1810 r1 e r5), anche nei barattoli dei siti in Privacy (#1810.1). Ogni strada da sola.
+// Dopo un riavvio: tests/cronologia-cache-siti-riavvio.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { createServer } from 'node:http';
-
-async function serverContato() {
-  const conti = new Map();
-  const server = createServer((req, res) => {
-    const p = req.url.split('?')[0];
-    conti.set(p, (conti.get(p) || 0) + 1);
-    if (p.startsWith('/res')) {
-      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=31536000, immutable' });
-      res.end('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
-      return;
-    }
-    if (p.startsWith('/sito')) {
-      const porta = String(req.headers.host).split(':')[1];
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(`<!doctype html><title>Sito ${p}</title><img src="http://localhost:${porta}/res${p}-cdn.svg"><img src="/res${p}.svg">`);
-      return;
-    }
-    if (p.startsWith('/altro')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end('<!doctype html><title>Altro</title>');
-      return;
-    }
-    res.writeHead(404); res.end();
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const porta = server.address().port;
-  return {
-    origin: `http://127.0.0.1:${porta}`, altrove: `http://localhost:${porta}`, conti,
-    chiudi: async () => { server.closeAllConnections?.(); await new Promise((r) => server.close(r)); },
-  };
-}
-
-const commessa = (app, url) => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().some((w) => { try { return w.getURL() === u; } catch (_) { return false; } }), url);
-
-// Apre il sito (e lo chiude, se `chiudi`), aspettando che le due risorse siano arrivate.
-async function visita(app, shell, srv, url, { chiudi = true } = {}) {
-  const p = new URL(url).pathname;
-  const t = await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  await expect.poll(() => commessa(app, url), { timeout: 20_000 }).toBe(true);
-  await expect.poll(() => (srv.conti.get(`/res${p}.svg`) || 0) > 0 && (srv.conti.get(`/res${p}-cdn.svg`) || 0) > 0, { timeout: 10_000 }).toBe(true);
-  await new Promise((r) => setTimeout(r, 800));
-  if (chiudi) {
-    await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  return t;
-}
-const conti = (srv, url) => { const p = new URL(url).pathname; return [srv.conti.get(`/res${p}.svg`) || 0, srv.conti.get(`/res${p}-cdn.svg`) || 0]; };
+import {
+  serverContato, conti, visita, naviga, privacy, registrabile, cancellaPagine, togliSchedeChiuse,
+} from './helpers/cacheContata.mjs';
 
 test('togliendo le sole schede chiuse va via la cache del sito e di ciò che ha preso altrove', async ({ app, shell }) => {
   test.setTimeout(90_000);
@@ -60,10 +15,7 @@ test('togliendo le sole schede chiuse va via la cache del sito e di ciò che ha 
     await visita(app, shell, srv, url);
     await visita(app, shell, srv, url);
     expect(conti(srv, url), 'la seconda volta tutto dalla cache').toEqual([1, 1]);
-    await app.evaluate(async (_e, u) => {
-      const ids = (await globalThis.SN_ARCHIVED_TABS.list()).filter((t) => t.url === u).map((t) => t.id);
-      await globalThis.SN_ARCHIVED_TABS.removeMany(ids);
-    }, url);
+    await togliSchedeChiuse(app, url);
     await new Promise((r) => setTimeout(r, 1500));
     await visita(app, shell, srv, url);
     expect(conti(srv, url)).toEqual([2, 2]);
@@ -78,14 +30,10 @@ test('togliendo le sole pagine del filo va via la cache anche di un sito lasciat
     await visita(app, shell, srv, url);
     const t = await visita(app, shell, srv, url, { chiudi: false });
     expect(conti(srv, url)).toEqual([1, 1]);
-    await shell.evaluate(({ id, u }) => window.filoShell.tabs.navigate?.(id, u) ?? window.filoShell.tabs.open(u), { id: t.id, u: `${srv.altrove}/altro` });
-    await expect.poll(() => commessa(app, `${srv.altrove}/altro`), { timeout: 20_000 }).toBe(true);
+    await naviga(app, shell, t.id, `${srv.altrove}/altro`);
     // Solo il filo: le schede chiuse restano dove sono.
     const schedePrima = await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length);
-    await app.evaluate(async (_e, u) => {
-      const visite = (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).filter((p) => p.url === u);
-      await globalThis.SN_IL_FILO.cancellaVisite(visite.map((p) => ({ ts: p.ts, sito: new URL(p.url).hostname, url: p.url })), undefined, { schedeChiuse: false });
-    }, url);
+    await cancellaPagine(app, url, { schedeChiuse: false });
     expect(await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length)).toBe(schedePrima);
     await new Promise((r) => setTimeout(r, 1500));
     await visita(app, shell, srv, url);
@@ -106,4 +54,62 @@ test('svuotando tutte le schede chiuse va via la loro cache', async ({ app, shel
     await visita(app, shell, srv, url);
     expect(conti(srv, url)).toEqual([2, 2]);
   } finally { await srv.chiudi(); }
+});
+
+// In Privacy ogni sito ha la sua sessione: il fidato un barattolo che resta, gli altri uno che muore con le loro schede.
+// Una scheda del sito non fidato resta aperta per tutta la prova: senza, il barattolo se ne andrebbe da solo con la cache.
+test.describe('nei barattoli dei siti in Privacy', () => {
+  test.use({ hostInPiu: ['sito-due.test'] });
+
+  test('sito fidato: togliendo le schede chiuse va via la cache del suo barattolo, anche quella presa altrove', async ({ app, shell }) => {
+    test.setTimeout(90_000);
+    const srv = await serverContato();
+    try {
+      await privacy(app, shell, [await registrabile(app, `${srv.pubblico}/`)]);
+      const url = `${srv.pubblico}/sito-fidato`;
+      await visita(app, shell, srv, url, { sessione: 'fidato' });
+      await visita(app, shell, srv, url, { sessione: 'fidato' });
+      expect(conti(srv, url), 'la seconda volta tutto dalla cache').toEqual([1, 1]);
+      await togliSchedeChiuse(app, url);
+      await new Promise((r) => setTimeout(r, 1500));
+      await visita(app, shell, srv, url, { sessione: 'fidato' });
+      expect(conti(srv, url), '[sito, altro indirizzo]').toEqual([2, 2]);
+    } finally { await srv.chiudi(); }
+  });
+
+  test('sito non fidato: togliendo le sue pagine va via la cache del suo barattolo, anche quella presa altrove', async ({ app, shell }) => {
+    test.setTimeout(90_000);
+    const srv = await serverContato();
+    try {
+      await privacy(app, shell, []);
+      const url = `${srv.pubblico}/sito-effimero`;
+      await visita(app, shell, srv, url, { chiudi: false, sessione: 'effimero' });
+      await visita(app, shell, srv, url, { sessione: 'effimero' });
+      expect(conti(srv, url), 'la seconda volta tutto dalla cache').toEqual([1, 1]);
+      await cancellaPagine(app, url);
+      await new Promise((r) => setTimeout(r, 1500));
+      await visita(app, shell, srv, url, { sessione: 'effimero' });
+      expect(conti(srv, url), '[sito, altro indirizzo]').toEqual([2, 2]);
+    } finally { await srv.chiudi(); }
+  });
+
+  test('«Svuota la cache» toglie anche quella dei barattoli, fidati e non', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const srv = await serverContato();
+    try {
+      await privacy(app, shell, [await registrabile(app, `${srv.pubblico}/`)]);
+      const porta = new URL(srv.pubblico).port;
+      const fidato = `${srv.pubblico}/sito-fidato-svuota`;
+      const effimero = `http://sito-due.test:${porta}/sito-effimero-svuota`;
+      await visita(app, shell, srv, fidato, { sessione: 'fidato' });
+      await visita(app, shell, srv, fidato, { sessione: 'fidato' });
+      await visita(app, shell, srv, effimero, { chiudi: false, sessione: 'effimero' });
+      await visita(app, shell, srv, effimero, { sessione: 'effimero' });
+      expect([conti(srv, fidato), conti(srv, effimero)], 'la seconda volta tutto dalla cache').toEqual([[1, 1], [1, 1]]);
+      expect(await app.evaluate(() => globalThis.SN_CACHE_SITI.svuota())).toBe(true);
+      await visita(app, shell, srv, fidato, { sessione: 'fidato' });
+      await visita(app, shell, srv, effimero, { sessione: 'effimero' });
+      expect([conti(srv, fidato), conti(srv, effimero)], '[sito, altro indirizzo] del fidato e del non fidato').toEqual([[2, 2], [2, 2]]);
+    } finally { await srv.chiudi(); }
+  });
 });
