@@ -318,7 +318,9 @@ test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () =>
 // #1801.2 — il conto che converte lo dichiara con la valuta di partenza: anche col tasso arrotondato dal modello
 // (92 al posto di 92,4) è una stima, e un numero che somiglia a un tasso non basta a farne una.
 test('una conversione si riconosce dalla valuta di partenza, non da un numero vicino a un tasso', () => {
-  const stima = { cambiStimati: [92.4, 1.0815, 17215.5, 0.8492, 4.0215, 19.83, 11.72, 24.32, 400] };
+  const stima = riserva({
+    INR: 92.4, USD: 1.0815, IDR: 17215.5, GBP: 0.8492, ILS: 4.0215, ZAR: 19.83, SEK: 11.72, CZK: 24.32, HUF: 400,
+  });
   const nota = ' (stima, cambio non aggiornato)';
   assert.equal(risolvi('[[calc: 3000/92 | eur da INR]] €', stima), `32,61 €${nota}`);
   assert.equal(risolvi('[[calc: 50/1.08 | eur da USD]] €', stima), `46,30 €${nota}`);
