@@ -14,7 +14,7 @@ test('debug riprendi', async ({ app }) => {
     const P = globalThis.SN_PROVIDERS;
     globalThis.__ris = [];
     const chat = async ({ attempts, onDelta, signal, ...resto }) => {
-      globalThis.__ris.push(`chiamata signal=${!!signal} chiavi=${Object.keys(resto).join(',')} stack=${new Error().stack.split('\n').slice(2, 7).join(' | ')}`);
+      globalThis.__ris.push(`chiamata t=${Date.now()} aborted=${signal && signal.aborted} signal=${!!signal} chiavi=${Object.keys(resto).join(',')} stack=${new Error().stack.split('\n').slice(2, 7).join(' | ')}`);
       if (signal) signal.addEventListener('abort', () => globalThis.__ris.push('abort'));
       await new Promise((ok, no) => {
         const t = setTimeout(ok, 4000);
