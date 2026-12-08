@@ -129,19 +129,36 @@ test('G menu aperto e la pagina naviga altrove: sulla pagina nuova l Esc va al s
   expect(await log(page)).toEqual(['down', 'up']);
 });
 
-test('H menu nel riquadro incorporato col fuoco sulla pagina, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+async function menuNelRiquadro({ app, openTab, testServer }, { riscrive, fuocoSullaPagina }) {
   const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:30px">parola dentro il riquadro</p></body>', { pubblico: true });
   const extra = `<button id="b">pulsante</button><iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`;
-  const page = await pronta(testServer, openTab, extra);
+  let page;
+  if (riscrive) page = await pronta(testServer, openTab, extra);
+  else {
+    page = await testServer.openReady(openTab, sito(extra));
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  }
   await expect.poll(() => page.frames().length, { timeout: 8000 }).toBeGreaterThan(1);
   const riquadro = page.frames().find((f) => f !== page.mainFrame());
   await riquadro.waitForSelector('#r');
   await riquadro.locator('#r').click({ button: 'right' });
   await expect.poll(() => menuAperto(riquadro), { timeout: 8000 }).toBe(true);
-  await page.evaluate(() => document.getElementById('b').focus());
+  if (fuocoSullaPagina) await page.evaluate(() => document.getElementById('b').focus());
   await new Promise((r) => setTimeout(r, 300));
   await esc(app, 1200);
   expect(await menuAperto(riquadro), 'il primo Esc doveva chiudere il menu nel riquadro').toBe(false);
+}
+
+test('H menu nel riquadro incorporato col fuoco sulla pagina, pagina riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, { riscrive: true, fuocoSullaPagina: true });
+});
+
+test('H2 menu nel riquadro incorporato col fuoco sulla pagina, pagina NON riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, { riscrive: false, fuocoSullaPagina: true });
+});
+
+test('H3 menu nel riquadro incorporato, fuoco dove lo lascia il clic, pagina riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
+  await menuNelRiquadro({ app, openTab, testServer }, { riscrive: true, fuocoSullaPagina: false });
 });
 
 test('I menu aperto e sito con un suo riquadro modale che chiude con Esc: il primo Esc chiude solo il menu di Filo', async ({ app, openTab, testServer }) => {
