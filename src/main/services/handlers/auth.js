@@ -792,6 +792,43 @@ module.exports = function register(on, ctx) {
     return { ok: true, recap: fogli, stato: s ? { parallelismo: intero(s.parallelismo), parallelismoEffettivo: intero(s.parallelismoEffettivo), freno: intero(s.freno) } : null };
   }));
 
+  // Il taccuino che il manutentore fidato non legge (#3016): l'owner lo legge e lo rimette dal suo canale. Ogni
+  // scrittura torna con la rilettura, così la pagina mostra quello che c'è davvero.
+  const testoO = (v) => (typeof v === 'string' ? v : '');
+  const isoO = (v) => (typeof v === 'string' ? v : null);
+  async function taccuinoDaParte() {
+    const r = await callSecurityFunction('ownerManutentore', { op: 'taccuino.messoDaParte' });
+    const a = r && r.attuale;
+    const m = r && r.messoDaParte;
+    return {
+      ok: true,
+      attuale: a ? { testo: testoO(a.testo), at: isoO(a.at), vuotoArrivatoAt: isoO(a.vuotoArrivatoAt) } : null,
+      messoDaParte: m ? { testo: testoO(m.testo), il: isoO(m.il), fiducia: m.fiducia === 'fidato' ? 'fidato' : 'non_fidato' } : null,
+      indicazioniNonFidate: (Array.isArray(r && r.indicazioniNonFidate) ? r.indicazioniNonFidate : [])
+        .filter((x) => x && /^I-\d{1,6}$/.test(String(x.id))).map((x) => ({ id: String(x.id), giorno: testoO(x.giorno), testo: testoO(x.testo) })),
+    };
+  }
+  const erroreTaccuino = (e) => (e?.httpStatus === 404 && !e?.code ? 'Il taccuino messo da parte non è ancora pubblicato sul server.' : erroreDomande(e));
+  on(MSG.MANUTENTORE_TACCUINO_GET, ownerOnly(async () => {
+    try { return await taccuinoDaParte(); } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
+  }));
+  on(MSG.MANUTENTORE_TACCUINO_RIMETTI, ownerOnly(async (msg) => {
+    const quale = msg && msg.quale;
+    if (!['attuale', 'messoDaParte', 'indicazioni'].includes(quale)) return { ok: false, error: 'Non so cosa rimettere.' };
+    try {
+      await callSecurityFunction('ownerManutentore', quale === 'indicazioni' ? { op: 'indicazioni.rimetti' } : { op: 'taccuino.rimetti', quale });
+      return await taccuinoDaParte();
+    } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
+  }));
+  on(MSG.MANUTENTORE_INDICAZIONI_SCARTA, ownerOnly(async (msg) => {
+    const ids = (Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^I-\d{1,6}$/.test(x));
+    if (!ids.length) return { ok: false, error: 'Nessuna indicazione da scartare.' };
+    try {
+      for (const id of ids) await callSecurityFunction('ownerManutentore', { op: 'indicazione.togli', id });
+      return await taccuinoDaParte();
+    } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
+  }));
+
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
   // controlli della pagina (SN_ROUTINE_CREDITI). Si scrive solo il campo toccato; `numeri` torna sempre intero
   // dalla scrittura, lo stato per account solo se la rilettura riesce.
