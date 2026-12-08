@@ -570,29 +570,43 @@ export function ambientePerITest(base, temp = '') {
 /**
  * Con `avanzamento` (il file del suo reporter) un file fermo per `tetto` si chiude da solo, e la corsa prosegue; se
  * chiuderlo non riesce, o non va avanti niente, si chiude la corsa e `fermo` dice chi era fermo. Ci passa anche una
- * prova che fa girare altri file (#1214). `raccogli`: l'uscita torna nell'esito invece che al terminale.
+ * prova che fa girare altri file (#1214). `raccogli`: l'uscita torna nell'esito invece che al terminale. `finite`: il
+ * file dove i file di prova dicono di aver finito le prove (PROVE_FINITE, nei flag di chi chiama); chi le ha finite e
+ * non esce si chiude dopo `margine`, e torna in `finiti`.
  */
-export const lanciaSorvegliato = (args, { env, avanzamento = null, tetto = TETTO_FERMO_MS, raccogli = false } = {}) => new Promise((ok) => {
+export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null, tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, raccogli = false } = {}) => new Promise((ok) => {
   // I test si aspettano la root come cartella corrente, come quando li lanciava npm.
-  const c = spawn(process.execPath, args, { stdio: raccogli ? 'pipe' : 'inherit', cwd: REPO_ROOT, env });
+  const c = spawn(process.execPath, args, { stdio: raccogli ? 'pipe' : 'inherit', cwd: REPO_ROOT, env: finite ? { ...env, FILO_UNIT_FINITE: finite } : env });
   const uscita = { stdout: [], stderr: [] };
   if (raccogli) for (const k of Object.keys(uscita)) c[k].on('data', (d) => uscita[k].push(d));
   const raccolto = () => (raccogli ? { stdout: Buffer.concat(uscita.stdout).toString('utf8'), stderr: Buffer.concat(uscita.stderr).toString('utf8') } : {});
   let fermo = null;
   const chiusi = [];
+  const finiti = [];
   let eFermo = guardiaFermo(tetto);
-  const fileFermo = guardiaPerFile(tetto);
+  const fileFermo = guardiaPerFile(tetto, margine);
   const tempo = avanzamento && orologioMacchina();
-  let letti = 0;
-  const guardia = avanzamento && setInterval(() => {
+  const letti = new Map();
+  const righeNuove = (file) => {
     let testo = '';
-    try { testo = readFileSync(avanzamento, 'utf8'); } catch (_) { /* il reporter non ha ancora scritto niente */ }
+    try { testo = readFileSync(file, 'utf8'); } catch (_) { /* nessuno ha ancora scritto niente */ }
+    const giaLetti = letti.get(file) || 0;
     const intere = testo.lastIndexOf('\n') + 1;
-    const nuove = intere > letti ? righeJson(testo.slice(letti, intere)) : [];
-    letti = Math.max(letti, intere);
+    letti.set(file, Math.max(giaLetti, intere));
+    return { testo, nuove: intere > giaLetti ? righeJson(testo.slice(giaLetti, intere)) : [] };
+  };
+  const guardia = avanzamento && setInterval(() => {
+    const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
-    const giudizio = fileFermo(nuove, ora);
+    const giudizio = fileFermo(finite ? [...nuove, ...righeNuove(finite).nuove] : nuove, ora);
     const tutto = eFermo(testo.length, ora);
+    if (giudizio?.finite) {
+      // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
+      const riusciti = giudizio.finite.filter((f) => chiudiFile(c, f));
+      finiti.push(...riusciti);
+      if (riusciti.length) eFermo = guardiaFermo(tetto);
+      return;
+    }
     const daChiudere = giudizio?.file?.filter((f) => !chiusi.includes(f)) || [];
     if (daChiudere.length) {
       // Tutti provati, anche dopo un no: chi è chiuso è un rosso col suo nome comunque vada.
