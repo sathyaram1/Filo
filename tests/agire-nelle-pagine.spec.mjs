@@ -104,12 +104,16 @@ test('«aprimi l\'episodio 2»: in una scheda dietro Filo clicca fino al video, 
       { toolCalls: [chiamata('m', 'MOSTRA_SCHEDA', { url: ep })] },
       { text: 'Ecco l\'episodio 2, è partito.' },
     ]);
+    await segnaAttivazioni(app);
     const t0 = Date.now();
     await chiedi(page, 'aprimi l\'episodio 2 della serie');
     await expect.poll(() => s.ricevuti.filter((r) => r.url.startsWith('/evento?tipo=play')).length, { timeout: 30_000, message: 'il video parte' }).toBe(1);
     const play = s.ricevuti.find((r) => r.url.startsWith('/evento?tipo=play'));
-    expect(play.url, 'il video è partito mentre la scheda era ancora dietro').toContain('vis=hidden');
     await expect.poll(async () => (await schedaSu(app, '/ep/2'))?.attiva, { timeout: 15_000, message: 'poi Filo mostra la scheda' }).toBe(true);
+    const davanti = (await attivazioni(app)).filter((x) => /\/(ep|episodi)/.test(x.url));
+    expect(davanti.length, 'la scheda della serie passa davanti una volta sola').toBe(1);
+    expect(davanti[0].url).toContain('/ep/2');
+    expect(play.t, 'il video è partito mentre la scheda era ancora dietro').toBeLessThan(davanti[0].t);
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco l\'episodio 2' })).toBeVisible({ timeout: 15_000 });
     expect(await nellaScheda(app, '/ep/2', 'document.getElementById("v").paused'), 'il video sta andando').toBe(false);
     const letti = await esitiLetti(app);
