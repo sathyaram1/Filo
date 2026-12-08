@@ -279,25 +279,77 @@ test('l\'upgrade dell\'intestazione resta al documento quando l\'app di una pagi
 
 test('la pagina che dichiara upgrade-insecure-requests nel meta non dà il modulo in chiaro; senza, sì', () => {
   const { pageHints } = require('../../src/content/safebrowseHints.js');
-  const doc = (meta) => {
+  // `dove`: 'head' il meta sta nella testata, 'body' in fondo alla pagina. Il selettore lo risolve come il browser.
+  const doc = (meta, dove = 'head') => {
     const pw = { getAttribute: (k) => (k === 'type' ? 'password' : null), labels: [], form: null, getClientRects: () => [] };
     const form = { getAttribute: (k) => (k === 'action' ? 'http://banca-esempio.it/entra' : null) };
     pw.form = form;
+    const m = meta ? [{ dove, getAttribute: (k) => (k === 'http-equiv' ? 'Content-Security-Policy' : meta) }] : [];
     return {
       location: { protocol: 'https:' }, baseURI: 'https://banca-esempio.it/accesso',
       querySelector: (sel) => (/password/.test(sel) ? pw : null),
       querySelectorAll: (sel) => {
-        if (/^meta/.test(sel)) return meta ? [{ getAttribute: (k) => (k === 'http-equiv' ? 'Content-Security-Policy' : meta) }] : [];
+        if (/^head\s*>\s*meta/.test(sel)) return m.filter((x) => x.dove === 'head');
+        if (/^meta/.test(sel)) return m;
         if (/password/.test(sel)) return [pw];
         return [];
       },
     };
   };
-  const pagina = ['https://banca-esempio.it/accesso'];
+  const pagina = riquadro('https://banca-esempio.it/accesso');
   const senza = pageHints(doc(null));
   assert.equal(senza.insecureForm, true);
   assert.deepEqual(senza.insecureFormTo, ['banca-esempio.it']);
   assert.equal(SB.moduloInChiaro(senza, pagina), true);
   assert.equal(SB.moduloInChiaro(pageHints(doc("default-src 'self'")), pagina), true);
   assert.equal(SB.moduloInChiaro(pageHints(doc("default-src 'self'; upgrade-insecure-requests")), pagina), false);
+  // #1809.1 — fuori dalla testata il browser ignora il meta: il modulo parte in chiaro.
+  assert.equal(SB.moduloInChiaro(pageHints(doc('upgrade-insecure-requests', 'body')), pagina), true, 'meta in fondo alla pagina');
+});
+
+// #1809.1 — «Continua» resta con la rotella quanto l'età può davvero farsi aspettare: il tetto viene dai registri.
+test('il «Continua» in attesa dell\'età resta con la rotella fin oltre il tetto dei due registri, poi torna premibile', async (t) => {
+  assert.equal(SB.ATTESA_ETA_MS, SB.net.RDAP_TIMEOUT_MS + SB.net.CT_TIMEOUT_MS);
+  // Lo stato che la vista dell'avviso manda alla sua pagina porta quel tetto.
+  const { AvvisoSito } = require('../../src/main/avvisoSito.js');
+  const vista = Object.create(AvvisoSito.prototype);
+  vista.su = { id: 3, sbAvviso: { level: 'sospetto', url: 'https://fatture-esempio.it/f.pdf.exe', message: { title: 'T', body: 'B' }, prima: { n: 1 } } };
+  assert.equal(vista._stato().attesaMs, SB.ATTESA_ETA_MS);
+
+  // La pagina dell'avviso, con un documento finto: il tasto aspetta quanto dice lo stato, non un numero suo.
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const el = () => {
+    const classi = new Set();
+    const attr = new Map();
+    const ascolta = {};
+    return {
+      hidden: false, disabled: false, textContent: '', value: '', dataset: {}, style: { setProperty() {} },
+      classList: { add: (c) => classi.add(c), remove: (c) => classi.delete(c), contains: (c) => classi.has(c) },
+      setAttribute: (k, v) => attr.set(k, String(v)), removeAttribute: (k) => attr.delete(k), getAttribute: (k) => attr.get(k) ?? null,
+      addEventListener: (n, f) => { ascolta[n] = f; }, focus() {}, replaceChildren() {}, append() {},
+      clic: () => ascolta.click && ascolta.click(),
+    };
+  };
+  const els = {};
+  for (const id of ['carta', 'titolo', 'corpo', 'conferma', 'parola', 'indietro', 'avanti']) els[id] = el();
+  let onStato = null;
+  const scelte = [];
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const window = { avvisoSito: { onStato: (f) => { onStato = f; }, scelta: (...a) => scelte.push(a), menu() {} } };
+  const document = { documentElement: el(), getElementById: (id) => els[id], addEventListener() {}, createElement: el };
+  vm.runInNewContext(fs.readFileSync(new URL('../../src/renderer/avviso-sito.js', import.meta.url), 'utf8'),
+    { window, document, setTimeout, clearTimeout });
+  const attesaMs = 30000;
+  onStato({ scheda: '3', level: 'sospetto', title: 'T', body: 'B', prima: 1, giro: 1, attesaMs });
+  t.mock.timers.tick(1000);
+  assert.equal(els.avanti.disabled, false);
+  els.avanti.clic();
+  assert.deepEqual(scelte, [['3', 'continua', '']]);
+  t.mock.timers.tick(attesaMs - 1);
+  assert.equal(els.avanti.getAttribute('aria-busy'), 'true', 'ancora in attesa a un passo dal tetto dei registri');
+  assert.equal(els.avanti.disabled, true);
+  t.mock.timers.tick(10000);
+  assert.equal(els.avanti.getAttribute('aria-busy'), null, 'passato il tetto, il tasto torna premibile');
+  assert.equal(els.avanti.disabled, false);
 });
