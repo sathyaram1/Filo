@@ -181,7 +181,7 @@ test('Ho resettato: il tasto destro spiega cosa fa e fa lo stesso gesto; un rese
   const page = await apri(openTab);
   await page.locator('#mgCrResetB').click({ button: 'right' });
   const menu = menuDi(page);
-  await expect(menu.spiegazione()).toContainText('i dollari contati ripartono da zero da adesso');
+  await expect(menu.locator('.sn-menu-inline').first()).toContainText('i dollari contati ripartono da zero da adesso');
   await menu.scegli('Ho resettato');
   await expect(page.locator('#mgCrRigaB')).toContainText(/^0% della settimana/);
   const fallito = await apri(openTab, { falliscono: true });
