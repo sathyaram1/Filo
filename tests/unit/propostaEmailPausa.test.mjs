@@ -62,7 +62,6 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const giri = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 
 let n = 0;
-// Una proposta a schermo riguarda il campo finché c'è: a fine prova va chiusa, se no il processo non esce.
 const aperte = [];
 afterEach(() => { while (aperte.length) aperte.pop().fine(); });
 async function scena() {
