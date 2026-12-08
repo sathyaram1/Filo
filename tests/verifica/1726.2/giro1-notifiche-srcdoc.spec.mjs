@@ -79,6 +79,20 @@ test('senza annuncio, Non consentire dal riquadro srcdoc della pagina: il sito r
   await expect.poll(() => esiti(p), { timeout: 10_000 }).toEqual(['mio:denied/denied']);
 });
 
+test('riquadro con un indirizzo dello stesso sito, Non consentire: il sito riceve il no', async ({ shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const dentro = testServer.html(`<body>${bottone('stesso')}`);
+  const p = await openTab(testServer.html(`<title>Notizie</title><body><script>
+    window.__esiti = [];
+    addEventListener('message', (e) => { if (typeof e.data === 'string' && e.data.startsWith('esito:')) window.__esiti.push(e.data.slice(6)); });
+  </script><iframe id="stesso" src="${dentro}" style="width:320px;height:120px;border:0"></iframe>`));
+  await p.frameLocator('#stesso').locator('#chiedi').click();
+  await expect(barra).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await barra.getByRole('button', { name: 'Non consentire', exact: true }).click();
+  await expect.poll(() => esiti(p), { timeout: 10_000 }).toEqual(['stesso:denied/denied']);
+});
+
 test('il srcdoc dell\'annuncio che chiede dopo un clic: nessuna domanda col nome della pagina', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
