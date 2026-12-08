@@ -795,10 +795,12 @@ module.exports = function register(on, ctx) {
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
   // controlli della pagina (SN_ROUTINE_CREDITI). Si scrive solo il campo toccato; `numeri` torna sempre intero
   // dalla scrittura, lo stato per account solo se la rilettura riesce.
-  async function statoCreditiRoutine() {
-    const r = await callSecurityFunction('ownerCrediti', { op: 'stato' });
+  function creditiDaStato(r) {
     const freni = r && (r.riserva === 'attivi' || r.riserva === 'numeri_assenti') ? r.riserva : '';
     return { numeri: globalThis.SN_ROUTINE_CREDITI.leggiNumeri(r && r.numeri), accounts: accountsCrediti(r), freni };
+  }
+  async function statoCreditiRoutine() {
+    return creditiDaStato(await callSecurityFunction('ownerCrediti', { op: 'stato' }));
   }
   on(MSG.ROUTINE_CREDITI_GET, ownerOnly(async () => {
     try {
