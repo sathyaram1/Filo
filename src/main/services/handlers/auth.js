@@ -278,17 +278,23 @@ module.exports = function register(on, ctx) {
   let giudiciFermi = null;
   // L'avviso porta l'email di chi usa Filo: va alle superfici di Filo, mai a tutte le schede,
   // dove arrivano anche i content script dei siti visitati.
-  const avvisaLeSuperficiDiFilo = (m) => {
+  // Mai due avvisi uguali di fila: l'accesso e l'uscita dal menu avvisano da sé, e li sente anche `suAccount`.
+  let ultimoAvviso = '';
+  const avvisaLeSuperficiDiFilo = () => {
+    const m = { type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile: auth.getProfile(), remembered: auth.isRemembered() };
+    const chiave = JSON.stringify(m);
+    if (chiave === ultimoAvviso) return false;
+    ultimoAvviso = chiave;
     if (typeof ctx.broadcastToFiloPages === 'function') ctx.broadcastToFiloPages(m);
     else ctx.broadcastToTabs(m);
-    // L'owner entrato o uscito cambia chi vede Bacheca e Mazzi senza che l'interruttore si muova (#1592).
-    try { require('../inPausa').accessoCambiato(); } catch (_) {}
+    return true;
   };
   // La copia della foto del profilo arriva dopo l'accesso (#1273): barra, shell e home la ridisegnano da qui.
-  if (typeof auth.suFoto === 'function') {
-    auth.suFoto((profile) => avvisaLeSuperficiDiFilo({
-      type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile, remembered: auth.isRemembered(),
-    }));
+  if (typeof auth.suFoto === 'function') auth.suFoto(() => avvisaLeSuperficiDiFilo());
+  // Le porte senza un avviso loro (rinnovo rifiutato, sessione ricaricata) arrivano alle pagine aperte (#991.2).
+  // Al giro dopo: durante l'accesso `remembered` si scrive subito dopo il cambio di sessione.
+  if (typeof auth.suAccount === 'function') {
+    auth.suAccount(() => setImmediate(() => { if (avvisaLeSuperficiDiFilo()) giudiciFermi?.colpo('accesso'); }));
   }
 
   // I token restano nel main process: qui torniamo solo il profilo pubblico
