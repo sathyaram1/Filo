@@ -721,10 +721,11 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
 });
 
 test('un file ha finito solo se lo tengono acceso processi e tubi: un timer o una lettura in corso sono lavoro suo', () => {
-  assert.equal(lavoroInProgramma(['PipeWrap', 'PipeWrap', 'ProcessWrap', 'TCPServerWrap']), false);
+  assert.deepEqual(lavoroInProgramma(['PipeWrap', 'PipeWrap', 'ProcessWrap', 'TCPServerWrap']), []);
   for (const r of ['Timeout', 'Immediate', 'FSReqPromise', 'FSReqCallback', 'GetAddrInfoReqWrap', 'qualcosa di nuovo']) {
-    assert.equal(lavoroInProgramma(['PipeWrap', r]), true, `${r} è lavoro in programma: senza, il file si chiuderebbe mentre lavora`);
+    assert.deepEqual(lavoroInProgramma(['PipeWrap', r]), [r], `${r} è lavoro in programma: senza, il file si chiuderebbe mentre lavora`);
   }
+  assert.deepEqual(lavoroInProgramma(['Timeout', 'PipeWrap', 'Timeout', 'Immediate']), ['Immediate', 'Timeout'], 'una volta ciascuno');
   const vivo = { spawnargs: ['/bin/sh', '-c', 'x'.repeat(400)], pid: 7, exitCode: null, signalCode: null };
   const morto = { spawnargs: ['node', 'b'], pid: 8, exitCode: 0, signalCode: null };
   const [riga, ...altre] = figliVivi([vivo, morto, { fd: 1 }, null]);
