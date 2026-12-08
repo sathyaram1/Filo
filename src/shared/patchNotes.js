@@ -26,6 +26,7 @@
         { testo: 'Cancellando pagine visitate dopo aver riaperto Filo, dal disco se ne vanno anche le immagini e gli altri file che quei siti avevano preso da altri indirizzi, come succedeva già senza riavvio.', segnalazione: 1810 },
         { testo: '«Dati in chiaro» più preciso: avvisa anche quando la pagina chiede la cifratura in un punto che il browser ignora, e non compare più per sbaglio nei siti che passano all\'accesso senza ricaricare. Dopo «Continua» su un link, la rotella resta finché Filo aspetta davvero.', segnalazione: 1809 },
         { testo: 'Il Campanello, la suoneria nuova di timer e sveglie, arriva anche a chi usava già Filo, se non ne aveva scelta una. Ogni «Copiato» e ogni avviso con «Annulla» restano il tempo che le Preferenze dicono accanto alla durata degli avvisi, in qualunque pagina.', segnalazione: 1877 },
+        { testo: 'Su un sito, con l\'Aiuto aperto, il secondo clic sulla sua icona nella barra laterale torna ad accendere il microfono per dettare.', segnalazione: [2938, 2989] },
       ],
     },
     {
