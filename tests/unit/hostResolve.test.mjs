@@ -16,12 +16,16 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const { hostResolves, statoHost, isCheckableHost } = require(
+const { hostResolves, statoHost, reteRaggiungibile, isCheckableHost, NOMI_CERTI } = require(
   join(__dirname, '..', '..', 'src', 'main', 'services', 'hostResolve.js'),
 );
 
 const ok = async () => ({ address: '1.2.3.4', family: 4 });
-const fail = (code) => async () => { const e = new Error(code); e.code = code; throw e; };
+const errore = (code) => { const e = new Error(code); e.code = code; return e; };
+// Nessun nome si risolve: il router senza Internet.
+const tuttoGiu = (code) => async () => { throw errore(code); };
+// Con Internet: fallisce solo il nome chiesto, i nomi certi si risolvono.
+const fail = (code) => async (h) => { if (NOMI_CERTI.includes(h)) return ok(); throw errore(code); };
 
 test('isCheckableHost: domini sì, IP/localhost/non-domini no', () => {
   assert.equal(isCheckableHost('example.com'), true);
