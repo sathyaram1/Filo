@@ -277,7 +277,10 @@ test('lo schermo intero col sistema vero: il popup arriva senza aspettare le fin
     globalThis.__vs_richieste = [];
     const vera = desktopCapturer.getSources.bind(desktopCapturer);
     globalThis.__vs_vera = vera;
-    desktopCapturer.getSources = (o) => { globalThis.__vs_richieste.push(o.types.join('+')); return vera(o); };
+    desktopCapturer.getSources = (o) => {
+      globalThis.__vs_richieste.push(`${o.types.join('+')}${o.thumbnailSize && o.thumbnailSize.width > 0 ? ' foto' : ''}`);
+      return vera(o);
+    };
   });
   await occhioFinto(app);
   await chatFinta(app, [vedi('x1', { finestra: 'Schermo intero' }), { text: 'Ho guardato lo schermo.' }]);
