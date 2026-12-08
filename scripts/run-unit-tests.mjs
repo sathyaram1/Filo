@@ -620,7 +620,11 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
     const segnali = finite ? righeNuove(finite).nuove : [];
-    for (const r of segnali) if (r.finite && Array.isArray(r.figli)) figli[r.finite] = r.figli;
+    for (const r of segnali) {
+      if (!r.finite) continue;
+      figli[r.finite] = Array.isArray(r.figli) ? r.figli : [];
+      lavori[r.finite] = Array.isArray(r.lavoro) ? r.lavoro : [];
+    }
     const giudizio = fileFermo([...nuove, ...segnali], ora);
     const tutto = eFermo(testo.length, ora);
     if (giudizio?.finite) {
