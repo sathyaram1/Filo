@@ -56,6 +56,28 @@ test('svuotando tutte le schede chiuse va via la loro cache', async ({ app, shel
   } finally { await srv.chiudi(); }
 });
 
+// Il ricordo che regge un riavvio sta sul disco: una pagina in incognito non ci lascia niente, una normale sì.
+test('una pagina in incognito non lascia sul disco da dove il sito ha preso le sue copie', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const srv = await serverContato();
+  try {
+    const leggi = () => app.evaluate(() => {
+      try { return require('node:fs').readFileSync(require('node:path').join(process.env.FILO_USER_DATA, 'cache-siti-terzi.json'), 'utf8'); } catch (_) { return ''; }
+    });
+    await shell.evaluate(() => window.filoShell.openIncognito());
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((x) => x._filoIncognito && x._filoTabs)), { timeout: 15_000 }).toBe(true);
+    const segreta = `${srv.origin}/sito-incognito`;
+    await app.evaluate(({ BrowserWindow }, u) => {
+      BrowserWindow.getAllWindows().find((x) => x._filoIncognito)._filoTabs.openTab(u, { activate: true });
+    }, segreta);
+    await expect.poll(() => conti(srv, segreta), { timeout: 20_000 }).toEqual([1, 1]);
+    const normale = `${srv.pubblico}/sito-normale`;
+    await visita(app, shell, srv, normale);
+    await expect.poll(leggi, { timeout: 10_000 }).toContain(srv.pubblico);
+    expect(await leggi()).not.toContain(srv.origin);
+  } finally { await srv.chiudi(); }
+});
+
 // In Privacy ogni sito ha la sua sessione: il fidato un barattolo che resta, gli altri uno che muore con le loro schede.
 // Una scheda del sito non fidato resta aperta per tutta la prova: senza, il barattolo se ne andrebbe da solo con la cache.
 test.describe('nei barattoli dei siti in Privacy', () => {
