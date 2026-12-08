@@ -502,7 +502,7 @@
       if (state.cambi.tolti > 0) righe.push(`(più ${state.cambi.tolti} cambi più vecchi, non elencati qui)`);
       aggiungi('CAMBI RECENTI', righe, null, daFuori(pulite(state.cambi.righe), 'dai cambi recenti'));
     }
-    if (state.conversazioni && !perChat) aggiungi('CONVERSAZIONI RECENTI', [testoConversazioni(state.conversazioni, salvati)]);
+    if (state.conversazioni && !perChat) aggiungi('CONVERSAZIONI RECENTI', [testoConversazioni(state.conversazioni)]);
     // Il messaggio della home è un turno di Filo nel filo (#869): qui restano i suggerimenti.
     // Li scrive un modello che ha letto i titoli delle schede e delle pagine salvate (#2293).
     {
