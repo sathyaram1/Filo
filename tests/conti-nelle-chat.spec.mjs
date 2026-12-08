@@ -533,3 +533,67 @@ test('«Approfondisci» sul prezzo della benzina a 1,879 € dà il conto, mentr
   await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
   await expect(corpo).toContainText('Un pieno da 40 litri costa 75,16 € e il resto della spiegazione.');
 });
+
+// #1801.3 giro 1 — le istruzioni dicono «non 1.609»: quell'esempio non decide come leggere il fattore del modello.
+const MIGLIA = JSON.stringify({ text: '5 miglia sono [[calc: 5*1.609]] km.', status: 'done' });
+
+test('nell\'Aiuto della pagina 5 miglia col fattore 1.609 danno 8,045 km, non 8045', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MIGLIA);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Corsa</title><h1>Percorso di 5 miglia</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'quanti km sono 5 miglia?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '5 miglia sono' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('5 miglia sono 8,045 km.');
+});
+
+test('nella chat dell\'editor 5 miglia col fattore 1.609 danno 8,045 km, non 8045', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MIGLIA);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, 'quanti km sono 5 miglia?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: '5 miglia sono' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('5 miglia sono 8,045 km.');
+});
+
+// Una pagina americana scrive «$3.459»: copiato nel conto vale tre o tremila, e un numero sbagliato di mille volte non
+// si dà come sicuro.
+test('«Approfondisci» su $3.459 di una pagina in inglese non dà tremila euro', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-08', rates: { USD: 1.0815 } });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['$3.459 al gallone sono circa ', '[[calc: 3.459/1.0815 | eur da USD]] €', ' e il resto della spiegazione.'];
+      for (const p of pezzi) { try { onDelta && onDelta(p); } catch (_) {} await new Promise((r) => setTimeout(r, 200)); }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(() => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: '$3.459', sentence: 'Regular gas averages $3.459 per gallon this week.' },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  });
+  const corpo = page.locator('.sn-popup-body');
+  await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
+  await expect(corpo).toContainText('$3.459 al gallone sono circa — € e il resto della spiegazione.');
+});
