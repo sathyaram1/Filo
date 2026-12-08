@@ -514,19 +514,22 @@
         const P = providerOf(a.provider);
         const somma = { promptTokens: 0, completionTokens: 0, costUsd: 0, keySource: '' };
         let risposte = 0;
-        let inVolo = 0;
+        // Conta come «altra in volo» solo una richiesta mai caduta: con un servizio giù cadono tutte insieme, e
+        // ognuna vedeva le altre in volo, già cadute, e riprovava ancora (#2962).
+        const inVolo = new Set();
+        const cadute = new Set();
         let servedBy = null;
         // I numeri di ogni richiesta servita, per i contatori: partono insieme alla fine del giro.
         const servite = [];
-        const fai = async (req) => {
-          inVolo++;
+        const fai = async (req, i) => {
+          inVolo.add(i);
           let r;
           try {
             r = (await P.decisions({
               apiKey: a.apiKey, model: a.model, state: req.state, questions: req.questions,
               providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a), signal,
             })) || {};
-          } finally { inVolo--; }
+          } catch (e) { cadute.add(i); throw e; } finally { inVolo.delete(i); }
           risposte++;
           servite.push(chiamataDi(r, r.model || a.model, { tentativo: indice + 1, spesa: spesaDi(s, a.model, r.usage) }));
           const u = r.usage || {};
