@@ -18,8 +18,10 @@ export const lavoroInProgramma = (risorse) => risorse.some((r) => !ATTESE_DA_FUO
 
 /** Chi tiene acceso il file: i processi figli vivi, per nome, perché il rosso dica cosa cercare (#2992). PURA. */
 export function figliVivi(maniglie) {
-  return maniglie.filter((h) => h && Array.isArray(h.spawnargs) && h.exitCode === null && h.signalCode === null)
-    .map((h) => `${h.pid} ${h.spawnargs.join(' ')}`.slice(0, 300)).slice(0, 5);
+  const righe = maniglie.filter((h) => h && Array.isArray(h.spawnargs) && h.exitCode === null && h.signalCode === null)
+    .map((h) => `${h.pid} ${h.spawnargs.join(' ')}`)
+    .map((r) => (r.length > 300 ? `${r.slice(0, 299)}…` : r));
+  return righe.length > 5 ? [...righe.slice(0, 5), `e altri ${righe.length - 5}`] : righe;
 }
 
 // Un nipote che eredita ambiente e opzioni di node non è un file di prova della corsa.
