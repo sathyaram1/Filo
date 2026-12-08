@@ -494,57 +494,60 @@ test('il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, 
 });
 
 // #1822.3 — un sito che manda subito l'inizio del documento e trattiene quello che disegna: finché non disegna, a schermo
-// c'è la pagina di prima, e il clic dato lì non vale per lui.
+// c'è la pagina di prima, e il clic dato lì non vale per lui. `ricevuti`: i clic che la sua pagina ha avuto davvero.
 async function sitoCheDisegnaTardi(dopo) {
-  const server = createServer((_req, res) => {
+  const sito = { ricevuti: 0 };
+  const server = createServer((req, res) => {
+    if (req.url.startsWith('/clic')) { sito.ricevuti++; res.end('ok'); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>' + ' '.repeat(4096));
+    res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
+      + '<script>addEventListener("mousedown", () => fetch("/clic"), true)</script>' + ' '.repeat(4096));
     setTimeout(() => res.end('<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>'), dopo);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  return {
-    url: `http://sito-pubblico.test:${server.address().port}/arrivo`,
-    chiudi: async () => { try { server.closeAllConnections?.(); } catch (_) {} await new Promise((r) => server.close(r)); },
-  };
+  sito.url = `http://sito-pubblico.test:${server.address().port}/arrivo`;
+  sito.chiudi = async () => { try { server.closeAllConnections?.(); } catch (_) {} await new Promise((r) => server.close(r)); };
+  return sito;
 }
 
-// Il clic vero alla scheda in vista, com'è (`wc.sendInputEvent`), e la domanda del sito arrivato, dal mondo del preload.
-function sullaScheda(app, cosa) {
-  return app.evaluate(async ({ BrowserWindow }, c) => {
+// Il clic vero sul collegamento, poi il secondo (`wc.sendInputEvent`, come arriva dal mouse): mezzo secondo dopo il
+// primo, come un doppio clic lento, appena arrivato il documento nuovo, o quando la pagina d'arrivo ha disegnato.
+function dueClic(app, quando) {
+  return app.evaluate(async ({ BrowserWindow }, q) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
-    if (c === 'clic') {
-      for (const type of ['mouseDown', 'mouseUp']) {
-        wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 });
-        await new Promise((r) => setTimeout(r, 15));
-      }
-      return null;
-    }
-    const nelSito = (code) => wc.executeJavaScriptInIsolatedWorld(999, [{ code }]);
-    if (c === 'stato') { const o = Date.now(); return JSON.stringify({ attesa: wc._filoInAttesaDelDisegno, doc: wc._filoDocumento, g: o - (wc._filoGestoAlle || 0), ui: o - (wc._filoGestoUiAlle || 0), vero: o - (wc._filoGestoVeroAlle || 0), dal: o - (wc._filoPaginaDal || 0), vis: await nelSito('document.visibilityState + performance.getEntriesByType("paint").length') }); }
-    if (c === 'dipinta') return String(wc.getURL()).startsWith('http://sito-pubblico.test') ? nelSito("performance.getEntriesByType('paint').length") : -1;
-    return nelSito("chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)");
-  }, cosa);
+    const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+    const clic = async () => {
+      for (const type of ['mouseDown', 'mouseUp']) { wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 }); await pausa(15); }
+    };
+    const arrivo = new Promise((r) => wc.once('did-navigate', r));
+    const caricata = new Promise((r) => wc.once('did-stop-loading', r));
+    await clic();
+    if (q === 'doppio clic') await pausa(450);
+    else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else { await caricata; await pausa(800); }
+    await clic();
+    await pausa(300);
+  }, quando);
 }
+
+const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+  const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+  return wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }]);
+});
 
 test('il clic dato alla pagina di prima ancora a schermo non vale per il sito arrivato che non ha disegnato; dopo il disegno sì', async ({ app, openTab, testServer }) => {
   const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
-  for (const quando of ['doppio clic', 'dopo l\'arrivo', 'dopo il disegno']) {
-    const sito = await sitoCheDisegnaTardi(quando === 'dopo il disegno' ? 800 : 6000);
+  for (const quando of ['doppio clic', 'appena arrivato', 'dopo il disegno']) {
+    const disegnato = quando === 'dopo il disegno';
+    const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 3000);
     try {
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
-      console.log('STATO prima', quando, await sullaScheda(app, 'stato'));
-      await sullaScheda(app, 'clic');
-      // Il secondo clic di un doppio clic lento (Windows lo riconosce fino a mezzo secondo): il documento d'arrivo c'è già.
-      if (quando === 'doppio clic') await new Promise((r) => setTimeout(r, 450));
-      await expect.poll(() => sullaScheda(app, 'dipinta'), { timeout: 10_000 }).toBeGreaterThanOrEqual(quando === 'dopo il disegno' ? 1 : 0);
-      await sullaScheda(app, 'clic');
-      if (quando !== 'dopo il disegno') expect(await sullaScheda(app, 'dipinta'), `${quando}: il sito non doveva aver disegnato`).toBe(0);
-      console.log('STATO', quando, await sullaScheda(app, 'stato'));
-      await sullaScheda(app, 'chiedi');
-      console.log('STATO dopo', quando, await sullaScheda(app, 'stato'));
-      expect(await dizionario(), quando).toEqual(quando === 'dopo il disegno' ? null : ['Sathya', 'Filo']);
+      await dueClic(app, quando);
+      expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(disegnato ? 1 : 0);
+      await chiedeDiCancellare(app);
+      expect(await dizionario(), quando).toEqual(disegnato ? null : ['Sathya', 'Filo']);
     } finally { await sito.chiudi(); }
   }
 });
