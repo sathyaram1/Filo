@@ -374,11 +374,15 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  *   e il fermo è un altro appeso di prima, che si chiude da solo: chiusa la corsa, gli esiti dietro di lui sparivano (#1235).
  * - `.sospetti()`: i chiusi dopo i quali nessun file è finito da sé. Chiusa la corsa senza file in corso, sono loro
  *   che la tenevano ferma, e l'avviso li nomina (#1573).
+ * - Le righe `{ finite }` e `{ riprende }` vengono dal file stesso, non da node: un file in corso con le prove finite
+ *   da `margine` (per il primo, anche dal suo ultimo passo) si dice in `{ finite: [...] }`, una volta sola.
  */
-export function guardiaPerFile(tetto = TETTO_FERMO_MS) {
+export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS) {
   const partenza = new Map();
   const finiti = new Set();
   const chiusi = new Set();
+  const proveFinite = new Map();
+  const detteFinite = new Set();
   let primo = null;
   let dal = null;
   let ultimaFine = null;
