@@ -2057,6 +2057,8 @@
     }
     const sempre = $('autonomiaSempre');
     if (sempre) sempre.textContent = Autonomia.FRASE_COSTO_4 || '';
+    const frasiTerminale = Autonomia.FRASI_TERMINALE || {};
+    for (const el of document.querySelectorAll('[data-frase-terminale]')) el.textContent = frasiTerminale[el.dataset.fraseTerminale] || '';
   }
 
   function mostraAutonomia(livello) {
