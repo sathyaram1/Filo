@@ -1173,7 +1173,7 @@ class TabManager {
   // `fileCome`: la concessione della scheda di un file da cui viene, se quella lo legge (FileDelComputer.concedi).
   // `fileBase`: il file da cui la scheda chiusa aveva la concessione (FileDelComputer.baseDi).
   // `mittente`: il webContents del sito che chiede l'apertura; un invito da lì vuole un gesto dell'utente (#1527).
-  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null } = {}) {
+  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null, dopoDi = null } = {}) {
     // #252 — INDIRIZZO UNICO per le pagine interne: riporta l'eventuale forma
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
@@ -1308,7 +1308,10 @@ class TabManager {
     this._applySecurity(tab);
     // Anche la riserva, che è già figlia della finestra: aggiungerla di nuovo la porta in cima, come una vista nuova.
     this.win.contentView.addChildView(view);
-    this.tabs.push(tab);
+    // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
+    const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
+    if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
+    else this.tabs.push(tab);
     if (pronta) this._daRiserva(tab, pronta);
     // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
     if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
@@ -2873,6 +2876,8 @@ class TabManager {
       // #252 — qui la deduplica va saltata: chi duplica vuole una copia, non un
       // ritorno all'originale.
       allowDuplicate: true,
+      // Accanto all'originale, come in ogni browser: in fondo alla fila la si cerca (#2975).
+      dopoDi: tab.id,
       // La copia eredita l'«Apri comunque» della scheda, non ne concede uno nuovo:
       // la copia di una pagina «Sito bloccato» è ancora quella pagina (#590).
       apriComunque: this._siteAllowedIn(tab, tab.url),
