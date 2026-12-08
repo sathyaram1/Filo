@@ -2177,7 +2177,7 @@
       if (!foto) { Popup.toastErrore('err_color_picker_failed', { duration: 3000 }); return; }
       const hex = await scegliColore(foto);
       if (!hex) return;
-      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex, { duration: 2500 });
+      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex);
       else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, hex);
     } finally {
       contagocceAperto = false;
