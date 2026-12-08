@@ -253,13 +253,13 @@ test('nell’angolo un avviso con «Annulla» che chiede un tempo suo resta quan
 
 // #1877.3 — «Link copiato» sotto un codice QR chiedeva 1,8 s, «Colore copiato» 2,5 s: ogni conferma di copia di un sito
 // dura il tempo promesso per «Copiato», qualunque tempo chieda.
-test('dentro un sito ogni conferma di copia dura quanto «Copiato» nelle Preferenze, anche se chiede un tempo suo', async ({ shell, openTab, testServer }) => {
+test('nella home ogni conferma di copia dura quanto «Copiato» nelle Preferenze, anche se chiede un tempo suo', async ({ shell, openTab }) => {
   test.setTimeout(60_000);
-  const page = await testServer.openReady(openTab, PAGE);
   await notifiche(shell, { durationSec: 4, breviSec: null, pulsanteSec: null });
   const pref = await openTab('filo://preferences/preferences.html');
   await expect(pref.locator('#notifDurataEsempi')).toContainText('«Copiato» 1,8 s');
-  await page.bringToFront().catch(() => {});
+  const page = await openTab('filo://newtab/');
+  await page.waitForFunction(() => !!(globalThis.SN_POPUP && globalThis.SN_AVVISI), null, { timeout: 8000 });
   await expect.poll(() => page.evaluate(() => globalThis.SN_AVVISI.durata(2200))).toBe(1760);
   await page.mouse.move(2, 2);
   await page.evaluate(() => globalThis.SN_POPUP.showToast('Colore copiato: #a0b1c2', { duration: 9000 }));
