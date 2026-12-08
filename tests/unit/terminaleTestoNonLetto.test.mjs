@@ -44,9 +44,9 @@ test('le righe che il comando non legge non le esegue la shell, e l\'esito dice 
   for (const shell of SHELL) {
     await conSessione(shell, async (s) => {
       const bersaglio = join(TMP, `${shell}-non-letto`);
-      const r = await esegui(s, 'sleep 1.5', () => {
-        assert.equal(s.write(`touch '${bersaglio}'\n`), true, `${shell}: col comando in corso il testo parte`);
-        assert.equal(s.write(`touch '${bersaglio}-2'\n`), true);
+      const r = await esegui(s, 'sleep 1.5', (voce) => {
+        assert.equal(s.write(`touch '${bersaglio}'\n`, voce), true, `${shell}: col comando in corso il testo parte`);
+        assert.equal(s.write(`touch '${bersaglio}-2'\n`, voce), true);
       });
       assert.equal(r.code, 0);
       assert.equal(r.avanzi, 2, `${shell}: le righe non lette si contano: ${JSON.stringify(r)}`);
