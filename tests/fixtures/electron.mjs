@@ -14,7 +14,8 @@
 //     può interferire con altri test → lo lasciamo decidere ai test che
 //     vogliono il pixel-perfect.
 
-import { test as base, _electron as electron, expect } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import { electron } from '../helpers/electronAlTurno.mjs';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
