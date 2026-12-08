@@ -115,6 +115,16 @@ test('due modelli affiancati rispondono alla stessa domanda, ognuno nella sua co
   await expect(page.locator('.cp-turno')).toHaveCount(2);
   await expect(page.locator('.cp-turno').first().locator('.cp-risposta').nth(1)).toContainText(`Risposta di ${reg.gemma.model}`);
   await expect(page.locator('.cp-voce[data-id]')).toHaveText([/Che cos'è il tempo\?/]);
+
+  // Trascinato sull'altro, Gemma passa a sinistra con la sua colonna di risposte, e resta così.
+  await page.locator('.cp-modello').nth(1).dragTo(page.locator('.cp-modello').nth(0));
+  await expect(page.locator('.cp-modello')).toHaveText([reg.gemma.label, reg.deepseek.label]);
+  await expect(page.locator('.cp-turno').first().locator('.cp-risposta').first()).toContainText(`Risposta di ${reg.gemma.model}`);
+  const salvati = await app.evaluate(async () => {
+    const S = globalThis.SN_CHAT_PURA_SVC;
+    return (await S.elenco())[0].modelli.map((m) => m.ref);
+  });
+  expect(salvati).toEqual(['gemma', 'deepseek']);
 });
 
 test('una conversazione non vede le altre né la memoria di Filo; una domanda tolta dal contesto non arriva più', async ({ app, openTab }) => {
