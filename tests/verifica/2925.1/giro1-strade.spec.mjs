@@ -10,7 +10,7 @@ const NOMI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'vene
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
 // La lettura passata a circa sei mesi da oggi; la sua gemella arriva fra circa sei mesi. Giorno fra 2 e 28.
-export function dataLontana() {
+function dataLontana() {
   const oggi = new Date();
   const p = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - 182);
   while (p.getDate() < 2 || p.getDate() > 28 || p.getDate() === 8 || p.getDate() === 11) p.setDate(p.getDate() + 1);
