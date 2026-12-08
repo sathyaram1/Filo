@@ -57,7 +57,7 @@ test('le righe che il comando non legge non le esegue la shell, e l\'esito dice 
       assert.equal(existsSync(bersaglio), false, `${shell}: la riga mandata al comando è diventata un comando della shell`);
       assert.equal(existsSync(`${bersaglio}-2`), false);
 
-      const letto = await esegui(s, 'read x; echo "letto:$x"', () => { s.write('ciao\n'); });
+      const letto = await esegui(s, 'read x; echo "letto:$x"', (voce) => { s.write('ciao\n', voce); });
       assert.equal(letto.out, 'letto:ciao\n', `${shell}: un comando che chiede riceve ancora il testo`);
       assert.equal(letto.avanzi, undefined, 'quello che il comando ha letto non si conta come scartato');
     });
