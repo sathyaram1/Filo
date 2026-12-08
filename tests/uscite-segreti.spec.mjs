@@ -1561,6 +1561,8 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
     });
     let app = await launch();
     try {
+      // Il pavimento toglierebbe il codice anche dallo scambio salvato: qui si misura il freno delle uscite da solo.
+      await senzaPavimento(app);
       const page = await newtab(app);
       await preparaModelli(app);
       await senzaAccoglienza(app, page);
@@ -1579,6 +1581,7 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
     }
     app = await launch();
     try {
+      await senzaPavimento(app);
       const page = await newtab(app);
       await preparaModelli(app);
       await senzaAccoglienza(app, page);
