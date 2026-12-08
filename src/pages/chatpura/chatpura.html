@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Filo — Chat pura</title>
+  <link rel="icon" href="filo://asset/icons/icon-32.png" />
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="filo://style/pages.css" />
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
+  <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/constants.js"></script>
+  <script src="filo://shared/messages.js"></script>
+  <script src="filo://shared/i18n.js"></script>
+  <script src="filo://shared/storage.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/chatErrors.js"></script>
+  <script src="filo://shared/filoMarkdown.js"></script>
+  <script src="filo://shared/spiegazioni.js"></script>
+  <script src="filo://shared/chatPura.js"></script>
+  <style>
+    /* Chat pura (#1381): conversazioni a sinistra, a destra una colonna per modello sotto la stessa domanda. */
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); overflow: hidden; }
+    .cp { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; height: 100vh; }
+    .cp button { font: inherit; color: inherit; }
+    .cp-lista { border-right: 1px solid var(--sn-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px; gap: 2px; }
+    .cp-conv { overflow-y: auto; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
+    .cp-voce {
+      display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; text-align: left;
+      border: 0; background: transparent; cursor: pointer; padding: 7px 8px; border-radius: 8px; min-height: 34px;
+      transition: background calc(0.15s * var(--sn-motion, 1)) ease;
+    }
+    .cp-voce:hover, .cp-voce:focus-visible { background: var(--sn-hover); outline: none; }
+    .cp-voce[aria-current="true"] { background: rgba(var(--sn-accent-rgb), 0.14); }
+    .cp-voce-titolo { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cp-voce-quando { flex: 0 0 auto; font-size: 12px; color: var(--sn-muted); }
+    .cp-voce svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .cp-voce-campo { flex: 1 1 auto; min-width: 0; font: inherit; padding: 2px 4px; }
+    .cp-eliminate summary { cursor: pointer; font-size: 13px; color: var(--sn-muted); padding: 6px 8px; list-style: none; border-radius: 8px; }
+    .cp-eliminate summary::-webkit-details-marker { display: none; }
+    .cp-eliminate summary::before { content: '▸ '; }
+    .cp-eliminate[open] summary::before { content: '▾ '; }
+    .cp-eliminate summary:hover { color: var(--sn-fg); background: var(--sn-hover); }
+    .cp-eliminate .cp-voce-titolo { opacity: 0.65; }
+    .cp-esito { font-size: 13px; color: var(--sn-muted); padding: 6px 8px; }
+    .cp-esito button { border: 0; background: transparent; color: var(--sn-accent); cursor: pointer; padding: 0 4px; border-radius: 4px; }
+    .cp-esito button:hover { background: var(--sn-hover); }
+
+    .cp-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .cp-testa { display: flex; align-items: center; gap: 6px; padding: 10px clamp(12px, 2vw, 28px) 8px; border-bottom: 1px solid var(--sn-border); position: relative; }
+    .cp-colonne { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 14px; min-width: 0; }
+    .cp-modello {
+      display: flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px 4px 10px; border-radius: 8px;
+      background: color-mix(in srgb, var(--sn-fg) 5%, transparent); cursor: default;
+    }
+    .cp-modello-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+    .cp-icona {
+      border: 0; background: transparent; cursor: pointer; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 7px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center; opacity: 0.7;
+      transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease;
+    }
+    .cp-icona:hover, .cp-icona:focus-visible { opacity: 1; background: var(--sn-hover); outline: none; }
+    .cp-icona svg { width: 16px; height: 16px; }
+    .cp-modello .cp-icona { width: 22px; height: 22px; opacity: 0; }
+    .cp-modello:hover .cp-icona, .cp-modello:focus-within .cp-icona { opacity: 0.7; }
+    .cp-modello .cp-icona:hover { opacity: 1; color: var(--sn-error); }
+    .cp-senza-modelli { color: var(--sn-muted); font-size: 14px; padding: 4px 0; }
+
+    .cp-scelta {
+      position: absolute; top: calc(100% - 4px); right: clamp(12px, 2vw, 28px); z-index: 20; width: min(440px, 90vw);
+      background: var(--sn-bg); border: 1px solid var(--sn-border); border-radius: var(--sn-radius, 10px);
+      box-shadow: var(--sn-shadow, 0 8px 28px rgba(0, 0, 0, 0.18)); display: flex; flex-direction: column; max-height: min(520px, 70vh);
+    }
+    .cp-scelta[hidden] { display: none; }
+    .cp-scelta input { margin: 8px; padding: 7px 10px; font: inherit; border-radius: 8px; }
+    .cp-scelte { overflow-y: auto; padding: 0 6px 6px; }
+    .cp-scelte h3 { font-size: 12px; font-weight: 600; color: var(--sn-muted); margin: 8px 6px 4px; text-transform: none; }
+    .cp-opzione {
+      display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; cursor: pointer;
+      padding: 6px 8px; border-radius: 7px;
+    }
+    .cp-opzione:hover, .cp-opzione:focus-visible, .cp-opzione.cp-attiva { background: var(--sn-hover); outline: none; }
+    .cp-opzione-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cp-opzione-coda { flex: 0 0 auto; font-size: 12px; color: var(--sn-muted); }
+    .cp-opzione[aria-checked="true"] .cp-opzione-nome::before { content: '✓ '; color: var(--sn-accent); }
+    .cp-scelte-vuoto { color: var(--sn-muted); font-size: 13px; padding: 8px; }
+
+    .cp-turni { flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 8px clamp(12px, 2vw, 28px) 24px; }
+    .cp-vuoto { color: var(--sn-muted); font-size: 15px; padding: 40px 0; text-align: center; }
+    .cp-turno { padding: 14px 0 6px; }
+    .cp-domanda {
+      white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+      background: rgba(var(--sn-accent-rgb), 0.08); max-width: 900px;
+    }
+    .cp-fuori .cp-domanda, .cp-fuori .cp-risposta { opacity: 0.5; }
+    .cp-fuori-nota { display: block; font-size: 12px; color: var(--sn-muted); margin-top: 4px; white-space: normal; }
+    .cp-risposte { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 14px; }
+    .cp-risposta { min-width: 0; line-height: 1.55; overflow-wrap: anywhere; padding: 2px 2px 6px; border-radius: 8px; }
+    .cp-risposta .filo-md > :first-child { margin-top: 0; }
+    .cp-risposta pre { overflow-x: auto; }
+    .cp-nota { font-size: 13px; color: var(--sn-muted); margin-top: 6px; }
+    .cp-nota.cp-errore-nota { color: var(--sn-error); }
+    .cp-servita { font-size: 12px; color: var(--sn-muted); margin-top: 6px; opacity: 0; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease; }
+    .cp-risposta:hover .cp-servita { opacity: 1; }
+    .cp-testo-tasto { border: 0; background: transparent; color: var(--sn-accent); cursor: pointer; padding: 2px 6px; margin-left: -6px; border-radius: 6px; font-size: 13px; }
+    .cp-testo-tasto:hover, .cp-testo-tasto:focus-visible { background: var(--sn-hover); outline: none; }
+    .cp-rotella {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid color-mix(in srgb, var(--sn-fg) 20%, transparent);
+      border-top-color: var(--sn-accent); border-radius: 50%; animation: cp-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+    }
+    @keyframes cp-gira { to { transform: rotate(360deg); } }
+    .cp-ragionamento { font-size: 13px; color: var(--sn-muted); margin-bottom: 6px; }
+    .cp-ragionamento summary { cursor: pointer; }
+    .cp-ragionamento div { white-space: pre-wrap; max-height: 240px; overflow-y: auto; margin-top: 4px; }
+
+    .cp-scrivi { display: flex; align-items: flex-end; gap: 8px; padding: 10px clamp(12px, 2vw, 28px) 14px; border-top: 1px solid var(--sn-border); }
+    .cp-scrivi textarea {
+      flex: 1 1 auto; resize: none; font: inherit; line-height: 1.45; padding: 9px 12px; border-radius: 10px; min-height: 22px;
+      max-height: 40vh; box-sizing: content-box;
+    }
+    .cp-tasto {
+      border: 0; cursor: pointer; padding: 9px 16px; border-radius: 10px; background: var(--sn-btn-bg, var(--sn-accent));
+      color: var(--sn-btn-fg, #fff); transition: filter calc(0.15s * var(--sn-motion, 1)) ease;
+    }
+    .cp-tasto:hover, .cp-tasto:focus-visible { filter: brightness(1.08); outline: none; }
+    .cp-tasto[hidden] { display: none; }
+    .cp-tasto.cp-vuoto-tasto { background: transparent; color: var(--sn-fg); box-shadow: inset 0 0 0 1px var(--sn-border); }
+    .cp-errore { color: var(--sn-error); font-size: 13px; padding: 0 clamp(12px, 2vw, 28px) 10px; }
+    .cp-errore[hidden] { display: none; }
+    .cp-errore button { border: 0; background: transparent; color: var(--sn-accent); cursor: pointer; padding: 0 4px; border-radius: 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="cp">
+    <aside class="cp-lista">
+      <button id="nuova" class="cp-voce" type="button"></button>
+      <nav id="conversazioni" class="cp-conv" aria-label="Conversazioni"></nav>
+      <details id="eliminate" class="cp-eliminate" hidden><summary></summary><div id="elencoEliminate"></div></details>
+      <div id="esito" class="cp-esito" aria-live="polite" hidden></div>
+    </aside>
+    <main class="cp-main">
+      <div class="cp-testa">
+        <div id="colonne" class="cp-colonne"></div>
+        <button id="aggiungi" class="cp-icona" type="button" title="Aggiungi un modello" aria-label="Aggiungi un modello" aria-expanded="false"></button>
+        <div id="scelta" class="cp-scelta" hidden>
+          <input id="cerca" type="search" placeholder="Cerca un modello" autocomplete="off" spellcheck="false" />
+          <div id="scelte" class="cp-scelte" role="listbox" aria-multiselectable="true"></div>
+        </div>
+      </div>
+      <section id="turni" class="cp-turni"></section>
+      <div class="cp-scrivi">
+        <textarea id="domanda" rows="1" placeholder="Chiedi ai modelli…"></textarea>
+        <button id="ferma" class="cp-tasto cp-vuoto-tasto" type="button" hidden>Ferma</button>
+        <button id="invia" class="cp-tasto" type="button">Invia</button>
+      </div>
+      <div id="errore" class="cp-errore" aria-live="polite" hidden></div>
+    </main>
+  </div>
+  <script src="chatpura.js"></script>
+</body>
+</html>
