@@ -108,12 +108,12 @@
     // #575, #1656 — il motore dentro la pagina: la scheda per numero o per url (anche quella aperta dietro), se no la web davanti.
     ELEMENTI_PAGINA: {
       via: ['scheda', 'guarda'], risultato: true,
-      description: 'testo visibile di una scheda (url o numero, anche dietro) con [n] su ciò che si clicca o scrive; scorri: giu, su, fine o n; aspetta: un testo che deve comparire.',
-      properties: { url: S(), scheda: I(), da: I(), scorri: S(), aspetta: S() }, required: [],
+      description: 'testo visibile di una scheda (url o numero, anche dietro), [n] su ciò che si clicca o scrive; verso: scorre (giu, su, fine); cerca: aspetta che compaia.',
+      properties: { url: S(), scheda: I(), da: I(), verso: S(), cerca: S() }, required: [],
     },
     CLICCA: {
       via: ['scheda', 'clicca'], risultato: true,
-      description: '[n], anche il play; invii, accessi e acquisti li conferma l\'utente. «Aprimi X»: apri dietro, arrivaci, avvialo, poi mostra.',
+      description: '[n], anche play; invii, accessi e acquisti li conferma l\'utente. «Aprimi X»: apri dietro, arrivaci, avvialo, poi mostra.',
       properties: { url: S(), scheda: I(), elemento: I() }, required: ['elemento'],
     },
     SCRIVI_NELLA_PAGINA: {
