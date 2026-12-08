@@ -206,7 +206,7 @@ test('H6 controllo: pagina qualunque, menu nel riquadro, Esc alla vista che ha l
   expect(dopoVista).toBe(false);
 });
 
-test('L risposta sulla parola, pagina riscritta, finestra normale, tastiera tornata alla pagina: Esc la chiude', async ({ app, openTab, testServer }) => {
+for (const riscrive of [true, false]) test(`L risposta sulla parola, riscritta=${riscrive}, finestra normale, tastiera tornata alla pagina: Esc la chiude`, async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
