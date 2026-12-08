@@ -705,9 +705,14 @@ async function main() {
   // Con --watch la corsa sta ferma apposta; coi reporter che non si sanno appaiare, o in una copia del lanciatore senza
   // il suo reporter, resta il tetto di node.
   const guarda = !chiedeWatch(flags) && existsSync(join(REPO_ROOT, REPORTER_AVANZAMENTO));
+  const conFinite = guarda && existsSync(join(REPO_ROOT, PROVE_FINITE));
+  const finite = (i) => join(cartella, `finite-${String(i + 1).padStart(4, '0')}.jsonl`);
   const lancioDi = (i, base) => {
     const conGuardia = guarda && flagsConAvanzamento(base, avanzamento(i), { tty });
-    return conGuardia ? { flags: conGuardia, avanzamento: avanzamento(i) } : { flags: conTettoDiTempo(base), avanzamento: null };
+    if (!conGuardia) return { flags: conTettoDiTempo(base), avanzamento: null, finite: null };
+    return conFinite
+      ? { flags: [`--import=${PROVE_FINITE}`, ...conGuardia], avanzamento: avanzamento(i), finite: finite(i) }
+      : { flags: conGuardia, avanzamento: avanzamento(i), finite: null };
   };
   const flagsDi = (i) => lancioDi(i, flagsGruppo(i) || utente(i).flags);
   const gruppi = gruppiDiLancio(files, { flags: flagsDi(0).flags, extra });
