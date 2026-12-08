@@ -738,7 +738,7 @@ async function main() {
       }
       if (r.error) console.error(`[test:unit] non sono riuscito a lanciare node: ${r.error.message}`);
       // Ucciso da un segnale: non è un successo, e `status` in quel caso è null.
-      process.exitCode = r.error || r.status === null ? 1 : r.status || (r.chiusi.length ? 1 : 0);
+      process.exitCode = r.error || r.status === null ? 1 : r.status || (r.chiusi.length || r.finiti.length ? 1 : 0);
       return;
     }
 
