@@ -509,6 +509,7 @@ async function salva(mio, scelta) {
       const dest = D.uniquePath(cartella, nome);
       const voce = D.beginManual({ url: '', filename: path.basename(dest), scope: '' });
       try {
+        bloccatoPerProva(f.sorgente);
         const r = await require('./services/registrazioneWebm').riscrivi(path.join(mio.dir, `${f.sorgente}.webm`), dest, { video: f.video, audio: f.audio });
         await voce.done(dest);
         salvati.push({ id: voce.id, sorgente: f.sorgente, nome: path.basename(dest), byte: r.byte, percorso: dest });
