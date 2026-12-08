@@ -102,7 +102,7 @@
     const numeri = [];
     let ambiguo = false;
     s = s.replace(/\d+(?:[.,]\d+)*|\.\d+/g, (t) => {
-      const n = leggiNumero(t);
+      const n = leggiNumero(t, scritti);
       if (!n || n.ambiguo) { if (n) ambiguo = true; return '@'; }
       numeri.push(n.valore);
       return `#${numeri.length - 1}`;
