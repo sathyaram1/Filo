@@ -2011,6 +2011,12 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       return 0;
     }
     case 'spesa': { const r = await chiama(cred, 'spesa'); return esito(r, (x) => righeSpesa(x).join('\n')); }
+    // Lo stesso «Ho resettato» di Gestione → Crediti (#2884); `annulla` lo disfa per qualche minuto.
+    case 'reset': {
+      const r = await chiama(cred, 'crediti.reset', { account: arg, annulla: argv[2] === 'annulla' });
+      return esito(r, (x) => [argv[2] === 'annulla' ? `Reset di ${arg} annullato: torna il conto di prima.` : `Reset di ${arg} registrato: i dollari ripartono da zero, le pause per quota sono finite.`,
+        ...righeSpesa(x.spesa)].join('\n'));
+    }
     // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
     case 'l5': {
       if (arg === 'approva') {
