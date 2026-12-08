@@ -2694,7 +2694,7 @@
     const sigla = rapido ? 'r' : 'g';
     // Con una zona da rivedere il testo non è giudicato per intero: ricordato così, il controllo che la riprende
     // tornerebbe a questo giudizio e la zona resterebbe senza risposta, coi suoi dubbi sbiaditi per sempre (#2993).
-    if (base === d.testo && !state.riaperte[fonte] && !state.inViaggio.some((v) => v.id[0] === sigla)) ricordaGiudicato(state, fonte);
+    if (base === d.testo && !state.inViaggio.some((v) => v.id[0] === sigla)) ricordaGiudicato(state, fonte);
     renderOverlayContent(state);
     avvisaAscoltatori(state);
   }
