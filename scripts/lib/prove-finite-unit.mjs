@@ -10,11 +10,12 @@ const destinazione = process.env.FILO_UNIT_FINITE;
 const file = process.argv[1] ? resolve(process.argv[1]) : '';
 
 // Le sole cose che tengono acceso un file senza che lui abbia altro in programma: aspettano un altro processo o la rete.
-// Tutto il resto (un timer, un'immediata, una lettura in corso) è lavoro del file, anche fra una prova e l'altra (#2997.1).
+// Il resto (un timer, un'immediata, una lettura in corso) può essere lavoro del file, come una prova registrata da un
+// timer, o un intervallo dimenticato: il lanciatore gli dà un margine più lungo, non il tetto (#2997.1).
 export const ATTESE_DA_FUORI = new Set(['ProcessWrap', 'PipeWrap', 'TTYWrap', 'TCPWrap', 'TCPServerWrap', 'UDPWrap', 'SignalWrap', 'FSEventWrap', 'StatWatcher']);
 
-/** Vero se fra le risorse vive c'è lavoro in programma. PURA. */
-export const lavoroInProgramma = (risorse) => risorse.some((r) => !ATTESE_DA_FUORI.has(r));
+/** I tipi di lavoro in programma fra le risorse vive, una volta ciascuno. PURA. */
+export const lavoroInProgramma = (risorse) => [...new Set(risorse.filter((r) => !ATTESE_DA_FUORI.has(r)))].sort();
 
 /** Chi tiene acceso il file: i processi figli vivi, per nome, perché il rosso dica cosa cercare (#2992). PURA. */
 export function figliVivi(maniglie) {
