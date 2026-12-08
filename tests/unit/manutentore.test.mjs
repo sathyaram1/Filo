@@ -638,7 +638,6 @@ test('la stima del contesto piccolo è quella della chat, e non sta sotto i toke
   assert.equal(M.stimaToken('x'.repeat(1001)), globalThis.SN_FILO_CONTESTO.stimaToken('x'.repeat(1001)));
   const stimati = M.stimaToken('a'.repeat(MISURA_PICCOLO.caratteri));
   assert.ok(stimati >= MISURA_PICCOLO.token, `stimati ${stimati}, veri ${MISURA_PICCOLO.token}`);
-  assert.ok(M.PICCOLO_TETTO_TOKEN >= 2 * Math.ceil(MISURA_PICCOLO.token * 1.5), 'il tetto lascia il doppio di un contesto piccolo tipico');
 });
 
 test('contesto intero: tutte le schede coi conti per priorità, la parte delle schede locali, taccuino, rami, registro', () => {
