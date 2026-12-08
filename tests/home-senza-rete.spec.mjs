@@ -112,3 +112,80 @@ test('tornata la rete, un sito che non esiste davvero passa a «Non trovo»', as
   await expect(input).toHaveValue('/sito-di-prova.invalid');
   await expect(input).toHaveClass(/is-cmd-unknown/);
 });
+
+test('Wi-Fi collegato ma Internet che non arriva: la home dice che manca la connessione, e col ritorno distingue il refuso', async ({ app, openTab }) => {
+  // Il sistema dice «in rete» (Windows: «Nessun accesso a Internet»), ma nessun nome si risolve.
+  await sistema(app, ONLINE);
+  await dnsDelMain(app, 'giu');
+  const page = await openTab('filo://newtab/');
+  const input = page.locator('#input');
+  await expect(input).toBeVisible({ timeout: 8_000 });
+
+  await input.fill('/sito-di-prova.invalid');
+  const t0 = Date.now();
+  await input.press('Enter');
+  await expect(ultimaDiFilo(page)).toContainText('Non c’è connessione a Internet: apro sito-di-prova.invalid appena torna.', { timeout: 8_000 });
+  expect(Date.now() - t0, 'la risposta arriva subito').toBeLessThan(3_000);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non trovo' })).toHaveCount(0);
+  await page.screenshot({ path: 'tests/.shots/2988.1-router-senza-internet.png' }).catch(() => {});
+
+  // Internet torna: il nome inventato adesso è un refuso, e la home lo dice.
+  await dnsDelMain(app, 'su');
+  await expect(ultimaDiFilo(page)).toContainText('Non trovo “sito-di-prova.invalid”', { timeout: 8_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non c’è connessione' })).toHaveCount(0);
+});
+
+test('tornata la rete, lo stesso sito riscritto prima del controllo si apre una volta sola', async ({ app, openTab, testServer }) => {
+  const url = testServer.html('<title>una volta</title><p>una volta</p>');
+  const indirizzo = url.replace(/^http:\/\//, '');
+  const host = new URL(url).hostname;
+  const page = await openTab('filo://newtab/');
+  const input = page.locator('#input');
+  await expect(input).toBeVisible({ timeout: 8_000 });
+  await page.evaluate(() => {
+    window.__senzaRete = true;
+    window.__chiesti = 0;
+    window.filo.siteResolves = async () => { window.__chiesti++; return window.__senzaRete ? { ok: true, resolves: true, offline: true } : { ok: true, resolves: true }; };
+  });
+
+  await input.fill(`/${indirizzo}`);
+  await input.press('Enter');
+  await expect(ultimaDiFilo(page)).toContainText(`Non c’è connessione a Internet: apro ${host} appena torna.`, { timeout: 8_000 });
+  // Subito dopo un controllo andato a vuoto il prossimo è a 3 s: la rete torna e l'utente riscrive l'indirizzo prima.
+  const n = await page.evaluate(() => window.__chiesti);
+  await page.waitForFunction((x) => window.__chiesti > x, n, { polling: 20, timeout: 10_000 });
+  await page.evaluate(() => { window.__senzaRete = false; });
+  await input.fill(`/${indirizzo}`);
+  await input.press('Enter');
+
+  await expect(ultimaDiFilo(page)).toHaveText(`La connessione è tornata: ho aperto ${host}.`, { timeout: 8_000 });
+  await aspettaFinestra(app, (w) => w.url().startsWith(url), 'la scheda del sito non si è aperta');
+  // Passato il controllo che sarebbe toccato all'avviso, la scheda resta una.
+  await page.waitForTimeout(4_000);
+  expect(app.windows().filter((w) => w.url().startsWith(url))).toHaveLength(1);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non c’è connessione' })).toHaveCount(0);
+});
+
+test('una scheda che non trova il sito perché Internet non arriva lo dice, e lo riapre al ritorno della rete', async ({ app, shell }) => {
+  await sistema(app, ONLINE);
+  await dnsDelMain(app, 'giu');
+  // http: anche nel contenitore delle prove (proxy solo per https) il nome lo cerca la scheda, e non lo trova.
+  const sito = 'http://pagina-di-prova.invalid/';
+  const t0 = Date.now();
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), sito);
+  let errore = null;
+  await expect.poll(() => {
+    errore = app.windows().find((w) => { try { return w.url().startsWith('filo://error/'); } catch (_) { return false; } });
+    return !!errore;
+  }, { timeout: 20_000 }).toBe(true);
+  await expect(errore.locator('#err-title')).toHaveText('Non c’è connessione a Internet', { timeout: 8_000 });
+  expect(Date.now() - t0, 'la pagina d\'errore arriva subito').toBeLessThan(8_000);
+  await expect(errore.locator('#err-hint')).not.toContainText('refuso');
+  await expect(errore.locator('#err-host')).toContainText('pagina-di-prova.invalid');
+  await errore.screenshot({ path: 'tests/.shots/2988.1-scheda-senza-internet.png' }).catch(() => {});
+
+  // Internet torna: la scheda riprova da sola, e un nome inventato adesso è un nome che non esiste.
+  await dnsDelMain(app, 'su');
+  await expect(errore.locator('#err-title')).toHaveText('Impossibile trovare questo sito', { timeout: 15_000 });
+  await expect(errore.locator('#err-hint')).toContainText('refuso');
+});
