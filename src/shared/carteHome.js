@@ -67,6 +67,7 @@
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
     cronologia: 'la sua pagina',
+    chatPura: 'la sua pagina',
     bacheca: 'la sua pagina',
     impostazioni: 'il suo menu',
     profilo: 'il suo menu',
