@@ -186,7 +186,7 @@ test('i campi della carta bastano a fare del clic un acquisto, anche se il pulsa
   await openTab(url);
   const esegui = (a) => app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION(x, {}), a);
   const letta = await esegui({ type: 'ELEMENTI_PAGINA', url });
-  expect(letta.output.testo).toMatch(/\[1 campo di accesso «Numero carta»: Filo non lo compila/);
+  expect(letta.output.testo).toMatch(/\[1 campo riservato «Numero carta»: Filo non lo compila/);
   const r = await esegui({ type: 'CLICCA', url, elemento: 2 });
   expect(r.needsConfirm, 'un acquisto chiede sempre').toBeTruthy();
   expect(r.describe).toContain('Importo: 19,00');
