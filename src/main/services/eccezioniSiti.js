@@ -53,6 +53,14 @@ const ELENCHI = {
   },
 };
 
+// La voce che si scriverebbe per `url` vale per `url`? Un indirizzo numerico o un nome senza punto la lista dei bloccati
+// non lo sa fermare (#1813.2): niente voce che promette un blocco, e niente doppioni a ogni clic.
+function puoEntrare(chi, url) {
+  const dove = ELENCHI[chi];
+  const sito = sitoDi(url);
+  return !!(dove && sito && dove.copre(url, [sito]).length);
+}
+
 // La pagina `url` è già nell'elenco `chi`? La stessa domanda che si fa chi scrive.
 async function inElenco(chi, url) {
   const dove = ELENCHI[chi];
