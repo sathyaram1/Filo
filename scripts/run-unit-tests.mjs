@@ -729,8 +729,8 @@ async function main() {
     if (!tanti) {
       // Un gruppo solo: l'uscita è quella di un `node --test` qualunque, riepilogo compreso.
       const l = lancioDi(0, date);
-      const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l.avanzamento);
-      if (r.chiusi.length) await scrivi(`\n${testoFileChiusi(r.chiusi, TETTO_FERMO_MS)}`);
+      const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l);
+      if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       if (r.fermo) {
         await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS));
         process.exitCode = 1;
