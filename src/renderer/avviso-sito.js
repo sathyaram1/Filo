@@ -77,6 +77,7 @@
       body: String(s.body || ''),
       parti: Array.isArray(s.parti) && s.parti.every((p) => typeof p === 'string' || (p && typeof p.citazione === 'string')) ? s.parti : null,
       prima: Number(s.prima) > 0,
+      attesaMs: Math.max(0, Number(s.attesaMs) || 0),
     });
   });
 
