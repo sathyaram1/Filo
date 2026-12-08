@@ -48,15 +48,16 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     ultimoPasso = ora;
     scrivi({ passo: file });
   };
-  const finite = () => corpoFinito && prove > 0 && !inCorso && !lavoroInProgramma(process.getActiveResourcesInfo());
   const guarda = () => {
-    const ora = finite();
+    const lavoro = corpoFinito && codaVuota && prove > 0 && !inCorso ? lavoroInProgramma(process.getActiveResourcesInfo()) : null;
+    const ora = lavoro && lavoro.join(',');
     if (ora === dette) return;
+    const prima = dette;
     dette = ora;
-    if (!ora) { scrivi({ riprende: file }); return; }
+    if (ora === null) { if (prima !== null) scrivi({ riprende: file }); return; }
     let figli = [];
     try { figli = figliVivi(process._getActiveHandles()); } catch (_) { /* il rosso resta generico */ }
-    scrivi(figli.length ? { finite: file, figli } : { finite: file });
+    scrivi({ finite: file, ...(figli.length ? { figli } : {}), ...(lavoro.length ? { lavoro } : {}) });
   };
   // Senza ref: non tiene acceso il file, e non conta fra le sue risorse.
   setInterval(guarda, 500).unref();
