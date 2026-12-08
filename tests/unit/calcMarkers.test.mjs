@@ -370,6 +370,31 @@ test('un numero con tre decimali si legge come lo scrive la conversazione', () =
   ]), ['11.879', '22,224']);
 });
 
+// #1801.3 giro 1 — come leggere «1.879» lo dice l'utente; un testo che ha solo letto il modello (pagina, web, risposte
+// di Filo) no: «$3.459» di una pagina americana diventava tremila euro. Gli esempi delle istruzioni non contano.
+test('un numero letto dal modello e non scritto dall\'utente non decide da solo come leggere il conto', () => {
+  const { numeriScrittiIn, numeriLettiIn } = globalThis.SN_CALC;
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  const { PROMPTS, NUMERI_NEL_MARKER } = globalThis.SN_CONST;
+  const conti = (utente, letti) => ({ numeriScritti: [...numeriScrittiIn(utente), ...numeriLettiIn(letti, [NUMERI_NEL_MARKER])] });
+  const pagina = (t) => [{ role: 'user', content: t }];
+  // Copiato com'è da una pagina: vale tre o tremila, come su main.
+  assert.equal(risolvi('[[calc: 3.459/1.0815 | eur da USD]] €', conti('e in euro?', pagina('Regular gas averages $3.459 per gallon.'))), '— €');
+  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', conti('', pagina('Il biglietto costa 1.299 rupie.'))), '— €');
+  // La virgola della pagina diventata il punto del conto: il modello l'ha letta come decimale.
+  assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', conti('', pagina('Benzina self 1,879 €/l.'))), '75,16 €');
+  assert.equal(risolvi('[[calc: 40*1,879 | eur]] €', conti('', pagina('Benzina self 1,879 €/l.'))), '— €');
+  // Lo zero in fondo resta migliaia, come prima; e l'utente vince sulla pagina.
+  assert.equal(risolvi('[[calc: 1.500/92.4 | eur da INR]] €', conti('', pagina('Costa 1.500 rupie.'))), '16,23 €');
+  assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', conti('a 1,879 € al litro', pagina('Prezzo: $1.879'))), '75,16 €');
+  // Una risposta di Filo è un testo letto anche lei.
+  assert.equal(risolvi('[[calc: 3.459*2 | valuta]] $', conti('e due?', [{ role: 'filo', text: 'Costa $3.459.' }])), '— $');
+  // «non 1.609» delle istruzioni non è un numero di nessuno: il fattore resta un decimale.
+  assert.deepEqual(numeriLettiIn([{ role: 'system', content: PROMPTS.helpStatic() }], [NUMERI_NEL_MARKER]), []);
+  assert.equal(risolvi('5 miglia sono [[calc: 5*1.609]] km', conti('quanti km sono 5 miglia?', [{ role: 'system', content: PROMPTS.helpStatic() }])),
+    '5 miglia sono 8,045 km');
+});
+
 // #1801.3 — coi cambi di riserva, una valuta che non è fra loro si converte col cambio trovato sul web: quel conto
 // non usa nessun cambio non aggiornato. Da euro conta la valuta d'arrivo.
 test('la nota sulla stima va solo alle conversioni da o verso una valuta coi cambi di riserva', () => {
