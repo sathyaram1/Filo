@@ -427,7 +427,8 @@ test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pann
       clicSenzaGesto: await chiedi(MSG.AUTH_SIGNIN_CLIC, mittenti.sitoConScheda),
       clicVecchio: await chiedi(MSG.AUTH_SIGNIN_CLIC, { ...mittenti.sitoConScheda, wc: { _filoGestoAlle: Date.now() - 60_000 } }),
       clicVero: await chiedi(MSG.AUTH_SIGNIN_CLIC, conClic(mittenti.sitoConScheda)),
-      filo: await chiedi(MSG.AUTH_SIGNIN, mittenti.filo),
+      clicDietro: await chiedi(MSG.AUTH_SIGNIN_CLIC, { ...conClic(mittenti.sitoConScheda), win: { _filoTabs: schedeConDavanti(99) } }),
+      filo:await chiedi(MSG.AUTH_SIGNIN, mittenti.filo),
     };
   }, { sito: SITO, sitoConScheda: SITO_CON_SCHEDA, filo: PAGINA_DI_FILO });
 
