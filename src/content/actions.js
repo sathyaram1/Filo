@@ -1148,7 +1148,7 @@
           } else if (r?.sospetto && Array.isArray(r.codici)) {
             // #1307.1 — un rinvio porta a un sosia: l'avviso nomina la destinazione, e la spiegazione lo sa.
             const codici = r.codici.filter((c) => typeof c === 'string');
-            disegnaAvvisoLink(el, codici, r.grave === true, body);
+            disegnaAvvisoLink(el, { codici, grave: r.grave === true, avviso: typeof r.avviso === 'string' ? r.avviso : '' }, body);
             for (const c of codici) if (!flags.includes(c)) flags.push(c);
           }
 
