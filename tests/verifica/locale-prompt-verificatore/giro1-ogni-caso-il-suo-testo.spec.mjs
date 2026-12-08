@@ -57,7 +57,7 @@ test('i criteri di giudizio sono la stessa lista per chi lavora e per chi verifi
   expect(elenco(primo)).toBe(elenco(verifica));
 });
 
-test('chi verifica non sa, prima di registrare, cosa succederà dopo', () => {
+test('il testo di verifica non nomina i bilanci e rimanda alla risposta del server', () => {
   const verifica = readRoleInstructions('verifier');
   // Il seguito (chi corregge i rilievi, con quali giri a disposizione) arriva
   // solo nella risposta al comando di registrazione: saperlo prima orienta i
