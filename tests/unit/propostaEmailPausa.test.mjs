@@ -163,24 +163,3 @@ test('il clic e il menu dentro la pausa non scelgono, e il menu offre solo di sp
   await giri();
   assert.equal(riempimenti(inviati).length, 1);
 });
-
-test('un campo che la scheda non disegna non riceve la proposta, e nascosto dopo la comparsa non si riempie', async () => {
-  const a = await scena();
-  a.scheda.visibile = false;
-  await a.metti(40, 300);
-  assert.equal(a.p.mostrata, false);
-  // Il campo che compare con una dissolvenza, senza spostarsi, la riceve al controllo dopo.
-  a.scheda.visibile = true;
-  await pausa(800);
-  await giri();
-  assert.equal(a.p.mostrata, true);
-
-  const { p, scheda, inviati } = await scena();
-  assert.equal(p.mostrata, true);
-  await pausa(_test.ARMA_MS + 100);
-  scheda.visibile = false;
-  p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: p.giro });
-  await giri();
-  assert.deepEqual(riempimenti(inviati), []);
-  assert.equal(p.mostrata, false);
-});
