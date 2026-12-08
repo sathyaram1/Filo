@@ -19,6 +19,7 @@ async function letture(urls) {
     console.log('[diag] caso ' + nome);
     const r = dove(); p = carica(f); r.appendChild(f); out[nome + 'Carico'] = (await p) || 'ok';
     out[nome + 'Subito'] = daQui(f.contentWindow);
+    console.log('[diag] letto ' + nome + ' ' + out[nome + 'Subito'] + ' ' + f.contentWindow.location.href + ' ' + f.contentWindow.HTMLCanvasElement.prototype.toDataURL);
     try { out[nome + 'SuoSubito'] = fnv(scena(f.contentDocument).toDataURL()); } catch (e) { out[nome + 'SuoSubito'] = 'errore ' + e.message; }
     await new Promise((x) => setTimeout(x, 300));
     out[nome] = daQui(f.contentWindow);
