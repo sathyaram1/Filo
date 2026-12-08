@@ -34,7 +34,7 @@ test('primo fotogramma in ritardo', async ({ app }) => {
   const r = await app.evaluate(async ({ BrowserWindow }) => {
     const w = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, partition: 'prova-ritardo' } });
     try {
-      await w.loadURL('about:blank');
+      await w.loadURL('file:///tmp/claude-0/-home-user-Filo/aa5d2f31-ab89-584b-847e-eff19a2c50ec/scratchpad/vuota.html');
       return await w.webContents.executeJavaScript(`(async () => {
         const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
         const c = document.createElement('canvas'); c.width = 320; c.height = 240; document.body.appendChild(c);
