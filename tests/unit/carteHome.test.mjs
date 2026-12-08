@@ -146,7 +146,7 @@ test('quando il resto nomina un’altra carta il posto resta preciso: non divent
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
   const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
   assert.equal(r.cambiato, true);
-  assert.equal(ordine(r.layout), 'mazzi,editor,suggerimenti,rapide');
+  assert.equal(ordine(r.layout), 'mazzi,editor,suggerimenti,rapide,chatPura');
 });
 
 test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
