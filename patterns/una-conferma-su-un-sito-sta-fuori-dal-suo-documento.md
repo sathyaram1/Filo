@@ -154,29 +154,27 @@ selezione).
   e Invio sceglie solo un'evidenziazione arrivata a pausa finita; spostandosi la proposta riarma la pausa e perde
   l'evidenziazione. Il menu dentro la pausa offre solo di spegnerla.
 - **Sotto l'avviso del sito sospetto non compare**: la scheda coperta non è quella che l'utente vede.
-- **Né sotto un campo che l'utente non vede**: quasi trasparente (anche per un antenato o un riquadro), più piccolo
-  di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra, testo, segnaposto,
-  cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca per punti non lo
-  vede, si cerca fra i nodi; conta anche dopo un clic vero, che l'ha attraversato). Coperto da un nodo che prende i
-  clic conta quando il fuoco l'ha dato la pagina, non un clic vero sul campo o sulla sua etichetta. Il controllo si
-  ripete mentre è a schermo. Se no la pagina mette a fuoco un campo invisibile sopra il suo «Accetta» e il clic
-  dell'utente sceglie l'email (#1124 giri 2 e 5). Il campo alla Google (niente fondo né bordo suoi, contorno ed
-  etichetta disegnati sopra da nodi trasparenti) si vede dal cursore e la riceve.
-- **Il campo si guarda disegnato** (#1124.3): l'elenco qui sopra era alla fine, e dipinto come lo sfondo, coperto da
-  un bordo, da un'ombra o da un `::before` passava. Il main cattura la zona del campo, più tre px attorno, e vuole
-  la FORMA di un campo: un lato pieno che finisce dove finisce il campo (sopra o sotto; i verticali solo in coppia,
-  uno può essere il cursore) o un fondo diverso dai dintorni. Un contrasto qualunque non basta: la frase della
-  pagina sotto un campo trasparente, un velo che scrive un testo o disegna righe passavano (#1819 giro 1). Costo
-  accettato: un campo senza bordo né fondo suoi, col solo segnaposto, non la riceve. Si guarda prima di mostrarla,
-  a ogni spostamento, ogni 700 ms mentre è a schermo e alla scelta; una cattura fallita vale «non si vede». Limite:
-  una pagina che disegna la forma di un campo sopra il suo campo nascosto passa, ma l'utente vede un campo. Alla
-  prossima porta si migliora questo controllo, non si aggiunge una voce all'elenco.
+- **Compare solo dove l'utente ha cliccato o scrive** (D-366, #1124.3): il fuoco dato dalla pagina, anche a un campo
+  che si vede come l'autofocus di Google, non la mostra finché l'utente non clicca nel campo o ci batte un tasto.
+  Vale il clic vero il cui percorso contiene il campo, non la sua etichetta (la pagina la mette dove vuole e il clic
+  la attraversa fino al campo nascosto), e il tasto vero premuto nel campo, non l'`input` (è isTrusted anche con
+  l'`execCommand` della pagina, che così non fa nemmeno da «scritto dall'utente»). In un riquadro il gesto che monta
+  i content script lo passa il page-preload. Prima si riconoscevano i campi invisibili dagli stili e poi dai pixel:
+  ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro della pagina a forma di
+  campo) e toglieva la proposta a campi veri (#1819 giri 1 e 2). Prezzo scelto dall'owner: un clic in più sui siti
+  che danno il fuoco da soli.
+- **Né sotto un campo che l'utente non vede**, anche dopo il suo gesto: quasi trasparente (anche per un antenato o un
+  riquadro), più piccolo di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra,
+  testo, segnaposto, cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca
+  per punti non lo vede, si cerca fra i nodi). Coperto da un nodo che prende i clic conta quando l'utente ha solo
+  scritto: un clic arrivato al campo dice che lo vede. Il controllo si ripete mentre è a schermo. Sono freni, non la
+  cura: non si aggiunge una voce all'elenco a ogni porta.
 - **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
 
-Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/main/campoDisegnato.js` (il campo disegnato), `src/content/propostaEmail.js` (il campo),
+Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo e il gesto),
 `src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
 `tests/proposta-email.spec.mjs` (prima della scelta la pagina non trova l'email, dopo la riceve con un `input` vero),
-`tests/unit/campoAccesso.test.mjs`, `tests/unit/campoDisegnato.test.mjs`, `tests/unit/propostaEmailPausa.test.mjs`.
+`tests/unit/campoAccesso.test.mjs`, `tests/unit/propostaEmailPausa.test.mjs`.
 
 - **Un riquadro di un'altra origine non sa dove sta**: il suo content script manda un segno a caso alla finestra
   sopra (`postMessage`), e il documento sopra riconosce il riquadro dalla finestra che lo spedisce, non dal segno; ne
