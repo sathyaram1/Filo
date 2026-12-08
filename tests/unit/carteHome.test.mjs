@@ -71,11 +71,11 @@ test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e
     assert.equal(C.versoDi(parole), verso, String(parole));
   }
   // A destra (Editor, Mazzi, Suggerimenti, Rapide): «prima» è un posto più su, «dopo» uno più giù, come nella griglia.
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,editor');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide,chatPura');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,chatPura,editor');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura');
   // Il conto delle liste, lo stesso per le carte di sinistra: al bordo resta al bordo.
   assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'prima'), 0);
   assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'dopo'), 2);
