@@ -203,7 +203,7 @@
     disegnaColonne();
     disegnaTurni();
     aggiornaTasti();
-    if (corrente && corrente.eliminata) mostraErrore(fraseRifiuto({ errore: 'eliminata' }), { etichetta: 'Ripristina', fai: () => ripristina(corrente.id) });
+    if (corrente && corrente.eliminata) mostraErrore(fraseRifiuto({ errore: 'eliminata' }), { etichetta: 'Rimetti fra le conversazioni', fai: () => ripristina(corrente.id) });
     if (inFondo) { const t = $('turni'); t.scrollTop = t.scrollHeight; }
   }
 
