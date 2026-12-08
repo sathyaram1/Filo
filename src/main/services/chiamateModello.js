@@ -505,7 +505,10 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const t0 = Date.now();
   const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
   const mark = (k) => { if (timing[k] == null) timing[k] = Date.now() - t0; };
-  const textStreamer = onText ? createAnswerStreamer(onText) : null;
+  // La chat pura mostra la risposta com'è: una che comincia con «{» non è il formato vecchio di Filo.
+  const textStreamer = !onText ? null
+    : action === ACTIONS.CHAT_PURA ? { push: (d) => onText({ delta: d }), flush() {}, reset() {} }
+      : createAnswerStreamer(onText);
   let result;
   try {
     result = (onReasoning || onText || onToolCall)
