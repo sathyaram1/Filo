@@ -97,8 +97,44 @@
     return unico(sel, el) ? sel : '';
   }
 
-  // Due parole per riconoscerlo nell'elenco di Sicurezza: la sua etichetta o l'inizio del suo testo.
+  // Le scritte con cui un sito dichiara un annuncio (#1813.2): il resto del testo cambia a ogni visita, la scritta no.
+  // Vale solo come pezzo a sé («Offerta · Sponsorizzato», una riga, un'etichetta), mai dentro una frase di una notizia.
+  const SCRITTA_ANNUNCIO = /^(sponsorizzat[oaie]|contenuto sponsorizzato|pubblicit[àa]|annuncio|annunci|sponsor|sponsored|promoted|promosso|ad|ads|advertisement|anzeige|publicit[ée]|publicidad|patrocinado)$/i;
+  function scrittaAnnuncio(testo) {
+    for (const p of String(testo || '').split(/[\n\r·•|–—]+/)) {
+      const t = p.replace(/^[\s:()[\]]+|[\s:()[\].]+$/g, '');
+      if (t && SCRITTA_ANNUNCIO.test(t)) return t;
+    }
+    return '';
+  }
+
+  // La scritta da annuncio del riquadro: nelle sue etichette o in un suo testo.
+  function scrittaDi(el) {
+    if (!el || el.nodeType !== 1 || typeof document === 'undefined') return '';
+    let w = null;
+    try { w = document.createTreeWalker(el, 5 /* SHOW_ELEMENT | SHOW_TEXT */); } catch (_) { return ''; }
+    for (let n = w.currentNode, i = 0; n && i < 600; n = w.nextNode(), i++) {
+      const s = n.nodeType === 3
+        ? (/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentNode && n.parentNode.nodeName) ? '' : scrittaAnnuncio(n.data))
+        : scrittaAnnuncio(n.getAttribute('aria-label')) || scrittaAnnuncio(n.getAttribute('title'));
+      if (s) return s;
+    }
+    return '';
+  }
+
+  // Due parole per riconoscerlo nell'elenco di Sicurezza: la sua etichetta o l'inizio del suo testo. Un annuncio porta
+  // davanti la sua scritta, quando nel testo non si legge come pezzo a sé: alla visita dopo lo si ritrova da quella.
   function nota(el) {
+    const testo = testoDi(el);
+    if (!testo || scrittaAnnuncio(testo)) return testo;
+    const s = scrittaDi(el);
+    if (!s) return testo;
+    const resto = testo.toLowerCase().startsWith(s.toLowerCase()) ? testo.slice(s.length).trim() : testo;
+    return (resto ? `${s} · ${resto}` : s).slice(0, 60);
+  }
+
+  // Il testo con cui un riquadro si riconosce, la forma di prima di #1813.2: le voci già salvate lo confrontano così.
+  function testoDi(el) {
     if (!el || el.nodeType !== 1) return '';
     const etichetta = el.getAttribute('aria-label') || el.getAttribute('title') || '';
     const img = el.querySelector && el.querySelector('img[alt]');
