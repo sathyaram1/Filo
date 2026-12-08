@@ -265,7 +265,9 @@ test('acceso, un controllo fallito dopo una versione pronta lascia la sua carta,
       const prima = JSON.stringify(vive());
       u.feed.rotto = true;
       await avanza(3 * ORA + 5 * MIN);
+      assert.equal(u.controlli, 2, `${p}: il giro non è partito`);
       assert.equal(JSON.stringify(vive()), prima, `${p}: il controllo fallito ha cambiato le carte della home`);
+      assert.equal((await U.statoAggiornamento()).versione, '0.3.0', `${p}: la versione pronta non c'è più`);
     });
   }
 });
