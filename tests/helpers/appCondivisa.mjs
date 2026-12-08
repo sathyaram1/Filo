@@ -158,7 +158,6 @@ export function appCondivisa(opzioni = {}) {
   test.beforeAll(async () => {
     stato.userData = cartellaTemporanea('filo-test-');
     stato.app = await electron.launch(lancio(stato.userData, avvio));
-    evaluateAlSuoTurno(stato.app);
     stato.uscite = registraUscite(stato.app);
     // Gli script iniettati da una prova restano sul contesto: si tengono da parte per toglierli alla prova dopo.
     const ctx = stato.app.context();
