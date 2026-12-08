@@ -646,3 +646,93 @@ test('il login dell\'azienda che non si carica: la pagina d\'errore resta dell\'
   const r = await esito(shell);
   expect(r.code, 'chiusa la scheda dell\'accesso, l\'accesso resta in attesa').toBe('annullato');
 });
+
+// #1806.2 — una navigazione di Filo verso un passo che l'accesso ha già attraversato (ricarica, «Riprova», Indietro)
+// lascia la scheda all'accesso: il clic sul profilo la riporta davanti, e chiuderla annulla l'accesso.
+const schedaDi = (id) => BrowserWindowTrova(id);
+function BrowserWindowTrova() { return null; }
+const statoScheda = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
+  const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === i);
+  if (!t) return { url: 'chiusa', carica: false };
+  try { return { url: t.view.webContents.getURL(), carica: t.view.webContents.isLoading() }; } catch (_) { return { url: '', carica: true }; }
+}, id);
+// Le navigazioni che la scheda avvisa da qui in poi, per sapere quando quella chiesta è partita.
+const segnaPercorso = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
+  const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === i);
+  const vero = t._sorvegliante;
+  globalThis.__percorso = [];
+  t._sorvegliante = (ev, d) => { globalThis.__percorso.push(`${ev} ${(d && d.url) || ''}`); return vero(ev, d); };
+}, id);
+async function arrivataDopo(app, id, verso) {
+  await expect.poll(() => app.evaluate(() => globalThis.__percorso), { timeout: 10_000 })
+    .toEqual(expect.arrayContaining([expect.stringMatching(new RegExp('^naviga ' + verso.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))]));
+  await expect.poll(() => statoScheda(app, id).then((s) => s.carica), { timeout: 10_000 }).toBe(false);
+}
+async function ancoraDellAccesso(app, shell, id, perche) {
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://history/history.html'));
+  await expect.poll(() => attiva(app)).not.toBe(id);
+  expect(await tornaAllaScheda(app), perche).toBe(true);
+  await expect.poll(() => attiva(app)).toBe(id);
+  await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
+  const r = await shell.evaluate(() => Promise.race([window.__esito, new Promise((ok) => setTimeout(() => ok({ code: 'in attesa' }), 4000))]));
+  expect(r.code, 'chiusa la scheda dell\'accesso, l\'accesso è annullato').toBe('annullato');
+}
+
+test('ricaricato il login dell\'azienda, la scheda resta dell\'accesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  const azienda = loginAziendale(testServer);
+  await passaDallAzienda(app, pagina, azienda);
+  await segnaPercorso(app, scheda.id);
+  await shell.evaluate((id) => window.filoShell.tabs.reload(id), scheda.id);
+  await arrivataDopo(app, scheda.id, azienda);
+  await ancoraDellAccesso(app, shell, scheda.id, 'ricaricata, la scheda non è più dell\'accesso');
+});
+
+test('«Riprova» sulla pagina d\'errore del login dell\'azienda, la scheda resta dell\'accesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  const sso = 'http://blocked.test:9/sso';
+  await (await paginaDi(app, pagina)).evaluate((u) => { location.href = u; }, sso);
+  const errore = await paginaDi(app, 'filo://error/error.html');
+  await segnaPercorso(app, scheda.id);
+  await errore.locator('#err-retry').click();
+  await arrivataDopo(app, scheda.id, sso);
+  await ancoraDellAccesso(app, shell, scheda.id, 'dopo «Riprova» la scheda non è più dell\'accesso');
+});
+
+test('Indietro da Google al login dell\'azienda, la scheda resta dell\'accesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  const azienda = loginAziendale(testServer);
+  const login = await passaDallAzienda(app, pagina, azienda);
+  await login.locator('#entra').click();
+  await expect.poll(() => statoScheda(app, scheda.id).then((s) => s.url)).toMatch(new RegExp('^' + pagina.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  await segnaPercorso(app, scheda.id);
+  await shell.evaluate((id) => window.filoShell.tabs.back(id), scheda.id);
+  await arrivataDopo(app, scheda.id, azienda);
+  await ancoraDellAccesso(app, shell, scheda.id, 'tornata indietro dentro l\'accesso, la scheda non è più sua');
+});
+
+test('Indietro fra due passi di Google a pagina intera, la scheda resta dell\'accesso', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  const scelta = testServer.html('<title>Scegli un account</title><p>Scegli un account</p>', { pubblico: true });
+  const consenso = testServer.html('<title>Consenso</title><p>Consenso</p>', { pubblico: true });
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  await (await paginaDi(app, pagina)).evaluate((u) => { location.href = u; }, scelta);
+  await expect.poll(() => statoScheda(app, scheda.id).then((s) => s.url)).toBe(scelta);
+  await app.windows().find((w) => { try { return w.url() === scelta; } catch (_) { return false; } }).evaluate((u) => { location.href = u; }, consenso);
+  await expect.poll(() => statoScheda(app, scheda.id).then((s) => s.url)).toBe(consenso);
+  await segnaPercorso(app, scheda.id);
+  await shell.evaluate((id) => window.filoShell.tabs.back(id), scheda.id);
+  await arrivataDopo(app, scheda.id, scelta);
+  await ancoraDellAccesso(app, shell, scheda.id, 'tornata al passo prima, la scheda non è più dell\'accesso');
+});
