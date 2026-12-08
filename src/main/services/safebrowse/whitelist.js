@@ -56,4 +56,4 @@ function isWhitelisted(registrable) {
 // ne è il proprietario nel percorso: l'elenco è uno solo, in src/shared/piattaformeCondivise.js.
 const { hostedPlatform, hostedOwner, pagePath } = require('../../../shared/piattaformeCondivise.js');
 
-module.exports = { WHITELIST, isWhitelisted, hostedPlatform, hostedOwner, pagePath };
+module.exports = { WHITELIST, EXTRA, isWhitelisted, hostedPlatform, hostedOwner, pagePath };
