@@ -406,10 +406,22 @@
       return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
     });
   }
-  function numeriScrittiIn(cosa) {
+  // `senza`: i testi di Filo da saltare, come gli esempi delle istruzioni («non 1.609»), che non sono numeri di nessuno.
+  function numeriIn(cosa, prefisso, senza) {
     const visti = new Set();
-    for (const t of testiDi(cosa)) for (const [n] of t.matchAll(SCRITTO_RE)) visti.add(n);
+    for (let t of testiDi(cosa)) {
+      for (const s of senza || []) if (s) t = t.split(s).join(' ');
+      for (const [n] of t.matchAll(SCRITTO_RE)) visti.add(prefisso + n);
+    }
     return [...visti];
+  }
+  // Quelli scritti dall'utente.
+  function numeriScrittiIn(cosa, senza) {
+    return numeriIn(cosa, '', senza);
+  }
+  // Quelli che il modello ha letto e l'utente non ha scritto: pagine, risultati del web, risposte di Filo.
+  function numeriLettiIn(cosa, senza) {
+    return numeriIn(cosa, LETTO, senza);
   }
 
   // `cambiStimati`: i cambi di riserva che il modello ha letto al posto di quelli del giorno, { sigla, tasso }
