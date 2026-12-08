@@ -377,16 +377,9 @@ function crea({ sistema = null } = {}) {
     return !!(s && s.has(String(id)));
   }
 
-  // Un tipo per richiesta (#778.2): su X11 schermi e finestre chiesti insieme tornavano vuoti quasi una volta su due,
-  // lo schermo da solo mai. Una risposta vuota non è vera (le finestre di Filo ci sono sempre): si richiede con una pausa.
-  async function fontiVere(tipo, lato, { volte = 1 + RIPROVE_FONTI, pausaPrima = false } = {}) {
-    const suo = tipo === 'screen' ? 'schermo' : 'finestra';
-    let l = [];
-    for (let i = 0; i < volte && !l.length; i++) {
-      if (i > 0 || pausaPrima) await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
-      l = (await S().fonti({ tipi: [tipo], lato })).filter((f) => f.tipo === suo);
-    }
-    return l;
+  // Come si chiedono, e quando si richiedono, lo decide fontiSchermo.js per tutti.
+  function fontiVere(tipo, lato, riprove = {}) {
+    return Fonti.perTipo(tipo, (tipi) => S().fonti({ tipi, lato }), riprove);
   }
 
   function latoCattura() {
