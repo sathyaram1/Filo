@@ -35,6 +35,7 @@
         { testo: 'Se in una scheda riaperta a metà lettura vai subito su un\'altra pagina, quella nuova parte dall\'inizio anche quando il computer è sotto sforzo, invece di saltare al punto della pagina di prima.', segnalazione: 2944 },
         { testo: 'Filo ha il suo logo: una f cucita col filo rosso su un bottone. Lo vedi nell\'icona dell\'app e in quella delle sue pagine. Su Windows la barra delle applicazioni mostra il logo di Filo invece di quello di Electron.', segnalazione: 2966 },
         { testo: 'Una registrazione dello schermo interrotta all\'improvviso finisce nei Download anche quando una delle tracce non aveva ancora registrato niente: prima, in quel caso, non si salvava nessun file.', segnalazione: 2972 },
+        { testo: 'Un riquadro che un sito si scrive da sé ti chiede le notifiche anche se nella pagina c\'è una pubblicità che fa lo stesso. Prima il sito riceveva un rifiuto senza che tu vedessi la domanda.', segnalazione: 1726 },
       ],
     },
     {
