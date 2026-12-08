@@ -230,11 +230,16 @@ Gestione → Automazioni.
    mette il segno da sé e lo passa ai lavori server dal suo ramo. Costa quel giro, non un giorno fuori dall'ordine. Il
    segno quindi non aspetta l'owner: non va fra le sue cose da fare, né nel recap né nelle domande (a lui resta solo
    «Segna fidato» per i non fidati). Un segno che ti sembra sbagliato lo scrivi nel recap come informazione.
-7. **Spesa e account.** Si dosa sulla settimana: più lavoro all'inizio, meno vicino al rinnovo; il limite delle 5 ore
-   non c'è più. Usa prima B, poi A: non c'è riserva su A, perché anche a quote finite Filo resta usabile coi crediti
-   API dell'account. Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa
-   della settimana nel contesto (o `spesa`) dà per account dollari e percentuale, quanto resta, le ultime 24 ore, le
-   accensioni e se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo.
+7. **Spesa e account.** Si dosa sulla settimana: più lavoro all'inizio, meno vicino al rinnovo. Sugli account
+   dell'owner il limite delle 5 ore non c'è: una sessione che non parte non si spiega mai così. Usa prima B, poi A:
+   non c'è riserva su A (era per l'owner, che a quota finita usa Filo coi crediti API; le routine invece a quota finita
+   si fermano, su A come su B). Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%).
+   La spesa della settimana nel contesto (o `spesa`) dà per account dollari e percentuale, quanto resta, le ultime 24
+   ore, le accensioni e se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo. Fra il 100% stimato
+   e la soglia dell'owner (170% di partenza) un account fa un lavoro alla volta, e si mostra al 99% «oltre la stima»: la
+   quota vera la misura il server dai lavori che non partono, e la taratura misurata compare nella spesa. Quando
+   l'owner ti dice che ha resettato la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` per
+   qualche minuto, se era sbagliato).
 8. **Compiti nell'ordine.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback:
    `compito "<titolo>" -` lo apre e risponde col suo id (`C-12`), che metti nell'ordine accanto ai numeri
    (`accendi 812,C-12,815`): il server lo accende nella sua posizione. Un feedback può aspettare un compito
