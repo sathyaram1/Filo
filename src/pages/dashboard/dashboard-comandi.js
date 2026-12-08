@@ -620,8 +620,9 @@
       if (stato === 'non_esiste') { chiudi(); bubble.remove(); showUnresolvedSite(text, host); return; }
       contaComando('sito_diretto');
       send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
-      concludi(`La connessione è tornata: ho aperto ${host}.`);
+      aperto();
     }
+    const aperto = () => concludi(`La connessione è tornata: ho aperto ${host}.`);
     annulla.addEventListener('click', () => {
       if (finito) return;
       concludi(`Non apro ${host}.`);
