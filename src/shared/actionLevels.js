@@ -1865,6 +1865,54 @@
         return a && a.verso === 'prima' ? 'Portarti sulla scheda prima' : 'Portarti su una scheda aperta';
       },
     },
+    // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
+    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in handlers.js): carrello 1, invio e accesso 2, acquisto 3.
+    ELEMENTI_PAGINA: {
+      costo: 0,
+      campo: 'web',
+      fonte: fonteAgita,
+      describe: (a) => (a && a.url ? ['Guardare la pagina ', cit(a.url, true)] : 'Guardare una pagina aperta'),
+      describeDone: () => 'Guardata la pagina',
+    },
+    CLICCA: {
+      costo: (a) => {
+        const b = a && a._bersaglio;
+        return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
+      },
+      campo: 'web',
+      fonte: fonteAgita,
+      describe: descriviClic,
+      describeDone: (a) => {
+        const b = (a && a._bersaglio) || {};
+        return b.etichetta ? `Cliccato «${String(b.etichetta).slice(0, 60)}»` : 'Cliccato nella pagina';
+      },
+    },
+    SCRIVI_NELLA_PAGINA: {
+      costo: 0,
+      campo: 'web',
+      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
+      uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
+      describe: (a) => {
+        const b = (a && a._bersaglio) || {};
+        return ['Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
+          ...(b.sito ? [' su ', cit(b.sito, true)] : [])];
+      },
+      describeDone: () => 'Scritto nel campo',
+    },
+    SCORRI_PAGINA: {
+      costo: 0,
+      campo: 'web',
+      fonte: fonteAgita,
+      describe: 'Scorrere una pagina aperta',
+      describeDone: () => 'Scorsa la pagina',
+    },
+    ASPETTA_NELLA_PAGINA: {
+      costo: 0,
+      campo: 'web',
+      fonte: fonteAgita,
+      describe: 'Aspettare che la pagina mostri qualcosa',
+      describeDone: () => 'Aspettato nella pagina',
+    },
     // #2086 — come la voce del menu della linguetta; si disfano l'una con l'altra. Costo 1.
     BLOCCA_SCHEDA: {
       costo: 1,
