@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const { hostResolves, isCheckableHost } = require(
+const { hostResolves, statoHost, isCheckableHost } = require(
   join(__dirname, '..', '..', 'src', 'main', 'services', 'hostResolve.js'),
 );
 
