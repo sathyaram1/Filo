@@ -400,9 +400,14 @@
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
-  // Il rifiuto dice le parole buone, così chi l'ha chiesto (di solito il modello) riprova con una di quelle.
-  const VERSO_SCONOSCIUTO = 'verso sconosciuto: su, giu, cima o fondo';
-  const VERSO_SCONOSCIUTO_GRIGLIA = 'verso sconosciuto: su, giu, prima, dopo, cima o fondo';
+  // Il rifiuto dice le parole buone, lette dalla tabella dei passi che le accetta, così chi l'ha chiesto (di solito il
+  // modello) riprova con una di quelle.
+  const paroleDi = (passi) => [...Object.keys(passi), 'cima', 'fondo'];
+  const sconosciuto = (passi) => { const p = paroleDi(passi); return `verso sconosciuto: ${p.slice(0, -1).join(', ')} o ${p[p.length - 1]}`; };
+  const VERSO_SCONOSCIUTO = sconosciuto(PASSI_LISTA);
+  const VERSO_SCONOSCIUTO_GRIGLIA = sconosciuto(PASSI);
+  // I versi che valgono ovunque, per la descrizione dello strumento del modello: quelli delle liste, che la griglia ha tutti.
+  const VERSI = paroleDi(PASSI_LISTA).filter((v) => v === 'cima' || v === 'fondo' || Object.prototype.hasOwnProperty.call(PASSI, v));
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
