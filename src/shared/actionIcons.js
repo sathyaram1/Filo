@@ -103,8 +103,6 @@
     LEGGI_POSTA: 'mailOpen',
     INVIA_POSTA: 'mailSend',
     SCREENSHOT: 'screenshot',
-    CLICCA: 'click',
-    SCRIVI_NELLA_PAGINA: 'typeText',
     MODIFICA_FILE: 'pencil',
     CREA_FILE: 'fileNew',
     ALLEGA: 'attach',
