@@ -27,12 +27,23 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // Partito nella scheda resta suo anche col file che Windows aggiunge (#2890), anche fra la pagina e un suo riquadro
   // (#2890.2). Decide da dove parte, non il formato: un'immagine da un altro programma porta lo stesso HTML.
   let partitoQui = false;
-  const segna = (si) => { partitoQui = si; if (ipc) { try { ipc.send('filo:gesto-trascinamento', si); } catch (_) {} } };
-  if (ipc) { try { ipc.on('filo:gesto-in-scheda', (_e, si) => { partitoQui = si === true; }); } catch (_) {} }
-  win.addEventListener('dragstart', (e) => { if (e.isTrusted) segna(true); }, true);
-  win.addEventListener('dragend', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
-  // Il dragend di un nodo tolto durante il gesto non arriva: un trascinamento finito ridà il mouse alla pagina.
-  win.addEventListener('mousemove', (e) => { if (e.isTrusted && partitoQui) segna(false); }, true);
+  // Questo documento ha visto il via: se se ne va prima della fine, la fine non arriverà più a nessuno.
+  let fonte = false;
+  const segna = (si) => { partitoQui = si; fonte = si; if (ipc) { try { ipc.send('filo:gesto-trascinamento', si); } catch (_) {} } };
+  if (ipc) { try { ipc.on('filo:gesto-in-scheda', (_e, si) => { partitoQui = si === true; if (!partitoQui) fonte = false; }); } catch (_) {} }
+  const finito = (e) => { if (e.isTrusted && partitoQui) segna(false); };
+  win.addEventListener('dragstart', (e) => {
+    if (!e.isTrusted) return;
+    segna(true);
+    // Il dragend va al nodo preso anche se il gioco l'ha tolto dalla pagina, e lì la finestra non lo sente (#2890.3).
+    const nodo = typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target;
+    if (nodo && typeof nodo.addEventListener === 'function') nodo.addEventListener('dragend', finito, { once: true });
+  }, true);
+  win.addEventListener('dragend', finito, true);
+  // Un riquadro ricaricato o tolto mentre si trascina la sua pedina porta via il nodo e il suo dragend.
+  win.addEventListener('pagehide', (e) => { if (e.isTrusted && fonte && partitoQui) segna(false); }, true);
+  // Ultima rete, se la fine si è persa lo stesso: un trascinamento finito ridà il mouse alla pagina.
+  win.addEventListener('mousemove', finito, true);
   // Il segno partito da un altro frame può arrivare dopo il passaggio: al rilascio vale ancora.
   const allaChat = (e) => { if (partitoQui) e.preventDefault(); else prendi(e); };
   const delPannello = (e) => { try { return !!pannello(bersaglio(e)); } catch (_) { return false; } };
