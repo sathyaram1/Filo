@@ -1899,7 +1899,7 @@
       }
       const copied = await immagineNegliAppunti(cap.dataUrl, () => dataUrlToPngBlob(cap.dataUrl));
       // Toast immediato: feedback istantaneo prima che il LLM generi il nome file
-      if (copied) Popup.showToast(I18n.t('toast_copied_saving'), { duration: 3000 });
+      if (copied) Popup.showToast(I18n.t('toast_copied_saving'));
       const desc = await descrizioneCoperta(cap.dataUrl, cap.perModello).catch(() => null);
       try {
         chrome.runtime.sendMessage({
