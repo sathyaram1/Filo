@@ -80,7 +80,7 @@ for (const d of [DOMANDE[0], DOMANDE[2]]) {
 
 test('editor deepseek-flash: benzina', async ({ app, openTab }) => {
   test.setTimeout(200_000);
-  await prepara(app, 'HELP', 'deepseek-flash');
+  await prepara(app, 'HELP', 'gemma');
   const editor = await openTab('filo://editor/editor.html');
   await editor.waitForSelector('#doc');
   await apriAiuto(app, editor);
