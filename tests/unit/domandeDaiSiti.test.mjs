@@ -324,58 +324,78 @@ test('il segno ripetuto dopo un clic solo cade sullo stesso gesto: una domanda �
   assert.equal(P.gestoPerFilo(wc, 'save_page'), true, 'un clic nuovo, un salvataggio nuovo');
 });
 
-// #1822.3 — il documento arrivato che non ha ancora disegnato non è a schermo: l'input dato lì è per la pagina di prima.
-test('l\'input dato prima del primo disegno della pagina d\'arrivo non è un gesto suo; dopo il disegno, o i 4 s, sì', async (t) => {
+// #1822.3 — il documento arrivato che non ha ancora disegnato non riceve input: il clic dato lì è per la pagina di prima,
+// e conta per la nuova solo quando lei dice di averlo ricevuto.
+test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza, dopo i 4 s in cui Chromium tiene quella di prima', (t) => {
   const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  let ora = 9_000_000;
+  t.mock.method(Date, 'now', () => ora);
   const clic = (wc) => wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
-  const wc = schedaFinta(P);
-  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://subito.example/' });
-  wc.emetti('did-navigate', {}, 'https://subito.example/', 200);
-  assert.equal(wc.disegni.length, 1, 'il disegno lo chiede il main appena il documento arriva');
-  assert.notEqual(wc.disegni[0].mondo, 999, 'in un mondo suo, non in quello del preload');
-  assert.match(wc.disegni[0].codice, /'paint'/);
-  clic(wc);
-  wc.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
-  wc.emetti('context-menu', {}, { frame: wc.mainFrame });
-  assert.equal(P.gestoDellaPagina(wc, wc.mainFrame), false, 'nemmeno il clic riferito dal preload');
-  assert.equal(P.gestoPerFilo(wc), false, 'il clic sulla pagina di prima ancora a schermo');
-  assert.equal(P.segnoDiFilo(wc), false, 'né il segno dopo quel clic');
-  assert.equal(P.gestoPerUnaFinestra(wc, 'https://subito.example/'), false);
-  wc.disegni[0].disegnata();
-  await new Promise((ok) => setImmediate(ok));
-  clic(wc);
-  assert.equal(P.gestoPerFilo(wc), true, 'disegnata, il clic è per lei');
-  assert.equal(P.gestoDellaPagina(wc, wc.mainFrame), true);
+  const arriva = (wc) => {
+    wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://subito.example/' });
+    wc.emetti('did-navigate', {}, 'https://subito.example/', 200);
+  };
 
-  // Il disegno di un documento lasciato non vale per quello dopo.
-  wc.emetti('did-navigate', {}, 'https://lasciata.example/', 200);
-  wc.emetti('did-navigate', {}, 'https://dopo.example/', 200);
-  wc.disegni[1].disegnata();
-  await new Promise((ok) => setImmediate(ok));
-  clic(wc);
-  assert.equal(P.gestoPerFilo(wc), false, 'il disegno della pagina lasciata');
+  const scartato = schedaFinta(P);
+  arriva(scartato);
+  ora += 400;
+  clic(scartato);
+  scartato.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
+  scartato.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+  assert.equal(P.gestoPerFilo(scartato), false, 'il secondo clic di un doppio clic, scartato da Chromium');
+  assert.equal(P.gestoPerUnaFinestra(scartato, 'https://subito.example/'), false);
+  ora += 1500;
+  assert.equal(P.gestoDellaPagina(scartato, scartato.mainFrame), true, 'la ricevuta di un clic nuovo');
+  assert.equal(P.gestoPerFilo(scartato), false, 'non porta dietro il clic scartato');
+  ora += 100;
+  clic(scartato);
+  assert.equal(P.gestoPerFilo(scartato), true, 'dopo la ricevuta il clic conta subito');
 
-  // Un documento che non disegna (una pagina vuota, una scheda dietro): l'attesa di Chromium finisce dopo 4 s.
+  const ricevuto = schedaFinta(P);
+  arriva(ricevuto);
+  ora += 600;
+  clic(ricevuto);
+  ricevuto.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
+  assert.equal(P.gestoPerFilo(ricevuto), false);
+  ora += 5;
+  assert.equal(P.segnoDiFilo(ricevuto, ricevuto.mainFrame), true, 'il clic ricevuto dall\'interfaccia di Filo nella pagina');
+  assert.equal(P.gestoPerFilo(ricevuto), true);
+
+  const destro = schedaFinta(P);
+  arriva(destro);
+  destro.emetti('input-event', {}, { type: 'mouseDown', button: 'right' });
+  destro.emetti('context-menu', {}, { frame: destro.mainFrame });
+  assert.equal(P.gestoPerFilo(destro), true, 'il menu lo apre il documento che ha ricevuto il tasto destro');
+
+  // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
+  const lasciata = schedaFinta(P);
+  arriva(lasciata);
+  lasciata.mainFrame = { ...lasciata.mainFrame, processId: 7, routingId: 2 };
+  clic(lasciata);
+  const vecchio = { processId: 5, routingId: 1 };
+  vecchio.top = vecchio;
+  P.gestoDellaPagina(lasciata, vecchio);
+  assert.equal(P.gestoPerFilo(lasciata), false);
+  assert.equal(P.gestoPerUnaFinestra(lasciata, 'https://subito.example/'), true, 'la finestra resta del frame che l\'ha detto');
+
+  // Una pagina senza preload (un PDF, una pagina d'errore): dopo l'attesa di Chromium l'input conta.
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const vuota = schedaFinta(P);
-  vuota.emetti('did-navigate', {}, 'https://vuota.example/', 200);
+  const muta = schedaFinta(P);
+  arriva(muta);
   t.mock.timers.tick(3900);
-  clic(vuota);
-  assert.equal(P.gestoPerFilo(vuota), false);
+  clic(muta);
+  assert.equal(P.gestoPerFilo(muta), false);
   t.mock.timers.tick(200);
-  clic(vuota);
-  assert.equal(P.gestoPerFilo(vuota), true, 'passata l\'attesa a schermo c\'è lei');
+  clic(muta);
+  assert.equal(P.gestoPerFilo(muta), true, 'passata l\'attesa a schermo c\'è lei');
 });
 
 function schedaFinta(P) {
   const ascolti = {};
-  const disegni = [];
   const wc = {
     isDestroyed: () => false, getURL: () => 'https://sito.example/', mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
     on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
     emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
-    disegni,
-    executeJavaScriptInIsolatedWorld: (mondo, [{ code }]) => new Promise((disegnata) => disegni.push({ mondo, codice: code, disegnata })),
   };
   P.seguiGesti(wc);
   return wc;
