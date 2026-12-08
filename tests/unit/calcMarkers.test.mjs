@@ -367,7 +367,7 @@ test('un numero con tre decimali si legge come lo scrive la conversazione', () =
   assert.deepEqual(numeriScrittiIn([
     { role: 'user', content: [{ type: 'text', text: '1.234,56 € e 2.500.000 dong, 12,5 km, 11.879 e 1,879.50 $' }] },
     { role: 'filo', text: 'sono 22,224 km' },
-  ]), ['22,224']);
+  ]), ['11.879', '22,224']);
 });
 
 // #1801.3 — coi cambi di riserva, una valuta che non è fra loro si converte col cambio trovato sul web: quel conto
