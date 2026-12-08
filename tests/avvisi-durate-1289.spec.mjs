@@ -252,7 +252,7 @@ test('nell’angolo un avviso con «Annulla» che chiede un tempo suo resta quan
 });
 
 // #1877.3 — «Link copiato» sotto un codice QR chiedeva 1,8 s, «Colore copiato» 2,5 s: ogni conferma di copia di un sito
-// dura il tempo promesso per «Copiato», qualunque tempo chieda.
+// (la pila che hanno anche la home e le pagine di Filo) dura il tempo promesso per «Copiato», qualunque tempo chieda.
 test('nella home ogni conferma di copia dura quanto «Copiato» nelle Preferenze, anche se chiede un tempo suo', async ({ shell, openTab }) => {
   test.setTimeout(60_000);
   await notifiche(shell, { durationSec: 4, breviSec: null, pulsanteSec: null });
