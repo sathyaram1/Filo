@@ -3913,6 +3913,8 @@
     opzioniRicercaFilo,
     ANTEPRIMA_SCHEDE_LIMITI,
     ritardoAnteprimaSchede,
+    AGGIORNAMENTI_ORE,
+    oreControlloAggiornamenti,
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
     ctrlTab,
