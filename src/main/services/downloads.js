@@ -1289,6 +1289,11 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     cartellaScelta(d) {
       if (d && d.filePath && !d.cancelled && !d.error && !rec._final && !rec._trasferito) annunciaPartenza(rec, webContents);
     },
+    // `testo` ('' spegne): la frase dell'attesa prima dei primi byte, se tarda (annunciaAttesa).
+    attesa(testo) {
+      rec._attesa = String(testo || '');
+      if (rec._attesa) annunciaAttesa(rec, webContents);
+    },
     // I byte sono tutti arrivati: resta la consegna, che non è più un file in viaggio.
     trasferito() { rec._trasferito = true; },
     // La finestra ha detto il via, e quindi dirà anche la fine: la pagina non la ripete.
