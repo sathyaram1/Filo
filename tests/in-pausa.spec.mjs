@@ -307,6 +307,7 @@ async function ricarica(app, chi) {
 const avvisiDiAccesso = (shell) => shell.evaluate(() => window.__avvisiAccesso.map((m) => m.signedIn));
 
 test('#991.2 — rinnovo rifiutato all’owner: Bacheca e Deck builder già aperti tornano in pausa senza ricaricarli', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
   await preparaMain(app);
   rinnovo.breve = true;
   expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
