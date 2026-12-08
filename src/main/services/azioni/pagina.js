@@ -4,11 +4,10 @@
 
 'use strict';
 
-const { BrowserWindow } = require('electron');
 const Motore = require('../motorePagina');
 const PageRead = require('../pageRead');
 const Storage = globalThis.SN_STORAGE;
-const { winOf, targetWebTab, schedeLeggibili } = require('../handlersComuni');
+const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
 
 const R = () => globalThis.SN_AGIRE_PAGINA;
