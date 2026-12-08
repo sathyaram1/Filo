@@ -1,6 +1,6 @@
 // Precaricato dal lanciatore degli unit in ogni file di prova: dice, su un file della corsa, quando le prove del file
-// sono finite e quando ne riparte una dopo, perché chi non esce per un figlio rimasto vivo si chiuda presto (#2842.2).
-// Fuori da quel lancio non fa niente. Sentinella: tests/unit/unitRunner.test.mjs.
+// sono finite e quando ne riparte una dopo (#2842.2), e i suoi passi, che node mostra in diretta solo per il primo file
+// (#3004). Fuori da quel lancio non fa niente. Sentinella: tests/unit/unitRunner.test.mjs.
 import { afterEach, beforeEach } from 'node:test';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
