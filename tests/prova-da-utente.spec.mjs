@@ -176,6 +176,25 @@ test('Ctrl+Tab e Ctrl+W, scritti come li scrive una persona, passano alla scheda
   togliCartella(r.cartella);
 });
 
+// Senza pause fra un tasto e l'altro (#2694): la scheda che una scorciatoia porta davanti si aspetta finché è pronta,
+// anche quando la sua pagina arriva dopo il passo successivo.
+test('tasti di scheda di fila, senza pause: Ctrl+Shift+T riapre una pagina lenta e la mossa dopo la trova pronta', async () => {
+  salvati.length = 0;
+  const r = await prova([
+    { azione: 'tasto', tasto: 'Control+t' },
+    { azione: 'tasto', tasto: 'Ctrl+Tab' },
+    { azione: 'tasto', tasto: 'Ctrl+W' },
+    { azione: 'tasto', tasto: 'Ctrl+Shift+T' },
+    { azione: 'scrivi', etichetta: '^Nome$', testo: 'Katherine Johnson' },
+    { azione: 'clic', etichetta: '^Salva$' },
+    { azione: 'fine', esito: 'riuscito', perche: 'compare Salvato' },
+  ], ['--compito', 'riapri il modulo chiuso e salva un nome'], { pagina: '/lenta' });
+  expect(r.esito, r.uscita).not.toBeNull();
+  expect(salvati, `${r.esito.riga}\n${r.uscita}`).toEqual(['Katherine Johnson']);
+  expect(r.esito.passi.map((p) => p.mossa.azione)).toEqual(['tasto', 'tasto', 'tasto', 'tasto', 'scrivi', 'clic', 'fine']);
+  togliCartella(r.cartella);
+});
+
 test('le schede della barra hanno i badge: col clic si passa a una scheda e la sua crocetta la chiude', async () => {
   const r = await prova([
     { azione: 'tasto', tasto: 'Control+t' },
