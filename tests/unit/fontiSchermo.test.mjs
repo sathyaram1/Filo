@@ -60,8 +60,10 @@ test('la registrazione e i siti non costruiscono un elenco loro: lo chiedono qui
     assert.doesNotMatch(src, /'Schermo intero'|Schermo \$\{/, `${f} dà i nomi da sé`);
     assert.match(src, /fontiSchermo/);
   }
-  // Il selettore della registrazione segue la regola comune, Wayland compreso.
-  const reg = readFileSync(new URL('../../src/main/registrazione.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(reg, /os\.release\(/);
-  assert.match(reg, /'wayland'/);
+  // Il selettore della registrazione e quello dei siti seguono la regola comune, Wayland compreso (#2968).
+  for (const f of ['../../src/main/registrazione.js', '../../src/main/services/permessiPagine.js']) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /os\.release\(|sessioneWayland/, `${f} decide da sé chi sceglie`);
+    assert.match(src, /\.selettore\(\) === 'wayland'/, `${f} non guarda Wayland`);
+  }
 });
