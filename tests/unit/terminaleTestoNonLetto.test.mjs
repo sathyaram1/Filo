@@ -80,10 +80,47 @@ test('senza un comando in corso il testo della casella non arriva alla shell', s
   for (const shell of SHELL) {
     await conSessione(shell, async (s) => {
       const bersaglio = join(TMP, `${shell}-senza-comando`);
-      await esegui(s, 'true');
-      assert.equal(s.write(`touch '${bersaglio}'\n`), false, `${shell}: il rifiuto si dice a chi scrive`);
+      let finito = null;
+      await esegui(s, 'true', (voce) => { finito = voce; });
+      await pausa(500);
+      assert.equal(s.write(`touch '${bersaglio}'\n`, finito), false, `${shell}: il rifiuto si dice a chi scrive`);
       assert.equal((await esegui(s, 'echo dopo')).out, 'dopo\n');
       assert.equal(existsSync(bersaglio), false, shell);
+    });
+  }
+});
+
+// #892.6 — il testo va al comando a cui appartiene la casella: scritto sotto un comando ancora in coda non arriva a
+// quello che gira, e la casella sa quando il suo comando parte davvero.
+test('il testo di un comando in coda non arriva a quello che gira; onStart dice quando parte; togli lo leva dalla coda', salta, async () => {
+  for (const shell of SHELL) {
+    await conSessione(shell, async (s) => {
+      const partiti = [];
+      const primo = esegui(s, 'sleep 1', null);
+      let secondo = null;
+      const esitoSecondo = new Promise((risolvi) => {
+        secondo = s.exec('read x; echo "secondo:$x"', {
+          onStart: () => partiti.push('secondo'),
+          onData: ({ chunk }) => { risolvi.out = (risolvi.out || '') + chunk; },
+          onExit: (e) => risolvi({ out: risolvi.out || '', ...e }),
+        });
+      });
+      const terzo = s.exec('echo terzo', { onStart: () => partiti.push('terzo'), onExit: () => partiti.push('terzo:fine') });
+      await pausa(300);
+      assert.deepEqual(partiti, [], `${shell}: in coda nessuno è partito`);
+      assert.equal(s.write('per il secondo\n', secondo), false, `${shell}: il testo del secondo non va al primo`);
+      assert.equal(s.togli(terzo), true, `${shell}: il terzo esce dalla coda`);
+      const r1 = await primo;
+      assert.equal(r1.avanzi, undefined, `${shell}: sotto il primo niente di scartato: ${JSON.stringify(r1)}`);
+      await pausa(300);
+      assert.deepEqual(partiti, ['secondo'], shell);
+      assert.equal(s.write('ciao\n', secondo), true, `${shell}: partito il secondo, il testo arriva a lui`);
+      const r2 = await esitoSecondo;
+      assert.equal(r2.out, 'secondo:ciao\n', shell);
+      assert.equal(r2.avanzi, undefined, shell);
+      await pausa(300);
+      assert.deepEqual(partiti, ['secondo'], `${shell}: il terzo tolto dalla coda non parte`);
+      assert.equal(s.togli(secondo), false, `${shell}: un comando già partito non si toglie dalla coda`);
     });
   }
 });
