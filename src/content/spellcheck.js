@@ -2411,7 +2411,13 @@
         ...(suRichiesta ? { suRichiesta: true } : { parteDiUnUso: true }),
         ...(ripeti ? { riprova: true } : {}),
       })).then((res) => {
-        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) chiedeQui = res.motivo || 'sempre';
+        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) {
+          const nuovo = !chiedeQui;
+          chiedeQui = res.motivo || 'sempre';
+          // Da qui gli anni della pagina non contano più per le date: il segno del codice torna dove serve.
+          const s = nuovo && activeEl && monitored.get(activeEl);
+          if (s && s.attivo) { s.intorno = null; aggiornaCodice(s); }
+        }
         if (res && res.ok && typeof res.text === 'string') {
           esiti.set(chiave, { ok: true, text: res.text, senzaContesto: !!res.senzaContesto });
           while (esiti.size > ESITI_MAX) esiti.delete(esiti.keys().next().value);
