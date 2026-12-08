@@ -3593,7 +3593,10 @@
   }
 
   // La pagina intorno per le date senza anno (coerenza.dateDi): si rilegge al più ogni INTORNO_MS, non a ogni tasto.
+  // Dove il livello di privacy chiede prima, gli anni della pagina non arrivano al modello: non tolgono nemmeno il
+  // segno del codice a una data (#2925).
   function intornoDelCampo(state) {
+    if (chiedeQui) return null;
     const ora = Date.now();
     if (state.intorno && ora - state.intorno.t < INTORNO_MS) return state.intorno.v;
     const c = contestoDelCampo(state.el, { intorno: INTORNO_MAX });
