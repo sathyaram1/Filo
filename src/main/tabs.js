@@ -3534,29 +3534,28 @@ class TabManager {
     return true;
   }
 
-  // Una pagina nuova nella stessa vista toglie il davanti che la scheda teneva fuori dalla vista.
-  _misuraStoria(tab, wc) {
+  // Ogni cambio di voce della vista in primo piano passa di qui, e una regola sola (Storia.movimento) ne dà i due esiti:
+  // una pagina nuova toglie il davanti tenuto fuori dalla vista, e l'ora d'arrivo della pagina segue lo stesso passo
+  // (#1717.1). Passo è anche quello chiesto da Filo (Indietro, Avanti, l'elenco) o la vista rinata su una voce.
+  // `documento`: arriva un documento nuovo; altrimenti la pagina resta quella arrivata allora (pushState, ancora).
+  _misuraStoria(tab, wc, url, { documento = false } = {}) {
     let ora = null;
-    try { ora = { wc, n: wc.navigationHistory.length(), a: wc.navigationHistory.getActiveIndex() }; } catch (_) { return; }
+    try {
+      const h = wc.navigationHistory;
+      const n = h.length();
+      const a = h.getActiveIndex();
+      const voce = (i) => String((i >= 0 && i < n && h.getEntryAtIndex(i)) ? h.getEntryAtIndex(i).url || '' : '');
+      ora = { wc, n, a, url: voce(a), avanti: voce(a + 1) };
+    } catch (_) { return; }
     const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
-    if (tab.storia && tab.storia.dopo.length && Storia.paginaNuova(prima, ora, tab._passoStoria)) tab.storia = { prima: tab.storia.prima, dopo: [] };
+    const mossa = Storia.movimento(prima, ora, tab._passoStoria || tab._arrivoStorico === wc);
+    if (mossa === 'nuova' && tab.storia && tab.storia.dopo.length) tab.storia = { prima: tab.storia.prima, dopo: [] };
     tab._misuraStoria = ora;
     tab._passoStoria = false;
-  }
-
-  // Il documento appena arrivato viene dalla cronologia (#826.1)? Lo dicono Filo (Indietro, Avanti, l'elenco, la vista
-  // rinata su una voce) o la misura: un passo chiesto dalla pagina lascia voci davanti, o salta oltre la voce dopo.
-  // Va chiesto prima di `_misuraStoria`, che azzera il passo.
-  _arrivoDallaStoria(tab, wc) {
-    if (tab._arrivoStorico && tab._arrivoStorico === wc) { tab._arrivoStorico = null; return true; }
-    if (tab._passoStoria && tab.view && tab.view.webContents === wc) return true;
-    let n = 0;
-    let a = 0;
-    try { n = wc.navigationHistory.length(); a = wc.navigationHistory.getActiveIndex(); } catch (_) { return false; }
-    if (a < n - 1) return true;
-    const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
-    // Una pagina nuova taglia il davanti e si mette dopo la voce di prima: con una sola voce davanti non si distingue.
-    return !!prima && n === prima.n && (a > prima.a + 1 || (a === prima.a + 1 && prima.n !== prima.a + 2));
+    if (tab._arrivoStorico === wc) tab._arrivoStorico = null;
+    let pos = null;
+    try { pos = Storia.posizione(tab.storia, this._vociDellaVista(tab), ora.a); } catch (_) {}
+    segnaPagina(tab, url, { inPagina: !documento, storico: mossa === 'storia', pos });
   }
 
   goForward(id) {
