@@ -615,7 +615,15 @@
       inVolo = false;
       if (finito) return;
       if (stato === 'senza_rete') { timer = setTimeout(controlla, RIPROVA_RETE_MS); return; }
-      if (stato === 'non_esiste') { chiudi(); bubble.remove(); showUnresolvedSite(text, host); return; }
+      if (stato === 'non_esiste') {
+        chiudi();
+        bubble.remove();
+        // Come un «Non trovo» subito: il testo resta da correggere nel campo, se non ne è stato scritto un altro.
+        if (!inputEl.value.trim()) { inputEl.value = text; autoGrowInput(); }
+        showUnresolvedSite(text, host);
+        updateInputClass();
+        return;
+      }
       contaComando('sito_diretto');
       send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
       aperto();
