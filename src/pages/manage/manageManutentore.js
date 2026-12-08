@@ -199,8 +199,9 @@
       const a = await send({ type: 'auth_status' });
       owner = !!(a && a.isAdmin);
     } catch (_) { owner = false; }
-    if (!owner) { fogli = []; errore = ''; rifletti(); return; }
+    if (!owner) { fogli = []; errore = ''; taccuino = null; rifletti(); disegnaTaccuino(); return; }
     const nato = ++tick;
+    caricaTaccuino(nato);
     let r = null;
     try { r = await send({ type: GET }); } catch (e) { r = { ok: false, error: (e && e.message) || 'canale giù' }; }
     if (nato !== tick) return;
