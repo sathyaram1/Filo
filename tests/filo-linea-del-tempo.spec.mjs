@@ -551,8 +551,8 @@ test('cancellata una chat dalla Cronologia, il suo testo sparisce anche dalle ri
 
 // #1525 — una pagina lasciata aperta che cambia indirizzo da sola non riempie il filo: senza un gesto i cambi restano
 // una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto. Un giro che cade fra il
-// rilascio e il clic, o fra il tasto e il collegamento, non prende il posto della pagina scelta (#2791): i giri lì li fa la
-// pagina a un istante noto; quello che la pagina apre alla pressione resta sul filo.
+// rilascio e il clic, o fra il tasto e il collegamento, non toglie dal filo la pagina scelta (#2791): al più resta anche
+// lui. I giri lì li fa la pagina a un istante noto; quello che la pagina apre alla pressione resta sul filo.
 test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 visite; un clic vero seguito da un cambio ne aggiunge una', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
