@@ -1322,9 +1322,19 @@ if (!IS_SUBFRAME) {
   // "sto usando questa cosa": da lì in poi il riquadro deve rispondere come il
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),
   // che monta e rigioca il clic.
+  // #1819 — il gesto che monta i content script non arriva ai loro ascolti: la proposta dell'email lo vuole sapere,
+  // perché compare solo nel campo che l'utente ha cliccato o in cui scrive.
+  const montaCol = (e) => {
+    if (!contentScriptsStarted && e.isTrusted && (e.type === 'pointerdown' || e.type === 'keydown')) {
+      let p = [];
+      try { p = e.composedPath(); } catch (_) { p = []; }
+      globalThis[Symbol.for('filo:proposta-email-gesto-di-avvio')] = { tipo: e.type, t: performance.now(), p };
+    }
+    ensureContentScripts();
+  };
   for (const ev of ['pointerdown', 'keydown', 'focusin']) {
     try {
-      window.addEventListener(ev, ensureContentScripts, { capture: true, passive: true, once: true });
+      window.addEventListener(ev, montaCol, { capture: true, passive: true, once: true });
     } catch (_) {}
   }
   // #1124 — un campo email in un riquadro qui dentro chiede dove sta: il gesto è stato là, ma la misura tocca a noi.
