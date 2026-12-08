@@ -2011,10 +2011,6 @@ export async function main(argvIn, { root = ROOT, env = process.env, chiamaOwner
       const r = await chiama(cred, 'taccuino');
       return esito(r, (x) => testoTaccuino(x).join('\n'));
     }
-    case 'indicazione': {
-      const r = await indicazioneConChiave(cred, senzaOpzioni(argv.slice(1)).join(' '));
-      return esito(r, (x) => `Nel taccuino, con la data (versione ${x.versione}).`);
-    }
     case 'sveglia-tra': {
       const perche = opzione(argv, '--perche');
       const r = await chiama(cred, 'sveglia', { traMinuti: Number(arg), ...(perche ? { perche } : {}) });
