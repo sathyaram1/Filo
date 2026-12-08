@@ -383,7 +383,7 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  *   passo, ovunque sia nella fila: dietro al primo node tiene i suoi passi per sé, e ogni appeso aspettava un tetto
  *   intero dopo la chiusura di quello davanti (#3004).
  */
-export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, { conPassi = null } = {}) {
+export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, { conPassi = null, margineLavoro = MARGINE_LAVORO_MS } = {}) {
   const partenza = new Map();
   const finiti = new Set();
   const chiusi = new Set();
