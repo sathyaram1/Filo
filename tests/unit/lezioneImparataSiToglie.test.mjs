@@ -136,6 +136,55 @@ test('#1835.2 la × del quaderno sulla lezione da riordinare toglie quella e non
   assert.match((await M.getMemory()).PREFERENZE, /^È vegetariano$/m);
 });
 
+test('#1835.3 la lezione in due posti è ricordata finché uno dei due è in memoria, comunque sia stato toccato l’altro', async () => {
+  const prepara = async () => {
+    disco();
+    await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+    await lezione('L\'utente non beve alcol.', ['ev-1']);
+    const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
+    await compatta('PREFERENZE:\nÈ vegetariano (fonti: L2)\nNon mangia carne e non beve alcol (fonti: L1, L2)');
+    const ids = await M.hideLesson(veg, { fonti: ['ev-2'] });
+    const { nascoste } = await M.getFonti();
+    const riga = nascoste.find((n) => n.testo === 'È vegetariano').id;
+    return { veg, riga, altra: ids.find((id) => id !== riga) };
+  };
+  let { veg, riga, altra } = await prepara();
+  assert.equal(await M.lezioneRicordata(veg), false, 'tolta da tutti e due i posti');
+  // Un posto cancellato per sempre, l'altro rimesso: il modello la vede.
+  assert.ok(await M.forgetHiddenForever(riga));
+  assert.equal(await M.restoreHidden(riga), false);
+  assert.equal(await M.lezioneRicordata(veg), false);
+  assert.ok(await M.restoreHidden(altra));
+  assert.equal(await M.lezioneRicordata(veg), true);
+
+  ({ veg, riga, altra } = await prepara());
+  // Un posto rimesso dal quaderno: è già ricordata prima che la chat rimetta l'altro.
+  assert.ok(await M.restoreHidden(riga));
+  assert.equal(await M.lezioneRicordata(veg), true);
+
+  ({ veg, riga, altra } = await prepara());
+  // Cancellata per sempre da tutti e due i posti: non c'è niente da rimettere.
+  assert.ok(await M.forgetHiddenForever(riga));
+  assert.ok(await M.forgetHiddenForever(altra));
+  assert.equal(await M.lezioneRicordata(veg), false);
+});
+
+test('#1835.3 una riga di prima dei segni si riconosce ricordata dalle fonti, come la ritrova la ×', async () => {
+  disco();
+  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+  const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
+  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
+  const meta = await M.getFonti();
+  for (const l of Object.values(meta.righe)) for (const r of l) { delete r.lezioni; delete r.pezzi; }
+  await globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_MEMORY_FONTI]: meta });
+  assert.equal(await M.lezioneRicordata(veg, { fonti: ['ev-2'] }), true);
+  const [id] = await M.hideLesson(veg, { fonti: ['ev-2'] });
+  assert.ok(id);
+  assert.equal(await M.lezioneRicordata(veg, { fonti: ['ev-2'] }), false);
+  assert.ok(await M.restoreHidden(id));
+  assert.equal(await M.lezioneRicordata(veg, { fonti: ['ev-2'] }), true);
+});
+
 test('#1835.1 tolta, la lezione è fra quelle che non tornano, e la cancellazione per sempre non lascia il suo testo', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });

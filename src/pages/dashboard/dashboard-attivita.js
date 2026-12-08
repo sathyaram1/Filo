@@ -907,8 +907,9 @@
   }
 
   // #1835.1 — tolta dalla chat, la lezione si rimette da lì («Rimetti» al posto del bottone, col fuoco); unita ad altro
-  // da un riordino di prima, «Apri il quaderno». `campo`: lo stato in `_output`; `ids`: le nascoste da rimettere.
-  function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa) {
+  // da un riordino di prima, «Apri il quaderno». `campo`: lo stato in `_output`; `ids`: le nascoste da rimettere;
+  // `fonti`: quelle date alla ×, perché il main ritrovi la lezione negli stessi posti.
+  function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa, fonti = null) {
     const o = a._output;
     const rimetti = document.createElement('button');
     rimetti.type = 'button';
@@ -927,12 +928,12 @@
       rimetti.disabled = true;
       const prima = firmaDelBottone(a);
       let ok = true;
-      let perSempre = false;
+      let ricordata = false;
       for (const id of ids()) {
         let r = null;
-        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, da: 'chat' }); } catch (_) { r = null; }
+        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, ...(Array.isArray(fonti) ? { fonti } : {}), da: 'chat' }); } catch (_) { r = null; }
         if (!r || !r.ok) { ok = false; break; }
-        if (r.perSempre) perSempre = true;
+        if (r.ricordata) ricordata = true;
       }
       rimetti.disabled = false;
       if (!ok) {
@@ -940,9 +941,9 @@
         return;
       }
       rimetti.textContent = 'Rimetti';
-      // Cancellata per sempre dal quaderno nel frattempo: non c'è più niente da rimettere, e la riga non lo promette.
-      if (perSempre) o.perSempre = true;
-      else { delete o[campo]; delete o.ids; }
+      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Ho imparato», con la
+      // sua ×; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
+      if (ricordata) { delete o[campo]; delete o.ids; delete o.perSempre; } else o.perSempre = true;
       ricordaIlBottone(a, chat, prima);
       rimessa();
     });
@@ -975,7 +976,7 @@
     btn.title = 'Non ricordarlo';
     btn.setAttribute('aria-label', 'Non ricordarlo');
     const l = o.imparato;
-    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); });
+    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); }, Array.isArray(l.fonti) ? l.fonti : null);
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
       const fatta = makeActivityRow(r.icon, r.parti || r.text);
