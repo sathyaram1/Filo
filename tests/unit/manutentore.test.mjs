@@ -985,6 +985,18 @@ test('la spesa per account porta quanto resta, le ultime 24 ore e le accensioni;
   assert.match(senzaFreni[1], /non frenano: dosa tu sulla settimana/);
 });
 
+// #2884: oltre la stima, la prova, la taratura misurata e il reset si leggono anche nella spesa del manutentore.
+test('la spesa dice oltre la stima, un lavoro alla volta, la taratura misurata e il reset', () => {
+  const t = Date.parse('2026-12-05T14:00:00Z');
+  const [riga] = M.righeSpesa({ ok: true, freni: 'attivi', accounts: {
+    B: { usdSettimana: 2613, pct: 99, oltreStima: true, pctStimata: 100.5, prova: true, limite: 100, settimanaDaMs: t, rinnovoAtMs: t, resetAtMs: t, misura: { usd: 2667, atMs: t } },
+  } });
+  assert.equal(riga, '- B: 2613.00 $ dal 2026-12-05 14:00, oltre la stima (101% contato), un lavoro alla volta, rinnovo 2026-12-05 14:00, resettato il 2026-12-05 14:00, taratura misurata 2667.00 $ il 2026-12-05 14:00.');
+  assert.equal(M.controlliLocali('reset', ['reset', 'B']), '');
+  assert.equal(M.controlliLocali('reset', ['reset', 'B', 'annulla']), '');
+  assert.match(M.controlliLocali('reset', ['reset', 'C']), /reset <A\|B> \[annulla\]/);
+});
+
 test('la decisione del mattino parte dal censimento delle schede e sa fare la prova a secco (#1786)', () => {
   const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**'));
   const posti = ['npm run feedback:schede -- elenca', '`scrivi` (Haiku', '`rileggi` (Opus', 'npm run manutentore -- contesto']
