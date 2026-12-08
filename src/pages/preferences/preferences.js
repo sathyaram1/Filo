@@ -2228,6 +2228,7 @@
     // un numero fuori scala non resta a schermo a mentire sul valore in uso.
     $('autoArchiveIdleHours').addEventListener('blur', canonAutoArchiveIdle);
     $('riassuntoSchede').addEventListener('change', persist);
+    $('pagineAlModello').addEventListener('change', persist);
     $('terminalEnabled').addEventListener('change', persist);
     $('schermoGuarda').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
