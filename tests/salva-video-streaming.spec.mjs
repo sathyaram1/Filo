@@ -114,6 +114,58 @@ async function viaDelloStreaming({ shell, openTab, testServer, avvisi }, { titol
   await expect(page.locator('.sn-toast', { hasText: /Video salvato|Non sono riuscito/ })).toHaveCount(0);
 }
 
+// #2971 — Finché il programma legge la pagina non ci sono byte né la domanda su dove salvare: l'attesa la dice la
+// finestra, e il via prende il suo posto. La pagina non apre un secondo avviso nel suo angolo.
+async function inAttesa({ openTab, testServer, avvisi }, titolo) {
+  const parti = join(base, `parti-${titolo}`);
+  const lascia = join(base, `lascia-${titolo}`);
+  rmSync(parti, { force: true });
+  rmSync(lascia, { force: true });
+  nuovoCaso({ titolo, pausaMs: 40, parti, aspetta: lascia });
+  const page = await testServer.openReady(openTab, PAGINA);
+  const t0 = Date.now();
+  await salvaDalMenu(page);
+  const vista = await avvisi();
+  // Il nome è quello della pagina: il titolo vero lo dà il programma ai primi byte.
+  const attesa = vista.locator('.shell-notif', { hasText: 'Preparo il video: Canzone della segnalazione.mp4' });
+  await expect(attesa).toBeVisible({ timeout: 15000 });
+  await expect(attesa.locator('.shell-notif-action', { hasText: 'Vedi nella home' })).toBeVisible();
+  // L'avviso della pagina partiva a 0,7 s e restava almeno 2 s: a 1,5 s sarebbe a schermo.
+  await page.waitForTimeout(Math.max(0, 1500 - (Date.now() - t0)));
+  await expect(page.locator('.sn-toast')).toHaveCount(0);
+  return { page, vista, attesa, parti, lascia };
+}
+
+test('un video in streaming che tarda a partire lo dice in un avviso solo, e il via prende il suo posto', async ({ shell, openTab, testServer, avvisi }) => {
+  test.setTimeout(60_000);
+  const titolo = 'Video che si fa aspettare';
+  const { page, vista, attesa, parti, lascia } = await inAttesa({ openTab, testServer, avvisi }, titolo);
+  await attesa.screenshot({ path: join(SHOTS, 'salva-video-streaming-attesa.png') });
+
+  writeFileSync(parti, '');
+  const via = vista.locator('.shell-notif', { hasText: `Scaricamento avviato: ${titolo}.mp4` });
+  await expect(via).toBeVisible({ timeout: 15000 });
+  await expect(attesa).toHaveCount(0);
+  await expect(vista.locator('.shell-notif', { hasText: /Preparo il video|Scaricamento avviato/ })).toHaveCount(1);
+  expect((await elenco(shell)).find((x) => x.via === 'streaming').state).toBe('progressing');
+
+  writeFileSync(lascia, '');
+  await expect(vista.locator('.shell-notif', { hasText: `Scaricato: ${titolo}.mp4` })).toBeVisible({ timeout: 15000 });
+  await expect(via).toHaveCount(0);
+  await expect(page.locator('.sn-toast')).toHaveCount(0);
+});
+
+test('«Annulla» mentre il video in streaming si fa aspettare toglie l\'avviso dell\'attesa', async ({ shell, openTab, testServer, avvisi }) => {
+  test.setTimeout(60_000);
+  const { attesa, parti, lascia } = await inAttesa({ openTab, testServer, avvisi }, 'Video annullato prima');
+  const voce = (await elenco(shell)).find((x) => x.via === 'streaming' && x.state === 'progressing');
+  await shell.evaluate((id) => window.filoShell.downloads.cancel(id), voce.id);
+  await expect(attesa).toHaveCount(0, { timeout: 5000 });
+  await expect.poll(async () => (await elenco(shell)).find((x) => x.id === voce.id)?.state).toBe('cancelled');
+  writeFileSync(parti, '');
+  writeFileSync(lascia, '');
+});
+
 test('un video con limite d\'età dice perché non si salva, e da «Riprova» riparte nella stessa riga', async ({ app, shell, openTab, testServer, avvisi }) => {
   test.setTimeout(60_000);
   ilCaso({ errore: 'Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication.' });
