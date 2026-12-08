@@ -225,13 +225,35 @@ diviso in sezioni, ognuna sotto un'intestazione `## <nome>`, in quest'ordine:
 - **`esperimenti`** in corso e conclusi, con misura prima e dopo;
 - **`misure`** che tiene d'occhio (fusioni al giorno, costo per fusione,
   riallineamenti, guasti per famiglia);
-- **`indicazioni`** dell'owner, con la data («priorità a ciò che cambia la
-  grafica», 31/10): la decisione del mattino le legge, il recap dice come le
-  ha applicate; le toglie l'owner o il manutentore quando sono esaurite. È
-  l'ultima perché l'indicazione dell'owner si aggiunge in coda al taccuino, e
-  così cade dentro di lei. La accoda solo il server, su una riga, sia quando la
-  scrive l'owner sia quando il manutentore la riporta con la sua chiave
-  (`taccuino.indicazione`, `testo`, senza versione: accoda e non riscrive).
+- **`indicazioni`**: come il manutentore applica quelle dell'owner, e quelle
+  scritte nel testo prima che avessero un elenco loro.
+
+**Le indicazioni dell'owner hanno un elenco loro** (08/12/2026, #3016). Il
+05/12 quattro indicazioni mandate dal PC con la chiave del manutentore hanno
+reso non fidato tutto il taccuino, e il manutentore fidato l'ha ricevuto vuoto
+per tre giorni. Ora ogni indicazione sta accanto al testo, con `id`, giorno,
+canale (`owner`, `manutentore`, `chiave`) e fiducia, e il testo tiene la sua:
+
+- quelle dal canale dell'owner (`ownerManutentore`, op `indicazione`) e quelle
+  del biglietto fidato arrivano sempre al manutentore fidato, anche col testo
+  non fidato; una riscrittura del testo non le tocca, e restano finché l'owner
+  o il manutentore non le tolgono (`indicazione.togli` dell'owner,
+  `taccuino.indicazione.togli` del manutentore, con l'`id`). Una superata si
+  toglie quando arriva la nuova;
+- quelle mandate con una chiave non fidata non si mostrano al fidato: si
+  contano (`indicazioniNonFidate`) e l'owner le vede in Gestione, dove le
+  rimette dal suo canale o le toglie;
+- lo strumento, col token dell'owner, usa il suo canale anche quando c'è una
+  chiave, e dice quale canale ha usato e se il taccuino è rimasto fidato.
+
+**Un taccuino arrivato vuoto si dice e si recupera.** Quando il manutentore
+fidato riceve il taccuino vuoto perché non fidato, il server lo registra e
+l'owner lo vede in Gestione; il manutentore lo scrive nella prima riga del
+recap. Il testo non fidato, quello attuale o quello messo da parte quando il
+fidato l'ha riscritto, l'owner lo legge (`taccuino.messoDaParte`; dal
+terminale `taccuino messo-da-parte`) e lo rimette dal suo canale
+(`taccuino.rimetti`), quindi fidato. Rimettere quello messo da parte scambia
+i due testi, e rimettere di nuovo annulla.
 
 **Aggiornare a sezioni** (08/11/2026, #2340). L'operazione `taccuino.sezione`
 (`sezione`, `testo`, `versione`) riscrive il corpo di una sola sezione e lascia
