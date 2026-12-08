@@ -11,22 +11,14 @@ const EXTRA = [
   'bing.com', 'duckduckgo.com', 'wikipedia.org', 'wikimedia.org',
   'reddit.com', 'quora.com', 'medium.com', 'stackoverflow.com',
   'stackexchange.com',
-  // Domini ufficiali che contengono "google": senza, il match combosquat li segnalerebbe.
-  'youtube.com', 'youtu.be', 'google.co.uk', 'google.de', 'google.fr',
-  'google.es', 'android.com', 'chromium.org', 'gstatic.com',
-  'googleusercontent.com', 'googleapis.com', 'googletagmanager.com',
-  'google-analytics.com', 'youtube-nocookie.com', 'ggpht.com', 'doubleclick.net', 'withgoogle.com',
-  'goo.gl', 'recaptcha.net', 'googleblog.com', 'googlesource.com', 'googlevideo.com', 'googlesyndication.com',
-  'googleadservices.com', 'youtubekids.com', 'youtube.github.io',
-  // CDN e infrastruttura di altri brand: contengono il token del brand ma sono ufficiali.
-  'fbcdn.net', 'cdninstagram.com', 'licdn.com', 'twimg.com',
-  'paypalobjects.com', 'icloud-content.com', 'amazon-adsystem.com',
-  'media-amazon.com', 'ssl-images-amazon.com', 'images-amazon.com',
-  'githubusercontent.com', 'githubassets.com', 'githubstatus.com', 'netflixtechblog.com', 'facebookmail.com',
+  // Gli indirizzi dei marchi entrano da brands.js: qui solo i siti che non sono di un marchio dell'elenco.
+  'android.com', 'chromium.org', 'gstatic.com', 'ggpht.com', 'doubleclick.net', 'withgoogle.com',
+  'goo.gl', 'recaptcha.net', 'youtube.github.io',
+  'amazon-adsystem.com', 'images-amazon.com',
   // Microsoft / Apple ecosistema
   'bing.net', 'msn.com', 'skype.com', 'xbox.com', 'windows.com',
   'sharepoint.com', 'onedrive.com', 'azure.com', 'visualstudio.com',
-  'gitlab.com', 'bitbucket.org', 'npmjs.com', 'pypi.org', 'cloudflare.com',
+  'bitbucket.org', 'npmjs.com', 'pypi.org', 'cloudflare.com',
   'jsdelivr.net', 'unpkg.com', 'vercel.app', 'netlify.app', 'heroku.com',
   'digitalocean.com', 'aws.amazon.com', 'amazonaws.com',
   'bbc.com', 'bbc.co.uk', 'cnn.com', 'nytimes.com', 'theguardian.com',
