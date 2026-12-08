@@ -64,6 +64,27 @@ function modoScelto(impostazioni) {
   return MODI.includes(m) ? m : MODO_PREDEFINITO;
 }
 
+// ── A Filo aperto (#3013): il controllo si ripete, e al risveglio dalla sospensione si rifà ──
+// Qualche minuto a caso sopra l'intervallo: i Filo accesi insieme non chiedono a GitHub tutti nello stesso istante.
+const SCARTO_MS = 10 * 60 * 1000;
+// Al risveglio la rete torna dopo qualche secondo; un controllo riuscito da meno di mezz'ora non si ripete.
+const ATTESA_RISVEGLIO_MS = 30 * 1000;
+const RISVEGLIO_RECENTE_MS = 30 * 60 * 1000;
+
+function oreScelte(impostazioni) {
+  if (!globalThis.SN_CONST) require('../shared/constants.js');
+  return globalThis.SN_CONST.oreControlloAggiornamenti(impostazioni);
+}
+
+function attesaControllo(ore, casuale = 0) {
+  const c = Number(casuale);
+  return Math.round(Number(ore) * 3600 * 1000 + (Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : 0) * SCARTO_MS);
+}
+
+function controllaAlRisveglio({ ultimoRiuscito = null, ora } = {}) {
+  return !Number.isFinite(ultimoRiuscito) || ora - ultimoRiuscito >= RISVEGLIO_RECENTE_MS;
+}
+
 // Il ramo di piattaforma intero: cosa succede alla chiusura, all'avvio e col pulsante.
 function piano(piattaforma, modo) {
   if (piattaforma === 'win32') {
