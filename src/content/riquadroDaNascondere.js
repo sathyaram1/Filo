@@ -99,16 +99,27 @@
 
   // Le scritte con cui un sito dichiara un annuncio (#1813.2): il resto del testo cambia a ogni visita, la scritta no.
   // Vale solo come pezzo a sé («Offerta · Sponsorizzato», «Sponsorizzato da Marca»), mai dentro una frase di una notizia.
-  const SCRITTA_ANNUNCIO = /^(sponsorizzat[oaie]|contenut[oi] sponsorizzat[oi]|pubblicit[àa]|annunci(o)?( pubblicitari(o)?)?|sponsor|sponsored|promoted|promoss[oa]|advertisement|anzeige|publicit[ée]|publicidad|patrocinado)(\s+(da|by|von|par|por)\s+[^.,;!?]{1,40})?$/i;
+  const SCRITTA_ANNUNCIO = /^(sponsorizzat[oaie]|contenut[oi] sponsorizzat[oi]|pubblicit[àa]|annunci(o)?( pubblicitari(o)?)?|sponsor|sponsored|promoted|promoss[oa]|advertisement|anzeige|publicit[ée]|publicidad|patrocinado)(?=\s|$)/i;
+  // Il marchio dopo «da»/«by» ha la maiuscola: «Sponsor da record» è il titolo di una notizia.
+  const DEL_MARCHIO = /^\s+(?:da|by|von|par|por)\s+([\p{Lu}\d][^.,;!?]*)$/iu;
   // «AD» maiuscolo sono anche le iniziali di un autore: le parole corte valgono solo come i siti le scrivono, o
   // nell'etichetta del riquadro stesso.
   const SCRITTA_CORTA = /^(Ad|Ads|ad|ads)$/;
   const SEPARATORI = /[\n\r·•|–—]+/;
   const pulisci = (p) => p.replace(/^[\s:()[\]]+|[\s:()[\].]+$/g, '').replace(/\s+/g, ' ');
+  function eScritta(t, etichetta) {
+    if (SCRITTA_CORTA.test(t) || (etichetta && /^ads?$/i.test(t))) return true;
+    const m = t.match(SCRITTA_ANNUNCIO);
+    if (!m) return false;
+    const resto = t.slice(m[0].length);
+    if (!resto) return true;
+    const c = resto.match(DEL_MARCHIO);
+    return !!c && /^[\p{Lu}\d]/u.test(c[1]) && c[1].trim().split(' ').length <= 4;
+  }
   function scrittaAnnuncio(testo, etichetta = false) {
     for (const p of String(testo || '').split(SEPARATORI)) {
       const t = pulisci(p);
-      if (t && (SCRITTA_ANNUNCIO.test(t) || SCRITTA_CORTA.test(t) || (etichetta && /^ads?$/i.test(t)))) return t;
+      if (t && eScritta(t, etichetta)) return t;
     }
     return '';
   }
