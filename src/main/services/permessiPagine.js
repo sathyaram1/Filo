@@ -947,7 +947,9 @@ let fontiDelloSchermo = async (ses) => {
       schede.push({ id: `scheda:${t.id}`, tipo: 'scheda', nome, anteprima: '', scheda: c });
     }
   }
-  const { schermi, finestre } = await require('./fontiSchermo').elenca({ anteprima: ANTEPRIMA_SCHERMO, proprie });
+  const F = Fonti();
+  if (F.selettore() === 'wayland') return [{ ...F.VOCE_SELETTORE }, ...schede];
+  const { schermi, finestre } = await F.elenca({ anteprima: ANTEPRIMA_SCHERMO, proprie });
   return [...schermi, ...schede, ...finestre];
 };
 
