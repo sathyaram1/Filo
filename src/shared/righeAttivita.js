@@ -270,7 +270,8 @@
     // #575 — dentro una pagina: il titolo l'ha scritto il sito, e sta fra «».
     ELEMENTI_PAGINA: (a) => {
       const o = a._output || {};
-      return o.titolo ? aPezzi('🌐', ['Guardata ', fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
+      const verbo = o.cercato ? (o.trovato ? 'Aspettato e trovato in ' : 'Aspettato invano in ') : a.verso ? 'Scorsa ' : 'Guardata ';
+      return o.titolo ? aPezzi('🌐', [verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
     },
     CLICCA: (a) => {
       const b = a._bersaglio || {};
