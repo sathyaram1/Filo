@@ -303,6 +303,98 @@ test('#1813.1: con m.sito.test in lista il menu della scheda su www.sito.test of
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Consenti la pubblicità qui') && !v.some((x) => x.testo === 'Blocca questo sito'));
 });
 
+test('#1813.2: su un indirizzo numerico il menu della scheda non promette un blocco che la lista non sa fare', async ({ app, shell, rete, avvisi }) => {
+  await lista(shell, []);
+  rete.pagina('127.0.0.1', '/ip', '<h1>LOCALE</h1>');
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://127.0.0.1:${rete.port}/ip`);
+  await expect.poll(async () => !!(await schedaSu(app, '127.0.0.1')), { timeout: 8000 }).toBe(true);
+  const id = await idAttiva(app);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  let voci = [];
+  await aspettaMenu(app, (v) => { voci = v; return v.some((x) => x.testo === 'Consenti la pubblicità qui'); });
+  expect(voci.map((x) => x.testo)).not.toContain('Blocca questo sito');
+  await shell.keyboard.press('Escape');
+  // La stessa richiesta per un'altra strada: rifiutata a voce, e la lista resta com'era.
+  const r = await shell.evaluate((t) => window.filoShell.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: t }), id);
+  expect(r.ok).toBe(false);
+  await expect((await avvisi()).locator('.shell-notif', { hasText: '127.0.0.1 non si può bloccare' }).first()).toBeVisible({ timeout: 5000 });
+  expect((await impostazioni(app)).siteBlock.blacklist).toEqual([]);
+});
+
+test('#1813.2: col sito già in lista e il blocco dei siti spento, «Blocca questo sito» lo dice e «Riaccendi» lo chiude', async ({ app, shell, rete, avvisi }) => {
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { enabled: false, blacklist: ['sito.test'] } } } }));
+  const pagina = rete.pagina('sito.test', '/e', '<h1>SITO</h1>');
+  await apri(app, shell, pagina);
+  const id = await idAttiva(app);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Blocca questo sito'), 'col blocco spento e il sito in lista il menu non offre di bloccarlo');
+  await scegli(app, 'Blocca questo sito');
+  const carta = (await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati, ma il blocco dei siti è spento' }).first();
+  await expect(carta).toBeVisible({ timeout: 5000 });
+  await expect(carta.locator('.shell-notif-action', { hasText: 'Annulla' })).toHaveCount(0);
+  await carta.locator('.shell-notif-action', { hasText: 'Riaccendi' }).click();
+  await expect.poll(async () => ((await schedaSu(app, 'sito.test')) || {}).caricata || '', { timeout: 6000 }).toMatch(PAGINA_BLOCCATA);
+  expect((await impostazioni(app)).siteBlock.blacklist).toEqual(['sito.test']);
+});
+
+test('#1813.2: un annuncio nascosto si ritrova dalla sua scritta, anche quando alla visita dopo pubblicizza altro', async ({ app, shell, rete }) => {
+  const card = (t, extra = '') => `<div class="card" style="width:360px;height:80px;margin:8px;${extra}">${t}</div>`;
+  const giallo = 'background:#fc0';
+  const url = rete.pagina('sito.test', '/feed', (n) => `<section class="feed">${n === 1
+    ? card('Notizia uno') + card('Offerta del giorno · Sponsorizzato', giallo) + card('Notizia due')
+    : card('Notizia tre') + card('Notizia uno') + card('Scarpe in saldo · Sponsorizzato', giallo)
+      + card('Il comune ha sponsorizzato la sagra') + card('Notizia due')}</section>`);
+  await apri(app, shell, url);
+  const tab = await paginaSu(app, url);
+  await pronta(tab);
+  await tab.locator('.card', { hasText: 'Offerta del giorno' }).click({ button: 'right' });
+  await menuDi(tab).scegli('Nascondi questo riquadro');
+  await expect(tab.locator('.card', { hasText: 'Offerta del giorno' })).toBeHidden({ timeout: 5000 });
+  await tab.reload();
+  await expect(tab.locator('.card', { hasText: 'Notizia tre' })).toBeVisible();
+  // L'annuncio nuovo sparisce; la notizia che usa la parola in una frase resta.
+  await expect.poll(() => cardVisibili(tab), { timeout: 5000 })
+    .toEqual(['Notizia tre', 'Notizia uno', 'Il comune ha sponsorizzato la sagra', 'Notizia due']);
+  // Uno spazio sponsorizzato fisso, con la scritta in un elemento suo, che a ogni visita mostra un prodotto diverso.
+  const slot = (p) => `<div class="card" style="width:360px;height:80px;margin:8px;${giallo}"><small>Sponsorizzato</small><b>${p}</b></div>`;
+  const vetrina = rete.pagina('sito.test', '/vetrina', (n) => `<section class="feed">${card('Prodotto A') + slot(n === 1 ? 'Frullatore' : 'Tostapane') + card('Prodotto B')}</section>`);
+  await tab.evaluate((u) => { location.href = u; }, vetrina);
+  await expect.poll(() => tab.url()).toBe(vetrina);
+  await pronta(tab);
+  await tab.locator('.card', { hasText: 'Frullatore' }).click({ button: 'right' });
+  await menuDi(tab).scegli('Nascondi questo riquadro');
+  await expect(tab.locator('.card', { hasText: 'Frullatore' })).toBeHidden({ timeout: 5000 });
+  expect((await impostazioni(app)).riquadriNascosti.find((v) => /Frullatore/.test(v))).toMatch(/\tSponsorizzato · Frullatore$/);
+  await tab.reload();
+  await expect(tab.locator('.card', { hasText: 'Prodotto A' })).toBeVisible();
+  await expect.poll(() => cardVisibili(tab), { timeout: 5000 }).toEqual(['Prodotto A', 'Prodotto B']);
+});
+
+test('#1813.2: un riquadro riconosciuto dal testo ricompare subito, senza ricaricare, con «Annulla» e togliendolo da Sicurezza', async ({ app, shell, rete, avvisi, openTab }) => {
+  const card = (t) => `<div class="card" style="width:360px;height:80px;margin:8px;background:#fc0">${t}</div>`;
+  const url = rete.pagina('sito.test', '/lista', `<section class="feed">${card('Notizia uno') + card('Offerta del giorno') + card('Notizia due')}</section>`);
+  await apri(app, shell, url);
+  const tab = await paginaSu(app, url);
+  await pronta(tab);
+  const nascondi = async () => {
+    await tab.locator('.card', { hasText: 'Offerta del giorno' }).click({ button: 'right' });
+    await menuDi(tab).scegli('Nascondi questo riquadro');
+    await expect(tab.locator('.card', { hasText: 'Offerta del giorno' })).toBeHidden({ timeout: 5000 });
+  };
+  await nascondi();
+  // Riconosciuto dal testo, non dal foglio di stile: è la strada che queste prove tengono.
+  expect((await impostazioni(app)).riquadriNascosti).toEqual(['sito.test\tsection.feed > div.card:nth-of-type(2)\tOfferta del giorno']);
+  const carta = (await avvisi()).locator('.shell-notif', { hasText: 'Riquadro nascosto su sito.test' }).first();
+  await carta.locator('.shell-notif-action', { hasText: 'Annulla' }).click();
+  await expect(tab.locator('.card', { hasText: 'Offerta del giorno' })).toBeVisible({ timeout: 5000 });
+  expect((await impostazioni(app)).riquadriNascosti).toEqual([]);
+  await nascondi();
+  const sec = await sicurezza(openTab);
+  await sec.locator('#sec-riquadri-nascosti-list li', { hasText: 'Offerta del giorno' }).locator('button', { hasText: 'Togli' }).click();
+  await expect.poll(async () => (await impostazioni(app)).riquadriNascosti, { timeout: 5000 }).toEqual([]);
+  await expect(tab.locator('.card', { hasText: 'Offerta del giorno' })).toBeVisible({ timeout: 5000 });
+});
+
 test('#1813.1: la finestrella d\'accesso aperta sul sito di «Apri comunque» lo perde come la scheda: uscita e tornata, quel dominio è fermo', async ({ app, shell, rete, avvisi }) => {
   await lista(shell, ['blocked.test']);
   const ritorno = rete.pagina('blocked.test', '/ritorno', '<h1>DI NUOVO</h1>');
