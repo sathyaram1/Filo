@@ -531,11 +531,16 @@ async function salva(mio, scelta) {
   invia('registra:salvati', { file: salvati.map(({ id, sorgente, nome, byte }) => ({ id, sorgente, nome, byte })) });
 }
 
-// { sorgente: byte } dei file di lavoro come stanno sul disco; un file che non c'è vale 0.
-function byteDi(dir) {
-  return Object.fromEntries(R.SORGENTI.map((s) => {
-    try { return [s, fs.statSync(path.join(dir, `${s}.webm`)).size]; } catch (_) { return [s, 0]; }
-  }));
+// { sorgente: byte } dei file di lavoro come stanno sul disco. Vale 0 un file che non c'è o che non ha ancora un
+// fotogramma intero (il microfono: un pezzo d'audio): offrirlo o salvarlo farebbe fallire il salvataggio di tutti (#2972).
+async function byteUtili(dir) {
+  const W = require('./services/registrazioneWebm');
+  return Object.fromEntries(await Promise.all(R.SORGENTI.map(async (s) => {
+    const file = path.join(dir, `${s}.webm`);
+    let byte = 0;
+    try { byte = fs.statSync(file).size; } catch (_) { return [s, 0]; }
+    return [s, byte && await W.haBlocchi(file, s === 'microfono' ? 'audio' : 'video') ? byte : 0];
+  })));
 }
 
 function buttaLavoro(mio) {
