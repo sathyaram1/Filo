@@ -141,34 +141,36 @@ test('una scheda chiusa: dopo un riavvio, togliendola va via anche la cache pres
   } finally { await srv.chiudi(); try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
 });
 
-test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: cronologia cancellata e «Svuota la cache» tolgono la sua cache', async () => {
-  test.setTimeout(240_000);
+// Primo avvio: il sito diventa fidato in Privacy, due visite chiuse; poi Filo esce, e il barattolo resta solo sul disco.
+async function sitoFidatoVisitato(srv, userData, url) {
+  const { app, shell } = await lancia(userData);
+  try {
+    const host = await app.evaluate((_e, u) => globalThis.__filoCookies.registrableOf(u), `${srv.pubblico}/`);
+    await shell.evaluate((t) => window.filoShell.message({
+      type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: t } } },
+    }), [host]);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .some((w) => w._filoTabs && w._filoTabs.cookieMode === 'privacy')), { timeout: 5000 }).toBe(true);
+    const t = await visita(app, shell, srv, url, { chiudi: false });
+    // La scheda usa il barattolo del sito, non la sessione comune: è lì che sta la sua cache.
+    expect(await app.evaluate(({ webContents, session }, u) => webContents.getAllWebContents()
+      .find((w) => w.getURL() === u).session !== session.defaultSession, url)).toBe(true);
+    await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
+    await new Promise((r) => setTimeout(r, 500));
+    await visita(app, shell, srv, url);
+    expect(conti(srv, url), 'la seconda volta tutto dalla cache').toEqual([1, 1]);
+  } finally { await esci(app); }
+}
+
+test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: cancellando le sue pagine va via la cache del suo barattolo', async () => {
+  test.setTimeout(180_000);
   const srv = await serverContato();
   const userData = cartellaTemporanea('filo-cache-riavvio-');
   const url = `${srv.pubblico}/sito-fidato`;
-  const url2 = `${srv.pubblico}/sito-fidato-svuota`;
   try {
-    let { app, shell } = await lancia(userData);
+    await sitoFidatoVisitato(srv, userData, url);
+    const { app, shell } = await lancia(userData);
     try {
-      const host = await app.evaluate((_e, u) => globalThis.__filoCookies.registrableOf(u), `${srv.pubblico}/`);
-      await shell.evaluate((t) => window.filoShell.message({
-        type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: t } } },
-      }), [host]);
-      await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-        .some((w) => w._filoTabs && w._filoTabs.cookieMode === 'privacy')), { timeout: 5000 }).toBe(true);
-      const t = await visita(app, shell, srv, url, { chiudi: false });
-      // La scheda usa il barattolo del sito, non la sessione comune: è lì che sta la sua cache.
-      expect(await app.evaluate(({ webContents, session }, u) => webContents.getAllWebContents()
-        .find((w) => w.getURL() === u).session !== session.defaultSession, url)).toBe(true);
-      await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
-      await visita(app, shell, srv, url);
-      await visita(app, shell, srv, url2);
-      await visita(app, shell, srv, url2);
-      expect([conti(srv, url), conti(srv, url2)]).toEqual([[1, 1], [1, 1]]);
-    } finally { await esci(app); }
-    ({ app, shell } = await lancia(userData));
-    try {
-      // Le pagine della sola prima strada, con le loro schede chiuse: la seconda resta per «Svuota la cache».
       await app.evaluate(async (_e, u) => {
         const visite = (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).filter((p) => p.url === u);
         if (!visite.length) throw new Error('nessuna visita del sito');
@@ -176,13 +178,23 @@ test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: cronologia
       }, url);
       await new Promise((r) => setTimeout(r, 1500));
       await visita(app, shell, srv, url);
-      expect(conti(srv, url), 'pagine cancellate: [sito, altro indirizzo]').toEqual([2, 2]);
+      expect(conti(srv, url), '[sito, altro indirizzo]').toEqual([2, 2]);
     } finally { await esci(app); }
-    ({ app, shell } = await lancia(userData));
+  } finally { await srv.chiudi(); try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
+});
+
+test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: «Svuota la cache» toglie anche la sua', async () => {
+  test.setTimeout(180_000);
+  const srv = await serverContato();
+  const userData = cartellaTemporanea('filo-cache-riavvio-');
+  const url = `${srv.pubblico}/sito-fidato-svuota`;
+  try {
+    await sitoFidatoVisitato(srv, userData, url);
+    const { app, shell } = await lancia(userData);
     try {
       expect(await app.evaluate(() => globalThis.SN_CACHE_SITI.svuota())).toBe(true);
-      await visita(app, shell, srv, url2);
-      expect(conti(srv, url2), 'Svuota la cache: [sito, altro indirizzo]').toEqual([2, 2]);
+      await visita(app, shell, srv, url);
+      expect(conti(srv, url), '[sito, altro indirizzo]').toEqual([2, 2]);
     } finally { await esci(app); }
   } finally { await srv.chiudi(); try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
 });
