@@ -601,8 +601,10 @@
     }
     if (tipo === 'sposta') {
       if (!prima.destra.includes(id)) return fine(prima, 'la carta non è fra quelle a destra: prima va rimessa');
-      const dove = m.verso ? primaDa(prima.destra, id, m.verso) : rif;
-      if (dove === undefined) return fine(prima, VERSO_SCONOSCIUTO);
+      // La carta di riferimento vince sul verso, come nella griglia e a sinistra: è il posto preciso (#2914.3).
+      const suRif = rif != null && rif !== id && prima.destra.includes(rif);
+      const dove = suRif ? rif : m.verso ? primaDa(prima.destra, id, m.verso) : rif;
+      if (dove === undefined) return fine(prima, rifiutoVerso(m.verso));
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove) });
     }
     return fine(prima, 'mossa sconosciuta');
