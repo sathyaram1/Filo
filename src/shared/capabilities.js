@@ -980,6 +980,12 @@
     }
     return out;
   }
+  // Cosa chiede un comando nel terminale: le frasi stanno coi livelli di autonomia, che le Preferenze mostrano uguali.
+  function fraseTerminale(nome) {
+    if (!global.SN_AUTONOMIA && typeof require === 'function') require('./autonomia.js');
+    const A = global.SN_AUTONOMIA;
+    return A && A.FRASI_TERMINALE ? A.FRASI_TERMINALE[nome] : '';
+  }
   // Quanti file per richiesta si cancellano o rinominano: il numero lo tiene il registro delle azioni, che usa il main.
   function tetto(nome) {
     if (!global.SN_ACTION_LEVELS && typeof require === 'function') require('./actionLevels.js');
