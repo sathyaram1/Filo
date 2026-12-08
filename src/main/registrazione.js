@@ -513,6 +513,7 @@ async function salva(mio, scelta) {
     // Quello già salvato resta; i file di lavoro restano finché il resto non è salvo, e il riquadro lascia riprovare.
     mio.fase = 'fine';
     console.warn('[Filo] registrazione non salvata:', e && e.message ? e.message : e);
+    try { for (const s of R.SORGENTI) { const f = path.join(mio.dir, `${s}.webm`); const b = fs.existsSync(f) ? fs.readFileSync(f) : Buffer.alloc(0); console.warn('[DIAG]', s, b.length, b.subarray(0, 48).toString('hex'), JSON.stringify(mio.scritti), JSON.stringify(mio.diag || [])); } } catch (_) {}
     const pieno = e && (e.code === 'ENOSPC' || e.code === 'EDQUOT');
     invia('registra:errore', { frase: pieno ? 'Non c\'è spazio sul disco per salvare: libera un po\' di spazio e riprova.' : 'Non sono riuscito a salvare: riprova.' });
     return;
