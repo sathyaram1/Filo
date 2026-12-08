@@ -201,6 +201,49 @@ test('senza fuoco, «Filo» e «questa pagina» prendono la pagina o la finestra
   }
 });
 
+// #2363.2 — l'incognito resta separato come nell'elenco delle schede: la chat di una finestra normale non vede i titoli
+// delle schede in incognito e non le guarda, e al contrario; con l'impostazione accesa o spenta.
+test('una finestra in incognito e una normale non si vedono le pagine fra loro, accesa o spenta', async () => {
+  const catturate = [];
+  // Schede dietro: lo scatto passa dal `fotografa` finto, che dice quale pagina è stata fotografata.
+  const pagina = (id, nome, extra) => homeDiFilo({ id, nome, url: `https://${id.replace(/\W/g, '')}.example/`, attiva: false, dietro: true, ...extra });
+  const sis = {
+    ...sistemaFinto(),
+    fotografa: async (w) => { catturate.push(w.id); return { ok: true, img: immagine() }; },
+    finestreFilo: () => [
+      pagina('filo:1:a', 'Filo: Ricetta normale', { finestra: 1, pagina: 11 }),
+      pagina('filo:2:b', 'Filo: Diagnosi segreta', { finestra: 2, pagina: 21, incognito: true }),
+    ],
+  };
+  const S = Schermo.crea({ sistema: sis });
+  const lati = [
+    { da: { finestra: 1, pagina: 11 }, sua: 'Filo: Ricetta normale', altra: 'Filo: Diagnosi segreta' },
+    { da: { finestra: 2, pagina: 21, incognito: true }, sua: 'Filo: Diagnosi segreta', altra: 'Filo: Ricetta normale' },
+  ];
+  for (const settings of [{}, ACCESA]) {
+    for (const { da, sua, altra } of lati) {
+      const caso = `${JSON.stringify(settings)} ${sua}`;
+      const elenco = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings, chiave: 't', da });
+      const nomi = elenco.esito.output.elenco.map((v) => v.nome);
+      assert.ok(nomi.includes(sua), caso);
+      assert.ok(!nomi.some((n) => n.includes(altra.slice(6))), `${caso}: l'elenco porta ${altra}`);
+      const action = { type: 'VEDI_SCHERMO', finestra: altra };
+      const r = await S.prepara(action, { settings, chiave: 't', da });
+      assert.equal(action._finestra, undefined, caso);
+      assert.ok(r.esito && r.esito.executed === false, caso);
+      assert.ok(!JSON.stringify(r.esito.output.elenco || []).includes(altra.slice(6)), `${caso}: l'esito porta ${altra}`);
+      const propria = { type: 'VEDI_SCHERMO', finestra: sua };
+      assert.equal((await S.prepara(propria, { settings, chiave: 't', da })).esito, undefined, caso);
+      const g = await S.guarda(propria, { chiave: 't', leggi: async ({ dataUrl }) => (dataUrl ? 'vista' : '') });
+      assert.equal(g.output.testo, 'vista', caso);
+    }
+  }
+  assert.deepEqual(catturate, ['filo:1:a', 'filo:2:b', 'filo:1:a', 'filo:2:b'], 'ognuna fotografata solo dalla sua parte');
+  // Senza sapere da dove arriva la richiesta vale la parte normale: l'incognito non esce.
+  const senza = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: {}, chiave: 't' });
+  assert.deepEqual(senza.esito.output.elenco.map((v) => v.nome), ['Filo: Ricetta normale']);
+});
+
 // #2363 giro 2 — una schermata di Filo aperta in una scheda dietro si guarda come quella davanti, e la foto passa
 // dalla scheda disegnata per lo scatto.
 test('una scheda di Filo dietro si elenca, si sceglie per nome o come «la home» e si fotografa, anche a impostazione spenta', async () => {

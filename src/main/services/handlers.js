@@ -480,7 +480,12 @@ async function eseguiAzioneFilo(action, {
     try { s = await Storage.getSettings(); } catch (_) {}
     const mostrata = confirmed ? ((bersagliMostrati(sender, action) || {}).finestra || null) : null;
     let da = {};
-    try { da = { finestra: sender && sender.win ? sender.win.id : null, pagina: sender && sender.wc ? sender.wc.id : null }; } catch (_) { da = {}; }
+    try {
+      da = {
+        finestra: sender && sender.win ? sender.win.id : null, pagina: sender && sender.wc ? sender.wc.id : null,
+        incognito: !!(sender && (sender.isIncognito || (sender.win && sender.win._filoIncognito))) || require('../shim/storage').inIncognito(),
+      };
+    } catch (_) { da = {}; }
     const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da });
     if (pre.esito) return pre.esito;
   }

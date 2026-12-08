@@ -294,7 +294,7 @@ function sistemaVero() {
         try { pagina = tab.view.webContents.id; } catch (_) { pagina = null; }
         return {
           id: `filo:${w.id}:${tab.id}`, tipo: 'finestra', filo: true, attiva: fuoco && !dietro, dietro,
-          finestra: w.id, pagina,
+          finestra: w.id, pagina, incognito: !!w._filoIncognito,
           nome: `Filo: ${String(tab.title || 'scheda vuota')}`,
           url: String(tab.url || ''),
           wc: tab.view.webContents,
@@ -306,14 +306,7 @@ function sistemaVero() {
     // Una scheda dietro si disegna, sotto quella davanti e per il tempo dello scatto, come per la sua anteprima.
     fotografa: async (w, scatta) => {
       if (!w.dietro || !w.tm || !w.tm.anteprime || typeof w.tm.anteprime.sottoPer !== 'function') return scatta();
-      return w.tm.anteprime.sottoPer(w.tab, async () => {
-        const fine = Date.now() + 2500;
-        for (;;) {
-          const r = await scatta();
-          if (r.ok || r.code !== 'vuota' || Date.now() > fine) return r;
-          await new Promise((ok) => setTimeout(ok, 150));
-        }
-      });
+      return w.tm.anteprime.sottoPer(w.tab, scatta, (r) => !r.ok && r.code === 'vuota');
     },
     // Tutto quello di Filo che lo schermo può mostrare: la scheda in vista di ogni finestra e le finestrelle di accesso.
     // `dentro`: dove la pagina sta nella sua finestra; `vista`: dove sta sul desktop.
@@ -410,9 +403,16 @@ function crea({ sistema = null } = {}) {
 
   // Cosa si può guardare adesso. Su Wayland e su un Mac senza permesso le finestre delle altre app non si elencano:
   // al loro posto il selettore del sistema, o la nota sul permesso.
-  async function elenca({ finestre = {} } = {}) {
+  // L'assistente di una finestra in incognito e quello di una normale non si vedono le pagine fra loro, con
+  // l'impostazione accesa o spenta (#2363.2): come l'elenco delle schede, ognuno resta dalla sua parte.
+  function pagineDiFilo(da) {
+    const incognito = !!(da && da.incognito);
+    return S().finestreFilo().filter((w) => !!w.incognito === incognito);
+  }
+
+  async function elenca({ finestre = {}, da = {} } = {}) {
     const s = S();
-    const filo = s.finestreFilo();
+    const filo = pagineDiFilo(da);
     let esterne = [];
     let nota = '';
     let permesso = '';
@@ -437,8 +437,8 @@ function crea({ sistema = null } = {}) {
     return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso, senzaFinestre };
   }
 
-  function elencaFilo() {
-    return { voci: nomiUnici(S().finestreFilo().map(voceDiFilo)), nota: '', permesso: '' };
+  function elencaFilo(da) {
+    return { voci: nomiUnici(pagineDiFilo(da).map(voceDiFilo)), nota: '', permesso: '' };
   }
 
   async function esitoPermessoMac(chiave, stato, voci) {
@@ -456,7 +456,8 @@ function crea({ sistema = null } = {}) {
   }
 
   // Prima del gate: la finestra nominata, scelta dal main. `mostrata` è quella del popup: all'OK vale lei, non ciò che lo
-  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina».
+  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina», e se è
+  // in incognito.
   // Spenta, si guardano solo le pagine di Filo (#2363): l'impostazione tiene fuori le altre app e lo schermo, che
   // non si elencano nemmeno, e le pagine delicate, che non partono.
   async function prepara(action, { settings = null, chiave = '', mostrata = null, da = {} } = {}) {
@@ -489,10 +490,10 @@ function crea({ sistema = null } = {}) {
     };
     // Le finestre tornate vuote si richiedono solo se la scelta non c'è: lo schermo e le pagine di Filo non aspettano
     // le riprove (#778.2).
-    let elencate = tutto ? await elenca({ finestre: { volte: 1 } }) : elencaFilo();
+    let elencate = tutto ? await elenca({ finestre: { volte: 1 }, da: da || {} }) : elencaFilo(da || {});
     let trovata = scegliIn(elencate);
     if (elencate.senzaFinestre && !trovata.scelta.voce) {
-      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true } });
+      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true }, da: da || {} });
       trovata = scegliIn(elencate);
     }
     const { nota, permesso } = elencate;

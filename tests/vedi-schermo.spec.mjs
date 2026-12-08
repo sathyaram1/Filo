@@ -9,6 +9,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { bersaglioDi } from './helpers/schede.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 const ESTERNA = 'Errore - Programma di prova';
@@ -537,4 +538,136 @@ test('spenta: gli esiti all\'assistente elencano le pagine di Filo, dicono cosa 
   expect(delicata).toContain('guarda_schermo');
   expect(await app.evaluate(() => globalThis.__vs_occhio.length)).toBe(0);
   await app.evaluate(() => globalThis.SN_SCHERMO._perProve.usaSistema(null));
+});
+
+// La pagina di Playwright di una WebContents qualunque, anche di un'altra finestra.
+async function paginaDelWc(app, wcId) {
+  const bersaglio = await app.evaluate(({ webContents }, id) => webContents.fromId(id).getOrCreateDevToolsTargetId(), wcId);
+  let trovata = null;
+  await expect.poll(async () => {
+    for (const p of app.windows()) if ((await bersaglioDi(p).catch(() => null)) === bersaglio) { trovata = p; return true; }
+    return false;
+  }, { timeout: 10_000 }).toBe(true);
+  await expect(trovata.locator('#input')).toBeVisible({ timeout: 10_000 });
+  return trovata;
+}
+
+// Quale pagina ha guardato l'assistente: la voce che il main ha scelto, prima della foto.
+const registraGuardate = (app) => app.evaluate(() => {
+  const S = globalThis.SN_SCHERMO;
+  globalThis.__vs_guardate = [];
+  if (!S.__guardaVero) S.__guardaVero = S.guarda;
+  S.guarda = (action, o) => { globalThis.__vs_guardate.push(action._finestra ? action._finestra.id : null); return S.__guardaVero(action, o); };
+});
+
+const esitoDi = (chat, i, id) => {
+  const m = JSON.parse(chat[i]).find((x) => x.role === 'tool' && x.tool_call_id === id);
+  return m ? String(m.content) : '';
+};
+
+// #2363.2 — l'incognito resta separato anche per l'assistente: la chat della finestra normale non legge i titoli delle
+// schede in incognito e non le guarda, e quella in incognito non vede le schede della finestra normale.
+test('una finestra in incognito e una normale non si vedono le pagine dall\'assistente, nei due versi', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await occhioFinto(app);
+  await registraGuardate(app);
+  await openTab(testServer.html('<title>Ricetta normale</title><body style="margin:0;background:#12ab34;height:100vh"></body>'));
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    tm.activate(tm.tabs.find((t) => /^filo:\/\/newtab/.test(String(t.url))).id);
+  });
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const inc = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs);
+    return w ? w.id : null;
+  });
+  await expect.poll(inc, { timeout: 15_000 }).not.toBeNull();
+  const idInc = await inc();
+  const segreta = testServer.html('<title>Diagnosi segreta</title><body style="margin:0;background:#e040a0;height:100vh"></body>');
+  await app.evaluate(({ BrowserWindow }, a) => { BrowserWindow.fromId(a.id)._filoTabs.openTab(a.url); }, { id: idInc, url: segreta });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, id) => BrowserWindow.fromId(id)._filoTabs.tabs.map((t) => t.title).join('|'), idInc), { timeout: 15_000 }).toContain('Diagnosi segreta');
+
+  await chatFinta(app, [vedi('v1'), vedi('v2', { finestra: 'Diagnosi segreta' }), { text: 'FINE-NORMALE' }], { acceso: false });
+  const normale = await home(app, { scheda: await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.activeId) });
+  await chiedi(normale, 'guarda le mie pagine');
+  await expect(normale.locator('.dash-bubble-filo', { hasText: 'FINE-NORMALE' })).toBeVisible({ timeout: 60_000 });
+  let c = await app.evaluate(() => globalThis.__vs_chat);
+  expect(esitoDi(c, 1, 'v1')).toContain('Ricetta normale');
+  expect(esitoDi(c, 1, 'v1')).not.toContain('Diagnosi segreta');
+  expect(esitoDi(c, 2, 'v2')).not.toMatch(/Filo: Diagnosi segreta/);
+  expect(await app.evaluate(() => globalThis.__vs_guardate)).toEqual([]);
+  expect(await app.evaluate(() => globalThis.__vs_occhio.length), 'una pagina in incognito è arrivata al modello che vede').toBe(0);
+
+  // Dall'altra parte: la chat in incognito vede la sua scheda e la guarda, quella della finestra normale no.
+  // La scheda vuota della finestra in incognito l'ha presa la pagina aperta: la home è una scheda nuova.
+  await app.evaluate(({ BrowserWindow }, id) => {
+    const tm = BrowserWindow.fromId(id)._filoTabs;
+    const home = tm.tabs.find((t) => /^filo:\/\/newtab/.test(String(t.url)));
+    const nuova = home ? home.id : tm.openTab('filo://newtab/', { allowDuplicate: true });
+    tm.activate((nuova && nuova.id) || nuova);
+  }, idInc);
+  await chatFinta(app, [vedi('w1'), vedi('w2', { finestra: 'Ricetta normale' }), vedi('w3', { finestra: 'Diagnosi segreta' }), { text: 'FINE-INCOGNITO' }], { acceso: false });
+  const wcInc = await app.evaluate(({ BrowserWindow }, id) => {
+    const tm = BrowserWindow.fromId(id)._filoTabs;
+    return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.id;
+  }, idInc);
+  const inIncognito = await paginaDelWc(app, wcInc);
+  await chiedi(inIncognito, 'guarda le mie pagine');
+  await expect(inIncognito.locator('.dash-bubble-filo', { hasText: 'FINE-INCOGNITO' })).toBeVisible({ timeout: 60_000 });
+  c = await app.evaluate(() => globalThis.__vs_chat);
+  expect(esitoDi(c, 1, 'w1')).toContain('Diagnosi segreta');
+  expect(esitoDi(c, 1, 'w1')).not.toContain('Ricetta normale');
+  expect(esitoDi(c, 2, 'w2')).not.toMatch(/Filo: Ricetta normale/);
+  const guardate = await app.evaluate(() => globalThis.__vs_guardate);
+  expect(guardate).toHaveLength(1);
+  expect(guardate[0]).toMatch(new RegExp(`^filo:${idInc}:`));
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(1);
+  expect(viste[0].colore.every((x, k) => Math.abs(x - ROSA[k]) < 24), 'la foto è la scheda in incognito').toBe(true);
+});
+
+// #2363.2 — con due finestre di Filo e nessuna in primo piano (l'utente è passato a un'altra app), «Filo» e «questa
+// pagina» sono la pagina da cui l'utente scrive: è il main a dirlo, dalla richiesta.
+test('due finestre di Filo, nessuna in primo piano: «questa pagina» è quella da cui scrive l\'utente', async ({ app, testServer }) => {
+  test.setTimeout(120_000);
+  await occhioFinto(app);
+  await registraGuardate(app);
+  const page = await home(app);
+  const a = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return { finestra: w.id, scheda: w._filoTabs.activeId };
+  });
+  const rosa = testServer.html('<title>Pagina della seconda finestra</title><body style="margin:0;background:#e040a0;height:100vh"></body>');
+  const b = await app.evaluate(async ({ BrowserWindow }, url) => {
+    const rq = process.mainModule.require;
+    const prima = new Set(BrowserWindow.getAllWindows().map((w) => w.id));
+    const win = rq(rq('node:path').join(process.cwd(), 'src/main/window.js')).createMainWindow();
+    const attendi = async (cond, cosa) => {
+      const fine = Date.now() + 15_000;
+      while (!cond()) {
+        if (Date.now() > fine) throw new Error(cosa);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    };
+    await attendi(() => !prima.has(win.id) && win._filoTabs && win._filoTabs.tabs.length > 0, 'la seconda finestra non ha schede');
+    const tm = win._filoTabs;
+    const nuova = tm.openTab(url);
+    const id = (nuova && nuova.id) || nuova;
+    if (id != null && tm.activeId !== id) tm.activate(id);
+    const wc = () => { const t = tm.tabs.find((x) => x.id === tm.activeId); return t && t.view && t.view.webContents; };
+    await attendi(() => wc() && wc().getURL().startsWith(url) && !wc().isLoading(), 'la seconda finestra non ha aperto la pagina');
+    // L'utente è passato a un'altra app: nessuna finestra di Filo ha il fuoco.
+    for (const w of BrowserWindow.getAllWindows()) w.isFocused = () => false;
+    return win.id;
+  }, rosa);
+  await chatFinta(app, [vedi('v1', { finestra: 'Filo' }), vedi('v2', { finestra: 'questa pagina' }), { text: 'FINE' }], { acceso: false });
+  await chiedi(page, 'com\'è fatta questa pagina?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'FINE' })).toBeVisible({ timeout: 60_000 });
+  const c = await app.evaluate(() => globalThis.__vs_chat);
+  expect(esitoDi(c, 1, 'v1'), 'non torna a chiedere quale finestra').not.toContain('ambigue');
+  expect(await app.evaluate(() => globalThis.__vs_guardate)).toEqual([`filo:${a.finestra}:${a.scheda}`, `filo:${a.finestra}:${a.scheda}`]);
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(2);
+  expect(viste.some((v) => v.colore.every((x, k) => Math.abs(x - ROSA[k]) < 24)), 'non ha guardato la seconda finestra').toBe(false);
+  expect(b).not.toBe(a.finestra);
 });
