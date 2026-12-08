@@ -804,7 +804,6 @@
     isSiteToken,
     siteHostOf,
     siteUrlOf,
-    ensureSiteResolved,
     statoSito,
     showUnresolvedSite,
     apriAlRitornoDellaRete,
