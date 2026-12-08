@@ -36,28 +36,48 @@
   // Il documento di cui si conoscono gli arrivi: quello del preload che ha chiamato `osserva`, dal document_start.
   let stato = null;
 
-  // Un riquadro è arrivato quando il suo preload è partito (lo dice lui) o al suo load.
-  function arrivato(f) {
-    if (stato && eRiquadro(f)) stato.arrivatoA.set(f, indirizzo(f));
+  const chiusa = (w) => { try { return w.closed === true; } catch (_) { return false; } };
+
+  // Un riquadro è arrivato quando il suo preload è partito (lo dice lui, con la sua finestra) o al suo load. Tolto dalla
+  // pagina perde la finestra, che si chiude: rimesso altrove ricarica da capo, ed è di nuovo in arrivo anche dove nessun
+  // osservatore lo vede spostarsi (da e fra radici ombra, #798.8). La finestra si guarda, non si chiede all'elemento.
+  function arrivato(f, w) {
+    if (!stato || !eRiquadro(f)) return;
+    const prima = stato.arrivatoA.get(f);
+    if (!w && prima && prima.w && !chiusa(prima.w)) w = prima.w;
+    stato.arrivatoA.set(f, { a: indirizzo(f), w: w || null });
+    ricorda(f);
+  }
+
+  // Le radici ombra dove si è visto un riquadro: chi tocca alla cieca le guarda come il documento.
+  function ricorda(f) {
+    try {
+      const r = f.getRootNode();
+      if (!r || r === stato.doc || r.nodeType !== 11 || stato.radiciViste.has(r)) return;
+      stato.radiciViste.add(r);
+      stato.radici.push(new WeakRef(r));
+    } catch (_) {}
   }
 
   function osserva(win) {
     if (stato || !win || !win.document) return;
-    stato = { doc: win.document, arrivatoA: new WeakMap(), caricati: new WeakSet() };
+    stato = { doc: win.document, arrivatoA: new WeakMap(), caricati: new WeakSet(), radici: [], radiciViste: new WeakSet() };
     win.addEventListener('load', (e) => arrivato(e.target), true);
     // Il load di un elemento non sale alla finestra: chi vuole sapere se un riquadro ha finito lo ascolta sul documento.
     try { win.document.addEventListener('load', (e) => { if (eRiquadro(e.target)) stato.caricati.add(e.target); }, true); } catch (_) {}
-    // Rimesso nella pagina, un riquadro ricarica da capo: l'arrivo di prima non vale più.
+    // Tolto o rimesso nella pagina, un riquadro ricarica da capo: l'arrivo di prima non vale più.
+    const riparte = (n) => {
+      if (n.nodeType !== 1) return;
+      if (eRiquadro(n)) { stato.arrivatoA.delete(n); stato.caricati.delete(n); }
+      else if (n.firstElementChild) {
+        for (const f of n.getElementsByTagName('iframe')) { stato.arrivatoA.delete(f); stato.caricati.delete(f); }
+      }
+    };
     try {
       new win.MutationObserver((giri) => {
         for (const g of giri) {
-          for (const n of g.addedNodes) {
-            if (n.nodeType !== 1) continue;
-            if (eRiquadro(n)) { stato.arrivatoA.delete(n); stato.caricati.delete(n); }
-            else if (n.firstElementChild) {
-              for (const f of n.getElementsByTagName('iframe')) { stato.arrivatoA.delete(f); stato.caricati.delete(f); }
-            }
-          }
+          for (const n of g.addedNodes) riparte(n);
+          for (const n of g.removedNodes) riparte(n);
         }
       }).observe(win.document, { childList: true, subtree: true });
     } catch (_) {}
@@ -65,7 +85,7 @@
     try {
       const el = win.frameElement;
       const su = el && win.parent && win.parent.SN_RIQUADRI_IN_ARRIVO;
-      if (su && su !== API && typeof su.arrivato === 'function') su.arrivato(el);
+      if (su && su !== API && typeof su.arrivato === 'function') su.arrivato(el, win);
     } catch (_) {}
     // Il load di un riquadro dentro un componente del sito non esce dal componente: lo dice il riquadro stesso, a
     // caricamento finito, e chi lo ospita lo cerca nei componenti aperti (#1290.2).
@@ -144,15 +164,12 @@
   }
 
   function finestra(f) {
-    try { if (stato && f.ownerDocument === stato.doc) console.log('[diag] finestra ' + (f.getRootNode() !== f.ownerDocument ? 'ombra ' : 'luce ') + f.src + ' inArrivo=' + inArrivo(f) + ' ' + String(new Error().stack).split('\n')[2]); } catch (_) {}
     if (!eRiquadro(f) || inArrivo(f)) return null;
-    try { if (f.getRootNode() !== f.ownerDocument) console.log('[diag] finestra ombra ' + f.src + ' doc=' + (function () { try { return f.contentDocument.URL + ' rs=' + f.contentDocument.readyState; } catch (e) { return 'x'; } })()); } catch (_) {}
     try { return f.contentWindow || null; } catch (_) { return null; }
   }
 
   function documento(f) {
     if (!eRiquadro(f) || inArrivo(f)) return null;
-    try { if (f.getRootNode() !== f.ownerDocument) console.log('[diag] documento ombra', f.src, new Error().stack); } catch (_) {}
     try { return f.contentDocument || null; } catch (_) { return null; }
   }
 
