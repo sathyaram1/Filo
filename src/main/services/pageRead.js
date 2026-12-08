@@ -185,6 +185,7 @@ function serializzaVisibile(opz, regole) {
     }
     return false;
   };
+  @@FINE@@
   const visita = (nodo, prof, csPadre, padre) => {
     if (fuoriTempo || n > TETTO || elementi > MAX_ELEMENTI || prof > MAX_PROFONDITA) { tagliata = true; return; }
     if (nodo.nodeType === 3) {
