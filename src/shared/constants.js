@@ -3770,6 +3770,8 @@
   ];
 
   global.SN_CONST = {
+    // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriLettiIn).
+    NUMERI_NEL_MARKER,
     DATE_DA_GIUDICARE,
     STORAGE_KEYS,
     CORRETTORE_TEMPI,
