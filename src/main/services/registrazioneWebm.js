@@ -191,4 +191,62 @@ async function riscrivi(sorgente, destinazione, { video = true, audio = true } =
   }
 }
 
-module.exports = { riscrivi, ID, _interni: { vint, figli, delBlocco } };
+// C'è almeno un blocco intero di quel tipo ('video' | 'audio')? MediaRecorder può consegnare per primo un pezzo di un
+// byte solo: un file così ha byte ma niente da salvare, e riscrivi() lo rifiuta. Si ferma al primo blocco trovato.
+async function haBlocchi(sorgente, tipo) {
+  const voluto = tipo === 'audio' ? TIPO_AUDIO : TIPO_VIDEO;
+  let fin = null;
+  try {
+    fin = await fs.promises.open(sorgente, 'r');
+    const size = (await fin.stat()).size;
+    const L = new Lettore(fin, size);
+    const h = await testa(L, 0);
+    if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) return false;
+    const seg = await testa(L, h.fine);
+    if (!seg || seg.id !== ID.SEGMENTO) return false;
+    const fineSeg = seg.fine === null ? size : Math.min(size, seg.fine);
+    const giuste = new Set();
+    let p = seg.dati;
+    while (p < fineSeg) {
+      const e = await testa(L, p);
+      if (!e) return false;
+      if (e.id === ID.CLUSTER) {
+        const limite = e.fine === null ? fineSeg : Math.min(e.fine, fineSeg);
+        let q = e.dati;
+        while (q < limite) {
+          const c = await testa(L, q);
+          if (!c || c.fine === null || c.fine > size) return false;
+          if (e.fine === null && DEL_SEGMENTO.has(c.id)) break;
+          let blocco = null;
+          if (c.id === ID.BLOCCO_SEMPLICE) blocco = delBlocco(Buffer.from(await L.prendi(c.dati, c.fine - c.dati)));
+          else if (c.id === ID.GRUPPO) {
+            const b = figli(Buffer.from(await L.prendi(c.dati, c.fine - c.dati))).find((f) => f.id === ID.BLOCCO);
+            blocco = b ? delBlocco(b.dati) : null;
+          }
+          if (blocco && giuste.has(blocco.traccia)) return true;
+          q = c.fine;
+        }
+        p = q;
+        continue;
+      }
+      if (e.fine === null || e.fine > size) return false;
+      if (e.id === ID.TRACCE) {
+        for (const f of figli(Buffer.from(await L.prendi(e.dati, e.fine - e.dati)))) {
+          if (f.id !== ID.VOCE) continue;
+          const campi = figli(f.dati);
+          const num = campi.find((x) => x.id === ID.NUMERO);
+          const t = uint((campi.find((x) => x.id === ID.TIPO) || { dati: Buffer.alloc(0) }).dati);
+          if (num && t === voluto) giuste.add(uint(num.dati));
+        }
+      }
+      p = e.fine;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  } finally {
+    if (fin) await fin.close().catch(() => {});
+  }
+}
+
+module.exports = { riscrivi, haBlocchi, ID, _interni: { vint, figli, delBlocco } };
