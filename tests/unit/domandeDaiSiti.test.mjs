@@ -420,11 +420,10 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerFilo(muta), true, 'passata l\'attesa a schermo c\'è lei');
 });
 
-function schedaFinta(P, { preload = '/app/generato/page-preload.js' } = {}) {
+function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
   const ascolti = {};
   const wc = {
-    isDestroyed: () => false, getURL: () => 'https://sito.example/', mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
-    getLastWebPreferences: () => ({ preload }),
+    isDestroyed: () => false, getURL: () => url, mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
     on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
     emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
   };
