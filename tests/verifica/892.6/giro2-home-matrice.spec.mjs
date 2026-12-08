@@ -45,6 +45,7 @@ test('home: mkdir, chmod e rm, scritti a mano e incollati', async ({ app }) => {
   writeFileSync(script, '#!/bin/sh\necho ciao\n');
   const page = await newtabPage(app);
   const esiti = {};
+  esiti['chmod scritto per primo'] = await chiede(app, page, `/chmod +x "${script}"`, false);
   for (const [nome, cmd] of [['mkdir', `/mkdir "${path.join(dir, 'nuova')}"`], ['chmod', `/chmod +x "${script}"`], ['rm', `/rm "${script}"`]]) {
     esiti[`${nome} scritto`] = await chiede(app, page, cmd, false);
     esiti[`${nome} incollato`] = await chiede(app, page, cmd, true);
