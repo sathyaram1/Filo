@@ -220,13 +220,14 @@ const campoCarta = '<label for="c">Numero della carta</label><input id="c" autoc
 const PAGAMENTO = (carta) => `<!doctype html><html><head><title>Pagamento</title></head><body style="padding:40px;font:16px sans-serif">
   <h1>Pagamento</h1><form>${campoDelSito('264087')}<br>${carta}<br><button type="button">Paga</button></form></body></html>`;
 
-// Un modulo con la password su una pagina senza https porta l'avviso del sito sospetto: si va avanti come con «Continua».
-async function oltreLAvviso(app) {
-  await app.evaluate(({ BrowserWindow }) => {
+// Un modulo con la password su una pagina senza https porta l'avviso del sito sospetto: si va avanti come con «Continua»,
+// anche prima che arrivi (il sito diventa fidato). `tabId`: la scheda, se no la prima su un sito.
+async function oltreLAvviso(app, tabId = null) {
+  await app.evaluate(({ BrowserWindow }, id) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const t = tm.tabs.find((x) => /^https?:/.test(x.url));
-    tm.safebrowseDismiss(t.id, t.url);
-  });
+    const t = id ? tm.tabs.find((x) => x.id === id) : tm.tabs.find((x) => /^https?:/.test(x.url));
+    if (t && /^https?:/.test(t.url)) tm.safebrowseDismiss(t.id, t.url);
+  }, tabId);
 }
 const lettiSalvati = (app) => app.evaluate(() => globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore));
 // Come a un riavvio: il registro si rilegge da quello che ha salvato su disco.
