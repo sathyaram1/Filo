@@ -249,6 +249,78 @@ test('coi cambi di ieri il fiorino a 400 copiato nel conto è ancora una stima',
   await expect(bolla).toContainText('80000 fiorini sono 200,00 € (stima, cambio non aggiornato). Fine.');
 });
 
+// #1801.3 — il prezzo della benzina copiato dalla domanda e i fattori esatti hanno tre decimali, e davano un trattino:
+// come leggerli lo dice chi li ha scritti. La virgola dell'utente è un decimale, il suo punto le migliaia, e un
+// fattore che nessuno ha scritto è il punto decimale del prompt. Il testo è quello dei modelli veri (verifica #1801.2).
+const BENZINA = '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €; 12 miglia nautiche sono [[calc: 12*1.852]] km; '
+  + '250 kcal sono [[calc: 250*4.184]] kJ; 1.299 rupie sono [[calc: 1.299/92.41 | eur da INR]] €. Fine.';
+const BENZINA_FATTA = '40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km; 250 kcal sono 1046 kJ; '
+  + '1.299 rupie sono 14,06 € (stima, cambio non aggiornato). Fine.';
+
+test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno il risultato, non un trattino', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, BENZINA);
+  await page.locator('#input').fill('40 litri di benzina a 1,879 € al litro quanto fanno? 12 miglia nautiche e 250 kcal? e 1.299 rupie?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText(BENZINA_FATTA);
+  // Riaperta, la chat rilegge lo stesso testo: il conto l'ha fatto il main prima dell'archivio.
+  await page.reload();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Fine.' })).toContainText(BENZINA_FATTA, { timeout: 10_000 });
+});
+
+// #1801.3 — il dong non è fra i cambi: la chat lo converte col tasso trovato sul web, come le chiedono le istruzioni,
+// e quel conto non usa nessun cambio non aggiornato. Il dollaro, che è fra quelli di ieri, resta una stima.
+test('coi cambi di ieri il dong convertito col cambio trovato sul web non si dichiara stima', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, 'Al cambio di oggi trovato sul web 2.500.000 dong sono [[calc: 2500000/30500 | eur da VND]] €, '
+    + 'e 100 € sono [[calc: 100*1.0815 | valuta da EUR]] USD. Fine.');
+  await page.locator('#input').fill('quanto fanno 2.500.000 dong in euro? e 100 euro in dollari?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('2.500.000 dong sono 81,97 €, e 100 € sono 108,15 USD (stima, cambio non aggiornato). Fine.');
+});
+
+const BENZINA_NELL_AIUTO = JSON.stringify({
+  text: '40 litri a 1,879 € al litro fanno [[calc: 40*1.879 | eur]] €; 12 miglia nautiche sono [[calc: 12*1.852]] km.',
+  status: 'done',
+});
+
+test('nell\'Aiuto della pagina la benzina a 1,879 € dà il risultato, non un trattino', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, BENZINA_NELL_AIUTO);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Distributore</title><h1>Benzina</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', '40 litri di benzina a 1,879 € al litro quanto fanno? e 12 miglia nautiche?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
+});
+
+test('nella chat dell\'editor la benzina a 1,879 € dà il risultato, non un trattino', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, BENZINA_NELL_AIUTO);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, '40 litri di benzina a 1,879 € al litro quanto fanno? e 12 miglia nautiche?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
+});
+
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
