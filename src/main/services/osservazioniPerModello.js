@@ -1137,7 +1137,7 @@ function pagineAgiteForPrompt(actions) {
     }
     if (o.errore) {
       const voci = Array.isArray(o.voci) && o.voci.length ? ` Le voci sono: ${o.voci.map((v) => E.perCanaleSistema(String(v))).join(' | ')}.` : '';
-      blocks.push(`[NON fatto: ${E.perCanaleSistema(String(o.errore))}.${voci} Se non ci riesci, mostra la scheda all'utente con scheda(mostra) e digli dove ti sei fermato.]`);
+      blocks.push(`[NON fatto: ${E.perCanaleSistema(String(o.errore))}.${voci} Se non ci riesci, mostra la scheda all'utente con scheda(mostra) e digli a che punto è rimasto il lavoro.]`);
       continue;
     }
     if (tipo === 'SCRIVI_NELLA_PAGINA') {
