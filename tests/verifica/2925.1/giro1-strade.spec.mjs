@@ -27,7 +27,7 @@ ${sopra}
 <main><textarea id="ta" spellcheck="true" lang="it" style="display:block;width:760px;height:140px;font:22px monospace"></textarea></main>
 </body>`;
 
-export async function apri(app, openTab, testServer, html) {
+async function apri(app, openTab, testServer, html) {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
