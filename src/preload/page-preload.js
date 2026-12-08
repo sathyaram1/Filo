@@ -24,6 +24,8 @@ try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo
 // Prima di ogni ascoltatore: una pagina che si riscrive non spegne Filo (#686.1).
 let riscrittura = null;
 try { riscrittura = require('./riscrittura.js')(); } catch (e) { console.error('[Filo CS] riscrittura', e); }
+let pezziAperti = null;
+try { pezziAperti = require('./pezziAperti.js')((si) => ipcRenderer.send('filo:pezzi-aperti', si)); } catch (e) { console.error('[Filo CS] pezzi aperti', e); }
 
 // Prima che nasca un riquadro: chi lo tocca mentre carica il suo indirizzo gli toglie il preload (#1560).
 try {
@@ -200,6 +202,8 @@ ipcRenderer.on('filo:esc-dal-main', (_event, giro, mod) => {
     });
     if (riscrittura && typeof riscrittura.anticipa === 'function') usato = riscrittura.anticipa(tasto, null);
   } catch (_) {}
+  // Prima della risposta: il pezzo chiuso da questo Esc non tiene al main l'Esc dopo.
+  try { pezziAperti?.ricontrolla(); } catch (_) {}
   try { ipcRenderer.send('filo:esc-usato', giro, !!usato); } catch (_) {}
 });
 
@@ -1029,7 +1033,10 @@ function injectStyles() {
 // La testa del documento riscritto è nuova: i fogli di Filo vanno rimessi.
 if (riscrittura) {
   riscrittura.allaRiscrittura((r) => {
-    if (r && r.daCapo) { try { ipcRenderer.send('filo:documento-riscritto'); } catch (_) {} }
+    if (r && r.daCapo) {
+      try { ipcRenderer.send('filo:documento-riscritto'); } catch (_) {}
+      try { pezziAperti?.riscritto(); } catch (_) {}
+    }
     if (!stiliMessi) return;
     if (document.head) injectStyles();
     else document.addEventListener('DOMContentLoaded', injectStyles, { once: true });
@@ -1187,6 +1194,7 @@ function loadScripts() {
 function start() {
   injectStyles();
   loadScripts();
+  try { pezziAperti?.segui(); } catch (_) {}
   // I moduli girano nel mondo isolato: il DOM è l'unico posto da cui i test
   // possono vedere che si sono caricati.
   try {

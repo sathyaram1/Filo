@@ -3957,12 +3957,13 @@ class TabManager {
         event.preventDefault();
         return;
       }
-      // Solo a schermo intero: fuori l'Esc resta della pagina, subito e coi suoi tasti (#1715.1). Sullo schermo pieno
-      // del video l'Esc che Filo non usa è l'uscita, come per il browser che se lo prende.
-      if (this.contentFullscreen && EscAiPezziDiFilo.tasto(wc, input, (w, mod) => {
+      // Fuori dallo schermo intero solo con un menu o un riquadro di Filo aperto: senza, l'Esc resta della pagina, subito
+      // e coi suoi tasti (#1715.1, #1715.2). Sullo schermo pieno del video l'Esc che Filo non usa è l'uscita, come per
+      // il browser che se lo prende.
+      if (EscAiPezziDiFilo.tasto(wc, input, (w, mod) => {
         if (this.schermoPienoDi(w)) this.setContentFullscreen(false);
         else EscAiPezziDiFilo.allaPagina(w, mod);
-      })) {
+      }, { soloConPezzi: !this.contentFullscreen })) {
         event.preventDefault();
         return;
       }
