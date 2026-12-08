@@ -66,8 +66,9 @@ async function modelloFinto(app, { giri = [], aiuto = '{"text":"Ecco.","status":
       globalThis.__visti.push(JSON.parse(JSON.stringify(messages)));
       const testo = JSON.stringify(messages);
       // Le chiamate di sottofondo non sono giri della chat: la home che si rigenera quando arriva la chiave e il
-      // correttore sul campo di scrittura. Chi arriva prima dipende dai tempi, e un giro rubato toglie l'azione.
-      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"Bentornato.","suggestions":[]}'
+      // correttore sul campo di scrittura. Chi arriva prima dipende dai tempi, e un giro rubato toglie l'azione. La home
+      // senza saluto: il saluto entra nella chat come testo da fuori, e dopo lui anche un comando che legge chiede l'OK.
+      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"","suggestions":[]}'
         : (testo.includes('scritto in un campo editabile') ? '{"issues":[]}' : '');
       if (sottofondo) return { text: sottofondo, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (!testo.includes('toolCalls') && !messages.some((m) => m.role === 'tool') && giri.length === 0) {
@@ -102,6 +103,9 @@ async function newtab(app, prefisso = 'filo://newtab') {
 // Su un sito il pannello sta nello strato sopra la scheda (#1509.3): la Page dove guardarlo e scriverci.
 async function apriAiuto(app, shell, page) {
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  // Sotto l'avviso del sito l'Aiuto chiede dell'avviso in una scheda di Filo: un campo col codice su una pagina senza
+  // https lo porta (#731), e qui l'utente è già andato avanti.
+  await oltreLAvviso(app, id);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   const aiuto = await paginaDellAiuto(app, page);
   await expect(aiuto.locator('.sn-sidebar')).toBeVisible({ timeout: 8_000 });
@@ -217,13 +221,14 @@ const campoCarta = '<label for="c">Numero della carta</label><input id="c" autoc
 const PAGAMENTO = (carta) => `<!doctype html><html><head><title>Pagamento</title></head><body style="padding:40px;font:16px sans-serif">
   <h1>Pagamento</h1><form>${campoDelSito('264087')}<br>${carta}<br><button type="button">Paga</button></form></body></html>`;
 
-// Un modulo con la password su una pagina senza https porta l'avviso del sito sospetto: si va avanti come con «Continua».
-async function oltreLAvviso(app) {
-  await app.evaluate(({ BrowserWindow }) => {
+// Un modulo con la password su una pagina senza https porta l'avviso del sito sospetto: si va avanti come con «Continua»,
+// anche prima che arrivi (il sito diventa fidato). `tabId`: la scheda, se no la prima su un sito.
+async function oltreLAvviso(app, tabId = null) {
+  await app.evaluate(({ BrowserWindow }, id) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const t = tm.tabs.find((x) => /^https?:/.test(x.url));
-    tm.safebrowseDismiss(t.id, t.url);
-  });
+    const t = id ? tm.tabs.find((x) => x.id === id) : tm.tabs.find((x) => /^https?:/.test(x.url));
+    if (t && /^https?:/.test(t.url)) tm.safebrowseDismiss(t.id, t.url);
+  }, tabId);
 }
 const lettiSalvati = (app) => app.evaluate(() => globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore));
 // Come a un riavvio: il registro si rilegge da quello che ha salvato su disco.
@@ -1557,6 +1562,8 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
     });
     let app = await launch();
     try {
+      // Il pavimento toglierebbe il codice anche dallo scambio salvato: qui si misura il freno delle uscite da solo.
+      await senzaPavimento(app);
       const page = await newtab(app);
       await preparaModelli(app);
       await senzaAccoglienza(app, page);
@@ -1575,6 +1582,7 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
     }
     app = await launch();
     try {
+      await senzaPavimento(app);
       const page = await newtab(app);
       await preparaModelli(app);
       await senzaAccoglienza(app, page);

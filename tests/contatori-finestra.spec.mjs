@@ -215,10 +215,13 @@ test('il riordino: il giro, le schede che chiude, quella riaperta dall’archivi
     tm.openTab(u, { activate: false, allowDuplicate: true });
   }, url);
   await openTab('filo://history/history.html');
-  // I colori a rovescio: il riordino per colore cambia l'ordine.
+  // I colori a rovescio: il riordino per colore cambia l'ordine. Si mettono dopo quello che ogni pagina dice di sé, che li
+  // ricoprirebbe, e nella forma che le pagine mandano: un «#rrggbb» per il riordino è una scheda senza colore (#3022).
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.every((t) => t._identitaNota)), { timeout: 10_000 }).toBe(true);
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
-    const colori = ['#2040ff', '#20c040', '#ff2020', '#ffd000'];
+    const colori = ['rgb(32, 64, 255)', 'rgb(32, 192, 64)', 'rgb(255, 32, 32)', 'rgb(255, 208, 0)'];
     tm.tabs.forEach((t, i) => tm.setTabIdentityColor(t.id, colori[i % colori.length]));
   });
   const home = app.windows().find((w) => { try { return w.url().startsWith('filo://history'); } catch (_) { return false; } });
