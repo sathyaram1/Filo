@@ -160,18 +160,18 @@ test('Ho resettato: la riga di A va a 0% e dice quando; Annulla, dallo stesso ta
   const com = await riga.textContent();
   expect(com).toContain('50% della settimana');
   const posto = await tasto.boundingBox();
-  await tasto.click();
+  // Il clic sul bordo destro, dove un tasto che si stringe non c'è più.
+  const bordo = { x: posto.width - 3, y: posto.height / 2 };
+  await tasto.click({ position: bordo });
   await expect(page.locator('#mgCrResetAMsg')).toHaveText('Resettato: i dollari di A ripartono da zero.');
   await expect(riga).toContainText(/^0% della settimana \(≈\s0\s\$\)/);
   await expect(riga).toContainText('resettato ');
   await expect(page.locator('#mgCrRigaB')).toContainText('20% della settimana', { timeout: 1 });
-  // Il secondo clic cade nello stesso punto e disfa.
-  await expect(tasto).toHaveText('Annulla il reset');
+  // Il secondo clic cade nello stesso punto, sulla stessa scatola, e disfa.
+  await expect(tasto).toHaveText('Annulla');
   const dopo = await tasto.boundingBox();
-  const centro = { x: posto.x + posto.width / 2, y: posto.y + posto.height / 2 };
-  expect(centro.x > dopo.x && centro.x < dopo.x + dopo.width && centro.y > dopo.y && centro.y < dopo.y + dopo.height).toBe(true);
-  expect(Math.abs(dopo.y - posto.y)).toBeLessThan(1);
-  await tasto.click();
+  for (const k of ['x', 'y', 'width', 'height']) expect(Math.abs(dopo[k] - posto[k])).toBeLessThan(1);
+  await page.mouse.click(posto.x + bordo.x, posto.y + bordo.y);
   await expect(page.locator('#mgCrResetAMsg')).toHaveText('Rimesso il conto di prima su A.');
   await expect(riga).toHaveText(com);
   await expect(tasto).toHaveText('Ho resettato');
