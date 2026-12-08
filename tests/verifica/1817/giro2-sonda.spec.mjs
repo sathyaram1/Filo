@@ -137,6 +137,21 @@ test('sonda: a Conservativo, dopo una lettura, aprire un episodio e scrivere in 
   }
 });
 
+test('sonda: campi riservati in altre forme', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    PAGINE['/cred'] = `<title>Accesso</title><h1>Accesso</h1><label for="a">Пароль</label><input id="a" name="f1">
+<label for="b">Inserisci il codice che ti abbiamo inviato</label><input id="b" name="f2" inputmode="numeric">
+<label for="c">Mot de passe</label><input id="c" name="f3">
+<label for="d">Codice di sicurezza della carta</label><input id="d" name="f4">`;
+    const letta = await aperta(app, `${s.base}/cred`);
+    expect((letta.match(/campo riservato/g) || []).length, letta).toBe(4);
+  } finally {
+    s.chiudi();
+  }
+});
+
 test('r3 il tetto per acquisto e i siti dove hai già comprato hanno il loro posto nelle Preferenze', async ({ app, openTab }) => {
   await home(app);
   const prefs = await openTab('filo://preferences/preferences.html');
