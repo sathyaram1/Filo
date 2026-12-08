@@ -40,10 +40,9 @@
   // tasto: è fisso nell'ultimo posto e tiene quelli fuori vista.
   const TASTI = [
     { id: 'cerca', titolo: 'Cerca nel filo', icona: 'search', nomi: ['cerca', 'cerca nel filo', 'ricerca', 'ricerca nel filo', 'lente'] },
-    ...APP.filter((a) => !APP_DOPO.includes(a)),
+    ...APP,
     { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
     { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
-    ...APP_DOPO,
   ];
   // Le pastiglie della carta Impostazioni rapide: le disegna la home e le nomina la mappa dell'assistente (#2363).
   const PASTIGLIE = [
