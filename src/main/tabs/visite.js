@@ -12,8 +12,8 @@ const ASSESTAMENTO_TITOLO = 1_500;
 const FINESTRA_TITOLO = 30_000;
 // Una pagina che cambia indirizzo da sola non riempie il filo (#1525): senza un gesto dell'utente o di Filo, un cambio
 // a ridosso del precedente resta la stessa visita, e dopo una fila lunga ogni cambio fino al prossimo tocco.
-// `scelta`: il credito va al primo cambio dopo l'input, che può essere un giro della pagina caduto fra rilascio e clic o
-// fra tasto e collegamento; i cambi entro questi ms da lui o dall'ultimo input sono la stessa scelta, e vale l'ultimo (#2791).
+// `scelta`: il credito va al primo cambio dopo l'input, che può essere un giro della pagina caduto fra rilascio e clic;
+// i cambi entro questi ms da lui passano il freno come visite loro: al peggio una in più per gesto, mai la scelta persa (#2791).
 const FRENO = Object.freeze({ gesto: 5_000, raffica: 5_000, fila: 30, scelta: 50 });
 
 const registrabile = (url) => /^(https?|file):/i.test(String(url || ''));
