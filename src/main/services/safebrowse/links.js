@@ -36,8 +36,16 @@ function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   let u;
   try { u = new URL(String(url)); } catch (_) { return null; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  const v = checkSync(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
-  if (!v || !LIVELLI.has(v.level)) return null;
+  let v = checkSync(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
+  // Un rimando porta dove dice l'indirizzo che ha dentro: lo giudica come il tasto destro (#1816), e «Continua» vale per lì.
+  if (!v || !LIVELLI.has(v.level)) {
+    v = null;
+    for (const dentro of destinazioni(u.href)) {
+      const d = checkSync(dentro, {});
+      if (d && LIVELLI.has(d.level) && (!v || d.level === 'pericoloso')) v = d;
+    }
+    if (!v) return null;
+  }
   return {
     url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null,
     diPagina: !!v.diPagina, reasons: v.reasons || [], file: v.file || [],
