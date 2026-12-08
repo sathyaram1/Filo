@@ -154,7 +154,9 @@ async function menuNelRiquadro({ app, openTab, testServer }, { riscrive, fuocoSu
     return { fuocoSullaPagina: wc.focusedFrame === wc.mainFrame, gestoNelRiquadro: !!wc._filoActiveFrame && wc._filoActiveFrame !== wc.mainFrame };
   });
   console.log('DOVE', JSON.stringify(dove));
-  await esc(app, 1200);
+  if (fuocoSullaPagina) await page.keyboard.press('Escape');
+  else await riquadro.locator('#r').press('Escape');
+  await new Promise((r) => setTimeout(r, 1200));
   expect(await menuAperto(riquadro), 'il primo Esc doveva chiudere il menu nel riquadro').toBe(false);
 }
 
