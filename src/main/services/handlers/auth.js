@@ -807,6 +807,20 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: erroreCrediti(e) };
     }
   }));
+  // «Ho resettato» su un account, o il suo annulla (#2884): il server azzera il conto da adesso e risponde con lo stato.
+  on(MSG.ROUTINE_CREDITI_RESET, ownerOnly(async (msg) => {
+    const account = msg && (msg.account === 'A' || msg.account === 'B') ? msg.account : '';
+    if (!account) return { ok: false, error: 'Quale account? A o B.' };
+    let r;
+    try {
+      r = await callSecurityFunction('ownerCrediti', { op: 'reset', account, annulla: msg.annulla === true });
+    } catch (e) {
+      if (e?.reason === 'op_sconosciuta') return { ok: false, error: 'Il server non conosce ancora il reset: arriva col prossimo aggiornamento del server.' };
+      return { ok: false, error: erroreCrediti(e) };
+    }
+    const freni = r && (r.riserva === 'attivi' || r.riserva === 'numeri_assenti') ? r.riserva : '';
+    return { ok: true, numeri: globalThis.SN_ROUTINE_CREDITI.leggiNumeri(r && r.numeri), accounts: accountsCrediti(r), freni };
+  }));
   on(MSG.ROUTINE_CREDITI_SET, ownerOnly(async (msg) => {
     const RC = globalThis.SN_ROUTINE_CREDITI;
     const patch = {};
