@@ -119,6 +119,18 @@ test('il registro prende il costo del clic da `_bersaglio` scritto dal main; sen
   assert.equal(ignoto.elenco[0], 'Importo: —', 'un numero che non si sa è un trattino');
 });
 
+test('scrivere in un campo è un\'uscita: un pezzo di un documento letto nel turno chiede come un link che lo porta fuori', () => {
+  require(join(SHARED, 'urlExfil.js'));
+  const E = globalThis.SN_URL_EXFIL;
+  const letto = { type: 'LEGGI_DOCUMENTO', percorso: 'estratto.pdf', _output: { ok: true, text: 'IBAN IT60X0542811101000000123456 intestato a Mario' } };
+  const action = { type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'IT60X0542811101000000123456' };
+  const v = E.valutaUscita(action, { azioni: [letto] });
+  assert.equal(v.exfil, true);
+  assert.equal(E.verboUscita('SCRIVI_NELLA_PAGINA'), 'non ho scritto nel campo');
+  assert.equal(L.costoFor({ ...action, _exfil: true }), 2);
+  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'Commander del venerdì' }), 0);
+});
+
 test('il modello non può scrivere `_bersaglio`: gli strumenti tolgono i campi col trattino basso', () => {
   require(join(SHARED, 'actionTools.js'));
   const [a] = globalThis.SN_ACTION_TOOLS.toolCallsToActions([{ id: 'c', name: 'scheda', arguments: JSON.stringify({ azione: 'clicca', elemento: 2, _bersaglio: { costo: 0 } }) }]);
