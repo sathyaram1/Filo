@@ -1,4 +1,5 @@
-// Esplorazione: un clic su una pagina di Filo appena caricata vale come gesto per aprire un file del computer?
+// #1822.3 giro 1 — un clic sulle pagine di Filo nei primi secondi dopo l'apertura è dell'utente: il collegamento a un file
+// del computer (#1905) si apre come quando la pagina è aperta da un po'. Su main è verde, sul ramo rosso.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
