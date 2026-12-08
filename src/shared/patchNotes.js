@@ -12,6 +12,7 @@
       version: '0.3.6', date: '2026-12-09',
       fixes: [
         { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
+        { testo: 'Nuova app Chat pura, fra le carte della home: conversazioni dirette coi modelli, senza la memoria di Filo, e più modelli affiancati che rispondono alla stessa domanda, ognuno nella sua colonna. Il modello lo scegli per ogni conversazione, anche fra quelli appena usciti.', segnalazione: 1381 },
       ],
     },
     {
