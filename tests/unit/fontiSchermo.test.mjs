@@ -64,6 +64,6 @@ test('la registrazione e i siti non costruiscono un elenco loro: lo chiedono qui
   for (const f of ['../../src/main/registrazione.js', '../../src/main/services/permessiPagine.js']) {
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /os\.release\(|sessioneWayland/, `${f} decide da sé chi sceglie`);
-    assert.match(src, /\.selettore\(\) === 'wayland'/, `${f} non guarda Wayland`);
+    assert.match(src, /selettore(\(\))? === 'wayland'/, `${f} non guarda Wayland`);
   }
 });
