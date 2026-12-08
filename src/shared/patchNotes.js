@@ -19,6 +19,7 @@
         { testo: '«Nascondi questo riquadro» ritrova l\'annuncio anche quando, in una lista di notizie o prodotti, cambia posto, e toglie anche un annuncio dentro un riquadro incorporato. «Blocca questo sito» dal tasto destro sulla scheda ti avvisa se il blocco dei siti è spento e lo riaccende con un clic.', segnalazione: 1813 },
         { testo: 'Un collegamento di Zoom, Teams o di un\'altra app nota aperto da Filo, per esempio dalla chat, non è più bloccato: Filo ti chiede se aprire l\'app. Il «Partecipa» nel riquadro di un altro sito chiede col nome di quel sito, e la scelta la togli dal tasto destro sulla scheda.', segnalazione: 1824 },
         { testo: 'In «Aperti per dopo» una pagina tolta più volte compare una volta sola fra le «Tolte di recente», e quando la salvi di nuovo esce da lì. Se una pagina tolta dalla chat non si può più rimettere, l\'«Annulla» sotto la risposta lo dice invece di chiederti di riprovare. Salvare per dopo un link che Filo ha scritto da sé chiede il tuo OK, come aprirlo.', segnalazione: 1282 },
+        { testo: 'Chiedendo a Filo di mettere una carta della home «in prima posizione», «in ultima posizione» o «in cima a tutte», la sposta. «Metti il timer prima» lo sale di un posto, «dopo» lo scende, come nella griglia delle app.', segnalazione: 2914 },
       ],
     },
     {

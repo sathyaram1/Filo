@@ -367,14 +367,20 @@
     return senza;
   }
 
+  // Un verso in una lista di carte (destra e sinistra): un posto su o giù, e «prima» e «dopo» come nella griglia.
+  const PASSI_LISTA = { su: -1, giu: 1, prima: -1, dopo: 1 };
+  // Il posto di `id` dopo `verso`, contato nella lista senza di lui; undefined se il verso in una lista non vale.
+  function postoInLista(lista, id, verso) {
+    const n = lista.filter((x) => x !== id).length;
+    if (verso === 'cima') return 0;
+    if (verso === 'fondo') return n;
+    if (!Object.prototype.hasOwnProperty.call(PASSI_LISTA, verso)) return undefined;
+    return Math.min(n, Math.max(0, lista.indexOf(id) + PASSI_LISTA[verso]));
+  }
+
   function primaDa(destra, id, verso) {
-    const senza = destra.filter((x) => x !== id);
-    const at = destra.indexOf(id);
-    if (verso === 'cima') return senza[0] ?? null;
-    if (verso === 'fondo') return null;
-    if (verso === 'su') return at <= 0 ? senza[0] ?? null : destra[at - 1];
-    if (verso === 'giu') return at < 0 || at + 2 >= destra.length ? null : destra[at + 2];
-    return undefined;
+    const at = postoInLista(destra, id, verso);
+    return at === undefined ? undefined : destra.filter((x) => x !== id)[at] ?? null;
   }
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -394,9 +400,15 @@
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
-  // Il rifiuto dice le parole buone, così chi l'ha chiesto (di solito il modello) riprova con una di quelle.
-  const VERSO_SCONOSCIUTO = 'verso sconosciuto: su, giu, cima o fondo';
-  const VERSO_SCONOSCIUTO_GRIGLIA = 'verso sconosciuto: su, giu, prima, dopo, cima o fondo';
+  // Il rifiuto dice le parole buone, lette dalla tabella dei passi che le accetta, così chi l'ha chiesto (di solito il
+  // modello) riprova con una di quelle.
+  const paroleDi = (passi) => [...Object.keys(passi), 'cima', 'fondo'];
+  const sconosciuto = (passi) => { const p = paroleDi(passi); return `verso sconosciuto: ${p.slice(0, -1).join(', ')} o ${p[p.length - 1]}`; };
+  const VERSO_SCONOSCIUTO = sconosciuto(PASSI_LISTA);
+  const VERSO_SCONOSCIUTO_GRIGLIA = sconosciuto(PASSI);
+  // I versi che valgono ovunque, per lo strumento del modello: quelli delle liste, che la griglia accetta tutti
+  // (sentinella in tests/unit/carteHome.test.mjs).
+  const VERSI = paroleDi(PASSI_LISTA);
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
@@ -464,9 +476,11 @@
   // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
   function versoDi(v) {
     const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const tutte = / (?:(?:a|di|fra|tra) )?tutt[eio](?: (?:le|gli|i) altr[eio])?$/;
     const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
-      .replace(/ (?:posto|di tutt[eio]|fra tutt[eio])$/, '');
+      .replace(tutte, '').replace(/ (?:posto|posizione|fila)$/, '');
     if (intero === 'prima') return 'prima';
+    if (s === 'dopo' && tutte.test(intero)) return 'fondo';
     const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
     if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
     return SINONIMI_VERSO[s] || s || undefined;
@@ -606,7 +620,7 @@
   global.SN_CARTE_HOME = {
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
-    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSO_SCONOSCIUTO,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSO_SCONOSCIUTO, VERSI, postoInLista,
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,

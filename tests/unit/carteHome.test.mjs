@@ -61,7 +61,42 @@ test('«per prima», «la prima», «per ultima»: una carta è femminile, e il 
   assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'per ultima' }).layout.griglia[C.CELLE - 1], id);
   assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'prima' }).layout.griglia[3], id);
   // Una parola che non è un verso: il rifiuto dice quelle buone.
-  assert.match(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'di traverso' }).errore, /su, giu, cima o fondo/);
+  assert.match(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'di traverso' }).errore, /su, giu, prima, dopo, cima o fondo/);
+});
+
+test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e «prima» da sola su una lista (#2914.2)', () => {
+  for (const [parole, verso] of [['in prima posizione', 'cima'], ['in ultima posizione', 'fondo'], ['in prima fila', 'cima'],
+    ['in ultima fila', 'fondo'], ['in cima a tutte', 'cima'], ['in fondo a tutte', 'fondo'], ['prima di tutte le altre', 'cima'],
+    ['dopo tutte le altre', 'fondo'], ['in testa a tutti', 'cima'], ['al primo posto di tutte', 'cima'], ['prima', 'prima'], ['dopo', 'dopo']]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  // A destra (Editor, Mazzi, Suggerimenti, Rapide): «prima» è un posto più su, «dopo» uno più giù, come nella griglia.
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,editor');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti');
+  // Il conto delle liste, lo stesso per le carte di sinistra: al bordo resta al bordo.
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'prima'), 0);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'dopo'), 2);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'a', 'su'), 0);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'c', 'giu'), 2);
+  assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'sinistra'), undefined);
+});
+
+test('le parole che il rifiuto suggerisce funzionano tutte, e quelle dello strumento valgono ovunque (#2914.2)', () => {
+  const suggerite = (errore) => errore.replace(/^verso sconosciuto: /, '').split(/, | o /);
+  const lista = suggerite(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'di traverso' }).errore);
+  for (const v of lista) assert.equal(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: v }).errore, undefined, v);
+  const p = conTutte();
+  const id = p.griglia[4];
+  const griglia = suggerite(C.applica(p, { tipo: 'sposta', carta: id, verso: 'di traverso' }).errore);
+  assert.ok(griglia.includes('sinistra') && griglia.includes('destra'), griglia.join());
+  for (const v of griglia) assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: v }).errore, undefined, v);
+  for (const v of C.VERSI) {
+    assert.ok(lista.includes(v) && griglia.includes(v), v);
+    assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', v) === undefined, false, v);
+  }
 });
 
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
