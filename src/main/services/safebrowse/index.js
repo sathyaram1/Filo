@@ -14,7 +14,8 @@
 //   preverdetto(url)               il risultato di preverifica per quel link, se c'è.
 //   checkLink(url) / checkLinks()  i link di una pagina, coi soli controlli locali (links.js).
 //   dopoIlClic(url)                l'età del dominio di un link già cliccato con l'avviso a schermo.
-//   moduloInChiaro(hints, docs)    «Dati in chiaro» solo se il browser non cifra comunque (cifratura.js).
+//   moduloInChiaro(hints, frame)   «Dati in chiaro» solo se il browser non cifra comunque (cifratura.js).
+//   ATTESA_ETA_MS                  il tempo più lungo che l'età del dominio può farsi aspettare.
 //   recordCert(host, st)           registra l'esito del certificato visto da
 //                                  Electron (certificate-error / did-navigate).
 //   setProviders(fns)              inietta i fetcher di rete (Task 4/5).
@@ -343,6 +344,8 @@ const settle = (v) => Promise.resolve(v).then((r) => r, () => net.TRANSIENT);
 
 // crt.sh solo se RDAP non ha dato l'età. «Non si sa» di un registro che ha risposto conta come «fallito»: niente età.
 const esitoEta = (r, eta) => (eta(r) ? 'ok' : r && r.transient ? 'transitorio' : 'fallito');
+// I due registri uno dopo l'altro, ognuno fino al suo tetto: chi aspetta l'età (il «Continua» con la rotella) usa questo.
+const ATTESA_ETA_MS = net.RDAP_TIMEOUT_MS + net.CT_TIMEOUT_MS;
 async function lookupAge(reg, norm, ctOk, ctx) {
   let transient = false;
   if (providers.rdap) {
@@ -516,14 +519,15 @@ function analyze(url, ctx = {}, onUpdate) {
   return first;
 }
 
-// «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `docs`: il
-// documento del modulo e quelli che lo contengono. Oltre 50 destinazioni non si guardano una per una.
-function moduloInChiaro(hints, docs = []) {
+// «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `frame`: il
+// riquadro (WebFrameMain) del modulo, che porta con sé quelli che lo contengono; `altri`: documenti da cui eredita senza
+// contenerlo (chi ha scritto una finestrella vuota). Oltre 50 destinazioni non si guardano una per una.
+function moduloInChiaro(hints, frame, altri = []) {
   if (!hints || !hints.insecureForm) return false;
   const testi = (x) => (Array.isArray(x) ? x.filter((h) => typeof h === 'string') : []);
   const verso = testi(hints.insecureFormTo);
   return !cifratura.inviaCifrato({
-    docs: testi(docs), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
+    docs: cifratura.documentiDi(frame).concat(testi(altri)), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
   });
 }
 
@@ -717,6 +721,7 @@ const API = {
   // #965 — il verdetto locale di un link non ancora aperto ({ url, level, message, scope } o null), e i link a fette.
   checkLink: (url, nome, scaricamento) => links.esaminaLink(url, checkSync, nome, scaricamento),
   dopoIlClic,
+  ATTESA_ETA_MS,
   moduloInChiaro,
   registraRisposta: cifratura.registraRisposta,
   checkLinks: (urls, opts = {}) => links.esaminaAFette(urls, { ...opts, checkSync }),

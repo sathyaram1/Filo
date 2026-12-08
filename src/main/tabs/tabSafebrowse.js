@@ -767,7 +767,10 @@ const safebrowseMethods = {
     pwc.on('did-finish-load', async () => {
       let h = null;
       try { h = await pwc.executeJavaScript(`${PAGE_HINTS_JS}(document)`); } catch (_) {}
-      if (h && (h.shownPassword || h.shownPayment)) giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, [sitoOra()]) });
+      if (!h || !(h.shownPassword || h.shownPayment) || pwc.isDestroyed()) return;
+      // Una finestrella vuota scritta dal sito ne eredita la politica: conta il documento del sito che l'ha aperta.
+      const altri = /^https?:/i.test(pwc.getURL()) ? [] : [sitoOra()];
+      giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, pwc.mainFrame, altri) });
     });
   },
 
@@ -806,7 +809,7 @@ const safebrowseMethods = {
         if (r && r.shownPassword && r.soloChiaveApi && (spazioHF(f.url) || spazioHF(url))) chiave = true;
         else if (r && r.shownPassword) hints.hasPassword = true;
         if (r && r.shownPayment) hints.hasPayment = true;
-        if (r && SB.moduloInChiaro(r, [f.url, url])) hints.insecureForm = true;
+        if (r && SB.moduloInChiaro(r, f)) hints.insecureForm = true;
       } catch (_) {}
     }));
     if (wc.isDestroyed() || tab._sbScanGiro !== giro) return;

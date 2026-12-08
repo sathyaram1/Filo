@@ -24,6 +24,7 @@
         { testo: '«Rimetti» sotto «Ho imparato» dice il vero anche se nel frattempo hai già rimesso o cancellato una parte di quella cosa dal quaderno delle memorie: se Filo la ricorda, la riga torna «Ho imparato» con la sua ×.', segnalazione: 1835 },
         { testo: 'Se in Sicurezza spegni «Riconosci anche i siti che nessun elenco conosce», i siti che il modello aveva bloccato si riaprono subito, senza riavviare Filo.', segnalazione: 1811 },
         { testo: 'Cancellando pagine visitate dopo aver riaperto Filo, dal disco se ne vanno anche le immagini e gli altri file che quei siti avevano preso da altri indirizzi, come succedeva già senza riavvio.', segnalazione: 1810 },
+        { testo: '«Dati in chiaro» più preciso: avvisa anche quando la pagina chiede la cifratura in un punto che il browser ignora, e non compare più per sbaglio nei siti che passano all\'accesso senza ricaricare. Dopo «Continua» su un link, la rotella resta finché Filo aspetta davvero.', segnalazione: 1809 },
       ],
     },
     {
