@@ -91,6 +91,22 @@
       if (!owner) el.textContent = a === 'A' ? 'Solo l’owner vede e cambia i crediti delle routine.' : '';
       else el.textContent = accounts && accounts[a] ? RC.rigaAccount(a, accounts[a], { usdPer100: numeri && numeri.usdPer100 }) : '–';
     }
+    const adesso = Date.now();
+    let prossimo = 0;
+    for (const [a, r] of Object.entries(resets)) {
+      if (!r.tasto) continue;
+      const annullabile = owner && accounts && RC.resetAnnullabile(accounts[a], adesso);
+      // Lo stesso tasto, nello stesso punto: finché il server lo concede, disfa il reset appena fatto.
+      r.tasto.textContent = annullabile ? 'Annulla il reset' : 'Ho resettato';
+      r.tasto.disabled = !owner || !accounts || !accounts[a] || r.inCorso;
+      if (annullabile) {
+        const fino = Number(accounts[a].annullabileFinoMs);
+        if (!prossimo || fino < prossimo) prossimo = fino;
+      }
+    }
+    clearTimeout(timerAnnulla);
+    if (prossimo) timerAnnulla = setTimeout(rifletti, Math.max(0, prossimo - adesso) + 50);
+    if (rigaTaratura) rigaTaratura.textContent = [TARATURA_RIGA, owner && accounts ? RC.testoMisure(accounts) : ''].filter(Boolean).join(' ');
     if (avviso) {
       avviso.hidden = !(owner && freni === 'numeri_assenti');
       avviso.textContent = avviso.hidden ? '' : SENZA_FRENI;
