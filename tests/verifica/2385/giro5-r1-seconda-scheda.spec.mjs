@@ -6,7 +6,6 @@ const pagina = (id, html, titolo = 'Prova') => ({ id, name: 'home', arguments: J
 const giri = (...calls) => [{ text: '', toolCalls: calls }, { text: 'Ecco.' }];
 const SCHEMA = '<body style="margin:12px;font:15px system-ui"><p id="t">Schema della cellula</p><button id="b">Nucleo</button></body>';
 
-const tm = 'BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs';
 const stato = (app) => app.evaluate(({ BrowserWindow }) => {
   const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
   const attiva = t.tabs.find((x) => x.id === t.activeId);
