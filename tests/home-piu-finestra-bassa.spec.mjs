@@ -210,7 +210,11 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   // browser lo scorre in vista prima di aprirne il menu (#2985), uno scorrimento del fuoco e non del menu.
   await fermo(() => page.keyboard.press('Shift+F10'), 'Mostra i tasti fuori vista', async () => {
     await piu.focus();
-    expect(await scoperto(piu)).toBe(true);
+    expect(await piu.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const c = document.getElementById('right').getBoundingClientRect();
+      return [r.top >= c.top - 1, r.bottom <= c.bottom + 1, Math.round(r.bottom - c.bottom)];
+    })).toEqual([true, true, expect.any(Number)]);
   });
   await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
