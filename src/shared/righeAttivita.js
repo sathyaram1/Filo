@@ -267,6 +267,26 @@
     },
     LEGGI_TRASPARENZA: () => ({ icon: '📄', text: 'Rileggo la pagina di trasparenza' }),
     LEGGI_PAGINA: (a) => aPezzi('🌐', pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
+    // #575 — dentro una pagina: il titolo l'ha scritto il sito, e sta fra «».
+    ELEMENTI_PAGINA: (a) => {
+      const o = a._output || {};
+      return o.titolo ? aPezzi('🌐', ['Guardata ', fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
+    },
+    CLICCA: (a) => {
+      const b = a._bersaglio || {};
+      const o = a._output || {};
+      const cosa = b.etichetta ? fra(corto(b.etichetta, 60)) : '';
+      return cosa ? aPezzi('👆', ['Cliccato ', cosa], { title: pulito(o.url) }) : { icon: '👆', text: 'Cliccato nella pagina' };
+    },
+    SCRIVI_NELLA_PAGINA: (a) => {
+      const b = a._bersaglio || {};
+      return b.etichetta ? aPezzi('⌨', ['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
+    },
+    SCORRI_PAGINA: () => ({ icon: '↕', text: 'Scorsa la pagina' }),
+    ASPETTA_NELLA_PAGINA: (a) => {
+      const o = a._output || {};
+      return { icon: '⏳', text: o.cercato && !o.trovato ? 'Aspettato, ma non è comparso' : 'Aspettato nella pagina' };
+    },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
       return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
