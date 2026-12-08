@@ -2929,6 +2929,9 @@
     avvisoSchermoPieno: { durataMs: 3000 },
     // Quanto resta il riquadro con la percentuale dopo Ctrl +/−, Ctrl+rotella, pizzico o la chat (#1284).
     zoomPagina: { riquadroMs: 2000 },
+    // #575 — gli acquisti che Filo fa dentro un sito: il tetto per acquisto (0 = nessuno, ogni acquisto chiede comunque
+    // conferma; il valore di serie aspetta l'owner) e i siti dove l'utente ha già comprato con Filo, per lo scontrino.
+    acquistiPagina: { tettoPerAcquisto: 0, venditori: [] },
     // La scheda osservata (#2876): quanto silenzio dopo l'ultimo cambio prima di leggere (i messaggi ravvicinati fanno
     // un turno solo) e quanti turni in un'ora prima di smettere con un avviso. Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     osserva: { attesaMs: 1500, turniOra: 60 },
