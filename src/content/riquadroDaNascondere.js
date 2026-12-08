@@ -191,7 +191,7 @@
     nascosti.clear();
     regole = (Array.isArray(nuove) ? nuove : [])
       .filter((r) => r && typeof r.selettore === 'string' && r.selettore && typeof r.nota === 'string' && chiave(r.nota))
-      .map((r) => ({ selettore: r.selettore, chiave: chiave(r.nota) }));
+      .map((r) => ({ selettore: r.selettore, chiave: chiave(r.nota), annuncio: !!scrittaAnnuncio(r.nota) }));
     if (osservatore) { osservatore.disconnect(); osservatore = null; }
     if (!regole.length) return;
     try {
