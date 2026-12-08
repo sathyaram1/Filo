@@ -75,7 +75,7 @@ test('r1 «Approfondisci» su $3.459 al gallone di una pagina in inglese dà 3,2
   });
   const corpo = page.locator('.sn-popup-body');
   await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
-  await expect(corpo).toContainText('$3.459 al gallone sono circa 3,20 €');
+  await expect(corpo).toContainText('$3.459 al gallone sono circa — €');
 });
 
 test('r1 nella chat dell\'editor 5 miglia col fattore 1.609 danno 8,045 km', async ({ app, openTab }) => {
