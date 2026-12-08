@@ -6,29 +6,24 @@ export const VOCI_SENZA_FIRMA = Object.freeze([['commit.gpgsign', 'false'], ['ta
 
 /**
  * L'ambiente con le voci in coda alle GIT_CONFIG_*: valgono sopra ogni file di configurazione, anche quello del
- * deposito, e le voci che c'erano restano. Un GIT_CONFIG_COUNT illeggibile si lascia com'è: git lo rifiuterebbe
- * comunque, e riscriverlo nasconderebbe il guasto. PURA.
+ * deposito, e le voci che c'erano restano. Un GIT_CONFIG_COUNT illeggibile si lascia com'è: git lo rifiuta comunque,
+ * e riscriverlo nasconderebbe il guasto. PURA.
  */
 export function senzaFirma(base) {
   const env = { ...(base || {}) };
   const scritto = env.GIT_CONFIG_COUNT;
   const n = scritto === undefined || scritto === '' ? 0 : Number(scritto);
   if (!Number.isInteger(n) || n < 0) return env;
-  const presenti = new Map();
-  for (let i = 0; i < n; i++) presenti.set(env[`GIT_CONFIG_KEY_${i}`], env[`GIT_CONFIG_VALUE_${i}`]);
+  // L'ultima voce di una chiave è quella che vale; le chiavi di git non distinguono maiuscole.
+  const ultime = new Map();
+  for (let i = 0; i < n; i++) ultime.set(String(env[`GIT_CONFIG_KEY_${i}`]).toLowerCase(), env[`GIT_CONFIG_VALUE_${i}`]);
   let conta = n;
   for (const [k, v] of VOCI_SENZA_FIRMA) {
-    // Già l'ultima parola su quella chiave: rifarla allungherebbe l'ambiente a ogni passaggio.
-    if (presenti.get(k) === v && [...presenti.keys()].pop() !== undefined && ultimaPer(env, n, k) === v) continue;
+    if (ultime.get(k) === v) continue;
     env[`GIT_CONFIG_KEY_${conta}`] = k;
     env[`GIT_CONFIG_VALUE_${conta}`] = v;
     conta++;
   }
   env.GIT_CONFIG_COUNT = String(conta);
   return env;
-}
-
-function ultimaPer(env, n, chiave) {
-  for (let i = n - 1; i >= 0; i--) if (env[`GIT_CONFIG_KEY_${i}`] === chiave) return env[`GIT_CONFIG_VALUE_${i}`];
-  return undefined;
 }
