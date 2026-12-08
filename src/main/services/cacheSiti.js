@@ -147,7 +147,11 @@ async function togliOrigini(urls, altre = []) {
   return origini.length;
 }
 
+// Senza più copie in cache il ricordo di dove le avevano prese non serve: va via anche dal disco.
 async function svuota() {
+  carica();
+  if (terzi.size) { terzi.clear(); programma(); }
+  effimeri.clear();
   const esiti = await Promise.all(sessioni().map((s) => s.clearCache().then(() => true, (e) => {
     console.warn('[Filo] cache non svuotata:', e?.message || e);
     return false;
