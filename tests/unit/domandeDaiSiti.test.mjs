@@ -386,7 +386,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerUnaFinestra(tasto, 'https://sito.example/'), true, 'anche per una finestra');
 
   // #1822.3 giro 1 — una pagina di Filo non manda ricevute: il suo clic subito dopo l'apertura vale subito.
-  const diFilo = schedaFinta(P, { preload: '/app/src/preload/internal-preload.js' });
+  const diFilo = schedaFinta(P, { url: 'filo://newtab/newtab.html' });
   arriva(diFilo);
   ora += 300;
   clic(diFilo);
