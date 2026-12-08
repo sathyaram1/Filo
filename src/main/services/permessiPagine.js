@@ -389,33 +389,61 @@ function seguiGesti(wc) {
     wc.on('did-navigate', () => {
       wc._filoNavDaGesto = false;
       gestiDellaPaginaNuova(wc, { ereditato: wc._filoGestoEreditatoAlle && wc._filoGestoAlle === wc._filoGestoEreditatoAlle });
-      aspettaIlDisegno(wc);
+      inAttesaDellaRicevuta(wc);
     });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
   } catch (_) {}
 }
 
-// Il documento arrivato va a schermo col suo primo disegno: fino ad allora, o allo scadere dell'attesa con cui Chromium
-// tiene la pagina di prima, l'input dato lì (il secondo clic di un doppio clic) è per quella che l'utente vede (#1822.3).
-// Il disegno lo dice un mondo isolato tutto suo: la pagina, anche quella che rompe il mondo del preload, non lo anticipa.
-const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
-const MONDO_DEL_DISEGNO = 1822;
-const ASPETTA_IL_DISEGNO_JS = `new Promise((ok) => {
-  if (performance.getEntriesByType('paint').length) return ok(true);
-  new PerformanceObserver(() => ok(true)).observe({ type: 'paint' });
-})`;
-function aspettaIlDisegno(wc) {
-  const documento = (wc._filoDocumento || 0) + 1;
-  wc._filoDocumento = documento;
-  wc._filoInAttesaDelDisegno = true;
-  const disegnato = () => { if (wc._filoDocumento === documento) wc._filoInAttesaDelDisegno = false; };
-  const timer = setTimeout(disegnato, PAGINA_DI_PRIMA_TENUTA_MS);
-  timer.unref?.();
-  try { wc.executeJavaScriptInIsolatedWorld(MONDO_DEL_DISEGNO, [{ code: ASPETTA_IL_DISEGNO_JS }]).then(disegnato, () => {}); } catch (_) {}
+function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()) {
+  if (wc._filoSenzaRicevuta) {
+    wc._filoInputSospesi = [...(wc._filoInputSospesi || []), { type, menu, tasto, alle }].slice(-8);
+    return;
+  }
+  const avvio = tasto || AVVII_DI_UN_GESTO.has(type);
+  if (avvio) wc._filoGestoDiFilo = false;
+  else if (wc._filoGestoDiFilo) return;
+  wc._filoGestoAlle = alle;
+  // Il conto dei download senza clic (#2294) vuole l'ultimo gesto anche dopo una navigazione, che azzera quello sopra.
+  if (avvio) wc._filoGestoVeroAlle = alle;
+  // Un sito che annulla il `contextmenu` spegne il `context-menu` qui sopra, non il tasto destro vero (#589.4 giro 2).
+  if (menu) segnaMenu(wc, wc.mainFrame);
 }
 
-function aSchermo(wc) {
-  return !(wc && wc._filoInAttesaDelDisegno);
+// Il documento arrivato finché non disegna non riceve input: Chromium tiene a schermo quello di prima e scarta i clic
+// dati lì (il secondo di un doppio clic, #1822.3). Il main li vede lo stesso, e li conta solo quando il documento nuovo
+// dice dal preload di averne ricevuto uno. Una pagina senza preload smette di aspettare quando Chromium la mostra comunque.
+const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
+const RICEVUTA_MS = 1000;
+function inAttesaDellaRicevuta(wc) {
+  const documento = (wc._filoDocumento || 0) + 1;
+  wc._filoDocumento = documento;
+  wc._filoSenzaRicevuta = true;
+  wc._filoInputSospesi = [];
+  const timer = setTimeout(() => { if (wc._filoDocumento === documento) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
+  timer.unref?.();
+}
+
+function fineAttesa(wc) {
+  wc._filoSenzaRicevuta = false;
+  const sospesi = wc._filoInputSospesi || [];
+  wc._filoInputSospesi = [];
+  return sospesi;
+}
+
+// La ricevuta vale per il documento in vista: quella di un documento lasciato (una sua pagina dentro compresa) no.
+function ricevutaDellaPagina(wc, frame) {
+  if (!wc || !wc._filoSenzaRicevuta || !delDocumentoInVista(wc, frame)) return;
+  const ora = Date.now();
+  for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
+}
+
+function delDocumentoInVista(wc, frame) {
+  try {
+    const top = frame && frame.top; const m = wc.mainFrame;
+    if (!top || !m || top === m) return true;
+    return top.processId === m.processId && top.routingId === m.routingId;
+  } catch (_) { return false; }
 }
 
 // Il gesto resta alla pagina dove è nato, anche quello per Filo: quella d'arrivo non lo eredita, né col segno (#1822.1).
