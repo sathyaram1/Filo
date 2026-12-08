@@ -495,9 +495,10 @@ function esc() {
 // `scelta`: { schermo, microfono, telecamera }. Ogni file tenuto finisce nei Download e nell'elenco degli scaricamenti.
 async function salva(mio, scelta) {
   if (st !== mio || mio.fase !== 'fine') return;
-  const p = R.daTenere(scelta, mio.presenti, byteDi(mio.dir));
-  if (p.rifiuto) { console.warn('[DIAG] rifiuto', JSON.stringify(byteDi(mio.dir)), JSON.stringify(mio.diag || [])); invia('registra:errore', { frase: p.rifiuto }); return; }
+  // Prima dell'attesa sul disco: un secondo clic su Salva non parte due volte.
   mio.fase = 'salva';
+  const p = R.daTenere(scelta, mio.presenti, await byteUtili(mio.dir));
+  if (p.rifiuto) { mio.fase = 'fine'; invia('registra:errore', { frase: p.rifiuto }); return; }
   const D = Downloads();
   const cartella = D.downloadsDir();
   const salvati = [];
