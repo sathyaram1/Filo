@@ -397,7 +397,7 @@
 
   // Come la conversazione scrive i numeri che la calcolatrice leggerebbe in due modi (leggiNumero), da testi o
   // messaggi: il modello li copia nel conto, e chi li ha scritti dice se «1.879» è un prezzo al litro (#1801.3).
-  const SCRITTO_RE = /(?<!\d)(?<!\d[.,])[1-9]\d{0,2}[.,]\d{3}(?!\d)(?![.,]\d)/g;
+  const SCRITTO_RE = new RegExp(`(?<!\\d)(?<!\\d[.,])${DUE_LETTURE}(?!\\d)(?![.,]\\d)`, 'g');
   function testiDi(cosa) {
     return (Array.isArray(cosa) ? cosa : [cosa]).flatMap((m) => {
       if (typeof m === 'string') return [m];
