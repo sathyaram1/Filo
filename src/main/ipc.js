@@ -669,9 +669,14 @@ function registerIpcHandlers() {
     let quanto = 0;
     const ambito = require('./services/downloads').scopeOfWindow(senderInfo(event).win);
     const fineLavoro = require('./services/lavoriInCorso').inizia({ tipo: 'comando', chat, testo: command, wc: event.sender, ambito });
-    comandiInCorso.set(key, fineLavoro);
-    const chiudi = () => { fineLavoro(); if (comandiInCorso.get(key) === fineLavoro) comandiInCorso.delete(key); };
-    session.exec(command, {
+    const chiave = `${key}:${execId}`;
+    const comando = { chi: key, voce: null, chiudi: null };
+    comando.chiudi = () => { fineLavoro(); if (comandiInCorso.get(chiave) === comando) comandiInCorso.delete(chiave); };
+    comandiInCorso.set(chiave, comando);
+    const chiudi = comando.chiudi;
+    comando.voce = session.exec(command, {
+      // La casella del testo al comando compare quando il comando parte, non quando entra in coda (#892.6).
+      onStart: () => send('start', { testoAlComando: session.testoAlComando === true }),
       onData: (d) => {
         const pezzo = String((d && d.chunk) || '');
         stampato.push(pezzo);
