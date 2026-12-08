@@ -67,7 +67,9 @@ function aggiornatoreFinto(versione = '0.3.0') {
       return new Promise((ok) => {
         u.finisci = () => {
           u.finisci = null;
-          u.emit('update-downloaded', { version: v, sha512: `sha-${v}` });
+          const file = join(cache, `Filo-Setup-${v}.exe`);
+          writeFileSync(file, `installatore finto ${v}`);
+          u.emit('update-downloaded', { version: v, sha512: `sha-${v}`, downloadedFile: file });
           ok([]);
         };
       });
