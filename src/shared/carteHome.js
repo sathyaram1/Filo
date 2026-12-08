@@ -406,8 +406,9 @@
   const sconosciuto = (passi) => { const p = paroleDi(passi); return `verso sconosciuto: ${p.slice(0, -1).join(', ')} o ${p[p.length - 1]}`; };
   const VERSO_SCONOSCIUTO = sconosciuto(PASSI_LISTA);
   const VERSO_SCONOSCIUTO_GRIGLIA = sconosciuto(PASSI);
-  // I versi che valgono ovunque, per la descrizione dello strumento del modello: quelli delle liste, che la griglia ha tutti.
-  const VERSI = paroleDi(PASSI_LISTA).filter((v) => v === 'cima' || v === 'fondo' || Object.prototype.hasOwnProperty.call(PASSI, v));
+  // I versi che valgono ovunque, per lo strumento del modello: quelli delle liste, che la griglia accetta tutti
+  // (sentinella in tests/unit/carteHome.test.mjs).
+  const VERSI = paroleDi(PASSI_LISTA);
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
