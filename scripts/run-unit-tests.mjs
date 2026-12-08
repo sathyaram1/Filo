@@ -313,6 +313,9 @@ export const TETTO_FERMO_MS = Number(process.env.FILO_UNIT_TETTO_FERMO_MS) || 20
 // Un file che ha già dato l'esito di tutte le sue prove e non esce lo tiene acceso un figlio rimasto vivo: non c'è più
 // niente da aspettare, e il tetto lungo resta per i fermi a metà (#2842.2). Il segnale lo scrive PROVE_FINITE.
 export const MARGINE_FINITE_MS = Number(process.env.FILO_UNIT_MARGINE_FINITE_MS) || 60 * 1000;
+// Con un timer o un'altra attesa del file ancora accesi può arrivare una prova dopo la pausa, o è un intervallo
+// dimenticato: un margine più largo, ma non il tetto lungo (#2997.1).
+export const MARGINE_LAVORO_MS = Number(process.env.FILO_UNIT_MARGINE_LAVORO_MS) || 5 * 60 * 1000;
 const controlloPer = (tetto) => Math.min(5000, Math.max(100, Math.floor(tetto / 20)));
 
 /** Il tetto di node, che conta la durata del file: solo dove il lanciatore non può guardare l'avanzamento. PURA. */
