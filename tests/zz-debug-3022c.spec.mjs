@@ -25,7 +25,12 @@ test('debug riordino', async ({ app, shell, openTab, testServer }) => {
     tm.tabs.forEach((t, i) => tm.setTabIdentityColor(t.id, colori[i % colori.length]));
     const o = tm.reorderTabsByColor.bind(tm);
     globalThis.__ro = [];
-    tm.reorderTabsByColor = (...a) => { const r = o(...a); globalThis.__ro.push(`reorder → ${r}`); return r; };
+    tm.reorderTabsByColor = (...a) => {
+      const prima = tm.tabs.map((t) => `${t.url.slice(0, 22)}|${t.identityColor}|${t._identitaNota}|${t.bloccata}`).join(' ; ');
+      const r = o(...a);
+      globalThis.__ro.push(`reorder ${prima} → ${r} ${tm.tabs.map((t) => t.identityColor).join(',')}`);
+      return r;
+    };
   });
   console.log('S', await stato('colorate'));
   const home = app.windows().find((w) => { try { return w.url().startsWith('filo://history'); } catch (_) { return false; } });
