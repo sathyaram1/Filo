@@ -275,6 +275,20 @@ test('annullato lo scaricamento di una versione, il giro non lo fa ripartire', a
   assert.equal(diTipo(U.TIPO_DISPONIBILE).length, 1, 'la carta «Installa» della versione non c\'è più');
 });
 
+test('l\'intervallo si chiede anche a Filo, a parole', async () => {
+  await import('../../src/shared/constants.js');
+  await import('../../src/shared/preferences.js');
+  const s = globalThis.SN_PREF.PREF_SETTERS.find((x) => (x.scrive || []).includes('aggiornamenti.ogniOre'));
+  assert.ok(s, 'chiedendolo a Filo l\'intervallo non si cambia');
+  for (const [frase, ore] of [['ogni ora', 1], ['ogni 6 ore', 6], ['12', 12], ['un giorno', 24]]) {
+    assert.equal(s.build(frase, {})?.partial?.aggiornamenti?.ogniOre, ore, `«${frase}»`);
+  }
+  for (const frase of ['2 ore', '0', 'spesso', '']) {
+    const r = s.build(frase, {});
+    assert.ok(!r || r.rifiuto, `«${frase}» è passato: ${JSON.stringify(r)}`);
+  }
+});
+
 test('regole: intervallo con scarto a caso, scelta valida, risveglio', () => {
   assert.equal(R.attesaControllo(3, 0), 3 * ORA);
   assert.equal(R.attesaControllo(3, 1), 3 * ORA + R.SCARTO_MS);
