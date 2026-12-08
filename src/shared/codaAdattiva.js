@@ -15,16 +15,19 @@
     return Math.min(ATTESA_MAX_MS, base + Math.floor(Math.random() * 250));
   }
 
-  function dormi(ms, signal) {
+  // `sveglie`: chi ferma la coda le chiama tutte, così un fermo non aspetta le attese di chi stava per riprovare.
+  function dormi(ms, signal, sveglie) {
     return new Promise((ok) => {
       if (signal && signal.aborted) { ok(); return; }
       const t = setTimeout(fine, ms);
       function fine() {
         clearTimeout(t);
         if (signal) signal.removeEventListener('abort', fine);
+        if (sveglie) sveglie.delete(fine);
         ok();
       }
       if (signal) signal.addEventListener('abort', fine, { once: true });
+      if (sveglie) sveglie.add(fine);
     });
   }
 
