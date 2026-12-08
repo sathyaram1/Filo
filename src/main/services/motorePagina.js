@@ -361,7 +361,8 @@ function scadenza(p, ms) {
 async function nellaPagina(wc, cmd) {
   if (!wc || (wc.isDestroyed && wc.isDestroyed())) return { ok: false, errore: 'scheda' };
   if (typeof wc.isLoading === 'function' && wc.isLoading()) await caricata(wc, ATTESA_NAVIGAZIONE_MS);
-  const codice = `${regole()}\n;(${motoreNellaPagina.toString()})(${JSON.stringify({ pezzo: PEZZO, ...cmd })})`;
+  const codice = `${regole()}\n;${aiuti()}\n;(${motoreNellaPagina.toString()})(${JSON.stringify({ pezzo: PEZZO, ...cmd })}, `
+    + `${PageRead.regoleVisibilita.toString()}, ${globalThis.SN_CAMPI_SEGRETI.crea.toString()}, cartaValida, ${JSON.stringify(etichetteSegrete())})`;
   const ms = cmd.op === 'aspetta' ? cmd.ms + 5000 : SCADENZA_MS;
   try {
     const r = await PageRead.conMisuraVera(wc, () => scadenza(wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }], false), ms));
