@@ -36,14 +36,24 @@ function formatKnownPathsForPrompt(rawPaths) {
 // Se il modello ha letto i cambi di riserva, la conversione lo dice.
 const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
 // Quello che chi risolve i marker deve sapere dei messaggi che il modello ha letto: anche il riquadro che li risolve
-// mentre il testo scorre (handleStream).
-function letturaDeiConti(messages) {
-  return { cambiStimati: Fx.tassiStimatiIn(messages), numeriScritti: globalThis.SN_CALC.numeriScrittiIn(messages || []) };
+// mentre il testo scorre (handleStream). Le parole dell'utente sono la domanda e la storia dell'Aiuto, e in Spiega le
+// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3).
+function letturaDeiConti(messages, action, payload) {
+  const Calc = globalThis.SN_CALC;
+  const p = payload || {};
+  const utente = action === ACTIONS.HELP
+    ? [String(p.userMessage || ''), ...(Array.isArray(p.history) ? p.history : []).filter((m) => m && m.role === 'user')]
+    : (Array.isArray(p.messages) ? p.messages.slice(1).filter((m) => m && m.role === 'user') : []);
+  const esempi = [SN_CONST.NUMERI_NEL_MARKER];
+  return {
+    cambiStimati: Fx.tassiStimatiIn(messages),
+    numeriScritti: [...Calc.numeriScrittiIn(utente, esempi), ...Calc.numeriLettiIn(messages || [], esempi)],
+  };
 }
-function conIContiFatti(action, messages, text) {
+function conIContiFatti(action, messages, text, payload) {
   const Calc = globalThis.SN_CALC;
   if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
-  return Calc.resolveCalcMarkers(text, letturaDeiConti(messages));
+  return Calc.resolveCalcMarkers(text, letturaDeiConti(messages, action, payload));
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
