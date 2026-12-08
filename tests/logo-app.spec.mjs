@@ -10,7 +10,7 @@ const ICONE = join(process.cwd(), 'assets', 'icons');
 
 // Il rosso del logo non è un colore dell'interfaccia: le schede delle pagine di Filo, che lo portano come icona, restano
 // neutre come col logo di prima, che non aveva colore (src/content/pageColor.js).
-test('le schede delle pagine di Filo mostrano il logo e restano senza tinta', async ({ app, openTab, shell, page: _ }) => {
+test('le schede delle pagine di Filo mostrano il logo e restano senza tinta', async ({ app, openTab, shell }) => {
   await openTab('filo://downloads/downloads.html');
   await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.favicon')].some((e) => /data:image\//.test(e.style.backgroundImage))),
     { timeout: 10000 }).toBe(true);
