@@ -41,6 +41,7 @@ test('debug riprendi', async ({ app }) => {
   await chiedi(page, 'una domanda lenta');
   await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(900);
+  console.log('STOP', Date.now());
   await page.locator('#stopBtn').click();
   for (let i = 0; i < 12; i += 1) {
     const s = await page.evaluate(() => {
