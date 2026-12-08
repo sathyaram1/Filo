@@ -14,6 +14,11 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  // Voce e frasi per cancellare una conversazione: la regola è di SN_FILO_APP (#1711.1). `a._app` lo mette il main.
+  function perCancellare(a) {
+    if (!global.SN_FILO_APP && typeof require === 'function') { try { require('./filoApp.js'); } catch (_) {} }
+    return global.SN_FILO_APP.perCancellare(a && a._app);
+  }
   // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
   const alPercento = (p) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
@@ -1190,13 +1195,14 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? 'Una conversazione l\'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «Cancella la conversazione per sempre»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».' : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
         if (a && a.per_sempre === true) {
-          return [`Cancellare per sempre ${quale} `, cit(t || 'senza titolo'),
-            '.\nTutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più.'];
+          const c = perCancellare(a);
+          return [`Cancellare ${c.resta ? 'dal filo ' : ''}per sempre ${quale} `, cit(t || 'senza titolo'),
+            `.\nTutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più.${c.resta ? ` ${c.resta}` : ''}`];
         }
         return [`Nascondere ${quale} `, cit(t || 'senza titolo'),
           '.\nEsce dalla home e da quello che Filo ricorda; la rimetti cercandola nel filo o chiedendolo a Filo.'];

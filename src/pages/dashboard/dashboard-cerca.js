@@ -240,7 +240,7 @@
   // #1295.1 — una conversazione nascosta si cancella per sempre da dove la si vede, con la conferma della home; l'elenco
   // si rifà, quello delle nascoste o i risultati della ricerca.
   async function cancella(r) {
-    if (!(await d.coda.cancella(r.chat)) || pannello.hidden) return;
+    if (!(await d.coda.cancella(r.chat, { app: r.app || '' })) || pannello.hidden) return;
     if (traLeNascoste) await mostraNascoste();
     else if (campo.value.trim().length >= 2) await cerca();
   }
@@ -398,7 +398,7 @@
         { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { usa(r).catch(() => {}); } },
         { type: 'item', icon: icona('copy', 16), label: 'Copia il testo', onClick: () => { copiaIntero(r); } },
       ];
-      if (d.coda.cancella) voci.push({ type: 'item', icon: icona('trash', 16), label: d.coda.VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancella(r).catch(() => {}); } });
+      if (d.coda.cancella) voci.push({ type: 'item', icon: icona('trash', 16), label: d.coda.voceCancella(r.app || ''), azione: 'chat-archive', onClick: () => { cancella(r).catch(() => {}); } });
       return voci;
     }
     if (r.k === 'pagina') {

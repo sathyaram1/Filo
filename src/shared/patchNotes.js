@@ -42,6 +42,7 @@
         { testo: '«Menu di …» compare anche sui siti che seguono tutti i gesti con un ascolto solo e passano il tasto destro a una parte loro. Se lo scegli sul testo di una mail dove il sito non ha menu, resta sulle righe dell\'elenco anche quando righe e mail sono fatte allo stesso modo. Nei campi chiusi dentro un componente del sito, Incolla mette anche le immagini. Quando escludi un sito, il menu di Filo si spegne subito anche nella scheda già aperta.', segnalazione: [975, 471, 589] },
         { testo: 'Quattro vecchie Novità e il foglietto «Se Filo non si apre» per Linux non ti danno più del maschile.', segnalazione: 2817 },
         { testo: 'Quando chiedi a Filo di cambiare il modello di più funzioni insieme, come i Mazzi, la risposta ti dice il modello di ognuna. Se chiedi «qualcosa di più veloce» senza un nome, Filo ti dice il modello di adesso e te ne propone uno fra quelli che partono davvero.', segnalazione: 1804 },
+        { testo: 'Una conversazione dell\'Editor che hai nascosto si cancella con «Cancella dal filo per sempre», e la conferma ti dice che nell\'Editor la ritrovi ancora, anche quando la cancelli dalla ricerca o chiedendolo a Filo.', segnalazione: 1711 },
       ],
     },
     {

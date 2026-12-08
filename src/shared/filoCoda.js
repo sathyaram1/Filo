@@ -268,19 +268,16 @@
     const forti = A.terminiCheDistinguono(A.paroleDi(q), q);
     const ts = largo ? forti : termini(q);
     if (!ts.length) return { messaggi: [], pagine: [], termini: [] };
-    // Un nome resta un nome anche nella ricerca stretta: «Ben» non trova «bene» (come in searchWide).
-    const nomi = new Map(forti.filter((w) => /\p{Lu}/u.test(w)).map((w) => [w.toLowerCase(), w]));
+    const stretta = A.combaciaStretta(forti);
     const contiene = (testo) => {
       const p = A.pagliaio(testo);
-      const trovata = largo ? (w) => A.contieneTermine(p, w)
-        : (w) => (nomi.has(w) ? A.contieneTermine(p, nomi.get(w)) : p.basso.includes(w));
+      const trovata = largo ? (w) => A.contieneTermine(p, w) : (w) => stretta(p, w);
       return una ? ts.some(trovata) : ts.every(trovata);
     };
     const perPunti = forti.length ? forti : ts;
     const lista = (Array.isArray(chats) ? chats : []).filter((c) => c && Array.isArray(c.messages));
     // Il peso di ogni parola si misura sulle conversazioni intere, come nella ricerca a parole.
-    const pesi = perPunti.length > 1 ? A.pesiDelleParole(perPunti, lista.map((c) => A.pagliaio(
-      [c.title || '', ...c.messages.map((m) => (m && m.text) || '')].join('\n')))) : null;
+    const pesi = perPunti.length > 1 ? A.pesiDelleParole(perPunti, lista.map((c) => A.pagliaio(A.testoDellaChat(c)))) : null;
     const messaggi = [];
     for (const c of lista) {
       const titolo = c.title ? A.pagliaio(c.title) : null;

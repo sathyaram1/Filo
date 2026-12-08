@@ -344,6 +344,8 @@ async function eseguiAzioneFilo(action, {
     action.id = chat.id;
     action._titolo = chat.title || ChatArchive.fallbackTitle(chat.messages);
     action._corrente = !!chatId && chat.id === chatId;
+    // Il riquadro dice dove resta la conversazione di un'altra app (#1711.1).
+    action._app = globalThis.SN_FILO_APP.eApp(chat.app) ? chat.app : '';
     if (type === 'TOGLI_CHAT') action.per_sempre = perSempreDetto(action.per_sempre);
   }
 
