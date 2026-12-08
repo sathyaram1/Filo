@@ -2,7 +2,7 @@
 // dopo, con una proposta sola e la sua frase, invece di richiamarlo fino al budget. Modello finto; regola in giroAzioni.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, ripristina, chiamateAlModello, idDellaRichiesta } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import {
   CONFIRM_HOST, clickConfirm, aspettaConfermaPronta, scrollConfirmToEnd, fillConfirmInput,
@@ -135,6 +135,26 @@ test('due letture diverse con lo stesso id in due giri: due righe nel diario, al
   expect(risposti, 'ogni esito risponde all\'id scritto dal modello').toEqual(['l1', 'l1']);
   await expect(page.locator('.dash-activity', { hasText: 'Non partita' })).toHaveCount(0);
   await expect(page.locator('.dash-activity-seg-label')).toHaveCount(2);
+});
+
+// #2796.4 — il giro che ripete lettura e proposta chiude il turno e si conserva: al messaggio dopo torna al modello con
+// gli id che aveva scritto lui, non con quelli resi unici per il diario, o la chat smette di rispondere.
+test('il giro che chiude il turno con gli stessi id: al messaggio dopo il modello riceve i suoi id e la chat risponde', async ({ app }) => {
+  test.setTimeout(120_000);
+  const giro = { text: FRASE, toolCalls: [leggi('l1'), proposta('c1', false)] };
+  const r = await turno(app, [giro, giro, { text: 'Il tema è quello di sistema.' }]);
+  expect(r.chiamate).toBe(2);
+  // La conferma aperta copre il tasto di invio: si scrive e si manda con Invio, senza rispondere alla proposta.
+  await r.page.locator('#input').fill('e il tema com\'è?');
+  await r.page.locator('#input').press('Enter');
+  await expect(r.page.locator('.dash-bubble-filo', { hasText: 'Il tema è quello di sistema.' })).toBeVisible({ timeout: 30_000 });
+  await expect(r.page.locator('#stopBtn')).toBeHidden({ timeout: 60_000 });
+  const chiamate = await chiamateAlModello(app);
+  expect(chiamate.length).toBe(3);
+  const { chiesti, risposti, senzaChiamata } = idDellaRichiesta(chiamate[2]);
+  expect(chiesti, 'i due giri del turno prima, il secondo compreso').toEqual(['l1', 'c1', 'l1', 'c1']);
+  expect(risposti, 'ogni esito risponde all\'id scritto dal modello').toEqual(['l1', 'c1', 'l1', 'c1']);
+  expect(senzaChiamata).toEqual([]);
 });
 
 test('la stessa proposta più volte nella stessa risposta: un pulsante, un nodo nel diario', async ({ app }) => {
