@@ -591,10 +591,10 @@ function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
 // Un clic in un riquadro di un altro sito il main non lo vede: lì contano il tasto destro e la tastiera, e il gesto che
 // la scheda aveva già resta a Filo per il suo margine (la voce scelta con calma), senza allungarsi.
 // Il gesto è datato all'input visto, non al segno: i segni ripetuti cadono sullo stesso gesto, già speso (#1822.2).
+// Per lo stesso motivo il segno non è la ricevuta della pagina arrivata: non dice che lei ha avuto il clic (#1822.3 giro 1).
 const SEGNO_DOPO_L_INPUT_MS = 2000;
-function segnoDiFilo(wc, frame = null) {
+function segnoDiFilo(wc) {
   if (!wc) return false;
-  ricevutaDellaPagina(wc, frame);
   const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
   const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
   const gia = wc._filoGestoAlle || 0;
