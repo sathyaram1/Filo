@@ -107,6 +107,7 @@ test('debug proposta poi lettura', async ({ app, shell }) => {
     await page.locator('#sendBtn').click();
     await expect(page.locator('.dash-action-btn', { hasText: 'touch' }).last()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 20_000 });
+    console.log('PRIMO', JSON.stringify(await app.evaluate(() => globalThis.__primo)));
     await modelloARegole(app);
     await page.locator('#input').fill('leggi la notifica della banca');
     await page.locator('#sendBtn').click();
