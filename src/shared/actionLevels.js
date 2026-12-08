@@ -41,7 +41,7 @@
   function righeScontrino(s) {
     const x = s || {};
     const importo = typeof x.importo === 'number' && Number.isFinite(x.importo)
-      ? x.importo.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+      ? x.importo.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
     return [`Importo: ${importo}`, `Valuta: ${x.valuta || '—'}`, `Sito: ${x.sito || '—'}`,
       `Venditore già usato: ${x.venditoreUsato ? 'sì' : 'no'}`, `Articolo: ${x.articolo || '—'}`];
   }
