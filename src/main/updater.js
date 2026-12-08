@@ -519,7 +519,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       regola();
       Promise.resolve().then(scarica);
     }
-    if (stato.fase !== 'pronto' && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
+    // Da acceso anche sopra una versione pronta: la più nuova ne prende il posto.
+    if ((stato.fase !== 'pronto' || stato.automatici) && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
     if (!stato.automatici) avvisaVersioneNuova(stato.versioneTrovata);
     else togliCarte((n) => n.action.versione !== stato.versioneTrovata);
     // Da acceso parte qui, come partiva da sé in electron-updater: a controllo finito.
