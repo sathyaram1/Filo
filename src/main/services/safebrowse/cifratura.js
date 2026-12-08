@@ -46,7 +46,9 @@ function registraRisposta(d, ora = Date.now()) {
   // Come il browser: un indirizzo IP non entra fra gli HSTS.
   const ip = /^\[|^\d+(\.\d+){3}$/.test(u.hostname);
   const h = d.responseHeaders;
+  // L'ultima risposta di quell'indirizzo decide: una che non lo chiede più non lascia l'upgrade di quella prima.
   if (chiedeUpgrade(h)) tieni(conUpgrade, senzaFrammento(u.href), true, MAX_DOC);
+  else conUpgrade.delete(senzaFrammento(u.href));
   const s = leggiHsts(h);
   if (!s || ip) return;
   if (s.secondi > 0) tieni(hsts, u.hostname.toLowerCase(), { sotto: s.sotto, fino: ora + s.secondi * 1000 }, MAX_HOST);
