@@ -139,9 +139,9 @@ segnale, ipotesi, prossimo controllo e quando.
 
 **L'ordine non resta mai corto.** A ogni battito e sveglia l'ordine contiene almeno **2×N** lavori che possono
 partire subito: quelli in attesa, fermi, che restano locali o in mano all'owner non contano. Il conto lo fa il server
-(`stato` e `ordine`: «Pronti nell'ordine», o «ORDINE CORTO» quando mancano). Se mancano, allunghi l'ordine coi criteri
-del mattino (decisione incrementale, scala delle classi, classe ereditata da chi blocca, incroci coi rami vivi) e
-riscrivi l'ordine. La spesa si regola con N, non svuotando l'ordine. Lo annoti nel taccuino, e il recap del giorno dopo
+(`stato` e `ordine`: «Pronti nell'ordine», o «ORDINE CORTO» quando mancano). Se mancano, riscrivi l'ordine col
+criterio di «Le regole dell'ordine», guardando tutti gli aperti e gli incroci coi rami vivi: non allunghi quello di
+ieri. La spesa si regola con N, non svuotando l'ordine. Lo annoti nel taccuino, e il recap del giorno dopo
 lo racconta. Un ordine senza lavori pronti con la quota che avanza sono ore di lavoro perse fino al rinnovo (06/11:
 quattordici). In una giornata a secco no.
 Sotto, «Perché non partono» dice per ogni voce dell'ordine che l'ultimo giro non ha acceso il motivo del pacemaker:
