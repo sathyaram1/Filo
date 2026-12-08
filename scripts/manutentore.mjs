@@ -1216,10 +1216,11 @@ export function righeSpesa(spesa) {
   return righe;
 }
 
-// Il contesto piccolo di una sveglia (§ 4) sta sui ~25k token: questo è il tetto col margine. Oltre, l'ordine è lungo.
-export const PICCOLO_TETTO_TOKEN = 30000;
-// Una stima, non un conteggio: ~4 caratteri per token sul testo italiano di Filo.
-export const stimaToken = (testo) => Math.ceil(String(testo || '').length / 4);
+// Il contesto piccolo di una sveglia (§ 4) misura sui 27k token veri (#2869.1, dicembre 2026). Il tetto ne lascia il
+// doppio: oltre, l'ordine è lungo, e l'alternativa è il contesto intero, che costa di più.
+export const PICCOLO_TETTO_TOKEN = 60000;
+// La stima della chat, tarata sul contatore di Anthropic (tests/unit/tettiDelContesto.test.mjs).
+export const stimaToken = (testo) => globalThis.SN_FILO_CONTESTO.stimaToken(testo);
 
 /**
  * Il contesto piccolo: ruolo, stato coi segnali, taccuino, le schede delle 3, dei lavori nell'ordine nella sua
