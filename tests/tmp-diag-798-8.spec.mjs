@@ -17,6 +17,8 @@ async function letture(urls) {
     const f = document.createElement('iframe'); f.src = url; let p = carica(f); document.body.appendChild(f); await p;
     out[nome + 'Prima'] = daQui(f.contentWindow);
     const r = dove(); p = carica(f); r.appendChild(f); out[nome + 'Carico'] = (await p) || 'ok';
+    out[nome + 'Subito'] = daQui(f.contentWindow);
+    try { out[nome + 'SuoSubito'] = fnv(scena(f.contentDocument).toDataURL()); } catch (e) { out[nome + 'SuoSubito'] = 'errore ' + e.message; }
     await new Promise((x) => setTimeout(x, 300));
     out[nome] = daQui(f.contentWindow);
     try { out[nome + 'Suo'] = fnv(scena(f.contentDocument).toDataURL()); } catch (e) { out[nome + 'Suo'] = 'errore ' + e.message; }
