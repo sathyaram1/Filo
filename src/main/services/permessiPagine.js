@@ -440,6 +440,7 @@ function ricevutaDellaPagina(wc, frame) {
 
 function delDocumentoInVista(wc, frame) {
   try {
+    if (frame && frame.detached) return false;
     const top = frame && frame.top; const m = wc.mainFrame;
     if (!top || !m || top === m) return true;
     return top.processId === m.processId && top.routingId === m.routingId;
