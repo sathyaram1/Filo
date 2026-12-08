@@ -183,14 +183,16 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   const col = page.locator('#right');
   const menu = menuDi(page);
   const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
-  const fermo = async (apri, voce) => {
+  const fermo = async (apri, voce, prepara) => {
     await page.keyboard.press('Escape');
     await col.evaluate((c) => { c.scrollTop = 0; });
+    if (prepara) await prepara();
+    const prima = await col.evaluate((c) => c.scrollTop);
     await apri();
     await expect(voce ? menu.voce(voce).first() : menu.pannelli.first()).toBeVisible();
     // Il difetto segnalato arrivava entro 300 ms dall'apertura.
     await page.waitForTimeout(300);
-    expect(await col.evaluate((c) => c.scrollTop)).toBe(0);
+    expect(await col.evaluate((c) => c.scrollTop)).toBe(prima);
   };
   const destro = (loc) => async () => {
     const r = await loc.boundingBox();
