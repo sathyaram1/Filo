@@ -81,7 +81,7 @@ test('esplora: clic impaziente dopo quattro secondi su un sito che trattiene il 
           const s = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 800, height: 600 } });
           out.schermo = s[0] ? conta(s[0].thumbnail) : 'nessuno';
         } catch (e) { out.schermo = String(e); }
-        try { out.vista = conta(await wc.capturePage()); } catch (e) { out.vista = String(e); }
+        out.t = Date.now();
         return out;
       };
       const arrivo = new Promise((r) => wc.once('did-navigate', () => r(Date.now())));
