@@ -29,7 +29,8 @@ test('diag', async ({ app, openTab, testServer }) => {
       const sistema = String(messages[0].content);
       const t = String(messages[messages.length - 1].content);
       globalThis.__log.push({ rapido: sistema.includes('Sei il controllo rapido'), t: t.slice(-900) });
-      const text = sistema.includes('Sei il controllo rapido') && t.includes('quseta') ? '[quseta][questa][Refuso.][errore]' : 'NIENTE';
+      const nuovo = (t.split('<testo_nuovo>')[1] || '').split('</testo_nuovo>')[0];
+      const text = sistema.includes('Sei il controllo rapido') && nuovo.includes('quseta') ? '[quseta][questa][Refuso.][errore]' : 'NIENTE';
       return { text, model: 'finto', provider: 'openrouter', costEur: 0, usage: {} };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
