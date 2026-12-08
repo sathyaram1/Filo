@@ -565,6 +565,7 @@ export async function pressKey(app, shell, key, dove = null) {
   await primaAlBrowser(app, page, { ...t.input, type: 'keyUp' });
   await sleep(200);
   // Ctrl+T, Ctrl+W, Ctrl+Tab cambiano la scheda davanti: il tasto dopo deve trovarla pronta, non cadere sulla barra.
+  // Il tetto non è un errore: una pagina che non smette di caricare non ferma la prova.
   if (preso) await aspettaSchedaDavanti(app, 15_000);
   return preso;
 }
