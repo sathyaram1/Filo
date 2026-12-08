@@ -225,10 +225,13 @@ function restoDaTruffa(sld, token) {
     || PAROLE_TRUFFA_VISITATI.some((w) => resto.startsWith(w) || resto.endsWith(w) || resto.endsWith(w + 's'))
     || BRANDS.some((b) => b.token !== token && b.token.length >= 5 && resto.includes(b.token));
 }
-// …e il marchio distintivo con una lettera sbagliata (winance, cocbase, googll): una parola vera non lo è quasi mai.
-// Non un marchio `unaLetteraAvvisa`, che a una lettera ha già banche vere (isbank, ariba).
-function refusoDiMarchio(brand, dist) {
-  return dist === 1 && brand.token.length >= 6 && !MARCHI_PAROLA.has(brand.token) && !brand.unaLetteraAvvisa;
+// …e il marchio distintivo con una lettera sbagliata (winance, googll), o due in mezzo a un marchio lungo che tiene testa e
+// coda (cocbase): una parola vera non lo è quasi mai. Non un marchio `unaLetteraAvvisa`, che a una lettera ha già banche
+// vere (isbank, ariba).
+function refusoDiMarchio(brand, dist, sld) {
+  const t = brand.token;
+  if (t.length < 6 || MARCHI_PAROLA.has(t) || brand.unaLetteraAvvisa) return false;
+  return dist === 1 || (dist === 2 && t.length >= 8 && sld[0] === t[0] && sld.slice(-3) === t.slice(-3));
 }
 
 // Un marchio-parola di quattro lettere sta dentro troppe parole, e wise è anche un suffisso (shopwise, likewise):
