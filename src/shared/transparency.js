@@ -67,7 +67,7 @@
       "id": "models",
       "title": "Politica sui modelli",
       "subtitle": "Le motivazioni etiche che governano la scelta dei modelli.",
-      "updated": "2026-12-07",
+      "updated": "2026-12-08",
       "sections": [
         {
           "id": "la-logica-del-default",
@@ -247,7 +247,7 @@
       ],
       "html": [
         "<p>Filo usa modelli linguistici (LLM) ovunque, spesso in modo invisibile: riordinano le tab, riassumono pagine, giudicano feedback, aggiornano memorie... L&#39;AI non è un accessorio di Filo: è costituente. E data l&#39;importanza che questa tecnologia avrà per l&#39;umanità (qui la mia visione a riguardo<sup class=\"sn-ref\"><a href=\"#fonte-1\" aria-label=\"fonte 1\">1</a></sup>) è importante scegliere quali modelli usare considerando più del solo rapporto costo/prestazioni.</p>\n",
-        "<p><strong>In breve.</strong> Con i crediti di Filo girano tre sole categorie di modelli: quelli di <strong>Anthropic</strong>, i modelli a <strong>pesi aperti</strong> serviti da fornitori <strong>indipendenti</strong> o eseguiti in locale, e pochi <strong>modelli stretti</strong> (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave OpenRouter. Il resto del documento spiega perché.</p>\n",
+        "<p><strong>In breve.</strong> Con i crediti di Filo girano tre sole categorie di modelli: quelli di <strong>Anthropic</strong>, i modelli a <strong>pesi aperti</strong> serviti da fornitori <strong>indipendenti</strong> o eseguiti in locale, e pochi <strong>modelli stretti</strong> (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore. Con una tua chiave OpenRouter e un altro interruttore nelle Opzioni puoi usare anche i modelli dei produttori che escludo, come Gemini o Grok, tranne i fornitori che ho visto servire male e, se hai scelto «Solo modelli a pesi aperti», i modelli proprietari. Il resto del documento spiega perché.</p>\n",
         "<p>Il mio impegno è su due fronti:</p>\n",
         "<ul>\n",
         "<li><strong>Rischi esistenziali</strong>: problemi di sicurezza su scala globale che minacciano tutta l&#39;umanità. Non ho certezze a riguardo (nessuno le ha) ma le aziende in gioco non sono equivalenti.</li>\n",
@@ -353,7 +353,7 @@
       "text": [
         "Filo usa modelli linguistici (LLM) ovunque, spesso in modo invisibile: riordinano le tab, riassumono pagine, giudicano feedback, aggiornano memorie... L'AI non è un accessorio di Filo: è costituente. E data l'importanza che questa tecnologia avrà per l'umanità (qui la mia visione a riguardo [1]) è importante scegliere quali modelli usare considerando più del solo rapporto costo/prestazioni.\n",
         "\n",
-        "In breve. Con i crediti di Filo girano tre sole categorie di modelli: quelli di Anthropic, i modelli a pesi aperti serviti da fornitori indipendenti o eseguiti in locale, e pochi modelli stretti (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave OpenRouter. Il resto del documento spiega perché.\n",
+        "In breve. Con i crediti di Filo girano tre sole categorie di modelli: quelli di Anthropic, i modelli a pesi aperti serviti da fornitori indipendenti o eseguiti in locale, e pochi modelli stretti (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore. Con una tua chiave OpenRouter e un altro interruttore nelle Opzioni puoi usare anche i modelli dei produttori che escludo, come Gemini o Grok, tranne i fornitori che ho visto servire male e, se hai scelto «Solo modelli a pesi aperti», i modelli proprietari. Il resto del documento spiega perché.\n",
         "\n",
         "Il mio impegno è su due fronti:\n",
         "\n",

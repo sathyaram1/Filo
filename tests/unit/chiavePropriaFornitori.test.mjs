@@ -113,6 +113,20 @@ test('#1800.1: la politica sui modelli, che Filo legge in chat, dice cosa resta 
   assert.match(p, /Solo modelli a pesi aperti/);
 });
 
+test('#1800.2: il riassunto in cima alla politica non promette «qualunque modello» con la propria chiave', () => {
+  require('../../src/shared/transparency.js');
+  const testo = globalThis.SN_TRANSPARENCY.asText('models');
+  const i = testo.indexOf('In breve.');
+  assert.ok(i >= 0, 'il documento ha il riassunto');
+  const fine = testo.indexOf('\n\n', i);
+  const p = testo.slice(i, fine < 0 ? undefined : fine);
+  assert.doesNotMatch(p, /qualunque (altro )?modello|qualsiasi modello/i);
+  const chiave = p.slice(p.search(/chiave OpenRouter/));
+  assert.match(chiave, /interruttore/);
+  assert.match(chiave, /servire male/);
+  assert.match(chiave, /Solo modelli a pesi aperti/);
+});
+
 test('#1800.1: una voce dell’owner col tipo «Non scritto» resta esclusa anche con la chiave propria', () => {
   const lista = ['Google', 'HostMuto', 'HostStrano'];
   const motivi = [{ name: 'HostMuto', kind: '', note: '' }, { name: 'HostStrano', kind: 'boh' }];
