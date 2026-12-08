@@ -31,6 +31,7 @@ test('le schede delle pagine di Filo mostrano il logo e restano senza tinta', as
 });
 
 test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browser', async ({ openTab }) => {
+  // Importato qui: lo spec corso su main, che lo strumento non ha, lascia lo stesso la schermata delle schede.
   const { leggiPng } = await import('../scripts/lib/icone-logo.mjs');
   const page = await openTab('filo://asset/icons/filo-logo.svg');
   const coppie = [
