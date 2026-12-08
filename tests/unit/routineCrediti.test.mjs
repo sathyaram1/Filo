@@ -206,6 +206,25 @@ test('scrittura: al server va il solo campo toccato, già controllato; null togl
   assert.equal(ricevute.length, 0, 'il server non si chiama');
 });
 
+test('reset: al server l’account e l’annulla, alla pagina lo stato nuovo coi campi del reset; un account storto non parte', async () => {
+  const dopo = { ok: true, riserva: 'attivi', numeri: { usdPer100: 2600 },
+    accounts: { B: { pct: 0, usdSettimana: 0, resetAtMs: 5, annullabileFinoMs: 905, misura: { usd: 2667, atMs: 1 }, prova: false, oltreStima: undefined } } };
+  rispondi = () => ({ status: 200, body: { result: dopo } });
+  const r = await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'B' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(ricevute[0].data, { op: 'reset', account: 'B', annulla: false });
+  assert.deepEqual([r.accounts.B.pct, r.accounts.B.resetAtMs, r.accounts.B.annullabileFinoMs, r.accounts.B.misura.usd], [0, 5, 905, 2667]);
+  await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'B', annulla: true });
+  assert.deepEqual(ricevute[0].data, { op: 'reset', account: 'B', annulla: true });
+  const storto = await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'C' });
+  assert.equal(storto.ok, false);
+  assert.equal(ricevute.length, 0);
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'il reset si annulla per 15 minuti: è passato', details: { reason: 'annulla_scaduto' } } } });
+  assert.deepEqual(await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'A', annulla: true }), { ok: false, error: 'il reset si annulla per 15 minuti: è passato' });
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'lettura, stato o imposta', details: { reason: 'op_sconosciuta' } } } });
+  assert.match((await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'A' })).error, /prossimo aggiornamento del server/);
+});
+
 test('errori: il rifiuto del server con la sua spiegazione; una funzione non pubblicata si dice', async () => {
   rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'riservaA=140: fra 0 e 100' } } });
   assert.deepEqual(await chiama({ type: MSG.ROUTINE_CREDITI_SET, riservaA: 10 }), { ok: false, error: 'riservaA=140: fra 0 e 100' });
