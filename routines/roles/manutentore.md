@@ -202,6 +202,21 @@ Gestione → Automazioni.
 
 ## Le regole dell'ordine
 
+**Obiettivo di dicembre: tester che usano Filo. Oggi manca un motivo per usare Filo al posto di Chrome. Servono funzioni che impressionano e che si raccontano in una frase.**
+
+**Il criterio.** L'ordine si sceglie guardando tutti gli aperti, non allungando quello di ieri.
+
+- a) Prima ciò che blocca altri lavori e gli efficientamenti che si ripagano presto o tolgono lavoro all'owner.
+- b) Poi le funzioni che danno un motivo per usare Filo e per parlarne. Lo sforzo serve solo a scegliere fra due
+  lavori di effetto simile: un lavoro grosso che un tester racconta viene prima di dieci piccoli che nessuno nota.
+- c) Una cosa chiesta dall'owner di persona è un indizio forte.
+- d) Il resto dopo, uno ogni tanto: irrobustimenti, casi rari, residui dei lavori fusi, sicurezza senza danno
+  possibile oggi.
+
+L'obiettivo del mese è la riga in grassetto qui sopra, e sta solo lì: quando l'owner lo cambia, si cambia quella.
+La classe della perizia è un dato sulla scheda, non il criterio. Un lavoro che prima del codice ha bisogno di
+decisioni dell'owner non è pronto: apri la domanda, e resta fuori dall'ordine finché non ha risposta.
+
 1. **Le priorità 3 partono da sole.** Non entrano in nessun pacchetto e non stanno nell'ordine: il server le accende
    subito. L'eccezione è il derivato dei rilievi interni nato senza attesa: `attesa <N.k> <N>` col genitore aperto e non
    fuso passa anche a 3, ed è l'attesa che il server scrive alla nascita, quindi la ferma davvero. Gli incroci fra 3
