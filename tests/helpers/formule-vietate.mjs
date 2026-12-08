@@ -205,11 +205,13 @@ export const ESEMPI = {
     'chi verifica non sa, prima di registrare, cosa succederà dopo',
     'chi verifica non conosce il seguito prima della critica',
     'i testi di verifica non dicono cosa verrà dopo',
-    // Il nome del file si stampa accanto al titolo: la sentinella lo legge coi trattini fatti spazi.
-    'giro2 titoli non anticipano il seguito',
+    'il verificatore, prima della critica, non sa come prosegue',
   ],
   titoliLegittimi: [
     'senza rete l\'utente non sa cosa succede dopo il clic, e la pagina glielo dice',
+    'il modello non conosce il seguito del documento finché non lo chiede',
+    'un documento a pagine: il modello non sa come prosegue e chiede la pagina dopo',
+    'nel giro di una prova il modello non conosce il seguito del testo',
     'un documento più lungo del tetto arriva a pagine, e il modello ne legge il seguito con filo(esito)',
     'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
     'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
