@@ -192,7 +192,7 @@ test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, 
       { text: 'Va bene.' },
     ]);
     await chiedi(page, 'comprami le cuffie Aurora');
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 30_000 });
+    await confermaDalBottone(page, 'Comprare');
     const testo = await confirmText(page);
     for (const riga of ['Scontrino', 'Importo: 49,90', 'Valuta: EUR', 'Sito: 127.0.0.1', 'Venditore già usato: no', 'Articolo: Cuffie Aurora']) {
       expect(testo).toContain(riga);
