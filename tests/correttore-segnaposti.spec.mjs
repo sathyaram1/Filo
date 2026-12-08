@@ -640,6 +640,8 @@ test('fonti che non rispondono: «La ricerca non è riuscita» e «Cerca di nuov
   });
   await page.locator('#ta').click();
   await page.keyboard.type('Google ha un p/e di soli xx, davvero basso. ');
+  // Senza puntini non basta: le x della regola ci sono già prima che la rilettura chieda la ricerca (#2936).
+  await expect.poll(() => voceOggi(app, 'correttore_segnaposto', 'da_solo'), { timeout: 8000 }).toEqual({ cercato: 1, fallito: 1 });
   await expect(ocra(page, 'xx')).toHaveCount(1, { timeout: 8000 });
   await expect(segniDi(page, '.sn-spell-valori .sn-spell-valore.sn-cercando')).toHaveCount(0, { timeout: 8000 });
   const menu = await tastoDestroSu(page, ocra(page, 'xx'));
