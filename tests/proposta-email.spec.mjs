@@ -245,6 +245,18 @@ test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'u
   expect(await mostrata(app), 'clic sull\'etichetta di un campo coperto').toBe(false);
   await page.evaluate(() => document.activeElement.blur());
 
+  // Cominciando a scrivere l'inizio dell'email nel campo dato dalla pagina compare; un testo messo dalla pagina con
+  // execCommand, che arriva come un input vero, no.
+  await page.evaluate(() => document.getElementById('vero').focus());
+  await page.evaluate(() => document.execCommand('insertText', false, 'c'));
+  await page.waitForTimeout(900);
+  expect(await mostrata(app), 'testo messo dalla pagina').toBe(false);
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); e.focus(); });
+  await page.keyboard.type('chi');
+  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); });
+  await expect.poll(() => mostrata(app)).toBe(false);
+
   // A fuoco per mano della pagina: un clic dell'utente nel campo la fa comparire subito.
   await page.evaluate(() => document.getElementById('vero').focus());
   await page.waitForTimeout(600);
@@ -259,18 +271,6 @@ test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'u
   await page.evaluate(() => { document.getElementById('vero').style.opacity = '0'; });
   await expect.poll(() => mostrata(app)).toBe(false);
   await page.evaluate(() => { const e = document.getElementById('vero'); e.style.opacity = ''; e.blur(); });
-
-  // Cominciando a scrivere l'inizio dell'email nel campo dato dalla pagina compare; un testo messo dalla pagina con
-  // execCommand, che arriva come un input vero, no.
-  await page.evaluate(() => document.getElementById('vero').focus());
-  await page.evaluate(() => document.execCommand('insertText', false, 'c'));
-  await page.waitForTimeout(900);
-  expect(await mostrata(app), 'testo messo dalla pagina').toBe(false);
-  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); e.focus(); });
-  await page.keyboard.type('chi');
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
-  await page.evaluate(() => document.activeElement.blur());
-  await expect.poll(() => mostrata(app)).toBe(false);
 
   // Il nome «Email address» collegato come etichetta accessibile basta.
   await page.click('#aria');
