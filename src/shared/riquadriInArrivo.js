@@ -145,7 +145,7 @@
 
   function finestra(f) {
     if (!eRiquadro(f) || inArrivo(f)) return null;
-    try { if (f.getRootNode() !== f.ownerDocument) console.log('[diag] finestra ombra ' + f.src + ' ' + String(new Error().stack).replace(/\n/g, ' | ')); } catch (_) {}
+    try { if (f.getRootNode() !== f.ownerDocument) console.log('[diag] finestra ombra ' + f.src + ' doc=' + (function () { try { return f.contentDocument.URL + ' rs=' + f.contentDocument.readyState; } catch (e) { return 'x'; } })()); } catch (_) {}
     try { return f.contentWindow || null; } catch (_) { return null; }
   }
 

@@ -59,7 +59,7 @@ test('diag', async ({ openTab, testServer }) => {
   const urls = { a: testServer.html(vuota), b: testServer.html(vuota), c: testServer.html(vuota) };
   const pagina = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><script>${IMPRONTA}</script></head><body></body></html>`);
   const page = await openTab(pagina);
-  page.on('console', (m) => { if (m.text().includes('[diag]')) console.log('CONSOLE', m.text().slice(0, 600)); });
+  page.on('console', (m) => { if (m.text().includes('[diag]')) console.log('CONSOLE', m.text().slice(0, 2000)); });
   await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
   const on = await page.evaluate(letture, urls);
   console.log(JSON.stringify(on, null, 1));
