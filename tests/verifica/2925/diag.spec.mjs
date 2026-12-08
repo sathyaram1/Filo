@@ -44,7 +44,7 @@ test('diag', async ({ app, openTab, testServer }) => {
   await batti(page, 'seconda riga con quseta dentro ');
   await page.waitForTimeout(5000);
   const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'quseta' });
-  console.log('CLASSE>>>', await segno.getAttribute('class').catch((e) => String(e)));
+  await expect(segno).toHaveClass(/zzz/, { timeout: 500 }).catch((e) => console.log('CLASSE>>>', String(e.message).slice(0, 300)));
   console.log('HTML>>>', await page.evaluate(() => document.getElementById('ce').innerHTML));
   console.log('LOG>>>', JSON.stringify(await app.evaluate(() => globalThis.__log), null, 1));
 });
