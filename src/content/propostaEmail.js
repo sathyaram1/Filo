@@ -76,18 +76,27 @@
     }, location.hostname);
   }
 
-  // L'ultimo clic vero in questo documento, col percorso: dice se il fuoco a un campo l'ha dato l'utente. In un
-  // riquadro il clic che monta Filo non arriva a questi ascolti: il page-preload lo passa (#1819).
+  // L'ultimo clic e l'ultimo tasto veri in questo documento, col percorso: dicono se il fuoco a un campo l'ha dato
+  // l'utente e se ci sta scrivendo lui (un `input` è isTrusted anche quando lo causa la pagina con execCommand). In un
+  // riquadro il gesto che monta Filo non arriva a questi ascolti: il page-preload lo passa (#1819).
   const GESTO_DI_AVVIO = Symbol.for('filo:proposta-email-gesto-di-avvio');
-  let gesto = global[GESTO_DI_AVVIO] || null;
+  const avvio = global[GESTO_DI_AVVIO] || null;
   try { delete global[GESTO_DI_AVVIO]; } catch (_) {}
+  let gesto = avvio && avvio.tipo === 'pointerdown' ? avvio : null;
+  let battuta = avvio && avvio.tipo === 'keydown' ? avvio : null;
+  const percorso = (e) => { try { return e.composedPath(); } catch (_) { return []; } };
+  const recente = (g, el) => !!g && performance.now() - g.t < GESTO_MS && g.p.includes(el);
+
   function premuto(e) {
     if (!e.isTrusted) return;
-    let p = [];
-    try { p = e.composedPath(); } catch (_) { p = []; }
+    const p = percorso(e);
     gesto = { t: performance.now(), p };
     const c = corrente;
     if (c && attivo() === c.el && p.includes(c.el)) { c.dalUtente = 'clic'; c.muto = false; invia('clic'); }
+  }
+
+  function battuto(e) {
+    if (e.isTrusted) battuta = { t: performance.now(), p: percorso(e) };
   }
 
   function suCampo(percorso, el) {
