@@ -393,7 +393,7 @@ function domandaNelFilo(lista, chatId, userMessage) {
 async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false, impostazioni = null } = {}) {
   // Deciso alla richiesta, come fa il filo: dall'incognito si legge il filo in memoria, mai quello sul disco.
   if (incognito == null) incognito = require('../shim/storage').inIncognito();
-  const conPagine = globalThis.SN_CONST.pagineAlModello(impostazioni, { incognito });
+  const visiteAlModello = globalThis.SN_CONST.pagineAlModello(impostazioni, { incognito });
   const lato = incognito ? 'incognito' : 'normale';
   const chats = await F().chats({ incognito });
   const conDomanda = messaggiDi(chats);
