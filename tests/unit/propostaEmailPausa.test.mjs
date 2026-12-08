@@ -74,10 +74,8 @@ async function scena() {
   const inviati = [];
   const frame = { processId: 1, routingId: 1, origin: 'https://sito.test', detached: false, parent: null, isDestroyed: () => false, send: (_c, m) => inviati.push(m) };
   const scheda = Object.assign(emettitore(), {
-    visibile: true,
     isDestroyed: () => false,
     getZoomFactor: () => 1,
-    capturePage: async (r) => immagine(r, scheda.visibile),
   });
   const p = new PropostaEmail(win, { area: () => ({ x: 0, y: 88, width: 1000, height: 700 }) });
   const campo = 'a'.repeat(32);
