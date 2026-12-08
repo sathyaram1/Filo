@@ -96,22 +96,6 @@ function registraUsciteApp(app) {
   ].join('\n');
 }
 
-// L'ispettore consegna app.evaluate a metà di qualunque lavoro sincrono del main: la prova ne vedeva lo stato a metà,
-// un modulo ancora senza exports (#2945), e ne ereditava il contesto incognito (#2577). Il corpo aspetta il suo turno
-// e gira nel contesto normale; l'incognito si chiede con runIncognito. Sentinella: tests/fixture-evaluate-contesto.spec.mjs.
-export function evaluateAlSuoTurno(app) {
-  const evaluate = app.evaluate.bind(app);
-  app.evaluate = (fn, arg) => {
-    if (typeof fn !== 'function') return evaluate(fn, arg);
-    return evaluate(async (moduli, [sorgente, a]) => {
-      await new Promise((r) => setImmediate(r));
-      const f = (0, eval)(`(${sorgente})`);
-      const S = globalThis.__filoStorage;
-      return S ? S.runNormale(() => f(moduli, a)) : f(moduli, a);
-    }, [String(fn), arg]);
-  };
-}
-
 // Chi apre Filo in una prova è già stato accolto (FILO_TEST_ACCOLTO, da playwright.config.js). Una prova
 // dell'accoglienza parte dal profilo nuovo con `test.use({ accoglienzaFatta: false })`.
 // `argomentiInPiu` vanno dopo la manopola della scala: una prova che fissa il suo fattore lo tiene anche con FILO_TEST_SCALE.
