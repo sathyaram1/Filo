@@ -76,15 +76,18 @@
     }, location.hostname);
   }
 
-  // L'ultimo clic vero in questo documento, col percorso: dice se il fuoco a un campo l'ha dato l'utente.
-  let gesto = null;
+  // L'ultimo clic vero in questo documento, col percorso: dice se il fuoco a un campo l'ha dato l'utente. In un
+  // riquadro il clic che monta Filo non arriva a questi ascolti: il page-preload lo passa (#1819).
+  const GESTO_DI_AVVIO = Symbol.for('filo:proposta-email-gesto-di-avvio');
+  let gesto = global[GESTO_DI_AVVIO] || null;
+  try { delete global[GESTO_DI_AVVIO]; } catch (_) {}
   function premuto(e) {
     if (!e.isTrusted) return;
     let p = [];
     try { p = e.composedPath(); } catch (_) { p = []; }
     gesto = { t: performance.now(), p };
     const c = corrente;
-    if (c && attivo() === c.el && suCampo(p, c.el)) { c.dalUtente = true; c.muto = false; invia('clic'); }
+    if (c && attivo() === c.el && p.includes(c.el)) { c.dalUtente = 'clic'; c.muto = false; invia('clic'); }
   }
 
   function suCampo(percorso, el) {
@@ -93,8 +96,10 @@
     return percorso.some((n) => n === el || labels.includes(n));
   }
 
+  // La proposta compare solo nel campo che l'utente ha cliccato o in cui ha scritto (D-366): il fuoco dato dalla
+  // pagina, anche cliccando un'etichetta che la pagina disegna dove vuole, non sceglie il momento.
   function dalUtente(el) {
-    return !!gesto && performance.now() - gesto.t < GESTO_MS && suCampo(gesto.p, el);
+    return !!gesto && performance.now() - gesto.t < GESTO_MS && gesto.p.includes(el) ? 'clic' : false;
   }
 
   // Opacità vista dall'utente: quella di tutti gli antenati, anche attraverso gli shadow root, filtri compresi.
