@@ -1915,15 +1915,21 @@
       },
     },
     SCRIVI_NELLA_PAGINA: {
-      // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori.
-      costo: (a) => (a && a._exfil ? 2 : 0),
+      // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori;
+      // una scelta che il sito manda appena cambia (`_bersaglio` invio, dalle regole fisse) chiede come un invio.
+      costo: (a) => {
+        const b = a && a._bersaglio;
+        const invio = b && b.genere === 'invio' && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
+        return Math.max(a && a._exfil ? 2 : 0, invio);
+      },
       campo: 'web',
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
       describe: (a) => {
         const b = (a && a._bersaglio) || {};
-        return ['Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
+        return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
+          ...(b.genere === 'invio' ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
           ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
       },
       describeDone: () => 'Scritto nel campo',
