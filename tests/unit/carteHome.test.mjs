@@ -138,9 +138,9 @@ test('quando il resto nomina un’altra carta il posto resta preciso: non divent
   assert.match(C.applica(p, { tipo: 'sposta', carta: p.griglia[4], verso: 'prima della pasta' }).errore, /prima_di/);
   // Con la carta di riferimento il posto è quello, anche se il verso c'è: a destra come nella griglia e a sinistra.
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'prima dell\'editor', prima: 'editor' }).layout),
-    'rapide,editor,mazzi,suggerimenti');
+    'rapide,editor,mazzi,suggerimenti,chatPura');
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'prima', prima: 'mazzi' }).layout),
-    'editor,rapide,mazzi,suggerimenti');
+    'editor,rapide,mazzi,suggerimenti,chatPura');
 });
 
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
