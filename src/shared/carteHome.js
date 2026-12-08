@@ -474,7 +474,7 @@
   const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
   // Il verso lo porta la parola di testa (primo, ultimo, cima, fondo…), qualunque cosa le stia intorno (#2914.3): le
   // parole vuote si saltano, e un elenco chiuso del resto ricadrebbe nel rifiuto alla prima parola nuova.
-  const VUOTE = new Set(['a', 'ad', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle', 'in', 'nel', 'nello', 'nella', 'nell',
+  const LEGAMI = new Set(['a', 'ad', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle', 'in', 'nel', 'nello', 'nella', 'nell',
     'nei', 'negli', 'nelle', 'sul', 'sullo', 'sulla', 'sull', 'sui', 'sugli', 'sulle', 'da', 'dal', 'dallo', 'dalla', 'dall',
     'dai', 'dagli', 'dalle', 'di', 'd', 'del', 'dello', 'della', 'dell', 'dei', 'degli', 'delle', 'il', 'lo', 'la', 'l', 'i',
     'gli', 'le', 'un', 'una', 'uno', 'e']);
