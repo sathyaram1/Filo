@@ -15,6 +15,8 @@ test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browse
     { timeout: 10000 }).toBe(true);
   mkdirSync('tests/.shots', { recursive: true });
   await shell.screenshot({ path: 'tests/.shots/logo-app-scheda.png' });
+  // Importato qui, dopo la schermata: così lo spec corso su main la lascia comunque, per il confronto.
+  const { leggiPng } = await import('../scripts/lib/icone-logo.mjs');
 
   const page = await openTab('filo://asset/icons/filo-logo.svg');
   const coppie = [
