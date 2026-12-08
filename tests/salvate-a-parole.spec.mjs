@@ -271,6 +271,37 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
   }
 });
 
+// #1282.1 — tolta per sempre dalle «Tolte di recente» (la stessa funzione del tasto destro lì), la pagina non si
+// rimette: l'«Annulla» in chat lo dice e si spegne, invece di chiedere di riprovare.
+test('dalla chat: tolta e poi tolta per sempre, l\'«Annulla» dice che la pagina non c\'è più', async ({ app, rete }) => {
+  test.setTimeout(60_000);
+  const { SALVATE } = pagineDi(rete);
+  await semina(app, SALVATE);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'togli dalle salvate quella della carbonara');
+    const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
+    await expect(annulla).toHaveCount(1, { timeout: 20_000 });
+    expect(await tolteDi(app)).toEqual(['p1']);
+    expect((await app.evaluate(async () => globalThis.SN_SAVED_PAGES.dimentica('p1'))).ok).toBe(true);
+
+    await annulla.click();
+    const sparita = page.locator('.dash-action-btn', { hasText: 'Questa pagina non c’è più' });
+    await expect(sparita).toHaveCount(1, { timeout: 5000 });
+    await expect(sparita).toBeDisabled();
+    await expect(sparita).toHaveAttribute('title', /tolta per sempre/);
+    await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
+    await page.screenshot({ path: 'tests/.shots/salvate-chat-annulla-sparita.png' });
+    expect(await salvate(app)).toEqual(['p2', 'p3']);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 // Un link si scrive quasi sempre senza «https://»: si completa come per aprirlo, e va in lista com'è.
 test('dalla chat: «salvami per dopo» un link scritto senza https lo mette in lista completo', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);

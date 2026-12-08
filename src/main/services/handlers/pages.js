@@ -63,9 +63,10 @@ module.exports = function register(on, ctx) {
   soloFilo(MSG.GET_PAGINE_TOLTE, async () => ({ ok: true, tolte: await SavedPages.listaTolte() }));
 
   // `gia`: era già tornata in lista (risalvata, o rimessa da un'altra finestra): l'utente l'ha dove la voleva.
+  // `sparita`: non c'è più da nessuna parte, e il bottone lo dice invece di far riprovare.
   soloFilo(MSG.RESTORE_SAVED_PAGE, async (msg) => {
-    const { pages, entry, gia } = await SavedPages.rimetti(msg.id);
-    return { ok: !!entry || !!gia, pages, ...(gia ? { gia: true } : {}) };
+    const { pages, entry, gia, sparita } = await SavedPages.rimetti(msg.id, { url: typeof msg.url === 'string' ? msg.url : '' });
+    return { ok: !!entry || !!gia, pages, ...(gia ? { gia: true } : {}), ...(sparita ? { sparita: true } : {}) };
   });
 
   soloFilo(MSG.DIMENTICA_PAGINA_TOLTA, async (msg) => SavedPages.dimentica(msg.id));

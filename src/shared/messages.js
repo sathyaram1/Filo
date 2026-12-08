@@ -46,7 +46,7 @@
     CLEAR_HISTORY: 'clear_history',
     GET_SAVED_PAGES: 'get_saved_pages',
     REMOVE_SAVED_PAGE: 'remove_saved_page',       // { id }
-    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id } — rimette una tolta di recente (anche l'«Annulla»): la voce la tiene il main
+    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id, url? } — rimette una tolta di recente (anche l'«Annulla»): la voce la tiene il main
     GET_PAGINE_TOLTE: 'get_pagine_tolte',         // {} → { ok, tolte } — le tolte di recente (#844.1)
     DIMENTICA_PAGINA_TOLTA: 'dimentica_pagina_tolta', // { id } — la toglie anche dalle tolte, per sempre
     // broadcast alle pagine di Filo: l'elenco o le tolte sono cambiati, da qualunque strada (#839.3)

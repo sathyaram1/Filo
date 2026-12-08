@@ -367,7 +367,7 @@
     {
       id: 'save-link', title: 'Salva un link per dopo', category: 'links',
       desc: 'Mette da parte un link nella lista "Aperti per dopo".',
-      invoke: 'Clic destro su un link → "Salva link per dopo". Oppure a parole nella chat di Filo: «salvami per dopo» seguito dall’indirizzo lo mette in lista senza aprirlo.',
+      invoke: 'Clic destro su un link → "Salva link per dopo". Oppure a parole nella chat di Filo: «salvami per dopo» seguito dall’indirizzo lo mette in lista senza aprirlo; un indirizzo che Filo ha scritto da sé, o che porterebbe fuori tuoi dati, chiede prima il tuo OK, come per aprirlo.',
     },
     {
       id: 'share-copy-link', title: 'Condividi o copia un link', category: 'links',

@@ -1540,9 +1540,10 @@
     btn.type = 'button';
     btn.className = 'dash-action-btn';
     const mostra = () => {
-      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : '↺ Annulla';
-      btn.title = `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
-      btn.disabled = !!o.rimessa;
+      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : o.sparita ? 'Questa pagina non c’è più' : '↺ Annulla';
+      btn.title = o.sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente»: non si può rimettere'
+        : `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
+      btn.disabled = !!o.rimessa || !!o.sparita;
     };
     mostra();
     btn.addEventListener('click', async () => {
@@ -1550,9 +1551,10 @@
       btn.disabled = true;
       const prima = firmaDelBottone(a);
       let r = null;
-      try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id }); } catch (_) { r = null; }
-      if (r && r.ok) {
-        o.rimessa = true;
+      try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id, url: String(o.url || '') }); } catch (_) { r = null; }
+      if (r && (r.ok || r.sparita)) {
+        if (r.ok) o.rimessa = true;
+        else o.sparita = true;
         mostra();
         ricordaIlBottone(a, chat, prima);
         return;

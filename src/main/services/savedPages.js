@@ -35,10 +35,19 @@
     return (res[K] || []).map(conIconaLocale);
   }
 
+  // Una pagina sta fra le tolte una volta sola, la più recente, e non mentre è in lista (#1282.1): i doppioni scritti
+  // prima spariscono alla lettura, e dal file alla scrittura dopo.
   async function listaTolte() {
     const res = await chrome.storage.local.get(KT);
     const v = res[KT];
-    return Array.isArray(v) ? v.filter((p) => p && p.id && p.url) : [];
+    if (!Array.isArray(v)) return [];
+    const inLista = new Set(((await chrome.storage.local.get(K))[K] || []).map((p) => p && p.url));
+    const viste = new Set();
+    return v.filter((p) => {
+      if (!p || !p.id || !p.url || inLista.has(p.url) || viste.has(p.url)) return false;
+      viste.add(p.url);
+      return true;
+    });
   }
 
   // Ogni pagina di Filo aperta sull'elenco lo rilegge subito, anche in un'altra finestra; l'incognito, che scrive in
@@ -84,8 +93,11 @@
       return existing;
     }
 
+    // Risalvata dopo essere stata tolta, lascia le tolte e riprende il suo id: l'«Annulla» rimasto in chat la trova in lista.
+    const tolte = await listaTolte();
+    const tolta = tolte.find((p) => p.url === page.url && !pages.some((x) => x.id === p.id));
     const entry = {
-      id: uuid(),
+      id: tolta ? tolta.id : uuid(),
       url: page.url,
       title: page.title || page.url,
       favicon: icona,
@@ -95,7 +107,8 @@
       savedAt: new Date().toISOString(),
     };
     pages.unshift(entry);
-    await scriviNelTetto(pages);
+    await scriviNelTetto(pages, tolta ? { [KT]: tolte.filter((p) => p.url !== page.url) } : {});
+    if (tolta && tolta.favicon !== entry.favicon) Copie.togliSeOrfane(tolta.favicon);
     if (!icona && !dalProxy) riordinaIcone();
     return entry;
   }
@@ -153,7 +166,7 @@
       Copie.togliSeOrfane(voce.favicon);
       return filtered;
     }
-    const tolte = (await listaTolte()).filter((p) => p.id !== id);
+    const tolte = (await listaTolte()).filter((p) => p.id !== id && p.url !== voce.url);
     tolte.unshift({ ...voce, toltaAt: new Date().toISOString(), indice });
     const fuori = tolte.length > SAVED_PAGES_TOLTE_LIMIT ? tolte.splice(SAVED_PAGES_TOLTE_LIMIT) : [];
     tolte.forEach((p, i) => { if (i >= SAVED_PAGES_TOLTE_MINIATURE && p.thumbnail) delete p.thumbnail; });
@@ -166,12 +179,16 @@
   }
 
   // Rimette una voce tolta dov'era, con la sua data. `gia`: nel frattempo è stata risalvata, e resta quella più nuova.
-  async function rimetti(id) {
+  // `sparita`: né in lista né fra le tolte (tolta per sempre, o uscita dal tetto): riprovare non la riporta (#1282.1).
+  // `url`: l'indirizzo che chi chiede ha visto, per riconoscerla risalvata anche con un altro id.
+  async function rimetti(id, { url = '' } = {}) {
     const tolte = await listaTolte();
     const tolta = tolte.find((p) => p.id === id);
     const pages = await list();
     // Già tornata in lista da un'altra strada (la chat, l'altra finestra): l'«Annulla» rimasto indietro ha già il suo esito.
-    if (!tolta) return pages.some((p) => p.id === id) ? { pages, entry: null, gia: true } : { pages, entry: null };
+    if (!tolta) {
+      return pages.some((p) => p.id === id || (url && p.url === url)) ? { pages, entry: null, gia: true } : { pages, entry: null, sparita: true };
+    }
     const restanti = tolte.filter((p) => p.id !== id);
     if (pages.some((p) => p.id === id || p.url === tolta.url)) {
       await scrivi({ [KT]: restanti });

@@ -1036,6 +1036,7 @@
     home_rimessa: '«%s» è di nuovo in lista.',
     home_rimessa_gia: '«%s» era già in lista.',
     home_rimetti_failed: 'Non si è rimessa: riprova.',
+    home_rimetti_sparita: '«%s» non c’è più fra le tolte di recente: non si può rimettere.',
 
     history_title: 'Cronologia AI',
     history_search_placeholder: 'Cerca…',

@@ -286,7 +286,7 @@
     try {
       const r = await rimetti(page);
       const nome = corto(page.title || page.url || '');
-      if (!r?.ok) { avviso(I18n.t('home_rimetti_failed')); return; }
+      if (!r?.ok) { avviso(r?.sparita ? I18n.t('home_rimetti_sparita', nome) : I18n.t('home_rimetti_failed')); return; }
       avviso(I18n.t(r.gia ? 'home_rimessa_gia' : 'home_rimessa', nome), 3000);
       if (daTastiera && !$('grid').contains(document.activeElement)) $('grid').querySelector('.sn-card')?.focus();
     } finally { inCorso.delete(page.id); }
@@ -352,7 +352,9 @@
       const prendiFuoco = document.activeElement === btn;
       ritorno = null;
       chiudi();
-      rimetti(page, { prendiFuoco });
+      rimetti(page, { prendiFuoco }).then((r) => {
+        if (r && !r.ok) avviso(r.sparita ? I18n.t('home_rimetti_sparita', corto(page.title || page.url || '')) : I18n.t('home_rimetti_failed'));
+      }, () => avviso(I18n.t('home_rimetti_failed')));
     });
     el.addEventListener('click', chiudi);
     el.addEventListener('keydown', (e) => {
