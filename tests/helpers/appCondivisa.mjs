@@ -6,7 +6,7 @@ import { _electron as electron } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, expect, chiudiApp, argomentiScala } from '../fixtures/electron.mjs';
+import { test as base, expect, chiudiApp, argomentiScala, evaluateAlSuoTurno } from '../fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
 import { primaFinestra } from './primaFinestra.mjs';
 
