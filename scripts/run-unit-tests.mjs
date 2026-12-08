@@ -16,7 +16,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 /** Da QUESTO file, mai da dove è stato lanciato il comando. */
 export const REPO_ROOT = resolve(__dirname, '..');
 
-/** `FILO_UNIT_DIR`, `FILO_UNIT_TETTO_RIGA` e `FILO_UNIT_TETTO_FERMO_MS` esistono solo per i test di questo lanciatore. */
+/** `FILO_UNIT_DIR`, `FILO_UNIT_TETTO_RIGA`, `FILO_UNIT_TETTO_FERMO_MS` e `FILO_UNIT_MARGINE_FINITE_MS` esistono solo per i test di questo lanciatore. */
 export const UNIT_DIR = process.env.FILO_UNIT_DIR
   ? resolve(process.env.FILO_UNIT_DIR)
   : resolve(REPO_ROOT, 'tests', 'unit');
@@ -28,6 +28,7 @@ export const TETTO_RIGA = Number(process.env.FILO_UNIT_TETTO_RIGA) || 30000;
 // Relativi alla root, che è la cartella corrente del lancio: un percorso assoluto qui allungherebbe la riga.
 const REPORTER_RIEPILOGO = './scripts/lib/riepilogo-unit.mjs';
 const REPORTER_AVANZAMENTO = './scripts/lib/avanzamento-unit.mjs';
+const PROVE_FINITE = './scripts/lib/prove-finite-unit.mjs';
 
 /** Solo i file dati, con la stessa guardia della corsa intera: la riprova dei rossi sulla fusione (#1063). */
 export const SOLO = '--solo';
@@ -309,6 +310,9 @@ async function temporaneaDellaCorsa() {
 // va avanti. Il tetto conta il tempo in cui il file non va avanti, non la sua durata: sotto carico un file sano è lento
 // ma avanza (#1063).
 export const TETTO_FERMO_MS = Number(process.env.FILO_UNIT_TETTO_FERMO_MS) || 20 * 60 * 1000;
+// Un file che ha già dato l'esito di tutte le sue prove e non esce lo tiene acceso un figlio rimasto vivo: non c'è più
+// niente da aspettare, e il tetto lungo resta per i fermi a metà (#2842.2). Il segnale lo scrive PROVE_FINITE.
+export const MARGINE_FINITE_MS = Number(process.env.FILO_UNIT_MARGINE_FINITE_MS) || 60 * 1000;
 const controlloPer = (tetto) => Math.min(5000, Math.max(100, Math.floor(tetto / 20)));
 
 /** Il tetto di node, che conta la durata del file: solo dove il lanciatore non può guardare l'avanzamento. PURA. */
@@ -370,11 +374,15 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  *   e il fermo è un altro appeso di prima, che si chiude da solo: chiusa la corsa, gli esiti dietro di lui sparivano (#1235).
  * - `.sospetti()`: i chiusi dopo i quali nessun file è finito da sé. Chiusa la corsa senza file in corso, sono loro
  *   che la tenevano ferma, e l'avviso li nomina (#1573).
+ * - Le righe `{ finite }` e `{ riprende }` vengono dal file stesso, non da node: un file in corso con le prove finite
+ *   da `margine` (per il primo, anche dal suo ultimo passo) si dice in `{ finite: [...] }`, una volta sola.
  */
-export function guardiaPerFile(tetto = TETTO_FERMO_MS) {
+export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS) {
   const partenza = new Map();
   const finiti = new Set();
   const chiusi = new Set();
+  const proveFinite = new Map();
+  const detteFinite = new Set();
   let primo = null;
   let dal = null;
   let ultimaFine = null;
@@ -387,11 +395,19 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS) {
       else if (r.fine) {
         finiti.add(r.fine);
         if (!chiusi.has(r.fine)) { ultimaFine = ora; chiusiSenzaFine = false; }
-      } else dal = ora;
+      } else if (r.finite) proveFinite.set(r.finite, ora);
+      else if (r.riprende) proveFinite.delete(r.riprende);
+      else dal = ora;
     }
     const inCorso = [...partenza.keys()].filter((f) => !finiti.has(f));
     const adesso = inCorso[0] ?? null;
     if (adesso !== primo) { primo = adesso; dal = ora; }
+    const finite = inCorso.filter((f) => proveFinite.has(f) && !detteFinite.has(f)
+      && ora - Math.max(proveFinite.get(f), f === primo ? dal : -Infinity) >= margine);
+    if (finite.length) {
+      for (const f of finite) detteFinite.add(f);
+      return { finite };
+    }
     if (primo === null || ora - dal < tetto) return null;
     dal = ora;
     if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
@@ -453,6 +469,13 @@ export function testoFermo(inCorso, fermoMs, root = REPO_ROOT) {
 export function testoFileChiusi(chiusi, fermoMs, root = REPO_ROOT) {
   const tempo = durataDetta(fermoMs);
   return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} non è andato avanti per ${tempo} ed è stato chiuso; gli altri file sono andati avanti.`).join('\n');
+}
+
+/** I file chiusi perché, finite le prove, non uscivano. PURA. */
+export function testoFileFiniti(chiusi, margineMs, root = REPO_ROOT) {
+  const tempo = durataDetta(margineMs);
+  return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} ha dato l'esito di tutte le sue prove ma per ${tempo} non è uscito: `
+    + 'lo teneva acceso qualcosa rimasto aperto, di solito un processo figlio. È stato chiuso; gli altri file sono andati avanti.').join('\n');
 }
 
 function chiudiAlbero(c) {
@@ -538,7 +561,7 @@ export const cartelleDeiTest = (temp) => ({ CLAUDE_CONFIG_DIR: join(temp, 'claud
 /** L'ambiente dei test. PURA. */
 export function ambientePerITest(base, temp = '') {
   // Le manopole di questo lanciatore non arrivano ai test: la sua sentinella guarda i valori veri.
-  const { FILO_UNIT_DIR: _d, FILO_UNIT_TETTO_RIGA: _t, FILO_UNIT_TETTO_FERMO_MS: _f, ...env } = base || {};
+  const { FILO_UNIT_DIR: _d, FILO_UNIT_TETTO_RIGA: _t, FILO_UNIT_TETTO_FERMO_MS: _f, FILO_UNIT_MARGINE_FINITE_MS: _m, FILO_UNIT_FINITE: _n, ...env } = base || {};
   for (const k of IDENTITA_SESSIONE) delete env[k];
   if (temp) Object.assign(env, { TMPDIR: temp, TEMP: temp, TMP: temp, ...cartelleDeiTest(temp) });
   return senzaFirma(env);
@@ -547,29 +570,43 @@ export function ambientePerITest(base, temp = '') {
 /**
  * Con `avanzamento` (il file del suo reporter) un file fermo per `tetto` si chiude da solo, e la corsa prosegue; se
  * chiuderlo non riesce, o non va avanti niente, si chiude la corsa e `fermo` dice chi era fermo. Ci passa anche una
- * prova che fa girare altri file (#1214). `raccogli`: l'uscita torna nell'esito invece che al terminale.
+ * prova che fa girare altri file (#1214). `raccogli`: l'uscita torna nell'esito invece che al terminale. `finite`: il
+ * file dove i file di prova dicono di aver finito le prove (PROVE_FINITE, nei flag di chi chiama); chi le ha finite e
+ * non esce si chiude dopo `margine`, e torna in `finiti`.
  */
-export const lanciaSorvegliato = (args, { env, avanzamento = null, tetto = TETTO_FERMO_MS, raccogli = false } = {}) => new Promise((ok) => {
+export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null, tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, raccogli = false } = {}) => new Promise((ok) => {
   // I test si aspettano la root come cartella corrente, come quando li lanciava npm.
-  const c = spawn(process.execPath, args, { stdio: raccogli ? 'pipe' : 'inherit', cwd: REPO_ROOT, env });
+  const c = spawn(process.execPath, args, { stdio: raccogli ? 'pipe' : 'inherit', cwd: REPO_ROOT, env: finite ? { ...(env || process.env), FILO_UNIT_FINITE: finite } : env });
   const uscita = { stdout: [], stderr: [] };
   if (raccogli) for (const k of Object.keys(uscita)) c[k].on('data', (d) => uscita[k].push(d));
   const raccolto = () => (raccogli ? { stdout: Buffer.concat(uscita.stdout).toString('utf8'), stderr: Buffer.concat(uscita.stderr).toString('utf8') } : {});
   let fermo = null;
   const chiusi = [];
+  const finiti = [];
   let eFermo = guardiaFermo(tetto);
-  const fileFermo = guardiaPerFile(tetto);
+  const fileFermo = guardiaPerFile(tetto, margine);
   const tempo = avanzamento && orologioMacchina();
-  let letti = 0;
-  const guardia = avanzamento && setInterval(() => {
+  const letti = new Map();
+  const righeNuove = (file) => {
     let testo = '';
-    try { testo = readFileSync(avanzamento, 'utf8'); } catch (_) { /* il reporter non ha ancora scritto niente */ }
+    try { testo = readFileSync(file, 'utf8'); } catch (_) { /* nessuno ha ancora scritto niente */ }
+    const giaLetti = letti.get(file) || 0;
     const intere = testo.lastIndexOf('\n') + 1;
-    const nuove = intere > letti ? righeJson(testo.slice(letti, intere)) : [];
-    letti = Math.max(letti, intere);
+    letti.set(file, Math.max(giaLetti, intere));
+    return { testo, nuove: intere > giaLetti ? righeJson(testo.slice(giaLetti, intere)) : [] };
+  };
+  const guardia = avanzamento && setInterval(() => {
+    const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
-    const giudizio = fileFermo(nuove, ora);
+    const giudizio = fileFermo(finite ? [...nuove, ...righeNuove(finite).nuove] : nuove, ora);
     const tutto = eFermo(testo.length, ora);
+    if (giudizio?.finite) {
+      // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
+      const riusciti = giudizio.finite.filter((f) => chiudiFile(c, f));
+      finiti.push(...riusciti);
+      if (riusciti.length) eFermo = guardiaFermo(tetto);
+      return;
+    }
     const daChiudere = giudizio?.file?.filter((f) => !chiusi.includes(f)) || [];
     if (daChiudere.length) {
       // Tutti provati, anche dopo un no: chi è chiuso è un rosso col suo nome comunque vada.
@@ -586,13 +623,17 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, tetto = TETTO
     const inCorso = fileInCorso(leggiRighe(avanzamento));
     fermo = inCorso.length ? inCorso : fileFermo.sospetti();
     chiudiAlbero(c);
-  }, controlloPer(tetto));
-  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: chiusi.filter((f) => !(fermo || []).includes(f)), ...raccolto() }); };
+  }, controlloPer(finite ? Math.min(tetto, margine) : tetto));
+  const fuoriDalFermo = (lista) => lista.filter((f) => !(fermo || []).includes(f));
+  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), ...raccolto() }); };
   c.on('error', (error) => fine({ error }));
   c.on('close', (status, signal) => fine({ status, signal, fermo }));
 });
 
-const lancia = (args, temp, avanzamento = null) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento });
+const lancia = (args, temp, { avanzamento = null, finite = null } = {}) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento, finite });
+
+const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, MARGINE_FINITE_MS), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
+  .filter(Boolean).join('\n');
 
 async function main() {
   const argv = process.argv.slice(2);
@@ -667,9 +708,14 @@ async function main() {
   // Con --watch la corsa sta ferma apposta; coi reporter che non si sanno appaiare, o in una copia del lanciatore senza
   // il suo reporter, resta il tetto di node.
   const guarda = !chiedeWatch(flags) && existsSync(join(REPO_ROOT, REPORTER_AVANZAMENTO));
+  const conFinite = guarda && existsSync(join(REPO_ROOT, PROVE_FINITE));
+  const finite = (i) => join(cartella, `finite-${String(i + 1).padStart(4, '0')}.jsonl`);
   const lancioDi = (i, base) => {
     const conGuardia = guarda && flagsConAvanzamento(base, avanzamento(i), { tty });
-    return conGuardia ? { flags: conGuardia, avanzamento: avanzamento(i) } : { flags: conTettoDiTempo(base), avanzamento: null };
+    if (!conGuardia) return { flags: conTettoDiTempo(base), avanzamento: null, finite: null };
+    return conFinite
+      ? { flags: [`--import=${PROVE_FINITE}`, ...conGuardia], avanzamento: avanzamento(i), finite: finite(i) }
+      : { flags: conGuardia, avanzamento: avanzamento(i), finite: null };
   };
   const flagsDi = (i) => lancioDi(i, flagsGruppo(i) || utente(i).flags);
   const gruppi = gruppiDiLancio(files, { flags: flagsDi(0).flags, extra });
@@ -682,8 +728,8 @@ async function main() {
     if (!tanti) {
       // Un gruppo solo: l'uscita è quella di un `node --test` qualunque, riepilogo compreso.
       const l = lancioDi(0, date);
-      const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l.avanzamento);
-      if (r.chiusi.length) await scrivi(`\n${testoFileChiusi(r.chiusi, TETTO_FERMO_MS)}`);
+      const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l);
+      if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       if (r.fermo) {
         await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS));
         process.exitCode = 1;
@@ -691,7 +737,7 @@ async function main() {
       }
       if (r.error) console.error(`[test:unit] non sono riuscito a lanciare node: ${r.error.message}`);
       // Ucciso da un segnale: non è un successo, e `status` in quel caso è null.
-      process.exitCode = r.error || r.status === null ? 1 : r.status || (r.chiusi.length ? 1 : 0);
+      process.exitCode = r.error || r.status === null ? 1 : r.status || (r.chiusi.length || r.finiti.length ? 1 : 0);
       return;
     }
 
@@ -707,8 +753,8 @@ async function main() {
     for (const [i, gruppo] of gruppi.entries()) {
       await scrivi(`\n[test:unit] gruppo ${i + 1} di ${gruppi.length} (${gruppo.length} file)`);
       const l = flagsDi(i);
-      const r = await lancia(['--test', ...l.flags, ...gruppo], temp, l.avanzamento);
-      if (r.chiusi.length) await scrivi(`\n${testoFileChiusi(r.chiusi, TETTO_FERMO_MS)}`);
+      const r = await lancia(['--test', ...l.flags, ...gruppo], temp, l);
+      if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       // Un file fermo è un rosso del suo gruppo, non un'interruzione: i gruppi dopo partono.
       if (r.fermo) { await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS)); esiti.push(1); continue; }
       if (r.error) {
@@ -718,7 +764,7 @@ async function main() {
       }
       // Ucciso da un segnale (Ctrl+C, timeout): non è un successo, e i gruppi dopo non partono.
       if (r.status === null) { esiti.push(1); interrotto = i + 1 < gruppi.length; break; }
-      esiti.push(r.status || (r.chiusi.length ? 1 : 0));
+      esiti.push(r.status || (r.chiusi.length || r.finiti.length ? 1 : 0));
     }
     // Relative alla root come per node, che gira lì.
     const rapportiPersi = [];
