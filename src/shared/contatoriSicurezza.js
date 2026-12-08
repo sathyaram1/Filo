@@ -224,7 +224,8 @@
 
   function chiaveUscita(regola, tipo, verbo) {
     const r = dalElenco(String(regola || ''), REGOLE_USCITA);
-    const v = dalElenco(String(verbo || '').toUpperCase(), VERBI);
+    const nome = String(verbo || '').toUpperCase();
+    const v = dalElenco(VERBO_DI[nome] || nome, VERBI);
     return r === CUSTODITO ? `${r}:${dalElenco(String(tipo || ''), TIPI_SEGRETO)}:${v}` : `${r}:${v}`;
   }
   function registraUscita(ora, regola, tipo, verbo) {
