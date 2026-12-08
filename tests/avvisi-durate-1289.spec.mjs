@@ -226,6 +226,49 @@ test('nell’angolo della finestra un avviso con un pulsante resta il tempo che 
   await notifiche(shell, { durationSec: 5, breviSec: null, pulsanteSec: null });
 });
 
+// #1877.3 — un avviso con «Annulla» mandato dal main con un tempo suo (la segnalazione automatica 8 s, il menu del sito
+// 20 s) restava più del promesso: a durata 2 il menu del sito durava 8 s contro i 2,8 s scritti in Preferenze.
+test('nell’angolo un avviso con «Annulla» che chiede un tempo suo resta quanto promettono le Preferenze', async ({ app, shell, avvisi, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await testServer.openReady(openTab, '<h1>Una pagina</h1>');
+  await notifiche(shell, { durationSec: 2, breviSec: null, pulsanteSec: null });
+  const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#notifDurataEsempi')).toContainText('«Annulla» 2,8 s');
+  const t0 = Date.now();
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    w.webContents.send('shell:toast', { text: 'Su esempio.it il tasto destro apre il menu del sito.', opts: { durationSec: 20, key: 'menu-del-sito', tipo: 'menu_del_sito', actions: [{ label: 'Annulla', verbo: 'undo' }] } });
+    w.webContents.send('shell:toast', { text: 'Avviso col tasto per un’altra pagina', opts: { durationSec: 20, actions: [{ label: 'Collega' }] } });
+  });
+  const vista = await avvisi();
+  await vista.mouse.move(2, 2);
+  const annulla = vista.locator('.shell-notif-msg', { hasText: 'menu del sito' });
+  await expect(annulla).toHaveCount(1);
+  await expect(annulla, 'via ai 2,8 s promessi, non agli 8 s chiesti').toHaveCount(0, { timeout: 6_000 });
+  const durata = Date.now() - t0;
+  expect(durata, 'non prima del promesso').toBeGreaterThan(2_500);
+  await expect(vista.locator('.shell-notif-msg', { hasText: 'un’altra pagina' }), 'un altro pulsante tiene il suo tempo').toHaveCount(1);
+  await notifiche(shell, { durationSec: 5, breviSec: null, pulsanteSec: null });
+});
+
+// #1877.3 — «Link copiato» sotto un codice QR chiedeva 1,8 s, «Colore copiato» 2,5 s: ogni conferma di copia di un sito
+// dura il tempo promesso per «Copiato», qualunque tempo chieda.
+test('dentro un sito ogni conferma di copia dura quanto «Copiato» nelle Preferenze, anche se chiede un tempo suo', async ({ shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, PAGE);
+  await notifiche(shell, { durationSec: 4, breviSec: null, pulsanteSec: null });
+  const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#notifDurataEsempi')).toContainText('«Copiato» 1,8 s');
+  await page.bringToFront().catch(() => {});
+  await expect.poll(() => page.evaluate(() => globalThis.SN_AVVISI.durata(2200))).toBe(1760);
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => globalThis.SN_POPUP.showToast('Colore copiato: #a0b1c2', { duration: 9000 }));
+  const avviso = page.locator('.sn-toast', { hasText: 'Colore copiato' });
+  await expect(avviso).toHaveCount(1);
+  await expect(avviso, 'via a 1,8 s, non ai 7,2 s chiesti').toHaveCount(0, { timeout: 4_000 });
+  await notifiche(shell, { durationSec: 5, breviSec: null, pulsanteSec: null });
+});
+
 test('dentro un sito la conferma «Copiato» segue la durata delle conferme brevi di Avanzate', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGE);
