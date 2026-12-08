@@ -179,7 +179,7 @@ test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: cancelland
         await globalThis.SN_IL_FILO.cancellaVisite(visite.map((p) => ({ ts: p.ts, sito: new URL(p.url).hostname, url: p.url })));
       }, url);
       await new Promise((r) => setTimeout(r, 1500));
-      await visita(app, shell, srv, url);
+      await visita(app, shell, srv, url, { fidato: true });
       expect(conti(srv, url), '[sito, altro indirizzo]').toEqual([2, 2]);
     } finally { await esci(app); }
   } finally { await srv.chiudi(); try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
