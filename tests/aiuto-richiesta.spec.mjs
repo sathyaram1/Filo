@@ -43,8 +43,9 @@ async function prepara(app) {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{"message":"Ciao.","suggestions":[],"issues":[]}' };
       globalThis.__chiamate.push(JSON.parse(JSON.stringify(messages)));
-      const ultimo = JSON.stringify(messages[messages.length - 1]);
-      const text = ultimo.includes('Valuta il testo') ? parere : JSON.stringify({ text: 'Vista.', status: 'done' });
+      // La richiesta di «Valuta» è l'ultimo messaggio della cronologia, subito prima del passo.
+      const turno = JSON.stringify(messages.slice(-2));
+      const text = turno.includes('Valuta il testo') ? parere : JSON.stringify({ text: 'Vista.', status: 'done' });
       return { ...base, text };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
