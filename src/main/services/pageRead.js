@@ -1095,6 +1095,7 @@ const api = {
   chiaveConfronto,
   porzione,
   serializzaVisibile,
+  regoleVisibilita,
   conMisuraVera,
   MAX_TEXT_CHARS,
   _dip: dip,
