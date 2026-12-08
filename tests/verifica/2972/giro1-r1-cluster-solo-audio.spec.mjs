@@ -37,6 +37,6 @@ test('r1 lo schermo che comincia con un pezzo di solo audio si ritrova nei Downl
     return rq(p.join(a.getAppPath(), 'src', 'main', 'registrazione.js')).recupera();
   }, schermoColMicrofono().toString('base64'));
   const salvati = (() => { try { return readdirSync(dir).filter((f) => f.endsWith('.webm')); } catch (_) { return []; } })();
-  expect(salvati.map((f) => f.split(' ')[1]), 'il video dello schermo è sparso con la cartella di lavoro').toEqual(['schermo']);
+  expect(salvati.map((f) => f.split(' ')[1]), 'il video dello schermo è sparito con la cartella di lavoro').toEqual(['schermo']);
   expect(n).toBe(1);
 });
