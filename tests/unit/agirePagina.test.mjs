@@ -39,10 +39,10 @@ test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
   }
 });
 
-test('un modulo che si invia costa 2; un modulo di ricerca no', () => {
+test('un modulo che si invia costa 3, come «un modulo inviato» della scala dei costi; un modulo di ricerca no', () => {
   const modulo = { metodo: 'post', azione: 'https://edh.example/games', ruolo: '', campi: [campo('text', { nome: 'nome partita' })] };
-  assert.deepEqual(A.classifica(bottone('Crea', { inviaModulo: true, modulo })), { genere: 'invio', costo: 2, perche: 'modulo' });
-  assert.deepEqual(A.classifica(bottone('Crea partita')), { genere: 'invio', costo: 2, perche: 'scritta' }, 'un pulsante senza modulo che crea');
+  assert.deepEqual(A.classifica(bottone('Crea', { inviaModulo: true, modulo })), { genere: 'invio', costo: 3, perche: 'modulo' });
+  assert.deepEqual(A.classifica(bottone('Crea partita')), { genere: 'invio', costo: 3, perche: 'scritta' }, 'un pulsante senza modulo che crea');
   assert.equal(A.classifica(bottone('Vai', { inviaModulo: true, modulo })).genere, 'invio');
   const ricerca = { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q' })] };
   assert.equal(A.classifica(bottone('Vai', { inviaModulo: true, modulo: ricerca })).costo, 0);
