@@ -228,17 +228,24 @@ test('sito: un’icona presa dalla pagina e lasciata sulla pagina resta sua, anc
 });
 
 // #2890.2 — la pagina e i suoi riquadri incorporati sono documenti diversi: il gesto partito vale per tutta la scheda.
-// `sparisce`: il gioco toglie la pedina appena parte, e la fine del gesto non arriva a nessun frame.
-async function giocoConRiquadro(testServer, openTab, { sparisce = false } = {}) {
+// Al via della pedina il gioco può toglierla (`sparisce`), ricaricare il riquadro (`ricarica`) o toglierlo dalla pagina
+// (`chiude`): la fine del gesto non arriva per la strada solita.
+const MOSSE_DEL_GIOCO = {
+  sparisce: 'setTimeout(() => e.target.remove(), 0);',
+  ricarica: 'setTimeout(() => location.reload(), 0);',
+  chiude: 'parent.postMessage("chiudi", "*");',
+};
+async function giocoConRiquadro(testServer, openTab, { mossa = '' } = {}) {
   const url = testServer.asset(PNG, 'image/png');
   const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh">
     <img id="pedina" src="${url}" style="position:absolute;left:20px;top:20px;width:48px;height:48px">
-    ${sparisce ? `<script>document.getElementById('pedina').addEventListener('dragstart', (e) => {
-      setTimeout(() => e.target.remove(), 0);
+    ${mossa ? `<script>document.getElementById('pedina').addEventListener('dragstart', (e) => {
+      ${MOSSE_DEL_GIOCO[mossa]}
     });</script>` : ''}</body></html>`);
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
     <body style="margin:0;height:100vh"><img id="fuori" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
-    <iframe src="${dentro}" style="position:fixed;left:300px;top:0;width:400px;height:400px;border:0"></iframe></body></html>`);
+    <iframe src="${dentro}" style="position:fixed;left:300px;top:0;width:400px;height:400px;border:0"></iframe>
+    <script>addEventListener('message', (e) => { if (e.data === 'chiudi') document.querySelector('iframe').remove(); });</script></body></html>`);
   await expect.poll(() => page.frames().some((f) => f.url() === dentro && f !== page.mainFrame())).toBe(true);
   await page.frames().find((f) => f.url() === dentro).waitForLoadState('domcontentloaded');
   return { page, url };
