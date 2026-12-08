@@ -78,9 +78,10 @@ function depositoSulRamo() {
   return casa;
 }
 
+// Il deposito nasce prima del server finto: se git fallisce (#2990) il server non resta in ascolto ad appendere il file.
 test('il canale manda DUE testi distinti: il report e la frase', async () => {
-  const { srv, ricevuti, port } = await fintoServer();
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     const r = await esegui('routine-channel.mjs', [
       'deliver', 'biglietto-di-prova', 'status',
