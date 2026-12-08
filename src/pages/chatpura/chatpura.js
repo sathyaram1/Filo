@@ -100,12 +100,10 @@
   }
 
   function disegnaElenco() {
-    const vive = elenco.filter((r) => !r.eliminata);
+    const attive = elenco.filter((r) => !r.eliminata);
     const via = elenco.filter((r) => r.eliminata);
-    $('conversazioni').replaceChildren(...vive.map(voceConversazione));
-    const nuova = $('nuova');
-    nuova.toggleAttribute('aria-current', !corrente);
-    if (!corrente) nuova.setAttribute('aria-current', 'true');
+    $('conversazioni').replaceChildren(...attive.map(voceConversazione));
+    if (corrente) $('nuova').removeAttribute('aria-current'); else $('nuova').setAttribute('aria-current', 'true');
     const det = $('eliminate');
     det.hidden = !via.length;
     det.querySelector('summary').textContent = `Eliminate (${via.length})`;
