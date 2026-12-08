@@ -217,35 +217,64 @@ test('l\'età si chiede solo dopo un clic su un avviso: un link pulito o un sito
   assert.deepEqual(eta.chieste, []);
 });
 
+// Un riquadro come lo dà Electron (WebFrameMain): l'indirizzo di adesso, chi lo contiene, e il suo numero.
+let numeroRiquadro = 0;
+const riquadro = (url, parent = null) => ({ url, parent, processId: 7, routingId: ++numeroRiquadro });
+// Il riquadro come arriva: la risposta con le sue intestazioni, poi il commit del documento.
+function arriva(url, intestazioni = {}, parent = null) {
+  const f = riquadro(url, parent);
+  SB.cifratura.registraRisposta({ url, responseHeaders: intestazioni });
+  SB.cifratura.documentoArrivato(url, f.processId, f.routingId);
+  return f;
+}
+
 test('«Dati in chiaro» non scatta se la pagina chiede l\'upgrade delle richieste o se la destinazione è HSTS', () => {
   const C = SB.cifratura;
   const hints = { insecureForm: true, insecureFormTo: ['banca-esempio.it'] };
   const pagina = 'https://banca-esempio.it/accesso';
-  assert.equal(SB.moduloInChiaro(hints, [pagina]), true);
+  assert.equal(SB.moduloInChiaro(hints, riquadro(pagina)), true);
   // Solo la politica applicata: quella «Report-Only» non cambia l'invio.
-  C.registraRisposta({ url: pagina, responseHeaders: { 'Content-Security-Policy-Report-Only': ['upgrade-insecure-requests'] } });
-  assert.equal(SB.moduloInChiaro(hints, [pagina]), true);
-  C.registraRisposta({ url: pagina + '#x', responseHeaders: { 'Content-Security-Policy': ["default-src 'self'; Upgrade-Insecure-Requests"] } });
-  assert.equal(SB.moduloInChiaro(hints, [pagina]), false);
+  assert.equal(SB.moduloInChiaro(hints, arriva(pagina, { 'Content-Security-Policy-Report-Only': ['upgrade-insecure-requests'] })), true);
+  const conUpgrade = arriva(pagina + '#x', { 'Content-Security-Policy': ["default-src 'self'; Upgrade-Insecure-Requests"] });
+  assert.equal(SB.moduloInChiaro(hints, conUpgrade), false);
   // Un riquadro dentro quella pagina eredita la politica.
-  assert.equal(SB.moduloInChiaro(hints, ['https://accessi-altrove.it/form', pagina]), false);
+  assert.equal(SB.moduloInChiaro(hints, arriva('https://accessi-altrove.it/form', {}, conUpgrade)), false);
 
   C._svuota();
   const altra = 'https://negozio-esempio.it/paga';
   const verso = { insecureForm: true, insecureFormTo: ['negozio-esempio.it', 'pagamenti.negozio-esempio.it'] };
   C.registraRisposta({ url: altra, responseHeaders: { 'strict-transport-security': ['max-age=31536000'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true, 'il sottodominio non è coperto senza includeSubDomains');
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true, 'il sottodominio non è coperto senza includeSubDomains');
   C.registraRisposta({ url: altra, responseHeaders: { 'Strict-Transport-Security': ['max-age=31536000; includeSubDomains'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), false);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), false);
   // max-age=0 lo toglie; da una risposta http non vale.
   C.registraRisposta({ url: altra, responseHeaders: { 'strict-transport-security': ['max-age=0'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true);
   C.registraRisposta({ url: 'http://negozio-esempio.it/', responseHeaders: { 'strict-transport-security': ['max-age=31536000; includeSubDomains'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true);
   // Scaduto.
   C.registraRisposta({ url: altra, responseHeaders: { 'strict-transport-security': ['max-age=10; includeSubDomains'] } }, Date.now() - 60_000);
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true);
-  assert.equal(SB.moduloInChiaro({ insecureForm: false }, [altra]), false);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true);
+  assert.equal(SB.moduloInChiaro({ insecureForm: false }, riquadro(altra)), false);
+});
+
+// #1809.1 — la politica dell'intestazione è del documento, non dell'indirizzo che mostra adesso.
+test('l\'upgrade dell\'intestazione resta al documento quando l\'app di una pagina sola cambia indirizzo da sé', () => {
+  const hints = { insecureForm: true, insecureFormTo: ['app-esempio.it'] };
+  const app = arriva('https://app-esempio.it/', { 'content-security-policy': ['upgrade-insecure-requests'] });
+  app.url = 'https://app-esempio.it/accesso';
+  assert.equal(SB.moduloInChiaro(hints, app), false, 'la pagina top dopo il pushState');
+  // Un riquadro dentro l'app, con l'app passata a un altro indirizzo: eredita lo stesso.
+  assert.equal(SB.moduloInChiaro(hints, arriva('https://accessi-esempio.it/modulo', {}, app)), false, 'il riquadro dentro l\'app');
+  // Un documento nuovo nello stesso riquadro, arrivato senza upgrade, non tiene quello di prima.
+  SB.cifratura.registraRisposta({ url: 'https://altro-esempio.it/', responseHeaders: {} });
+  SB.cifratura.documentoArrivato('https://altro-esempio.it/', app.processId, app.routingId);
+  app.url = 'https://altro-esempio.it/';
+  assert.equal(SB.moduloInChiaro(hints, app), true, 'il documento nuovo nello stesso riquadro');
+  // Lo stesso indirizzo servito di nuovo senza la politica: vale l'ultima risposta.
+  const prima = arriva('https://ritorno-esempio.it/', { 'content-security-policy': ['upgrade-insecure-requests'] });
+  assert.equal(SB.moduloInChiaro(hints, prima), false);
+  assert.equal(SB.moduloInChiaro(hints, arriva('https://ritorno-esempio.it/', {})), true, 'ricaricata senza la politica');
 });
 
 test('la pagina che dichiara upgrade-insecure-requests nel meta non dà il modulo in chiaro; senza, sì', () => {
