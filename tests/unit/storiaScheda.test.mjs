@@ -112,9 +112,22 @@ test('una pagina nuova nella vista toglie il davanti; un passo chiesto da Filo o
 });
 
 test('#1717.1 una voce avanti chiesta dalla pagina è un passo; una pagina nuova che taglia la sola voce davanti no', () => {
-  const prima = { n: 2, a: 0, url: 'https://a/a', avanti: 'https://a/b' };
-  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/b', avanti: '' }, false), 'storia');
-  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/c', avanti: '' }, false), 'nuova');
+  const prima = { n: 2, a: 0, url: 'https://a/a', avanti: 'https://a/b', stato: 'sA', statoAvanti: 'sB' };
+  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/b', avanti: '', stato: 'sB' }, false), 'storia');
+  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/c', avanti: '', stato: 'sC' }, false), 'nuova');
+  // Lo stesso collegamento riaperto dopo Indietro: stesso indirizzo, voce nuova con uno stato suo.
+  assert.equal(Storia.movimento(prima, { n: 2, a: 1, url: 'https://a/b', avanti: '', stato: 'sB2' }, false), 'nuova');
+  assert.equal(Storia.movimento({ ...prima, statoAvanti: '' }, { n: 2, a: 1, url: 'https://a/b', avanti: '', stato: '' }, false), 'nuova', 'senza stato non si sa che è la stessa');
+});
+
+test('#1717.1 oltre le 50 voci della vista Chromium scarta la più vecchia: è una pagina nuova, e la voce scartata si scorda', () => {
+  const prima = { n: 50, a: 49, stato: 's49', statoZero: 's0', statoUno: 's1' };
+  const ora = { n: 50, a: 49, stato: 's50', statoZero: 's1', statoUno: 's2' };
+  assert.equal(Storia.scartata(prima, ora), true);
+  assert.equal(Storia.movimento(prima, ora, false), 'nuova');
+  // Ricarica o sostituzione: la prima voce resta quella.
+  assert.equal(Storia.scartata(prima, { ...ora, statoZero: 's0', statoUno: 's1' }), false);
+  assert.equal(Storia.movimento(prima, { ...ora, statoZero: 's0', statoUno: 's1' }, false), null);
 });
 
 test('#1717.1 il posto di una voce resta lo stesso quando la vista rinasce su di lei', () => {
