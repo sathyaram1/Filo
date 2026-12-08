@@ -171,6 +171,7 @@ test('un sito fidato in Privacy, senza schede aperte dopo un riavvio: cancelland
     await sitoFidatoVisitato(srv, userData, url);
     const { app, shell } = await lancia(userData);
     try {
+      await inPrivacy(app);
       await app.evaluate(async (_e, u) => {
         const visite = (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).filter((p) => p.url === u);
         if (!visite.length) throw new Error('nessuna visita del sito');
