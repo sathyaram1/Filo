@@ -1066,7 +1066,7 @@ test('Wayland: la voce del selettore apre il selettore del sistema una volta, e 
 
   const wc = nuovaScheda();
   const { esiti, consegne, domanda } = await presenta(wc);
-  assert.deepEqual(domanda.dati.fonti, [{ id: 'selettore', tipo: 'selettore', nome: F.VOCE_SELETTORE.nome, anteprima: undefined, aiuto: F.VOCE_SELETTORE.aiuto }]);
+  assert.deepEqual(domanda.dati.fonti, [{ ...F.VOCE_SELETTORE }], 'alla cornice va la voce del selettore, col suo aiuto');
   assert.equal(aperture.length, 0, 'il selettore non si apre prima della scelta nella cornice');
   Permessi.rispondi(domanda.dati.id, true, 'selettore');
   await attendi();
