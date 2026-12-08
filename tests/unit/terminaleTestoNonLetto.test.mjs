@@ -68,7 +68,7 @@ test('un testo senza a capo mandato al comando non blocca la sessione e non part
   for (const shell of SHELL) {
     await conSessione(shell, async (s) => {
       const bersaglio = join(TMP, `${shell}-senza-a-capo`);
-      const r = await esegui(s, 'sleep 1', () => { s.write(`touch '${bersaglio}'`); });
+      const r = await esegui(s, 'sleep 1', (voce) => { s.write(`touch '${bersaglio}'`, voce); });
       assert.equal(r.avanzi, 1, shell);
       assert.equal((await esegui(s, 'echo dopo')).out, 'dopo\n');
       assert.equal(existsSync(bersaglio), false, shell);
