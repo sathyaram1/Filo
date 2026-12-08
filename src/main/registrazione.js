@@ -469,7 +469,8 @@ function ferma({ via = 'barra' } = {}) {
       if (st !== mio) { risolvi({ ok: true }); return; }
       // Il riquadro offre solo quello che sul disco c'è, e dice perché il resto manca.
       const byte = await byteUtili(mio.dir);
-      if (st !== mio) { risolvi({ ok: true }); return; }
+      // La pagina morta nel frattempo: il salvataggio l'ha già preso guasto().
+      if (st !== mio || mio.fase !== 'ferma') { risolvi({ ok: true }); return; }
       const d = R.sulDisco(mio.presenti, byte);
       mio.presenti = d.presenti;
       for (const t of d.vuote) if (!mio.mancanti[t]) mio.mancanti[t] = 'vuota';
