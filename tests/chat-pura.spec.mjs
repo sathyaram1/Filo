@@ -30,7 +30,8 @@ async function configura(app, { crediti = false } = {}) {
       // Come un fornitore vero, un «Ferma» interrompe l'attesa.
       if (globalThis.__cp_attesa) {
         await Promise.race([globalThis.__cp_attesa, new Promise((_, no) => {
-          if (signal) signal.addEventListener('abort', () => no(Object.assign(new Error('fermata'), { name: 'AbortError' })), { once: true });
+          globalThis.__cp_abort = signal ? 'ascolto' : 'senza segnale';
+          if (signal) signal.addEventListener('abort', () => { globalThis.__cp_abort = 'abortito'; no(Object.assign(new Error('fermata'), { name: 'AbortError' })); }, { once: true });
         })]);
       }
       const text = `Risposta di ${a.model}`;
