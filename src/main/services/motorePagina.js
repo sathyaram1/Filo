@@ -214,13 +214,18 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const genere = t === 'a' ? 'link' : 'pulsante';
       return `[${r} ${genere}] ${et}`;
     };
-    const visita = (nodo, prof) => {
+    const visita = (nodo, prof, csPadre, padre) => {
       if (n > 400000 || prof > 300) { tagliata = true; return; }
-      if (nodo.nodeType === 3) { const t = nodo.nodeValue; if (t && /\S/.test(t)) scrivi(t.replace(/\s+/g, ' ')); return; }
+      if (nodo.nodeType === 3) {
+        const t = nodo.nodeValue;
+        if (t && /\S/.test(t) && !(csPadre && V.testoInvisibile(csPadre, padre))) scrivi(t.replace(/\s+/g, ' '));
+        return;
+      }
       if (nodo.nodeType !== 1) return;
       const t = tag(nodo);
       if (SALTA.test(t)) return;
-      if (nascosto(nodo)) return;
+      const cs = stile(nodo);
+      if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs))) return;
       if (t === 'iframe' || t === 'frame') {
         let doc = null;
         try { doc = nodo.contentDocument; } catch (_) {}
