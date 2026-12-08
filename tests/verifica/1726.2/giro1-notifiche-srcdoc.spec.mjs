@@ -30,7 +30,7 @@ ${annuncio ? `<iframe id="annuncio" src="${annuncio}" style="width:320px;height:
     f.id = 'mio';
     f.style.cssText = 'width:320px;height:120px;border:0';
     ${sandbox ? "f.setAttribute('sandbox', 'allow-scripts allow-same-origin');" : ''}
-    f.srcdoc = ${JSON.stringify(bottone('mio'))};
+    f.srcdoc = ${js(bottone('mio'))};
     document.body.append(f);
   };
 </script>`;
