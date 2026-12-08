@@ -260,6 +260,8 @@ test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'u
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); });
   await expect.poll(() => mostrata(app)).toBe(false);
+  // Un fuoco della pagina subito dopo quel clic varrebbe ancora come suo.
+  await page.waitForTimeout(1600);
 
   // A fuoco per mano della pagina: un clic dell'utente nel campo la fa comparire subito.
   await page.evaluate(() => document.getElementById('vero').focus());
