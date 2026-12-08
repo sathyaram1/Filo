@@ -302,7 +302,7 @@ test('un conto in euro che non usa un cambio non è una stima', () => {
 // #1801.2 — i cambi salvati un altro giorno nel prompt si accorciano (ISK 150,04 → 150): un conto in euro che ha
 // quel numero come prezzo non è una conversione. In euro si arriva dividendo per il tasso.
 test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () => {
-  const stima = { cambiStimati: [150, 400, 25, 92.4] };
+  const stima = riserva({ ISK: 150, HUF: 400, CZK: 25, INR: 92.4 });
   assert.equal(risolvi('La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa.', stima),
     'La cena da 150 € in quattro fa 37,50 € a testa.');
   assert.equal(risolvi('Due notti da 400 € fanno [[calc: 400*2 | eur]] €.', stima), 'Due notti da 400 € fanno 800,00 €.');
