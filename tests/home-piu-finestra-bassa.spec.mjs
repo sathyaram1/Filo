@@ -206,16 +206,21 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   // Col fuoco già sul «+», come dopo averlo chiuso con Invio.
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
-  // Da tastiera il fuoco arriva come col Tab, che porta il «+» tutto in vista: un «+» mezzo coperto dal bordo il
-  // browser lo scorre in vista prima di aprirne il menu (#2985), uno scorrimento del fuoco e non del menu.
-  await fermo(() => page.keyboard.press('Shift+F10'), 'Mostra i tasti fuori vista', async () => {
-    await piu.focus();
-    expect(await piu.evaluate((b) => {
-      const r = b.getBoundingClientRect();
-      const c = document.getElementById('right').getBoundingClientRect();
-      return [r.top >= c.top - 1, r.bottom <= c.bottom + 1, Math.round(r.bottom - c.bottom)];
-    })).toEqual([true, true, expect.any(Number)]);
-  });
+  // Da tastiera, col «+» tutto in vista, la colonna resta dov'è.
+  await fermo(() => page.keyboard.press('Shift+F10'), 'Mostra i tasti fuori vista', () => piu.evaluate((b) => {
+    b.scrollIntoView({ block: 'nearest' });
+    b.focus({ preventScroll: true });
+  }));
+  // Mezzo coperto dal bordo, il browser lo porta in vista prima di aprirne il menu (#2985): la colonna sale solo di
+  // quanto serve a scoprirlo, e niente di più.
+  await page.keyboard.press('Escape');
+  await col.evaluate((c) => { c.scrollTop = 0; });
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  const coperto = await piu.evaluate((b) => b.getBoundingClientRect().bottom - document.getElementById('right').getBoundingClientRect().bottom);
+  await page.keyboard.press('Shift+F10');
+  await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await col.evaluate((c) => c.scrollTop)).toBeLessThanOrEqual(Math.max(0, Math.ceil(coperto)) + 1);
   await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
