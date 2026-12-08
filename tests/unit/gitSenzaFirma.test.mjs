@@ -75,10 +75,9 @@ test('#2990 la prova dei test nuovi corre unit e spec senza firma', () => {
   for (const e of visti) assert.ok(firmaSpenta(e), JSON.stringify(vociDi(e)));
 });
 
-test('#2990 Playwright: la config spegne la firma nell\'ambiente che i suoi lavoratori ereditano', (t) => {
-  const casa = cartellaTemporanea('filo-senza-firma-pw-');
-  t.after(() => togliCartella(casa));
-  const codice = `await import(${JSON.stringify(pathToFileURL(join(REPO, 'playwright.config.js')).href)});
+/** Le voci GIT_CONFIG_* che un processo nuovo ha dopo aver importato `modulo`, partito dalla macchina pulita. */
+function vociDopoImport(casa, modulo) {
+  const codice = `await import(${JSON.stringify(pathToFileURL(join(REPO, ...modulo)).href)});
 const n = Number(process.env.GIT_CONFIG_COUNT || 0);
 console.log(JSON.stringify(Array.from({ length: n }, (_, i) => [process.env['GIT_CONFIG_KEY_' + i], process.env['GIT_CONFIG_VALUE_' + i]])));`;
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', codice], { cwd: REPO, env: macchinaPulita(join(casa, 'nessuna')), encoding: 'utf8' });
@@ -86,5 +85,21 @@ console.log(JSON.stringify(Array.from({ length: n }, (_, i) => [process.env['GIT
   const voci = JSON.parse(r.stdout.trim().split('\n').pop());
   const env = { GIT_CONFIG_COUNT: String(voci.length) };
   voci.forEach(([k, v], i) => { env[`GIT_CONFIG_KEY_${i}`] = k; env[`GIT_CONFIG_VALUE_${i}`] = v; });
-  assert.ok(firmaSpenta(env), r.stdout);
+  return { env, uscita: r.stdout };
+}
+
+test('#2990 Playwright: la config spegne la firma nell\'ambiente che i suoi lavoratori ereditano', (t) => {
+  const casa = cartellaTemporanea('filo-senza-firma-pw-');
+  t.after(() => togliCartella(casa));
+  const { env, uscita } = vociDopoImport(casa, ['playwright.config.js']);
+  assert.ok(firmaSpenta(env), uscita);
+});
+
+// Con la firma rotta, routineChannelRilascio corso da solo restava appeso invece di finire: il lanciatore la spegneva,
+// il file da solo no.
+test('#3004 un file di prova corso da solo con node --test: l\'aiuto che toglie la sessione spegne anche la firma', (t) => {
+  const casa = cartellaTemporanea('filo-senza-firma-diretto-');
+  t.after(() => togliCartella(casa));
+  const { env, uscita } = vociDopoImport(casa, ['tests', 'helpers', 'senzaSessione.mjs']);
+  assert.ok(firmaSpenta(env), uscita);
 });
