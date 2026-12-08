@@ -1185,6 +1185,11 @@
       const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
+    // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
+    if (tipo === 'SCRIVI_NELLA_PAGINA') {
+      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
+      if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
+    }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
       const indirizzi = indirizziDelComando(action).map((url) => {
