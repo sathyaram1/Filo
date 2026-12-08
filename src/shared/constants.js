@@ -3363,12 +3363,6 @@
     return modoNascoste(settings && settings.traduzionePagina && settings.traduzionePagina.nascoste);
   }
 
-  // Le pagine visitate davanti al modello della chat (#1299): mai dall'incognito; altrimenti spente solo da un no esplicito.
-  function pagineAlModello(settings, { incognito = false } = {}) {
-    if (incognito) return false;
-    return !(settings && settings.pagineAlModello && settings.pagineAlModello.enabled === false);
-  }
-
   // Sottoalberi che la traduzione della pagina non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo
   // romperebbe. SELECT non c'è perché si scende fino alle OPTION. Li legge anche la sonda dei componenti chiusi (#1290.2).
   const TAG_SENZA_PROSA = Object.freeze([
