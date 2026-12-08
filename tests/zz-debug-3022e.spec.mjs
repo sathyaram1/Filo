@@ -31,20 +31,32 @@ async function senzaAccoglienza(app, page) {
   await expect(page.locator('#input')).toBeVisible();
 }
 async function modelloFinto(app, giri) {
-  await app.evaluate(async (_e, g) => {
+  const aiuto = '{"text":"Ecco.","status":"done"}';
+  await app.evaluate(async (_electron, { giri, aiuto }) => {
     const P = globalThis.SN_PROVIDERS;
+    globalThis.__visti = [];
+    globalThis.__primo = [];
     let n = 0;
-    const risposta = (attempts, messages, onToolCall, tools) => {
-      if (!Array.isArray(tools) || !tools.length) return { text: '{"text":"ok","status":"done"}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      const x = g[Math.min(n, g.length - 1)];
+    const risposte = [['', aiuto]];
+    const risposta = (attempts, messages, onToolCall) => {
+      const testo = JSON.stringify(messages);
+      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"Bentornato.","suggestions":[]}'
+        : (testo.includes('scritto in un campo editabile') ? '{"issues":[]}' : '');
+      if (sottofondo) return { text: sottofondo, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      if (!testo.includes('toolCalls') && !messages.some((m) => m.role === 'tool') && giri.length === 0) {
+        const scelta = risposte[0];
+        return { text: scelta[1], model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      }
+      const g = giri[Math.min(n, giri.length - 1)] || { text: aiuto };
+      globalThis.__primo.push(`giro ${n}: ${testo.slice(0, 200)}`);
       n += 1;
-      const calls = x.toolCalls || [];
+      const calls = g.toolCalls || [];
       for (const c of calls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
-      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: x.text || '', toolCalls: calls, reasoningDetails: [], finishReason: calls.length ? 'tool_calls' : 'stop' };
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: g.text || '', toolCalls: calls, reasoningDetails: [], finishReason: calls.length ? 'tool_calls' : 'stop' };
     };
-    P.completeWithFallback = async ({ attempts, messages, tools }) => risposta(attempts, messages, null, tools);
-    P.streamCompleteWithFallback = async ({ attempts, messages, onToolCall, tools }) => risposta(attempts, messages, onToolCall, tools);
-  }, giri);
+    P.completeWithFallback = async ({ attempts, messages }) => risposta(attempts, messages, null);
+    P.streamCompleteWithFallback = async ({ attempts, messages, onToolCall }) => risposta(attempts, messages, onToolCall);
+  }, { giri, aiuto });
 }
 async function modelloARegole(app) {
   await app.evaluate(async (_electron, { CODICE, RACCOLTA }) => {
