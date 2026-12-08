@@ -70,7 +70,6 @@ test('r2 campo visibile col riquadro disegnato dal contenitore: a fuoco per mano
   await accountFinto(app);
   const page = await testServer.openReady(openTab, AVVOLTO);
   await page.screenshot({ path: 'tests/.shots/verifica-1819-g2-avvolto.png' });
-  // prova riparata: voleva la proposta al solo fuoco della pagina; con l'opzione 1 di D-366 compare al primo clic dell'utente nel campo
   await page.evaluate(() => document.getElementById('avvolto').focus({ preventScroll: true }));
   await page.waitForTimeout(1200);
   expect(await mostrata(app), 'al solo fuoco della pagina la proposta aspetta un gesto dell\'utente (D-366)').toBe(false);
