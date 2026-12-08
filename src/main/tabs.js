@@ -4414,7 +4414,7 @@ class TabManager {
       if (!tab._moduli.size && tab.formDirty) update({ formDirty: false });
     });
     wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
-      if (isMainFrame === true && tab.view && tab.view.webContents === wc) this._misuraStoria(tab, wc);
+      if (isMainFrame === true && tab.view && tab.view.webContents === wc) this._misuraStoria(tab, wc, url);
       update({ url: userUrl(url), canBack: this.puoTornare(tab, 'indietro', wc), canFwd: this.puoTornare(tab, 'avanti', wc) });
       if (isMainFrame === true && tab.view && tab.view.webContents === wc) this.anteprime.navigata(tab, { inPagina: true });
       if (isMainFrame === true) this.visite.navigata(wc, tab.id, url, { inPagina: true, gesto: gestoPerIlFilo(tab), chiave: tab });
