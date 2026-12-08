@@ -113,10 +113,10 @@ test('la parola di testa porta il verso qualunque sia il resto: «nella prima po
   for (const parole of ['nella prima posizione', 'prima delle altre', 'prima della pasta']) assert.equal(C.versoDi(C.versoDi(parole)), C.versoDi(parole));
   // Le carte di destra (Editor, Mazzi, Suggerimenti, Rapide) si spostano davvero.
   const ord = (verso, carta) => ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta, verso }).layout);
-  assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,editor');
-  assert.equal(ord('nella prima posizione', 'rapide'), 'rapide,editor,mazzi,suggerimenti');
-  assert.equal(ord('prima delle altre', 'suggerimenti'), 'suggerimenti,editor,mazzi,rapide');
-  assert.equal(ord('dopo le altre', 'mazzi'), 'editor,suggerimenti,rapide,mazzi');
+  assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,chatPura,editor');
+  assert.equal(ord('nella prima posizione', 'rapide'), 'rapide,editor,mazzi,suggerimenti,chatPura');
+  assert.equal(ord('prima delle altre', 'suggerimenti'), 'suggerimenti,editor,mazzi,rapide,chatPura');
+  assert.equal(ord('dopo le altre', 'mazzi'), 'editor,suggerimenti,rapide,chatPura,mazzi');
   // E nella griglia delle app.
   const p = conTutte();
   const id = p.griglia[4];
