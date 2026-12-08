@@ -27,18 +27,8 @@ export async function preparaFilo(app, shell, chiave) {
   const { registry, models } = globalThis.SN_TEST_MODELS;
   // Ricaricare mentre la prima home carica la interrompe, e la Page di Playwright di quella scheda resta con l'indirizzo
   // vuoto: chi la cerca per indirizzo non la trova più (#2550). Prima si aspetta che sia finita.
-  const scheda = await app.evaluate(({ BrowserWindow }, ms) => new Promise((ok, no) => {
-    const fine = Date.now() + ms;
-    const guarda = () => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
-      const tab = tm?.tabs?.find((t) => t.id === tm.activeId);
-      const wc = tab?.view?.webContents;
-      if (wc && !wc.isDestroyed() && !wc.isLoading() && wc.getURL().startsWith('filo://newtab')) return ok(tab.id);
-      if (Date.now() > fine) return no(new Error(`la prima home non ha finito di caricare in ${ms / 1000} s (${wc ? wc.getURL() || 'senza indirizzo' : 'nessuna scheda'})`));
-      setTimeout(guarda, 100);
-    };
-    guarda();
-  }), ATTESA_HOME_MS);
+  const scheda = await d.aspettaSchedaDavanti(app, ATTESA_HOME_MS, eHome);
+  if (!scheda) throw new Error(`la prima home non ha finito di caricare in ${ATTESA_HOME_MS / 1000} s (${await indirizzoDavanti(app)})`);
   await app.evaluate(async (_e, { chiave, registry, models }) => {
     await SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: chiave }, models, modelRegistry: registry });
   }, { chiave, registry, models });
