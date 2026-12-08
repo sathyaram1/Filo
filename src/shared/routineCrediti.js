@@ -145,6 +145,7 @@
       parti.push(`accensioni: ${[accSett === null ? '' : `${accSett} in settimana`, acc24 === null ? '' : `${acc24} nelle ultime 24 ore`].filter(Boolean).join(', ')}`);
     }
     parti.push(`rinnova ${quando(s.rinnovoAtMs)}`);
+    if (numero(s.resetAtMs) !== null) parti.push(`resettato ${quando(s.resetAtMs)}`);
     if (s.fermo === 'riserva') parti.push(account === 'A' ? 'fermo: riserva raggiunta' : 'fermo: tetto raggiunto');
     else if (s.fermo === 'passo') {
       const da = passo ? numero(passo.giornoDaMs) : null;
