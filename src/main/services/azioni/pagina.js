@@ -104,7 +104,9 @@ async function prepara(type, action, { sender, schedeViste, confirmed = false } 
       try { s.tm.activate(s.tab.id); } catch (_) {}
       return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta, sito, mostrata: true } };
     }
-    action._bersaglio = { genere: 'scrivi', costo: 0, etichetta, sito };
+    // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
+    const invia = A.sceltaCheInvia(r.tratti);
+    action._bersaglio = invia ? { genere: 'invio', costo: invia.costo, etichetta, sito, scelta: true } : { genere: 'scrivi', costo: 0, etichetta, sito };
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
@@ -113,8 +115,9 @@ async function prepara(type, action, { sender, schedeViste, confirmed = false } 
     const imp = await impostazioniAcquisti();
     const sc = A.scontrino(r.tratti, { venditori: imp.venditori });
     action._scontrino = sc;
-    if (A.oltreIlTetto(sc, imp.tetto)) {
-      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, tetto: imp.tetto, scontrino: sc } };
+    const fermo = A.fermoDalTetto(sc, imp.tetto);
+    if (fermo) {
+      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
     }
   }
   if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null });
