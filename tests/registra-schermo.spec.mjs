@@ -31,6 +31,13 @@ async function finestra(app) {
   return p;
 }
 const stato = (app) => app.evaluate(() => globalThis.__reg._perProve.stato());
+// Un tasto che chiude la finestra la distrugge col proprio clic, a volte prima che Playwright ne abbia la conferma
+// (#3010): si tollera solo la pagina chiusa, e si prova che la registrazione e la sua finestra non ci sono più.
+async function cliccaEChiudi(app, tasto) {
+  await tasto.click().catch((e) => { if (!/has been closed|Target closed/.test(String(e))) throw e; });
+  await expect.poll(() => stato(app)).toBeNull();
+  await expect.poll(() => app.windows().some((w) => !w.isClosed() && w.url().startsWith('filo://registra/'))).toBe(false);
+}
 const cartellaDownload = (app) => app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
 function registrazioni(dir) {
   try { return readdirSync(dir).filter((n) => n.endsWith('.webm')).sort(); } catch (_) { return []; }
