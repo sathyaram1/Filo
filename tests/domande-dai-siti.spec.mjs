@@ -576,6 +576,21 @@ test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il 
   } finally { await sito.chiudi(); }
 });
 
+// #1822.3 giro 1 — le pagine di Filo non mandano la ricevuta dei siti: il loro clic appena aperte vale subito (#1905).
+test('sulla home appena aperta il clic su un collegamento a un file del computer lo apre', async ({ app }) => {
+  const file = join(cartellaTemporanea('file-'), 'nota.html');
+  writeFileSync(file, '<!doctype html><title>Nota</title><p>nota</p>');
+  const schedeFile = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .filter((t) => /^file:/.test(t.url || '')).length);
+  const page = await home(app);
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(300);
+  await page.locator('#input').click();
+  await page.evaluate((u) => chrome.runtime.sendMessage({ type: 'open_url', url: u }), pathToFileURL(file).href);
+  await expect.poll(schedeFile, { message: 'il file cliccato non si è aperto', timeout: 3000 }).toBe(1);
+});
+
 // #1822.2 — dopo un clic solo il sito manda più volte il segno «clic sull'interfaccia di Filo»: Salva per dopo passa una volta.
 test('il segno ripetuto dopo un clic solo non salva per dopo più di una pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<h1 id="t" style="font-size:40px">sito</h1>');
