@@ -168,7 +168,7 @@ describe('quali spec lanciare', () => {
     // #3012: lo spec nomina la funzione, al singolare e dopo un'altra parola (`cookies-riquadro-rotto`); il servizio
     // `riquadriRotti.js` sceglieva 15 spec di altre aree e non lui.
     test('un nome composto si trova anche dentro il nome dello spec e al singolare, solo a parole intere', () => {
-      const conRiquadri = [...tracked, 'tests/cookies-riquadro-rotto.spec.mjs', 'tests/riquadro-rottame.spec.mjs',
+      const conRiquadri = [...tracked, 'tests/cookies-riquadro-rotto.spec.mjs', 'tests/cookies-riquadro-rottame.spec.mjs',
         'tests/riquadro-toccato.spec.mjs', 'tests/chat-tab-archive.spec.mjs', 'tests/guida-geo-block.spec.mjs'];
       for (const f of ['src/main/services/riquadriRotti.js', 'src/main/services/riquadriRottiRegole.js', 'src/content/riquadroRotto.js']) {
         const out = specsForChangedFiles([f], conRiquadri);
