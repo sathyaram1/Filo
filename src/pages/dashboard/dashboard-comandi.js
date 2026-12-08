@@ -701,8 +701,8 @@
     clearTimeout(siteResolveTimer);
     siteResolveTimer = setTimeout(async () => {
       if (!host || siteResolveCache.has(host)) { updateInputClass(); return; }
-      await ensureSiteResolved(host);
-      updateInputClass();
+      // Senza rete il colore resta quello di un sito, e ricolorare rilancerebbe il controllo ogni 250 ms.
+      if ((await statoSito(host)) !== 'senza_rete') updateInputClass();
     }, 250);
   }
 
