@@ -1,5 +1,5 @@
 // #575, #1656 — le regole fisse con cui Filo giudica un clic o una scrittura in una pagina: acquisti riconosciuti dalle
-// scritte, dai campi della carta e dagli indirizzi di pagamento; carrello 1, invio e accesso 2, acquisto 3; credenziali
+// scritte, dai campi della carta e dagli indirizzi di pagamento; carrello 1, invio, accesso e acquisto 3; credenziali
 // mai scritte; lo scontrino a cinque campi. Il registro dei livelli prende il costo da qui, mai dal modello.
 
 import { test } from 'node:test';
