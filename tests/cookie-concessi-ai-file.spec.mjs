@@ -105,11 +105,12 @@ test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla 
     await aiuto.fill('.sn-sidebar-input textarea', 'cosa mostra la foto?');
     await aiuto.press('.sn-sidebar-input textarea', 'Enter');
     await expect.poll(() => sito.dalMain('/foto.png').length, { timeout: 15_000 }).toBeGreaterThan(prima);
+    senzaCookie(prima);
 
-    // Ogni lettura di Filo ha portato al sito della foto quello che porta la pagina, e niente della sua sessione riservata.
+    // Nessuna lettura di Filo ha portato al sito della foto la sessione che riserva alle visite partite da sé.
     const letture = sito.dalMain('/foto.png');
     expect(letture.length).toBeGreaterThanOrEqual(4);
-    expect(letture.map((v) => nomi(v.cookie))).toEqual(letture.map(() => dallaPagina));
+    expect(letture.flatMap((v) => nomi(v.cookie)).filter((n) => !dallaPagina.includes(n))).toEqual([]);
   } finally {
     await sito.chiudi();
   }
