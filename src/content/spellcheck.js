@@ -1873,7 +1873,7 @@
     if (!lista.length || vecchio === nuovo) return { issues: lista, perse: false };
     // Lo spazio duro che un campo modificabile mette in fondo alla riga torna normale alla lettera dopo: non è un cambio,
     // e contarlo perderebbe ogni risposta arrivata dopo il tasto seguente (#2993).
-    const { p, fineVecchio: fineCambio } = cambio(vecchio, nuovo);
+    const { p, fineVecchio: fineCambio } = cambio(vecchio.replace(/ /g, ' '), nuovo.replace(/ /g, ' '));
     const delta = nuovo.length - vecchio.length;
     const out = [];
     for (const it of lista) {
