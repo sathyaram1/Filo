@@ -974,6 +974,7 @@
           (_, nome, si, no) => (aperto(aperti, nome) ? si : (no || '')))
         .replace(/\{tasto:([a-z-]+)\}/g, (_, id) => tastoInUso(id))
         .replace(/\{tetto:(elimina|rinomina)\}/g, (_, n) => tetto(n))
+        .replace(/\{terminale:(normale|cancella|home)\}/g, (_, n) => fraseTerminale(n))
         .replace(/\{tipiAllegato\}/g, tipiAllegato)
         .replace(/\{carteSinistra\}/g, carteSinistra);
     }
