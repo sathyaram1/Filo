@@ -602,23 +602,30 @@ test('un anno detto per altro sopra il modulo: decide il controllo ragionato, e 
   await expect(page.locator('#ta')).toHaveValue(`vorrei un tavolo per ${v.giorno} 9 ottobre, siamo in 4.`);
 });
 
-// Dove Filo chiede prima (#1589) il controllo parte da «Controlla»: anche chiesto, gli anni della pagina restano lì.
-test('su una pagina delicata gli anni della pagina non partono col controllo delle date', async ({ app, openTab, testServer }) => {
+// Dove Filo chiede prima (#1589) il controllo parte da «Controlla»: anche chiesto, gli anni della pagina restano lì. E
+// visto che il modello non li riceve, non tolgono il segno del codice alla data (#2925): senza, non la segnava nessuno.
+test('su una pagina delicata gli anni della pagina non partono col controllo delle date, e la data sbagliata si segna da sola', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
+  const v = noveOttobreVicino();
+  // Sbagliato vicino a oggi e anche nel 2024, quando il 9 ottobre era mercoledì.
+  const sbagliato = NOMI[[1, 2, 4, 5, 6, 0].find((g) => NOMI[g] !== v.giorno)];
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { pagineDelicate: { siti: ['sito-pubblico.test'] } } }));
   const page = await apri(app, openTab, testServer, '{"issues":[]}', PAGINA_ANNO({ fuori: '<header><h1>Diario 2024</h1></header>' }));
   await page.locator('#ta').click();
-  await batti(page, 'certo, martedì 9 ottobre, pioveva.');
+  await batti(page, `certo, ${sbagliato} 9 ottobre, pioveva.`);
   await page.waitForTimeout(4500);
   expect(await chiamate(app), 'mentre si scrive non parte niente').toBe(0);
+  await expect(ocra(page)).toHaveText([`${sbagliato} 9 ottobre`], { timeout: 5000 });
   await page.locator('#ta').click({ button: 'right' });
   await menuDi(page).scegli('Controlla');
   await expect.poll(() => chiamate(app), { timeout: 12_000 }).toBeGreaterThan(0);
   const [prompt] = await app.evaluate(() => globalThis.__ocra);
-  expect(prompt).toContain('certo, martedì 9 ottobre, pioveva.');
+  expect(prompt).toContain(`certo, ${sbagliato} 9 ottobre, pioveva.`);
   expect(prompt).not.toContain('Diario 2024');
   expect(prompt).not.toContain('DATE DA GIUDICARE');
-  await expect(ocra(page)).toHaveCount(0);
+  await expect(ocra(page)).toHaveText([`${sbagliato} 9 ottobre`]);
+  const menu = await tastoDestroSu(page, ocra(page).first());
+  await expect(menu.locator('.sn-menu-segno')).toContainText(`Il 9 ottobre ${v.anno} è ${v.giorno}`);
 });
 
 // #1115.7, #1115.8 — sulla pagina delicata resta fuori l'anno della pagina, non quello scritto nel campo: la data con
