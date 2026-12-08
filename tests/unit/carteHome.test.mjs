@@ -177,10 +177,10 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.deepEqual(nelPiu.riposti, ['mazzi']);
   assert.ok(!nelPiu.griglia.includes('mazzi'));
-  assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,mazzi');
-  assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', verso: 'cima' }).layout), 'mazzi,editor,suggerimenti,rapide');
+  assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,chatPura,mazzi');
+  assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', verso: 'cima' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura');
   const davanti = C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', prima: 'rapide' }).layout;
-  assert.equal(ordine(davanti), 'editor,suggerimenti,mazzi,rapide');
+  assert.equal(ordine(davanti), 'editor,suggerimenti,mazzi,rapide,chatPura');
   assert.deepEqual(davanti.tolte, []);
 });
 
