@@ -229,6 +229,11 @@
   // Una frase che l'utente ha scritto lui, nella chat di Filo: non un suggerimento scritto da un modello, non l'Aiuto sopra
   // un sito, non una scheda osservata. Fuori dal recinto va solo questa (#592.10).
   const fraseDellUtente = (m) => !!m && m.role === 'user' && !m.daModello && !daPaginaIl(m) && !osservataIl(m);
+  // Le pagine visitate davanti al modello della chat (#1299): mai dall'incognito; altrimenti spente solo da un no esplicito.
+  function pagineAlModello(settings, { incognito = false } = {}) {
+    if (incognito) return false;
+    return !(settings && settings.pagineAlModello && settings.pagineAlModello.enabled === false);
+  }
   function daFuoriDi(messaggi) {
     return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m) || osservataIl(m))
       .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : osservataIl(m) ? ESTERNO_OSSERVA : m.esterno }))
