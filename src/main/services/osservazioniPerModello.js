@@ -1133,8 +1133,10 @@ function pagineAgiteForPrompt(actions) {
       continue;
     }
     if (o.oltreTetto) {
-      blocks.push(`[NON cliccato: l'acquisto supera il tetto di spesa per acquisto che l'utente ha impostato (${o.tetto} €). `
-        + 'Diglielo in una riga: se vuole, alza il tetto o compra lui.]');
+      const perche = o.motivo === 'valuta' ? `il prezzo non è in euro, e il tetto per acquisto che l'utente ha impostato (${o.tetto} €) non si può controllare`
+        : o.motivo === 'importo' ? `non ho trovato il prezzo, e il tetto per acquisto che l'utente ha impostato (${o.tetto} €) non si può controllare`
+          : `l'acquisto supera il tetto di spesa per acquisto che l'utente ha impostato (${o.tetto} €)`;
+      blocks.push(`[NON cliccato: ${perche}. Diglielo in una riga: se vuole, alza o togli il tetto, o compra lui.]`);
       continue;
     }
     if (o.errore) {
