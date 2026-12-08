@@ -91,9 +91,12 @@ test('#1813.1: la chat salva pubblicità e finestre per sito intero, come il tas
 test('menu della scheda: su un sito del web pubblicità e «Blocca questo sito», su una pagina di Filo niente', () => {
   const etichette = (v) => v.filter((x) => x.label).map((x) => x.label);
   assert.ok(!etichette(M.voci({ id: 1 }, { eccezioni: { web: false } })).includes('Blocca questo sito'));
-  const web = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false } }));
+  const web = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false, bloccabile: true } }));
   assert.ok(web.includes('Consenti la pubblicità qui') && web.includes('Blocca questo sito'));
-  const gia = M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: true, bloccato: true } });
+  // #1813.2: dove la lista non sa fermare il sito (127.0.0.1, localhost) la voce non compare.
+  const numerico = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false, bloccabile: false } }));
+  assert.ok(numerico.includes('Consenti la pubblicità qui') && !numerico.includes('Blocca questo sito'));
+  const gia = M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: true, bloccato: true, bloccabile: true } });
   assert.deepEqual(etichette(gia).filter((l) => /pubblicità|sito/.test(l)), ['Blocca la pubblicità qui']);
   assert.equal(gia.find((x) => x.label === 'Blocca la pubblicità qui').action, 'tab-pubblicita-no');
 });
