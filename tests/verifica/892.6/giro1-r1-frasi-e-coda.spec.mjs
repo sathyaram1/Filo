@@ -28,6 +28,20 @@ async function incolla(app, page, testo) {
   await input.press('Enter');
 }
 
+// Scritto a mano; se Filo chiede un OK lo dà: qui conta la coda, non la domanda.
+async function lancia(page, comando, quanti) {
+  const input = page.locator('#input');
+  await input.fill(comando);
+  await input.press('Enter');
+  await expect.poll(async () => (await page.locator('.dash-term-cmd').count()) === quanti
+    || (await page.locator(CONFIRM_HOST).count()) > 0, { timeout: 10_000 }).toBe(true);
+  if ((await page.locator(CONFIRM_HOST).count()) > 0) {
+    await page.evaluate(() => window.SN_CONFIRM_UI._test.scrollToEnd());
+    await clickConfirm(page, 'ok');
+  }
+  await expect(page.locator('.dash-term-cmd')).toHaveCount(quanti, { timeout: 10_000 });
+}
+
 test.skip(process.platform === 'win32', 'chmod e la casella del testo al comando esistono solo sulle shell POSIX');
 
 test('r1 un comando incollato che rende eseguibile uno script: chiede quello che le Preferenze promettono', async ({ app }) => {
