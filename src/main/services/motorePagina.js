@@ -309,7 +309,7 @@ async function nellaPagina(wc, cmd) {
   const codice = `${regole()}\n;(${motoreNellaPagina.toString()})(${JSON.stringify({ pezzo: PEZZO, ...cmd })})`;
   const ms = cmd.op === 'aspetta' ? cmd.ms + 5000 : SCADENZA_MS;
   try {
-    const r = await PageRead.conMisuraVera(wc, () => scadenza(wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }], true), ms));
+    const r = await PageRead.conMisuraVera(wc, () => scadenza(wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }], false), ms));
     return r && typeof r === 'object' ? r : { ok: false, errore: 'pagina' };
   } catch (e) {
     return { ok: false, errore: /scaduto/.test(String(e && e.message)) ? 'tempo' : 'pagina', dettaglio: String((e && e.message) || e).slice(0, 200) };
