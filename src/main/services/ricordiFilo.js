@@ -96,7 +96,7 @@ let corsa = null;
 function indicizza(tratti, modello, e0 = epoca) {
   if (corsa) return corsa;
   corsa = (async () => {
-    const vivo = (t) => epoca === e0;
+    const vivo = (t) => epoca === e0 && !tolte.has(t.chat);
     const blocchi = [];
     for (let i = 0; i < tratti.length; i += BLOCCO) blocchi.push(tratti.slice(i, i + BLOCCO));
     let prossimo = 0;
