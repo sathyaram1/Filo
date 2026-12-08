@@ -374,6 +374,10 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
 ]);
 
 /**
