@@ -1,6 +1,6 @@
 // La proposta dell'email si sceglie solo ferma da mezzo secondo, con ogni strada (#1536): dentro la pausa Freccia giù
 // resta della pagina e Invio non sceglie; un tasto tenuto premuto non evidenzia; la proposta che si sposta riarma la
-// pausa; il clic e il menu aspettano anche loro. Al momento della scelta il campo si riguarda (#1124.3).
+// pausa; il clic e il menu aspettano anche loro.
 // Electron finto (come in archivedTabsStore.test.mjs): finestra, viste, scheda e frame registrano quello che ricevono.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
