@@ -156,7 +156,8 @@
     return sotto.find((el) => INCORPORATO.test(el.tagName)) || null;
   }
 
-  // I riquadri che si riconoscono dal testo (#1813.1): fra quelli del selettore senza posizione, solo chi ha quel testo.
+  // I riquadri che si riconoscono dal testo (#1813.1): fra quelli del selettore senza posizione, solo chi ha quel testo,
+  // o una scritta da annuncio se la voce ne porta una (#1813.2).
   // Il confronto ignora spazi e maiuscole: a riquadro già nascosto o con un altro a capo il testo letto cambia forma.
   const chiave = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
   let regole = [];
