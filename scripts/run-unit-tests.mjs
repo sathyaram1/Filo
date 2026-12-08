@@ -376,13 +376,17 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  *   che la tenevano ferma, e l'avviso li nomina (#1573).
  * - Le righe `{ finite }` e `{ riprende }` vengono dal file stesso, non da node: un file in corso con le prove finite
  *   da `margine` (per il primo, anche dal suo ultimo passo) si dice in `{ finite: [...] }`, una volta sola.
+ * - Anche `{ passo }` viene dal file stesso. Un file per cui `conPassi` dice sì si chiude dopo un tetto senza un suo
+ *   passo, ovunque sia nella fila: dietro al primo node tiene i suoi passi per sé, e ogni appeso aspettava un tetto
+ *   intero dopo la chiusura di quello davanti (#3004).
  */
-export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS) {
+export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, { conPassi = null } = {}) {
   const partenza = new Map();
   const finiti = new Set();
   const chiusi = new Set();
   const proveFinite = new Map();
   const detteFinite = new Set();
+  const passi = new Map();
   let primo = null;
   let dal = null;
   let ultimaFine = null;
