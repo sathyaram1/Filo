@@ -1,7 +1,7 @@
 // #3013 — Filo aperto per giorni ricontrolla le versioni nuove: ogni `ogniOre` e al risveglio dalla sospensione, con la
 // stessa strada dell'avvio. Aggiornatore finto e orologio finto; la piattaforma si inietta.
 
-import { test, beforeEach, afterEach, mock } from 'node:test';
+import { test, before, after, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
