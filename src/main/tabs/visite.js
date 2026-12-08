@@ -141,13 +141,6 @@ class VisiteSchede {
     if (s.timer && s.timer.unref) s.timer.unref();
   }
 
-  // Un titolo arrivato dentro la finestra della scelta aspetta che si chiuda: un cambio a ridosso può ancora spostarla.
-  rimanda(wc, v) {
-    clearTimeout(v.timer);
-    v.timer = setTimeout(() => this.scrivi(wc), Math.max(0, v.finoA - Date.now()));
-    if (v.timer && v.timer.unref) v.timer.unref();
-  }
-
   fissaTitolo(s) {
     clearTimeout(s.timer);
     s.timer = null;
