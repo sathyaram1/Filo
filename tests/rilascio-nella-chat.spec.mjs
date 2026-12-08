@@ -301,7 +301,8 @@ for (const mossa of ['sparisce', 'ricarica', 'chiude']) {
     });
     await page.waitForTimeout(500);
     expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
-    await poiDaUnAltroProgramma(app, page, url, foto);
+    // Sulla pagina: il riquadro ricaricato è un documento nuovo, e il segno rimasto sarebbe nella pagina.
+    await poiDaUnAltroProgramma(app, page, url, foto, { x: 150, y: 250 });
   });
 }
 
