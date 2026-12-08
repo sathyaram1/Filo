@@ -264,21 +264,71 @@ test('sito con un riquadro: un’immagine che passa fra la pagina e il riquadro 
   await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
 });
 
+// Dopo, senza che il mouse torni sulla scheda, arriva un'immagine da un altro browser.
+async function poiDaUnAltroProgramma(app, page, url, foto) {
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 500, y: 200, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+}
+
 test('sito con un riquadro: la pedina che sparisce mentre la trascini resta al gioco, e dopo un’immagine da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
-  const { page, url } = await giocoConRiquadro(testServer, openTab, { sparisce: true });
+  const { page, url } = await giocoConRiquadro(testServer, openTab, { mossa: 'sparisce' });
   const fr = page.frames().find((f) => f !== page.mainFrame());
   const [foto] = immaginiSulDisco(1);
   await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
   await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
   await page.waitForTimeout(800);
   expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+  await poiDaUnAltroProgramma(app, page, url, foto);
+});
 
-  // Il mouse torna a muoversi sulla pagina, poi arriva un'immagine da un altro browser, lasciata nel riquadro.
-  await page.mouse.move(120, 300);
-  await page.mouse.move(140, 320);
-  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
-  await lascia(page, [foto], { x: 500, y: 200, items });
-  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+// #2890.3 — il gesto finisce fuori dalla finestra (sul desktop, su un altro programma): il mouse non ripassa sulla
+// scheda, e la fine deve arrivare lo stesso anche se il gioco ha tolto la pedina o il suo riquadro.
+for (const mossa of ['sparisce', 'ricarica', 'chiude']) {
+  test(`sito con un riquadro: la pedina lasciata fuori dalla finestra dopo che il gioco ${mossa === 'sparisce' ? 'l’ha tolta' : mossa === 'ricarica' ? 'ha ricaricato il riquadro' : 'ha tolto il riquadro'}, l’immagine che arriva dopo da un altro programma va all’Aiuto`, async ({ app, openTab, testServer }) => {
+    const { page, url } = await giocoConRiquadro(testServer, openTab, { mossa });
+    const fr = page.frames().find((f) => f !== page.mainFrame());
+    await fr.evaluate(() => { window.primaDelGesto = true; });
+    const fatta = {
+      sparisce: () => fr.evaluate(() => !document.getElementById('pedina')),
+      ricarica: () => fr.evaluate(() => window.primaDelGesto !== true && document.readyState === 'complete').catch(() => false),
+      chiude: () => page.evaluate(() => !document.querySelector('iframe')),
+    }[mossa];
+    const [foto] = immaginiSulDisco(1);
+    await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), {
+      x: 150, y: 250, files: [foto], fasi: ['dragEnter', 'dragOver', 'dragCancel'],
+      primaDellUltima: () => expect.poll(fatta).toBe(true),
+    });
+    await page.waitForTimeout(500);
+    expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+    await poiDaUnAltroProgramma(app, page, url, foto);
+  });
+}
+
+// Il segno del via viaggia dal main al riquadro: se arriva dopo che l'immagine ci è già passata sopra, al rilascio vale.
+test('sito con un riquadro: l’immagine della pagina lasciata nel riquadro prima che il riquadro sappia del via resta al gioco', async ({ app, openTab, testServer }) => {
+  const { page } = await giocoConRiquadro(testServer, openTab);
+  const fr = page.frames().find((f) => f !== page.mainFrame());
+  const ritarda = (ms) => app.evaluate(({ ipcMain }, ms) => {
+    const canale = 'filo:gesto-trascinamento';
+    globalThis.__gestoVero = globalThis.__gestoVero || ipcMain.listeners(canale);
+    ipcMain.removeAllListeners(canale);
+    for (const l of globalThis.__gestoVero) ipcMain.on(canale, ms ? (...a) => setTimeout(() => l(...a), ms) : l);
+  }, ms);
+  await ritarda(1_500);
+  try {
+    await fr.evaluate(() => { window.rilasci = 0; addEventListener('drop', () => { window.rilasci++; }); });
+    const [foto] = immaginiSulDisco(1);
+    await trascinaDallaPagina(page, '#fuori', {
+      x: 500, y: 200, files: [foto],
+      primaDellUltima: () => page.waitForTimeout(2_500),
+    });
+    await expect.poll(() => fr.evaluate(() => window.rilasci)).toBe(1);
+    await page.waitForTimeout(1_000);
+    expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+  } finally {
+    await ritarda(0);
+  }
 });
 
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {
