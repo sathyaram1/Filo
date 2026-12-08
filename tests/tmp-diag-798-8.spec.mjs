@@ -28,6 +28,19 @@ async function letture(urls) {
   };
   await prova('nelDocumento', () => { const d = document.createElement('div'); document.body.appendChild(d); return d; }, urls.a);
   await prova('nellOmbra', () => { const h = document.createElement('div'); document.body.appendChild(h); return h.attachShadow({ mode: 'open' }); }, urls.b);
+  { const h = document.createElement('div'); document.body.appendChild(h); const sr = h.attachShadow({ mode: 'open' });
+    sr.innerHTML = `<iframe src="${urls.c}?inner"></iframe>`; const f = sr.querySelector('iframe'); await carica(f);
+    out.inner = daQui(f.contentWindow); out.innerSuo = fnv(scena(f.contentDocument).toDataURL()); }
+  { const h = document.createElement('div'); h.innerHTML = '<template shadowrootmode="open"><p>x</p></template>'; document.body.appendChild(h);
+    const sr = h.shadowRoot; const f = document.createElement('iframe'); f.src = urls.c + '?dsd'; const p = carica(f); sr.appendChild(f); await p;
+    out.dsd = daQui(f.contentWindow); out.dsdSuo = fnv(scena(f.contentDocument).toDataURL()); }
+  { const f = document.createElement('iframe'); f.src = urls.c + '?mosso2'; let p = carica(f); document.body.appendChild(f); await p;
+    const h = document.createElement('div'); document.body.appendChild(h); const sr = h.attachShadow({ mode: 'closed' });
+    p = carica(f); sr.append(f); await p; out.mossoAppend = daQui(f.contentWindow); out.mossoAppendSuo = fnv(scena(f.contentDocument).toDataURL()); }
+  { const h = document.createElement('div'); document.body.appendChild(h); const sr = h.attachShadow({ mode: 'open' });
+    const f = document.createElement('iframe'); f.src = urls.c + '?ombraombra'; let p = carica(f); sr.appendChild(f); await p;
+    const h2 = document.createElement('div'); document.body.appendChild(h2); const sr2 = h2.attachShadow({ mode: 'open' });
+    p = carica(f); sr2.appendChild(f); await p; out.ombraOmbra = daQui(f.contentWindow); out.ombraOmbraSuo = fnv(scena(f.contentDocument).toDataURL()); }
   // Aggiunto direttamente nell'ombra, senza spostamento.
   { const h = document.createElement('div'); document.body.appendChild(h); const sr = h.attachShadow({ mode: 'open' });
     const f = document.createElement('iframe'); f.src = urls.c; const p = carica(f); sr.appendChild(f); await p; await new Promise((x) => setTimeout(x, 300));
