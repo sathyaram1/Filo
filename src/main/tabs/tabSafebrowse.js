@@ -808,7 +808,7 @@ const safebrowseMethods = {
         if (r && r.shownPassword && r.soloChiaveApi && (spazioHF(f.url) || spazioHF(url))) chiave = true;
         else if (r && r.shownPassword) hints.hasPassword = true;
         if (r && r.shownPayment) hints.hasPayment = true;
-        if (r && SB.moduloInChiaro(r, [f.url, url])) hints.insecureForm = true;
+        if (r && SB.moduloInChiaro(r, f)) hints.insecureForm = true;
       } catch (_) {}
     }));
     if (wc.isDestroyed() || tab._sbScanGiro !== giro) return;
