@@ -28,6 +28,9 @@ async function letture(urls) {
   };
   await prova('nelDocumento', () => { const d = document.createElement('div'); document.body.appendChild(d); return d; }, urls.a);
   await prova('nellOmbra', () => { const h = document.createElement('div'); document.body.appendChild(h); return h.attachShadow({ mode: 'open' }); }, urls.b);
+  await prova('nellOmbra2', () => { const h = document.createElement('div'); document.body.appendChild(h); return h.attachShadow({ mode: 'open' }); }, urls.b + '?2');
+  await prova('nellOmbraChiusa', () => { const h = document.createElement('div'); document.body.appendChild(h); return h.attachShadow({ mode: 'closed' }); }, urls.b + '?3');
+  await prova('nelDocumento2', () => { const d = document.createElement('div'); document.body.appendChild(d); return d; }, urls.a + '?4');
   { const h = document.createElement('div'); document.body.appendChild(h); const sr = h.attachShadow({ mode: 'open' });
     sr.innerHTML = `<iframe src="${urls.c}?inner"></iframe>`; const f = sr.querySelector('iframe'); await carica(f);
     out.inner = daQui(f.contentWindow); out.innerSuo = fnv(scena(f.contentDocument).toDataURL()); }
