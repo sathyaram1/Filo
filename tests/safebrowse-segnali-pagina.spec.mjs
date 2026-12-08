@@ -775,6 +775,8 @@ async function inviaEGuarda(app, page, verso) {
   await page.fill('input[name=utente]', 'mario');
   await page.fill('input[type=password]', 'segreta');
   await page.click('button');
+  await new Promise((ok) => setTimeout(ok, 3000));
+  console.log('[debug-1809]', page.url(), JSON.stringify(await app.evaluate(() => globalThis.__sbTutte)));
   await expect.poll(() => app.evaluate((v) => globalThis.__sbInvii.filter((u) => u.endsWith(v)), verso), { timeout: 8000 }).not.toEqual([]);
   return app.evaluate((v) => globalThis.__sbInvii.find((u) => u.endsWith(v)), verso);
 }
