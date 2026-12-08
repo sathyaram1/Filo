@@ -18,6 +18,9 @@ test('proposta «Apri da un altro paese»: Invio sul popup la accetta come il cl
   const sopra = await confermaSopraPagina(app);
   expect(await confirmState(sopra)).toMatchObject({ okLabel: 'Apri da Stati Uniti' });
   await aspettaConfermaPronta(sopra);
+  // Il fuoco non parte mai su OK (#592): ci si arriva col Tab, dopo «No».
+  await sopra.keyboard.press('Tab');
+  await sopra.keyboard.press('Tab');
   await sopra.keyboard.press('Enter');
   await expect.poll(() => app.evaluate(() => globalThis.__geo)).toEqual([['apri', 'us']]);
 });
