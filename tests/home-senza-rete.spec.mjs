@@ -188,4 +188,6 @@ test('una scheda che non trova il sito perché Internet non arriva lo dice, e lo
   await dnsDelMain(app, 'su');
   await expect(errore.locator('#err-title')).toHaveText('Impossibile trovare questo sito', { timeout: 15_000 });
   await expect(errore.locator('#err-hint')).toContainText('refuso');
+  // La stessa pagina com'era prima del lavoro in questo caso: il confronto degli oggetti con quella senza Internet.
+  await errore.screenshot({ path: 'tests/.shots/2988.1-scheda-refuso.png' }).catch(() => {});
 });
