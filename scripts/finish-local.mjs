@@ -474,9 +474,30 @@ export function specsForChangedFiles(changed, tracked) {
       const nome = b.replace(/^tests\//, '');
       if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
       if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
+      const segnato = `-${nome}-`;
+      if ([...composte].some((c) => segnato.includes(`-${c}-`))) specs.add(b);
     }
   }
   return [...specs];
+}
+
+/** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
+function singolari(parola) {
+  const forme = new Set([parola]);
+  if (parola.length < 4) return [...forme];
+  if (/[cg]hi$/.test(parola)) forme.add(`${parola.slice(0, -2)}o`);
+  else if (/[cg]he$/.test(parola)) forme.add(`${parola.slice(0, -2)}a`);
+  else if (parola.endsWith('i')) { forme.add(`${parola.slice(0, -1)}o`); forme.add(`${parola.slice(0, -1)}e`); }
+  else if (parola.endsWith('e')) forme.add(`${parola.slice(0, -1)}a`);
+  else if (parola.endsWith('s')) forme.add(parola.slice(0, -1));
+  return [...forme];
+}
+
+/** Ogni combinazione di forme delle parole, unita a trattini. PURA. */
+function formeComposte(parole) {
+  let forme = [''];
+  for (const p of parole) forme = forme.flatMap((f) => singolari(p).map((s) => (f ? `${f}-${s}` : s)));
+  return forme;
 }
 
 function elencoCorto(file, mostrati = 8) {
