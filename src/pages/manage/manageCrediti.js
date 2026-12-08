@@ -192,7 +192,7 @@
     const r = resets[a];
     if (!owner || !r || !r.tasto || r.inCorso) return Promise.resolve(false);
     r.inCorso = true;
-    if (r.msg) { r.msg.textContent = annulla ? 'Rimetto il conto…' : 'Azzero il conto…'; r.msg.className = 'mg-action-msg'; }
+    if (r.msg) { r.msg.textContent = annulla ? 'Rimetto il conto…' : 'Azzero il conto…'; r.msg.classList.remove('mg-ok', 'mg-err'); }
     rifletti();
     const corsa = fila.then(async () => {
       const nato = ++tick;
