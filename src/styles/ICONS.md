@@ -171,7 +171,7 @@ ancora: quando l'azione nasce, si sposta da `PREVISTE` ad `AZIONI` col nome vero
 ## Note operative
 
 - L'overflow del menu (`▸`) e gli arrow di sotto-menu (`▾`, `▸`) sono volutamente lasciati come glifi unicode: sono indicatori di affordance UI, non icone semantiche. Cambiarli in SVG appesantirebbe senza beneficio.
-- Le 4 icone PNG dell'estensione (`icons/icon-{16,32,48,128}.png`) sono indipendenti da questa libreria: vengono caricate da Chrome per la toolbar/store. Quando si ridisegna il logo Filo, vanno rigenerate a parte mantenendo la stessa identità visiva di `SN_ICONS.filoLogo`.
+- Le icone dell'app (`assets/icons/icon-*.png` e `icon.ico`: finestra, barra di sistema, installatore, linguette delle pagine interne) sono indipendenti da questa libreria: sono il logo a colori, la f cucita su un bottone, e nascono dai due SVG `assets/icons/filo-logo.svg` e `filo-logo-piccolo.svg` con `node scripts/rigenera-icone.mjs`. `SN_ICONS.filoLogo` resta la f di linea, monocroma: il bottone a colori nell'interfaccia non regge, e il suo rosso non è un colore dell'interfaccia.
 - Il file `src/shared/icons.js` è caricato dal manifest sia nei content script sia (se ne avranno bisogno) nelle pagine interne: aggiungere `<script src="../../shared/icons.js"></script>` nell'HTML prima del bootstrap.
 
 ## Quando un'icona NON va aggiunta alla libreria
