@@ -37,9 +37,10 @@
   // Le finestre di pagamento incorporate (Stripe, PayPal, Adyen…): il loro riquadro dentro la pagina vale un campo carta.
   const RIQUADRI_PAGAMENTO = /^https:\/\/([a-z0-9-]+\.)*(js\.stripe\.com|checkout\.stripe\.com|paypal\.com|paypalobjects\.com|adyen\.com|braintreegateway\.com|checkout\.com|klarna\.com|nexi\.it|satispay\.com|pay\.google\.com|squareup\.com|mollie\.com)\//;
 
-  const CARTA_AUTO = /^(cc-|card-)/;
+  // L'autocompletamento è un elenco di parole («username webauthn», «section-x cc-number»): si guarda parola per parola.
+  const CARTA_AUTO = /(^| )(cc-|card-)/;
   const CARTA_NOME = /(card.?num|cc.?num|carta.?(di.?credito|num)|numero.?carta|cvv|cvc|csc|security.?code|codice.?sicurezza|expir|scadenza.?carta|iban)/;
-  const SEGRETO_AUTO = /^(current-password|new-password|one-time-code|username|webauthn)$/;
+  const SEGRETO_AUTO = /(^| )(current-password|new-password|one-time-code|username|webauthn)( |$)/;
   const SEGRETO_NOME = /(pass(word|wd)?\b|pwd|passcode|otp\b|\bpin\b|codice.?(otp|di.?verifica)|one.?time)/;
   const RICERCA_NOME = /^(q|query|s|k|kw|keyword|keywords|search|search_query|cerca|ricerca|term|text)$/;
 
