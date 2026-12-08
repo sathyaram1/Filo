@@ -1684,7 +1684,7 @@
       const prev = btn.dataset.etichetta || btn.textContent;
       btn.dataset.etichetta = prev;
       btn.textContent = 'Copiata ✓';
-      window.SN_AVVISI.aTempo(btn, 1400, () => { if (btn.isConnected) btn.textContent = prev; }, { etichetta: true });
+      window.SN_AVVISI.conferma(btn, () => { if (btn.isConnected) btn.textContent = prev; });
     });
   }
 

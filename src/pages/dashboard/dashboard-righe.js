@@ -169,7 +169,7 @@
     try { await navigator.clipboard.writeText(testo); } catch (_) { ok = false; }
     // La conferma sta sulla riga stessa, al posto dell'ora, per un attimo.
     r.ora.textContent = ok ? 'copiato' : 'non copiato';
-    global.SN_AVVISI.aTempo(r.ora, 1600, () => { if (r.vista) r.ora.textContent = quando(r.vista.inizio); }, { etichetta: true });
+    global.SN_AVVISI.conferma(r.ora, () => { if (r.vista) r.ora.textContent = quando(r.vista.inizio); });
   }
 
   async function togli(r) {

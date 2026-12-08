@@ -3223,7 +3223,7 @@
     // scende sotto `percento` dei crediti d'ingresso. Le soglie sono ipotesi della spec: si cambiano da qui.
     avvisoCrediti: { attivo: true, giorni: 2, percento: 10 },
     // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
-    // ne ha salvata una la tiene, perché il valore salvato vince su questo.
+    // ne ha scelta una la tiene; la vecchia «Standard» scritta senza sceglierla la cambia src/main/services/suoneriaMigrazione.js.
     timerRingtone: 'bell',
     // Volume della suoneria in percentuale (0-100): una sveglia al mattino e un
     // timer in cucina non vogliono la stessa voce. A 0 resta muta di proposito.

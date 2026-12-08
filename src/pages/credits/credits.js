@@ -382,11 +382,11 @@
     if (!btn.classList.contains('is-copied')) btn.style.minWidth = `${btn.offsetWidth}px`;
     btn.textContent = ok ? 'Copiato' : 'Non copiato';
     btn.classList.add('is-copied');
-    window.SN_AVVISI.aTempo(btn, 1200, () => {
+    window.SN_AVVISI.conferma(btn, () => {
       btn.classList.remove('is-copied');
       btn.style.minWidth = '';
       btn.textContent = btn.dataset.pseudonym || '';
-    }, { etichetta: true });
+    });
   }
 
   // Menu proprio della pagina (pattern «menu contestuale proprio nelle pagine
@@ -463,10 +463,10 @@
       try { await navigator.clipboard.writeText(testo); } catch (_) {}
       btn.textContent = 'Copiato';
       btn.classList.add('is-copied');
-      window.SN_AVVISI.aTempo(btn, 1200, () => {
+      window.SN_AVVISI.conferma(btn, () => {
         btn.textContent = etichetta;
         btn.classList.remove('is-copied');
-      }, { etichetta: true });
+      });
     });
   }
 

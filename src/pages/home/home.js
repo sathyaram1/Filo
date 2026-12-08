@@ -27,7 +27,7 @@
   }
 
   const send = (msg) => chrome.runtime.sendMessage(msg);
-  const avviso = (testo, ms = 2200) => { try { window.SN_POPUP?.showToast?.(testo, { duration: ms }); } catch (_) {} };
+  const avviso = (testo, ms) => { try { window.SN_POPUP?.showToast?.(testo, { duration: ms }); } catch (_) {} };
 
   async function load() {
     const settings = await Storage.getSettings();
@@ -306,7 +306,7 @@
   async function copiaLink(page) {
     try {
       await navigator.clipboard.writeText(page.url);
-      avviso(I18n.t('home_link_copied'), 1600);
+      avviso(I18n.t('home_link_copied'));
     } catch (_) {
       avviso(I18n.t('home_link_copy_failed'));
     }
@@ -366,11 +366,11 @@
     el.addEventListener('focusin', () => { if (tempo) { tempo.annulla(); tempo = null; } });
     el.addEventListener('focusout', (e) => {
       if (chiuso || el.contains(e.relatedTarget)) return;
-      tempo = P.tempoAvviso(7000, chiudi);
+      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
     });
     P.mountToast(el, { sticky: true, chiudi });
     requestAnimationFrame(() => el.classList.add('sn-toast-visible'));
-    tempo = P.tempoAvviso(7000, chiudi);
+    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
     if (daTastiera) {
       ritorno = document.activeElement;
       try { btn.focus(); } catch (_) {}

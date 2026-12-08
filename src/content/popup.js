@@ -950,7 +950,7 @@
 
   // «Copia» sotto ogni risposta: una traduzione si chiede quasi sempre per usarla altrove (#846). Nasce a risposta
   // finita, quindi non copia mai un pezzo, e copia il testo come si legge, senza marcature né note sotto.
-  const COPIATO_MS = 1600;
+  const tempoCopiato = () => global.SN_AVVISI.tempoConferma();
   // Gli appunti li scrive il main, che mette il testo anche in cronologia come il «Copia» del tasto destro: in un
   // riquadro incorporato di un altro sito la pagina non ne ha il permesso. Se il main dice no, ci prova la pagina.
   async function copiaTesto(testo) {
@@ -987,7 +987,7 @@
       const ok = await copiaTesto(testo);
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
-      timer = setTimeout(() => mostra(null), COPIATO_MS);
+      timer = setTimeout(() => mostra(null), tempoCopiato());
     });
     const riga = document.createElement('div');
     riga.className = 'sn-msg-azioni';
@@ -1518,7 +1518,7 @@
       close();
     });
     let azioni;
-    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.ESEMPIO_BREVE_MS);
+    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.CONFERMA_MS);
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.

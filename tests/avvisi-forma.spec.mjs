@@ -110,7 +110,8 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   await expect(vista.locator('.shell-notif.show', { hasText: 'Errore di prova' })).toBeVisible();
 
   const carta = home.locator('#accade > .dash-carta[data-tipo="cornice"]');
-  await expect(carta).toHaveCount(1, { timeout: 6_000 });
+  // Con un pulsante l'avviso resta almeno il tempo che promettono le Preferenze (#1877.2), anche se chiede 1 s.
+  await expect(carta).toHaveCount(1, { timeout: 12_000 });
   await expect(home.locator('#accade > .dash-carta').first()).toHaveAttribute('data-tipo', 'cornice');
   await expect(carta).toContainText('Errore di prova: la pagina non si apre');
   await expect(vista.locator('.shell-notif.show')).toHaveCount(0);
@@ -392,10 +393,10 @@ for (const tema of ['light', 'dark']) {
     await shell.evaluate(() => window.filoNotify('Non sono riuscito ad aprire il file: forse è stato spostato', {
       durationSec: 1, errore: true, actions: [{ label: 'Apri cartella', onClick() {} }],
     }));
-    await home.locator('.dash-carta-in-volo').waitFor({ timeout: 6_000 });
+    await home.locator('.dash-carta-in-volo').waitFor({ timeout: 12_000 });
     await home.waitForTimeout(150);
     await home.screenshot({ path: `tests/.shots/2390-home-volo-${tema}.png` });
-    await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toHaveCount(1, { timeout: 6_000 });
+    await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toHaveCount(1, { timeout: 12_000 });
     await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
     await home.screenshot({ path: `tests/.shots/2390-home-carta-${tema}.png` });
 
