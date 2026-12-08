@@ -169,7 +169,8 @@ selezione).
   testo, segnaposto, cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca
   per punti non lo vede, si cerca fra i nodi). Il controllo si ripete mentre è a schermo. Sono freni, non la
   cura: non si aggiunge una voce all'elenco a ogni porta.
-- **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
+- **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente
+  in un campo che aveva già cliccato.
 
 Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo e il gesto),
 `src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
