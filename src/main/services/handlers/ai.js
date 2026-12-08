@@ -152,10 +152,12 @@ module.exports = function register(on, ctx) {
     if (delicata) {
       ContatoriSicurezza.misura('paginaDelicata', motivo, 'contesto_correttore');
       const sito = msg.payload.luogo && typeof msg.payload.luogo.sito === 'string' ? msg.payload.luogo.sito : '';
-      // Delle date da giudicare restano solo gli anni scritti nel campo.
+      // Delle date da giudicare restano solo gli anni scritti nel campo, in ogni lettura; parte la data che ne ha ancora.
+      const nelCampo = (l) => ({ ...l, anni: (Array.isArray(l.anni) ? l.anni : []).filter((a) => a && a.dove === 'campo') });
       const date = (Array.isArray(msg.payload.date) ? msg.payload.date : [])
-        .map((d) => (d && typeof d === 'object' ? { ...d, anni: (Array.isArray(d.anni) ? d.anni : []).filter((a) => a && a.dove === 'campo') } : null))
-        .filter((d) => d && d.anni.length);
+        .map((d) => (d && typeof d === 'object'
+          ? { ...d, letture: (Array.isArray(d.letture) ? d.letture : []).filter((l) => l && typeof l === 'object').map(nelCampo) } : null))
+        .filter((d) => d && d.letture.some((l) => l.anni.length));
       msg.payload = { ...msg.payload, contesto: { nonArriva: true }, luogo: sito ? { sito } : {}, date };
     }
     return delicata;

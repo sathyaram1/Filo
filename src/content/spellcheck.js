@@ -1166,8 +1166,12 @@
     const el = state.el;
     const u = state.riquadro;
     if (!o || !el || !u) return;
-    if (!state.inVista.length) {
+    // Lo strato dei valori dei segnaposti e dei lampi sta fuori dallo specchio, ma si taglia uguale: sopra l'intestazione
+    // si vedrebbe e prenderebbe il clic diretto a lei (#1115.7, #1115.8).
+    const valori = state.valori && state.valori.isConnected && state.valori.childElementCount ? state.valori : null;
+    if (!state.inVista.length && !valori) {
       if (state.ritaglio) { state.ritaglio = ''; o.style.clipPath = ''; }
+      if (state.valori && state.ritaglioValori) { state.ritaglioValori = ''; state.valori.style.clipPath = ''; }
       return;
     }
     const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + SPORGENZA_SEGNI };
@@ -1195,38 +1199,52 @@
       if (cs.position === 'fixed') break;
       if (posato) fuga = cs.position;
     }
-    const coperti = vuoto ? [] : copertiSuiSegni(state, v, u.top + u.height);
-    let clip = '';
-    if (vuoto) clip = 'inset(50%)';
+    const coperti = vuoto ? [] : copertiSuiSegni(state, v, u.top + u.height, valori);
+    // null: niente da tagliare; [] tutto tagliato.
+    let pezzi = null;
+    if (vuoto) pezzi = [];
     else if (coperti.length || v.l > box.l || v.t > box.t || v.r < box.r || v.b < box.b) {
-      let pezzi = [v];
+      pezzi = [v];
       for (const c of coperti) pezzi = senza(pezzi, c);
-      const n = (k) => Math.round(k * 10) / 10;
-      clip = pezzi.length
-        ? `path('${pezzi.map((p) => `M${n(p.l - box.l)} ${n(p.t - box.t)}H${n(p.r - box.l)}V${n(p.b - box.t)}H${n(p.l - box.l)}Z`).join('')}')`
-        : 'inset(50%)';
     }
+    const n = (k) => Math.round(k * 10) / 10;
+    // Lo specchio sta sul campo, lo strato dei valori nell'angolo della finestra: lo stesso ritaglio, da due origini.
+    const percorso = (x, y) => (!pezzi ? '' : pezzi.length
+      ? `path('${pezzi.map((p) => `M${n(p.l - x)} ${n(p.t - y)}H${n(p.r - x)}V${n(p.b - y)}H${n(p.l - x)}Z`).join('')}')`
+      : 'inset(50%)');
+    const clip = percorso(box.l, box.t);
     if (clip !== state.ritaglio) {
       state.ritaglio = clip;
       o.style.clipPath = clip;
+    }
+    if (state.valori) {
+      const clipValori = valori ? percorso(0, 0) : '';
+      if (clipValori !== (state.ritaglioValori || '')) {
+        state.ritaglioValori = clipValori;
+        state.valori.style.clipPath = clipValori;
+      }
     }
   }
 
   // Si chiede alla pagina chi sta in cima nei punti dei segni (la parola e i suoi puntini), dentro il campo: quello che
   // non è il campo lo copre, con tutto il suo strato.
-  function copertiSuiSegni(state, v, fondo) {
+  function copertiSuiSegni(state, v, fondo, valori) {
     const el = state.el;
     const radice = el.getRootNode();
     const q = radice && typeof radice.elementFromPoint === 'function' ? radice : document;
     const UI = global.SN_FILO_UI;
     const coperti = [];
     let punti = 0;
-    const prova = (x, y) => {
+    // `sotto`: il punto sta sotto un valore, che risponde al mouse; si guarda cosa c'è sotto di lui.
+    const prova = (x, y, sotto) => {
       if (punti >= PUNTI_RITAGLIO_MAX || x < v.l || x >= v.r || y < v.t || y >= Math.min(v.b, fondo)) return;
       if (coperti.some((c) => x >= c.l && x < c.r && y >= c.t && y < c.b)) return;
       punti++;
       let h = null;
-      try { h = q.elementFromPoint(x, y); } catch (_) { h = null; }
+      try {
+        h = sotto ? [...q.elementsFromPoint(x, y)].find((e) => !(UI && UI.inside(e)) && e !== ombraDegliStrati?.host) || null
+          : q.elementFromPoint(x, y);
+      } catch (_) { h = null; }
       if (!h || contiene(el, h) || contiene(h, el) || (UI && UI.inside(h))) {
         const velo = veli.find((w) => x >= w.l && x < w.r && y >= w.t && y < w.b);
         if (velo) dubbi.push({ x, y, velo });
@@ -1246,6 +1264,12 @@
           for (let i = 0; i <= passi; i++) prova(r.left + 1 + ((r.width - 2) * i) / passi, y);
         }
       }
+    }
+    for (const b of valori ? valori.querySelectorAll('.sn-spell-valore, .sn-spell-lampo') : []) {
+      const r = b.getBoundingClientRect();
+      if (!r.width || r.right <= v.l || r.left >= v.r || r.bottom <= v.t || r.top >= v.b) continue;
+      const passi = Math.min(4, Math.max(1, Math.ceil(r.width / 16)));
+      for (let i = 0; i <= passi; i++) prova(r.left + 1 + ((r.width - 2) * i) / passi, r.top + r.height / 2, true);
     }
     if (dubbi.length) for (const w of veliSopraIlCampo(state, dubbi)) coperti.push(w);
     return coperti;
@@ -1456,8 +1480,9 @@
     state.inVista = segniInVista(state);
     disegnaSpecchio(state);
     allineaScorrimento(state);
-    ritaglia(state);
+    // Prima i valori: il ritaglio guarda anche dove stanno adesso.
     disegnaValori(state);
+    ritaglia(state);
     seguiIlCampo();
     passaggiInCorso(state);
     allineaProposte(state);
@@ -2386,7 +2411,13 @@
         ...(suRichiesta ? { suRichiesta: true } : { parteDiUnUso: true }),
         ...(ripeti ? { riprova: true } : {}),
       })).then((res) => {
-        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) chiedeQui = res.motivo || 'sempre';
+        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) {
+          const nuovo = !chiedeQui;
+          chiedeQui = res.motivo || 'sempre';
+          // Da qui gli anni della pagina non contano più per le date: il segno del codice torna dove serve.
+          const s = nuovo && activeEl && monitored.get(activeEl);
+          if (s && s.attivo) { s.intorno = null; aggiornaCodice(s); }
+        }
         if (res && res.ok && typeof res.text === 'string') {
           esiti.set(chiave, { ok: true, text: res.text, senzaContesto: !!res.senzaContesto });
           while (esiti.size > ESITI_MAX) esiti.delete(esiti.keys().next().value);
@@ -2849,6 +2880,7 @@
     global.SN_FILO_UI?.mark(v);
     casaDegliStrati(state.el).appendChild(v);
     state.valori = v;
+    state.ritaglioValori = '';
     state.badge.clear();
     return v;
   }
@@ -3561,7 +3593,10 @@
   }
 
   // La pagina intorno per le date senza anno (coerenza.dateDi): si rilegge al più ogni INTORNO_MS, non a ogni tasto.
+  // Dove il livello di privacy chiede prima, gli anni della pagina non arrivano al modello: non tolgono nemmeno il
+  // segno del codice a una data (#2925).
   function intornoDelCampo(state) {
+    if (chiedeQui) return null;
     const ora = Date.now();
     if (state.intorno && ora - state.intorno.t < INTORNO_MS) return state.intorno.v;
     const c = contestoDelCampo(state.el, { intorno: INTORNO_MAX });

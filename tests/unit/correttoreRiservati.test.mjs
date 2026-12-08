@@ -23,12 +23,18 @@ test('ogni parte della richiesta che porta testo passa dal segnaposto, anche la 
   const p = R.richiestaSenzaRiservati({
     prima: `carta ${carta}`, nuovo: `ancora ${carta}`, dopo: carta, candidati: [{ pezzo: carta, perche: 'x' }],
     luogo: { sito: 'banca.example', titolo: carta, conversazione: carta }, contesto: { prima: carta, dopo: carta },
-    date: [{ pezzo: `martedì 9 ottobre ${carta}`, data: 'Il 9 ottobre', anni: [{ anno: 2024, giorno: 'mercoledì', dove: 'titolo', riga: `2024 ${carta}` }] }],
+    date: [{ pezzo: `martedì 9 ottobre ${carta}`, altro: carta, letture: [
+      { numero: 9, mese: 9, vicini: [2026], anni: [{ anno: 2024, dove: 'titolo', riga: `2024 ${carta}`, altro: carta }] },
+      { numero: 10, mese: 8, vicini: [2026, carta], anni: [{ anno: 2023, dove: 'prima', riga: `nel 2023 ${carta}` }] },
+    ] }],
   });
   assert.ok(!JSON.stringify(p).includes(carta));
   assert.equal(p.luogo.sito, 'banca.example');
   assert.equal(p.candidati[0].perche, 'x');
-  assert.deepEqual(p.date[0].anni[0], { anno: 2024, giorno: 'mercoledì', dove: 'titolo', riga: '2024 [dato riservato]' });
+  assert.deepEqual(p.date[0].letture, [
+    { numero: 9, mese: 9, vicini: [2026], anni: [{ anno: 2024, dove: 'titolo', riga: '2024 [dato riservato]' }] },
+    { numero: 10, mese: 8, vicini: [2026], anni: [{ anno: 2023, dove: 'prima', riga: 'nel 2023 [dato riservato]' }] },
+  ]);
 });
 
 // #2673.5 — l'enfasi del Markdown coi due punti dentro («__Password:__ …») stava fra etichetta e valore.
