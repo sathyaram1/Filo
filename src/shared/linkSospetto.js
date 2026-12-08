@@ -53,7 +53,7 @@
     // Un rinvio porta dove dice l'indirizzo che si porta dentro: si giudica anche quello, come fa l'apertura
     // sull'indirizzo d'arrivo (#725.8).
     if (rinvii < 2) {
-      for (const dentro of indirizziDentro(u)) {
+      for (const dentro of destinazioni(u.href)) {
         const r = esame(dentro, rinvii + 1);
         for (const c of r.codici) if (c !== 'url_invalido') aggiungi(c);
         grave = grave || r.grave;
