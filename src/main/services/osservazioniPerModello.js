@@ -1146,7 +1146,7 @@ function pagineAgiteForPrompt(actions) {
     }
     const meta = [];
     if (tipo === 'CLICCA') meta.push(o.navigata ? 'cliccato: la pagina è cambiata' : 'cliccato');
-    if (tipo === 'ASPETTA_NELLA_PAGINA' && o.cercato) meta.push(o.trovato ? 'comparso' : 'non comparso entro l\'attesa');
+    if (o.cercato) meta.push(o.trovato ? 'comparso' : 'non comparso entro l\'attesa');
     const media = (Array.isArray(o.media) ? o.media : []).map((m) => `[${m.rif}] ${m.tipo === 'audio' ? 'audio' : 'video'} ${m.inRiproduzione ? 'in riproduzione' : 'fermo'} ${m.tempo} di ${m.durata}`);
     if (media.length) meta.push(media.join('; '));
     const da = Number(o.da) || 0;
