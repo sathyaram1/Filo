@@ -87,6 +87,13 @@ test('le formule vietate prendono le frasi che lo dicono e lasciano stare quelle
   for (const c of ESEMPI.commentiVietati) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: «${c}»`);
 });
 
+test('la sentinella dei file di prova legge anche il nome del file, coi trattini fatti spazi', async () => {
+  const { colpeDelFile, ESEMPI } = await import('../helpers/formule-vietate.mjs');
+  const corpo = "test('un caso qualunque', () => {});\n";
+  for (const n of ESEMPI.nomiDiFileVietati) assert.deepEqual(colpeDelFile(n, corpo), [`${n}: il nome del file`]);
+  for (const n of ESEMPI.nomiDiFileLegittimi) assert.deepEqual(colpeDelFile(n, corpo), [], `nome preso per sbaglio: ${n}`);
+});
+
 test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
   const { svela, unisciDocumento } = await import('../helpers/formule-vietate.mjs');
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
