@@ -300,8 +300,8 @@
   }
 
   // Il campo in px CSS della scheda (o del suo riquadro di un'altra origine, `ancora`); { w: 0 } se non si vede.
-  // Coperto da un nodo che prende i clic conta se l'utente non ci ha cliccato (ha solo scritto): un clic vero
-  // arrivato al campo dice che lo vede. Un velo che lascia passare i clic conta sempre: il clic l'ha attraversato.
+  // Coperto da un nodo che prende i clic conta solo senza clic dell'utente: un clic vero arrivato al campo dice che lo
+  // vede. Un velo che lascia passare i clic conta sempre: il clic l'ha attraversato.
   function rettangolo(el, { utente = false } = {}) {
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
