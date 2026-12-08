@@ -402,7 +402,7 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       else if (r.fine) {
         finiti.add(r.fine);
         if (!chiusi.has(r.fine)) { ultimaFine = ora; chiusiSenzaFine = false; }
-      } else if (r.finite) proveFinite.set(r.finite, ora);
+      } else if (r.finite) proveFinite.set(r.finite, { da: ora, margine: r.lavoro?.length ? margineLavoro : margine });
       else if (r.riprende) proveFinite.delete(r.riprende);
       else if (r.passo) passi.set(r.passo, ora);
       else dal = ora;
