@@ -211,53 +211,12 @@ class PropostaEmail {
     if (!c.chiusa && C.daProporre(c.valore, c.email, c.digitato)) {
       try { a = this.area(c.wc); } catch (_) { a = null; }
     }
-    const g = a ? this._dove(a, c) : null;
-    if (!g) { this._nascondi(); return; }
-    const d = c.disegno;
-    if (!d || d.chiave !== g.chiave || (!d.inCorso && Date.now() - d.t >= RIGUARDA_MS)) this._riguarda(c, g);
-    // Compare solo sopra un campo che si vede (#1124.3). Una proposta già a schermo resta mentre il campo spostato si
-    // riguarda: la scelta riaspetta comunque il suo esito.
-    const e = c.disegno;
-    if (!e.ok || (e.inCorso && !this.mostrata)) { this._nascondi(); return; }
-    this._mostra(g.b);
-  }
-
-  // Il campo si guarda come lo disegna la scheda; un esito vale per la sua geometria, e scaduto si riguarda.
-  _riguarda(c, g) {
-    const prima = c.disegno;
-    const d = { chiave: g.chiave, ok: !!(prima && prima.ok && this.mostrata), inCorso: true, t: 0 };
-    c.disegno = d;
-    disegnato(c.wc, g.campo, g.vista).then((ok) => {
-      if (this.c !== c || c.disegno !== d) return;
-      Object.assign(d, { ok, inCorso: false, t: Date.now() });
-      this._piuTardi(c);
-      this.posa();
-    });
-  }
-
-  // Al momento della scelta il campo si riguarda: in mezzo secondo la pagina può averlo nascosto.
-  async _ancoraVisto(c) {
-    let a = null;
-    try { a = this.area(c.wc); } catch (_) { a = null; }
-    const g = a ? this._dove(a, c) : null;
-    if (!g) return false;
-    const ok = await disegnato(c.wc, g.campo, g.vista);
-    if (!ok && this.c === c) {
-      c.disegno = { chiave: g.chiave, ok: false, inCorso: false, t: Date.now() };
-      this._piuTardi(c);
-      this.posa();
-    }
-    return ok;
-  }
-
-  // Un esito scade: un campo nascosto può comparire con una dissolvenza, uno visibile sparire senza spostarsi.
-  _piuTardi(c) {
-    clearTimeout(this._timerRiguarda);
-    this._timerRiguarda = setTimeout(() => { if (this.c === c) this.posa(); }, RIGUARDA_MS);
+    const b = a ? this._dove(a, c) : null;
+    if (!b) { this._nascondi(); return; }
+    this._mostra(b);
   }
 
   // Sotto il campo, largo almeno quanto lui; sopra se sotto non c'è posto. Fuori dall'area della pagina, niente.
-  // `campo` e `vista` in px della scheda, per guardarne il disegno.
   _dove(a, c) {
     const m = this._campo(c);
     if (!m || !(m.w > 0 && m.h > 0)) return null;
