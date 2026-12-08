@@ -27,11 +27,12 @@ async function configura(app, { crediti = false } = {}) {
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, signal }) => {
       const a = attempts[0];
       globalThis.__cp_chiamate.push({ model: a.model, messages: JSON.parse(JSON.stringify(messages)), routing: a.providerRouting || null });
-      // Come un fornitore vero, un «Ferma» interrompe l'attesa.
+      // Come un fornitore vero, un «Ferma» interrompe l'attesa, anche quello arrivato prima della chiamata.
+      const fermata = () => Object.assign(new Error('fermata'), { name: 'AbortError' });
+      if (signal && signal.aborted) throw fermata();
       if (globalThis.__cp_attesa) {
         await Promise.race([globalThis.__cp_attesa, new Promise((_, no) => {
-          globalThis.__cp_abort = signal ? 'ascolto' : 'senza segnale';
-          if (signal) signal.addEventListener('abort', () => { globalThis.__cp_abort = 'abortito'; no(Object.assign(new Error('fermata'), { name: 'AbortError' })); }, { once: true });
+          if (signal) signal.addEventListener('abort', () => no(fermata()), { once: true });
         })]);
       }
       const text = `Risposta di ${a.model}`;
