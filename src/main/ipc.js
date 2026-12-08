@@ -341,7 +341,7 @@ function registerIpcHandlers() {
     event.returnValue = true;
   });
   ipcMain.on('filo:gesto-di-filo', (event) => {
-    require('./services/permessiPagine').segnoDiFilo(event.sender);
+    require('./services/permessiPagine').segnoDiFilo(event.sender, event.senderFrame);
     gestoVeroNelFrame(event, true);
     event.returnValue = true;
   });
