@@ -47,6 +47,7 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     }
   });
   afterEach(() => {
+    passo();
     inCorso = Math.max(0, inCorso - 1);
     forse();
   });
