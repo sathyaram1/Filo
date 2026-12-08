@@ -24,10 +24,15 @@ async function configura(app, { crediti = false } = {}) {
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__cp_chiamate = [];
-    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, signal }) => {
       const a = attempts[0];
       globalThis.__cp_chiamate.push({ model: a.model, messages: JSON.parse(JSON.stringify(messages)), routing: a.providerRouting || null });
-      if (globalThis.__cp_attesa) await globalThis.__cp_attesa;
+      // Come un fornitore vero, un «Ferma» interrompe l'attesa.
+      if (globalThis.__cp_attesa) {
+        await Promise.race([globalThis.__cp_attesa, new Promise((_, no) => {
+          if (signal) signal.addEventListener('abort', () => no(Object.assign(new Error('fermata'), { name: 'AbortError' })), { once: true });
+        })]);
+      }
       const text = `Risposta di ${a.model}`;
       onDelta && onDelta(text);
       return { model: a.model, provider: a.provider, servedBy: 'HostFinto', usage: {}, text, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
