@@ -1642,7 +1642,7 @@ export const SOTTOCOMANDI = Object.freeze([
   'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo', 'giro',
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
-  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
+  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'reset', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
   'fermi', 'costi', 'interventi', 'posti', 'fila', 'modelli',
 ]);
 
