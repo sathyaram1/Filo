@@ -1021,7 +1021,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (nuova.transcript.length >= String(o.transcript || '').length) continue;
       delete o.intera;
       Object.assign(o, nuova);
-      threadMessages[y.i] = Tools.toolMessage(GiroAzioni.perIlModello(y.x.action),`${testoDellEsito(y.x, y.giro)}${y.coda}`);
+      threadMessages[y.i] = Tools.toolMessage(y.x.action._callId,`${testoDellEsito(y.x, y.giro)}${y.coda}`);
       stretta = true;
     }
     return stretta;
