@@ -3,7 +3,7 @@
 // o di un sito con la regola del paese, l'icona non si chiede mai fuori dal proxy. I siti sono un server locale che annota ogni richiesta, col nome chiesto.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { createServer as createNetServer, connect as netConnect } from 'node:net';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
