@@ -318,12 +318,15 @@ test('sito con un riquadro: l’immagine della pagina lasciata nel riquadro prim
   }, ms);
   await ritarda(1_500);
   try {
-    await fr.evaluate(() => { window.rilasci = 0; addEventListener('drop', () => { window.rilasci++; }); });
+    await fr.evaluate(() => { window.rilasci = 0; window.ev = []; for (const t of ['dragenter', 'dragover', 'drop', 'dragleave']) addEventListener(t, (e) => { window.ev.push(t + ':' + e.defaultPrevented); }); addEventListener('drop', () => { window.rilasci++; }); });
+    await page.evaluate(() => { window.ev = []; for (const t of ['dragstart', 'dragenter', 'dragover', 'drop', 'dragleave', 'dragend']) addEventListener(t, (e) => { window.ev.push(t + ':' + e.defaultPrevented); }); });
     const [foto] = immaginiSulDisco(1);
     await trascinaDallaPagina(page, '#fuori', {
       x: 500, y: 200, files: [foto],
       primaDellUltima: () => page.waitForTimeout(2_500),
     });
+    await page.waitForTimeout(1000);
+    console.log('DEBUG', JSON.stringify(await fr.evaluate(() => window.ev)), JSON.stringify(await page.evaluate(() => window.ev)));
     await expect.poll(() => fr.evaluate(() => window.rilasci)).toBe(1);
     await page.waitForTimeout(1_000);
     expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
