@@ -1449,7 +1449,9 @@ class TabManager {
       tab.loading = wc.isLoading();
     } catch (_) {}
     Object.assign(tab, pronta.campi);
-    this._misuraStoria(tab, wc);
+    let qui = '';
+    try { qui = wc.getURL(); } catch (_) {}
+    this._misuraStoria(tab, wc, qui);
     if (pronta.icone) this._aggiornaIcona(tab, wc, pronta.icone);
   }
 
