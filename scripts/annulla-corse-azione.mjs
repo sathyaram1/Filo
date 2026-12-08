@@ -115,7 +115,11 @@ async function main() {
   const api = apiDi({ token, repo, base: process.env.GITHUB_API_URL || 'https://api.github.com' });
   const r = await annullaCorse(process.env.CORSE || '', { api });
   for (const s of r.scartati) console.log(`scartata ${s}`);
-  for (const e of r.esiti) console.log(`corsa ${e.id}: ${e.esito}${e.motivo ? ` (${e.motivo})` : ''}`);
+  for (const e of r.esiti) {
+    console.log(`corsa ${e.id}: ${e.esito}${e.motivo ? ` (${e.motivo})` : ''}`);
+    // Nel riepilogo della corsa, dove arriva il link che il quadro del manutentore mostra.
+    if (e.esito === 'non_annullata') console.log(`::error::corsa ${e.id} non annullata: ${e.motivo.replace(/::/g, ': ')}`);
+  }
   if (!r.esiti.length) console.log('nessuna corsa da annullare');
   process.exit(r.ok ? 0 : 1);
 }
