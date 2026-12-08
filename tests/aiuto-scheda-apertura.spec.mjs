@@ -251,14 +251,7 @@ test('A, poi un collegamento a B, poi Indietro: A riprende l\'ora in cui era arr
   const pageA2 = await suPagina(urlA2);
   // A2 è arrivata due ore fa: l'ora si inietta nella voce, l'orologio vero non si sposta.
   const due = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
-  await app.evaluate(({ BrowserWindow }, args) => {
-    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === args.id);
-    if (t._arrivo) {
-      t._arrivo.voci.set(t._arrivo.url, args.due);
-      t._arrivo = { ...t._arrivo, dal: args.due };
-    }
-    t.paginaDal = args.due;
-  }, { id, due });
+  await datata(app, id, due);
   await pageA2.click('#vai');
   await suPagina(urlB);
   expect((await schedaPerId(app, id)).paginaDal).not.toBe(due);
