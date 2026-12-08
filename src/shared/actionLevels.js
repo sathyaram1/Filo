@@ -1914,7 +1914,8 @@
       },
     },
     SCRIVI_NELLA_PAGINA: {
-      costo: 0,
+      // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori.
+      costo: (a) => (a && a._exfil ? 2 : 0),
       campo: 'web',
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
