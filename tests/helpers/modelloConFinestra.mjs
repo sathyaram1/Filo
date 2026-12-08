@@ -88,7 +88,7 @@ export async function modelloConFinestra(app, {
         if (s.urlDa) args.url = (esiti.match(new RegExp(s.urlDa, 'g')) || [])[s.indice || 0] || '';
         if (s.gruppoDa) { const m = new RegExp(s.gruppoDa).exec(esiti); args.url = m ? m[1] : ''; }
         if (s.daDa) { const m = new RegExp(s.daDa).exec(esiti); if (m) args.da = Number(m[1]); }
-        return { id: `c${k}_${i}`, name: s.nome, arguments: JSON.stringify(args) };
+        return { id: s.id || `c${k}_${i}`, name: s.nome, arguments: JSON.stringify(args) };
       });
       for (const c of toolCalls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
       return { ...base, text: '', toolCalls, finishReason: 'tool_calls' };
