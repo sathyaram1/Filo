@@ -16,7 +16,7 @@ const PASSATO = `biglietto-passato-${'q'.repeat(40)}`;
 const DEL_MARCATORE = `biglietto-del-marcatore-${'m'.repeat(40)}`;
 
 const base = cartellaTemporanea('filo-chi-spinge-');
-after(() => rmSync(base, { recursive: true, force: true }));
+after(() => togliCartella(base));
 
 function copia(nome) {
   const dir = join(base, nome);
