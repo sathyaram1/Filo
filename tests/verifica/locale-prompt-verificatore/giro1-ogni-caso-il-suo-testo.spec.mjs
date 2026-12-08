@@ -1,6 +1,5 @@
-// Prove del giro 1 (verifica locale) sul lavoro «testi dei ruoli delle routine», guardate sul testo COMPOSTO.
-// Testo intero senza richiami: lo tiene tests/unit/testiDiRuolo.test.mjs. Il caso «primo lavoro senza conflitti»
-// è caduto quando il primo lavoro ha preso la ripartenza (#2994).
+// Prove del giro 1 (verifica locale) sul lavoro «testi dei ruoli delle routine», guardate sul testo COMPOSTO,
+// quello che arriva davvero a chi lavora. Il testo intero senza richiami lo tiene tests/unit/testiDiRuolo.test.mjs.
 
 import { test, expect } from '@playwright/test';
 import { readRoleInstructions } from '../../../scripts/dispatch.mjs';
