@@ -4,7 +4,6 @@
 
 import { createRequire } from 'node:module';
 import * as d from './driver.mjs';
-import { paginaDellaScheda } from '../helpers/schede.mjs';
 
 const require = createRequire(import.meta.url);
 
