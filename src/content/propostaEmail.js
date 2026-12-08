@@ -105,8 +105,8 @@
     return percorso.some((n) => n === el || labels.includes(n));
   }
 
-  // La proposta compare solo nel campo che l'utente ha cliccato o in cui ha scritto (D-366): il fuoco dato dalla
-  // pagina, anche cliccando un'etichetta che la pagina disegna dove vuole, non sceglie il momento.
+  // La proposta compare solo nel campo che l'utente ha cliccato (D-366): il fuoco dato dalla pagina, anche cliccando
+  // un'etichetta che la pagina disegna dove vuole, non sceglie il momento.
   function dalUtente(el) {
     return recente(gesto, el) ? 'clic' : false;
   }
