@@ -473,12 +473,9 @@ test('«nella prima posizione», «in fondo alla lista», «prima delle altre»:
   await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
   await chiedi('rimettilo prima delle altre', 'Forno prima delle altre');
   await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
-  // «prima del forno» nomina un'altra carta: non diventa «in cima» (che qui la metterebbe davanti per sbaglio
-  // solo per caso), il rifiuto dice di chiederlo con la carta di riferimento, e con quella la pasta va lì.
+  // «prima del forno» nomina un'altra carta: senza la carta di riferimento non diventa «in cima», con lei la pasta va lì.
   await chiedi('metti la pasta prima del forno', 'Non ci sono riuscito');
   await expect.poll(timer).toEqual(['Forno', 'Pasta']);
-  const esito = await app.evaluate(() => JSON.stringify(globalThis.__filoUltimoEsitoCarte || null));
-  void esito;
   await chiedi('metti la pasta prima del forno, davvero', 'Pasta prima del forno');
   await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
 
