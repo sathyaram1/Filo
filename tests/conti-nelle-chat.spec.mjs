@@ -497,3 +497,39 @@ test('«Approfondisci» coi cambi di riserva lo dice già mentre la risposta sco
   await expect(corpo).toContainText('32,61 € (stima, cambio non aggiornato) e il resto');
   await expect(corpo).not.toContainText('[[calc');
 });
+
+// #1801.3 — il riquadro di «Approfondisci» risolve i marker da sé mentre il testo scorre: sa anche lui che la
+// selezione scrive «1,879» con la virgola, e la cosa resta vera a risposta finita.
+test('«Approfondisci» sul prezzo della benzina a 1,879 € dà il conto, mentre scorre e alla fine', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-08', rates: { INR: 92 } });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['Un pieno da 40 litri costa ', '[[calc: 40*1.879 | eur]] €', ' e il resto ', 'della spiegazione.'];
+      for (const p of pezzi) { try { onDelta && onDelta(p); } catch (_) {} await new Promise((r) => setTimeout(r, 400)); }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(() => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: '1,879 €/l', sentence: 'Benzina self 1,879 €/l.' },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  });
+  const corpo = page.locator('.sn-popup-body');
+  await expect.poll(async () => (await corpo.innerText().catch(() => '')), { timeout: 15_000, intervals: [50] })
+    .toMatch(/costa 75,16 €(?![\s\S]*della spiegazione)/);
+  await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Un pieno da 40 litri costa 75,16 € e il resto della spiegazione.');
+});
