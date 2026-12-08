@@ -14,14 +14,18 @@
   const root = $('mgCrRoot');
   if (!root || !RC) return;
 
-  const ID = { riservaA: 'mgCrRiservaA', tettoB: 'mgCrTettoB', usdPer100: 'mgCrTaratura', rinnovoA: 'mgCrRinnovoA', rinnovoB: 'mgCrRinnovoB' };
+  const ID = { riservaA: 'mgCrRiservaA', tettoB: 'mgCrTettoB', usdPer100: 'mgCrTaratura', rinnovoA: 'mgCrRinnovoA', rinnovoB: 'mgCrRinnovoB', provaFino: 'mgCrProvaFino' };
   const TOLTO = {
     riservaA: 'Tolta: nessuna riserva su A.',
     tettoB: 'Tolto: nessun tetto su B.',
-    usdPer100: 'Tolta: vale quella predefinita, 2.150 $.',
+    usdPer100: 'Tolta: vale quella predefinita, 2.150 $, o quella misurata.',
     rinnovoA: 'Tolto: vale martedì alle 19.',
     rinnovoB: 'Tolto: vale mercoledì alle 9.',
+    provaFino: `Tolta: vale quella predefinita, ${RC.PROVA_FINO_PREDEFINITA}%.`,
   };
+  const TARATURA_RIGA = 'Dollari per una settimana intera, su A e su B.';
+  // Il tasto destro sul «Ho resettato» spiega cosa fa (#2884).
+  const SPIEGA_RESET = (a) => `Dici a Filo che hai resettato su claude.ai la quota della settimana di ${a}: i dollari contati ripartono da zero da adesso, la lettura vecchia della barra non conta più e le pause per quota finiscono. Il rinnovo non cambia. Si annulla per qualche minuto.`;
   const NON_LETTO = 'Non ho potuto leggere dal server: quello che vedi qui non viene da lì.';
   const SENZA_FRENI = 'Senza riserva di A né tetto di B i crediti non frenano le routine: niente riserva, niente passo del giorno, priorità basse sempre aperte.';
 
