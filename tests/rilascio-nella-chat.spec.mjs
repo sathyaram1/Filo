@@ -265,9 +265,9 @@ test('sito con un riquadro: un’immagine che passa fra la pagina e il riquadro 
 });
 
 // Dopo, senza che il mouse torni sulla scheda, arriva un'immagine da un altro browser.
-async function poiDaUnAltroProgramma(app, page, url, foto) {
+async function poiDaUnAltroProgramma(app, page, url, foto, { x = 500, y = 200 } = {}) {
   const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
-  await lascia(page, [foto], { x: 500, y: 200, items });
+  await lascia(page, [foto], { x, y, items });
   await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
 }
 
