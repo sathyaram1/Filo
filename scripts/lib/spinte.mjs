@@ -6,8 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { trovaBiglietti, chiamaGrezzo, consegnaSporchi, sporchiInAttesa, TETTO_COMMIT } from './biglietto-locale.mjs';
+import { trovaBiglietti, chiamaGrezzo, consegnaSporchi, sporchiInAttesa, LOCAL_TICKET_URL, TETTO_COMMIT } from './biglietto-locale.mjs';
 import { readTicket } from './routine-ticket.mjs';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 
 // Il tetto è uno, quello di biglietto-locale: oltre, la spinta si segna «oltre» e il server la legge come buco. Che
 // coincidano con quelli di fiduciaRamo del server lo controlla una prova del server.
@@ -505,8 +506,9 @@ const TENTATIVI = 3;
 
 /** Manda un gruppo, ritentando come il canale i guasti che passano da soli. → { esito: 'ok' | 'rifiutata' | 'guasto' | 'attesa', motivo? }. */
 async function manda(gruppo, deps = {}) {
-  if (!deps.fetchImpl && process.env.NODE_TEST_CONTEXT) return { esito: 'guasto', motivo: 'niente server vero dentro una prova' };
   const locale = gruppo.tipo === 'locale';
+  const verso = locale ? { url: deps.url || LOCAL_TICKET_URL, credenzialeVera: !deps.idToken } : { url: deps.base || BASE_ROUTINE };
+  if (serverVeroInProva({ fetchImpl: deps.fetchImpl, ...verso })) return { esito: 'guasto', motivo: MOTIVO_IN_PROVA };
   if (locale) {
     // Uno sporco annotato solo qui va al server prima: altrimenti le spinte entrerebbero pulite.
     const b = { ticket: gruppo.ticket, fp: gruppo.fp, path: gruppo.file };

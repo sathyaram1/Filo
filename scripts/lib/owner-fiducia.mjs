@@ -2,6 +2,7 @@
 // errori detti a parole. Quale op può chiedere ognuno lo tiene tests/unit/lavoroLocaleApprovato.test.mjs; qui nessuna op.
 
 import { descriviErroreDiRete, fetchRitentato } from './rete.mjs';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 
 const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 export const URL_FIDUCIA = `${BASE}/ownerFiducia`;
@@ -19,8 +20,9 @@ async function tokenOwner() {
  * arriva com'è, lo legge chi chiama. deps: { fetchImpl, idToken() → Promise<string>, url, tempoMs }.
  */
 export async function chiamaOwnerFiducia(data, deps = {}) {
-  // Dentro una prova il server vero non si tocca mai.
-  if (!deps.fetchImpl && process.env.NODE_TEST_CONTEXT) return { ok: false, motivo: 'niente server vero dentro una prova' };
+  if (serverVeroInProva({ fetchImpl: deps.fetchImpl, url: deps.url || URL_FIDUCIA, credenzialeVera: !deps.idToken })) {
+    return { ok: false, motivo: MOTIVO_IN_PROVA };
+  }
   try {
     const idToken = deps.idToken ? await deps.idToken() : await tokenOwner();
     if (!idToken) return { ok: false, motivo: 'nessuna credenziale dell’owner su questa macchina (node scripts/admin-login.mjs)' };

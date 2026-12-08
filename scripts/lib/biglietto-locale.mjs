@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../src/shared/feedbackThread.js';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 
 export const CARTELLA = join('.claude', 'biglietti');
 export const ENV_FILE = 'FILO_BIGLIETTO_FILE';
@@ -335,8 +336,9 @@ export function messaggioErrore(status, body) {
  * Promise<string>, url, tempoMs }. Lancia solo senza credenziale, dentro una prova, o se la rete non risponde.
  */
 export async function chiamaGrezzo(op, data = {}, deps = {}) {
-  // Dentro una prova (node --test) il server vero non si tocca mai: un ramo di prova finirebbe nel registro vero.
-  if (!deps.fetchImpl && process.env.NODE_TEST_CONTEXT) throw new Error('niente server vero dentro una prova');
+  if (serverVeroInProva({ fetchImpl: deps.fetchImpl, url: deps.url || LOCAL_TICKET_URL, credenzialeVera: !deps.idToken })) {
+    throw new Error(MOTIVO_IN_PROVA);
+  }
   const fetchImpl = deps.fetchImpl || fetch;
   const idToken = deps.idToken ? await deps.idToken() : await tokenOwner();
   if (!idToken) throw new Error('nessuna credenziale admin su questa macchina');
