@@ -669,7 +669,8 @@ function serverFinto(t, risposte) {
   t.after(() => { globalThis.fetch = prima; console.log = l; console.error = e; });
   return { corpi, out, err };
 }
-const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: RADICE };
+// La radice senza marcatori: in un clone del giro del manutentore quello di dispatch farebbe parlare col biglietto (#2918).
+const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: cartellaTemporanea('manutentore-chiave') };
 
 test('una priorità 3 non si abbassa: il rifiuto arriva prima del server, che non riceve la scrittura', async (t) => {
   assert.equal(M.controlloPriorita(3, 1).ok, false);
