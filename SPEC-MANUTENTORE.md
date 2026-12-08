@@ -310,8 +310,10 @@ guasto si chiude con un lavoro che lo cura, e questo lo curerebbe il
 manutentore stesso. Lo decide il server, non le istruzioni di un agente.
 
 **Account.** Il manutentore spegne e riaccende; usa prima B; niente riserva
-su A. La spesa si dosa sulla settimana, più piena all'inizio; il limite delle
-5 ore non esiste più.
+su A. La spesa si dosa sulla settimana, più piena all'inizio; sugli account
+dell'owner il limite delle 5 ore non c'è, e una sessione che non parte non si
+spiega mai così. Sopra il 100% stimato un account fa un lavoro alla volta
+finché la quota non si misura (#2884).
 
 ## 8. Le novità (patch notes)
 
