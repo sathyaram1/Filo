@@ -16,7 +16,7 @@ const TrascrizioneYoutube = require('./services/trascrizioneYoutube');
 const { registerFiloProtocolForSession } = require('./protocol');
 const GeoBlock = require('./services/geoBlock');
 const GeoBlockRules = require('./services/geoBlockRules');
-const { installSafebrowse } = require('./tabs/tabSafebrowse');
+const { installSafebrowse, avviataDa } = require('./tabs/tabSafebrowse');
 const { installCategorie } = require('./tabs/tabCategorie');
 const { installGeoBlock } = require('./tabs/tabGeoBlock');
 const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
@@ -1454,11 +1454,19 @@ class TabManager {
     try { fn(evento, dati); } catch (_) {}
   }
 
+  // `daPagina`: l'ha chiesta un sito (link, modulo, script), non Filo (barra, home, cronologia, avanti e indietro, le
+  // sue pagine). `rimando`: un redirect di una navigazione già avvisata. `inPagina`: stesso documento.
+  // `_percorsoVerso`: dove sta andando, prima che la pagina arrivi.
   _seguiPercorso(tab, wc) {
-    const avvisa = (url, principale) => { if (principale && url) this._avvisaSorvegliante(tab, 'naviga', { url }); };
+    const avvisa = (e, url, inPagina, principale, rimando) => {
+      if (!principale || !url) return;
+      tab._percorsoVerso = url;
+      const daPagina = /^https?:/i.test(avviataDa(e));
+      this._avvisaSorvegliante(tab, 'naviga', { url, daPagina, rimando, inPagina: !!inPagina });
+    };
     try {
-      wc.on('did-start-navigation', (_e, url, _inPagina, principale) => avvisa(url, principale));
-      wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => avvisa(url, principale));
+      wc.on('did-start-navigation', (e, url, inPagina, principale) => avvisa(e, url, inPagina, principale, false));
+      wc.on('did-redirect-navigation', (e, url, inPagina, principale) => avvisa(e, url, inPagina, principale, true));
       wc.on('did-fail-load', (_e, code, _desc, url, principale) => {
         if (principale && code !== -3) this._avvisaSorvegliante(tab, 'fallita', { url, code });
       });

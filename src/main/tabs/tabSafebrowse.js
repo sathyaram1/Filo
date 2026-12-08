@@ -594,8 +594,7 @@ const safebrowseMethods = {
   // dice `gesto` (sentinella tests/unit/origineDiFiloColGesto.test.mjs).
   _sbInizioNavigazione(tab, wc, details) {
     if (!details || details.isMainFrame === false || details.isSameDocument) return;
-    let da = '';
-    try { da = String((details.initiator && details.initiator.url) || ''); } catch (_) {}
+    const da = avviataDa(details);
     let origine = null;
     const pre = tab._sbOrigine;
     if (/^https?:/i.test(da)) {
@@ -637,7 +636,7 @@ const safebrowseMethods = {
   // Una scheda che ricrea la vista per un link (pagina di Filo → sito, privacy fra siti) carica da sé: l'origine la porta qui.
   _sbOrigineDelSalto(tab, wc, event) {
     let da = '';
-    try { da = String((event && event.initiator && event.initiator.url) || wc.getURL() || ''); } catch (_) {}
+    try { da = avviataDa(event) || String(wc.getURL() || ''); } catch (_) {}
     if (/^https?:/i.test(da)) tab._sbOrigine = { tipo: 'link', da, gesto: gestoSulDocumento(tab, wc) };
     else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) };
   },
@@ -1048,6 +1047,12 @@ function stessoSito(a, b) {
   try { return hostDi(a) === hostDi(b); } catch (_) { return true; }
 }
 
+// Chi ha chiesto una navigazione: l'indirizzo del documento che l'ha avviata, '' se l'ha chiesta Filo dal main (barra,
+// avanti e indietro, ricarica). L'unica lettura del segnale, anche per chi segue una scheda (#1806.1).
+function avviataDa(details) {
+  try { return String((details && details.initiator && details.initiator.url) || ''); } catch (_) { return ''; }
+}
+
 // Un clic o un tasto vero sul documento che la scheda mostra adesso, in un riquadro compreso.
 function gestoSulDocumento(tab, wc) {
   return Permessi.gestoRecente(wc) || (tab._sbGestoDoc > 0 && Date.now() - tab._sbGestoDoc < Permessi.GESTO_MS);
@@ -1087,4 +1092,4 @@ function installSafebrowse(TabManager) {
   };
 }
 
-module.exports = { installSafebrowse };
+module.exports = { installSafebrowse, avviataDa };
