@@ -8,6 +8,7 @@
   const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
   const GET = MSG.ROUTINE_CREDITI_GET || 'routine_crediti_get';
   const SET = MSG.ROUTINE_CREDITI_SET || 'routine_crediti_set';
+  const RESET = MSG.ROUTINE_CREDITI_RESET || 'routine_crediti_reset';
   const RC = window.SN_ROUTINE_CREDITI;
   const $ = (id) => document.getElementById(id);
   const root = $('mgCrRoot');
