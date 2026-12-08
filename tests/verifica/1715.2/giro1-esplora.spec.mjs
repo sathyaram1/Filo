@@ -178,6 +178,31 @@ test('H5 controllo: pagina qualunque senza gestore, menu nel riquadro, fuoco sul
   await menuNelRiquadro({ app, openTab, testServer }, { riscrive: null, fuocoSullaPagina: true });
 });
 
+test('H6 controllo: pagina qualunque, menu nel riquadro, Esc alla vista che ha la tastiera', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:30px">parola dentro il riquadro</p></body>', { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="margin:0;height:1200px"><p id="t">parola</p><iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe></body>`);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await expect.poll(() => page.frames().length, { timeout: 8000 }).toBeGreaterThan(1);
+  const riquadro = page.frames().find((f) => f !== page.mainFrame());
+  await riquadro.waitForSelector('#r');
+  await riquadro.locator('#r').click({ button: 'right' });
+  await expect.poll(() => menuAperto(riquadro), { timeout: 8000 }).toBe(true);
+  await new Promise((r) => setTimeout(r, 300));
+  const url = await app.evaluate(({ webContents }) => {
+    const f = webContents.getFocusedWebContents();
+    const u = f && f.getURL();
+    if (f) { f.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); f.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' }); }
+    return u;
+  });
+  console.log('FUOCO', url);
+  await new Promise((r) => setTimeout(r, 1200));
+  const dopoVista = await menuAperto(riquadro);
+  let dopoPw = null;
+  if (dopoVista) { await riquadro.locator('#r').press('Escape'); await new Promise((r) => setTimeout(r, 800)); dopoPw = await menuAperto(riquadro); }
+  console.log('ESITI', JSON.stringify({ dopoVista, dopoPw }));
+  expect(dopoVista).toBe(false);
+});
+
 test('J contagocce, pagina riscritta, finestra normale: il primo Esc lo chiude', async ({ app, openTab, testServer }) => {
   const page = await pronta(testServer, openTab);
   await premiNellaBarra(app, 'colorPicker');
