@@ -84,7 +84,7 @@
     ];
     if (parole.some((p) => AZIONI_DA_SOLE.test(p))) return true;
     const percorso = u.pathname.split('/').filter(Boolean).map(decodifica);
-    if (!percorso.some((p) => AZIONI_SU_QUALCOSA.test(p.toLowerCase())) && !parole.some((p) => AZIONI_SU_QUALCOSA.test(p))) return false;
+    if (!parole.some((p) => AZIONI_SU_QUALCOSA.test(p.toLowerCase()))) return false;
     // Il «su chi» è un codice, nel percorso (/ordini/48213/cancel) o in un parametro: non la vista o la provenienza che
     // ogni link condiviso si porta dietro (?activeTab=readme, ?view=graph-rest-1.0, ?utm_source=newsletter).
     return percorso.some((p) => !AZIONI_SU_QUALCOSA.test(p.toLowerCase()) && codice(p))
