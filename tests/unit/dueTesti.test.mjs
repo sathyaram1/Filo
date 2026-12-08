@@ -147,8 +147,8 @@ test('la correzione consegna il report E la frase (non solo il report)', async (
 
 test('un report a elenco puntato arriva intero anche dalla correzione, come dal canale', async () => {
   const PUNTI = '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.';
-  const { srv, ricevuti, port } = await fintoServer();
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     mkdirSync(resolve(casa, 'stato'), { recursive: true });
     writeFileSync(resolve(casa, 'stato', 'fid-900.json'), JSON.stringify({
