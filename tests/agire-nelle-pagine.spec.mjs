@@ -397,8 +397,9 @@ test('il tetto per acquisto chiesto a Filo ferma un acquisto più caro, uno in d
     const dollari = await esegui(app, { type: 'CLICCA', url: tv, elemento: 1 });
     expect([dollari.output.oltreTetto, dollari.output.motivo]).toEqual([true, 'valuta']);
     const url = `${s.base}/cuffie`;
+    await aperta(app, url);
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
       { text: 'Costa più del tuo tetto.' },
     ]);
