@@ -748,6 +748,8 @@
     if (isSiteToken(text)) {
       contaComando('sito_diretto');
       send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
+      // Lo stesso sito in attesa della rete non si apre una seconda volta quando il controllo la ritrova.
+      inAttesaDiRete.get(siteHostOf(text))?.aperto();
       inputEl.value = '';
       autoGrowInput();
       updateInputClass();
