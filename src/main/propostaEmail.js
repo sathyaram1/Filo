@@ -6,7 +6,6 @@ const path = require('node:path');
 const { BrowserWindow, webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
 const ContatoriHomePagina = require('./services/contatoriHomePagina');
-const { disegnato } = require('./campoDisegnato');
 require('../shared/campoAccesso.js');
 
 const C = globalThis.SN_CAMPO_ACCESSO;
