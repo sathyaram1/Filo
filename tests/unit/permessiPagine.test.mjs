@@ -1055,7 +1055,7 @@ test('Wayland: la voce del selettore apre il selettore del sistema una volta, e 
     const gdm = getDisplayMedia(ses, consegne);
     ses.richiesta(wc, 'media', (si) => { esiti.push(si); gdm(si); }, { mediaTypes: [] });
     await attendi();
-    return { esiti, consegne, domanda: ses.avvisi.filter((a) => a.evento === 'chiedi' && a.dati.wc !== wc).at(-1) };
+    return { esiti, consegne, domanda: ses.avvisi.filter((a) => a.evento === 'chiedi' && a.dati.tipo === 'schermo').at(-1) };
   };
   const nuovaScheda = () => {
     const wc = wcFinto('https://riunione.example/');
