@@ -237,7 +237,13 @@ test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorren
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
   await expect(menu.voce(VOCE).first()).toBeVisible();
-  const allApertura = await col.evaluate((c) => c.scrollTop);
+  // Sotto carico la salita può finire prima che il menu si veda (#2985): uno scorrimento di Filo, senza un gesto
+  // davanti, parte comunque a menu aperto.
+  const allApertura = await col.evaluate((c) => {
+    const t = c.scrollTop;
+    c.scrollBy({ top: -60, behavior: 'smooth' });
+    return t;
+  });
   await page.waitForTimeout(600);
   const ferma = await col.evaluate((c) => c.scrollTop);
   console.log('colonna', primaDelMenu, allApertura, ferma);
