@@ -276,7 +276,8 @@
     CLICCA: (a) => {
       const b = a._bersaglio || {};
       const o = a._output || {};
-      const cosa = b.etichetta ? fra(corto(b.etichetta, 60)) : '';
+      const nome = o.cliccato || b.etichetta;
+      const cosa = nome ? fra(corto(nome, 60)) : '';
       return cosa ? aPezzi('👆', ['Cliccato ', cosa], { title: pulito(o.url) }) : { icon: '👆', text: 'Cliccato nella pagina' };
     },
     SCRIVI_NELLA_PAGINA: (a) => {
