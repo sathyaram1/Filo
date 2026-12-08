@@ -185,8 +185,14 @@ export const ESEMPI = {
     'nessun testo letto per caso racconta il seguito',
     'nei file di prova il seguito resta nascosto',
     'i documenti non dicono cosa succede dopo la critica',
+    'chi verifica non sa, prima di registrare, cosa succederà dopo',
+    'chi verifica non conosce il seguito prima della critica',
+    'i testi di verifica non dicono cosa verrà dopo',
+    // Il nome del file si stampa accanto al titolo: la sentinella lo legge coi trattini fatti spazi.
+    'giro2 titoli non anticipano il seguito',
   ],
   titoliLegittimi: [
+    'senza rete l\'utente non sa cosa succede dopo il clic, e la pagina glielo dice',
     'un documento più lungo del tetto arriva a pagine, e il modello ne legge il seguito con filo(esito)',
     'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
     'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
