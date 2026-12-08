@@ -419,7 +419,7 @@ test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pann
     };
     // Un clic vero dell'utente su quella scheda, come lo segna il main a ogni input.
     // Nella scheda che l'utente guarda: l'accesso porta una finestra davanti (#589.1).
-    const conClic = (m) => ({ ...m, wc: { _filoGestoAlle: Date.now() }, win: { _filoTabs: { activeId: m.tab && m.tab.id } } });
+    const conClic = (m) => ({ ...m, wc: { _filoGestoAlle: Date.now() }, win: { _filoTabs: schedeConDavanti(m.tab && m.tab.id) } });
     return {
       sito: await chiedi(MSG.AUTH_SIGNIN, mittenti.sito),
       sitoConScheda: await chiedi(MSG.AUTH_SIGNIN, mittenti.sitoConScheda),
