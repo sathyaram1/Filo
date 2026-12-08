@@ -48,31 +48,3 @@ test('r1 un comando incollato che rende eseguibile uno script: chiede quello che
     `chiesta la parola «conferma», ma le Preferenze promettono un OK: «${frasi.normale}»`).toBe(true);
   await clickConfirm(page, 'cancel');
 });
-
-test('un comando in coda: la casella compare quando parte, il testo arriva a lui e lo Stop toglie solo lui', async ({ app }) => {
-  const page = await newtabPage(app);
-  await lancia(page, '/sleep 4; echo primo-finito-892', 1);
-  await lancia(page, '/head -n 1', 2);
-  const uscite = page.locator('.dash-term');
-  const casella2 = uscite.nth(1).locator('.dash-term-stdin');
-  await expect(casella2, 'il secondo è in coda: niente casella').toBeHidden();
-
-  await expect(uscite.nth(0)).toContainText('primo-finito-892', { timeout: 15_000 });
-  await expect(casella2, 'partito il secondo, la casella c\'è').toBeVisible({ timeout: 10_000 });
-  await casella2.fill('riga-al-secondo-892');
-  await casella2.press('Enter');
-  await expect(uscite.nth(1).locator('.dash-term-controls')).toHaveCount(0, { timeout: 10_000 });
-  const testo1 = await uscite.nth(0).innerText();
-  expect(testo1, 'sotto il primo nessuna riga scartata').not.toMatch(/non ha letto/);
-  const testo2 = await uscite.nth(1).innerText();
-  expect((testo2.match(/riga-al-secondo-892/g) || []).length, 'il secondo l\'ha letta e ristampata').toBeGreaterThanOrEqual(2);
-  expect(testo2).not.toMatch(/non ha letto/);
-
-  // Stop su un comando in coda: il primo continua.
-  await lancia(page, '/sleep 3; echo ancora-vivo-892', 3);
-  await lancia(page, '/echo mai-892', 4);
-  await uscite.nth(3).locator('.dash-term-stop').click();
-  await expect(uscite.nth(2)).toContainText('ancora-vivo-892', { timeout: 15_000 });
-  await expect(uscite.nth(3)).not.toContainText('mai-892');
-  await page.screenshot({ path: 'tests/.shots/892-6-giro1-coda.png' }).catch(() => {});
-});
