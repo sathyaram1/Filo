@@ -1091,6 +1091,9 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   // Un campo con un a capo non apre una sezione nel contesto.
   const sporco = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app\n## Spesa', workflow: 'x', sha: '', id: 1, minuti: 30, feedback: '' }], errori: [] });
   assert.ok(sporco.every((r) => !r.includes('\n')));
+  // #3007: la corsa del finish sul PC non è di nessuno, e il server non la annulla.
+  const delPc = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app', workflow: 'unit-fusione.yml', sha: '', id: 2, minuti: 30, feedback: '', pc: true }], errori: [] });
+  assert.match(delPc[1], /la aspetta il finish sul PC dell'owner/);
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 
