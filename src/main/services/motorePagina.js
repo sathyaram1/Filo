@@ -21,6 +21,13 @@ function regole() {
   if (sorgenteRegole == null) sorgenteRegole = fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'agirePagina.js'), 'utf8');
   return sorgenteRegole;
 }
+// Il riconoscimento della carta che la regola dei campi segreti vuole accanto, come in campiNeiRiquadri.js.
+function aiuti() {
+  const G = globalThis.SN_GUARDIANO_STATICO;
+  return `var luhn = ${G.luhn}; var cartaValida = ${G.cartaValida};`;
+}
+let etichette = null;
+const etichetteSegrete = () => (etichette == null ? (etichette = globalThis.SN_CAMPI_SEGRETI.etichette()) : etichette);
 
 // Gira dentro la pagina, nel mondo isolato: tutto quello che usa sta qui dentro (si ricopia come testo). Cosa si vede lo
 // dice la regola della lettura (`regoleVisibilita`, pageRead.js), quali campi sono segreti quella comune (campiSegreti.js).
