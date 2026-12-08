@@ -1865,6 +1865,13 @@
       white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto;
     }
     .mg-recap-testo:empty { display: none; }
+    /* Il taccuino che il manutentore non legge: una riga per cosa da recuperare, sopra il recap perché è un segnale. */
+    .mg-taccuino:empty, #mgTaccuinoMsg:empty { display: none; }
+    .mg-taccuino-riga { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+    .mg-taccuino-cosa { color: var(--sn-fg); margin-right: auto; }
+    .sn-page .mg-taccuino-riga .sn-btn { padding: 4px 12px; font-size: 12.5px; min-height: 0; }
+    .mg-taccuino-corpo { flex-basis: 100%; margin-top: 4px; max-height: 260px; }
+    #mgTaccuinoMsg.is-error { color: #c0392b; }
     .mg-man-n:empty { display: none; }
     /* `.sn-page` davanti: le regole generiche di pages.css su label e input vincerebbero per specificità. */
     .sn-page .mg-auto-field-label {
