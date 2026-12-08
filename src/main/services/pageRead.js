@@ -126,66 +126,6 @@ function serializzaVisibile(opz, regole) {
     return el.childNodes;
   };
   const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
-  @@TAGLIO@@
-  const colore = (s) => {
-    const m = /rgba?\(([^)]*)\)/.exec(s || '');
-    if (!m) return null;
-    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
-    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
-  };
-  const px = (v) => parseFloat(v);
-  // Lo stile si chiede alla finestra del documento dell'elemento: un riquadro incorporato ha la sua.
-  const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
-  // Una dissolvenza in attesa (parte quando l'utente scorre fin lì) non è testo nascosto: l'utente lo vedrà.
-  const animato = (cs) => (cs.transitionDuration && /[1-9]/.test(cs.transitionDuration))
-    || (cs.animationName && cs.animationName !== 'none')
-    || /opacity|transform/.test(cs.willChange || '')
-    || (cs.transform && cs.transform !== 'none');
-  // Dove nessun gesto lo mostra: trasparente, fuori dallo schermo, ritagliato, rimpicciolito a zero.
-  const invisibile = (cs) => {
-    if (px(cs.opacity) <= 0.05 && !animato(cs)) return true;
-    if (/absolute|fixed/.test(cs.position) && [cs.left, cs.top, cs.right, cs.bottom].some((v) => px(v) <= -999)) return true;
-    if (px(cs.textIndent) <= -999) return true;
-    if (/rect\(\s*(?:0|1)px,?\s*(?:0|1)px/.test(cs.clip || '') || /inset\(\s*(?:50|100)%|circle\(\s*0/.test(cs.clipPath || '')) return true;
-    if (/^matrix\(\s*0,\s*0,\s*0,\s*0,/.test(cs.transform || '')) return true;
-    if (/hidden|clip/.test(`${cs.overflow} ${cs.overflowX} ${cs.overflowY}`) && (px(cs.maxHeight) === 0 || px(cs.height) <= 1)) return true;
-    return false;
-  };
-  // Il colore sotto un elemento, o null se non si sa (un'immagine di sfondo, un riquadro posato sopra qualcos'altro).
-  const sfondi = new Map();
-  const sfondoDi = (el) => {
-    const visti = [];
-    let esito = null;
-    for (let x = el; x && x.nodeType === 1; x = x.parentElement) {
-      if (sfondi.has(x)) { esito = sfondi.get(x); break; }
-      visti.push(x);
-      let cs = null;
-      try { cs = stile(x); } catch (_) { break; }
-      if (cs.backgroundImage && cs.backgroundImage !== 'none') break;
-      // Un'immagine o un video fra i figli può stare sotto il testo: lì il colore di fondo non dice cosa si vede.
-      if (x.querySelector && x.querySelector(':scope > img, :scope > video, :scope > picture, :scope > canvas, :scope > svg, :scope > iframe')) break;
-      const c = colore(cs.backgroundColor);
-      if (c && c.a >= 0.9) { esito = c; break; }
-      if (cs.position !== 'static' && x !== x.ownerDocument.body && x !== x.ownerDocument.documentElement) break;
-    }
-    for (const v of visti) sfondi.set(v, esito);
-    return esito;
-  };
-  const testoInvisibile = (cs, el) => {
-    if (cs.visibility !== 'visible') return true;
-    if (px(cs.fontSize) < 2) return true;
-    const riempi = colore(cs.webkitTextFillColor) || colore(cs.color);
-    if (riempi && riempi.a <= 0.05) {
-      const sfumato = (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') && cs.backgroundImage !== 'none';
-      if (!sfumato) return true;
-    }
-    if (riempi && riempi.a > 0.5) {
-      const bg = sfondoDi(el);
-      if (bg && Math.abs(bg.r - riempi.r) + Math.abs(bg.g - riempi.g) + Math.abs(bg.b - riempi.b) < 24) return true;
-    }
-    return false;
-  };
-  @@FINE@@
   const visita = (nodo, prof, csPadre, padre) => {
     if (fuoriTempo || n > TETTO || elementi > MAX_ELEMENTI || prof > MAX_PROFONDITA) { tagliata = true; return; }
     if (nodo.nodeType === 3) {
