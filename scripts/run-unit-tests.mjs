@@ -9,6 +9,7 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { lottiPerRigaDiComando, costoArgomentoWindows } from './lib/riga-di-comando.mjs';
+import { senzaFirma } from './lib/git-senza-firma.cjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -540,7 +541,7 @@ export function ambientePerITest(base, temp = '') {
   const { FILO_UNIT_DIR: _d, FILO_UNIT_TETTO_RIGA: _t, FILO_UNIT_TETTO_FERMO_MS: _f, ...env } = base || {};
   for (const k of IDENTITA_SESSIONE) delete env[k];
   if (temp) Object.assign(env, { TMPDIR: temp, TEMP: temp, TMP: temp, ...cartelleDeiTest(temp) });
-  return env;
+  return senzaFirma(env);
 }
 
 /**

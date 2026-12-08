@@ -168,7 +168,7 @@ function repoFinto() {
   execFileSync('git', ['init', '-q', '--bare', '--initial-branch=main', origin]);
   mkdirSync(join(lavoro, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(lavoro, 'tests', 'unit'), { recursive: true });
-  for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
+  for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/git-senza-firma.cjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
     copyFileSync(join(ROOT, f), join(lavoro, f));
   }
   writeFileSync(join(lavoro, '.gitignore'), 'node_modules\n', 'utf8');
@@ -663,7 +663,7 @@ test('la riprova dei rossi sulla fusione passa dal lanciatore: un file fermo si 
     mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true });
     mkdirSync(join(dir, 'tests', 'unit'), { recursive: true });
     mkdirSync(base);
-    for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
+    for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/git-senza-firma.cjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
       copyFileSync(join(ROOT, f), join(dir, f));
     }
     writeFileSync(join(dir, 'tests', 'unit', 'fermo.test.mjs'), "import { test } from 'node:test';\ntest('prima di fermarsi', () => {});\nsetInterval(() => {}, 1000);\n");

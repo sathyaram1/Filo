@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
+import { senzaFirma } from './git-senza-firma.cjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
@@ -111,7 +112,8 @@ export function esitiDaPlaywright(rapporto) {
 export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLancioElectron, env = process.env, cwdRel = '' } = {}) {
   const cwd = cwdRel ? join(dir, cwdRel) : dir;
   const rel = cwdRel ? voce.file.slice(cwdRel.length + 1) : voce.file;
-  const { NODE_TEST_CONTEXT: _figlio, ...pulito } = env;
+  const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
+  const pulito = senzaFirma(resto);
   if (voce.tipo === 'unit') {
     const r = lancia(process.execPath, ['--test', '--test-reporter=tap', rel], { cwd, env: pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
     if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
@@ -128,7 +130,7 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
     ? prepara(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', cli, ...argomenti])
     : prepara('npx', ['playwright', ...argomenti]);
   if (!l.ok) return { esiti: new Map(), partito: false, errore: l.motivo };
-  const r = lancia(l.cmd, l.args, { cwd, env: { ...(l.env || pulito), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto }, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26, shell: !diretto && process.platform === 'win32' });
+  const r = lancia(l.cmd, l.args, { cwd, env: { ...senzaFirma(l.env || pulito), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto }, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26, shell: !diretto && process.platform === 'win32' });
   if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
   let json = null;
   try { json = JSON.parse(readFileSync(rapporto, 'utf8')); } catch (_) { /* senza rapporto lo spec non è partito */ }
