@@ -2517,6 +2517,12 @@
       opt.addEventListener('click', () => { closeSortMenu(); v.azione(); });
       menu.appendChild(opt);
     }
+    if (spiegazione) {
+      const nota = document.createElement('div');
+      nota.className = 'mg-ctxmenu-nota';
+      nota.textContent = spiegazione;
+      menu.appendChild(nota);
+    }
     document.body.appendChild(menu);
     const vw = window.innerWidth, vh = window.innerHeight;
     const w = menu.offsetWidth, h = menu.offsetHeight;
