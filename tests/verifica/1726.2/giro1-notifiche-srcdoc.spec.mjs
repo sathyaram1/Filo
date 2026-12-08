@@ -14,7 +14,7 @@ const bottone = (chi) => `<button id="chiedi" style="width:200px;height:60px">Ch
 
 const js = (s) => JSON.stringify(s).replace(/<\//g, '<\\/');
 
-const ANNUNCIO = `<style>body{margin:0}</style><script>
+const ANNUNCIO = `<style>body{margin:0}</style><body><script>
   const f = document.createElement('iframe');
   f.id = 'dentro';
   f.style.cssText = 'width:300px;height:90px;border:0';
