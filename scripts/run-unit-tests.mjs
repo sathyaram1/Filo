@@ -395,11 +395,19 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       else if (r.fine) {
         finiti.add(r.fine);
         if (!chiusi.has(r.fine)) { ultimaFine = ora; chiusiSenzaFine = false; }
-      } else dal = ora;
+      } else if (r.finite) proveFinite.set(r.finite, ora);
+      else if (r.riprende) proveFinite.delete(r.riprende);
+      else dal = ora;
     }
     const inCorso = [...partenza.keys()].filter((f) => !finiti.has(f));
     const adesso = inCorso[0] ?? null;
     if (adesso !== primo) { primo = adesso; dal = ora; }
+    const finite = inCorso.filter((f) => proveFinite.has(f) && !detteFinite.has(f)
+      && ora - Math.max(proveFinite.get(f), f === primo ? dal : -Infinity) >= margine);
+    if (finite.length) {
+      for (const f of finite) detteFinite.add(f);
+      return { finite };
+    }
     if (primo === null || ora - dal < tetto) return null;
     dal = ora;
     if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
