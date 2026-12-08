@@ -485,7 +485,7 @@ test('due mosse quasi insieme non si cancellano: il main le mette in fila', asyn
   ]);
   assert.equal(a.cambiato && b.cambiato, true);
   const finale = await S.leggi();
-  assert.equal(ordine(finale), 'rapide,editor,suggerimenti');
+  assert.equal(ordine(finale), 'rapide,editor,suggerimenti,chatPura');
   assert.deepEqual(finale.tolte, ['mazzi']);
   const fallita = await S.modifica({ tipo: 'togli', carta: 'posta' });
   assert.ok(fallita.errore);
