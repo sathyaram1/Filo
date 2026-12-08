@@ -77,18 +77,19 @@ const STRADE = {
   },
 };
 
-for (const frenata of [false, true]) {
-  test(`ogni strada, con la fetch di Node${frenata ? ' sotto il freno sulle letture' : ''} e l'indirizzo vero: nessuna richiesta parte, e l'esito lo dice`, async () => {
+test('ogni strada, con la fetch di Node anche sotto il freno sulle letture e l\'indirizzo vero: nessuna richiesta parte, e l\'esito lo dice', async () => {
+  for (const frenata of [false, true]) {
     for (const [nome, strada] of Object.entries(STRADE)) {
       await conFetchDiNode(async (viste) => {
         const r = await strada({ idToken: async () => 'tok' });
-        assert.deepEqual(viste, [], `${nome}: nessuna richiesta verso il server vero`);
-        assert.equal(r.arrivata, false, nome);
-        assert.match(r.motivo, new RegExp(MOTIVO), `${nome}: il motivo dice che è una prova`);
+        const come = `${nome}${frenata ? ' col freno' : ''}`;
+        assert.deepEqual(viste, [], `${come}: nessuna richiesta verso il server vero`);
+        assert.equal(r.arrivata, false, come);
+        assert.match(r.motivo, new RegExp(MOTIVO), `${come}: il motivo dice che è una prova`);
       }, { frenata });
     }
-  });
-}
+  }
+});
 
 test('ogni strada raggiunge un server finto dato per indirizzo su questa macchina, senza passargli la fetch', async () => {
   const viste = [];
