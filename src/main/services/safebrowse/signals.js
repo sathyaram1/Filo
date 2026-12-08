@@ -132,7 +132,7 @@ function cercaMarchi(norm) {
     if (!broad && sld === token && token.length > 3 && !visitato) { broad = { brand, reason: 'exact_other_tld', sld }; continue; }
     // ── BROAD: combosquat (il marchio insieme ad altro; regola in brands.js) ────
     if (!broad && sld.length > token.length && nominaMarchio(sld, token, leggi)
-      && !(visitato && sld.replace(/-/g, '').includes(token))) {
+      && !(visitato && sld.replace(/-/g, '').includes(token) && !restoDaTruffa(sld, token))) {
       broad = { brand, reason: 'combosquat', sld }; continue;
     }
     // Nel sottodominio: da solo, fra trattini, attaccato ad altre parole o come indirizzo ufficiale intero (#725.8).
