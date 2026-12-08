@@ -16,6 +16,11 @@
   const dopo = $('mgRecapDopo');
   const msg = $('mgRecapMsg');
   const nRiga = $('mgManutentoreN');
+  const tacBox = $('mgTaccuino');
+  const tacMsg = $('mgTaccuinoMsg');
+  const T_GET = MSG.MANUTENTORE_TACCUINO_GET || 'manutentore_taccuino_get';
+  const T_RIMETTI = MSG.MANUTENTORE_TACCUINO_RIMETTI || 'manutentore_taccuino_rimetti';
+  const T_SCARTA = MSG.MANUTENTORE_INDICAZIONI_SCARTA || 'manutentore_indicazioni_scarta';
 
   let owner = false;
   // Dal più nuovo: l'indice 0 è l'ultimo foglio, quello che si apre.
