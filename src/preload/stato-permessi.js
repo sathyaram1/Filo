@@ -46,9 +46,21 @@ function buildStatoPermessiCorpo(stato) {
   var chiedi = typeof N === 'function' ? N.requestPermission : null;
   // La domanda parte sempre dalla pagina: da un riquadro vuoto Chromium non riconosce il sito che lo ha creato.
   var nativo = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
+  // Così anche un riquadro della stessa origine: da lì Chromium dice solo l'indirizzo, e un srcdoc non dice di chi è
+  // (un annuncio d'altro sito col suo srcdoc lo rende indecidibile, #1726.2). Un altro sito non arriva alla pagina.
+  function chiediDallaPagina() {
+    try {
+      var T = window.top;
+      if (T !== window && T.origin === window.origin) {
+        var TN = T.Notification;
+        if (typeof TN === 'function') return Promise.resolve(R(TN.requestPermission, TN, []));
+      }
+    } catch (e) {}
+    return chiedi.call(N);
+  }
   var r = { requestPermission(cb) {
     var g = Date.now() - ultimoGesto < ${gestoMs};
-    return chiedi.call(N).then(function (x) {
+    return chiediDallaPagina().then(function (x) {
       if (x === 'denied' && g) deciso = 'denied';
       var s = leggi();
       if (typeof cb === 'function') { try { cb(s); } catch (e) {} }
