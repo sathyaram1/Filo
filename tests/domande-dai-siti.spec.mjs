@@ -493,6 +493,58 @@ test('il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, 
   }
 });
 
+// #1822.3 — un sito che manda subito l'inizio del documento e trattiene quello che disegna: finché non disegna, a schermo
+// c'è la pagina di prima, e il clic dato lì non vale per lui.
+async function sitoCheDisegnaTardi(dopo) {
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>' + ' '.repeat(4096));
+    setTimeout(() => res.end('<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>'), dopo);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return {
+    url: `http://sito-pubblico.test:${server.address().port}/arrivo`,
+    chiudi: async () => { try { server.closeAllConnections?.(); } catch (_) {} await new Promise((r) => server.close(r)); },
+  };
+}
+
+// Il clic vero alla scheda in vista, com'è (`wc.sendInputEvent`), e la domanda del sito arrivato, dal mondo del preload.
+function sullaScheda(app, cosa) {
+  return app.evaluate(async ({ BrowserWindow }, c) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    if (c === 'clic') {
+      for (const type of ['mouseDown', 'mouseUp']) {
+        wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 });
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      return null;
+    }
+    const nelSito = (code) => wc.executeJavaScriptInIsolatedWorld(999, [{ code }]);
+    if (c === 'dipinta') return String(wc.getURL()).startsWith('http://sito-pubblico.test') ? nelSito("performance.getEntriesByType('paint').length") : -1;
+    return nelSito("chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)");
+  }, cosa);
+}
+
+test('il clic dato alla pagina di prima ancora a schermo non vale per il sito arrivato che non ha disegnato; dopo il disegno sì', async ({ app, openTab, testServer }) => {
+  const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+  for (const quando of ['doppio clic', 'dopo l\'arrivo', 'dopo il disegno']) {
+    const sito = await sitoCheDisegnaTardi(quando === 'dopo il disegno' ? 800 : 6000);
+    try {
+      await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await sullaScheda(app, 'clic');
+      // Il secondo clic di un doppio clic lento (Windows lo riconosce fino a mezzo secondo): il documento d'arrivo c'è già.
+      if (quando === 'doppio clic') await new Promise((r) => setTimeout(r, 450));
+      await expect.poll(() => sullaScheda(app, 'dipinta'), { timeout: 10_000 }).toBeGreaterThanOrEqual(quando === 'dopo il disegno' ? 1 : 0);
+      await sullaScheda(app, 'clic');
+      if (quando !== 'dopo il disegno') expect(await sullaScheda(app, 'dipinta'), `${quando}: il sito non doveva aver disegnato`).toBe(0);
+      await sullaScheda(app, 'chiedi');
+      expect(await dizionario(), quando).toEqual(quando === 'dopo il disegno' ? null : ['Sathya', 'Filo']);
+    } finally { await sito.chiudi(); }
+  }
+});
+
 // #1822.2 — dopo un clic solo il sito manda più volte il segno «clic sull'interfaccia di Filo»: Salva per dopo passa una volta.
 test('il segno ripetuto dopo un clic solo non salva per dopo più di una pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<h1 id="t" style="font-size:40px">sito</h1>');
