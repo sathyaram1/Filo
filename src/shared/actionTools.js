@@ -102,34 +102,24 @@
     },
     MOSTRA_SCHEDA: {
       via: ['scheda', 'mostra'],
-      description: 'porta l\'utente su una scheda aperta (per numero, url, o verso: dopo, prima o recente), senza ricaricarla.',
+      description: 'porta l\'utente su una scheda aperta (numero, url o verso: dopo, prima o recente), senza ricaricarla.',
       properties: { scheda: I(), url: S(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
     },
     // #575, #1656 — il motore dentro la pagina: la scheda per numero o per url (anche quella aperta dietro), se no la web davanti.
     ELEMENTI_PAGINA: {
       via: ['scheda', 'guarda'], risultato: true,
-      description: 'il testo visibile di una scheda (url o numero, anche dietro) con [n] davanti a ciò che si clicca o si scrive; da: il seguito. Per fare qualcosa dentro un sito: guarda, poi clicca o scrivi; «aprimi X»: apri con background, arriva al contenuto e avvialo, poi mostra.',
-      properties: { url: S(), scheda: I(), da: I() }, required: [],
+      description: 'testo visibile di una scheda (url o numero, anche dietro) con [n] su ciò che si clicca o scrive; scorri: giu, su, fine o n; aspetta: un testo che deve comparire.',
+      properties: { url: S(), scheda: I(), da: I(), scorri: S(), aspetta: S() }, required: [],
     },
     CLICCA: {
       via: ['scheda', 'clicca'], risultato: true,
-      description: 'clicca l\'elemento [n] di guarda (anche play di un video); invii, accessi e acquisti li conferma l\'utente. Torna la pagina dopo il clic.',
+      description: '[n], anche il play; invii, accessi e acquisti li conferma l\'utente. «Aprimi X»: apri dietro, arrivaci, avvialo, poi mostra.',
       properties: { url: S(), scheda: I(), elemento: I() }, required: ['elemento'],
     },
     SCRIVI_NELLA_PAGINA: {
       via: ['scheda', 'scrivi'], risultato: true,
-      description: 'scrive in un campo [n] di guarda (o sceglie la voce di una tendina). Mai password, codici o dati della carta: lì mostra la scheda all\'utente.',
+      description: 'nel campo [n] o la voce di una tendina; mai password né carte.',
       properties: { url: S(), scheda: I(), elemento: I(), testo: S() }, required: ['elemento', 'testo'],
-    },
-    SCORRI_PAGINA: {
-      via: ['scheda', 'scorri'], risultato: true,
-      description: 'scorre (verso giu, su, inizio, fine, o fino all\'elemento [n]) e rilegge.',
-      properties: { url: S(), scheda: I(), verso: S({ enum: ['giu', 'su', 'inizio', 'fine'] }), elemento: I() }, required: [],
-    },
-    ASPETTA_NELLA_PAGINA: {
-      via: ['scheda', 'aspetta'], risultato: true,
-      description: 'aspetta che nella pagina compaia cerca (al massimo 20 secondi), poi rilegge.',
-      properties: { url: S(), scheda: I(), cerca: S(), secondi: I() }, required: [],
     },
     SALVA_PER_DOPO: {
       via: ['scheda', 'salva'],
