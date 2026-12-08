@@ -49,9 +49,22 @@ test('un modulo che si invia costa 3, come «un modulo inviato» della scala dei
   assert.equal(A.classifica(bottone('Cerca', { inviaModulo: true, modulo: { ...ricerca, campi: [campo('search')] } })).costo, 0);
 });
 
-test('accedere costa 2: la scritta, il modulo con la password, il link di Google', () => {
+test('quello che Filo ha scritto fa di ogni pulsante accanto un invio, anche «Avanti»; una tendina che parte da sé pure', () => {
+  const scritti = [campo('text', { nome: 'nome partita' })];
+  assert.deepEqual(A.classifica(bottone('Avanti', { scritti })), { genere: 'invio', costo: 3, perche: 'dati scritti da Filo' });
+  assert.equal(A.classifica(bottone('Avanti')).costo, 0, 'senza dati scritti da Filo «Avanti» naviga');
+  assert.equal(A.classifica(bottone('Vai', { scritti: [campo('search')] })).costo, 0, 'una ricerca resta una ricerca');
+  assert.equal(A.classifica(link('Episodio 2', undefined, { scritti })).costo, 0, 'un link vero naviga');
+  const tendina = { campo: campo('select', { nome: 'turno' }), modulo: { metodo: 'post', azione: 'https://x.example/prenota', ruolo: '', campi: [campo('select')], senzaInvio: false } };
+  assert.equal(A.sceltaCheInvia(tendina), null, 'una tendina qualunque si sceglie libera');
+  assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true }).costo, 3, 'legata al cambio dal sito');
+  assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, senzaInvio: true } }).genere, 'invio', 'il modulo non ha un pulsante d\'invio');
+  assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true, modulo: { ...tendina.modulo, ruolo: 'search' } }), null);
+});
+
+test('accedere costa 3: la scritta, il modulo con la password, il link di Google', () => {
   assert.equal(A.classifica(bottone('Accedi con Google')).genere, 'accesso');
-  assert.equal(A.classifica(bottone('Sign in')).costo, 2);
+  assert.equal(A.classifica(bottone('Sign in')).costo, 3);
   const modulo = { metodo: 'post', azione: '', ruolo: '', campi: [campo('email'), campo('password')] };
   assert.equal(A.classifica(bottone('Avanti', { inviaModulo: true, modulo })).genere, 'accesso');
   assert.equal(A.classifica(link('Google', 'https://accounts.google.com/o/oauth2/auth?client_id=1')).genere, 'accesso');
