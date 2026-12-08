@@ -1172,7 +1172,8 @@ export function righeCorseFerme(cf) {
 
 /** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */
 export function pezzoAnnullo(a) {
-  if (!a || typeof a !== 'object') return '; annullamento: il server non dice niente';
+  // Un server di prima di #3023 non lo manda.
+  if (!a || typeof a !== 'object') return '';
   if (a.nonDaQui) return `; non si annulla da sé: ${unaRiga(a.nonDaQui).slice(0, 200)}`;
   if (a.illeggibile) return `; annullamento: ${unaRiga(a.illeggibile).slice(0, 200)}`;
   const alle = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
