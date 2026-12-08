@@ -313,6 +313,11 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       try { el.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
     }
     el.click();
+    // Il modulo è partito col sì: quello che Filo ci aveva scritto non rende più un invio ogni altro pulsante.
+    if (g.costo > 0 && g.genere !== 'carrello') {
+      const f = moduloDi(el);
+      S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected && moduloDi(c) !== f; });
+    }
     return { ok: true, giudizio: g };
   }
   if (op === 'scrivi') {
