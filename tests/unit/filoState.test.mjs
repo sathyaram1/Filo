@@ -146,8 +146,8 @@ test('conversazioni recenti: solo le ultime 24 ore, le più nuove, il testo lung
   const c = FS.conversazioniRecenti(msgs, ora);
   assert.equal(c.righe.length, 40);
   assert.equal(c.tolti, 6);
-  assert.ok(!c.righe.some((r) => r.includes('di due giorni fa')));
-  assert.ok(c.righe[c.righe.length - 1].endsWith('…'));
+  assert.ok(!c.righe.some((r) => r.riga.includes('di due giorni fa')));
+  assert.ok(c.righe[c.righe.length - 1].riga.endsWith('…'));
   const testo = FS.testoConversazioni(c);
   assert.match(testo, /CONVERSAZIONI RECENTI/);
   assert.match(testo, /più 6 messaggi più vecchi/);
