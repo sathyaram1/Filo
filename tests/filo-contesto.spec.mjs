@@ -732,7 +732,7 @@ test('il messaggio della home e il creatore di lezioni sanno di cosa si è parla
     console.log('DIAGFAIL', JSON.stringify({ r1, r2, aut: await app.evaluate(() => globalThis.__aut) }));
     throw e;
   }
-  console.log('DIAG708', JSON.stringify(await app.evaluate(() => globalThis.__lezioni.map((l) => ({ ciao: l.includes('UTENTE: ciao'), conv: l.includes('CONVERSAZIONI RECENTI'), fis: l.includes('esame di fisica') })))));
+  console.log('DIAG708', JSON.stringify(await app.evaluate(() => globalThis.__aut)), JSON.stringify(await app.evaluate(() => globalThis.__lezioni.map((l) => ({ ciao: l.includes('UTENTE: ciao'), conv: l.includes('CONVERSAZIONI RECENTI'), fis: l.includes('esame di fisica') })))));
   const lezione = await app.evaluate(() => globalThis.__lezioni[globalThis.__lezioni.length - 1]);
   expect(lezione).toContain('CONVERSAZIONI RECENTI');
   expect(lezione).toContain('esame di fisica');
