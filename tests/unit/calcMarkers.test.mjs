@@ -288,7 +288,7 @@ test('una conversione coi cambi di riserva lo dice accanto al risultato', () => 
 // #1801.1 — con i cambi di riserva ogni prezzo moltiplicato o diviso diventava «stima, cambio non aggiornato»:
 // un conto in euro che non usa nessun cambio è esatto, e non si dichiara stima.
 test('un conto in euro che non usa un cambio non è una stima', () => {
-  const stima = { cambiStimati: [92, 1.08, 149.7, 4.0215] };
+  const stima = riserva({ INR: 92, USD: 1.08, ISK: 149.7, ILS: 4.0215 });
   assert.equal(risolvi('Tre biglietti da 12,50 € fanno [[calc: 3*12.5 | eur]] € in tutto.', stima),
     'Tre biglietti da 12,50 € fanno 37,50 € in tutto.');
   assert.equal(risolvi('A testa [[calc: 150/4 | eur]] €', stima), 'A testa 37,50 €');
