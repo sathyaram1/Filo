@@ -119,7 +119,7 @@ function cercaMarchi(norm) {
       const th = typoThreshold(token.length);
       if (th > 0 && Math.abs(sld.length - token.length) <= th) {
         const dist = osaDistance(sld, token);
-        if (dist > 0 && dist <= th && !(visitato && !refusoDiMarchio(token, dist))) {
+        if (dist > 0 && dist <= th && !(visitato && !refusoDiMarchio(brand, dist))) {
           const hit = { brand, reason: 'typo', sld, distance: dist };
           if (typoBloccante(sld, brand, dist)) strict = hit;
           else if (!weak) weak = hit;
