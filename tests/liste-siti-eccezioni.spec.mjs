@@ -313,6 +313,7 @@ test('#1813.2: su un indirizzo numerico il menu della scheda non promette un blo
   let voci = [];
   await aspettaMenu(app, (v) => { voci = v; return v.some((x) => x.testo === 'Consenti la pubblicità qui'); });
   expect(voci.map((x) => x.testo)).not.toContain('Blocca questo sito');
+  await fotoDelMenu(app, 'tests/.shots/1813-2-menu-indirizzo-numerico.png');
   await shell.keyboard.press('Escape');
   // La stessa richiesta per un'altra strada: rifiutata a voce, e la lista resta com'era.
   const r = await shell.evaluate((t) => window.filoShell.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: t }), id);
