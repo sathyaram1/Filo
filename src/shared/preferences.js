@@ -2348,6 +2348,28 @@
       },
     },
     {
+      // #575 — quanto può costare un acquisto che Filo fa dentro una pagina: oltre, il motore non clicca nemmeno col sì.
+      scrive: ['acquistiPagina.tettoPerAcquisto'],
+      aiuto: 'numero in euro (quanto può costare al massimo un acquisto che Filo fa per te dentro un sito; 0 = nessun tetto, ogni acquisto chiede comunque conferma)',
+      keys: ['tetto_acquisti', 'tetto acquisti', 'tetto per acquisto', 'tetto di spesa per acquisto', 'limite acquisti', 'limite per acquisto',
+        'spesa massima per acquisto', 'tetto degli acquisti'],
+      costo: 2,
+      allenta: (r, at) => {
+        const tetto = (v) => (Number(v) > 0 ? Number(v) : Infinity);
+        const prima = at && at.acquistiPagina ? at.acquistiPagina.tettoPerAcquisto : null;
+        return tetto(r.partial.acquistiPagina.tettoPerAcquisto) > tetto(prima);
+      },
+      risk: 'Decide quanto può costare al massimo un acquisto che Filo fa per te dentro un sito (0 lo toglie). Alzarlo lascia passare '
+        + 'acquisti più cari; ogni acquisto chiede comunque la tua conferma con lo scontrino.',
+      build(v) {
+        let n = parseItalianNumber(v);
+        if (!Number.isFinite(n) || n < 0) return null;
+        n = Math.min(100000, n);
+        const eur = n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+        return { partial: { acquistiPagina: { tettoPerAcquisto: n } }, label: n > 0 ? `Tetto per acquisto → ${eur} €` : 'Tetto per acquisto → nessuno' };
+      },
+    },
+    {
       scrive: ['costoModelli.soglia'],
       aiuto: 'numero di volte (0-1000): avvisa quando il modello scelto per una funzione costa almeno tante volte il predefinito; 0 o "mai" per non avvisare',
       keys: ['avviso_modelli_costosi', 'avviso modelli costosi', 'avviso sui modelli costosi', 'soglia avviso costo modelli',
