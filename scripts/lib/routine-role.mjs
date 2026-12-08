@@ -127,8 +127,8 @@ export function readMarker(root, { now = Date.now(), conta = () => true } = {}) 
 }
 
 /** Il ruolo dell'istanza corrente, o '' se non si sa. La variabile d'ambiente vince sul marcatore. */
-export function readRole(root, { now = Date.now() } = {}) {
-  const fromEnv = normalizeRole(process.env.FILO_ROUTINE_ROLE);
+export function readRole(root, { now = Date.now(), env = process.env } = {}) {
+  const fromEnv = normalizeRole(env && env.FILO_ROUTINE_ROLE);
   if (fromEnv) return fromEnv;
   const m = readMarker(root, { now });
   return m ? normalizeRole(m.role) : '';
