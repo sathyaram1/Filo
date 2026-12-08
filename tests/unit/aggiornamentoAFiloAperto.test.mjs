@@ -164,8 +164,8 @@ test('al risveglio dalla sospensione si ricontrolla, ma non se l\'ultimo control
   U.alRisveglio();
   await avanza(R.ATTESA_RISVEGLIO_MS);
   assert.equal(u.controlli, 1, 'ha ricontrollato al risveglio anche con un controllo riuscito di dieci minuti prima');
-  // Una notte in sospensione: l'orologio va avanti, il giro delle 3 ore non è scattato.
-  mock.timers.setTime(Date.now() + 9 * ORA);
+  // Due ore di sospensione: l'orologio va avanti, il giro delle 3 ore non è ancora scaduto.
+  mock.timers.setTime(Date.now() + 2 * ORA);
   u.feed.versione = '0.3.2';
   U.alRisveglio();
   await avanza(R.ATTESA_RISVEGLIO_MS - 1);
