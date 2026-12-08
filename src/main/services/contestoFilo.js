@@ -415,7 +415,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const senzaTolti = (azioni) => FC().senzaCancellati(azioni, vivi);
   // Dal taglio dei giorni, non dall'inizio scelto del tratto: le cose successe prima del suo primo messaggio sono sue.
   const daEventi = new Date(FC().taglio(ora, tetti.giorni)).toISOString();
-  const eventi = await eventiDa(daEventi, incognito, { pagine: conPagine });
+  const eventi = await eventiDa(daEventi, incognito, { pagine: visiteAlModello });
   let tolte = 0;
   try { tolte = await F().cancellazioni({ incognito }); } catch (_) { tolte = 0; }
   const perMessaggio = TV().eventiPerMessaggi(conDomanda, eventi, { da: daEventi, chiave: FC().chiave });
