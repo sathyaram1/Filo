@@ -396,10 +396,10 @@ async function risposta(msg, sender) {
   // La pagina non ha trovato il riquadro dove mettere la barra: nessuno l'ha vista, e non è un no.
   if (msg && msg.nonTrovato === true) return { ok: true };
   if (!(msg && msg.si === true)) {
-    tieni(rifiutate, `${p.servizio}|${p.ospite}`);
+    ricordaNo(p);
     contaProposta('rifiutata');
-    // Il no vale per il servizio su quel sito: le altre proposte lì chiedevano la stessa cosa.
-    ritiraProposte((q) => q.servizio === p.servizio && q.ospite === p.ospite);
+    // Le altre proposte che il no copre chiedevano la stessa cosa.
+    ritiraProposte(sottoUnNo);
     return { ok: true };
   }
   conta(p.id, 'accettata');
