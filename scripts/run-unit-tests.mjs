@@ -413,16 +413,23 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       for (const f of finite) detteFinite.add(f);
       return { finite };
     }
-    if (primo === null || ora - dal < tetto) return null;
+    if (primo === null) return null;
+    const fermiDaSe = conPassi
+      ? inCorso.filter((f) => conPassi(f) && !chiusi.has(f) && ora - Math.max(partenza.get(f), passi.get(f) ?? -Infinity) >= tetto)
+      : [];
+    const chiudi = (file) => {
+      for (const f of file) chiusi.add(f);
+      sospetti = chiusiSenzaFine ? [...sospetti, ...file] : file;
+      chiusiSenzaFine = true;
+      partitiAllaChiusura = partenza.size;
+      return { file };
+    };
+    if (ora - dal < tetto) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
     dal = ora;
     if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
     const muta = ultimaFine === null || ora - ultimaFine >= tetto;
     const file = muta ? inCorso.filter((f) => f === primo || ora - partenza.get(f) >= tetto) : [primo];
-    for (const f of file) chiusi.add(f);
-    sospetti = chiusiSenzaFine ? [...sospetti, ...file] : file;
-    chiusiSenzaFine = true;
-    partitiAllaChiusura = partenza.size;
-    return { file };
+    return chiudi([...new Set([...file, ...fermiDaSe])]);
   };
   giudica.sospetti = () => (chiusiSenzaFine ? [...sospetti] : []);
   return giudica;
