@@ -90,7 +90,7 @@ test('l’euristica vive in un posto solo: actions.js la chiede qui', () => {
   // tornasse dentro il ramo dello streaming, un provider caduto lo farebbe
   // sparire e il link sospetto passerebbe in silenzio.
   const mount = actions.slice(actions.indexOf('function buildInlineExplainLink'));
-  assert.ok(mount.indexOf('LinkSospetto.avviso') < mount.indexOf('port.onMessage'),
+  assert.ok(mount.indexOf('mostraAvvisoLink(') >= 0 && mount.indexOf('mostraAvvisoLink(') < mount.indexOf('port.onMessage'),
     'l’avviso sul link sospetto viene mostrato solo insieme alla risposta del modello');
 });
 
