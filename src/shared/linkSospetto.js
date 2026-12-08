@@ -7,14 +7,17 @@
 
   // #725.8 — chi imita un marchio lo decide il controllo che gira all'apertura della pagina: un elenco solo
   // di marchi e domini ufficiali, e un link non è pulito qui e sospetto quando lo apri.
+  // Nelle pagine (#1816) il controllo coi suoi elenchi non si carica: il menu chiede l'esame al main.
   let imitazione = null;
   let sitoNominato = null;
   let LEGIT_DOMAINS = null;
+  let destinazioni = () => [];
   // Un dominio sta in più marchi (google.com anche in Gmail): lo nomina quello di cui è il sito principale.
   const PRINCIPALI = new Map();
   try {
-    if (typeof require === 'function') {
+    if (typeof require === 'function' && !(typeof process === 'object' && process && process.type === 'renderer')) {
       ({ imitazione, sitoNominato } = require('../main/services/safebrowse/engine.js'));
+      ({ destinazioni } = require('../main/services/safebrowse/rimandi.js'));
       const marchi = require('../main/services/safebrowse/brands.js');
       LEGIT_DOMAINS = marchi.LEGIT_DOMAINS;
       for (const b of marchi.BRANDS) if (!PRINCIPALI.has(b.domains[0])) PRINCIPALI.set(b.domains[0], b);
