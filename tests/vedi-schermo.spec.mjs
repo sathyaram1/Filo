@@ -100,6 +100,7 @@ async function chatFinta(app, giri, { acceso = true } = {}) {
     let n = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
       globalThis.__vs_chat.push(JSON.stringify(messages));
+      (globalThis.__vs_quando = globalThis.__vs_quando || []).push(Date.now());
       const giro = g[Math.min(n, g.length - 1)];
       n += 1;
       if (giro.prima && globalThis.__vs_prima) await globalThis.__vs_prima(giro.prima);
