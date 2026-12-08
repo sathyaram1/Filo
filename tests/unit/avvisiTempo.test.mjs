@@ -349,10 +349,10 @@ test('nessuna conferma di copia sceglie un tempo suo: ogni pila passa a SN_AVVIS
     if (/etichetta:\s*true/.test(src) && /aTempo\(/.test(src)) trovati.push(`${rel}: aTempo con etichetta`);
     if (/COPIATO_MS/.test(src)) trovati.push(`${rel}: un tempo suo per «Copiato»`);
     for (const m of src.matchAll(/SN_AVVISI\.durata\(|(?<!function )\btempoAvviso\(/g)) {
-      const chiamata = argomenti(src, m.index + m[0].length - 1);
+      const chiamata = m[0].replace(/^SN_AVVISI\./, '').slice(0, -1) + argomenti(src, m.index + m[0].length - 1);
       if (/\b(testo|azioni)\b/.test(chiamata)) continue;
-      if ((senzaTesto[rel] || []).some((s) => (m[0].startsWith('SN_AVVISI') ? 'durata' : '') + chiamata.startsWith(s.replace(/^durata/, '')) || chiamata.startsWith(s.replace(/^(durata|tempoAvviso)/, '')))) continue;
-      trovati.push(`${rel}: ${m[0]}${chiamata.slice(0, 60)} non dice cosa mostra`);
+      if ((senzaTesto[rel] || []).some((s) => chiamata.startsWith(s))) continue;
+      trovati.push(`${rel}: ${chiamata.slice(0, 80)} non dice cosa mostra`);
     }
   }
   assert.deepEqual(trovati, [], 'passa { testo, azioni } a SN_AVVISI.durata, o SN_AVVISI.conferma per un testo scritto su un pulsante');
