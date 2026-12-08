@@ -363,6 +363,7 @@ function seguiGesti(wc) {
     // Un riquadro di un altro sito non passa da `input-event`: lì il tasto destro e i tasti premuti arrivano da qui.
     // Il menu tiene anche il riquadro dove l'utente l'ha aperto: un evento finto della pagina non arriva qui (#589.4).
     wc.on('context-menu', (_e, params) => {
+      if (!aSchermo(wc)) return;
       wc._filoGestoAlle = Date.now();
       segnaMenu(wc, params && params.frame);
     });
