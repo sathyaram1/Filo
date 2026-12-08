@@ -457,8 +457,8 @@ test('una traccia che non si legge quando la pagina muore o alla riapertura non 
   try {
     await uccidiLaPagina(app);
     await expect.poll(() => tipi(dir), { timeout: 10_000 }).toEqual(['schermo']);
-    // Lo schermo della copia rimasta si salva; le due telecamere no, e le loro cartelle di lavoro restano.
-    expect(await app.evaluate(() => globalThis.__reg.recupera())).toBe(1);
+    // Le due cartelle di lavoro sono rimaste: i loro schermi si salvano, le telecamere no, e le cartelle restano ancora.
+    expect(await app.evaluate(() => globalThis.__reg.recupera())).toBe(2);
     expect(await lavoroRimasto(app)).toHaveLength(2);
   } finally {
     await bloccaTelecamera(app, false);
