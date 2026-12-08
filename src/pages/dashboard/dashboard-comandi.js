@@ -583,7 +583,6 @@
     if (unresolvedLine && unresolvedLine.host === host) { unresolvedLine.el.remove(); unresolvedLine = null; }
     if (document.body.dataset.state !== 'thread') goThread();
     const bubble = makeBubble({ role: 'filo', text: `Non c’è connessione a Internet: apro ${host} appena torna.` });
-    const testo = () => bubble.querySelector('.dash-bubble-text') || bubble;
     const row = document.createElement('div');
     row.className = 'dash-bubble-actions';
     const annulla = document.createElement('button');
