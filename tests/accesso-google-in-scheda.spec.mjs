@@ -649,8 +649,6 @@ test('il login dell\'azienda che non si carica: la pagina d\'errore resta dell\'
 
 // #1806.2 — una navigazione di Filo verso un passo che l'accesso ha già attraversato (ricarica, «Riprova», Indietro)
 // lascia la scheda all'accesso: il clic sul profilo la riporta davanti, e chiuderla annulla l'accesso.
-const schedaDi = (id) => BrowserWindowTrova(id);
-function BrowserWindowTrova() { return null; }
 const statoScheda = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
   const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === i);
   if (!t) return { url: 'chiusa', carica: false };
