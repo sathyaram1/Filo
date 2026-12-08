@@ -90,7 +90,8 @@ function chiaveConfronto(url) {
 // Gira DENTRO la pagina: serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte.
 // Deve bastare a sé stessa, perché viaggia come testo (`toString`). Le schede in secondo piano sono grandi 0×0:
 // qui si guarda lo stile calcolato, mai le misure a schermo.
-function serializzaVisibile(opz) {
+function serializzaVisibile(opz, regole) {
+  const { px, invisibile, testoInvisibile } = regole();
   const TETTO = 4000000;
   const MAX_ELEMENTI = 150000;
   const MAX_PROFONDITA = 400;
