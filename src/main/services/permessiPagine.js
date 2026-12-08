@@ -395,9 +395,33 @@ function seguiGesti(wc) {
     wc.on('did-navigate', () => {
       wc._filoNavDaGesto = false;
       gestiDellaPaginaNuova(wc, { ereditato: wc._filoGestoEreditatoAlle && wc._filoGestoAlle === wc._filoGestoEreditatoAlle });
+      aspettaIlDisegno(wc);
     });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
   } catch (_) {}
+}
+
+// Il documento arrivato va a schermo col suo primo disegno: fino ad allora, o allo scadere dell'attesa con cui Chromium
+// tiene la pagina di prima, l'input dato lì (il secondo clic di un doppio clic) è per quella che l'utente vede (#1822.3).
+// Il disegno lo dice un mondo isolato tutto suo: la pagina, anche quella che rompe il mondo del preload, non lo anticipa.
+const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
+const MONDO_DEL_DISEGNO = 1822;
+const ASPETTA_IL_DISEGNO_JS = `new Promise((ok) => {
+  if (performance.getEntriesByType('paint').length) return ok(true);
+  new PerformanceObserver(() => ok(true)).observe({ type: 'paint' });
+})`;
+function aspettaIlDisegno(wc) {
+  const documento = (wc._filoDocumento || 0) + 1;
+  wc._filoDocumento = documento;
+  wc._filoInAttesaDelDisegno = true;
+  const disegnato = () => { if (wc._filoDocumento === documento) wc._filoInAttesaDelDisegno = false; };
+  const timer = setTimeout(disegnato, PAGINA_DI_PRIMA_TENUTA_MS);
+  timer.unref?.();
+  try { wc.executeJavaScriptInIsolatedWorld(MONDO_DEL_DISEGNO, [{ code: ASPETTA_IL_DISEGNO_JS }]).then(disegnato, () => {}); } catch (_) {}
+}
+
+function aSchermo(wc) {
+  return !(wc && wc._filoInAttesaDelDisegno);
 }
 
 // Il gesto resta alla pagina dove è nato, anche quello per Filo: quella d'arrivo non lo eredita, né col segno (#1822.1).
