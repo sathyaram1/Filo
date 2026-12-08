@@ -80,9 +80,7 @@ test('senza un comando in corso il testo della casella non arriva alla shell', s
   for (const shell of SHELL) {
     await conSessione(shell, async (s) => {
       const bersaglio = join(TMP, `${shell}-senza-comando`);
-      let finito = null;
-      await esegui(s, 'true', (voce) => { finito = voce; });
-      await pausa(500);
+      const finito = await new Promise((risolvi) => { const v = s.exec('true', { onExit: () => risolvi(v) }); });
       assert.equal(s.write(`touch '${bersaglio}'\n`, finito), false, `${shell}: il rifiuto si dice a chi scrive`);
       assert.equal((await esegui(s, 'echo dopo')).out, 'dopo\n');
       assert.equal(existsSync(bersaglio), false, shell);
