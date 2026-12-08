@@ -126,7 +126,8 @@ function serializzaVisibile(opz, regole) {
     return el.childNodes;
   };
   const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
-
+  @@TAGLIO@@
+  const colore = (s) => {
     const m = /rgba?\(([^)]*)\)/.exec(s || '');
     if (!m) return null;
     const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
