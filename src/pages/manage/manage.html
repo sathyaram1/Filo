@@ -2569,14 +2569,25 @@
         </section>
         <section class="mg-auto-block mg-cr-campo" data-campo="usdPer100">
           <h2 id="mgCrTaraturaTitolo"
-            title="Quanti dollari di listino valgono una settimana intera di un account: senza una lettura della barra di stato la percentuale si stima così. Vuoto: 2.150 $.">Taratura</h2>
-          <p class="mg-cr-riga">Dollari per una settimana intera, su A e su B.</p>
+            title="Quanti dollari di listino valgono una settimana intera di un account: senza una lettura della barra di stato la percentuale si stima così. Una quota finita o superata la misura da sé; il tuo numero vince finché non arriva una misura nuova. Vuoto: 2.150 $.">Taratura</h2>
+          <p class="mg-cr-riga" id="mgCrTaraturaRiga">Dollari per una settimana intera, su A e su B.</p>
           <div class="mg-auto-field-row">
             <input type="text" id="mgCrTaratura" class="mg-auto-number" inputmode="decimal" autocomplete="off"
               placeholder="2150" aria-labelledby="mgCrTaraturaTitolo" aria-describedby="mgCrTaraturaMsg" />
             <span class="mg-cr-unita">$</span>
             <button type="button" class="sn-btn" id="mgCrTaraturaSave">Salva</button>
             <span class="mg-action-msg" id="mgCrTaraturaMsg" role="status"></span>
+          </div>
+          <div class="mg-cr-campo" data-campo="provaFino">
+            <label class="mg-auto-field-label" for="mgCrProvaFino"
+              title="Sopra il 100% stimato un account fa un lavoro alla volta, finché un lavoro che non parte dice che la quota è finita. Oltre questa percentuale la stima è sbagliata e l'account torna all'uso normale. Vuoto: 170%.">Prova fino a</label>
+            <div class="mg-auto-field-row">
+              <input type="text" id="mgCrProvaFino" class="mg-auto-number" inputmode="decimal" autocomplete="off"
+                placeholder="170" aria-describedby="mgCrProvaFinoMsg" />
+              <span class="mg-cr-unita">%</span>
+              <button type="button" class="sn-btn" id="mgCrProvaFinoSave">Salva</button>
+              <span class="mg-action-msg" id="mgCrProvaFinoMsg" role="status"></span>
+            </div>
           </div>
         </section>
         <p class="mg-action-msg mg-cr-avviso" id="mgCrAvviso" role="status" hidden></p>
