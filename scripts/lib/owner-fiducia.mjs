@@ -2,6 +2,7 @@
 // errori detti a parole. Quale op può chiedere ognuno lo tiene tests/unit/lavoroLocaleApprovato.test.mjs; qui nessuna op.
 
 import { descriviErroreDiRete, fetchRitentato } from './rete.mjs';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 
 const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 export const URL_FIDUCIA = `${BASE}/ownerFiducia`;
