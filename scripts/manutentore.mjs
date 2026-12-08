@@ -1164,7 +1164,7 @@ export function righeCorseFerme(cf) {
   return [
     `Corse in coda senza lavori da più di ${Number(cf.sogliaMin) || '?'} minuti (${corse.length}):`,
     ...corse.map((c) => `- ${unaRiga(c.repo)} ${unaRiga(c.workflow)} ${unaRiga(c.sha).slice(0, 12)} corsa ${Number(c.id) || '?'}, in coda da ${Number(c.minuti) || 0} min, `
-      + `${c.feedback ? `la aspetta #${unaRiga(c.feedback)}` : 'nessun feedback la aspetta'}${c.url ? ` ${unaRiga(c.url)}` : ''}`),
+      + `${c.feedback ? `la aspetta #${unaRiga(c.feedback)}` : c.pc ? 'la aspetta il finish sul PC dell\'owner' : 'nessun feedback la aspetta'}${c.url ? ` ${unaRiga(c.url)}` : ''}`),
     ...errori.map((e) => `- non lette: ${unaRiga(e).slice(0, 200)}`),
   ];
 }
