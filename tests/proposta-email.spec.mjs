@@ -221,29 +221,56 @@ const INVISIBILI = `<!doctype html><body style="margin:0;padding:40px;height:200
     <div style="position:absolute;inset:0;border:1px solid #888;border-radius:4px;pointer-events:none"></div>
     <span style="position:absolute;left:12px;top:10px;pointer-events:none;color:#666">Email o telefono</span>
   </div>
+  <div style="width:320px;margin-top:20px;padding:10px 14px;border:1px solid #999;border-radius:8px">
+    <input type="email" id="avvolto" placeholder="La tua email" style="display:block;width:100%;border:0;outline:none;background:transparent;padding:0;font-size:16px">
+  </div>
+  <label id="etichetta" style="position:absolute;left:600px;top:700px;padding:8px;border:1px solid #888" for="coperto">Continua</label>
 </body>`;
 
-test('un campo che l\'utente non vede, a fuoco per mano della pagina, non riceve la proposta; uno visibile sì', async ({ app, openTab, testServer }) => {
+// La proposta compare solo nel campo che l'utente ha cliccato o in cui ha cominciato a scrivere (D-366): il fuoco
+// dato dalla pagina, anche a un campo che si vede (l'autofocus di Google), non sceglie il momento.
+test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'utente non ci clicca o ci scrive; uno che l\'utente non vede mai', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, INVISIBILI);
-  // Anche senza niente di suo da disegnare, o sotto un velo che lascia passare i clic (#1124 giro 5).
-  for (const id of ['trasparente', 'velato', 'pixel', 'coperto', 'fuori', 'incolore', 'sottovelo']) {
+  for (const id of ['trasparente', 'velato', 'pixel', 'coperto', 'fuori', 'incolore', 'sottovelo', 'vero', 'materiale', 'avvolto']) {
     await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
     await page.waitForTimeout(900);
     expect(await mostrata(app), `campo ${id}`).toBe(false);
     await page.evaluate(() => document.activeElement.blur());
   }
-  // Come l'autofocus di Google: la pagina dà il fuoco a un campo che si vede, e la proposta c'è.
-  await page.evaluate(() => document.getElementById('vero').focus());
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  // Un'etichetta che la pagina disegna dove vuole non vale un clic sul campo.
+  await page.click('#etichetta');
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => document.activeElement.id)).toBe('coperto');
+  expect(await mostrata(app), 'clic sull\'etichetta di un campo coperto').toBe(false);
   await page.evaluate(() => document.activeElement.blur());
-  await expect.poll(() => mostrata(app)).toBe(false);
-  // Il campo che diventa invisibile mentre ha la proposta la perde.
+
+  // A fuoco per mano della pagina: un clic dell'utente nel campo la fa comparire subito.
   await page.evaluate(() => document.getElementById('vero').focus());
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(600);
+  expect(await mostrata(app)).toBe(false);
+  const t0 = Date.now();
+  await page.click('#vero');
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  const attesa = Date.now() - t0;
+  console.log(`proposta sotto il campo cliccato in ${attesa} ms`);
+  expect(attesa).toBeLessThan(1500);
+  // Il campo che diventa invisibile mentre ha la proposta la perde.
   await page.evaluate(() => { document.getElementById('vero').style.opacity = '0'; });
   await expect.poll(() => mostrata(app)).toBe(false);
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.style.opacity = ''; e.blur(); });
+
+  // Cominciando a scrivere l'inizio dell'email nel campo dato dalla pagina compare; un testo messo dalla pagina con
+  // execCommand, che arriva come un input vero, no.
+  await page.evaluate(() => document.getElementById('vero').focus());
+  await page.evaluate(() => document.execCommand('insertText', false, 'c'));
+  await page.waitForTimeout(900);
+  expect(await mostrata(app), 'testo messo dalla pagina').toBe(false);
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); e.focus(); });
+  await page.keyboard.type('chi');
+  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   await page.evaluate(() => document.activeElement.blur());
+  await expect.poll(() => mostrata(app)).toBe(false);
 
   // Il nome «Email address» collegato come etichetta accessibile basta.
   await page.click('#aria');
@@ -251,10 +278,17 @@ test('un campo che l\'utente non vede, a fuoco per mano della pagina, non riceve
   await page.evaluate(() => document.activeElement.blur());
   await expect.poll(() => mostrata(app)).toBe(false);
 
-  // Il campo alla Google: senza fondo né bordo suoi, col contorno e l'etichetta disegnati sopra da nodi che lasciano
-  // passare i clic. Si vede (il cursore lampeggia), e a fuoco per mano della pagina la riceve.
-  await page.evaluate(() => document.getElementById('materiale').focus());
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  // Il campo alla Google (contorno ed etichetta disegnati sopra da nodi che lasciano passare i clic) e quello senza
+  // bordo né fondo dentro un riquadro del contenitore: cliccati, la ricevono e la scelta li riempie.
+  for (const id of ['materiale', 'avvolto']) {
+    await page.click(`#${id}`);
+    await expect.poll(() => mostrata(app), { timeout: 8000, message: `campo ${id}` }).toBe(true);
+    await page.waitForTimeout(600);
+    await (await vistaProposta(app)).click('#voce');
+    await expect.poll(() => page.inputValue(`#${id}`)).toBe(EMAIL);
+    await page.evaluate(() => document.activeElement.blur());
+    await expect.poll(() => mostrata(app)).toBe(false);
+  }
 });
 
 // Nascosti in modi che gli stili non dicono (#1124.3): si vedono solo guardando quello che la scheda disegna.
