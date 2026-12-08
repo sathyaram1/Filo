@@ -76,13 +76,7 @@ test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browse
     });
   });
   mkdirSync('tests/.shots', { recursive: true });
-  writeFileSync('tests/.shots/logo-app.png', inPngRettangolo(lato, alto, tela));
+  const righe = Buffer.alloc((lato * 4 + 1) * alto);
+  for (let y = 0; y < alto; y++) tela.copy(righe, y * (lato * 4 + 1) + 1, y * lato * 4, (y + 1) * lato * 4);
+  writeFileSync('tests/.shots/logo-app.png', png(lato, alto, righe, true));
 });
-
-function inPngRettangolo(w, h, pixel) {
-  // inPng vuole un quadrato: si allarga la tela al lato maggiore, trasparente sotto.
-  const l = Math.max(w, h);
-  const q = Buffer.alloc(l * l * 4);
-  for (let y = 0; y < h; y++) pixel.copy(q, y * l * 4, y * w * 4, (y + 1) * w * 4);
-  return inPng(l, q);
-}
