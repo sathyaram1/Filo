@@ -1929,7 +1929,7 @@
       costo: 0,
       campo: 'web',
       fonte: fonteAgita,
-      describe: 'Scorrere una pagina aperta',
+      describe: () => 'Scorrere una pagina aperta',
       describeDone: () => 'Scorsa la pagina',
     },
     ASPETTA_NELLA_PAGINA: {
