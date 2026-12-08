@@ -194,7 +194,9 @@ test('il catalogo propone i modelli appena usciti; coi crediti di Filo solo quel
   const c = await chiamate(app);
   const delCatalogo = c.find((x) => x.model === 'qwen/qwen3-nuovo');
   const delRegistro = c.find((x) => x.model !== 'qwen/qwen3-nuovo');
-  expect(delCatalogo.routing).toEqual(delRegistro.routing);
+  // (I pesi dichiarati sono della voce del registro: il modello del catalogo non ne dichiara.)
+  expect(delRegistro.routing && delRegistro.routing.ignore && delRegistro.routing.ignore.length).toBeGreaterThan(0);
+  expect({ ...delCatalogo.routing, weights: null }).toEqual({ ...delRegistro.routing, weights: null });
 
   await configura(app, { crediti: true });
   await page.locator('#aggiungi').click();
