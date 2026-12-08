@@ -36,7 +36,8 @@ async function prepara(app) {
       globalThis.__cancello.chiamate.push('voce');
       return { audioBase64: 'AAAA', mimeType: 'audio/pcm;rate=24000', generationId: null };
     };
-    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 50 }, usdToEur: 1 });
+    // Il limite conta solo la spesa pagata dalla chiave dell'utente (#591.4, D-37): quella dei crediti non lo avvicina.
+    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 50, keySource: 'own' }, usdToEur: 1 });
   });
 }
 
