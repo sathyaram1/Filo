@@ -22,8 +22,6 @@
     ELEMENTI_PAGINA: ['Guardata una pagina', (k) => `Guardata una pagina ${n(k)} volte`, 'pagina web'],
     CLICCA: ['Cliccato nella pagina', (k) => `Fatti ${n(k)} clic nella pagina`, 'clic'],
     SCRIVI_NELLA_PAGINA: ['Scritto in un campo', (k) => `Scritto in ${n(k)} campi`, 'campo'],
-    SCORRI_PAGINA: ['Scorsa la pagina', (k) => `Scorsa la pagina ${n(k)} volte`, 'pagina web'],
-    ASPETTA_NELLA_PAGINA: ['Aspettato nella pagina', (k) => `Aspettato nella pagina ${n(k)} volte`, 'attesa'],
     TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
     VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
