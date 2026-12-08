@@ -2068,7 +2068,8 @@
   const accesaOSpenta = (r) => fatta(r) && !!r.output && typeof r.output.acceso === 'boolean' && !Array.isArray(r.output.elenco);
   const TERMINALI = Object.freeze({
     // Aperto un file dal nome quasi uguale a quello chiesto: il modello deve dire quale (#1905.2).
-    NAVIGA: senza('richiesto'),
+    // Aperta dietro, la scheda di solito è il primo passo di un lavoro (leggerla, agirci dentro, #575): il modello riparte.
+    NAVIGA: senza('richiesto', 'background'),
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
