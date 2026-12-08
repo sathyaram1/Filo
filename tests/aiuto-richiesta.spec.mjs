@@ -1,6 +1,6 @@
 // La richiesta che l'Aiuto manda al modello (#1717). #1098: sistema e cronologia restano uguali fra un passo e l'altro,
 // e il contesto del passo apre l'ultimo messaggio. #1449.4: dopo «Valuta» e il campo cambiato, l'immagine allegata a
-// una domanda arriva al modello nello stesso turno, come senza «Valuta».
+// una domanda arriva al modello nello stesso turno, come senza «Valuta», e nella forma che avrà ai turni dopo (#1717.1).
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,8 +43,9 @@ async function prepara(app) {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{"message":"Ciao.","suggestions":[],"issues":[]}' };
       globalThis.__chiamate.push(JSON.parse(JSON.stringify(messages)));
-      const ultimo = JSON.stringify(messages[messages.length - 1]);
-      const text = ultimo.includes('Valuta il testo') ? parere : JSON.stringify({ text: 'Vista.', status: 'done' });
+      // La richiesta di «Valuta» è l'ultimo messaggio della cronologia, subito prima del passo.
+      const turno = JSON.stringify(messages.slice(-2));
+      const text = turno.includes('Valuta il testo') ? parere : JSON.stringify({ text: 'Vista.', status: 'done' });
       return { ...base, text };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
@@ -133,16 +134,19 @@ test('#1449.4 dopo «Valuta» e il campo cambiato, l\'immagine allegata alla dom
   await allegaImmagine(app, page);
   await scrivi(A, 'e questa?', 1);
   let tutte = await chiamate(app);
-  const turno = tutte[tutte.length - 1][tutte[tutte.length - 1].length - 1];
+  const conImmagine = (chiamata) => chiamata.filter((m) => m.role === 'user' && immaginiDi(m).some((u) => u.includes(IMPRONTA)));
+  const [turno, ...altri] = conImmagine(tutte[tutte.length - 1]);
+  expect(turno, 'l\'immagine allegata arriva in questo turno').toBeTruthy();
+  expect(altri).toEqual([]);
   expect(testoDi(turno)).toContain('e questa?');
   expect(testoDi(turno), 'il testo del campo com\'è adesso').toContain('i miei amici');
-  expect(immaginiDi(turno).some((u) => u.includes(IMPRONTA)), 'l\'immagine allegata arriva in questo turno').toBe(true);
   expect(testoDi(turno)).toContain('l’ha allegata l’utente');
 
-  // Al turno dopo l'immagine resta in cronologia, una volta sola.
+  // Al turno dopo l'immagine resta in cronologia, una volta sola, nello stesso messaggio con la stessa forma.
   await scrivi(A, 'grazie, e adesso?', 2);
   tutte = await chiamate(app);
   expect(JSON.stringify(tutte[tutte.length - 1]).split(IMPRONTA).length - 1).toBe(1);
+  expect(conImmagine(tutte[tutte.length - 1])).toEqual([turno]);
 });
 
 test('#1449.4 controllo: senza «Valuta» la stessa immagine arriva al modello nel suo turno', async ({ app, openTab, testServer }) => {

@@ -1449,7 +1449,9 @@ class TabManager {
       tab.loading = wc.isLoading();
     } catch (_) {}
     Object.assign(tab, pronta.campi);
-    this._misuraStoria(tab, wc);
+    let qui = '';
+    try { qui = wc.getURL(); } catch (_) {}
+    this._misuraStoria(tab, wc, qui);
     if (pronta.icone) this._aggiornaIcona(tab, wc, pronta.icone);
   }
 
@@ -3534,29 +3536,53 @@ class TabManager {
     return true;
   }
 
-  // Una pagina nuova nella stessa vista toglie il davanti che la scheda teneva fuori dalla vista.
-  _misuraStoria(tab, wc) {
+  // Ogni cambio di voce della vista in primo piano passa di qui, e una regola sola (Storia.movimento) ne dà i due esiti:
+  // una pagina nuova toglie il davanti tenuto fuori dalla vista, e l'ora d'arrivo della pagina segue lo stesso passo
+  // (#1717.1). Passo è anche quello chiesto da Filo (Indietro, Avanti, l'elenco) o la vista rinata su una voce.
+  // `documento`: arriva un documento nuovo; altrimenti la pagina resta quella arrivata allora (pushState, ancora).
+  _misuraStoria(tab, wc, url, { documento = false } = {}) {
     let ora = null;
-    try { ora = { wc, n: wc.navigationHistory.length(), a: wc.navigationHistory.getActiveIndex() }; } catch (_) { return; }
+    let vista = null;
+    try {
+      vista = this._vociDellaVista(tab);
+      ora = { wc, ...this._statiDellaVista(wc), zeroVoce: vista.indici[0] === 0 };
+    } catch (_) { return; }
     const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
-    if (tab.storia && tab.storia.dopo.length && Storia.paginaNuova(prima, ora, tab._passoStoria)) tab.storia = { prima: tab.storia.prima, dopo: [] };
+    const passo = tab._passoStoria || tab._arrivoStorico === wc;
+    const mossa = Storia.movimento(prima, ora, passo);
+    if (mossa === 'nuova' && tab.storia && tab.storia.dopo.length) tab.storia = { prima: tab.storia.prima, dopo: [] };
+    // La voce scartata da Chromium porta via la sua ora, e quelle dopo scendono di un posto con le loro voci.
+    if (!passo && prima && prima.zeroVoce && Storia.scartata(prima, ora)) {
+      tab._arrivo = Arrivo.scala(tab._arrivo, (tab.storia && tab.storia.prima.length) || 0);
+    }
     tab._misuraStoria = ora;
     tab._passoStoria = false;
+    if (tab._arrivoStorico === wc) tab._arrivoStorico = null;
+    let pos = null;
+    try { pos = Storia.posizione(tab.storia, vista, ora.a); } catch (_) {}
+    segnaPagina(tab, url, { inPagina: !documento, storico: mossa === 'storia', pos });
   }
 
-  // Il documento appena arrivato viene dalla cronologia (#826.1)? Lo dicono Filo (Indietro, Avanti, l'elenco, la vista
-  // rinata su una voce) o la misura: un passo chiesto dalla pagina lascia voci davanti, o salta oltre la voce dopo.
-  // Va chiesto prima di `_misuraStoria`, che azzera il passo.
-  _arrivoDallaStoria(tab, wc) {
-    if (tab._arrivoStorico && tab._arrivoStorico === wc) { tab._arrivoStorico = null; return true; }
-    if (tab._passoStoria && tab.view && tab.view.webContents === wc) return true;
-    let n = 0;
-    let a = 0;
-    try { n = wc.navigationHistory.length(); a = wc.navigationHistory.getActiveIndex(); } catch (_) { return false; }
-    if (a < n - 1) return true;
-    const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
-    // Una pagina nuova taglia il davanti e si mette dopo la voce di prima: con una sola voce davanti non si distingue.
-    return !!prima && n === prima.n && (a > prima.a + 1 || (a === prima.a + 1 && prima.n !== prima.a + 2));
+  // Lo stato che Chromium tiene per ogni voce distingue il ritorno di una voce da una voce nuova allo stesso indirizzo,
+  // e la voce che scarta oltre il suo tetto di 50 (#1717.1).
+  _statiDellaVista(wc) {
+    const h = wc.navigationHistory;
+    const n = h.length();
+    const a = h.getActiveIndex();
+    const voce = (i) => (i >= 0 && i < n ? h.getEntryAtIndex(i) : null) || {};
+    const stato = (i) => String(voce(i).pageState || '');
+    return { n, a, url: String(voce(a).url || ''), avanti: String(voce(a + 1).url || ''), stato: stato(a), statoAvanti: stato(a + 1), statoZero: stato(0), statoUno: stato(1) };
+  }
+
+  // Lo stato di una voce che si lascia arriva a Chromium anche dopo l'arrivo della pagina seguente: si rilegge alla
+  // partenza del passo dopo, quando c'è.
+  _rileggiStatiStoria(tab, wc) {
+    const prima = tab._misuraStoria;
+    if (!prima || prima.wc !== wc) return;
+    try {
+      const s = this._statiDellaVista(wc);
+      if (s.n === prima.n && s.a === prima.a) tab._misuraStoria = { ...prima, avanti: s.avanti, statoAvanti: s.statoAvanti, statoUno: s.statoUno };
+    } catch (_) {}
   }
 
   goForward(id) {
@@ -4165,6 +4191,9 @@ class TabManager {
       if (!r || r.wc !== wc || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (indirizzoCanonico(details.url) !== r.verso) tab._riprova = null;
     });
+    wc.on('did-start-navigation', (details) => {
+      if (details && details.isMainFrame !== false && !details.isSameDocument && tab.view && tab.view.webContents === wc) this._rileggiStatiStoria(tab, wc);
+    });
     this._seguiUscitaDalSito(tab, wc);
     // #576.2 — a ogni pagina il foglio dei riquadri nascosti si rifà per il suo sito: quello di prima può restare attaccato.
     wc.on('did-navigate', () => this._riquadriNascosti(tab, { rifai: true }));
@@ -4310,7 +4339,6 @@ class TabManager {
       if (this.pageFullscreen && tab.id !== this.pageFullscreenTabId && tab.view && tab.view.webContents === wc) this._schermoPienoNavigata(tab);
       // Documento nuovo: il pannello Aiuto e le risposte da leggere erano di quello vecchio (#1432).
       if (tab.view && tab.view.webContents === wc) { tab.aiuto = null; tab.pannelloApp = null; RisposteInAttesa.dimentica(tab); }
-      segnaPagina(tab, url, { storico: this._arrivoDallaStoria(tab, wc) });
       // L'icona in volo era del documento di prima; quella mostrata vale ancora solo sullo stesso sito.
       tab._giroIcona = (tab._giroIcona || 0) + 1;
       if (origineDi(url) !== tab._origineIcona) tab.favicon = '';
@@ -4331,7 +4359,7 @@ class TabManager {
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
-      if (tab.view && tab.view.webContents === wc) { this.anteprime.navigata(tab); this._misuraStoria(tab, wc); }
+      if (tab.view && tab.view.webContents === wc) { this.anteprime.navigata(tab); this._misuraStoria(tab, wc, url, { documento: true }); }
       if (tab._vistaNuova && tab._vistaNuova.wc === wc) tab._vistaNuova = null;
       // #590 — una navigazione già partita quando il suo sito è entrato in lista arriva lo stesso: si ferma qui.
       const bloccata = /^https?:\/\//i.test(url) && this._decisioneBlocco(tab, url);
@@ -4414,12 +4442,11 @@ class TabManager {
       if (!tab._moduli.size && tab.formDirty) update({ formDirty: false });
     });
     wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
-      if (isMainFrame === true && tab.view && tab.view.webContents === wc) this._misuraStoria(tab, wc);
+      if (isMainFrame === true && tab.view && tab.view.webContents === wc) this._misuraStoria(tab, wc, url);
       update({ url: userUrl(url), canBack: this.puoTornare(tab, 'indietro', wc), canFwd: this.puoTornare(tab, 'avanti', wc) });
       if (isMainFrame === true && tab.view && tab.view.webContents === wc) this.anteprime.navigata(tab, { inPagina: true });
       if (isMainFrame === true) this.visite.navigata(wc, tab.id, url, { inPagina: true, gesto: gestoPerIlFilo(tab), chiave: tab });
       if (isMainFrame === true) this._accessoDopoCarico(tab);
-      if (isMainFrame === true) segnaPagina(tab, url, { inPagina: true });
       // YouTube passa da un video all'altro senza ricaricare: anche qui la pagina del video nuovo è pronta.
       if (isMainFrame === true) TrascrizioneYoutube.precarica(wc, url);
     });

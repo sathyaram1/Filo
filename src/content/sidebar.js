@@ -2444,22 +2444,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
         nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede);
       }
-      // Le immagini restano nel turno in cronologia: i passi che l'Aiuto fa da solo dopo le vedono ancora.
-      if (testoCampo === null) {
-        history.push({
-          role: 'user', content: userMessage, kind: 'real',
-          ...(daScelta ? { daScelta: true } : {}),
-          ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
-          // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
-          ...(schede.length && !valuta ? { schede } : {}),
-        });
-      }
+      // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
+      // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.
+      history.push({
+        role: 'user', kind: 'real',
+        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
+        ...(daScelta ? { daScelta: true } : {}),
+        ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
+        // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
+        ...(schede.length && testoCampo === null ? { schede } : {}),
+      });
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
     }
     if (testoCampo !== null) {
-      esterno = { ...(esterno || {}), testoDaValutare: { testo: testoCampo } };
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
       if (testoCampo.length > tetto) {
         appendActionLog(I18n.t('help_valuta_lungo', tetto.toLocaleString('it-IT', { useGrouping: true })))?.classList.add('sn-sidebar-log-intera');
@@ -2481,17 +2480,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (valutazione) payload.valuta = true;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
-    // Il testo del campo entra nella cronologia dopo il payload: questo turno lo porta una volta sola, nel messaggio che
-    // parte, e con lui le immagini della domanda, che in cronologia non ci sono ancora (#1449.4).
-    if (testoCampo !== null) {
-      if (immagini.length) payload.immaginiDelTurno = immagini.map((im) => im.dataUrl);
-      history.push({
-        role: 'user', kind: 'real', ...(daScelta ? { daScelta: true } : {}),
-        content: PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
-        ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
-      });
-      if (valutazione) valutazione.mandato = testoCampo;
-    }
+    if (testoCampo !== null && valutazione) valutazione.mandato = testoCampo;
     const conDocumento = () => {
       if (letto) {
         payload.documento = {
