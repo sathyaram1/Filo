@@ -643,7 +643,8 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   assert.equal(g([{ finite: 'b' }, { finite: 'c' }], 100), null);
   assert.equal(g([{ riprende: 'c' }], 600), null, 'c ha fatto partire un\'altra prova dopo un await in cima al file');
   assert.deepEqual(g([], 1100), { finite: ['b'] }, 'b non è il primo: i suoi passi node li tiene per sé, conta il segnale');
-  assert.equal(g([], 5000), null, 'detto una volta');
+  assert.equal(g([], 1200), null, 'detto una volta');
+  assert.equal(g([{ fine: 'b' }], 1300), null);
   assert.equal(g([{ finite: 'a' }], 5000), null);
   assert.equal(g([{}], 5500), null, 'un passo del primo arrivato dopo il segnale: il margine riparte da lì');
   assert.equal(g([], 6499), null);
