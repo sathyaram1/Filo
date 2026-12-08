@@ -1,7 +1,7 @@
 // #1273.2 — un'icona che non è arrivata per un guasto passeggero torna da sola quando il sito risponde: anche quella che la
 // 0.3.0 aveva già segnato «senza icona», e quella chiesta da un Wi-Fi col portale d'accesso. I siti sono un server locale.
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
