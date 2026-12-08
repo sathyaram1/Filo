@@ -91,6 +91,9 @@ test('le credenziali non si scrivono mai: password, codici, carta, l\'utente di 
   assert.equal(A.credenziale({ campo: campo('email'), modulo: { campi: [campo('email'), campo('password')] } }), true);
   assert.equal(A.credenziale({ campo: campo('text', { nome: 'nome partita' }), modulo: { campi: [campo('text')] } }), false);
   assert.equal(A.credenziale({ campo: campo('email', { nome: 'newsletter' }) }), false);
+  assert.equal(A.credenziale({ campo: campo('email', { auto: 'username webauthn' }) }), true, 'l\'utente di un accesso in due passi');
+  assert.equal(A.credenziale({ campo: campo('text', { auto: 'section-pagamento cc-number' }) }), true);
+  assert.equal(A.credenziale({ campo: campo('text', { segreto: true }) }), true, 'il giudizio della regola comune dei campi segreti');
 });
 
 test('lo scontrino ha cinque campi fissi: importo solo numero, valuta, sito dall\'indirizzo, venditore già usato, articolo corto', () => {
