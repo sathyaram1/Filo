@@ -295,12 +295,20 @@
       const l = lettureDi(parti, n, mese);
       const { letture, lontana, proprie, altri } = l;
       if (altri.length) {
-        if ([...altri.map((d) => d.anno), ...proprie].every(vale)) return null;
-        return { start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data', daGiudicare: { letture: [perIlModello(n, mese, l)] } };
+        const detti = altri.map((d) => d.anno);
+        if ([...detti, ...proprie].every(vale)) return null;
+        // Detti solo anni fra le due letture: dove tornano la data torna, e dove non torna nessuna si segna nel detto.
+        const traLeLetture = detti.every((a) => proprie.includes(a));
+        if (traLeLetture && detti.some(vale)) return null;
+        if (!traLeLetture || proprie.some(vale)) {
+          return { start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data', daGiudicare: { letture: [perIlModello(n, mese, l)] } };
+        }
+        anno = detti[0];
+      } else {
+        if (!letture.length) return null; // il 29 febbraio senza anno, lontano da un bisestile: non si sa quale
+        if (vale(letture[0].a) || (lontana && letture.some((l) => vale(l.a)))) return null;
+        anno = letture[0].a;
       }
-      if (!letture.length) return null; // il 29 febbraio senza anno, lontano da un bisestile: non si sa quale
-      if (vale(letture[0].a) || (lontana && letture.some((l) => vale(l.a)))) return null;
-      anno = letture[0].a;
     }
     const data = new Date(anno, mese, n);
     if (data.getDay() === g.indice) return null;
