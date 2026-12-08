@@ -8,6 +8,9 @@ import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
 // Con `--workers` > 1 nel contenitore ogni lavoratore apre Electron sullo schermo virtuale suo (#2133).
 usaSchermoDelLavoratore();
 
+// I depositi git delle prove non firmano: lo dice scripts/lib/git-senza-firma.mjs.
+Object.assign(process.env, senzaFirma(process.env));
+
 // Finestre invisibili per TUTTA la suite (vedi src/main/test-window-mode.js).
 // Sta qui e non nella fixture perché una cinquantina di spec lancia Electron per
 // conto proprio (`tests/agent/driver.mjs`, `_electron.launch` diretto) e la
