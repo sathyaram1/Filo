@@ -74,8 +74,15 @@ module.exports = function register(on, ctx) {
     if (filo) url = msg.tabId != null ? indirizzoDellaScheda(msg.tabId) : (web(msg.url) ? String(msg.url) : '');
     else url = String((sender && sender.tab && sender.tab.url) || '');
     if (!web(url)) return { ok: false, error: 'Questa pagina non ha un sito' };
-    const { sito, cambiata } = await Eccezioni.sitoInElenco(chi, url, dentro);
+    const { sito, cambiata, fuori } = await Eccezioni.sitoInElenco(chi, url, dentro);
     if (!sito) return { ok: false, error: 'Questa pagina non ha un sito' };
+    if (fuori) {
+      const error = `${N.leggibile(sito) || sito} non si può bloccare: l'elenco vale per i nomi dei siti, come sito.it`;
+      if (conAvviso && win && !win.isDestroyed()) {
+        try { win.webContents.send('shell:toast', { text: error, opts: { durationSec: 8, key: `eccezione-${chi}`, tipo: 'eccezione_sito' } }); } catch (_) {}
+      }
+      return { ok: false, error };
+    }
     // Già così: il clic non è muto, l'avviso dice com'è.
     if (conAvviso) avvisa(win, chi, dentro, sito, cambiata ? { chi, url, dentro: !dentro } : null);
     return { ok: true, sito, cambiata };
@@ -85,9 +92,14 @@ module.exports = function register(on, ctx) {
     const url = daFilo(origin, sender) && msg && msg.tabId != null
       ? indirizzoDellaScheda(msg.tabId) : String((sender && sender.tab && sender.tab.url) || '');
     if (!web(url)) return { web: false };
+    // `bloccato`: il sito qui si chiude davvero, in lista E col blocco acceso; in lista a blocco spento la voce resta e
+    // porta all'avviso con «Riaccendi» (#1813.2). `bloccabile`: la lista lo saprebbe fermare.
     let bloccato = false;
-    try { bloccato = await Eccezioni.inElenco('bloccati', url); } catch (_) {}
-    return { web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato };
+    try { bloccato = require('../siteBlock').status().enabled && await Eccezioni.inElenco('bloccati', url); } catch (_) {}
+    return {
+      web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato,
+      bloccabile: Eccezioni.puoEntrare('bloccati', url),
+    };
   });
 
   // Il riquadro sotto il tasto destro della pagina: il sito è quello della scheda, il selettore lo dice la pagina e
