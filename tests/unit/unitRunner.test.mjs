@@ -674,12 +674,15 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + "  const f = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'pipe' });\n"
       + `  writeFileSync(${JSON.stringify(pidFiglio)}, String(f.pid));\n});\n`
       + "test('seconda prova', () => {});\n");
-    // Un await in cima al file fra due prove: l'after della radice parte lì, e la prova dopo, lunga il doppio del
-    // margine, lo smentisce.
+    // Un await in cima al file fra due prove, più lungo del margine: lì la coda è vuota ma il file non ha finito (#2997).
+    // Dopo l'await, un figlio vivo si dice come in un file senza await.
     const margine = 3000;
     writeFileSync(join(dir, 'b-await-fra-le-prove.test.mjs'), "import { test } from 'node:test';\n"
-      + "test('prima dell\\'await', () => {});\nawait new Promise((ok) => setTimeout(ok, 500));\n"
+      + `test('prima dell\\'await', () => {});\nawait new Promise((ok) => setTimeout(ok, ${2 * margine}));\n`
       + `test('lunga dopo l\\'await', () => new Promise((ok) => setTimeout(ok, ${2 * margine})));\n`);
+    writeFileSync(join(dir, 'e-await-poi-figlio.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
+      + `test('prima di un await lungo', () => {});\nawait new Promise((ok) => setTimeout(ok, ${2 * margine}));\n`
+      + "test('figlio dopo l\\'await', () => { spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); });\n");
     writeFileSync(join(dir, 'c-ferma-a-meta.test.mjs'), "import { test } from 'node:test';\ntest('finita', () => {});\n"
       + "test('ferma a metà', async () => { setInterval(() => {}, 1000); await new Promise(() => {}); });\n");
     writeFileSync(join(dir, 'd-sano.test.mjs'), "import { test } from 'node:test';\ntest('sano', () => {});\n");
