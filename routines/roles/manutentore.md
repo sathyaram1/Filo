@@ -422,7 +422,7 @@ npm run manutentore -- archivia <N> <originale>    # un doppione non iniziato; u
 npm run manutentore -- taccuino | taccuino sezione <nome> - --versione <V>   # una sezione da stdin, il resto com'è
 npm run manutentore -- taccuino scrivi - --versione <V>   # intero, solo per dargli le sezioni o riordinarlo
 npm run manutentore -- indicazione "<testo>" | indicazione togli <id>   # nell'elenco delle indicazioni, con la data; via una superata
-npm run manutentore -- taccuino messo-da-parte     # il testo non fidato messo da parte (dal canale dell'owner)
+npm run manutentore -- taccuino messo-da-parte     # il testo non fidato messo da parte: solo con le credenziali dell'owner
 npm run manutentore -- sveglia-tra <minuti> [--perche "…"] | sveglia-togli   # minimo 5
 npm run manutentore -- segnali-letti               # quelli che hai già visto non ti risvegliano
 npm run manutentore -- account <A|B> spento|acceso | account primo <A|B|alterna>
