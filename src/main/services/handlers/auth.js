@@ -809,6 +809,12 @@ module.exports = function register(on, ctx) {
     };
   }
   const erroreTaccuino = (e) => (e?.httpStatus === 404 && !e?.code ? 'Il taccuino messo da parte non è ancora pubblicato sul server.' : erroreDomande(e));
+  // Un rifiuto del server arriva come eccezione dalla callable; uno nel corpo vale lo stesso.
+  const scriviOwner = async (dati) => {
+    const r = await callSecurityFunction('ownerManutentore', dati);
+    if (r && r.ok === false) throw Object.assign(new Error(String(r.detail || r.reason || 'Operazione non riuscita.')), { message: String(r.detail || r.reason || 'Operazione non riuscita.') });
+    return r;
+  };
   on(MSG.MANUTENTORE_TACCUINO_GET, ownerOnly(async () => {
     try { return await taccuinoDaParte(); } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
   }));
@@ -816,7 +822,7 @@ module.exports = function register(on, ctx) {
     const quale = msg && msg.quale;
     if (!['attuale', 'messoDaParte', 'indicazioni'].includes(quale)) return { ok: false, error: 'Non so cosa rimettere.' };
     try {
-      await callSecurityFunction('ownerManutentore', quale === 'indicazioni' ? { op: 'indicazioni.rimetti' } : { op: 'taccuino.rimetti', quale });
+      await scriviOwner(quale === 'indicazioni' ? { op: 'indicazioni.rimetti' } : { op: 'taccuino.rimetti', quale });
       return await taccuinoDaParte();
     } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
   }));
@@ -824,7 +830,7 @@ module.exports = function register(on, ctx) {
     const ids = (Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^I-\d{1,6}$/.test(x));
     if (!ids.length) return { ok: false, error: 'Nessuna indicazione da scartare.' };
     try {
-      for (const id of ids) await callSecurityFunction('ownerManutentore', { op: 'indicazione.togli', id });
+      for (const id of ids) await scriviOwner({ op: 'indicazione.togli', id });
       return await taccuinoDaParte();
     } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
   }));
