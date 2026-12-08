@@ -1054,7 +1054,8 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, riscritto
   const spec = piatto(readFileSync(risolvi(RADICE, 'SPEC-MANUTENTORE.md'), 'utf8'));
   const quattro = spec.slice(spec.indexOf('## 4. Ritmo'), spec.indexOf('## 5.'));
   assert.match(quattro, /\*\*L'ordine non resta mai corto\.\*\* A ogni battito e sveglia l'ordine contiene almeno 2×N lavori che possono partire subito/);
-  assert.match(quattro, /La classe è il primo criterio, non un filtro/);
+  assert.match(quattro, /\*\*Il criterio dell'ordine\*\* \(05\/12\/2026, #3016/);
+  assert.doesNotMatch(quattro, /La classe è il primo criterio/);
   assert.match(spec, /\*\*L'ordine è l'unica condizione per cominciare\*\* \(#2269\)/);
   assert.doesNotMatch(spec, /la rosa \(priorità 2\)|promuove la rosa|aspettano una prossima rosa/);
 });
