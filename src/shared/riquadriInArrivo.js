@@ -145,6 +145,7 @@
 
   function finestra(f) {
     if (!eRiquadro(f) || inArrivo(f)) return null;
+    try { if (f.getRootNode() !== f.ownerDocument) console.log('[diag] finestra ombra', f.src, new Error().stack); } catch (_) {}
     try { return f.contentWindow || null; } catch (_) { return null; }
   }
 
