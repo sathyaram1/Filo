@@ -138,7 +138,7 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
   const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
-  for (const id of ['osservaAttesa', 'osservaTurniOra', 'menuIconeIcona', 'menuIconeColonne']) {
+  for (const id of ['osservaAttesa', 'osservaTurniOra', 'menuIconeIcona', 'menuIconeColonne', 'zoomRiquadroDurata']) {
     const campo = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
     assert.doesNotMatch(campo, /\b(min|max)=/, `${id}: i limiti li mette la pagina dalla regola`);
     const etichetta = html.match(new RegExp(`<label for="${id}"[^>]*>(.*?)</label>`))[1];
