@@ -1181,9 +1181,12 @@
   }
 
   // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
-  async function togliPermesso(id, parte) {
+  // `riga`: la parte, e dopo uno spazio l'origine del riquadro quando la scelta è di un altro sito nella pagina.
+  async function togliPermesso(id, riga) {
+    const i = riga.indexOf(' ');
+    const parte = i < 0 ? riga : riga.slice(0, i);
     let r = null;
-    try { r = await api.tabs.dimenticaPermessi(id, parte); } catch (_) { r = null; }
+    try { r = await api.tabs.dimenticaPermessi(id, parte, i < 0 ? null : riga.slice(i + 1)); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
     const nome = window.SN_NOMI_PERMESSI.nome(parte) || 'Permesso';
     showToast(r.ricarica
@@ -2265,6 +2268,11 @@
         actions: opts.actions.map((a) => {
           if (a && a.openUrl && !a.onClick) {
             return { label: a.label, onClick: () => api.tabs.openBlockedPopup(a.openUrl, a.apriComunque === true) };
+          }
+          // #1824.1 — «Apri Zoom» sull'avviso di un'app chiesta da Filo: il main sa quale indirizzo, la shell solo il numero.
+          if (a && typeof a.apriApp === 'string' && !a.onClick && api.tabs.apriApp) {
+            const id = a.apriApp;
+            return { label: a.label, onClick: () => { Promise.resolve(api.tabs.apriApp(id)).catch(() => {}); } };
           }
           // #759 — la proposta dopo un accesso: «Resta connesso» su quel sito.
           if (a && typeof a.restaConnesso === 'string' && !a.onClick && api.tabs.restaConnesso) {

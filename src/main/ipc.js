@@ -903,14 +903,22 @@ function registerIpcHandlers() {
     if (!wc) return { scelte: [] };
     const Permessi = require('./services/permessiPagine');
     const { origine, scelte } = Permessi.scelteDi(wc);
-    return { scelte: scelte.map(({ parte, si }) => ({ parte, si })), ...(origine ? Permessi.nomeDaMostrare(origine) : {}) };
+    const riga = ({ parte, si, riquadro }) => (riquadro ? { parte, si, riquadro, sito: Permessi.sitoDaMostrare(riquadro) } : { parte, si });
+    return { scelte: scelte.map(riga), ...(origine ? Permessi.nomeDaMostrare(origine) : {}) };
   });
-  // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087).
-  ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte } = {}) => {
+  // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087); `riquadro`: quella di un riquadro.
+  ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte, riquadro } = {}) => {
     const wc = paginaDiScheda(event, id);
     // Intera, senza accorciarla: quella di una cartella porta il percorso (#1069.2), e accorciata non trova più niente.
     const una = typeof parte === 'string' && parte ? parte : undefined;
-    return wc ? require('./services/permessiPagine').dimentica(wc, una) : { tolte: 0, cera: false };
+    const di = typeof riquadro === 'string' && riquadro ? riquadro : null;
+    return wc ? require('./services/permessiPagine').dimentica(wc, una, di) : { tolte: 0, cera: false };
+  });
+  // Il pulsante dell'avviso «Vuoi aprire Zoom?» (tabs.js, chiediAppDaFilo): solo dalla cornice, e col numero dell'avviso.
+  ipcMain.handle('tabs:apri-app', (event, { id } = {}) => {
+    const win = winFor(event);
+    if (!win?._filoTabs || typeof id !== 'string') return { ok: false };
+    return { ok: win._filoTabs.apriAppChiesta(id) };
   });
   ipcMain.handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {
     const win = winFor(event);

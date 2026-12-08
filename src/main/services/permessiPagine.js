@@ -755,7 +755,7 @@ function chiedi({ ses, wc, origine, tipo, parti, oggetto, fonti, callback, sched
 
 // `schedaDi(wc)` → { tabId, avvisa(evento, dati) } della finestra che mostra la pagina, o null.
 // `esterno(url)` → true per gli indirizzi di altre applicazioni che una pagina può aprire (la stessa lista delle schede).
-// `app(wc, url, gesto)` → true se l'indirizzo è di un'app dell'elenco e l'ha preso in mano (chiediApp).
+// `app(wc, url, gesto, riquadro)` → true se l'indirizzo è di un'app dell'elenco e l'ha preso in mano (chiediApp).
 function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
   if (!ses || ses._filoPermessi) return;
   ses._filoPermessi = true;
@@ -779,7 +779,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
         const url = details && details.externalURL;
         // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1). Il clic
         // nel riquadro di un altro sito lo riferisce il suo preload (gestoPer), o il «Partecipa» del widget resta muto.
-        if (!(typeof esterno === 'function' && esterno(url)) && typeof app === 'function' && app(wc, url, gestoPer(wc, details && details.requestingUrl))) { callback(false); return; }
+        if (!(typeof esterno === 'function' && esterno(url)) && typeof app === 'function' && app(wc, url, gestoPer(wc, details && details.requestingUrl), riquadroCheChiede(wc, details))) { callback(false); return; }
         callback(Boolean(typeof esterno === 'function' && esterno(url) && gestoRecente(wc)));
         return;
       }
@@ -1133,12 +1133,13 @@ function rispondi(id, si, fonte, { unaVolta = false } = {}) {
 // ── Le app esterne note (#482.1, decisione owner D-22): un collegamento a Zoom, Teams, Spotify… dopo un gesto vero sulla
 // pagina chiede «<sito> vuole aprire Zoom» nella striscia, con le stesse tre risposte degli altri permessi; al sì lo apre
 // `apri`. Vero se l'indirizzo è di un'app dell'elenco (chiesto, deciso o taciuto), falso se no: chi chiama lo ferma con
-// l'avviso. Senza gesto la pagina resta muta, come per le finestre.
-function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
+// l'avviso. Senza gesto la pagina resta muta, come per le finestre. `riquadro`: l'origine del riquadro di un altro sito
+// che chiede (il widget di un calendario): come in Chrome la domanda lo nomina e il sì resta suo, non di chi lo ospita.
+function chiediApp(wc, url, { gesto = false, apri, rifiutata, riquadro = null } = {}) {
   const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
   const app = A.appDi(url);
   const ses = wc && wc.session;
-  const origine = app && ses ? origineDi(wc).origine : null;
+  const origine = app && ses ? (origineWeb(riquadro) || origineDi(wc).origine) : null;
   // Dove non c'è la striscia (la finestrella di un accesso) resta l'avviso di sempre.
   if (!origine || !(ses._filoSchedaDi && ses._filoSchedaDi(wc))) return false;
   if (!gesto) return true;
@@ -1147,23 +1148,38 @@ function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
   if (scelta === true) { segnaUsati(wc, origine, [parte]); apri(app.url, app); return true; }
   if (scelta === false) {
     segnaNegati(wc, origine, [parte]);
-    if (typeof rifiutata === 'function') rifiutata(app);
+    if (typeof rifiutata === 'function') rifiutata(app, sitoDaMostrare(origine));
     return true;
   }
   // Due clic prima della risposta sono una domanda sola: al sì si apre l'ultimo indirizzo, una volta.
   const attesa = (wc._filoAppDaAprire ||= new Map());
-  const chiesta = attesa.has(parte);
-  attesa.set(parte, app.url);
+  const chiave = `${origine}|${parte}`;
+  const chiesta = attesa.has(chiave);
+  attesa.set(chiave, app.url);
   if (chiesta) return true;
   chiedi({
     ses, wc, origine, tipo: 'app', parti: [parte], oggetto: { nome: app.nome }, schedaDi: ses._filoSchedaDi || (() => null),
     callback: (si) => {
-      const u = attesa.get(parte);
-      attesa.delete(parte);
+      const u = attesa.get(chiave);
+      attesa.delete(chiave);
       if (si && u) { segnaUsati(wc, origine, [parte]); apri(u, app); }
     },
   });
   return true;
+}
+
+// L'origine del riquadro di un altro sito che chiede, o null se chiede la pagina (o un riquadro con la sua origine).
+function riquadroCheChiede(wc, details) {
+  const d = details || {};
+  if (d.isMainFrame !== false) return null;
+  const o = origineWeb(origineDelRiquadro(wc, d.requestingUrl));
+  return o && !comeLaPagina(wc, o) ? o : null;
+}
+
+// «meet.google.com», come la riga della pagina Sicurezza.
+function sitoDaMostrare(origine) {
+  const { sotto, dominio } = nomeDaMostrare(origine);
+  return `${sotto ? `${sotto}.` : ''}${dominio}`;
 }
 
 // Quello che l'utente ha deciso per il sito di una pagina: si vede e si toglie dal menu della scheda.
@@ -1173,6 +1189,14 @@ function scelteDi(wc) {
   if (!origine || !ses) return { origine, scelte: [] };
   const scelte = [];
   const sito = sitoDegliScaricamenti(origine);
+  // Le app aperte dai riquadri di altri siti nella pagina hanno un sì loro (chiediApp): l'avviso dopo un no manda qui.
+  const riquadri = new Set();
+  try {
+    for (const f of wc.mainFrame.framesInSubtree) {
+      const o = f.parent ? origineWeb(f.origin) : null;
+      if (o && o !== origine) riquadri.add(o);
+    }
+  } catch (_) {}
   for (const [chiave, si] of sceltePer(ses)) {
     const i = chiave.lastIndexOf('|');
     const da = chiave.slice(0, i);
@@ -1181,6 +1205,7 @@ function scelteDi(wc) {
     const delSito = parte === SCARICAMENTI && da !== origine && sitoDegliScaricamenti(da) === sito;
     if (da === origine) scelte.push({ parte, si });
     else if (delSito) scelte.push({ parte, si, chiave });
+    else if (riquadri.has(da) && NomiPermessi.base(parte) === 'app') scelte.push({ parte, si, chiave, riquadro: da });
   }
   // Il no dato su un altro sito della stessa scheda la ferma (scaricamentoSenzaGesto): si vede e si toglie da qui.
   const fermaScheda = wc._filoScaricamentiNoAlle && dopoUltimoGesto(wc, wc._filoScaricamentiNoAlle);
@@ -1189,10 +1214,11 @@ function scelteDi(wc) {
 }
 
 // La pagina già aperta tiene quello che ha ottenuto, e un no alle notifiche lo legge finché non si ricarica.
-// Con `parte` toglie quella scelta sola (le righe del menu della scheda, #2087), senza tutte.
-function dimentica(wc, parte) {
+// Con `parte` toglie quella scelta sola (le righe del menu della scheda, #2087), senza tutte; con `riquadro` quella del
+// riquadro di un altro sito nella pagina. Senza `parte` toglie le scelte del sito della pagina, non dei suoi riquadri.
+function dimentica(wc, parte, riquadro = null) {
   const { origine, scelte: tutte } = scelteDi(wc);
-  const scelte = parte ? tutte.filter((s) => s.parte === parte) : tutte;
+  const scelte = tutte.filter((s) => (parte ? s.parte === parte && (s.riquadro || null) === (riquadro || null) : !s.riquadro));
   if (!scelte.length) return { tolte: 0, ricarica: false };
   if (!parte || parte === SCARICAMENTI) {
     wc._filoScaricamentiNoAlle = 0;
@@ -1202,7 +1228,7 @@ function dimentica(wc, parte) {
   for (const s of scelte) if (!s.scheda) mappa.delete(s.chiave || `${origine}|${s.parte}`);
   if (mappa === sceltePersistenti) salva();
   const negati = wc._filoSegni && wc._filoSegni.negati;
-  if (negati && negati.size && (parte ? negati.delete(NomiPermessi.base(parte)) : (negati.clear(), true))) {
+  if (!riquadro && negati && negati.size && (parte ? negati.delete(NomiPermessi.base(parte)) : (negati.clear(), true))) {
     try { aggiornaScheda(wc); } catch (_) {}
   }
   return { tolte: scelte.length, ricarica: scelte.some((s) => s.si || s.parte === 'notifiche') };
@@ -1258,7 +1284,7 @@ function parteDaParola(p) {
   return '';
 }
 function rigaScelta(s) {
-  return `${s.sotto ? `${s.sotto}.` : ''}${s.dominio} · ${NomiPermessi.etichetta(s)}`;
+  return `${sitoDaMostrare(s.origine)} · ${NomiPermessi.etichetta(s)}`;
 }
 function righeRicordate() {
   return scelteRicordate().map(rigaScelta);
@@ -1313,7 +1339,7 @@ module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
   SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
-  chiediApp, parteFile, comeLaPagina, riquadroDiAltri,
+  chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },
