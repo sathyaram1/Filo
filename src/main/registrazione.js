@@ -589,7 +589,7 @@ async function recupera() {
     let data = new Date();
     try { data = fs.statSync(dir).birthtime || data; } catch (_) {}
     // Le tracce registrate non si sanno più: si tiene tutto quello che il disco ha, col conto del riquadro finale.
-    const p = R.daTenere(R.TUTTO, R.TUTTO, byteDi(dir));
+    const p = R.daTenere(R.TUTTO, R.TUTTO, await byteUtili(dir));
     let tutto = true;
     for (const f of p.file || []) {
       const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(f.sorgente, data));
