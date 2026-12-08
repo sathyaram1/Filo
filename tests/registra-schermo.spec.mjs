@@ -541,10 +541,8 @@ test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richie
     await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
-    // Chiuso senza scegliere: niente parte, niente resta aperto. Il clic che chiude la finestra può chiuderla prima che
-    // Playwright ne abbia la conferma.
-    await p.locator('#salvati [data-azione="chiudi"]').click().catch((e) => { if (!/closed/.test(String(e))) throw e; });
-    await expect.poll(() => stato(app)).toBeNull();
+    // Chiuso senza scegliere: niente parte, niente resta aperto.
+    await cliccaEChiudi(app, p.locator('#salvati [data-azione="chiudi"]'));
     await app.evaluate(() => { globalThis.__reg._perProve.sistema({ selettore: 'wayland', dalSelettore: async () => null }); });
     const r = await app.evaluate(() => globalThis.__reg.avvia({}));
     expect(r).toMatchObject({ ok: false, annullata: true });
