@@ -242,10 +242,10 @@ test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorren
   await page.keyboard.press('Enter');
   await expect(page.locator('#altroFuori')).toBeHidden();
   const primaDelMenu = await col.evaluate((c) => c.scrollTop);
-  // Il «+» sale mentre la colonna scorre: misurato subito prima, e preso in basso, il clic resta su di lui anche se
-  // sotto carico la colonna sale ancora di qualche decina di pixel (#2985, il clic cadeva sulle carte sotto).
+  // Il «+» sale sotto il puntatore fermo mentre la colonna scorre: preso in alto, il clic ha quasi tutto il tasto di
+  // margine prima di cadere sulle carte sotto (#2985.1: in basso ne restava una dozzina di pixel).
   const r = await piu.boundingBox();
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.85, { button: 'right' });
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.15, { button: 'right' });
   await expect(menu.voce(VOCE).first()).toBeVisible();
   // Sotto carico la salita può finire prima che il menu si veda (#2985): uno scorrimento di Filo, senza un gesto
   // davanti, parte comunque a menu aperto.
