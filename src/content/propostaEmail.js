@@ -341,8 +341,10 @@
   function suInput(e) {
     const c = corrente;
     if (!c || bersaglio(e) !== c.el) return;
+    // Scrivere non fa comparire la proposta: le battute vanno nel campo che ha il fuoco anche quando la pagina lo copre
+    // e ripete le lettere altrove (#1819, giro 3). Il campo che l'utente vede si clicca.
     const suo = e.isTrusted && recente(battuta, c.el);
-    if (suo) { c.dati.digitato = String(c.el.value || ''); c.dalUtente = c.dalUtente || 'scrive'; }
+    if (suo) c.dati.digitato = String(c.el.value || '');
     invia(suo ? 'scrive' : 'input');
   }
 
