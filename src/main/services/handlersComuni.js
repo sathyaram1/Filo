@@ -125,6 +125,7 @@ module.exports = {
   filoWin,
   winOf,
   schedeLeggibili,
+  schedaDelWc,
   targetWebTab,
   schedaDiFile,
   bannerDellaScheda,
