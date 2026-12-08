@@ -552,6 +552,25 @@ test('il clic dato alla pagina di prima ancora a schermo non vale per il sito ar
   }
 });
 
+// #1822.3 giro 1 — il sito arrivato manda da solo il segno «clic sull'interfaccia di Filo» (#1822.1): non vale come ricevuta.
+test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il clic dato alla pagina di prima', async ({ app, openTab, testServer }) => {
+  const sito = await sitoCheDisegnaTardi(3000);
+  try {
+    await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+    await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+    await dueClic(app, 'doppio clic');
+    await app.evaluate(({ BrowserWindow, ipcMain }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+      const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
+      for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
+    });
+    expect(sito.ricevuti, 'i clic che la pagina d\'arrivo ha avuto').toBe(0);
+    await chiedeDiCancellare(app);
+    expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null))).toEqual(['Sathya', 'Filo']);
+  } finally { await sito.chiudi(); }
+});
+
 // #1822.2 — dopo un clic solo il sito manda più volte il segno «clic sull'interfaccia di Filo»: Salva per dopo passa una volta.
 test('il segno ripetuto dopo un clic solo non salva per dopo più di una pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<h1 id="t" style="font-size:40px">sito</h1>');
