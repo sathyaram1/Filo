@@ -59,14 +59,16 @@ test('cambiato il tema dalla home aperta, la carta dei suggerimenti resta quella
   await home.locator(CARTA).screenshot({ path: 'tests/.shots/2939-suggerimenti-dopo-il-tema.png' });
 });
 
+const annunciaPronto = (app, ready = true) => app.evaluate((_e, pronto) => {
+  const rq = process.mainModule.require;
+  rq(rq('node:path').join(process.cwd(), 'src/main/services/handlers.js'))
+    .broadcastToTabs({ type: globalThis.SN_MSG.MSG.FILO_READY_CHANGED, ready: pronto });
+}, ready);
+
 test('Filo che diventa pronto con la home aperta: i suggerimenti uguali restano, quelli nuovi arrivano senza «…»', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const home = await homeConSuggerimento(app, openTab);
-  const annuncia = () => app.evaluate(() => {
-    const rq = process.mainModule.require;
-    rq(rq('node:path').join(process.cwd(), 'src/main/services/handlers.js'))
-      .broadcastToTabs({ type: globalThis.SN_MSG.MSG.FILO_READY_CHANGED, ready: true });
-  });
+  const annuncia = () => annunciaPronto(app);
   await annuncia();
   await expect.poll(() => home.evaluate(() => window.__pronti)).toBe(1);
   await rispostaDellaHomeArrivata(home);
