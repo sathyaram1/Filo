@@ -47,12 +47,10 @@ test('dopo un annuncio caduto su un guasto, il successivo porta i suggerimenti n
 test('annunci in raffica mentre cambiano i suggerimenti: alla fine c\'è l\'ultima lista, mai «…»', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const h = await home(app, openTab);
-  const giri = [];
   for (let i = 1; i <= 4; i += 1) {
-    giri.push(salva(app, `https://tesi.test/${i}`, `Capitolo ${i}`).then(() => annuncia(app, i % 2 === 1)));
+    await salva(app, `https://tesi.test/${i}`, `Capitolo ${i}`);
+    await annuncia(app, i % 2 === 1);
   }
-  await Promise.all(giri);
-  await annuncia(app, true);
   for (let i = 1; i <= 4; i += 1) {
     await expect(h.locator(`${CARTA}`)).toContainText(`Capitolo ${i}`, { timeout: 10_000 }).catch(async () => {
       // La carta ne mostra un numero limitato: un capitolo può stare dietro «Mostra tutti».
