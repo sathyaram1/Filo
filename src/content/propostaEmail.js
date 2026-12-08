@@ -341,8 +341,9 @@
   function suInput(e) {
     const c = corrente;
     if (!c || bersaglio(e) !== c.el) return;
-    if (e.isTrusted) { c.dati.digitato = String(c.el.value || ''); c.dalUtente = c.dalUtente || 'scrive'; }
-    invia(e.isTrusted ? 'scrive' : 'input');
+    const suo = e.isTrusted && recente(battuta, c.el);
+    if (suo) { c.dati.digitato = String(c.el.value || ''); c.dalUtente = c.dalUtente || 'scrive'; }
+    invia(suo ? 'scrive' : 'input');
   }
 
   function passo() {
