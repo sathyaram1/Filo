@@ -226,20 +226,16 @@
       deps.restorePasteContext();
       const ctx = deps.getPasteContext();
       const targetKind = ctx?.kind;
-      // Nel blocco sigillato si scrive solo testo (#471).
-      if (targetKind === 'sigillato') {
-        if (!text) { Popup.toastErrore('toast_cannot_paste_image'); return; }
-        insertTextAtSelection(text);
-        pushClipboardEntry({ type: 'text', text }, 'paste');
-        return;
-      }
-      if (targetKind === 'input') {
+      // Una casella del blocco sigillato (#471) prende il testo, come una fuori; un campo ricco l'immagine.
+      if (targetKind === 'input' || (targetKind === 'sigillato' && !sigillatoRicco(ctx))) {
         // input/textarea non supportano immagini: prova a delegare ad
         // un handler custom (es. il modal feedback) via evento bubbling.
-        const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
-          bubbles: true, cancelable: true, detail: { blob },
-        }));
-        if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
+        if (targetKind === 'input') {
+          const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
+            bubbles: true, cancelable: true, detail: { blob },
+          }));
+          if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
+        }
         if (text) {
           insertTextAtSelection(text);
           pushClipboardEntry({ type: 'text', text }, 'paste');
@@ -248,7 +244,7 @@
         }
         return;
       }
-      if (targetKind !== 'ce') {
+      if (targetKind !== 'ce' && targetKind !== 'sigillato') {
         // Nessun target editabile valido per un'immagine.
         Popup.toastErrore('toast_cannot_paste_image');
         return;
@@ -295,7 +291,7 @@
         Popup.toastErrore('toast_cannot_paste_image');
         return;
       }
-      if (ctx?.kind !== 'ce') {
+      if (ctx?.kind !== 'ce' && !sigillatoRicco(ctx)) {
         Popup.toastErrore('toast_cannot_paste_image');
         return;
       }
@@ -307,10 +303,20 @@
     insertTextAtSelection(entry.text || '');
   }
 
+  // Il campo del blocco sigillato (#471) prende un'immagine? Lo dice il browser dove sta il cursore, finché il fuoco è lì.
+  function sigillatoRicco(ctx) {
+    if (!ctx || ctx.kind !== 'sigillato' || !ctx.el || document.activeElement !== ctx.el) return false;
+    try { return document.queryCommandEnabled('insertImage'); } catch (_) { return false; }
+  }
+
   // Tre strategie: evento paste sintetico (gli editor moderni hanno un handler paste e
   // ignorano il resto), poi execCommand insertImage, infine inserimento via Range.
+  // Nel blocco sigillato dentro non si entra: resta insertImage dove sta il cursore.
   function insertImageInEditable(blob, dataUrl, fileName) {
     const ctx = deps.getPasteContext();
+    if (sigillatoRicco(ctx)) {
+      try { return document.execCommand('insertImage', false, dataUrl); } catch (_) { return false; }
+    }
     if (!ctx || ctx.kind !== 'ce') return false;
     const el = ctx.el;
     if (!el || !el.isConnected) return false;

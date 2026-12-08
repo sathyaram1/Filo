@@ -4458,10 +4458,6 @@ class TabManager {
       // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
       // solo il principale: nei campi dentro un riquadro i suggerimenti cadrebbero nel vuoto.
       const target = params.frame && !params.frame.detached ? params.frame : wc;
-      // A ogni clic, anche «no»: chi aspetta la risposta (il menu su un blocco sigillato, #471) non resta appeso.
-      try {
-        target.send('filo:broadcast', { type: globalThis.SN_MSG?.MSG?.CAMPO_SOTTO_IL_CLIC || 'campo_sotto_il_clic', scrivibile: !!params.isEditable });
-      } catch (_) {}
       if (params.misspelledWord) {
         try {
           target.send('filo:broadcast', {
