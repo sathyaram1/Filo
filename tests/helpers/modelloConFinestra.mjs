@@ -41,6 +41,7 @@ export async function modelloConFinestra(app, {
     };
     globalThis.__rifiutate = 0;
     globalThis.__accettate = [];
+    globalThis.__accettateMessaggi = [];
     globalThis.__listinoPrimaDellaChat = false;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages, tools, onDelta, onToolCall }) => {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
