@@ -134,7 +134,10 @@ async function menuNelRiquadro({ app, openTab, testServer }, { riscrive, fuocoSu
   const extra = `<button id="b">pulsante</button><iframe id="f" src="${dentro}" style="display:block;width:600px;height:260px;border:0"></iframe>`;
   let page;
   if (riscrive) page = await pronta(testServer, openTab, extra);
-  else {
+  else if (riscrive === null) {
+    page = await testServer.openReady(openTab, `<!doctype html><body style="margin:0;height:1200px"><p id="t">parola</p>${extra}</body>`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  } else {
     page = await testServer.openReady(openTab, sito(extra));
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
   }
