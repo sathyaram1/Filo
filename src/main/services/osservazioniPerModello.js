@@ -413,14 +413,16 @@ async function schedeNumerate(win, schedeViste) {
 
 // La scheda che MOSTRA_SCHEDA porta davanti: col numero, `verso` dopo/prima di quella davanti nella barra (#2371), o
 // «recente», quella usata subito prima, come un colpo di Ctrl+Tab (#2376).
-async function schedaDaMostrare(tm, action, schedeViste) {
+async function schedaDaMostrare(tm, action, schedeViste, sender = null) {
   const verso = String(action.verso ?? '').trim().toLowerCase();
-  // #575 — la scheda aperta dietro in questo stesso turno non ha ancora un numero: si ritrova dall'indirizzo.
+  // #575 — la scheda aperta dietro in questo stesso turno non ha ancora un numero: si ritrova dall'indirizzo, fra le
+  // schede di tutte le finestre come quando Filo ci agisce dentro (azioni/pagina.js). `tm` della risposta è la sua finestra.
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (url && action.scheda == null) {
-    const schede = (tm.tabs || []).filter((t) => t && t.view && t.view.webContents).map((t) => ({ wc: t.view.webContents, url: t.url, tab: t }));
-    const s = PageRead.trovaScheda(url, schede);
-    return s ? { tab: s.tab } : { errore: 'nessuna scheda aperta su quell\'indirizzo' };
+    const { schedaDelWc } = require('./handlersComuni');
+    const s = PageRead.trovaScheda(url, schedeLeggibili(sender));
+    const x = s && schedaDelWc(s.wc);
+    return x ? { tab: x.tab, tm: x.tm, win: x.win } : { errore: 'nessuna scheda aperta su quell\'indirizzo' };
   }
   if (!['dopo', 'prima', 'recente'].includes(verso) || action.scheda != null) return schedaPerNumero(tm, action, schedeViste);
   const tabs = Array.isArray(tm.tabs) ? tm.tabs : [];
