@@ -76,7 +76,7 @@ for (const via of ['Riprova', 'ricarica']) {
     await google.evaluate(() => { location.href = 'http://blocked.test:9/sso'; });
     await expect.poll(() => urlDi(app, scheda.id), { timeout: 10_000 }).toMatch(/^filo:/);
     if (via === 'Riprova') {
-      const errore = await paginaDi(app, 'filo://');
+      const errore = await paginaDi(app, await urlDi(app, scheda.id));
       await errore.locator('#err-retry').click();
     } else {
       await shell.evaluate((id) => window.filoShell.tabs.reload(id), scheda.id);
