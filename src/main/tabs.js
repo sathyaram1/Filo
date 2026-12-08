@@ -5046,6 +5046,15 @@ class TabManager {
     return apriAppChiesta(String(id || ''), this.win);
   }
 
+  // Il collegamento file: cliccato sulla pagina di un file (page-preload.js): un Word o una cartella della sua cartella
+  // dicono il perché vero (#1905.15). Da una pagina web lo dice _seguiRifiutiDiChromium, che nomina il sito.
+  indirizzoRifiutatoDallaPagina(wc, url) {
+    if (!/^file:/i.test(String(url || '')) || !Permessi.gestoRecente(wc)) return;
+    const tab = this.tabs.find((t) => t.view && t.view.webContents === wc);
+    if (!this._daUnFile(tab, url) || this._fileDaFile(tab, url)) return;
+    this._avvisaFermato(tab, url);
+  }
+
   // Un file: o un data: che Chromium rifiuta alla pagina prima che Filo lo veda (collegamento, script, finestra nuova):
   // dopo un clic o un tasto veri dell'utente si dice, uno per gesto; quello che la pagina tenta da sola resta muto, e
   // quello che carica (riquadri, immagini, suoni) non è un'apertura (#1318, aperturaRifiutata.js).
