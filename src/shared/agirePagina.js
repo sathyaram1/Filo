@@ -107,7 +107,25 @@
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo');
     if (pulsante && SCRITTE.invio.test(scritta)) return esito('invio', 'scritta');
+    // Quello che Filo ha scritto può partire da un pulsante qualunque («Avanti», un tasto che il sito manda da sé): finché
+    // c'è, ogni pulsante dello stesso modulo (o della pagina, fuori da un modulo) invia. Le sole ricerche no.
+    if (pulsante && !x.campo && !SCELTE.test(norma(x.ruolo)) && !/^(checkbox|radio)$/.test(norma(x.tipo))
+      && Array.isArray(x.scritti) && x.scritti.length && !moduloDiRicerca({ ...(x.modulo || {}), campi: x.scritti })) {
+      return esito('invio', 'dati scritti da Filo');
+    }
     return esito('naviga', '');
+  }
+  const SCELTE = /^(tab|option|menuitemcheckbox|menuitemradio|checkbox|radio|switch|combobox|slider|textbox|searchbox)$/;
+
+  // Una scelta (tendina, casella, opzione) che può mandare il modulo appena cambia: il sito l'ha legata al cambio, o il
+  // modulo non ha un pulsante d'invio e parte quindi da sé. → genere 'invio' o null.
+  function sceltaCheInvia(t) {
+    const x = t && typeof t === 'object' ? t : {};
+    const c = x.campo;
+    const scelta = c && (norma(c.tipo) === 'select' || /^(checkbox|radio)$/.test(norma(c.tipo)));
+    if (!scelta || !x.modulo || moduloDiRicerca(x.modulo)) return null;
+    if (x.alCambio || x.modulo.senzaInvio) return { genere: 'invio', costo: COSTI.invio, perche: 'scelta che invia' };
+    return null;
   }
 
   // «12,99 €», «€ 1.234,56», «$12.99», «1,234.56 USD» → { importo, valuta } o null.
