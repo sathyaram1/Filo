@@ -641,7 +641,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     chiudiAlbero(c);
   }, controlloPer(finite ? Math.min(tetto, margine) : tetto));
   const fuoriDalFermo = (lista) => lista.filter((f) => !(fermo || []).includes(f));
-  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), ...raccolto() }); };
+  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, ...raccolto() }); };
   c.on('error', (error) => fine({ error }));
   c.on('close', (status, signal) => fine({ status, signal, fermo }));
 });
