@@ -20,7 +20,7 @@ function sessioni() {
 // La cache non si toglie per sito visitato: le copie di ciò che il sito ha preso da altri indirizzi (le immagini di una
 // CDN) restano se non si nomina anche quell'indirizzo. Si ricordano qui, per origine della pagina (#1810 r1).
 // Le sessioni che restano sul disco li ricordano anche dopo un riavvio, come la loro cache (#1810.1); quelle che
-// muoiono con Filo (incognito, siti non fidati in Privacy) solo in memoria. Prove: tests/cronologia-cache-siti*.spec.mjs.
+// muoiono con Filo (incognito, siti non fidati in Privacy) solo in memoria.
 // I tetti tengono ferme memoria e file su un uso lunghissimo: passati, lo dice il log.
 const TERZI_PER_SITO = 2000;
 const SITI = 20_000;
