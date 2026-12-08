@@ -56,6 +56,31 @@ const schedaSu = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
   }
   return null;
 }, pezzo);
+// Ogni volta che una scheda passa davanti, con l'ora del main: così si sa se il video è partito prima.
+const segnaAttivazioni = (app) => app.evaluate(({ BrowserWindow }) => {
+  globalThis.__attivazioni = [];
+  for (const w of BrowserWindow.getAllWindows()) {
+    const tm = w._filoTabs;
+    if (!tm || tm.__segnaAttivazioni) continue;
+    const vera = tm.activate.bind(tm);
+    tm.activate = (id, ...resto) => {
+      const t = tm.tabs.find((x) => x.id === id);
+      let url = '';
+      try { url = t ? t.view.webContents.getURL() : ''; } catch (_) {}
+      globalThis.__attivazioni.push({ url, t: Date.now() });
+      return vera(id, ...resto);
+    };
+    tm.__segnaAttivazioni = true;
+  }
+});
+const attivazioni = (app) => app.evaluate(() => globalThis.__attivazioni || []);
+// Una scheda che passa davanti la chiede la nuova scheda della shell: la prima finestra basta.
+const confermaDalBottone = async (page, testo) => {
+  const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: testo });
+  await expect(b, 'la proposta aspetta il sì col suo pulsante').toBeVisible({ timeout: 30_000 });
+  await b.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+};
 const nellaScheda = (app, pezzo, code) => app.evaluate(({ BrowserWindow }, [p, c]) => {
   for (const w of BrowserWindow.getAllWindows()) {
     const t = (w._filoTabs?.tabs || []).find((x) => { try { return x.view.webContents.getURL().includes(p); } catch (_) { return false; } });
