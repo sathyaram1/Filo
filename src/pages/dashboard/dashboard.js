@@ -986,6 +986,7 @@
   }
 
   // Come loadDashboard, ma la home è già a schermo: niente passaggio dal vuoto, cambia solo se il main ha di meglio.
+  // È l'unica strada della home in vista (tornata davanti, prontezza cambiata): una seconda lampeggiava (#2939.1).
   async function aggiornaDashboardInSilenzio() {
     const giro = giroDashboard;
     const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD });
