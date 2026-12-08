@@ -128,7 +128,9 @@ test('#2988.1 i nomi certi: ne basta uno, uno lento non blocca, le domande insie
   assert.equal(await reteRaggiungibile({ lookup: async (h) => { if (h === NOMI_CERTI[2]) return ok(); throw errore('ENOTFOUND'); } }), true);
   const mai = () => new Promise(() => {});
   const t0 = Date.now();
-  assert.equal(await reteRaggiungibile({ lookup: mai, attesa: 200 }), false);
+  // I tetti non tengono vivo il processo (unref): qui lo tiene vivo la prova, come nell'app lo tiene Electron.
+  const vivo = setInterval(() => {}, 1000);
+  try { assert.equal(await reteRaggiungibile({ lookup: mai, attesa: 200 }), false); } finally { clearInterval(vivo); }
   assert.ok(Date.now() - t0 < 2000, 'un resolver che non risponde non tiene ferma la risposta');
   let n = 0;
   const lento = async () => { n++; await new Promise((r) => setTimeout(r, 50)); return ok(); };
