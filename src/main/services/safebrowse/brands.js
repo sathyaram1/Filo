@@ -151,7 +151,7 @@ const ALTRI_INDIRIZZI = {
     'github-production-user-asset-6210df.s3.amazonaws.com', 'github-production-release-asset-2e65be.s3.amazonaws.com',
     'github-production-repository-file-5c1aeb.s3.amazonaws.com',
   ],
-  gitlab: ['gitlab-org.gitlab.io', 'gitlab-com.gitlab.io', 'gitlab.net', 'gitlab-static.net'],
+  gitlab: ['gitlab-org.gitlab.io', 'gitlab-com.gitlab.io', 'gitlab.net'],
 };
 for (const b of BRANDS) b.domains.push(...(ALTRI_INDIRIZZI[b.token] || []));
 
