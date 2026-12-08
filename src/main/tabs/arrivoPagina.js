@@ -50,4 +50,19 @@ function naviga(stato, { url, adesso, inPagina = false, storico = false, pos = n
   return occupa({ url: u, dal, ignota: false, voci: s.voci }, k);
 }
 
-module.exports = { nuovo, naviga, senzaAncora, MAX_VOCI };
+// La voce al posto `da` è stata scartata (Chromium ne tiene 50 per vista): la sua ora si scorda, e le voci dopo
+// scendono di un posto con la loro.
+function scala(stato, da) {
+  if (!stato || !(stato.voci instanceof Map) || !Number.isInteger(da) || da < 0) return stato;
+  const sposta = (k) => {
+    const m = /^(\d+) ([\s\S]*)$/.exec(k);
+    if (!m) return '';
+    const p = Number(m[1]);
+    return p < da ? k : p === da ? '' : `${p - 1} ${m[2]}`;
+  };
+  const voci = new Map();
+  for (const [k, v] of stato.voci) { const n = sposta(k); if (n) voci.set(n, v); }
+  return { ...stato, chiave: stato.chiave ? sposta(stato.chiave) : '', voci };
+}
+
+module.exports = { nuovo, naviga, scala, senzaAncora, MAX_VOCI };
