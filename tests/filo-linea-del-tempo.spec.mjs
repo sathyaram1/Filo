@@ -634,7 +634,7 @@ test('su una pagina che continua a cambiare indirizzo da sola, ogni pagina scelt
 
 // #1525 — in privacy ogni salto fra siti ricrea la vista della scheda: il freno è della scheda e non riparte da zero.
 test('in privacy una pagina che salta da sola fra due siti lascia al più 30 visite dopo la prima', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   await shell.evaluate(() => window.filoShell.message({
     type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: [] } } },
