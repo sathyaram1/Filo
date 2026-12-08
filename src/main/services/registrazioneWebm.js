@@ -234,8 +234,9 @@ async function haBlocchi(sorgente, tipo) {
       } else if (x.tipo === 'figlio' && x.blocco && giuste.has(x.blocco.traccia)) return true;
     }
     return false;
-  } catch (_) {
-    return false;
+  } catch (e) {
+    if (e && (e.malformato || e.code === 'ENOENT')) return false;
+    throw e;
   } finally {
     if (fin) await fin.close().catch(() => {});
   }
