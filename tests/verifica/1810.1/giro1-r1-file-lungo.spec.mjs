@@ -5,7 +5,7 @@ import { expect, argomentiScala, chiudiApp } from '../../fixtures/electron.mjs';
 import { _electron as electron, test } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync, rmSync, statSync } from 'node:fs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { primaFinestra } from '../../helpers/primaFinestra.mjs';
 import { serverContato, visita } from '../../helpers/cacheContata.mjs';
