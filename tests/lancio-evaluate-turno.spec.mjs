@@ -9,7 +9,7 @@ import { apriFiloSenzaPlaywright } from './helpers/filoSenzaPlaywright.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { caricaModuloLento, exportsDelModulo } from './helpers/mainOccupato.mjs';
 
-const APP_ROOT = join(import.meta.dirname, '..');
+const APP_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 async function apriDaSe(t) {
   const userData = cartellaTemporanea('filo-turno-');
