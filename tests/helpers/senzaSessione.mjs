@@ -6,4 +6,5 @@ import { senzaFirma } from '../../scripts/lib/git-senza-firma.cjs';
 import { cartellaTemporanea } from './percorsi.mjs';
 
 for (const k of IDENTITA_SESSIONE) delete process.env[k];
-Object.assign(process.env, cartelleDeiTest(cartellaTemporanea('sessione-dei-test-')), senzaFirma(process.env));
+Object.assign(process.env, cartelleDeiTest(cartellaTemporanea('sessione-dei-test-')));
+Object.assign(process.env, senzaFirma(process.env));
