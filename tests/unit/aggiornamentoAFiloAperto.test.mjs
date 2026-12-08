@@ -230,36 +230,45 @@ test('con una versione pronta e una più nuova nel feed si scarica la più nuova
   assert.equal(vive().length, 1, `carte in più: ${JSON.stringify(vive().map((n) => n.action))}`);
 });
 
-for (const p of SISTEMI) {
-  test(`un controllo a Filo aperto che non riesce non mostra niente (${p})`, () => conPiattaforma(p, async () => {
-    const u = aggiornatoreFinto('0.3.0');
-    // Spento: la carta «Installa» della versione trovata all'avvio resta com'è anche se il giro dopo non riesce.
-    await avvia(u, { automatici: false });
-    const prima = JSON.stringify(vive());
-    assert.equal(diTipo(U.TIPO_DISPONIBILE).length, 1);
-    u.feed.rotto = true;
-    await avanza(3 * ORA + 5 * MIN);
-    assert.equal(u.controlli, 2);
-    assert.equal(JSON.stringify(vive()), prima, 'il controllo fallito ha cambiato le carte della home');
-    const [carta] = U.conStatoAggiornamento(diTipo(U.TIPO_DISPONIBILE));
-    assert.ok(!carta.aggiornamento, `la carta mostra un errore: ${JSON.stringify(carta.aggiornamento)}`);
-    // Torna la rete: il giro dopo controlla di nuovo, senza che l'utente faccia niente.
-    u.feed.rotto = false;
-    await avanza(3 * ORA + 5 * MIN);
-    assert.equal(u.controlli, 3);
-  }));
+// Su Mac e Linux un errore dopo una versione trovata era preso per l'installazione bloccata: toglieva la carta.
+test('un controllo a Filo aperto che non riesce non mostra niente, su ogni sistema', async () => {
+  for (const p of SISTEMI) {
+    await conPiattaforma(p, async () => {
+      memoriaFinta();
+      const u = aggiornatoreFinto('0.3.0');
+      // Spento: la carta «Installa» della versione trovata all'avvio resta com'è anche se il giro dopo non riesce.
+      await avvia(u, { automatici: false });
+      const prima = JSON.stringify(vive());
+      assert.equal(diTipo(U.TIPO_DISPONIBILE).length, 1, p);
+      u.feed.rotto = true;
+      await avanza(3 * ORA + 5 * MIN);
+      assert.equal(u.controlli, 2, p);
+      assert.equal(JSON.stringify(vive()), prima, `${p}: il controllo fallito ha cambiato le carte della home`);
+      const [carta] = U.conStatoAggiornamento(diTipo(U.TIPO_DISPONIBILE));
+      assert.ok(!carta.aggiornamento, `${p}: la carta mostra un errore: ${JSON.stringify(carta.aggiornamento)}`);
+      // Torna la rete: il giro dopo controlla di nuovo, senza che l'utente faccia niente.
+      u.feed.rotto = false;
+      await avanza(3 * ORA + 5 * MIN);
+      assert.equal(u.controlli, 3, p);
+    });
+  }
+});
 
-  test(`acceso, un controllo fallito dopo una versione pronta lascia la sua carta (${p})`, () => conPiattaforma(p, async () => {
-    const u = aggiornatoreFinto('0.3.0');
-    await avvia(u);
-    u.finisci();
-    await calma();
-    const prima = JSON.stringify(vive());
-    u.feed.rotto = true;
-    await avanza(3 * ORA + 5 * MIN);
-    assert.equal(JSON.stringify(vive()), prima, 'il controllo fallito ha cambiato le carte della home');
-  }));
-}
+test('acceso, un controllo fallito dopo una versione pronta lascia la sua carta, su ogni sistema', async () => {
+  for (const p of SISTEMI) {
+    await conPiattaforma(p, async () => {
+      memoriaFinta();
+      const u = aggiornatoreFinto('0.3.0');
+      await avvia(u);
+      u.finisci();
+      await calma();
+      const prima = JSON.stringify(vive());
+      u.feed.rotto = true;
+      await avanza(3 * ORA + 5 * MIN);
+      assert.equal(JSON.stringify(vive()), prima, `${p}: il controllo fallito ha cambiato le carte della home`);
+    });
+  }
+});
 
 test('annullato lo scaricamento di una versione, il giro non lo fa ripartire', async () => {
   const u = aggiornatoreFinto('0.3.0');
