@@ -26,12 +26,12 @@ function esegui(sessione, comando, mentreGira) {
     let out = '';
     let err = '';
     const stop = setTimeout(() => rifiuta(new Error(`«${comando}» è rimasto in corso`)), TETTO_MS);
-    sessione.exec(comando, {
+    const voce = sessione.exec(comando, {
       onData: ({ chunk, stream }) => { if (stream === 'stderr') err += chunk; else out += chunk; },
       onExit: (e) => { clearTimeout(stop); risolvi({ out, err, ...e }); },
       onError: ({ message }) => { clearTimeout(stop); rifiuta(new Error(message)); },
     });
-    if (mentreGira) pausa(400).then(mentreGira).catch(rifiuta);
+    if (mentreGira) pausa(400).then(() => mentreGira(voce)).catch(rifiuta);
   });
 }
 
