@@ -711,7 +711,16 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + "test('prima della chiusura lunga', () => {});\ntest('dopo la chiusura lunga', () => {});\n");
     writeFileSync(join(dir, 'g-prova-dal-timer.test.mjs'), "import { test } from 'node:test';\n"
       + `test('subito', () => {});\nsetTimeout(() => test('registrata dal timer', () => {}), ${2 * margine});\n`);
-    const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine) };
+    // Fra due gruppi la preparazione del secondo aspetta un programma esterno: la coda di node non è vuota.
+    const programma = `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * margine})']).on('close', ok)`;
+    writeFileSync(join(dir, 'h-gruppo-aspetta-programma.test.mjs'), "import { describe, it, before, after } from 'node:test';\n"
+      + "import { spawn } from 'node:child_process';\n"
+      + `describe('primo', () => { it('nel primo gruppo', () => {}); after(() => new Promise((ok) => ${programma})); });\n`
+      + `describe('secondo', () => {\n  before(() => new Promise((ok) => ${programma}));\n  it('dopo la preparazione', () => {});\n});\n`);
+    // Un intervallo dimenticato: si chiude col margine largo, non al tetto lungo.
+    writeFileSync(join(dir, 'i-intervallo-dimenticato.test.mjs'), "import { test } from 'node:test';\n"
+      + "test('lascia un intervallo', () => { setInterval(() => {}, 1000); });\n");
+    const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine), FILO_UNIT_MARGINE_LAVORO_MS: String(3 * margine) };
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=7'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
     const uscita = `${r.stdout}\n${r.stderr}`;
