@@ -35,9 +35,10 @@ const vive = () => carte.filter((n) => !n.dismissed);
 const diTipo = (t) => vive().filter((n) => n.action?.tipo === t);
 
 // Il feed si cambia a metà prova: `versione` null non ha niente di nuovo, `rotto` è la rete assente.
-// Lo scaricamento finisce quando la prova chiama `finisci()`, come uno vero che dura minuti.
+// Lo scaricamento finisce quando la prova chiama `finisci()`, come uno vero che dura minuti, e lascia l'installatore.
 function aggiornatoreFinto(versione = '0.3.0') {
   const ascolta = {};
+  const cache = cartellaTemporanea('filo-agg-aperto-');
   const u = {
     feed: { versione, rotto: false },
     controlli: 0,
