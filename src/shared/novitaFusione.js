@@ -447,6 +447,6 @@
     FILE, CAMPO, CHIAVI,
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
-    rigaDiDati, aggiunteSottoUscite, sottoUscite, uniscaNovita,
+    rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
