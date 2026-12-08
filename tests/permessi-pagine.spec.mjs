@@ -693,6 +693,48 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video', 'schermo:NotAllowedError']);
 });
 
+// #2968: su Wayland le finestre delle altre app non si elencano e ogni richiesta apre il selettore del sistema.
+test('su Wayland la cornice offre il selettore del sistema accanto alle schede, lo apre una volta sola al clic e la scelta arriva al sito', async () => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ app: a }) => {
+    const F = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'fontiSchermo.js'));
+    const { elenca } = F;
+    globalThis.__richieste = 0;
+    F.selettore = () => 'wayland';
+    F.elenca = async (...x) => { globalThis.__richieste += 100; return elenca(...x); };
+    // Il selettore di Wayland qui (X) non c'è: torna lo schermo, come se l'utente l'avesse scelto. X a volte risponde a
+    // vuoto (#778.1), e si richiede.
+    F.dalSelettore = async () => {
+      globalThis.__richieste++;
+      for (let i = 0; i < 4; i++) {
+        const { schermi } = await elenca({ anteprima: { width: 1, height: 1 } });
+        if (schermi[0]) return schermi[0].sorgente;
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
+      return null;
+    };
+  });
+  await apri('/schermo');
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const pagina = paginaDi(origine);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  const voce = barra().locator('.permesso-fonte[data-tipo="selettore"]');
+  await expect(voce).toHaveCount(1);
+  await expect(voce).toHaveText('Schermo o finestra…');
+  await expect(voce).toHaveAttribute('data-tip', 'Lo scegli nel selettore del sistema');
+  await expect(barra().locator('.permesso-fonte', { hasText: 'Questa scheda' })).toHaveCount(1);
+  await expect(barra().locator('.permesso-fonte[data-tipo="schermo"], .permesso-fonte[data-tipo="finestra"]')).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__richieste), 'né elenco né selettore prima della scelta').toBe(0);
+  await shell.screenshot({ path: 'tests/.shots/2968-wayland-scelta.png' });
+  await voce.click();
+  await expect.poll(() => esiti.slice(), { timeout: 15_000 }).toEqual(['schermo:video']);
+  await expect(barra()).toBeHidden();
+  expect(await app.evaluate(() => globalThis.__richieste), 'una richiesta sola al sistema').toBe(1);
+  await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toBeVisible({ timeout: 5_000 });
+});
+
 // Scelta dell'owner (#586, A): il segno dice cosa il sito ha avuto in questa pagina, e nessun sito lo può spegnere.
 test('il segno sulla scheda dice che il sito ha avuto il microfono in questa pagina: resta dopo la chiamata e se ne va cambiando pagina', async () => {
   test.setTimeout(60_000);
