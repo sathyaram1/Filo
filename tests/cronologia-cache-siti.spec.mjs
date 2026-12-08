@@ -3,6 +3,8 @@
 // Dopo un riavvio: tests/cronologia-cache-siti-riavvio.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   serverContato, conti, visita, naviga, privacy, registrabile, cancellaPagine, togliSchedeChiuse,
 } from './helpers/cacheContata.mjs';
