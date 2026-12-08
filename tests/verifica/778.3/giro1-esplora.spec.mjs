@@ -3,7 +3,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState } from '../../helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
 
 async function chatFinta(app, giri) {
   await app.evaluate(async (_e, { g }) => {
