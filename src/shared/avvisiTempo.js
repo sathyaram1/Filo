@@ -265,6 +265,6 @@
 
   global.SN_AVVISI = {
     STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
-    imposta, durata, classe, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
+    imposta, durata, classe, eCopia, conAnnulla, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
