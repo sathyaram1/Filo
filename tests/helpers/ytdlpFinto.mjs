@@ -74,6 +74,7 @@ async function pezzo(formato, peso, nome) {
 async function unVideo(nome) {
   const file = percorso(uscita).replace('%(ext)s', audioSolo ? 'm4a' : 'mp4');
   if (existsSync(file)) { process.stdout.write(`[download] ${file} has already been downloaded\n`); return; }
+  await aspettaIlVia();
   if (audioSolo) {
     stampaPezzi({});
     await pezzo('140', audio, nome);
