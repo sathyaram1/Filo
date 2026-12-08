@@ -40,4 +40,7 @@ async function dalSelettore({ capturer = null } = {}) {
   } catch (_) { return null; }
 }
 
-module.exports = { selettore, elenca, dalSelettore, nomeSchermo };
+// La voce che sui siti prende il posto di schermi e finestre quando sceglie il selettore del sistema: al clic, dalSelettore().
+const VOCE_SELETTORE = Object.freeze({ id: 'selettore', tipo: 'selettore', nome: 'Schermo o finestra…', aiuto: 'Lo scegli nel selettore del sistema' });
+
+module.exports = { selettore, elenca, dalSelettore, nomeSchermo, VOCE_SELETTORE };
