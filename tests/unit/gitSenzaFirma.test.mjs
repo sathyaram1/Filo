@@ -1,5 +1,6 @@
 // Sentinella: i depositi git delle prove non firmano, da qualunque porta partano (#2990, #2996). La regola sta in
-// scripts/lib/git-senza-firma.cjs; qui le porte che la usano: lanciatore degli unit, prova dei test nuovi, Playwright.
+// scripts/lib/git-senza-firma.cjs; qui le porte che la usano: lanciatore degli unit, prova dei test nuovi, Playwright,
+// un file di prova corso da solo con `node --test` (#3004).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
