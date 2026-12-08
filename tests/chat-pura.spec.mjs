@@ -210,7 +210,7 @@ test('la carta della home elenca le conversazioni e ne apre una nuova', async ({
     const c = await S.crea({ modelli: [{ ref: 'deepseek', nome: 'DeepSeek' }] });
     await S.modifica(c.id, { op: 'rinomina', titolo: 'Filosofia del tempo' });
   });
-  const home = await openTab('filo://newtab/newtab.html');
+  const home = await openTab('filo://newtab/');
   const carta = home.locator('.dash-carta', { hasText: 'Chat pura' });
   await expect(carta).toBeVisible({ timeout: 10_000 });
   await expect(carta).toContainText('Filosofia del tempo');
