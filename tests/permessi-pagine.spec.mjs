@@ -724,6 +724,7 @@ test('su Wayland la cornice offre il selettore del sistema accanto alle schede, 
   await expect(voce).toHaveCount(1);
   await expect(voce).toHaveText('Schermo o finestra…');
   await expect(voce).toHaveAttribute('data-tip', 'Lo scegli nel selettore del sistema');
+  expect(await voce.locator('.permesso-fonte-nome').evaluate((n) => n.scrollWidth <= n.clientWidth), 'il nome si legge intero').toBe(true);
   await expect(barra().locator('.permesso-fonte', { hasText: 'Questa scheda' })).toHaveCount(1);
   await expect(barra().locator('.permesso-fonte[data-tipo="schermo"], .permesso-fonte[data-tipo="finestra"]')).toHaveCount(0);
   expect(await app.evaluate(() => globalThis.__richieste), 'né elenco né selettore prima della scelta').toBe(0);
