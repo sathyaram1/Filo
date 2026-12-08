@@ -176,10 +176,9 @@ const cartelleDi = (cartella) => [...new Set([chiave(cartella), chiave(vero(cart
 
 // Sotto la cartella concessa: niente cartelle e file nascosti (.git, .ssh, .env), e solo tipi da pagina, così un file
 // senza estensione con dentro HTML non si apre come pagina.
+const nascosto = (cartella, p) => path.relative(cartella, p).split(/[\\/]/).some((s) => s.startsWith('.'));
 function permessoNellaCartella(cartella, p) {
-  const rel = path.relative(cartella, p);
-  if (rel.split(/[\\/]/).some((s) => s.startsWith('.'))) return false;
-  return RISORSE.has(path.extname(p).slice(1).toLowerCase());
+  return !nascosto(cartella, p) && RISORSE.has(path.extname(p).slice(1).toLowerCase());
 }
 
 // Il nome e il file vero devono stare tutti e due nella concessione: un «foto.png» che punta fuori non passa.
@@ -308,17 +307,39 @@ function concessoDaLink(partizione, input) {
   return permesso(concessioni.get(partizione), percorsoDi(input));
 }
 
+// Perché un collegamento da un file aperto non si segue, quando non è la sicurezza (#1905.15): sta nella cartella che
+// la scheda legge, ma è una cartella, un tipo che la scheda non mostra, o non c'è. null: resta fermato per sicurezza.
+const motivoDaLink = (partizione, input) => motivoNella(concessioni.get(partizione), input);
+function motivoNella(c, input) {
+  const p = percorsoDi(input);
+  if (!c || !p) return null;
+  const nella = (x) => c.cartelle.some((d) => dentro(d, x) && !nascosto(d, x));
+  if (!nella(chiave(p)) || !nella(chiave(vero(p)))) return null;
+  let st = null;
+  try { st = fs.statSync(p); } catch (_) {}
+  if (!st) return { motivo: 'assente', percorso: p };
+  return { motivo: st.isDirectory() ? 'cartella' : 'tipo', percorso: p };
+}
+
+// L'avviso di un file che non si apre in una scheda, da ogni strada: un documento che la scheda non mostra porta
+// «Apri col suo programma», che passa dalla porta del bottone in chat (handlers/file.js).
+function avvisaNonAperto(win, g) {
+  const a = require('./indirizzoFermato').avvisoFileNonAperto(g);
+  const programma = g.motivo === 'tipo' && require('./documentiTesto').apribileColProgramma(g.percorso);
+  const actions = programma ? [{ label: 'Apri col suo programma', apriFile: g.percorso }] : undefined;
+  try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
+}
+
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
 async function apriDaUnClic(win, url) {
   const g = await giudica(url);
   if (!g.ok) {
-    const a = require('./indirizzoFermato').avvisoFileNonAperto(g);
-    try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+    avvisaNonAperto(win, g);
     return { ok: false, motivo: g.motivo };
   }
   return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
-module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, preparaSessione, senzaConcessione,
+module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

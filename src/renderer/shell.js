@@ -2274,6 +2274,15 @@
             const id = a.apriApp;
             return { label: a.label, onClick: () => { Promise.resolve(api.tabs.apriApp(id)).catch(() => {}); } };
           }
+          // #1905.15 — un documento che una scheda non mostra: lo apre il suo programma, come il bottone in chat.
+          if (a && typeof a.apriFile === 'string' && !a.onClick && MSG_FILO.FILE_APRI) {
+            const percorso = a.apriFile;
+            const fallito = (r) => NOTIFS.show((r && r.frase) || 'Il file non si è aperto', { tipo: 'indirizzo_fermato' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.FILE_APRI, percorso }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
           // #759 — la proposta dopo un accesso: «Resta connesso» su quel sito.
           if (a && typeof a.restaConnesso === 'string' && !a.onClick && api.tabs.restaConnesso) {
             const sito = a.restaConnesso;

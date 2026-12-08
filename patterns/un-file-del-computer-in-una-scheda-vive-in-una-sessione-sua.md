@@ -15,7 +15,11 @@ punta, e il nome e il file vero devono passare tutti e due.
 Un file che la concessione lascia leggere si segue da ogni strada, con una regola sola (`_fileDaFile` in `tabs.js`):
 nella stessa scheda, in una nuova (target, Ctrl/Cmd+clic, clic centrale, `window.open`, il tasto destro, l'«Apri» del
 popup bloccato), e lì la scheda nuova o la copia nasce con la stessa concessione di quella da cui viene, così un
-capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2).
+capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2). Vale anche il collegamento
+trascinato sulla fila delle schede (`fileSullaFila`): lo giudica la pagina davanti, e la scheda che lo riceve prende una
+concessione nata da quella (#1905.15). Uno che non si segue lo dice da ogni strada con una regola sola
+(`_avvisaFermato`): se sta nella cartella concessa, non nascosto, il perché vero (una cartella, un tipo che la scheda
+non mostra, col bottone per il suo programma se è un documento), altrimenti «bloccato per sicurezza».
 
 La concessione ricorda il file da cui è nata (`base`, `baseDi`): chiusa la scheda, pila, archivio e sessione salvata
 lo tengono, e riaperta (Ctrl+Shift+T, archivio, riavvio) la scheda riprende la concessione della base se copre il
