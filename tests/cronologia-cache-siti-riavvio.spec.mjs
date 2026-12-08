@@ -53,11 +53,12 @@ test('una pagina rimasta solo fra le visite: dopo un riavvio, cancellando tutta 
   let url = '';
   await dueAvvii(async ({ app, shell, srv }) => {
     url = `${srv.origin}/sito-visite`;
-    // Due schede sul sito, poi tutte e due altrove: nessuna scheda chiusa lo ricorda, solo il filo.
+    // Due schede sul sito, poi tutte e due altrove: nessuna scheda chiusa lo ricorda, solo il filo. Altrove non è
+    // l'indirizzo delle copie prese da fuori: cancellando le sue pagine andrebbero via per lui, e la prova non direbbe niente.
     const a = await visita(app, shell, srv, url, { chiudi: false });
-    await naviga(app, shell, a.id, `${srv.altrove}/altro`);
+    await naviga(app, shell, a.id, `${srv.pubblico}/altro`);
     const b = await visita(app, shell, srv, url, { chiudi: false });
-    await naviga(app, shell, b.id, `${srv.altrove}/altro?b`);
+    await naviga(app, shell, b.id, `${srv.pubblico}/altro?b`);
     expect(conti(srv, url), 'la seconda volta tutto dalla cache').toEqual([1, 1]);
     expect(await app.evaluate(async (_e, u) => (await globalThis.SN_ARCHIVED_TABS.list()).filter((t) => t.url === u).length, url)).toBe(0);
   }, async ({ app, shell, srv, userData }) => {
