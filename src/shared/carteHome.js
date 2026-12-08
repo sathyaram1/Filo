@@ -22,6 +22,10 @@
       id: 'rapide', titolo: 'Impostazioni rapide', icona: 'options', url: 'filo://preferences/preferences.html',
       nomi: ['impostazioni rapide', 'rapide', 'preferenze rapide'],
     },
+    {
+      id: 'chatPura', titolo: 'Chat pura', icona: 'models', url: 'filo://chatpura/chatpura.html',
+      nomi: ['chat pura', 'chat coi modelli', 'confronta modelli', 'modelli a confronto', 'parla coi modelli'],
+    },
   ];
 
   // Le app che una carta non ce l'hanno: in «altro» restano un tasto.
