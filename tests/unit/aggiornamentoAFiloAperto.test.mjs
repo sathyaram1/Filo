@@ -1,0 +1,277 @@
+// #3013 — Filo aperto per giorni ricontrolla le versioni nuove: ogni `ogniOre` e al risveglio dalla sospensione, con la
+// stessa strada dell'avvio. Aggiornatore finto e orologio finto; la piattaforma si inietta.
+
+import { test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const U = require(join(ROOT, 'src', 'main', 'updater.js'));
+const R = require(join(ROOT, 'src', 'main', 'aggiornamentoRegole.js'));
+
+const ORA = 3600 * 1000;
+const MIN = 60 * 1000;
+
+let carte;
+function memoriaFinta() {
+  carte = [];
+  let id = 0;
+  globalThis.SN_FILO_MEMORY = {
+    listNotifications: async ({ includeDismissed = false } = {}) => carte.filter((n) => includeDismissed || !n.dismissed),
+    addNotification: async (n) => { const e = { ...n, id: `n${++id}`, dismissed: false }; carte.unshift(e); return e; },
+    dismissNotification: async (nid, { acted = false } = {}) => {
+      const n = carte.find((x) => x.id === nid);
+      if (n) Object.assign(n, { dismissed: true, acted });
+      return carte;
+    },
+  };
+}
+const vive = () => carte.filter((n) => !n.dismissed);
+const diTipo = (t) => vive().filter((n) => n.action?.tipo === t);
+
+// Il feed si cambia a metà prova: `versione` null non ha niente di nuovo, `rotto` è la rete assente.
+// Lo scaricamento finisce quando la prova chiama `finisci()`, come uno vero che dura minuti.
+function aggiornatoreFinto(versione = '0.3.0') {
+  const ascolta = {};
+  const u = {
+    feed: { versione, rotto: false },
+    controlli: 0,
+    scaricamenti: 0,
+    finisci: null,
+    on(e, f) { (ascolta[e] ||= []).push(f); return u; },
+    removeListener(e, f) { ascolta[e] = (ascolta[e] || []).filter((x) => x !== f); return u; },
+    emit(e, ...a) { for (const f of [...(ascolta[e] || [])]) f(...a); },
+    async checkForUpdates() {
+      u.controlli += 1;
+      u.emit('checking-for-update');
+      if (u.feed.rotto) {
+        const e = new Error('net::ERR_INTERNET_DISCONNECTED');
+        u.emit('error', e);
+        throw e;
+      }
+      if (!u.feed.versione) { u.emit('update-not-available', {}); return {}; }
+      const info = { version: u.feed.versione, tag: `v${u.feed.versione}` };
+      u.emit('update-available', info);
+      return { updateInfo: info };
+    },
+    downloadUpdate() {
+      u.scaricamenti += 1;
+      const v = u.feed.versione;
+      u.emit('download-progress', { percent: 12 });
+      return new Promise((ok) => {
+        u.finisci = () => {
+          u.finisci = null;
+          u.emit('update-downloaded', { version: v, sha512: `sha-${v}` });
+          ok([]);
+        };
+      });
+    },
+  };
+  return u;
+}
+
+const calma = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
+async function avanza(ms) {
+  mock.timers.tick(ms);
+  await calma();
+}
+
+async function avvia(u, { automatici = true, ogniOre } = {}) {
+  await U.avviaAggiornatore(u, { automatici, chiesta: null, ...(ogniOre ? { ogniOre } : {}) });
+  await calma();
+}
+
+function conPiattaforma(p, fn) {
+  const vera = process.platform;
+  Object.defineProperty(process, 'platform', { value: p, configurable: true });
+  return Promise.resolve().then(fn).finally(() => {
+    Object.defineProperty(process, 'platform', { value: vera, configurable: true });
+  });
+}
+const SISTEMI = ['win32', 'darwin', 'linux'];
+
+let casualeVero;
+beforeEach(() => {
+  memoriaFinta();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-07T18:37:00Z') });
+  // Lo scarto a caso sta a metà: cinque minuti sopra l'intervallo.
+  casualeVero = Math.random;
+  Math.random = () => 0.5;
+});
+afterEach(() => {
+  Math.random = casualeVero;
+  mock.timers.reset();
+});
+
+test('passato l\'intervallo il controllo riparte da solo, prima no', async () => {
+  const u = aggiornatoreFinto(null);
+  await avvia(u);
+  assert.equal(u.controlli, 1, 'all\'avvio un controllo');
+  await avanza(3 * ORA + 5 * MIN - 1);
+  assert.equal(u.controlli, 1, 'ha ricontrollato prima delle 3 ore');
+  await avanza(1);
+  assert.equal(u.controlli, 2, 'Filo aperto da 3 ore non ha ricontrollato');
+  await avanza(3 * ORA + 5 * MIN);
+  assert.equal(u.controlli, 3, 'il giro non si ripete: dopo il primo Filo non controlla più');
+});
+
+test('il controllo a Filo aperto trova la versione nuova e la scarica come all\'avvio', async () => {
+  const u = aggiornatoreFinto(null);
+  await avvia(u);
+  u.feed.versione = '0.3.2';
+  await avanza(3 * ORA + 5 * MIN);
+  assert.equal(u.scaricamenti, 1, 'la versione uscita mentre Filo era aperto non si è scaricata');
+  u.finisci();
+  await calma();
+  const pronte = diTipo('aggiornamento-pronto');
+  assert.equal(pronte.length, 1, 'nessuna carta «Riavvia e aggiorna» nella home');
+  assert.equal(pronte[0].action.versione, '0.3.2');
+});
+
+test('l\'intervallo si sceglie: di serie 3 ore, e cambiato in Preferenze vale subito', async () => {
+  const u = aggiornatoreFinto(null);
+  await avvia(u, { ogniOre: R.oreScelte(null) });
+  U.seguiImpostazioni({ aggiornamenti: { ogniOre: 1 } });
+  await avanza(1 * ORA + 5 * MIN);
+  assert.equal(u.controlli, 2, 'scelto «ogni ora», dopo un\'ora non ha ricontrollato');
+  U.seguiImpostazioni({ aggiornamenti: { ogniOre: 24 } });
+  await avanza(23 * ORA);
+  assert.equal(u.controlli, 2, 'scelto «ogni 24 ore» controlla ancora prima');
+  await avanza(1 * ORA + 5 * MIN);
+  assert.equal(u.controlli, 3);
+});
+
+test('al risveglio dalla sospensione si ricontrolla, ma non se l\'ultimo controllo riuscito è recente', async () => {
+  const u = aggiornatoreFinto(null);
+  await avvia(u);
+  // Sospeso dieci minuti dopo l'apertura: il controllo dell'avvio basta.
+  await avanza(10 * MIN);
+  U.alRisveglio();
+  await avanza(R.ATTESA_RISVEGLIO_MS);
+  assert.equal(u.controlli, 1, 'ha ricontrollato al risveglio anche con un controllo riuscito di dieci minuti prima');
+  // Una notte in sospensione: l'orologio va avanti, il giro delle 3 ore non è scattato.
+  mock.timers.setTime(Date.now() + 9 * ORA);
+  u.feed.versione = '0.3.2';
+  U.alRisveglio();
+  await avanza(R.ATTESA_RISVEGLIO_MS - 1);
+  assert.equal(u.controlli, 1, 'al risveglio controlla subito, prima che torni la rete');
+  await avanza(1);
+  assert.equal(u.controlli, 2, 'al risveglio dalla sospensione Filo non ha ricontrollato');
+  assert.equal(u.scaricamenti, 1, 'la versione trovata al risveglio non si è scaricata');
+});
+
+test('al risveglio si ricontrolla se l\'ultimo controllo non era riuscito, anche se recente', async () => {
+  const u = aggiornatoreFinto(null);
+  u.feed.rotto = true;
+  await avvia(u);
+  u.feed.rotto = false;
+  await avanza(5 * MIN);
+  U.alRisveglio();
+  await avanza(R.ATTESA_RISVEGLIO_MS);
+  assert.equal(u.controlli, 2);
+});
+
+test('con uno scaricamento in corso il giro e il risveglio non ne avviano un secondo', async () => {
+  const u = aggiornatoreFinto('0.3.0');
+  await avvia(u);
+  assert.equal(u.scaricamenti, 1);
+  await avanza(3 * ORA + 5 * MIN);
+  mock.timers.setTime(Date.now() + ORA);
+  U.alRisveglio();
+  await avanza(R.ATTESA_RISVEGLIO_MS);
+  assert.equal(u.scaricamenti, 1, 'durante lo scaricamento ne è partito un secondo');
+  u.finisci();
+  await calma();
+  assert.equal(diTipo('aggiornamento-pronto').length, 1);
+  // Finito lo scaricamento il giro riprende.
+  await avanza(3 * ORA + 5 * MIN);
+  assert.ok(u.controlli >= 2, 'finito lo scaricamento il giro non è ripartito');
+});
+
+test('una versione già pronta ritrovata dal giro non si riscarica', async () => {
+  const u = aggiornatoreFinto('0.3.0');
+  await avvia(u);
+  u.finisci();
+  await calma();
+  await avanza(3 * ORA + 5 * MIN);
+  assert.equal(u.controlli, 2);
+  assert.equal(u.scaricamenti, 1, 'la stessa versione pronta si è riscaricata (e rifarebbe l\'avviso a ogni giro)');
+  assert.equal(diTipo('aggiornamento-pronto').length, 1);
+});
+
+test('con una versione pronta e una più nuova nel feed si scarica la più nuova e resta una carta sola, sua', async () => {
+  const u = aggiornatoreFinto('0.3.1');
+  await avvia(u);
+  u.finisci();
+  await calma();
+  assert.deepEqual(diTipo('aggiornamento-pronto').map((n) => n.action.versione), ['0.3.1']);
+  u.feed.versione = '0.3.2';
+  await avanza(3 * ORA + 5 * MIN);
+  assert.equal(u.scaricamenti, 2, 'la versione più nuova non si è scaricata');
+  assert.equal((await U.statoAggiornamento()).fase, 'scarica', 'mentre scarica la più nuova Filo non lo sa');
+  u.finisci();
+  await calma();
+  assert.deepEqual(diTipo('aggiornamento-pronto').map((n) => n.action.versione), ['0.3.2'], 'due carte, o la carta della versione vecchia');
+  assert.equal(vive().length, 1, `carte in più: ${JSON.stringify(vive().map((n) => n.action))}`);
+});
+
+for (const p of SISTEMI) {
+  test(`un controllo a Filo aperto che non riesce non mostra niente (${p})`, () => conPiattaforma(p, async () => {
+    const u = aggiornatoreFinto('0.3.0');
+    // Spento: la carta «Installa» della versione trovata all'avvio resta com'è anche se il giro dopo non riesce.
+    await avvia(u, { automatici: false });
+    const prima = JSON.stringify(vive());
+    assert.equal(diTipo(U.TIPO_DISPONIBILE).length, 1);
+    u.feed.rotto = true;
+    await avanza(3 * ORA + 5 * MIN);
+    assert.equal(u.controlli, 2);
+    assert.equal(JSON.stringify(vive()), prima, 'il controllo fallito ha cambiato le carte della home');
+    const [carta] = U.conStatoAggiornamento(diTipo(U.TIPO_DISPONIBILE));
+    assert.ok(!carta.aggiornamento, `la carta mostra un errore: ${JSON.stringify(carta.aggiornamento)}`);
+    // Torna la rete: il giro dopo controlla di nuovo, senza che l'utente faccia niente.
+    u.feed.rotto = false;
+    await avanza(3 * ORA + 5 * MIN);
+    assert.equal(u.controlli, 3);
+  }));
+
+  test(`acceso, un controllo fallito dopo una versione pronta lascia la sua carta (${p})`, () => conPiattaforma(p, async () => {
+    const u = aggiornatoreFinto('0.3.0');
+    await avvia(u);
+    u.finisci();
+    await calma();
+    const prima = JSON.stringify(vive());
+    u.feed.rotto = true;
+    await avanza(3 * ORA + 5 * MIN);
+    assert.equal(JSON.stringify(vive()), prima, 'il controllo fallito ha cambiato le carte della home');
+  }));
+}
+
+test('annullato lo scaricamento di una versione, il giro non lo fa ripartire', async () => {
+  const u = aggiornatoreFinto('0.3.0');
+  await avvia(u, { automatici: false });
+  await U.installaAggiornamento();
+  await calma();
+  assert.equal(u.scaricamenti, 1);
+  const r = await U.annullaInstallazione();
+  assert.equal(r.annullato, true);
+  await avanza(3 * ORA + 5 * MIN);
+  assert.equal(u.controlli, 2, 'il giro non è partito');
+  assert.equal(u.scaricamenti, 1, 'il giro ha fatto ripartire lo scaricamento annullato');
+  assert.equal(diTipo(U.TIPO_DISPONIBILE).length, 1, 'la carta «Installa» della versione non c\'è più');
+});
+
+test('regole: intervallo con scarto a caso, scelta valida, risveglio', () => {
+  assert.equal(R.attesaControllo(3, 0), 3 * ORA);
+  assert.equal(R.attesaControllo(3, 1), 3 * ORA + R.SCARTO_MS);
+  assert.ok(R.SCARTO_MS >= 5 * MIN && R.SCARTO_MS <= 15 * MIN, 'lo scarto è di qualche minuto');
+  assert.equal(R.oreScelte(null), 3);
+  assert.equal(R.oreScelte({ aggiornamenti: { ogniOre: 6 } }), 6);
+  assert.equal(R.oreScelte({ aggiornamenti: { ogniOre: 0 } }), 3, 'un intervallo nullo controllerebbe senza sosta');
+  assert.equal(R.oreScelte({ aggiornamenti: { ogniOre: '12' } }), 12);
+  assert.equal(R.controllaAlRisveglio({ ultimoRiuscito: null, ora: 1000 }), true);
+  assert.equal(R.controllaAlRisveglio({ ultimoRiuscito: 0, ora: 29 * MIN }), false);
+  assert.equal(R.controllaAlRisveglio({ ultimoRiuscito: 0, ora: 30 * MIN }), true);
+});
