@@ -854,6 +854,25 @@ test('prova vera: il conflitto sul solo registro si risolve tenendo le righe dei
   }
 });
 
+test('#2959.1: la prova unisce il registro solo quando lo decide la regola condivisa, la stessa che chiama la fila del server', () => {
+  const NF = globalThis.SN_NOVITA_FUSIONE;
+  const vera = NF.decidiUnione;
+  const chieste = [];
+  NF.decidiUnione = (x) => { chieste.push(x.conflitto); return { unisci: false, altrimenti: Array.isArray(x.conflitto) && x.conflitto.length ? 'conflitto' : 'git' }; };
+  const r = repoConNovita();
+  try {
+    const punta = r.ramo('claude/conflitto', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'del ramo']], ['0.2.10', ['vecchia']]])));
+    r.suMain(() => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'di main']], ['0.2.10', ['vecchia']]])));
+    const p = provaIn(r, punta);
+    assert.equal(p.esito, 'conflitto', 'la regola dice di non unire: il conflitto sul solo registro resta un conflitto');
+    assert.deepEqual(chieste, [[NOVITA]]);
+    pulita(r);
+  } finally {
+    NF.decidiUnione = vera;
+    togliCartella(r.casa);
+  }
+});
+
 test('prova vera: un ramo che ha riscritto una riga uscita non si sposta a macchina, e la fusione resta rossa', () => {
   const r = repoConNovita();
   try {

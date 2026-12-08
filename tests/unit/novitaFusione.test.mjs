@@ -99,6 +99,27 @@ test('sotto le versioni uscite: le righe che la fusione aggiunge a un blocco gi�
   assert.throws(() => sottoUscite({ main, fuso, uscita: 'x' }), /a\.b\.c/);
 });
 
+test('#2959.1: quando la fusione di prova unisce il registro lo decide una regola sola, per la prova dell’app e per la fila del server', () => {
+  const { decidiUnione, FILE } = globalThis.SN_NOVITA_FUSIONE;
+  const main = registro(blocco('0.2.12', { features: ["'di main'"] }), blocco('0.2.11', { features: ["'a'"] }));
+  const sotto = registro(blocco('0.2.12', { features: ["'di main'"] }), blocco('0.2.11', { features: ["'a'", "'del ramo'"] }));
+  const inCima = registro(blocco('0.2.12', { features: ["'di main'", "'del ramo'"] }), blocco('0.2.11', { features: ["'a'"] }));
+  const casi = [
+    ['conflitto sul solo registro', { conflitto: [FILE] }, { unisci: true, altrimenti: 'conflitto' }],
+    ['conflitto senza sapere dove (GitHub)', { conflitto: true }, { unisci: true, altrimenti: 'conflitto' }],
+    ['conflitto anche fuori dal registro', { conflitto: [FILE, 'valore.txt'] }, { unisci: false, altrimenti: 'conflitto' }],
+    ['conflitto solo fuori dal registro', { conflitto: ['valore.txt'] }, { unisci: false, altrimenti: 'conflitto' }],
+    ['pulita, righe del ramo sotto una versione uscita', { main, fuso: sotto, uscita: '0.2.11' }, { unisci: true, altrimenti: 'git' }],
+    ['pulita, righe solo in cima', { main, fuso: inCima, uscita: '0.2.11' }, { unisci: false, altrimenti: 'git' }],
+    ['pulita, elenco dei conflitti vuoto', { conflitto: [], main, fuso: sotto, uscita: '0.2.11' }, { unisci: true, altrimenti: 'git' }],
+    ['pulita, registro di main mancante', { main: null, fuso: sotto, uscita: '0.2.11' }, { unisci: false, altrimenti: 'git' }],
+    ['pulita, registro fuso mancante', { main, fuso: null, uscita: '0.2.11' }, { unisci: false, altrimenti: 'git' }],
+    ['pulita, versione di main illeggibile', { main, fuso: sotto, uscita: '' }, { unisci: false, altrimenti: 'git' }],
+    ['pulita, registro fuso illeggibile', { main, fuso: 'non è un registro', uscita: '0.2.11' }, { unisci: false, altrimenti: 'git' }],
+  ];
+  for (const [nome, ingresso, atteso] of casi) assert.deepEqual(decidiUnione(ingresso), atteso, nome);
+});
+
 test('la prova sulla fusione e la sentinella danno la stessa risposta: una riga uscita riformulata non è una riga nuova', () => {
   const main = registro(blocco('0.2.12', { features: ["'di main'"] }), blocco('0.2.11', { features: ["'a'"], fixes: ["{ testo: 'corretta', segnalazione: 9 }"] }));
   const casi = {
