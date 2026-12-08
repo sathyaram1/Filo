@@ -723,8 +723,9 @@ function registerIpcHandlers() {
       if (SB && SB.fidato(SB.voceFidata(String(host || '').slice(0, 300)))) return { ok: true, resolves: true, fidato: true };
     } catch (_) {}
     try {
-      const resolves = await hostResolves(host);
-      return { ok: true, resolves };
+      const stato = await statoHost(host);
+      // `offline`: il dubbio non è sul sito ma sulla rete, e la home lo dice invece di «Non trovo» (#2988).
+      return { ok: true, resolves: stato !== 'non_esiste', ...(stato === 'senza_rete' ? { offline: true } : {}) };
     } catch (_) {
       return { ok: true, resolves: true };
     }
