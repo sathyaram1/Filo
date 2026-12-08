@@ -367,14 +367,20 @@
     return senza;
   }
 
+  // Un verso in una lista di carte (destra e sinistra): un posto su o giù, e «prima» e «dopo» come nella griglia.
+  const PASSI_LISTA = { su: -1, giu: 1, prima: -1, dopo: 1 };
+  // Il posto di `id` dopo `verso`, contato nella lista senza di lui; undefined se il verso in una lista non vale.
+  function postoInLista(lista, id, verso) {
+    const n = lista.filter((x) => x !== id).length;
+    if (verso === 'cima') return 0;
+    if (verso === 'fondo') return n;
+    if (!Object.prototype.hasOwnProperty.call(PASSI_LISTA, verso)) return undefined;
+    return Math.min(n, Math.max(0, lista.indexOf(id) + PASSI_LISTA[verso]));
+  }
+
   function primaDa(destra, id, verso) {
-    const senza = destra.filter((x) => x !== id);
-    const at = destra.indexOf(id);
-    if (verso === 'cima') return senza[0] ?? null;
-    if (verso === 'fondo') return null;
-    if (verso === 'su') return at <= 0 ? senza[0] ?? null : destra[at - 1];
-    if (verso === 'giu') return at < 0 || at + 2 >= destra.length ? null : destra[at + 2];
-    return undefined;
+    const at = postoInLista(destra, id, verso);
+    return at === undefined ? undefined : destra.filter((x) => x !== id)[at] ?? null;
   }
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
