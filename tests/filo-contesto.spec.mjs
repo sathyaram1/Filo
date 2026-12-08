@@ -724,6 +724,7 @@ test('il messaggio della home e il creatore di lezioni sanno di cosa si è parla
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }));
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }));
   await expect.poll(() => app.evaluate(() => globalThis.__lezioni.length), { timeout: 20_000 }).toBeGreaterThan(1);
+  console.log('DIAG708', JSON.stringify(await app.evaluate(() => globalThis.__lezioni.map((l) => ({ ciao: l.includes('UTENTE: ciao'), conv: l.includes('CONVERSAZIONI RECENTI'), fis: l.includes('esame di fisica') })))));
   const lezione = await app.evaluate(() => globalThis.__lezioni[globalThis.__lezioni.length - 1]);
   expect(lezione).toContain('CONVERSAZIONI RECENTI');
   expect(lezione).toContain('esame di fisica');
