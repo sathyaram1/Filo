@@ -28,6 +28,7 @@ export const TETTO_RIGA = Number(process.env.FILO_UNIT_TETTO_RIGA) || 30000;
 // Relativi alla root, che è la cartella corrente del lancio: un percorso assoluto qui allungherebbe la riga.
 const REPORTER_RIEPILOGO = './scripts/lib/riepilogo-unit.mjs';
 const REPORTER_AVANZAMENTO = './scripts/lib/avanzamento-unit.mjs';
+const PROVE_FINITE = './scripts/lib/prove-finite-unit.mjs';
 
 /** Solo i file dati, con la stessa guardia della corsa intera: la riprova dei rossi sulla fusione (#1063). */
 export const SOLO = '--solo';
