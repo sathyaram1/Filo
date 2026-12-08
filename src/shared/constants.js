@@ -3439,6 +3439,12 @@
     const buono = Number.isFinite(n) && o.pausaMs !== null && o.pausaMs !== '' && typeof o.pausaMs !== 'boolean';
     return { pausaMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.ricercaFilo.pausaMs };
   }
+  // #3013 — ogni quante ore Filo aperto ricontrolla le versioni nuove: le leggono il main, le Preferenze e la chat.
+  const AGGIORNAMENTI_ORE = Object.freeze([1, 3, 6, 12, 24]);
+  function oreControlloAggiornamenti(impostazioni) {
+    const n = Number(impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.ogniOre);
+    return AGGIORNAMENTI_ORE.includes(n) ? n : DEFAULT_SETTINGS.aggiornamenti.ogniOre;
+  }
   const ANTEPRIMA_SCHEDE_LIMITI = Object.freeze({ ritardoMs: Object.freeze([0, 3000]) });
   function ritardoAnteprimaSchede(v) {
     const o = v && typeof v === 'object' ? v : {};
