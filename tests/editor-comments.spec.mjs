@@ -7,7 +7,8 @@
 // il SUCCESSO (lo span evidenziato esiste e avvolge il testo giusto), non
 // l'assenza di errori: prima del fix "riapertura" e "testo modificato" sono rossi.
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

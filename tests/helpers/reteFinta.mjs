@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './electronAlTurno.mjs';
 import { test as filoTest, expect, chiudiApp } from '../fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
 import { argomentiScala } from './scala.mjs';

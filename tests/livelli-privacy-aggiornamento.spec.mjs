@@ -3,7 +3,7 @@
 // largo non allarga quello di adesso. Filo si apre su un file di dati scritto prima, come sul computer di chi aggiorna.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync, rmSync } from 'node:fs';

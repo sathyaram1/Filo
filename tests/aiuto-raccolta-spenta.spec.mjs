@@ -3,7 +3,7 @@
 // da Internet che porta al server di prova: da 127.0.0.1 la raccolta non partirebbe comunque.
 
 import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

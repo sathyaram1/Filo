@@ -2,7 +2,8 @@
 // hanno preso da altri indirizzi (#1810.1): la pagina rimasta solo fra le visite, la scheda chiusa, il sito fidato.
 
 import { expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test } from '@playwright/test';
+import { test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, rmSync } from 'node:fs';

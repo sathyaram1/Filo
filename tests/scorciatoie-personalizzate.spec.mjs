@@ -3,7 +3,7 @@
 // pressione dell'utente: è lì che una scorciatoia vecchia o presa farebbe la cosa sbagliata.
 
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';
