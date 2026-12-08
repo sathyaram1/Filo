@@ -28,6 +28,7 @@
   const FUNZIONI = {
     [A.FILO_CHAT]: ['conversazione', U('messaggio', 'messaggi')],
     [A.DECKS_CHAT]: ['documento', U('messaggio', 'messaggi')],
+    [A.CHAT_PURA]: ['conversazione', U('risposta', 'risposte')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
     [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
