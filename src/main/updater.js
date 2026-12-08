@@ -76,6 +76,10 @@ function nuovoStato() {
     gettone: null,        // il CancellationToken dello scaricamento in corso
     annullato: false,     // l'utente ha fermato lo scaricamento: il suo errore e gli ultimi progressi non contano
     errore: null,
+    ogniOre: R.oreScelte(null),
+    controllo: false,     // un controllo è partito e non ha ancora risposto: un suo errore non è uno scaricamento
+    ultimoRiuscito: null, // quando l'ultimo controllo ha avuto una risposta dal feed
+    bloccata: null,       // su Mac e Linux la versione che non si è installata da sola: i giri dopo non la riscaricano
     annuncia: () => {},
   };
 }
