@@ -152,6 +152,63 @@ test('chi non è owner non legge e non tocca niente', async ({ openTab }) => {
   expect(await page.evaluate(() => window.__cr.letture)).toBe(0);
 });
 
+// #2884: il reset dichiarato e la quota misurata.
+test('Ho resettato: la riga di A va a 0% e dice quando; Annulla, dallo stesso tasto, la riporta com’era', async ({ openTab }) => {
+  const page = await apri(openTab);
+  const riga = page.locator('#mgCrRigaA');
+  const tasto = page.locator('#mgCrResetA');
+  const com = await riga.textContent();
+  expect(com).toContain('50% della settimana');
+  const posto = await tasto.boundingBox();
+  await tasto.click();
+  await expect(page.locator('#mgCrResetAMsg')).toHaveText('Resettato: i dollari di A ripartono da zero.');
+  await expect(riga).toContainText(/^0% della settimana \(≈ 0 \$\)/);
+  await expect(riga).toContainText('resettato ');
+  await expect(page.locator('#mgCrRigaB')).toContainText('20% della settimana', { timeout: 1 });
+  // Il secondo clic cade nello stesso punto e disfa.
+  await expect(tasto).toHaveText('Annulla il reset');
+  const dopo = await tasto.boundingBox();
+  expect(Math.abs(dopo.x - posto.x)).toBeLessThan(1);
+  expect(Math.abs(dopo.y - posto.y)).toBeLessThan(1);
+  await tasto.click();
+  await expect(page.locator('#mgCrResetAMsg')).toHaveText('Rimesso il conto di prima su A.');
+  await expect(riga).toHaveText(com);
+  await expect(tasto).toHaveText('Ho resettato');
+  expect(await page.evaluate(() => window.__cr.inviati)).toEqual([{ reset: 'A', annulla: false }, { reset: 'A', annulla: true }]);
+});
+
+test('Ho resettato: il tasto destro spiega cosa fa e fa lo stesso gesto; un reset fallito lo dice e non cambia niente', async ({ openTab }) => {
+  const page = await apri(openTab);
+  await page.locator('#mgCrResetB').click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.spiegazione()).toContainText('i dollari contati ripartono da zero da adesso');
+  await menu.scegli('Ho resettato');
+  await expect(page.locator('#mgCrRigaB')).toContainText(/^0% della settimana/);
+  const fallito = await apri(openTab, { falliscono: true });
+  await fallito.locator('#mgCrResetA').click();
+  await expect(fallito.locator('#mgCrResetAMsg')).toContainText('Reset non riuscito: il conto NON è cambiato.');
+  await expect(fallito.locator('#mgCrRigaA')).toContainText('50% della settimana');
+});
+
+test('oltre la stima, prova fino a e taratura misurata: la scheda li mostra, la soglia si salva', async ({ openTab }) => {
+  const stato = JSON.parse(JSON.stringify(STATO));
+  Object.assign(stato.accounts.B, { pct: 99, oltreStima: true, pctStimata: 100.5, prova: true, usdSettimana: 2613, fermo: '' });
+  stato.accounts.A.misura = { usd: 2667, atMs: new Date(2026, 11, 5, 15, 0).getTime() };
+  const page = await apri(openTab, { stato });
+  await expect(page.locator('#mgCrRigaB')).toContainText('99% della settimana, oltre la stima (≈ 2.613 $) · un lavoro alla volta');
+  await expect(page.locator('#mgCrTaraturaRiga')).toHaveText('Dollari per una settimana intera, su A e su B. Misurata: A ≈ 2.667 $ il 05/12.');
+  await expect(page.locator('#mgCrProvaFino')).toHaveValue('');
+  await page.locator('#mgCrProvaFino').fill('200');
+  await page.locator('#mgCrProvaFinoSave').click();
+  await expect(page.locator('#mgCrProvaFinoMsg')).toHaveText('Salvato.');
+  expect((await page.evaluate(() => window.__cr.inviati)).pop()).toEqual({ provaFino: 200 });
+  // Il tasto destro sul campo è il suo, non quello della taratura che lo contiene.
+  await page.locator('#mgCrProvaFino').click({ button: 'right' });
+  await menuDi(page).scegli('Togli il numero');
+  await expect(page.locator('#mgCrProvaFinoMsg')).toHaveText('Tolta: vale quella predefinita, 170%.');
+  expect((await page.evaluate(() => window.__cr.inviati)).pop()).toEqual({ provaFino: null });
+});
+
 test('aspetto: chiaro e scuro', async ({ openTab }) => {
   const page = await apri(openTab);
   await page.setViewportSize({ width: 1280, height: 800 });
