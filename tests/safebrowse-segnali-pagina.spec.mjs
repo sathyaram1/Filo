@@ -769,3 +769,55 @@ test('un modulo password in un riquadro verso http: «Dati in chiaro» senza upg
   await new Promise((ok) => setTimeout(ok, 2500));
   expect((await avvisoDi(app, 'sites.google.com', { ms: 0 })).title).not.toBe('Dati in chiaro');
 });
+
+// L'invio del modulo, e dove arriva: è il browser a dire se l'avviso aveva ragione.
+async function inviaEGuarda(app, page, verso) {
+  await page.fill('input[name=utente]', 'mario');
+  await page.fill('input[type=password]', 'segreta');
+  await page.click('button');
+  await expect.poll(() => app.evaluate((v) => globalThis.__sbInvii.filter((u) => u.endsWith(v)), verso), { timeout: 8000 }).not.toEqual([]);
+  return app.evaluate((v) => globalThis.__sbInvii.find((u) => u.endsWith(v)), verso);
+}
+
+// #1809.1 — il meta della politica fuori dalla testata il browser lo ignora: il modulo parte in chiaro, e l'avviso resta.
+test('il meta dell\'upgrade in fondo alla pagina invece che nella testata: «Dati in chiaro», e il modulo arriva in http', async ({ app, openTab }) => {
+  await servi(app, {
+    'banca-meta-fondo.it/accesso': `<!doctype html><html><head><title>Accedi</title></head><body>${MODULO('http://banca-meta-fondo.it/entra')}`
+      + '<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"></body></html>',
+    'banca-meta-testata.it/accesso': '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"></head>'
+      + `<body>${MODULO('http://banca-meta-testata.it/entra')}</body></html>`,
+  });
+  const fondo = await openTab('https://banca-meta-fondo.it/accesso');
+  expect((await avvisoDi(app, 'banca-meta-fondo.it', { livello: 'sospetto' })).title).toBe('Dati in chiaro');
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      const t = tm && tm.tabs.find((x) => x.sbAvviso && /banca-meta-fondo/.test(x.sbAvviso.url));
+      if (t) tm._sbScelta(t, 'continua');
+    }
+  });
+  expect(await inviaEGuarda(app, fondo, '/entra')).toBe('http://banca-meta-fondo.it/entra');
+
+  const testata = await openTab('https://banca-meta-testata.it/accesso');
+  await expect(testata.locator('input[type=password]')).toBeVisible();
+  expect((await avvisoDi(app, 'banca-meta-testata.it', { ms: 3000 })).level).toBe('safe');
+  expect(await inviaEGuarda(app, testata, 'banca-meta-testata.it/entra')).toBe('https://banca-meta-testata.it/entra');
+});
+
+// #1809.1 — l'upgrade dell'intestazione è del documento: l'app di una pagina sola che cambia indirizzo da sé lo tiene.
+test('un\'app di una pagina sola con l\'upgrade nell\'intestazione passa all\'accesso senza ricaricare: niente «Dati in chiaro», e il modulo arriva in https', async ({ app, openTab }) => {
+  const app1 = `<title>App</title><div id="vista">Home</div><script>
+    setTimeout(() => {
+      history.pushState({}, '', '/accesso');
+      document.getElementById('vista').innerHTML = ${JSON.stringify(MODULO('http://app-una-pagina.it/entra'))};
+    }, 300);
+  </script>`;
+  await servi(app, { 'app-una-pagina.it/': { corpo: app1, intestazioni: { 'content-security-policy': 'upgrade-insecure-requests' } } });
+  const page = await openTab('https://app-una-pagina.it/');
+  await expect(page.locator('input[type=password]')).toBeVisible();
+  expect(page.url()).toBe('https://app-una-pagina.it/accesso');
+  // Il controllo dei riquadri e il content script hanno visto il modulo: nessuno dei due avvisa.
+  await new Promise((ok) => setTimeout(ok, 3000));
+  expect((await avvisoDi(app, 'app-una-pagina.it', { ms: 0 })).title).not.toBe('Dati in chiaro');
+  expect(await inviaEGuarda(app, page, '/entra')).toBe('https://app-una-pagina.it/entra');
+});
