@@ -297,7 +297,7 @@ async function segnala(msg, sender) {
   if (!c) return { ok: false };
   esitoDopoIlSi(c, msg);
   const chiave = `${c.wc.id}|${c.figlio.frameTreeNodeId}|${c.servizio}`;
-  if (visti.has(chiave) || rifiutate.has(`${c.servizio}|${c.ospite}`)) return { ok: true };
+  if (visti.has(chiave) || sottoUnNo(c)) return { ok: true };
   if (!rifiutati(c) || pubblicita(c.urlFrame)) return { ok: true };
   const o = osservazione(msg);
   const segno = segnoDi(msg);
