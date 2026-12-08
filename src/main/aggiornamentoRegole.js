@@ -273,7 +273,8 @@ function improntaDaRicordare({ versione, sha512, ancora } = {}) {
 }
 
 module.exports = {
-  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE,
+  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
+  oreScelte, attesaControllo, controllaAlRisveglio,
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
   ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
   impronteDellAncora, fileDaAncorare, esitoAncora, improntaDaRicordare,
