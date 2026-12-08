@@ -1,6 +1,6 @@
-// Gestione → Automazioni: il recap del manutentore, un foglio al giorno, e la sua N accanto al freno d'emergenza
-// (SPEC-MANUTENTORE § 2, § 9). Sola lettura, solo owner, attraverso il main (ownerManutentore). Il recap è testo scritto
-// leggendo testo di chiunque: entra solo come textContent. Prove: tests/manage-recap.spec.mjs.
+// Gestione → Automazioni: il recap del manutentore, un foglio al giorno, la sua N accanto al freno d'emergenza e il
+// taccuino che lui non legge (SPEC-MANUTENTORE § 5, § 9). Solo owner, attraverso il main (ownerManutentore); i testi
+// entrano solo come textContent. Prove: tests/manage-recap.spec.mjs, tests/manage-taccuino.spec.mjs.
 
 (function () {
   'use strict';
