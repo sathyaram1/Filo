@@ -111,4 +111,4 @@ function perConservare(storia) {
   return prima.length || dopo.length ? { prima, dopo } : null;
 }
 
-module.exports = { nuova, vociDellaVista, conserva, salta, daCaduta, elenco, fuori, paginaNuova, tornabile, perConservare, VOCI_CONSERVATE };
+module.exports = { nuova, vociDellaVista, conserva, salta, daCaduta, elenco, fuori, movimento, posizione, tornabile, perConservare, VOCI_CONSERVATE };
