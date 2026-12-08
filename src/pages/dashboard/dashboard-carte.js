@@ -1641,6 +1641,11 @@
     dati.mazzi = r && r.ok && Array.isArray(r.decks) ? r.decks : [];
     disegna();
   }
+  async function caricaChatPura() {
+    const r = await d.send({ type: MSG.CHAT_PURA_ELENCO });
+    dati.chatPura = r && r.ok && Array.isArray(r.conversazioni) ? r.conversazioni : [];
+    disegna();
+  }
   async function caricaLavori() {
     const r = await d.send({ type: MSG.LAVORI_IN_CORSO });
     dati.lavori = r && r.ok && Array.isArray(r.lavori) ? r.lavori : [];
