@@ -139,6 +139,16 @@ function finestraDelGesto(da, portata) {
   return origine;
 }
 
+// Dove agisce ciò che una finestrella chiede per la finestra (Aiuto, barra laterale), da tasto o da barra dei menu
+// (#2934.1): quella da cui è nata; chiusa quella, la normale che la barra ridà anche su Mac senza finestre, ma da un
+// incognito nessuna. Senza finestrella (`null`) è la normale ridata. Può essere appena nata: si aspetta `quandoPronta`.
+function finestraPerLaFinestrella(finestrella) {
+  const origine = origineDellaFinestrella(finestrella);
+  if (origine) return origine;
+  if (finestrella && finestrella._filoIncognito) return null;
+  try { return require('./window').ridaiFinestraNormale(); } catch (_) { return null; }
+}
+
 // L'Aiuto laterale e Salva per dopo si contano qui, dove arrivano il tasto, la barra dei menu e chi altro li chiede
 // (#1461): la stessa azione dell'icona del tasto destro.
 // `via`: la strada del gesto (#1468), il tasto, la barra dei menu o la chat.
@@ -146,8 +156,16 @@ const AZIONE_DEL_COMANDO = { 'open-help-sidebar': 'help-sidebar', 'save-for-late
 function dispatch(command, window, via = 'scorciatoia') {
   // Spiega, Traduci e Salva sono della scheda; l'Aiuto è della finestra, come nella barra dei menu.
   if (eFinestrella(window)) {
-    window = finestraDelGesto(window, command === 'open-help-sidebar' ? 'finestra' : 'scheda');
-    if (!window) return undefined;
+    const portata = command === 'open-help-sidebar' ? 'finestra' : 'scheda';
+    const origine = finestraDelGesto(window, portata);
+    // Chiusa la finestra d'origine, l'Aiuto va dove lo manda la barra dei menu (#2934.1).
+    const per = origine || (portata === 'finestra' ? finestraPerLaFinestrella(window) : null);
+    if (!per) return undefined;
+    if (per !== origine) {
+      try { require('./window').portaDavanti(per); } catch (_) {}
+      return require('./window').quandoPronta(per).then((pronta) => (pronta && !per.isDestroyed() ? dispatch(command, per, via) : undefined));
+    }
+    window = per;
   }
   const win = finestraDiFilo(window);
   contaStrada(command, via, win);
@@ -337,7 +355,7 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const { MSG } = globalThis.SN_MSG;
   // I dati della scheda si fotografano prima di ogni attesa: un redirect intanto farebbe salvare la pagina sbagliata (#334).
   const url = tab.url;
-  const title = tab.title;
+  const title = tab._titoloInAttesa ? '' : tab.title;
   // L'icona già scaricata con la sessione della scheda (proxy compreso): la voce ne tiene la copia (#1273).
   const favicon = tab.favicon || '';
   // Chiesto a Filo (tasto, barra dei menu, chat) vale come la voce del menu: senza, il salvataggio che la pagina fa
@@ -347,10 +365,10 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   if (presa === AVANTI) return AVANTI;
   if (presa) return null;
   // Pagina che non l'ha presa (ancora in caricamento, bloccata): si salva comunque, prima della miniatura.
-  // Il sito che non ha ancora risposto lascia alla scheda «Nuova scheda» (tabs.js): la carta prende il titolo arrivato
+  // Il sito che non ha ancora risposto lascia alla scheda il titolo di Filo (tabs.js): la carta prende il titolo arrivato
   // intanto o l'indirizzo, e niente foto di una scheda vuota (#2934).
   const senzaTitolo = (t) => !t || t === 'Nuova scheda';
-  const arrivato = tab.url === url && !senzaTitolo(tab.title) ? tab.title : '';
+  const arrivato = tab.url === url && !tab._titoloInAttesa && !senzaTitolo(tab.title) ? tab.title : '';
   const titolo = senzaTitolo(title) ? arrivato : title;
   const entry = await comeLaFinestra(win, async () => {
     const faviconDaChiedere = favicon ? '' : require('./services/iconeVecchie').dichiarataDa(tab, url);
@@ -382,5 +400,6 @@ async function confermaSullaSchedaDavanti(win, entry, { tentativoMs = 800, total
 
 module.exports = {
   collegaScorciatoie, comandoDaTasto, configura, seguiPannelli, registraTasti, staRegistrandoTasti, dispatch, saveForLater, daTastoDaPoco,
-  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, finestraDelGesto, eFinestrella, COMMANDS,
+  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, finestraDelGesto, eFinestrella,
+  finestraPerLaFinestrella, COMMANDS,
 };

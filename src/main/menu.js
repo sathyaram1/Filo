@@ -11,14 +11,9 @@
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
 
+// La stessa finestra delle scorciatoie: con davanti una finestrella, quella da cui è nata o nessuna (#1523, #2934.1).
 function finestra() {
-  const { BrowserWindow } = require('electron');
-  const messa = BrowserWindow.getFocusedWindow();
-  if (messa && messa._filoTabs) return messa;
-  // Con davanti una finestrella di accesso vale la finestra da cui è nata: da un incognito, mai la normale (#1523).
-  const origine = require('./mittente').origineDellaFinestrella(messa);
-  if (origine) return origine;
-  return BrowserWindow.getAllWindows().find((w) => w._filoTabs) || null;
+  return require('./shortcuts').finestraDiFilo();
 }
 
 // Davanti c'è una finestra senza schede (la finestrella di accesso): le voci della scheda agiscono su di lei o non fanno
@@ -46,7 +41,7 @@ async function finestraPerAgire() {
   const W = require('./window');
   const c = finestra();
   portalaDavanti(c);
-  const win = c || W.ridaiFinestraNormale();
+  const win = c || require('./shortcuts').finestraPerLaFinestrella(finestrellaDavanti());
   if (!win) return {};
   const esito = await W.quandoPronta(win);
   if (!esito || win.isDestroyed()) return {};

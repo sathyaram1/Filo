@@ -179,7 +179,9 @@ test('la barra dei menu con davanti la finestrella agisce sulla finestra da cui 
   assert.equal(Mittente.origineDellaFinestrella(finestrella(chiusa)), null);
   const menu = require('node:fs').readFileSync(require.resolve('../../src/main/menu.js'), 'utf8');
   const corpo = menu.slice(menu.indexOf('function finestra()'), menu.indexOf('function finestrellaDavanti()'));
-  assert.match(corpo, /origineDellaFinestrella\(messa\)[\s\S]*if \(origine\) return origine;[\s\S]*getAllWindows/);
+  // La regola sta nelle scorciatoie (#2934.1): la barra la chiede a loro, senza un suo ripiego su un'altra finestra.
+  assert.match(corpo, /require\('\.\/shortcuts'\)\.finestraDiFilo\(\)/);
+  assert.doesNotMatch(corpo, /getAllWindows/);
 });
 
 test('chrome.tabs.query: chi chiede vede le schede della sua finestra, senza finestra solo quelle del suo tipo', async () => {

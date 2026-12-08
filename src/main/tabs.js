@@ -1207,7 +1207,10 @@ class TabManager {
     const tab = {
       id,
       view,
-      title: rinviata ? titoloInAttesa(url) : 'Nuova scheda',
+      // Il nome del sito fin dalla nascita: chiusa prima che il sito risponda, la scheda si riconosce dappertutto (#2934.1).
+      title: titoloInAttesa(url),
+      // Finché la pagina non dà il suo, il titolo è quello di Filo: Alt+S non lo salva come titolo vero (#2934).
+      _titoloInAttesa: true,
       url,
       // Il data: URL scaricato con la sessione della scheda: lo vede la barra, e salvati e archivio ne tengono la copia.
       favicon: '',
@@ -1697,7 +1700,7 @@ class TabManager {
       if (!tab || this.incognito || tab._passaggio) return;
       const Archive = globalThis.SN_ARCHIVED_TABS;
       if (!Archive) return;
-      const url = tab.url || '';
+      const url = this._indirizzoDaRicordare(tab);
       if (!url || tab.isInternal || url.startsWith('filo://')) return;
       // Un file del computer si archivia per tornare (Ctrl+Shift+T dopo un riavvio, «riaprimi il report»), ma il suo
       // contenuto non va al modello che arricchisce l'archivio: lo legge solo chi lo chiede.
@@ -1778,7 +1781,7 @@ class TabManager {
     tab._inUscita = true;
     if (tab._gruppoChiusura) tab._gruppoChiusura.posto = indice;
     if (tab._passaggio) return null;
-    const url = typeof tab.url === 'string' ? tab.url : '';
+    const url = this._indirizzoDaRicordare(tab);
     let storia = null;
     try { storia = Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', url); } catch (_) {}
     if (!SchedeChiuse.daRicordare(url, storia)) return null;
@@ -3118,6 +3121,8 @@ class TabManager {
     // Rinata su una voce della cronologia: la pagina riprende l'ora in cui era arrivata allora (#826.1).
     tab._arrivoStorico = opts.storia ? view.webContents : null;
     tab._vistaNuova = { wc: view.webContents, prima: /^(https?|filo):/i.test(prima) ? prima : '', meta: { url, titolo: opts.titolo || '' } };
+    // La pagina lasciata non c'è più: fino alla risposta la scheda si chiama col sito verso cui va, come alla nascita.
+    if (opts.nuova && !opts.loadUrl && /^https?:\/\//i.test(url)) { tab.title = titoloInAttesa(url); tab._titoloInAttesa = true; }
     tab.partition = partition;
     tab.isInternal = url.startsWith('filo://');
     tab.partitionSite = tab.isInternal ? null : Cookies.registrableOf(url);
@@ -3441,6 +3446,14 @@ class TabManager {
   _inArrivo(tab) {
     const n = tab && tab._vistaNuova;
     return (n && tab.view && n.wc === tab.view.webContents && n.meta) || { url: '' };
+  }
+
+  // Chiusa prima che risponda, una scheda partita verso un sito si ricorda e si archivia su quel sito, non sulla
+  // pagina lasciata, che la vista nuova non mostra più (#2934.1).
+  _indirizzoDaRicordare(tab) {
+    const inArrivo = this._inArrivo(tab).url;
+    if (inArrivo) return inArrivo;
+    return typeof tab.url === 'string' ? tab.url : '';
   }
 
   _vociDellaVista(tab) {
@@ -4234,6 +4247,7 @@ class TabManager {
       let qui = '';
       try { qui = wc.getURL() || ''; } catch (_) {}
       const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
+      if (title && tab.view && tab.view.webContents === wc) tab._titoloInAttesa = false;
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
@@ -4265,10 +4279,12 @@ class TabManager {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = nuovo || userUrl(url);
+        tab._titoloInAttesa = false;
       } else if (/^file:/i.test(url || '') && tab.view && tab.view.webContents === wc) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = FileDelComputer.titoloDelFile(nuovo, url);
+        tab._titoloInAttesa = false;
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
@@ -4767,6 +4783,8 @@ class TabManager {
     registraFinestraDelSito(win, this.win);
     Permessi.seguiGesti(pwc);
     MenuDiRiserva.segui(pwc);
+    // Le scorciatoie di Filo valgono anche col cursore nel sito, come dal suo strato del menu (#2934.1).
+    collegaScorciatoie(pwc, win);
     this._stratoNellaFinestrella(win, pwc);
     try {
       pwc.setWebRTCIPHandlingPolicy(
@@ -6006,7 +6024,7 @@ function aperturaValida(v) {
   return Number.isFinite(t) && t > 0 && t <= Date.now() + 60_000 ? new Date(t).toISOString() : null;
 }
 
-// Una scheda riaperta in coda porta il nome del suo sito, o del suo file, finché la pagina non le dà il titolo vero.
+// Una scheda porta il nome del suo sito, o del suo file, finché la pagina non le dà il titolo vero.
 function titoloInAttesa(url) {
   if (/^file:/i.test(String(url || ''))) return FileDelComputer.titoloDelFile('', url) || 'Nuova scheda';
   const host = hostOf(url);
