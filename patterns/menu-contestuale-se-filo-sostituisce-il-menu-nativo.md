@@ -194,15 +194,27 @@ quello di Filo sta a Shift).
   unico di jQuery o di zone.js (Angular) dietro cui sta il menu del sito (#975.1):
   il numero di eventi non decide. Conta se i registri della libreria hanno un
   gestore del sito per `contextmenu`, o se il suo testo, sul tasto destro, annulla
-  il menu del browser (`preventDefault`, `returnValue`, `return false`).
+  il menu del browser (`preventDefault`, `returnValue`, `return false`). Chi smista
+  per tipo passa il tasto destro a un metodo (`handleEvent` che chiama
+  `this['on' + e.type]`): conta il metodo col tasto destro nel nome dell'oggetto che
+  ascolta, o di quello a cui il gestore è legato, e per saperlo la sonda segna chi
+  lega cosa con `bind` (#1707.1). Con uno `switch` sul tipo conta quello che il
+  ramo del tasto destro chiama (metodo dell'oggetto o funzione globale), non le
+  chiamate degli altri rami. Una funzione freccia che smista per nome non mostra
+  il suo oggetto: lì basta lo smistamento per nome, e il prezzo è una voce in più
+  su una pagina che smista così senza un menu suo, che sparisce alla prima scelta
+  a vuoto.
 - **Il clic si rigioca solo quando l'utente sceglie la voce**, dopo il clic sulla
   voce e non dentro (il clic che risale al documento chiuderebbe il menu appena
   aperto). Il sito annulla e un menu compare vicino al cursore: è suo. Non lo
   annulla, o lo annulla e basta (i siti che bloccano il tasto destro): compare il
   menu del browser, come con Shift, e chi ascoltava non conta più in quel punto e
-  sugli elementi dello stesso tipo (tag e classi suoi e del contenitore), non in
-  tutta la pagina: una posta mostra il menu sulle righe e non sul testo del
-  messaggio (#975.1).
+  sugli elementi dello stesso tipo, non in tutta la pagina: una posta mostra il
+  menu sulle righe e non sul testo del messaggio (#975.1). Il tipo è tag e classi
+  del punto e del suo contenitore, poi i soli tag fino al body: due soli livelli
+  confondevano le righe di un elenco a tabella con la mail a tabella, e gli id o
+  le classi più in su cambiano a ogni messaggio aperto e a ogni stato della
+  pagina, così la voce scelta a vuoto tornava sul messaggio dopo (#1707.1).
 - **Dove:** `src/preload/menu-del-sito.js`, il ponte in `src/preload/page-preload.js`,
   la voce in `src/content/content.js` (`statoMenuDelSito`, `conMenuDelSito`), la
   scelta per sito in `menuDelSito.siti` (`src/main/services/menuDelSito.js`).

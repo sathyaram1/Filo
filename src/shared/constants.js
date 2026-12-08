@@ -1525,13 +1525,15 @@
   // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si legge uno o mille (calcMarkers.js, leggiNumero).
   const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
-  // per «3,141», che vale tre o tremila (calcMarkers.js, leggiNumero).
-  const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), percentuali come 150*20%';
+  // per «3,141» o «1.609», che valgono uno o mille (calcMarkers.js, leggiNumero); un fattore a memoria è spesso così.
+  // Spiega e Approfondisci: la sigla dopo «da» dice a Filo che il conto usa un cambio (calcMarkers.js, #1801.2).
+  const CONVERTI_IN_EURO = 'Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur da <SIGLA>]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro convertito da quella valuta, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ';
+  const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), mai tre decimali (1.6093, non 1.609), percentuali come 150*20%';
   // La regola dei conti delle chat (home, Aiuto della pagina, chat dell'editor: #724.1, #724.5); `cerca` dice come
   // quella chat trova una valuta che non è fra i cambi. Sta nella parte fissa della home: ogni parola pesa sul tetto.
   const CONTI_IN_CHAT = (cerca) =>
     `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, parentesi, sqrt, log, ln, exp, abs, round, pi, e; ${NUMERI_NEL_MARKER}; un'operazione per marker). ` +
-    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur]] €, da euro [[calc: X*<tasso> | valuta]] <SIGLA>, fra due valute [[calc: X/<tasso di A>*<tasso di B> | valuta]] <SIGLA di B>, e di' di che giorno è il cambio. ${cerca}`;
+    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur da <SIGLA>]] €, da euro [[calc: X*<tasso> | valuta da EUR]] <SIGLA>, da A a B [[calc: X/<tasso A>*<tasso B> | valuta da A]] B, e di' di che giorno è il cambio. ${cerca}`;
   // Per i due controlli del correttore (#1655): il nome dell'app, che a metà frase sembra il filo da cucire scritto maiuscolo.
   const NOME_DI_FILO = 'Filo è il nome del browser in cui la persona scrive, e filo.red il suo sito: «Filo» con la maiuscola e filo.red non sono errori.';
   // La lingua che la pagina ha riconosciuto nel testo (#2756): una parola inglese corretta in italiano è una traduzione.
@@ -1588,9 +1590,9 @@
       `Per le espressioni puramente matematiche (es. l'utente seleziona "33*7+742/7+9"), la spiegazione è il risultato: rispondi solo con "[[calc: 33*7+742/7+9]]".` +
       `\n\nConversioni: se la selezione (o la frase) contiene importi in valute non-EUR o unità non metriche/non italiane, ` +
       `aggiungi tra parentesi l'equivalente in euro o in unità italiane usando il marker [[calc: ...]] con i tassi/fattori qui sotto. ` +
-      `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.6093]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
+      `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur da USD]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.6093]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
       `Fattori da usare: ${FATTORI_UNITA}. ` +
-      (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
+      (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Se non ci sono valute o unità da convertire, NON aggiungere nulla. Una sola conversione per importo, accanto al valore originale, senza spiegare la formula.\n\n` +
@@ -1610,7 +1612,7 @@
       `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia." Dentro il marker ${NUMERI_NEL_MARKER}.` +
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
       `Fattori: ${FATTORI_UNITA}. ` +
-      (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
+      (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
         'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Una sola conversione per importo, accanto al valore originale, senza esibire la formula.\n\n` +

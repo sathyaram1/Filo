@@ -184,18 +184,24 @@ test('una forma che si legge in due modi lontani mille volte non dà un numero s
 });
 
 // I numeri che Filo stesso scrive nelle istruzioni (fattori delle unità, esempi) il modello li copia nel conto:
-// nessuno può avere la forma che la calcolatrice legge in due modi (#1801.1).
+// nessuno può avere la forma che la calcolatrice legge in due modi (#1801.1). Le chat i fattori li scrivono a
+// memoria («5*1.609»): la regola sui numeri del conto lo vieta anche lì (#1801.2).
 test('i numeri dei prompt dei conti la calcolatrice li legge senza dubbi', () => {
   require(join(ROOT, 'src', 'shared', 'constants.js'));
   const { PROMPTS } = globalThis.SN_CONST;
-  const testi = [
-    PROMPTS.explain({ selection: 'x', sentence: 'x', fxLine: '' }),
-    PROMPTS.explainDeep({ selection: 'x', sentence: 'x', fxLine: '' }),
-  ];
-  for (const testo of testi) {
-    const conti = testo.slice(testo.indexOf('Calcolatrice'));
-    const numeri = conti.match(/\d+(?:[.,]\d+)+/g) || [];
-    assert.ok(numeri.includes('1.6093'), 'i fattori delle unità non sono più nel prompt');
+  const testi = {
+    spiega: [PROMPTS.explain({ selection: 'x', sentence: 'x', fxLine: '' }), 'Calcolatrice'],
+    approfondisci: [PROMPTS.explainDeep({ selection: 'x', sentence: 'x', fxLine: '' }), 'Calcolatrice'],
+    aiuto: [PROMPTS.helpStatic(), 'Conti:'],
+    home: [PROMPTS.filoChatStatic(), 'Conti:'],
+  };
+  for (const [chi, [testo, inizio]] of Object.entries(testi)) {
+    assert.ok(testo.includes(inizio), `${chi}: la regola dei conti non c'è più`);
+    const conti = testo.slice(testo.indexOf(inizio));
+    assert.match(conti, /mai tre decimali \(1\.6093/, `${chi}: manca il divieto dei tre decimali`);
+    // I controesempi («non 1.609») sono proprio la forma da non usare.
+    const numeri = conti.replace(/\bnon \d+(?:[.,]\d+)*/g, '').match(/\d+(?:[.,]\d+)+/g) || [];
+    if (inizio === 'Calcolatrice') assert.ok(numeri.includes('1.6093'), `${chi}: i fattori delle unità non sono più nel prompt`);
     for (const n of numeri.filter((x) => !/^\d{1,3}(?:[.,]\d{3})+$/.test(x) || !/0$/.test(x))) {
       const letto = globalThis.SN_CALC.tryMathEval(`${n}*1`);
       assert.ok(letto.ok && letto.value === Number(n.replace(',', '.')), `«${n}» nel prompt si legge ${JSON.stringify(letto)}`);
@@ -288,4 +294,46 @@ test('un conto in euro che non usa un cambio non è una stima', () => {
   // Senza tassi (cambi del giorno, o un vecchio `true`) nessuna nota.
   assert.equal(risolvi('[[calc: 3000/92 | eur]] €', { cambiStimati: [] }), '32,61 €');
   assert.equal(risolvi('[[calc: 3000/92 | eur]] €', { cambiStimati: true }), '32,61 €');
+});
+
+// #1801.2 — i cambi salvati un altro giorno nel prompt si accorciano (ISK 150,04 → 150): un conto in euro che ha
+// quel numero come prezzo non è una conversione. In euro si arriva dividendo per il tasso.
+test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () => {
+  const stima = { cambiStimati: [150, 400, 25, 92.4] };
+  assert.equal(risolvi('La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa.', stima),
+    'La cena da 150 € in quattro fa 37,50 € a testa.');
+  assert.equal(risolvi('Due notti da 400 € fanno [[calc: 400*2 | eur]] €.', stima), 'Due notti da 400 € fanno 800,00 €.');
+  assert.equal(risolvi('Tre da 25 € fanno [[calc: 25*3 | eur]] €', stima), 'Tre da 25 € fanno 75,00 €');
+  // La valuta letta dal vicinato vale lo stesso.
+  assert.equal(risolvi('€[[calc: 150/4]] a testa', stima), '€37,50 a testa');
+  assert.equal(risolvi('[[calc: 400*2]] euro', stima), '800,00 euro');
+  // Il tasso tondo usato davvero per convertire resta una stima.
+  assert.equal(risolvi('10000 corone sono [[calc: 10000/25 | eur]] €', stima),
+    '10000 corone sono 400,00 € (stima, cambio non aggiornato)');
+});
+
+// #1801.2 — il conto che converte lo dichiara con la valuta di partenza: anche col tasso arrotondato dal modello
+// (92 al posto di 92,4) è una stima, e un numero che somiglia a un tasso non basta a farne una.
+test('una conversione si riconosce dalla valuta di partenza, non da un numero vicino a un tasso', () => {
+  const stima = { cambiStimati: [92.4, 1.0815, 17215.5, 0.8492, 4.0215, 19.83, 11.72, 24.32, 400] };
+  const nota = ' (stima, cambio non aggiornato)';
+  assert.equal(risolvi('[[calc: 3000/92 | eur da INR]] €', stima), `32,61 €${nota}`);
+  assert.equal(risolvi('[[calc: 50/1.08 | eur da USD]] €', stima), `46,30 €${nota}`);
+  assert.equal(risolvi('[[calc: 1000000/17200 | EUR da IDR]] €', stima), `58,14 €${nota}`);
+  assert.equal(risolvi('50 € sono [[calc: 50*92 | valuta da EUR]] INR', stima), `50 € sono 4.600,00 INR${nota}`);
+  assert.equal(risolvi('[[calc: 100/1.08*92 | valuta da USD]] INR', stima), `8.518,52 INR${nota}`);
+  // Coi cambi del giorno la dichiarazione non fa nessuna nota.
+  assert.equal(risolvi('[[calc: 3000/92 | eur da INR]] €'), '32,61 €');
+  // Un numero vicino a un tasso, senza dichiarazione, non è un cambio: rate, IVA, conti in un'altra valuta.
+  assert.equal(risolvi('[[calc: 1200/12 | eur]] € al mese', stima), '100,00 € al mese');
+  assert.equal(risolvi('[[calc: 1200/24 | eur]] €', stima), '50,00 €');
+  assert.equal(risolvi('Senza IVA [[calc: 110/1.1 | eur]] €', stima), 'Senza IVA 100,00 €');
+  assert.equal(risolvi('[[calc: 12*3 | valuta]] USD', stima), '36,00 USD');
+  assert.equal(risolvi('[[calc: 400/4]] $', stima), '100,00 $');
+  // Il tasso copiato tale e quale resta una conversione anche senza dichiarazione, anche se è tondo.
+  assert.equal(risolvi('80000 fiorini sono [[calc: 80000/400 | eur]] €', stima), `80000 fiorini sono 200,00 €${nota}`);
+  assert.equal(risolvi('[[calc: 50*92.4 | valuta]] INR', stima), `4.620,00 INR${nota}`);
+  // Il marker con la dichiarazione, rotto o ancora in arrivo, non lascia pezzi nel testo.
+  assert.equal(risolvi('Costa [[calc: 3000/92 | eur da INR. Fine'), 'Costa —. Fine');
+  assert.equal(risolvi('Costa [[calc: 3000/92 | eur da I', { streaming: true }), 'Costa …');
 });
