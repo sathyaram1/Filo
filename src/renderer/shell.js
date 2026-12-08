@@ -1753,7 +1753,6 @@
     'feedback/feedback.html': 'Feedback',
     'history/history.html': 'Cronologia AI',
     'quaderno/quaderno.html': 'Memorie',
-    'chatpura/chatpura.html': 'Chat pura',
     'home/home.html': 'Aperti per dopo',
     'spellcheck/spellcheck.html': 'Correttore',
   };
