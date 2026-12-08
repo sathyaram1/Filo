@@ -117,7 +117,7 @@ class PropostaEmail {
     if (this._vecchio(d)) return;
     if (!this._suo(wc, frame, d.campo)) {
       this._lascia(this.c);
-      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, evidenziataA: 0, armataDa: 0, disegno: null, incognito };
+      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, evidenziataA: 0, armataDa: 0, incognito };
       this._segui(wc);
     }
     const c = this.c;
