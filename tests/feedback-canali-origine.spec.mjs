@@ -398,10 +398,13 @@ test('a un sito visitato l\'identità di chi usa Filo non arriva', async ({ app,
 test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pannello sì, senza sapere chi è entrato', async ({ app, shell }) => {
   void shell;
 
-  const out = await app.evaluate(async (_electron, mittenti) => {
+  const out = await app.evaluate(async ({ BrowserWindow }, mittenti) => {
     const M = process.getBuiltinModule('module');
     const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
     const ga = M._cache[k].exports;
+    // «In vista» lo decide la regola vera delle schede (#1822.1), su una finestra finta che si vede.
+    const Schede = Object.getPrototypeOf(BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs);
+    const schedeConDavanti = (activeId) => ({ activeId, win: { isVisible: () => true }, inVista(id) { return Schede.inVista.call(this, id); } });
     const profilo = { email: 'chi-usa-filo@example.com', name: 'Chi Usa Filo' };
     let richieste = 0;
     ga.signIn = async () => { richieste++; return profilo; };
