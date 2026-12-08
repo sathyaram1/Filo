@@ -630,7 +630,7 @@
       if (!inputEl.value.trim()) { inputEl.value = text; autoGrowInput(); updateInputClass(); }
     });
     window.addEventListener('online', suOnline);
-    inAttesaDiRete.set(host, { bubble, chiudi });
+    inAttesaDiRete.set(host, { bubble, chiudi, aperto });
     timer = setTimeout(controlla, RIPROVA_RETE_MS);
   }
 
