@@ -218,9 +218,7 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
     if (perche) return { rifiuto: perche };
   }
   // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
-  const catena = predefiniti ? catene[a0] : lista.join(', ');
-  const ripieghi = predefiniti && catena ? C.parseModelRefs(catena).slice(lista.length) : [];
-  const dietro = ripieghi.length ? `Se non risponde passa a ${ripieghi.map((x) => `«${x}»`).join(', ')}, come il predefinito.` : '';
+  const dietro = predefiniti ? fraseRipieghi(azioni, nomi, (a) => catene[a] || (d.models || {})[a], lista.length) : '';
   const salva = predefiniti ? { catene } : {};
   if (predefiniti && azioni.every((a) => !catene[a])) return { costo: 'È il modello predefinito: la funzione torna a seguire gli aggiornamenti di Filo.', attuale, ...salva };
   const ctx = await Promise.race([
@@ -234,6 +232,28 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
   // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
   const senzaConfronto = !paragone || azioni.length > 1;
   return { costo: [paragone, fraseCosto(a0, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...(senzaConfronto ? { attuale } : {}), ...salva };
+}
+
+// I ripieghi del predefinito che restano dietro ai modelli scelti, funzione per funzione: una famiglia può averne di
+// diversi (#1804.2), e la frase a cui l'utente dice sì non può dare quelli della prima per tutte. `catenaDi(a)`: la
+// catena che la funzione avrà; la scelta, se uguale al predefinito, è il predefinito stesso.
+function fraseRipieghi(azioni, nomi, catenaDi, scelti) {
+  const C = globalThis.SN_CONST;
+  const gruppi = new Map();
+  azioni.forEach((a, i) => {
+    const t = C.parseModelRefs(catenaDi(a) || '').slice(scelti).map((x) => `«${x}»`).join(', ');
+    if (!gruppi.has(t)) gruppi.set(t, []);
+    gruppi.get(t).push((nomi && nomi[i]) || a);
+  });
+  if (gruppi.size === 1) {
+    const [t] = gruppi.keys();
+    return t ? `Se non risponde passa a ${t}, come il predefinito.` : '';
+  }
+  const parti = [...gruppi].map(([t, n]) => {
+    const molte = n.length > 1;
+    return t ? `${n.join(', ')} ${molte ? 'passano' : 'passa'} a ${t}` : `${n.join(', ')} non ${molte ? 'hanno' : 'ha'} ripieghi`;
+  });
+  return `Se non risponde, come il predefinito: ${parti.join('; ')}.`;
 }
 
 // «Di serie» senza i Modelli predefiniti accesi: la loro catena per quella funzione, coi nomi del registro personale

@@ -199,9 +199,31 @@ test('una famiglia coi Modelli predefiniti: «deck builder» cambia le quattro f
   const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
   await modelloFinto(app, [{ toolCalls: [cambia('deck builder: claude')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'metti haiku sul deck builder');
-  await conferma(chat);
+  const { testo } = await conferma(chat);
   await expect.poll(async () => { const s = (await impostazioni(app)).modelliScelti || {}; return mazzi.map((a) => String(s[a] || '').split(',')[0].trim()); }, { timeout: 8_000 })
     .toEqual(mazzi.map(() => 'claude'));
+  // #1804.2 — la frase a cui l'utente dice sì dà i ripieghi di ogni funzione, gli stessi che si salvano.
+  const s = (await impostazioni(app)).modelliScelti || {};
+  expect([s[A.DECKS_CHAT], s[A.DECKS_AUTOTAG]]).toEqual(['claude, gemma', 'claude, gemma-lite']);
+  expect(testo).toMatch(/Se non risponde, come il predefinito: chat di ricerca carte, parere su una carta passano a «gemma»; etichette automatiche, filtro dei risultati di ricerca passano a «gemma-lite»\./);
+  expect(testo).not.toMatch(/Se non risponde passa a «gemma», come il predefinito/);
+});
+
+// #1804.2 — la chat che cerca solo il nome della funzione riceve, col modello di adesso, i modelli usabili e come proporli.
+test('«correttore» letto da solo: arrivano anche il registro dei modelli e come proporne uno', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await listino(app);
+  await configura(app, false);
+  await modelloFinto(app, [{ toolCalls: [leggi('correttore')] }, { text: 'Ecco cosa usa.' }]);
+  await scrivi(chat, 'metti qualcosa di più veloce sul correttore');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ecco cosa usa.' })).toBeVisible({ timeout: 20_000 });
+  const tutto = await visto(app);
+  expect(tutto).toMatch(/Errori del correttore \(controllo rapido\)[^\n]*: \S/);
+  expect(tutto).toMatch(/deepseek-flash → deepseek\/deepseek-v4-flash[^;\n]*\$0\.09 entrata/);
+  expect(tutto).toMatch(/Nella riga «registro dei modelli» qui sopra ci sono i modelli che si possono usare adesso/);
 });
 
 // #1804 — la stessa regola del controllo prima dell'OK vale coi nomi delle persone: un modello che non partirebbe non

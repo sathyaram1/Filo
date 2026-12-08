@@ -509,3 +509,13 @@ test('#1698 i prezzi del registro si preparano con la stessa ricerca che sceglie
   }
   assert.ok(!V.percorsiTrovati({}, { cerca: 'tema scuro', altrove }).includes('registroModelli'));
 });
+
+test('#1804.2 chi legge il modello di una funzione col suo solo nome riceve anche il registro per cambiarlo', () => {
+  const altrove = { registroModelli: ['kimi → moonshotai/kimi-k2'], modelliFunzioni: ['Correttore: kimi'] };
+  for (const cerca of ['correttore', 'velocità correttore', 'deck builder', 'modello della dettatura']) {
+    const trovati = V.percorsiTrovati({}, { cerca, altrove });
+    assert.ok(trovati.includes('modelliFunzioni'), `«${cerca}» non trova il modello della funzione`);
+    assert.ok(trovati.includes('registroModelli'), `«${cerca}» non porta il registro`);
+    assert.match(V.righePerModello({}, { cerca, altrove }).righe.join('\n'), /registro dei modelli[^\n]*kimi → moonshotai\/kimi-k2/);
+  }
+});
