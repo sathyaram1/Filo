@@ -255,8 +255,7 @@ test('Mac senza il permesso dello schermo: un riquadro lo dice e porta alle impo
     await p.locator('#apri-impostazioni').click();
     await expect.poll(() => app.evaluate(() => globalThis.__aperti))
       .toEqual(['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture']);
-    await p.locator('#avviso-riquadro [data-azione="chiudi"]').click();
-    await expect.poll(() => stato(app)).toBeNull();
+    await cliccaEChiudi(app, p.locator('#avviso-riquadro [data-azione="chiudi"]'));
   } finally {
     await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
