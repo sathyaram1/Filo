@@ -164,12 +164,13 @@ test('Ferma tiene quello che il modello aveva scritto; un errore resta con la su
   assert.deepEqual([ferma.stato, ferma.testo], ['fermata', 'Metà ']);
   assert.ok(typeof rispondi === 'function');
 
-  const rotto = async () => { throw Object.assign(new Error('402'), { code: 'LIMIT_REACHED', status: 402 }); };
+  const rotto = async () => { throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }); };
   await S.riprova({ id: conv.id, turno: r.turno, ref: A.ref, wc: wcFinto(), handleAIRequest: rotto });
   await finito();
   const errore = (await S.leggi(conv.id)).turni[0].risposte[A.ref];
   assert.equal(errore.stato, 'errore');
-  assert.ok(errore.errore && !/402/.test(errore.errore), errore.errore);
+  assert.match(errore.errore, /rete/);
+  assert.doesNotMatch(errore.errore, /socket/);
 
   const buono = async (o) => ({ text: 'Adesso sì', model: 'x', finishReason: 'stop', messages: o.payload.messages });
   await S.riprova({ id: conv.id, turno: r.turno, ref: A.ref, wc: wcFinto(), handleAIRequest: buono });
