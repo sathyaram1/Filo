@@ -932,6 +932,7 @@
       case 'autoArchive.idleHours': return clampIdleHours(parseInt($('autoArchiveIdleHours').value, 10));
       case 'autoArchive.onClose': return $('autoArchiveOnClose').checked;
       case 'riassuntoSchede.enabled': return $('riassuntoSchede').checked;
+      case 'pagineAlModello.enabled': return $('pagineAlModello').checked;
       case 'notifications.durationSec': return clampNotifDurationSec(parseInt($('notifDuration').value, 10));
       case 'notifications.soundEnabled': return $('notifSoundEnabled').checked;
       case 'notifications.sound': return $('notifSound').value || 'default';
