@@ -556,6 +556,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     console.error('[updater] errore', err ? (err.stack || err).toString() : 'sconosciuto');
     // Lo scaricamento fermato da «Annulla» non è un guasto: la carta è già tornata a «Installa».
     if (stato.annullato) { stato.annullato = false; return; }
+    const duranteIlControllo = stato.controllo;
+    stato.controllo = false;
     if (err && err.rifiutata) {
       contaAggiornamento('versione_rifiutata', String(err.rifiutata));
       stato.rifiutata = err.rifiutata;
@@ -563,8 +565,12 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     if (stato.fase !== 'pronto') stato.fase = 'errore';
+    // Un controllo non riuscito (rete assente, GitHub che non risponde) non tocca carte né scaricamenti, anche dopo
+    // che un controllo di prima ha trovato una versione: si riprova al giro dopo (#3013).
+    if (duranteIlControllo) return;
     // Dove l'installazione si ferma da sé l'avviso di Mac e Linux, che dice cosa fare, prende il posto della carta.
     if (AGGIORNAMENTO_BLOCCATO[dip.piattaforma()] && stato.versioneTrovata) {
+      stato.bloccata = stato.versioneTrovata;
       stato.scaricamento = null;
       dimenticaRichiesta();
       togliCarte(() => true);
