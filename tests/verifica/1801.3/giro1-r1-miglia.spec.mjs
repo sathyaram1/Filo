@@ -43,9 +43,8 @@ test('r1 nell\'Aiuto della pagina 5 miglia col fattore 1.609 danno 8,045 km', as
   await expect(bolla).toContainText('5 miglia sono 8,045 km.');
 });
 
-// prova riparata: chiedeva 3,20 €, ma il rilievo vuole il trattino di prima («$1.199» di un sito italiano vale
-// milleconcentonovantanove, e dalla pagina sola non si distingue): conta che non esca tremila euro come sicuro.
-test('r1 «Approfondisci» su $3.459 al gallone di una pagina in inglese dà 3,20 €, non tremila euro', async ({ app, openTab }) => {
+// Dalla pagina sola «$3.459» non si distingue da «$1.199» di un sito italiano: il trattino, non tremila euro come sicuro.
+test('r1 «Approfondisci» su $3.459 al gallone di una pagina in inglese non dà tremila euro', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const page = await openTab('filo://newtab/');
   await app.evaluate(async () => {
