@@ -10,13 +10,19 @@ const WF = readFileSync(new URL('../../.github/workflows/annulla-corse.yml', imp
 const senzaCommenti = WF.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
 
 /** Un GitHub finto: `corse` per numero; `cancel`/`force` dicono cosa fanno le due chiamate. */
-function finto(corse, { cancel = 'annulla', force = 'annulla' } = {}) {
+function finto(corse, { cancel = 'annulla', force = 'annulla', lavori = 1, cancella = 'toglie' } = {}) {
   const chiamate = [];
   const api = async (metodo, percorso) => {
     chiamate.push(`${metodo} ${percorso}`);
-    const m = /^actions\/runs\/(\d+)(?:\/(cancel|force-cancel))?$/.exec(percorso);
+    const m = /^actions\/runs\/(\d+)(?:\/(cancel|force-cancel|jobs))?$/.exec(percorso);
     const run = m && corse[m[1]];
     if (!run) return { status: 404, json: { message: 'Not Found' } };
+    if (m[2] === 'jobs') return { status: 200, json: { total_count: lavori, jobs: Array.from({ length: lavori }, (_, i) => ({ id: i + 1 })) } };
+    if (metodo === 'DELETE') {
+      if (cancella === 'rifiuta') return { status: 403, json: { message: 'Resource not accessible by integration' } };
+      delete corse[m[1]];
+      return { status: 204, json: null };
+    }
     if (!m[2]) return { status: 200, json: Object.assign({}, run) };
     const cosa = m[2] === 'cancel' ? cancel : force;
     if (cosa === 'rifiuta') return { status: 409, json: { message: 'Cannot cancel' } };
