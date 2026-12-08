@@ -833,7 +833,7 @@ module.exports = function register(on, ctx) {
     const ids = (Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^I-\d{1,6}$/.test(x));
     if (!ids.length) return { ok: false, error: 'Nessuna indicazione da scartare.' };
     try {
-      for (const id of ids) await scriviOwner({ op: 'indicazione.togli', id });
+      for (const id of ids) await scriviOwner({ op: OP_TACCUINO.togli, id });
       return await taccuinoDaParte();
     } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
   }));
