@@ -115,11 +115,24 @@ test('lo scontrino ha cinque campi fissi: importo solo numero, valuta, sito dall
   assert.equal(ignoto.venditoreUsato, false);
 });
 
-test('il tetto per acquisto: oltre si ferma, senza tetto o senza importo decide il sì', () => {
-  assert.equal(A.oltreIlTetto({ importo: 60, valuta: 'EUR' }, 50), true);
-  assert.equal(A.oltreIlTetto({ importo: 40, valuta: 'EUR' }, 50), false);
-  assert.equal(A.oltreIlTetto({ importo: 60, valuta: 'EUR' }, 0), false);
-  assert.equal(A.oltreIlTetto({ importo: null, valuta: null }, 50), false);
+test('il tetto per acquisto: oltre si ferma; con un tetto si ferma anche un prezzo ignoto o non in euro; senza tetto decide il sì', () => {
+  assert.equal(A.fermoDalTetto({ importo: 60, valuta: 'EUR' }, 50), 'oltre');
+  assert.equal(A.fermoDalTetto({ importo: 40, valuta: 'EUR' }, 50), null);
+  assert.equal(A.fermoDalTetto({ importo: 60, valuta: 'EUR' }, 0), null);
+  assert.equal(A.fermoDalTetto({ importo: null, valuta: null }, 50), 'importo');
+  assert.equal(A.fermoDalTetto({ importo: 30, valuta: 'USD' }, 50), 'valuta');
+  assert.equal(A.fermoDalTetto({ importo: null, valuta: null }, 0), null);
+  assert.equal(A.oltreIlTetto({ importo: 899, valuta: 'USD' }, 50), true);
+});
+
+test('i prezzi nella pagina si raccolgono con le stesse valute con cui si legge l\'importo', () => {
+  for (const [s, atteso] of [['¥1,200', { importo: 1200, valuta: 'JPY' }], ['euro 49,90', { importo: 49.9, valuta: 'EUR' }],
+    ['49,90 EUR', { importo: 49.9, valuta: 'EUR' }], ['CHF 12.50', { importo: 12.5, valuta: 'CHF' }], ['$899.00', { importo: 899, valuta: 'USD' }]]) {
+    const m = A.PREZZO_TESTO.exec(`Prezzo: ${s} con spedizione`);
+    assert.ok(m, s);
+    assert.deepEqual(A.prezzo(m[0]), atteso, s);
+  }
+  assert.equal(A.PREZZO_TESTO.exec('Episodio 2 di 10'), null);
 });
 
 test('il registro prende il costo del clic da `_bersaglio` scritto dal main; senza, 0 (e il motore non clicca niente che costi)', () => {
