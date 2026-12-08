@@ -19,5 +19,15 @@ for (const [nome, corpo] of [
       return { url: t.url, coperta: cop, strati: tm.riquadri?.strati?.size, sb: JSON.stringify(t._safebrowse || t.safebrowse || null).slice(0, 400) };
     });
     console.log('STATO', nome, JSON.stringify(stato));
+    const { nelMondoDiFilo } = await import('./helpers/riquadri.mjs');
+    const cont = await nelMondoDiFilo(app, page, () => {
+      const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
+      return {
+        sopra: typeof globalThis.SN_RIQUADRI_SOPRA, sopraKeys: Object.keys(globalThis.SN_RIQUADRI_SOPRA || {}),
+        sidebarQui: !!(T && T.trova('.sn-sidebar')), spento: self.__snFiloSpento,
+        stato: globalThis.SN_SIDEBAR?.stato ? JSON.stringify(globalThis.SN_SIDEBAR.stato()) : 'no',
+      };
+    });
+    console.log('CONT', nome, JSON.stringify(cont));
   });
 }
