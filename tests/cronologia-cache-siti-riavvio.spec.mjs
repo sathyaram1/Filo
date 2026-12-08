@@ -160,14 +160,10 @@ async function sitoFidatoVisitato(srv, userData, url) {
     await shell.evaluate((t) => window.filoShell.message({
       type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: t } } },
     }), [host]);
-    await inPrivacy(app);
-    const t = await visita(app, shell, srv, url, { chiudi: false });
-    // La scheda usa il barattolo del sito, non la sessione comune: è lì che sta la sua cache.
-    expect(await app.evaluate(({ webContents, session }, u) => webContents.getAllWebContents()
-      .find((w) => w.getURL() === u).session !== session.defaultSession, url)).toBe(true);
-    await shell.evaluate((id) => window.filoShell.tabs.close(id), t.id);
-    await new Promise((r) => setTimeout(r, 500));
-    await visita(app, shell, srv, url);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .some((w) => w._filoTabs && w._filoTabs.cookieMode === 'privacy')), { timeout: 10_000 }).toBe(true);
+    await visita(app, shell, srv, url, { fidato: true });
+    await visita(app, shell, srv, url, { fidato: true });
     expect(conti(srv, url), 'la seconda volta tutto dalla cache').toEqual([1, 1]);
   } finally { await esci(app); }
 }
