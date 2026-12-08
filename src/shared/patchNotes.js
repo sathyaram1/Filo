@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
         { testo: 'Nuova app Chat pura, fra le carte della home: conversazioni dirette coi modelli, senza la memoria di Filo, e più modelli affiancati che rispondono alla stessa domanda, ognuno nella sua colonna. Il modello lo scegli per ogni conversazione, anche fra quelli appena usciti.', segnalazione: 1381 },
+        { testo: 'Filo ora agisce dentro le pagine: clicca, compila i campi e arriva al contenuto giusto per te, anche in una scheda dietro che ti mostra quando ha finito, come l\'episodio che hai chiesto già partito. Prima di inviare un modulo, accedere o comprare ti chiede conferma, e per un acquisto ti mostra lo scontrino. Le password non le scrive mai.', segnalazione: [575, 1656] },
       ],
     },
     {
