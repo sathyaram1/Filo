@@ -480,14 +480,19 @@ function soloTagDiRilascio(au) {
   au.getUpdateInfoAndProvider = cancello;
 }
 
-function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO } = {}) {
+function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
   updater = au;
   soloTagDiRilascio(au);
-  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo });
+  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, ogniOre });
   senzaInstallatore.clear();
   regola();
-  au.on('checking-for-update', () => { if (stato.fase !== 'pronto') stato.fase = 'controllo'; });
+  au.on('checking-for-update', () => {
+    stato.controllo = true;
+    if (stato.fase !== 'pronto') stato.fase = 'controllo';
+  });
   au.on('update-available', (info) => {
+    stato.controllo = false;
+    stato.ultimoRiuscito = Date.now();
     stato.info = info || null;
     // Per chi usa Filo la versione non c'è: niente carta, niente scaricamento.
     if (!R.releaseCoerente(info)) {
