@@ -160,7 +160,8 @@ test('«Annulla» mentre il video in streaming si fa aspettare toglie l\'avviso 
   const { attesa, parti, lascia } = await inAttesa({ openTab, testServer, avvisi }, 'Video annullato prima');
   const voce = (await elenco(shell)).find((x) => x.via === 'streaming' && x.state === 'progressing');
   await shell.evaluate((id) => window.filoShell.downloads.cancel(id), voce.id);
-  await expect(attesa).toHaveCount(0, { timeout: 5000 });
+  // Prima dei 7 s in cui scadrebbe da solo.
+  await expect(attesa).toHaveCount(0, { timeout: 1500 });
   await expect.poll(async () => (await elenco(shell)).find((x) => x.id === voce.id)?.state).toBe('cancelled');
   writeFileSync(parti, '');
   writeFileSync(lascia, '');
