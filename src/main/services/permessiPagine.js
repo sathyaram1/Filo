@@ -929,7 +929,8 @@ function gestoreSchermo(ses, cb) {
   } catch (_) {}
 }
 
-// Schermi, schede di Filo della stessa sessione (l'incognito non si mostra fuori) e finestre delle altre applicazioni.
+// Schermi, schede di Filo della stessa sessione (l'incognito non si mostra fuori) e finestre delle altre applicazioni; dove
+// sceglie il selettore del sistema (Wayland) schermi e finestre stanno nella sua voce, e l'elenco non lo chiede.
 let fontiDelloSchermo = async (ses) => {
   const { BrowserWindow } = require('electron');
   const schede = [];
