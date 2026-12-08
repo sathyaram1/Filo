@@ -468,6 +468,7 @@ const PROPAGAZIONE = `
   function alCanale(e) {
     try {
       var cw = R(fonte, e, []);
+      try { console.log('[diag] canale', '' + cw.location.href, !!R(cornice, cw, [])); } catch (x) {}
       if (!cw || !cornice || !R(cornice, cw, [])) return;
       segna(cw);
       prepara(cw, true);
