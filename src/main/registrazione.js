@@ -609,6 +609,7 @@ async function recupera() {
       const dest = D.uniquePath(D.downloadsDir(), R.nomeFile(f.sorgente, data));
       const voce = D.beginManual({ url: '', filename: path.basename(dest), scope: '' });
       try {
+        bloccatoPerProva(f.sorgente);
         await require('./services/registrazioneWebm').riscrivi(path.join(dir, `${f.sorgente}.webm`), dest, { video: f.video, audio: f.audio });
         await voce.done(dest);
         n++;
