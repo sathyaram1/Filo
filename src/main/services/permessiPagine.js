@@ -580,8 +580,9 @@ function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
 // la scheda aveva già resta a Filo per il suo margine (la voce scelta con calma), senza allungarsi.
 // Il gesto è datato all'input visto, non al segno: i segni ripetuti cadono sullo stesso gesto, già speso (#1822.2).
 const SEGNO_DOPO_L_INPUT_MS = 2000;
-function segnoDiFilo(wc) {
+function segnoDiFilo(wc, frame = null) {
   if (!wc) return false;
+  ricevutaDellaPagina(wc, frame);
   const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
   const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
   const gia = wc._filoGestoAlle || 0;
