@@ -109,7 +109,7 @@
             if ((tipo === 'lento' || tipo === 'passeggero') && job.tentativo < tentativi) {
               job.tentativo++;
               if (tipo === 'lento') rallenta();
-              await dormi(attesa(job.tentativo, err), signal);
+              await dormi(attesa(job.tentativo, err), signal, sveglie);
               if (interrotto() || fermo) return;
               continue;
             }
