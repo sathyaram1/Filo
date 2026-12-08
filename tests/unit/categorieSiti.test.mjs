@@ -144,6 +144,46 @@ test('#985: un sito libero resta libero senza nuove chiamate; un sito degli elen
   assert.equal(Cat.daGiudicare('https://altro.example/'), false);
 });
 
+test('#1811.1: spento il riconoscimento, un verdetto già dato non ferma più; riacceso, il sito si giudica da capo', async () => {
+  const VIOLENZA = { categorie: ['violenza'], categorieElenchi: { violenza: '' } };
+  configura({ ...VIOLENZA, categoriePagine: true });
+  const chiamate = modelloFinto({ [A.CATEGORIA_PAGINA]: '{"categoria": "violenza"}' });
+  assert.deepEqual(await Cat.giudica('https://sbagliato.example/', null), { categoria: 'violenza' });
+  assert.equal(SB.shouldBlockNavigation('https://sbagliato.example/altra').block, true);
+  // Senza svuotare a mano: è il cambio delle impostazioni a contare.
+  SB.configureFromSettings({ security: { siteBlock: { useAdblockLists: false, ...VIOLENZA, categoriePagine: false } } });
+  assert.equal(SB.shouldBlockNavigation('https://sbagliato.example/altra').block, false);
+  SB.configureFromSettings({ security: { siteBlock: { useAdblockLists: false, ...VIOLENZA, categoriePagine: true } } });
+  assert.equal(SB.shouldBlockNavigation('https://sbagliato.example/altra').block, false);
+  assert.equal(Cat.daGiudicare('https://sbagliato.example/altra'), true);
+  // Un giudizio in volo quando lo si spegne non si scrive.
+  let rispondi;
+  modelloFinto({ [A.CATEGORIA_PAGINA]: () => new Promise((r) => { rispondi = r; }) });
+  const inVolo = Cat.giudica('https://lento.example/', null);
+  await new Promise((r) => setImmediate(r));
+  SB.configureFromSettings({ security: { siteBlock: { useAdblockLists: false, ...VIOLENZA, categoriePagine: false } } });
+  rispondi('{"categoria": "violenza"}');
+  assert.equal(await inVolo, null);
+  assert.equal(Cat.perProve.verdetto('lento.example'), null);
+  assert.equal(chiamate.length, 1);
+});
+
+test('#1811.1: il verdetto vale sul sito dell\'«Apri comunque»: un blog di una piattaforma è suo, non dell\'intera piattaforma', async () => {
+  configura({ categorie: ['violenza'], categorieElenchi: { violenza: '' } });
+  const chiamate = modelloFinto({ [A.CATEGORIA_PAGINA]: (m) => (m[1].content.includes('uno.wordpress.com') ? '{"categoria": "violenza"}' : '{"categoria": null}') });
+  assert.deepEqual(await Cat.giudica('https://uno.wordpress.com/post', null), { categoria: 'violenza' });
+  assert.equal(SB.shouldBlockNavigation('https://due.wordpress.com/').block, false);
+  assert.equal(Cat.daGiudicare('https://due.wordpress.com/'), true, 'un altro blog si giudica da sé');
+  assert.equal(await Cat.giudica('https://due.wordpress.com/', null), null);
+  assert.equal(chiamate.length, 2);
+  // Lo stesso conto dell'«Apri comunque»: un blog, un sito; www e cdn di un sito qualunque, il sito.
+  for (const [url, sito] of [['https://uno.wordpress.com/x', 'uno.wordpress.com'], ['https://x.medium.com/', 'x.medium.com'],
+    ['https://cdn.brutto.example/a', 'brutto.example'], ['http://www.brutto.example/', 'brutto.example']]) {
+    assert.equal(SB.sitoDi(url), sito, url);
+  }
+  assert.equal(SB.sitoDi('filo://newtab/'), null);
+});
+
 test('#985: il modello che sbaglia lascia la pagina aperta e lo dice, una volta; l\'etichetta RTA basta senza modello', async () => {
   configura({ categorie: ['siti porno'], categorieElenchi: { 'siti porno': 'porn' } });
   const avvisi = [];

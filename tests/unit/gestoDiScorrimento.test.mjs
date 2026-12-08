@@ -82,10 +82,11 @@ test('conta solo un gesto dopo l\'istante dato e da al più un secondo', () => {
   assert.equal(g.daGesto(null), false);
 });
 
-test('menu e attività della scheda chiedono alla stessa regola, caricata prima di loro', () => {
+// L'attività della scheda non chiede allo scorrimento: la dice il gesto che lo precede (src/preload/presenza.js, #1727.1).
+test('il menu chiede alla regola, caricata prima di lui; l\'attività della scheda no', () => {
   assert.match(leggi('src/content/menu.js'), /SN_SCORRIMENTO_DA_GESTO/);
   assert.doesNotMatch(leggi('src/content/menu.js'), /global\.addEventListener\('wheel'/);
-  assert.match(leggi('src/content/content.js'), /SN_SCORRIMENTO_DA_GESTO/);
+  assert.doesNotMatch(leggi('src/content/content.js'), /SN_SCORRIMENTO_DA_GESTO/);
   for (const p of ['src/preload/page-preload.js', 'src/preload/riquadri-preload.js', 'src/preload/internal-preload.js', 'src/pages/menu/menu.html']) {
     const s = leggi(p);
     const i = s.indexOf('gestoDiScorrimento.js');

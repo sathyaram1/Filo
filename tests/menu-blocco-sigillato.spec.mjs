@@ -1,6 +1,6 @@
 // #471 — Dentro un blocco sigillato (shadow root chiuso) la pagina non vede il campo sotto il tasto destro: il menu di
-// Filo lo sa dal browser e offre Incolla e Detta come sullo stesso campo fuori dal blocco; Incolla e la dettatura
-// scrivono nel campo del blocco.
+// Filo lo riconosce con la regola di Ctrl+Z (src/shared/campoTesto.js) e offre Incolla e Detta come sullo stesso campo
+// fuori dal blocco; Incolla e la dettatura scrivono nel campo del blocco.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -61,6 +61,58 @@ test('nel blocco sigillato il menu offre Incolla e Detta come fuori, e Incolla s
   await page.keyboard.press('End');
   await nelMondoDiFilo(app, page, (t) => globalThis.SN_ACTIONS.insertDictatedText(t), ',e detto');
   await expect.poll(() => page.evaluate(() => window.__dentro().ce), { timeout: 5000 }).toBe('Ciao,appunti del 471,e detto');
+});
+
+// #1707.1 — il gesto più comune: pagina appena aperta, tasto destro sul campo sigillato senza esserci già dentro.
+test('tasto destro diretto su un campo sigillato in cui non si scriveva: Incolla e Detta ci sono, e Incolla scrive lì', async ({ app, openTab, testServer }) => {
+  for (const id of ['ce', 'in']) {
+    const page = await testServer.openReady(openTab, PAGINA);
+    await app.evaluate(({ clipboard }) => clipboard.writeText('appunti diretti'));
+    expect(await page.evaluate(() => document.activeElement === document.body), id).toBe(true);
+    const p = await page.evaluate((x) => window.__rect(x), id);
+    await page.mouse.click(p.x, p.y, { button: 'right' });
+    const m = menuDi(page);
+    await expect(m.principale, id).toBeVisible();
+    await expect(m.incolla, id).toBeVisible();
+    await expect(m.icona('dictate'), id).toHaveCount(1);
+    await m.incolla.click();
+    await expect.poll(() => page.evaluate((x) => window.__dentro()[x], id), { timeout: 5000 }).toContain('appunti diretti');
+  }
+});
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC';
+
+test('un\'immagine negli appunti entra nel campo ricco del blocco sigillato come fuori; la casella sigillata lo dice', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA.replace(
+    'window.__dentro = () => ({', 'window.__dentro = () => ({ html: r.getElementById(\'ce\').innerHTML, '));
+  const menu = menuDi(page);
+  await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }, u) => {
+    const png = nativeImage.createFromDataURL(u).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+  }, PNG);
+
+  await page.locator('#ce-fuori').click({ button: 'right' });
+  await menu.incolla.click();
+  await expect(page.locator('#ce-fuori img')).toHaveCount(1, { timeout: 5000 });
+
+  await tastoDestroNelBlocco(page, 'ce');
+  await menu.incolla.click();
+  await expect.poll(() => page.evaluate(() => window.__dentro().html), { timeout: 5000 }).toContain('<img');
+  // La stessa immagine dalla cronologia degli appunti, come la sceglie la sua voce del menu.
+  await tastoDestroNelBlocco(page, 'ce');
+  await page.keyboard.press('Escape');
+  await nelMondoDiFilo(app, page, (u) => globalThis.SN_ACTIONS.pasteHistoryEntry({ type: 'image', dataUrl: u, description: 'quadrato' }, { giaInCima: true }), PNG);
+  await expect.poll(() => page.evaluate(() => (window.__dentro().html.match(/<img/g) || []).length), { timeout: 5000 }).toBe(2);
+
+  // Una casella non prende immagini, dentro come fuori: il rifiuto si vede e il campo resta com'era.
+  await tastoDestroNelBlocco(page, 'in');
+  await menu.incolla.click();
+  const avvisi = () => nelMondoDiFilo(app, page, () => {
+    const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
+    return [...(T ? T.trovaTutti('.sn-toast') : document.querySelectorAll('.sn-toast'))].map((t) => t.textContent).join(' | ');
+  });
+  await expect.poll(avvisi, { timeout: 5000 }).toContain('Qui non si può incollare un\'immagine');
+  expect(await page.evaluate(() => window.__dentro().in)).toBe('Riga ');
 });
 
 test('un punto del blocco sigillato che non è un campo resta senza Incolla', async ({ openTab, testServer }) => {

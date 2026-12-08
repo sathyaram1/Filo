@@ -42,6 +42,10 @@ test('in attesa e in corso: le risposte e i comandi; Rimuovi resta nel tasto des
   assert.deepEqual(nomi(A.tasto({ state: 'pending' })), ['Scarica', 'Non scaricare', 'Rimuovi']);
   assert.deepEqual(A.pulsanti({ state: 'pending' }).map((v) => [v.label, !!v.si]), [['Scarica', true], ['Non scaricare', false]]);
   assert.deepEqual(nomi(A.tasto({ state: 'progressing' })), ['Pausa', 'Annulla', 'Rimuovi']);
+  // Il percorso c'è già mentre il file scende: il tasto destro lo copia, come su un file arrivato (#2817.3).
+  assert.deepEqual(nomi(A.tasto({ state: 'progressing', savePath: '/d/f.pdf' })), ['Pausa', 'Annulla', 'Copia percorso', 'Rimuovi']);
+  assert.deepEqual(nomi(A.tasto({ state: 'paused', savePath: '/d/f.pdf' })), ['Riprendi', 'Annulla', 'Copia percorso', 'Rimuovi']);
+  assert.deepEqual(nomi(A.pulsanti({ state: 'progressing', savePath: '/d/f.pdf' })), ['Pausa', 'Annulla']);
   assert.deepEqual(nomi(A.pulsanti({ state: 'paused' })), ['Riprendi', 'Annulla']);
   assert.deepEqual(nomi(A.pulsanti({ state: 'progressing', canPause: false })), ['Annulla']);
   assert.equal(A.tasto({ state: 'progressing' }).find((v) => v.label === 'Annulla').verbo, 'cancel');

@@ -588,6 +588,8 @@ const SCRIPT_MENU = `(() => {
       m.className = 'menu';
       m.innerHTML = d.html;
       document.body.prepend(m);
+      // Una voce tagliata dal bordo (il nome di un sito, di una cartella) si legge intera al passaggio.
+      for (const l of m.querySelectorAll('.item .lbl')) if (l.scrollWidth > l.clientWidth + 1) l.closest('.item').title = l.textContent;
       api.pronto(giro);
       return;
     }

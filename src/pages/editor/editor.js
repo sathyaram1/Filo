@@ -2535,12 +2535,15 @@
       document.dispatchEvent(new Event('filo:zoom-proprio'));
     } catch (_) {}
   }
-  function zoomVerso(dir) {
-    if (dir === 'in') zoomLevel += 0.1;
-    else if (dir === 'out') zoomLevel -= 0.1;
-    else if (dir === 'reset') zoomLevel = 1;
-    else return;
+  // Il passo del foglio vive solo qui: tasti e rotella lo chiedono entrambi, se no tornano ad avere passi diversi.
+  function zoomPassi(n) {
+    zoomLevel += n * 0.1;
     applyZoom();
+  }
+  function zoomVerso(dir) {
+    if (dir === 'in') zoomPassi(1);
+    else if (dir === 'out') zoomPassi(-1);
+    else if (dir === 'reset') { zoomLevel = 1; applyZoom(); }
   }
   const ZOOM_TASTI = { '+': 'in', '=': 'in', '-': 'out', '_': 'out', 0: 'reset' };
   // Il tasto dello zoom non lo legge questa pagina: lo prende Filo prima di
@@ -2564,8 +2567,7 @@
     // src/shared/zoomPagina.js (#686.7), qui solo il passo del foglio.
     e.preventDefault();
     const scatto = window.SN_ZOOM ? window.SN_ZOOM.scattoRotella(e, 1) : e.deltaY;
-    zoomLevel -= (scatto / 100) * 0.1;
-    applyZoom();
+    zoomPassi(-scatto / 100);
   }, { passive: false });
 
   // GRIGLIA & MODULI
@@ -4084,8 +4086,8 @@
     void el.offsetWidth;
     el.classList.add('show');
     syncEdToastOverflow();
-    // Con un'azione lascio più tempo per cliccarla; col tasto per un'altra pagina ancora di più, come sulle pagine web.
-    const base = hasAction ? Math.max(window.SN_AVVISI.ESEMPIO_PULSANTE_MS, Number(action.durata) || 0) : 3400;
+    // Col tasto per un'altra pagina più tempo, come sulle pagine web; il minimo di un avviso con un pulsante lo mette SN_AVVISI.
+    const base = hasAction ? Number(action.durata) || undefined : 3400;
     el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base, { pulsante: hasAction }), () => removeEdToast(el));
     return el;
   }

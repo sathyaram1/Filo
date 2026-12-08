@@ -82,3 +82,34 @@ test('nella finestra normale la pagina salvata prima che il sito risponda ha un 
     await sito.chiudi();
   }
 });
+
+// #2934.1 — la stessa scheda chiusa a mano prima che il sito risponda: linguetta, archivio delle chiuse e Ctrl+Shift+T
+// la chiamano col nome del sito, non «Nuova scheda».
+test('una scheda chiusa prima che il sito risponda si riconosce fra le chiuse di recente', async ({ app, shell, testServer, openTab }) => {
+  const sito = await sitoCheTarda(15000);
+  const host = new URL(sito.url).host;
+  try {
+    await testServer.openReady(openTab, '<!doctype html><title>Finestra normale</title><h1>Finestra normale</h1>');
+    await app.evaluate(({ BrowserWindow }, u) => {
+      BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.openTab(u);
+    }, sito.url);
+    const linguetta = async () => ((await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs || [])
+      .filter((t) => t.url === sito.url).map((t) => t.title);
+    await expect.poll(linguetta, { timeout: 5000 }).toEqual([host]);
+    await new Promise((r) => setTimeout(r, 800));
+    await app.evaluate(({ BrowserWindow }, u) => {
+      const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
+      tm.closeTab(tm.tabs.find((t) => t.url === u).id);
+    }, sito.url);
+    let archiviata = null;
+    await expect.poll(async () => {
+      archiviata = await app.evaluate(async (_e, u) => (await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.url === u) || null, sito.url);
+      return !!archiviata;
+    }, { timeout: 8000 }).toBe(true);
+    expect(archiviata.title).toBe(host);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.riapriChiusa());
+    await expect.poll(linguetta, { timeout: 5000 }).toEqual([host]);
+  } finally {
+    await sito.chiudi();
+  }
+});

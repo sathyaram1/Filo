@@ -153,6 +153,17 @@ test('ogni azione del catalogo ha chi la fa nel main', () => {
   assert.ok(D.catalogo().filter((a) => a.id.startsWith('app:')).every((a) => /^filo:\/\//.test(a.url)));
 });
 
+// #2373.1: chiesto a Filo, il manifesto rispondeva che R non c'era. Ogni lettera di serie sta nella sua descrizione.
+test('il manifesto del doppio Ctrl nomina ogni lettera di serie', () => {
+  require('../../src/shared/capabilities.js');
+  const voce = globalThis.SN_CAPABILITIES.get('doppio-ctrl');
+  const serie = voce.desc.slice(voce.desc.indexOf('Lettere di serie:'));
+  for (const a of D.AZIONI) {
+    assert.match(serie, new RegExp(`[:,] ${a.lettera.toUpperCase()} \\S`), `la lettera ${a.lettera.toUpperCase()} (${a.titolo}) manca`);
+  }
+  assert.doesNotMatch(`${voce.desc} ${voce.doesNot}`, /non c.è ancora una lettera/i);
+});
+
 test('la soglia sta nei suoi limiti, e l\'interruttore spento resta spento', () => {
   assert.equal(D.sogliaMs(5), 150);
   assert.equal(D.sogliaMs(99999), 1500);

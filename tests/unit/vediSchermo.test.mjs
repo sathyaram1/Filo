@@ -48,7 +48,7 @@ const immagine = ({ colore = 200, w = 1200, h = 800 } = {}) => ({
 
 // Il sistema finto: due finestre di altre app, uno schermo, una finestra di Filo. Conta ogni cattura.
 function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = false, nera = false } = {}) {
-  const conti = { fonti: 0, catture: 0, finestreFilo: 0, pannello: 0, domanda: 0 };
+  const conti = { fonti: 0, finestre: 0, insieme: 0, catture: 0, finestreFilo: 0, pannello: 0, domanda: 0 };
   const fonti = [
     { id: 'window:101:0', nome: 'Documento1 - Word', tipo: 'finestra', displayId: '' },
     { id: 'window:102:0', nome: 'Errore di Word', tipo: 'finestra', displayId: '' },
@@ -62,14 +62,25 @@ function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = f
     permessoMac: () => permesso,
     chiediPermessoMac: async () => { conti.domanda += 1; },
     apriPannello: async () => { conti.pannello += 1; },
-    // `vuote`: quante risposte di fila arrivano senza niente, come X11 a volte (#778.1).
+    // Come X11 misurato nel contenitore: lo schermo chiesto da solo risponde sempre; `vuote` sono le risposte di fila
+    // senza niente alle finestre (#778.1); `insiemeVuoto`: schermi e finestre chiesti insieme tornano vuoti (#778.2).
     vuote: 0,
-    fonti: async ({ lato = 0 } = {}) => {
+    insiemeVuoto: false,
+    fonti: async ({ tipi = ['window', 'screen'], lato = 0 } = {}) => {
       conti.fonti += 1;
-      if (sistema.vuote > 0) { sistema.vuote -= 1; return []; }
+      if (wayland) {
+        if (lato > 0) conti.catture += 1;
+        return [{ id: 'window:555:0', nome: 'Scelta nel selettore', tipo: 'finestra', displayId: '', immagine: immagine() }];
+      }
+      if (tipi.length > 1) conti.insieme += 1;
+      if (tipi.length > 1 && sistema.insiemeVuoto) return [];
+      if (tipi.includes('window')) {
+        conti.finestre += 1;
+        if (sistema.vuote > 0) { sistema.vuote -= 1; return []; }
+      }
       if (lato > 0) conti.catture += 1;
-      if (wayland) return [{ id: 'window:555:0', nome: 'Scelta nel selettore', tipo: 'finestra', displayId: '', immagine: immagine() }];
-      return fonti.map((f) => ({ ...f, immagine: lato > 0 ? immagine({ colore: nera ? 0 : 200 }) : null }));
+      return fonti.filter((f) => tipi.includes(f.tipo === 'schermo' ? 'screen' : 'window'))
+        .map((f) => ({ ...f, immagine: lato > 0 ? immagine({ colore: nera ? 0 : 200 }) : null }));
     },
     finestreFilo: () => {
       conti.finestreFilo += 1;
@@ -188,6 +199,49 @@ test('senza fuoco, «Filo» e «questa pagina» prendono la pagina o la finestra
       assert.equal(action._finestra.id, atteso, `${finestra} ${JSON.stringify(da)}`);
     }
   }
+});
+
+// #2363.2 — l'incognito resta separato come nell'elenco delle schede: la chat di una finestra normale non vede i titoli
+// delle schede in incognito e non le guarda, e al contrario; con l'impostazione accesa o spenta.
+test('una finestra in incognito e una normale non si vedono le pagine fra loro, accesa o spenta', async () => {
+  const catturate = [];
+  // Schede dietro: lo scatto passa dal `fotografa` finto, che dice quale pagina è stata fotografata.
+  const pagina = (id, nome, extra) => homeDiFilo({ id, nome, url: `https://${id.replace(/\W/g, '')}.example/`, attiva: false, dietro: true, ...extra });
+  const sis = {
+    ...sistemaFinto(),
+    fotografa: async (w) => { catturate.push(w.id); return { ok: true, img: immagine() }; },
+    finestreFilo: () => [
+      pagina('filo:1:a', 'Filo: Ricetta normale', { finestra: 1, pagina: 11 }),
+      pagina('filo:2:b', 'Filo: Diagnosi segreta', { finestra: 2, pagina: 21, incognito: true }),
+    ],
+  };
+  const S = Schermo.crea({ sistema: sis });
+  const lati = [
+    { da: { finestra: 1, pagina: 11 }, sua: 'Filo: Ricetta normale', altra: 'Filo: Diagnosi segreta' },
+    { da: { finestra: 2, pagina: 21, incognito: true }, sua: 'Filo: Diagnosi segreta', altra: 'Filo: Ricetta normale' },
+  ];
+  for (const settings of [{}, ACCESA]) {
+    for (const { da, sua, altra } of lati) {
+      const caso = `${JSON.stringify(settings)} ${sua}`;
+      const elenco = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings, chiave: 't', da });
+      const nomi = elenco.esito.output.elenco.map((v) => v.nome);
+      assert.ok(nomi.includes(sua), caso);
+      assert.ok(!nomi.some((n) => n.includes(altra.slice(6))), `${caso}: l'elenco porta ${altra}`);
+      const action = { type: 'VEDI_SCHERMO', finestra: altra };
+      const r = await S.prepara(action, { settings, chiave: 't', da });
+      assert.equal(action._finestra, undefined, caso);
+      assert.ok(r.esito && r.esito.executed === false, caso);
+      assert.ok(!JSON.stringify(r.esito.output.elenco || []).includes(altra.slice(6)), `${caso}: l'esito porta ${altra}`);
+      const propria = { type: 'VEDI_SCHERMO', finestra: sua };
+      assert.equal((await S.prepara(propria, { settings, chiave: 't', da })).esito, undefined, caso);
+      const g = await S.guarda(propria, { chiave: 't', leggi: async ({ dataUrl }) => (dataUrl ? 'vista' : '') });
+      assert.equal(g.output.testo, 'vista', caso);
+    }
+  }
+  assert.deepEqual(catturate, ['filo:1:a', 'filo:2:b', 'filo:1:a', 'filo:2:b'], 'ognuna fotografata solo dalla sua parte');
+  // Senza sapere da dove arriva la richiesta vale la parte normale: l'incognito non esce.
+  const senza = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: {}, chiave: 't' });
+  assert.deepEqual(senza.esito.output.elenco.map((v) => v.nome), ['Filo: Ricetta normale']);
 });
 
 // #2363 giro 2 — una schermata di Filo aperta in una scheda dietro si guarda come quella davanti, e la foto passa
@@ -349,12 +403,13 @@ test('il sistema che risponde a vuoto una volta non fa sparire le finestre: elen
   const r = await S.prepara(ok, { settings: ACCESA, chiave: 't', mostrata: { id: 'window:102:0', nome: 'Errore di Word' } });
   assert.equal(r.voce && r.voce.id, 'window:102:0');
   const leggi = async () => 'C\'è scritto: Salvare?';
+  sis.vuote = 1;
   for (const f of [ok, Object.assign({ type: 'VEDI_SCHERMO' }, { _finestra: { id: 'screen:1:0', nome: 'Schermo intero', tipo: 'schermo', filo: false } })]) {
-    sis.vuote = 1;
     const g = await S.guarda(f, { chiave: 't', leggi });
     assert.equal(g.executed, true, JSON.stringify(g.output));
     assert.equal(g.output.testo, 'C\'è scritto: Salvare?');
   }
+  assert.equal(sis.vuote, 0);
   // Una finestra chiusa davvero lo resta: una richiesta in più, poi lo dice.
   const prima = sis.conti.fonti;
   sis.vuote = 0;
@@ -371,6 +426,44 @@ test('il sistema che risponde a vuoto una volta non fa sparire le finestre: elen
   const tre = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word' }, { settings: ACCESA, chiave: 't' });
   assert.equal(tre.esito.output.nessuna, true);
   assert.equal(sis.vuote, 2);
+});
+
+test('lo schermo si chiede da solo: c\'è a ogni richiesta, anche con le finestre che tornano sempre vuote, e senza attese (#778.2)', async () => {
+  const sis = sistemaFinto();
+  const S = Schermo.crea({ sistema: sis });
+  sis.insiemeVuoto = true;
+  sis.vuote = Infinity;
+  const leggi = async () => 'Sul desktop c\'è un terminale';
+  let attesa = 0;
+  for (let i = 0; i < 60; i++) {
+    const finestre = sis.conti.finestre;
+    const action = { type: 'VEDI_SCHERMO', finestra: 'Schermo intero' };
+    const inizio = Date.now();
+    const r = await S.prepara(action, { settings: ACCESA, chiave: `s${i}` });
+    attesa += Date.now() - inizio;
+    assert.equal(r.voce && r.voce.id, 'screen:1:0', JSON.stringify(r.esito && r.esito.output));
+    assert.equal(sis.conti.finestre - finestre, 1, 'le finestre vuote non si richiedono quando lo schermo è già scelto');
+    // L'OK del popup: lo schermo mostrato c'è ancora, e si guarda.
+    const ok = await S.prepara(action, { settings: ACCESA, chiave: `s${i}`, mostrata: { id: 'screen:1:0', nome: 'Schermo intero' } });
+    assert.equal(ok.voce && ok.voce.id, 'screen:1:0');
+    const g = await S.guarda(action, { chiave: `s${i}`, leggi });
+    assert.equal(g.executed, true, JSON.stringify(g.output));
+    assert.equal(g.output.testo, 'Sul desktop c\'è un terminale');
+  }
+  // Meno di una sola pausa fra le riprove in tutte e sessanta le scelte.
+  assert.ok(attesa < 250, `sessanta scelte dello schermo senza pause: ${attesa} ms`);
+  assert.equal(sis.conti.insieme, 0, 'schermi e finestre non si chiedono mai insieme');
+  // Una finestra con l'elenco vuoto si riprova ancora: tre richieste, poi lo dice, con lo schermo nell'elenco.
+  const finestre = sis.conti.finestre;
+  const word = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word' }, { settings: ACCESA, chiave: 'w' });
+  assert.equal(word.esito.output.nessuna, true);
+  assert.equal(sis.conti.finestre - finestre, 3);
+  assert.deepEqual(word.esito.output.elenco.map((v) => v.nome), ['Schermo intero', 'Filo: Ricette']);
+  // Le finestre che tornano: l'elenco intero, con la prima segnata davanti.
+  sis.vuote = 0;
+  const tutto = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: ACCESA, chiave: 'e' });
+  assert.deepEqual(tutto.esito.output.elenco.map((v) => v.nome), ['Documento1 - Word', 'Errore di Word', 'Schermo intero', 'Filo: Ricette']);
+  assert.equal(sis.conti.insieme, 0);
 });
 
 test('una richiesta nuova torna a chiedere; nella stessa la finestra già guardata parte da sola', async () => {

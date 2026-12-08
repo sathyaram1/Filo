@@ -533,10 +533,10 @@ async function scriviOpzioni(page, settings) {
   }, settings);
 }
 
-// Chi tiene il conto di «Filo può rispondere» nasce senza una risposta, e il
-// primo salvataggio della sessione avvisa comunque le home. Un salvataggio che
-// non tocca la prontezza porta il conto al punto in cui si trova ogni sessione
-// che ha già vissuto: da lì in poi si misura quello che conta.
+// Le prove scrivono configurazione e impostazioni passando accanto a chi tiene
+// il conto di «Filo può rispondere», che resta a com'era all'avvio. Un
+// salvataggio che non tocca la prontezza lo porta dove sta la home: da lì in
+// poi si misura quello che conta.
 async function contoGiaAvviato(page) {
   await scriviOpzioni(page, { theme: 'system' });
 }

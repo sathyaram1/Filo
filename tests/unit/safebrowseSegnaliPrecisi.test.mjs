@@ -217,58 +217,139 @@ test('l\'età si chiede solo dopo un clic su un avviso: un link pulito o un sito
   assert.deepEqual(eta.chieste, []);
 });
 
+// Un riquadro come lo dà Electron (WebFrameMain): l'indirizzo di adesso, chi lo contiene, e il suo numero.
+let numeroRiquadro = 0;
+const riquadro = (url, parent = null) => ({ url, parent, processId: 7, routingId: ++numeroRiquadro });
+// Il riquadro come arriva: la risposta con le sue intestazioni, poi il commit del documento.
+function arriva(url, intestazioni = {}, parent = null) {
+  const f = riquadro(url, parent);
+  SB.cifratura.registraRisposta({ url, responseHeaders: intestazioni });
+  SB.cifratura.documentoArrivato(url, f.processId, f.routingId);
+  return f;
+}
+
 test('«Dati in chiaro» non scatta se la pagina chiede l\'upgrade delle richieste o se la destinazione è HSTS', () => {
   const C = SB.cifratura;
   const hints = { insecureForm: true, insecureFormTo: ['banca-esempio.it'] };
   const pagina = 'https://banca-esempio.it/accesso';
-  assert.equal(SB.moduloInChiaro(hints, [pagina]), true);
+  assert.equal(SB.moduloInChiaro(hints, riquadro(pagina)), true);
   // Solo la politica applicata: quella «Report-Only» non cambia l'invio.
-  C.registraRisposta({ url: pagina, responseHeaders: { 'Content-Security-Policy-Report-Only': ['upgrade-insecure-requests'] } });
-  assert.equal(SB.moduloInChiaro(hints, [pagina]), true);
-  C.registraRisposta({ url: pagina + '#x', responseHeaders: { 'Content-Security-Policy': ["default-src 'self'; Upgrade-Insecure-Requests"] } });
-  assert.equal(SB.moduloInChiaro(hints, [pagina]), false);
+  assert.equal(SB.moduloInChiaro(hints, arriva(pagina, { 'Content-Security-Policy-Report-Only': ['upgrade-insecure-requests'] })), true);
+  const conUpgrade = arriva(pagina + '#x', { 'Content-Security-Policy': ["default-src 'self'; Upgrade-Insecure-Requests"] });
+  assert.equal(SB.moduloInChiaro(hints, conUpgrade), false);
   // Un riquadro dentro quella pagina eredita la politica.
-  assert.equal(SB.moduloInChiaro(hints, ['https://accessi-altrove.it/form', pagina]), false);
+  assert.equal(SB.moduloInChiaro(hints, arriva('https://accessi-altrove.it/form', {}, conUpgrade)), false);
 
   C._svuota();
   const altra = 'https://negozio-esempio.it/paga';
   const verso = { insecureForm: true, insecureFormTo: ['negozio-esempio.it', 'pagamenti.negozio-esempio.it'] };
   C.registraRisposta({ url: altra, responseHeaders: { 'strict-transport-security': ['max-age=31536000'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true, 'il sottodominio non è coperto senza includeSubDomains');
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true, 'il sottodominio non è coperto senza includeSubDomains');
   C.registraRisposta({ url: altra, responseHeaders: { 'Strict-Transport-Security': ['max-age=31536000; includeSubDomains'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), false);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), false);
   // max-age=0 lo toglie; da una risposta http non vale.
   C.registraRisposta({ url: altra, responseHeaders: { 'strict-transport-security': ['max-age=0'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true);
   C.registraRisposta({ url: 'http://negozio-esempio.it/', responseHeaders: { 'strict-transport-security': ['max-age=31536000; includeSubDomains'] } });
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true);
   // Scaduto.
   C.registraRisposta({ url: altra, responseHeaders: { 'strict-transport-security': ['max-age=10; includeSubDomains'] } }, Date.now() - 60_000);
-  assert.equal(SB.moduloInChiaro(verso, [altra]), true);
-  assert.equal(SB.moduloInChiaro({ insecureForm: false }, [altra]), false);
+  assert.equal(SB.moduloInChiaro(verso, riquadro(altra)), true);
+  assert.equal(SB.moduloInChiaro({ insecureForm: false }, riquadro(altra)), false);
+});
+
+// #1809.1 — la politica dell'intestazione è del documento, non dell'indirizzo che mostra adesso.
+test('l\'upgrade dell\'intestazione resta al documento quando l\'app di una pagina sola cambia indirizzo da sé', () => {
+  const hints = { insecureForm: true, insecureFormTo: ['app-esempio.it'] };
+  const app = arriva('https://app-esempio.it/', { 'content-security-policy': ['upgrade-insecure-requests'] });
+  app.url = 'https://app-esempio.it/accesso';
+  assert.equal(SB.moduloInChiaro(hints, app), false, 'la pagina top dopo il pushState');
+  // Un riquadro dentro l'app, con l'app passata a un altro indirizzo: eredita lo stesso.
+  assert.equal(SB.moduloInChiaro(hints, arriva('https://accessi-esempio.it/modulo', {}, app)), false, 'il riquadro dentro l\'app');
+  // Un documento nuovo nello stesso riquadro, arrivato senza upgrade, non tiene quello di prima.
+  SB.cifratura.registraRisposta({ url: 'https://altro-esempio.it/', responseHeaders: {} });
+  SB.cifratura.documentoArrivato('https://altro-esempio.it/', app.processId, app.routingId);
+  app.url = 'https://altro-esempio.it/';
+  assert.equal(SB.moduloInChiaro(hints, app), true, 'il documento nuovo nello stesso riquadro');
+  // Lo stesso indirizzo servito di nuovo senza la politica: vale l'ultima risposta.
+  const prima = arriva('https://ritorno-esempio.it/', { 'content-security-policy': ['upgrade-insecure-requests'] });
+  assert.equal(SB.moduloInChiaro(hints, prima), false);
+  assert.equal(SB.moduloInChiaro(hints, arriva('https://ritorno-esempio.it/', {})), true, 'ricaricata senza la politica');
 });
 
 test('la pagina che dichiara upgrade-insecure-requests nel meta non dà il modulo in chiaro; senza, sì', () => {
   const { pageHints } = require('../../src/content/safebrowseHints.js');
-  const doc = (meta) => {
+  // `dove`: 'head' il meta sta nella testata, 'body' in fondo alla pagina. Il selettore lo risolve come il browser.
+  const doc = (meta, dove = 'head') => {
     const pw = { getAttribute: (k) => (k === 'type' ? 'password' : null), labels: [], form: null, getClientRects: () => [] };
     const form = { getAttribute: (k) => (k === 'action' ? 'http://banca-esempio.it/entra' : null) };
     pw.form = form;
+    const m = meta ? [{ dove, getAttribute: (k) => (k === 'http-equiv' ? 'Content-Security-Policy' : meta) }] : [];
     return {
       location: { protocol: 'https:' }, baseURI: 'https://banca-esempio.it/accesso',
       querySelector: (sel) => (/password/.test(sel) ? pw : null),
       querySelectorAll: (sel) => {
-        if (/^meta/.test(sel)) return meta ? [{ getAttribute: (k) => (k === 'http-equiv' ? 'Content-Security-Policy' : meta) }] : [];
+        if (/^head\s*>\s*meta/.test(sel)) return m.filter((x) => x.dove === 'head');
+        if (/^meta/.test(sel)) return m;
         if (/password/.test(sel)) return [pw];
         return [];
       },
     };
   };
-  const pagina = ['https://banca-esempio.it/accesso'];
+  const pagina = riquadro('https://banca-esempio.it/accesso');
   const senza = pageHints(doc(null));
   assert.equal(senza.insecureForm, true);
   assert.deepEqual(senza.insecureFormTo, ['banca-esempio.it']);
   assert.equal(SB.moduloInChiaro(senza, pagina), true);
   assert.equal(SB.moduloInChiaro(pageHints(doc("default-src 'self'")), pagina), true);
   assert.equal(SB.moduloInChiaro(pageHints(doc("default-src 'self'; upgrade-insecure-requests")), pagina), false);
+  // #1809.1 — fuori dalla testata il browser ignora il meta: il modulo parte in chiaro.
+  assert.equal(SB.moduloInChiaro(pageHints(doc('upgrade-insecure-requests', 'body')), pagina), true, 'meta in fondo alla pagina');
+});
+
+// #1809.1 — «Continua» resta con la rotella quanto l'età può davvero farsi aspettare: il tetto viene dai registri.
+test('il «Continua» in attesa dell\'età resta con la rotella fin oltre il tetto dei due registri, poi torna premibile', async (t) => {
+  assert.equal(SB.ATTESA_ETA_MS, SB.net.RDAP_TIMEOUT_MS + SB.net.CT_TIMEOUT_MS);
+  // Lo stato che la vista dell'avviso manda alla sua pagina porta quel tetto.
+  const { AvvisoSito } = require('../../src/main/avvisoSito.js');
+  const vista = Object.create(AvvisoSito.prototype);
+  vista.su = { id: 3, sbAvviso: { level: 'sospetto', url: 'https://fatture-esempio.it/f.pdf.exe', message: { title: 'T', body: 'B' }, prima: { n: 1 } } };
+  assert.equal(vista._stato().attesaMs, SB.ATTESA_ETA_MS);
+
+  // La pagina dell'avviso, con un documento finto: il tasto aspetta quanto dice lo stato, non un numero suo.
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const el = () => {
+    const classi = new Set();
+    const attr = new Map();
+    const ascolta = {};
+    return {
+      hidden: false, disabled: false, textContent: '', value: '', dataset: {}, style: { setProperty() {} },
+      classList: { add: (c) => classi.add(c), remove: (c) => classi.delete(c), contains: (c) => classi.has(c) },
+      setAttribute: (k, v) => attr.set(k, String(v)), removeAttribute: (k) => attr.delete(k), getAttribute: (k) => attr.get(k) ?? null,
+      addEventListener: (n, f) => { ascolta[n] = f; }, focus() {}, replaceChildren() {}, append() {},
+      clic: () => ascolta.click && ascolta.click(),
+    };
+  };
+  const els = {};
+  for (const id of ['carta', 'titolo', 'corpo', 'conferma', 'parola', 'indietro', 'avanti']) els[id] = el();
+  let onStato = null;
+  const scelte = [];
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const window = { avvisoSito: { onStato: (f) => { onStato = f; }, scelta: (...a) => scelte.push(a), menu() {} } };
+  const document = { documentElement: el(), getElementById: (id) => els[id], addEventListener() {}, createElement: el };
+  vm.runInNewContext(fs.readFileSync(new URL('../../src/renderer/avviso-sito.js', import.meta.url), 'utf8'),
+    { window, document, setTimeout, clearTimeout });
+  const attesaMs = 30000;
+  onStato({ scheda: '3', level: 'sospetto', title: 'T', body: 'B', prima: 1, giro: 1, attesaMs });
+  t.mock.timers.tick(1000);
+  assert.equal(els.avanti.disabled, false);
+  els.avanti.clic();
+  assert.deepEqual(scelte, [['3', 'continua', '']]);
+  t.mock.timers.tick(attesaMs - 1);
+  assert.equal(els.avanti.getAttribute('aria-busy'), 'true', 'ancora in attesa a un passo dal tetto dei registri');
+  assert.equal(els.avanti.disabled, true);
+  t.mock.timers.tick(10000);
+  assert.equal(els.avanti.getAttribute('aria-busy'), null, 'passato il tetto, il tasto torna premibile');
+  assert.equal(els.avanti.disabled, false);
 });

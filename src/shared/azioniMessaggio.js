@@ -5,7 +5,6 @@
   'use strict';
   if (global.SN_AZIONI_MESSAGGIO) return;
 
-  const COPIATO_MS = 1600;
   // Quanto della risposta citata entra nel campo: abbastanza per riconoscerla, non tanto da coprire la domanda.
   const CITA_MAX = 280;
   const icona = (nome, size = 15) => (global.SN_ICONS && typeof global.SN_ICONS[nome] === 'function' ? global.SN_ICONS[nome](size) : '');
@@ -123,7 +122,7 @@
       t.dataset.etichetta = etichetta;
       t.setAttribute('aria-label', etichetta);
       t.innerHTML = icona(ok === true ? 'check' : 'copy');
-      if (ok != null) t._timer = setTimeout(() => esito(t, null), COPIATO_MS);
+      if (ok != null) t._timer = setTimeout(() => esito(t, null), global.SN_AVVISI.tempoConferma());
     }
     // `fissata`: la selezione di quando si è aperto il menu, che il clic sulla voce può aver già spento.
     async function fai(azione, m, t = null, fissata = null) {

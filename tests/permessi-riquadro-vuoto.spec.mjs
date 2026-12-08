@@ -205,6 +205,64 @@ test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permes
   expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: dopo, srcdoc: dopo });
 });
 
+// #1726.1 — Chi decide sulle notifiche tratta il riquadro srcdoc come la pagina, come ciò che il riquadro legge: la sua
+// origine è quella della pagina, anche se l'indirizzo non la dice.
+const SRCDOC = `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
+  await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); }); const w = f.contentWindow;`;
+
+test('le notifiche chieste dal riquadro srcdoc dopo un clic passano dalla domanda di Filo col nome del sito', async () => {
+  test.setTimeout(60_000);
+  const p = await apri();
+  await alClic(p, `${SRCDOC} return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted/granted']);
+});
+
+test('con le notifiche concesse alla pagina, un riquadro srcdoc le ha: le legge concesse da Chromium e chiedendo non apre domande', async () => {
+  test.setTimeout(60_000);
+  const p = await apri();
+  await alClic(p, `return 'pagina:' + (await Notification.requestPermission());`);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['pagina:granted']);
+  // Il «concesso» del riquadro viene da Chromium: senza il suo sì vero si leggerebbe «da chiedere».
+  await alClic(p, `${SRCDOC} return 'riquadro:' + w.Notification.permission + '/' + (await w.Notification.requestPermission());`);
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['riquadro:granted/granted']);
+  await expect(barra()).toBeHidden();
+});
+
+// #1726.2 — Un annuncio d'altro sito che si scrive un suo srcdoc (comune nelle pubblicità) non toglie al srcdoc della
+// pagina la domanda; e il srcdoc dell'annuncio, chiedendo, non riceve la domanda col nome della pagina.
+test('con un annuncio d\'altro sito che ha un suo srcdoc, le notifiche chieste dal srcdoc della pagina passano dalla domanda; quelle dell\'annuncio no', async () => {
+  test.setTimeout(90_000);
+  const p = await apri();
+  const annuncio = origine.replace('127.0.0.1', 'localhost') + '/annuncio';
+  await p.evaluate((src) => new Promise((ok) => {
+    const a = document.createElement('iframe');
+    a.src = src; a.addEventListener('load', ok, { once: true }); document.body.appendChild(a);
+  }), annuncio);
+  const ad = p.frames().find((f) => f.url().includes('/annuncio'));
+  await ad.evaluate(() => new Promise((ok) => {
+    const f = document.createElement('iframe'); f.id = 'suo'; f.srcdoc = '<p>annuncio</p>';
+    f.addEventListener('load', ok, { once: true }); document.body.appendChild(f);
+  }));
+  expect(p.frames().filter((f) => f.url() === 'about:srcdoc')).toHaveLength(1);
+  await alClic(p, `${SRCDOC} return 'notifiche:' + (await w.Notification.requestPermission());`);
+  await expect.poll(async () => esiti.length > 0 || await barra().isVisible(), { timeout: 10_000 }).toBe(true);
+  expect(esiti, 'il sito ha avuto la risposta senza domanda').toEqual([]);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted']);
+  // Subito dopo un clic sulla pagina, il srcdoc dell'annuncio chiede: niente domanda, e il sì della pagina non è suo.
+  await alClic(p, 'return \'pagina\';');
+  const risposta = await ad.evaluate(() => document.getElementById('suo').contentWindow.Notification.requestPermission());
+  expect(risposta).not.toBe('granted');
+  await expect(barra()).toBeHidden();
+});
+
 // #1057.1 — la finestra Picture-in-Picture di documento, vuota e della pagina come quella di window.open. Aperta lei, il
 // collegamento di Playwright con le pagine può fermarsi: clic e letture passano dal main.
 async function nellaPagina(codice) {

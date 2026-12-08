@@ -355,14 +355,16 @@ export function provaFusione(base, root = ROOT) {
 
 // Le prove nell'app di una decisione presa in un file col nome di un altro: per nome restavano fuori, e una modifica a
 // cosa chiede un livello arrivava rossa su main (#600.1 il registro, #600.2 il punto del main, #600.3 comandi e link).
+// Un file che prende più decisioni porta l'unione dei loro gruppi (#600.4).
 const PROVE_AUTONOMIA = ['autonomia', 'filo-action-levels'];
 const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
 const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
+const unione = (...gruppi) => [...new Set(gruppi.flat())];
 export const PROVE_DI_CHI_DECIDE = new Map([
-  ['src/shared/actionLevels.js', PROVE_AUTONOMIA],
+  ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
-  ['src/main/services/handlers.js', PROVE_AUTONOMIA],
-  ['src/main/services/autonomiaFonti.js', PROVE_AUTONOMIA],
+  ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
+  ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
   ['src/shared/cmdBase.js', PROVE_COMANDI],
   ['src/shared/cmdGruppi.js', PROVE_COMANDI],
@@ -371,6 +373,11 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
 ]);
 
 /**
@@ -402,6 +409,9 @@ export function specsForChangedFiles(changed, tracked) {
   // i prefissi solo con l'elenco degli spec tracciati.
   const esatte = new Set();
   const aree = new Set();
+  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec e al singolare, perché lo spec nomina la
+  // funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`).
+  const composte = new Set();
   const aggiungi = (nome) => {
     const grezzo = String(nome || '');
     if (!grezzo) return;
@@ -409,8 +419,14 @@ export function specsForChangedFiles(changed, tracked) {
     aree.add(grezzo.toLowerCase());
     const kebab = grezzo.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
     aree.add(kebab);
-    const prima = kebab.split('-')[0];
+    const parole = kebab.split('-');
+    const prima = parole[0];
     if (prima !== kebab && prima.length >= 4) aree.add(prima);
+    for (let k = 2; k <= Math.min(parole.length, 4); k++) {
+      const testa = parole.slice(0, k);
+      if (testa.some((p) => p.length < 3)) break;
+      for (const forma of formeComposte(testa)) composte.add(forma);
+    }
   };
   for (const f of files) {
     const m = f.match(/^src\/pages\/([^/]+)\//);
@@ -458,9 +474,30 @@ export function specsForChangedFiles(changed, tracked) {
       const nome = b.replace(/^tests\//, '');
       if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
       if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
+      const segnato = `-${nome}-`;
+      if ([...composte].some((c) => segnato.includes(`-${c}-`))) specs.add(b);
     }
   }
   return [...specs];
+}
+
+/** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
+function singolari(parola) {
+  const forme = new Set([parola]);
+  if (parola.length < 4) return [...forme];
+  if (/[cg]hi$/.test(parola)) forme.add(`${parola.slice(0, -2)}o`);
+  else if (/[cg]he$/.test(parola)) forme.add(`${parola.slice(0, -2)}a`);
+  else if (parola.endsWith('i')) { forme.add(`${parola.slice(0, -1)}o`); forme.add(`${parola.slice(0, -1)}e`); }
+  else if (parola.endsWith('e')) forme.add(`${parola.slice(0, -1)}a`);
+  else if (parola.endsWith('s')) forme.add(parola.slice(0, -1));
+  return [...forme];
+}
+
+/** Ogni combinazione di forme delle parole, unita a trattini. PURA. */
+function formeComposte(parole) {
+  let forme = [''];
+  for (const p of parole) forme = forme.flatMap((f) => singolari(p).map((s) => (f ? `${f}-${s}` : s)));
+  return forme;
 }
 
 function elencoCorto(file, mostrati = 8) {

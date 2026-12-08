@@ -14,6 +14,11 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  // Voce e frasi per cancellare una conversazione: la regola è di SN_FILO_APP (#1711.1). `a._app` lo mette il main.
+  function perCancellare(a) {
+    if (!global.SN_FILO_APP && typeof require === 'function') { try { require('./filoApp.js'); } catch (_) {} }
+    return global.SN_FILO_APP.perCancellare(a && a._app);
+  }
   // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
   const alPercento = (p) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
@@ -313,6 +318,14 @@
     if (op === 'togli') return fatto ? frase('Carta', ' tolta dalla home: ora è un\'icona fra le app') : frase('Togliere la carta', ' dalla home');
     if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Carta', ' rimessa nella home') : frase('Rimettere la carta', ' nella home');
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
+  }
+
+  // `_nelPiu`: i nomi delle app che la mossa ha mandato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
+  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js).
+  function conNelPiu(fatta, a) {
+    const C = global.SN_CARTE_HOME;
+    const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
+    return frase ? `${String(fatta || '').replace(/\.+\s*$/, '')}. Per farle posto, ${frase}` : fatta;
   }
 
   // L'operazione la riconosce src/shared/barraSiti.js; dove non è caricato (una pagina) resta la parola detta.
@@ -1182,13 +1195,14 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? 'Una conversazione l\'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «Cancella la conversazione per sempre»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».' : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
         if (a && a.per_sempre === true) {
-          return [`Cancellare per sempre ${quale} `, cit(t || 'senza titolo'),
-            '.\nTutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più.'];
+          const c = perCancellare(a);
+          return [`Cancellare ${c.resta ? 'dal filo ' : ''}per sempre ${quale} `, cit(t || 'senza titolo'),
+            `.\nTutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più.${c.resta ? ` ${c.resta}` : ''}`];
         }
         return [`Nascondere ${quale} `, cit(t || 'senza titolo'),
           '.\nEsce dalla home e da quello che Filo ricorda; la rimetti cercandola nel filo o chiedendolo a Filo.'];
@@ -1490,7 +1504,7 @@
       costo: 1,
       campo: null,
       describe: (a) => descriviCarta(a, false),
-      describeDone: (a) => descriviCarta(a, true),
+      describeDone: (a) => conNelPiu(descriviCarta(a, true), a),
     },
     // #1803, #2711 — i collegamenti fra le app della home. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
     // chat parte poi a un clic: costo 3, così lo conferma chi l'ha chiesto e mai solo un testo letto in una pagina.
@@ -1501,7 +1515,7 @@
       },
       campo: (a) => (programmaDellaBarra(a) ? 'file' : null),
       describe: (a) => descriviBarraSiti(a, false),
-      describeDone: (a) => descriviBarraSiti(a, true),
+      describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
     },
     // ── estetica del CONTENUTO della pagina via chat (#185) ───────────────────
     // Filo cambia l'aspetto del testo della pagina che l'utente sta guardando
@@ -1875,13 +1889,24 @@
       },
     },
     // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
-    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite.
+    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite, e pesa come
+    // aprirlo (#1282.1): il sito si sente chiedere l'icona subito, e dalla lista si apre con un clic.
     SALVA_PER_DOPO: {
-      costo: 1,
-      campo: null,
+      costo: (a) => costoIndirizzo(a, 1),
+      campo: (a) => (indirizzoDi(a) ? 'web' : null),
+      uscita: indirizzoCheEsce,
       describe: (a) => {
-        const link = String((a && a.url) || '').trim();
-        if (link) return ['Salvare per dopo il link ', cit(link.slice(0, 120))];
+        const link = indirizzoDi(a);
+        if (link && a._nonCompare) {
+          const primo = a._exfilReason ? `Salvare per dopo un link che ${a._exfilReason}, scritto a memoria da Filo` : 'Salvare per dopo un indirizzo scritto a memoria da Filo';
+          return [`${primo}:\n`, cit(link, true), `\n\n${RISCHIO_INVENTATO}`];
+        }
+        if (link && a._exfil) {
+          const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
+          return [`Salvare per dopo un link${why}:\n`, cit(link, true),
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno: il sito riceve subito una richiesta, e dalla lista il link si apre con un clic. Salva solo se l\'hai chiesto tu.'];
+        }
+        if (link) return ['Salvare per dopo il link ', cit(link, true)];
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Salvare per dopo ', cit(t), ' e chiuderne la scheda'] : 'Salvare per dopo la pagina e chiuderne la scheda';
       },

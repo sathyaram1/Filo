@@ -721,10 +721,12 @@
     segnaGiorni();
   }
 
-  function rigaNascosta(id, prima) {
+  // `app`: la conversazione era di un'altra app (#974); la voce che la cancella lo deve sapere (#1711.1).
+  function rigaNascosta(id, prima, app = '') {
     const riga = el('div', 'dash-nascosta');
     riga.dataset.nascosta = id;
     riga.dataset.ts = prima.dataset.ts || '';
+    if (app) riga.dataset.app = app;
     const ic = el('span', 'dash-nascosta-ico');
     ic.innerHTML = icona('eyeOff', 13);
     const b = el('button', 'dash-nascosta-rimetti', 'Rimetti');
@@ -746,10 +748,12 @@
   function nascostaAltrove(id) {
     if (!d || !id) return;
     const gia = [...d.bubblesEl.querySelectorAll('.dash-nascosta')].some((n) => n.dataset.nascosta === id);
-    const primo = [...d.bubblesEl.querySelectorAll('[data-chat]')].find((n) => n.dataset.chat === id);
-    if (!gia && primo && primo.parentNode) rigaNascosta(id, primo);
+    const nodi = [...d.bubblesEl.querySelectorAll('[data-chat]')].filter((n) => n.dataset.chat === id);
+    if (!gia && nodi[0] && nodi[0].parentNode) rigaNascosta(id, nodi[0], appDi(nodi));
     togliChat(id);
   }
+
+  const appDi = (nodi) => (nodi.find((n) => n.dataset.app) || { dataset: {} }).dataset.app || '';
 
   // Nascondere si disfa (#1295): al posto della conversazione resta una riga che la rimette, finché la pagina è aperta.
   // La riga nasce prima della risposta: l'annuncio del main toglie le bolle anche da qui, e potrebbe arrivare prima.
@@ -759,7 +763,7 @@
     if (vicino && vicino.isConnected && !nodi.includes(vicino)) nodi.unshift(vicino);
     // Chi l'ha nascosta da tastiera ritrova il fuoco su «Rimetti», non sulla pagina.
     const daTastiera = nodi.some((n) => n.contains(document.activeElement));
-    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0]) : null;
+    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0], appDi(nodi)) : null;
     const b = riga && riga.querySelector('button');
     if (riga) riga.hidden = true;
     let res = null;
@@ -811,28 +815,31 @@
       const id = bolla.dataset.chat;
       return [
         { type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { nascondiConversazione(id).catch(() => {}); } },
-        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(), azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
       ];
     }
     const nascosta = e.closest('.dash-nascosta');
     if (nascosta && nascosta.dataset.nascosta) {
       const id = nascosta.dataset.nascosta;
+      const app = nascosta.dataset.app || '';
       return [
         { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } },
-        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(app), azione: 'chat-archive', onClick: () => { cancellaConversazione(id, { app }).catch(() => {}); } },
       ];
     }
     return [];
   }
 
   // «Togli», a parole, nasconde (#1295.1): la voce che cancella dice che cancella. Una sola conferma per la conversazione
-  // visibile e per quella nascosta, dalla home o dalla ricerca. Vero se l'ha cancellata.
-  const VOCE_CANCELLA = 'Cancella la conversazione per sempre';
-  async function cancellaConversazione(id) {
+  // visibile e per quella nascosta, dalla home o dalla ricerca; quella di un'altra app dice che lì resta. Vero se
+  // l'ha cancellata.
+  const voceCancella = (app) => global.SN_FILO_APP.perCancellare(app).voce;
+  async function cancellaConversazione(id, { app = '' } = {}) {
     const C = global.SN_CONFIRM_UI;
+    const c = global.SN_FILO_APP.perCancellare(app);
     const ok = C ? await C.confirm({
-      title: 'Cancellare la conversazione per sempre?',
-      text: 'Tutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più cercando.',
+      title: c.titolo,
+      text: `Tutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più cercando.${c.resta ? ` ${c.resta}` : ''}`,
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return false;
@@ -911,6 +918,6 @@
   }
 
   global.SN_DASH_CODA = {
-    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, VOCE_CANCELLA, togliIndirizzo, segnaGiorni, nomeDelGiorno,
+    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, voceCancella, togliIndirizzo, segnaGiorni, nomeDelGiorno,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -124,6 +124,7 @@
   })();
 
   async function init() {
+    chiediRiquadriPerTesto();
     settings = await fetchSettings();
     applyTheme(settings.theme);
     applyThemeTokens(settings.themeTokens);
@@ -226,9 +227,11 @@
     // Si restituisce a fine schermo pieno, l'unico momento in cui il tasto smette di essere
     // in ballo: un riquadro non dice quando si chiude, e tenerlo di più non costa niente.
     consegnaChiediEsc = () => { if (document.fullscreenElement) chiediEsc(); };
+    // Un riquadro non vede lo schermo pieno della pagina che lo contiene (il suo fullscreenElement resta vuoto): chiede
+    // a schermo intero, e il frame principale prende il tasto solo se lo schermo pieno è davvero suo (#1715.1).
     try {
       self.SN_FILO_UI?.onMark?.(() => {
-        if (document.fullscreenElement) chiediEsc();
+        if (document.fullscreenElement || (IS_SUBFRAME && contentFullscreen)) chiediEsc();
       });
     } catch (_) {}
     document.addEventListener('fullscreenchange', () => {
@@ -390,16 +393,11 @@
   // ------------------------------------------------------------
   // Segnali di attività della tab (spec §2.1)
   // ------------------------------------------------------------
-  // Riporta al main quanto ha scrollato (0-100%) e, solo dopo un gesto fisico vero, l'ultima interazione: il
-  // caricamento e lo scorrimento fatto dalla pagina (chat, feed, caroselli) non azzerano l'inattività (#1618).
+  // Riporta al main quanto ha scrollato (0-100%). L'ultima interazione la dice solo il gesto vero che il preload riferisce
+  // da ogni frame (filo:gesto-pagina, filo:rotella): un segnale solo per la pagina e i riquadri (#1618.1, #1727.1).
   function startTabActivityReporter() {
-    // Quale gesto fa dell'utente uno scorrimento lo dice src/content/gestoDiScorrimento.js, lo stesso del menu.
-    const Scorrimento = self.SN_SCORRIMENTO_DA_GESTO;
-    const INTERAZIONE_OGNI_MS = 2000;
     let lastSentScroll = -1;
     let pending = false;
-    let ultimaInterazione = -Infinity;
-    let scrollDaGesto = false;
 
     function scrollPct() {
       const doc = document.documentElement;
@@ -409,48 +407,30 @@
       return Math.max(0, Math.min(100, (y / max) * 100));
     }
 
-    function send(extra, interazione) {
-      const payload = { type: MSG.TAB_ACTIVITY, ...extra };
-      if (interazione) {
-        payload.lastInteractionAt = Date.now();
-        ultimaInterazione = performance.now();
-      }
+    function send(extra) {
       try {
-        Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.TAB_ACTIVITY, ...extra })).catch(() => {});
       } catch (_) {}
     }
 
-    // Un evento lanciato da uno script della pagina non è un gesto (isTrusted falso).
-    function onGesto(e) {
-      if (!e || e.isTrusted !== true) return;
-      if (performance.now() - ultimaInterazione < INTERAZIONE_OGNI_MS) return;
-      send({}, true);
-    }
-
     function onScroll() {
-      if (Scorrimento && Scorrimento.daGesto(document)) scrollDaGesto = true;
       if (pending) return;
       pending = true;
       setTimeout(() => {
         pending = false;
-        const daGesto = scrollDaGesto;
-        scrollDaGesto = false;
         const pct = Math.round(scrollPct());
         if (pct !== lastSentScroll) {
           lastSentScroll = pct;
-          send({ scrollPct: pct }, daGesto);
+          send({ scrollPct: pct });
         }
       }, 500);
     }
 
-    for (const tipo of ['pointerdown', 'keydown', 'wheel', 'touchmove']) {
-      window.addEventListener(tipo, onGesto, { passive: true, capture: true });
-    }
     window.addEventListener('scroll', onScroll, { passive: true });
 
     setTimeout(() => {
       lastSentScroll = Math.round(scrollPct());
-      send({ scrollPct: lastSentScroll }, false);
+      send({ scrollPct: lastSentScroll });
     }, 600);
 
     // Fin dove è arrivato il video (o l'audio) più lungo della pagina: lo scroll di una pagina video non dice se è
@@ -475,7 +455,7 @@
       const pct = Math.round(p);
       if (pct === lastSentMedia) return;
       lastSentMedia = pct;
-      send({ mediaPct: pct }, false);
+      send({ mediaPct: pct });
     }
     // Gli eventi dei media non risalgono: si prendono in cattura.
     for (const tipo of ['timeupdate', 'pause', 'seeked', 'ended']) {
@@ -669,7 +649,7 @@
         if (lunghe.has(area)) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
-      aggiorna(false);
+      aggiorna();
     }
     // Una richiesta respinta dal sito che porta un testo già uscito dalla casella (svuotata dalla pagina, o il dialogo
     // chiuso): quel testo non è arrivato, e torna a proteggere la scheda finché una richiesta riuscita non lo porta.
@@ -690,7 +670,7 @@
       }
       // Un dialogo chiuso il cui nome il sito ha respinto: la pagina che lo mostra non basta più a dirlo arrivato.
       for (const o of orfani) if (o.dialogo && porta(inviato, o.t, o.righe)) o.dialogo = null;
-      aggiorna(false);
+      aggiorna();
       mandaImpronte();
     }
     function impronta(s) {
@@ -717,13 +697,10 @@
     function invia(payload) {
       try { Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {}); } catch (_) {}
     }
-    // Solo la digitazione vera è un'interazione: una risposta al ricontrollo non
-    // deve far sembrare la scheda appena usata al modello.
-    function manda(ora, daUtente) {
+    // L'interazione la dice il gesto vero (src/preload/presenza.js): il testo scritto dice solo se c'è da inviare.
+    function manda(ora) {
       ultimoMandato = ora;
-      const payload = { type: MSG.TAB_ACTIVITY, formDirty: ora };
-      if (daUtente) payload.lastInteractionAt = Date.now();
-      invia(payload);
+      invia({ type: MSG.TAB_ACTIVITY, formDirty: ora });
     }
     // Le impronte partono a riposo (dopo la rilettura, all'invio, al ricontrollo), mai a ogni tasto.
     function mandaImpronte() {
@@ -733,9 +710,9 @@
       ultimeImpronte = k;
       invia({ type: MSG.TAB_ACTIVITY, impronte: imp });
     }
-    function aggiorna(daUtente) {
+    function aggiorna() {
       const ora = stato();
-      if (ora !== ultimoMandato) manda(ora, daUtente);
+      if (ora !== ultimoMandato) manda(ora);
     }
 
     const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
@@ -774,7 +751,7 @@
         adotta(null);
         ricomparsi();
         fotografaDialoghi();
-        aggiorna(false);
+        aggiorna();
         mandaImpronte();
       }, 400);
     }
@@ -788,14 +765,14 @@
         digitati.set(area, essenziale(testo(area)));
         try { if (area.closest(DIALOGO)) inDialogo.add(area); } catch (_) {}
       }
-      aggiorna(true);
+      aggiorna();
       aRiposo();
     }
     function scrittoInOpaco(e) {
       const h = opaco(e);
       if (!h || opachi.has(h)) return;
       opachi.add(h);
-      aggiorna(true);
+      aggiorna();
     }
     const iniziale = (a) => (/^(input|textarea)$/i.test(a.tagName) ? a.defaultValue || '' : '');
     // Il clic su «Crea» arriva col dialogo ancora aperto: l'ultimo momento per contare il nome nella pagina.
@@ -841,7 +818,7 @@
       scritto(area, testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
-        aggiorna(true);
+        aggiorna();
       }, 0);
     }
 
@@ -871,7 +848,7 @@
           azione = (e.submitter && e.submitter.getAttribute('formaction')) || '';
         } catch (_) {}
         if (conTesto) segnalaInvio(form, dest, azione);
-        aggiorna(false);
+        aggiorna();
         mandaImpronte();
       }, 0);
     }
@@ -1033,7 +1010,7 @@
       aree.set(attivo, attivo.isContentEditable ? '' : attivo.defaultValue);
       if (attivo.isContentEditable || attivo.tagName.toUpperCase() === 'TEXTAREA') lunghe.add(attivo);
     }
-    if (aree.size) { aggiorna(false); mandaImpronte(); }
+    if (aree.size) { aggiorna(); mandaImpronte(); }
 
     osserva(window);
     // Pagina tornata dalla cache di navigazione: per il main è un documento nuovo.
@@ -1387,30 +1364,11 @@
     return isBlocked() ? { featureFlags: { spellcheck: false, spellcheckContext: false }, sitoSpento: true } : settings;
   }
 
-  // Il campo dentro un blocco sigillato (shadow root chiuso, #471): la pagina vede solo l'ospite, col fuoco addosso;
-  // che sotto ci sia un campo lo dice il browser col suo `context-menu` (tabs.js), subito dopo il clic.
+  // Il campo dentro un blocco sigillato (shadow root chiuso, #471) sotto il tasto destro: la regola è quella di Ctrl+Z.
   function ospiteSigillato(target) {
-    let el = document.activeElement;
-    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
-    if (!el || el === document.body || el === document.documentElement || el.shadowRoot || isEditable(el)) return null;
-    if (self.SN_FILO_UI?.inside?.(el)) return null;
+    const el = self.SN_CAMPO_TESTO?.ospiteSigillato?.(document) || null;
+    if (!el || self.SN_FILO_UI?.inside?.(el)) return null;
     return el === target || (el.contains && target && el.contains(target)) ? el : null;
-  }
-  let campoNativo = { alle: 0, scrivibile: false };
-  const attendonoIlCampo = new Set();
-  function riceviCampoNativo(msg) {
-    campoNativo = { alle: Date.now(), scrivibile: msg.scrivibile === true };
-    for (const fn of [...attendonoIlCampo]) { try { fn(campoNativo); } catch (_) {} }
-  }
-  // Il tetto copre un main lento; di solito la risposta arriva prima della cronologia degli appunti, chiesta insieme.
-  const ATTESA_CAMPO_NATIVO_MS = 400;
-  function campoNativoDopo(dal) {
-    if (campoNativo.alle >= dal) return Promise.resolve(campoNativo);
-    return new Promise((risolvi) => {
-      const fine = (v) => { clearTimeout(timer); attendonoIlCampo.delete(fine); risolvi(v); };
-      const timer = setTimeout(() => fine(null), ATTESA_CAMPO_NATIVO_MS);
-      attendonoIlCampo.add(fine);
-    });
   }
 
   async function openNormalMenuAt(e, sito = null) {
@@ -1429,14 +1387,12 @@
     } = contesto;
     let { editable } = contesto;
     selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    if (editable) capturePasteContext(target);
-    else pasteContext = null;
     const ospite = editable ? null : ospiteSigillato(target);
-    const [clipboardHistory, nativo] = await Promise.all([primaDelMenu(sito), ospite ? campoNativoDopo(openedAt) : null]);
-    if (ospite && nativo && nativo.scrivibile && ospite.isConnected) {
-      editable = true;
-      pasteContext = { kind: 'sigillato', el: ospite };
-    }
+    if (ospite) editable = true;
+    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
+    else if (editable) capturePasteContext(target);
+    else pasteContext = null;
+    const clipboardHistory = await primaDelMenu(sito);
     contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     const items = buildMenuItems({
       selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
@@ -2327,6 +2283,34 @@
     return items;
   }
 
+  // #576.2 — il riquadro `box` della pagina, ricordato per il sito.
+  function nascondiRiquadro(box) {
+    const R = self.SN_RIQUADRO_DA_NASCONDERE;
+    const selettore = box && R ? R.selettore(box) : '';
+    if (!selettore) return;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, selettore, nota: R.nota(box) })).catch(() => {}); } catch (_) {}
+  }
+
+  // #1813.1 — dentro un riquadro incorporato di una pagina del web (non lo strato di Filo, non una pagina di Filo):
+  // «Nascondi questo riquadro» toglie il riquadro intero dalla pagina che lo contiene.
+  function inRiquadroDelWeb() {
+    if (!IS_SUBFRAME || PAGINA_DI_FILO || self.SN_FILO_UI?.nelloStrato === true) return false;
+    try {
+      const a = location.ancestorOrigins;
+      return !!a && a.length > 0 && /^https?:/i.test(a[a.length - 1]);
+    } catch (_) { return false; }
+  }
+
+  // #1813.1 — i riquadri che si riconoscono dal testo li nasconde la pagina: le regole le chiede a ogni pagina nuova.
+  // Parte prima che il preload carichi riquadroDaNascondere.js: il modulo si cerca alla risposta.
+  function chiediRiquadriPerTesto() {
+    if (IS_SUBFRAME || PAGINA_DI_FILO || !MSG.RIQUADRI_PER_TESTO) return;
+    try {
+      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRI_PER_TESTO }))
+        .then((r) => { if (r && Array.isArray(r.regole) && r.regole.length) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(r.regole); }, () => {});
+    } catch (_) {}
+  }
+
   // Le azioni comuni a ogni elemento, quando possono servire (#2555): Aiuto, la lettura in corso, l'originale di una
   // traduzione a metà, la dimensione della pagina, il menu del sito, i cookie di un riquadro, Feedback, Spegni Filo,
   // Red-team.
@@ -2334,15 +2318,11 @@
     const a = {};
     // #576.2 — un annuncio che le liste non conoscono si toglie da qui, e resta tolto su questo sito.
     const box = !PAGINA_DI_FILO && !IS_SUBFRAME && self.SN_RIQUADRO_DA_NASCONDERE ? self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
-    if (box) {
+    if (box) a.hideBox = { label: 'Nascondi questo riquadro', onClick: () => nascondiRiquadro(box) };
+    else if (inRiquadroDelWeb()) {
       a.hideBox = {
         label: 'Nascondi questo riquadro',
-        onClick: () => {
-          const R = self.SN_RIQUADRO_DA_NASCONDERE;
-          const selettore = R.selettore(box);
-          if (!selettore) return;
-          try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, selettore, nota: R.nota(box) })).catch(() => {}); } catch (_) {}
-        },
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, incorporato: true })).catch(() => {}); } catch (_) {} },
       };
     }
     // #1276.1 — la pubblicità consentita o bloccata per questo sito soltanto.
@@ -2965,6 +2945,7 @@
     }
     // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
     if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
+    else if (inRiquadroDelWeb()) out.riquadro = [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }];
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
     return out;
   }
@@ -3075,6 +3056,17 @@
   }
 
   function onRuntimeMessage(msg, sender, sendResponse) {
+    // #1813.1 — i riquadri nascosti cambiati altrove, o quello incorporato da togliere nel punto del tasto destro.
+    if (msg?.type && msg.type === MSG.RIQUADRI_PER_TESTO) {
+      if (!IS_SUBFRAME && !PAGINA_DI_FILO) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(msg.regole);
+      return;
+    }
+    if (msg?.type && msg.type === MSG.RIQUADRO_NEL_PUNTO) {
+      const R = self.SN_RIQUADRO_DA_NASCONDERE;
+      const f = !IS_SUBFRAME && !PAGINA_DI_FILO && R ? R.incorporatoNelPunto(Number(msg.x), Number(msg.y)) : null;
+      if (f) nascondiRiquadro(R.scegli(f) || f);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
       try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
@@ -3153,7 +3145,6 @@
       TTS.handleBroadcast(msg);
       return;
     }
-    if (msg?.type === MSG.CAMPO_SOTTO_IL_CLIC) { riceviCampoNativo(msg); return; }
     if (msg?.type === MSG.SETTINGS_UPDATED) {
       settings = msg.settings;
       seguiSpento();

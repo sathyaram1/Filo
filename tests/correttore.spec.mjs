@@ -345,6 +345,42 @@ test('in un campo su più righe il segno sta sotto la parola, sulla sua riga', a
   expect(r.segno.top).toBeLessThan(r.parola.bottom);
 });
 
+// #2993: la risposta che arriva mentre si batte la parola dopo vale, e la conferma arriva senza una seconda domanda.
+test('in un campo modificabile, la conferma che arriva mentre si continua a scrivere si posa', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, { errori: { quseta: ['questa', 'Refuso.'] } });
+  await app.evaluate(() => { globalThis.__trattieni = true; });
+  await page.locator('#ce').click();
+  await batti(page, 'Prima riga');
+  await page.keyboard.press('Enter');
+  await batti(page, 'seconda riga con quseta ');
+  await expect.poll(async () => (await rapide(app)).filter((r) => r.candidati.includes('quseta')).length).toBe(1);
+  await batti(page, 'dentro ');
+  await expect.poll(async () => (await rapide(app)).length).toBe(2);
+  await app.evaluate(() => globalThis.__rilascia());
+  await expect(errore(page, 'quseta')).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
+  expect((await rapide(app)).filter((r) => r.candidati.includes('quseta'))).toHaveLength(1);
+});
+
+// #2993: un pezzo perso per un cambio vero torna da rivedere anche se un altro controllo risponde dopo di lui.
+test('un dubbio il cui controllo si è perso si conferma, anche se il controllo partito dopo risponde per ultimo', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, { errori: { quseta: ['questa', 'Refuso.'] } });
+  await app.evaluate(() => { globalThis.__trattieni = true; });
+  await page.locator('#ta').click();
+  await batti(page, 'ciao quseta ');
+  await expect.poll(async () => (await rapide(app)).length).toBe(1);
+  // «ciao a quseta »: il cambio cade dentro il pezzo in viaggio, e il controllo dopo manda solo «a ».
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  await batti(page, 'a ');
+  await expect.poll(async () => (await rapide(app)).length).toBe(2);
+  expect((await rapide(app))[1].candidati).not.toContain('quseta');
+  await app.evaluate(() => globalThis.__inAttesa.shift()());
+  await page.waitForTimeout(150);
+  await app.evaluate(() => globalThis.__rilascia());
+  await expect(errore(page, 'quseta')).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
+  await expect(page.locator('#ta')).toHaveValue('ciao a quseta ');
+});
+
 test('«quasi quasi» non è segnato, «il il» sì', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { errori: { 'il il': ['il', '«il» ripetuto.'] } });
   await page.locator('#ta').click();

@@ -184,6 +184,38 @@ test('le tolte di recente: tasto destro, rimetti in lista, togli per sempre, e l
   expect(await titoli(home)).toEqual(['Pagina B', 'Pagina C']);
 });
 
+// #1282.1 — una pagina che si salva e si toglie spesso (la prima pagina di un giornale) sta fra le tolte una volta sola,
+// e risalvata non resta anche lì.
+test('salvata, tolta, risalvata e ritolta: fra le tolte di recente compare una volta, e «Rimetti in lista» la rimette', async ({ openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const url = testServer.html('<title>Giornale</title><p>Oggi</p>');
+  const home = await openTab(HOME);
+  await semina(home, [voce('g', url, 1), voce('h', 'https://altro.example/h', 2)]);
+  const risalva = () => home.evaluate((u) => chrome.runtime.sendMessage({ type: 'save_link', url: u, title: 'Pagina G' }), url);
+
+  await scheda(home, 'g').locator('.sn-card-action').click();
+  await expect(scheda(home, 'g')).toHaveCount(0);
+  await risalva();
+  await expect(scheda(home, 'g')).toHaveCount(1);
+  await home.keyboard.press('Escape');
+  // In lista non sta anche fra le tolte: il tasto delle tolte non ha niente da mostrare.
+  await expect(home.locator('#openTolte')).toBeHidden();
+
+  await scheda(home, 'g').locator('.sn-card-action').click();
+  await expect(scheda(home, 'g')).toHaveCount(0);
+  await home.keyboard.press('Escape');
+  await home.locator('#openTolte').click();
+  await expect(home.locator('#title')).toHaveText('Tolte di recente');
+  expect(await titoli(home)).toEqual(['Pagina G']);
+  await home.mouse.move(5, 5);
+  await home.screenshot({ path: 'tests/.shots/aperti-per-dopo-tolte-una-volta.png' });
+
+  await scheda(home, 'g').locator('.sn-card-action').click();
+  await expect(home.locator('.sn-toast', { hasText: '«Pagina G» è di nuovo in lista.' })).toBeVisible();
+  await expect(home.locator('#title')).toHaveText('Aperti per dopo');
+  expect(await titoli(home)).toEqual(['Pagina G', 'Pagina H']);
+});
+
 // Le tolte vanno nel backup con la loro icona come immagine, come le salvate: il rimando alla copia di questo computer
 // su un altro non porta a niente.
 test('nel backup le tolte di recente portano l\'icona come immagine, come le pagine salvate', async ({ app, openTab }) => {

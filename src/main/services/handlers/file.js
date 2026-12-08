@@ -71,13 +71,10 @@ module.exports = function register(on, ctx) {
     return DL().rimettiNome(msg.id, ambito(sender));
   }));
 
-  // #947 — il bottone di un file trovato in chat. Il percorso può averlo scritto un modello che ha letto un documento
-  // ostile: si apre solo un documento o un'immagine, mai un programma.
+  // #947 — il bottone di un file trovato in chat, e quello dell'avviso di un file aperto (#1905.15).
   const electron = () => require('electron');
   const fs = require('node:fs');
-  const Testo = require('../documentiTesto');
-  const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.tif', '.tiff']);
-  const apribile = (p) => !!Testo.tipoDi(p) || IMMAGINI.has(path.extname(p).toLowerCase());
+  const apribile = require('../documentiTesto').apribileColProgramma;
   const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
   // L'apertura entra nel filo da qui, com'è andata (#1561), con la chat della risposta che ha il bottone (#1561.7).
   const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});

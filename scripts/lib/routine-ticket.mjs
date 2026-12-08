@@ -184,8 +184,8 @@ export function segnaBigliettoFinito(root, ticket, perche, { now = Date.now() } 
  * `.claude/` è un'altra cartella ma il marcatore l'ha scritto dispatch nel
  * checkout principale.
  */
-export function readTicket(root, { now = Date.now() } = {}) {
-  const fromEnv = String(process.env.FILO_ROUTINE_TICKET || '').trim();
+export function readTicket(root, { now = Date.now(), env = process.env } = {}) {
+  const fromEnv = String((env && env.FILO_ROUTINE_TICKET) || '').trim();
   if (fromEnv) return fromEnv;
   const marker = readFreshMarker(root, now);
   return marker ? marker.ticket : '';

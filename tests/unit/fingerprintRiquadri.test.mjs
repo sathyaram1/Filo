@@ -144,6 +144,15 @@ test('un riquadro che resta vuoto non è mai in arrivo, nemmeno in una pagina d\
   assert.equal(inArrivo(el({ src: '/figlio' }, 'http://a.it')), true);
   assert.equal(inArrivo(el({ srcdoc: '<p>' }, 'http://a.it')), true);
   assert.equal(inArrivo(el({ src: 'https://b.it/' }, 'http://a.it')), false);
+  // #798.8 — In una pagina d'origine opaca ogni indirizzo ha la sua origine: decide solo l'elenco condiviso. Uno fuori
+  // dall'elenco resta la finestra vuota della pagina e si prepara subito; uno dentro carica un documento col preload.
+  assert.ok(V.sorgenteInArrivo().includes(V.sorgenteSenzaPreload()), 'il conto del riquadro in arrivo legge l\'elenco condiviso');
+  const fuori = ['javascript:void 0', 'file:///x', 'about:nulla', 'about:blank'];
+  const dentro = ['data:text/html,x', 'about:srcdoc'];
+  for (const src of [...fuori, ...dentro]) {
+    assert.equal(V.RE_CON_PRELOAD.test(src), dentro.includes(src), `${src}: l'elenco condiviso`);
+    assert.equal(inArrivo(el({ src }, 'null')), V.RE_CON_PRELOAD.test(src), `${src}, origine opaca`);
+  }
 });
 
 test('un sito con pagine di accesso esenti lo dice alla guardia, uno qualunque no', () => {

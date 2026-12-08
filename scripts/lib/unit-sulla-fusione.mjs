@@ -114,27 +114,27 @@ export function shaBlob(testo) {
 }
 
 /**
- * Nell'albero `dir` appena fuso (o fermo sul conflitto del solo registro, `conflitto`): le righe di novità del ramo
- * unite a quelle di main con la regola che applica anche il server (#2543), e committate. Senza conflitto solo se il
- * registro fuso ha righe del ramo sotto versioni che main ha già pubblicato: altrimenti la fusione resta quella di git.
- * → null (niente da fare) | { ok: true, novita } | { ok: false, motivo }
+ * Nell'albero `dir` appena fuso, o fermo sui file in conflitto `conflitto`: le righe di novità del ramo unite a quelle di
+ * main con la regola che applica anche il server (#2543), e committate, quando lo decide SN_NOVITA_FUSIONE.decidiUnione
+ * (la stessa della fila del server, #2959.1). → null (non si unisce) | { ok: true, novita } | { ok: false, motivo }
  */
 export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = false, nessunHook = '', oggi = new Date().toISOString().slice(0, 10) }) {
   // Interi, a capo finale compreso: sono i byte che legge il server.
   const blob = (ref, file = FILE_NOVITA) => {
     try { return String(execFileSync('git', ['cat-file', 'blob', `${ref}:${file}`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })); } catch (_) { return null; }
   };
+  const inConflitto = Array.isArray(conflitto) ? conflitto.length > 0 : !!conflitto;
   const main = blob(mainSha);
-  if (main === null) return conflitto ? { ok: false, motivo: 'non leggo il registro di main' } : null;
-  let manifesto;
-  try { manifesto = JSON.parse(blob(mainSha, 'package.json')); } catch (_) { return { ok: false, motivo: 'non leggo il package.json di main' }; }
+  let manifesto = null;
+  try { manifesto = JSON.parse(blob(mainSha, 'package.json')); } catch (_) { /* lo dice sotto, se serve */ }
   const percorso = join(dir, ...FILE_NOVITA.split('/'));
-  const { sottoUscite, uniscaNovita } = novitaFusione();
-  if (!conflitto) {
-    let sotto;
-    try { sotto = sottoUscite({ main, fuso: readFileSync(percorso, 'utf8'), uscita: String(manifesto.version || '') }); } catch (_) { return null; }
-    if (!sotto.length) return null;
-  }
+  const { decidiUnione, uniscaNovita } = novitaFusione();
+  let fuso = null;
+  if (!inConflitto) { try { fuso = readFileSync(percorso, 'utf8'); } catch (_) { /* senza registro resta git */ } }
+  const uscita = String((manifesto && manifesto.version) || '');
+  if (!decidiUnione({ conflitto, main, fuso, uscita }).unisci) return null;
+  if (main === null) return { ok: false, motivo: 'non leggo il registro di main' };
+  if (!manifesto || typeof manifesto !== 'object') return { ok: false, motivo: 'non leggo il package.json di main' };
   const b = git(['merge-base', mainSha, punta]);
   if (!b.ok) return { ok: false, motivo: `non trovo la base comune (${primaRiga(b.out)})` };
   const base = blob(b.out.trim());
@@ -145,9 +145,9 @@ export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = f
   writeFileSync(percorso, r.src, 'utf8');
   const nessuno = nessunHook ? ['-c', `core.hooksPath=${nessunHook}`] : [];
   const add = git(['add', '--', FILE_NOVITA]);
-  const c = add.ok ? git([...IDENTITA, ...nessuno, 'commit', '--quiet', '--no-verify', ...(conflitto ? ['--no-edit'] : ['--amend', '--no-edit'])]) : add;
+  const c = add.ok ? git([...IDENTITA, ...nessuno, 'commit', '--quiet', '--no-verify', ...(inConflitto ? ['--no-edit'] : ['--amend', '--no-edit'])]) : add;
   if (!c.ok) return { ok: false, motivo: `non riesco a committare il registro unito (${primaRiga(c.out)})` };
-  return { ok: true, novita: { sha: shaBlob(r.src), righe: r.aggiunte.length, data: oggi, conflitto: !!conflitto } };
+  return { ok: true, novita: { sha: shaBlob(r.src), righe: r.aggiunte.length, data: oggi, conflitto: inConflitto } };
 }
 
 /** Quanto era profondo il clone, per il registro del server (#958). PURA. */
@@ -542,10 +542,9 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
         const file = u.ok ? u.out.split(/\r?\n/).filter(Boolean) : [];
         if (!file.length) return { errore: `fusione di prova non riuscita (${primaRiga(fusa.out)})`, mainSha };
         // Un conflitto sul solo registro delle novità si risolve tenendo le righe dei due lati, come farà il server.
-        if (file.length !== 1 || file[0] !== FILE_NOVITA) return { ...decidiEsito({ conflitto: file }), mainSha };
-        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: true, nessunHook });
-        if (!n.ok) {
-          scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
+        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: file, nessunHook });
+        if (!n || !n.ok) {
+          if (n) scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
           return { ...decidiEsito({ conflitto: file }), mainSha };
         }
       } else {

@@ -398,10 +398,13 @@ test('a un sito visitato l\'identità di chi usa Filo non arriva', async ({ app,
 test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pannello sì, senza sapere chi è entrato', async ({ app, shell }) => {
   void shell;
 
-  const out = await app.evaluate(async (_electron, mittenti) => {
+  const out = await app.evaluate(async ({ BrowserWindow }, mittenti) => {
     const M = process.getBuiltinModule('module');
     const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
     const ga = M._cache[k].exports;
+    // «In vista» lo decide la regola vera delle schede (#1822.1), su una finestra finta che si vede.
+    const Schede = Object.getPrototypeOf(BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs);
+    const schedeConDavanti = (activeId) => ({ activeId, win: { isVisible: () => true }, inVista(id) { return Schede.inVista.call(this, id); } });
     const profilo = { email: 'chi-usa-filo@example.com', name: 'Chi Usa Filo' };
     let richieste = 0;
     ga.signIn = async () => { richieste++; return profilo; };
@@ -416,7 +419,7 @@ test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pann
     };
     // Un clic vero dell'utente su quella scheda, come lo segna il main a ogni input.
     // Nella scheda che l'utente guarda: l'accesso porta una finestra davanti (#589.1).
-    const conClic = (m) => ({ ...m, wc: { _filoGestoAlle: Date.now() }, win: { _filoTabs: { activeId: m.tab && m.tab.id } } });
+    const conClic = (m) => ({ ...m, wc: { _filoGestoAlle: Date.now() }, win: { _filoTabs: schedeConDavanti(m.tab && m.tab.id) } });
     return {
       sito: await chiedi(MSG.AUTH_SIGNIN, mittenti.sito),
       sitoConScheda: await chiedi(MSG.AUTH_SIGNIN, mittenti.sitoConScheda),
@@ -424,7 +427,8 @@ test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pann
       clicSenzaGesto: await chiedi(MSG.AUTH_SIGNIN_CLIC, mittenti.sitoConScheda),
       clicVecchio: await chiedi(MSG.AUTH_SIGNIN_CLIC, { ...mittenti.sitoConScheda, wc: { _filoGestoAlle: Date.now() - 60_000 } }),
       clicVero: await chiedi(MSG.AUTH_SIGNIN_CLIC, conClic(mittenti.sitoConScheda)),
-      filo: await chiedi(MSG.AUTH_SIGNIN, mittenti.filo),
+      clicDietro: await chiedi(MSG.AUTH_SIGNIN_CLIC, { ...conClic(mittenti.sitoConScheda), win: { _filoTabs: schedeConDavanti(99) } }),
+      filo:await chiedi(MSG.AUTH_SIGNIN, mittenti.filo),
     };
   }, { sito: SITO, sitoConScheda: SITO_CON_SCHEDA, filo: PAGINA_DI_FILO });
 
@@ -439,6 +443,8 @@ test('una pagina web non arriva alla richiesta d\'accesso; col clic vero il pann
     expect(aperto, `${provenienza}: senza un clic vero l'accesso non si apre`).toBe(false);
     expect(r.ok).toBe(false);
   }
+  expect(out.clicDietro.aperto, 'una scheda di sfondo ha aperto l\'accesso').toBe(false);
+  expect(out.clicDietro.r.code).toBe('forbidden');
   expect(out.clicVero.aperto).toBe(true);
   expect(out.clicVero.r.ok).toBe(true);
   expect(out.clicVero.r.signedIn).toBe(true);

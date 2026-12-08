@@ -240,6 +240,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   const ext = audio ? '.m4a' : '.mp4';
   const proposto = nomeSicuro(Y.titoloDaPagina(titolo), ext);
   const voce = downloads.beginManual({ url, filename: proposto, totalBytes: 0, scope, webContents, via: 'streaming', riusa });
+  voce.attesa(t(audio ? 'streaming_attesa_audio' : 'streaming_attesa_video'));
   let ses = sessione;
   try { if (!ses && webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
   const fallisci = (motivo, dettaglio) => {
@@ -254,9 +255,9 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   let noAlDialogo = false;
   let titoloVero = '';
   let annunciato = false;
-  let scaricato = false;
   const chiedi = () => {
-    if (!destinazione) destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext));
+    // Aperta la domanda su dove salvare, l'attesa la dice lei.
+    if (!destinazione) { voce.attesa(''); destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext)); }
     return destinazione;
   };
 
@@ -291,7 +292,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
             voce.nota('');
             chiedi().then((d) => {
               if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); }
-              else if (d && d.filePath && !scaricato) voce.annunciaVia(() => !scaricato);
+              else voce.cartellaScelta(d);
             });
           }
           const s = avanzamento.stato();
@@ -300,7 +301,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
       },
     },
   });
-  scaricato = true;
+  voce.trasferito();
   if (!r.uscito) {
     if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
     return fallisci(r.motivo, r.dettaglio);

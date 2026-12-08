@@ -11,14 +11,9 @@
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
 
+// La stessa finestra delle scorciatoie: con davanti una finestrella, quella da cui è nata o nessuna (#1523, #2934.1).
 function finestra() {
-  const { BrowserWindow } = require('electron');
-  const messa = BrowserWindow.getFocusedWindow();
-  if (messa && messa._filoTabs) return messa;
-  // Con davanti una finestrella di accesso vale la finestra da cui è nata: da un incognito, mai la normale (#1523).
-  const origine = require('./mittente').origineDellaFinestrella(messa);
-  if (origine) return origine;
-  return BrowserWindow.getAllWindows().find((w) => w._filoTabs) || null;
+  return require('./shortcuts').finestraDiFilo();
 }
 
 // Davanti c'è una finestra senza schede (la finestrella di accesso): le voci della scheda agiscono su di lei o non fanno
@@ -46,7 +41,7 @@ async function finestraPerAgire() {
   const W = require('./window');
   const c = finestra();
   portalaDavanti(c);
-  const win = c || W.ridaiFinestraNormale();
+  const win = c || require('./shortcuts').finestraPerLaFinestrella(finestrellaDavanti());
   if (!win) return {};
   const esito = await W.quandoPronta(win);
   if (!esito || win.isDestroyed()) return {};
@@ -119,10 +114,11 @@ async function campoVuoto(wc) {
 }
 
 // Le Preferenze stanno registrando una scorciatoia (#842): su Mac la barra vede il tasto prima della pagina, che
-// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto.
+// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto; un clic
+// col mouse sulla voce non è un tasto, e fa la cosa della voce (#1265.1: «Esci da Filo» deve chiudere anche in ascolto).
 function oRegistra(accel, fa, mac, aFuoco = contenutoAFuoco) {
   return (...args) => {
-    const wc = aFuoco();
+    const wc = dalTasto(args[2]) ? aFuoco() : null;
     if (!wc || !require('./shortcuts').staRegistrandoTasti(wc)) return fa(...args);
     const pezzi = String(accel).split('+');
     const keyCode = pezzi.pop();
@@ -276,7 +272,7 @@ async function apriPagina(url, azione = '') {
     Strade.misura('pagina', url, 'menu_app', { finestra: win._filoTabs, incognito });
     if (azione) Strade.misura('azione', azione, 'menu_app', { incognito });
   }
-  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo' } }); } catch (_) {}
+  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo', gesto: true } }); } catch (_) {}
 }
 
 const finestraIncognito = contata('incognito', () => {

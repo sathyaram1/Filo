@@ -55,7 +55,7 @@
     flash(text);
   }
   // Tempi e puntatore come ogni altro avviso (#1289): nascosto non prende il puntatore, visibile sì.
-  function flash(text) {
+  function flash(text, ms = 1800) {
     let el = $('dl-flash');
     if (!el) {
       el = document.createElement('div');
@@ -72,7 +72,7 @@
     el.dataset.visto = '1';
     el.style.pointerEvents = 'auto';
     requestAnimationFrame(() => { el.style.opacity = '1'; });
-    window.SN_AVVISI.aTempo(el, 1800, () => {
+    window.SN_AVVISI.aTempo(el, ms, () => {
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
       delete el.dataset.visto;
@@ -129,7 +129,7 @@
     if (!p) { flash('Percorso non disponibile'); return; }
     try {
       await navigator.clipboard.writeText(p);
-      flash('Percorso copiato');
+      flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
     } catch (_) {
       // Ripiego per contesti senza clipboard API.
       try {
@@ -137,7 +137,7 @@
         ta.value = p; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        flash('Percorso copiato');
+        flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
       } catch (e) { flash('Copia non riuscita'); }
     }
   }

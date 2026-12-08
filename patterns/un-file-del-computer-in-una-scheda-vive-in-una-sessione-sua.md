@@ -15,7 +15,11 @@ punta, e il nome e il file vero devono passare tutti e due.
 Un file che la concessione lascia leggere si segue da ogni strada, con una regola sola (`_fileDaFile` in `tabs.js`):
 nella stessa scheda, in una nuova (target, Ctrl/Cmd+clic, clic centrale, `window.open`, il tasto destro, l'«Apri» del
 popup bloccato), e lì la scheda nuova o la copia nasce con la stessa concessione di quella da cui viene, così un
-capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2).
+capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2). Vale anche il collegamento
+trascinato sulla fila delle schede (`fileSullaFila`): lo giudica la pagina davanti, e la scheda che lo riceve prende una
+concessione nata da quella (#1905.15). Uno che non si segue lo dice da ogni strada con una regola sola
+(`_avvisaFermato`): se sta nella cartella concessa, non nascosto, il perché vero (una cartella, un tipo che la scheda
+non mostra, col bottone per il suo programma se è un documento), altrimenti «bloccato per sicurezza».
 
 La concessione ricorda il file da cui è nata (`base`, `baseDi`): chiusa la scheda, pila, archivio e sessione salvata
 lo tengono, e riaperta (Ctrl+Shift+T, archivio, riavvio) la scheda riprende la concessione della base se copre il
@@ -35,7 +39,9 @@ Quello che una pagina legge non deve avere dove andare. Tre strati, perché ognu
 - i salti: `will-navigate` e `setWindowOpenHandler` in `tabs.js` non portano mai la scheda del file sul web. Un
   collegamento a un sito seguito con un clic vero dell'utente (uno per clic) si apre in una scheda normale nuova,
   fuori dalla sessione (`_webDaFile`, #1905.12): da quando la pagina non legge i file accanto (#1905.1) l'indirizzo
-  porta solo quello che porterebbe in un browser. Senza clic la pagina resta ferma.
+  porta solo quello che porterebbe in un browser. Senza clic la pagina resta ferma. Dentro una cornice la CSP
+  (`frame-src file:`) ferma il salto prima di `will-frame-navigate`: lo vede `did-start-navigation`, che apre la
+  scheda allo stesso modo, e la pagina d'errore della cornice si toglie con un passo indietro (#2886.2).
 
 Ogni rifiuto lo dice una volta per pagina (`_senzaRete`: la CSP lo riferisce dal preload, i salti dal main). Non c'è
 un «Apri con la rete»: scelta dell'owner, per ora.

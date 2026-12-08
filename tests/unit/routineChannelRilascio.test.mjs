@@ -479,6 +479,9 @@ function fintoServer(rispondi) {
       res.end(JSON.stringify(r));
     });
   });
+  // Le prove lo aprono prima del deposito git: se il deposito fallisce il server resta aperto, e non deve tenere vivo il
+  // file, che con `node --test` da solo restava appeso invece di finire rosso (#3004).
+  srv.unref();
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ srv, port: srv.address().port, ricevute })));
 }
 // Il figlio non vede la sessione che lancia i test, come sotto `npm run test:unit`: col file lanciato a mano in una

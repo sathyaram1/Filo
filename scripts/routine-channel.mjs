@@ -190,8 +190,12 @@ const ROOT = repoDelLavoro();
 
 // L'indirizzo del canale. `FILO_ROUTINE_API` esiste per i test e per un
 // eventuale ambiente di prova: NON è un segreto, è solo dove sta il server.
-const BASE = process.env.FILO_ROUTINE_API
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const PRODUZIONE = 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const BASE = process.env.FILO_ROUTINE_API || PRODUZIONE;
+// Dentro una prova il server vero non si tocca: un biglietto finto mandato lì era un 401 bad_ticket nel registro (#2855).
+// Chi prova il canale gli dà un server finto: `fetchImpl`, un fetch globale finto (il nome «fetch» ce l'ha solo quello di
+// Node), o un indirizzo in FILO_ROUTINE_API.
+const IN_PROVA = 'IN_PROVA';
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
@@ -214,7 +218,11 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  *
  * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
-export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl = fetch, sleep = defaultSleep, entro = 0 } = {}) {
+export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0 } = {}) {
+  if (BASE === PRODUZIONE && !passato && fetch.name === 'fetch' && process.env.NODE_TEST_CONTEXT) {
+    return { status: 0, body: { ok: false, reason: 'network', code: IN_PROVA, detail: 'niente server vero dentro una prova' }, forseArrivata: false, durataMs: 0 };
+  }
+  const fetchImpl = passato || fetch;
   let last = { status: 0, body: { ok: false, reason: 'network' } };
   let forseArrivata = false;
   let durataMs = 0;
@@ -1297,7 +1305,7 @@ export function atteseDallAmbiente(v) {
 }
 
 // I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
-const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
+const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', IN_PROVA]);
 
 /** L'impronta della consegna: biglietto, intento e dati, come li ha scritti chi consegna. PURA. */
 export function improntaConsegna(ticket, intent, data) {

@@ -206,6 +206,22 @@ test('#1295 — TOGLI_CHAT: nascondere parte da sé a Normale (costo 1), il «pe
   assert.equal(AL.ingressi({ type: 'TOGLI_CHAT', id: 'c1' }, {}).parola, false);
 });
 
+test('#1711.1 — cancellare per sempre a parole una conversazione dell’Editor o dei Mazzi dice che nell’app resta', () => {
+  const FA = globalThis.SN_FILO_APP;
+  const cancella = (app) => AL.describe({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true, _titolo: 'Tesi', _app: app });
+  for (const [app, nel] of [['editor', 'Nell\'Editor'], ['mazzi', 'Nei Mazzi']]) {
+    assert.match(cancella(app), new RegExp(`${nel} la conversazione resta`), app);
+    assert.doesNotMatch(cancella(app), /computer/, app);
+    assert.equal(FA.perCancellare(app).voce, 'Cancella dal filo per sempre');
+  }
+  // L'Aiuto e le conversazioni della home non hanno un'altra copia: spariscono anche dal computer.
+  for (const app of ['aiuto', '', undefined]) {
+    assert.match(cancella(app), /dal filo e dal computer/, String(app));
+    assert.doesNotMatch(cancella(app), /resta/, String(app));
+    assert.equal(FA.perCancellare(app).voce, 'Cancella la conversazione per sempre');
+  }
+});
+
 test('#1909 — ELIMINA_FILE: il cestino chiede sempre, anche a compito pulito; il «per sempre» è un costo 4', () => {
   const cestino = { type: 'ELIMINA_FILE', percorsi: ['~/Downloads/a.pdf'] };
   const sempre = { ...cestino, per_sempre: true };

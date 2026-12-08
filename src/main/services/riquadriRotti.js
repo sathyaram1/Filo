@@ -24,7 +24,7 @@ let chiamaModello = null;
 let modelloAcceso = true;
 const proposte = new Map();   // gettone → { wcId, ftn, servizio, ospite, nome, url, origin, segno }
 const visti = new Set();      // riquadri già proposti o già guardati: una volta per riquadro
-const rifiutate = new Set();  // servizio|ospite a cui l'utente ha detto no, per questa sessione di Filo
+const rifiutate = new Set();  // i «No» dell'utente, per questa sessione di Filo: solo da ricordaNo e sottoUnNo
 const funziona = new Map();   // pagina|riquadro → quando il modello l'ha visto non rotto
 const fotoMancate = new Map(); // riquadro → foto non riuscite
 let visioni = [];
@@ -37,6 +37,12 @@ function tieni(set, v) {
   set.add(v);
   while (set.size > MAX_VOCI) set.delete(set.values().next().value);
 }
+
+// Il raggio d'azione del «No»: quel servizio su quel sito. Chi lo scrive e chi lo controlla passa da qui, così
+// allargarlo o restringerlo cambia insieme il registro e ogni proposta che ci ricade (#760.2).
+function chiaveNo(x) { return `${x.servizio}|${x.ospite}`; }
+function ricordaNo(x) { tieni(rifiutate, chiaveNo(x)); }
+function sottoUnNo(x) { return rifiutate.has(chiaveNo(x)); }
 
 function sitoDi(url) {
   if (!/^https?:/i.test(String(url || ''))) return null;
@@ -156,7 +162,7 @@ const DOPO_IL_SI_MS = 2 * 60 * 1000;
 
 function proponi(c, nome, segno) {
   // Il «No» può arrivare mentre il modello guardava un altro riquadro dello stesso servizio (#760.1).
-  if (rifiutate.has(`${c.servizio}|${c.ospite}`)) return;
+  if (sottoUnNo(c)) return;
   const token = crypto.randomUUID();
   let url = '';
   let origin = '';
@@ -291,7 +297,7 @@ async function segnala(msg, sender) {
   if (!c) return { ok: false };
   esitoDopoIlSi(c, msg);
   const chiave = `${c.wc.id}|${c.figlio.frameTreeNodeId}|${c.servizio}`;
-  if (visti.has(chiave) || rifiutate.has(`${c.servizio}|${c.ospite}`)) return { ok: true };
+  if (visti.has(chiave) || sottoUnNo(c)) return { ok: true };
   if (!rifiutati(c) || pubblicita(c.urlFrame)) return { ok: true };
   const o = osservazione(msg);
   const segno = segnoDi(msg);
@@ -390,10 +396,10 @@ async function risposta(msg, sender) {
   // La pagina non ha trovato il riquadro dove mettere la barra: nessuno l'ha vista, e non è un no.
   if (msg && msg.nonTrovato === true) return { ok: true };
   if (!(msg && msg.si === true)) {
-    tieni(rifiutate, `${p.servizio}|${p.ospite}`);
+    ricordaNo(p);
     contaProposta('rifiutata');
-    // Il no vale per il servizio su quel sito: le altre proposte lì chiedevano la stessa cosa.
-    ritiraProposte((q) => q.servizio === p.servizio && q.ospite === p.ospite);
+    // Le altre proposte che il no copre chiedevano la stessa cosa.
+    ritiraProposte(sottoUnNo);
     return { ok: true };
   }
   conta(p.id, 'accettata');

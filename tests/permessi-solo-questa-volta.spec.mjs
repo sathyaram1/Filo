@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
+import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
 
@@ -19,6 +20,7 @@ const MICROFONO = chiama({ audio: true });
 const FOTOCAMERA = chiama({ video: true });
 
 const esitiDi = (page) => page.evaluate(() => window.__esiti || []);
+const statoPermesso = (page, nome) => page.evaluate((n) => navigator.permissions.query({ name: n }).then((s) => s.state), nome);
 const attiva = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
 const scelteDi = (shell, id) => shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
 
@@ -55,9 +57,12 @@ test('Solo questa volta dà il microfono alla pagina aperta, non si ricorda, e l
   await shell.screenshot({ path: 'tests/.shots/permesso-solo-questa-volta.png' });
   await expect(unaVolta).toBeEnabled();
   expect(await esitiDi(page), 'la pagina aspetta la risposta').toEqual([]);
+  expect(await statoPermesso(page, 'microphone'), 'prima della risposta è da chiedere').toBe('prompt');
   await unaVolta.click();
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
   await expect(barra).toBeHidden();
+  // #1824.1 — la pagina che chiede se ha già il microfono si sente dire sì, come in Chrome.
+  expect(await statoPermesso(page, 'microphone')).toBe('granted');
   const id = await attiva(shell);
   expect(await scelteDi(shell, id), 'niente fra le scelte del sito').toEqual([]);
 
@@ -74,9 +79,11 @@ test('Solo questa volta dà il microfono alla pagina aperta, non si ricorda, e l
   await expect(unaVolta).toBeEnabled();
   await unaVolta.click();
   await expect.poll(() => esitiDi(seconda), { timeout: 10_000 }).toEqual(['concesso']);
+  expect(await statoPermesso(seconda, 'camera'), 'la fotocamera di questa volta si legge concessa').toBe('granted');
   const terza = await openTab(testServer.html(FOTOCAMERA));
   await expect(barra).toBeVisible({ timeout: 10_000 });
   expect(await esitiDi(terza), 'un\'altra scheda dello stesso sito chiede').toEqual([]);
+  expect(await statoPermesso(terza, 'camera'), 'nell\'altra scheda resta da chiedere').toBe('prompt');
 });
 
 test('il tasto destro sulla domanda apre il suo riquadro: Consenti solo questa volta, i permessi del sito, a cosa serve', async ({ app, shell, openTab, testServer }) => {
@@ -223,6 +230,35 @@ test('Consenti solo questa volta dal tasto destro sulla domanda di una cartella:
   expect(await rigaIntera(menu, spiegazione)).toBe('intera');
   await premi(menu, 'Consenti solo questa volta');
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:esportazioni', 'scrittura:esportazioni:granted', 'scritto:esportazioni']);
+});
+
+// #1824.1 — L'avviso dopo un no manda al tasto destro sulla scheda: lì la scelta su una cartella si vede e si toglie.
+test('il sì su una cartella si vede nel tasto destro sulla scheda col suo nome, e toglierlo lo conferma e la fa richiedere', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const A = join(cartellaInCasa('filo-menu-scheda-'), 'esportazioni');
+  mkdirSync(A, { recursive: true });
+  const page = await openTab(testServer.html(CARICA));
+  const barra = shell.locator('#permesso-bar');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+  const consenti = barra.getByRole('button', { name: 'Consenti', exact: true });
+  await expect(consenti).toBeEnabled();
+  await consenti.click();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['dato:esportazioni', 'scrittura:esportazioni:granted', 'scritto:esportazioni']);
+  const id = await attiva(shell);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Modifica di esportazioni: consentita' && x.hover === 'Togli'));
+  await fotoDelMenu(app, 'tests/.shots/menu-scheda-cartella.png');
+  await scegli(app, 'Modifica di esportazioni: consentita');
+  await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('#shell-notifs > .shell-notif')]
+    .filter((c) => c.dataset.closing !== '1' && c.textContent.includes('Modifica di esportazioni: scelta tolta')).length), { timeout: 6000 }).toBe(1);
+  expect(await scelteDi(shell, id)).toEqual([]);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await dai(page, A);
+  await page.locator('#carica').click();
+  await expect(barra.locator('.permesso-oggetto'), 'tolta, la cartella si richiede').toHaveText('esportazioni', { timeout: 10_000 });
 });
 
 test('Solo questa volta su un file singolo: il sito lo modifica', async ({ shell, openTab, testServer }) => {

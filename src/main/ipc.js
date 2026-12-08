@@ -19,7 +19,7 @@ const LinkSuScheda = require('./linkSuScheda');
 const SchedaTrascinata = require('./schedaTrascinata');
 // Quanto dell'output di un comando lanciato a mano passa dal registro dei segreti letti: quanto una pagina.
 const MAX_STAMPATO = 8000000;
-const { hostResolves } = require('./services/hostResolve');
+const { statoHost } = require('./services/hostResolve');
 const DiskStorage = require('./shim/storage');
 const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
@@ -33,7 +33,7 @@ const inFlightStreams = new Map(); // requestId → AbortController
 // possiede: i comandi successivi della stessa scheda riusano lo stesso
 // processo (variabili, $env, cwd persistono). Muore alla chiusura della scheda.
 const shellSessions = new Map(); // webContents.id → sessione shell persistente
-const comandiInCorso = new Map(); // webContents.id → chiude la carta del comando nella home (#870)
+const comandiInCorso = new Map(); // `${webContents.id}:${execId}` → { chi, voce, chiudi }: il comando e la sua carta nella home (#870)
 const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
 const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
 
@@ -109,14 +109,13 @@ function paginaInCima(event, ripiego) {
   try { return (event && event.sender && event.sender.getURL()) || String(ripiego || ''); } catch (_) { return String(ripiego || ''); }
 }
 
-// Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
-// frame principale, null per un riquadro d'altra origine.
+// Per un riquadro che vale come la pagina (`comeLaPagina`), l'indirizzo della pagina: le scelte sui permessi sono sue. ''
+// per il frame principale, null per gli altri riquadri.
 function sitoDelRiquadro(event) {
   const fr = event && event.senderFrame;
   if (!fr || !fr.parent) return '';
   try {
-    const cima = event.sender.mainFrame;
-    return cima && fr.origin === cima.origin && fr.origin !== 'null' ? event.sender.getURL() : null;
+    return require('./services/permessiPagine').comeLaPagina(event.sender, fr.origin) ? event.sender.getURL() : null;
   } catch (_) { return null; }
 }
 
@@ -215,6 +214,8 @@ function registerIpcHandlers() {
 
   // Un riquadro toccato mentre caricava riceve Filo da chi lo ospita, e parla passando da lui (#1438).
   require('./services/riquadriOspitati').installa({ app, ...elettrone });
+  // Il controllo dei moduli in chiaro riconosce ogni documento dal suo caricamento (#1809.1).
+  require('./services/safebrowse/cifratura').segui(app, elettrone.webContents);
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
@@ -281,10 +282,12 @@ function registerIpcHandlers() {
   });
 
   // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
-  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1).
+  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1). È
+  // l'unica porta dell'orologio dell'attività (src/preload/presenza.js): lo strato sopra una pagina vale per lei.
   const gestoVeroNelFrame = (event, proprio) => {
-    const wc = event.sender;
+    let wc = event.sender;
     if (proprio) { try { wc._filoActiveFrame = event.senderFrame || null; } catch (_) {} }
+    try { wc = require('./stratoDeiRiquadri').paginaDelloStrato(wc)?.wc || wc; } catch (_) {}
     try {
       for (const w of BrowserWindow.getAllWindows()) {
         const tm = w._filoTabs;
@@ -293,7 +296,7 @@ function registerIpcHandlers() {
       }
     } catch (_) {}
   };
-  ipcMain.on('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
+  ipcMain.on('filo:presenza', (event) => { gestoVeroNelFrame(event, false); });
 
   // #810.8 — il testo che l'utente ha immesso in un elemento della pagina: lo manda il preload da eventi veri.
   ipcMain.on('filo:immesso-utente', (event, n, testo, desde) => {
@@ -321,10 +324,14 @@ function registerIpcHandlers() {
   ipcMain.on('filo:esc-usato', (event, giro, usato) => {
     try { require('./escAiPezziDiFilo').risposta(event.sender, Number(giro), usato === true); } catch (_) {}
   });
+  ipcMain.on('filo:pezzi-aperti', (event, aperti) => {
+    try { require('./escAiPezziDiFilo').pezzi(event.sender, event.senderFrame, aperti === true); } catch (_) {}
+  });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio) => {
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto);
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
+    const p = punto && typeof punto === 'object' ? { x: Number(punto.x), y: Number(punto.y) } : null;
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
@@ -334,7 +341,7 @@ function registerIpcHandlers() {
     event.returnValue = true;
   });
   ipcMain.on('filo:gesto-di-filo', (event) => {
-    require('./services/permessiPagine').gestoDiFilo(event.sender);
+    require('./services/permessiPagine').segnoDiFilo(event.sender);
     gestoVeroNelFrame(event, true);
     event.returnValue = true;
   });
@@ -384,6 +391,12 @@ function registerIpcHandlers() {
   // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
   ipcMain.on('filo:trascino-immagine', (event, url) => {
     try { require('./immagineTrascinata').ricorda(senderInfo(event), url); } catch (_) {}
+  });
+  // #2890.2 — un trascinamento partito o finito in un frame vale per tutta la sua scheda (src/preload/rilascio-file.js).
+  ipcMain.on('filo:gesto-trascinamento', (event, partito) => {
+    let frames = [];
+    try { frames = event.sender.mainFrame.framesInSubtree || []; } catch (_) { frames = []; }
+    for (const f of frames) { try { f.send('filo:gesto-in-scheda', partito === true); } catch (_) {} }
   });
   // #2393 — un collegamento lasciato sulla fila delle schede: solo dalla barra della sua finestra.
   ipcMain.on('shell:link-su-scheda', (event, dati) => {
@@ -656,9 +669,14 @@ function registerIpcHandlers() {
     let quanto = 0;
     const ambito = require('./services/downloads').scopeOfWindow(senderInfo(event).win);
     const fineLavoro = require('./services/lavoriInCorso').inizia({ tipo: 'comando', chat, testo: command, wc: event.sender, ambito });
-    comandiInCorso.set(key, fineLavoro);
-    const chiudi = () => { fineLavoro(); if (comandiInCorso.get(key) === fineLavoro) comandiInCorso.delete(key); };
-    session.exec(command, {
+    const chiave = `${key}:${execId}`;
+    const comando = { chi: key, voce: null, chiudi: null };
+    comando.chiudi = () => { fineLavoro(); if (comandiInCorso.get(chiave) === comando) comandiInCorso.delete(chiave); };
+    comandiInCorso.set(chiave, comando);
+    const chiudi = comando.chiudi;
+    comando.voce = session.exec(command, {
+      // La casella del testo al comando compare quando il comando parte, non quando entra in coda (#892.6).
+      onStart: () => send('start', { testoAlComando: session.testoAlComando === true }),
       onData: (d) => {
         const pezzo = String((d && d.chunk) || '');
         stampato.push(pezzo);
@@ -710,8 +728,9 @@ function registerIpcHandlers() {
       if (SB && SB.fidato(SB.voceFidata(String(host || '').slice(0, 300)))) return { ok: true, resolves: true, fidato: true };
     } catch (_) {}
     try {
-      const resolves = await hostResolves(host);
-      return { ok: true, resolves };
+      const stato = await statoHost(host);
+      // `offline`: il dubbio non è sul sito ma sulla rete, e la home lo dice invece di «Non trovo» (#2988).
+      return { ok: true, resolves: stato !== 'non_esiste', ...(stato === 'senza_rete' ? { offline: true } : {}) };
     } catch (_) {
       return { ok: true, resolves: true };
     }
@@ -721,19 +740,23 @@ function registerIpcHandlers() {
     try { return { ok: true, cwd: defaultCwd() }; } catch (_) { return { ok: false }; }
   });
 
-  // Testo grezzo verso lo stdin del comando interattivo in corso.
-  ipcMain.on('shell:input', (event, { text } = {}) => {
+  // Testo grezzo verso lo stdin del comando della casella, e di nessun altro (#892.6).
+  ipcMain.on('shell:input', (event, { execId, text } = {}) => {
+    const c = comandiInCorso.get(`${event.sender.id}:${execId}`);
     const s = shellSessions.get(event.sender.id);
-    if (s) s.write(String(text == null ? '' : text));
+    if (c && s) s.write(String(text == null ? '' : text), c.voce);
   });
 
   // Uccide la shell intera, non il solo comando: su Windows è l'unico modo di
   // interrompere in modo affidabile. Costo accettato: le variabili si perdono.
-  ipcMain.on('shell:abort', (event) => {
-    const fine = comandiInCorso.get(event.sender.id);
-    if (fine) { fine(); comandiInCorso.delete(event.sender.id); }
-    const s = shellSessions.get(event.sender.id);
-    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(event.sender.id); }
+  // Un comando ancora in coda esce solo dalla coda: lo Stop sotto di lui non ferma quello che gira (#892.6).
+  ipcMain.on('shell:abort', (event, { execId } = {}) => {
+    const key = event.sender.id;
+    const c = comandiInCorso.get(`${key}:${execId}`);
+    const s = shellSessions.get(key);
+    if (c && s && s.togli(c.voce)) { c.chiudi(); return; }
+    for (const altro of [...comandiInCorso.values()]) if (altro.chi === key) altro.chiudi();
+    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(key); }
   });
 
   // Solo la barra parla su questi canali, e agisce sulla sua finestra: mai su un'altra per ripiego (#1527).
@@ -756,7 +779,8 @@ function registerIpcHandlers() {
     }
     // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
     const daShell = Boolean(finestraDellaBarra(event.sender));
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', daShell ? { origine: { tipo: 'filo' } } : {});
+    const origine = daShell ? { tipo: 'filo', gesto: win._filoTabs.gestoSullaBarra() } : null;
+    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', origine ? { origine } : {});
     // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
     const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
     return { ok: true, id };
@@ -894,14 +918,22 @@ function registerIpcHandlers() {
     if (!wc) return { scelte: [] };
     const Permessi = require('./services/permessiPagine');
     const { origine, scelte } = Permessi.scelteDi(wc);
-    return { scelte: scelte.map(({ parte, si }) => ({ parte, si })), ...(origine ? Permessi.nomeDaMostrare(origine) : {}) };
+    const riga = ({ parte, si, riquadro }) => (riquadro ? { parte, si, riquadro, sito: Permessi.sitoDaMostrare(riquadro) } : { parte, si });
+    return { scelte: scelte.map(riga), ...(origine ? Permessi.nomeDaMostrare(origine) : {}) };
   });
-  // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087).
-  ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte } = {}) => {
+  // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087); `riquadro`: quella di un riquadro.
+  ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte, riquadro } = {}) => {
     const wc = paginaDiScheda(event, id);
     // Intera, senza accorciarla: quella di una cartella porta il percorso (#1069.2), e accorciata non trova più niente.
     const una = typeof parte === 'string' && parte ? parte : undefined;
-    return wc ? require('./services/permessiPagine').dimentica(wc, una) : { tolte: 0, cera: false };
+    const di = typeof riquadro === 'string' && riquadro ? riquadro : null;
+    return wc ? require('./services/permessiPagine').dimentica(wc, una, di) : { tolte: 0, cera: false };
+  });
+  // Il pulsante dell'avviso «Vuoi aprire Zoom?» (tabs.js, chiediAppDaFilo): solo dalla cornice, e col numero dell'avviso.
+  ipcMain.handle('tabs:apri-app', (event, { id } = {}) => {
+    const win = winFor(event);
+    if (!win?._filoTabs || typeof id !== 'string') return { ok: false };
+    return { ok: win._filoTabs.apriAppChiesta(id) };
   });
   ipcMain.handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {
     const win = winFor(event);
@@ -989,7 +1021,8 @@ function registerIpcHandlers() {
       } else if (value) {
         // I menu App e Impostazioni stanno nella barra laterale: una pagina di Filo scelta lì parte dalla barra (#1468).
         if (/^filo:/i.test(value) && finestraDellaBarra(event.sender)) contaPaginaDallaBarra(value, win);
-        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo' } } : {});
+        // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
+        win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
     });
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);

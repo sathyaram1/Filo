@@ -149,10 +149,10 @@ function fileDi(v) {
 }
 // Le versioni dimenticate in questa sessione: la loro carta resta nascosta anche prima che la fila la chiuda.
 const senzaInstallatore = new Set();
-function installatoreSparito(v) {
+// L'unica risposta a «l'installatore di `v` non c'è più?» per sessione, carta e apertura: `f` lo passa chi ha già il ricordo.
+function installatoreSparito(v, f = fileDi(v)) {
   if (!v) return false;
   if (senzaInstallatore.has(v)) return true;
-  const f = fileDi(v);
   if (!f) return false;
   try { return !fs.statSync(f).isFile(); } catch (_) { return true; }
 }
@@ -249,7 +249,7 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     if (d.avvisa) contaAggiornamento('installazione_fallita_secondo_avviso', d.pronto.versione);
   }
   // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
-  const sparita = d.azione !== 'installa' && base.pronto && base.pronto.file && !fs.existsSync(base.pronto.file)
+  const sparita = d.azione !== 'installa' && base.pronto && installatoreSparito(base.pronto.versione, base.pronto.file)
     ? base.pronto.versione : null;
   const fallita = d.avvisa && d.pronto ? d.pronto.versione : null;
   if (sparita) d = { ...d, pronto: null };

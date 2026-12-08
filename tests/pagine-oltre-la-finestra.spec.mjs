@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
+import { idDellaRichiesta } from './helpers/chatFinta.mjs';
 
 const NEWTAB = 'filo://newtab/';
 const URL_RE = 'http://127\\.0\\.0\\.1:\\d+/\\d+';
@@ -105,6 +106,42 @@ test('le pagine lasciate fuori si rileggono chiedendolo, e la pagina riletta arr
   await expect(riletta).toContainText(/visti: [^)]*GAMMA/);
   // Riletta, la pagina è davanti al modello per intero: niente avviso su di lei.
   await expect(riletta).not.toContainText('non riusciva a leggere');
+});
+
+// #2796.4 — un modello che ripete lo stesso id a ogni giro: le pagine dei giri prima, accorciate per far posto, tornano
+// al modello col suo id, in quel turno e al messaggio dopo; un esito senza la sua chiamata, molti fornitori lo rifiutano.
+test('pagine lette una per giro con lo stesso id: quelle accorciate rispondono all\'id del modello, anche al messaggio dopo', async ({ app, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  const page = await openTab(NEWTAB);
+  await preparaPagine(app, testServer);
+  const conId = (strumenti) => ({ strumenti: strumenti.map((s) => ({ ...s, id: 'p1' })) });
+  await modello(app, {
+    posto: POSTO,
+    listino: true,
+    piani: [
+      conId([{ nome: 'CERCA_WEB', args: { query: 'guide' } }]),
+      ...[0, 1, 2].map((indice) => conId([{ nome: 'LEGGI_PAGINA', urlDa: URL_RE, indice }])),
+      { finale: 'RISPOSTA PRONTA' },
+      { finale: 'SECONDA RISPOSTA' },
+    ],
+  });
+  await chiedi(page, 'confronta le tre guide che trovi');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' })).toBeVisible({ timeout: 40_000 });
+  await chiedi(page, 'quale delle tre è la più chiara?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'SECONDA RISPOSTA' })).toBeVisible({ timeout: 40_000 });
+
+  const richieste = await app.evaluate(() => globalThis.__accettateMessaggi);
+  expect(richieste.length, 'quattro giri, la risposta e il messaggio dopo').toBe(6);
+  for (const [k, quando] of [[4, 'a fine turno'], [5, 'al messaggio dopo']]) {
+    const { chiesti, risposti, senzaChiamata } = idDellaRichiesta(richieste[k]);
+    expect(chiesti, quando).toEqual(['p1', 'p1', 'p1', 'p1']);
+    expect(risposti, `${quando}: ogni esito risponde all'id scritto dal modello`).toEqual(['p1', 'p1', 'p1', 'p1']);
+    expect(senzaChiamata, quando).toEqual([]);
+    // La seconda pagina, letta al terzo giro, è stata riscritta per far posto alla terza.
+    const esiti = richieste[k].filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
+    expect(esiti[2], quando).toContain('Titolo: Guida BETA');
+    expect(esiti[2], quando).toMatch(/non stava nella memoria del modello|lasciata fuori/);
+  }
 });
 
 test('se il fornitore rifiuta anche dopo aver accorciato tutto, l\'errore dice cosa fare e non manda a cambiare modello', async ({ app, openTab, testServer }) => {

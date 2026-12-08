@@ -107,6 +107,8 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
     await chiedi(page, 'aprila');
     await expect.poll(() => schedaAperta(shell, LAGO), { timeout: 15_000 }).toBe(true);
     await expect.poll(() => salvate(app)).toEqual(['p1', 'p3']);
+    // La lista cambia prima che l'esito torni al modello (#2951): le chiamate si leggono a risposta arrivata.
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fatto.' })).toBeVisible({ timeout: 20_000 });
     // Il turno dopo ha ancora davanti quello che la ricerca aveva trovato: l'id viene da lì.
     const chiamate = await chiamateAlModello(app);
     expect(JSON.stringify(chiamate[2])).toContain('[p2] Campeggio sul lago di Bolsena');
@@ -125,6 +127,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
     await chiedi(page, 'apri anche la carbonara, ma tienila');
     await expect.poll(() => schedaAperta(shell, RICETTA), { timeout: 15_000 }).toBe(true);
     expect(await salvate(app)).toEqual(['p1', 'p3']);
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'Aperta, ed è rimasta in lista.' })).toBeVisible({ timeout: 20_000 });
     expect(esitoDelloStrumento((await chiamateAlModello(app))[5])).toContain('rimasta in «Aperti per dopo»');
   } finally {
     await ripristina(app);
@@ -266,6 +269,37 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
     await expect(page.locator('.dash-activity-row', { hasText: 'Era già in «Aperti per dopo»' }).first()).toContainText('Campeggio sul lago', { timeout: 20_000 });
     await expect(page.locator('.dash-activity-row', { hasText: /non rimessa/i })).toHaveCount(0);
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+// #1282.1 — tolta per sempre dalle «Tolte di recente» (la stessa funzione del tasto destro lì), la pagina non si
+// rimette: l'«Annulla» in chat lo dice e si spegne, invece di chiedere di riprovare.
+test('dalla chat: tolta e poi tolta per sempre, l\'«Annulla» dice che la pagina non c\'è più', async ({ app, rete }) => {
+  test.setTimeout(60_000);
+  const { SALVATE } = pagineDi(rete);
+  await semina(app, SALVATE);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'togli dalle salvate quella della carbonara');
+    const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
+    await expect(annulla).toHaveCount(1, { timeout: 20_000 });
+    expect(await tolteDi(app)).toEqual(['p1']);
+    expect((await app.evaluate(async () => globalThis.SN_SAVED_PAGES.dimentica('p1'))).ok).toBe(true);
+
+    await annulla.click();
+    const sparita = page.locator('.dash-action-btn', { hasText: 'Questa pagina non c’è più' });
+    await expect(sparita).toHaveCount(1, { timeout: 5000 });
+    await expect(sparita).toBeDisabled();
+    await expect(sparita).toHaveAttribute('title', /tolta per sempre/);
+    await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
+    await page.screenshot({ path: 'tests/.shots/salvate-chat-annulla-sparita.png' });
+    expect(await salvate(app)).toEqual(['p2', 'p3']);
   } finally {
     await ripristina(app);
   }

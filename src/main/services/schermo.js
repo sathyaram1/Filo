@@ -294,7 +294,7 @@ function sistemaVero() {
         try { pagina = tab.view.webContents.id; } catch (_) { pagina = null; }
         return {
           id: `filo:${w.id}:${tab.id}`, tipo: 'finestra', filo: true, attiva: fuoco && !dietro, dietro,
-          finestra: w.id, pagina,
+          finestra: w.id, pagina, incognito: !!w._filoIncognito,
           nome: `Filo: ${String(tab.title || 'scheda vuota')}`,
           url: String(tab.url || ''),
           wc: tab.view.webContents,
@@ -306,14 +306,7 @@ function sistemaVero() {
     // Una scheda dietro si disegna, sotto quella davanti e per il tempo dello scatto, come per la sua anteprima.
     fotografa: async (w, scatta) => {
       if (!w.dietro || !w.tm || !w.tm.anteprime || typeof w.tm.anteprime.sottoPer !== 'function') return scatta();
-      return w.tm.anteprime.sottoPer(w.tab, async () => {
-        const fine = Date.now() + 2500;
-        for (;;) {
-          const r = await scatta();
-          if (r.ok || r.code !== 'vuota' || Date.now() > fine) return r;
-          await new Promise((ok) => setTimeout(ok, 150));
-        }
-      });
+      return w.tm.anteprime.sottoPer(w.tab, scatta, (r) => !r.ok && r.code === 'vuota');
     },
     // Tutto quello di Filo che lo schermo può mostrare: la scheda in vista di ogni finestra e le finestrelle di accesso.
     // `dentro`: dove la pagina sta nella sua finestra; `vista`: dove sta sul desktop.
@@ -390,16 +383,14 @@ function crea({ sistema = null } = {}) {
     return !!(s && s.has(String(id)));
   }
 
-  // Su Linux (X11) il sistema a volte risponde a vuoto (#778.1): uno schermo c'è sempre, e la finestra cercata era appena
-  // nell'elenco. Una risposta senza niente non è vera: si richiede, con una pausa, prima di dire che la finestra non c'è.
-  // Due volte: nel contenitore una richiesta rifatta subito è tornata vuota anche lei una volta su due.
-  async function fontiVere(opzioni) {
-    const tipi = opzioni.tipi || ['window', 'screen'];
-    const vera = (l) => (tipi.includes('screen') ? l.some((f) => f.tipo === 'schermo') : l.length > 0);
-    let l = await S().fonti(opzioni);
-    for (let i = 0; i < RIPROVE_FONTI && !vera(l); i++) {
-      await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
-      l = await S().fonti(opzioni);
+  // Un tipo per richiesta (#778.2): su X11 schermi e finestre chiesti insieme tornavano vuoti quasi una volta su due,
+  // lo schermo da solo mai. Una risposta vuota non è vera (le finestre di Filo ci sono sempre): si richiede con una pausa.
+  async function fontiVere(tipo, lato, { volte = 1 + RIPROVE_FONTI, pausaPrima = false } = {}) {
+    const suo = tipo === 'screen' ? 'schermo' : 'finestra';
+    let l = [];
+    for (let i = 0; i < volte && !l.length; i++) {
+      if (i > 0 || pausaPrima) await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
+      l = (await S().fonti({ tipi: [tipo], lato })).filter((f) => f.tipo === suo);
     }
     return l;
   }
@@ -412,12 +403,20 @@ function crea({ sistema = null } = {}) {
 
   // Cosa si può guardare adesso. Su Wayland e su un Mac senza permesso le finestre delle altre app non si elencano:
   // al loro posto il selettore del sistema, o la nota sul permesso.
-  async function elenca() {
+  // L'assistente di una finestra in incognito e quello di una normale non si vedono le pagine fra loro, con
+  // l'impostazione accesa o spenta (#2363.2): come l'elenco delle schede, ognuno resta dalla sua parte.
+  function pagineDiFilo(da) {
+    const incognito = !!(da && da.incognito);
+    return S().finestreFilo().filter((w) => !!w.incognito === incognito);
+  }
+
+  async function elenca({ finestre = {}, da = {} } = {}) {
     const s = S();
-    const filo = s.finestreFilo();
+    const filo = pagineDiFilo(da);
     let esterne = [];
     let nota = '';
     let permesso = '';
+    let senzaFinestre = false;
     if (s.wayland()) {
       esterne = [{ id: SELETTORE, tipo: 'selettore', filo: false, nome: 'Una finestra o lo schermo, scelti da te nel selettore del sistema' }];
     } else if (s.piattaforma() === 'darwin' && s.permessoMac() !== 'granted') {
@@ -425,20 +424,21 @@ function crea({ sistema = null } = {}) {
       nota = 'Le finestre delle altre app su questo Mac si vedono solo col permesso «Registrazione schermo».';
     } else {
       const proprie = new Set(s.maniglieFilo());
-      const fonti = await fontiVere({ lato: 0 });
-      const finestre = fonti.filter((f) => f.tipo === 'finestra' && f.nome.trim() && !proprie.has(maniglia(f.id)));
+      const [diSchermo, diFinestra] = await Promise.all([fontiVere('screen', 0), fontiVere('window', 0, finestre)]);
+      senzaFinestre = !diFinestra.length;
+      const altre = diFinestra.filter((f) => f.nome.trim() && !proprie.has(maniglia(f.id)));
       let info = {};
       try { info = s.schermi(); } catch (_) {}
-      const schermi = nomiSchermi(fonti.filter((f) => f.tipo === 'schermo'), info);
+      const schermi = nomiSchermi(diSchermo, info);
       // Il sistema le dà nell'ordine in cui sono sovrapposte: la prima è quella appena lasciata per scrivere a Filo,
       // cioè «questa finestra».
-      esterne = [...finestre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
+      esterne = [...altre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
     }
-    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso };
+    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso, senzaFinestre };
   }
 
-  function elencaFilo() {
-    return { voci: nomiUnici(S().finestreFilo().map(voceDiFilo)), nota: '', permesso: '' };
+  function elencaFilo(da) {
+    return { voci: nomiUnici(pagineDiFilo(da).map(voceDiFilo)), nota: '', permesso: '' };
   }
 
   async function esitoPermessoMac(chiave, stato, voci) {
@@ -456,7 +456,8 @@ function crea({ sistema = null } = {}) {
   }
 
   // Prima del gate: la finestra nominata, scelta dal main. `mostrata` è quella del popup: all'OK vale lei, non ciò che lo
-  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina».
+  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina», e se è
+  // in incognito.
   // Spenta, si guardano solo le pagine di Filo (#2363): l'impostazione tiene fuori le altre app e lo schermo, che
   // non si elencano nemmeno, e le pagine delicate, che non partono.
   async function prepara(action, { settings = null, chiave = '', mostrata = null, da = {} } = {}) {
@@ -464,33 +465,42 @@ function crea({ sistema = null } = {}) {
     delete action._approvata;
     const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
-    const elencate = tutto ? await elenca() : elencaFilo();
-    const { nota, permesso } = elencate;
-    // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
-    const sua = scegliFilo(elencate.voci, 'filo', da || {});
-    const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
-    const soloFilo = tutto ? {} : { soloFilo: true };
-    let scelta;
-    if (mostrata && mostrata.id) {
-      const v = voci.find((x) => x.id === String(mostrata.id));
-      if (!v) {
-        return { esito: { executed: false, kept: false, output: { finestra: String(mostrata.nome || richiesta), errore: 'non è più aperta' } } };
+    const scegliIn = (elencate) => {
+      // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
+      const sua = scegliFilo(elencate.voci, 'filo', da || {});
+      const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
+      if (mostrata && mostrata.id) {
+        const v = voci.find((x) => x.id === String(mostrata.id));
+        return { voci, scelta: v ? { voce: v } : { persa: true } };
       }
-      scelta = { voce: v };
-    } else {
       const trova = (q) => {
         const s = scegliFilo(voci, q, da || {}) || scegli(voci, q);
         // Lo stesso titolo davanti e in una scheda dietro (una finestra che ripristina le schede): vale quella in vista.
         const inVista = s.ambigue ? s.ambigue.filter((v) => !v.dietro) : [];
         return inVista.length === 1 ? { voce: inVista[0] } : s;
       };
-      scelta = trova(richiesta);
+      let scelta = trova(richiesta);
       // Il nome vero vince: le note si tolgono solo se così non c'è, per una finestra che si chiamasse «… (schermo)».
       const pulita = scelta.nessuna ? senzaNote(richiesta) : richiesta;
       if (pulita && pulita !== richiesta) {
         const s = trova(pulita);
         if (!s.nessuna) scelta = s;
       }
+      return { voci, scelta };
+    };
+    // Le finestre tornate vuote si richiedono solo se la scelta non c'è: lo schermo e le pagine di Filo non aspettano
+    // le riprove (#778.2).
+    let elencate = tutto ? await elenca({ finestre: { volte: 1 }, da: da || {} }) : elencaFilo(da || {});
+    let trovata = scegliIn(elencate);
+    if (elencate.senzaFinestre && !trovata.scelta.voce) {
+      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true }, da: da || {} });
+      trovata = scegliIn(elencate);
+    }
+    const { nota, permesso } = elencate;
+    const { voci, scelta } = trovata;
+    const soloFilo = tutto ? {} : { soloFilo: true };
+    if (scelta.persa) {
+      return { esito: { executed: false, kept: false, output: { finestra: String(mostrata.nome || richiesta), errore: 'non è più aperta' } } };
     }
     if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
@@ -532,8 +542,7 @@ function crea({ sistema = null } = {}) {
       return immagineDa(r.ok ? r.img : null);
     }
     if (f.tipo === SELETTORE || f.tipo === 'schermo') return catturaConFilo(f);
-    const fonti = await fontiVere({ tipi: ['window'], lato: latoCattura() });
-    const trovata = fonti.find((x) => x.id === f.id);
+    const trovata = (await fontiVere('window', latoCattura())).find((x) => x.id === f.id);
     if (!trovata) return { errore: 'non è più aperta' };
     return immagineDa(trovata.immagine);
   }
@@ -591,8 +600,7 @@ function crea({ sistema = null } = {}) {
     const prima = sulloSchermo();
     let sc = null;
     const { img, pagine } = await Foto.copertureIntorno(prima.map((w) => w.wc), async () => {
-      const fonti = await fontiVere({ tipi: ['screen'], lato: latoCattura() });
-      sc = fonti.find((x) => x.id === f.id);
+      sc = (await fontiVere('screen', latoCattura())).find((x) => x.id === f.id);
       return sc ? sc.immagine : null;
     });
     if (!sc) return { errore: 'non è più aperta' };

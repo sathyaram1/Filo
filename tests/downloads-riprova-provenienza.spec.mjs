@@ -70,6 +70,61 @@ test('«Riprova» su un link protetto presenta la pagina da cui partiva il clic,
   } finally { await srv.close(); }
 });
 
+// #2817.3 — «Ri-scarica» rifà il file come «Riprova»: dall'indirizzo cliccato, prima del rimando a quello firmato che
+// vale una volta sola, e con la pagina da cui partiva il clic.
+test('«Ri-scarica» su un link protetto che rimanda a un indirizzo firmato riparte dal clic, con la sua pagina, e il file arriva', async ({ shell, openTab }) => {
+  test.setTimeout(60_000);
+  const visti = [];
+  const usati = new Set();
+  let firme = 0;
+  let pagina = '';
+  const srv = await ascolta((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/pagina') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><html><body style="padding:40px"><a id="l" download href="/clic/bolletta.pdf">bolletta</a></body></html>');
+      return;
+    }
+    if (u.pathname === '/clic/bolletta.pdf') {
+      const ref = String(req.headers.referer || '');
+      visti.push(ref);
+      if (ref !== pagina) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('solo dalla pagina'); return; }
+      res.writeHead(302, { Location: `/firmato/${++firme}/bolletta.pdf` });
+      res.end();
+      return;
+    }
+    const firma = /^\/firmato\/(\d+)\//.exec(u.pathname);
+    if (!firma || usati.has(firma[1])) { res.writeHead(410, { 'Content-Type': 'text/plain' }); res.end('scaduto'); return; }
+    usati.add(firma[1]);
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length, 'Content-Disposition': 'attachment; filename="bolletta.pdf"' });
+    res.end(PDF);
+  });
+  try {
+    pagina = `${srv.base}/pagina`;
+    const page = await openTab(pagina);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    await page.locator('#l').click();
+    let primo = null;
+    await expect.poll(async () => {
+      primo = await voce(shell, (x) => /^bolletta/.test(x.filename));
+      return primo && primo.state;
+    }, { timeout: 30000 }).toBe('completed');
+    expect(primo.url).toContain('/firmato/1/');
+
+    const dl = await openTab('filo://downloads/downloads.html');
+    const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'bolletta' }) }).first();
+    await expect(riga).toBeVisible({ timeout: 10000 });
+    await riga.click({ button: 'right' });
+    await menuDi(dl).voce('Ri-scarica').click();
+
+    const copie = async () => (await elenco(shell)).filter((x) => x.id !== primo.id && /^bolletta/.test(x.filename));
+    await expect.poll(async () => (await copie()).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
+    expect((await voce(shell, (x) => x.id === primo.id))?.state).toBe('completed');
+    expect(visti).toEqual([pagina, pagina]);
+    expect(firme).toBe(2);
+  } finally { await srv.close(); }
+});
+
 test('«Riprova» su un «Salva immagine come…» caduto a metà presenta la pagina di provenienza, e l’immagine arriva', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const visti = [];

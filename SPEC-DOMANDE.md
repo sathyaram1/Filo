@@ -251,7 +251,14 @@ lo può scrivere anche un agente pulito.
   server a ogni timbro. Le scrive solo l'Admin SDK; le regole le vietano ai
   client.
 - `radiciTimbrate/{radice}`: `{ timbrata: true, quando }`, scritto solo da
-  `ownerFiducia` (§ 1.8).
+  `ownerFiducia` (§ 1.8), che nella stessa transazione cambia il segno
+  `routine-state/radici-timbri`. Un biglietto tiene in `timbriVisti` i timbri
+  letti col segno di allora, e finché il segno non cambia rilegge solo le
+  radici nuove (#2852); quando cambia le rilegge tutte insieme, in una
+  richiesta sola (#2852.1). Lo stesso documento tiene i nomi delle radici
+  nascoste e le letture del cartellino; quelli senza timbro di radici che
+  nessuno porta più (biglietti locali chiusi esclusi) li toglie ogni notte
+  `potaturaTimbri`.
 - `riservato` su feedback, domande, compiti e biglietti (§ 5.1), scritto come
   `fiducia`.
 - `genitori: [id…]` sul feedback derivato.
@@ -1541,8 +1548,12 @@ funzione sola e pura, dallo stato del feedback: è la scelta del ruolo che il
 server fa già oggi. Le fasi sono primo lavoro, verifica, correzione come ripresa
 e controllo cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
 altro feedback o del server, domanda che lo blocca, fermo per un guasto o una
-domanda di processo col manutentore acceso) non ha compito: la funzione chiede
-alla coda la stessa regola, non ne tiene una copia (#1196.2). Gira in due momenti:
+domanda di processo col manutentore acceso, unione aperta che lo aspetta) non
+ha compito: la funzione chiede alla coda la stessa regola, non ne tiene una
+copia (#1196.2). La stessa regola la usano la lista ordinata dall'owner, il
+motivo del biglietto chiesto per numero e la riga che dice perché un compito si
+è chiuso, che nomina un fermo solo dove la coda lo conta (#1196.3). Gira in due
+momenti:
 
 - a ogni modifica del feedback, con un trigger: copre anche le modifiche che
   l'owner fa da Gestione senza passare dal server, e la messa e la tolta del
@@ -1551,8 +1562,8 @@ alla coda la stessa regola, non ne tiene una copia (#1196.2). Gira in due moment
   arenati (#2467: legge tutti i compiti aperti, uno per feedback in coda); se
   resta a metà riparte al giro dopo. Un feedback che ha bisogno di un compito e
   non ce l'ha lo riceve. Un compito aperto il cui feedback è andato avanti si
-  chiude come «superato». Segue anche l'interruttore del manutentore, che non
-  scrive sui feedback fermi.
+  chiude come «superato». Segue anche l'interruttore del manutentore e le
+  unioni, che non scrivono sui feedback.
 
 Lo stato vero resta sul feedback: il compito lo registra, non decide niente.
 Invariante, con sentinella: al massimo un compito di fase aperto per feedback.

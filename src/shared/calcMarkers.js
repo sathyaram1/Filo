@@ -34,9 +34,10 @@
 
   // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
   // copiato dal testo dell'utente (#1260): «1.000.000», «1,000,000», «1.234,56» e «1,234.56» sono migliaia.
-  // Con UN solo gruppo di tre cifre «,000» e lo zero finale sono migliaia (un decimale non lo scrive nessuno),
-  // col punto il resto è un decimale come vuole il prompt, con la virgola è ambiguo: «3,141» è tre o tremila,
-  // e un numero sbagliato di mille volte non si dà come sicuro. `null`: non è un numero.
+  // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
+  // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
+  // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
+  // `null`: non è un numero.
   function leggiNumero(t) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
@@ -46,8 +47,7 @@
     if (sep.length === 1) {
       const [i, f] = gruppi;
       if (f.length !== 3 || !testa) return { valore: Number(`${i}.${f}`) };
-      if (f.endsWith('0')) return { valore: Number(i + f) };
-      return sep[0] === '.' ? { valore: Number(`${i}.${f}`) } : { ambiguo: true };
+      return f.endsWith('0') ? { valore: Number(i + f) } : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
     if (!testa) return null;
@@ -239,7 +239,9 @@
       skip();
       if (i !== s.length) return { ok: false };
       if (!Number.isFinite(value)) return { ok: false };
-      return { ok: true, value, normalized: s };
+      // Chi converte in euro divide per il tasso: il numero subito dopo una «/» (#1801.2).
+      const divisori = [...s.matchAll(/\/[\s(+-]*#(\d+)/g)].map((m) => numeri[Number(m[1])]);
+      return { ok: true, value, normalized: s, numeri, divisori };
     } catch (_) {
       return { ok: false };
     }
@@ -296,7 +298,11 @@
   // proprio dove l'utente legge «€» (#724). Dopo un a capo gli orpelli non
   // valgono: lì un asterisco è un elenco, non un grassetto.
   const ORPELLI = '[*_`~()\\[\\]«»"\'“”]*';
-  const VALUTA = `(?:${SIMBOLI}|\\b(?:${SIGLE})\\b|\\b[Ee]ur[oi]\\b|\\bEURO\\b)`;
+  // Cosa vuol dire «in euro», nel testo accanto al marker e nell'unità dopo la barra: un posto solo (#1801.2).
+  const EURO = '€|\\bEUR\\b|\\b[Ee]ur[oi]?\\b|\\bEURO\\b';
+  const EURO_RE = new RegExp(EURO);
+  const UNITA_EURO_RE = new RegExp(`^(?:${EURO})$`, 'i');
+  const VALUTA = `(?:${SIMBOLI}|\\b(?:${SIGLE})\\b|${EURO})`;
   const VALUTA_DOPO = new RegExp(`^[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA}`);
   const VALUTA_PRIMA = new RegExp(`${VALUTA}[\\s\\u00A0]*${ORPELLI}[ \\t\\u00A0]*$`);
   // In streaming «non si sa ancora» dura finché dietro al marker c'è solo
@@ -306,15 +312,16 @@
   // A dire che quel numero è un prezzo dev'essere chi ORDINA il conto: il
   // marker porta l'unità dopo una barra, [[calc: 3000/109.3 | eur]]. Leggerlo
   // dalle parole intorno chiude un modo di scrivere la frase per volta (#724).
-  const UNITA_VALUTA = new Set(['eur', 'euro', '€', 'valuta']);
+  // Un conto che converte lo dichiara con la valuta di partenza, [[calc: 3000/92.4 | eur da INR]]: a dire che un
+  // cambio c'è è chi lo usa, non quanto un numero del conto somiglia a un tasso (#1801.2).
+  const UNITA_RE = /^(\S*)(?:\s+da\s+(\S+))?$/i;
 
   function separaUnita(raw) {
     const i = String(raw).lastIndexOf('|');
     if (i < 0) return { espr: raw, valuta: false };
-    return {
-      espr: raw.slice(0, i).trim(),
-      valuta: UNITA_VALUTA.has(raw.slice(i + 1).trim().toLowerCase()),
-    };
+    const [, unita = '', da] = raw.slice(i + 1).trim().match(UNITA_RE) || [];
+    const euro = UNITA_EURO_RE.test(unita);
+    return { espr: raw.slice(0, i).trim(), valuta: euro || /^valuta$/i.test(unita), euro, cambio: !!da };
   }
 
   // ----------------------------------------------------------------
@@ -327,22 +334,43 @@
   // Un marker che Filo non sa calcolare (o che legge in due modi) non arriva mai com'è scritto, né come un
   // numero che sembri un risultato: è un numero che non si conosce, e si scrive come trattino (#1260).
   const IGNOTO = '—';
-  // Quel che resta di un marker dopo i conti: con parentesi annidate, chiuso male o tagliato in fondo.
-  const MARKER_ROTTO_RE = /\[\[\s*calc\s*:[^\n]*?(?:\]{2,}|\](?!\])|$)/gim;
+  // Quel che resta di un marker dopo i conti (chiuso male, mai chiuso, tagliato in fondo) finisce dove finisce
+  // l'espressione: nell'Aiuto la risposta è JSON su una riga, e arrivare alla fine riga mangiava tutto (#1801.1).
+  const PAROLE_ESPR = 'a?sin|a?cos|a?tan|sqrt|cbrt|log|ln|exp|abs|floor|ceil|round|pi|e|di|of';
+  // Un carattere o una parola intera per passo: un solo modo di leggere la coda, niente ritorni esponenziali.
+  const CORPO_ESPR = `(?:[\\d. \\t\\u00A0,+\\-*/^%()!;×÷−–—∕√π²³]|\\b(?:${PAROLE_ESPR})\\b)*`;
+  const UNITA_ESPR = '(?:\\|[ \\t\\u00A0]*[a-zA-Z€$£¥₹]*(?:[ \\t\\u00A0]+(?:da?(?:[ \\t\\u00A0]+[a-zA-Z€$£¥₹]*)?)?)?)?';
+  const MARKER_ROTTO_RE = new RegExp(`\\[\\[\\s*calc\\s*:${CORPO_ESPR}${UNITA_ESPR}(?:[ \\t\\u00A0]*\\]+)?`, 'gi');
+  // In streaming un marker ancora aperto in coda sta arrivando: «…», anche a metà di un nome di funzione.
+  const IN_ARRIVO_RE = new RegExp(
+    `\\[\\[\\s*(?:c(?:a(?:l(?:c\\s*(?::${CORPO_ESPR}[a-zA-Z]*${UNITA_ESPR}[ \\t\\u00A0]*\\]?)?)?)?)?)?$`, 'i');
   // La conversione fatta coi cambi di riserva lo dice dov'è scritta (#1260): il segnaposto sta dopo il
   // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
   const SEGNO = '';
   const SEGNO_RE = new RegExp(`${SEGNO}((?:[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA})?)`, 'g');
-  const NOTA_STIMA = ' (stima, cambio non aggiornato)';
-  const GIA_DETTO_RE = /cambi[oi]\s+non\s+(?:è\s+|sono\s+)?aggiornat/i;
+  // La frase la chiedono anche le istruzioni dei cambi di riserva (fxRates.js): da qui, così la nota non si doppia.
+  const FRASE_CAMBIO = 'cambio non aggiornato';
+  const NOTA_STIMA = ` (stima, ${FRASE_CAMBIO})`;
+  // Riconosce la frase anche al plurale o con un verbo in mezzo: «i cambi non sono aggiornati».
+  const GIA_DETTO_RE = new RegExp(FRASE_CAMBIO.split(' ')
+    .map((p) => (p.length > 3 ? `${p.slice(0, -1)}\\p{L}*` : p)).join('\\s+(?:\\p{L}+\\s+)?'), 'iu');
 
-  // `cambiStimati`: le istruzioni che il modello ha letto avevano i cambi di riserva, non quelli del giorno.
+  // Una conversione è un conto che usa un cambio: un prezzo per tre o diviso fra amici no (#1801.1). Senza la
+  // dichiarazione resta il ripiego: il tasso copiato tale e quale, mai uno vicino (12 rate non sono la corona a
+  // 11,72). In euro si arriva dividendo per il tasso; altrove il primo numero è l'importo (#1801.2).
+  function usaUnCambio(r, inEuro, tassi) {
+    const candidati = inEuro ? r.divisori : r.numeri.slice(1);
+    return candidati.some((n) => tassi.some((t) => Math.abs(n - t) <= t * 1e-9));
+  }
+
+  // `cambiStimati`: i tassi di riserva che il modello ha letto al posto di quelli del giorno (SN_FX.tassiStimatiIn).
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
-    const stimati = !!(opts && opts.cambiStimati);
+    const tassi = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
+      .filter((t) => Number.isFinite(t) && t > 0);
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
-      const { espr, valuta: dichiarata } = separaUnita(raw);
+      const { espr, valuta: dichiarata, euro, cambio } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
       // In streaming la valuta arriva un pezzo DOPO il marker: finché dietro
       // non c'è niente non si sa se il risultato è un prezzo, e un numero a
@@ -353,16 +381,14 @@
       if (!r.ok) return IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
-      const valuta = dichiarata
-        || VALUTA_DOPO.test(dopo) || VALUTA_PRIMA.test(full.slice(0, offset));
-      // Un prezzo moltiplicato o diviso è una conversione; una somma di euro non usa cambi.
-      const conversione = stimati && valuta && /[*/]/.test(espr);
+      const vicina = dichiarata ? null : (dopo.match(VALUTA_DOPO) || full.slice(0, offset).match(VALUTA_PRIMA));
+      const valuta = dichiarata || !!vicina;
+      const inEuro = dichiarata ? euro : !!vicina && EURO_RE.test(vicina[0]);
+      const conversione = valuta && tassi.length > 0 && (cambio || usaUnCambio(r, inEuro, tassi));
       return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
-    // Nasconde marker incompleti in coda durante lo streaming
-    // (anche solo "[[", "[[c", "[[ca", ecc. mentre arrivano i delta)
-    if (streaming) out = out.replace(/\[\[\s*(?:c(?:a(?:l(?:c\s*(?::[^\]\n]*\]?)?)?)?)?)?$/i, '…');
-    out = out.replace(MARKER_ROTTO_RE, IGNOTO);
+    if (streaming) out = out.replace(IN_ARRIVO_RE, '…');
+    out = out.replace(MARKER_ROTTO_RE, (m) => IGNOTO + (m.match(/[ \t ]+$/) || [''])[0]);
     if (out.includes(SEGNO)) {
       let daDire = !GIA_DETTO_RE.test(out);
       out = out.replace(SEGNO_RE, (m, valuta) => {
@@ -374,5 +400,5 @@
     return out;
   }
 
-  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers };
+  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, FRASE_CAMBIO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

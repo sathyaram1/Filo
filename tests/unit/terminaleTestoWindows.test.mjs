@@ -64,12 +64,18 @@ async function suWindows(shell, attesa, nome) {
   let sessione;
   Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
   try { sessione = S.createSession({ shell, cwd: dir }); } finally { Object.defineProperty(process, 'platform', piattaforma); }
+  // Rosso due volte nelle corse intere di un contenitore, mai da solo né qui sotto carico (#2947): se la shell finta
+  // muore prima del pronto, il rosso dice come e cosa ha scritto, invece del solo «shell terminata».
+  const morte = { stderr: '', uscita: null };
   try {
     assert.equal(sessione.dead, false, sessione._spawnError);
-    const uscita = new Promise((ok) => sessione.exec(attesa, { onExit: ok, onError: (e) => ok({ errore: e }) }));
+    sessione.proc.stderr.on('data', (d) => { morte.stderr += d; });
+    sessione.proc.once('exit', (codice, segnale) => { morte.uscita = segnale || codice; });
+    let voce = null;
+    const uscita = new Promise((ok) => { voce = sessione.exec(attesa, { onExit: ok, onError: (e) => ok({ errore: e, morte }) }); });
     await new Promise((r) => setTimeout(r, 300));
     const bersaglio = path.join(dir, 'da-non-cancellare');
-    const partito = sessione.write(`Remove-Item -Recurse -Force "${bersaglio}"\r\n`);
+    const partito = sessione.write(`Remove-Item -Recurse -Force "${bersaglio}"\r\n`, voce);
     const esito = await uscita;
     await new Promise((r) => setTimeout(r, 500));
     const eseguita = readFileSync(registro, 'utf8').split('\n').some((r) => r.includes(bersaglio));

@@ -881,26 +881,86 @@
     btn.className = 'dash-action-btn';
     btn.textContent = 'Annulla';
     btn.title = 'Non ricordarlo';
+    const lezione = { ts: o.ricordo.ts, text: o.ricordo.text };
+    const dopo = dopoLaLezioneTolta(a, chat, lezione, 'dimenticato', () => { mostra(); btn.focus(); });
     const mostra = () => {
       testo.textContent = o.dimenticato === 'si' ? 'Non me lo ricordo più.'
-        : (o.dimenticato === 'tardi' ? 'Ormai è nel tuo profilo: lo togli dal quaderno delle memorie.'
+        : (o.dimenticato === 'tardi' ? `${RA.LEZIONE_UNITA}.`
           : `Mi ricorderò: «${o.ricordo.text.trim()}»`);
       btn.hidden = !!o.dimenticato;
+      dopo.mostra();
     };
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       const prima = firmaDelBottone(a);
       let r = null;
-      try { r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: o.ricordo.ts, text: o.ricordo.text }, da: 'chat' }); } catch (_) { r = null; }
+      try { r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione, da: 'chat' }); } catch (_) { r = null; }
       btn.disabled = false;
-      if (r && r.ok) { o.dimenticato = r.tolta || r.giaTolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
+      if (r && r.ok) { dopo.tolta(r); mostra(); ricordaIlBottone(a, chat, prima); dopo.fuoco(); return; }
       btn.textContent = 'Annulla non riuscito: riprova';
       btn.title = (r && r.error) || '';
     });
     mostra();
-    riga.append(testo, btn);
+    riga.append(testo, btn, ...dopo.bottoni);
     return riga;
+  }
+
+  // #1835.1 — tolta dalla chat, la lezione si rimette da lì («Rimetti» al posto del bottone, col fuoco); unita ad altro
+  // da un riordino di prima, «Apri il quaderno». `campo`: lo stato in `_output`; `ids`: le nascoste da rimettere;
+  // `fonti`: quelle date alla ×, perché il main ritrovi la lezione negli stessi posti.
+  function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa, fonti = null) {
+    const o = a._output;
+    const rimetti = document.createElement('button');
+    rimetti.type = 'button';
+    rimetti.className = 'dash-action-btn';
+    rimetti.textContent = 'Rimetti';
+    rimetti.title = 'Ricordalo di nuovo';
+    const quaderno = document.createElement('button');
+    quaderno.type = 'button';
+    quaderno.className = 'dash-action-btn';
+    quaderno.textContent = 'Apri il quaderno';
+    quaderno.title = 'Il quaderno delle memorie';
+    quaderno.addEventListener('click', () => { send({ type: MSG.OPEN_URL, url: 'filo://quaderno/quaderno.html', via: 'chat' }).catch(() => {}); });
+    const ids = () => (Array.isArray(o.ids) ? o.ids.filter((x) => typeof x === 'string' && x) : []);
+    rimetti.addEventListener('click', async () => {
+      if (rimetti.disabled) return;
+      rimetti.disabled = true;
+      const prima = firmaDelBottone(a);
+      let ok = true;
+      let ricordata = false;
+      for (const id of ids()) {
+        let r = null;
+        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, ...(Array.isArray(fonti) ? { fonti } : {}), da: 'chat' }); } catch (_) { r = null; }
+        if (!r || !r.ok) { ok = false; break; }
+        if (r.ricordata) ricordata = true;
+      }
+      rimetti.disabled = false;
+      if (!ok) {
+        rimetti.textContent = 'Non riuscito: riprova';
+        return;
+      }
+      rimetti.textContent = 'Rimetti';
+      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Ho imparato», con la
+      // sua ×; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
+      if (ricordata) { delete o[campo]; delete o.ids; delete o.perSempre; } else o.perSempre = true;
+      ricordaIlBottone(a, chat, prima);
+      rimessa();
+    });
+    return {
+      bottoni: [rimetti, quaderno],
+      tolta(r) {
+        o[campo] = r.tolta || r.giaTolta ? 'si' : 'tardi';
+        const nuovi = Array.isArray(r.ids) ? r.ids.filter((x) => typeof x === 'string' && x).slice(0, 20) : [];
+        if (nuovi.length) o.ids = nuovi; else delete o.ids;
+        delete o.perSempre;
+      },
+      mostra() {
+        rimetti.hidden = !(o[campo] === 'si' && ids().length && !o.perSempre);
+        quaderno.hidden = o[campo] !== 'tardi';
+      },
+      fuoco() { if (!rimetti.hidden) rimetti.focus(); },
+    };
   }
 
   // #592.5 (D101) — la lezione che Filo si è scritto da solo: «Ho imparato: …» nel diario, con la × che la toglie dalla
@@ -915,25 +975,27 @@
     btn.textContent = '×';
     btn.title = 'Non ricordarlo';
     btn.setAttribute('aria-label', 'Non ricordarlo');
+    const l = o.imparato;
+    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); }, Array.isArray(l.fonti) ? l.fonti : null);
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
       const fatta = makeActivityRow(r.icon, r.parti || r.text);
       riga.replaceChildren(...fatta.childNodes);
       riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
       btn.hidden = !!o.tolta;
-      riga.appendChild(btn);
+      dopo.mostra();
+      riga.append(btn, ...dopo.bottoni);
     };
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       const prima = firmaDelBottone(a);
-      const l = o.imparato;
       let r = null;
       try {
         r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: l.ts, text: l.text }, ...(Array.isArray(l.fonti) ? { fonti: l.fonti } : {}), da: 'chat' });
       } catch (_) { r = null; }
       btn.disabled = false;
-      if (r && r.ok) { o.tolta = r.tolta || r.giaTolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
+      if (r && r.ok) { dopo.tolta(r); mostra(); ricordaIlBottone(a, chat, prima); dopo.fuoco(); return; }
       // Un rifiuto non è muto: la frase resta accanto alla ×, che riprova.
       let errore = riga.querySelector('.dash-imparato-errore');
       if (!errore) {
@@ -1479,9 +1541,10 @@
     btn.type = 'button';
     btn.className = 'dash-action-btn';
     const mostra = () => {
-      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : '↺ Annulla';
-      btn.title = `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
-      btn.disabled = !!o.rimessa;
+      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : o.sparita ? 'Questa pagina non c’è più' : '↺ Annulla';
+      btn.title = o.sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente»: non si può rimettere'
+        : `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
+      btn.disabled = !!o.rimessa || !!o.sparita;
     };
     mostra();
     btn.addEventListener('click', async () => {
@@ -1489,9 +1552,10 @@
       btn.disabled = true;
       const prima = firmaDelBottone(a);
       let r = null;
-      try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id }); } catch (_) { r = null; }
-      if (r && r.ok) {
-        o.rimessa = true;
+      try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id, url: String(o.url || '') }); } catch (_) { r = null; }
+      if (r && (r.ok || r.sparita)) {
+        if (r.ok) o.rimessa = true;
+        else o.sparita = true;
         mostra();
         ricordaIlBottone(a, chat, prima);
         return;

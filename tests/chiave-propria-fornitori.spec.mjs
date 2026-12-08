@@ -287,3 +287,76 @@ test('F — la descrizione dell’interruttore nomina le eccezioni, e con «solo
   await opt.locator('#openWeightsOnly').uncheck();
   await expect(desc).toContainText('Restano esclusi i fornitori che Filo ha visto servire male', { timeout: 5_000 });
 });
+
+// La lista e i tipi che l'owner scrive in Modelli predefiniti, serviti dal documento condiviso come dalla rete.
+async function listaOwner(app, excludedProviders, excludedProviderReasons) {
+  await app.evaluate(async (_e, doc) => {
+    globalThis.__f1800Doc = doc;
+    if (!globalThis.__f1800Avvolto) {
+      globalThis.__f1800Avvolto = true;
+      const prima = globalThis.fetch;
+      const fs = (v) => {
+        if (typeof v === 'string') return { stringValue: v };
+        if (Array.isArray(v)) return { arrayValue: { values: v.map(fs) } };
+        if (v && typeof v === 'object') return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fs(x)])) } };
+        return { nullValue: null };
+      };
+      globalThis.fetch = async (input, init) => {
+        const url = String((input && input.url) || input);
+        if (url.includes('firestore.googleapis.com') && url.includes('config/models')) {
+          const d = globalThis.__f1800Doc;
+          const fields = { excludedProviders: fs(d.excludedProviders), excludedProviderReasons: fs(d.excludedProviderReasons) };
+          return new Response(JSON.stringify({ fields }), { status: 200 });
+        }
+        return prima(input, init);
+      };
+    }
+    await globalThis.__filoDefaults.refresh();
+  }, { excludedProviders, excludedProviderReasons });
+}
+
+// La frase «nessun host» per una richiesta pagata con la chiave propria, sulle impostazioni effettive vere.
+const rimedioConChiavePropria = (app) => app.evaluate(async () => {
+  const Module = process.getBuiltinModule('module');
+  const path = process.getBuiltinModule('path');
+  const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+  const eff = await req('./services/impostazioniEffettive').getEffectiveSettings();
+  return globalThis.SN_CHAT_ERRORS.rimedioNessunHost('opzioni', { keySource: 'own', reason: 'excluded' }, eff);
+});
+
+test('G — #1800.1: i tipi scritti dall’owner arrivano al calcolo: «Serve male» e «Non scritto» restano fuori, e Opzioni e frase chiedono al calcolo', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await routerFinto(app);
+  await listaOwner(app, ['Google', 'HostLento', 'HostMuto'], [
+    { name: 'Google', kind: 'producer', note: '' },
+    { name: 'HostLento', kind: 'unreliable', note: 'risposte mescolate' },
+    { name: 'HostMuto', kind: '', note: '' },
+  ]);
+
+  await configura(app, { toggle: true });
+  await app.evaluate(() => { globalThis.__f962Servito = 'HostLento'; });
+  await scrivi(chat, 'prova1800 owner');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' }).last()).toBeVisible({ timeout: 15_000 });
+  const giri = await richieste(app, 'prova1800 owner');
+  expect(giri.length).toBeGreaterThan(0);
+  expect(giri[0].key).toBe(OWN);
+  expect(ignoreDi(giri[0])).toEqual(['HostLento', 'HostMuto']);
+  await expect.poll(async () => (await histDi(app))
+    .some((h) => h.servedBy === 'HostLento' && h.policyViolation === true && JSON.stringify(h.input || '').includes('prova1800 owner')), { timeout: 5_000 }).toBe(true);
+  await app.evaluate(() => { globalThis.__f962Servito = ''; });
+
+  // Interruttore spento: con un produttore in lista la frase propone di accenderlo, senza nessuno no.
+  await configura(app, { toggle: false });
+  expect(await rimedioConChiavePropria(app)).toContain('«Con la mia chiave, usa anche i fornitori esclusi»');
+  const opt = await openTab('filo://options/options.html');
+  const desc = opt.locator('#ownKeyAllProviders-desc');
+  await expect(desc).toContainText('Restano esclusi i fornitori che Filo ha visto servire male', { timeout: 8_000 });
+
+  await listaOwner(app, ['HostLento', 'HostMuto'], [{ name: 'HostLento', kind: 'unreliable', note: 'x' }]);
+  expect(await rimedioConChiavePropria(app)).not.toContain('usa anche i fornitori esclusi');
+  await opt.reload();
+  await expect(desc).toHaveText(/^Oggi questo interruttore non cambia niente/, { timeout: 8_000 });
+  await opt.locator('#sec-own-key-providers').screenshot({ path: `${SHOTS}/1800-1-descrizione-niente.png` });
+});

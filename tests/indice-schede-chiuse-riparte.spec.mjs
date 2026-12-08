@@ -13,7 +13,7 @@ async function prepara(app, { schede = 20 } = {}) {
     globalThis.SN_PROVIDER_OPENROUTER.embed = async ({ model, texts }) => {
       globalThis.__emb.chiamate.push(model);
       const guasto = globalThis.__emb.guasti.shift();
-      if (guasto) throw Object.assign(new Error(`OpenRouter ${guasto}`), { status: guasto });
+      if (guasto) throw typeof guasto === 'object' ? Object.assign(new Error(guasto.message), guasto) : Object.assign(new Error(`OpenRouter ${guasto}`), { status: guasto });
       return { vectors: texts.map(() => [0.4, 0.3, 0.2, 0.1]) };
     };
     const items = Array.from({ length: n }, (_, i) => ({
@@ -104,4 +104,22 @@ test('l\'indice fermo per i crediti finiti: la prima ricerca che trova il modell
   const home = await openTab('filo://newtab/');
   await home.evaluate(() => chrome.runtime.sendMessage({ type: 'search_archived_tabs', query: 'pagina' }));
   await expect.poll(() => conModello(app, primo), { timeout: 20_000 }).toBe(21);
+});
+
+test('la privacy dell\'account esclude i servizi del modello dell\'indice: l\'avviso manda alle impostazioni di privacy, non dice che il modello è sparito', async ({ app, openTab }) => {
+  const home = await openTab('filo://newtab/');
+  await home.evaluate(() => {
+    window.__avvisi = [];
+    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.SHOW_TOAST) window.__avvisi.push(m.text); });
+  });
+  await prepara(app);
+  await app.evaluate(() => {
+    const rifiuto = { status: 404, code: 'DATA_POLICY', provider: 'openrouter', keySource: 'own',
+      message: 'OpenRouter 404: {"error":{"message":"No endpoints found matching your data policy (Free model publication). Configure: https://openrouter.ai/settings/privacy"}}' };
+    globalThis.__emb.guasti.push(...Array.from({ length: 8 }, () => ({ ...rifiuto })));
+  });
+  await expect.poll(() => home.evaluate(() => window.__avvisi.join('|')), { timeout: 15_000 }).toMatch(/privacy del tuo account OpenRouter/);
+  const avvisi = await home.evaluate(() => window.__avvisi.join('|'));
+  expect(avvisi).not.toMatch(/modello che non esiste|non è più disponibile/);
+  expect(avvisi).toContain('Intanto le schede chiuse si cercano per parole.');
 });

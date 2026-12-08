@@ -415,6 +415,17 @@
       .map((v) => v.x);
   }
 
+  // La ricerca stretta pretende ogni parola com'è scritta, ma un nome o una sigla fra `forti` (nomiDi) vale solo intero:
+  // «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene». Per la ricerca a parole e per il campo
+  // «Cerca nel filo» (SN_FILO_CODA.cerca), che devono trovare le stesse chat (#1711.1).
+  function combaciaStretta(forti) {
+    const nomi = new Map((Array.isArray(forti) ? forti : []).filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
+    return (testo, t) => {
+      const p = pagliaio(testo);
+      return nomi.has(t) ? contieneTermine(p, nomi.get(t)) : p.basso.includes(t);
+    };
+  }
+
   function filtraPerTipo(chats, o) {
     const kind = normalizeKindOrNull(o.kind);
     return (Array.isArray(chats) ? chats : []).filter((c) => {
@@ -451,9 +462,7 @@
       titoloDi: titoli && ((c) => titoli.get(c.id)),
       pesi: pesiDelleParole(termini, candidate.map((c) => hays.get(c.id))),
     });
-    // Un nome resta un nome anche qui: «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene».
-    const nomi = new Map(forti.filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
-    const combacia = (h, t) => (nomi.has(t) ? contieneTermine(h, nomi.get(t)) : h.basso.includes(t));
+    const combacia = combaciaStretta(forti);
     const conTutte = candidate.filter((c) => tutte.every((t) => combacia(hays.get(c.id), t)));
     if (conTutte.length) return { results: taglia(ordina(conTutte, forti.length ? forti : tutte)), termini: tutte, allargata: false };
 
@@ -763,6 +772,8 @@
     search,
     searchWide,
     terminiCheDistinguono,
+    combaciaStretta,
+    testoDellaChat,
     chiedeLeNascoste,
     contieneTermine,
     posizioneTermine,

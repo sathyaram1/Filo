@@ -152,10 +152,12 @@ module.exports = function register(on, ctx) {
     if (delicata) {
       ContatoriSicurezza.misura('paginaDelicata', motivo, 'contesto_correttore');
       const sito = msg.payload.luogo && typeof msg.payload.luogo.sito === 'string' ? msg.payload.luogo.sito : '';
-      // Delle date da giudicare restano solo gli anni scritti nel campo.
+      // Delle date da giudicare restano solo gli anni scritti nel campo, in ogni lettura; parte la data che ne ha ancora.
+      const nelCampo = (l) => ({ ...l, anni: (Array.isArray(l.anni) ? l.anni : []).filter((a) => a && a.dove === 'campo') });
       const date = (Array.isArray(msg.payload.date) ? msg.payload.date : [])
-        .map((d) => (d && typeof d === 'object' ? { ...d, anni: (Array.isArray(d.anni) ? d.anni : []).filter((a) => a && a.dove === 'campo') } : null))
-        .filter((d) => d && d.anni.length);
+        .map((d) => (d && typeof d === 'object'
+          ? { ...d, letture: (Array.isArray(d.letture) ? d.letture : []).filter((l) => l && typeof l === 'object').map(nelCampo) } : null))
+        .filter((d) => d && d.letture.some((l) => l.anni.length));
       msg.payload = { ...msg.payload, contesto: { nonArriva: true }, luogo: sito ? { sito } : {}, date };
     }
     return delicata;
@@ -835,23 +837,22 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  // Lo stesso verdetto di ensureAllowedHost (openrouter.js), chiesto mentre si sceglie il modello.
-  // Da un sito vale solo un nickname del registro: un id qualunque lo mandano solo le pagine di Filo.
-  // Le altre funzioni (#830.3) ricevono solo il verdetto dei crediti: chi le ospita lo giudica la chiamata.
+  // Il verdetto di modelloParte.js, chiesto mentre si sceglie il modello. Da un sito vale solo un nickname del registro:
+  // un id qualunque lo mandano solo le pagine di Filo. Per l'avviso della griglia le altre funzioni (#830.3) ricevono
+  // solo il verdetto dei crediti; `completo` (la riga di una funzione sopra i predefiniti) è quello della chat prima dell'OK.
   on(MSG.AUDIO_HOST_CHECK, async (msg, sender, origin) => {
     const A = SN_CONST.ACTIONS;
     const audio = msg.action === A.TTS || msg.action === A.TRANSCRIBE_AUDIO;
     const interna = daFilo(origin, sender);
     if (!audio && (!interna || !Object.values(A).includes(msg.action))) return { ok: true, verdict: 'na' };
-    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : 'audio_host_fn_altra');
+    const completo = interna && msg.completo === true;
     const s = await getEffectiveSettings();
     let routing = providerRouting(s);
-    let filoPays;
     // La pagina dei predefiniti decide la lista di esclusione di tutti: l'avviso usa quella che sta modificando,
     // senza la lista della chiave propria di chi la modifica (#962), e coi vincoli dei crediti di Filo (#831).
-    if (interna && Array.isArray(msg.excluded)) {
+    const predefiniti = interna && Array.isArray(msg.excluded);
+    if (predefiniti) {
       routing = providerRouting({ ...s, excludedProviders: msg.excluded.filter((x) => typeof x === 'string'), excludedProvidersOwnKey: null });
-      filoPays = true;
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
@@ -863,29 +864,17 @@ module.exports = function register(on, ctx) {
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
     }
     if (!entry || !entry.model) return { ok: true, verdict: 'na' };
-    const apiKey = (s.apiKeys && s.apiKeys[entry.provider]) || '';
-    const I18n = globalThis.SN_I18N;
+    const chiavePropria = completo && msg.chiavePropria === true;
     const label = String((typeof msg.label === 'string' && msg.label.trim()) || msg.nickname || entry.model).slice(0, 120);
-    // Un modello che i crediti di Filo non pagano (#830) si dice mentre lo si sceglie, prima di chi lo ospita.
-    if (!(await SN_CONST.creditsAllowModelLetto(entry.model, entry.weights)) && (filoPays === true || await pagaFilo(apiKey))) {
-      return { ok: true, verdict: 'crediti', hosts: [], warning: I18n ? I18n.t('audio_host_warn_crediti', label, I18n.t(fn)) : 'crediti' };
-    }
-    if (!audio) return { ok: true, verdict: 'ok' };
-    const v = await modelGate.hostVerdict({ provider: entry.provider, apiKey, model: entry.model, providerRouting: routing, filoPays });
+    const Parte = require('../modelloParte');
+    const filoPays = predefiniti || chiavePropria ? await Parte.pagaFiloPer(s, { predefiniti, chiavePropria }) : undefined;
+    const v = await Parte.verdetto(entry, {
+      action: msg.action, eff: s, routing, filoPays, pesi: completo, hostSempre: completo, tettoHostMs: completo ? Parte.ATTESA_HOST_MS : 0,
+    });
     if (v.ok) return { ok: true, verdict: 'ok' };
-    const many = v.excluded.length > 1 ? '_many' : '';
-    const key = v.reason === 'unknown' ? 'audio_host_warn_unknown' : `audio_host_warn_${v.reason}${many}`;
-    const nomi = new Intl.ListFormat('it', { type: 'conjunction' }).format(v.excluded);
-    const warning = I18n ? I18n.t(key, label, I18n.t(fn), nomi) : key;
-    return { ok: true, verdict: v.reason, hosts: v.excluded, warning };
+    const verdict = v.motivo === 'host' ? v.reason : v.motivo;
+    return { ok: true, verdict, hosts: v.excluded || [], warning: Parte.frase(v, label, msg.action), ...(v.incerto ? { incerto: true } : {}) };
   });
-
-  // La chiave spende i crediti di Filo (la personale o quella di fabbrica)? Senza chi tiene le chiavi non si sa: no.
-  async function pagaFilo(apiKey) {
-    const K = globalThis.SN_WALLET_MAIN;
-    if (!apiKey || !K || typeof K.keySourceOf !== 'function') return false;
-    try { return ['personal', 'factory'].includes(await K.keySourceOf(apiKey)); } catch (_) { return false; }
-  }
 
   // La chiave è di chi usa Filo: la sua o la personale dei crediti, non quella di fabbrica.
   async function chiaveDellUtente(apiKey) {
@@ -1108,7 +1097,9 @@ module.exports = function register(on, ctx) {
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
     try {
-      const contesto = await require('../costoModelli').contesto({ Defaults, forzaListino: Boolean(msg && msg.forzaListino) });
+      const contesto = await require('../costoModelli').contesto({
+        Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
+      });
       return { ok: true, contesto };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };

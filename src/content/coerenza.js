@@ -97,33 +97,26 @@
   // Restano date «venerdì 9/10», «venerdì 9/10, alle 18», «venerdì 9/10 ore 18».
   const DOPO_NUMERICA = /^(?:\s*$|\s*[^\s\p{L}]|\s+(?:alle|all'|dalle|dalla|verso|e|ed|o|oppure|a|at|and|or|from|to|by|et|ou|à|y|und|oder|um)(?!\p{L})|\s+(?:ore|h)\s*\d)/iu;
   const DOPO = '(?![\\p{L}\\p{N}])';
-  // Un anno detto intorno a una data che non lo porta («nel 2023, lunedì 9 ottobre», «… '23», «… (2023)», «dell'anno
-  // scorso», «tre anni fa»): l'anno non è per forza quello vicino a oggi, e nel dubbio si tace.
-  const INDIZIO_ANNO = /(?<![\p{L}\p{N}])(?:1[5-9]\d\d|2\d\d\d)(?!\p{N})|['’‘`´]\d\d(?!\p{N})|(?<!\p{L})(?:ann[oi]|years?|años?|années?|ans|jahre?n?|anos?)(?!\p{L})/iu;
-  const ANNO_ATTACCATO = /^[\s,]*\(?\d{2}(?!\p{N}|[:.,]\p{N})/u;
-  const FINE_FRASE = /[\n!?]/;
-  function annoIntorno(intero, inizio, fine) {
-    if (typeof intero !== 'string') return false;
-    const prima = intero.slice(Math.max(0, inizio - 80), inizio).split(FINE_FRASE).pop();
-    const dopo = intero.slice(fine, fine + 80).split(FINE_FRASE)[0];
-    return INDIZIO_ANNO.test(prima) || INDIZIO_ANNO.test(dopo) || ANNO_ATTACCATO.test(dopo);
-  }
-  // Gli anni che dice la pagina intorno a una data senza anno (un'altra riga del campo, la conversazione, il titolo).
-  // Uno diverso da quello di oggi può dire l'anno della data («Diario 2024») o altro («Menu autunno 2023»): lo distingue
-  // solo chi legge la frase, quindi il codice tace e la data va al controllo ragionato (#1115.2, risposta a D-152).
-  // Al modello vanno gli ANNI_AL_MODELLO più vicini alla data, ognuno con la riga della pagina che lo dice.
-  const ANNI_AL_MODELLO = 8;
+  // Due cifre attaccate alla data («lunedì 9 ottobre 23»): forse il suo anno, e conta come un anno scritto lì.
+  const ANNO_ATTACCATO = /^[\s,]*\(?(\d{2})(?!\p{N}|[:.,]\p{N})/u;
+  // Gli anni che dice il testo intorno a una data senza anno, nella stessa frase o più lontano (un'altra riga del campo,
+  // la conversazione, il titolo). Uno diverso dalla lettura vicina a oggi può dire l'anno della data («Diario 2024») o
+  // altro («Menu autunno 2023»): lo distingue solo chi legge la frase, quindi il codice tace e la data va al controllo
+  // ragionato (#1115.2, risposta a D-152), con la riga che dice ognuno degli anni più vicini alla data.
+  const DATE = () => global.SN_CONST.DATE_DA_GIUDICARE;
   const RIGA_ANNO_MAX = 120;
   const TITOLO_LONTANO = 600; // il titolo conta come la pagina a qualche riga dal campo
   // Non è l'anno di una data l'anno dei diritti nel piè di pagina («© 2024»), quello da cui parte o fin dove arriva un
   // periodo («dal 1999», «2015-2024»): la pagina lo dice per altro (#1115.2).
   const ANNO_DETTO = /(?<![\p{L}\p{N}.,€$£])(?<![€$£]\s)(?<!(?:(?<!\p{L})(?:dal|since|desde|depuis|seit|until|till|fino al)|©|\(c\)|copyright)\s*)(?<!\d{4}\s*[-–—/]\s*)(1[6-9]\d\d|2[01]\d\d)(?!\p{N}|[.,]\p{N}|\s*[-–—/]\s*\d{4}|\s*(?:[€$£%‰]|(?:euro|eur|usd|dollari|dollars?|sterline|km|kg|mq|metri|persone|people|pagine|pages|parole|words)(?!\p{L})))/giu;
-  const ANNO_APOSTROFO = /(?<![\p{L}\p{N}])['’‘](\d\d)(?![\p{N}%])/gu;
+  const ANNO_APOSTROFO = /(?<![\p{L}\p{N}])['’‘`´](\d\d)(?![\p{N}%])/gu;
+  const dueCifre = (nn, y) => (2000 + nn <= y + 10 ? 2000 + nn : 1900 + nn);
   const QUANTI = { a: 1, an: 1, one: 1, un: 1, uno: 1, due: 2, two: 2, tre: 3, three: 3, quattro: 4, four: 4, cinque: 5,
     five: 5, sei: 6, six: 6, sette: 7, seven: 7, otto: 8, eight: 8, nove: 9, nine: 9, dieci: 10, ten: 10 };
+  // «dell'anno scorso», «nello scorso anno», «del prossimo anno»: la preposizione articolata vale l'articolo.
   const ANNO_RELATIVO = [
-    [/(?<!\p{L})(?:l['’]anno (?:scorso|passato)|lo scorso anno|last year)(?!\p{L})/giu, () => -1],
-    [/(?<!\p{L})(?:l['’]anno prossimo|il prossimo anno|next year)(?!\p{L})/giu, () => 1],
+    [/(?<!\p{L})(?:(?:(?:de|ne|da|su|a)l)?l['’]anno (?:scorso|passato)|(?:(?:de|ne|da|su|a)l)?lo scorso anno|last year)(?!\p{L})/giu, () => -1],
+    [/(?<!\p{L})(?:(?:(?:de|ne|da|su|a)l)?l['’]anno prossimo|(?:il|del|nel|dal|sul|al) prossimo anno|next year)(?!\p{L})/giu, () => 1],
     [new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|${Object.keys(QUANTI).join('|')})\\s+(?:ann[oi]\\s+fa|years?\\s+ago)(?!\\p{L})`, 'giu'),
       (m) => -(QUANTI[m[1].toLowerCase()] || Number(m[1]))],
   ];
@@ -142,7 +135,7 @@
     const y = oggi.getFullYear();
     const metti = (anno, m) => out.push({ anno, da: m.index, fine: m.index + m[0].length, riga: rigaDi(s, m.index, m.index + m[0].length) });
     for (const m of s.matchAll(ANNO_DETTO)) if (Number(m[1]) <= y + 50) metti(Number(m[1]), m);
-    for (const m of s.matchAll(ANNO_APOSTROFO)) metti(2000 + Number(m[1]) <= y + 10 ? 2000 + Number(m[1]) : 1900 + Number(m[1]), m);
+    for (const m of s.matchAll(ANNO_APOSTROFO)) metti(dueCifre(Number(m[1]), y), m);
     for (const [re, quanti] of ANNO_RELATIVO) for (const m of s.matchAll(re)) metti(y + quanti(m), m);
     return out;
   }
@@ -241,8 +234,7 @@
 
   const nomeGiorno = (i) => LINGUE.it.giorni[i][0][0];
   const nomeMese = (i) => LINGUE.it.mesi[i][0][0];
-  // «Il 9 ottobre», «L'8 ottobre», «Il 1° ottobre».
-  const ilGiorno = (n, mese) => `${n === 8 || n === 11 ? 'L\'' : 'Il '}${n === 1 ? '1°' : n} ${nomeMese(mese)}`;
+  const ilGiorno = (n, mese) => DATE().ilGiorno(n, mese);
   const dataDetta = (d) => `${ilGiorno(d.getDate(), d.getMonth())} ${d.getFullYear()}`;
 
   function suffissoInglese(n) {
@@ -257,8 +249,31 @@
     return tabella.get(k);
   }
 
+  // Le letture di una data senza anno: `proprie` gli anni vicini a oggi che il codice sa giudicare, `altri` quelli
+  // scritti intorno che solo chi legge la frase attribuisce. Un anno della pagina conta anche quando è quello di oggi:
+  // a novembre «Diario 2026» dice che «lunedì 2 marzo» è del marzo passato, non di quello che arriva (#1115.7).
+  function lettureDi(parti, n, mese) {
+    const { inizio, testo, oggi } = parti;
+    const fine = inizio + testo.length;
+    const letture = lettureSenzaAnno(n, mese, oggi);
+    const lontana = letture.length > 0 && letture[0].dist > VICINA_GIORNI * GIORNO_MS;
+    const proprie = (lontana ? letture : letture.slice(0, 1)).map((l) => l.a);
+    const intero = typeof parti.intero === 'string' ? parti.intero : '';
+    const vicini = anniVicini(parti.detti, inizio, fine, intero.length);
+    const attaccato = ANNO_ATTACCATO.exec(intero.slice(fine, fine + 12));
+    if (attaccato) vicini.unshift({ anno: dueCifre(Number(attaccato[1]), oggi.getFullYear()), dove: 'campo', riga: rigaDi(intero, inizio, fine + attaccato[0].length), dist: 0 });
+    const altri = [];
+    for (const d of vicini) {
+      if (proprie.includes(d.anno) || altri.some((x) => x.anno === d.anno)) continue;
+      if (altri.length < DATE().anniMax) altri.push(d);
+    }
+    return { letture, lontana, proprie, altri };
+  }
+  // Quello che il modello riceve di una lettura: il calendario lo scrive il prompt, da numero, mese e anni.
+  const perIlModello = (n, mese, { proprie, altri }) => ({ numero: n, mese, vicini: proprie, anni: altri.map((d) => ({ anno: d.anno, dove: d.dove, riga: d.riga })) });
+
   // Una data scritta con il suo giorno della settimana: torna il segno se non tornano, altrimenti null. Senza anno e con
-  // un altro anno scritto intorno torna la data `daGiudicare`, senza segno, col calendario per il controllo ragionato.
+  // un altro anno scritto intorno torna la data `daGiudicare`, senza segno, con le sue letture per il controllo ragionato.
   // `parti`: { inizio, testo, intero (il testo del campo), detti (anniDetti), giorno: [testo, posizione], numero: [testo, posizione, suffisso], mese, anno, oggi, motore }
   function verifica(parti) {
     const { motore, testo, inizio, oggi } = parti;
@@ -275,27 +290,12 @@
     }
     let anno = scrittoAnno;
     if (!anno) {
-      if (annoIntorno(parti.intero, inizio, inizio + testo.length)) return null;
       const vale = (a) => n <= giorniNelMese(a, mese) && new Date(a, mese, n).getDay() === g.indice;
-      const letture = lettureSenzaAnno(n, mese, oggi);
-      const lontana = letture.length > 0 && letture[0].dist > VICINA_GIORNI * GIORNO_MS;
-      const proprie = (lontana ? letture : letture.slice(0, 1)).map((l) => l.a);
-      const altri = [];
-      for (const d of anniVicini(parti.detti, inizio, inizio + testo.length, parti.intero.length)) {
-        if (d.anno === oggi.getFullYear() || proprie.includes(d.anno) || altri.some((x) => x.anno === d.anno)) continue;
-        if (altri.length < ANNI_AL_MODELLO) altri.push(d);
-      }
+      const l = lettureDi(parti, n, mese);
+      const { letture, lontana, proprie, altri } = l;
       if (altri.length) {
         if ([...altri.map((d) => d.anno), ...proprie].every(vale)) return null;
-        const giorno = (a) => (n <= giorniNelMese(a, mese) ? nomeGiorno(new Date(a, mese, n).getDay()) : '');
-        return {
-          start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data',
-          daGiudicare: {
-            anni: altri.map((d) => ({ anno: d.anno, giorno: giorno(d.anno), dove: d.dove, riga: d.riga })),
-            vicini: proprie.map((a) => ({ anno: a, giorno: giorno(a) })),
-            data: ilGiorno(n, mese),
-          },
-        };
+        return { start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data', daGiudicare: { letture: [perIlModello(n, mese, l)] } };
       }
       if (!letture.length) return null; // il 29 febbraio senza anno, lontano da un bisestile: non si sa quale
       if (vale(letture[0].a) || (lontana && letture.some((l) => vale(l.a)))) return null;
@@ -357,10 +357,17 @@
           continue;
         }
         // In inglese «10/9» è il 9 ottobre o il 10 settembre: si segna solo se nessuna delle letture possibili torna.
-        const letture = [[secondo, primo], [primo, secondo]]
-          .filter(([g, m]) => Number(g) >= 1 && Number(g) <= 31 && Number(m) >= 1 && Number(m) <= 12)
-          .map(([g, m]) => verifica({ ...base, numero: [g, 0, ''], mese: Number(m) - 1 }));
-        if (letture.length && letture.every(Boolean)) out.push(letture.find((l) => l.daGiudicare) || { ...letture[0], correzioni: [] });
+        const coppie = [[secondo, primo], [primo, secondo]]
+          .filter(([g, m]) => Number(g) >= 1 && Number(g) <= 31 && Number(m) >= 1 && Number(m) <= 12);
+        const letture = coppie.map(([g, m]) => verifica({ ...base, numero: [g, 0, ''], mese: Number(m) - 1 }));
+        if (!letture.length || !letture.every(Boolean)) continue;
+        const dubbia = letture.find((l) => l.daGiudicare);
+        if (!dubbia) { out.push({ ...letture[0], correzioni: [] }); continue; }
+        // Al modello il calendario di tutte e due le letture: quale delle due date è, lo dice anche l'anno (#1115.7).
+        const tutte = coppie.map(([g, m]) => [Number(g), Number(m) - 1])
+          .filter(([g, m]) => g <= giorniNelMese(2024, m))
+          .map(([g, m]) => perIlModello(g, m, lettureDi(base, g, m)));
+        out.push({ ...dubbia, daGiudicare: { letture: tutte } });
       }
       if (motore.relativa) {
         for (const m of testo.matchAll(motore.relativa)) {

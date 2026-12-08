@@ -13,8 +13,7 @@ module.exports = function register(on, ctx) {
     const tabId = sender?.tab?.id;
     if (!win || !win._filoTabs || !tabId) return { ok: true, level: 'safe', message: null };
     const SB = globalThis.SN_SAFEBROWSE;
-    const docs = [msg.url, sender?.tab?.url].filter((u) => typeof u === 'string');
-    const insecureForm = SB ? SB.moduloInChiaro(msg, docs) : !!msg.insecureForm;
+    const insecureForm = SB ? SB.moduloInChiaro(msg, sender?.frame) : !!msg.insecureForm;
     const ctxPage = { hasPassword: !!msg.hasPassword, hasPayment: !!msg.hasPayment, insecureForm, chiaveApi: !!msg.chiaveApi };
     // #758 — un campo password nella PAGINA (non in un riquadro, che nominerebbe un sito non suo) è una pagina di
     // accesso: il sito vale quello della scheda.

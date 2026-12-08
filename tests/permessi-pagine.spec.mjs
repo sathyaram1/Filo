@@ -293,6 +293,41 @@ PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</
     } catch (err) { m('scritto:' + err.name); }
   });
 </script>`;
+// #1726.1: un editor che vive in un riquadro della stessa origine salva sulla cartella che la pagina ha ricevuto.
+PAGINE['/cartella-riquadro'] = `<!doctype html><meta charset="utf-8"><title>Editor</title>
+<style>body{margin:0}#zona{position:fixed;inset:0}#editor{position:fixed;top:200px;left:200px;width:300px;height:120px;border:0;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><iframe id="editor" src="/editor-nel-riquadro"></iframe>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  const zona = document.getElementById('zona');
+  zona.addEventListener('dragover', (e) => e.preventDefault());
+  zona.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    try {
+      const cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      document.getElementById('editor').contentWindow.postMessage(cartella, location.origin);
+      m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
+    } catch (err) { m('cartella:' + err.name); }
+  });
+</script>`;
+PAGINE['/editor-nel-riquadro'] = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><button id="salva">Salva</button>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  let cartella = null;
+  addEventListener('message', (e) => { if (e.origin === location.origin) cartella = e.data; });
+  document.getElementById('salva').addEventListener('click', async () => {
+    const x = await cartella.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + x);
+    if (x !== 'granted') return;
+    try {
+      const f = await cartella.getFileHandle('lasciato.txt', { create: true });
+      const w = await f.createWritable();
+      await w.write('dal riquadro');
+      await w.close();
+      m('scritto');
+    } catch (err) { m('scritto:' + err.name); }
+  });
+</script>`;
 
 let server;
 let origine;
@@ -656,6 +691,49 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   await expect(barra()).toBeVisible({ timeout: 10_000 });
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video', 'schermo:NotAllowedError']);
+});
+
+// #2968: su Wayland le finestre delle altre app non si elencano e ogni richiesta apre il selettore del sistema.
+test('su Wayland la cornice offre il selettore del sistema accanto alle schede, lo apre una volta sola al clic e la scelta arriva al sito', async () => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ app: a }) => {
+    const F = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'fontiSchermo.js'));
+    const { elenca } = F;
+    globalThis.__richieste = 0;
+    F.selettore = () => 'wayland';
+    F.elenca = async (...x) => { globalThis.__richieste += 100; return elenca(...x); };
+    // Il selettore di Wayland qui (X) non c'è: torna lo schermo, come se l'utente l'avesse scelto. X a volte risponde a
+    // vuoto (#778.1), e si richiede.
+    F.dalSelettore = async () => {
+      globalThis.__richieste++;
+      for (let i = 0; i < 4; i++) {
+        const { schermi } = await elenca({ anteprima: { width: 1, height: 1 } });
+        if (schermi[0]) return schermi[0].sorgente;
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
+      return null;
+    };
+  });
+  await apri('/schermo');
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const pagina = paginaDi(origine);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  const voce = barra().locator('.permesso-fonte[data-tipo="selettore"]');
+  await expect(voce).toHaveCount(1);
+  await expect(voce).toHaveText('Schermo o finestra…');
+  await expect(voce).toHaveAttribute('data-tip', 'Lo scegli nel selettore del sistema');
+  expect(await voce.locator('.permesso-fonte-nome').evaluate((n) => n.scrollWidth <= n.clientWidth), 'il nome si legge intero').toBe(true);
+  await expect(barra().locator('.permesso-fonte', { hasText: 'Questa scheda' })).toHaveCount(1);
+  await expect(barra().locator('.permesso-fonte[data-tipo="schermo"], .permesso-fonte[data-tipo="finestra"]')).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__richieste), 'né elenco né selettore prima della scelta').toBe(0);
+  await shell.screenshot({ path: 'tests/.shots/2968-wayland-scelta.png' });
+  await voce.click();
+  await expect.poll(() => esiti.slice(), { timeout: 15_000 }).toEqual(['schermo:video']);
+  await expect(barra()).toBeHidden();
+  expect(await app.evaluate(() => globalThis.__richieste), 'una richiesta sola al sistema').toBe(1);
+  await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toBeVisible({ timeout: 5_000 });
 });
 
 // Scelta dell'owner (#586, A): il segno dice cosa il sito ha avuto in questa pagina, e nessun sito lo può spegnere.
@@ -1039,10 +1117,10 @@ test('un sito che chiede la rete locale si vede chiedere proprio quella, col suo
 
 // #1069 — la cartella data da leggere non diventa scrivibile senza un sì. La si dà al sito trascinandola, come con il
 // selettore: la lettura è concessa, la scrittura no. Il trascinamento è quello vero del sistema, via DevTools.
-async function daiLaCartella(nome = 'foto da caricare') {
-  await apri('/cartella');
+async function daiLaCartella(nome = 'foto da caricare', percorso = '/cartella') {
+  await apri(percorso);
   let pagina = null;
-  await expect.poll(() => { pagina = paginaDi(origine + '/cartella'); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => { pagina = paginaDi(origine + percorso); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
   await pagina.waitForLoadState('domcontentloaded');
   const lasciato = await trascina(pagina, nome);
   return { pagina, lasciato };
@@ -1077,6 +1155,25 @@ test('una cartella data da leggere: il sito che vuole scriverci lo chiede col no
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
   expect(readFileSync(lasciato, 'utf8')).toBe('cifrato');
+  await expect(barra()).toBeHidden();
+});
+
+test('una cartella data alla pagina: l\'editor in un riquadro della stessa origine che vuole scriverci lo chiede, e con Consenti salva', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato } = await daiLaCartella('appunti', '/cartella-riquadro');
+  const riquadro = pagina.frames().find((f) => f.url().endsWith('/editor-nel-riquadro'));
+  await expect.poll(() => riquadro.evaluate(() => cartella !== null).catch(() => false), { timeout: 10_000 }).toBe(true);
+  await pagina.frameLocator('#editor').locator('#salva').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await expect(barra().locator('.permesso-cosa')).toHaveText('vuole creare, modificare e cancellare file in');
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('appunti');
+  await new Promise((ok) => setTimeout(ok, 500));
+  expect(esiti.slice(1), 'nessuna scrittura prima della risposta').toEqual([]);
+  expect(existsSync(lasciato)).toBe(false);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
+  expect(readFileSync(lasciato, 'utf8')).toBe('dal riquadro');
   await expect(barra()).toBeHidden();
 });
 

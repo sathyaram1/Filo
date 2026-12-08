@@ -669,7 +669,8 @@ function serverFinto(t, risposte) {
   t.after(() => { globalThis.fetch = prima; console.log = l; console.error = e; });
   return { corpi, out, err };
 }
-const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: RADICE };
+// La radice senza marcatori: in un clone del giro del manutentore quello di dispatch farebbe parlare col biglietto (#2918).
+const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: cartellaTemporanea('manutentore-chiave') };
 
 test('una priorità 3 non si abbassa: il rifiuto arriva prima del server, che non riceve la scrittura', async (t) => {
   assert.equal(M.controlloPriorita(3, 1).ok, false);
@@ -682,6 +683,19 @@ test('una priorità 3 non si abbassa: il rifiuto arriva prima del server, che no
   assert.deepEqual(s.corpi.map((c) => c.op), ['schede']);
   assert.match(s.corpi[0].url, /\/routineManutentore$/);
   assert.equal(s.corpi[0].passphrase, 'chiave-di-prova');
+});
+
+test('la credenziale viene tutta dall\'ambiente passato: biglietto e ruolo del processo non la cambiano (#2918)', async (t) => {
+  const prima = { ruolo: process.env.FILO_ROUTINE_ROLE, biglietto: process.env.FILO_ROUTINE_TICKET };
+  process.env.FILO_ROUTINE_ROLE = 'manutentore'; process.env.FILO_ROUTINE_TICKET = 'biglietto-del-processo';
+  t.after(() => {
+    if (prima.ruolo === undefined) delete process.env.FILO_ROUTINE_ROLE; else process.env.FILO_ROUTINE_ROLE = prima.ruolo;
+    if (prima.biglietto === undefined) delete process.env.FILO_ROUTINE_TICKET; else process.env.FILO_ROUTINE_TICKET = prima.biglietto;
+  });
+  const s = serverFinto(t, { stato: [200, { ok: true }] });
+  await M.main(['stato'], CHIAVE);
+  await M.main(['stato'], { root: CHIAVE.root, env: { FILO_ROUTINE_ROLE: 'manutentore', FILO_ROUTINE_TICKET: 'biglietto-passato' } });
+  assert.deepEqual(s.corpi.map((c) => [c.passphrase, c.ticket]), [['chiave-di-prova', undefined], [undefined, 'biglietto-passato']]);
 });
 
 // #2291: con la priorità di adesso ignota (schede illeggibili, o il feedback non fra le schede) il controllo lasciava
@@ -1091,6 +1105,9 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   // Un campo con un a capo non apre una sezione nel contesto.
   const sporco = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app\n## Spesa', workflow: 'x', sha: '', id: 1, minuti: 30, feedback: '' }], errori: [] });
   assert.ok(sporco.every((r) => !r.includes('\n')));
+  // #3007: la corsa del finish sul PC non è di nessuno, e il server non la annulla.
+  const delPc = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app', workflow: 'unit-fusione.yml', sha: '', id: 2, minuti: 30, feedback: '', pc: true }], errori: [] });
+  assert.match(delPc[1], /la aspetta il finish sul PC dell'owner/);
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 

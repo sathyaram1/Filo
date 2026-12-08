@@ -186,7 +186,8 @@ function pageHints(doc, opz) {
   const cspMeta = [];
   if (insecureForm) {
     try {
-      for (const m of doc.querySelectorAll('meta[http-equiv]')) {
+      // Il browser applica il meta della politica solo come figlio della testata: altrove lo ignora, e il modulo parte in chiaro.
+      for (const m of doc.querySelectorAll('head > meta[http-equiv]')) {
         if (/^content-security-policy$/i.test(m.getAttribute('http-equiv') || '')) cspMeta.push(String(m.getAttribute('content') || ''));
       }
     } catch (_) {}

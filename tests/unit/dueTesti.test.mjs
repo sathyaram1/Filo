@@ -78,9 +78,10 @@ function depositoSulRamo() {
   return casa;
 }
 
+// Il deposito nasce prima del server finto: se git fallisce (#2990) il server non resta in ascolto ad appendere il file.
 test('il canale manda DUE testi distinti: il report e la frase', async () => {
-  const { srv, ricevuti, port } = await fintoServer();
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     const r = await esegui('routine-channel.mjs', [
       'deliver', 'biglietto-di-prova', 'status',
@@ -104,11 +105,11 @@ test('il canale manda DUE testi distinti: il report e la frase', async () => {
 });
 
 test('la correzione consegna il report E la frase (non solo il report)', async () => {
-  const { srv, ricevuti, port } = await fintoServer();
   // `--record-fixed` passa dallo stato locale del giro: gli si dà una cartella
   // usa-e-getta, così non tocca niente di reale; la guardia sull'identità
   // rifiuta le consegne fatte da un'altra versione del codice.
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     mkdirSync(resolve(casa, 'stato'), { recursive: true });
     writeFileSync(resolve(casa, 'stato', 'fid-900.json'), JSON.stringify({
@@ -146,8 +147,8 @@ test('la correzione consegna il report E la frase (non solo il report)', async (
 
 test('un report a elenco puntato arriva intero anche dalla correzione, come dal canale', async () => {
   const PUNTI = '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.';
-  const { srv, ricevuti, port } = await fintoServer();
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     mkdirSync(resolve(casa, 'stato'), { recursive: true });
     writeFileSync(resolve(casa, 'stato', 'fid-900.json'), JSON.stringify({
