@@ -421,14 +421,14 @@
       // dodici cifre che un istante dopo diventa «27,45 €» è uno sfarfallio.
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
-      const r = tryMathEval(espr, { ancheNumero: true });
+      const r = tryMathEval(espr, { ancheNumero: true, scritti });
       if (!r.ok) return IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const vicina = dichiarata ? null : (dopo.match(VALUTA_DOPO) || full.slice(0, offset).match(VALUTA_PRIMA));
       const valuta = dichiarata || !!vicina;
       const inEuro = dichiarata ? euro : !!vicina && EURO_RE.test(vicina[0]);
-      const conversione = valuta && tassi.length > 0 && (cambio || usaUnCambio(r, inEuro, tassi));
+      const conversione = valuta && stimati.length > 0 && usaUnCambioStimato(r, { da, inEuro, dopo }, stimati);
       return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
     if (streaming) out = out.replace(IN_ARRIVO_RE, '…');
