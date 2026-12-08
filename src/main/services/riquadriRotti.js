@@ -38,6 +38,12 @@ function tieni(set, v) {
   while (set.size > MAX_VOCI) set.delete(set.values().next().value);
 }
 
+// Il raggio d'azione del «No»: quel servizio su quel sito. Chi lo scrive e chi lo controlla passa da qui, così
+// allargarlo o restringerlo cambia insieme il registro e ogni proposta che ci ricade (#760.2).
+function chiaveNo(x) { return `${x.servizio}|${x.ospite}`; }
+function ricordaNo(x) { tieni(rifiutate, chiaveNo(x)); }
+function sottoUnNo(x) { return rifiutate.has(chiaveNo(x)); }
+
 function sitoDi(url) {
   if (!/^https?:/i.test(String(url || ''))) return null;
   try { return Cookies().registrableOf(url) || null; } catch (_) { return null; }
