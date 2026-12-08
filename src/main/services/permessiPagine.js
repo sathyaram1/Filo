@@ -350,7 +350,7 @@ function seguiGesti(wc) {
     wc.on('input-event', (_e, input) => {
       const type = (input && input.type) || '';
       segnaTastoGiu(wc, input);
-      if (!GESTI.has(type) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
+      if (!GESTI.has(type) || !aSchermo(wc) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
       const avvio = AVVII_DI_UN_GESTO.has(type);
       if (avvio) wc._filoGestoDiFilo = false;
       else if (wc._filoGestoDiFilo) return;
