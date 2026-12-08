@@ -66,6 +66,7 @@
       code,
       desc: params.get('desc') || '',
       altroPaese: params.get('via') === 'paese',
+      senzaRete: params.get('rete') === 'no',
     };
   }
 
