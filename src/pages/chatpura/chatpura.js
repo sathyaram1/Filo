@@ -536,7 +536,7 @@
           ? { type: 'item', icon: icona('putBack', 16), label: 'Rimetti nel contesto', onClick: () => { contesto(t.id, true); } }
           : { type: 'item', icon: icona('eyeOff', 16), label: 'Togli dal contesto', onClick: () => { contesto(t.id, false); } },
         { type: 'item', icon: icona('copy', 16), label: 'Copia la domanda', onClick: () => { navigator.clipboard.writeText(t.domanda).catch(() => {}); } },
-        { type: 'item', icon: icona('pencil', 16), label: 'Riscrivila sotto', onClick: () => { $('domanda').value = t.domanda; adatta(); salvaBozza(); $('domanda').focus(); } },
+        { type: 'item', icon: icona('pencil', 16), label: 'Correggi e richiedi', onClick: () => { $('domanda').value = t.domanda; adatta(); salvaBozza(); $('domanda').focus(); } },
       ];
     }
     return [];
