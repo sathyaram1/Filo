@@ -16,6 +16,22 @@ async function sistema(app, lettura) {
 
 const ultimaDiFilo = (page) => page.locator('.dash-bubble-filo').last();
 
+// #2988.1 — il DNS del main: 'giu' è il router senza Internet (nessun nome si risolve), 'su' è Internet tornata (si
+// risolvono i nomi che esistono sempre, non quelli inventati). La connessione è diretta, come a casa: il contenitore
+// delle prove passa da un proxy, e lì il DNS del computer non direbbe niente della rete.
+async function dnsDelMain(app, modo) {
+  await app.evaluate(async ({ session }, m) => {
+    session.defaultSession.resolveProxy = async () => 'DIRECT';
+    const certi = ['www.google.com', 'www.cloudflare.com', 'www.microsoft.com'];
+    process.getBuiltinModule('node:dns').promises.lookup = async (h) => {
+      if (m === 'su' && certi.includes(h)) return { address: '93.184.216.34', family: 4 };
+      const e = new Error(`getaddrinfo ENOTFOUND ${h}`);
+      e.code = 'ENOTFOUND';
+      throw e;
+    };
+  }, modo);
+}
+
 test('senza rete «/sito» dice che manca la connessione, non che il sito non esiste', async ({ app, openTab }) => {
   await sistema(app, OFFLINE);
   const page = await openTab('filo://newtab/');
