@@ -373,6 +373,51 @@ test('#1813.2: un annuncio nascosto si ritrova dalla sua scritta, anche quando a
   await expect.poll(() => cardVisibili(tab), { timeout: 5000 }).toEqual(['Prodotto A', 'Prodotto B']);
 });
 
+test('#1813.2: la scritta da annuncio vale per un riquadro: un articolo con un banner «Pubblicità» dentro resta, «Sponsorizzato da» un marchio si ritrova, le iniziali «AD» di un autore no', async ({ app, shell, rete }) => {
+  const stile = '<style>article{display:block;width:360px;min-height:80px;margin:8px;background:#eee}</style>';
+  const visibili = (tab) => tab.evaluate(() => [...document.querySelectorAll('article')].filter((c) => c.offsetParent !== null).map((c) => c.textContent));
+  const nascondi = async (tab, testo) => {
+    await tab.locator('article', { hasText: testo }).first().click({ button: 'right' });
+    await menuDi(tab).scegli('Nascondi questo riquadro');
+    await expect(tab.locator('article', { hasText: testo }).first()).toBeHidden({ timeout: 5000 });
+  };
+  const vai = async (tab, u) => {
+    await tab.evaluate((x) => { location.href = x; }, u);
+    await expect.poll(() => tab.url()).toBe(u);
+    await pronta(tab);
+  };
+  // Schede con classi generate dal sito: il riquadro si ritrova dal solo tipo, «article», su tutto il sito.
+  const card = (t, c) => `<article class="css-${c}9f8e7d6c">${t}</article>`;
+  const feed = rete.pagina('sito.test', '/feed', (n) => `${stile}<main>${n === 1
+    ? card('Notizia uno', 'a') + card('Scarpe da corsa · Sponsorizzato da Corrimarca', 'b') + card('Notizia due', 'c')
+    : card('Notizia tre', 'd') + card('Notizia uno', 'a') + card('Giacche invernali · Sponsorizzato da Vestimarca', 'b') + card('Notizia due', 'c')}</main>`);
+  const pezzo = rete.pagina('sito.test', '/pezzo', `${stile}<main><article class="css-d1e2f3a4b5"><h1 id="titolo">Il consiglio comunale approva il bilancio</h1>
+    <p>Primo paragrafo della notizia.</p><div><small>Pubblicità</small><div style="height:60px;background:#fc0">banner</div></div>
+    <p id="resto">Secondo paragrafo della notizia.</p></article></main>`);
+  await apri(app, shell, feed);
+  const tab = await paginaSu(app, feed);
+  await pronta(tab);
+  await nascondi(tab, 'Scarpe da corsa');
+  await tab.reload();
+  await expect(tab.locator('article', { hasText: 'Notizia tre' })).toBeVisible();
+  await expect.poll(() => visibili(tab), { timeout: 5000 }).toEqual(['Notizia tre', 'Notizia uno', 'Notizia due']);
+  await vai(tab, pezzo);
+  await tab.waitForTimeout(500);
+  await expect(tab.locator('#titolo')).toBeVisible();
+  await expect(tab.locator('#resto')).toBeVisible();
+  // In un forum il cerchietto dell'autore porta le sue iniziali: nascosto un suo post, gli altri restano.
+  const post = (chi, t) => `<article><span class="avatar">${chi}</span><p>${t}</p></article>`;
+  const forum = rete.pagina('articolo.test', '/forum', (n) => `${stile}<main>${n === 1
+    ? post('MR', 'Primo messaggio') + post('AD', 'Un messaggio che non voglio vedere') + post('LB', 'Terzo messaggio')
+    : post('MR', 'Primo messaggio') + post('LB', 'Terzo messaggio') + post('AD', 'Un altro messaggio della stessa persona')}</main>`);
+  await vai(tab, forum);
+  await nascondi(tab, 'Un messaggio che non voglio vedere');
+  await tab.reload();
+  await expect(tab.locator('article', { hasText: 'Terzo messaggio' })).toBeVisible();
+  await tab.waitForTimeout(500);
+  expect(await visibili(tab)).toEqual(['MRPrimo messaggio', 'LBTerzo messaggio', 'ADUn altro messaggio della stessa persona']);
+});
+
 test('#1813.2: un riquadro riconosciuto dal testo ricompare subito, senza ricaricare, con «Annulla» e togliendolo da Sicurezza', async ({ app, shell, rete, avvisi, openTab }) => {
   const card = (t) => `<div class="card" style="width:360px;height:80px;margin:8px;background:#fc0">${t}</div>`;
   const url = rete.pagina('sito.test', '/lista', `<section class="feed">${card('Notizia uno') + card('Offerta del giorno') + card('Notizia due')}</section>`);
