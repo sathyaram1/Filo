@@ -562,7 +562,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   if (!skipCache && !globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
   return {
     text: conIContiFatti(action, messages, result.text, payload), toolCalls, reasoningDetails, finishReason: result.finishReason || null,
-    model: concreteModel, provider: usedProvider, costEur, usage: result.usage, timing,
+    model: concreteModel, provider: usedProvider, servedBy: servedBy || null, costEur, usage: result.usage, timing,
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
     keyFallback: ripiegoDaDire(result.keyFallback),
