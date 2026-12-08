@@ -549,6 +549,7 @@ npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi 
 npm run manutentore -- domanda-fine <ruolo> - | --togli   # la domanda di fine turno di un ruolo, da stdin: scritta da te fidato fuori dai riservati non sporca nessuno; scritta dai riservati, se eri sporco, o se ti sporchi dopo, chi la riceve al rilascio esce non fidato e chiude la sua sessione
 npm run manutentore -- registro <parole>           # i principi delle domande chiuse, prima di chiedere
 npm run manutentore -- spesa                       # la spesa della settimana per account
+npm run manutentore -- reset <A|B> [annulla]       # l'owner ha resettato la settimana dell'account su claude.ai
 npm run manutentore -- fermi                       # i lavori fermi sull'owner, per tipo ed età, uno per uno
 npm run manutentore -- costi                       # la spesa a consumo (OpenRouter, Google Cloud), il tetto, il costo di un risveglio
 npm run manutentore -- posti                       # posti, lista d'attesa, credito Anthropic, freno comune, chi passa il 50/90/100%
