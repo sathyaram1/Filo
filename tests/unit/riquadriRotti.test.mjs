@@ -123,3 +123,18 @@ test('un contenuto che non c\'è più non si propone a regole, di nessun servizi
   // Se il riquadro chiede proprio i cookie, la regola vale anche col contenuto non disponibile.
   assert.ok(R.riconosci({ host: 'player.esempio.io', testo: 'Video non disponibile: attiva i cookie per vederlo' }));
 });
+
+// Quattro punti con la stessa regola scritta a mano: correggerne uno lasciava una proposta che torna, o che si chiude
+// dove non deve (#760.2).
+test('il raggio del «No» si decide in un punto solo, e registro, racconto, proposta tardiva e ritiro passano da lì', () => {
+  const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'riquadriRotti.js'), 'utf8');
+  const codice = src.split('\n').filter((r) => !/^\s*\/\//.test(r));
+  const usi = codice.filter((r) => /\brifiutate\b/.test(r)).map((r) => r.trim().split(/[\s(]/).slice(0, 2).join(' '));
+  assert.deepEqual(usi, ['const rifiutate', 'function ricordaNo', 'function sottoUnNo']);
+  assert.equal(codice.filter((r) => /servizio\}\|\$\{/.test(r)).length, 1, 'la chiave del «No» si compone solo in chiaveNo');
+  assert.doesNotMatch(src, /\.ospite\s*===/, 'nessun confronto a mano del sito: il raggio lo dice sottoUnNo');
+  const corpo = (nome) => (src.match(new RegExp(`\\nfunction ${nome}\\([\\s\\S]*?\\n\\}\\n`)) || [''])[0];
+  assert.match(corpo('proponi'), /\bsottoUnNo\(c\)/);
+  assert.match(corpo('segnala'), /\bsottoUnNo\(c\)/);
+  assert.match(corpo('risposta'), /\bricordaNo\(p\)[\s\S]*ritiraProposte\(sottoUnNo\)/);
+});
