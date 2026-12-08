@@ -134,16 +134,19 @@ test('#1449.4 dopo «Valuta» e il campo cambiato, l\'immagine allegata alla dom
   await allegaImmagine(app, page);
   await scrivi(A, 'e questa?', 1);
   let tutte = await chiamate(app);
-  const turno = tutte[tutte.length - 1][tutte[tutte.length - 1].length - 1];
+  const conImmagine = (chiamata) => chiamata.filter((m) => m.role === 'user' && immaginiDi(m).some((u) => u.includes(IMPRONTA)));
+  const [turno, ...altri] = conImmagine(tutte[tutte.length - 1]);
+  expect(turno, 'l\'immagine allegata arriva in questo turno').toBeTruthy();
+  expect(altri).toEqual([]);
   expect(testoDi(turno)).toContain('e questa?');
   expect(testoDi(turno), 'il testo del campo com\'è adesso').toContain('i miei amici');
-  expect(immaginiDi(turno).some((u) => u.includes(IMPRONTA)), 'l\'immagine allegata arriva in questo turno').toBe(true);
   expect(testoDi(turno)).toContain('l’ha allegata l’utente');
 
-  // Al turno dopo l'immagine resta in cronologia, una volta sola.
+  // Al turno dopo l'immagine resta in cronologia, una volta sola, nello stesso messaggio con la stessa forma.
   await scrivi(A, 'grazie, e adesso?', 2);
   tutte = await chiamate(app);
   expect(JSON.stringify(tutte[tutte.length - 1]).split(IMPRONTA).length - 1).toBe(1);
+  expect(conImmagine(tutte[tutte.length - 1])).toEqual([turno]);
 });
 
 test('#1449.4 controllo: senza «Valuta» la stessa immagine arriva al modello nel suo turno', async ({ app, openTab, testServer }) => {
