@@ -89,3 +89,37 @@ test('senza la N il recap resta; senza il recap si dice perché; una funzione no
   rispondi = () => ({ status: 200, body: { result: { ok: false, reason: 'malformed', detail: 'giorno è YYYY-MM-DD' } } });
   assert.deepEqual(await chiama({ type: MSG.MANUTENTORE_RECAP_GET }), { ok: false, error: 'giorno è YYYY-MM-DD' });
 });
+
+// #3016: il taccuino che il manutentore fidato non legge, per l'owner.
+const DA_PARTE = {
+  ok: true,
+  attuale: { nonFidato: true, testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', da: 'manutentore', versione: 8, vuotoArrivatoAt: '2026-12-06T06:00:00Z' },
+  messoDaParte: { testo: 'criterio nuovo', il: '2026-12-07T06:00:00Z', at: '2026-12-05T09:00:00Z', da: 'manutentore', fiducia: 'non_fidato' },
+  indicazioniNonFidate: [{ id: 'I-1', giorno: '2026-12-05', testo: 'schede da riscrivere', canale: 'chiave', fiducia: 'non_fidato' }, { id: 'storto', testo: 'x' }],
+};
+
+test('il taccuino messo da parte arriva alla pagina coi soli campi che mostra', async () => {
+  rispondi = () => ({ status: 200, body: { result: DA_PARTE } });
+  const r = await chiama({ type: MSG.MANUTENTORE_TACCUINO_GET });
+  assert.deepEqual(ricevute.map((x) => [x.path, x.data.op]), [['/ownerManutentore', 'taccuino.messoDaParte']]);
+  assert.deepEqual(r, {
+    ok: true,
+    attuale: { testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', vuotoArrivatoAt: '2026-12-06T06:00:00Z' },
+    messoDaParte: { testo: 'criterio nuovo', il: '2026-12-07T06:00:00Z', fiducia: 'non_fidato' },
+    indicazioniNonFidate: [{ id: 'I-1', giorno: '2026-12-05', testo: 'schede da riscrivere' }],
+  });
+});
+
+test('rimettere e scartare chiedono al canale dell\'owner, poi rileggono; un valore storto non parte', async () => {
+  rispondi = (d) => ({ status: 200, body: { result: d.op === 'taccuino.messoDaParte' ? DA_PARTE : { ok: true } } });
+  assert.equal((await chiama({ type: MSG.MANUTENTORE_TACCUINO_RIMETTI, quale: 'messoDaParte' })).ok, true);
+  assert.deepEqual(ricevute.map((x) => x.data), [{ op: 'taccuino.rimetti', quale: 'messoDaParte' }, { op: 'taccuino.messoDaParte' }]);
+  await chiama({ type: MSG.MANUTENTORE_TACCUINO_RIMETTI, quale: 'indicazioni' });
+  assert.deepEqual(ricevute.map((x) => x.data.op), ['indicazioni.rimetti', 'taccuino.messoDaParte']);
+  await chiama({ type: MSG.MANUTENTORE_INDICAZIONI_SCARTA, ids: ['I-1', 'I-2', '<x>'] });
+  assert.deepEqual(ricevute.map((x) => x.data), [{ op: 'indicazione.togli', id: 'I-1' }, { op: 'indicazione.togli', id: 'I-2' }, { op: 'taccuino.messoDaParte' }]);
+  assert.deepEqual(await chiama({ type: MSG.MANUTENTORE_TACCUINO_RIMETTI, quale: 'tutto' }), { ok: false, error: 'Non so cosa rimettere.' });
+  assert.deepEqual(ricevute, []);
+  rispondi = () => ({ status: 200, body: { result: { ok: false, reason: 'niente_da_rimettere', detail: 'non c\'è un taccuino messo da parte' } } });
+  assert.deepEqual(await chiama({ type: MSG.MANUTENTORE_TACCUINO_RIMETTI, quale: 'messoDaParte' }), { ok: false, error: 'non c\'è un taccuino messo da parte' });
+});
