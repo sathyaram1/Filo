@@ -1300,12 +1300,19 @@ export function controlloPriorita(attuale, nuova) {
  * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
  * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
  */
-async function prioritaAttuali(cred, ...nums) {
+export async function prioritaAttuali(cred, ...nums) {
   const sc = await chiama(cred, 'schede', { numeri: nums });
-  return nums.map((num) => {
+  const prime = nums.map((num) => {
     const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
   });
+  // Senza scheda (chiuso, in deposito, scheda mai scritta) la priorità si legge dal feedback stesso (#3016).
+  return Promise.all(prime.map(async (p, i) => {
+    if (p !== null && p !== undefined) return p;
+    const r = await chiama(cred, 'leggi', { numero: nums[i] });
+    const v = r && r.ok !== false && r.scheda ? r.scheda.priorita : null;
+    return v === undefined ? null : v;
+  }));
 }
 
 /** Il giorno in Italia (YYYY-MM-DD), come lo scrive il server. PURA. */
