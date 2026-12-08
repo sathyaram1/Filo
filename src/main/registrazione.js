@@ -614,6 +614,7 @@ const _perProve = {
   sistema(s) { sistema = s || null; },
   stato: () => (st ? { fase: st.fase, vista: st.vista, presenti: { ...st.presenti }, mancanti: { ...st.mancanti }, avviso: st.avviso, dir: st.dir, scritti: { ...st.scritti } } : null),
   controllaDisco: () => { if (st) controllaDisco(st); },
+  byteUtili: () => (st ? byteUtili(st.dir) : null),
 };
 
 module.exports = { attiva, avvia, ferma, inCorso, recupera, _perProve };
