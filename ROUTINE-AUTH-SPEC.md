@@ -811,7 +811,16 @@ e la prova la dichiarava lui al server. Adesso:
   quella provata, e la prova vale per main: nello stesso giro si fondono tutte
   quelle pronte. Un contenuto diverso (per esempio il registro delle novità
   unito dal server) non vale, e la prova si rifà. Prima ogni fusione rendeva
-  vecchie le prove delle altre: una fusione ogni due giri;
+  vecchie le prove delle altre: una fusione ogni due giri. Un lavoro server
+  col verde dell'app che aspetta il suo cancello tiene il posto in testa alla
+  fila per al più 45 minuti (#2979): chi viene dopo prova sulla sua fusione di
+  prova e aspetta, invece di superarlo (se GitHub non sa fonderlo da solo,
+  aspetta senza provare). L'esito che il cancello del server userà resta
+  scritto per il main su cui vale, non per la base della fila. Superato lo
+  stesso al suo cancello, il lavoro rifà la prova senza contare un tentativo,
+  come nella fila: un'attesa lunga la segnala il conto del cancello al
+  manutentore. Il rilancio dal recupero riparte col posto del verdetto di
+  sicurezza, non in fondo;
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
   sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
