@@ -40,7 +40,7 @@ ${annuncio ? `<iframe id="annuncio" src="${annuncio}" style="width:320px;height:
 async function apri(openTab, testServer, { annuncio = true, sandbox = false } = {}) {
   const ad = annuncio ? testServer.html(ANNUNCIO, { pubblico: true }) : null;
   const p = await openTab(testServer.html(pagina(ad, sandbox)));
-  if (annuncio) await expect.poll(() => p.frames().some((f) => f.url() === 'about:srcdoc'), { timeout: 10_000 }).toBe(true);
+  if (annuncio) await expect(p.frameLocator('#annuncio').frameLocator('#dentro').locator('#chiedi')).toBeVisible({ timeout: 10_000 });
   await p.evaluate(() => window.__mio());
   await expect(p.frameLocator('#mio').locator('#chiedi')).toBeVisible({ timeout: 10_000 });
   return p;
