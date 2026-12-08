@@ -29,7 +29,7 @@ test('chi non ha ancora spostato niente vede tutte le carte, Editor sopra i Mazz
 
 test('una carta nuova del catalogo compare in fondo a chi aveva già salvato; tolte restano solo le sue', () => {
   const l = C.normalizza({ destra: ['rapide', 'editor', 'sconosciuta'], tolte: ['mazzi', 'boh'] });
-  assert.equal(ordine(l), 'rapide,editor,suggerimenti');
+  assert.equal(ordine(l), 'rapide,editor,suggerimenti,chatPura');
   assert.deepEqual(l.tolte, ['mazzi']);
   const doppia = C.normalizza({ destra: ['editor', 'editor'], tolte: ['editor'] });
   assert.ok(!doppia.destra.includes('editor'), 'una carta tolta non resta anche a destra');
