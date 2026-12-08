@@ -238,6 +238,38 @@ test('una data inglese in sole cifre con un anno intorno: al modello il calendar
   assert.deepEqual(C.dateDi('Wed 10/9', OGGI_23).map((s) => [!!s.daGiudicare, s.correzioni]), [[false, []]]);
 });
 
+// #2925.1 — lontana da oggi più di quattro mesi una data senza anno torna in tutte e due le letture; l'anno detto sceglie.
+test('una data lontana da oggi con l\'anno detto fra le due letture: conta l\'anno detto', () => {
+  const GEN = new Date(2026, 0, 15);
+  const DIC = new Date(2026, 11, 8);
+  const casi = [
+    // Il 9 luglio 2025 era mercoledì, il 9 luglio 2026 è giovedì.
+    [GEN, 'nel 2025, giovedì 9 luglio, pioveva', undefined, [9, 6, [2026], [[2025, 'campo']]], 'il 9 luglio 2025 è mercoledì (anno scritto nel campo'],
+    // Il 9 giugno 2026 era martedì, il 9 giugno 2027 è mercoledì.
+    [DIC, 'nel 2026, mercoledì 9 giugno, pioveva', undefined, [9, 5, [2027], [[2026, 'campo']]], 'il 9 giugno 2026 è martedì (anno scritto nel campo'],
+    [DIC, 'mercoledì 9 giugno, pioveva', { titolo: 'Diario 2026' }, [9, 5, [2027], [[2026, 'titolo']]], 'il 9 giugno 2026 è martedì (anno scritto nel titolo'],
+  ];
+  for (const [oggi, testo, intorno, [numero, mese, vicini, anni], riga] of casi) {
+    assert.deepEqual(C.dateDi(testo.replace(/nel \d{4}, /, ''), oggi), [], 'senza l\'anno detto la data torna nell\'altra lettura');
+    const tutte = C.dateDi(testo, oggi, intorno);
+    assert.equal(tutte.length, 1, testo);
+    const [d] = tutte;
+    assert.deepEqual(d.daGiudicare.letture.map((l) => [l.numero, l.mese, l.vicini, l.anni.map((a) => [a.anno, a.dove])]),
+      [[numero, mese, vicini, anni]], testo);
+    const p = PROMPTS.spellcheckSuggerimenti({ nuovo: testo, oggi, date: [{ pezzo: d.segment, ...d.daGiudicare }] });
+    assert.ok(p.includes(riga), p);
+    assert.equal(p.split(`${anni[0][0]} è `).length, 2, 'l\'anno detto compare una volta sola nel calendario');
+  }
+  // Giusta nell'anno detto: niente segno e niente modello.
+  assert.deepEqual(C.dateDi('nel 2025, mercoledì 9 luglio, pioveva', GEN), []);
+  assert.deepEqual(C.dateDi('mercoledì 9 giugno, pioveva', DIC, { titolo: 'Diario 2027' }), []);
+  // Sbagliata in tutte e due: la segna il codice, nell'anno detto.
+  assert.deepEqual(C.dateDi('nel 2025, lunedì 9 luglio, pioveva', GEN).map((s) => s.spiegazione), ['Il 9 luglio 2025 è mercoledì.']);
+  assert.deepEqual(C.dateDi('lunedì 9 luglio, pioveva', GEN).map((s) => s.spiegazione), ['Il 9 luglio 2026 è giovedì.']);
+  // Con l'anno attaccato alla data si segnava già.
+  assert.deepEqual(C.dateDi('giovedì 9 luglio 2025, pioveva', GEN).map((s) => s.spiegazione), ['Il 9 luglio 2025 è mercoledì.']);
+});
+
 test('una data giusta in ogni anno possibile non parte, e al modello vanno gli anni più vicini, una volta sola', () => {
   // Il 9 ottobre 2020 era venerdì come quest'anno.
   assert.deepEqual(C.dateDi('certo, venerdì 9 ottobre', OGGI_23, { titolo: 'Diario 2020' }), []);
