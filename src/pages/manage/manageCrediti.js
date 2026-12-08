@@ -178,6 +178,50 @@
     return corsa;
   }
 
+  // «Ho resettato» o, finché si può, il suo annulla: niente conferma, il gesto si disfa dallo stesso tasto.
+  function resetta(a, { annulla = false } = {}) {
+    const r = resets[a];
+    if (!owner || !r || !r.tasto || r.inCorso) return Promise.resolve(false);
+    r.inCorso = true;
+    if (r.msg) { r.msg.textContent = annulla ? 'Rimetto il conto…' : 'Azzero il conto…'; r.msg.className = 'mg-action-msg'; }
+    rifletti();
+    const corsa = fila.then(async () => {
+      const nato = ++tick;
+      let esito = null;
+      try { esito = await send({ type: RESET, account: a, annulla }); } catch (err) { esito = { ok: false, error: String((err && err.message) || err) }; }
+      r.inCorso = false;
+      const ok = !!(esito && esito.ok);
+      if (ok) accogli(esito, nato);
+      rifletti();
+      if (r.msg) {
+        r.msg.textContent = ok
+          ? (annulla ? `Rimesso il conto di prima su ${a}.` : `Resettato: i dollari di ${a} ripartono da zero.`)
+          : `${annulla ? 'Annulla' : 'Reset'} non riuscito: il conto NON è cambiato.${esito && esito.error ? ` ${esito.error}` : ''}`;
+        r.msg.classList.toggle('mg-ok', ok);
+        r.msg.classList.toggle('mg-err', !ok);
+      }
+      return ok;
+    });
+    fila = corsa.catch(() => false);
+    return corsa;
+  }
+  const annullabileOra = (a) => !!(accounts && RC.resetAnnullabile(accounts[a], Date.now()));
+  for (const [a, r] of Object.entries(resets)) {
+    if (!r.tasto) continue;
+    r.tasto.addEventListener('click', () => { resetta(a, { annulla: annullabileOra(a) }); });
+    r.tasto.addEventListener('contextmenu', (e) => {
+      const menu = window.SN_MANAGE_MENU;
+      if (!menu || !owner) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const voci = annullabileOra(a)
+        ? [{ testo: 'Annulla il reset', titolo: 'Torna il conto di prima', azione: () => { resetta(a, { annulla: true }); } }]
+        : [{ testo: 'Ho resettato', titolo: 'I dollari ripartono da zero da adesso', azione: () => { resetta(a); } }];
+      voci.push({ testo: 'Rileggi dal server', azione: () => { carica(); } });
+      menu.apri(e.clientX, e.clientY, voci, { spiegazione: SPIEGA_RESET(a) });
+    });
+  }
+
   for (const [k, c] of Object.entries(campi)) {
     if (!c.input) continue;
     if (c.salva) c.salva.addEventListener('click', () => { salva(k); });
