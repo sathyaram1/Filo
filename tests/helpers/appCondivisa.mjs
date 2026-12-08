@@ -2,11 +2,11 @@
 // `openTab`, `testServer` della fixture, che non si tocca) e riportato com'era appena aperto prima di ogni prova.
 // Cosa si azzera e cosa no: patterns/una-suite-accorpata-riparte-pulita-a-ogni-prova.md; sentinella: appCondivisa.test.mjs.
 
-import { _electron as electron } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, expect, chiudiApp, argomentiScala, evaluateAlSuoTurno } from '../fixtures/electron.mjs';
+import { test as base, expect, chiudiApp, argomentiScala } from '../fixtures/electron.mjs';
+import { electron } from './electronAlTurno.mjs';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
 import { primaFinestra } from './primaFinestra.mjs';
 
