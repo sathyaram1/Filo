@@ -971,8 +971,6 @@ test('tre domande di fila sullo stesso argomento vecchio: lo scambio arriva una 
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Si chiamava Taberna da Rua.' })).toBeVisible({ timeout: 15_000 });
   const blocco = page.locator('.dash-activity').first();
-  await new Promise((r) => setTimeout(r, 3000));
-  console.log('DIAG', JSON.stringify(await app.evaluate(() => ({ d: globalThis.__diag, ric: JSON.stringify(globalThis.__chiamate[0] || '').includes('RICORDI DAL FILO') }))), await page.locator('.dash-activity').count());
   await blocco.locator('.dash-activity-head').click();
   const riga = blocco.locator('.dash-activity-row', { hasText: 'Ricordato dal filo' });
   await expect(riga).toContainText('Viaggio a Lisbona');
