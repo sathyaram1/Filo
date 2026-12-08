@@ -729,6 +729,42 @@ test('un file che scrive i suoi passi si chiude dopo un tetto senza un suo passo
   assert.equal(vecchia([], 1300), null, 'e b aspetta il suo tetto da quando è diventato il primo');
 });
 
+test('due file appesi insieme, mentre gli altri finiscono, si chiudono insieme: il secondo non aspetta un altro tetto', () => {
+  const dir = cartellaTemporanea('filo-appesi-in-fila-');
+  try {
+    const tetto = 4000;
+    const pid = (n) => join(dir, `${n}.pid`);
+    const appeso = (n) => "import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\ntest('prima', () => {});\n"
+      + `test('appesa', async () => { writeFileSync(${JSON.stringify(pid(n))}, String(process.pid)); setInterval(() => {}, 1000); await new Promise(() => {}); });\n`;
+    writeFileSync(join(dir, 'a-appeso.test.mjs'), appeso('a'));
+    writeFileSync(join(dir, 'b-appeso.test.mjs'), appeso('b'));
+    // Finiscono mentre i due sono fermi: la corsa va avanti, e la regola di #1231 (niente finito in un tetto) non scatta.
+    for (const n of [1, 2, 3]) writeFileSync(join(dir, `c${n}-sano.test.mjs`), "import { test } from 'node:test';\ntest('sana', () => new Promise((ok) => setTimeout(ok, 500)));\n");
+    // Guarda quando muoiono i due appesi: senza la regola il secondo moriva un tetto intero dopo il primo.
+    writeFileSync(join(dir, 'z-testimone.test.mjs'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\n"
+      + "import { readFileSync } from 'node:fs';\n"
+      + `const pid = (n) => { try { return Number(readFileSync(${JSON.stringify(join(dir, '_'))}.replace(/_$/, n + '.pid'), 'utf8')); } catch (_) { return 0; } };\n`
+      + 'const vivo = (p) => { try { process.kill(p, 0); return true; } catch (_) { return false; } };\n'
+      + "test('testimone', async () => {\n"
+      + '  const morte = {};\n'
+      + `  for (const fine = Date.now() + ${tetto * 10}; Date.now() < fine && !(morte.a && morte.b);) {\n`
+      + "    for (const n of ['a', 'b']) { const p = pid(n); if (p && !morte[n] && !vivo(p)) morte[n] = Date.now(); }\n"
+      + '    await new Promise((ok) => setTimeout(ok, 50));\n  }\n'
+      + "  assert.ok(morte.a && morte.b, 'i due appesi sono stati chiusi');\n"
+      + `  assert.ok(Math.abs(morte.b - morte.a) < ${tetto / 2}, \`fra le due chiusure \${Math.abs(morte.b - morte.a)} ms\`);\n});\n`);
+    const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: String(tetto) };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=3'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
+    const uscita = `${r.stdout}\n${r.stderr}`;
+    assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
+    assert.match(r.stdout, /^ok \d+ - testimone$/m, uscita);
+    for (const n of ['a', 'b']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti per 4 secondi ed è stato chiuso`), uscita);
+    assert.equal(r.status, 1);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
 // #1235: chiusa la corsa, gli esiti dei file finiti dietro all'ultimo appeso sparivano.
 test('in fondo alla corsa l\'appeso che resta dopo una chiusura si chiude da solo; se dopo è partito qualcosa che non finisce, è ferma la corsa', () => {
   const coda = guardiaPerFile(1000);
