@@ -2158,7 +2158,7 @@ export function controlliLocali(cmd, argv) {
     case 'account': return a === 'primo' ? (['A', 'B', 'alterna'].includes(b) ? '' : 'account primo A, B o alterna')
       : (['A', 'B'].includes(a) && ['spento', 'acceso'].includes(b) ? '' : 'account <A|B> spento|acceso');
     case 'routine': return ['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese';
-    case 'indicazione': return senzaOpzioni(argv.slice(1)).join(' ').trim() ? '' : 'l\'indicazione è un testo non vuoto';
+    case 'indicazione': return richiestaIndicazione(argv.slice(1)).togli || richiestaIndicazione(argv.slice(1)).testo ? '' : 'l\'indicazione è un testo non vuoto';
     case 'feedback': {
       const p = opzione(argv, '--priorita');
       // Una priorità storta arriverebbe al server come null, e un null vale 0: il feedback nascerebbe rimandato.
