@@ -161,7 +161,7 @@ test('Ferma tiene la conversazione, Riprova la completa; eliminata si ritrova e 
   await chiedi(page, 'Una domanda lenta');
   await expect(page.locator('.cp-risposta .cp-rotella')).toHaveCount(1);
   await expect(page.locator('#ferma')).toBeVisible();
-  await page.locator('#domanda').press('Escape');
+  await page.locator('#ferma').click();
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'fermata', { timeout: 5000 });
   await expect(page.locator('#ferma')).toBeHidden();
   await app.evaluate(() => { globalThis.__cp_attesa = null; globalThis.__cp_sblocca(); });
