@@ -71,13 +71,15 @@ test('i cambi di riserva non si chiamano attuali e chiedono di dire che sono una
   assert.equal(stimati('Cambi attuali al 2026-12-01: 1 EUR = 92 INR.'), false);
 });
 
-// #1801.1 — la nota sulla stima va ai conti che usano un cambio: chi risolve i marker riceve i tassi letti.
+// #1801.1 — la nota sulla stima va ai conti che usano un cambio: chi risolve i marker riceve i tassi letti, con la
+// sigla, perché una valuta col cambio trovato sul web non è fra questi (#1801.3).
 test('chi risolve i marker sa quali cambi di riserva ha letto il modello', () => {
   const stimata = Fx.formatForPrompt({ rates: { INR: 92, USD: 1.085, KRW: 1479.5 }, date: '2026-01-01', stale: true });
-  const tassi = (x) => Fx.tassiStimatiIn(x).sort((a, b) => a - b);
-  assert.deepEqual(tassi([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), [1.085, 92, 1479.5]);
-  assert.deepEqual(tassi([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), [1.085, 92, 1479.5]);
-  assert.deepEqual(tassi(`CAMBI:\n${stimata}\nCONTESTO: 3 EUR = 9 USD.`), [1.085, 92, 1479.5]);
+  const tassi = (x) => Fx.tassiStimatiIn(x).map((c) => `${c.tasso} ${c.sigla}`).sort();
+  const letti = ['1.085 USD', '1479.5 KRW', '92 INR'];
+  assert.deepEqual(tassi([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), letti);
+  assert.deepEqual(tassi([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), letti);
+  assert.deepEqual(tassi(`CAMBI:\n${stimata}\nCONTESTO: 3 EUR = 9 USD.`), letti);
   assert.deepEqual(tassi([{ role: 'system', content: Fx.formatForPrompt({ rates: { INR: 92 } }) }]), []);
   assert.deepEqual(tassi(null), []);
 });
