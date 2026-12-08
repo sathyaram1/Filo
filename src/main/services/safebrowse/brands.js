@@ -10,7 +10,7 @@ const BRANDS = [
   { token: 'stripe', display: 'Stripe', domains: ['stripe.com', 'stripe.network', 'stripe.dev'] },
   { token: 'venmo', display: 'Venmo', domains: ['venmo.com'] },
   { token: 'wise', display: 'Wise', domains: ['wise.com', 'transferwise.com'] },
-  { token: 'revolut', display: 'Revolut', domains: ['revolut.com', 'revolut.me'] },
+  { token: 'revolut', display: 'Revolut', domains: ['revolut.com'] },
   { token: 'chase', display: 'Chase', domains: ['chase.com', 'jpmorganchase.com'] },
   { token: 'wellsfargo', display: 'Wells Fargo', domains: ['wellsfargo.com', 'wf.com'] },
   { token: 'bankofamerica', display: 'Bank of America', domains: ['bankofamerica.com'] },
