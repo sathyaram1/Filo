@@ -339,6 +339,8 @@ test('la proposta dell’email: Esc la rifiuta, freccia e Invio l’accettano co
   await expect.poll(() => voce(app, 'proposta_sulla_pagina', 'email_account:rifiutata')).toBe(1);
   await page.click('#e');
   await expect.poll(() => emailMostrata(app), { timeout: 8_000 }).toBe(true);
+  // La tastiera vale a proposta ferma da mezzo secondo (#1536).
+  await page.waitForTimeout(600);
   await tasto(app, 'Down');
   await tasto(app, 'Return');
   await expect.poll(() => page.inputValue('#e')).toBe(EMAIL);
