@@ -1,0 +1,96 @@
+// #2988 — «/google.com» nella home senza connessione diceva «Non trovo, controlla se c'è un errore di battitura».
+// Senza rete la home dice che manca la connessione e apre il sito da sé quando torna; «Annulla» rimette il testo.
+// La rete la stacca il lettore finto del sistema (`_perProve.usaLettore`), come in dashboard-sistema.spec.mjs.
+
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
+
+const ONLINE = { rete: { online: true, tipo: 'wifi', nome: 'Casa' } };
+const OFFLINE = { rete: { online: false } };
+
+async function sistema(app, lettura) {
+  await app.evaluate(async (_, l) => {
+    globalThis.__sistemaFinto = l;
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+  }, lettura);
+}
+
+const ultimaDiFilo = (page) => page.locator('.dash-bubble-filo').last();
+
+test('senza rete «/sito» dice che manca la connessione, non che il sito non esiste', async ({ app, openTab }) => {
+  await sistema(app, OFFLINE);
+  const page = await openTab('filo://newtab/');
+  const input = page.locator('#input');
+  await expect(input).toBeVisible({ timeout: 8_000 });
+
+  // `.invalid` non esiste mai: senza il lavoro il controllo vero dava «Non trovo» e coloriva di rosso.
+  await input.fill('/sito-di-prova.invalid');
+  await page.waitForTimeout(1_000);
+  await expect(input).not.toHaveClass(/is-cmd-unknown/);
+
+  const t0 = Date.now();
+  await input.press('Enter');
+  await expect(page.locator('.dash-bubble-filo')).not.toHaveCount(0, { timeout: 8_000 });
+  const attesa = Date.now() - t0;
+  await page.screenshot({ path: 'tests/.shots/2988-senza-rete.png' }).catch(() => {});
+  await expect(ultimaDiFilo(page)).toContainText('Non c’è connessione a Internet: apro sito-di-prova.invalid appena torna.');
+  await expect(ultimaDiFilo(page)).not.toContainText('Non trovo');
+  expect(attesa, 'la risposta arriva subito').toBeLessThan(3_000);
+  await expect(input).toHaveValue('');
+
+  // Lo stesso invio ripetuto non impila due avvisi uguali.
+  await input.fill('/sito-di-prova.invalid');
+  await input.press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non c’è connessione' })).toHaveCount(1);
+
+  // «Annulla» non apre più niente e rimette il testo nel campo.
+  await ultimaDiFilo(page).getByRole('button', { name: 'Annulla' }).click();
+  await expect(ultimaDiFilo(page)).toHaveText('Non apro sito-di-prova.invalid.');
+  await expect(input).toHaveValue('/sito-di-prova.invalid');
+});
+
+test('quando la connessione torna il sito si apre da solo, una volta', async ({ app, openTab, testServer }) => {
+  const url = testServer.html('<title>arrivato</title><p>arrivato</p>');
+  const indirizzo = url.replace(/^http:\/\//, '');
+  const host = new URL(url).hostname;
+  const page = await openTab('filo://newtab/');
+  const input = page.locator('#input');
+  await expect(input).toBeVisible({ timeout: 8_000 });
+  // Il main non interroga il DNS per un IP: la risposta «senza rete» la dà il controllo finto, finché la prova lo vuole.
+  await page.evaluate(() => {
+    window.__senzaRete = true;
+    window.__chiesti = 0;
+    window.filo.siteResolves = async () => { window.__chiesti++; return window.__senzaRete ? { ok: true, resolves: true, offline: true } : { ok: true, resolves: true }; };
+  });
+
+  await input.fill(`/${indirizzo}`);
+  await input.press('Enter');
+  await expect(ultimaDiFilo(page)).toContainText(`Non c’è connessione a Internet: apro ${host} appena torna.`, { timeout: 8_000 });
+  // Riprova da sola mentre la rete manca.
+  await expect.poll(() => page.evaluate(() => window.__chiesti), { timeout: 10_000 }).toBeGreaterThan(2);
+
+  await page.evaluate(() => { window.__senzaRete = false; });
+  await expect(ultimaDiFilo(page)).toHaveText(`La connessione è tornata: ho aperto ${host}.`, { timeout: 8_000 });
+  const scheda = await aspettaFinestra(app, (w) => w.url().startsWith(url), 'la scheda del sito non si è aperta al ritorno della rete');
+  await expect(scheda.locator('p')).toHaveText('arrivato');
+  // Il controllo si ferma: niente seconda scheda.
+  const chiesti = await page.evaluate(() => window.__chiesti);
+  await page.waitForTimeout(4_000);
+  expect(await page.evaluate(() => window.__chiesti)).toBe(chiesti);
+  expect(app.windows().filter((w) => w.url().startsWith(url))).toHaveLength(1);
+});
+
+test('tornata la rete, un sito che non esiste davvero passa a «Non trovo»', async ({ app, openTab }) => {
+  await sistema(app, OFFLINE);
+  const page = await openTab('filo://newtab/');
+  const input = page.locator('#input');
+  await expect(input).toBeVisible({ timeout: 8_000 });
+  await input.fill('/sito-di-prova.invalid');
+  await input.press('Enter');
+  await expect(ultimaDiFilo(page)).toContainText('Non c’è connessione', { timeout: 8_000 });
+  // Il «non esiste» lo dà il controllo finto: il DNS del contenitore può non rispondere affatto.
+  await page.evaluate(() => { window.filo.siteResolves = async () => ({ ok: true, resolves: false }); });
+  await sistema(app, ONLINE);
+  await expect(ultimaDiFilo(page)).toContainText('Non trovo “sito-di-prova.invalid”', { timeout: 8_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non c’è connessione' })).toHaveCount(0);
+  await expect(input).toHaveValue('');
+});
