@@ -4,7 +4,8 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { leggiPng, inPng } from '../scripts/lib/icone-logo.mjs';
+import { leggiPng } from '../scripts/lib/icone-logo.mjs';
+import { png } from '../scripts/lib/bmp-png.mjs';
 
 const ICONE = join(process.cwd(), 'assets', 'icons');
 
