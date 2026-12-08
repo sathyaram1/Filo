@@ -36,6 +36,7 @@
         { testo: 'Filo ha il suo logo: una f cucita col filo rosso su un bottone. Lo vedi nell\'icona dell\'app e in quella delle sue pagine. Su Windows la barra delle applicazioni mostra il logo di Filo invece di quello di Electron.', segnalazione: 2966 },
         { testo: 'Una registrazione dello schermo interrotta all\'improvviso finisce nei Download anche quando una delle tracce non aveva ancora registrato niente: prima, in quel caso, non si salvava nessun file.', segnalazione: 2972 },
         { testo: 'Nella home, se lanci un comando mentre un altro gira ancora, la casella per scrivergli compare quando parte davvero, e quello che ci scrivi arriva a lui. Lo Stop sotto un comando in coda lo toglie dalla coda senza fermare quello che gira. Le Preferenze dicono con precisione quando Filo chiede un OK e quando la parola «conferma».', segnalazione: 892 },
+        { testo: 'Un riquadro che un sito si scrive da sé ti chiede le notifiche anche se nella pagina c\'è una pubblicità che fa lo stesso. Prima il sito riceveva un rifiuto senza che tu vedessi la domanda.', segnalazione: 1726 },
       ],
     },
     {
