@@ -888,10 +888,14 @@
           else return null;
         }
         if (!Number.isFinite(n)) return null;
-        n = Math.round(n);
         const [min, max] = suoneriaTempi().LIMITI[k];
+        // Una durata detta sotto il minuto («20 secondi») vale un minuto, come «30 secondi» che arrotonda lì (#1877.3):
+        // l'utente non ha detto 0, e la scelta si annulla.
+        const minimo = Math.max(min, 1);
+        const sotto = n > 0 && n < minimo;
+        n = sotto ? minimo : Math.round(n);
         if (n < min || n > max) return { rifiuto: `${cifre(n)} minuti è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
-        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) };
+        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) + (sotto ? ' (meno di un minuto non si può)' : '') };
       },
     };
   }
