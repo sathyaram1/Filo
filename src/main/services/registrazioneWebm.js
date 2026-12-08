@@ -222,48 +222,12 @@ async function haBlocchi(sorgente, tipo) {
   let fin = null;
   try {
     fin = await fs.promises.open(sorgente, 'r');
-    const size = (await fin.stat()).size;
-    const L = new Lettore(fin, size);
-    const h = await testa(L, 0);
-    if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) return false;
-    const seg = await testa(L, h.fine);
-    if (!seg || seg.id !== ID.SEGMENTO) return false;
-    const fineSeg = seg.fine === null ? size : Math.min(size, seg.fine);
+    const L = new Lettore(fin, (await fin.stat()).size);
     const giuste = new Set();
-    let p = seg.dati;
-    while (p < fineSeg) {
-      const e = await testa(L, p);
-      if (!e) return false;
-      if (e.id === ID.CLUSTER) {
-        const limite = e.fine === null ? fineSeg : Math.min(e.fine, fineSeg);
-        let q = e.dati;
-        while (q < limite) {
-          const c = await testa(L, q);
-          if (!c || c.fine === null || c.fine > size) return false;
-          if (e.fine === null && DEL_SEGMENTO.has(c.id)) break;
-          let blocco = null;
-          if (c.id === ID.BLOCCO_SEMPLICE) blocco = delBlocco(Buffer.from(await L.prendi(c.dati, c.fine - c.dati)));
-          else if (c.id === ID.GRUPPO) {
-            const b = figli(Buffer.from(await L.prendi(c.dati, c.fine - c.dati))).find((f) => f.id === ID.BLOCCO);
-            blocco = b ? delBlocco(b.dati) : null;
-          }
-          if (blocco && giuste.has(blocco.traccia)) return true;
-          q = c.fine;
-        }
-        p = q;
-        continue;
-      }
-      if (e.fine === null || e.fine > size) return false;
-      if (e.id === ID.TRACCE) {
-        for (const f of figli(Buffer.from(await L.prendi(e.dati, e.fine - e.dati)))) {
-          if (f.id !== ID.VOCE) continue;
-          const campi = figli(f.dati);
-          const num = campi.find((x) => x.id === ID.NUMERO);
-          const t = uint((campi.find((x) => x.id === ID.TIPO) || { dati: Buffer.alloc(0) }).dati);
-          if (num && t === voluto) giuste.add(uint(num.dati));
-        }
-      }
-      p = e.fine;
+    for await (const x of pezzi(L, L.size)) {
+      if (x.tipo === 'elemento' && x.id === ID.TRACCE) {
+        for (const v of voci(x.dati)) if (v.num !== null && v.tipo === voluto) giuste.add(v.num);
+      } else if (x.tipo === 'figlio' && x.blocco && giuste.has(x.blocco.traccia)) return true;
     }
     return false;
   } catch (_) {
