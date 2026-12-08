@@ -95,12 +95,15 @@ function delBlocco(dati) {
 // (#2972: due letture diverse davano il video per assente quando il primo cluster aveva solo audio).
 // Dà in ordine: { tipo: 'testa', tutto }, poi { tipo: 'elemento', id, tutto, dati } per ogni elemento intero del segmento,
 // e per ogni cluster 'apri', un { tipo: 'figlio', id, tutto, dati, blocco } per figlio intero, 'chiudi'. Si ferma al troncamento.
+// Un file letto e senza forma di WebM: per haBlocchi() vale «niente fotogrammi», un errore di lettura no.
+const malformato = (frase) => Object.assign(new Error(frase), { malformato: true });
+
 async function* pezzi(L, size) {
   const h = await testa(L, 0);
-  if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) throw new Error('non è un WebM');
+  if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) throw malformato('non è un WebM');
   const seg = await testa(L, h.fine);
   yield { tipo: 'testa', tutto: Buffer.from(await L.prendi(0, h.fine)) };
-  if (!seg || seg.id !== ID.SEGMENTO) throw new Error('WebM senza segmento');
+  if (!seg || seg.id !== ID.SEGMENTO) throw malformato('WebM senza segmento');
   const fineSeg = seg.fine === null ? size : Math.min(size, seg.fine);
   let p = seg.dati;
   while (p < fineSeg) {
