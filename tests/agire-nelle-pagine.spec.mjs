@@ -15,7 +15,7 @@ const PAGINE = {
   const c = document.createElement('canvas'); c.width = 160; c.height = 90;
   const g = c.getContext('2d'); setInterval(() => { g.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); g.fillRect(0, 0, 160, 90); }, 50);
   const v = document.getElementById('v'); v.srcObject = c.captureStream(20);
-  v.addEventListener('playing', () => fetch('/evento?tipo=play&vis=' + document.visibilityState));
+  v.addEventListener('playing', () => fetch('/evento?tipo=play'));
   document.getElementById('play').addEventListener('click', () => v.play());
 </script>`,
   '/dettagli': `<title>Scheda tecnica</title><h1>Scheda tecnica</h1><button id="b">Mostra il codice</button><p id="c" hidden>Codice: ZETA-42</p>
