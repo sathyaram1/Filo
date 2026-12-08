@@ -2911,6 +2911,19 @@
         return { partial: { riassuntoSchede: { enabled: b } }, label: `Riassunto delle schede chiuse → ${b ? 'attivo' : 'spento'}` };
       },
     },
+    // #1299: le righe delle pagine visitate nel contesto della chat (quelle dell'incognito mai, comunque).
+    {
+      scrive: ['pagineAlModello.enabled'],
+      aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio; spento, non le ha davanti e le ritrova solo se gliele chiedi)',
+      costo: 1,
+      keys: ['pagine_al_modello', 'manda al modello le pagine visitate', 'pagine visitate al modello', 'pagine visitate nel contesto',
+        'pagine visitate nella chat', 'manda le pagine visitate', 'invia le pagine visitate', 'pagine visitate', 'pagineal modello', 'paginealmodello'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { pagineAlModello: { enabled: b } }, label: `Pagine visitate al modello della chat → ${b ? 'mandate' : 'non mandate'}` };
+      },
+    },
     // ── #818: l'avviso prima che i crediti finiscano, e il pre-calcolo della spiegazione ──
     {
       scrive: ['avvisoCrediti.attivo'],
