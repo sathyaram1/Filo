@@ -570,18 +570,18 @@ export async function pressKey(app, shell, key, dove = null) {
 }
 
 // Una scheda che carica ancora non ha i suoi interagibili: il passo dopo vedeva una pagina vuota, o la mossa cadeva su
-// un'altra superficie (#2694). Il tetto non è un errore: una pagina che non smette di caricare non ferma la prova.
-export async function aspettaSchedaDavanti(app, ms = 30_000) {
+// un'altra superficie (#2694). L'unico criterio di «scheda pronta»: anche la preparazione della prova passa da qui.
+/** L'id della scheda davanti quando ha finito di caricare, ha la sua Page e il suo indirizzo passa `vale`; null al tetto. */
+export async function aspettaSchedaDavanti(app, ms = 30_000, vale = () => true) {
   const fine = Date.now() + ms;
   for (;;) {
     const stato = await app.evaluate(({ BrowserWindow }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
       const wc = tm?.tabs?.find((t) => t.id === tm.activeId)?.view?.webContents;
-      return wc && !wc.isDestroyed() ? { id: tm.activeId, carica: wc.isLoading() } : null;
+      return wc && !wc.isDestroyed() ? { id: tm.activeId, carica: wc.isLoading(), url: wc.getURL() } : null;
     });
-    if (!stato) return false;
-    if (!stato.carica && (await paginaDellaScheda(app, stato.id))) return true;
-    if (Date.now() > fine) return false;
+    if (stato && !stato.carica && vale(stato.url) && (await paginaDellaScheda(app, stato.id, (p) => vale(p.url())))) return stato.id;
+    if (Date.now() > fine) return null;
     await sleep(100);
   }
 }
