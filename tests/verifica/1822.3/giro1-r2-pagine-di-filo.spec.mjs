@@ -10,7 +10,7 @@ import { home } from '../../helpers/chatFinta.mjs';
 const schedeFile = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
   .filter((t) => /^file:/.test(t.url || '')).length);
 
-test('esplora: il collegamento a un file del computer cliccato sulla home appena aperta si apre', async ({ app }) => {
+test('r2 il collegamento a un file del computer cliccato sulla home appena aperta si apre', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = cartellaTemporanea('file-');
   const esiti = {};
