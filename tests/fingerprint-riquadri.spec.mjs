@@ -784,6 +784,58 @@ test('un riquadro della stessa origine dentro un\'ombra legge il canvas della pa
   }
 });
 
+// #798.8 — Un riquadro della stessa origine già caricato, spostato in un'ombra, ricarica da capo: Filo non lo tocca
+// finché il suo documento nuovo non si presenta, e quel documento ha il rumore della pagina dai suoi primi script.
+async function spostatoInOmbra(figlio) {
+  /* global fnv, scena, impronta */
+  const { c } = scena(document);
+  const out = { pagina: impronta() };
+  const leggi = (W) => { try { return fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)); } catch (e) { return 'errore ' + e.message; } };
+  const dalRiquadro = new Map();
+  addEventListener('message', (e) => { if (e.data && e.data.lettura) dalRiquadro.set(e.data.lettura, e.data.valore); });
+  const attesa = (f, chi) => new Promise((r) => {
+    const fine = Date.now() + 8000;
+    const giro = () => (dalRiquadro.has(chi) || Date.now() > fine ? r() : setTimeout(giro, 10));
+    f.addEventListener('load', giro, { once: true });
+  });
+  const ombra = (mode) => { const d = document.createElement('div'); document.body.appendChild(d); return d.attachShadow({ mode }); };
+  const prova = async (nome, prima, dopo) => {
+    const f = document.createElement('iframe');
+    f.src = `${figlio}?${nome}`;
+    let p = attesa(f, `?${nome}`);
+    prima().appendChild(f);
+    await p;
+    dalRiquadro.delete(`?${nome}`);
+    p = attesa(f, `?${nome}`);
+    dopo().appendChild(f);
+    await p;
+    out[nome] = { lettura: leggi(f.contentWindow), suo: (() => { try { return fnv(scena(f.contentDocument).c.toDataURL()); } catch (e) { return 'errore ' + e.message; } })(), script: dalRiquadro.get(`?${nome}`) || 'nessuna' };
+  };
+  const nelCorpo = () => { const d = document.createElement('div'); document.body.appendChild(d); return d; };
+  await prova('documento', nelCorpo, nelCorpo);
+  await prova('aperta', nelCorpo, () => ombra('open'));
+  await prova('chiusa', nelCorpo, () => ombra('closed'));
+  await prova('fraOmbre', () => ombra('open'), () => ombra('closed'));
+  return out;
+}
+
+test('un riquadro della stessa origine già caricato e spostato in un\'ombra ha il rumore della pagina appena ricarica', async ({ openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const figlio = testServer.html(`<!doctype html><meta charset="utf-8"><body><script>${IMPRONTA}parent.postMessage({ lettura: location.search, valore: impronta() }, '*');</script></body>`);
+  const pagina = (titolo) => `<!doctype html><meta charset="utf-8"><title>${titolo}</title><script>${IMPRONTA}</script><body><p>ok</p></body>`;
+  const page = await testServer.openReady(openTab, pagina('spostato'));
+  await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+  const on = await page.evaluate(spostatoInOmbra, figlio);
+  await setFpMode(openTab, 'off');
+  await page.goto(testServer.html(pagina('spostato off')));
+  await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
+  const off = await page.evaluate(() => impronta());
+  expect(on.pagina).not.toBe(off);
+  for (const caso of ['documento', 'aperta', 'chiusa', 'fraOmbre']) {
+    for (const k of ['lettura', 'suo', 'script']) expect.soft(on[caso][k], `${caso}: ${k}`).toBe(on.pagina);
+  }
+});
+
 // #798.7 — I sostituti che Filo mette in un riquadro vuoto (lettura della finestra, inserimenti, testo delle funzioni,
 // e quelli della guardia) sono funzioni del riquadro, come i nativi: in ogni modalità, Off compreso.
 async function funzioniDAltri() {
