@@ -612,7 +612,9 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   const guardia = avanzamento && setInterval(() => {
     const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
-    const giudizio = fileFermo(finite ? [...nuove, ...righeNuove(finite).nuove] : nuove, ora);
+    const segnali = finite ? righeNuove(finite).nuove : [];
+    for (const r of segnali) if (r.finite && Array.isArray(r.figli)) figli[r.finite] = r.figli;
+    const giudizio = fileFermo([...nuove, ...segnali], ora);
     const tutto = eFermo(testo.length, ora);
     if (giudizio?.finite) {
       // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
