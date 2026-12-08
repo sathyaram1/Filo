@@ -139,7 +139,9 @@ async function togliOrigini(urls, altre = []) {
   const prese = proprie.flatMap((o) => terziDi(o));
   const origini = [...new Set([...proprie, ...prese, ...(Array.isArray(altre) ? altre : []).map(origineDi).filter(Boolean)])];
   if (!origini.length) return 0;
-  for (const o of proprie) terzi.delete(o);
+  let tolti = false;
+  for (const o of proprie) { effimeri.delete(o); if (terzi.delete(o)) tolti = true; }
+  if (tolti) programma();
   await Promise.all(sessioni().map((s) => s.clearData({ dataTypes: ['cache'], origins: origini, originMatchingMode: 'third-parties-included' })
     .catch((e) => console.warn('[Filo] cache dei siti cancellati non tolta:', e?.message || e))));
   return origini.length;
