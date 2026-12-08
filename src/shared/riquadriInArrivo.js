@@ -130,9 +130,10 @@
     const doc = f.ownerDocument;
     if (!a || !doc) return false;
     if (stato && doc === stato.doc) {
-      // In una radice ombra il load non arriva alla finestra: da qui non si sa, e si fa come prima.
-      if (f.getRootNode() !== doc) return false;
-      return stato.arrivatoA.get(f) !== a;
+      // In una radice ombra il load non arriva alla finestra: lì arriva solo chi l'ha detto lui.
+      ricorda(f);
+      const r = stato.arrivatoA.get(f);
+      return !r || r.a !== a || (!!r.w && chiusa(r.w));
     }
     // Un riquadro di un documento più sotto: lo sa il Filo di quel documento, se ne ha uno.
     let altro = null;
