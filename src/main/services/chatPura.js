@@ -217,10 +217,14 @@ async function catalogoInCache() {
   return catalogo || [];
 }
 
-const scriveTesto = (meta) => {
-  const out = meta && meta.architecture && meta.architecture.output_modalities;
-  return !Array.isArray(out) || out.includes('text');
-};
+// Un modello con cui si conversa: legge e scrive testo, e non è fatto per disegnare, parlare o trascrivere.
+function perConversare(provider, model, meta) {
+  const Caps = globalThis.SN_MODEL_CAPS;
+  if (!Caps) return true;
+  const c = Caps.capabilitiesFor(provider || 'openrouter', model, meta);
+  return c.inputs.includes('text') && c.outputs.includes('text') && c.outputs.every((o) => o === 'text');
+}
+const modalitaDellaVoce = (v) => (v.inputs || v.outputs ? { input_modalities: v.inputs, output_modalities: v.outputs } : undefined);
 // Dollari per milione di token, dal prezzo per token del catalogo; null se non si sa.
 const perMilione = (v) => {
   const n = Number(v);
