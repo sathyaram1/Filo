@@ -370,7 +370,7 @@ function seguiGesti(wc) {
     // Un tasto che Filo tiene per sé (una scorciatoia) o premuto sull'avviso del sito non è arrivato alla pagina (#737.1):
     // chi lo ferma lo fa negli altri ascolti, quindi si guarda dopo che sono passati tutti.
     wc.on('before-input-event', (e, input) => {
-      if (!input || input.type !== 'keyDown' || !tastoPerLaPagina(input) || (e && e.daAvvisoSito)) return;
+      if (!input || input.type !== 'keyDown' || !tastoPerLaPagina(input) || (e && e.daAvvisoSito) || !aSchermo(wc)) return;
       queueMicrotask(() => {
         if (!(e && e.defaultPrevented)) { wc._filoGestoDiFilo = false; wc._filoGestoAlle = wc._filoGestoVeroAlle = Date.now(); }
       });
