@@ -658,6 +658,19 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   assert.equal(fine([], 99_999), null);
   assert.equal(guardiaPerFile(10_000, 1000)([{ finite: 'z' }], 5000), null, 'un segnale di un file che non è della corsa');
 
+  // Con un timer ancora acceso può arrivare un'altra prova, o è un intervallo dimenticato: margine largo, non il tetto.
+  const lavoro = guardiaPerFile(10_000, 1000, { margineLavoro: 4000 });
+  lavoro([{ via: 'a' }, { via: 'b' }, {}, { finite: 'b', lavoro: ['Timeout'] }], 0);
+  assert.equal(lavoro([], 3999), null, 'col lavoro in programma il margine breve non basta');
+  assert.deepEqual(lavoro([], 4000), { finite: ['b'] }, 'un intervallo dimenticato costa il margine largo, non il tetto');
+  lavoro([{ finite: 'a', lavoro: ['Timeout'] }], 5000);
+  assert.equal(lavoro([{ finite: 'a' }], 5500), null, 'spento il timer, il margine breve riparte da lì');
+  assert.deepEqual(lavoro([], 6500), { finite: ['a'] });
+  const y = join(ROOT, 'tests', 'unit', 'y.test.mjs');
+  assert.match(testoFileFiniti([y], 60_000, ROOT, {}, { lavori: { [y]: ['Timeout'] }, margineLavoroMs: 5 * 60_000 }),
+    /y\.test\.mjs ha dato l'esito di tutte le sue prove ma per 5 minuti non è uscito: lo tenevano acceso attese del file rimaste accese \(Timeout\), di solito un timer mai fermato\. È stato chiuso;/);
+  assert.ok(MARGINE_LAVORO_MS > MARGINE_FINITE_MS && MARGINE_LAVORO_MS < TETTO_FERMO_MS, 'più largo del margine, più stretto del tetto');
+
   assert.ok(MARGINE_FINITE_MS >= 60_000 && MARGINE_FINITE_MS <= 5 * 60_000, 'il margine è breve, ma non tanto da chiudere un await in cima al file');
   assert.match(testoFileFiniti([join(ROOT, 'tests', 'unit', 'x.test.mjs')], 60_000, ROOT),
     /^\[test:unit\] ROSSO: tests\/unit\/x\.test\.mjs ha dato l'esito di tutte le sue prove ma per 1 minuto non è uscito: .*processo figlio\. È stato chiuso; gli altri file sono andati avanti\.$/);
