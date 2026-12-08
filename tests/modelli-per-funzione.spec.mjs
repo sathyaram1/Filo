@@ -272,6 +272,55 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
 
+// #1694.2 — Coi propri modelli i pesi aperti di una riga contano per i crediti solo se il registro condiviso li conferma:
+// prima la chat leggeva la riga com'era scritta e dava l'OK a un modello che poi la chiamata vera rifiutava.
+test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a pesi aperti che il registro condiviso non conferma è respinto prima dell’OK, come nella pagina', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await reteFinta(app);
+  const T = await app.evaluate(() => ({ registry: globalThis.SN_TEST_MODELS.registry, models: globalThis.SN_TEST_MODELS.models }));
+  const libeccio = { provider: 'openrouter', model: 'acme/libeccio-7b', weights: 'open' };
+  await pubblica(app, { models: T.models, registry: { ...T.registry, libeccio } });
+  const propri = { ...T.registry, libeccio, maestrale: { provider: 'openrouter', model: 'acme/maestrale-7b', weights: 'open' } };
+  await app.evaluate(async (_e, x) => {
+    globalThis.SN_WALLET_MAIN.keySourceOf = async () => 'personal';
+    await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: x.propri, models: x.models });
+  }, { propri, models: T.models });
+  const prima = (await impostazioni(app)).models.filo_chat;
+  expect((await impostazioni(app)).modelRegistry.maestrale.weights, 'la riga salvata si dichiara a pesi aperti').toBe('open');
+
+  await modelloFinto(app, [
+    { toolCalls: [strumento('m1', 'IMPOSTA_PREFERENZA', { chiave: 'modello_funzione', valore: 'Chat con Filo: maestrale' })] },
+    { text: 'Non si può.' },
+  ]);
+  await chat.bringToFront();
+  await chat.locator('#input').fill('usa maestrale per la chat');
+  await chat.locator('#sendBtn').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
+    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte coi crediti di Filo/);
+  expect(await confirmText(chat), 'nessun OK chiesto').toBe('');
+  expect((await impostazioni(app)).models.filo_chat).toBe(prima);
+
+  // La riga che il registro condiviso conferma riceve la domanda: il rifiuto viene dai pesi non confermati.
+  const confermato = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: libeccio' });
+  expect(confermato.needsConfirm, JSON.stringify(confermato)).toBeTruthy();
+
+  // La riga della pagina dice la stessa frase della chat.
+  const respinto = await esegui(app, { type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'Chat con Filo: maestrale' });
+  expect(respinto.executed).toBe(false);
+  const page = await openTab(OPTIONS_URL);
+  const cella = page.locator('#modelsGrid > div').filter({ has: page.locator(':scope > label', { hasText: /^Home — chat con Filo$/ }) });
+  const primo = cella.locator('.sn-chain-input').first();
+  await expect(primo).toBeVisible({ timeout: 10_000 });
+  await primo.fill('maestrale');
+  await page.keyboard.press('Tab');
+  await expect(cella.locator('.sn-chain-msg')).toHaveText(respinto.output.error, { timeout: 6_000 });
+  await page.screenshot({ path: `${SHOTS}/modelli-per-funzione-pesi-non-confermati.png`, fullPage: true });
+  expect((await impostazioni(app)).models.filo_chat).toBe(prima);
+});
+
 test('coi predefiniti accesi le chiavi OpenRouter e Tavily si vedono e Tavily si salva', async ({ app, openTab }) => {
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ useDefaultModels: true }));
   const page = await openTab(OPTIONS_URL);
