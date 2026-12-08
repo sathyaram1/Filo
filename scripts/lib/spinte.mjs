@@ -59,11 +59,12 @@ export function origineDelRegistro(url, repo, prova = process.env.FILO_SPINTE_OR
 /**
  * Chi spinge: il biglietto della sessione locale (variabile o nome della sessione), altrimenti quello della routine di
  * questa cartella. null = nessun biglietto, niente da dichiarare (e per il registro i suoi commit restano di nessuno).
+ * Vale solo `env`: un ambiente pulito passato da una prova non eredita il biglietto del processo (#2869.1).
  */
 export function chiSpinge({ root, env = process.env } = {}) {
   const locali = trovaBiglietti({ env, cwd: root });
   if (locali.length) return { tipo: 'locale', ticket: locali[0].ticket, fp: locali[0].fp, file: locali[0].path };
-  const t = String(env.FILO_ROUTINE_TICKET || '').trim() || readTicket(root);
+  const t = readTicket(root, { env });
   return t ? { tipo: 'routine', ticket: t, fp: impronta(t) } : null;
 }
 

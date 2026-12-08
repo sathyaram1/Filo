@@ -630,6 +630,16 @@ test('contesto piccolo oltre il tetto: rifiutato col numero, non tagliato', () =
   assert.doesNotMatch(lungo.motivo, /Togli dall'ordine/);
 });
 
+// Misura del 08/12 (#2869.1): ruolo, stato e taccuino di un contesto piccolo letti in una sessione Opus, coi token
+// contati dall'uso della richiesta dopo. La stima a 4 caratteri per token ne vedeva meno della metà.
+const MISURA_PICCOLO = { caratteri: 39366, token: 18276 };
+
+test('la stima del contesto piccolo è quella della chat, e non sta sotto i token veri', () => {
+  assert.equal(M.stimaToken('x'.repeat(1001)), globalThis.SN_FILO_CONTESTO.stimaToken('x'.repeat(1001)));
+  const stimati = M.stimaToken('a'.repeat(MISURA_PICCOLO.caratteri));
+  assert.ok(stimati >= MISURA_PICCOLO.token, `stimati ${stimati}, veri ${MISURA_PICCOLO.token}`);
+});
+
 test('contesto intero: tutte le schede coi conti per priorità, la parte delle schede locali, taccuino, rami, registro', () => {
   const t = M.testoIntero({ ruolo: RUOLO, stato: STATO, taccuino: { testo: 'Indicazione dell\'owner (2026-10-31): grafica', versione: 2 },
     schede: ottocento(), locali: [scheda(40, { file_probabili: ['src/a.js'] })], rami: [], ferme: [] });
