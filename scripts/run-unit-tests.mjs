@@ -592,7 +592,7 @@ export function ambientePerITest(base, temp = '') {
  * file dove i file di prova dicono di aver finito le prove (PROVE_FINITE, nei flag di chi chiama); chi le ha finite e
  * non esce si chiude dopo `margine`, e torna in `finiti`.
  */
-export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null, tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, raccogli = false } = {}) => new Promise((ok) => {
+export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null, tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, margineLavoro = MARGINE_LAVORO_MS, raccogli = false } = {}) => new Promise((ok) => {
   // I test si aspettano la root come cartella corrente, come quando li lanciava npm.
   const c = spawn(process.execPath, args, { stdio: raccogli ? 'pipe' : 'inherit', cwd: REPO_ROOT, env: finite ? { ...(env || process.env), FILO_UNIT_FINITE: finite } : env });
   const uscita = { stdout: [], stderr: [] };
