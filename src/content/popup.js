@@ -1071,8 +1071,12 @@
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
         if (Array.isArray(m.messages) && m.messages.length) popup.conversation = m.messages.slice();
-        // I cambi di riserva che il modello ha letto: la conversione che li usa lo dice (#1260, #1801.1).
-        popup.cambiStimati = Array.isArray(m.cambiStimati) ? m.cambiStimati : [];
+        // I cambi di riserva che il modello ha letto: la conversione che li usa lo dice (#1260, #1801.1). E come la
+        // conversazione scrive «1,879»: il conto che lo copia lo legge allo stesso modo (#1801.3).
+        popup.conti = {
+          cambiStimati: Array.isArray(m.cambiStimati) ? m.cambiStimati : [],
+          numeriScritti: Array.isArray(m.numeriScritti) ? m.numeriScritti : [],
+        };
         setMeta(popup, `${I18n.t('popup_model')}: ${popup.model}`);
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
