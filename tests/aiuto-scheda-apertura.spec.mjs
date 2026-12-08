@@ -269,3 +269,158 @@ test('A, poi un collegamento a B, poi Indietro: A riprende l\'ora in cui era arr
   await suPagina(urlA);
   await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ paginaDal: null, paginaIgnota: false });
 });
+
+// #1717.1 — i passi nella cronologia che non passano dai tasti di Filo, e la voce che vale più dell'indirizzo.
+const pagina = (titolo, extra = '') => `<title>${titolo}</title><body style="padding:40px;font:16px sans-serif"><h1>${titolo}</h1>${extra}</body>`;
+
+async function suPagina(app, url) {
+  let p = null;
+  await expect.poll(() => { p = app.windows().find((w) => w.url() === url && !w.isClosed()) || null; return !!p; }, { timeout: 10_000 }).toBe(true);
+  await p.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+  return p;
+}
+
+const idDi = (app, url) => app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.url === u).id, url);
+
+// La pagina in vista è arrivata a `dal`: l'ora si inietta nella sua voce, l'orologio vero non si sposta.
+async function datata(app, id, dal) {
+  const voce = await app.evaluate(({ BrowserWindow }, args) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === args.id);
+    t._arrivo.voci.set(t._arrivo.chiave, args.dal);
+    t._arrivo = { ...t._arrivo, dal: args.dal };
+    t.paginaDal = args.dal;
+    return t._arrivo.chiave;
+  }, { id, dal });
+  expect(voce, 'la pagina in vista ha la sua voce').toBeTruthy();
+}
+
+const dueOreFa = () => new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+
+test('A, collegamento a B, Indietro di Filo, poi l\'«avanti» del sito: B riprende la sua ora', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const urlA = rete.pagina('example.org', '/a', pagina('Pagina A', '<a id="vai" href="/b">vai</a><button id="avanti" onclick="history.forward()">avanti</button>'));
+  const urlB = rete.pagina('example.org', '/b', pagina('Pagina B'));
+  const pageA = await apri(app, shell, urlA);
+  const id = await idDi(app, urlA);
+  await pageA.click('#vai');
+  await suPagina(app, urlB);
+  const due = dueOreFa();
+  await datata(app, id, due);
+
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  const tornata = await suPagina(app, urlA);
+  await expect.poll(async () => (await schedaPerId(app, id)).paginaDal, { timeout: 5_000 }).toBeNull();
+  // Il pulsante «avanti» del sito: lo stesso passo che fa il tasto Avanti di Filo.
+  await tornata.click('#avanti');
+  await suPagina(app, urlB);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ url: urlB, paginaDal: due, paginaIgnota: false });
+});
+
+test('il collegamento «torna indietro» del sito riprende l\'ora della voce come Indietro di Filo', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const urlA = rete.pagina('example.org', '/a', pagina('Pagina A', '<a id="vai" href="/a2">vai</a>'));
+  const urlA2 = rete.pagina('example.org', '/a2', pagina('Pagina A2', '<a id="vai" href="/b">vai</a>'));
+  const urlB = rete.pagina('example.org', '/b', pagina('Pagina B', '<a id="torna" href="#" onclick="history.back(); return false">torna indietro</a>'));
+  const pageA = await apri(app, shell, urlA);
+  const id = await idDi(app, urlA);
+  await pageA.click('#vai');
+  const pageA2 = await suPagina(app, urlA2);
+  const due = dueOreFa();
+  await datata(app, id, due);
+  await pageA2.click('#vai');
+  const pageB = await suPagina(app, urlB);
+  await expect.poll(async () => (await schedaPerId(app, id)).paginaDal, { timeout: 5_000 }).not.toBe(due);
+
+  await pageB.click('#torna');
+  await suPagina(app, urlA2);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ url: urlA2, paginaDal: due, paginaIgnota: false });
+});
+
+test('home, articolo, di nuovo la home dal collegamento, due volte Indietro: la prima home non prende l\'ora della seconda', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const urlHome = rete.pagina('example.org', '/', pagina('Giornale', '<a id="vai" href="/articolo">articolo</a>'));
+  const urlArt = rete.pagina('example.org', '/articolo', pagina('Articolo', '<a id="home" href="/">home</a>'));
+  const pageHome = await apri(app, shell, urlHome);
+  const id = await idDi(app, urlHome);
+  await pageHome.click('#vai');
+  const pageArt = await suPagina(app, urlArt);
+  await pageArt.click('#home');
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 10_000 }).toBe(urlHome);
+  await expect.poll(async () => (await schedaPerId(app, id)).paginaDal, { timeout: 5_000 }).not.toBeNull();
+  const seconda = (await schedaPerId(app, id)).paginaDal;
+
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 10_000 }).toBe(urlArt);
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 10_000 }).toBe(urlHome);
+  // La prima home è arrivata con la scheda: nessuna ora sua, e non quella della seconda visita.
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ paginaDal: null, paginaIgnota: false });
+  // Avanti fino in fondo: la seconda visita ritrova la sua.
+  await shell.evaluate((i) => window.filoShell.tabs.forward(i), id);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 10_000 }).toBe(urlArt);
+  await shell.evaluate((i) => window.filoShell.tabs.forward(i), id);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 10_000 }).toMatchObject({ url: urlHome, paginaDal: seconda });
+});
+
+test('dopo una pagina di Filo, Indietro fa rinascere la scheda sul sito: la pagina riprende la sua ora', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const urlA = rete.pagina('example.org', '/a', pagina('Pagina A', '<a id="vai" href="/a2">vai</a>'));
+  const urlA2 = rete.pagina('example.org', '/a2', pagina('Pagina A2'));
+  const pageA = await apri(app, shell, urlA);
+  const id = await idDi(app, urlA);
+  await pageA.click('#vai');
+  await suPagina(app, urlA2);
+  const due = dueOreFa();
+  await datata(app, id, due);
+  const vista = () => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i).view.webContents.id, id);
+  const primaVista = await vista();
+
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.navigate(i, 'filo://newtab/'), id);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 10_000 }).toMatch(/^filo:\/\/newtab\//);
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 10_000 }).toBe(urlA2);
+  expect(await vista(), 'la scheda è rinata in una vista nuova').not.toBe(primaVista);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ paginaDal: due, paginaIgnota: false });
+  // Ancora Indietro, un'altra rinascita: A è arrivata con la scheda.
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 10_000 }).toMatchObject({ url: urlA, paginaDal: null, paginaIgnota: false });
+});
+
+test('«di questa pagina non si sa l\'ora» si salva e resta tale dopo un riavvio', async ({ app, shell, rete }) => {
+  test.setTimeout(90_000);
+  const urlA = rete.pagina('example.org', '/a', pagina('Pagina A', '<a id="vai" href="/b">vai</a>'));
+  const urlB = rete.pagina('example.org', '/b', pagina('Pagina B'));
+  const urlC = rete.pagina('example.org', '/c', pagina('Pagina C'));
+  await preparaModelli(app);
+  const pageA = await apri(app, shell, urlA);
+  const id = await idDi(app, urlA);
+  await pageA.click('#vai');
+  await suPagina(app, urlB);
+  // La voce di A è stata scordata (il tetto delle voci): tornarci dice che non si sa.
+  await app.evaluate(({ BrowserWindow }, i) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i);
+    for (const k of [...t._arrivo.voci.keys()]) if (k !== t._arrivo.chiave) t._arrivo.voci.delete(k);
+  }, id);
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 10_000 }).toMatchObject({ url: urlA, paginaDal: null, paginaIgnota: true });
+  const salvata = await app.evaluate(({ BrowserWindow }, u) => {
+    const s = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.sessionState();
+    const i = s.tabs.indexOf(u);
+    return { ignota: s.ignote[i], pagina: s.pagine[i] };
+  }, urlA);
+  expect(salvata).toEqual({ ignota: true, pagina: null });
+
+  // Un Filo riavviato rilegge la sessione: la scheda riaperta resta senza ora, anche dopo che la sua vista l'ha caricata.
+  const ieri = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
+  await app.evaluate(async ({ BrowserWindow }, args) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    await globalThis.SN_STORAGE.setRaw(tm._sessionKey(), { tabs: [args.url], colors: [null], aperte: [args.ieri], pagine: [null], ignote: [true], activeIndex: 0 });
+    await tm.restoreSession();
+  }, { url: urlC, ieri });
+  const pageC = await suPagina(app, urlC);
+  const idC = await idDi(app, urlC);
+  await expect.poll(async () => schedaPerId(app, idC), { timeout: 5_000 }).toMatchObject({ paginaDal: null, paginaIgnota: true });
+  const primo = await chiediEAspetta(app, shell, pageC, idC, 'quando ho aperto questa pagina?');
+  expect(primo).toContain('tornata dalla cronologia');
+  expect(primo).not.toContain('meno di un minuto fa');
+});
