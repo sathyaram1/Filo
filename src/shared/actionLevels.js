@@ -1897,6 +1897,7 @@
       costo: 0,
       campo: 'web',
       fonte: fonteAgita,
+      // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
       describe: (a) => (a && a.url ? ['Guardare la pagina ', cit(a.url, true)] : 'Guardare una pagina aperta'),
       describeDone: () => 'Guardata la pagina',
     },
