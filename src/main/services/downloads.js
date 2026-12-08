@@ -1193,6 +1193,9 @@ function annunciaStreaming(rec, state) {
       ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 12, tipo: 'download_failed', indirizzo: rec.url,
       ...(rec._riprovabile ? { actions: [{ label: 'Riprova', riprovaDownloadId: rec.id }] } : {}),
     }, scopeOf(rec));
+  } else if (state === 'cancelled' && rec._attesaDetta) {
+    // Un no al dialogo, o «Annulla»: l'attesa annunciata non c'è più.
+    require('./avvisoFinestra').ritiraAvviso(chiaveAvviso(rec).key);
   }
 }
 
