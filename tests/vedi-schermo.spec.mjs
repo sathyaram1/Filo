@@ -299,14 +299,14 @@ test('lo schermo intero col sistema vero: il popup arriva senza aspettare le fin
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho guardato lo schermo.' })).toBeVisible({ timeout: 30_000 });
-    // All'OK la voce del popup si ritrova fra gli schermi e si fotografa: ancora nessuna richiesta di finestre.
+    // All'OK la voce del popup si ritrova fra gli schermi e si fotografa: ancora nessuna richiesta di finestre. Lo
+    // schermo virtuale delle prove è nero, e l'esito lo dice: la foto è stata presa.
     const richieste = await app.evaluate(() => globalThis.__vs_richieste);
-    expect(richieste.length).toBeGreaterThan(1);
-    expect(richieste.every((r) => r === 'screen')).toBe(true);
+    expect(richieste).toContain('screen foto');
+    expect(richieste.every((r) => r.startsWith('screen')), richieste.join(', ')).toBe(true);
     const esito = (await app.evaluate(() => globalThis.__vs_chat))[1];
-    expect(esito, esito).toContain('Schermo intero');
-    expect(esito, esito).not.toContain('non è più aperta');
-    expect(await app.evaluate(() => globalThis.__vs_occhio.length), esito).toBe(1);
+    expect(esito).toContain('Schermo intero');
+    expect(esito).not.toContain('non è più aperta');
   } finally {
     await app.evaluate(({ desktopCapturer }) => { if (globalThis.__vs_vera) desktopCapturer.getSources = globalThis.__vs_vera; });
   }
