@@ -5,9 +5,9 @@ import '../helpers/senzaSessione.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { chiSpinge } from '../../scripts/lib/spinte.mjs';
 import { writeTicket } from '../../scripts/lib/routine-ticket.mjs';
 
