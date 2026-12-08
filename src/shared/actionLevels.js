@@ -1936,7 +1936,7 @@
       costo: 0,
       campo: 'web',
       fonte: fonteAgita,
-      describe: 'Aspettare che la pagina mostri qualcosa',
+      describe: (a) => (a && a.cerca ? ['Aspettare che la pagina mostri ', cit(String(a.cerca))] : 'Aspettare che la pagina mostri qualcosa'),
       describeDone: () => 'Aspettato nella pagina',
     },
     // #2086 — come la voce del menu della linguetta; si disfano l'una con l'altra. Costo 1.
