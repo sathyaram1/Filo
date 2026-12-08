@@ -317,8 +317,8 @@ tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner c
 ## Il taccuino
 
 Un documento sul server, letto a ogni accensione e aggiornato a sezioni alla fine: riscrivi solo quelle cambiate, una
-per comando (`taccuino sezione <nome> - --versione <V>`, con la versione che hai letto: se intanto l'owner ci ha scritto
-un'indicazione, il server rifiuta e lo rileggi). Le altre restano come sono, byte per byte. Sopravvive al PC spento, ai
+per comando (`taccuino sezione <nome> - --versione <V>`, con la versione che hai letto: se intanto qualcuno l'ha
+riscritto, il server rifiuta e lo rileggi). Le altre restano come sono, byte per byte. Sopravvive al PC spento, ai
 compattamenti e a una sessione morta. Cinque sezioni, ognuna sotto la sua intestazione `## <nome>`, in quest'ordine:
 
 - `## stato`: criterio del giorno per le priorità, N e perché, account in uso;
