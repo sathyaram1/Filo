@@ -297,16 +297,93 @@ test('conferma(): ogni «Copiato» dura quello che dicono le Preferenze, qualunq
   }
 });
 
-test('nessuna conferma «Copiato» sceglie un tempo suo', () => {
+// #1877.3: un avviso con «Annulla» o una conferma di copia che chiedeva un tempo suo restava più di quanto promettono le
+// Preferenze (la segnalazione automatica 16 s, l'eccezione di un sito 20 s, «Copiato» in Gestione 9 s contro 4,4).
+test('una conferma di copia e un avviso con «Annulla» durano quello che dicono le Preferenze, qualunque tempo chiedano', () => {
+  const notif = { durationSec: 10 };
+  const promesso = A.esempi(notif);
+  const annulla = [{ label: 'Annulla', verbo: 'cancel' }];
+  for (const s of [5, 8, 10, 12, 20]) {
+    assert.equal(A.durata(s * 1000, { sec: 10, pulsante: true, azioni: annulla }), promesso.pulsante, `«Annulla» chiesto a ${s} s`);
+  }
+  assert.equal(A.durata(undefined, { sec: 10, azioni: [{ etichetta: 'Annulla' }] }), promesso.pulsante, 'l’etichetta delle pagine vale come label');
+  assert.equal(A.durata(0, { sec: 10, azioni: annulla }), 0, 'chi chiede che resti, resta');
+  assert.equal(A.durata(20000, { sec: 10, pulsante: true, azioni: [{ label: 'Collega' }] }), 40000, 'un altro pulsante tiene il tempo suo');
+  for (const [testo, ms] of [['Copiato', 4500], ['Indirizzo copiato', 2600], ['Link copiato', 1800], ['Colore copiato: #a0b1c2', 2500],
+    ['Copiato negli appunti, salvataggio in corso…', 3000], ['#123 copiato.', 4500], ['Novità della 1.2.3 copiate', 2600], ['Non copiato', 2200]]) {
+    assert.equal(A.durata(ms, { sec: 10, testo }), promesso.breve, `«${testo}» chiesto a ${ms} ms`);
+  }
+  assert.equal(A.durata(2200, { sec: 10, testo: 'Il link non si è copiato: riprova.' }), 4400, 'un errore non è una conferma');
+  assert.equal(A.durata(4500, { sec: 10, testo: 'Salvato' }), 9000, 'gli altri tengono il tempo loro');
+  assert.equal(A.durata(15000, { sec: 10, pulsante: true, testo: 'Copiato' }), 30000, 'con un pulsante non è più una conferma breve');
+  try {
+    A.imposta({ durationSec: 10, breviSec: 3, pulsanteSec: 9 });
+    assert.equal(A.durata(4500, { testo: 'Copiato' }), 3000, 'la durata propria delle conferme vale anche qui');
+    assert.equal(A.durata(10000, { pulsante: true, azioni: annulla }), 9000);
+  } finally {
+    A.imposta({ durationSec: 5, breviSec: null, pulsanteSec: null });
+  }
+});
+
+test('nessuna conferma di copia sceglie un tempo suo: ogni pila passa a SN_AVVISI quello che mostra', () => {
   const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  // Chi calcola un tempo senza dire cosa mostra, col perché.
+  const senzaTesto = {
+    'src/renderer/shell.js': ['durata(undefined, notifConfig.durationSec)'], // il tempo di lettura dell'angolo, non un avviso
+    'src/pages/manage/manageRicorrenti.js': ['durata(8000)'], // l'esito «Creato.» o «Salvato.» di una riga
+    'src/content/actions.js': ['tempoAvviso(AUTO_CLOSE_MS'], // la conferma del salvataggio che chiude la scheda
+  };
+  const argomenti = (src, i) => {
+    let p = 0;
+    for (let j = src.indexOf('(', i); j < src.length; j++) {
+      if (src[j] === '(') p++;
+      else if (src[j] === ')' && --p === 0) return src.slice(i, j + 1);
+    }
+    return src.slice(i);
+  };
   const trovati = [];
   for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer')), ...visita(join(ROOT, 'src/content')), ...visita(join(ROOT, 'src/shared'))]) {
     if (f.endsWith('avvisiTempo.js')) continue;
+    const rel = f.slice(ROOT.length + 1).replace(/\\/g, '/');
     const src = readFileSync(f, 'utf8');
-    if (/etichetta:\s*true/.test(src) && /aTempo\(/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: aTempo con etichetta`);
-    if (/COPIATO_MS|showToast\??\.?\(\s*'Copiat[oa]'\s*,\s*\{\s*duration/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: un tempo suo per «Copiato»`);
+    if (/etichetta:\s*true/.test(src) && /aTempo\(/.test(src)) trovati.push(`${rel}: aTempo con etichetta`);
+    if (/COPIATO_MS/.test(src)) trovati.push(`${rel}: un tempo suo per «Copiato»`);
+    for (const m of src.matchAll(/SN_AVVISI\.durata\(|(?<!function )\btempoAvviso\(/g)) {
+      const chiamata = argomenti(src, m.index + m[0].length - 1);
+      if (/\b(testo|azioni)\b/.test(chiamata)) continue;
+      if ((senzaTesto[rel] || []).some((s) => (m[0].startsWith('SN_AVVISI') ? 'durata' : '') + chiamata.startsWith(s.replace(/^durata/, '')) || chiamata.startsWith(s.replace(/^(durata|tempoAvviso)/, '')))) continue;
+      trovati.push(`${rel}: ${m[0]}${chiamata.slice(0, 60)} non dice cosa mostra`);
+    }
   }
-  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.conferma o SN_AVVISI.tempoConferma');
+  assert.deepEqual(trovati, [], 'passa { testo, azioni } a SN_AVVISI.durata, o SN_AVVISI.conferma per un testo scritto su un pulsante');
+});
+
+// La regola riconosce una conferma di copia dalle sue parole: una scritta in un altro modo passerebbe col tempo di chi la
+// manda. Ogni frase con «copiato» nelle traduzioni e nel codice delle pagine o è una conferma riconosciuta o sta qui sotto.
+test('ogni conferma di copia scritta in Filo, anche dalle traduzioni, è riconosciuta come tale', () => {
+  require(join(ROOT, 'src', 'shared', 'i18n.js'));
+  const { STRINGS } = globalThis.SN_I18N;
+  const nonConferme = new Set([
+    'vuole leggere quello che hai copiato', // la domanda di un sito che vuole leggere gli appunti
+  ]);
+  const trovati = [];
+  for (const [k, v] of Object.entries(STRINGS)) {
+    if (typeof v !== 'string' || !/_cop(ied|y)/.test(k) || /fail/.test(k) || !/copiat[oaie]/i.test(v)) continue;
+    if (!A.eCopia(v)) trovati.push(`i18n ${k}: «${v}»`);
+  }
+  const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer')), ...visita(join(ROOT, 'src/content'))]) {
+    for (const riga of readFileSync(f, 'utf8').split('\n')) {
+      if (/^\s*(\/\/|\*)/.test(riga)) continue;
+      for (const m of riga.matchAll(/(['`])([^'`]{0,80}?copiat[oaie][^'`]{0,80}?)\1/gi)) {
+        const testo = m[2];
+        if (/^[\w-]+$/.test(testo) && testo.includes('-')) continue; // una classe CSS
+        if (nonConferme.has(testo) || A.eCopia(testo)) continue;
+        trovati.push(`${f.slice(ROOT.length + 1)}: «${testo}»`);
+      }
+    }
+  }
+  assert.deepEqual(trovati, [], 'riscrivi la conferma come «… copiato» (al più tre parole prima), o mettila fra le non conferme col perché');
 });
 
 test('esempi(): quello che le Preferenze dicono accanto al campo', () => {
