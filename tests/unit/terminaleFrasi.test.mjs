@@ -28,12 +28,29 @@ test('con Normale le frasi dicono quello che Filo chiede davvero', () => {
     assert.equal(esito(cmd, 'pulito'), 'ok', cmd);
     assert.equal(esito(cmd, 'contaminato'), 'ok', `${cmd}: cambiare qualcosa vuole un OK anche dopo una lettura`);
   }
-  assert.match(F.normale, /prima di cambiare qualcosa ti chiede un OK;/);
-  assert.doesNotMatch(F.normale, /cambiare qualcosa[^;]*«conferma»/, 'per cambiare qualcosa non promette la parola');
+  assert.match(F.normale, /prima di cambiare qualcosa ti chiede un OK\./);
+  assert.doesNotMatch(F.normale, /cambiare qualcosa[^.]*«conferma»/, 'per cambiare qualcosa non promette la parola');
+
+  // #892.6 giro 1 — i comandi rischiosi che Filo riconosce vogliono la parola dopo una lettura, come quelli che non riconosce.
+  const rischiosi = {
+    'chmod +x script.sh': /cambia i permessi/,
+    'echo ciao > a.txt': /sovrascrive un file/,
+    'sed -i s/a/b/ a.txt': /sovrascrive un file/,
+    'node script.js': /avvia un programma o uno script/,
+    'python3 script.py': /avvia un programma o uno script/,
+    'brew install jq': /installa col gestore del sistema/,
+    'sudo apt install jq': /installa col gestore del sistema/,
+  };
+  for (const [cmd, frase] of Object.entries(rischiosi)) {
+    assert.equal(esito(cmd, 'pulito'), 'ok', cmd);
+    assert.equal(esito(cmd, 'contaminato'), 'parola', `${cmd}: dopo una lettura vuole la parola`);
+    assert.match(F.normale, frase, `la frase deve nominare il caso di ${cmd}`);
+  }
+  assert.match(F.normale, /letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso/);
 
   assert.equal(esito('frobnicate --x', 'pulito'), 'ok');
   assert.equal(esito('frobnicate --x', 'contaminato'), 'parola');
-  assert.match(F.normale, /comando che non riconosce un OK, e la parola «conferma» se nella conversazione ha letto/);
+  assert.match(F.normale, /e per uno che non riconosce\.$/);
 
   assert.equal(esito('rm -rf nuova', 'pulito'), 'parola');
   assert.equal(esito('rm -rf nuova', 'contaminato'), 'no', 'dopo una lettura la cancellazione senza cestino non parte');
