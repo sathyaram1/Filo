@@ -344,6 +344,8 @@ const settle = (v) => Promise.resolve(v).then((r) => r, () => net.TRANSIENT);
 
 // crt.sh solo se RDAP non ha dato l'età. «Non si sa» di un registro che ha risposto conta come «fallito»: niente età.
 const esitoEta = (r, eta) => (eta(r) ? 'ok' : r && r.transient ? 'transitorio' : 'fallito');
+// I due registri uno dopo l'altro, ognuno fino al suo tetto: chi aspetta l'età (il «Continua» con la rotella) usa questo.
+const ATTESA_ETA_MS = net.RDAP_TIMEOUT_MS + net.CT_TIMEOUT_MS;
 async function lookupAge(reg, norm, ctOk, ctx) {
   let transient = false;
   if (providers.rdap) {
