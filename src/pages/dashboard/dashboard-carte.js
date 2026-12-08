@@ -649,6 +649,32 @@
     };
   }
 
+  // Chat pura (#1381): le conversazioni recenti; «Nuova conversazione» apre la pagina su una conversazione nuova.
+  function cartaChatPura() {
+    const r = dati.chatPura;
+    const conv = (r || []).filter((c) => !c.eliminata);
+    const titolo = (c) => (global.SN_CHAT_PURA ? global.SN_CHAT_PURA.titoloDi(c) : (c.titolo || c.primaDomanda)) || 'Conversazione vuota';
+    const dataDi = (c) => (c.aggiornata ? new Date(c.aggiornata).toISOString() : '');
+    const voci = conv.slice(0, VOCI_IN_CARTA).map((c) => {
+      const coda = quando(dataDi(c));
+      return {
+        testo: titolo(c), coda,
+        fai: () => apri(`${URL_CHAT_PURA}#${encodeURIComponent(c.id)}`),
+        filo: `La conversazione «${titolo(c)}» è nella Chat pura${coda ? ` (ultima modifica: ${coda})` : ''}.`,
+      };
+    });
+    if (conv.length > VOCI_IN_CARTA) voci.push({ testo: `altre ${conv.length - VOCI_IN_CARTA} nella Chat pura`, fai: () => apri(URL_CHAT_PURA), piano: true });
+    const nomi = conv.slice(0, 3).map((c) => `«${titolo(c)}»`).join(', ');
+    return {
+      stato: r ? (conv.length ? plurale(conv.length, 'conversazione', 'conversazioni') : 'nessuna conversazione') : '…',
+      voci,
+      dettaglio: conv.map((c) => { const q = quando(dataDi(c)); return `- «${titolo(c)}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
+      principale: { etichetta: 'Nuova conversazione', fai: () => apri(`${URL_CHAT_PURA}#nuova`) },
+      apri: () => apri(URL_CHAT_PURA),
+      filo: conv.length ? `Nella Chat pura hai ${plurale(conv.length, 'conversazione', 'conversazioni')}${nomi ? `: ${nomi}` : ''}.` : 'La Chat pura è vuota.',
+    };
+  }
+
   // L'icona del sito se si carica, altrimenti quella del tipo di suggerimento.
   const ICONA_SUGGERIMENTO = { gmail: 'mailOpen', calendar: 'calendar', editor: 'editor', file: 'folder', note: 'note', link: 'globe', web: 'globe' };
   function faviconDi(s) {
