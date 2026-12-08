@@ -115,6 +115,7 @@ test('«aprimi l\'episodio 2»: in una scheda dietro Filo clicca fino al video, 
     expect(davanti[0].url).toContain('/ep/2');
     expect(play.t, 'il video è partito mentre la scheda era ancora dietro').toBeLessThan(davanti[0].t);
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco l\'episodio 2' })).toBeVisible({ timeout: 15_000 });
+    await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-diario.png' });
     expect(await nellaScheda(app, '/ep/2', 'document.getElementById("v").paused'), 'il video sta andando').toBe(false);
     const letti = await esitiLetti(app);
     expect(letti[2], 'la lettura dà i link con i loro numeri').toMatch(/\[2 link\] Episodio 2/);
