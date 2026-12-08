@@ -82,7 +82,7 @@ async function seedArchive(app, schede, { guasti = 0, guastiSu = '', ritardo = 0
     globalThis.SN_PROVIDER_OPENROUTER.embed = async ({ texts }) => {
       if (giu) throw new Error('fetch failed');
       if (texts.some((t) => scheda(t) !== undefined)) globalThis.__indice.giri += 1;
-      return { vectors: texts.map((t) => (senza.has(scheda(t)) && false ? [] : [1, 0])) };
+      return { vectors: texts.map((t) => (senza.has(scheda(t)) ? [] : [1, 0])) };
     };
     globalThis.__giudice = { chiamate: 0, guasti: g, testi: [] };
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
