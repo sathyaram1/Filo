@@ -67,8 +67,12 @@ accende. Il gesto voleva dire «guarda questa», e andava perso.
   `rilascio-file.js`, non il formato dei dati (#2890.1): un'immagine da un altro browser o da una mail porta lo
   stesso indirizzo, HTML e file e va all'Aiuto, e un gioco che al via riscrive i dati resta suo. Il via e la fine li
   ripete il main a tutti i frame della scheda (#2890.2): una pagina e i suoi riquadri non si parlano, e un'icona che
-  passa dall'una agli altri è lo stesso gesto. Da un'altra scheda vale come da un altro programma. Se il gioco toglie
-  la pedina il dragend non arriva: lo chiude il primo movimento del mouse, in qualunque frame.
+  passa dall'una agli altri è lo stesso gesto. Da un'altra scheda vale come da un altro programma. La fine non può
+  aspettare il mouse (#2890.3): lasciata fuori dalla finestra, la pedina non lo riporta sulla scheda, e la foto
+  trascinata dopo da un altro programma andava persa. Se il gioco toglie la pedina il dragend arriva solo a lei, e
+  lo si ascolta lì; se ricarica o toglie il riquadro, la fine la dà il pagehide del documento da cui è partito il
+  gesto (una pedina orfana lasciata poi sulla pagina va all'Aiuto: meglio che perdere la foto dopo). Il movimento
+  del mouse resta l'ultima rete. Il segno che arriva a un riquadro dopo il passaggio vale ancora al rilascio.
 - **Il segnaposto c'è dal rilascio** (#1623.4): ogni immagine che va letta, rimpicciolita o scaricata ha subito il suo
   posto con la rotella. Dal main e dalla pagina sotto lo strato arrivano a lotti: prima quante sono, poi una per
   volta, poi la fine. Invio con immagini in preparazione aspetta e parte con tutte; il tasto gira, e un clic annulla.
