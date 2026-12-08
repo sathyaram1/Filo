@@ -107,12 +107,10 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
     await chiedi(page, 'aprila');
     await expect.poll(() => schedaAperta(shell, LAGO), { timeout: 15_000 }).toBe(true);
     await expect.poll(() => salvate(app)).toEqual(['p1', 'p3']);
+    // La lista cambia prima che l'esito torni al modello (#2951): le chiamate si leggono a risposta arrivata.
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fatto.' })).toBeVisible({ timeout: 20_000 });
     // Il turno dopo ha ancora davanti quello che la ricerca aveva trovato: l'id viene da lì.
-    const t0 = Date.now();
-    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 60_000 }).toBeGreaterThan(3);
-    console.log('DEBUGATTESA', Date.now() - t0);
     const chiamate = await chiamateAlModello(app);
-    console.log('DEBUGCHIAMATE', JSON.stringify(chiamate[3].slice(-3).map((m) => [m.role, String(typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).slice(0, 400)])));
     expect(JSON.stringify(chiamate[2])).toContain('[p2] Campeggio sul lago di Bolsena');
     expect(esitoDelloStrumento(chiamate[3])).toContain('tolta da «Aperti per dopo»');
     // Il titolo l'ha scritto il sito: sta nel suo riquadro, non fra le parole di Filo (#2648).
