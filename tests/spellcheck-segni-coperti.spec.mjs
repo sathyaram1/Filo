@@ -251,6 +251,21 @@ test('il valore di un segnaposto sotto un\'intestazione fissa: sparisce con le x
     (page) => page.evaluate(() => window.scrollBy(0, document.getElementById('f').getBoundingClientRect().top - 30)), 'intestazione');
 });
 
+// #2925 — il lampo sul valore appena messo sta nello stesso strato del valore: sotto l'intestazione si taglia anche lui.
+test('il lampo sul valore appena messo, con il campo che scorre subito sotto l\'intestazione fissa, non resta sopra di lei', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const { page, v } = await apriColValore(app, openTab, testServer, CON_INTESTAZIONE(TA_ALTA));
+  await v.click();
+  await expect(page.locator('#f')).toHaveValue("l'America l'hanno scoperta nel 1492. ");
+  const lampo = segniDi(page, '.sn-spell-valori .sn-spell-lampo');
+  await expect(lampo.first()).toBeAttached({ timeout: 500 });
+  expect(await caldi(app, page, intorno(await lampo.first().boundingBox())), 'il lampo si vede sul campo').toBeGreaterThan(5);
+  await page.evaluate(() => window.scrollBy(0, document.getElementById('f').getBoundingClientRect().top - 30));
+  await expect.poll(async () => { const b = await lampo.first().boundingBox(); return b ? b.y + b.height : 999; }, { timeout: 400 }).toBeLessThan(85);
+  expect(await caldi(app, page, BARRA), 'nessun lampo sopra l\'intestazione').toBe(0);
+  await expect(lampo, 'il lampo era ancora vivo durante la prova').not.toHaveCount(0);
+});
+
 test('il valore di un segnaposto in una colonna che scorre: sparisce con le x e non prende il clic della pagina', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await valoreCoperto(app, openTab, testServer, IN_COLONNA(TA_ALTA),
