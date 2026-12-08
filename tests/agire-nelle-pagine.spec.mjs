@@ -136,8 +136,10 @@ test('un dato che compare solo dopo un clic arriva al modello', async ({ app }) 
     await modelloFinto(app, [
       { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
+      { toolCalls: [chiamata('a', 'ELEMENTI_PAGINA', { url, cerca: 'codice:' })] },
       { text: 'Il codice è ZETA-42.' },
     ]);
+    const t0 = Date.now();
     await chiedi(page, 'qual è il codice nella scheda tecnica?');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Il codice è' })).toBeVisible({ timeout: 20_000 });
     const lavoro = page.locator('button', { hasText: 'Come ha lavorato' }).last();
