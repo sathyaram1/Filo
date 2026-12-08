@@ -410,6 +410,67 @@ test('una traccia che ha scritto un byte solo non si offre, e il riquadro dice p
   await telecameraNonOfferta(app, { soloPrimoByte: ['telecamera'] });
 });
 
+// #2972.1 — un file che c'è ma per un attimo non si legge (un antivirus lo tiene aperto) non vale «senza fotogrammi»:
+// si offre, il salvataggio fallisce e lo dice, i file di lavoro restano, e riprovando la traccia arriva nei Download.
+async function registraConFotogrammi(app) {
+  await premiNellaBarra(app, 'registra');
+  const p = await finestra(app);
+  await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
+  await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
+  await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => { const b = await app.evaluate(() => globalThis.__reg._perProve.byteUtili()); return b.schermo > 0 && b.telecamera > 0; },
+    { timeout: 30_000, message: 'schermo e telecamera non hanno scritto un fotogramma' }).toBe(true);
+  return p;
+}
+const bloccaTelecamera = (app, si) => app.evaluate((_e, s) => globalThis.__reg._perProve.sistema(s ? { illeggibili: ['telecamera'] } : null), si);
+const tipi = (dir) => registrazioni(dir).map((n) => n.split(' ')[1]);
+
+test('una traccia che per un attimo non si legge si offre lo stesso: il salvataggio lo dice, e riprovando arriva nei Download', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  const p = await registraConFotogrammi(app);
+  const lavoro = (await stato(app)).dir;
+  await bloccaTelecamera(app, true);
+  try {
+    await p.locator('#ferma').click();
+    await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
+    expect(await offerte(p)).toEqual(['schermo', 'microfono', 'telecamera']);
+    await expect(p.locator('#nota')).not.toContainText('telecamera');
+    await p.locator('#salva').click();
+    await expect(p.locator('#nota')).toHaveText('Non sono riuscito a salvare: riprova.', { timeout: 20_000 });
+    expect(await stato(app)).toMatchObject({ fase: 'fine' });
+    expect(readdirSync(lavoro)).toContain('telecamera.webm');
+    await expect(p.locator('#salva')).toBeEnabled();
+  } finally {
+    await bloccaTelecamera(app, false);
+  }
+  await p.locator('#salva').click();
+  await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
+  expect(tipi(dir).filter((t) => t === 'telecamera')).toHaveLength(1);
+  for (const f of registrazioni(dir).filter((n) => n.split(' ')[1] === 'telecamera')) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
+  expect(existsSync(lavoro)).toBe(false);
+});
+
+test('una traccia che non si legge quando la pagina muore o alla riapertura non si cancella: resta per la volta dopo', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await registraConFotogrammi(app);
+  await bloccaTelecamera(app, true);
+  try {
+    await uccidiLaPagina(app);
+    await expect.poll(() => tipi(dir), { timeout: 10_000 }).toEqual(['schermo']);
+    // Lo schermo della copia rimasta si salva; le due telecamere no, e le loro cartelle di lavoro restano.
+    expect(await app.evaluate(() => globalThis.__reg.recupera())).toBe(1);
+    expect(await lavoroRimasto(app)).toHaveLength(2);
+  } finally {
+    await bloccaTelecamera(app, false);
+  }
+  await app.evaluate(() => globalThis.__reg.recupera());
+  const telecamere = registrazioni(dir).filter((n) => n.split(' ')[1] === 'telecamera');
+  expect(telecamere).toHaveLength(2);
+  for (const f of telecamere) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
+  expect(await lavoroRimasto(app)).toEqual([]);
+  expect(await app.evaluate(() => globalThis.__dl.list().filter((r) => r.state !== 'completed' && r.state !== 'cancelled').map((r) => `${r.filename} ${r.state}`))).toEqual([]);
+});
+
 test('«Scarta» si annulla dallo stesso tasto e tiene tutto; lasciato andare butta i file di lavoro e non salva niente', async ({ app }) => {
   const dir = await cartellaDownload(app);
   await premiNellaBarra(app, 'registra');
