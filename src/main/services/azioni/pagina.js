@@ -23,15 +23,6 @@ function riferimento(action) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-function schedaDelWc(wc) {
-  for (const w of BrowserWindow.getAllWindows()) {
-    const tm = !w.isDestroyed() && w._filoTabs;
-    const tab = tm && (tm.tabs || []).find((t) => t && t.view && t.view.webContents === wc);
-    if (tab) return { tm, tab };
-  }
-  return null;
-}
-
 // La scheda su cui agire: per numero di TAB APERTE, per indirizzo (anche quello da cui è partita), o la web davanti.
 async function schedaPerAgire(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
