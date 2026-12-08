@@ -30,7 +30,8 @@ const pagina = (copertura) => `<!doctype html><meta charset="utf-8"><head><style
     font: 16px sans-serif; line-height: 30px; padding-left: 6px; color: #222; }
   #nome.ombra { box-shadow: inset 0 0 0 40px #fff; outline: 1px solid #999; }
   #nome.cornice { border: 1px solid #999; }
-  #nome.cornice::before { content: ''; position: absolute; inset: 0; background: #fff; z-index: -1; }
+  #nome.cornice::before { content: ''; position: absolute; inset: 0; background: #fff; }
+  #testo { position: relative; }
   button { position: absolute; left: 40px; top: 100px; width: 300px; height: 40px; }
 </style></head><body style="margin:0;background:#fff;font:16px sans-serif">
   <p style="position:absolute;left:40px;top:10px;margin:0">Scrivi il tuo nome e premi Avanti</p>
