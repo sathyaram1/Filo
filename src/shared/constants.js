@@ -478,6 +478,8 @@
     // Vuoto: quello della chat (handlers.js, Compattazione.imposta).
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
+    // Vuoto: quello della chat (services/chatPura.js, modelloDiPartenza).
+    [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
     [ACTIONS.DECKS_SEARCH_FILTER]: '',
