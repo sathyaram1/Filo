@@ -96,11 +96,12 @@ test('il testo di un comando in coda non arriva a quello che gira; onStart dice 
       const partiti = [];
       const primo = esegui(s, 'sleep 1', null);
       let secondo = null;
+      let outSecondo = '';
       const esitoSecondo = new Promise((risolvi) => {
         secondo = s.exec('read x; echo "secondo:$x"', {
           onStart: () => partiti.push('secondo'),
-          onData: ({ chunk }) => { risolvi.out = (risolvi.out || '') + chunk; },
-          onExit: (e) => risolvi({ out: risolvi.out || '', ...e }),
+          onData: ({ chunk }) => { outSecondo += chunk; },
+          onExit: (e) => risolvi({ out: outSecondo, ...e }),
         });
       });
       const terzo = s.exec('echo terzo', { onStart: () => partiti.push('terzo'), onExit: () => partiti.push('terzo:fine') });
