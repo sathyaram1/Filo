@@ -3542,22 +3542,47 @@ class TabManager {
   // `documento`: arriva un documento nuovo; altrimenti la pagina resta quella arrivata allora (pushState, ancora).
   _misuraStoria(tab, wc, url, { documento = false } = {}) {
     let ora = null;
+    let vista = null;
     try {
-      const h = wc.navigationHistory;
-      const n = h.length();
-      const a = h.getActiveIndex();
-      const voce = (i) => { const e = i >= 0 && i < n ? h.getEntryAtIndex(i) : null; return String((e && e.url) || ''); };
-      ora = { wc, n, a, url: voce(a), avanti: voce(a + 1) };
+      vista = this._vociDellaVista(tab);
+      ora = { wc, ...this._statiDellaVista(wc), zeroVoce: vista.indici[0] === 0 };
     } catch (_) { return; }
     const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
-    const mossa = Storia.movimento(prima, ora, tab._passoStoria || tab._arrivoStorico === wc);
+    const passo = tab._passoStoria || tab._arrivoStorico === wc;
+    const mossa = Storia.movimento(prima, ora, passo);
     if (mossa === 'nuova' && tab.storia && tab.storia.dopo.length) tab.storia = { prima: tab.storia.prima, dopo: [] };
+    // La voce scartata da Chromium porta via la sua ora, e quelle dopo scendono di un posto con le loro voci.
+    if (!passo && prima && prima.zeroVoce && Storia.scartata(prima, ora)) {
+      tab._arrivo = Arrivo.scala(tab._arrivo, (tab.storia && tab.storia.prima.length) || 0);
+    }
     tab._misuraStoria = ora;
     tab._passoStoria = false;
     if (tab._arrivoStorico === wc) tab._arrivoStorico = null;
     let pos = null;
-    try { pos = Storia.posizione(tab.storia, this._vociDellaVista(tab), ora.a); } catch (_) {}
+    try { pos = Storia.posizione(tab.storia, vista, ora.a); } catch (_) {}
     segnaPagina(tab, url, { inPagina: !documento, storico: mossa === 'storia', pos });
+  }
+
+  // Lo stato che Chromium tiene per ogni voce distingue il ritorno di una voce da una voce nuova allo stesso indirizzo,
+  // e la voce che scarta oltre il suo tetto di 50 (#1717.1).
+  _statiDellaVista(wc) {
+    const h = wc.navigationHistory;
+    const n = h.length();
+    const a = h.getActiveIndex();
+    const voce = (i) => (i >= 0 && i < n ? h.getEntryAtIndex(i) : null) || {};
+    const stato = (i) => String(voce(i).pageState || '');
+    return { n, a, url: String(voce(a).url || ''), avanti: String(voce(a + 1).url || ''), stato: stato(a), statoAvanti: stato(a + 1), statoZero: stato(0), statoUno: stato(1) };
+  }
+
+  // Lo stato di una voce che si lascia arriva a Chromium anche dopo l'arrivo della pagina seguente: si rilegge alla
+  // partenza del passo dopo, quando c'è.
+  _rileggiStatiStoria(tab, wc) {
+    const prima = tab._misuraStoria;
+    if (!prima || prima.wc !== wc) return;
+    try {
+      const s = this._statiDellaVista(wc);
+      if (s.n === prima.n && s.a === prima.a) tab._misuraStoria = { ...prima, avanti: s.avanti, statoAvanti: s.statoAvanti, statoUno: s.statoUno };
+    } catch (_) {}
   }
 
   goForward(id) {
