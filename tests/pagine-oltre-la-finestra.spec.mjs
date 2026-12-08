@@ -140,7 +140,7 @@ test('pagine lette una per giro con lo stesso id: quelle accorciate rispondono a
     // La seconda pagina, letta al terzo giro, è stata riscritta per far posto alla terza.
     const esiti = richieste[k].filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
     expect(esiti[2], quando).toContain('Titolo: Guida BETA');
-    expect(esiti[2], quando).not.toContain('MARCHIO_BETA');
+    expect(esiti[2], quando).toMatch(/non stava nella memoria del modello|lasciata fuori/);
   }
 });
 
