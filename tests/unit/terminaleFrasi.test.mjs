@@ -72,7 +72,14 @@ test('Preferenze, manifesto e riquadro dell\'impostazione mostrano le stesse fra
   const { risk } = globalThis.SN_PREF.buildPreferencePartial('terminale', 'true');
   for (const n of ['normale', 'cancella']) assert.ok(risk.includes(F[n]), `riquadro dell'impostazione: manca la frase ${n}`);
 
-  for (const testo of [term.desc, globalThis.SN_CAPABILITIES.get('delete-files').doesNot, risk, ...Object.values(F)]) {
+  // La pagina Sicurezza della trasparenza, che Filo legge anche per rispondere, dice la stessa regola (#892.6 giro 1).
+  const sicurezza = readFileSync(join(ROOT, 'transparency', 'security.md'), 'utf8');
+  const terminale = sicurezza.slice(sicurezza.indexOf('**Il terminale.**')).split('\n')[0];
+  assert.doesNotMatch(terminale, /qualunque comando che il codice non riconosce chiedono la parola/, 'trasparenza: la regola vecchia');
+  assert.match(terminale, /A Normale quelli che cambiano qualcosa chiedono un OK\. Dopo aver letto cose scritte da altri, o se il comando l'hai incollato nella home, quelli rischiosi/);
+  assert.match(terminale, /dopo una lettura Filo non lo lancia/);
+
+  for (const testo of [term.desc, globalThis.SN_CAPABILITIES.get('delete-files').doesNot, risk, terminale, ...Object.values(F)]) {
     assert.doesNotMatch(testo, /\{terminale:/, 'nessun segnaposto rimasto');
     assert.doesNotMatch(testo, /senza (passare dal )?cestino vuole sempre la parola/, 'la parola non è «sempre»: dopo una lettura è un no');
     assert.doesNotMatch(testo, /[.»;][A-ZÀ-Ý]/, 'manca uno spazio dopo la fine di una frase');
