@@ -69,9 +69,9 @@ test('esplora: sessanta richieste dello schermo col suo nome, mediana del popup'
     await chiedi(page, `guarda lo schermo ${i}`);
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
     tempi.push(await app.evaluate((k) => Date.now() - globalThis.__vs_quando[k], prima));
-    await page.keyboard.press('Escape');
-    await expect(page.locator(CONFIRM_HOST)).toBeHidden({ timeout: 10_000 }).catch(() => {});
-    await page.waitForTimeout(300);
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'ok' })).toHaveCount(i + 1, { timeout: 30_000 });
   }
   const ord = [...tempi].sort((a, b) => a - b);
   console.log(`ESPLORA ripetute: mediana ${ord[Math.floor(ord.length / 2)]} ms, max ${ord[ord.length - 1]} ms, tutti ${tempi.join(',')}`);
