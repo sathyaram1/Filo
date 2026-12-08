@@ -267,6 +267,44 @@ test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non d
   expect(await app.evaluate(() => globalThis.__vs_insieme)).toBe(0);
 });
 
+// #778.3: il sistema vero del contenitore (X senza gestore delle finestre) risponde alle finestre a vuoto dopo tre
+// secondi, allo schermo in pochi millesimi. Lo schermo nominato col suo nome non le aspetta: né per il popup né all'OK.
+test('lo schermo intero col sistema vero: il popup arriva senza aspettare le finestre delle altre app (#778.3)', async ({ app }) => {
+  test.setTimeout(120_000);
+  await app.evaluate(({ desktopCapturer }) => {
+    globalThis.SN_SCHERMO._perProve.usaSistema(null);
+    globalThis.__vs_richieste = [];
+    const vera = desktopCapturer.getSources.bind(desktopCapturer);
+    globalThis.__vs_vera = vera;
+    desktopCapturer.getSources = (o) => { globalThis.__vs_richieste.push(o.types.join('+')); return vera(o); };
+  });
+  await occhioFinto(app);
+  await chatFinta(app, [vedi('x1', { finestra: 'Schermo intero' }), { text: 'Ho guardato lo schermo.' }]);
+  try {
+    const page = await home(app);
+    await contaPopup(page);
+    const t0 = Date.now();
+    await chiedi(page, 'guarda lo schermo e dimmi cosa c\'è');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+    const ms = Date.now() - t0;
+    expect((await confirmState(page)).text).toContain('Schermo intero');
+    expect(await app.evaluate(() => globalThis.__vs_richieste)).toEqual(['screen']);
+    // Prima del #778.3 il popup aspettava i tre secondi della risposta vuota alle finestre.
+    expect(ms, `il popup è arrivato in ${ms} ms`).toBeLessThan(2_500);
+    await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-subito.png' });
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho guardato lo schermo.' })).toBeVisible({ timeout: 30_000 });
+    // All'OK la voce del popup si ritrova fra gli schermi e si fotografa: ancora nessuna richiesta di finestre.
+    const richieste = await app.evaluate(() => globalThis.__vs_richieste);
+    expect(richieste.length).toBeGreaterThan(1);
+    expect(richieste.every((r) => r === 'screen')).toBe(true);
+    expect(await app.evaluate(() => globalThis.__vs_occhio.length)).toBe(1);
+  } finally {
+    await app.evaluate(({ desktopCapturer }) => { if (globalThis.__vs_vera) desktopCapturer.getSources = globalThis.__vs_vera; });
+  }
+});
+
 test('spenta: la stessa richiesta non cattura niente e propone di accenderla con un clic', async ({ app }) => {
   test.setTimeout(90_000);
   await finestreFinte(app);
