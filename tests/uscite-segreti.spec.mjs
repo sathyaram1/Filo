@@ -102,6 +102,9 @@ async function newtab(app, prefisso = 'filo://newtab') {
 // Su un sito il pannello sta nello strato sopra la scheda (#1509.3): la Page dove guardarlo e scriverci.
 async function apriAiuto(app, shell, page) {
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  // Sotto l'avviso del sito l'Aiuto chiede dell'avviso in una scheda di Filo: un campo col codice su una pagina senza
+  // https lo porta (#731), e qui l'utente è già andato avanti.
+  await oltreLAvviso(app, id);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   const aiuto = await paginaDellAiuto(app, page);
   await expect(aiuto.locator('.sn-sidebar')).toBeVisible({ timeout: 8_000 });
