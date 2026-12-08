@@ -263,7 +263,7 @@ async function modelliScegliibili() {
   const dalCatalogo = [];
   if (conChiave) {
     const nelRegistro = new Set(registro.map((m) => m.modello));
-    const tutti = (await catalogoInCache()).filter(scriveTesto);
+    const tutti = (await catalogoInCache()).filter((m) => perConversare('openrouter', m.id, m));
     for (const meta of tutti) {
       if (!L().eDelCatalogo(meta.id) || nelRegistro.has(meta.id)) continue;
       const v = await Parte.verdetto({ provider: 'openrouter', model: meta.id }, { action, eff, filoPays, hostSempre: false });
