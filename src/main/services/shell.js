@@ -267,8 +267,9 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
 }
 
 // Crea una sessione persistente. Ritorna un oggetto con:
-//   exec(command, { onData, onExit, onError })  accoda ed esegue un comando
-//   write(text)                                 invia testo grezzo allo stdin
+//   exec(command, { onStart, onData, onExit, onError })  accoda ed esegue un comando; ritorna la sua voce
+//   write(text, voce)                           invia testo grezzo allo stdin, solo se quel comando è in corso
+//   togli(voce)                                 toglie dalla coda un comando non ancora partito
 //   chiudi()                                    chiude lo stdin: la shell esce da sola, i programmi avviati restano
 //   kill()                                      termina l'albero di processi
 //   shell, cwd, dead                            stato osservabile
