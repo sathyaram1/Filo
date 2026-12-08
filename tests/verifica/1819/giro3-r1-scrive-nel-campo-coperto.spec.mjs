@@ -41,7 +41,7 @@ const pagina = (copertura) => `<!doctype html><meta charset="utf-8"><head><style
   <script>
     window.letti = [];
     const e = document.getElementById('email');
-    const n = document.getElementById('nome');
+    const n = document.getElementById('testo');
     e.addEventListener('input', () => {
       window.letti.push(e.value);
       if (e.value.includes('@')) return;
