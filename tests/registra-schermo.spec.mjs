@@ -378,23 +378,26 @@ test('fermata entro il primo secondo: schermo e telecamera offerti finiscono nei
   for (const f of salvati) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
 });
 
-test('una traccia che non ha scritto niente non si offre, e il riquadro dice perché', async ({ app }) => {
-  const dir = await cartellaDownload(app);
-  await app.evaluate(() => globalThis.__reg._perProve.sistema({ senzaPezzi: ['telecamera'] }));
-  try {
-    await premiNellaBarra(app, 'registra');
-    const p = await finestra(app);
-    await registraTreSecondi(app, p);
-    expect(await offerte(p)).toEqual(['schermo', 'microfono']);
-    await expect(p.locator('#nota')).toContainText('La telecamera non ha fatto in tempo a registrare niente.');
-    await p.screenshot({ path: join(SHOTS, 'registra-riquadro-traccia-vuota.png') });
-    await p.locator('#salva').click();
-    await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
-  } finally {
-    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
-  }
-  expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo']);
-});
+// #2972: un file col solo primo byte ha byte sul disco ma nessun fotogramma, e vale quanto uno vuoto.
+for (const [come, sistemaFinto] of [['non ha scritto niente', { senzaPezzi: ['telecamera'] }], ['ha scritto un byte solo', { soloPrimoByte: ['telecamera'] }]]) {
+  test(`una traccia che ${come} non si offre, e il riquadro dice perché`, async ({ app }) => {
+    const dir = await cartellaDownload(app);
+    await app.evaluate((_e, s) => globalThis.__reg._perProve.sistema(s), sistemaFinto);
+    try {
+      await premiNellaBarra(app, 'registra');
+      const p = await finestra(app);
+      await registraTreSecondi(app, p);
+      expect(await offerte(p)).toEqual(['schermo', 'microfono']);
+      await expect(p.locator('#nota')).toContainText('La telecamera non ha fatto in tempo a registrare niente.');
+      if (sistemaFinto.senzaPezzi) await p.screenshot({ path: join(SHOTS, 'registra-riquadro-traccia-vuota.png') });
+      await p.locator('#salva').click();
+      await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
+    } finally {
+      await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
+    }
+    expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo']);
+  });
+}
 
 test('«Scarta» si annulla dallo stesso tasto e tiene tutto; lasciato andare butta i file di lavoro e non salva niente', async ({ app }) => {
   const dir = await cartellaDownload(app);
