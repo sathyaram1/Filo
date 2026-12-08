@@ -497,7 +497,7 @@
       if (!r) return [];
       if (r.eliminata) {
         return [
-          { type: 'item', icon: icona('undo', 16), label: 'Ripristina', onClick: () => { ripristina(id); } },
+          { type: 'item', icon: icona('putBack', 16), label: 'Rimetti fra le conversazioni', onClick: () => { ripristina(id); } },
           { type: 'item', icon: icona('trash', 16), label: 'Elimina per sempre', onClick: () => { eliminaPerSempre(id); } },
         ];
       }
