@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { senzaFirma, VOCI_SENZA_FIRMA } from '../../scripts/lib/git-senza-firma.mjs';
+import { senzaFirma, VOCI_SENZA_FIRMA } from '../../scripts/lib/git-senza-firma.cjs';
 import { ambientePerITest } from '../../scripts/run-unit-tests.mjs';
 import { corriFile } from '../../scripts/lib/prova-test-nuovi.mjs';
 
