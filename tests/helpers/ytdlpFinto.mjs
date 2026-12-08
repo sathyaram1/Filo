@@ -42,6 +42,11 @@ async function aspettaLaProva() {
   }
 }
 
+// `caso.parti`: prima del primo byte resta a leggere la pagina finché la prova non crea quel file.
+async function aspettaIlVia() {
+  while (caso.parti && !existsSync(caso.parti)) await attesa(50);
+}
+
 // Prima di scaricare, l'elenco dei pezzi col modello `before_dl:` nel file indicato.
 function stampaPezzi(campi) {
   const i = argv.indexOf('--print-to-file');
@@ -69,6 +74,7 @@ async function pezzo(formato, peso, nome) {
 async function unVideo(nome) {
   const file = percorso(uscita).replace('%(ext)s', audioSolo ? 'm4a' : 'mp4');
   if (existsSync(file)) { process.stdout.write(`[download] ${file} has already been downloaded\n`); return; }
+  await aspettaIlVia();
   if (audioSolo) {
     stampaPezzi({});
     await pezzo('140', audio, nome);
