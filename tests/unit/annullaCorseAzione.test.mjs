@@ -76,7 +76,26 @@ test('nessuna delle due la smuove: resta detta, e l\'azione esce rossa', async (
   const g = finto({ 5: viva({ status: 'in_progress' }) }, { cancel: 'ignora', force: 'rifiuta' });
   const r = await annullaCorse('5', g);
   assert.equal(r.ok, false);
-  assert.deepEqual(r.esiti, [{ id: '5', esito: 'non_annullata', motivo: 'cancel: 202, force-cancel: 409' }]);
+  assert.deepEqual(r.esiti, [{ id: '5', esito: 'non_annullata', motivo: 'cancel: 202, force-cancel: 409 «Cannot cancel»' }]);
+  assert.ok(!g.chiamate.some((c) => c.startsWith('DELETE')), 'una corsa coi suoi lavori non si cancella');
+});
+
+test('#3023: la corsa che GitHub non ha mai avviato rifiuta cancel e force-cancel; si toglie, e solo lei', async () => {
+  const g = finto({ 47900319795: viva(), 47899476311: viva() }, { cancel: 'rifiuta', force: 'rifiuta', lavori: 0 });
+  const r = await annullaCorse('47900319795 47899476311', g);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.esiti.map((e) => [e.id, e.esito]), [['47900319795', 'tolta'], ['47899476311', 'tolta']]);
+  assert.match(r.esiti[0].motivo, /mai avviata da GitHub; cancel: 409 «Cannot cancel», force-cancel: 409/);
+  assert.ok(g.chiamate.includes('DELETE actions/runs/47900319795'));
+  // Il permesso di cancellare manca: resta detta col motivo di GitHub, e l'azione esce rossa.
+  const g2 = finto({ 5: viva() }, { cancel: 'rifiuta', force: 'rifiuta', lavori: 0, cancella: 'rifiuta' });
+  const r2 = await annullaCorse('5', g2);
+  assert.equal(r2.ok, false);
+  assert.match(r2.esiti[0].motivo, /delete: 403 «Resource not accessible by integration»/);
+  // Una corsa di un altro workflow senza lavori non arriva nemmeno al cancel.
+  const g3 = finto({ 6: viva({ path: '.github/workflows/suite.yml' }) }, { lavori: 0 });
+  assert.equal((await annullaUna('6', g3)).esito, 'non_sua');
+  assert.ok(!g3.chiamate.some((c) => !c.startsWith('GET')), g3.chiamate.join('\n'));
 });
 
 test('una corsa già finita, di un altro workflow o illeggibile non riceve un annullamento', async () => {
