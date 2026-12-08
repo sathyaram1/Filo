@@ -29,6 +29,7 @@ const Sessioni = require('./services/sessioni');
 const Downloads = require('./services/downloads');
 const ReteDiCasa = require('./services/homeNetwork');
 const FileDelComputer = require('./services/fileDelComputer');
+const ErroreSenzaRete = require('./tabs/erroreSenzaRete');
 const { fileDellErrore } = FileDelComputer;
 const { avvisoIndirizzoFermato, avvisoSenzaRete } = require('./services/indirizzoFermato');
 const WEB = /^(?:https?|wss?):/i;
