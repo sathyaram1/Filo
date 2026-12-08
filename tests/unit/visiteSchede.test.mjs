@@ -288,8 +288,8 @@ test('un gesto vale per la pagina che segue, non per i cambi che la pagina fa do
 }));
 
 // #2791 — il credito va al primo cambio dopo l'input: se è un giro della pagina caduto fra rilascio e clic, la pagina
-// scelta che arriva un istante dopo prende il suo posto invece di sparire; i giri oltre la finestra restano della pagina.
-test('un giro della pagina fra il gesto e il suo cambio non prende il posto della pagina scelta', () => conOrologioFinto(async () => {
+// scelta che arriva un istante dopo è una visita sua invece di sparire; i giri oltre la finestra restano della pagina.
+test('un giro della pagina fra il gesto e il suo cambio non toglie dal filo la pagina scelta', () => conOrologioFinto(async () => {
   const { v, scritte } = preparaTitoli();
   const wc = schedaFinta();
   wc.push('https://giostra.test/');
