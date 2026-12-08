@@ -596,7 +596,8 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   const chiusi = [];
   const finiti = [];
   let eFermo = guardiaFermo(tetto);
-  const fileFermo = guardiaPerFile(tetto, margine);
+  // I passi li scrive il precaricato di PROVE_FINITE, solo nei file di prova.
+  const fileFermo = guardiaPerFile(tetto, margine, { conPassi: finite ? isTestFile : null });
   const tempo = avanzamento && orologioMacchina();
   const letti = new Map();
   const righeNuove = (file) => {
