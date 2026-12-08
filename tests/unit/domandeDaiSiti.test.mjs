@@ -348,8 +348,7 @@ test('l\'input dato prima del primo disegno della pagina d\'arrivo non è un ges
   assert.equal(P.gestoDellaPagina(wc, wc.mainFrame), true);
 
   // Il disegno di un documento lasciato non vale per quello dopo.
-  wc.emetti('did-navigate', {}, 'https://dopo.example/', 200);
-  wc.disegni[0].disegnata();
+  wc.emetti('did-navigate', {}, 'https://lasciata.example/', 200);
   wc.emetti('did-navigate', {}, 'https://dopo.example/', 200);
   wc.disegni[1].disegnata();
   await new Promise((ok) => setImmediate(ok));
