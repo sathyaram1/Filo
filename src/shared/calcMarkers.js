@@ -74,6 +74,7 @@
     let s = String(input).trim();
     if (!s) return { ok: false };
     const ancheNumero = !!(opzioni && opzioni.ancheNumero);
+    const scritti = (opzioni && opzioni.scritti) || null;
 
     // Normalizza simboli matematici Unicode tipici
     s = s
