@@ -92,5 +92,7 @@ test('tornata la rete, un sito che non esiste davvero passa a «Non trovo»', as
   await sistema(app, ONLINE);
   await expect(ultimaDiFilo(page)).toContainText('Non trovo “sito-di-prova.invalid”', { timeout: 8_000 });
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Non c’è connessione' })).toHaveCount(0);
-  await expect(input).toHaveValue('');
+  // Come un «Non trovo» subito: il testo torna nel campo, rosso, da correggere.
+  await expect(input).toHaveValue('/sito-di-prova.invalid');
+  await expect(input).toHaveClass(/is-cmd-unknown/);
 });
