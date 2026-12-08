@@ -10,13 +10,19 @@ const WF = readFileSync(new URL('../../.github/workflows/annulla-corse.yml', imp
 const senzaCommenti = WF.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
 
 /** Un GitHub finto: `corse` per numero; `cancel`/`force` dicono cosa fanno le due chiamate. */
-function finto(corse, { cancel = 'annulla', force = 'annulla' } = {}) {
+function finto(corse, { cancel = 'annulla', force = 'annulla', lavori = 1, cancella = 'toglie' } = {}) {
   const chiamate = [];
   const api = async (metodo, percorso) => {
     chiamate.push(`${metodo} ${percorso}`);
-    const m = /^actions\/runs\/(\d+)(?:\/(cancel|force-cancel))?$/.exec(percorso);
+    const m = /^actions\/runs\/(\d+)(?:\/(cancel|force-cancel|jobs))?$/.exec(percorso);
     const run = m && corse[m[1]];
     if (!run) return { status: 404, json: { message: 'Not Found' } };
+    if (m[2] === 'jobs') return { status: 200, json: { total_count: lavori, jobs: Array.from({ length: lavori }, (_, i) => ({ id: i + 1 })) } };
+    if (metodo === 'DELETE') {
+      if (cancella === 'rifiuta') return { status: 403, json: { message: 'Resource not accessible by integration' } };
+      delete corse[m[1]];
+      return { status: 204, json: null };
+    }
     if (!m[2]) return { status: 200, json: Object.assign({}, run) };
     const cosa = m[2] === 'cancel' ? cancel : force;
     if (cosa === 'rifiuta') return { status: 409, json: { message: 'Cannot cancel' } };
@@ -70,7 +76,26 @@ test('nessuna delle due la smuove: resta detta, e l\'azione esce rossa', async (
   const g = finto({ 5: viva({ status: 'in_progress' }) }, { cancel: 'ignora', force: 'rifiuta' });
   const r = await annullaCorse('5', g);
   assert.equal(r.ok, false);
-  assert.deepEqual(r.esiti, [{ id: '5', esito: 'non_annullata', motivo: 'cancel: 202, force-cancel: 409' }]);
+  assert.deepEqual(r.esiti, [{ id: '5', esito: 'non_annullata', motivo: 'cancel: 202, force-cancel: 409 «Cannot cancel»' }]);
+  assert.ok(!g.chiamate.some((c) => c.startsWith('DELETE')), 'una corsa coi suoi lavori non si cancella');
+});
+
+test('#3023: la corsa che GitHub non ha mai avviato rifiuta cancel e force-cancel; si toglie, e solo lei', async () => {
+  const g = finto({ 47900319795: viva(), 47899476311: viva() }, { cancel: 'rifiuta', force: 'rifiuta', lavori: 0 });
+  const r = await annullaCorse('47900319795 47899476311', g);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.esiti.map((e) => [e.id, e.esito]), [['47900319795', 'tolta'], ['47899476311', 'tolta']]);
+  assert.match(r.esiti[0].motivo, /mai avviata da GitHub; cancel: 409 «Cannot cancel», force-cancel: 409/);
+  assert.ok(g.chiamate.includes('DELETE actions/runs/47900319795'));
+  // Il permesso di cancellare manca: resta detta col motivo di GitHub, e l'azione esce rossa.
+  const g2 = finto({ 5: viva() }, { cancel: 'rifiuta', force: 'rifiuta', lavori: 0, cancella: 'rifiuta' });
+  const r2 = await annullaCorse('5', g2);
+  assert.equal(r2.ok, false);
+  assert.match(r2.esiti[0].motivo, /delete: 403 «Resource not accessible by integration»/);
+  // Una corsa di un altro workflow senza lavori non arriva nemmeno al cancel.
+  const g3 = finto({ 6: viva({ path: '.github/workflows/suite.yml' }) }, { lavori: 0 });
+  assert.equal((await annullaUna('6', g3)).esito, 'non_sua');
+  assert.ok(!g3.chiamate.some((c) => !c.startsWith('GET')), g3.chiamate.join('\n'));
 });
 
 test('una corsa già finita, di un altro workflow o illeggibile non riceve un annullamento', async () => {
