@@ -98,6 +98,8 @@ function allineaFinestre() {
 
 const riallinea = () => { if (aSchermo.size) setImmediate(allineaFinestre); };
 const GESTI = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'mouseWheel', 'touchStart', 'gestureTapDown']);
+// Il sì vale come gesto per la scheda solo se un input vero è arrivato alla vista poco prima.
+const GESTO_PER_IL_SI_MS = 5000;
 const seguiti = new WeakSet();
 function finestraDi(wc) {
   try { const w = BrowserWindow.fromWebContents(wc); if (w) return w; } catch (_) {}
