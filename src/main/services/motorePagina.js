@@ -301,7 +301,8 @@ function scadenza(p, ms) {
   return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('scaduto')), ms); })]).finally(() => clearTimeout(t));
 }
 
-// Ogni comando gira come gesto dell'utente: un video avviato da Filo parte anche dove il sito vuole un clic vero.
+// Senza il gesto dell'utente (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md): le schede di Filo lasciano
+// partire i video anche senza, e un gesto regalato aprirebbe alla pagina schermo pieno e finestre.
 async function nellaPagina(wc, cmd) {
   if (!wc || (wc.isDestroyed && wc.isDestroyed())) return { ok: false, errore: 'scheda' };
   if (typeof wc.isLoading === 'function' && wc.isLoading()) await caricata(wc, ATTESA_NAVIGAZIONE_MS);
