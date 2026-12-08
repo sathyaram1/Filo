@@ -424,6 +424,7 @@
     [ACTIONS.FILO_TAB_SEARCH]: 'Ricerca schede',
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Titolo e tipo di una chat',
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
+    [ACTIONS.CHAT_PURA]: 'Chat pura',
     [ACTIONS.DECKS_OPINION]: 'Mazzi — parere carta',
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
