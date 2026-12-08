@@ -467,7 +467,7 @@ function gestoDellaPagina(wc, frame, tasto, punto = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
-    if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
+    if (!wc || !aSchermo(wc) || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
     return true;
   } catch (_) { return false; }
