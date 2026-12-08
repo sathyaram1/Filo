@@ -22,6 +22,7 @@ import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICAT
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
+import '../src/shared/filoContesto.js';
 
 const PRIORITA_TRE = globalThis.SN_PRIORITA_TRE;
 const PN = globalThis.SN_PATCH_NOTES;
