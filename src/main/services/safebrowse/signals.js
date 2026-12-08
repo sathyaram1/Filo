@@ -65,7 +65,7 @@ const TYPO_BLOCCO_MIN_LEN = 8;
 function typoBloccante(sld, brand, dist) {
   const token = brand.token;
   if (token.length < TYPO_BLOCCO_MIN_LEN || brand.unaLetteraAvvisa) return false;
-  return dist === 1 || osaDistance(sld.replace(/rn/g, 'm').replace(/vv/g, 'w'), token) <= 1;
+  return dist === 1 || osaDistance(coppie(sld), token) <= 1;
 }
 
 // Il confronto coi marchi è la parte cara del verdetto, e dipende solo dal nome: una pagina con migliaia di link ne ha
