@@ -75,9 +75,14 @@ async function seedArchive(app, schede, { guasti = 0, guastiSu = '', ritardo = 0
       ...(x.senzaVettore ? {} : { embedding: x.gatto ? [127, 0] : [0, 127], embedModel: EM }),
     }));
     await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+    const titoli = s.map((x) => x.title);
+    const senza = new Set(s.filter((x) => x.senzaVettore).map((x) => x.title));
+    const scheda = (t) => titoli.find((x) => t === x || t.startsWith(`${x} `));
+    globalThis.__indice = { giri: 0 };
     globalThis.SN_PROVIDER_OPENROUTER.embed = async ({ texts }) => {
       if (giu) throw new Error('fetch failed');
-      return { vectors: texts.map(() => [1, 0]) };
+      if (texts.some((t) => scheda(t) !== undefined)) globalThis.__indice.giri += 1;
+      return { vectors: texts.map((t) => (senza.has(scheda(t)) ? [] : [1, 0])) };
     };
     globalThis.__giudice = { chiamate: 0, guasti: g, testi: [] };
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
