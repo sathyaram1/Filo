@@ -1104,7 +1104,7 @@
       } else if (m.type === 'done') {
         popup.primaRisposta = true;
         const vuota = firstDelta;   // nessun delta arrivato (es. cache vuota errore)
-        const resolved = resolveCalcMarkers(buf, { cambiStimati: popup.cambiStimati });
+        const resolved = resolveCalcMarkers(buf, popup.conti);
         const eur = m.costEur || 0;
         // L'ultima riscrittura può ACCORCIARE il testo (markdown completo al posto del parziale):
         // senza rimettere la posizione, chi stava rileggendo viene sbalzato dal clamp del browser.
