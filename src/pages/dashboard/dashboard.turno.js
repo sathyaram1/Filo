@@ -21,8 +21,6 @@ const START_LABELS = {
   ELEMENTI_PAGINA: 'Guardo la pagina…',
   CLICCA: 'Clicco nella pagina…',
   SCRIVI_NELLA_PAGINA: 'Scrivo nel campo…',
-  SCORRI_PAGINA: 'Scorro la pagina…',
-  ASPETTA_NELLA_PAGINA: 'Aspetto che la pagina risponda…',
   TRASCRIVI_MEDIA: 'Trascrivo l\'audio…',
   VEDI_SCHERMO: 'Guardo lo schermo…',
   CERCA_DOCUMENTI: 'Cerco fra i tuoi documenti…',
