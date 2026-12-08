@@ -120,13 +120,15 @@
       flex: 1 1 auto; resize: none; font: inherit; line-height: 1.45; padding: 9px 12px; border-radius: 10px; min-height: 22px;
       max-height: 40vh; box-sizing: content-box;
     }
-    .cp-tasto {
-      border: 0; cursor: pointer; padding: 9px 16px; border-radius: 10px; background: var(--sn-btn-bg, var(--sn-accent));
-      color: var(--sn-btn-fg, #fff); transition: filter calc(0.15s * var(--sn-motion, 1)) ease;
+    .cp .cp-tasto {
+      border: 0; cursor: pointer; padding: 9px 16px; border-radius: 10px; background: var(--sn-btn-bg);
+      color: var(--sn-btn-fg); transition: opacity calc(0.15s * var(--sn-motion, 1)) ease;
     }
-    .cp-tasto:hover, .cp-tasto:focus-visible { filter: brightness(1.08); outline: none; }
-    .cp-tasto[hidden] { display: none; }
-    .cp-tasto.cp-vuoto-tasto { background: transparent; color: var(--sn-fg); box-shadow: inset 0 0 0 1px var(--sn-border); }
+    .cp .cp-tasto:hover, .cp .cp-tasto:focus-visible { opacity: 0.85; }
+    .cp .cp-tasto:disabled { opacity: 0.4; cursor: default; }
+    .cp .cp-tasto[hidden] { display: none; }
+    .cp .cp-tasto.cp-vuoto-tasto { background: transparent; color: var(--sn-fg); box-shadow: inset 0 0 0 1px var(--sn-border); }
+    .cp .cp-tasto.cp-vuoto-tasto:hover { background: var(--sn-hover); opacity: 1; }
     .cp-errore { color: var(--sn-error); font-size: 13px; padding: 0 clamp(12px, 2vw, 28px) 10px; }
     .cp-errore[hidden] { display: none; }
     .cp-errore button { border: 0; background: transparent; color: var(--sn-accent); cursor: pointer; padding: 0 4px; border-radius: 4px; font-size: 13px; }
