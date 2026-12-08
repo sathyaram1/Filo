@@ -1721,7 +1721,8 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   if (pre) { console.error(`RIFIUTATO: ${pre}. Non ho scritto niente.`); return 1; }
   const { readTicket } = await import('./lib/routine-ticket.mjs');
   const { readRole } = await import('./lib/routine-role.mjs');
-  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root), ruoloDelGiro: readRole(root) });
+  // Biglietto e ruolo dallo stesso ambiente della chiave: chi passa `env` decide tutta la credenziale (#2918).
+  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root, { env }), ruoloDelGiro: readRole(root, { env }) });
   // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
   if (cmd === 'transizione') {
     const { chiamaOwner } = await import('./domanda.mjs');
