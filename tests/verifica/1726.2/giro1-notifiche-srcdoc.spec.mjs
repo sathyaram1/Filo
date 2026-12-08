@@ -16,7 +16,7 @@ const ANNUNCIO = `<style>body{margin:0}</style><script>
   const f = document.createElement('iframe');
   f.id = 'dentro';
   f.style.cssText = 'width:300px;height:90px;border:0';
-  f.srcdoc = ${JSON.stringify(bottone('annuncio'))};
+  f.srcdoc = ${js(bottone('annuncio'))};
   document.body.append(f);
 </script>`;
 
