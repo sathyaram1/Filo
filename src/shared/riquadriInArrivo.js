@@ -154,7 +154,14 @@
   // Anche più sotto: chi tocca alla cieca (uno script in ogni frame figlio) raggiunge pure i riquadri dei riquadri.
   function qualcunoInArrivo() {
     if (!stato) return false;
-    for (const f of stato.doc.querySelectorAll('iframe, frame')) {
+    const tutti = [...stato.doc.querySelectorAll('iframe, frame')];
+    stato.radici = stato.radici.filter((ref) => {
+      const r = ref.deref();
+      if (!r) return false;
+      try { if (r.host && r.host.isConnected) tutti.push(...r.querySelectorAll('iframe, frame')); } catch (_) {}
+      return true;
+    });
+    for (const f of tutti) {
       if (inArrivo(f)) return true;
       try {
         const sotto = finestra(f)?.SN_RIQUADRI_IN_ARRIVO;
