@@ -40,7 +40,7 @@ async function modelloFinto(app, giri) {
     const risposte = [['', aiuto]];
     const risposta = (attempts, messages, onToolCall) => {
       const testo = JSON.stringify(messages);
-      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"Bentornato.","suggestions":[]}'
+      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"","suggestions":[]}'
         : (testo.includes('scritto in un campo editabile') ? '{"issues":[]}' : '');
       if (sottofondo) return { text: sottofondo, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (!testo.includes('toolCalls') && !messages.some((m) => m.role === 'tool') && giri.length === 0) {
