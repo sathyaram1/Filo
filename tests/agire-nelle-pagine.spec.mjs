@@ -481,11 +481,12 @@ test('una scheda trovata per indirizzo in un\'altra finestra Filo la mostra, com
     await app.evaluate(async (_e, u) => {
       const rq = process.mainModule.require;
       const path = rq('node:path');
-      const principale = rq(path.join(process.cwd(), 'src/main/services/handlersComuni.js')).filoWin();
-      let altra = rq('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w !== principale);
-      if (!altra) altra = rq(path.join(process.cwd(), 'src/main/window.js')).createMainWindow();
+      const nuova = rq(path.join(process.cwd(), 'src/main/window.js')).createMainWindow();
       const fine = Date.now() + 15_000;
-      while (!(altra._filoTabs && altra._filoTabs.tabs.length) && Date.now() < fine) await new Promise((r) => setTimeout(r, 150));
+      while (!(nuova._filoTabs && nuova._filoTabs.tabs.length) && Date.now() < fine) await new Promise((r) => setTimeout(r, 150));
+      // La finestra in cui la chat cerca per prima è quella che Filo dà senza mittente: la scheda va nell'altra.
+      const principale = rq(path.join(process.cwd(), 'src/main/services/handlersComuni.js')).filoWin();
+      const altra = rq('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w !== principale);
       altra._filoTabs.openTab(u, { activate: false });
       globalThis.__altraFinestra = altra.id;
     }, url);
