@@ -17,6 +17,12 @@ in vista con un allineamento diverso (nessuno, `end`, `center`, `start`). Al ter
 tentativo il «+» finisce in cima alla colonna. Lo stesso gesto col mouse vero, o con
 Shift+F10, non muove niente.
 
+Anche la tastiera ha il suo scorrimento, ed è del browser: Shift+F10 (o il tasto
+Menu) su un elemento col fuoco ma mezzo coperto dal bordo lo porta in vista prima del
+`contextmenu` (#2985: icone della griglia più alte, e il «+» finito 14 pixel sotto il
+bordo). Il fuoco dell'utente arriva col Tab, che lo porta già in vista: la prova
+gli dà il fuoco così (`locator.focus()`), non con `preventScroll`.
+
 ## Come si riconosce
 
 - lo scorrimento arriva **prima** del `pointerdown` (un ascoltatore in cattura sul
