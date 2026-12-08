@@ -2444,16 +2444,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
         nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede);
       }
-      // Le immagini restano nel turno in cronologia: i passi che l'Aiuto fa da solo dopo le vedono ancora.
-      if (testoCampo === null) {
-        history.push({
-          role: 'user', content: userMessage, kind: 'real',
-          ...(daScelta ? { daScelta: true } : {}),
-          ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
-          // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
-          ...(schede.length && !valuta ? { schede } : {}),
-        });
-      }
+      // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
+      // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.
+      history.push({
+        role: 'user', kind: 'real',
+        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
+        ...(daScelta ? { daScelta: true } : {}),
+        ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
+        // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
+        ...(schede.length && testoCampo === null ? { schede } : {}),
+      });
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
