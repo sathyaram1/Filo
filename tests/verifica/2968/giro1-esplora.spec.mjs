@@ -77,6 +77,9 @@ test('selettore chiuso senza scegliere: il sito riceve no, e la volta dopo si ri
   const pagina = await apriPagina();
   await pagina.locator('#b').click();
   await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await barra().locator('.permesso-fonte[data-tipo="selettore"]').hover();
+  await shell.waitForTimeout(800);
+  await shell.screenshot({ path: 'tests/.shots/2968-verifica-riquadro.png' });
   await barra().locator('.permesso-fonte[data-tipo="selettore"]').click();
   await expect.poll(aperture).toBe(1);
   await rispondi(false);
