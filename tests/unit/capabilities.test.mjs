@@ -630,3 +630,24 @@ test('il manifesto dice quanti file per richiesta si cancellano e si rinominano 
   assert.doesNotMatch(porte, /LOTTO_(ELIMINA|RINOMINA)\s*=\s*\d/, 'il main non tiene un numero suo');
   assert.match(porte, /const \{ LOTTO_ELIMINA, LOTTO_RINOMINA \} = globalThis\.SN_ACTION_LEVELS/);
 });
+
+// #2919.1: chi chiede cosa c'è a sinistra nella home riceve tutte le carte che la home sa mostrare, prese dal suo catalogo.
+test('la descrizione della home nomina ogni carta di sinistra del catalogo della home', () => {
+  const H = globalThis.SN_CARTE_HOME;
+  assert.ok(H, 'il manifesto carica il catalogo della home');
+  const desc = CAP.get('home-page').desc;
+  const nomi = [...new Set(Object.values(H.ACCADE))];
+  assert.ok(nomi.includes('crediti') && nomi.includes('lavori'), 'il catalogo ha i crediti e i lavori in corso');
+  for (const n of nomi) assert.match(desc, new RegExp(`A sinistra quello che sta accadendo \\([^)]*\\b${n}\\b`), `«${n}» manca fra le carte di sinistra`);
+  for (const c of CAP.all()) for (const k of ['desc', 'invoke', 'doesNot']) assert.doesNotMatch(c[k] || '', /\{carteSinistra\}/);
+});
+
+// #1696.1 — l'installazione in silenzio alla chiusura è una voce delle Preferenze, non la coda della frase per annullare.
+test('aggiornamenti: l’opzione di Windows sta fra le Preferenze e «non installare l’aggiornamento» ha una frase sua', () => {
+  const invoke = CAP.get('auto-update').invoke;
+  const preferenze = invoke.split('Preferenze → Impostazioni avanzate → Aggiornamenti:')[1].split('.')[0];
+  assert.match(preferenze, /«Installa gli aggiornamenti da solo»[^.]*e, su Windows, l’installazione in silenzio quando chiudi Filo/);
+  const frase = invoke.split('. ').find((f) => f.includes('non installare l’aggiornamento'));
+  assert.ok(frase, 'la frase per annullare a parole c’è');
+  assert.doesNotMatch(frase, /Windows|in silenzio/, 'la frase per annullare non si porta dietro l’opzione delle Preferenze');
+});

@@ -2,7 +2,8 @@
 // chiudono al cambio di modalità (#858.1), e un menu o la barra laterale aperti dalla fila la tengono giù (#1343.2, #1343.5).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, comandaBarra, menuAperto, pannelloFermo, statoBarra } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, menuAperto, pannelloFermo, premi, statoBarra } from './helpers/barra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const SITO = (titolo) => `<!doctype html><html><head><title>${titolo}</title></head>
@@ -53,6 +54,41 @@ test('F11 col menu di una voce della barra aperto: entra a schermo intero e il m
   await f11AlMenu(app);
   await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(false);
   await expect.poll(() => menuChiuso(app), { timeout: 4000 }).toBe(true);
+});
+
+// Il menu del tasto destro di una pagina sta nel suo documento: F11 non passa da lì (#1715.1).
+const FRASE = '<!doctype html><body style="margin:0;padding:40px;height:1400px;font:16px sans-serif"><p id="t" style="margin-top:300px">parola dentro una frase</p></body>';
+const menuNellaPagina = (page) => menuDi(page).locator('.sn-menu').count();
+
+test('F11 col menu del tasto destro di una pagina aperto: entra e il menu si chiude, e così all\'uscita (#1715.1)', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, FRASE);
+  await page.locator('#t').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await premi(app, 'scheda', 'F11');
+  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => menuNellaPagina(page), { timeout: 3000, message: 'entrando il menu della pagina si chiude' }).toBe(0);
+
+  await pausa(700);
+  await page.locator('#t').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await premi(app, 'scheda', 'F11');
+  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(false);
+  await expect.poll(() => menuNellaPagina(page), { timeout: 3000, message: 'uscendo il menu della pagina si chiude' }).toBe(0);
+});
+
+test('F11 col menu aperto dentro un riquadro incorporato: si chiude anche quello (#1715.1)', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="r" style="margin:40px">parola dentro il riquadro</p></body>', { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="margin:0;height:1400px">
+    <iframe id="f" src="${dentro}" style="display:block;width:600px;height:300px;border:0;margin:60px"></iframe></body>`);
+  await expect.poll(() => page.frames().length).toBeGreaterThan(1);
+  const riquadro = page.frames().find((f) => f !== page.mainFrame());
+  await riquadro.waitForSelector('#r');
+  await riquadro.locator('#r').click({ button: 'right' });
+  await expect(menuDi(riquadro).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await premi(app, 'scheda', 'F11');
+  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => menuDi(riquadro).locator('.sn-menu').count(), { timeout: 3000 }).toBe(0);
+  await schermoIntero(app, false);
 });
 
 test('lo schermo intero chiesto dalla pagina chiude anche lui il menu aperto (#858.1)', async ({ app, openTab, testServer }) => {

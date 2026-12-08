@@ -61,32 +61,66 @@ const leggi = (e) => {
   } catch (_) { return null; }
 };
 
+const vero = (n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } };
+
 // Il pulsante che il clic ha premuto: quello vero, o senza un vero pulsante il riquadro che si vede attorno alla
 // scritta (sfondo, bordo, ombra, la manina), così il bordo e la scritta sono lo stesso pulsante (#737.14).
 function pulsanteDi(percorso) {
   const el = percorso.filter((n) => n && n.nodeType === 1);
-  const vero = el.find((n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } });
-  if (vero) return vero;
-  const tutta = (window.innerWidth || 0) * (window.innerHeight || 0);
+  const pulsante = el.find(vero);
+  if (pulsante) return pulsante;
   for (const n of el) {
     if (n === document.body || n === document.documentElement) break;
     try {
-      const r = n.getBoundingClientRect();
-      if (r.width * r.height * 4 > tutta) break;
-      const s = getComputedStyle(n);
-      if (riquadro(s)) return n;
-      if (s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer')) return n;
+      if (troppoGrande(n)) break;
+      if (sembraPulsante(n, getComputedStyle(n))) return n;
     } catch (_) { break; }
   }
   return el[0] || null;
 }
+
+// Un riquadro grande più di un quarto della finestra è la pagina o una sua sezione, non un pulsante.
+const troppoGrande = (n) => { const r = n.getBoundingClientRect(); return r.width * r.height * 4 > (window.innerWidth || 0) * (window.innerHeight || 0); };
+const puntatoreProprio = (n, s) => s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer');
+const sembraPulsante = (n, s) => riquadro(s) || puntatoreProprio(n, s);
 
 function riquadro(s) {
   if (!/^(?:transparent|rgba\([^)]*,\s*0\))$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none') return true;
   return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
 }
 
-// Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
+// Un pezzo del pulsante (l'etichetta, il prezzo) sta in riga dentro di lui e non ha una sua manina; un riquadro a
+// blocco o con la sua manina è un pulsante intero, e chi lo contiene è solo un contenitore (#737.15, giro 2).
+function parte(n) {
+  const s = getComputedStyle(n);
+  return !vero(n) && s.display.startsWith('inline') && !puntatoreProprio(n, s);
+}
+
+// Il ripiego per i siti che ascoltano il clic sull'intera pagina. Premuto la prima volta `prima`, adesso `ora`: dentro
+// `prima` è lo stesso pulsante salvo un altro pulsante in mezzo; attorno lo è solo il riquadro più vicino a un suo pezzo,
+// mai la pagina, la barra o il carrello che lo contengono.
+function stessoRiquadro(prima, ora) {
+  if (prima === ora) return true;
+  if (!prima || !ora) return false;
+  try {
+    if (prima.contains(ora)) {
+      for (let n = ora; n && n !== prima; n = n.parentElement) if (vero(n) || puntatoreProprio(n, getComputedStyle(n))) return false;
+      return true;
+    }
+    return ora.contains(prima) && attorno(ora, prima);
+  } catch (_) { return false; }
+}
+
+function attorno(fuori, dentro) {
+  if (fuori === document.body || fuori === document.documentElement || troppoGrande(fuori)) return false;
+  let n = dentro.parentElement;
+  while (n && n !== fuori && !vero(n) && !sembraPulsante(n, getComputedStyle(n))) n = n.parentElement;
+  if (n !== fuori) return false;
+  const s = getComputedStyle(fuori);
+  return (vero(fuori) || sembraPulsante(fuori, s)) && (parte(dentro) || (!vero(dentro) && puntatoreProprio(fuori, s)));
+}
+
+// Com'è e dov'è un elemento: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
 function firma(el) {
   const r = el.getBoundingClientRect();
   return {
@@ -96,11 +130,50 @@ function firma(el) {
   };
 }
 
-function stessoPulsante(a, b) {
-  if (!a || !b || a.tag !== b.tag || a.testo !== b.testo) return false;
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
-  return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h;
+const segna = (el) => { let f = null; try { f = firma(el); } catch (_) {} return { el: new WeakRef(el), firma: f }; };
+const centroIn = (a, b) => { const cx = a.x + a.w / 2; const cy = a.y + a.h / 2; return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h; };
+
+// L'elemento segnato, o quello uguale che il sito ha ridisegnato al suo posto: così la regola del secondo clic è una
+// sola per il pulsante rimasto e per quello ridisegnato (#737.16).
+function ritrova(rif) {
+  if (!rif) return null;
+  const n = rif.el.deref();
+  if (n && n.isConnected) return n;
+  const f = rif.firma;
+  if (!f) return null;
+  let sotto = [];
+  try { sotto = document.elementsFromPoint(f.x + f.w / 2 - window.scrollX, f.y + f.h / 2 - window.scrollY); } catch (_) {}
+  for (const m of sotto) {
+    try {
+      const g = firma(m);
+      if (g.tag !== f.tag || g.testo !== f.testo || !centroIn(g, f) || !centroIn(f, g)) continue;
+      rif.el = new WeakRef(m);
+      rif.firma = g;
+      return m;
+    } catch (_) {}
+  }
+  return null;
+}
+
+// L'elemento a cui il sito ha legato il clic che ha aperto la finestra dice dov'è il pulsante meglio della sua forma;
+// non la pagina né un contenitore grande, dove il sito ascolta tutti i clic (#737.16).
+function legatoDi(ev) {
+  const n = ev && ev.eventPhase !== 0 ? ev.currentTarget : null;
+  if (!n || n.nodeType !== 1 || n === document.body || n === document.documentElement) return null;
+  try { return troppoGrande(n) ? null : n; } catch (_) { return null; }
+}
+
+// Il secondo clic è il pulsante che ha aperto la finestra `a` se cade dentro l'elemento legato (o dentro il pulsante
+// vero che il primo clic ha premuto lì dentro), salvo un altro pulsante vero in mezzo; senza, decide la forma.
+function ripremuto(a, percorso) {
+  const legato = ritrova(a.legato);
+  if (legato) {
+    const primo = ritrova(a.pulsante);
+    const fuori = primo && primo !== legato && vero(primo) && legato.contains(primo) ? primo : legato;
+    const i = percorso.indexOf(fuori);
+    return i >= 0 && percorso.slice(0, i).every((n) => !vero(n));
+  }
+  return stessoRiquadro(ritrova(a.pulsante), pulsanteDi(percorso));
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
@@ -126,17 +199,8 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     veri.push({ ev: e, percorso });
     if (veri.length > 12) veri.shift();
     if (e.type !== 'click' || !aperte.length) return;
-    const el = pulsanteDi(percorso);
-    if (!el) return;
-    let a = aperte.find((x) => x.el.deref() === el);
-    if (!a) {
-      let qui = null;
-      try { qui = firma(el); } catch (_) {}
-      a = aperte.find((x) => { const p = x.el.deref(); return !(p && p.isConnected) && stessoPulsante(x.firma, qui); });
-      if (!a) return;
-      a.el = new WeakRef(el);
-      a.firma = qui;
-    }
+    const a = aperte.find((x) => ripremuto(x, percorso));
+    if (!a) return;
     const questo = { annullato: false };
     ripetuto = questo;
     setTimeout(() => {
@@ -159,11 +223,10 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     attivoAllApertura = false;
     const el = g && pulsanteDi(g.percorso);
     if (!r || !el) return;
-    let f = null;
-    try { f = firma(el); } catch (_) {}
-    const i = aperte.findIndex((x) => x.el.deref() === el);
+    const legato = legatoDi(g.ev);
+    const i = aperte.findIndex((x) => ripremuto(x, g.percorso));
     if (i >= 0) aperte.splice(i, 1);
-    aperte.push({ el: new WeakRef(el), firma: f, nome: r.nome, url: r.url });
+    aperte.push({ pulsante: segna(el), legato: legato && segna(legato), nome: r.nome, url: r.url });
     if (aperte.length > 16) aperte.shift();
   };
   // Il primo piano chiesto a questa finestra: il messaggio di `focus` dice chi l'ha chiamato. Lo chiede la pagina che

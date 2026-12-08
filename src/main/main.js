@@ -284,6 +284,8 @@ app.whenReady().then(async () => {
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
+  // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
+  try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
   // I due in background non bloccano l'avvio: finché la config remota non
   // arriva valgono i default del codice, e senza chiavi resta l'analisi locale.

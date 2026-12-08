@@ -48,11 +48,13 @@ function bytesDaDataUrl(url) {
 
 // Solo una risposta del sito dice che l'icona non c'è; rete, tempo scaduto, troppe richieste o un server in difficoltà sono
 // guasti passeggeri (`passeggero`), che chi chiede una volta sola riprova (iconeVecchie.js, #1273.2).
-// Un rimando a un altro sito che non dà un'immagine (`altrove`) è il portale d'accesso di un Wi-Fi, non la risposta del sito.
+// Una risposta che può essere del portale d'accesso di un Wi-Fi è passeggera anche lei (#1273.11).
 const STATI_PASSEGGERI = new Set([408, 425, 429]);
+// Le icone una pagina le dichiara in testa: della home basta l'inizio.
+const TETTO_PAGINA = 512 * 1024;
 
-// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` resta falso): il primo salto si chiede a parte,
-// e solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
+// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` e `url` restano quelli della richiesta): il primo
+// salto si chiede a parte, solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
 function primoRimando(ses, url, cookie) {
   return new Promise((risolvi) => {
     let req;
@@ -70,31 +72,37 @@ function primoRimando(ses, url, cookie) {
 }
 
 // Il passaggio da http a https, o alla home, dentro lo stesso sito non è un portale.
-async function portataAltrove(ses, url, res, cookie) {
-  const dove = res.redirected && res.url ? res.url : await primoRimando(ses, url, cookie);
-  return !!dove && !stessoSito(url, dove);
+const altroSito = (url, dove) => !!dove && !stessoSito(url, dove);
+
+// Un rifiuto è del sito, salvo quello di un portale che ci è arrivato con un rimando a un altro sito.
+async function rifiutoPasseggero(ses, url, res, cookie, sonda = true) {
+  if (res.status >= 500 || STATI_PASSEGGERI.has(res.status)) return true;
+  return sonda && altroSito(url, await primoRimando(ses, url, cookie));
 }
 
-async function scarica(ses, url, cookie) {
+// I byte di una risposta 2xx fino a `tetto`; oltre, `troppo` (o il solo inizio, con `tronca`).
+async function leggi(res, tetto, tronca = false) {
+  if (!tronca && Number(res.headers.get('content-length')) > tetto) return { troppo: true };
+  const lettore = res.body.getReader();
+  const pezzi = [];
+  let tot = 0;
+  for (;;) {
+    const { done, value } = await lettore.read();
+    if (done) break;
+    tot += value.length;
+    if (tot > tetto && !tronca) return { troppo: true };
+    pezzi.push(Buffer.from(value));
+    if (tronca && tot >= tetto) break;
+  }
+  const buf = Buffer.concat(pezzi);
+  return { buf: tronca ? buf.subarray(0, tetto) : buf };
+}
+
+async function conAttesa(fn) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
-    const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    // Un portale risponde con la sua pagina: un rifiuto (404, 403) è del sito, e non vale una seconda richiesta.
-    if (!res.ok || !res.body) return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) || (!!res.redirected && !!res.url && !stessoSito(url, res.url)) };
-    if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
-    const lettore = res.body.getReader();
-    const pezzi = [];
-    let tot = 0;
-    for (;;) {
-      const { done, value } = await lettore.read();
-      if (done) break;
-      tot += value.length;
-      if (tot > TETTO_BYTE) return {};
-      pezzi.push(Buffer.from(value));
-    }
-    const buf = Buffer.concat(pezzi);
-    return { buf, altrove: !tipoImmagine(buf) && await portataAltrove(ses, url, res, cookie) };
+    return await fn(ctrl.signal);
   } catch (_) {
     return { passeggero: true };
   } finally {
@@ -103,28 +111,101 @@ async function scarica(ses, url, cookie) {
   }
 }
 
+// `sonda`: chi riprova solo i guasti passeggeri chiede dove porta il rimando; la barra non ne ha bisogno.
+function scarica(ses, url, cookie, sonda) {
+  return conAttesa(async (signal) => {
+    const res = await ses.fetch(url, { signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
+    if (!res.ok || !res.body) return { passeggero: await rifiutoPasseggero(ses, url, res, cookie, sonda) };
+    const { buf, troppo } = await leggi(res, TETTO_BYTE);
+    if (troppo) return {};
+    if (tipoImmagine(buf) || !sonda) return { buf };
+    // Una pagina al posto dell'icona è la risposta del sito solo se un suo rimando ce l'ha portata: senza rimando può essere
+    // il portale che intercetta la richiesta, con un rimando a un altro sito lo è.
+    const dove = await primoRimando(ses, url, cookie);
+    return { buf, passeggero: !dove || altroSito(url, dove) };
+  });
+}
+
+const ENTITA = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', '#39': "'" };
+const attributo = (tag, nome) => {
+  const m = new RegExp(`\\s${nome}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(tag);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim().replace(/&(amp|quot|apos|lt|gt|#39);/gi, (_, e) => ENTITA[e.toLowerCase()]) : '';
+};
+
+// Le icone che un testo html dichiara, risolte su `pagina` (o sul suo <base>): prima `icon`, poi quelle per i telefoni.
+function iconeDichiarate(html, pagina) {
+  const testo = String(html || '');
+  let base = pagina;
+  const b = /<base\b[^>]*>/i.exec(testo);
+  try { if (b && attributo(b[0], 'href')) base = new URL(attributo(b[0], 'href'), pagina).href; } catch (_) {}
+  const icone = [];
+  const telefoni = [];
+  for (const [tag] of testo.matchAll(/<link\b[^>]*>/gi)) {
+    const rel = attributo(tag, 'rel').toLowerCase().split(/\s+/);
+    const href = attributo(tag, 'href');
+    let u = '';
+    try { u = href ? new URL(href, base).href : ''; } catch (_) {}
+    if (!/^(https?:|data:image\/)/i.test(u)) continue;
+    if (rel.includes('icon')) icone.push(u);
+    else if (rel.includes('apple-touch-icon') || rel.includes('apple-touch-icon-precomposed')) telefoni.push(u);
+  }
+  return [...new Set([...icone, ...telefoni])].slice(0, MAX_CANDIDATI);
+}
+
+// Dove la home di un sito dice di tenere la sua icona, per chi non l'ha trovata all'indirizzo solito (#1273.11): senza cookie,
+// solo l'inizio della pagina. Rete, server in difficoltà o un rimando a un altro sito (un portale) sono `passeggero`.
+function dichiarateDalSito(ses, pagina) {
+  return conAttesa(async (signal) => {
+    const res = await ses.fetch(pagina, { signal, credentials: 'omit', redirect: 'follow' });
+    if (!res.ok || !res.body) return { candidati: [], passeggero: await rifiutoPasseggero(ses, pagina, res, false) };
+    const { buf } = await leggi(res, TETTO_PAGINA, true);
+    const dove = await primoRimando(ses, pagina, false);
+    if (altroSito(pagina, dove)) return { candidati: [], passeggero: true };
+    let base = pagina;
+    try { if (dove) base = new URL(dove, pagina).href; } catch (_) {}
+    return { candidati: iconeDichiarate(buf.toString('utf8'), base) };
+  }).then((r) => ({ candidati: [], ...r }));
+}
+
 // Una pagina web può dichiarare come icona un indirizzo qualunque: file: e i protocolli interni non si seguono.
-function bytesDi(ses, url, { interna, cookie }) {
+function bytesDi(ses, url, { interna, cookie, sonda }) {
   const schema = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase() || '';
   if (schema === 'data') return Promise.resolve({ buf: bytesDaDataUrl(url) });
-  if (schema === 'http' || schema === 'https' || (schema === 'filo' && interna)) return scarica(ses, url, cookie);
+  if (schema === 'http' || schema === 'https' || (schema === 'filo' && interna)) return scarica(ses, url, cookie, sonda);
   return Promise.resolve({});
+}
+
+// L'ultima volta che un sito ha dato un'icona vera dalla rete, da qualunque scheda o giro: dice a iconeVecchie.js che la
+// connessione c'era. Un portale non dà immagini, quindi non la tiene viva.
+let reteVista = 0;
+const reteVistaAlle = () => reteVista;
+// Chi ha avuto giri senza risposta si fa chiamare alla prima icona vera, per ripartire subito (#1273.12).
+const allaRete = new Set();
+function quandoRete(fn) {
+  allaRete.add(fn);
+  return () => allaRete.delete(fn);
+}
+function reteArrivata() {
+  reteVista = Date.now();
+  for (const fn of [...allaRete]) { try { fn(reteVista); } catch (_) {} }
 }
 
 // `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
 // `cookie: false` per chi chiede l'icona senza avere il sito aperto: a quel sito non si dice chi la vuole.
 // I cookie vanno solo a un'icona del sito di `pagina`: a un altro la pagina darebbe i soli SameSite=None, inutili a un'icona.
-async function iconaPer(ses, candidati, { interna = false, vivo = () => true, cookie = true, pagina = '' } = {}) {
+// `sonda`: un portale d'accesso conta come guasto passeggero, al costo di una richiesta in più per ogni risposta senza icona.
+async function iconaPer(ses, candidati, { interna = false, vivo = () => true, cookie = true, pagina = '', sonda = false } = {}) {
   const lista = (Array.isArray(candidati) ? candidati : []).filter((u) => typeof u === 'string' && u).slice(0, MAX_CANDIDATI);
   let passeggero = false;
   for (const url of lista) {
     if (!vivo()) break;
-    const { buf, passeggero: guasto, altrove } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
+    const { buf, passeggero: guasto } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url), sonda });
     const tipo = buf && buf.length <= TETTO_BYTE ? tipoImmagine(buf) : '';
+    if (tipo && /^https?:/i.test(url)) reteArrivata();
     if (tipo) return { url, dato: `data:${tipo};base64,${buf.toString('base64')}` };
-    if (guasto || altrove) passeggero = true;
+    if (guasto) passeggero = true;
   }
   return passeggero ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
 }
 
-module.exports = { iconaPer, tipoImmagine, bytesDaDataUrl, TETTO_BYTE, TIPI };
+module.exports = { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, reteVistaAlle, quandoRete, TETTO_BYTE, TIPI };

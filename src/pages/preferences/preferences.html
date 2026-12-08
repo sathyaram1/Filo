@@ -85,6 +85,8 @@
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
     }
     .sc-attesa { color: var(--sn-muted); }
+    .sc-misura { grid-column: 2; flex-direction: column; align-items: start; visibility: hidden; pointer-events: none; min-height: 0; height: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }
+    .sc-misura > span { display: inline-flex; align-items: center; gap: 4px; }
     .sc-ripristina {
       background: transparent;
       border: none;
@@ -669,17 +671,17 @@
 
       <section id="sec-zoom-pagina">
         <h2>Zoom della pagina</h2>
-        <label for="zoomRiquadroDurata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi, da 500 a 10.000)</label>
-        <input type="number" id="zoomRiquadroDurata" min="500" max="10000" step="500" style="width:120px;" />
+        <label for="zoomRiquadroDurata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto resta in vista la percentuale dopo un cambio di zoom coi tasti, la rotella o il pizzico (millisecondi)</label>
+        <input type="number" id="zoomRiquadroDurata" step="500" style="width:120px;" />
       </section>
 
       <!-- #2876 — i freni della scheda osservata. -->
       <section id="sec-osserva">
         <h2>Scheda osservata</h2>
-        <label for="osservaAttesa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto silenzio aspettare dopo l'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi, da 300 a 10.000)</label>
-        <input type="number" id="osservaAttesa" min="300" max="10000" step="100" style="width:120px;" />
-        <label for="osservaTurniOra" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanti turni in un'ora al massimo: oltre, Filo smette di osservare e te lo dice (da 1 a 600; ogni turno è una risposta della chat)</label>
-        <input type="number" id="osservaTurniOra" min="1" max="600" step="1" style="width:120px;" />
+        <label for="osservaAttesa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto silenzio aspettare dopo l'ultimo messaggio prima di leggere: i messaggi ravvicinati fanno un turno solo (millisecondi)</label>
+        <input type="number" id="osservaAttesa" step="100" style="width:120px;" />
+        <label for="osservaTurniOra" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanti turni in un'ora al massimo: oltre, Filo smette di osservare e te lo dice (ogni turno è una risposta della chat)</label>
+        <input type="number" id="osservaTurniOra" step="1" style="width:120px;" />
       </section>
 
       <!-- #2372 — i tempi della home: il doppio tocco di una lettera e la ricerca nel filo nella colonna destra. -->

@@ -652,7 +652,7 @@
   // coda le domande in `domandeBloccanti` (#1577); una fermata la sua `domandaId`, se è un'attesa che ne apre una.
   const STATI_CHE_ASPETTANO = Object.freeze(['todo', 'revision_capability', 'revision_security']);
   const ATTESE_CON_DOMANDA = Object.freeze({
-    design: Object.freeze(['clarify', 'decisione', 'loop', 'arenato', 'locale', 'attesa_chiusa', 'guasto']),
+    design: Object.freeze(['clarify', 'decisione', 'loop', 'arenato', 'locale', 'attesa_chiusa', 'guasto', 'branch']),
     aligned: Object.freeze(['origine_chiusa', 'origine_mancante']),
   });
   /** Le domande aperte che il server ha scritto come fermo del lavoro (`domandeBloccanti`), solo id validi. PURA. */

@@ -153,10 +153,16 @@ test('il tasto destro vero sulla pagina vale come menu aperto anche se il sito a
 
 test('un mittente senza finestra non legge; una finestra aperta da un sito legge solo se si vede', async () => {
   assert.equal(Appunti.mittenteInVista({ url: 'https://sito.example/' }), false);
-  const popup = (visibile, ridotta) => ({ tab: null, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta } });
+  const popup = (visibile, ridotta, attiva = true) => ({
+    tab: null, wc: {}, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva },
+  });
   assert.equal(Appunti.mittenteInVista(popup(true, false)), true);
   assert.equal(Appunti.mittenteInVista(popup(true, true)), false);
   assert.equal(Appunti.mittenteInVista(popup(false, false)), false);
+  assert.equal(Appunti.mittenteInVista(popup(true, false, false)), true, 'coperta si vede ancora');
+  assert.equal(Appunti.mittenteInUso(popup(true, false, false)), false, 'ma non la si usa (#2934)');
+  assert.equal(Appunti.mittenteInUso(popup(true, false)), true);
+  assert.equal(Appunti.mittenteInUso(sito({ win: finestra({ vista: false }) })), false, 'in uso vuole anche in vista');
   assert.equal(Appunti.mittenteInVista(sito({ win: finestra({ vista: false }) })), false, 'finestra ridotta o nascosta');
   assert.equal(Appunti.mittenteInVista(sito({ tab: null })), false, 'in una finestra con le schede serve la scheda');
 });

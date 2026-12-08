@@ -205,6 +205,34 @@ test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permes
   expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: dopo, srcdoc: dopo });
 });
 
+// #1726.1 — Chi decide sulle notifiche tratta il riquadro srcdoc come la pagina, come ciò che il riquadro legge: la sua
+// origine è quella della pagina, anche se l'indirizzo non la dice.
+const SRCDOC = `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
+  await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); }); const w = f.contentWindow;`;
+
+test('le notifiche chieste dal riquadro srcdoc dopo un clic passano dalla domanda di Filo col nome del sito', async () => {
+  test.setTimeout(60_000);
+  const p = await apri();
+  await alClic(p, `${SRCDOC} return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted/granted']);
+});
+
+test('con le notifiche concesse alla pagina, un riquadro srcdoc le ha: le legge concesse da Chromium e chiedendo non apre domande', async () => {
+  test.setTimeout(60_000);
+  const p = await apri();
+  await alClic(p, `return 'pagina:' + (await Notification.requestPermission());`);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['pagina:granted']);
+  // Il «concesso» del riquadro viene da Chromium: senza il suo sì vero si leggerebbe «da chiedere».
+  await alClic(p, `${SRCDOC} return 'riquadro:' + w.Notification.permission + '/' + (await w.Notification.requestPermission());`);
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['riquadro:granted/granted']);
+  await expect(barra()).toBeHidden();
+});
+
 // #1057.1 — la finestra Picture-in-Picture di documento, vuota e della pagina come quella di window.open. Aperta lei, il
 // collegamento di Playwright con le pagine può fermarsi: clic e letture passano dal main.
 async function nellaPagina(codice) {

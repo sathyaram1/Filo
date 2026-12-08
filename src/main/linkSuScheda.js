@@ -22,14 +22,16 @@ function ricevi(tm, dati) {
   if (!tm || !dati || typeof dati !== 'object') return null;
   const url = indirizzoDelWeb(dati.url);
   if (!url) return null;
+  // Il rilascio è un gesto vero dell'utente su Filo (#814.12); da dove arrivi il collegamento non si sa.
+  const origine = { gesto: true };
   if (dati.id != null) {
     const id = String(dati.id);
     if (!tm.tabs.some((t) => t.id === id)) return null;
-    tm.navigate(id, url);
+    tm.navigate(id, url, { origine });
     tm.activate(id);
     return id;
   }
-  const id = tm.openTab(url);
+  const id = tm.openTab(url, { origine });
   const indice = Number(dati.indice);
   if (id && Number.isInteger(indice) && indice >= 0) tm.moveTab(id, indice, { trascinata: false });
   return id || null;

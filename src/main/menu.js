@@ -119,10 +119,11 @@ async function campoVuoto(wc) {
 }
 
 // Le Preferenze stanno registrando una scorciatoia (#842): su Mac la barra vede il tasto prima della pagina, che
-// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto.
+// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto; un clic
+// col mouse sulla voce non è un tasto, e fa la cosa della voce (#1265.1: «Esci da Filo» deve chiudere anche in ascolto).
 function oRegistra(accel, fa, mac, aFuoco = contenutoAFuoco) {
   return (...args) => {
-    const wc = aFuoco();
+    const wc = dalTasto(args[2]) ? aFuoco() : null;
     if (!wc || !require('./shortcuts').staRegistrandoTasti(wc)) return fa(...args);
     const pezzi = String(accel).split('+');
     const keyCode = pezzi.pop();
@@ -276,7 +277,7 @@ async function apriPagina(url, azione = '') {
     Strade.misura('pagina', url, 'menu_app', { finestra: win._filoTabs, incognito });
     if (azione) Strade.misura('azione', azione, 'menu_app', { incognito });
   }
-  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo' } }); } catch (_) {}
+  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo', gesto: true } }); } catch (_) {}
 }
 
 const finestraIncognito = contata('incognito', () => {

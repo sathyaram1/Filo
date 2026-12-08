@@ -328,7 +328,7 @@
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,
-      description: 'un file dell\'Editor.',
+      description: 'un file dell\'Editor; da: il seguito.',
       properties: { fileId: S(), da: I() }, required: ['fileId'],
     },
     APRI_FILE: {

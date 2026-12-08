@@ -242,9 +242,9 @@ async function appendToChatArchive(chatId, turn, meta) {
   catch (e) { console.warn('[Filo] chat non archiviata:', e?.message || e); return null; }
 }
 
-// #592.5 (D101) — le lezioni che Filo si è scritto da solo dopo un turno: «Ho imparato: …» sotto la risposta di quel
-// turno (`turno`, la sua ora nell'archivio), con la × che la toglie. Nessun riquadro da confermare.
-async function annunciaLezioniImparate({ chat, righe, turno = '' } = {}) {
+// #592.5 (D101) — «Ho imparato: …» sotto la risposta del turno (`turno`, la sua ora), con la ×. `dopo` al posto di
+// `turno`: l'ora di un messaggio, e il turno è la prima risposta di Filo da lì (le memorie del riassunto, #1835.1).
+async function annunciaLezioniImparate({ chat, righe, turno = '', dopo = '' } = {}) {
   const E = globalThis.SN_ESITO;
   const voci = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.text === 'string' && r.text.trim())
     .map((r) => E.voceArchivio({
@@ -253,12 +253,19 @@ async function annunciaLezioniImparate({ chat, righe, turno = '' } = {}) {
     }))
     .filter(Boolean);
   if (!voci.length || !chat) return [];
+  let ora = turno;
   try {
-    if (!chatCancellate.has(String(chat)) && FiloChats && await FiloChats.get(chat)) {
-      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(turno ? { turno } : {}) })), confermaDopo: true });
+    const c = !chatCancellate.has(String(chat)) && FiloChats ? await FiloChats.get(chat) : null;
+    if (c) {
+      if (!ora && dopo) {
+        const t = Date.parse(dopo);
+        const r = (Array.isArray(c.messages) ? c.messages : []).find((m) => m && m.role === 'filo' && !m.confermaDopo && Date.parse(m.ts) >= t);
+        ora = r ? r.ts : dopo;
+      }
+      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(ora ? { turno: ora } : {}) })), confermaDopo: true });
     }
   } catch (e) { console.warn('[Filo] lezioni imparate non archiviate:', e?.message || e); }
-  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, voci }); } catch (_) {}
+  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, turno: ora || '', voci }); } catch (_) {}
   return voci;
 }
 
@@ -628,7 +635,10 @@ async function avvisoIndice(motivo, modello, err) {
     const s = await getEffectiveSettings();
     return `${require('./impostazioniEffettive').erroreModello(s, ACTIONS.ARCHIVE_EMBED, modello ? [modello] : []).message} ${INTANTO_PER_PAROLE}`;
   }
-  if (motivo === 'rifiuto') return `Il servizio dei modelli ha rifiutato l'indice delle schede chiuse: riprovo quando cambi i modelli o le chiavi. ${INTANTO_PER_PAROLE}`;
+  // I fornitori esclusi dall'account (la sua privacy, i suoi fornitori ammessi): la frase della chat ha già il rimedio giusto.
+  const CE = globalThis.SN_CHAT_ERRORS;
+  if (motivo === 'fornitori' && CE && typeof CE.sentence === 'function') return `${CE.sentence(err)} ${INTANTO_PER_PAROLE}`;
+  if (motivo === 'rifiuto' || motivo === 'fornitori') return `Il servizio dei modelli ha rifiutato l'indice delle schede chiuse: riprovo quando cambi i modelli o le chiavi. ${INTANTO_PER_PAROLE}`;
   return '';
 }
 const Indice = require('./indiceArchivio').creaIndice({

@@ -69,6 +69,17 @@
   let finte = false;
   let inVolo = null;
   let scheda = 'domande';
+  // Come l'ordine dei feedback si ricorda, con una chiave sua: i criteri non sono gli stessi.
+  const ORDINI = {
+    smart: 'Ordine predefinito',
+    num: 'Per numero (recenti prima)',
+    numVecchie: 'Per numero (vecchie prima)',
+    priority: 'Per priorità',
+    fare: 'Prima le da fare',
+  };
+  const CHIAVE_ORDINE = 'filo_manage_sort_domande';
+  let ordine = 'smart';
+  let ordineScelto = false;
   // Quello che il dettaglio mostra: una domanda o un gruppo, per id fissati al clic, così una domanda appena risposta
   // resta a schermo col suo esito anche se lascia la scheda.
   let aperta = null;
@@ -224,8 +235,7 @@
 
   // Le schede che aspettano seguono §3.7 (priorità, gruppo, età); le chiuse vanno dalla più recente. In smistamento
   // l'ordine è lo stesso ma senza gruppi: lì non si risponde, e un gruppo serve a rispondere insieme.
-  function blocchi(tab) {
-    const mie = diScheda(tab);
+  function blocchiPredefiniti(tab, mie) {
     if (CHIUSE.includes(tab)) {
       const t = (d) => Number(d.modificataIl) || Number(d.creataIl) || 0;
       return mie.slice().sort((a, b) => (t(b) - t(a)) || ((b.numero || 0) - (a.numero || 0)))
@@ -234,6 +244,27 @@
     if (tab === 'domande-smistamento') return D.ordina(mie).map((d) => ({ priorita: d.priorita, gruppo: '', domande: [d] }));
     return D.raggruppa(mie);
   }
+  // Un ordine scelto dal ⇅ (#2976) vale per tutte le schede e scioglie i gruppi: il gruppo è un blocco dell'ordine
+  // predefinito. Il sort è stabile, quindi a parità resta l'ordine predefinito, come nei feedback.
+  function blocchi(tab) {
+    const base = blocchiPredefiniti(tab, diScheda(tab));
+    if (ordine === 'smart') return base;
+    const lista = base.flatMap((b) => b.domande);
+    const num = (d) => (Number.isInteger(d.numero) ? d.numero : D.numeroDi(d.id));
+    const perNumero = (verso) => (a, b) => {
+      const na = num(a), nb = num(b);
+      if (na === null || nb === null) return (na === null) - (nb === null);
+      return verso * (na - nb);
+    };
+    const rango = (d) => { const i = Object.keys(PRIORITA).indexOf(d.priorita); return i < 0 ? 3 : i; };
+    if (ordine === 'num') lista.sort(perNumero(-1));
+    else if (ordine === 'numVecchie') lista.sort(perNumero(1));
+    else if (ordine === 'priority') lista.sort((a, b) => rango(a) - rango(b));
+    else if (ordine === 'fare') lista.sort((a, b) => Number(D.daFare(b)) - Number(D.daFare(a)));
+    return lista.map((d) => ({ priorita: ordine === 'priority' ? d.priorita : '', gruppo: '', domande: [d] }));
+  }
+  // Le intestazioni di priorità solo dove la lista è davvero divisa per priorità.
+  function conTeste(tab) { return ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
   function inOrdine(tab) { return blocchi(tab).flatMap((b) => b.domande); }
 
   function el(tag, cls, testo) {
@@ -375,7 +406,7 @@
     const lista = $('mgDomandeLista');
     if (!lista) return;
     const bl = blocchi(scheda);
-    const firma = JSON.stringify([scheda, aperta && aperta.ids, [...scelte],
+    const firma = JSON.stringify([scheda, ordine, aperta && aperta.ids, [...scelte],
       bl.map((b) => [b.priorita, b.gruppo, b.domande.map((d) => [d.id, d.titolo, d.stato, d.modificataIl, d.illeggibile, d.fiducia,
         d.priorita, d.blocca, d.legata, lavoroFermo(d), principioUsato(d), sceltaFatta(d), tipoDi(d)])])]);
     if (firma === firmaLista && !lista.hidden) return;
@@ -383,7 +414,7 @@
     const nuove = [];
     let prio = null;
     for (const b of bl) {
-      if (!CHIUSE.includes(scheda) && b.priorita !== prio) {
+      if (conTeste(scheda) && b.priorita !== prio) {
         prio = b.priorita;
         nuove.push(el('li', 'mg-domande-prio', PRIORITA_PLURALE[prio] || 'Senza priorità'));
       }
@@ -434,6 +465,12 @@
       filtro.title = soloNonFidate() ? 'Mostra anche le domande fidate' : 'Mostra solo le domande non fidate';
       const c = filtro.querySelector('.mg-livello-count');
       if (c) c.textContent = stato.lette ? ` (${MR.contaNonFidate(tutteDiScheda(scheda))}${stato.altre && CHIUSE.includes(scheda) ? '+' : ''})` : '';
+    }
+    const ordina = $('mgDomandeSortBtn');
+    if (ordina) {
+      ordina.hidden = !stato.lette;
+      ordina.classList.toggle('mg-sort-btn--active', ordine !== 'smart');
+      ordina.title = ordine !== 'smart' ? `Ordinamento: ${ORDINI[ordine]}. Clic o tasto destro per cambiare` : 'Riordina le domande: clic o tasto destro';
     }
   }
 
@@ -1446,6 +1483,44 @@
       e.dataTransfer.effectAllowed = 'copy';
     });
   }
+
+  function scegliOrdine(o) {
+    if (!ORDINI[o] || o === ordine) return;
+    ordine = o;
+    ordineScelto = true;
+    disegna();
+    try { chrome.storage.local.set({ [CHIAVE_ORDINE]: o }).catch(() => {}); } catch (_) {}
+  }
+  function menuOrdine(x, y) {
+    const menu = window.SN_MANAGE_MENU;
+    if (!menu) return;
+    menu.apri(x, y, ['num', 'numVecchie', 'priority', 'fare', 'smart'].map((o) => ({
+      testo: ORDINI[o], acceso: o === ordine, radio: true, azione: () => scegliOrdine(o),
+    })));
+  }
+  const ordinaBtn = $('mgDomandeSortBtn');
+  if (ordinaBtn) {
+    ordinaBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const r = ordinaBtn.getBoundingClientRect();
+      menuOrdine(r.left, r.bottom + 4);
+    });
+  }
+  const testa = document.querySelector('#mgDomandeCol .mg-dom-head');
+  if (testa) {
+    testa.addEventListener('contextmenu', (e) => {
+      if (!stato.lette) return;
+      e.preventDefault();
+      menuOrdine(e.clientX, e.clientY);
+    });
+  }
+  (async () => {
+    try {
+      const v = (await chrome.storage.local.get(CHIAVE_ORDINE))[CHIAVE_ORDINE];
+      // Una scelta fatta mentre la lettura era in volo vince su quella ricordata.
+      if (ORDINI[v] && v !== ordine && !ordineScelto) { ordine = v; disegna(); }
+    } catch (_) { /* resta l'ordine predefinito */ }
+  })();
 
   const tutte = $('mgDomandeTutte');
   if (tutte) {

@@ -10,8 +10,9 @@
   const SORGENTI = Object.freeze(['schermo', 'telecamera', 'microfono']);
   const BITRATE = Object.freeze({ schermo: 4_000_000, telecamera: 1_500_000, audio: 128_000 });
 
-  // Il disco: sotto questa riserva la registrazione si ferma e salva. La riserva conta anche la copia più grande, perché
-  // salvare riscrive ogni file tenuto nei Download prima di togliere quello di lavoro.
+  const TUTTO = Object.freeze({ schermo: true, microfono: true, telecamera: true });
+  // Il disco: sotto questa riserva la registrazione si ferma e salva. La riserva conta anche le copie che il riquadro
+  // salva di serie, perché salvare riscrive ogni file tenuto nei Download prima di togliere quelli di lavoro.
   const MARGINE_BYTE = 300 * 1024 * 1024;
   // Quanti minuti prima della fermata Filo lo dice.
   const AVVISO_MINUTI = 10;
@@ -30,6 +31,27 @@
     if (!file.length && tieni.microfono) file.push({ sorgente: 'microfono', video: false, audio: true });
     if (!file.length) return { rifiuto: 'Scegli almeno una cosa da tenere.' };
     return { file };
+  }
+
+  // Le tracce che si possono salvare davvero, dai byte dei file di lavoro ({ sorgente: byte }): schermo e telecamera col
+  // loro file non vuoto, il microfono dentro un video tenuto o col suo file. `vuote`: offerte ma senza niente sul disco.
+  function sulDisco(presenti, byte) {
+    const p = presenti && typeof presenti === 'object' ? presenti : {};
+    const c = (s) => Number(byte && byte[s]) > 0;
+    const ci = { schermo: vero(p.schermo) && c('schermo'), telecamera: vero(p.telecamera) && c('telecamera') };
+    ci.microfono = vero(p.microfono) && (ci.schermo || ci.telecamera || c('microfono'));
+    return { presenti: ci, vuote: TRACCE.filter((t) => vero(p[t]) && !ci[t]) };
+  }
+
+  // Il conto unico dei file da scrivere nei Download: il riquadro finale, la pagina morta e il recupero dopo una chiusura.
+  function daTenere(scelta, presenti, byte) {
+    return piano(scelta, sulDisco(presenti, byte).presenti);
+  }
+
+  // I byte che il salvataggio di serie (tutto spuntato) scriverebbe nei Download.
+  function byteDaSalvare(byte) {
+    const p = daTenere(TUTTO, TUTTO, byte);
+    return p.file ? p.file.reduce((s, f) => s + Math.max(0, Number(byte[f.sorgente]) || 0), 0) : 0;
   }
 
   const due = (n) => String(n).padStart(2, '0');
@@ -57,11 +79,10 @@
   function disco({ liberi, scritti, byteAlSecondo } = {}) {
     const l = Number(liberi);
     if (!Number.isFinite(l)) return { stato: 'ok', secondi: null };
-    const grande = Math.max(0, ...Object.values(scritti && typeof scritti === 'object' ? scritti : {}).map(Number).filter(Number.isFinite));
-    const resta = l - MARGINE_BYTE - grande;
+    const resta = l - MARGINE_BYTE - byteDaSalvare(scritti && typeof scritti === 'object' ? scritti : {});
     if (resta <= 0) return { stato: 'ferma', secondi: 0 };
     const v = Number(byteAlSecondo);
-    // Il file più grande cresce anche lui: la riserva sale col doppio della velocità dello schermo, al più.
+    // Anche i file da salvare crescono: lo spazio che resta cala al più col doppio della velocità di scrittura.
     const secondi = Number.isFinite(v) && v > 0 ? Math.floor(resta / (v * 2)) : null;
     if (secondi !== null && secondi <= AVVISO_MINUTI * 60) return { stato: 'avviso', secondi };
     return { stato: 'ok', secondi };
@@ -83,9 +104,11 @@
     return `Il disco è quasi pieno: fra circa ${min} ${min === 1 ? 'minuto' : 'minuti'} fermo la registrazione e tengo quello che c'è.`;
   }
 
-  // Perché una traccia manca, in parole, e se c'è un posto dove concederla. `motivo`: 'permesso' | 'assente' | 'errore'.
+  // Perché una traccia manca, in parole, e se c'è un posto dove concederla. `motivo`: 'permesso' | 'assente' | 'errore'
+  // | 'vuota' (fermata prima del primo pezzo).
   function fraseTraccia(traccia, motivo, piattaforma) {
     const nome = traccia === 'telecamera' ? 'la telecamera' : traccia === 'microfono' ? 'il microfono' : 'lo schermo';
+    if (motivo === 'vuota') return `${nome[0].toUpperCase()}${nome.slice(1)} non ha fatto in tempo a registrare niente.`;
     if (motivo === 'assente') return traccia === 'schermo' ? 'Non trovo uno schermo da registrare.' : `Non trovo ${nome}: registro senza.`;
     if (motivo === 'permesso') {
       const dove = piattaforma === 'darwin' ? ' Si concede in Impostazioni di sistema → Privacy e sicurezza.'
@@ -107,7 +130,7 @@
   }
 
   global.SN_REGISTRAZIONE = {
-    TRACCE, SORGENTI, BITRATE, MARGINE_BYTE, AVVISO_MINUTI,
-    piano, nomeFile, durata, disco, byteAlSecondoStimati, fraseDisco, fraseTraccia, motivoErrore,
+    TRACCE, SORGENTI, BITRATE, MARGINE_BYTE, AVVISO_MINUTI, TUTTO,
+    piano, sulDisco, daTenere, byteDaSalvare, nomeFile, durata, disco, byteAlSecondoStimati, fraseDisco, fraseTraccia, motivoErrore,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

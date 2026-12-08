@@ -17,6 +17,15 @@
   // Il centro segue la ricerca finché l'utente non lo scorre a mano: da lì lo muovono solo puntatore e frecce.
   let manuale = false;
   let ultimaBattuta = 0;
+  // Dopo una scelta (clic, Invio, menu) il centro non segue più finché non si riscrive: un elenco ridisegnato dopo la
+  // scelta non riarma la pausa che lo riporterebbe sul primo (#2821.1).
+  let sceltoDopoLaBattuta = false;
+  // Un risultato disegnato sotto il puntatore non è un passaggio dell'utente (#2821.1, #2821.2): dopo ogni disegno
+  // dell'elenco conta solo il primo movimento del puntatore, non quelli di prima. Qui il punto del puntatore al disegno.
+  let fermoAlDisegno = null;
+  let puntatore = null;
+  // L'ultimo risultato mandato al centro: il primo movimento dopo un disegno non lo rimanda lì, e non chiude i «risali».
+  let alCentro = null;
   let seguiTimer = null;
   let mostrato = null;
   let passaggio = null;
@@ -98,12 +107,13 @@
     if (!aperta) {
       aperta = true;
       manuale = false;
+      sceltoDopoLaBattuta = false;
       host.hidden = false;
       if (d.colonna) d.colonna.classList.add('in-ricerca');
     }
     if (typeof q === 'string' && q.trim()) {
       campo.value = q.trim();
-      ultimaBattuta = Date.now();
+      battuta();
       cerca().catch(() => {});
     }
     campo.focus({ preventScroll: true });
@@ -127,19 +137,33 @@
     const r = b && b._risultato;
     if (!r || r.k === 'significato' || r.k === 'nascosta' || mostrato === b) return;
     mostrato = b;
+    alCentro = r;
     if (r.k === 'pagina') { if (d.coda.vaiAPagina) d.coda.vaiAPagina({ url: r.url, ts: r.ts }).catch(() => {}); return; }
     // La riga di pagine aperta da un risultato di prima si richiude anche passando a un messaggio.
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
     d.coda.vaiA({ chat: r.chat, i: r.i, app: !!r.app, ts: r.ts }).catch(() => {});
   }
+  function battuta() {
+    ultimaBattuta = Date.now();
+    sceltoDopoLaBattuta = false;
+  }
   // Dopo una pausa nello scrivere il centro va sul primo risultato, il più probabile.
   function seguiDopoLaPausa() {
     clearTimeout(seguiTimer);
-    if (manuale || !voci.length) return;
+    if (manuale || sceltoDopoLaBattuta || !voci.length) return;
     const pausa = d.pausaMs ? d.pausaMs() : 500;
     const primo = voci.find((b) => b._risultato && !['significato', 'nascosta'].includes(b._risultato.k));
     if (!primo) return;
-    seguiTimer = setTimeout(() => { if (aperta && !manuale && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
+    seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
+  }
+
+  const stessoRisultato = (a, b) => !!a && !!b && a.k === b.k && a.chat === b.chat && a.i === b.i && a.url === b.url;
+  function passaSopra(b) {
+    clearTimeout(passaggio);
+    passaggio = setTimeout(() => mostra(b), 90);
+  }
+  function disegnato() {
+    fermoAlDisegno = { ...(puntatore || {}) };
   }
 
   function voce(r) {
@@ -168,15 +192,16 @@
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', () => { usa(r).catch(() => {}); });
     // Un passaggio veloce sopra l'elenco non trascina il centro avanti e indietro.
-    b.addEventListener('mouseenter', () => { clearTimeout(passaggio); passaggio = setTimeout(() => mostra(b), 90); });
+    b.addEventListener('mouseenter', () => { if (!fermoAlDisegno) passaSopra(b); });
     b.addEventListener('mouseleave', () => clearTimeout(passaggio));
     return b;
   }
 
   async function usa(r) {
     if (r.k === 'significato') return significato(r);
-    // Una scelta (clic, Invio, menu) chiude il seguire: la pausa o il passaggio che scadono dopo riportavano il centro
-    // altrove, e chiudevano i «risali» di fila (#2821).
+    // La pausa o il passaggio che scadono dopo la scelta riportavano il centro altrove, e chiudevano i «risali» di fila (#2821).
+    sceltoDopoLaBattuta = true;
+    alCentro = r;
     clearTimeout(seguiTimer);
     clearTimeout(passaggio);
     const i = voci.findIndex((v) => v._risultato === r);
@@ -261,6 +286,7 @@
     const dopo = nuove.map((t) => voce({ k: 'pagina', url: t.url, titolo: t.title || '', ts: t.closedAt || t.openedAt || '', estratto: t.summary || t.snippet || '', ...(t.id ? { archivio: t.id } : {}), ...(t.urlTagliato ? { urlTagliato: true } : {}) }));
     if (dopo.length) {
       b.replaceWith(...dopo);
+      disegnato();
       voci.splice(i >= 0 ? i : voci.length, 0, ...dopo);
     } else {
       b.replaceWith(el('div', 'dash-cerca-niente', res && res.noEmbed
@@ -272,6 +298,7 @@
   function disegna(res, q) {
     traLeNascoste = false;
     pannello.replaceChildren();
+    disegnato();
     const messaggi = Array.isArray(res.messaggi) ? res.messaggi : [];
     const pagine = Array.isArray(res.pagine) ? res.pagine : [];
     voci = [];
@@ -335,6 +362,7 @@
     const tutte = Array.isArray(res.nascoste) ? res.nascoste : [];
     traLeNascoste = true;
     pannello.replaceChildren();
+    disegnato();
     voci = [];
     scelta = -1;
     pannello.append(el('div', 'dash-cerca-niente dash-cerca-gruppo', !tutte.length ? 'Nessuna conversazione nascosta'
@@ -426,7 +454,7 @@
     pannello.hidden = true;
     host.append(riga, pannello);
     campo.addEventListener('input', () => {
-      ultimaBattuta = Date.now();
+      battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);
       attesa = setTimeout(() => { cerca().catch(() => {}); }, 180);
@@ -440,6 +468,18 @@
       e.stopPropagation();
       chiudi();
     });
+    document.addEventListener('mousemove', (e) => {
+      puntatore = { x: e.clientX, y: e.clientY };
+      const f = fermoAlDisegno;
+      if (!f) return;
+      // Chromium manda un mousemove fermo anche dopo un disegno: senza un punto noto, quello fa da riferimento.
+      if (f.x == null) { f.x = e.clientX; f.y = e.clientY; return; }
+      if (f.x === e.clientX && f.y === e.clientY) return;
+      fermoAlDisegno = null;
+      // Il mouseenter del risultato sotto il puntatore è passato col disegno, ignorato: lo si mostra adesso.
+      const b = e.target && e.target.closest ? e.target.closest('.dash-cerca-voce') : null;
+      if (b && pannello.contains(b) && !stessoRisultato(b._risultato, alCentro)) passaSopra(b);
+    }, { passive: true });
     // Lo scorrimento a mano del centro ferma il centro che segue la battitura.
     for (const n of [d.bubblesEl].filter(Boolean)) {
       for (const ev of ['wheel', 'touchstart', 'pointerdown']) n.addEventListener(ev, () => { if (aperta) { manuale = true; clearTimeout(seguiTimer); } }, { passive: true });

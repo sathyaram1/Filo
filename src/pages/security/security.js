@@ -417,6 +417,11 @@
             .replace('%2', () => euro(prev.tettoSceso.dopo)) : '',
         prev.chiavi === false ? I18n.t('security_import_senza_chiavi') : '',
         prev.proxySenzaCredenziali ? I18n.t('security_import_proxy_senza_credenziali') : '',
+        ...(Array.isArray(prev.scorciatoieScartate) ? prev.scorciatoieScartate : []).map((s) => I18n
+          .t(s.perche ? 'security_import_scorciatoia_resta' : 'security_import_scorciatoia_illeggibile')
+          .replace('%1', () => String(s.azione || ''))
+          .replace('%2', () => String(s.resta || ''))
+          .replace('%3', () => String(s.perche || ''))),
       ].filter(Boolean);
       const escono = [
         prev.pagineMieFuori ? I18n.t('security_import_escono_pagine') : '',

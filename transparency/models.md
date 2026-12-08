@@ -2,7 +2,7 @@
 id: models
 title: Politica sui modelli
 subtitle: Le motivazioni etiche che governano la scelta dei modelli.
-updated: 2026-09-26
+updated: 2026-12-07
 order: 1
 ---
 
@@ -43,7 +43,7 @@ Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **
 
 **Come è applicata:** Filo non compra dai fornitori direttamente: passa da un servizio (OpenRouter) che smista le richieste e sceglie da sé chi ospita ogni modello. Lasciato a sé, prima o poi manderebbe la richiesta anche al produttore escluso da questa policy. Quindi la lista di esclusione viaggia con ogni richiesta, e **a risposta arrivata Filo registra chi l'ha effettivamente servita** e segnala se è qualcuno che doveva essere fuori.
 
-**Con una tua chiave OpenRouter puoi usare quello che vuoi, basta un interruttore nelle Opzioni:** non ti impongo limiti con i tuoi soldi. I limiti valgono solo per i crediti di Filo.
+**Con una tua chiave OpenRouter puoi usare anche i produttori che escludo, basta un interruttore nelle Opzioni:** con i tuoi soldi non ti impongo le mie scelte etiche, e funzionano anche modelli come Gemini o Grok. Restano esclusi due casi. I fornitori che ho visto servire male, per esempio rispondendo con la risposta di un'altra richiesta: lì il problema è la qualità di quello che ricevi, non chi paghi. E, se accendi «Solo modelli a pesi aperti», anche chi produce i modelli: quella scelta è tua e vale anche per la tua chiave. Coi crediti di Filo l'esclusione vale sempre per intero.
 
 ## Se non la pensi come me
 

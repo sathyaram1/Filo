@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { apriCopia, corriFile, esitiDaPlaywright, esitiDaTap, esitoDelCaso, provaTestNuovi, testNuoviDelRamo, testoDellaProva } from '../../scripts/lib/prova-test-nuovi.mjs';
+import { apriCopia, corriFile, esitiDaPlaywright, esitiDaTap, esitoCoiModuli, esitoDelCaso, provaTestNuovi, testNuoviDelRamo, testoDellaProva } from '../../scripts/lib/prova-test-nuovi.mjs';
 import { cloneDellUltimaProva, esitoSalvato, provaDelRamo } from '../../scripts/prova-test-nuovi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -58,6 +58,60 @@ test('sul ramo di prova: rosso senza il lavoro e verde con; il caso verde anche 
     assert.doesNotMatch(testoDellaProva(p), /somma due numeri.*VERDE ANCHE/);
     assert.equal(execFileSync('git', ['worktree', 'list'], { cwd: root, encoding: 'utf8' }).trim().split('\n').length, 1, 'le copie si tolgono');
   } finally { togliCartella(root); }
+});
+
+// #2946: un lavoro tutto sotto tests/ (la correzione nel pilota delle prove) usciva «verde anche senza il lavoro», perché
+// la copia senza prendeva dalla punta anche il pilota corretto.
+test('il lavoro in un modulo di prova: senza il lavoro il modulo è quello di main, e il caso esce rosso', () => {
+  const { root, base } = ramoDiProva();
+  const g = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+  const scrivi = (f, t) => { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), t); };
+  try {
+    scrivi('tests/agent/pilota.mjs', 'export const pronta = () => false;\n');
+    scrivi('tests/helpers/conta.mjs', 'export const uno = 1;\n');
+    g('add', '-A'); g('commit', '-qm', 'pilota rotto');
+    const base2 = g('rev-parse', 'HEAD');
+    scrivi('tests/agent/pilota.mjs', 'export const pronta = () => true;\n');
+    scrivi('tests/helpers/conta.mjs', 'export const uno = 1;\nexport const due = 2;\n');
+    scrivi('tests/unit/pilota.test.mjs', [
+      "import { test } from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "import { pronta } from '../agent/pilota.mjs';",
+      "import { uno } from '../helpers/conta.mjs';",
+      "test('il pilota vede la pagina pronta', () => { assert.equal(pronta(), true); });",
+      "test('un caso che non prova il pilota', () => { assert.equal(uno, 1); });",
+      '',
+    ].join('\n'));
+    g('add', '-A'); g('commit', '-qm', 'pilota corretto');
+    const head = g('rev-parse', 'HEAD');
+    const righe = [];
+    const p = provaTestNuovi({ root, base: base2, head, log: (s) => righe.push(s) });
+    assert.deepEqual(p.moduli, ['tests/agent/pilota.mjs', 'tests/helpers/conta.mjs']);
+    assert.deepEqual(p.casi, [
+      { file: 'tests/unit/pilota.test.mjs', caso: 'il pilota vede la pagina pronta', senza: 'rosso', con: 'verde', coiModuliDelRamo: 'verde' },
+      { file: 'tests/unit/pilota.test.mjs', caso: 'un caso che non prova il pilota', senza: 'verde', con: 'verde', coiModuliDiMain: 'verde' },
+    ]);
+    assert.equal(p.verdiSenza, 1);
+    const t = testoDellaProva(p);
+    assert.match(t, /Moduli di prova cambiati dal ramo, contati come lavoro dove il caso era verde senza: tests\/agent\/pilota\.mjs, tests\/helpers\/conta\.mjs/);
+    assert.match(t, /il pilota vede la pagina pronta: senza rosso coi moduli di prova di main \(verde con quelli del ramo\), con verde$/m);
+    assert.match(t, /un caso che non prova il pilota: senza verde anche coi moduli di prova di main, con verde {2}VERDE ANCHE SENZA IL LAVORO/);
+    assert.ok(righe.some((r) => /riprovo coi moduli di prova di main/.test(r)));
+    assert.equal(execFileSync('git', ['worktree', 'list'], { cwd: root, encoding: 'utf8' }).trim().split('\n').length, 1, 'le copie si tolgono, la terza compresa');
+    // Un lavoro nel codice dell'app che aggiunge anche moduli di prova: il caso rosso per il codice non si riprova.
+    const q = provaTestNuovi({ root, base, head: base2 });
+    assert.deepEqual(q.casi.map((c) => [c.caso, c.senza, c.con, c.coiModuliDelRamo, c.coiModuliDiMain]), [
+      ['somma due numeri', 'rosso', 'verde', undefined, undefined],
+      ['somma col neutro', 'verde', 'verde', undefined, 'verde'],
+    ]);
+  } finally { togliCartella(root); }
+});
+
+test('un caso verde senza il lavoro e riprovato con un errore resta verde e segnalato, con l\'errore accanto', () => {
+  assert.deepEqual(esitoCoiModuli({ caso: 'x', senza: 'verde', con: 'verde' }, 'errore'), { caso: 'x', senza: 'verde', con: 'verde', coiModuliDiMain: 'errore' });
+  assert.deepEqual(esitoCoiModuli({ caso: 'x', senza: 'rosso', con: 'verde' }, 'verde'), { caso: 'x', senza: 'rosso', con: 'verde' });
+  const p = { casi: [{ file: 'tests/unit/a.test.mjs', caso: 'x', senza: 'verde', con: 'verde', coiModuliDiMain: 'errore' }], moduli: ['tests/agent/driver.mjs'], verdiSenza: 1, nonVerdiCon: 0 };
+  assert.match(testoDellaProva(p), /x: senza verde \(coi moduli di prova di main: errore\), con verde {2}VERDE ANCHE SENZA IL LAVORO/);
 });
 
 test('un ramo senza prove nuove lo dice, non inventa casi', () => {

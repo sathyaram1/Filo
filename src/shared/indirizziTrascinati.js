@@ -72,14 +72,5 @@
     } catch (_) { return false; }
   }
 
-  // Preso da una pagina: Chromium mette indirizzo e HTML di ciò che si trascina, e su Windows a un'immagine aggiunge
-  // anche il file (#2890). Un file preso dal sistema l'HTML non ce l'ha.
-  function daUnaPagina(dt) {
-    try {
-      const tipi = Array.from((dt && dt.types) || []);
-      return tipi.includes('text/uri-list') && tipi.includes('text/html');
-    } catch (_) { return false; }
-  }
-
-  global.SN_INDIRIZZI_TRASCINATI = { primo, immagine, forseImmagine, daUnaPagina };
+  global.SN_INDIRIZZI_TRASCINATI = { primo, immagine, forseImmagine };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
