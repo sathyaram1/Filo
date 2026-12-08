@@ -47,6 +47,7 @@ test('ogni icona dell’app è il disegno del suo SVG, come lo disegna il browse
     return out;
   }, coppie);
 
+  console.log('MISURE', JSON.stringify(esiti));
   for (const e of esiti) {
     // Il bottone è tondo: niente piastra quadrata dietro, l'angolo resta trasparente.
     expect(e.angolo, `${e.png}: angolo trasparente`).toBe(0);
