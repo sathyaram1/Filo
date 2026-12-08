@@ -298,7 +298,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     current: null,    // comando in esecuzione: { cb }
     _buf: '',
     _pendingBlank: 0, // righe vuote in attesa (separatori prompt/marcatore)
-    exec, write, chiudi, kill,
+    exec, write, togli, chiudi, kill,
   };
 
   const META_PREFIX = `FILO_META_${sid}:`;
