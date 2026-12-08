@@ -486,12 +486,25 @@ function crea({ sistema = null } = {}) {
       }
       return { voci, scelta };
     };
-    // Le finestre tornate vuote si richiedono solo se la scelta non c'è: lo schermo e le pagine di Filo non aspettano
-    // le riprove (#778.2).
-    let elencate = tutto ? await elenca({ finestre: { volte: 1 }, da: da || {} }) : elencaFilo(da || {});
+    // Le finestre delle altre app si aspettano solo se la scelta può dipendere da loro: la voce del popup, lo schermo
+    // col suo nome e la pagina di Filo nominata non le aspettano (dove il sistema non ne dà, tre secondi; #778.3).
+    // Tornate vuote, si richiedono solo se la scelta non c'è (#778.2).
+    const nomi = [richiesta, senzaNote(richiesta)].map(normalizza).filter(Boolean);
+    const certa = ({ voci, scelta }) => {
+      const v = scelta.voce;
+      if (!v) return false;
+      if (mostrata && mostrata.id) return true;
+      const suoi = [v.nome, v.tipo === 'schermo' ? String(v.nome).replace(/\s*\([^()]*\)$/, '') : ''].map(normalizza);
+      return nomi.some((q) => suoi.includes(q) || (scegliFilo(voci, q, da || {}) || {}).voce === v);
+    };
+    let elencate = tutto ? await elenca({ finestre: false, da: da || {} }) : elencaFilo(da || {});
     let trovata = scegliIn(elencate);
+    if (elencate.parziale && !certa(trovata)) {
+      elencate = await elenca({ finestre: { volte: 1 }, da: da || {}, schermi: elencate.schermi });
+      trovata = scegliIn(elencate);
+    }
     if (elencate.senzaFinestre && !trovata.scelta.voce) {
-      elencate = await elenca({ finestre: { volte: RIPROVE_FONTI, pausaPrima: true }, da: da || {} });
+      elencate = await elenca({ finestre: { volte: Fonti.RIPROVE, pausaPrima: true }, da: da || {}, schermi: elencate.schermi });
       trovata = scegliIn(elencate);
     }
     const { nota, permesso } = elencate;
