@@ -647,7 +647,7 @@ test('in privacy una pagina che salta da sola fra due siti lascia al più 30 vis
     + '</script>');
   const percorso = new URL(url).pathname;
   await openTab(url);
-  // Ogni salto ricrea la vista: il ritmo è della macchina (da 0,6 a 1,2 s), la prova aspetta i salti, non un tempo (#2899).
+  // Ogni salto ricrea la vista: il ritmo è della macchina (da 0,6 s a oltre 2 s sotto carico), si aspettano i salti, non un tempo (#2899).
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
       const t = w._filoTabs && w._filoTabs.tabs.find((x) => /[?&]n=/.test(x.url || ''));
