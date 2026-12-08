@@ -187,9 +187,10 @@ scritto prima che fossi fidato) arrivano vuoti e segnati `nonFidato`; il motivo 
 scritto su un feedback fidato arriva vuoto con `motivoNonFidato`. Non si chiedono in un altro modo: lavori coi
 numeri e, se serve una decisione, la chiedi all'owner. Lo stesso nel censimento delle schede: una scheda o un testo non
 fidato arrivano come `schedaNonFidata` o `testiNonFidati`, senza contenuto, e di quel feedback decide la perizia. Un
-taccuino `nonFidato` arriva con accanto le indicazioni
-dell'owner accodate da allora: lo riscrivi da capo con la sua versione, portandole dentro (il testo di prima resta a
-parte per l'owner). Letti fuori dai riservati, i dati privati ti lasciano il segno
+taccuino `nonFidato` arriva col testo vuoto e con le sue indicazioni fidate, che arrivano sempre: lo riscrivi da capo
+con la sua versione (il testo di prima resta a parte, e l'owner in Gestione lo legge e lo rimette), e lo dici nella
+prima riga del recap. `indicazioniNonFidate` conta quelle mandate con una chiave non fidata, che non vedi: le vede
+l'owner in Gestione. Letti fuori dai riservati, i dati privati ti lasciano il segno
 riservato: da lì le novità non le riscrivi tu. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
 già avuto testo non fidato, o la rete della routine è aperta), vale la regola di prima: fuori dai riservati testi,
 rapporti e taccuino si rifiutano col perché, e lavori coi soli numeri.
