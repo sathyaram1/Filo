@@ -30,7 +30,7 @@ import {
   allaLettera, nomeNonLanciabile, NODE_LEGGE_MODELLI, rapportiDaRiunire, separaArgomenti, unisciRapporti, chiedeWatch, chiedeCopertura,
   conTettoDiTempo, TETTO_FERMO_MS, fileInCorso, testoFermo, flagsConAvanzamento, guardiaFermo, orologioMacchina, conConcorrenza,
   IDENTITA_SESSIONE, guardiaPerFile, testoFileChiusi, leggiProcessi, processiDelFile, testoFileFiniti, MARGINE_FINITE_MS,
-  ambientePerITest,
+  MARGINE_LAVORO_MS, ambientePerITest,
 } from '../../scripts/run-unit-tests.mjs';
 import { costoArgomentoWindows, lottiPerRigaDiComando } from '../../scripts/lib/riga-di-comando.mjs';
 import { lavoroInProgramma, figliVivi } from '../../scripts/lib/prove-finite-unit.mjs';
