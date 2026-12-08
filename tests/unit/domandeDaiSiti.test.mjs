@@ -324,10 +324,106 @@ test('il segno ripetuto dopo un clic solo cade sullo stesso gesto: una domanda �
   assert.equal(P.gestoPerFilo(wc, 'save_page'), true, 'un clic nuovo, un salvataggio nuovo');
 });
 
-function schedaFinta(P) {
+// #1822.3 — il documento arrivato che non ha ancora disegnato non riceve input: il clic dato lì è per la pagina di prima,
+// e conta per la nuova solo quando lei dice di averlo ricevuto.
+test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza, dopo i 4 s in cui Chromium tiene quella di prima', async (t) => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  let ora = 9_000_000;
+  t.mock.method(Date, 'now', () => ora);
+  const clic = (wc) => wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+  const arriva = (wc) => {
+    wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://subito.example/' });
+    wc.emetti('did-navigate', {}, 'https://subito.example/', 200);
+  };
+
+  const scartato = schedaFinta(P);
+  arriva(scartato);
+  ora += 400;
+  clic(scartato);
+  scartato.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
+  scartato.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+  await Promise.resolve();
+  assert.equal(P.gestoPerFilo(scartato), false, 'il secondo clic di un doppio clic, scartato da Chromium');
+  assert.equal(P.gestoPerUnaFinestra(scartato, 'https://subito.example/'), false);
+  ora += 1500;
+  assert.equal(P.gestoDellaPagina(scartato, scartato.mainFrame), true, 'la ricevuta di un clic nuovo');
+  assert.equal(P.gestoPerFilo(scartato), false, 'non porta dietro il clic scartato');
+  ora += 100;
+  clic(scartato);
+  assert.equal(P.gestoPerFilo(scartato), true, 'dopo la ricevuta il clic conta subito');
+
+  const ricevuto = schedaFinta(P);
+  arriva(ricevuto);
+  ora += 600;
+  clic(ricevuto);
+  ricevuto.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
+  assert.equal(P.gestoPerFilo(ricevuto), false);
+  ora += 5;
+  assert.equal(P.gestoDellaPagina(ricevuto, ricevuto.mainFrame), true, 'la pagina riferisce il clic che ha avuto');
+  assert.equal(P.gestoPerFilo(ricevuto), true);
+
+  // #1822.3 giro 1 — il segno del clic su Filo lo può mandare il sito da solo: non è la ricevuta del clic scartato.
+  const segno = schedaFinta(P);
+  arriva(segno);
+  ora += 450;
+  clic(segno);
+  ora += 100;
+  assert.equal(P.segnoDiFilo(segno), false, 'il segno non convalida il clic dato alla pagina di prima');
+  assert.equal(P.gestoPerFilo(segno), false, 'né lo fa contare per il sito arrivato');
+  assert.equal(P.gestoPerFilo(segno, 'save_page'), false);
+
+  // #1822.3 giro 1 — anche il tasto dato alla pagina arrivata conta con la sua ricevuta.
+  const tasto = schedaFinta(P);
+  arriva(tasto);
+  ora += 500;
+  tasto.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
+  tasto.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+  await Promise.resolve();
+  assert.equal(P.gestoPerFilo(tasto), false);
+  ora += 5;
+  assert.equal(P.gestoDellaPagina(tasto, tasto.mainFrame, { key: 'Enter', code: 'Enter' }), true, 'la pagina riferisce il tasto');
+  assert.equal(P.gestoPerFilo(tasto), true, 'il tasto ricevuto vale');
+  assert.equal(P.gestoPerUnaFinestra(tasto, 'https://sito.example/'), true, 'anche per una finestra');
+
+  // #1822.3 giro 1 — una pagina di Filo non manda ricevute: il suo clic subito dopo l'apertura vale subito.
+  const diFilo = schedaFinta(P, { url: 'filo://newtab/newtab.html' });
+  arriva(diFilo);
+  ora += 300;
+  clic(diFilo);
+  assert.equal(P.gestoDellUtente(diFilo), true, 'il clic sulla pagina di Filo appena aperta');
+
+  const destro = schedaFinta(P);
+  arriva(destro);
+  destro.emetti('input-event', {}, { type: 'mouseDown', button: 'right' });
+  destro.emetti('context-menu', {}, { frame: destro.mainFrame });
+  assert.equal(P.gestoPerFilo(destro), true, 'il menu lo apre il documento che ha ricevuto il tasto destro');
+
+  // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
+  const lasciata = schedaFinta(P);
+  arriva(lasciata);
+  lasciata.mainFrame = { ...lasciata.mainFrame, processId: 7, routingId: 2 };
+  clic(lasciata);
+  const vecchio = { processId: 5, routingId: 1 };
+  vecchio.top = vecchio;
+  P.gestoDellaPagina(lasciata, vecchio);
+  assert.equal(P.gestoPerFilo(lasciata), false);
+
+  // Una pagina senza preload (un PDF, una pagina d'errore): dopo l'attesa di Chromium l'input conta.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const muta = schedaFinta(P);
+  arriva(muta);
+  t.mock.timers.tick(3900);
+  clic(muta);
+  assert.equal(P.gestoPerFilo(muta), false);
+  t.mock.timers.tick(200);
+  clic(muta);
+  assert.equal(P.gestoPerFilo(muta), true, 'passata l\'attesa a schermo c\'è lei');
+});
+
+function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
   const ascolti = {};
   const wc = {
-    isDestroyed: () => false, getURL: () => 'https://sito.example/', mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
+    isDestroyed: () => false, getURL: () => url, mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
     on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
     emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
   };

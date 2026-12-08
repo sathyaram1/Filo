@@ -351,18 +351,13 @@ function seguiGesti(wc) {
       const type = (input && input.type) || '';
       segnaTastoGiu(wc, input);
       if (!GESTI.has(type) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
-      const avvio = AVVII_DI_UN_GESTO.has(type);
-      if (avvio) wc._filoGestoDiFilo = false;
-      else if (wc._filoGestoDiFilo) return;
-      wc._filoGestoAlle = Date.now();
-      // Il conto dei download senza clic (#2294) vuole l'ultimo gesto anche dopo una navigazione, che azzera quello sopra.
-      if (avvio) wc._filoGestoVeroAlle = wc._filoGestoAlle;
-      // Un sito che annulla il `contextmenu` spegne il `context-menu` qui sotto, non il tasto destro vero (#589.4 giro 2).
-      if (tastoDelMenu(input)) segnaMenu(wc, wc.mainFrame);
+      contaInput(wc, { type, menu: tastoDelMenu(input) });
     });
     // Un riquadro di un altro sito non passa da `input-event`: lì il tasto destro e i tasti premuti arrivano da qui.
     // Il menu tiene anche il riquadro dove l'utente l'ha aperto: un evento finto della pagina non arriva qui (#589.4).
+    // Lo manda il documento che ha ricevuto il clic: è anche la sua ricevuta.
     wc.on('context-menu', (_e, params) => {
+      ricevutaDellaPagina(wc, params && params.frame);
       wc._filoGestoAlle = Date.now();
       segnaMenu(wc, params && params.frame);
     });
@@ -371,7 +366,7 @@ function seguiGesti(wc) {
     wc.on('before-input-event', (e, input) => {
       if (!input || input.type !== 'keyDown' || !tastoPerLaPagina(input) || (e && e.daAvvisoSito)) return;
       queueMicrotask(() => {
-        if (!(e && e.defaultPrevented)) { wc._filoGestoDiFilo = false; wc._filoGestoAlle = wc._filoGestoVeroAlle = Date.now(); }
+        if (!(e && e.defaultPrevented)) contaInput(wc, { type: 'keyDown', tasto: true });
       });
     });
     wc.on('did-start-navigation', (e, url, isInPlace, isMainFrame) => {
@@ -394,9 +389,65 @@ function seguiGesti(wc) {
     wc.on('did-navigate', () => {
       wc._filoNavDaGesto = false;
       gestiDellaPaginaNuova(wc, { ereditato: wc._filoGestoEreditatoAlle && wc._filoGestoAlle === wc._filoGestoEreditatoAlle });
+      inAttesaDellaRicevuta(wc);
     });
     wc.on('did-fail-load', (_e, _c, _d, _u, principale) => { if (principale !== false) wc._filoNavDaGesto = false; });
   } catch (_) {}
+}
+
+function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()) {
+  if (wc._filoSenzaRicevuta) {
+    wc._filoInputSospesi = [...(wc._filoInputSospesi || []), { type, menu, tasto, alle }].slice(-8);
+    return;
+  }
+  const avvio = tasto || AVVII_DI_UN_GESTO.has(type);
+  if (avvio) wc._filoGestoDiFilo = false;
+  else if (wc._filoGestoDiFilo) return;
+  wc._filoGestoAlle = alle;
+  // Il conto dei download senza clic (#2294) vuole l'ultimo gesto anche dopo una navigazione, che azzera quello sopra.
+  if (avvio) wc._filoGestoVeroAlle = alle;
+  // Un sito che annulla il `contextmenu` spegne il `context-menu` qui sopra, non il tasto destro vero (#589.4 giro 2).
+  if (menu) segnaMenu(wc, wc.mainFrame);
+}
+
+// Il documento arrivato finché non disegna non riceve input: Chromium tiene a schermo quello di prima e scarta i clic
+// dati lì (il secondo di un doppio clic, #1822.3). Il main li vede lo stesso, e li conta solo quando il documento nuovo
+// dice dal preload di averne ricevuto uno. Una pagina senza preload smette di aspettare quando Chromium la mostra comunque.
+// La ricevuta la manda solo il preload dei siti: le pagine di Filo (filo://, vista ricreata al confine) non aspettano,
+// o perderebbero i loro clic (#1822.3 giro 1).
+const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
+const RICEVUTA_MS = 1000;
+function inAttesaDellaRicevuta(wc) {
+  const documento = (wc._filoDocumento || 0) + 1;
+  wc._filoDocumento = documento;
+  if (/^filo:/i.test(urlDi(wc))) { fineAttesa(wc); return; }
+  wc._filoSenzaRicevuta = true;
+  wc._filoInputSospesi = [];
+  const timer = setTimeout(() => { if (wc._filoDocumento === documento) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
+  timer.unref?.();
+}
+
+function fineAttesa(wc) {
+  wc._filoSenzaRicevuta = false;
+  const sospesi = wc._filoInputSospesi || [];
+  wc._filoInputSospesi = [];
+  return sospesi;
+}
+
+// La ricevuta vale per il documento in vista: quella di un documento lasciato (una sua pagina dentro compresa) no.
+function ricevutaDellaPagina(wc, frame) {
+  if (!wc || !wc._filoSenzaRicevuta || !delDocumentoInVista(wc, frame)) return;
+  const ora = Date.now();
+  for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
+}
+
+function delDocumentoInVista(wc, frame) {
+  try {
+    if (frame && frame.detached) return false;
+    const top = frame && frame.top; const m = wc.mainFrame;
+    if (!top || !m || top === m) return true;
+    return top.processId === m.processId && top.routingId === m.routingId;
+  } catch (_) { return false; }
 }
 
 // Il gesto resta alla pagina dove è nato, anche quello per Filo: quella d'arrivo non lo eredita, né col segno (#1822.1).
@@ -442,6 +493,7 @@ function gestoDellaPagina(wc, frame, tasto, punto = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
+    ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
     return true;
@@ -531,6 +583,7 @@ function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
 // Un clic in un riquadro di un altro sito il main non lo vede: lì contano il tasto destro e la tastiera, e il gesto che
 // la scheda aveva già resta a Filo per il suo margine (la voce scelta con calma), senza allungarsi.
 // Il gesto è datato all'input visto, non al segno: i segni ripetuti cadono sullo stesso gesto, già speso (#1822.2).
+// Per lo stesso motivo il segno non è la ricevuta della pagina arrivata: non dice che lei ha avuto il clic (#1822.3 giro 1).
 const SEGNO_DOPO_L_INPUT_MS = 2000;
 function segnoDiFilo(wc) {
   if (!wc) return false;

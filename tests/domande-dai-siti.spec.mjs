@@ -4,6 +4,11 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { home } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
 
@@ -491,6 +496,99 @@ test('il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, 
     try { lento.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => lento.close(r));
   }
+});
+
+// #1822.3 — un sito che manda subito l'inizio del documento e trattiene quello che disegna: finché non disegna, a schermo
+// c'è la pagina di prima, e il clic dato lì non vale per lui. `ricevuti`: i clic che la sua pagina ha avuto davvero.
+async function sitoCheDisegnaTardi(dopo) {
+  const sito = { ricevuti: 0 };
+  const server = createServer((req, res) => {
+    if (req.url.startsWith('/clic')) { sito.ricevuti++; res.end('ok'); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
+      + '<script>addEventListener("mousedown", () => fetch("/clic"), true)</script>' + ' '.repeat(4096));
+    setTimeout(() => res.end('<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>'), dopo);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  sito.url = `http://sito-pubblico.test:${server.address().port}/arrivo`;
+  sito.chiudi = async () => { try { server.closeAllConnections?.(); } catch (_) {} await new Promise((r) => server.close(r)); };
+  return sito;
+}
+
+// Il clic vero sul collegamento, poi il secondo (`wc.sendInputEvent`, come arriva dal mouse): mezzo secondo dopo il
+// primo, come un doppio clic lento, appena arrivato il documento nuovo, o quando la pagina d'arrivo ha disegnato.
+function dueClic(app, quando) {
+  return app.evaluate(async ({ BrowserWindow }, q) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+    const clic = async () => {
+      for (const type of ['mouseDown', 'mouseUp']) { wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 }); await pausa(15); }
+    };
+    const arrivo = new Promise((r) => wc.once('did-navigate', r));
+    const caricata = new Promise((r) => wc.once('did-stop-loading', r));
+    await clic();
+    if (q === 'doppio clic') await pausa(450);
+    else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else { await caricata; await pausa(800); }
+    await clic();
+    await pausa(300);
+  }, quando);
+}
+
+const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+  const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+  return wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }]);
+});
+
+test('il clic dato alla pagina di prima ancora a schermo non vale per il sito arrivato che non ha disegnato; dopo il disegno sì', async ({ app, openTab, testServer }) => {
+  const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+  for (const quando of ['doppio clic', 'appena arrivato', 'dopo il disegno']) {
+    const disegnato = quando === 'dopo il disegno';
+    const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 3000);
+    try {
+      await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await dueClic(app, quando);
+      expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(disegnato ? 1 : 0);
+      await chiedeDiCancellare(app);
+      expect(await dizionario(), quando).toEqual(disegnato ? null : ['Sathya', 'Filo']);
+    } finally { await sito.chiudi(); }
+  }
+});
+
+// #1822.3 giro 1 — il sito arrivato manda da solo il segno «clic sull'interfaccia di Filo» (#1822.1): non vale come ricevuta.
+test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il clic dato alla pagina di prima', async ({ app, openTab, testServer }) => {
+  const sito = await sitoCheDisegnaTardi(3000);
+  try {
+    await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+    await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+    await dueClic(app, 'doppio clic');
+    await app.evaluate(({ BrowserWindow, ipcMain }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+      const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
+      for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
+    });
+    expect(sito.ricevuti, 'i clic che la pagina d\'arrivo ha avuto').toBe(0);
+    await chiedeDiCancellare(app);
+    expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null))).toEqual(['Sathya', 'Filo']);
+  } finally { await sito.chiudi(); }
+});
+
+// #1822.3 giro 1 — le pagine di Filo non mandano la ricevuta dei siti: il loro clic appena aperte vale subito (#1905).
+test('sulla home appena aperta il clic su un collegamento a un file del computer lo apre', async ({ app }) => {
+  const file = join(cartellaTemporanea('file-'), 'nota.html');
+  writeFileSync(file, '<!doctype html><title>Nota</title><p>nota</p>');
+  const schedeFile = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .filter((t) => /^file:/.test(t.url || '')).length);
+  const page = await home(app);
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(300);
+  await page.locator('#input').click();
+  await page.evaluate((u) => chrome.runtime.sendMessage({ type: 'open_url', url: u }), pathToFileURL(file).href);
+  await expect.poll(schedeFile, { message: 'il file cliccato non si è aperto', timeout: 3000 }).toBe(1);
 });
 
 // #1822.2 — dopo un clic solo il sito manda più volte il segno «clic sull'interfaccia di Filo»: Salva per dopo passa una volta.
