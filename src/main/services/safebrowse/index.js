@@ -721,6 +721,7 @@ const API = {
   // #965 — il verdetto locale di un link non ancora aperto ({ url, level, message, scope } o null), e i link a fette.
   checkLink: (url, nome, scaricamento) => links.esaminaLink(url, checkSync, nome, scaricamento),
   dopoIlClic,
+  ATTESA_ETA_MS,
   moduloInChiaro,
   registraRisposta: cifratura.registraRisposta,
   checkLinks: (urls, opts = {}) => links.esaminaAFette(urls, { ...opts, checkSync }),
