@@ -102,8 +102,9 @@ function installa() {
   installata = true;
   const originale = console.error.bind(console);
   console.error = (...args) => { erroreDelPrincipale(...args); return originale(...args); };
+  // Le promesse le prende l'ascoltatore sotto: dal monitor arriverebbero due volte.
   process.on('uncaughtExceptionMonitor', (err, origine) => {
-    erroreDelPrincipale(origine === 'unhandledRejection' ? 'Promessa rifiutata senza gestione:' : 'Eccezione senza gestione:', err);
+    if (origine !== 'unhandledRejection') erroreDelPrincipale('Eccezione senza gestione:', err);
   });
   process.on('unhandledRejection', (motivo) => erroreDelPrincipale('Promessa rifiutata senza gestione:', motivo));
   globalThis.SN_FEEDBACK_DIAGNOSI = module.exports;
