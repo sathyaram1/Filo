@@ -811,36 +811,66 @@
     return wrap;
   }
 
-  function aggiornaComandi(x) {
-    if (!box || !box.comandi) return;
-    box.ultimo = x;
-    if (box.voce === 'volume') {
-      const fermo = !volumeInVolo && volumeVoluto == null && document.activeElement !== box.cursore;
+  function aggiornaComandi(q, x) {
+    if (!q || !q.comandi) return;
+    q.ultimo = x;
+    if (q.voce === 'volume') {
+      const fermo = !volumeInVolo && volumeVoluto == null && document.activeElement !== q.cursore;
       if (fermo) {
-        box.cursore.value = String(Math.min(100, x.livello));
-        box.valore.textContent = `${x.livello}%`;
+        q.cursore.value = String(Math.min(100, x.livello));
+        q.valore.textContent = `${x.livello}%`;
       }
-      box.icoVolume.innerHTML = svgDi(x, 14);
-      if (!box.muto.classList.contains('dash-sis-occupato')) box.muto.textContent = x.muto ? 'Togli il muto' : 'Metti muto';
+      q.icoVolume.innerHTML = svgDi(x, 14);
+      if (!q.muto.classList.contains('dash-sis-occupato')) q.muto.textContent = x.muto ? 'Togli il muto' : 'Metti muto';
       return;
     }
-    const firma = firmaRadio(box.voce, x);
-    if (firma !== null && box.firma !== undefined && box.firma !== firma && elencoDaLeggere(box.voce, x)) caricaElenco(box, { daCapo: true });
-    else if (firma !== null && box.firma === undefined && box.letture) box.firma = firma;
-    if (box.radio.classList.contains('dash-sis-occupato')) return;
-    if (box.voce === 'bluetooth') {
+    const firma = firmaRadio(q.voce, x);
+    if (firma !== null && q.firma !== undefined && q.firma !== firma && elencoDaLeggere(q.voce, x)) {
+      caricaElenco(q, { daCapo: true });
+      if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
+    } else if (firma !== null && q.firma === undefined && q.letture) q.firma = firma;
+    if (q.radio.classList.contains('dash-sis-occupato')) return;
+    if (q.voce === 'bluetooth') {
       // Mentre rilegge, nessun interruttore: quale dei due lo dice la lettura che arriva. Se il sistema non sa dire se è
       // acceso, «Accendi» (su una radio già accesa non cambia niente).
-      box.radio.hidden = !!x.leggendo;
-      box.radio.textContent = radioAccesa('bluetooth', x) === true ? 'Spegni il Bluetooth' : 'Accendi il Bluetooth';
+      q.radio.hidden = !!x.leggendo;
+      q.radio.textContent = radioAccesa('bluetooth', x) === true ? 'Spegni il Bluetooth' : 'Accendi il Bluetooth';
       return;
     }
     const etichetta = etichettaRadioWifi(x);
-    box.radio.hidden = !etichetta;
+    q.radio.hidden = !etichetta;
     if (etichetta) {
-      box.radio.textContent = etichetta;
-      box.radio.dataset.accendi = etichetta === 'Accendi il Wi-Fi' ? '1' : '0';
+      q.radio.textContent = etichetta;
+      q.radio.dataset.accendi = etichetta === 'Accendi il Wi-Fi' ? '1' : '0';
     }
+  }
+
+  // #2396 — l'app Bluetooth della colonna: le stesse parti del riquadro (stato, interruttore, elenco, errore) montate in
+  // `host`, senza «Nascondi» e senza posizione. `estra`: { inserto, decoraRiga, radioCambiata } dell'app.
+  function vistaInColonna(host, estra = {}) {
+    lasciaColonna();
+    const x = descrizione().bluetooth || { dettaglio: [Sis().CATALOGO.find((v) => v.id === 'bluetooth').detto] };
+    const el = document.createElement('div');
+    el.className = 'dash-sis-box dash-bt-vista';
+    el.dataset.voce = 'bluetooth';
+    const info = document.createElement('div');
+    info.className = 'dash-sis-info';
+    righeInfo(info, x);
+    info.dataset.testo = x.dettaglio.join('\n');
+    const q = { el, info, voce: 'bluetooth', inColonna: true, ...estra };
+    const comandi = creaComandi(q, x);
+    el.append(info, comandi);
+    q.comandi = comandi;
+    host.appendChild(el);
+    app = q;
+    if (descrizione().bluetooth) aggiornaComandi(q, x);
+    caricaElenco(q);
+    return q;
+  }
+  function lasciaColonna() {
+    if (!app) return;
+    app.el.remove();
+    app = null;
   }
 
   function imposta(voce, mostra) {
