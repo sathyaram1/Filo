@@ -747,7 +747,7 @@
     }
 
     // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
-    if (!seq && CHAIN_RE.test(trimmed)) return TRE;
+    if (!seq && CHAIN_RE.test(mascherato)) return TRE;
     if (usaUltimoArg(trimmed, c)) return TRE;
 
     return classifyOneDet(trimmed, c);
