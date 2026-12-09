@@ -489,7 +489,17 @@
     const d = String(domanda ?? (c && c.domanda) ?? '');
     const parti = partiDellaConferma(c && c.parti, testo);
     const id = idConferma(c.id);
-    return { livello, testo, ...(id ? { id } : {}), ...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
+    const r = riquadroDellaConferma(c && c.riquadro);
+    return { livello, testo, ...(id ? { id } : {}), ...(parti ? { parti } : {}), ...(r ? { riquadro: r } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
+  }
+  // Il riquadro per tipo (#1908) torna com'era: riaperta, una domanda da scrivere senza parole non si aprirebbe.
+  function riquadroDellaConferma(r) {
+    if (!r) return null;
+    if (!global.SN_RIQUADRO && typeof require === 'function') { try { require('./riquadroConferma.js'); } catch (_) {} }
+    const p = global.SN_RIQUADRO ? global.SN_RIQUADRO.pulito({ ...r, forte: false }) : null;
+    if (!p) return null;
+    delete p.forte;
+    return JSON.stringify(p).length <= MAX_AZIONE ? p : null;
   }
   // Riaperta, la domanda torna coi suoi riquadri: solo le forme del popup, e solo se dicono il testo salvato accanto.
   function partiDellaConferma(parti, testo) {
