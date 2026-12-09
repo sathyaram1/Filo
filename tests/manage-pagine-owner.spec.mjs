@@ -88,12 +88,16 @@ test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gest
 
 // #1051: la vecchia posta dei feedback è tolta; una scheda riaperta, un collegamento o /feedback dell'owner portano a Gestione.
 test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner aprono Gestione sui feedback', async ({ app, shell, openTab }) => {
+  const schedeSu = (prefisso) => app.evaluate(({ BrowserWindow }, p) => BrowserWindow.getAllWindows()
+    .flatMap((w) => (w._filoTabs?.tabs || []).map((t) => String(t.url || ''))).filter((u) => u.startsWith(p)).length, prefisso);
+  // Prima l'indirizzo vecchio, con Gestione chiusa: una scheda già aperta su Gestione verrebbe solo riportata davanti.
+  expect(await schedeSu(GESTIONE)).toBe(0);
   const page = await apriIndirizzo(app, shell, 'filo://feedback/feedback.html');
   await expect(page.locator('.mg-sezione--active[data-sezione="feedback"]')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => page.url()).toBe(GESTIONE);
+  await page.close();
+  await expect.poll(() => schedeSu(GESTIONE)).toBe(0);
 
-  const schedeSu = (prefisso) => app.evaluate(({ BrowserWindow }, p) => BrowserWindow.getAllWindows()
-    .flatMap((w) => (w._filoTabs?.tabs || []).map((t) => String(t.url || ''))).filter((u) => u.startsWith(p)).length, prefisso);
   const prima = await schedeSu(GESTIONE);
   const home = await openTab('filo://newtab/');
   await home.waitForFunction(() => !!window.SN_DASH_COMANDI);
