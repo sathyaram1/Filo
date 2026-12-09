@@ -14,6 +14,7 @@ const PARTENZA = {
 
 test('dopo il collega in chat non resta aperta nessuna conferma', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo');
+  if (process.env.SENZA_NOMI) await app.evaluate(() => globalThis.SN_DISPOSITIVI_VICINI.usaModello(null));
   await app.evaluate(async (_, a) => {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
