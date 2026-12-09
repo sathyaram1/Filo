@@ -72,6 +72,7 @@
     suggerimenti: 'clic → fa il suggerimento',
     rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
     chatPura: 'voce → la sua pagina, carta → l\'app',
+    scacchissimi: 'carta → il gioco',
     cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
