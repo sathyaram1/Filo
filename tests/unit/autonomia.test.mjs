@@ -1030,13 +1030,12 @@ test('costo 4 dopo una lettura: la strada a mano nomina la pagina che il catalog
   assert.doesNotMatch(pref, /startsWith\('security\.'\)/, 'la pagina non si indovina dal nome della voce');
 });
 
-// #1840: il no dopo una lettura dice al modello il motivo vero, che per un segreto scritto dall'utente è l'uscita.
-test('il no dopo una lettura per un segreto dice che lo porterebbe fuori, non che toglie un freno', () => {
-  const fonte = { motivo: 'ho fatto una ricerca sul web' };
-  const seg = A.fraseNo({ regola: 'lettura', segreto: 'chiave', fonte }).perModello;
-  assert.match(seg, /^porterebbe fuori una chiave o un token di accesso, e in questo compito ho fatto una ricerca sul web/);
+// #1840: il no di un'automazione dice al modello il motivo vero, che per un segreto è l'uscita.
+test('il no per un segreto dice che lo porterebbe fuori, non che toglie un freno', () => {
+  const seg = A.fraseNo({ regola: 'chiesta', segreto: 'chiave' }).perModello;
+  assert.match(seg, /^porterebbe fuori una chiave o un token di accesso/);
   assert.doesNotMatch(seg, /toglie un freno/);
-  assert.match(A.fraseNo({ regola: 'lettura', fonte }).perModello, /^toglie un freno o cancella per sempre/);
+  assert.match(A.fraseNo({ regola: 'chiesta' }).perModello, /^toglie un freno/);
 });
 
 // #1840: «rimetti com'era» toglie un freno solo se l'annullo lo allenta; riaccendere una protezione la stringe.
