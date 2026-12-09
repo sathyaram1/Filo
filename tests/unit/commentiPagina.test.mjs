@@ -62,6 +62,19 @@ test('nel passo dell\'Aiuto i commenti stanno nella loro busta, col conto del si
   assert.match(passo, /gli altri YouTube li carica scorrendo/);
 });
 
+// r4 — se è un video lo decide il main dall'indirizzo (dirette comprese), anche quando la pagina non manda niente.
+test('il main decide se è un video di YouTube, e la sua parola vince su quella della pagina', () => {
+  assert.match(P.helpPasso({ commenti: C.perModello(null, { youtube: true }) }), /nessuno caricato/);
+  assert.match(P.helpPasso({ commenti: C.perModello({ commenti: [] }, { youtube: true }) }), /pannello dei commenti/);
+  assert.doesNotMatch(P.helpPasso({ commenti: C.perModello({ commenti: [], youtube: true }, { youtube: false }) }), /Commenti/);
+  assert.equal(C.perModello(null, { youtube: false }), null);
+});
+
+test('un commento letto con la forma generica non si inventa l\'autore', () => {
+  const c = C.perModello({ commenti: [{ testo: 'Mario ha detto: buona', generico: true }, { testo: 'grazie', generico: true, risposta: true }] });
+  assert.equal(c.testo, '- Mario ha detto: buona\n    ↳ grazie');
+});
+
 test('su YouTube senza commenti caricati il modello sa perché; altrove non si dice niente', () => {
   const yt = P.helpPasso({ commenti: C.perModello({ commenti: [], youtube: true }) });
   assert.match(yt, /nessuno caricato/);
