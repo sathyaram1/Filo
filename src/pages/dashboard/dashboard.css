@@ -1372,6 +1372,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 7px 14px;
   border-radius: 14px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .dash-cmd-btn-cosa { line-height: 1.35; }
 .dash-cmd-btn-codice {
