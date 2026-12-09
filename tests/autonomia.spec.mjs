@@ -470,6 +470,7 @@ test('una chiave che l\'utente non ha scritto, in un comando: il riquadro vuole 
     expect(s.forte).toBe(true);
     expect(s.title).toContain('api.esempio.test');
     expect(s.etichetta).toBe('Scrivi manda a api.esempio.test per procedere');
+    expect(s.comando && s.comando.testo, 'la riga intera sta dietro «mostra il comando»').toContain('Authorization: Bearer');
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'autonomia-segreto-riquadro.png') });
     await clickConfirm(page, 'cancel');
