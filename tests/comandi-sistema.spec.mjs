@@ -205,7 +205,7 @@ test('le cuffie abbinate si collegano dal riquadro del Bluetooth, e una rete con
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
   await voce(page, 'bluetooth').click();
-  const collega = opzione(page, `Collega ${nomeStrano}`);
+  const collega = dispositivo(page, nomeStrano, false);
   await expect(collega).toBeVisible();
   await expect(riquadro(page).locator('b, img')).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/874-bluetooth-riquadro.png' }).catch(() => {});
