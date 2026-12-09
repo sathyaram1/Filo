@@ -757,7 +757,23 @@
     };
   }
 
-  const COSTRUTTORI = { editor: cartaEditor, mazzi: cartaMazzi, suggerimenti: cartaSuggerimenti, rapide: cartaRapide, chatPura: cartaChatPura };
+  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri.
+  function cartaScacchissimi() {
+    const apriGioco = () => apri(URL_SCACCHISSIMI);
+    return {
+      stato: 'scacchi con insetti e robot',
+      voci: [],
+      dettaglio: [],
+      principale: { etichetta: 'Gioca', fai: apriGioco },
+      apri: apriGioco,
+      filo: 'Scacchissimi è il gioco di scacchi con insetti e robot che c’è in Filo: si gioca anche senza rete, contro un’altra persona, contro l’AI del gioco o contro un modello.',
+    };
+  }
+
+  const COSTRUTTORI = {
+    editor: cartaEditor, mazzi: cartaMazzi, suggerimenti: cartaSuggerimenti, rapide: cartaRapide, chatPura: cartaChatPura,
+    scacchissimi: cartaScacchissimi,
+  };
 
   // La carta di una funzione in pausa non c'è, né a destra né fra le tolte: la disposizione salvata resta com'è.
   const inPausa = (id) => id === 'mazzi' && !dati.aperte.mazzi;
