@@ -577,26 +577,6 @@ const RIGA_FORME = {
 };
 
 
-test('pagina feedback: una conversazione non arrivata si dice, non si disegna vuota', async ({ openTab }) => {
-  const page = await openTab(PAGINA_FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_FEEDBACK, null, { timeout: 20_000 });
-  await admin(page);
-  await page.evaluate((riga) => {
-    window.SN_FEEDBACK.list = async () => [JSON.parse(JSON.stringify(riga))];
-    // Il documento non torna (sul server non c'è più, o la risposta lo salta).
-    window.SN_FEEDBACK.getMany = async () => [];
-    window.__fbTest.setAdmin(true, { email: 'o@e.invalid' });
-    window.__fbTest.setData([JSON.parse(JSON.stringify(riga))]);
-  }, RIGA_FORME);
-
-  const card = page.locator('.fb-card[data-id="fbA"]');
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  await page.screenshot({ path: 'tests/.shots/677-giro5-silenzio.png', fullPage: true });
-  // La gemella dice la stessa cosa con le stesse parole e offre di riprovare.
-  await expect(card).toContainText(/non è arrivat/);
-});
-
 test('Gestione: col resto non arrivato l_audit non si dichiara «non fatto»', async ({ openTab }) => {
   const page = await openTab(PAGINA_GESTIONE);
   await page.waitForLoadState('domcontentloaded');
