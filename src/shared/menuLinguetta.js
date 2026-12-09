@@ -45,8 +45,8 @@
         : { label: 'Muta', verbo: 'mute', oggetto: SCHEDA, action: 'tab-mute' },
       // #2876 — Filo fa da solo quello che arriva nella scheda; solo sulle pagine web fuori dall'incognito.
       ...(tab.osservata
-        ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva', ...scelte }]
-        : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva', ...scelte }] : []),
+        ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }]
+        : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }] : []),
     ]);
     // Le voci del paese solo con un fornitore configurato: una voce che non può funzionare non compare.
     const paese = [];
