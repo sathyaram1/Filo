@@ -24,7 +24,7 @@
   // Come si confrontano le parole scritte: maiuscole, virgolette, spazi doppi, «€» ed «euro» non contano.
   function normalizza(s) {
     return String(s ?? '').normalize('NFKC').toLowerCase()
-      .replace(/[«»"“”'’`]/g, '').replace(/€|\beuro\b/g, ' ')
+      .replace(/[«»"“”'’`]/g, '').replace(/€|\beuro\b/g, ' ').replace(/(\d)\.(?=\d{3}\b)/g, '$1')
       .replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
   }
   function paroleGiuste(scritto, attese) {
