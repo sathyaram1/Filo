@@ -51,7 +51,7 @@ const BRANDS = [
   { token: 'ledger', display: 'Ledger', domains: ['ledger.com', 'ledgerwallet.com'] },
 
   // Email / account / cloud
-  { token: 'google', display: 'Google', domains: ['google.com', 'google.it', 'google.co', 'gmail.com', 'googlemail.com', 'googleblog.blogspot.com', 'google.ch', 'google.at', 'google.nl', 'google.be', 'google.pl', 'google.pt', 'google.ca', 'google.com.au', 'google.co.jp', 'google.com.br', 'google.co.in', 'google.ie', 'google.sk', 'google.si', 'google.hr', 'google.lu', 'googleusercontent.com', 'googleapis.com', 'googlevideo.com', 'googlesyndication.com', 'googleadservices.com', 'googletagmanager.com', 'google-analytics.com', 'google-research.github.io', 'google-deepmind.github.io', 'google-developers.appspot.com'] },
+  { token: 'google', display: 'Google', domains: ['google.com', 'google.co', 'gmail.com', 'googlemail.com', 'googleblog.blogspot.com', 'google.ie', 'google.sk', 'google.si', 'google.hr', 'google.lu', 'googleusercontent.com', 'googleapis.com', 'googlevideo.com', 'googlesyndication.com', 'googleadservices.com', 'googletagmanager.com', 'google-analytics.com', 'google-research.github.io', 'google-deepmind.github.io', 'google-developers.appspot.com'] },
   { token: 'gmail', display: 'Gmail', domains: ['gmail.com', 'google.com'] },
   { token: 'microsoft', display: 'Microsoft', domains: ['microsoft.com', 'live.com', 'office.com', 'office365.com', 'microsoft.sharepoint.com', 'microsoftonline.com', 'microsoft365.com', 'cloud.microsoft', 'microsoft.net', 'microsoftonline-p.com', 'microsoftstore.com', 'officecdn-microsoft-com.akamaized.net'] },
   { token: 'outlook', display: 'Outlook', domains: ['outlook.com', 'live.com', 'microsoft.com'] },
