@@ -64,7 +64,7 @@ test('#2987 dopo il contenuto di un file scaricato vuole la parola e il riquadro
     const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'type' : 'cat'} ${virgolette(file)}`, 'Leggo il file scaricato');
     expect(parola, 'il contenuto di un file scaricato contamina: la parola').toBe(true);
     expect(testo).toContain('Te lo chiedo perché in questo compito ho letto un file scaricato.');
-    expect(testo, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987.txt»');
+    expect(testo, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987');
     mkdirSync(join('tests', '.shots'), { recursive: true });
     await page.screenshot({ path: join('tests', '.shots', '2987-file-scaricato.png') });
     await clickConfirm(page, 'cancel');
