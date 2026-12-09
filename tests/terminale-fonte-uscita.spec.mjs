@@ -29,7 +29,12 @@ async function dopoIlComando(app, cmd, spiegazione) {
   await chiedi(page, 'guarda e poi installa');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 20_000 });
   console.log(`[2987] ${spiegazione}: proposta pronta in ${Date.now() - prima} ms`);
-  console.log('DEBUG', JSON.stringify((await app.evaluate(() => globalThis.__chatFinta_calls || []))[1]).slice(-3000));
+  console.log('DEBUG', await app.evaluate(async (_e, c) => {
+    const AL = globalThis.SN_ACTION_LEVELS;
+    const S = await globalThis.SN_STORAGE.getSettings();
+    const p = { cwd: require('node:os').homedir(), home: require('node:os').homedir(), win: false, maiuscole: false, shell: 'bash', scaricati: process.env.FILO_DOWNLOAD_DIR };
+    return JSON.stringify({ env: process.env.FILO_DOWNLOAD_DIR, shell: S.terminal, u: globalThis.SN_CMD_CLASSIFY.uscitaDi(c, p), f: AL.REGISTRY.ESEGUI_COMANDO.fonte({ comando: c, _perimetro: p }, { stdout: 'x' }) });
+  }, cmd));
   const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: INSTALLA });
   await expect(bottone).toBeVisible({ timeout: 10_000 });
   await bottone.click();
