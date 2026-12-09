@@ -502,15 +502,15 @@ module.exports = function register(on, ctx) {
     return { ok: true, dove: await IlFilo().dove(msg.id) };
   }));
 
-  // Compattazione forzata: porta il buffer delle lezioni in PROFILO/PREFERENZE senza aspettare
-  // la soglia, per la chiusura dell'intervista e per «fissa adesso quello che hai imparato».
+  // Riordino a mano delle memorie (SPEC-CONTESTO § Le memorie): sposta i dettagli di chi è e delle preferenze in memorie
+  // per argomento anche sotto i tetti.
   on(MSG.FILO_COMPACT_MEMORY, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
-    let compacted;
-    try { compacted = await maybeRunCompactor({ rilancia: true }); } catch (e) {
+    let fatto;
+    try { fatto = await riordinaMemoria({ forza: true, rilancia: true }); } catch (e) {
       return { ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'UNKNOWN', ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) };
     }
-    return { ok: true, compacted: !!compacted, memory: await FiloMem.getMemory() };
+    return { ok: true, compacted: !!(fatto && (fatto.spostate || fatto.unite)), memory: await FiloMem.getMemory() };
   });
 
   // ── Archivio delle chat con Filo (#525) ──────────────────────────────────
