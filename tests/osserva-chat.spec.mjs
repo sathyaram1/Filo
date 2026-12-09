@@ -79,7 +79,7 @@ test('di serie la chat aperta: un\'altra chat non fa niente; cambiare chat a man
   test.info().annotations.push({ type: 'tempo', description: `chat aperta, dal messaggio al turno: ${Date.now() - t0} ms` });
   let turni = await turniAlModello(app);
   expect(turni[0]).toContain('Anna: metti Bohemian Rhapsody');
-  expect(turni[0]).toContain('(Anna nella chat «Gruppo cena»)');
+  expect(turni[0]).toContain('Anna nella chat «Gruppo cena»\nAnna: metti Bohemian Rhapsody');
   expect(turni[0]).not.toContain('ciao a tutti');
 
   // L'utente apre un'altra chat: l'osservazione resta sulla chat scelta, e quello che c'era nella nuova non si esegue.
