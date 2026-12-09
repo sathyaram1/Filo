@@ -16,7 +16,6 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 
-const PAGINA_FEEDBACK = 'filo://feedback/feedback.html';
 const PAGINA_GESTIONE = 'filo://manage/manage.html';
 
 const ALLEGATO = 'https://firebasestorage.googleapis.com/v0/b/x/o/feedback%2Fprova.png?alt=media';
