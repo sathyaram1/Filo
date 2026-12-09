@@ -17,7 +17,6 @@ import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 const SEGNO = { by: 'owner@esempio', at: Date.parse('2026-09-30T08:00:00Z') };
 
 function fb(over = {}) {
