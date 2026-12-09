@@ -12,8 +12,9 @@
     return `Partono anche la versione di Filo e ${n === 1 ? 'un errore recente' : `${n} errori recenti`}`;
   }
 
-  // `el`: il <details> del riquadro, nascosto finché non sa cosa dire. Aprendolo si rilegge: gli errori nati nel
-  // frattempo partono anche loro. → la funzione che lo stacca alla chiusura del riquadro.
+  // `el`: il <details> del riquadro, già al suo posto con la frase generica (la riga non arriva dopo a spostare il
+  // resto); il conto la precisa. Aprendolo si rilegge: gli errori nati nel frattempo partono anche loro.
+  // → la funzione che lo stacca alla chiusura del riquadro.
   function monta(el) {
     const sommario = el.querySelector('summary');
     const testoEl = el.querySelector('.sn-fb-diagnosi-testo');
