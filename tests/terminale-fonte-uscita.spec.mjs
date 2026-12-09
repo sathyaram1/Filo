@@ -36,7 +36,7 @@ async function dopoIlComando(app, cmd, spiegazione) {
   return { page, testo: await confirmText(page), parola: stato.hasInput };
 }
 
-const cartellaDownload = (app) => app.evaluate(() => require('node:path').resolve(globalThis.process.env.FILO_DOWNLOAD_DIR || ''));
+const cartellaDownload = (app) => app.evaluate(() => process.env.FILO_DOWNLOAD_DIR || '');
 
 test('#2987 dopo aver elencato la cartella personale un comando di costo 3 chiede un clic, non la parola', async ({ app }) => {
   test.setTimeout(60_000);
