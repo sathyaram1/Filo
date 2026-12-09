@@ -440,14 +440,14 @@
 
     // ── memoria ──
     SALVA_LEZIONE: {
-      via: ['memoria', 'impara'],
-      description: 'una regola breve in terza persona su come comportarti con l\'utente, che vale da subito in ogni conversazione.',
-      properties: { testo: S() }, required: ['testo'],
+      via: ['memoria', 'scrivi'],
+      description: 'una riga in terza persona da ricordare, quando ti sarà utile: come comportarti (senza argomento), chi è (argomento «chi»), o un dettaglio sotto un argomento, uno dell\'indice o nuovo («Animali»).',
+      properties: { testo: S(), argomento: S() }, required: ['testo'],
     },
     LEGGI_MEMORIA: {
       via: ['memoria', 'leggi'], risultato: true,
-      description: 'la memoria intera, quando non è nel CONTESTO.',
-      properties: {}, required: [],
+      description: 'una memoria dell\'indice per argomento; senza, tutta.',
+      properties: { argomento: S() }, required: [],
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
