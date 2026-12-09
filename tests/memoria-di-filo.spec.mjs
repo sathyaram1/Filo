@@ -325,7 +325,7 @@ test('«dimentica per sempre»: righe arrivate mentre il popup è aperto restano
   await app.evaluate(async () => {
     const M = globalThis.SN_FILO_MEMORY;
     await M.setMemory({ PROFILO: 'Si chiama Marta', PREFERENZE: '' });
-    await M.appendLesson('L’utente non beve caffè.');
+    await M.scriviLezione('L’utente non beve caffè.');
   });
   await fakeProvider(app, [{ toolCalls: [{ id: 'd1', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'caffè', per_sempre: true }) }] }, { text: 'Te lo faccio confermare.' }]);
   await page.locator('#input').fill('dimentica per sempre la storia del caffè');
