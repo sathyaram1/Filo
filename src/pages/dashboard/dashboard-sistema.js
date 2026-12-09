@@ -166,17 +166,21 @@
     const testo = document.createElement('span');
     testo.className = 'dash-sis-testo dash-altro-nome';
     el.append(icona, testo);
-    el.addEventListener('click', () => { contaVoce(v, 'clic'); apriBox(v, el); });
+    // #2396 — il Bluetooth è un'app: il clic le dà la colonna; il tasto destro resta il riquadro rapido.
+    const apriVoce = () => (v === 'bluetooth' && global.SN_DASH_BLUETOOTH ? global.SN_DASH_BLUETOOTH.apri() : apriBox(v, el));
+    el.addEventListener('click', () => { contaVoce(v, 'clic'); apriVoce(); });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaVoce(v, 'tasto_destro');
       apriBox(v, el, { x: e.clientX, y: e.clientY });
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      const menu = e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10');
+      if (menu || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         contaVoce(v, 'tastiera');
-        apriBox(v, el);
+        if (menu) apriBox(v, el);
+        else apriVoce();
       }
     });
     // Trascinata in una chat, la voce porta la sua frase: «Batteria al 42%, in carica».
