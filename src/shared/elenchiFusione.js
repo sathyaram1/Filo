@@ -152,24 +152,16 @@
         }
       }
     }
-    const applicate = [];
     let unite = 0;
     for (const g of gruppi) {
-      const lati = new Set(g.map((h) => h.lato));
-      if (lati.size === 1) { applicate.push(...g); continue; }
-      if (g.length === 2 && uguali(g[0], g[1])) { applicate.push(g[0]); continue; }
-      const [m, r] = [g.find((h) => h.lato === 'main'), g.find((h) => h.lato === 'ramo')];
-      const pura = (h) => h.da === h.a;
-      if (g.length !== 2 || !pura(m) || !pura(r) || m.da !== r.da) {
-        return no(`main e il ramo hanno cambiato la stessa riga (riga ${Math.min(...g.map((h) => h.da)) + 1} della base)`);
-      }
-      const vm = new Set(vociDi(file, m.righe));
-      const doppia = vociDi(file, r.righe).find((x) => vm.has(x));
+      if (new Set(g.map((h) => h.lato)).size === 1) continue;
+      const vm = new Set(g.filter((h) => h.lato === 'main').flatMap((h) => vociDi(file, h.righe)));
+      const doppia = g.filter((h) => h.lato === 'ramo').flatMap((h) => vociDi(file, h.righe)).find((x) => vm.has(x));
       if (doppia) return no(`main e il ramo aggiungono tutti e due la voce «${doppia.replace(/^\S+ /, '')}»`);
-      applicate.push({ da: m.da, a: m.a, righe: [...m.righe, ...r.righe] });
       unite++;
     }
-    applicate.sort((x, y) => x.da - y.da);
+    // Nello stesso punto prima le aggiunte (di main, poi del ramo), poi la riga sostituita.
+    const applicate = tutte.slice().sort((x, y) => x.da - y.da || (pura(x) ? 0 : 1) - (pura(y) ? 0 : 1) || (x.lato === 'main' ? -1 : 1));
     const out = [];
     let pos = 0;
     for (const h of applicate) {
