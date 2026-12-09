@@ -301,25 +301,11 @@
   function fraseNo({ regola = '', segreto: seg = '', dove = '', fonte = null, daPagina = false, nuovaUguale = false } = {}) {
     const strada = String(dove || '').trim().replace(/[\s.;:,]+$/, '');
     const coda = `Dillo all'utente in una riga${strada ? `: ${strada}` : ''}. Non riprovare e non cercare un'altra strada per farlo`;
-    if (regola === 'lettura') {
-      const letto = fonte && fonte.motivo ? String(fonte.motivo) : 'ho letto cose scritte da altri';
-      const nuova = !(daPagina || nuovaUguale || (fonte && fonte.ereditata));
-      return {
-        breve: `Dopo aver letto cose scritte da altri non lo faccio, a nessun livello: in questo compito ${letto}. `
-          + (nuova ? 'Puoi farlo tu, o chiedermelo in una conversazione nuova' : 'Puoi farlo tu'),
-        perModello: `${seg ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'}` : 'toglie un freno o cancella per sempre'}, e in questo compito ${letto}: dopo una lettura Filo non lo fa a nessun `
-          + `livello di autonomia, nemmeno con la parola «conferma». Dillo all'utente in una riga, con le strade che ha (${strada || 'farlo da sé'}`
-          + `${nuova ? '; oppure chiederlo in una conversazione nuova, che non ha ancora letto niente' : ''}). Non riprovare in questa conversazione`,
-      };
-    }
     if (regola === 'chiesta') {
-      const cosa = seg ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'} che non hai scritto tu` : 'non lo fa per un\'automazione né su una sua proposta';
+      const cosa = seg ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'}` : 'toglie un freno o non si disfa';
       return {
-        breve: `Filo non lo fa da solo: ${cosa}`,
-        perModello: (seg
-          ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'} che l'utente non ha scritto: Filo lo manda solo se è l'utente a scriverlo e a chiederlo, con la parola «conferma». `
-          : 'è fra le cose che Filo fa solo dentro una conversazione con l\'utente, e con la parola «conferma»: non le propone da sé e non le fa per un\'automazione. ')
-          + coda,
+        breve: `Filo non lo fa per un'automazione: ${cosa}. Chiedimelo in chat`,
+        perModello: `${cosa}: Filo lo fa solo dentro una conversazione con l'utente, che scrive le parole del riquadro, mai per un'automazione. ${coda}`,
       };
     }
     return {
