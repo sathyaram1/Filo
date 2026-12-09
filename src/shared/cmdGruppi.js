@@ -678,6 +678,18 @@
     return parti.length < 2 || parti.some((p) => p.includes('&') || sposta(p)) ? null : parti;
   }
 
+  // Il perché di un 3 nato da un segno che qui non si legge (CHAIN_RE), dal più grave.
+  function motivoDeiSegni(s) {
+    if (/[\r\n]/.test(s)) return MOTIVI.righe;
+    if (s.includes('${')) return MOTIVI.graffe;
+    if (s.includes('`')) return MOTIVI.accento;
+    if (s.includes('$(')) return MOTIVI.dentro;
+    if (s.includes('>')) return MOTIVI.scriveFile;
+    if (s.includes('<')) return MOTIVI.ingresso;
+    if (/(^|[^&])&(?!&)/.test(s)) return MOTIVI.aParte;
+    return MOTIVI.unisce;
+  }
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
