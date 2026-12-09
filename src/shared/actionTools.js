@@ -441,27 +441,27 @@
     // ── memoria ──
     SALVA_LEZIONE: {
       via: ['memoria', 'scrivi'],
-      description: 'una riga in terza persona da ricordare, quando ti sarà utile: come comportarti (senza argomento), chi è (argomento «chi»), o un dettaglio sotto un argomento, uno dell\'indice o nuovo («Animali»).',
+      description: 'una riga in terza persona, quando servirà dopo: senza argomento come comportarti, «chi» chi è, o un argomento dell\'indice o nuovo.',
       properties: { testo: S(), argomento: S() }, required: ['testo'],
     },
     LEGGI_MEMORIA: {
       via: ['memoria', 'leggi'], risultato: true,
-      description: 'una memoria dell\'indice per argomento; senza, tutta.',
+      description: 'un argomento dell\'indice; senza, tutta.',
       properties: { argomento: S() }, required: [],
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga della memoria (testo: un pezzo di quella di adesso; nuovo: quella giusta); una riga da togliere va a dimentica.',
+      description: 'corregge una riga (testo: un suo pezzo; nuovo: quella giusta); per toglierla, dimentica.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga della memoria; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga; per_sempre la cancella, solo se l\'utente dice «per sempre».',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria di Filo.',
+      description: 'cancella tutta la memoria.',
       properties: {}, required: [],
     },
 
