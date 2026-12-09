@@ -199,21 +199,16 @@
     return regola === 'pulito' && dettaglio.cella === 'si+G' && statoCompito === 'pulito';
   }
 
-  // Regola (d) per i cambi che fa l'utente: alzare il livello o la fiducia in una fonte vuole «conferma». Si confronta
+  // Regola (d) per i cambi che fa l'utente: alzare il livello o la fiducia in una fonte vuole le parole. Si confronta
   // col livello che vale davvero; è la sola regola, per Preferenze, benvenuto e chat (#1840).
   function richiestaCambioLivello(da, a) {
     if (!selezionabile(a)) return 'no';
     return indice(a) > indice(livelloAttivo(da)) ? 'conferma' : 'si';
   }
-  // Il riquadro che chiede «conferma» quando l'utente alza il livello: lo stesso in Preferenze e nell'intervista di benvenuto.
-  function confermaAlzata(id) {
-    const info = infoLivello(id);
-    return {
-      title: `Autonomia: ${info.nome}`,
-      text: `Filo farà da solo più cose di adesso.\n\n${info.frase}`,
-      avviso: 'Così Filo si fida di più.',
-      okLabel: 'Cambia',
-    };
+  // Il riquadro che fa scrivere «passa a …» quando l'utente alza il livello: lo stesso in Preferenze, benvenuto e chat.
+  function confermaAlzata(id, da = LIVELLO_PREDEFINITO) {
+    if (!global.SN_RIQUADRO && typeof require === 'function') { try { require('./riquadroConferma.js'); } catch (_) {} }
+    return { riquadro: global.SN_RIQUADRO.livello({ da: livelloAttivo(da), a: livelloDa(id) }) };
   }
   function richiestaSpostamentoFonte(da, a) {
     if (!classeValida(a)) return 'no';
