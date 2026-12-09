@@ -681,7 +681,17 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     letti.set(file, Math.max(giaLetti, intere));
     return { testo, nuove: intere > giaLetti ? righeJson(testo.slice(giaLetti, intere)) : [] };
   };
+  // Sull'orologio vero: quello della macchina lo rallenta anche il giro a vuoto di chi si aspetta.
+  const nonRaccoglie = guardiaRaccolta(margine);
   const guardia = avanzamento && setInterval(() => {
+    if (nonRaccoglie(figliNonRaccolti(c.pid), performance.now())) {
+      clearInterval(guardia);
+      const inCorso = fileInCorso(leggiRighe(avanzamento));
+      fermo = inCorso.length ? inCorso : fileFermo.sospetti();
+      appeso = margine;
+      chiudiAlbero(c, { subito: true });
+      return;
+    }
     const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
     const segnali = finite ? righeNuove(finite).nuove : [];
