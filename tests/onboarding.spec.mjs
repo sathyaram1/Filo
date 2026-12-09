@@ -206,9 +206,11 @@ test('«basta così»: chiude, fissa in memoria quello che ha imparato e apre la
   const page = await apriIntervista(app, shell);
   await expect(page.locator('#input')).toBeVisible();
 
+  // Il modello scrive chi è l'utente con memoria(scrivi) e chiude (#1565: nessun agente delle lezioni dopo).
   await queueChat(app, {
     text: 'Ci siamo capiti. Buon lavoro, Anna.',
     actions: [
+      { type: 'SALVA_LEZIONE', testo: LEZIONE_ANNA, argomento: 'chi' },
       { type: 'ONBOARDING', spunta: ['profilo'], fine: true },
     ],
   });
@@ -225,21 +227,10 @@ test('«basta così»: chiude, fissa in memoria quello che ha imparato e apre la
 
   // Il segno "già accolto" si scrive ADESSO, non prima.
   expect((await onbState(app)).done).toBe(true);
-  // Intervista pulita chiusa da Filo: le lezioni se le scrive da solo (#1312.2, verso positivo), e lo dice sotto il
-  // primo messaggio della home, che sta in cima: a schermo senza scorrere, con la × per toglierla (#592.5, #1543).
-  expect(await app.evaluate(() => globalThis.__seen.lesson)).toBeGreaterThan(0);
-  const imparato = page.locator('.dash-bubble-filo[data-spontaneo="1"]').locator('.dash-imparato');
-  await expect(imparato).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 10_000 });
-  await expect(imparato.getByRole('button', { name: 'Non ricordarlo' })).toBeVisible();
-  await expect(imparato).toBeInViewport();
-
-  // Le lezioni raccolte sono già dentro il profilo: compattazione FORZATA,
-  // senza aspettare la soglia dei 3000 caratteri (prima non c'era modo di
-  // chiederla e il profilo restava vuoto per giorni).
+  // Quello che ha imparato è già in chi è l'utente, prima della home: nessun riordino da aspettare.
   const mem = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
   expect(mem.PROFILO || '').toContain('insegnante');
-  const buf = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer());
-  expect(buf).toEqual([]);
+  expect(await app.evaluate(() => globalThis.__seen.lesson + globalThis.__seen.compact)).toBe(0);
 
   // Riaprendo, l'intervista non ricomincia: adesso sì che è accolto.
   await page.reload();
