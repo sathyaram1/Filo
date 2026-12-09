@@ -331,7 +331,6 @@
       forte: r.forte === true,
     };
     if (r.comando) out.comando = String(r.comando).slice(0, 4000);
-    if (r.cartella) out.cartella = t(r.cartella, 400);
     if (out.forte && !out.parole) return null;
     return out;
   }
