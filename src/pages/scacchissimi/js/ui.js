@@ -1576,9 +1576,10 @@ _cacheDOM () {
             throw new Error('Servizio LLM non disponibile.');
 
         const callLLMFunction = window.firebaseFunctions.httpsCallable('callLLM');
-        const modelId = (this.game?.mode === 'LLM' && this.game?.model) ? this.game.model : CHAT_ASSISTANT_MODEL;
+        // Vuoto: il modello lo decide Filo (quello della funzione «Scacchissimi», o della chat).
+        const modelId = (this.game?.mode === 'LLM' && this.game?.model) ? this.game.model : '';
         const response = await callLLMFunction({
-            model: modelId || CHAT_ASSISTANT_MODEL,
+            model: modelId,
             systemPrompt: CHAT_SYSTEM_PROMPT,
             userPrompt: this._buildChatUserPrompt(userMessage),
             generationConfig: {
