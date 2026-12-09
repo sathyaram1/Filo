@@ -36,7 +36,14 @@ async function dopoIlComando(app, cmd, spiegazione) {
   return { page, testo: await confirmText(page), parola: stato.hasInput };
 }
 
-const cartellaDownload = (app) => app.evaluate(() => process.env.FILO_DOWNLOAD_DIR || '');
+// La cartella Download vera sta nella cartella personale, dove leggere parte da sé: la prova la mette lì.
+async function cartellaDownload(app) {
+  const dl = join(homedir(), `filo-2987-${Date.now()}`, 'Download');
+  mkdirSync(dl, { recursive: true });
+  await app.evaluate((_e, d) => { process.env.FILO_DOWNLOAD_DIR = d; }, dl);
+  return dl;
+}
+const togliDownload = (dl) => rmSync(dirname(dl), { recursive: true, force: true });
 
 test('#2987 dopo aver elencato la cartella personale un comando di costo 3 chiede un clic, non la parola', async ({ app }) => {
   test.setTimeout(60_000);
