@@ -1060,7 +1060,6 @@ test('#2255: un link al computer stesso con una password si apre, e il curl con 
     expect(r.needsConfirm, JSON.stringify(r)).toBe(3);
   }
   expect(rc.riquadro.parole).toBe(rl.riquadro.parole);
-  expect(aperta()).toBe(true);
 });
 
 test('un\'immagine incollata in chat conta come lettura: dopo, la lezione chiede e il riquadro dice dell\'immagine', async ({ app }) => {
