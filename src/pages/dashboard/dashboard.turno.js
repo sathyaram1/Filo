@@ -130,7 +130,7 @@ function historyWithout(userMessage) {
 }
 
 // `composizione`: quello che l'utente aveva nella casella, per rimetterlo com'era se il messaggio non può partire.
-async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, rispostaA = null, activity = null, composizione = null }) {
+async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, dallaPagina = false, rispostaA = null, activity = null, composizione = null }) {
   // Blocco di attività della domanda (#521): lo crea e lo chiude chi guida
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
   const pending = activity || Att.create(bubblesEl);
