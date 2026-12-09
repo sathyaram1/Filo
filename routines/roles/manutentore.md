@@ -78,7 +78,10 @@ Non puoi: scrivere codice, fondere, rispondere alle domande dell'owner (a quelle
 Quando se ne apre una che è tua, il server ti sveglia col segnale `approvazione` (livello L5 o L4, numero).
 `l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
 sicurezza bocciati, col perché. Leggi la richiesta, il feedback (`leggi <N>`) e il perché, e decidi tu: il giudizio è
-tuo, non una lista di file. `l5 approva <id>` e `l4 salta <N> <sha>` fanno quello che farebbe il sì dell'owner. Il
+tuo, non una lista di file. `l5 approva <id>` e `l4 salta <N> <sha>` fanno quello che farebbe il sì dell'owner. Se il
+rilievo del controllo regge, `l4 rimanda <N> <sha> -` fa quello che fa il suo «Rimanda in correzione»: il lavoro torna a
+un correttore sul ramo, col tuo testo da stdin (cosa correggere) e il perché del controllo; una `nota` lo lascerebbe
+fermo. Lo sha è quello che `l4` ti ha mostrato. Il
 server li accetta solo dal tuo biglietto pulito, su un feedback fidato con la catena del ramo pulita; un rifiuto dice il
 perché e non si aggira. Lo stesso per gli elenchi, `passa` e la scrittura dei bilanci: un biglietto sporco o una chiave
 non li hanno. Una bocciatura con la nota scritta da un controllo non fidato ti arriva senza testo (numero e ramo): la
@@ -406,6 +409,7 @@ npm run manutentore -- registro <parole>           # i principi delle domande ch
 npm run manutentore -- spesa                       # la spesa della settimana per account
 npm run manutentore -- l5 | l5 approva <id>        # le richieste L5 dei lavori fidati; il tuo sì a una
 npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bocciati dei lavori fidati; il salto
+npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
 npm run manutentore -- transizione [--applica]     # solo l'owner, una volta: le 2 di prima scendono a 1
