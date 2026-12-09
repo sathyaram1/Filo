@@ -184,7 +184,12 @@
     const ps = forsePowerShell(c);
     if (ps && LETTI_DAL_TUBO.has(prog)) return false;
     if (ps && DANNO_FORMA.has(prog)) return formaDiNomi(testi);
-    if (LETTORI.has(prog)) return operandiLettore(prog, testi).length === 0;
+    if (LETTORI.has(prog)) {
+      // `head -n 20`: il numero è il valore dell'opzione, non un file da aprire.
+      const valore = VALORE_DEL_FILTRO[prog] || '';
+      const propri = testi.filter((t, i) => !(i > 0 && /^-[A-Za-z]+$/.test(testi[i - 1]) && valore.includes(testi[i - 1].slice(-1))));
+      return operandiLettore(prog, propri).length === 0;
+    }
     let cerca = null;
     if (prog === 'grep') cerca = operandiGrep(testi);
     else if (prog === 'findstr' || (prog === 'find' && qualeFind(c) === 'windows')) cerca = operandiFindstr(testi);
