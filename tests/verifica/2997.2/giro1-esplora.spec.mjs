@@ -43,9 +43,14 @@ test('programma avviato in cima al file mentre una prova gira: la prova alla sua
 test('risposta UDP chiesta in cima al file: la prova all\'arrivo gira', async () => {
   const eco = spawn(process.execPath, ['-e', "const s = require('node:dgram').createSocket('udp4');"
     + `s.on('message', (m, r) => setTimeout(() => s.send(m, r.port, r.address), ${2 * MARGINE}));`
-    + "s.bind(0, '127.0.0.1', () => console.log(s.address().port));"], { stdio: ['ignore', 'pipe', 'inherit'] });
+    + "s.bind(0, '127.0.0.1', () => console.log('PORTA=' + s.address().port));"], { stdio: ['ignore', 'pipe', 'inherit'] });
   try {
-    const porta = await new Promise((ok, no) => { eco.stdout.once('data', (d) => ok(Number(String(d).trim()))); eco.once('exit', no); });
+    const porta = await new Promise((ok, no) => {
+      let buf = '';
+      eco.stdout.on('data', (d) => { buf += d; const m = /PORTA=(\d+)/.exec(buf); if (m) ok(Number(m[1])); });
+      eco.once('exit', no);
+    });
+    expect(porta).toBeGreaterThan(0);
     const out = corsa('c-udp', "import { test } from 'node:test';\nimport dgram from 'node:dgram';\n"
       + "test('subito', () => {});\n"
       + "const s = dgram.createSocket('udp4');\n"
