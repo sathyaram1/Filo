@@ -108,7 +108,8 @@
     .cp-testo-tasto:hover, .cp-testo-tasto:focus-visible { background: var(--sn-hover); outline: none; }
     .cp-rotella {
       display: inline-block; width: 14px; height: 14px; border: 2px solid color-mix(in srgb, var(--sn-fg) 20%, transparent);
-      border-top-color: var(--sn-accent); border-radius: 50%; animation: cp-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+      border-top-color: var(--sn-accent); border-radius: 50%;
+      animation: cp-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
     }
     @keyframes cp-gira { to { transform: rotate(360deg); } }
     .cp-ragionamento { font-size: 13px; color: var(--sn-muted); margin-bottom: 6px; }
