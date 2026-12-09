@@ -634,7 +634,7 @@ test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, di
   for (const s of ['DeniedByUser', 'DeniedBySystem', 'Unspecified']) codici.add(`accesso-${s}`);
   // Non sono errori: 'richiesta' porta già la sua frase; gli altri sono valori di erroreWlan/interpretazioni intermedie.
   for (const non of ['richiesta', 'wifi', 'bluetooth']) codici.delete(non);
-  for (const c of ['tempo-comando', 'winrt', 'eccezione', 'compilazione', 'sconosciuto', 'indirizzo']) assert.ok(codici.has(c), `la sentinella non trova ${c}`);
+  for (const c of ['tempo-comando', 'winrt', 'eccezione', 'compilazione', 'sconosciuto', 'indirizzo', 'bt-non-abbinato', 'abbina-annullato', 'abbina-senza-risposta', 'abbina-negato']) assert.ok(codici.has(c), `la sentinella non trova ${c}`);
   for (const codice of codici) {
     for (const cosa of ['bluetooth', 'wifi', 'volume']) {
       for (const elenca of [false, true]) {
