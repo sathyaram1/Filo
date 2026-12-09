@@ -82,7 +82,7 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
         origineLan = u.origin;
       }
     }
-    const res = await fetch(current, { method: 'GET', redirect: 'manual', signal, headers });
+    const res = await fetch(current, { method: metodo, ...(metodo === 'POST' ? { body } : {}), redirect: 'manual', signal, headers });
     const loc = (res.status >= 300 && res.status < 400) ? res.headers.get('location') : null;
     if (loc) {
       try { res.body?.cancel?.(); } catch (_) {}
