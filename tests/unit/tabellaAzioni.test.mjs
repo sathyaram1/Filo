@@ -79,7 +79,7 @@ test('due moduli con lo stesso tipo, o una preparazione senza esecuzione, ferman
   ];
   for (const [file, errore] of casi) {
     const dir = cartellaCon(file);
-    try { assert.throws(() => T.carica(dir), errore); } finally { rmSync(dir, { recursive: true, force: true }); }
+    try { assert.throws(() => T.carica(dir), errore); } finally { togliCartella(dir); }
   }
 });
 
