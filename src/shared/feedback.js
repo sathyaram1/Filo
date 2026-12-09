@@ -834,6 +834,7 @@
     if (walletPseudonym) {
       doc.fields.walletPseudonym = toFsValue(walletPseudonym);
     }
+    if (encDiagnosi) doc.fields.diagnosi = toFsValue(encDiagnosi);
     // F4 — auto-feedback: id strutturale del gap di capacità (per dedup F5).
     // Solo per feedback auto (`clientId` inizia con 'auto:'), non per quelli utente.
     if (capabilityGapId && String(clientId || '').startsWith('auto:')) {
