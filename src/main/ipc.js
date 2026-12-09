@@ -617,7 +617,7 @@ function registerIpcHandlers() {
     for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
     comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori: daFuori === true, scade: ora + CONFERMA_COMANDO_MS });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
-    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone };
+    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, ...(v.riquadro ? { riquadro: v.riquadro } : {}), gettone };
   });
   ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
     const c = comandiDaConfermare.get(gettone);
