@@ -136,7 +136,7 @@ function testoDelTurnoAutomatico(payload) {
 }
 
 // `sender`: la scheda per conto della quale si legge quello che serve al prompt (l'llms.txt dell'Aiuto).
-async function buildMessages(action, payload, { sender = null } = {}) {
+async function buildMessages(action, payload, { sender = null, settings = null } = {}) {
   if (payload && Array.isArray(payload.messages) && payload.messages.length) {
     return payload.messages;
   }
