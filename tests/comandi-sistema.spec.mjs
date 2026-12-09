@@ -265,8 +265,8 @@ test('in chat: la conferma nomina la rete che partirà anche trovata per somigli
 });
 
 // #1840 — il nome vero della rete, trovato da quello detto, l'ha scelto chi gestisce la rete: lo segna il main sul
-// percorso vero, e a Normale dopo quella lettura togliere un freno riceve il no.
-test('in chat, dopo «collegati alla rete di casa» trovata come «Casa», alzare il tetto di spesa riceve il no', async ({ app }) => {
+// percorso vero, e dopo quella lettura il riquadro per togliere un freno la nomina nella striscia (D-122, #1908).
+test('in chat, dopo «collegati alla rete di casa» trovata come «Casa», alzare il tetto di spesa nomina le reti lette', async ({ app }) => {
   await computerFinto(app, { reti: ['Casa', 'Ufficio 5G'], stato: { ...PARTENZA, rete: { online: true, tipo: 'wifi', nome: 'Ufficio 5G' } } });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' }, monthlyLimitEur: 5 }));
   const page = await home(app);
