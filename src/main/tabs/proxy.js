@@ -10,7 +10,7 @@ const Sessioni = require('../services/sessioni');
 
 class ProxySchede {
 
-  // ─── proxy per-tab ("Apri da un altro paese", vedi proxy-per-tab-spec.md) ──
+  // ─── proxy per-tab ("Apri da un altro paese", vedi docs/proxy-per-tab-spec.md) ──
 
   // «Apri da un altro paese» esiste solo con un fornitore: ogni porta della
   // funzione (chat, regole, livello 2 del riconoscimento) chiede qui (#771).
