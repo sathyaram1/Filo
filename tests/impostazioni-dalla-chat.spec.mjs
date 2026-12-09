@@ -356,7 +356,7 @@ test('H — un valore che non si applica non chiede un OK a vuoto, e il perché 
 // #835 — la Sicurezza si stringe a parole. A Conservativo accendere una protezione chiede un OK e Annulla non cambia
 // niente; bloccare un sito lo aggiunge agli altri; allentare (sbloccare, spegnere il giudizio AI) senza «conferma» non
 // cambia niente; togliere un sito fidato lascia gli altri.
-test('I — «accendi il blocco della pubblicità», «blocca example.org» e «non fidarti più dei download da» stringono e si fanno subito; «sblocca» e «spegni il giudizio AI» vogliono la parola', async ({ app, shell, openTab }) => {
+test('I — «accendi il blocco della pubblicità», «blocca example.org» e «non fidarti più dei download da» stringono e si fanno subito; «sblocca» e «spegni il giudizio AI» vogliono le parole', async ({ app, shell, openTab }) => {
   await livelloAutonomia(app, 'conservativo');
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
