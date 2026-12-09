@@ -588,7 +588,7 @@
       allentaSe: 'aggiungi',
       nome,
       aiuto: 'siti dove Filo non mostra più l\'avviso «sospetto» né «Non trovo questo indirizzo»; l\'avviso «pericoloso» resta. '
-        + 'Aggiungere chiede all\'utente la parola «conferma», togliere no. Per il sito aperto: «questo sito» (la scheda web davanti)',
+        + 'Aggiungere fa scrivere all\'utente cosa cambia, togliere no. Per il sito aperto: «questo sito» (la scheda web davanti)',
       risk: 'Su un sito di cui ti fidi Filo non ti mostra più l\'avviso «sospetto»: un nome che somiglia a un marchio, un dominio '
         + 'nato da poco, una password chiesta senza connessione protetta. Restano l\'avviso «pericoloso» e la lista nera di Google.',
     });
