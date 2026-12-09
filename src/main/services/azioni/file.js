@@ -30,6 +30,14 @@ async function azioneLeggiFile(action) {
   };
 }
 
+// La stessa chiave che prende il file letto da un comando (#2987): il perimetro dice maiuscole e separatori.
+function chiaveDelFileLetto(p) {
+  const AL = globalThis.SN_ACTION_LEVELS;
+  if (!p || !AL || typeof AL.chiaveDiFile !== 'function') return '';
+  const { win, maiuscole } = perimetroLettura(null, '');
+  return AL.chiaveDiFile([require('node:path').resolve(String(p))], { win, maiuscole });
+}
+
 async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // Lettura di un documento dal disco (PDF o testo): senza, «quant'è la giacenza media?»
   // resta senza risposta possibile, perché un PDF è binario. Sola lettura.
