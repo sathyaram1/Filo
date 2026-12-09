@@ -83,6 +83,9 @@ contextBridge.exposeInMainWorld('filoShell', {
     dimenticaSito: (id) => ipcRenderer.invoke('tabs:dimentica-sito', { id }),
     // «Osserva questa scheda» / «Smetti di osservare» e l'occhio sulla linguetta (#2876).
     osserva: (id) => ipcRenderer.invoke('tabs:osserva', { id }),
+    // In un'app di messaggi: quali chat osserva (#2984), e cosa c'è da scegliere.
+    osservaChat: (id, op) => ipcRenderer.invoke('tabs:osserva-chat', { id, op }),
+    osservaInfo: (id) => ipcRenderer.invoke('tabs:osserva-info', { id }),
   },
   // I `type` corrispondono a MSG.* in src/shared/messages.js.
   downloads: {
