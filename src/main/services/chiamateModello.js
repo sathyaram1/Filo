@@ -332,7 +332,7 @@ async function conRipulitura({ settings, payload, origin, signal }, r) {
   };
   let esito;
   try {
-    esito = await Pulita.ripulisci({ dettato: r.text, campo: q.campo, prima: q.prima, nomi, memoria, chiama });
+    esito = await Pulita.ripulisci({ dettato: r.text, campo: q.campo, prima: q.prima, nomi, memoria, chiama, lang: p.lang });
   } finally {
     clearTimeout(tetto);
     if (signal) signal.removeEventListener('abort', fermaTutto);
