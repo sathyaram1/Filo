@@ -252,7 +252,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
   let motivo = '';
   try { motivo = Levels.motivoFor(action); } catch (_) {}
-  if (!motivo) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
+  const C = globalThis.SN_CMD_CLASSIFY;
+  if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
   const dove = displayCwd(cartellaDelComando(cwd));
   const parti = [
     daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
