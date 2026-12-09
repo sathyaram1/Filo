@@ -1430,6 +1430,8 @@
   function descriviSistema(platform) {
     return SISTEMI[platform] || SISTEMI.win32;
   }
+  // La shell già risolta delle Preferenze (resolveShell), come la chiama chi scrive i comandi.
+  const NOMI_SHELL = { powershell: 'PowerShell', cmd: 'cmd, il Prompt dei comandi di Windows', bash: 'bash', sh: 'sh' };
 
   // Rende inerte come STRUTTURA un testo di terzi prima che entri in un prompt: una riga
   // sola, niente caratteri di controllo né segni invisibili, lunghezza massima (#584).
