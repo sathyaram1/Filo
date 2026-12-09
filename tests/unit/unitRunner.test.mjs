@@ -745,8 +745,9 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
     for (const p of ['lascia un figlio vivo', 'seconda prova', "lunga dopo l'await", 'finita', 'sano', "figlio dopo l'await",
       'prima della chiusura lunga', 'dopo la chiusura lunga', 'subito', 'registrata dal timer', 'nel primo gruppo', 'dopo la preparazione',
-      'lascia un intervallo']) assert.match(r.stdout, new RegExp(`^\\s*ok \\d+ - ${p}$`, 'm'), uscita);
-    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer|h-gruppo-aspetta-programma)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
+      'lascia un intervallo', 'prima del programma', 'registrata alla fine del programma', 'prima della risposta',
+      'registrata alla risposta: ok']) assert.match(r.stdout, new RegExp(`^\\s*ok \\d+ - ${p}$`, 'm'), uscita);
+    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer|h-gruppo-aspetta-programma|j-prova-dopo-programma|k-prova-dopo-risposta)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
     assert.match(r.stdout, /ROSSO: .*i-intervallo-dimenticato\.test\.mjs ha dato l'esito di tutte le sue prove ma per 9 secondi non è uscito: .*attese del file rimaste accese \(Timeout\)/, uscita);
     assert.match(r.stdout, /ROSSO: .*e-await-poi-figlio\.test\.mjs ha dato l'esito di tutte le sue prove/, uscita);
     assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito: lo tenevano acceso questi processi figli rimasti vivi: \d+ \S+ -e setInterval/, uscita);
