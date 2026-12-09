@@ -525,6 +525,7 @@
     options_action_archive_embed: 'Indicizzazione delle schede archiviate',
     options_action_provider_test: 'Prova di un fornitore (pulsante «Prova»)',
     options_action_file_name: 'Nome sensato ai file (legge l\'inizio del file o una miniatura)',
+    options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (serve un modello che disegna)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
