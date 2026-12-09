@@ -2274,7 +2274,8 @@
       const cmd = String(a.comando ?? a.command ?? a.cmd ?? '').trim();
       const R = riq();
       const via = cancellaColComando(a) ? R.bersagliDelComando(cmd) : [];
-      const cartella = String(a._cwd || '').trim();
+      // La cartella come nel testo della conferma (#1317): fra virgolette e su una riga, o niente.
+      const cartella = cartellaInFrase(a._cwd);
       const motivo = REGISTRY.ESEGUI_COMANDO.motivo(a);
       return R.comando({
         comando: cmd, cartella, motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
