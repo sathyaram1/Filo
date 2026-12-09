@@ -59,7 +59,7 @@ const AZIONI_CON_INDIRIZZO = new Set(['share', 'qrCode', 'saveForLater']);
 const ATTESA_DELLA_PAGINA_MS = 20_000;
 // Le icone che aprono una pagina di Filo, per le strade delle pagine (#1468).
 const PAGINA_DELL_ICONA = {
-  openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://feedback/feedback.html',
+  openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://manage/manage.html',
   home: 'filo://newtab/', newTab: 'filo://newtab/',
 };
 // I comandi della barra che mandano le chat (COMANDO_FINESTRA della home, l'azione «shell» dell'Aiuto), e cosa fanno.
