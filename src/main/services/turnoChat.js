@@ -427,11 +427,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // pagare un titolo a ogni ricaricamento per una conversazione in corso.
     if (sender && sender.wc && !onbActive) affidaChat(chatId, sender.wc);
     if (onbActive) await archiviaAperturaAccoglienza(chatId, onbBefore);
-    const { archiviata, domanda } = await archiviaDomanda(chatId, {
+    await archiviaDomanda(chatId, {
       testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato, osservataDove: doveOsservato,
     }, { onboarding: onbActive });
-    const eidDomanda = domanda && domanda.role === 'user' && archiviata.eids ? archiviata.eids[archiviata.eids.length - 1] : '';
-    if (eidDomanda) fontiTurno.push(eidDomanda);
   }
   // La conversazione dell'intervista viene tenuta da parte mano a mano: è così
   // che chi chiude la finestra a metà la ritrova dov'era. I turni interni (i
