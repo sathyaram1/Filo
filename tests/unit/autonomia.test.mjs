@@ -743,9 +743,9 @@ test('#1312, D-122: il costo 4 non guarda le parole dell\'utente né quello che 
   // Nessuna voce del registro riconosce più le parole dell'utente: l'elenco è tolto.
   for (const [tipo, voce] of Object.entries(AL.REGISTRY)) assert.equal(voce.chiesta, undefined, `${tipo}: niente regola di parole`);
   assert.equal(P.paroleDellaVoce, undefined);
-  // Il no di un'automazione o di una proposta di Filo lo dice al modello, una volta.
-  const d = A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 4, chiesta: false });
-  assert.match(A.fraseNo({ regola: d.regola }).perModello, /non le propone da sé e non le fa per un'automazione/);
+  // Il no di un'automazione lo dice al modello, una volta.
+  const d = A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 4, origine: 'automazione' });
+  assert.match(A.fraseNo({ regola: d.regola }).perModello, /mai per un'automazione/);
 });
 
 test('#835.1: sbloccare un sito, svuotare i bloccati, fidarsi di un sito per i programmi, spegnere un interruttore di Sicurezza sono costo 4 e il no rimanda alla pagina Sicurezza', () => {
