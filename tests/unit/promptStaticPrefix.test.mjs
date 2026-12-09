@@ -100,7 +100,7 @@ test('chat della home: il riordino non ha perso informazioni', () => {
     assert.ok(p.includes(data), `il prompt completo non contiene più: ${data}`);
   }
   // A inizio riga: «PREFERENZE:» e «STATO:» stanno anche dentro le istruzioni (PULSANTE_PREFERENZE:, «dello STATO:»).
-  for (const section of ['PROFILO UTENTE:', 'PREFERENZE:', 'LEZIONI RECENTI:', 'STATO:', "FILE DELL'EDITOR"]) {
+  for (const section of ['PROFILO UTENTE:', 'PREFERENZE:', 'MEMORIE PER ARGOMENTO', 'STATO:', "FILE DELL'EDITOR"]) {
     const riga = new RegExp(`^${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm');
     assert.ok(riga.test(p), `manca la sezione: ${section}`);
   }
