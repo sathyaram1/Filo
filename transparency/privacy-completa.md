@@ -232,7 +232,7 @@ Detto in negativo, perché in negativo si controlla meglio. Sul mio server non a
 - gli indirizzi delle pagine che visiti e i titoli delle schede, salvo quelli che metti in un feedback e il nome del sito su cui apri l'Aiuto;
 - il contenuto delle pagine, delle chat, delle memorie, degli appunti;
 - screenshot, salvo quelli che alleghi a un feedback;
-- dati sul dispositivo oltre a browser e sistema operativo, che arrivano dentro un feedback; coi contatori arriva solo la famiglia del sistema;
+- dati sul dispositivo oltre a browser, sistema operativo e versioni di Filo ed Electron, che arrivano dentro un feedback; coi contatori arriva solo la famiglia del sistema;
 - niente da servizi di analisi o di pubblicità: Filo ne blocca, non ne usa.
 
 Il tuo indirizzo IP il server lo vede passare, come ogni server, e il mio codice non lo conserva, salvo le due impronte degli inviti descritte sopra. I registri tecnici di Google Cloud, su cui il server gira, annotano le richieste e con loro l'indirizzo, per un tempo limitato. Se un giorno servisse conservarlo per fermare abusi, verrebbe conservato per un tempo dichiarato qui, e questo documento cambierebbe prima del codice.
