@@ -2,7 +2,7 @@
 // Cancellare a parole le pagine visitate di un sito, confermato, non deve dire «Nessuna pagina visitata».
 
 import { test, expect } from './fixtures/electron.mjs';
-import { fillConfirmInput, scrollConfirmToEnd, clickConfirm } from './helpers/confirm.mjs';
+import { fillConfirmWords, scrollConfirmToEnd, clickConfirm } from './helpers/confirm.mjs';
 
 async function homeDi(app) {
   const deadline = Date.now() + 10_000;
