@@ -527,12 +527,12 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       stato.chiesto = true;
       regola();
     }
-    const chiesta = !stato.automatici && stato.chiesto && piuNuovaDellaPronta(stato.versioneTrovata);
+    const perLaRichiesta = !stato.automatici && stato.chiesto && piuNuovaDellaPronta(stato.versioneTrovata);
     // Da acceso, o chiesta, anche sopra una versione pronta: la più nuova ne prende il posto.
-    if ((stato.fase !== 'pronto' || stato.automatici || chiesta) && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
+    if ((stato.fase !== 'pronto' || stato.automatici || perLaRichiesta) && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
     if (!stato.automatici) avvisaVersioneNuova(stato.versioneTrovata);
     else togliCarte((n) => n.action.versione !== stato.versioneTrovata);
-    if (chiesta) Promise.resolve().then(scarica);
+    if (perLaRichiesta) Promise.resolve().then(scarica);
     // Da acceso parte qui, come partiva da sé in electron-updater: a controllo finito.
     if (stato.automatici) {
       Promise.resolve().then(() => stato.automatici && scaricaVerificata(au)).catch((e) => {
