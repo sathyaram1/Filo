@@ -3632,7 +3632,6 @@
     }
     return {
       ...b,
-      scrive: Array.isArray(setter.scrive) ? setter.scrive.slice() : [],
       costo: finale,
       allenta,
       ...(chiede ? { chiede: true } : {}),
