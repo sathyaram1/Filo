@@ -1,5 +1,6 @@
 // #3018 — l'Aiuto su uno Short di YouTube: legge i commenti già caricati (anche fuori schermo, con le risposte aperte,
-// solo quelli dello Short in vista) e la trascrizione che il lettore web non consegna. YouTube è finto, in https sotto
+// solo quelli dello Short in vista) e la trascrizione che il lettore web non consegna; i commenti anche su blog, forum e
+// social, marcati o no. YouTube è finto, in https sotto
 // www.youtube.com (host-resolver-rules), come in tests/trascrizione-youtube.spec.mjs.
 
 import { test as base, expect } from './fixtures/electron.mjs';
