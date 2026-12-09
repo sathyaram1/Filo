@@ -7,7 +7,8 @@
 const { normalize } = require('./normalize');
 const { isWhitelisted, hostedPlatform, pagePath } = require('./whitelist');
 const { localSignals } = require('./signals');
-const { legitBrandOf } = require('./brands');
+const { legitBrandOf, dominioUfficiale } = require('./brands');
+const { esente } = require('./piuVisitati');
 
 const ESE = globalThis.SN_ESEGUIBILI || (require('../../../shared/eseguibili.js'), globalThis.SN_ESEGUIBILI);
 
