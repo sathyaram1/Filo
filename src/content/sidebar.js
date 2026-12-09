@@ -1978,7 +1978,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // l'azione riparte, riclassificata di nuovo nel main.
     if (res.needsConfirm) {
       const Ui = global.SN_CONFIRM_UI;
-      const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
+      const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '', ...(res.riquadro ? { riquadro: res.riquadro } : {}) };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
       // quelle tenute, e il main le accetta solo se erano davvero arrivate al modello.
       const AS = global.SN_ALLEGATI_SEGNALAZIONE;
