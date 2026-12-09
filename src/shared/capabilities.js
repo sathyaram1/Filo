@@ -908,7 +908,7 @@
     },
     {
       id: 'strumenti-sviluppatori', title: 'Strumenti per sviluppatori sui siti', category: 'settings',
-      desc: 'Accesi, sui siti F12, la scorciatoia dei browser (Ctrl+Shift+I, Cmd+Opzione+I su Mac) e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori in una finestra a parte, sull\'elemento cliccato con «Ispeziona». Lo stesso tasto li richiude; si chiudono da soli se la scheda va su una pagina di Filo o se li spegni. La console lavora nel mondo della pagina: script, log ed errori di Filo dentro la pagina non compaiono, e non si raggiungono né il codice di Filo né le altre finestre.',
+      desc: 'Accesi, sui siti (anche nella finestrella di accesso che un sito apre) F12, la scorciatoia dei browser (Ctrl+Shift+I, Cmd+Opzione+I su Mac) e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori in una finestra a parte, sull\'elemento cliccato con «Ispeziona». Lo stesso tasto li richiude; si chiudono da soli se la scheda va su una pagina di Filo o se li spegni. La console lavora nel mondo della pagina: script, log ed errori di Filo dentro la pagina non compaiono, e non si raggiungono né il codice di Filo né le altre finestre.',
       invoke: 'Preferenze → Impostazioni avanzate → Funzioni → «Strumenti per sviluppatori sui siti», oppure chiedendolo a Filo ("accendi gli strumenti per sviluppatori"): accenderli dalla chat chiede la parola scritta, perché qualcuno potrebbe convincerti a incollare un comando nella console.',
       doesNot: 'Spenti di serie. Mai sulle pagine di Filo (home, impostazioni, crediti, ogni filo://), sulla finestra principale o sui pannelli; non si agganciano ad altre schede o finestre, e non mostrano le pause, gli script o gli ascoltatori di Filo.',
     },
