@@ -14,6 +14,8 @@
     archivia: MSG.DOMANDA_ARCHIVIA || 'domanda_archivia',
     riapri: MSG.DOMANDA_RIAPRI || 'domanda_riapri',
     fiducia: MSG.DOMANDA_FIDUCIA || 'domanda_fiducia',
+    rimedio: MSG.DOMANDE_RIMEDIO || 'domande_rimedio',
+    rimedioSana: MSG.DOMANDE_RIMEDIO_SANA || 'domande_rimedio_sana',
     discuti: MSG.DISCUTIAMONE_COPIA || 'discutiamone_copia',
     radici: MSG.FIDUCIA_RADICI || 'fiducia_radici',
     timbro: MSG.FIDUCIA_SEGNA || 'fiducia_segna',
