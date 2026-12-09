@@ -7,7 +7,8 @@ const path = require('node:path');
 const Disco = require('./services/scritturaAtomica');
 
 const SEGNO = 'cancella-tutto.json';
-const PAROLA = 'conferma';
+// Il verbo e cosa se ne va (#1908): «conferma» si scrive per riflesso. La pagina Sicurezza legge la stessa.
+const PAROLA = 'elimina tutto';
 
 // Si tiene per nome esatto, col perché: tutto il resto della cartella se ne va, anche ciò che nascerà dopo.
 const RESTA = Object.freeze({
