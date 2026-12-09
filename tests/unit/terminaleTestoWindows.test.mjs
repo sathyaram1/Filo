@@ -81,7 +81,7 @@ async function suWindows(shell, attesa, nome) {
     const bersaglio = path.join(dir, 'da-non-cancellare');
     const partito = sessione.write(`Remove-Item -Recurse -Force "${bersaglio}"\r\n`, voce);
     const esito = await Promise.race([uscita, new Promise((ok) => {
-      tetto = setTimeout(() => ok({ errore: { message: 'la shell finta non ha risposto in 30 secondi' }, ...stato() }), 30_000);
+      tetto = setTimeout(() => ok({ errore: { message: 'la shell finta non ha risposto entro il tetto di attesa' }, ...stato() }), TETTO_ATTESA_MS);
     })]);
     await new Promise((r) => setTimeout(r, 500));
     const eseguita = readFileSync(registro, 'utf8').split('\n').some((r) => r.includes(bersaglio));
