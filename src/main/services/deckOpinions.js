@@ -1,4 +1,4 @@
-// Pareri LLM e auto-tag del deck builder (DECK-BUILDER-SPEC.md §6-§7), parte I/O.
+// Pareri LLM e auto-tag del deck builder (docs/DECK-BUILDER-SPEC.md §6-§7), parte I/O.
 // La logica pura (staleness, parsing, piano di tagging) sta in SN_DECK_OPINIONS.
 // Economia §6.3: mai chiamate spontanee, e un batch è UNA sola chiamata LLM.
 
