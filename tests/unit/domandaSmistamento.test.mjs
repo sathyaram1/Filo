@@ -243,7 +243,8 @@ test('smista mostra: il feedback d\'origine riservato dice che il testo non è a
 });
 
 test('registro: col biglietto passa dal canale, da una sessione da ownerDomande e chi stampa un principio non fidato si sporca', async () => {
-  assert.deepEqual(leggiArgomenti(['registro', 'crediti', 'dichiarati']), { cmd: 'registro', parole: 'crediti dichiarati' });
+  assert.deepEqual(leggiArgomenti(['registro', 'crediti', 'dichiarati']), { cmd: 'registro', parole: 'crediti dichiarati', testiNonFidati: false });
+  assert.deepEqual(leggiArgomenti(['registro', 'crediti', '--titoli-non-fidati']), { cmd: 'registro', parole: 'crediti', testiNonFidati: true });
   assert.match(leggiArgomenti(['registro']).errore, /le parole da cercare/);
   assert.match(leggiArgomenti(['registro', 'x'.repeat(MAX_PAROLE_REGISTRO + 1)]).errore, new RegExp(`${MAX_PAROLE_REGISTRO + 1} caratteri, il massimo è ${MAX_PAROLE_REGISTRO}`));
 
