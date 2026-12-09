@@ -1181,15 +1181,14 @@
   global.SN_FILO_MEMORY = {
     // raw log
     // lessons
-    getLessonsBuffer, appendLesson: inFila(appendLesson), scriviLezione: inFila(scriviLezione), lessonsBufferShouldCompact, clearLessonsBuffer, forgetLesson,
-    LESSONS_BUFFER_TRIGGER_CHARS,
+    scriviLezione: inFila(scriviLezione), migraLezioni: inFila(migraLezioni),
     // moduli
-    getMemory, setMemory, patchMemory, parseCompactorOutput, renderMemoryForPrompt, forgetModuleLine,
+    getMemory, setMemory, patchMemory, renderMemoryForPrompt, forgetModuleLine,
     setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
     // quaderno delle memorie (#872)
-    getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
+    getFonti, quaderno, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
     descriviRiga, descriviNascosta, lezioneGiaTolta, lezioneRicordata,
-    forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaCompattazione: inFila(applicaCompattazione),
+    forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaRiordino: inFila(applicaRiordino),
     // onboarding (#524)
     getOnboarding, setOnboarding,
     listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
