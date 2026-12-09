@@ -770,9 +770,16 @@
 
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
-    const [encText, encUrl] = await Promise.all([
+    // Versione ed errori (#2117): chi non la porta (chat, segnalazione automatica, riapertura) la prende qui dal main,
+    // senza la pagina; fuori dall'app (lo script delle sessioni) il modulo non c'è e il campo non parte.
+    let testoDiagnosi = typeof diagnosi === 'string' ? diagnosi : '';
+    if (diagnosi === undefined && global.SN_FEEDBACK_DIAGNOSI && typeof global.SN_FEEDBACK_DIAGNOSI.componi === 'function') {
+      try { testoDiagnosi = (await global.SN_FEEDBACK_DIAGNOSI.componi()).testo || ''; } catch (_) {}
+    }
+    const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
       maybeEncrypt(url || ''),
+      maybeEncrypt(testoDiagnosi.slice(0, DIAGNOSI_MAX)),
     ]);
 
     // L'hash del clientId si calcola SEMPRE, anche a cifratura spenta: il match passa da lì.
