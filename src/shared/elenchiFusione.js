@@ -25,7 +25,6 @@
     const N = A.length;
     const M = B.length;
     const max = N + M;
-    if (max > TETTO_DIFFERENZE * 4) return null;
     const off = max + 1;
     const v = new Int32Array(2 * max + 3);
     const tracce = [];
