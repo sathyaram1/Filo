@@ -2,8 +2,8 @@
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
 const {
-  fermaInvitoNelRiquadro, fermaNavigazione, hostOf, indirizzoCanonico, isWebUnsafeNav, origineDi,
-  sullaPaginaNata
+  CHIAVE_PAGINA_JS, chiavePagina, fermaInvitoNelRiquadro, fermaNavigazione, hostOf, indirizzoCanonico, isWebUnsafeNav,
+  origineDi, sullaPaginaNata
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const path = require('node:path');
