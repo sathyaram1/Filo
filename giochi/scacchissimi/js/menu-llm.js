@@ -80,15 +80,30 @@ function aggiornaSpento(llmMenu) {
     }
 }
 
+// In Filo l'elenco arriva da js/filo.js e può cambiare (un modello aggiunto in Filo, una chiave messa): si ridisegna
+// solo quando cambia, e l'AI locale resta dov'è.
+let disegnati = null;
 function renderModelButtons() {
+    const firma = LLM_MODELS.map((m) => `${m.id}|${m.featured}`).join(',');
+    if (firma === disegnati) return false;
+    disegnati = firma;
     const featured = document.getElementById('llm-menu__featured');
     const others = document.getElementById('llm-menu__others');
+    featured?.querySelectorAll('[data-model]:not([data-model="AI"])').forEach((b) => b.remove());
+    others?.replaceChildren();
     for (const model of LLM_MODELS) {
-        if (model.featured)
-            featured?.append(buildModelButton(model, 'llm-menu__option'));
-        else
-            others?.append(buildModelButton(model, 'llm-menu__option llm-menu__option--compact'));
+        const button = model.featured
+            ? buildModelButton(model, 'llm-menu__option')
+            : buildModelButton(model, 'llm-menu__option llm-menu__option--compact');
+        button.addEventListener('click', () => {
+            if (button.disabled) return;
+            startLLMGame(model.id);
+        });
+        (model.featured ? featured : others)?.append(button);
     }
+    const more = others?.closest('.llm-menu__more');
+    if (more) more.hidden = !others.children.length;
+    return true;
 }
 
 function initializeLLMMenu() {
