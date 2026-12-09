@@ -702,8 +702,8 @@ test('il menu aperto sulle x della regola prima della rilettura mostra la ricerc
 
 test.describe('col menu disegnato nella pagina', () => {
   test.use({ stratoDelMenu: false });
-  test('il menu aperto sulle x della regola prima della rilettura si riempie anche lì', async (f) => {
-    await ilMenuSegueLaRicerca(f, 'correttore-segnaposti-menu-segue-pagina');
+  test('il menu aperto sulle x della regola prima della rilettura si riempie anche lì', async ({ app, openTab, testServer }) => {
+    await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue-pagina');
   });
 });
 
