@@ -329,9 +329,14 @@ test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu 
     await page.locator('#foto').click({ button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
     let passi = 0;
-    while (passi++ < 12 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'copy'))) await menu.tastiera.press('ArrowRight');
+    // Sulla copertina dentro un collegamento l'aeroplanino ha l'indirizzo dell'immagine fra le sue azioni (#3069.5).
+    await page.keyboard.press('Escape');
+    await page.locator('#copertina').click({ button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    await menu.locator('.sn-menu-row-overflow').click();
+    while (passi++ < 30 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'share'))) await menu.tastiera.press('ArrowRight');
     await menu.tastiera.press(tasto);
-    await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Copia URL immagine']);
+    await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Condividi l\'indirizzo dell\'immagine']);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
   }
