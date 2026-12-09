@@ -1168,7 +1168,7 @@
     if (ev.code === 'PrintScreen' || sistema.some((a) => premutoCome(ev, a))) return { tipo: 'sistema', nome };
     const preso = [...presi(esplicita), ...USATI_IN_OGNI_PAGINA].find(([a]) => premutoCome(ev, a));
     if (preso) return { tipo: 'presa', nome, cosa: preso[1] };
-    const delBrowser = USATI_DAI_BROWSER.find(([a]) => premutoCome(ev, a));
+    const delBrowser = usatiDaiBrowser(esplicita).find(([a]) => premutoCome(ev, a));
     return delBrowser ? { tipo: 'browser', nome, cosa: delBrowser[1] } : null;
   }
 
