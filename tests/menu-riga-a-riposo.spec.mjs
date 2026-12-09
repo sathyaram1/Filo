@@ -199,7 +199,7 @@ test('riga del nome sempre o solo al passaggio: le icone non si spostano, e il n
   const top = await menu.valuta(() => document.querySelector('.sn-menu:not(.sn-menu-sub)').getBoundingClientRect().top);
   expect(top).toBeGreaterThanOrEqual(0);
   fermo(await prima.boundingBox(), b);
-  await page.screenshot({ path: resolve(SHOTS, 'menu-3069-al-passaggio.png') });
+  await menu.principale.screenshot({ path: resolve(SHOTS, 'menu-3069-al-passaggio.png') });
   await page.keyboard.press('Escape');
 });
 
