@@ -90,64 +90,96 @@
     gitChiaveInerte, gitProgrammaScritto,
   } = P;
 
-  // Livello di un SINGOLO comando (senza metacaratteri di sequenza).
-  function classifyOne(raw, shell = '') {
+  const UNO_ = { level: 1, motivo: '' };
+  const tre = (motivo) => ({ level: 3, motivo });
+  const due = (motivo) => ({ level: 2, motivo });
+  // Le shell e chi lancia ciò che riceve; ssh e scp si collegano a un altro computer.
+  const LANCIANO = new Set(['sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec', 'sudo', 'su', 'doas']);
+  function motivoSempreTre(prog) {
+    if (CANCELLANO.has(prog)) return MOTIVI.cancella;
+    if (LANCIANO.has(prog)) return MOTIVI.shell;
+    return prog === 'ssh' || prog === 'scp' ? MOTIVI.rete : MOTIVI.sistemaCambia;
+  }
+
+  // Livello di un SINGOLO comando (senza metacaratteri di sequenza), col perché di ogni 2 e 3 (#2986).
+  // `c`: il contesto, dove il programma dipende dal sistema (`find`).
+  function classifyOneDettaglio(raw, shell = '', c = null) {
     // Si valuta sempre la forma senza virgolette: `git push "--force"` fa ciò che farebbe senza
     // e deve avere lo stesso livello. I metacaratteri erano già intercettati sul testo grezzo.
     const trimmed = dequote(raw);
     const prog = programOf(trimmed);
-    if (!prog) return 3;
-    if (ALWAYS_3.has(prog)) return 3; // backstop: vale anche col percorso (`/bin/rm`)
+    if (!prog) return tre(MOTIVI.forma);
+    if (ALWAYS_3.has(prog)) return tre(motivoSempreTre(prog)); // backstop: vale anche col percorso (`/bin/rm`)
 
     // Superato il backstop, la whitelist si fida solo di un nome invocato nudo: un file su
     // disco che si chiama come un comando fidato è un eseguibile arbitrario → 3.
     // where.exe senza percorso è il where di cmd, l'unico modo di chiamarlo da PowerShell: lo trova la stessa ricerca.
-    if (eWhereExe(trimmed)) return 1;
-    if (!isBareName(tokens(trimmed)[0])) return 3;
+    if (eWhereExe(trimmed)) return UNO_;
+    if (!isBareName(tokens(trimmed)[0])) return tre(MOTIVI.percorso);
+    const blocco = () => (segmentIsRead(raw, false) ? UNO_ : tre(MOTIVI.blocco));
     // In PowerShell Where-Object e `?` sono il filtro di `where`: esegue solo il suo blocco (#2292).
-    if ((prog === 'where-object' || prog === '?') && shell !== 'cmd') return segmentIsRead(raw, false) ? 1 : 3;
+    if ((prog === 'where-object' || prog === '?') && shell !== 'cmd') return blocco();
 
-    if (prog === 'git') return classifyGit(trimmed, raw);
-    if (prog === 'npm' || prog === 'pip' || prog === 'pip3') return classifyNpm(trimmed);
+    if (prog === 'git') {
+      const l = classifyGit(trimmed, raw);
+      return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.gitCambia) : tre(MOTIVI.gitRischia);
+    }
+    if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
+      const l = classifyNpm(trimmed);
+      return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.pacchetti) : tre(MOTIVI.script);
+    }
 
     // Codice arbitrario → 3, salvo la sola interrogazione di versione o aiuto → 1.
-    if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed) ? 1 : 3;
+    if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed) ? UNO_ : tre(MOTIVI.codice);
 
     if (LEVEL1.has(prog)) {
       // `where` legge solo come where.exe di cmd: in PowerShell è Where-Object, che esegue il suo blocco (#2292).
-      if (PS_PIPE_ONLY.has(prog) && qualeWhere(trimmed, shell) !== 'cmd') return segmentIsRead(raw, false) ? 1 : 3;
+      if (PS_PIPE_ONLY.has(prog) && qualeWhere(trimmed, shell) !== 'cmd') return blocco();
       // Sul Mac `arch <opzioni> programma` lancia il programma: legge solo da nudo.
-      if (prog === 'arch' && tokens(trimmed).length > 1) return 3;
+      if (prog === 'arch' && tokens(trimmed).length > 1) return tre(MOTIVI.lancia);
+      // `find` di Windows (FIND.EXE) cerca testo; quello di sh elenca nomi. Senza sapere quale, si chiede.
+      if (prog === 'find' && !qualeFind(c || { shell, sistemaIgnoto: !shell })) return tre(MOTIVI.programma);
+      const esegue = LEVEL1_ESEGUE[prog] && !(prog === 'find' && qualeFind(c || { shell }) === 'windows')
+        ? LEVEL1_ESEGUE[prog](trimmed) : '';
+      if (esegue) return tre(MOTIVI[esegue]);
       // Quasi tutti i LEVEL1 restano 1 anche con flag; fanno eccezione i pochi che con certi
       // argomenti IMPOSTANO lo stato.
       const mutates = LEVEL1_MUTATES[prog];
-      return mutates && mutates(trimmed) ? 2 : 1;
+      return mutates && mutates(trimmed) ? due(MOTIVI.imposta) : UNO_;
     }
     // Anche un comando LEVEL2 ridotto a `--version`/`--help` è sola lettura → 1.
     if (LEVEL2.has(prog)) {
-      if (isVersionQuery(trimmed)) return 1;
+      if (isVersionQuery(trimmed)) return UNO_;
       // wget SCARICA SEMPRE SU FILE: anche senza flag crea un file nella cwd, che l'assistente
       // sposta da sé con `cd`. Nessuna eccezione, `--spider` compreso: si deciderebbe dal testo.
-      if (prog === 'wget') return 3;
-      if (prog === 'curl' && CURL_OUTPUT_RE.test(trimmed)) return 3;
-      if (prog === 'curl' && CURL_DUMP_RE.test(trimmed)) return 3;
-      if (prog === 'curl' && CURL_ACCESSORY_WRITE_RE.test(trimmed)) return 3;
-      if (prog === 'curl' && CURL_WRITE_OUT_FILE_RE.test(trimmed)) return 3;
-      if (prog === 'curl' && CURL_CONFIG_RE.test(trimmed)) return 3;
-      if (prog === 'curl' && curlCambiaIlServer(trimmed)) return 3;
+      if (prog === 'wget') return tre(MOTIVI.salva);
+      if (prog === 'curl' && (CURL_OUTPUT_RE.test(trimmed) || CURL_DUMP_RE.test(trimmed) || CURL_ACCESSORY_WRITE_RE.test(trimmed)
+        || CURL_WRITE_OUT_FILE_RE.test(trimmed) || CURL_CONFIG_RE.test(trimmed))) return tre(MOTIVI.salva);
+      if (prog === 'curl' && curlCambiaIlServer(trimmed)) return tre(MOTIVI.manda);
       // robocopy /MIR /PURGE (cancellano la destinazione) / /MOVE /MOV
       // (cancellano la sorgente): distruzione permanente → 3.
-      if (prog === 'robocopy' && ROBOCOPY_DESTRUCTIVE_RE.test(trimmed)) return 3;
-      return DANGEROUS_FLAG_RE.test(trimmed) || lungaPericolosa(trimmed, LUNGHE_PERICOLOSE) ? 3 : 2;
+      if (prog === 'robocopy' && ROBOCOPY_DESTRUCTIVE_RE.test(trimmed)) return tre(MOTIVI.forza);
+      if (ARCHIVI_ESEGUONO[prog] && ARCHIVI_ESEGUONO[prog](tokens(trimmed).slice(1))) return tre(MOTIVI.lancia);
+      if (DANGEROUS_FLAG_RE.test(trimmed) || lungaPericolosa(trimmed, LUNGHE_PERICOLOSE)) return tre(MOTIVI.forza);
+      return due(prog === 'curl' ? MOTIVI.internet : MOTIVI.modifica);
     }
 
     // Cmdlet PowerShell di lettura: 1 solo se superano anche i controlli strutturali.
     // Si passa `raw`, con le virgolette: i letterali quotati vanno riconosciuti inerti.
-    if (PS_READ.has(prog) && segmentIsRead(raw, false)) return 1;
+    if (PS_READ.has(prog)) return blocco();
 
-    return 3; // comando non riconosciuto → livello 3 di default
+    return tre(MOTIVI.programma); // comando non riconosciuto → livello 3 di default
   }
-  P.classifyOne = classifyOne;
+  const classifyOne = (raw, shell, c) => classifyOneDettaglio(raw, shell, c).level;
+  Object.assign(P, { classifyOne, classifyOneDettaglio });
+
+  // tar e zip lanciano il programma scritto in queste opzioni (#2986): lo fanno per quello che sono, non per i separatori.
+  const ARCHIVI_ESEGUONO = {
+    tar: (args) => args.some((t, i) => /^-[A-Za-z]*[IF]/.test(t) || (i === 0 && /^[A-Za-z]*[IF]/.test(t))
+      || [['to-command', 4], ['checkpoint-action', 11], ['use-compress-program', 3], ['info-script', 3],
+        ['new-volume-script', 3], ['rsh-command', 3], ['rmt-command', 3]].some(([n, m]) => opzioneLunga(t, n, m) != null)),
+    zip: (args) => args.some((t) => /^-TT/.test(t) || opzioneLunga(t, 'unzip-command', 3) != null),
+  };
 
   // Livello di sicurezza del comando: 1 | 2 | 3. Mai null: l'ignoto è 3.
   function classify(cmd, ctx) {
