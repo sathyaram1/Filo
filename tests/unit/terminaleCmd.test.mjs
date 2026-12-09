@@ -315,7 +315,7 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
     const righe = C.regoleInBreve(shell).split('\n');
     const riga = (inizio) => righe.find((r) => r.startsWith(inizio)) || '';
     for (const f of clic) assert.ok(riga('- Chiede un clic').includes(f), `${shell}: clic «${f}»`);
-    for (const f of conferma) assert.ok(riga('- Chiede di scrivere').includes(f), `${shell}: conferma «${f}»`);
+    for (const f of conferma) assert.ok(riga('- Chiede un clic e dice perché').includes(f), `${shell}: conferma «${f}»`);
     assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
     assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
   }
