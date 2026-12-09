@@ -3099,6 +3099,28 @@
         };
       },
     },
+    // #2395 — quanto spesso la home chiama i dispositivi Bluetooth abbinati per sapere chi è vicino.
+    {
+      scrive: ['bluetoothSondaggio'],
+      aiuto: '"spesso" | "di rado" | "spento" (con la home aperta Filo chiama a turno i dispositivi Bluetooth abbinati per mostrare solo quelli vicini: spesso aggiorna l\'elenco in circa 2 minuti, di rado in circa 8, spento usa l\'ultima volta che il computer li ha visti; nessun costo)',
+      costo: 1,
+      keys: ['sondaggio_bluetooth', 'controllo dei dispositivi bluetooth vicini', 'dispositivi bluetooth vicini',
+        'controlla i dispositivi bluetooth', 'bluetoothsondaggio'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { NORMALE, LENTO, SPENTO } = global.SN_CONST.SONDAGGIO_BT;
+        const parole = {
+          [NORMALE]: ['spesso', 'normale', 'di serie', 'predefinito', 'sempre'],
+          [LENTO]: ['di rado', 'raramente', 'lento', 'meno spesso', 'piano'],
+          [SPENTO]: ['spento', 'mai', 'non controllare', 'niente'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? NORMALE : SPENTO));
+        if (!modo) return null;
+        const detto = { [NORMALE]: 'controllati spesso', [LENTO]: 'controllati di rado', [SPENTO]: 'non controllati' }[modo];
+        return { partial: { bluetoothSondaggio: modo }, label: `Dispositivi Bluetooth vicini → ${detto}` };
+      },
+    },
     {
       scrive: ['descriviImmagini.enabled'],
       aiuto: 'true | false (ogni screenshot, intero o di una parte, e ogni immagine copiata da una pagina va intera al modello delle immagini, che ne scrive il nome del file e la riga della cronologia appunti; spenta, l\'immagine non parte e il file si chiama con data e ora. Da una pagina delicata non parte mai)',
