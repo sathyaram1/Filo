@@ -541,6 +541,7 @@
         return riga;
       });
     }
+    conInserto(questo);
   }
 
   function rigaDispositivo(questo, v) {
