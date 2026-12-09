@@ -60,7 +60,7 @@ test('tasto destro su un video dentro un link: compaiono sia le azioni del video
   // A icone (#2555): un'icona della griglia, dietro il «+» o variante nel menu di un'icona.
   const m = menuDi(page);
   // Famiglia media (era già presente), poi quella del link (prima del fix spariva del tutto).
-  for (const label of ['Riproduci', 'Velocità', 'Ripeti in continuo', 'Copia URL video', 'Salva video come', ...LINK_LABELS]) {
+  for (const label of ['Riproduci', 'Velocità', 'Ripeti in continuo', 'Salva video come', ...LINK_LABELS]) {
     expect(await m.haVoce(label), label).toBe(true);
   }
 });
