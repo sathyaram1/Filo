@@ -3212,7 +3212,7 @@
     schermo: {
       guarda: false,
     },
-    // Proxy per-tab — "Apri da un altro paese" (vedi proxy-per-tab-spec.md).
+    // Proxy per-tab — "Apri da un altro paese" (vedi docs/proxy-per-tab-spec.md).
     // Endpoint del provider come template URL con {country} sostituito dal
     // codice paese (es. 'socks5://user-{country}:pass@gate.provider.com:7000').
     // Vuoto = feature non configurata. Le env FILO_PROXY_DATACENTER /
