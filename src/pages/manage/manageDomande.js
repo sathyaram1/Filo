@@ -558,6 +558,9 @@
     const f = el('span', `mg-dq-fiducia${fidata ? '' : ' mg-dq-fiducia--no'}`, fidata ? 'Fidata' : 'Non fidata');
     f.title = !fidata ? TITOLO_NON_FIDATA : d.fidataDallOwner ? segnataDaTe(d) : TITOLO_FIDATA;
     meta.appendChild(f);
+    // Il perché in una riga, composto dal server (#2982); il gesto per sanarla è «Segna fidata» o il timbro qui accanto.
+    const motivo = !fidata && typeof d.motivoNonFidata === 'string' ? d.motivoNonFidata.trim() : '';
+    if (motivo) meta.appendChild(el('span', 'mg-dq-motivo', motivo.charAt(0).toUpperCase() + motivo.slice(1)));
     // Anche da fidata, se lo è per timbri dati: come sui feedback, il timbro si toglie da dove si è messo.
     if (!fidata || (Array.isArray(d.radici) && d.radici.length)) meta.appendChild(cartellinoRadici(d));
     const nata = quando(d.creataIl, true);
