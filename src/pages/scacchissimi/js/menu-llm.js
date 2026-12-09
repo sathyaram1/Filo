@@ -98,18 +98,16 @@ function initializeLLMMenu() {
     renderModelButtons();
 
     const modelButtons = llmMenu.querySelectorAll('[data-model]');
-    // I modelli linguistici passano dal server (Firebase): se non c'è, resta
-    // solo l'AI del gioco.
-    const serverAvailable = Boolean(window.firebaseFunctions) && !window.firebaseUnavailable;
+    // I modelli passano dal cancello di Filo (js/filo.js): stime e spegnimento si rileggono a ogni apertura del menu.
+    aggiornaStime(llmMenu);
+    window.filoScacchissimi?.quandoCambia(() => aggiornaSpento(llmMenu));
+    new MutationObserver(() => {
+        if (llmMenu.style.display !== 'none') aggiornaStime(llmMenu);
+    }).observe(llmMenu, { attributes: true, attributeFilter: ['style'] });
 
     modelButtons.forEach((button) => {
         const modelName = button.dataset.model;
         if (!modelName) return;
-
-        if (modelName !== 'AI' && !serverAvailable) {
-            button.disabled = true;
-            button.title = "Il server non è raggiungibile: per ora si gioca solo con l'AI del gioco";
-        }
 
         button.addEventListener('click', () => {
             if (button.disabled) return;
