@@ -473,11 +473,12 @@
 
   // Disposizione salvata → disposizione da usare, e se va riscritta. La riga del tasto destro di prima finisce in
   // fondo alla barra, nel suo ordine (#1246): chi l'aveva disposta ritrova le stesse icone, una sotto l'altra.
-  function migra(salvato) {
-    if (!valida(salvato)) return { layout: copia(DEFAULT), scrivi: false };
-    if (uguali(salvato.primary, DEFAULT_ANTICO.primary) && uguali(salvato.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(salvato.bar)) {
+  function migra(originale) {
+    if (!valida(originale)) return { layout: copia(DEFAULT), scrivi: false };
+    if (uguali(originale.primary, DEFAULT_ANTICO.primary) && uguali(originale.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(originale.bar)) {
       return { layout: copia(DEFAULT), scrivi: true };
     }
+    const salvato = conLeEredi(originale);
     const visti = new Set();
     const pulisci = (arr, zona) => (Array.isArray(arr) ? arr : []).filter((id) => {
       if (!esiste(id) || RITIRATE.includes(id) || visti.has(id) || !ammessa(id, zona)) return false;
