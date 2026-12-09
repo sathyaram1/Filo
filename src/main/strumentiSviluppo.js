@@ -45,7 +45,8 @@ function segui(wc) {
 function apri(wc, punto = null) {
   if (!ammessa(wc)) return false;
   let win = aperti.get(wc);
-  if (!vivo(win) || !wc.isDevToolsOpened()) {
+  // Con una finestra nostra isDevToolsOpened() resta false: lo stato lo tiene `aperti`.
+  if (!vivo(win)) {
     if (win) chiudi(wc);
     win = new BrowserWindow({
       width: 1100, height: 760, show: false, autoHideMenuBar: true, title: 'Strumenti per sviluppatori',
