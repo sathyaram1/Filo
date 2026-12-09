@@ -1118,7 +1118,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   // Il testo di un suggerimento della home lo scrive un modello: non è voce dell'utente, né un comando con la barra.
   test('un suggerimento della home va in chat come testo di un modello', () => {
-    const dash = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+    const dash = sorgenteHome();
     const clic = corpo(dash, 'async function onSuggestionClick(');
     // #592.12: il clic non spedisce niente, la richiesta aspetta l'Invio nel campo e parte col segno del modello.
     assert.ok(!/submitMessage|dispatchEvent|handleSlashCommand/.test(clic), 'il clic spedisce in chat senza che l\'utente veda cosa');
