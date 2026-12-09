@@ -1,9 +1,9 @@
-// #678.6 — fuori dalla bacheca un accesso che aspetta un browser chiuso non spegne chi l'ha chiesto: il menu Profilo e la
-// posta delle segnalazioni dicono che aspetta, riportano davanti la pagina (il browser al più ogni 10 secondi, #1132) o
-// lasciano stare. Google finto rifiuta la scheda, così l'accesso continua nel browser di sistema, finto anche lui.
+// #678.6 — fuori dalla bacheca un accesso che aspetta un browser chiuso non spegne chi l'ha chiesto: il menu Profilo
+// dice che aspetta, riporta davanti la pagina (il browser al più ogni 10 secondi, #1132) o lascia stare.
+// Google finto rifiuta la scheda, così l'accesso continua nel browser di sistema, finto anche lui.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { googleFinto, rispondiAlLoopback, risposteFinte } from './helpers/googleFinto.mjs';
+import { googleFinto, rispondiAlLoopback } from './helpers/googleFinto.mjs';
 
 const RIAPERTURA_MS = 10_000;
 
