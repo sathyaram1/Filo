@@ -286,7 +286,7 @@ async function elencoLetto(dispositivi, { acceso = null, ora = Date.now() } = {}
   }
   segnaCollegati(ultimoElenco.dispositivi.filter((d) => d.collegato === true).map((d) => d.indirizzo), ora);
   nomina();
-  sondaFinche();
+  riprendiGiro();
 }
 
 // La lettura del lettore ogni 30 s: i nomi dei collegati (null: il sistema non li dice, e non si conta niente).
