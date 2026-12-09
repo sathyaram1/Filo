@@ -1445,9 +1445,9 @@
         if (!t.trim()) return null;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
         if (scaricaDallaRete(cmd)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
-        // Il perimetro c'è solo sull'azione viva; tornata dalla pagina vale ciò che il main ha scritto all'esecuzione.
-        if (a && a._perimetro) return fonteDellUscita(cmd, a._perimetro);
-        return Object.prototype.hasOwnProperty.call(out, 'letto') ? lettoValido(out.letto) : USCITA_DI_UN_COMANDO;
+        // Vale prima ciò che il main ha misurato all'esecuzione: un perimetro su un'azione tornata dalla pagina non è suo.
+        if (Object.prototype.hasOwnProperty.call(out, 'letto')) return lettoValido(out.letto);
+        return a && a._perimetro ? fonteDellUscita(cmd, a._perimetro) : { ...USCITA_DI_UN_COMANDO };
       },
       // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
       motivo: (a) => {
