@@ -193,7 +193,7 @@ test('#2987.2 un collegamento alla cartella Download o fuori dalla cartella pers
     assert.equal(fonte(`cat ${join('dl', 'fattura.txt')}`, ctx)?.classe, 5);
     assert.equal(fonte('ls est', ctx)?.classe, 4);
   } finally {
-    rmSync(radice, { recursive: true, force: true });
+    togliCartella(radice);
   }
 });
 
