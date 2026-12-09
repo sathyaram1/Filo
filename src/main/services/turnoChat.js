@@ -960,8 +960,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (!chatId) continue;
       try {
         const dopo = await appendToChatArchive(chatId, { role: 'user', text: s.testo, seguito: true });
-        const eid = dopo && Array.isArray(dopo.eids) ? dopo.eids[dopo.eids.length - 1] : '';
-        if (eid) fontiTurno.push(eid);
         const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
         if (ultimo && ultimo.role === 'user') seguitiNelFilo.push(`${chatId}|${ultimo.ts}`);
       } catch (e) { console.warn('[Filo] seguito non archiviato', e?.message || e); }
