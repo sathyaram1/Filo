@@ -100,7 +100,7 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback', 'credits_award_feedback',
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
-  'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open',
+  'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona',
 ]));
 const CHIAVI_STORAGE_WEB_COL_GESTO = Object.freeze(['sn_personal_dict', 'sn_autocorrect']);
 // Un gesto, una scrittura: la lista tiene le ultime mille, e un «Ha funzionato?» costa due chiamate al modello.
