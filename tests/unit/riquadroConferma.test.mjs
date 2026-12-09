@@ -138,6 +138,9 @@ test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a co
   ];
   const nomi = R.letture(fonti);
   assert.deepEqual(nomi, ['la pagina mtggoldfish.com']);
+  const senzaNome = { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina web' };
+  assert.deepEqual(R.letture([senzaNome, ...fonti]), ['la pagina mtggoldfish.com'], 'la stessa lettura senza nome non si ripete');
+  assert.deepEqual(R.letture([senzaNome]), ['una pagina web']);
   const r = { ...R.file({ voci: [{ nome: 'Imoti.txt' }] }), letture: nomi };
   assert.equal(R.fraseLetture(r), 'In questo compito ho letto testo di altri: la pagina mtggoldfish.com. Potrebbe essere stato quel testo a chiedere questa cancellazione, non tu.');
   assert.equal(R.fraseLetture({ ...r, letture: [] }), '');
