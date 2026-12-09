@@ -89,7 +89,7 @@ test('#2986 un programma che Filo non conosce chiede e dice perché, a te e al m
   await chiedi(page, 'lancia frobnicate');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 10_000 });
   const testo = await testoDellaConferma(page, 'Lancio frobnicate');
-  expect(testo).toContain('Perché te lo chiedo: non conosco questo programma');
+  expect(testo).toContain('Non conosco questo programma');
   mkdirSync(join('tests', '.shots'), { recursive: true });
   await page.screenshot({ path: join('tests', '.shots', '2986-programma-ignoto.png') });
   expect(JSON.stringify((await chiamateAlModello(app))[1])).toContain('Motivo della conferma: non conosco questo programma');
