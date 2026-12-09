@@ -11,6 +11,7 @@
     {
       version: '0.3.5', date: '2026-12-08',
       fixes: [
+        { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
         { testo: 'Un annuncio nascosto con «Nascondi questo riquadro» resta nascosto anche quando alla visita dopo pubblicizza un\'altra cosa, se porta una scritta come «Sponsorizzato». «Blocca questo sito» sulla scheda compare solo dove il blocco funziona, e su un sito già in elenco col blocco spento ti propone di riaccenderlo.', segnalazione: 1813 },
         { testo: 'Col Wi-Fi collegato ma Internet che non arriva, la home e le schede dicono che manca la connessione invece di suggerire un errore di battitura, e aprono il sito appena Internet torna.', segnalazione: 2988 },
         { testo: 'Se chiedi a Filo di far suonare la suoneria per meno di un minuto, la mette a un minuto e te lo dice, invece di rifiutare.', segnalazione: 1877 },
