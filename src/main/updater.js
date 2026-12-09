@@ -815,12 +815,14 @@ async function richiestaValida(inUso) {
   return String(r.versione);
 }
 
+// L'unica uscita da uno scaricamento non riuscito, con o senza l'evento d'errore: rimasta su «scarica», i controlli a
+// Filo aperto salterebbero per tutta la sessione (#3013).
 function scaricamentoFallito() {
-  if (!stato.scaricamento && !stato.chiesto) return;
   if (stato.pronta) return;
+  const visto = !!(stato.scaricamento || stato.chiesto);
   stato.scaricamento = null;
-  // Senza, un rifiuto che non passa dall'evento d'errore lascerebbe «scarica», e i controlli a Filo aperto salterebbero.
   if (stato.fase === 'scarica') stato.fase = 'errore';
+  if (!visto) return;
   stato.errore = 'Lo scaricamento non è riuscito. Riprova fra poco.';
   stato.annuncia();
 }
