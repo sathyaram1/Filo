@@ -687,7 +687,7 @@ test('una nascosta cancellata a parole o da un’altra scheda toglie dalla home 
   await expect(bottone).toBeVisible({ timeout: 20_000 });
   await bottone.click();
   await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await chat.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  await fillConfirmWords(chat);
   expect(await accetta(chat)).toBe(true);
   await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 20_000 }).not.toContain('c-kant');
   await expect(home.locator('.dash-nascosta[data-nascosta="c-kant"]')).toHaveCount(0, { timeout: 10_000 });
