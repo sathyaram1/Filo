@@ -391,8 +391,7 @@ function looksLikeText(buf) {
   for (let i = 0; i < n; i++) {
     const b = buf[i];
     if (b === 0) return false;
-    // Controlli non stampabili, esclusi tab (9), LF (10), CR (13), FF (12), ESC (27).
-    if (b < 32 && b !== 9 && b !== 10 && b !== 13 && b !== 12 && b !== 27) controls++;
+    if (b < 32 && !SERVIZIO_BYTE.has(b)) controls++;
   }
   return controls / n < 0.02;
 }
