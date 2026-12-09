@@ -3,7 +3,7 @@
 
 const {
   appChieste, appDallaPagina, apriApp, avvisaIndirizzoFermato, fermaInvitoNelRiquadro, invitoFermato,
-  isOsDelegatedScheme, isWebUnsafeNav, openExternalScheme, urlDellaPagina
+  isOsDelegatedScheme, isWebUnsafeNav, openExternalScheme, segnaTastoDestro, urlDellaPagina
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
