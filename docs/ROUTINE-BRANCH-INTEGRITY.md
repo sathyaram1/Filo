@@ -335,7 +335,7 @@ non puoi guardare il risultato e dire "questo è stato esaminato".
 lo stato remoto attuale**, in un indice temporaneo che conteneva solo quel file,
 e si spediva l'oggetto commit — nessuna storia locale attaccata, garanzia per
 costruzione. **Oggi questa via non esiste più in nessuna forma**: le decisioni
-viaggiano sul canale autenticato verso il server (spec `ROUTINE-AUTH-SPEC.md`)
+viaggiano sul canale autenticato verso il server (spec `docs/ROUTINE-AUTH-SPEC.md`)
 e su git salgono solo i rami di lavoro, che passano dal cancello.
 
 ## Via 3 — rete di sicurezza (non una via)
@@ -374,7 +374,7 @@ fondere sul ramo principale (il problema). Solo la seconda è cambiata.
 `npm run finish:check` esegue i soli controlli.
 
 **Dal 2026-08-20 non fonde più lui**: spedisce il ramo e chiede al server, che
-è l'unico a poter scrivere sul ramo principale (`ROUTINE-AUTH-SPEC.md` §11).
+è l'unico a poter scrivere sul ramo principale (`docs/ROUTINE-AUTH-SPEC.md` §11).
 Restava infatti la porta accanto — una credenziale capace di pubblicare, viva
 sulla macchina dove gira un'istanza — e finché c'era, tutto il resto di questa
 spec era aggirabile senza convincere nessuno.
