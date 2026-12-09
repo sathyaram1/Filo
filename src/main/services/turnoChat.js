@@ -153,6 +153,7 @@ function confermaDaEsito(res) {
   return {
     id: require('./confermeDate').nuovoId(), level: res.needsConfirm, text: res.describe || '', parti: res.parti,
     ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
+    ...(res.riquadro ? { riquadro: res.riquadro } : {}),
   };
 }
 
