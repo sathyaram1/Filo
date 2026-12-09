@@ -99,8 +99,10 @@
   const VIRGOLETTE_TESTO = '\u02BA';
 
   const UNO = { level: 1, motivo: '' };
-  const TRE = { level: 3, motivo: '' };
+  // Il 3 di una forma che non si riconosce: dove si sa di più, `tre(motivo)`.
+  const TRE = { level: 3, motivo: MOTIVI.forma };
   const due = (motivo) => ({ level: 2, motivo });
+  const tre = (motivo) => ({ level: 3, motivo });
   const peggiore = (a, b) => (b.level > a.level ? b : a);
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
