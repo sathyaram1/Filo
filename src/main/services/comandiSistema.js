@@ -1825,7 +1825,12 @@ async function wifi(q) {
   const elenco = await computer().wifiElenco();
   if (!elenco.ok) return fallito(elenco.errore, { ...q, elenca: true });
   radioLetta('wifi', elenco.acceso);
-  if (q.elenca) return { ok: true, cosa: 'wifi', elenco: elenco.reti, acceso: elenco.acceso, attuale: elenco.attuale, ...(elenco.parziale ? { parziale: true } : {}) };
+  if (q.elenca) {
+    // #2395 — la collegata in cima, poi le reti per probabilità che l'utente le voglia adesso.
+    let reti = elenco.reti;
+    try { reti = await require('./dispositiviVicini').ordinaReti(elenco.reti); } catch (_) {}
+    return { ok: true, cosa: 'wifi', elenco: reti, acceso: elenco.acceso, attuale: elenco.attuale, ...(elenco.parziale ? { parziale: true } : {}) };
+  }
   const nomi = elenco.reti.map((x) => x.nome);
   const s = scegliNome(q.nome, nomi);
   if (!s.scelto) {
