@@ -9,14 +9,14 @@
   // di marchi e domini ufficiali, e un link non è pulito qui e sospetto quando lo apri.
   // Nelle pagine (#1816) il controllo coi suoi elenchi non si carica: il menu chiede l'esame al main.
   let imitazione = null;
-  let sitoNominato = null;
+  let primaDellaChiocciola = null;
   let LEGIT_DOMAINS = null;
   let destinazioni = () => [];
   // Un dominio sta in più marchi (google.com anche in Gmail): lo nomina quello di cui è il sito principale.
   const PRINCIPALI = new Map();
   try {
     if (typeof require === 'function' && !(typeof process === 'object' && process && process.type === 'renderer')) {
-      ({ imitazione, sitoNominato } = require('../main/services/safebrowse/engine.js'));
+      ({ imitazione, primaDellaChiocciola } = require('../main/services/safebrowse/engine.js'));
       ({ destinazioni } = require('../main/services/safebrowse/rimandi.js'));
       const marchi = require('../main/services/safebrowse/brands.js');
       LEGIT_DOMAINS = marchi.LEGIT_DOMAINS;
