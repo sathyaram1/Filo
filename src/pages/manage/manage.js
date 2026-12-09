@@ -175,7 +175,7 @@
   const mgUserNoteBtn    = document.getElementById('mgUserNoteBtn');
   const mgUserNoteMsg    = document.getElementById('mgUserNoteMsg');
 
-  // I disegni delle forme vivono nel modulo condiviso: la pagina dei feedback disegna lo stesso segno.
+  // I disegni delle forme vivono nel modulo condiviso.
   const FORME_SVG = window.SN_MANAGE_REVIEW.FORME_SVG;
 
   // Preferito ⭐ (owner-only): flag in chiaro, indipendente dallo stato.
