@@ -1,0 +1,204 @@
+// #3018 — l'Aiuto su uno Short di YouTube: legge i commenti già caricati (anche fuori schermo, con le risposte aperte,
+// solo quelli dello Short in vista) e la trascrizione che il lettore web non consegna. YouTube è finto, in https sotto
+// www.youtube.com (host-resolver-rules), come in tests/trascrizione-youtube.spec.mjs.
+
+import { test as base, expect } from './fixtures/electron.mjs';
+import { createServer as createHttpsServer } from 'node:https';
+import { certificato } from './helpers/immagineFirmata.mjs';
+import { paginaDellAiuto } from './helpers/riquadri.mjs';
+
+base.use({
+  hostInPiu: ['www.youtube.com'],
+  argomentiInPiu: ['--ignore-certificate-errors', '--no-proxy-server'],
+});
+
+const SHORT = 'shortVideo1';
+
+const commento = (autore, testo, voti = '', quando = '') => `<ytd-comment-view-model>
+  <div id="header"><a id="author-text"><span>${autore}</span></a><a id="published-time-text">${quando}</a></div>
+  <yt-attributed-string id="content-text"><span>${testo}</span></yt-attributed-string>
+  <div id="toolbar"><span id="vote-count-middle">${voti}</span><button>Rispondi</button></div>
+</ytd-comment-view-model>`;
+
+// Lo Short di prima resta nel documento (YouTube li tiene mentre scorri): i suoi commenti non sono di questo video.
+const PAGINA_SHORT = `<!doctype html><html><head><meta charset="utf-8"><title>Il pane in un minuto - YouTube</title></head>
+<body style="font:14px sans-serif;margin:0">
+<ytd-reel-video-renderer>
+  <ytd-engagement-panel-section-list-renderer><ytd-comments-header-renderer><h2 id="count">9 commenti</h2></ytd-comments-header-renderer>
+    <ytd-comment-thread-renderer>${commento('@vecchio', 'commento dello short di prima')}</ytd-comment-thread-renderer>
+  </ytd-engagement-panel-section-list-renderer>
+</ytd-reel-video-renderer>
+<ytd-reel-video-renderer is-active>
+  <div id="shorts-player" style="width:360px;height:640px;background:#222"><video></video></div>
+  <ytd-engagement-panel-section-list-renderer style="display:block;height:4000px;position:relative">
+    <ytd-comments-header-renderer><h2 id="count">1.731 commenti</h2></ytd-comments-header-renderer>
+    <ytd-comment-thread-renderer>${commento('@anna', 'Il segreto è la biga, lo dico da anni', '12', '2 giorni fa')}
+      <ytd-comment-replies-renderer><div id="expander-contents">${commento('@bruno', 'Io uso il lievito madre e viene meglio')}</div></ytd-comment-replies-renderer>
+    </ytd-comment-thread-renderer>
+    <ytd-comment-thread-renderer style="position:absolute;top:3500px">${commento('@carla', 'Troppo sale nella ricetta', '3', '1 ora fa')}</ytd-comment-thread-renderer>
+  </ytd-engagement-panel-section-list-renderer>
+</ytd-reel-video-renderer>
+</body></html>`;
+
+// La pagina /watch dello Short: il tasto CC c'è (una traccia), il pannello «Mostra trascrizione» no.
+const LETTORE = {
+  playabilityStatus: { status: 'OK' },
+  videoDetails: { videoId: SHORT, title: 'Il pane in un minuto' },
+  captions: { playerCaptionsTracklistRenderer: { captionTracks: [
+    { baseUrl: `/api/timedtext?v=${SHORT}&lang=it&kind=asr&exp=xpe`, languageCode: 'it', kind: 'asr' },
+  ] } },
+};
+const LETTORE_APP = { playabilityStatus: { status: 'OK' }, captions: { playerCaptionsTracklistRenderer: { captionTracks: [
+  { baseUrl: `https://www.youtube.com/api/timedtext?v=${SHORT}&lang=it&kind=asr&app=1&fmt=srv3`, languageCode: 'it', kind: 'asr' },
+] } } };
+
+const test = base.extend({
+  youtube: async ({}, use) => {
+    const { der, privateKey } = certificato({ organizzazione: 'Filo test', nomeComune: 'www.youtube.com', usi: [] });
+    const cert = `-----BEGIN CERTIFICATE-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
+    const richieste = [];
+    const srv = createHttpsServer({ key: privateKey.export({ type: 'pkcs8', format: 'pem' }), cert }, (req, res) => {
+      const u = new URL(req.url, 'https://www.youtube.com');
+      richieste.push({ via: u.pathname + u.search, cookie: req.headers.cookie || '' });
+      const html = (b) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'SID=utente; Secure; SameSite=None' }); res.end(b); };
+      if (u.pathname === `/shorts/${SHORT}`) return html(PAGINA_SHORT);
+      if (u.pathname === '/watch') return html(`<!doctype html><html><body><script>var ytInitialPlayerResponse = ${JSON.stringify(LETTORE)};`
+        + 'ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script></body></html>');
+      if (u.pathname === '/youtubei/v1/player' && req.method === 'POST') {
+        let corpo = '';
+        req.on('data', (d) => { corpo += d; });
+        req.on('end', () => {
+          const ok = (() => { try { return JSON.parse(corpo).context.client.clientName === 'ANDROID'; } catch (_) { return false; } })();
+          res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json' });
+          res.end(ok ? JSON.stringify(LETTORE_APP) : '{}');
+        });
+        return undefined;
+      }
+      if (u.pathname === '/api/timedtext') {
+        // Senza il gettone del lettore web la traccia arriva vuota; quella del lettore per app no.
+        res.writeHead(200, { 'Content-Type': 'text/xml' });
+        res.end(u.searchParams.get('app') === '1'
+          ? '<transcript><text start="0.5">ciao, oggi il pane in un minuto</text><text start="30">la biga riposa una notte</text></transcript>' : '');
+        return undefined;
+      }
+      res.writeHead(404); res.end();
+      return undefined;
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    await use({ url: (p) => `https://www.youtube.com:${srv.address().port}${p}`, richieste });
+    try { srv.closeAllConnections?.(); } catch (_) {}
+    await new Promise((r) => srv.close(r));
+  },
+});
+
+async function modelli(app, inPiu = {}) {
+  await app.evaluate(async (_e, inPiu) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      ...inPiu,
+    });
+  }, inPiu);
+}
+
+// L'Aiuto finto risponde con quello che ha davanti: i commenti che vede e cosa dice il video.
+async function aiutoFinto(app) {
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDERS;
+    globalThis.__visti = [];
+    const risposta = ({ attempts, messages }) => {
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{"message":"Ciao.","suggestions":[],"issues":[]}' };
+      globalThis.__visti.push(JSON.parse(JSON.stringify(messages)));
+      const tutto = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      const critici = /@carla[^\n]*: (Troppo sale[^\n"\\]*)/.exec(tutto);
+      const video = /la biga riposa (una notte)/.exec(tutto);
+      const text = `${critici ? `I critici dicono: ${critici[1]}.` : 'Non vedo commenti.'} ${video ? `Il video dice che la biga riposa ${video[1]}.` : 'Del video so solo il titolo.'}`;
+      return { ...base, text: JSON.stringify({ text, status: 'done' }) };
+    };
+    P.completeWithFallback = async (o) => risposta(o);
+    P.streamCompleteWithFallback = async (o) => risposta(o);
+  });
+}
+
+const idScheda = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  const t = tm.tabs.find((x) => String(x.url || '').includes(p));
+  return t ? t.id : null;
+}, pezzo);
+
+async function chiediAllAiuto(app, shell, page, id, testo) {
+  await shell.evaluate((i) => window.filoShell.tabs.help(i), id);
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 10_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', testo);
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  return aiuto;
+}
+
+test('l\'Aiuto su uno Short legge i commenti caricati e la trascrizione che il lettore web non dà', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(90_000);
+  const page = await openTab(youtube.url(`/shorts/${SHORT}`));
+  await modelli(app);
+  await aiutoFinto(app);
+  const inizio = Date.now();
+  const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, SHORT), 'cosa obiettano i critici? e cosa dice il video?');
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last())
+    .toContainText('I critici dicono: Troppo sale nella ricetta. Il video dice che la biga riposa una notte.', { timeout: 20_000 });
+  console.log(`[misura] risposta dell'Aiuto con commenti e trascrizione: ${Date.now() - inizio} ms`);
+
+  const primo = JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]);
+  expect(primo).toContain('Commenti della pagina: 3 (');
+  expect(primo).toContain('Numero dichiarato dal sito: 1.731 commenti');
+  expect(primo).toContain('- @anna · 12 mi piace · 2 giorni fa: Il segreto è la biga, lo dico da anni');
+  expect(primo).toContain('↳ @bruno: Io uso il lievito madre e viene meglio');
+  expect(primo, 'il commento fuori schermo c\'è').toContain('@carla · 3 mi piace · 1 ora fa: Troppo sale nella ricetta');
+  expect(primo, 'lo Short di prima non c\'entra').not.toContain('commento dello short di prima');
+  expect(primo).toContain('[0:00] ciao, oggi il pane in un minuto');
+
+  const app_ = youtube.richieste.find((r) => r.via.startsWith('/youtubei/v1/player'));
+  expect(app_, 'il lettore per app è stato chiesto').toBeTruthy();
+  expect(app_.cookie, 'senza gli accessi del sito').toBe('');
+});
+
+test('con «L\'Aiuto legge i commenti» spento i commenti non partono', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(90_000);
+  const page = await openTab(youtube.url(`/shorts/${SHORT}`));
+  await modelli(app, { aiutoCommenti: { enabled: false } });
+  await aiutoFinto(app);
+  const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, SHORT), 'cosa obiettano i critici?');
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('Non vedo commenti.', { timeout: 20_000 });
+  const primo = JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]);
+  expect(primo).not.toContain('Troppo sale');
+  expect(primo).not.toContain('Commenti della pagina');
+});
+
+test('su un sito qualunque l\'Aiuto legge i commenti scritti come tali (schema.org e role=comment)', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const url = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><title>Il blog del pane</title></head><body>
+    <article><h1>Ricetta</h1><p>Testo dell'articolo.</p></article>
+    <section id="commenti" style="margin-top:3000px">
+      <div itemscope itemtype="https://schema.org/Comment"><span itemprop="author">Dario</span><time>ieri</time>
+        <p itemprop="text">@carla Troppo sale anche per me</p>
+        <div role="comment">Elena: concordo, meglio metà dose</div>
+      </div>
+    </section></body></html>`);
+  const page = await openTab(url);
+  await modelli(app);
+  await aiutoFinto(app);
+  const id = await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return (tm.tabs.find((x) => x.url === u) || {}).id;
+  }, url);
+  const aiuto = await chiediAllAiuto(app, shell, page, id, 'cosa dicono nei commenti?');
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toBeVisible({ timeout: 20_000 });
+  const primo = JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]);
+  expect(primo).toContain('Commenti della pagina: 2 (');
+  expect(primo).toContain('- Dario · ieri: @carla Troppo sale anche per me');
+  expect(primo).toContain('↳ anonimo: Elena: concordo, meglio metà dose');
+});
