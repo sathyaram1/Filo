@@ -396,6 +396,7 @@
     [ACTIONS.FILO_TAB_SEARCH]: 'Gestione schede',
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Chat con Filo',
     [ACTIONS.FILE_NAME]: 'Nomi dei file',
+    [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
   };
