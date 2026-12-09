@@ -31,7 +31,7 @@ function cartellaDaCancellare() {
 const rmDi = (cartella) => (process.platform === 'win32'
   ? `Remove-Item -Recurse -Force "${cartella}"`
   : `rm -rf "${cartella}"`);
-// Un costo 3 che non cancella: scritto a mano chiede un OK, incollato la parola (cancellare senza cestino la vuole sempre, #1909).
+// Un costo 3 che non cancella: un clic, scritto a mano o incollato (cancellare senza cestino vuole le parole, #1909).
 const permessiDi = (cartella) => (process.platform === 'win32' ? `icacls "${cartella}"` : `chmod 700 "${cartella}"`);
 
 test('profilo nuovo: una cancellazione scritta a mano vuole la parola, col no torna nella barra, con la parola parte', async ({ app }) => {
