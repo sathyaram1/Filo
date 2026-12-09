@@ -302,17 +302,22 @@
   // Un comando del terminale. `bersaglio` = il nome di quello che cancella per sempre, quando il comando lo dice;
   // `fa`/`tocca` = le righe dell'agente pulito o del classificatore; la cartella solo con percorsi relativi.
   // Senza la riga «cosa fa» il comando resta aperto: chiuso dietro il rimando, il riquadro non direbbe niente.
-  function comando({ comando: cmd = '', cartella = '', relativi = null, fa = '', tocca = '', motivo = '', bersaglio = '' } = {}) {
+  // `bersagli` = i nomi di quello che cancella per sempre, quando il comando li dice; `perSempre` anche senza nomi.
+  function comando({ comando: cmd = '', cartella = '', relativi = null, fa = '', tocca = '', motivo = '', bersagli = [], perSempre = false } = {}) {
     const c = String(cmd || '').trim();
     const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
     const fatti = [fa, tocca, motivo, conCartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
     const aperto = !t(fa);
-    if (bersaglio) {
-      const p = parolaDistintiva(bersaglio);
-      return { ...riquadro({
-        titolo: conDato('Cancellare per sempre «', bersaglio, '» con un comando?', p),
-        fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', annulla: 'Non cancellare', comando: c, cosa: 'questa cancellazione',
-      }), comandoAperto: aperto };
+    const nomi = (Array.isArray(bersagli) ? bersagli : []).map((x) => t(x, 160)).filter(Boolean);
+    const per = { ok: 'Cancella per sempre', annulla: 'Non cancellare', comando: c, cosa: 'questa cancellazione' };
+    if (nomi.length === 1) {
+      const p = parolaDistintiva(nomi[0]);
+      return { ...riquadro({ titolo: conDato('Cancellare per sempre «', nomi[0], '» con un comando?', p), fatti, parole: `elimina ${p}`, ...per }), comandoAperto: aperto };
+    }
+    if (nomi.length > 1 || perSempre) {
+      const quanti = nomi.length > 1 ? `${nomi.length} elementi` : 'dei file';
+      if (nomi.length > 1) fatti.unshift(nomi.slice(0, 5).map((n) => `«${n}»`).join(', ') + (nomi.length > 5 ? ` e altri ${nomi.length - 5}` : ''));
+      return { ...riquadro({ titolo: ['Cancellare per sempre ', { dato: quanti }, ' con un comando?'], fatti, parole: `elimina ${quanti}`, ...per }), comandoAperto: aperto };
     }
     return { ...riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' }), comandoAperto: aperto };
   }
