@@ -91,7 +91,7 @@ test('dopo aver letto una pagina, «cancella X» chiede col riquadro leggero, ma
   }
 });
 
-test('«cancellalo per sempre» vuole la parola «conferma», e il file non finisce nel cestino', async ({ app }) => {
+test('«cancellalo per sempre» vuole «elimina» e il nome, e il file non finisce nel cestino', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = cartellaInCasa('filo-per-sempre-');
   const nome = `vecchio ${Date.now()}.txt`;
