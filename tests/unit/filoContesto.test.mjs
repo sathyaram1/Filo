@@ -177,8 +177,10 @@ test('un messaggio enorme resta testa e coda, e dice dove si rilegge intero', ()
 
 test('i tetti: vince l\'utente, poi l\'owner, poi il codice; fuori scala si riportano dentro', () => {
   assert.deepEqual(FC.tetti(null, null), {
-    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, cache: '1h',
-    da: { giorni: 'codice', token: 'codice', soglia: 'codice', esito: 'codice', budget: 'codice', cache: 'codice' },
+    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, memoria: 3000, indice: 2000, cache: '1h',
+    da: {
+      giorni: 'codice', token: 'codice', soglia: 'codice', esito: 'codice', budget: 'codice', memoria: 'codice', indice: 'codice', cache: 'codice',
+    },
   });
   assert.equal(FC.tetti({}, { cache: '5m' }).cache, '5m');
   assert.equal(FC.tetti({ cache: '1h' }, { cache: '5m' }).cache, '1h');
