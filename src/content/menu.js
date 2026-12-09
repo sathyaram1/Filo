@@ -1445,8 +1445,10 @@
   function dettoNelNome(griglia, it) {
     const riga = griglia && griglia.querySelector('.sn-menu-nome');
     if (!riga) return;
+    if (griglia.__snAlPassaggio) nomeAlPassaggio(griglia, riga, !!it);
     if (it) {
       riga.textContent = testoDelNome(it);
+      riga.title = '';
       riga.classList.remove('sn-menu-nome-riposo');
       // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
       if (it.tasti) {
