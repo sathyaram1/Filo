@@ -158,3 +158,69 @@ test('#2987 sentinella: nomi e contenuto vengono dagli elenchi del perimetro, ne
   }
   assert.equal(fonte('file nota.txt', sh).chiave, 'terminale:uscita');
 });
+
+test('#2987.1 un elenco che scende nelle sottocartelle si riconosce in ogni grafia: dalla cartella personale vale 5', () => {
+  const casi = [
+    ['dir /b/s', SHELL.cmd], ['dir /a/s', SHELL.cmd], ['dir -s', SHELL.powershell], ['gci -s -Filter *.pdf', SHELL.powershell],
+    ['Get-ChildItem -Depth 2', SHELL.powershell], ['ls -1R', SHELL.sh], ['ls --rec', SHELL.sh], ['du', SHELL.sh],
+    ['du -ah', SHELL.sh], ['du -d 1', SHELL.sh], ['find -name x', SHELL.sh],
+  ];
+  for (const [cmd, ctx] of casi) assert.equal(fonte(cmd, ctx)?.classe, 5, `${ctx.shell}: ${cmd}`);
+  // Un'opzione che non scende resta un elenco di nomi; una cartella indicata resta la sua.
+  for (const [cmd, ctx] of [['dir /os', SHELL.cmd], ['dir /a:s', SHELL.cmd], ['du -s', SHELL.sh], ['ls -la', SHELL.sh]]) {
+    assert.equal(fonte(cmd, ctx), null, `${ctx.shell}: ${cmd}`);
+  }
+  assert.equal(fonte('find Documenti -name x', SHELL.sh).classe, 4);
+  assert.equal(fonte('Get-ChildItem -Path Documenti -Recurse', SHELL.powershell).classe, 4);
+});
+
+test('#2987.2 un collegamento alla cartella Download o fuori dalla cartella personale vale per dove porta', () => {
+  const radice = mkdtempSync(join(tmpdir(), 'filo-2987-'));
+  try {
+    const casa = join(radice, 'casa');
+    mkdirSync(join(casa, 'Downloads'), { recursive: true });
+    mkdirSync(join(radice, 'fuori'));
+    writeFileSync(join(casa, 'Downloads', 'fattura.txt'), 'x');
+    symlinkSync(join(casa, 'Downloads'), join(casa, 'dl'), 'junction');
+    symlinkSync(join(radice, 'fuori'), join(casa, 'est'), 'junction');
+    const win = process.platform === 'win32';
+    const ctx = { cwd: casa, home: casa, win, maiuscole: win || process.platform === 'darwin', shell: win ? 'powershell' : 'bash', scaricati: join(casa, 'Downloads') };
+    Object.defineProperty(ctx, 'esiste', { value: (p) => { try { return statSync(p).isDirectory() ? 'cartella' : 'file'; } catch (_) { return null; } } });
+    assert.equal(fonte('ls', ctx), null, 'la cartella personale resta tua');
+    assert.equal(fonte('ls dl', ctx)?.classe, 5);
+    assert.equal(fonte(`cat ${join('dl', 'fattura.txt')}`, ctx)?.classe, 5);
+    assert.equal(fonte('ls est', ctx)?.classe, 4);
+  } finally {
+    rmSync(radice, { recursive: true, force: true });
+  }
+});
+
+test('#2987.3 la cartella corrente di cmd e un elenco passato a un filtro restano nomi', () => {
+  assert.equal(fonte('cd', SHELL.cmd), null);
+  for (const cmd of ['Get-ChildItem | Select-Object Name', 'dir | Select-Object Name,Length -First 5', 'dir | findstr pdf']) {
+    assert.equal(fonte(cmd, SHELL.powershell), null, cmd);
+  }
+  for (const cmd of ['ls -la | head', 'ls | head -n 20', 'ls | grep pdf', 'ls | cut -d . -f 1']) assert.equal(fonte(cmd, SHELL.sh), null, cmd);
+  assert.equal(fonte('dir Downloads | Select-Object Name', SHELL.powershell).classe, 5, 'il filtro non toglie la cartella Download');
+  // Un filtro che apre file o mostra testo di dentro un programma non è un filtro di nomi.
+  for (const cmd of ['gci | gc', 'dir | Select *', 'dir app.exe | fl', 'dir | Select-Object VersionInfo']) {
+    assert.equal(fonte(cmd, SHELL.powershell)?.classe, 4, cmd);
+  }
+  for (const cmd of ['ls | xargs cat', 'ls | grep -r x', 'ls | head -n 5 Downloads/x', 'cat nota.txt | head']) {
+    assert.equal(fonte(cmd, SHELL.sh)?.classe, 4, cmd);
+  }
+});
+
+test('#2987.5 lo stato esteso di git stampa le righe cambiate: è contenuto, non nomi', () => {
+  for (const cmd of ['git status -v', 'git status -sv', 'git status --verbose']) assert.equal(fonte(cmd, SHELL.sh)?.classe, 4, cmd);
+  assert.equal(fonte('git status --short', SHELL.sh), null);
+});
+
+test('#2987.6 lo stesso file prende la stessa chiave letto da un comando o come documento', () => {
+  const win = { win: true, maiuscole: true };
+  const daComando = fonte('Get-Content NOTA.TXT', SHELL.powershell).chiave;
+  assert.equal(daComando, AL.chiaveDiFile([`${CASA_WIN}\\nota.txt`], win));
+  assert.equal(AL.chiaveDiFile(['C:/Users/Mario/Nota.txt'], win), daComando, 'barre dritte e maiuscole non cambiano il file');
+  const doc = AL.fonteDi({ type: 'LEGGI_DOCUMENTO', percorso: '~/nota.txt', _output: { text: 'x', documentRead: '~/nota.txt', chiaveFile: daComando } });
+  assert.equal(doc.chiave, daComando);
+});
