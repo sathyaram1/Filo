@@ -136,9 +136,8 @@ async function runTabTriageDecision({ tabs = [], trigger = 'idle' } = {}) {
   const userParts = [];
   try {
     const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(await FiloMem.getMemory());
-    const lezioni = await lessonsBufferText();
-    if ([profilo, preferenze, espansioni, lezioni].some((v) => String(v || '').trim())) {
-      userParts.push(`Quello che Filo sa dell'utente:\n${SN_CONST.memoriaImbustata({ profilo, preferenze, espansioni, lezioni })}\n`);
+    if ([profilo, preferenze, espansioni].some((v) => String(v || '').trim())) {
+      userParts.push(`Quello che Filo sa dell'utente:\n${SN_CONST.memoriaImbustata({ profilo, preferenze, espansioni })}\n`);
     }
   } catch (e) {
     console.warn('[Filo] memoria per la pulizia delle schede:', e?.message || e);
