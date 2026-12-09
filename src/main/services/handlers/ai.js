@@ -344,6 +344,7 @@ module.exports = function register(on, ctx) {
     const fermata = fermataDalTetto(msg, sender);
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
+    await contestoDellaDettatura(msg, sender);
     const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? segnapostoDaPagina(msg.payload) : null;
     if (segnaposto) {
       const Cont = globalThis.SN_CONTATORI_MAIN;
