@@ -622,7 +622,7 @@
         const r = await comanda({ cosa: 'bluetooth', dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: nuovo });
         inAttesa(opt, false);
         questo.rinominando = false;
-        if (box === questo) {
+        if (viva(questo)) {
           mostraErrore(questo.errore, r.ok ? null : r);
           if (r.ok) contaVoce('bluetooth', 'comando_dato');
           caricaElenco(questo);
