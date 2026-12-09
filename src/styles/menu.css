@@ -107,12 +107,15 @@
   margin-bottom: 4px;
 }
 .sn-menu-griglia:last-child { margin-bottom: 0; }
-.sn-menu:has(> .sn-menu-griglia) { max-width: none; }
+/* Largo quanto le icone e i loro nomi (#3069.1): niente minimo dei menu scritti; la spiegazione va a capo invece di
+   allargarlo, e le icone stanno in mezzo quando qualcos'altro è più largo. */
+.sn-menu:has(> .sn-menu-griglia) { min-width: 0; max-width: none; }
+.sn-menu:has(> .sn-menu-griglia) > .sn-menu-inline { contain: inline-size; }
 .sn-menu-row {
   display: grid;
   grid-template-columns: repeat(var(--sn-colonne, 6), var(--sn-cella, 34px));
   gap: 2px;
-  justify-content: start;
+  justify-content: center;
 }
 .sn-menu-row[hidden] { display: none; }
 /* Le rare dietro il «+»: dopo una riga sottile, stessa griglia, stesse icone. */
