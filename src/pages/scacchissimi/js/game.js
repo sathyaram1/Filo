@@ -2110,7 +2110,7 @@ getPieceAt(pos) {
                 } else {
                     const failure = await this._askLLMForMove();
                     if (failure) {
-                        this._reportLLMFailure(failure);
+                        if (!failure.spento) this._reportLLMFailure(failure);
                         fallback = true;
                         continue;
                     }
