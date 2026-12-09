@@ -134,7 +134,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `minuti` dall'accensione; la stessa riga sta in `stato`, sotto la pausa della voce, dove una `mai_arrivata` che ha
   chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un avvio lento, non una
   morta), domanda di
-  processo di un worker, richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
+  processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
