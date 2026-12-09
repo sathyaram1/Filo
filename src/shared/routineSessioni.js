@@ -119,7 +119,28 @@
       }
       valori.unitWindows = p.unitWindows;
     }
-    for (const chiave of ['accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff']) {
+    if (p.filaTetto != null) {
+      const scritto = String(p.filaTetto).trim();
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isInteger(n) || n < 1 || n > FILA_TETTO_MAX) {
+        return { ok: false, testo: `Tetto della fila: ci vuole un numero intero da 1 a ${FILA_TETTO_MAX}. Non salvato.` };
+      }
+      valori.filaTetto = n;
+    }
+    if (p.filaSogliaIncagliatoOre != null) {
+      const scritto = String(p.filaSogliaIncagliatoOre).trim().replace(',', '.');
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isFinite(n) || n <= 0 || n > FILA_SOGLIA_MAX_ORE) {
+        return { ok: false, testo: `Soglia del lavoro incagliato: ci vogliono delle ore, più di 0 e al più ${FILA_SOGLIA_MAX_ORE}. Non salvato.` };
+      }
+      valori.filaSogliaIncagliatoOre = n;
+    }
+    if (p.filaEsclusi != null) {
+      const e = esclusiValidi(p.filaEsclusi);
+      if (!e.ok) return e;
+      valori.filaEsclusi = e.voci;
+    }
+    for (const chiave of ['accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'filaAccesa']) {
       if (p[chiave] == null) continue;
       if (typeof p[chiave] !== 'boolean') {
         return { ok: false, testo: `${chiave}: ci vuole vero o falso. Non salvato.` };
