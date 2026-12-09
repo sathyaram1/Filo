@@ -290,15 +290,16 @@
     }));
   }
 
-  function aggiornaBox(d) {
-    const x = d[box.voce];
-    if (!x || visibili[box.voce] === false) { chiudiBox(); return; }
+  // L'app della colonna resta aperta anche con la voce tolta dalla griglia: l'utente ci sta lavorando.
+  function aggiornaVista(q, d) {
+    const x = d[q.voce];
+    if (!x || (q === box && visibili[q.voce] === false)) { if (q === box) chiudiBox(); return; }
     const testo = x.dettaglio.join('\n');
-    if (box.info.dataset.testo !== testo) {
-      righeInfo(box.info, x);
-      box.info.dataset.testo = testo;
+    if (q.info.dataset.testo !== testo) {
+      righeInfo(q.info, x);
+      q.info.dataset.testo = testo;
     }
-    aggiornaComandi(x);
+    aggiornaComandi(q, x);
   }
 
   // ── I comandi nel riquadro (#874): la stessa porta dell'azione della chat, quindi lo stesso risultato ──
