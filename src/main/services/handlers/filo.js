@@ -822,9 +822,7 @@ module.exports = function register(on, ctx) {
     // l'intervista. La targa della chat la calcola il modulo dell'intervista,
     // lo stesso che usa la home per mandare i turni.
     await archiviaCongedoAccoglienza(Onboarding.chatId(cur), bye);
-    // Niente agente-lezioni: qui non c'è un turno da cui estrarre nulla, ma
-    // quello che l'utente aveva già raccontato va comunque messo in memoria.
-    finishOnboarding({ lessons: false });
+    finishOnboarding();
     return { ok: true, onboarding: state, closing: bye };
   });
 
