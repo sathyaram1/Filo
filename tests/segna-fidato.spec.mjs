@@ -49,7 +49,9 @@ async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '',
       if (t === 'fiducia_segna') {
         window.__fiducia.push(msg);
         // Come il server: la fiducia dopo il gesto, che la pagina mostra così com'è (#1918).
-        return cfg.fiduciaErr ? { ok: false, error: cfg.fiduciaErr } : { ok: true, fiducia: msg.fidato === false ? 'non_fidato' : 'fidato' };
+        if (cfg.fiduciaErr) return { ok: false, error: cfg.fiduciaErr };
+        // #2617: un allineato fuori dalla coda solo per la fiducia ci entra col segno.
+        return Object.assign({ ok: true, fiducia: msg.fidato === false ? 'non_fidato' : 'fidato' }, cfg.inCoda && msg.fidato !== false ? { inCoda: true } : {});
       }
       if (t === 'merge_approvals_get') {
         return { ok: true, pending: cfg.pending, failed: [], recent: [], preapproved: cfg.preapproved, ttlMs: 7 * 24 * 60 * 60 * 1000 };
