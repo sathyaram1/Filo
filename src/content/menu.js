@@ -1458,7 +1458,8 @@
         riga.appendChild(n);
       }
     }
-    else { riga.textContent = griglia.__snRiposo || ''; riga.title = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
+    // Al passaggio la riga si richiude con l'ultimo nome: il testo a riposo lì non c'è.
+    else if (!griglia.__snAlPassaggio) { riga.textContent = griglia.__snRiposo || ''; riga.title = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
     fraseDellaVoce(griglia, it && it.nota);
   }
 
