@@ -234,10 +234,12 @@ async function azionePausaAudio(action, { sender, schedeViste }) {
 async function azioneMostraScheda(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
-  const b = await schedaDaMostrare(tm, action, schedeViste);
+  const b = await schedaDaMostrare(tm, action, schedeViste, sender);
   if (!b) return { executed: false, kept: true, output: { error: 'manca il numero della scheda, o il verso (dopo o prima)' } };
   if (b.errore) return { executed: false, kept: true, output: { error: b.errore } };
-  tm.activate(b.tab.id);
+  // Trovata per indirizzo può stare in un'altra finestra: si porta davanti quella.
+  (b.tm || tm).activate(b.tab.id);
+  if (b.tm && b.tm !== tm && b.win && !b.win.isDestroyed()) { try { b.win.show(); b.win.focus(); } catch (_) {} }
   return { executed: true, kept: true, output: { titolo: (await nomeDellaScheda())(b.tab) } };
 }
 
@@ -603,7 +605,7 @@ async function preparaRiprendiAudio(action, { sender, schedeViste }) {
 async function preparaTitoloDelleSchede(action, { sender, schedeViste, type }) {
   const tm = winOf(sender)?._filoTabs;
   const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
-    : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
+    : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste, sender)
     : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
       : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: targetWebTab(sender).tab };
   const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];

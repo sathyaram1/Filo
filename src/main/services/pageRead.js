@@ -87,43 +87,9 @@ function chiaveConfronto(url) {
   } catch (_) { return ''; }
 }
 
-// Gira DENTRO la pagina: serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte.
-// Deve bastare a sé stessa, perché viaggia come testo (`toString`). Le schede in secondo piano sono grandi 0×0:
-// qui si guarda lo stile calcolato, mai le misure a schermo.
-function serializzaVisibile(opz) {
-  const TETTO = 4000000;
-  const MAX_ELEMENTI = 150000;
-  const MAX_PROFONDITA = 400;
-  // Oltre `scadenza` (ora assoluta) si smette come oltre il tetto, ma solo dopo `minimo` caratteri: in ritardo arriva
-  // almeno il primo pezzo. Senza scadenza la scheda in ritardo la ferma solo chi aspetta fuori, e non arriva niente.
-  const scadenza = opz && Number(opz.scadenza) > 0 ? Number(opz.scadenza) : Infinity;
-  const minimo = opz && Number(opz.minimo) > 0 ? Number(opz.minimo) : 0;
-  // Oltre `limite` si smette anche sotto il minimo: una prima parte senza testo (migliaia di elementi nascosti) non lo
-  // raggiunge mai, e la lettura arrivava alla scadenza esterna senza consegnare niente (#1130.3).
-  const limite = opz && Number(opz.limite) > 0 ? Number(opz.limite) : Infinity;
-  let fuoriTempo = false;
-  const SALTA = {
-    SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, CANVAS: 1, VIDEO: 1,
-    AUDIO: 1, PICTURE: 1, TEXTAREA: 1, LINK: 1, META: 1, DATALIST: 1,
-  };
-  const INCORPORATI = { IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
-  // Niente `hidden` né stile: se si vede lo ha già deciso lo stile calcolato, e una classe può riaccendere un [hidden].
-  const TIENI = ['id', 'class', 'role', 'href', 'open', 'itemprop', 'data-sn-ui', 'aria-hidden'];
-  const VUOTI = { BR: 1, HR: 1, WBR: 1 };
-  const out = [];
-  let n = 0;
-  let elementi = 0;
-  let tagliata = false;
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const escA = (s) => esc(s).replace(/"/g, '&quot;');
-  const figli = (el) => {
-    if (el.shadowRoot) return el.shadowRoot.childNodes;
-    if (el.tagName === 'SLOT' && el.assignedNodes) {
-      const a = el.assignedNodes({ flatten: true });
-      if (a.length) return a;
-    }
-    return el.childNodes;
-  };
+// Cosa nasconde lo stile calcolato a chi guarda: la regola sola della lettura e del motore che agisce nelle pagine
+// (motorePagina.js). Gira DENTRO la pagina e viaggia come testo (`toString`): niente riferimenti fuori da sé.
+function regoleVisibilita() {
   const colore = (s) => {
     const m = /rgba?\(([^)]*)\)/.exec(s || '');
     if (!m) return null;
@@ -182,6 +148,48 @@ function serializzaVisibile(opz) {
     }
     return false;
   };
+  return { px, stile, invisibile, testoInvisibile };
+}
+
+// Gira DENTRO la pagina: serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte.
+// Deve bastare a sé stessa, perché viaggia come testo (`toString`). Le schede in secondo piano sono grandi 0×0:
+// qui si guarda lo stile calcolato, mai le misure a schermo.
+function serializzaVisibile(opz, regole) {
+  const { px, invisibile, testoInvisibile } = regole();
+  const TETTO = 4000000;
+  const MAX_ELEMENTI = 150000;
+  const MAX_PROFONDITA = 400;
+  // Oltre `scadenza` (ora assoluta) si smette come oltre il tetto, ma solo dopo `minimo` caratteri: in ritardo arriva
+  // almeno il primo pezzo. Senza scadenza la scheda in ritardo la ferma solo chi aspetta fuori, e non arriva niente.
+  const scadenza = opz && Number(opz.scadenza) > 0 ? Number(opz.scadenza) : Infinity;
+  const minimo = opz && Number(opz.minimo) > 0 ? Number(opz.minimo) : 0;
+  // Oltre `limite` si smette anche sotto il minimo: una prima parte senza testo (migliaia di elementi nascosti) non lo
+  // raggiunge mai, e la lettura arrivava alla scadenza esterna senza consegnare niente (#1130.3).
+  const limite = opz && Number(opz.limite) > 0 ? Number(opz.limite) : Infinity;
+  let fuoriTempo = false;
+  const SALTA = {
+    SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, CANVAS: 1, VIDEO: 1,
+    AUDIO: 1, PICTURE: 1, TEXTAREA: 1, LINK: 1, META: 1, DATALIST: 1,
+  };
+  const INCORPORATI = { IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
+  // Niente `hidden` né stile: se si vede lo ha già deciso lo stile calcolato, e una classe può riaccendere un [hidden].
+  const TIENI = ['id', 'class', 'role', 'href', 'open', 'itemprop', 'data-sn-ui', 'aria-hidden'];
+  const VUOTI = { BR: 1, HR: 1, WBR: 1 };
+  const out = [];
+  let n = 0;
+  let elementi = 0;
+  let tagliata = false;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escA = (s) => esc(s).replace(/"/g, '&quot;');
+  const figli = (el) => {
+    if (el.shadowRoot) return el.shadowRoot.childNodes;
+    if (el.tagName === 'SLOT' && el.assignedNodes) {
+      const a = el.assignedNodes({ flatten: true });
+      if (a.length) return a;
+    }
+    return el.childNodes;
+  };
+  const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
   const visita = (nodo, prof, csPadre, padre) => {
     if (fuoriTempo || n > TETTO || elementi > MAX_ELEMENTI || prof > MAX_PROFONDITA) { tagliata = true; return; }
     if (nodo.nodeType === 3) {
@@ -343,7 +351,7 @@ async function leggiDallaScheda(wc) {
     const opz = {
       scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2, limite: Date.now() + tempi.scadenzaScheda * 0.8,
     };
-    const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)})`;
+    const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)}, ${regoleVisibilita.toString()})`;
     return conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), tempi.scadenzaScheda);
   });
   return r && typeof r.html === 'string' ? r : null;
@@ -1087,6 +1095,8 @@ const api = {
   chiaveConfronto,
   porzione,
   serializzaVisibile,
+  regoleVisibilita,
+  conMisuraVera,
   MAX_TEXT_CHARS,
   _dip: dip,
   _tempi: tempi,

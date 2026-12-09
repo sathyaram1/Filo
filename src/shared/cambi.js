@@ -243,6 +243,12 @@
       valore: (v) => `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €`,
       livello: 2,
     },
+    'acquistiPagina.tettoPerAcquisto': {
+      nome: 'tetto per acquisto nei siti',
+      valore: (v) => (Number(v) > 0 ? `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €` : 'nessuno'),
+      livello: 2,
+    },
+    'acquistiPagina.venditori': { nome: 'siti dove hai già comprato con Filo', elenco: true, livello: 2 },
     'costoModelli.soglia': {
       nome: 'avviso sui modelli costosi',
       valore: (v) => (Number(v) > 0 ? `oltre ${Number(v).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 })} volte il predefinito` : 'mai'),
