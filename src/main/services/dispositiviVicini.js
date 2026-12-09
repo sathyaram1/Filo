@@ -381,7 +381,8 @@ let timerSonda = null;
 let sondando = false;
 
 function ritmo(s) {
-  const v = s && typeof s.bluetoothSondaggio === 'string' ? s.bluetoothSondaggio : RITMO_DI_SERIE;
+  const C = globalThis.SN_CONST;
+  const v = C && typeof C.sondaggioBluetooth === 'function' ? C.sondaggioBluetooth(s) : RITMO_DI_SERIE;
   return v === 'spento' ? null : RITMI_MS[v] || RITMI_MS[RITMO_DI_SERIE];
 }
 
