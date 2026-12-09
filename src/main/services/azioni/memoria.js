@@ -60,7 +60,9 @@ async function azioneSalvaLezione(action, { chatId, chatNelFilo, confirmed }) {
   if (l.testo) {
     try {
       let fonte = '';
-      try { fonte = chatId ? await globalThis.SN_IL_FILO.ultimaDomanda(chatId) : ''; } catch (_) {}
+      // Confermata dal riquadro, la chat arriva come `chatNelFilo`: la memoria tiene comunque il messaggio da cui è nata.
+      const chat = chatId || chatNelFilo;
+      try { fonte = chat ? await globalThis.SN_IL_FILO.ultimaDomanda(chat) : ''; } catch (_) {}
       const argomento = typeof action.argomento === 'string' ? action.argomento : '';
       const w = await FiloMem.scriviLezione(l.testo, { fonti: fonte ? [fonte] : [], argomento });
       if (w.riga) {
