@@ -105,12 +105,21 @@
 
   const tocca = (x, y) => Math.max(x.da, y.da) <= Math.min(x.a, y.a);
   const uguali = (x, y) => x.da === y.da && x.a === y.a && x.righe.length === y.righe.length && x.righe.every((r, i) => r === y.righe[i]);
+  const pura = (h) => h.da === h.a;
+  // Lo scontro è sulla stessa riga della base: cambiata dai due lati, o un'aggiunta in mezzo a un tratto che l'altro
+  // sostituisce. Righe attaccate e aggiunte accanto a una riga cambiata no: le giudicano le sentinelle sull'unione.
+  function scontro(x, y) {
+    if (pura(x) && pura(y)) return false;
+    if (pura(x)) return y.da < x.da && x.da < y.a;
+    if (pura(y)) return x.da < y.da && y.da < x.a;
+    return x.da < y.a && y.da < x.a;
+  }
 
   /**
-   * L'elenco `file` di `main` e di `ramo`, partiti da `base`, in uno solo. Le modifiche lontane si applicano tutte e due;
-   * due aggiunte nello stesso punto si tengono tutte e due, prima quella di main; una riga cambiata da tutti e due, o
-   * un'aggiunta attaccata a una riga cambiata dall'altro, o due aggiunte con la stessa voce, restano un conflitto. PURA.
-   * → { ok: true, src, unite: <punti con le aggiunte dei due lati> } | { ok: false, motivo }
+   * L'elenco `file` di `main` e di `ramo`, partiti da `base`, in uno solo. Le modifiche su righe diverse della base si
+   * applicano tutte, anche attaccate; due aggiunte nello stesso punto si tengono tutte e due, prima quella di main. Una
+   * riga cambiata da tutti e due, o due modifiche vicine che portano la stessa voce, restano un conflitto. PURA.
+   * → { ok: true, src, unite: <punti dove si sono unite modifiche dei due lati> } | { ok: false, motivo }
    */
   function uniscaElenco({ file, base, main, ramo }) {
     const no = (motivo) => ({ ok: false, motivo: `${file}: ${motivo}` });
@@ -120,8 +129,14 @@
     const mm = modifiche(B, righeDi(main));
     const mr = modifiche(B, righeDi(ramo));
     if (!mm || !mr) return no('i due lati sono troppo lontani dalla base per unirli a macchina');
-    const tutte = [...mm.map((h) => Object.assign({ lato: 'main' }, h)), ...mr.map((h) => Object.assign({ lato: 'ramo' }, h))]
-      .sort((x, y) => x.da - y.da || x.a - y.a || (x.lato === 'main' ? -1 : 1));
+    const diMain = mm.map((h) => Object.assign({ lato: 'main' }, h));
+    // La stessa modifica fatta dai due lati si tiene una volta.
+    const delRamo = mr.filter((h) => !mm.some((x) => uguali(x, h))).map((h) => Object.assign({ lato: 'ramo' }, h));
+    for (const x of diMain) {
+      const y = delRamo.find((h) => scontro(x, h));
+      if (y) return no(`main e il ramo hanno cambiato la stessa riga (riga ${Math.max(x.da, y.da) + 1} della base)`);
+    }
+    const tutte = [...diMain, ...delRamo].sort((x, y) => x.da - y.da || x.a - y.a || (x.lato === 'main' ? -1 : 1));
     // Le modifiche che si toccano, anche attraverso una terza, stanno nello stesso gruppo.
     const gruppi = [];
     for (const h of tutte) {
