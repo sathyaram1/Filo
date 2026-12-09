@@ -719,7 +719,7 @@ test('le memorie della compattazione portano il punto del filo da cui nascono, a
 });
 
 test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso tratto, né tenuta dal quaderno', async () => {
-  for (const m of ['timeFormat', 'storage', 'themeTokens', 'tabColor', 'ttsVoices', 'quaderno', 'filoMemory', 'preferences']) require(`../../src/shared/${m}.js`);
+  for (const m of ['timeFormat', 'storage', 'themeTokens', 'tabColor', 'ttsVoices', 'quaderno', 'memorie', 'filoMemory', 'preferences']) require(`../../src/shared/${m}.js`);
   const disco = new Map();
   const chromeVero = globalThis.chrome;
   globalThis.chrome = { storage: { local: {
