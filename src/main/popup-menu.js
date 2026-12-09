@@ -192,8 +192,10 @@ function posizione(parentWin, entries, x, y) {
   const WIN_W = WIDTH + MARGIN * 2;
   const WIN_H = contentH + MARGIN * 2;
   const cb = parentWin.getContentBounds();
+  // Con la riga del nome al passaggio il menu a riposo è più basso di lei, e la finestra le tiene il posto sopra.
+  const sopra = griglia && alPassaggio() ? NOME_H : 0;
   let popX = cb.x + x - MARGIN;
-  let popY = cb.y + y + 6 - MARGIN;
+  let popY = Math.max(cb.y - MARGIN, cb.y + y + 6 - MARGIN - sopra);
   if (popX + WIN_W > cb.x + cb.width) popX = cb.x + cb.width - WIN_W;
   // Sotto non c'è posto (un tasto destro in fondo alla finestra, sugli avvisi): si apre sopra il punto.
   if (popY + WIN_H - MARGIN > cb.y + cb.height) {
