@@ -220,6 +220,44 @@
 .sn-confirm-text::-webkit-scrollbar-thumb:hover { background: var(--sn-accent, #c45a3b); }
 .sn-confirm-text::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
+/* Il riquadro per tipo d'azione (#1908): titolo, fatti, striscia delle letture, campo, bottoni. Il forte (costo 4) ha
+   il titolo nel colore dell'errore e il campo; il leggero no. La striscia è l'unica cosa tinta. */
+.sn-confirm-forte .sn-confirm-title { color: var(--sn-error, #b91c1c); }
+.sn-confirm-title { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sn-confirm-fatti { display: flex; flex-direction: column; gap: 4px; }
+.sn-confirm-fatto { color: color-mix(in srgb, var(--sn-fg, #1a1918) 80%, transparent); }
+.sn-confirm-striscia {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--sn-accent, #c45a3b) 14%, transparent);
+  border-left: 3px solid var(--sn-accent, #c45a3b);
+  border-radius: var(--sn-radius, 6px);
+}
+.sn-confirm-etichetta { display: block; margin: 0 0 6px; font-size: 13px; }
+.sn-confirm-etichetta b { font-weight: 600; }
+.sn-confirm-comando {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-family: var(--sn-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--sn-fg, #1a1918) 5%, transparent);
+  border-radius: var(--sn-radius, 6px);
+}
+.sn-confirm-mostra {
+  all: unset;
+  margin-right: auto;
+  align-self: center;
+  font-size: 12px;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--sn-fg, #1a1918) 65%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sn-confirm-mostra:hover, .sn-confirm-mostra:focus-visible { color: var(--sn-fg, #1a1918); }
+
 /* Selezione del testo nella palette Filo, non nel blu di sistema.
    La regola ::selection del tema (src/styles/theme.css) sta nel foglio del
    DOCUMENTO e non entra in questo shadow root chiuso: senza queste righe,
