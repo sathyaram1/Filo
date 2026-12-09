@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-test('r3 «Copia l’indirizzo» con l\'apostrofo tipografico è Condividi, come con quello dritto', () => {
+test('r4 «Copia l’indirizzo» con l\'apostrofo tipografico è Condividi, come con quello dritto', () => {
   globalThis.self = globalThis;
   require('../../../src/shared/disposizioneIcone.js');
   const D = globalThis.SN_DISPOSIZIONE_ICONE;
