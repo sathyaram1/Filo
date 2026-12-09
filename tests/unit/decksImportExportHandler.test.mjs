@@ -1,5 +1,5 @@
 // Unit test dell'handler di import/export testuale e dell'import via chat
-// (src/main/services/handlers/scryfall.js, DECK-BUILDER-SPEC.md §11). Stesso
+// (src/main/services/handlers/scryfall.js, docs/DECK-BUILDER-SPEC.md §11). Stesso
 // harness di tests/unit/testDefaultModel.test.mjs: si registra l'handler con
 // `on`/`ctx` finti e si stubbano SN_SCRYFALL/SN_DECK_STORE — niente rete, niente
 // Electron. Copre il percorso reale (main→handler→modello) che gli unit test di
