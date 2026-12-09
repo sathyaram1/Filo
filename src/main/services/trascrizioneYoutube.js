@@ -293,10 +293,10 @@ function sullaPaginaDiYoutube(wc) {
 }
 
 function scaricaDallaPagina(wc) {
-  return async (url, { metodo = 'GET', corpo = '' } = {}) => {
+  return async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
     const u = urlDiYoutube(url);
     if (!u || !sullaPaginaDiYoutube(wc)) return { ok: false, stato: 0, testo: '' };
-    const o = { percorso: u.pathname + u.search, metodo, corpo, tempo: TEMPO_RICHIESTA_MS, max: MAX_RISPOSTA };
+    const o = { percorso: u.pathname + u.search, metodo, corpo, anonima: anonima === true, tempo: TEMPO_RICHIESTA_MS, max: MAX_RISPOSTA };
     const codice = `(${richiestaNellaPagina.toString()})(${JSON.stringify(o)})`;
     try {
       const r = await conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), TEMPO_RICHIESTA_MS + 2000);
