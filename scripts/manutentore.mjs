@@ -1785,7 +1785,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     if (riga) (r.lavoroServer === true ? console.log : console.error)(riga);
   };
   switch (cmd) {
-    case 'stato': { const r = await chiama(cred, 'stato'); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
