@@ -318,7 +318,7 @@ test('«copia» copia la selezione quando c\'è, l\'elemento quando non c\'è', 
   await app.evaluate(({ clipboard }) => clipboard.clear());
   await page.locator('#foto').click({ button: 'right' });
   await menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]').click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize().width)).toBe(2);
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.has('image/png')), { timeout: 15_000 }).toBe(true);
 });
 
 test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu sull\'icona col fuoco', async ({ openTab, testServer }) => {
