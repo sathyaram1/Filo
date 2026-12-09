@@ -168,7 +168,7 @@ test('il main non parte senza la parola scritta, qualunque cosa mandi la pagina'
     clearStorageData: async () => chiamate.push('dati dei siti'),
     clearCache: async () => chiamate.push('cache'),
   }]);
-  for (const parola of [undefined, '', '   ', 'confermo', 'conferma tutto', '<b>conferma</b>', 'si']) {
+  for (const parola of [undefined, '', '   ', 'conferma', 'elimina', 'elimina tutto subito', '<b>elimina tutto</b>', 'si']) {
     assert.deepEqual(await C.chiedi({ parola }), { ok: false, error: 'parola' }, String(parola));
   }
   assert.ok(!fs.existsSync(join(dir, C.SEGNO)));
