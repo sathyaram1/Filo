@@ -93,8 +93,9 @@ test('fonti spostate dall’utente e manopola del campo: la manopola può solo a
   assert.equal(A.classeFonte(sito, { manopole: { web: { diffida: true } } }), 5, 'oltre la 5 non si va');
   assert.equal(A.stato({ fonti: [file], livello: 'default', manopole: { file: { diffida: true } } }).stato, 'contaminato');
   // «quanto è grave sbagliare qui» alza il costo delle azioni del campo, mai fino al 4: quello è una categoria.
-  assert.equal(A.decide({ livello: 'default', stato: 'contaminato', costo: 2, campo: 'posta', manopole: { posta: { grave: true } } }), 'conferma');
-  assert.equal(A.decide({ livello: 'default', stato: 'contaminato', costo: 2, campo: 'web', manopole: { posta: { grave: true } } }), 'chiede');
+  assert.equal(A.decide({ livello: 'automatico', stato: 'pulito', costo: 2, campo: 'posta', manopole: { posta: { grave: true } }, guardiano: true }), 'si');
+  assert.equal(A.decide({ livello: 'automatico', stato: 'contaminato', costo: 2, campo: 'posta', manopole: { posta: { grave: true } }, guardiano: true }), 'chiede');
+  assert.equal(A.decide({ livello: 'automatico', stato: 'contaminato', costo: 2, campo: 'web', manopole: { posta: { grave: true } }, guardiano: true }), 'si');
   assert.equal(A.costoEffettivo(3, 'posta', { posta: { grave: true } }), 3);
   assert.equal(A.costoEffettivo(4, 'posta', {}), 4);
   // Alzare una fonte vuole «conferma», abbassarla no.
