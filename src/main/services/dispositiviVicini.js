@@ -155,7 +155,7 @@ function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
       const x = out.get(d.indirizzo);
       if (i === 0 && !presi.has(k)) return;
       const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
-      const nuovo = m && typeof m.nomeNuovo === 'string' && m.nomeNuovo.trim() && piega(m.nomeNuovo) !== k ? m.nomeNuovo.trim() : '';
+      const nuovo = m && typeof m.nomeNuovo === 'string' && m.nomeNuovo.trim() && chiaveNome(m.nomeNuovo) !== k ? m.nomeNuovo.trim() : '';
       if (noto && ordinati.length === 2 && i === 1 && nuovo) x.mostrato = nuovo;
       else x.mostrato = `${x.mostrato} ${lettera(presi.has(k) ? i + 1 : i)}`;
     });
