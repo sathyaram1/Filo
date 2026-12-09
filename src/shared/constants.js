@@ -3031,7 +3031,8 @@
     // Il tasto microfono delle chat (src/shared/voceChat.js): finito di parlare, la richiesta parte da sola
     // dopo un attimo per annullare (true) o il testo resta nella casella da correggere (false).
     // silenceSec: quanto silenzio vuol dire «ho finito»; cancelSec: l'attimo per annullare. Limiti in dictationTimes.
-    dictation: { autoSend: true, silenceSec: 2, cancelSec: 2.5 },
+    // ripulisci (#1369): ogni frase dettata passa dal modello della dettatura ripulita prima di entrare nel campo.
+    dictation: { autoSend: true, silenceSec: 2, cancelSec: 2.5, ripulisci: true },
     // #868 — quanto filo la chat ha davanti: gli ultimi giorni, fino a un tetto in token (vince il minore). Vuoto vale
     // come nei Modelli predefiniti dell'owner; valori del codice e limiti in src/shared/filoContesto.js.
     // `cache`: quanto vive la cache della parte fissa della chat ('5m' o '1h', solo coi modelli Anthropic).
