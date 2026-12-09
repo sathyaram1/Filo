@@ -318,7 +318,7 @@ test('l’elenco dei marchi che sono parole è uno solo, e ogni voce è un march
   }
   const fs = require('node:fs');
   const link = fs.readFileSync(new URL('../../src/shared/linkSospetto.js', import.meta.url), 'utf8');
-  assert.match(link, /\{ imitazione, sitoNominato \} = require\('\.\.\/main\/services\/safebrowse\/engine\.js'\)/,
+  assert.match(link, /\{ imitazione, primaDellaChiocciola \} = require\('\.\.\/main\/services\/safebrowse\/engine\.js'\)/,
     'l’avviso sui link deve chiedere il verdetto al controllo dell’apertura');
 });
 
