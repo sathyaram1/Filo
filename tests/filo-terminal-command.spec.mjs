@@ -109,13 +109,13 @@ test('livello 3: rm, comando inventato e concatenazione richiedono "conferma"', 
   }
 });
 
-test('#390 — i git che scartano lavoro non salvato chiedono la conferma forte, anche mascherati', async ({ app, openTab }) => {
+test('#390 — i git che scartano lavoro non salvato costano come un comando che cancella, anche mascherati', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
-  // Il livello lo decide il main sul comando EFFETTIVO: le forme che buttano
-  // via modifiche non salvate devono fermarsi al livello 3 ("conferma"), anche
-  // quando sono riscritte con virgolette/barre che la shell rimuove comunque
-  // (scenario "comando suggerito da una pagina ostile").
+  // Il costo lo decide il main sul comando EFFETTIVO: le forme che buttano via modifiche non salvate sono costo 3
+  // anche riscritte con virgolette/barre che la shell rimuove (scenario "comando suggerito da una pagina ostile").
+  // Sotto il costo 4 la domanda è un clic (D-122, #1908): il costo resta quello che decide nei livelli più larghi.
+  const costo = (comando) => app.evaluate((_e, c) => globalThis.SN_ACTION_LEVELS.costoFor({ type: 'ESEGUI_COMANDO', comando: c }), comando);
   for (const comando of [
     'git checkout .', 'git checkout "."', "git checkout '.'",
     'git checkout .""', "git checkout ''.", 'git checkout ./',
@@ -124,13 +124,15 @@ test('#390 — i git che scartano lavoro non salvato chiedono la conferma forte,
   ]) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
-    expect(r.needsConfirm, comando).toBe(3);
+    expect(r.needsConfirm, comando).toBe(2);
+    expect(await costo(comando), comando).toBe(3);
   }
-  // Cambio/creazione ramo e salvataggio stash: nessun lavoro perso → popup OK.
+  // Cambio/creazione ramo e salvataggio stash: nessun lavoro perso, costo più basso.
   for (const comando of ['git checkout main', 'git checkout "main"', 'git checkout -b nuovo origin/main', 'git stash', 'git stash pop']) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
     expect(r.needsConfirm, comando).toBe(2);
+    expect(await costo(comando), comando).toBeLessThan(3);
   }
 });
 
