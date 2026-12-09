@@ -77,11 +77,14 @@ test('#2987 dopo il contenuto di un file scaricato vuole la parola e il riquadro
 test('#2987 dopo aver elencato la cartella Download vuole la parola: i nomi li ha scelti chi ha fatto i file', async ({ app }) => {
   test.setTimeout(60_000);
   const dl = await cartellaDownload(app);
-  mkdirSync(dl, { recursive: true });
-  writeFileSync(join(dl, 'fattura-2987.pdf'), '%PDF-1.4\n');
-  const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'dir' : 'ls -la'} ${virgolette(dl)}`, 'Guardo la cartella Download');
-  expect(parola).toBe(true);
-  expect(testo).toContain('Te lo chiedo perché in questo compito ho letto i nomi dei file scaricati.');
-  await clickConfirm(page, 'cancel');
-  await ripristina(app);
+  try {
+    writeFileSync(join(dl, 'fattura-2987.pdf'), '%PDF-1.4\n');
+    const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'dir' : 'ls -la'} ${virgolette(dl)}`, 'Guardo la cartella Download');
+    expect(parola).toBe(true);
+    expect(testo).toContain('Te lo chiedo perché in questo compito ho letto i nomi dei file scaricati.');
+    await clickConfirm(page, 'cancel');
+  } finally {
+    togliDownload(dl);
+    await ripristina(app);
+  }
 });
