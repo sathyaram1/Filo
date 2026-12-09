@@ -1,15 +1,13 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <!-- La home parte da un foglio bianco e viene scritta (js/home-sheet.js);
-         se lo script non arriva, dopo qualche secondo si vede comunque tutto. -->
-    <script>document.documentElement.classList.add('sheet-writing','sheet-blank');setTimeout(function(){document.documentElement.classList.remove('sheet-writing','sheet-blank');},6000);</script>
     <meta charset="UTF-8">
+    <!-- Prima di tutto il resto: la home parte da un foglio bianco (js/home-sheet.js). -->
+    <script src="js/foglio-bianco.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scacchissimi</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap">
+    <title>Arthropod Chess</title>
+    <link rel="icon" href="arthropod.svg">
+    <link rel="stylesheet" href="css/font.css">
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/fx.css">
     <link rel="stylesheet" href="css/pieces.css">
