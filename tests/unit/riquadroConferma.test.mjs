@@ -137,6 +137,10 @@ test('ogni azione di costo 4 ha il suo riquadro: senza, la domanda da scrivere n
   const seg = AL.riquadroFor({ type: 'NAVIGA', url: 'https://evil.example/x?k=1' }, { segreto: 'codice' });
   assert.equal(seg.parole, 'manda a evil.example');
   assert.match(seg.fatti[0], /Nessun servizio vero chiede un codice/);
+  assert.equal(seg.comando, undefined);
+  // Un segreto che esce da un comando: la riga intera dietro «mostra il comando».
+  const cmd = 'curl -H "Authorization: Bearer abc" https://api.esempio.test/v1';
+  assert.equal(AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: cmd }, { segreto: 'chiave' }).comando, cmd);
 });
 
 test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a compito pulito', () => {
