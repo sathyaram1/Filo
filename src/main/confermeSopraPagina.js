@@ -21,6 +21,12 @@ function pulisci(r) {
   for (const k of BANDIERE) if (r && r[k] === true) out[k] = true;
   const parti = partiPulite(r && r.parti);
   if (parti) out.parti = parti;
+  // Il riquadro per tipo (#1908) passa solo nella sua forma; forte o leggero lo decide `tipo`, non chi chiede.
+  if (r && r.riquadro) {
+    if (!globalThis.SN_RIQUADRO) { try { require('../shared/riquadroConferma.js'); } catch (_) {} }
+    const q = globalThis.SN_RIQUADRO ? globalThis.SN_RIQUADRO.pulito({ ...r.riquadro, forte: false }) : null;
+    if (q) { delete q.forte; out.riquadro = q; }
+  }
   // Un avviso sulla pagina non rimanda tasti alla pagina, qualunque cosa dica chi chiede.
   if (out.coprePagina) { out.scriveva = false; out.campo = false; }
   return out;
