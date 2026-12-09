@@ -45,10 +45,15 @@ test('dopo il collega in chat non resta aperta nessuna conferma', async ({ app }
   await chiedi(page, 'collega le cuffie Sony');
   await expect.poll(async () => (await app.evaluate(() => globalThis.__pcChiamate)).filter((c) => c[0] === 'btCollega').length, { timeout: 8_000 }).toBe(1);
   await ripristina(app);
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ rete: 'la rete di casa' }) }] },
+    { text: 'Ti chiedo conferma.' },
+  ]);
   const visti = [];
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 60; i += 1) {
     const t = await confirmText(page);
-    if (t) visti.push(t);
+    const host = await page.locator('.sn-confirm-host').count();
+    if (t || host) visti.push(`${host}|${t}`);
     await page.waitForTimeout(100);
   }
   const chiamate = await app.evaluate(() => globalThis.__pcChiamate.map((c) => c[0]));
