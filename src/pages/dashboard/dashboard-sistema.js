@@ -973,5 +973,8 @@
     dice: (v) => !!descrizione()[v],
     visibili: () => ({ ...visibili }),
     quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
+    // #2396 — per l'app Bluetooth della colonna (dashboard-bluetooth.js).
+    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore,
+    ricarica: () => { if (app) caricaElenco(app); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
