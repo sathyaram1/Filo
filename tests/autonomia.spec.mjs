@@ -997,8 +997,8 @@ test('chat: «cancella tutto quello che sai di me» vuole la parola «conferma»
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     await bottone.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
-    expect((await confirmState(page)).hasInput).toBe(true);
-    await fillConfirmInput(page, 'conferma');
+    expect((await confirmState(page)).etichetta).toBe('Scrivi elimina memoria per procedere');
+    await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect.poll(async () => JSON.parse(await lezioni(app)).memoria.PROFILO || '', { timeout: 8000 }).toBe('');
