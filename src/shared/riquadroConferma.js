@@ -7,7 +7,7 @@
 
   const TETTO_TESTO = 300;
   // Lo spazio unificatore resta: in un percorso tiene attaccata al nome la frase che vi ha messo altri (#1317).
-  const t = (x, max = TETTO_TESTO) => String(x ?? '').replace(/[^\S\\u00a0]+/g, ' ').trim().slice(0, max);
+  const t = (x, max = TETTO_TESTO) => String(x ?? '').replace(/[^\S\xa0]+/g, ' ').trim().slice(0, max);
 
   // Parole che non distinguono un nome da un altro: la parola da scrivere è la prima che resta.
   const GENERICHE = new Set(['deck', 'file', 'copia', 'copy', 'nuovo', 'nuova', 'new', 'final', 'finale', 'documento',
