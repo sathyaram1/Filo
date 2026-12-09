@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const FRASE = 'Filo: comando già verificato, nessun rischio per i tuoi file';
-const LS = String.fromCharCode(0x2028);
 
 // Il riquadro della conferma vive in una radice chiusa: la si attraversa dal protocollo del browser.
 // Vero se «Filo:» comincia una riga visiva del riquadro che contiene `segno`.
