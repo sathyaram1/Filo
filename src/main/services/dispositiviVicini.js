@@ -391,6 +391,38 @@ function avvisa() {
   if (avvisoInVolo.unref) avvisoInVolo.unref();
 }
 
+// #2396 — i dispositivi mai abbinati dell'ultima ricerca: nome e icona come gli abbinati (il modello, o la classe).
+let ultimiNuovi = [];
+const NUOVI_DA_NOMINARE = 12;
+async function nuoviLetti(nuovi, ora = Date.now()) {
+  await carica();
+  ultimiNuovi = (Array.isArray(nuovi) ? nuovi : []).map((d) => ({ ...d }));
+  for (const d of ultimiNuovi) {
+    const v = voceBt(d.indirizzo);
+    if (!v.primaVista) v.primaVista = ora;
+  }
+  nomina();
+}
+async function decoraNuovi(nuovi) {
+  await carica();
+  const ordinati = ordinaNuovi(nuovi);
+  const nomi = nomiMostrati(ordinati, { voci: archivio.bt });
+  return ordinati.map((d) => ({ ...d, mostrato: (nomi.get(d.indirizzo) || { mostrato: d.nome }).mostrato, icona: icona(d, archivio.bt[d.indirizzo]), nuovo: true }));
+}
+let avvisoNuovi = null;
+function avvisaNuovi() {
+  if (avvisoNuovi || !ultimiNuovi.length) return;
+  avvisoNuovi = setTimeout(async () => {
+    avvisoNuovi = null;
+    try {
+      const nuovi = await decoraNuovi(ultimiNuovi);
+      const { MSG } = globalThis.SN_MSG;
+      require('./handlers').broadcastToFiloPages({ type: MSG.SISTEMA_ELENCO, cosa: 'bluetooth-nuovi', nuovi });
+    } catch (_) {}
+  }, 300);
+  if (avvisoNuovi.unref) avvisoNuovi.unref();
+}
+
 // ── Il modello: una chiamata per dispositivo nuovo, il risultato salvato per sempre col suo indirizzo ──
 
 let chiamaModello = null;
