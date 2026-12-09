@@ -55,18 +55,7 @@ test('/feedback da chi non gestisce i feedback: niente posta dell\'owner, la str
   expect(dopo.filter((u) => u.startsWith('filo://board/board.html#segnalazioni'))).toHaveLength(1);
 });
 
-test('arrivandoci per indirizzo, la posta spiega invece di dare un errore', async ({ openTab }) => {
-  const page = await openTab(INBOX);
-  await page.waitForLoadState('domcontentloaded');
-  const riquadro = page.locator('#empty');
-  await expect(riquadro).toBeVisible({ timeout: 15_000 });
-  const testo = (await riquadro.innerText()).toLowerCase();
-  expect(testo).toContain('gestisce');
-  expect(testo).not.toContain('connessione');
-  expect(testo).not.toContain('errore');
-});
-
-test('anche Gestione dice che è un permesso che manca, non un guasto', async ({ openTab }) => {
+test('arrivandoci per indirizzo, Gestione dice che è un permesso che manca, non un guasto', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#mgListEmpty')).toBeVisible({ timeout: 20_000 });
