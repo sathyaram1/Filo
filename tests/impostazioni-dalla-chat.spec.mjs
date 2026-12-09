@@ -391,10 +391,12 @@ test('I — «accendi il blocco della pubblicità», «blocca example.org» e «
   await sec.bringToFront();
   await expect(sec.locator('#sec-siteblock-blacklist')).toHaveValue('tiktok.com\nfacebook.com\nexample.org', { timeout: 3_000 });
 
-  // Allentare vuole la parola «conferma» (#530): senza, niente cambia.
+  // Allentare vuole le parole del riquadro, col sito dentro (#530, #1908): senza, niente cambia.
   await modelloFinto(app, [imposta('siti_bloccati', 'togli example.org', 'a4'), { text: 'Ti chiedo conferma.' }]);
   await scrivi(chat, 'sblocca example.org');
-  expect((await domanda('Siti bloccati → togli example.org')).hasInput, 'sbloccare un sito vuole la parola').toBe(true);
+  const sblocca = await domanda('Togliere example.org da «');
+  expect(sblocca.hasInput, 'sbloccare un sito vuole le parole').toBe(true);
+  expect(sblocca.etichetta).toBe('Scrivi togli example.org per procedere');
   await clickConfirm(chat, 'cancel');
   await chiuso();
   expect((await sicurezza()).siteBlock.blacklist).toEqual(['tiktok.com', 'facebook.com', 'example.org']);
