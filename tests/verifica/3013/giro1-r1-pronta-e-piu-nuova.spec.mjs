@@ -54,7 +54,7 @@ test('r1 versione pronta dopo «Installa», un controllo a Filo aperto ne trova 
     // L'utente preme «Installa» sulla carta della 0.2.234: si scarica e diventa pronta.
     await U.installaAggiornamento();
     await scorri(50);
-    expect(prova.registro.scaricamenti, JSON.stringify({ c: prova.registro.controlli, s: await U.statoAggiornamento(), n: notifiche })).toBe(1);
+    expect(prova.registro.scaricamenti).toBe(1);
     prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: installatore });
     await scorri(50);
     const carte = () => notifiche.filter((n) => !n.dismissed && ['aggiornamento-pronto', 'aggiornamento-disponibile'].includes(n.action?.tipo));
