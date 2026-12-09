@@ -716,7 +716,7 @@
       }
       return det;
     }
-    const istruzioni = seq ? null : istruzioniConTubi(trimmed, c);
+    const istruzioni = seq ? null : pezziVeri(istruzioniConTubi(mascherato, c));
     if (istruzioni) return istruzioni.map((p) => classificaPiatta(p, c)).reduce(peggiore);
 
     // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
