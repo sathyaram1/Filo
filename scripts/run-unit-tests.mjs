@@ -493,16 +493,16 @@ export function testoFileChiusi(chiusi, fermoMs, root = REPO_ROOT) {
 }
 
 /**
- * I file chiusi perché, finite le prove, non uscivano; `figli` (per file) i processi che il file vedeva vivi, `lavori`
- * il lavoro ancora in programma (un timer…), che allunga il margine a `margineLavoroMs`. PURA.
+ * I file chiusi perché, finite le prove, non uscivano, ognuno col margine con cui la guardia l'ha chiuso (`margini`, per
+ * file); `figli` i processi che il file vedeva vivi, `lavori` il lavoro ancora in programma (un timer…). PURA.
  */
-export function testoFileFiniti(chiusi, margineMs, root = REPO_ROOT, figli = {}, { lavori = {}, margineLavoroMs = MARGINE_LAVORO_MS } = {}) {
+export function testoFileFiniti(chiusi, margini, root = REPO_ROOT, figli = {}, { lavori = {} } = {}) {
   const chi = (f) => [
     figli[f]?.length && `questi processi figli rimasti vivi: ${figli[f].join('; ')}`,
-    lavori[f]?.length && `attese del file rimaste accese (${lavori[f].join(', ')}), di solito un timer mai fermato`,
+    lavori[f]?.length && `attese del file rimaste accese (${lavori[f].join(', ')})`,
   ].filter(Boolean).join(', e ');
   return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} ha dato l'esito di tutte le sue prove ma per `
-    + `${durataDetta(lavori[f]?.length ? margineLavoroMs : margineMs)} non è uscito: `
+    + `${durataDetta(margini[f])} non è uscito: `
     + `${chi(f) ? `lo tenevano acceso ${chi(f)}.` : 'lo teneva acceso qualcosa rimasto aperto, di solito un processo figlio.'}`
     + ' È stato chiuso; gli altri file sono andati avanti.').join('\n');
 }
