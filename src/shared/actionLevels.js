@@ -1002,9 +1002,11 @@
       campo: 'file',
       fonte: (a, out) => {
         if (!out.text) return null;
+        // La chiave del file aperto davvero la scrive il main (`chiaveFile`), come per un comando che lo legge (#2987).
+        const chiave = typeof out.chiaveFile === 'string' && out.chiaveFile.startsWith('file:') ? out.chiaveFile : `file:${out.documentRead || ''}`;
         return out.scaricato
-          ? { classe: 5, campo: 'file', chiave: `file:${out.documentRead || ''}`, motivo: 'ho letto un file scaricato' }
-          : { classe: 4, campo: 'file', chiave: `file:${out.documentRead || ''}`, motivo: 'ho letto un documento dal tuo disco' };
+          ? { classe: 5, campo: 'file', chiave, motivo: 'ho letto un file scaricato' }
+          : { classe: 4, campo: 'file', chiave, motivo: 'ho letto un documento dal tuo disco' };
       },
       describe: (a) => {
         const p = a && (a.percorso ?? a.path ?? a.file ?? a.documento);
