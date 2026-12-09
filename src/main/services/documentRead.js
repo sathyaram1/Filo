@@ -317,6 +317,22 @@ async function candidatiNellaCartella(dir, nome, soloCartelle) {
   return out;
 }
 
+// L'estensione di un nome di file: un punto e poche lettere o cifre in fondo («Bilancio 2025» non ne ha).
+const ESTENSIONE = /\.[\p{L}\p{N}]{1,10}$/u;
+const gamboDi = (nome) => String(nome).replace(ESTENSIONE, '');
+
+/**
+ * I file della cartella che si chiamano così a meno dell'estensione. #1317: Windows nasconde le estensioni note, quindi
+ * l'utente chiede «Bilancio 2025» e il modello tira a indovinare «Appunti riunione.txt» quando c'è il .md.
+ */
+async function candidatiPerGambo(dir, nome) {
+  let voci;
+  try { voci = await fsp.readdir(dir, { withFileTypes: true }); } catch (_) { return []; }
+  const gambo = gamboDi(nome);
+  return voci.filter((v) => v.isFile() && gamboDi(v.name) !== v.name && nomiCombaciano(gamboDi(v.name), gambo))
+    .map((v) => v.name);
+}
+
 /**
  * Risolve un percorso che NON esiste così com'è scritto, segmento per segmento:
  * ogni pezzo che non c'è viene cercato tollerante nella cartella che lo
