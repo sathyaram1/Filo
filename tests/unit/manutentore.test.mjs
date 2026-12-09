@@ -1,4 +1,4 @@
-// Il manutentore dal terminale (SPEC-MANUTENTORE.md): contesto intero e piccolo, i rami coi loro file e gli incroci, i
+// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md): contesto intero e piccolo, i rami coi loro file e gli incroci, i
 // corpi verso il suo endpoint, il redattore delle novità. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
@@ -1050,7 +1050,7 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
   for (const v of ['ordine', 'N', 'priorità', 'pacchetti', 'attese', 'accensioni', 'sblocchi']) assert.ok(regola.includes(v), v);
   assert.match(regola, /lascia l'indicazione al suo posto/);
   assert.doesNotMatch(RUOLO.replace(/\s+/g, ' '), /togli l'indicazione dal taccuino/);
-  const spec = readFileSync(risolvi(RADICE, 'SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
+  const spec = readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
   assert.match(spec, /censimento delle schede parte da lui/);
   assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
 });
@@ -1087,7 +1087,7 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe
   assert.match(ruolo, /\*\*Una volta sola\*\* \(#2269, la rosa non c'è più\): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le sue regole/);
   // I rilievi messi da parte nascono a 1.
   assert.match(ruolo, /Un interno messo da parte nasce a 1, a ogni livello: se serve, lo metti tu nell'ordine/);
-  const spec = piatto(readFileSync(risolvi(RADICE, 'SPEC-MANUTENTORE.md'), 'utf8'));
+  const spec = piatto(readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'));
   const quattro = spec.slice(spec.indexOf('## 4. Ritmo'), spec.indexOf('## 5.'));
   assert.match(quattro, /\*\*L'ordine non resta mai corto\.\*\* A ogni battito e sveglia l'ordine contiene almeno 2×N lavori che possono partire subito/);
   assert.match(quattro, /La classe è il primo criterio, non un filtro/);
@@ -1177,7 +1177,7 @@ test('i lavori server non vanno più uno alla volta: si decide sui file in comun
 });
 
 test('battito a 2 ore, contesto piccolo per differenze e taccuino aggiornato a sezioni, nel ruolo e nelle spec (#2340)', () => {
-  const testi = { ruolo: RUOLO, spec: readFileSync(risolvi(RADICE, 'SPEC-MANUTENTORE.md'), 'utf8'),
+  const testi = { ruolo: RUOLO, spec: readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'),
     stati: readFileSync(risolvi(RADICE, 'FEEDBACK-STATES.md'), 'utf8'), domande: readFileSync(risolvi(RADICE, 'SPEC-DOMANDE.md'), 'utf8') };
   for (const [nome, t] of Object.entries(testi)) assert.doesNotMatch(t.replace(/\s+/g, ' '), /ogni 55 minuti/, nome);
   const ruolo = RUOLO.replace(/\s+/g, ' ');
