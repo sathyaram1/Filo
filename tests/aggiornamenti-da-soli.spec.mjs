@@ -221,8 +221,9 @@ test('«non aggiornarti da solo» in chat: la conferma spiega il rischio, e solo
   await chat.locator('#sendBtn').click();
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
   expect(await app.evaluate(() => globalThis.__chiamateFinte.length), 'il turno finisce sulla risposta').toBe(2);
-  await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 5_000 }).toContain('Installa gli aggiornamenti da solo');
+  await expect.poll(async () => (await confirmState(chat))?.title || '', { timeout: 5_000 }).toBe('Spegnere gli aggiornamenti automatici?');
   expect((await confirmState(chat)).text).toMatch(/problemi di sicurezza già corretti/);
+  expect((await confirmState(chat)).etichetta).toBe('Scrivi spegni aggiornamenti per procedere');
   expect((await impostazioni(app)).aggiornamenti.automatici, 'cambiata prima dell\'OK').toBe(true);
   mkdirSync(SHOTS, { recursive: true });
   await chat.screenshot({ path: `${SHOTS}/aggiornamenti-chat-conferma.png` });
