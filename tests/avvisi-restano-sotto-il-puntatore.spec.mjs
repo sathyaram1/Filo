@@ -20,12 +20,13 @@ function shot(page, name) {
   return page.screenshot({ path: `tests/.shots/${name}.png` }).catch(() => {});
 }
 
-// «Copia URL» dal tasto destro vero sul link: produce l'avviso «Copiato» nella pila della pagina.
+// «Condividi» dal tasto destro vero sul link (#3069.5: senza riquadro del sistema copia l'indirizzo): produce l'avviso
+// «Indirizzo copiato» nella pila della pagina.
 async function copiaUrl(page) {
   const menu = menuDi(page).locator('.sn-menu');
   for (let i = 0; i < 6; i++) {
     await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
-    const voce = menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' });
+    const voce = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
     try {
       await voce.first().waitFor({ state: 'visible', timeout: 1500 });
       await voce.first().click();
