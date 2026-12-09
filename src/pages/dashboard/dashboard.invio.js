@@ -132,6 +132,7 @@ async function inviaComposto(c, { daModello = false, bolla = null, dallaPagina =
     role: 'user', text: domanda,
     ...(c.immagini.length ? { images: c.immagini.length } : {}),
     ...(daModello ? { daModello: true } : {}), ...(c.daFuori ? { daFuori: true } : {}),
+    ...(dallaPagina ? { dallaPagina: true } : {}),
     ...(nelloStorico ? { rispostaA: nelloStorico } : {}),
     ...(c.schede && c.schede.length ? { schede: c.schede } : {}),
   };
