@@ -737,19 +737,19 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
       await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(ora - 5 * ORA_MS).toISOString());
       const c = await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
       if (sospetta) Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
-      // La lezione nata dallo scambio, come la scrive il creatore di lezioni, e poi tolta dal quaderno.
-      const buf = await M.appendLesson('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
-      assert.ok(await M.hideLine({ lezione: { ts: buf[0].ts, text: buf[0].text } }));
-      assert.deepEqual(await M.getLessonsBuffer(), []);
+      // La memoria nata dallo scambio, come la scrive memoria(scrivi), e poi tolta dal quaderno.
+      const w = await M.scriviLezione('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
+      assert.ok(await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } }));
+      assert.equal((await M.getMemory()).PREFERENZE, '');
       return Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
     };
     const r = await prova(false);
     assert.equal(r.scritte, 0, 'la compattazione non la riscrive');
-    assert.deepEqual(await M.getLessonsBuffer(), []);
+    assert.equal((await M.getMemory()).PREFERENZE, '');
     await prova(true);
     const [p] = await Comp.inAttesa();
     assert.deepEqual(await Comp.decidi(p.id, true), { ok: true, scritta: false }, '«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
-    assert.deepEqual(await M.getLessonsBuffer(), []);
+    assert.equal((await M.getMemory()).PREFERENZE, '');
   } finally {
     globalThis.chrome = chromeVero;
   }
