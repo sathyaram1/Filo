@@ -118,14 +118,14 @@ test('la riga del nome dice nome, oggetto e tasto senza ritardo, e il tasto sing
   const page = await testServer.openReady(openTab, SITO(img));
   const menu = menuDi(page);
   await page.locator('#vai').click({ button: 'right' });
-  const copia = menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]');
-  await expect(copia).toBeVisible();
-  await copia.hover();
-  await expect(menu.locator('.sn-menu-nome')).toHaveText('Copia · il collegamento · C', { timeout: 300 });
+  const condividi = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
+  await expect(condividi).toBeVisible();
+  await condividi.hover();
+  await expect(menu.locator('.sn-menu-nome')).toHaveText('Condividi link · P', { timeout: 300 });
   // Il contorno dell'oggetto, sulla pagina.
   await expect(menu.locator('.sn-menu-bersaglio').first()).toBeVisible();
-  // Il tasto C copia il collegamento.
-  await menu.tastiera.press('c');
+  // Il tasto P condivide il collegamento: senza riquadro del sistema, il suo indirizzo negli appunti.
+  await menu.tastiera.press('p');
   await expect(menu.pannelli).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
 });
