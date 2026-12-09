@@ -141,8 +141,14 @@ test('la finestra: riga del nome al passaggio, icone in mezzo, un titolo lungo n
   const sempre = Finestra.buildHTML(voci('Breve'));
   assert.match(sempre, /\.griglia\{[^}]*justify-content:center/);
   assert.doesNotMatch(sempre, /class="menu al-passaggio"/);
+  const finestraAlta = { getContentBounds: () => ({ x: 0, y: 0, width: 1600, height: 900 }) };
+  const dove = (y) => Finestra.posizioneDelMenu(finestraAlta, voci('Breve'), 100, y);
+  const fissa = dove(300);
   Finestra.segui({ menuIcone: { nome: 'passaggio' } });
   try {
+    // Il menu a riposo nasce nello stesso punto; la finestra sale per tenere il posto alla riga. In cima, scende.
+    assert.equal(dove(300).y, fissa.y - 22);
+    assert.ok(dove(0).y >= -26, 'sopra la finestra non si va: il menu nasce più in basso');
     const passaggio = Finestra.buildHTML(voci('Breve'));
     assert.match(passaggio, /class="menu al-passaggio"/);
     assert.match(passaggio, /\.menu\.al-passaggio \.nome\{display:none\}/);
