@@ -2181,7 +2181,9 @@
       });
     },
     PULSANTE_PREFERENZE: (a) => (pulsante(a) === 'ripristina_tutto' ? riq().generico({
-      titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?', fatti: frasiRipristino(a).slice(0, 8),
+      titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?',
+      fatti: [...frasiRipristino(a).slice(0, 8), 'Restano le chiavi API, il registro dei modelli e l\'autonomia di Filo',
+        'Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio'],
       parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
     }) : null),
     ESEGUI_COMANDO: (a, ctx) => {
