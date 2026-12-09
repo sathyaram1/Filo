@@ -222,7 +222,12 @@ function hostOf(url) {
   } catch (_) { return null; }
 }
 
+// La stessa regola per uno script dentro la pagina: dichiara `chiavePagina` lì, invece di tenerne una seconda.
+const CHIAVE_PAGINA_JS = [indirizzoCanonico, senzaAncora, chiavePagina].map(String).join('\n');
+
 module.exports = {
+  CHIAVE_PAGINA_JS,
+  chiavePagina,
   isWebUnsafeNav,
   isOsDelegatedScheme,
   openExternalScheme,
