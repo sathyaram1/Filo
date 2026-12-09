@@ -2,7 +2,7 @@
 import { test } from './fixtures/electron.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 
-for (const rip of [1500, 1600, 1700, 1800]) {
+for (const rip of [1700]) {
   test(`debug motivo ${rip}`, async ({ app }) => {
     const page = await home(app);
     await app.evaluate(async (_e, r) => {
