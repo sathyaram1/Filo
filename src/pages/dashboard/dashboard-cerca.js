@@ -126,10 +126,11 @@
     ++giro;
     svuotaRisultati();
     campo.value = '';
-    host.hidden = true;
-    if (d.colonna) d.colonna.classList.remove('in-ricerca');
+    const altra = global.SN_DASH_COLONNA.di() !== 'cerca';
+    global.SN_DASH_COLONNA.lascia('cerca');
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
-    if (d.chat) d.chat.focus({ preventScroll: true });
+    // Lasciata per un'altra app della colonna, il fuoco va a quella.
+    if (d.chat && !altra) d.chat.focus({ preventScroll: true });
   }
 
   // Il risultato al centro: un messaggio al suo punto del filo, una pagina sulla sua riga di pagine.
