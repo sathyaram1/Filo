@@ -982,6 +982,7 @@
       case 'descriviImmagini.enabled': return $('descriviImmagini').checked;
       case 'contatori.attivi': return $('contatoriAttivi').checked;
       case 'featureFlags.help': return $('aiutoAcceso').checked;
+      case 'strumentiSviluppo.enabled': return $('strumentiSviluppo').checked;
       case 'featureFlags.spellcheck': return $('correttoreAcceso').checked;
       case 'featureFlags.spellcheckContext': return $('correttoreSuggerimenti').checked;
       case 'correttore.modelloErrori': return $('correttoreModello').checked;
