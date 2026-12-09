@@ -12,15 +12,11 @@ const CTX = { shell: 'powershell', win: true, maiuscole: true, home: CASA, cwd: 
 test('r1 Select-String e Get-Content con «a|b» su un file della cartella personale scritto col percorso partono da soli', () => {
   for (const cmd of [
     `Select-String -Pattern "alfa|beta" "${CASA}\\note.txt"`,
-    `Select-String -Pattern "a|b" -Path ${CASA.replace(' ', '')}\\note.txt`,
+    `Select-String -Pattern "a|b" -Path "${CASA}\\Documenti\\note.txt"`,
     'Select-String "a|b" .\\note.txt',
     'Select-String -Pattern "a;b" -Path .\\sub\\note.txt',
     'Get-Content .\\note.txt -Delimiter "a|b"',
   ]) {
-    // Lo stesso comando col solo nome del file è già 1: il percorso non deve cambiarlo.
-    expect(C.classifyDetail(cmd.replace(/"?[^\s"]*\\note\.txt"?|"[^"]*\\note\.txt"/, 'note.txt'), CTX).level, cmd).toBe(1);
-    const d = C.classifyDetail(cmd, CTX);
-    expect(d.motivo, cmd).not.toMatch(/blocco/);
-    expect(d.level, cmd).toBeLessThan(3);
+    expect(C.classifyDetail(cmd, CTX), cmd).toEqual({ level: 1, motivo: '' });
   }
 });
