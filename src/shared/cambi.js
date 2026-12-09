@@ -201,6 +201,12 @@
         ? 'solo quando le apri' : 'subito, insieme al resto'),
       livello: 1,
     },
+    // #2395 — i tre valori li dice constants.js.
+    bluetoothSondaggio: {
+      nome: 'controllo dei dispositivi Bluetooth vicini',
+      valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
+      livello: 1,
+    },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
@@ -230,6 +236,7 @@
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
+    'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
@@ -600,6 +607,13 @@
       const mac = !!((c.prima && c.prima.finder) || (c.dopo && c.dopo.finder));
       if (auto) parti.push(`${mac ? '«Ordina per» del Finder' : '«Disponi automaticamente»'} ${c.dopo && c.dopo.auto ? 'acceso' : 'spento'}`);
       return [`icone del desktop: ${parti.join(', ')}`];
+    }
+    // #2395 — il nome dato nella home a un dispositivo: quale (il nome vero, che è del produttore) e come si chiama adesso.
+    if (k.startsWith('bluetoothNomi.')) {
+      const V = global.SN_DISPOSITIVI_VICINI;
+      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothNomi.'.length)) : '';
+      const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';

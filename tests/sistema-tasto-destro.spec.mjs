@@ -91,7 +91,8 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
   await voce(page, 'bluetooth').click();
   await expect(righe(page)).toHaveCount(2);
-  await expect(righe(page).first()).toContainText('Cuffie');
+  // Il collegato sta in cima (#2395): è quello che probabilmente si vuole adesso.
+  await expect(righe(page).first()).toContainText('Tastiera');
 
   const tastiera = opzione(page, 'Tastiera');
   await tastiera.click({ button: 'right' });

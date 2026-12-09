@@ -438,7 +438,7 @@
   // rimanda con l'azione (porteUscita.bersagliMostrati). Resta con la conferma salvata, o riaperta l'OK non fa niente (#1685.8).
   const MOSTRATI = {
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
-    nome: '_nomeSistema', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+    nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
