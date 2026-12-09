@@ -152,6 +152,7 @@ test('alzare il tetto di spesa dalla chat fa scrivere «alza a 800»; Annulla di
     await clickConfirm(page, 'danger');
     await expect.poll(async () => (await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).monthlyLimitEur, { timeout: 15_000 }).toBe(800);
   } finally {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'system' })).catch(() => {});
     await ripristina(app);
   }
 });
