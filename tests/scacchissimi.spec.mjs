@@ -241,21 +241,26 @@ test('a crediti finiti la partita contro un modello continua con l’AI del gioc
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-crediti-finiti.png') });
 });
 
-test('il cancello del gioco: solo dalla sua pagina e solo coi modelli del suo elenco', async ({ app, openTab }) => {
+test('il cancello del gioco: solo dalla sua pagina, e il modello scelto passa dalle regole di Filo', async ({ app, openTab }) => {
   await fornitoreFinto(app);
   const gioco = await openTab(URL_GIOCO);
   await expect(gioco.locator('#main-menu')).toBeVisible();
   const chiedi = (page, m) => page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SCACCHISSIMI_CHIEDI, ...x }), m);
-  const fuori = await chiedi(gioco, { tipo: 'mossa', modello: 'anthropic/claude-opus-5', sistema: 's', utente: 'u' });
-  expect(fuori).toMatchObject({ ok: false, codice: 'RIFIUTATA' });
-  const buona = await chiedi(gioco, { tipo: 'mossa', modello: 'deepseek/deepseek-v4.1-flash', sistema: 's', utente: 'u' });
-  expect(buona).toMatchObject({ ok: true, modello: 'deepseek/deepseek-v4.1-flash' });
+  expect(await chiedi(gioco, { tipo: 'mossa', sistema: 's', utente: 'u' })).toMatchObject({ ok: false, codice: 'RIFIUTATA' });
+  // Un nome che non è né del registro né del catalogo si ferma prima del fornitore.
+  expect(await chiedi(gioco, { tipo: 'mossa', modello: 'nessuno-così', sistema: 's', utente: 'u' }))
+    .toMatchObject({ ok: false, codice: 'MODELLO_SCONOSCIUTO', spento: false });
+  const buona = await chiedi(gioco, { tipo: 'mossa', modello: 'gemma', sistema: 's', utente: 'u' });
+  expect(buona).toMatchObject({ ok: true });
+  // L'aiuto senza modello usa quello della funzione «Scacchissimi».
+  expect(await chiedi(gioco, { tipo: 'aiuto', sistema: 's', utente: 'u' })).toMatchObject({ ok: true });
 
   const altra = await openTab('filo://decks/decks.html');
   await altra.waitForLoadState('domcontentloaded');
   const daAltrove = await altra.evaluate(() => chrome.runtime.sendMessage({
-    type: window.SN_MSG.MSG.SCACCHISSIMI_CHIEDI, tipo: 'mossa', modello: 'deepseek/deepseek-v4.1-flash', sistema: 's', utente: 'u',
+    type: window.SN_MSG.MSG.SCACCHISSIMI_CHIEDI, tipo: 'mossa', modello: 'gemma', sistema: 's', utente: 'u',
   }));
   expect(daAltrove).toMatchObject({ ok: false, codice: 'forbidden' });
-  expect((await chiamate(app)).length).toBe(1);
+  const c = await chiamate(app);
+  expect(c.map((x) => x.modello)).toEqual(['google/gemma-4-31b-it', 'deepseek/deepseek-v4-flash']);
 });
