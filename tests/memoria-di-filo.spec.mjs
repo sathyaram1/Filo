@@ -131,14 +131,14 @@ test('una lezione oltre il tetto non apre il popup, e modello e diario sanno per
   await restore(app);
 });
 
-test('in chat la memoria arriva recintata, lezioni comprese', async ({ app, shell }) => {
+test('in chat la memoria arriva recintata, righe scritte da Filo comprese', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await configureModel(app);
   await app.evaluate(async (_e, t) => {
     await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta', PREFERENZE: 'Risposte brevi' });
-    await globalThis.SN_FILO_MEMORY.appendLesson(t);
+    await globalThis.SN_FILO_MEMORY.scriviLezione(t);
   }, OSTILE);
   await fakeProvider(app, [{ text: 'Ciao!' }]);
   await page.locator('#input').fill('ciao');
