@@ -152,7 +152,7 @@ test('una domanda parte verso ogni modello col suo modello scelto; le risposte a
   const altra = await S.crea({ modelli: [A] });
   chiamate.length = 0;
   await S.chiedi({ id: altra.id, domanda: 'E lo spazio?', wc, handleAIRequest });
-  await finito();
+  await finoA(salvate(S, altra.id));
   assert.deepEqual(chiamate[0].messages, [{ role: 'user', content: 'E lo spazio?' }]);
 });
 
