@@ -36,6 +36,7 @@
       [A.FILO_CHAT_TRIAGE, 'options_action_filo_chat_triage'],
       [A.DECKS_CHAT, 'options_action_decks_chat'],
       [A.CHAT_PURA, 'options_action_chat_pura'],
+      [A.SCACCHISSIMI, 'options_action_scacchissimi'],
       [A.DECKS_OPINION, 'options_action_decks_opinion'],
       [A.DECKS_AUTOTAG, 'options_action_decks_autotag'],
       [A.DECKS_SEARCH_FILTER, 'options_action_decks_search_filter'],
