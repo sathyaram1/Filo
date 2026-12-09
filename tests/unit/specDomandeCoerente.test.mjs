@@ -244,7 +244,7 @@ test('la soglia del controllo sul manutentore è scritta in un posto solo', () =
 // l'accensione partendo da una di loro lasciava l'owner senza modo di farlo ripartire fino al giorno dopo.
 test('il fermo del manutentore su un guasto suo è scritto per intero solo nel § 7, gli altri testi rimandano lì', () => {
   const fuori7 = manutentore.replace(paragrafo7, '\n');
-  const testi = [['SPEC-MANUTENTORE.md fuori dal § 7', fuori7]];
+  const testi = [['docs/SPEC-MANUTENTORE.md fuori dal § 7', fuori7]];
   const radice = ['SPEC-DOMANDE.md', 'FEEDBACK-STATES.md', 'SPEC-RIDISEGNO-LAVORO.md', 'CLAUDE.md'];
   for (const f of radice) testi.push([f, readFileSync(join(ROOT, f), 'utf8')]);
   for (const f of ['manutentore.md', 'smistamento.md', 'pacemaker.md']) {
