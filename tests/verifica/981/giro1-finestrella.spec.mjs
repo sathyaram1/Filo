@@ -2,7 +2,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { serviSiti } from '../../helpers/reteChiusa.mjs';
-import { menuDi, quandoConta } from '../../helpers/menuContestuale.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const FINTA = 'https://login.sito-finto.it/login';
 const FINTA_HTML = '<title>Accedi</title><h1 id="t">Accedi</h1><input type="password">';
