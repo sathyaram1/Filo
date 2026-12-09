@@ -3014,6 +3014,12 @@
     // I dispositivi Bluetooth preferiti, in cima all'elenco della home (#2096): gli indirizzi, che restano anche se il
     // dispositivo cambia nome.
     bluetoothPreferiti: [],
+    // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
+    // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
+    bluetoothNomi: {},
+    // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
+    // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
+    bluetoothSondaggio: 'normale',
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
