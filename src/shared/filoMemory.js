@@ -161,40 +161,19 @@
     await setRaw(KEYS.FILO_MEMORY_FONTI, meta);
   }
 
-  // Ogni cambio dell'utente (correggere, togliere, rimettere, svuotare) sale di versione: un compattatore partito prima
-  // non scrive sopra quello che l'utente ha fatto mentre il modello lavorava (applicaCompattazione).
+  // Ogni cambio dell'utente (correggere, togliere, rimettere, svuotare) sale di versione: lo legge chi ha mostrato il
+  // quaderno prima, e i contatori.
   function toccata(meta) {
     meta.versione = (Number.isFinite(meta.versione) ? meta.versione : 0) + 1;
     return meta;
   }
 
-  // Le lezioni ancora da riordinare che ridicono una riga appena tolta o corretta, dallo stesso tratto, se ne vanno con
-  // lei: il compattatore la riscriverebbe com'era.
-  async function togliLezioniSimili(testo, fonti) {
-    if (!Q() || !Array.isArray(fonti) || !fonti.length) return;
-    const buf = await getLessonsBuffer();
-    const resta = buf.filter((l) => !(l && Q().tornaDaTolta(l.text, Q().unisci(l.fonti), [{ testo, fonti }])));
-    if (resta.length !== buf.length) await setRaw(KEYS.FILO_LESSONS_BUFFER, resta);
-  }
-
   // Toglie una riga dalla memoria senza buttarla: finisce fra le nascoste del quaderno, con le sue fonti, e da lì si
   // rimette o si cancella per sempre. Il prompt non la vede più dal messaggio dopo. Torna l'id della nascosta, o null.
-  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il compattatore la riordinava.
+  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il riordino la spostava.
   async function hideLine(via, { fonti = [] } = {}) {
     const ora = new Date().toISOString();
-    if (via && via.lezione && typeof via.lezione === 'object') {
-      const buf = await getLessonsBuffer();
-      const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
-      if (i < 0) return (await hideLesson(via.lezione, { fonti }))[0] || null;
-      const [l] = buf.splice(i, 1);
-      await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-      const meta = await getFonti();
-      const n = { id: uuid(), testo: l.text, lezione: true, fonti: Q() ? Q().unisci(l.fonti) : [], nata: l.ts || null, tolta: ora };
-      meta.nascoste.push(n);
-      await setFonti(toccata(meta));
-      await togliLezioniSimili(n.testo, n.fonti);
-      return n.id;
-    }
+    if (via && via.lezione && typeof via.lezione === 'object') return (await hideLesson(via.lezione, { fonti }))[0] || null;
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
       const mem = await getMemory();
       const testo = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
