@@ -484,7 +484,7 @@ test('#2711 le frasi di una mossa senza effetto delle chat di prima diventano qu
 });
 
 test('#2711 la riga d\'attesa della chat parla delle app della home, non della barra che non c\'è più', () => {
-  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const home = sorgenteHome();
   const riga = home.match(/BARRA_SITI:\s*'([^']*)'/);
   assert.ok(riga, 'la riga d\'attesa dei collegamenti');
   assert.doesNotMatch(riga[1], /barra/i);
