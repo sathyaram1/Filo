@@ -30,9 +30,11 @@
   // per uno stato (Sblocca, l'audio già muto).
   const SCHEDA = 'la scheda';
   const SITO = 'il sito';
-  function voci(t, { proxy = null, permessi = [], eccezioni = null } = {}) {
+  // `chat`: l'app di messaggi della scheda come la vede il main (#2984), o null; c'è, la voce Osserva ha le sue scelte.
+  function voci(t, { proxy = null, permessi = [], eccezioni = null, chat = null } = {}) {
     const tab = t || {};
     const gruppi = [];
+    const scelte = chat ? { subAction: 'tab-osserva-chat' } : {};
     gruppi.push([
       tab.bloccata
         ? { label: 'Sblocca', verbo: 'lock', icon: 'lockOpen', oggetto: SCHEDA, action: 'tab-sblocca' }
@@ -43,8 +45,8 @@
         : { label: 'Muta', verbo: 'mute', oggetto: SCHEDA, action: 'tab-mute' },
       // #2876 — Filo fa da solo quello che arriva nella scheda; solo sulle pagine web fuori dall'incognito.
       ...(tab.osservata
-        ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva' }]
-        : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva' }] : []),
+        ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva', ...scelte }]
+        : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva', ...scelte }] : []),
     ]);
     // Le voci del paese solo con un fornitore configurato: una voce che non può funzionare non compare.
     const paese = [];
