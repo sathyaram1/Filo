@@ -42,7 +42,7 @@ test('oltre il tetto si scordano i più vecchi, non i nuovi', () => {
 
 test('la home e l\'Aiuto usano questa regola, senza una copia loro', () => {
   for (const f of [['src', 'pages', 'dashboard', 'dashboard.js'], ['src', 'content', 'sidebar.js']]) {
-    const src = readFileSync(join(ROOT, ...f), 'utf8');
+    const src = f.at(-1) === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, ...f), 'utf8');
     assert.match(src, /SN_TESTO_DI_ALTRI\.crea\(/, f.join('/'));
     assert.doesNotMatch(src, /historyUndo/, `${f.join('/')}: la regola dell'Annulla sta in testoDiAltri.js`);
   }
