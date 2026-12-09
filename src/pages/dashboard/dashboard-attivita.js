@@ -197,6 +197,11 @@
       body.insertBefore(el, coda ? coda.el : null);
       const seg = { el, testa, eti, trama, tramaTesto, corpo, esiti, cot: null, testo: '', voci: [], attese: new Set(), nodo: null, esito: null, stato: '' };
       testa.addEventListener('click', () => apri(seg));
+      // Un titolo tagliato coi puntini si legge intero all'hover; un clic apre il nodo, dove sta per esteso (#2935).
+      testa.addEventListener('mouseenter', () => {
+        const tagliato = [eti, ...eti.querySelectorAll('.dash-altrui')].some((x) => x.scrollWidth > x.clientWidth + 1);
+        if (tagliato) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
+      });
       trama.addEventListener('click', () => apri(seg));
       trama.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(seg); }
