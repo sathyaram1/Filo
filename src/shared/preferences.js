@@ -566,8 +566,8 @@
     };
   }
 
-  // #967 — i siti di cui l'utente si fida: lì l'avviso «sospetto» non torna. Aggiungerne uno abbassa una difesa (costo 3
-  // e la parola «conferma», decisione dell'owner D48); toglierlo la rialza (costo 1). La voce è quella del «Continua»
+  // #967 — i siti di cui l'utente si fida: lì l'avviso «sospetto» non torna. Aggiungerne uno abbassa una difesa (costo 4
+  // e le parole del riquadro, D48 e D-122); toglierlo la rialza (costo 1). La voce è quella del «Continua»
   // (SN_SAFEBROWSE.voceFidata, nel main): il sito, o la pagina su una piattaforma dove chiunque pubblica.
   function voceFidataDa(p) {
     const SB = global.SN_SAFEBROWSE;
