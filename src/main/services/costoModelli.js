@@ -71,7 +71,7 @@ async function listino({ forza = false } = {}) {
   if (!forza && !ultimo && Date.now() - fallitoAt < RIPROVA_MS) return null;
   if (!inVolo) {
     inVolo = scarica().then((x) => {
-      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, at: Date.now() };
+      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, testo: x.testo, at: Date.now() };
       return x.listino;
     }, (e) => {
       fallitoAt = Date.now();
