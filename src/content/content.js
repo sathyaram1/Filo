@@ -2607,7 +2607,6 @@
       indirizzo,
       openTab: () => (diFilo ? Popup.apriCollegamento(linkEl) : Actions.apriInSchedaNuova(indirizzo)),
       download: () => (diFilo ? Popup.scaricaCollegamento(linkEl) : Actions.downloadLink(linkEl)),
-      copy: () => Actions.copyUrlToClipboard(indirizzo),
       saveForLater: () => Actions.saveLink(linkEl),
       share: () => Actions.shareLink(linkEl),
     };
