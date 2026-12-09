@@ -475,7 +475,7 @@ test('una chiave che l\'utente non ha scritto, in un comando: il riquadro vuole 
   }
 });
 
-test('chat a Normale: dopo una ricerca «dimentica per sempre» è un no che dice le strade; in una conversazione nuova vuole la parola «conferma», e solo con quella la riga se ne va', async ({ app }) => {
+test('chat a Normale: «dimentica per sempre» vuole «elimina» e la parola della riga, e solo con quelle la riga se ne va; dopo una ricerca il riquadro la nomina', async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_WEB_SEARCH.search = async () => ({ provider: 'finto', results: [
       { title: 'Meteo', url: 'https://meteo.test/', content: 'sole' },
