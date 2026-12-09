@@ -286,4 +286,5 @@ module.exports = {
   BLOCCA_PC: azioneBloccaPc,
   REGISTRA_SCHERMO: azioneRegistraSchermo,
   COMANDO_FINESTRA: azioneComandoFinestra,
+  prepara: PREPARA,
 };
