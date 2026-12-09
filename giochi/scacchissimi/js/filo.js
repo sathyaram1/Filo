@@ -113,8 +113,13 @@ async function stime() {
 
 window.filoScacchissimi = {
     motivoSpento,
-    /** Il rimedio è nella pagina Crediti (non la rete né un errore del modello). */
-    servonoCrediti: () => navigator.onLine !== false && !motivoErrore && motivoServer === 'chiave',
+    /** La pagina di Filo dove si rimedia ({ href, testo }), o null: la rete e gli errori del modello non ne hanno. */
+    rimedio() {
+        if (navigator.onLine === false || motivoErrore) return null;
+        if (motivoServer === 'chiave') return { href: 'filo://credits/credits.html', testo: 'Apri i Crediti' };
+        if (motivoServer === 'modelli') return { href: 'filo://options/options.html', testo: 'Apri i Modelli' };
+        return null;
+    },
     stime,
     /** `f(motivo)` a ogni cambio; restituisce la funzione che smette di ascoltare. */
     quandoCambia(f) { ascolta.add(f); return () => ascolta.delete(f); },
