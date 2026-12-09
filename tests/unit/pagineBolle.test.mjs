@@ -25,7 +25,8 @@ test('MOSTRA_PAGINA: registrata a costo 0, nello strumento della home, con un es
   assert.deepEqual(T.TOOLS.MOSTRA_PAGINA.required, ['html']);
   const azioni = readFileSync(new URL('../../src/main/services/azioni/pagine.js', import.meta.url), 'utf8');
   assert.match(azioni, /MOSTRA_PAGINA: azioneMostraPagina/);
-  assert.match(readFileSync(new URL('../../src/main/services/handlers.js', import.meta.url), 'utf8'), /require\('\.\/azioni\/pagine'\)/);
+  // I moduli di services/azioni/ li legge da sé la tabella (#3041): basta che il file stia lì.
+  assert.match(readFileSync(new URL('../../src/main/services/handlers.js', import.meta.url), 'utf8'), /TabellaAzioni\.carica\(\)/);
 });
 
 test('il codice della pagina: vuoto o oltre il tetto si rifiuta col numero, mai tagliato', () => {
