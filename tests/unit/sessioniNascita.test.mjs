@@ -354,7 +354,7 @@ test('il punto di nascita è installato prima di ogni sessione, e GPC non torna 
   const installa = main.indexOf("require('./services/sessioni').installa()");
   assert.ok(installa > 0, 'main.js non installa il punto di nascita');
   assert.ok(installa < main.indexOf('app.whenReady()'), 'il punto di nascita va installato prima di whenReady');
-  assert.doesNotMatch(file('src/main/tabs.js'), /globalPrivacyControl/, 'GPC al dom-ready arriva tardi e solo nel frame principale');
+  assert.doesNotMatch(sorgenteSchede(), /globalPrivacyControl/, 'GPC al dom-ready arriva tardi e solo nel frame principale');
   const preload = readFileSync(join(ROOT, 'src', 'preload', 'page-preload.js'), 'utf8');
   assert.match(preload, /buildGpcCorpo\(\)/, 'il preload non porta più GPC nel preambolo');
 });
