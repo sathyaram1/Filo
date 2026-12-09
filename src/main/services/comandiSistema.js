@@ -1954,7 +1954,9 @@ function perModello(o) {
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
     if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
-    const righe = o.elenco.map((x) => `${x.nome}${x.collegato === true || x.attiva ? ' (collegato)' : ''}`);
+    // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
+    const righe = o.elenco.map((x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
+      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`);
     return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
   }
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
