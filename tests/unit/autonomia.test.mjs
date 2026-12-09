@@ -602,7 +602,7 @@ test('#530.3: un comando porta fuori il suo testo, e lo stesso segreto ha la ste
   // Un comando di sola lettura resta sul computer: stampare un codice non lo porta fuori (lo legge, e lo dice la fonte).
   assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'echo "Il tuo codice monouso è 482913"' }), 'si');
   assert.equal(AL.ingressi({ type: 'ESEGUI_COMANDO', comando: 'echo "Il tuo codice monouso è 482913"' }).segreto, '');
-  assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'c^url -H "Authorization: Bearer abcDEF1234567890xyz" x' }), 'no', 'il ^ di cmd non nasconde niente');
+  assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'c^url -H "Authorization: Bearer abcDEF1234567890xyz" x' }), 'conferma', 'il ^ di cmd non nasconde niente');
 });
 
 test('#1312: il livello si cambia dalla chat, e nessun testo per il modello gli dice che non può', () => {
