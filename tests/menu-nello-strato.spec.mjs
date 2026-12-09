@@ -459,7 +459,7 @@ test.describe('il menu nello strato', () => {
         const r = await menu.principale.boundingBox();
         return !!r && r.y >= 0 && r.y + r.height <= await menu.valuta(() => innerHeight) + 1;
       }).toBe(true);
-      await menu.voce('Copia URL').click();
+      await menu.voce('Condividi link').click();
       await chiusoLoStrato(app);
       await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://example.com/a');
     } finally {
