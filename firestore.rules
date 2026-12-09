@@ -489,6 +489,9 @@ service cloud.firestore {
         && request.resource.data.get('name', '').size() <= 200
         && request.resource.data.get('userAgent', '') is string
         && request.resource.data.get('userAgent', '').size() <= 500
+        // #2117: il tetto è quello del client (DIAGNOSI_MAX in src/shared/feedback.js) cifrato, coi caratteri più larghi.
+        && request.resource.data.get('diagnosi', '') is string
+        && request.resource.data.get('diagnosi', '').size() <= 130000
         // S1.F2.2: clientId può essere raw (<=100) o cifrato FENC1: (<=300).
         && request.resource.data.get('clientId', '') is string
         && request.resource.data.get('clientId', '').size() <= 300
