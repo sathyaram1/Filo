@@ -682,14 +682,14 @@
     return S ? S.fumetto(a) : '';
   }
   // La riga di una conferma da dare e quella di un'azione non riuscita: una forma sola per il diario in diretta e per la
-  // chat riaperta (#1685.5). La domanda si accorcia a una riga di diario, e intera si legge all'hover.
+  // chat riaperta (#1685.5). La prima riga della domanda resta intera e va a capo: chi deve dire sì la legge prima
+  // (#2935); oltre la misura di una riga d'archivio si vede tagliata, e intera si legge all'hover.
   // `domanda`: { text, parti } come il popup (o la riga salvata accanto ai suoi pezzi).
   function rigaConfermaChiesta(domanda, type) {
     const E = esito();
-    const d = E.rigaDellaDomanda(domanda, 58);
-    let prima = d.riga;
-    if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
-    const intera = E.rigaDellaDomanda(domanda).riga;
+    const d = E.rigaDellaDomanda(domanda);
+    const prima = d.riga;
+    const intera = E.rigaDellaDomanda(domanda, Infinity).riga;
     // Di una segnalazione l'hover dice già titolo e testo interi (testoSegnalazione).
     const title = intera && intera !== prima && !isType({ type }, 'INVIA_FEEDBACK') ? intera : '';
     const tipo = String(type || '').toUpperCase();
