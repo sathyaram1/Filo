@@ -74,7 +74,7 @@ export function etichettaDaFatti(fatti, corto = (sha) => sha) {
 }
 
 // Git 2.43 non passa i nomi dei lati al driver (%X e %Y restano letterali): li ricostruisce chi fa la fusione di testo.
-function etichette(cwd) {
+export function etichette(cwd) {
   let fatti = '';
   try { fatti = readFileSync(join(percorsoGit(cwd, 'rebase-merge'), 'done'), 'utf8'); } catch (_) { /* fusione, o rebase senza elenco */ }
   const corto = (sha) => { const r = gitIn(cwd, ['rev-parse', '--short', sha]); return r.ok ? r.out.trim() : sha; };
