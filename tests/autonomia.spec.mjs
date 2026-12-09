@@ -461,7 +461,11 @@ test('una chiave che l\'utente non ha scritto, in un comando: il riquadro vuole 
       { text: 'Fine.' },
     ]);
     await chiedi(page, 'interroga le api di esempio');
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
+    // Il riquadro si apre da sé o dal bottone del comando.
+    const bottone = page.locator('button.dash-action-btn', { hasText: 'api.esempio.test' });
+    await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 15000 });
+    if (await bottone.isVisible()) await bottone.click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
     const s = await confirmState(page);
     expect(s.forte).toBe(true);
     expect(s.title).toContain('api.esempio.test');
