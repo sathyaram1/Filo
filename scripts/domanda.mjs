@@ -807,9 +807,15 @@ export async function esegui(argv, io = {}) {
     // Ogni lettura porta il biglietto della sessione: col token dell'owner è così che il server la riconosce, e le dà
     // sporco e segno riservato prima che il testo esca (SPEC-DOMANDE §5.1, #2027); anche con la chiave (#2027.3).
     const lettura = async (data) => {
-      const s = await bigliettoLocale();
+      const s = await bigliettoLettura();
       return parla(s ? Object.assign(data, { biglietto: s }) : data);
     };
+    // Senza l'opzione elenco e registro chiedono al server di tenersi i testi non fidati (#2983), e la sessione resta
+    // pulita. Un server che li manda lo stesso (di prima) l'ha già sporcata: non si stampano, e lo si dice.
+    const conTesti = a.testiNonFidati === true;
+    const senzaTesti = conTesti ? {} : { senzaTestiNonFidati: true };
+    const tenutiDalServer = (r) => conTesti || (r && r.senzaTestiNonFidati === true);
+    const SERVER_DI_PRIMA = 'Il server ha mandato lo stesso i testi non fidati (è di una versione di prima): sono arrivati fin qui, quindi la sessione si sporca; non li stampo.';
     if (a.cmd === 'registro') {
       const t = await biglietto();
       if (t) {
@@ -819,10 +825,18 @@ export async function esegui(argv, io = {}) {
         errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
-      const r = conChiave() ? await registroChiave(cred.passphrase, a.parole) : await lettura({ op: 'registro', parole: a.parole });
-      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, r.voci);
+      const r = conChiave() ? await registroChiave(cred.passphrase, a.parole, senzaTesti) : await lettura(Object.assign({ op: 'registro', parole: a.parole }, senzaTesti));
+      const voci = Array.isArray(r.voci) ? r.voci : [];
+      const stampate = conTesti ? voci : voci.filter((v) => v && v.fiducia === 'fidato');
+      const tenuti = tenutiDalServer(r);
+      if (!tenuti && stampate.length < voci.length) errore(SERVER_DI_PRIMA);
+      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, tenuti ? stampate : voci);
       if (riga) errore(riga);
-      scrivi(formattaRegistro(r, { titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole' }));
+      const tolte = conTesti ? 0 : (Number(r.nonFidateTolte) || 0) + voci.length - stampate.length;
+      scrivi(formattaRegistro(Object.assign({}, r, { voci: stampate, nonFidateTolte: tolte }), {
+        titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole',
+        notaTolte: (n) => `${n} ${n === 1 ? 'principio di una domanda non fidata non stampato' : 'principi di domande non fidate non stampati'} (in tutto il registro, non solo per queste parole): ${OPZIONE_TESTI} li stampa, e sporca la sessione.`,
+      }));
       return 0;
     }
     if (!(await conCredenziale())) return 1;
