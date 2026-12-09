@@ -685,12 +685,13 @@
       comando = doc.createElement('div');
       comando.className = 'sn-confirm-comando';
       comando.textContent = r.comando;
-      comando.hidden = true;
+      comando.hidden = !r.comandoAperto;
       corpo.appendChild(comando);
     }
     if (!corpo.childNodes.length) corpo.style.marginBottom = '12px';
     box.appendChild(corpo);
-    return { comando };
+    // Aperto, il comando non ha un rimando: si legge già.
+    return { comando: comando && comando.hidden ? comando : null };
   }
   // «mostra il comando»: la riga tecnica sta dietro un rimando piccolo, a sinistra dei bottoni.
   function rimandoComando(row, comando, aggiorna) {
