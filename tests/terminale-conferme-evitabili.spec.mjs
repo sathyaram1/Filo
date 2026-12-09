@@ -121,7 +121,8 @@ test('#2986 a terminale spento il prompt non parla di shell né di regole dei co
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ciao.' })).toBeVisible({ timeout: 10_000 });
   const richiesta = JSON.stringify((await chiamateAlModello(app))[0]);
   expect(richiesta).toContain("IL COMPUTER DELL'UTENTE");
-  expect(richiesta).not.toContain('I comandi da terminale li esegue');
+  // Spento, nessuna shell: né quella vera né una indovinata dal sistema.
+  expect(richiesta).not.toMatch(/comand[oi] da terminale/);
   expect(richiesta).not.toContain('Il livello di un comando lo calcola Filo');
   await ripristina(app);
 });
