@@ -43,10 +43,44 @@ test('la stessa riga cambiata dai due lati resta un conflitto', () => {
   assert.match(r.motivo, /stessa riga/);
 });
 
-test('un’aggiunta attaccata a una riga che l’altro lato ha cambiato resta un conflitto', () => {
+test('un’aggiunta attaccata a una riga che l’altro lato ha cambiato si applica, sopra o sotto', () => {
   const base = messaggi(["A: 'a'", "B: 'b'"]);
-  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a2'", "B: 'b'"]), ramo: messaggi(["A: 'a'", "NUOVO: 'nuovo'", "B: 'b'"]) });
+  const sotto = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a2'", "B: 'b'"]), ramo: messaggi(["A: 'a'", "NUOVO: 'nuovo'", "B: 'b'"]) });
+  assert.equal(sotto.ok, true, sotto.motivo);
+  assert.equal(sotto.src, messaggi(["A: 'a2'", "NUOVO: 'nuovo'", "B: 'b'"]));
+  const sopra = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a'", "NUOVO: 'nuovo'", "B: 'b'"]), ramo: messaggi(["A: 'a'", "B: 'b2'"]) });
+  assert.equal(sopra.ok, true, sopra.motivo);
+  assert.equal(sopra.src, messaggi(["A: 'a'", "NUOVO: 'nuovo'", "B: 'b2'"]));
+});
+
+test('righe diverse e attaccate, cambiate una per lato, si applicano tutte e due (#3036 giro 3)', () => {
+  const base = messaggi(["A: 'a'", "B: 'b'", "C: 'c'"]);
+  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a2'", "B: 'b'", "C: 'c'"]), ramo: messaggi(["A: 'a'", "B: 'b2'", "C: 'c'"]) });
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(r.src, messaggi(["A: 'a2'", "B: 'b2'", "C: 'c'"]));
+  assert.equal(r.unite, 1);
+});
+
+test('il ramo aggiunge e ritocca (il secondo salvataggio del rebase), main aggiunge lì accanto: tutte e due', () => {
+  // Il passo del rebase che porta il ritocco: la base è il primo salvataggio, main ha già l'altra aggiunta sopra.
+  const base = messaggi(["A: 'a'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"]);
+  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a'", "DI_MAIN: 'di_main'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"]), ramo: messaggi(["A: 'a'", "DEL_RAMO: 'del_ramo_v2'", "Z: 'z'"]) });
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(r.src, messaggi(["A: 'a'", "DI_MAIN: 'di_main'", "DEL_RAMO: 'del_ramo_v2'", "Z: 'z'"]));
+});
+
+test('un’aggiunta in mezzo a un tratto che l’altro lato sostituisce resta un conflitto', () => {
+  const base = messaggi(["A: 'a'", "B: 'b'", "C: 'c'"]);
+  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a2'", "B: 'b2'", "C: 'c'"]), ramo: messaggi(["A: 'a'", "NUOVO: 'nuovo'", "B: 'b'", "C: 'c'"]) });
   assert.equal(r.ok, false);
+  assert.match(r.motivo, /stessa riga/);
+});
+
+test('una riga ritoccata e una aggiunta lì accanto con la stessa voce restano un conflitto', () => {
+  const base = messaggi(["A: 'a'", "B: 'b'"]);
+  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'nuovo'", "B: 'b'"]), ramo: messaggi(["A: 'a'", "NUOVO: 'nuovo'", "B: 'b'"]) });
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /«nuovo»/);
 });
 
 test('la stessa chiave aggiunta dai due lati resta un conflitto, anche col valore diverso', () => {
