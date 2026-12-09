@@ -537,7 +537,7 @@ test('aperto il riquadro del Bluetooth, il tasto spegne subito: non aspetta l\'e
   // al main prima del comando, sono una lettura sola: con letture accodate qui sarebbero quattro.
   await expect.poll(letture).toBe(2);
   await liberaLetture(app);
-  await expect(opzione(page, 'Collega Cuffie')).toBeVisible({ timeout: 10_000 });
+  await expect(dispositivo(page, 'Cuffie', false)).toBeVisible({ timeout: 10_000 });
   expect(await letture()).toBe(2);
 });
 
