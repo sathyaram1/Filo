@@ -56,7 +56,6 @@ test('il dettaglio di manage mostra anche i FILE allegati alla segnalazione, non
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/audit-manage-file-attachment.png' });
 
-  // Il FILE allegato deve comparire con un riferimento cliccabile (parità con
-  // le immagini e con la vecchia dashboard filo://feedback). Oggi: 0 match.
+  // Il FILE allegato deve comparire con un riferimento cliccabile, come le immagini.
   await expect(page.locator('#mgThread a', { hasText: 'crash-log.txt' })).toHaveCount(1);
 });
