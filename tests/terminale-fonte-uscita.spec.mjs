@@ -22,7 +22,7 @@ async function dopoIlComando(app, cmd, spiegazione) {
   await livelloAutonomia(app, 'default');
   await modelloFinto(app, [
     { text: 'Guardo.', toolCalls: [comando('l1', cmd, spiegazione)] },
-    { text: 'Installo.', toolCalls: [comando('n1', 'npm install', INSTALLA)] },
+    { text: 'Lancio.', toolCalls: [comando('n1', 'node prova-inesistente-2987.js', INSTALLA)] },
     { text: 'Aspetto il tuo OK.' },
   ]);
   const prima = Date.now();
