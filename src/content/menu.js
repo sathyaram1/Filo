@@ -1658,13 +1658,22 @@
     }
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
+    // «Solo al passaggio» (#3069.3): a riposo niente riga; sopra un'icona il riquadro cresce verso l'alto.
+    g.__snAlPassaggio = a.nome === 'passaggio';
+    if (g.__snAlPassaggio) g.classList.add('sn-menu-griglia-al-passaggio');
     // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
     const nome = document.createElement('div');
     nome.className = 'sn-menu-nome sn-menu-nome-riposo';
     nome.setAttribute('aria-live', 'polite');
     nome.textContent = g.__snRiposo;
-    if (it.vuota) nome.hidden = true;
+    nome.title = g.__snRiposo;
+    if (it.vuota || g.__snAlPassaggio) nome.hidden = true;
     g.appendChild(nome);
+    // La larghezza la danno le icone e i loro nomi, non la riga a riposo (#3069.1): un titolo lungo si accorcia.
+    const misura = document.createElement('div');
+    misura.className = 'sn-menu-nome-misura';
+    misura.setAttribute('aria-hidden', 'true');
+    g.appendChild(misura);
     const row = document.createElement('div');
     row.className = 'sn-menu-row';
     row.setAttribute('role', 'group');
