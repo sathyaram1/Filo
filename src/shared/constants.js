@@ -4050,6 +4050,7 @@
     durataDaTesto,
     testoLeggibile,
     LESSON_MAX,
+    MEMORIA_MAX,
     memoriaImbustata,
     rigaNomeModello,
     VALUTA_MAX_CARATTERI,
