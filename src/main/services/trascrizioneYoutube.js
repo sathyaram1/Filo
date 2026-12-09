@@ -344,7 +344,7 @@ function frasiDelSalto(e) {
 
 // La nota di Filo accanto al testo, fuori dalla busta: la scrive Filo con dati suoi, mai con testo della pagina.
 // `conPagina`: il testo della pagina comincia con la trascrizione (lettura della chat); senza, è a parte (Aiuto).
-function notaPerModello(e, { conPagina = false, fino = 0 } = {}) {
+function notaPerModello(e, { conPagina = false, fino = 0, perChat = false } = {}) {
   if (!e) return '';
   if (e.stato === 'ok') {
     const dove = conPagina
