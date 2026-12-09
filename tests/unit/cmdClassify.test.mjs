@@ -2174,6 +2174,17 @@ test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che ese
   for (const cmd of ['git grep "a%x%|b"', 'git grep "a^|b"', 'git grep "a!x!|b"']) assert.equal(C.classify(cmd, SHELL_2986.cmd), 3, cmd);
 });
 
+test('#2986 — cercare «rm|del» fra virgolette non è cancellare; farlo lanciare a una shell sì', () => {
+  for (const ctx of [...Object.values(SHELL_2986), undefined]) {
+    for (const cmd of ['Select-String -Pattern "rm|del" a.txt', 'grep "x;rm y" f.txt', 'echo "a|rm x"', 'git grep "a|rm x"']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), false, cmd);
+    }
+    for (const cmd of ['bash -c "ls|rm x"', 'cmd /c "dir & del x"', 'xargs "a|rm x"', 'ls | rm x', 'find . -delete']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
+    }
+  }
+});
+
 test('#2986 — rg e find leggono: il perimetro dice dove', () => {
   const conDisco = (ctx) => ({ ...ctx, esiste: (p) => (/\.txt$/.test(p) ? 'file' : /src$/.test(p) ? 'cartella' : null) });
   for (const [nome, ctx] of Object.entries(SHELL_2986)) {
