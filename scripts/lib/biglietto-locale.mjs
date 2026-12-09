@@ -18,6 +18,9 @@ const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb
 export const LOCAL_TICKET_URL = `${BASE}/localTicket`;
 // Un hook di avvio non deve tenere ferma la sessione: oltre, si va avanti senza biglietto.
 export const TEMPO_MASSIMO_MS = 8000;
+// Lo sporco dichiarato da uno strumento che stampa testo esterno: chi lo lancia aspetta, e una consegna mancata lascia
+// la sessione non fidata. Largo sull'avvio a freddo della funzione e sui 250 documenti di un pezzo (#2983).
+export const TEMPO_SPORCO_MS = 30000;
 // Il tetto del processo intero, come il `timeout 15` di .claude/hooks/session-start.sh: lo usa anche la consegna in
 // sottofondo dello sporco (#1211).
 export const TETTO_AVVIO_MS = 15000;
