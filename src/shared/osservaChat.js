@@ -67,7 +67,7 @@
     const host = String(location.hostname || '').replace(/^www\./, '');
     const suo = (p) => p.host.some((h) => host === h || host.endsWith('.' + h));
     const P = cmd && cmd.id ? profili.find((p) => p.id === cmd.id)
-      : profili.find((p) => suo(p) && qs(document, p.segno)) || profili.find((p) => qs(document, p.segno));
+      : profili.find((p) => suo(p) && qs(document, p.segno)) || profili.find((p) => !p.soloSulSito && qs(document, p.segno));
     if (!P) return null;
     const righe = () => { const l = qsa(document, P.elenco.riga); return l.filter((r) => !l.some((o) => o !== r && o.contains(r))); };
     const nomeDi = (r) => { const el = qs(r, P.elenco.nome); return el ? { el, nome: String(el.getAttribute('title') || testo(el)).trim() } : { el: null, nome: '' }; };
