@@ -100,7 +100,10 @@
       });
     }
     let youtube = false;
-    try { youtube = /(^|\.)youtube\.com$/.test(String(d.location && d.location.hostname)); } catch (_) {}
+    // Solo la pagina di un video: altrove su YouTube non ci sono commenti da aspettare.
+    try {
+      youtube = /(^|\.)youtube\.com$/.test(String(d.location.hostname)) && /^\/(watch$|shorts\/)/.test(String(d.location.pathname));
+    } catch (_) {}
     if (!commenti.length && !youtube) return null;
     return { commenti, altri, totale: totaleDichiarato(d), youtube };
   }
