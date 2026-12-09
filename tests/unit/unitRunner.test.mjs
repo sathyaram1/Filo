@@ -663,12 +663,18 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   lavoro([{ via: 'a' }, { via: 'b' }, {}, { finite: 'b', lavoro: ['Timeout'] }], 0);
   assert.equal(lavoro([], 3999), null, 'col lavoro in programma il margine breve non basta');
   assert.deepEqual(lavoro([], 4000), { finite: ['b'] }, 'un intervallo dimenticato costa il margine largo, non il tetto');
+  assert.equal(lavoro.margine('b'), 4000, 'il margine con cui è stato chiuso, per il rosso');
   lavoro([{ finite: 'a', lavoro: ['Timeout'] }], 5000);
   assert.equal(lavoro([{ finite: 'a' }], 5500), null, 'spento il timer, il margine breve riparte da lì');
   assert.deepEqual(lavoro([], 6500), { finite: ['a'] });
+  assert.equal(lavoro.margine('a'), 1000);
+  assert.equal(lavoro.margine('mai visto'), null);
+  // Il rosso dice il margine che la guardia ha usato, non uno ricalcolato a parte (#2997.2).
   const y = join(ROOT, 'tests', 'unit', 'y.test.mjs');
-  assert.match(testoFileFiniti([y], 60_000, ROOT, {}, { lavori: { [y]: ['Timeout'] }, margineLavoroMs: 5 * 60_000 }),
-    /y\.test\.mjs ha dato l'esito di tutte le sue prove ma per 5 minuti non è uscito: lo tenevano acceso attese del file rimaste accese \(Timeout\), di solito un timer mai fermato\. È stato chiuso;/);
+  assert.match(testoFileFiniti([y], { [y]: 7 * 60_000 }, ROOT, {}, { lavori: { [y]: ['Timeout'] } }),
+    /y\.test\.mjs ha dato l'esito di tutte le sue prove ma per 7 minuti non è uscito: lo tenevano acceso attese del file rimaste accese \(Timeout\)\. È stato chiuso;/);
+  assert.match(testoFileFiniti([y], { [y]: 2000 }, ROOT, {}, { lavori: { [y]: ['Timeout'] } }), /ma per 2 secondi non è uscito/,
+    'col lavoro in programma ma chiuso dopo il margine breve, il rosso dice quello');
   assert.ok(MARGINE_LAVORO_MS > MARGINE_FINITE_MS && MARGINE_LAVORO_MS < TETTO_FERMO_MS, 'più largo del margine, più stretto del tetto');
 
   assert.ok(MARGINE_FINITE_MS >= 60_000 && MARGINE_FINITE_MS <= 5 * 60_000, 'il margine è breve, ma non tanto da chiudere un await in cima al file');
