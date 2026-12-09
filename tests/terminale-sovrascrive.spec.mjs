@@ -41,7 +41,8 @@ test('scritto a mano: la copia sopra un file che c\'è già chiede, quella su un
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const st = await confirmState(page);
-  expect(st.fuori, 'la domanda dice a parole cosa rischia').toMatch(/sovrascrive/);
+  // Il rischio è un fatto del riquadro, con la maiuscola della riga (#1908).
+  expect(st.fuori, 'la domanda dice a parole cosa rischia').toMatch(/sovrascrive/i);
   await page.screenshot({ path: 'tests/.shots/892-2-sovrascrive.png' }).catch(() => {});
   await clickConfirm(page, 'cancel');
   expect(readFileSync(vecchio, 'utf8'), 'col no il file resta com\'era').toBe('testo da tenere');
