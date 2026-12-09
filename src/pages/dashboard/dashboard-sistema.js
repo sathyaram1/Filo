@@ -863,7 +863,9 @@
     q.comandi = comandi;
     host.appendChild(el);
     app = q;
+    // Senza una lettura della radio nessun interruttore: quale dei due lo dirà la prima lettura.
     if (descrizione().bluetooth) aggiornaComandi(q, x);
+    else q.radio.hidden = true;
     caricaElenco(q);
     return q;
   }
