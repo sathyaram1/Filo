@@ -1,6 +1,6 @@
 // Il canale autenticato verso il server — lato routine.
 //
-// PERCHÉ ESISTE (spec ROUTINE-AUTH-SPEC.md, nella root del repo)
+// PERCHÉ ESISTE (spec docs/ROUTINE-AUTH-SPEC.md)
 //   Oggi l'orchestratore riceve nel prompt la chiave che apre TUTTI i feedback,
 //   la esporta nell'ambiente, e ogni lavoratore la eredita. Quei lavoratori
 //   leggono tutto il giorno testo scritto da sconosciuti: chi legge testo non
