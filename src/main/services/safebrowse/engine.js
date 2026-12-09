@@ -358,15 +358,58 @@ function imitazione(url) {
   };
 }
 
-// Il sito che un pezzo d'indirizzo nomina (www.paypal.com prima della chiocciola, #725.8): il dominio e, se è un
-// sito ufficiale, il suo marchio. Nulla se non nomina un sito.
+// Il sito che un pezzo d'indirizzo nomina (www.paypal.com prima della chiocciola, #725.8): il dominio, o l'indirizzo
+// ufficiale intero che lo riconosce (amazon.com.be), col marchio; `vero` se è un sito che esiste davvero (un marchio o
+// uno dei più visitati). Nulla se non nomina un sito.
 function sitoNominato(url) {
   const n = normalize(url);
   if (!n || !n.ok || n.isIp || n.single || n.suffixOnly || !n.registrable) return null;
-  return { registrable: n.registrable, dove: n.registrableUnicode || n.registrable, brand: legitBrandOf(n.registrable) };
+  const ufficiale = dominioUfficiale(n.registrable, n.host);
+  const brand = ufficiale ? legitBrandOf(ufficiale) : null;
+  return {
+    registrable: n.registrable, dove: ufficiale || n.registrableUnicode || n.registrable, brand, vero: !!brand || esente(n),
+  };
+}
+
+// https://www.paypal.com@altro.net si legge come il sito vero, ma porta a quello dopo la chiocciola: la sola regola per il
+// tasto destro e il clic (#1816). Conta il nome con cui il pezzo comincia: una seconda chiocciola in codice
+// (www.poste.it%40x.net@altro.net) non lo sposta. Torna il sito nominato (`sito`, `brand`) o il marchio che imita (`imp`).
+function primaDellaChiocciola(url) {
+  let u;
+  try { u = new URL(String(url)); } catch (_) { return null; }
+  if (!u.username && !u.password) return null;
+  const arrivo = sitoNominato(u.href);
+  const dove = arrivo ? arrivo.dove : u.hostname;
+  for (const prima of [u.username, u.password]) {
+    let testo = prima || '';
+    try { testo = decodeURIComponent(testo); } catch (_) {}
+    const nome = testo.replace(/^[a-z]+:\/\//i, '').match(/^[^@:/?#\\\s%]+/);
+    if (!nome) continue;
+    // Un nome senza punto (secure-paypal@altro.net) si giudica come il nome di un sito qualunque.
+    const come = 'https://' + nome[0] + (nome[0].includes('.') ? '' : '.invalid');
+    const nominato = sitoNominato(come);
+    if (!nominato || (arrivo && arrivo.registrable === nominato.registrable)) continue;
+    if (nominato.vero) return { sito: nominato.dove, brand: nominato.brand, dove, grave: true };
+    const imp = imitazione(come);
+    if (imp) return { imp, dove, grave: !!imp.grave || imp.straniero };
+  }
+  return null;
+}
+
+// Il verdetto del clic per un link col nome di un altro sito prima della «@», con le parole dell'avviso.
+function verdettoChiocciola(url) {
+  const c = primaDellaChiocciola(url);
+  if (!c) return null;
+  const chi = c.brand ? c.brand.display : c.imp ? c.imp.brand.display : c.sito;
+  const nome = c.sito ? ` con ${c.sito}` : ` con un nome che ricorda ${chi}`;
+  const message = c.grave
+    ? { title: `Attenzione: questo non è ${chi}`, body: `Il link comincia${nome}, ma porta a ${c.dove}.` }
+    : { title: `${chi}? Controlla l'indirizzo`, body: `Il link comincia${nome}, ma porta a ${c.dove}.` };
+  return { level: c.grave ? 'pericoloso' : 'sospetto', reasons: ['nome_prima_della_chiocciola'], message, scope: c.dove };
 }
 
 module.exports = {
-  evaluate, checkSync, imitazione, sitoNominato, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, eDiFile,
+  evaluate, checkSync, imitazione, sitoNominato, primaDellaChiocciola, verdettoChiocciola, buildMessage, agePhrase, gsbText,
+  segnaliDi, eTravestito, eDiFile,
   SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS,
 };
