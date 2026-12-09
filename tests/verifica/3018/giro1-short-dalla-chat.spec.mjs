@@ -14,7 +14,7 @@ const lettore = (tracce) => ({ playabilityStatus: { status: 'OK' }, captions: { 
 const pagina = (r) => `<html><body><script>var ytInitialPlayerResponse = ${JSON.stringify(r)};</script>`
   + '<script>ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script></body></html>';
 
-test('r2 uno Short chiesto alla chat col solo indirizzo: i sottotitoli che la scheda ottiene arrivano anche dalla rete', async () => {
+test('uno Short chiesto alla chat col solo indirizzo: i sottotitoli che la scheda ottiene arrivano anche dalla rete', async () => {
   const web = lettore([{ baseUrl: '/api/timedtext?v=x&lang=it&kind=asr&exp=xpe', languageCode: 'it', kind: 'asr' }]);
   const app = lettore([{ baseUrl: 'https://www.youtube.com/api/timedtext?v=x&lang=it&kind=asr&app=1', languageCode: 'it', kind: 'asr' }]);
   // La rete vera risponde a qualunque metodo: qui conta solo che la richiesta parta.
