@@ -7,10 +7,12 @@
   const {
     dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, valoreDuePunti, parametro, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, peggiore,
-    GIT_GLOBALI_INNOCUE,
+    GIT_GLOBALI_INNOCUE, TRE,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
-  const classifyOne = (raw, shell) => P.classifyOne(raw, shell);
+  const classifyOneDettaglio = (raw, shell, c) => P.classifyOneDettaglio(raw, shell, c);
+  // Lo stato di un percorso sul disco per chi lo misura altrove (rg: un file o una cartella intera).
+  P.statoDi = (p, c) => statoDi(p, c);
 
   // ── Sovrascritture (#892.2) ───────────────────────────────────────────────
   // Una copia, uno spostamento o un archivio scritti su un file che c'è già lo sostituiscono o lo svuotano, e quello
