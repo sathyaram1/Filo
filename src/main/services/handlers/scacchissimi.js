@@ -1,0 +1,57 @@
+// Scacchissimi (#1378): le chiamate del gioco ai modelli passano di qui verso il cancello, con politica e crediti di Filo.
+// Solo dalla pagina del gioco: un sito o un'altra pagina non spende a nome di chi gioca. Regole: SN_SCACCHISSIMI.
+
+const { daFilo } = require('./origine');
+
+// Senza crediti né chiave, o oltre il limite di spesa: ritentare alla mossa dopo non serve, la modalità si spegne.
+const CODICI_CHE_SPENGONO = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'MODELLO_SCONOSCIUTO']);
+
+function spegne(e) {
+  if (!e) return false;
+  if (CODICI_CHE_SPENGONO.has(String(e.code || ''))) return true;
+  return Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(e));
+}
+
+module.exports = function register(on, ctx) {
+  const { MSG, handleAIRequest, getEffectiveSettings } = ctx;
+  const S = () => globalThis.SN_SCACCHISSIMI;
+  const A = () => globalThis.SN_CONST.ACTIONS;
+  const soloDalGioco = (handler) => async (msg, sender, origin) => {
+    if (!daFilo(origin, sender) || !S().dalGioco(origin)) return { ok: false, codice: 'forbidden', errore: 'forbidden' };
+    return handler(msg, sender, origin);
+  };
+
+  on(MSG.SCACCHISSIMI_STATO, soloDalGioco(async () => {
+    const settings = await getEffectiveSettings();
+    const conChiave = globalThis.SN_CONST.modelProvidersWithKey(settings.apiKeys).length > 0;
+    return { ok: true, motivo: conChiave ? '' : 'chiave' };
+  }));
+
+  on(MSG.SCACCHISSIMI_CHIEDI, soloDalGioco(async (msg, sender, origin) => {
+    const v = S().richiestaValida(msg);
+    if (!v.ok) return { ok: false, codice: 'RIFIUTATA', errore: v.errore };
+    const { modello } = v.richiesta;
+    // L'aiuto fuori da una sfida usa il modello della sua funzione; vuoto, quello della chat (come la Chat pura).
+    const settings = await getEffectiveSettings();
+    const proprio = String((settings.models || {})[A().SCACCHISSIMI] || '').trim();
+    const partenza = Date.now();
+    try {
+      const r = await handleAIRequest({
+        action: A().SCACCHISSIMI,
+        payload: { messages: S().messaggi(v.richiesta) },
+        origin,
+        sender,
+        intera: true,
+        ...(modello ? { modelloScelto: modello } : proprio ? {} : { modelloDi: A().FILO_CHAT }),
+      });
+      return { ok: true, testo: String((r && r.text) || ''), modello: (r && r.model) || modello, ms: Date.now() - partenza };
+    } catch (e) {
+      return {
+        ok: false,
+        codice: String((e && e.code) || (e && e.status) || ''),
+        errore: globalThis.SN_CHAT_ERRORS.sentence(e),
+        spento: spegne(e),
+      };
+    }
+  }));
+};
