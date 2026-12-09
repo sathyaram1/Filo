@@ -252,7 +252,7 @@ categoria d'autore PROPRIA — né agente esploratore né automazione cloud: il 
 cui nasce un ritrovamento è diverso da entrambi, ed è l'unica cosa che il mittente serve
 a dire.
 
-**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, SPEC-RIDISEGNO-MAX.md §1).**
+**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, docs/SPEC-RIDISEGNO-MAX.md §1).**
 L'estensione `todo→done` / `working→done` (attore routine), introdotta in F3 per il
 pianificatore che spezzava le spec in sub-feedback, è RITIRATA dalla macchina a stati: il
 pianificatore non esiste più. Le chiusure manuali senza
