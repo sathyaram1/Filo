@@ -95,7 +95,10 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       // aveva rotti: un documento bucato non deve arrivare al modello
       // come se fosse intero (#551, sesto giro).
       codifica: r.codifica || '',
+      codificaIndovinata: !!r.codificaIndovinata,
       bytesPersi: r.bytesPersi || 0,
+      caratteriTolti: r.caratteriTolti || 0,
+      separatori: !!r.separatori,
       text: r.text || '',
       error: r.error || null,
       detail: r.detail || '',
