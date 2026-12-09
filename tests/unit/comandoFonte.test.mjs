@@ -52,7 +52,9 @@ test('#2987 PowerShell, cmd e sh: i nomi della cartella Download sono testo di a
 
 test('#2987 PowerShell, cmd e sh: il contenuto di un file è 4 con la chiave del file, 5 se è scaricato', () => ogniShell((nome, ctx, p) => {
   const f = fonte(p.leggi, ctx);
-  assert.deepEqual([f.classe, f.chiave, f.motivo], [4, `file:${p.file}`, 'ho letto «nota.txt»'], nome);
+  // Dove il disco non distingue le maiuscole la chiave è minuscola, come quella di LEGGI_DOCUMENTO.
+  const chiave = `file:${ctx.maiuscole ? p.file.toLowerCase() : p.file}`;
+  assert.deepEqual([f.classe, f.chiave, f.motivo], [4, chiave, 'ho letto «nota.txt»'], nome);
   const s = fonte(p.leggiScaricato, ctx);
   assert.equal(s.classe, 5, nome);
   assert.equal(s.motivo, 'ho letto un file scaricato', 'il nome del file scaricato non entra nel riquadro');
