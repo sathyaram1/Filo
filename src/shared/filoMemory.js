@@ -416,14 +416,12 @@
         return { testo: riga, via: { modulo: nome, riga }, nata: m ? m.nata : null, fonti: m ? m.fonti : [], corretta: (m && m.corretta) || null };
       }),
     }));
-    const lezioni = (await getLessonsBuffer()).filter((l) => l && typeof l.text === 'string' && l.text.trim())
-      .map((l) => ({ testo: l.text, via: { lezione: { ts: l.ts, text: l.text } }, nata: l.ts || null, fonti: Q() ? Q().unisci(l.fonti) : [], corretta: l.corretta || null }));
     const keep = await listKeepOpen();
     const sempreAperte = Object.keys(keep).sort().map((host) => ({ host, ts: keep[host] && keep[host].ts ? keep[host].ts : null }));
     const nascoste = meta.nascoste.filter((n) => n.testo).map((n) => ({
       id: n.id, testo: n.testo, modulo: n.modulo || null, lezione: !!n.lezione, nata: n.nata || null, tolta: n.tolta || null, fonti: n.fonti,
     }));
-    return { moduli, lezioni, sempreAperte, nascoste };
+    return { moduli, sempreAperte, nascoste };
   }
 
   async function svuotaQuaderno() {
