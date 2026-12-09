@@ -2169,7 +2169,8 @@
     ANNULLA_CAMBIO: (a) => {
       const f = fraseDelCambio(a);
       return riq().generico({
-        titolo: 'Rimettere com\'era ', dato: 'il cambio', fatti: f ? [piatto(f)] : [],
+        // La frase è il cambio fatto allora (spento → attivo): senza «da disfare» si legge come quello che succede adesso.
+        titolo: 'Rimettere com\'era ', dato: 'il cambio', fatti: f ? [`Il cambio da disfare: ${piatto(f)}`] : [],
         parole: 'rimetti cambio', ok: 'Rimetti com\'era', annulla: 'Lascia così',
       });
     },
