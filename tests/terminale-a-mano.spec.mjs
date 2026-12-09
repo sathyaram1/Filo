@@ -70,7 +70,7 @@ test('profilo nuovo: una cancellazione scritta a mano vuole la parola, col no to
   await expect(input).toHaveValue('');
 });
 
-test('una cancellazione incollata conta come scritta da altri: chiede la parola «conferma», anche dopo un Annulla', async ({ app }) => {
+test('una cancellazione incollata conta come scritta da altri: la striscia lo dice, anche dopo un Annulla, e le parole la fanno partire', async ({ app }) => {
   const bersaglio = cartellaDaCancellare();
   const page = await newtabPage(app);
   const input = page.locator('#input');
