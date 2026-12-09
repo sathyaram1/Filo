@@ -514,11 +514,13 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   // NIENTE payload.modelOverride: il modello di una funzione viene SOLO dalla configurazione
   // effettiva, o un chiamante potrebbe imporne uno scritto nel codice. `modelloDi` nomina
   // un'altra funzione di cui prendere il modello («Valuta» usa quello della chat, #1449): lo decide il main.
-  // Unica eccezione la chat pura (#1381): lì il modello lo sceglie l'utente per la conversazione, e passa dagli
-  // stessi cancelli (politica, esclusione, pesi aperti) di una voce del registro.
-  const scelta = action === ACTIONS.CHAT_PURA && modelloScelto
+  // Uniche eccezioni la chat pura (#1381) e l'avversario di Scacchissimi (#1378, solo dal suo elenco): lì il modello
+  // lo sceglie l'utente, e passa dagli stessi cancelli (politica, esclusione, pesi aperti) di una voce del registro.
+  const sceglieLUtente = action === ACTIONS.CHAT_PURA
+    || (action === ACTIONS.SCACCHISSIMI && globalThis.SN_SCACCHISSIMI.modelloAmmesso(modelloScelto));
+  const scelta = sceglieLUtente && modelloScelto
     ? globalThis.SN_CHAT_PURA.registroCon(modelloScelto, settings.modelRegistry) : null;
-  if (action === ACTIONS.CHAT_PURA && modelloScelto && !scelta) {
+  if (modelloScelto && !scelta) {
     throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'MODELLO_SCONOSCIUTO', action });
   }
   if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
