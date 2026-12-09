@@ -424,9 +424,10 @@ export function specsForChangedFiles(changed, tracked) {
     const parole = kebab.split('-');
     const prima = parole[0];
     if (prima !== kebab && prima.length >= 4) aree.add(prima);
-    for (let k = 2; k <= Math.min(parole.length, 4); k++) {
-      const testa = parole.slice(0, k);
-      if (testa.some((p) => p.length < 3)) break;
+    // Le prime due parole bastano: uno spec che ne nomina di più contiene già quelle. Con una parola corta (`di`, `to`)
+    // il nome non è più specifico, e sceglierebbe spec di altre funzioni.
+    const testa = parole.slice(0, 2);
+    if (testa.length === 2 && testa.every((p) => p.length >= 3)) {
       composte.set(testa.join('-'), testa.map((p) => new Set(singolari(p))));
     }
   };
