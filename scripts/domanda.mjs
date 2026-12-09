@@ -861,7 +861,7 @@ export async function esegui(argv, io = {}) {
       scrivi('');
       scrivi(formattaElenco(viste));
       if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${tutte.length}: il server non le ha mandate tutte.`);
-      if (senzaTitolo) scrivi(`\n${senzaTitolo} ${senzaTitolo === 1 ? 'domanda non fidata senza titolo' : 'domande non fidate senza titolo'}: ${OPZIONE_TESTI} lo stampa, e sporca la sessione.`);
+      if (senzaTitolo) scrivi(`\n${senzaTitolo} ${senzaTitolo === 1 ? 'domanda non fidata senza titolo' : 'domande non fidate senza titolo'}: node scripts/domanda.mjs elenco ${OPZIONE_TESTI} stampa anche i titoli, e sporca la sessione.`);
       return 0;
     }
     // Col token del proprietario il server non distingue una sessione dall'owner: la sessione lo dice, col suo biglietto,
