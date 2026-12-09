@@ -692,8 +692,8 @@ test('un dispositivo senza nome si chiama come lo chiama Windows, e le due ident
   ]);
   assert.deepEqual(r, [
     { indirizzo: '001122334455', nome: 'PulseSound', collegato: true, le: false },
-    { indirizzo: 'c0ffee000001', nome: 'Dispositivo Bluetooth LE C0:FF:EE:00:00:01', collegato: false, le: true },
-    { indirizzo: 'c0ffee000002', nome: 'Dispositivo Bluetooth C0:FF:EE:00:00:02', collegato: null, le: false },
+    { indirizzo: 'c0ffee000001', nome: 'Dispositivo Bluetooth LE C0:FF:EE:00:00:01', collegato: false, le: true, senzaNome: true },
+    { indirizzo: 'c0ffee000002', nome: 'Dispositivo Bluetooth C0:FF:EE:00:00:02', collegato: null, le: false, senzaNome: true },
   ]);
   // L'identità LE letta per prima non toglie l'indirizzo classico, che è quello che collega l'audio.
   const prima = C.rifinisciDispositivi([
