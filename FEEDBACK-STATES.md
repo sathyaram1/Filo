@@ -326,6 +326,32 @@ all'owner, il freno.
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
   Automazioni; le **novità** riscritte dal redattore (`manutentore-novita/<versione>`) solo senza link nuovi.
 
+### 3c. La priorità come posto, la fila (SPEC-FILA § 1, § 2.1-2.5, § 2.12; #3033)
+
+- **Interruttore.** `config/routines.filaAccesa`, spento alla nascita. Spento non cambia niente: vale l'ordine del
+  manutentore (§3b). Acceso, l'ordine lo dà la fila e quello scritto a mano non si legge; con la fila vuota o senza
+  lavori pronti parte solo una 3, mai la coda intera.
+- **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
+  fila, 0 catalogo. Senza priorità un feedback vale 1 `da giudicare`. Un 1 porta il motivo in `posto1`
+  (`{ motivo: 'da_giudicare' | 'fermo', su }`; senza, `da_giudicare`); lo scrive il manutentore con
+  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Con la fila accesa il giudice di
+  priorità scrive solo le 3: il resto resta 1 `da giudicare`.
+- **Il posto in fila.** `filaDal` è l'istante del primo ingresso a 2 o 3 da aperto, e non si toglie mai: chi esce e
+  rientra torna al suo posto. `inFila` segna chi è aperto a 2 o 3 (la fila si legge da lì, senza sfogliare il deposito).
+  Li scrive solo il server, dal trigger della scrittura del feedback, qualunque strada abbia cambiato la priorità;
+  `firestore.rules` li vieta ai client (`CAMPI_FILA`). Le 3 stanno davanti, fra loro per ingresso; poi le 2.
+- **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
+  aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
+  Prenotati: i file di ogni 3 non partita e del **primo** lavoro della fila fermo solo per i file. I file di un lavoro:
+  la stima (testo, perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file
+  esclusi dal confronto stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di
+  #2680) e prenotano finché non partono.
+- **Tetto.** Con la fila accesa il manutentore non porta un lavoro a 2 (né ne apre uno a 2) se la fila ne ha già
+  `config/routines.filaTetto` (200 alla partenza); l'owner sì.
+- **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
+  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
+  (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
+
 ### 3a. Il ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md, #1680)
 
 I numeri che motivano ogni regola stanno nella spec, § 1. Qui le regole come le
