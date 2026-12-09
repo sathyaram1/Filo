@@ -141,11 +141,15 @@ test('se il modello della ripulitura non può partire la frase entra lo stesso, 
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await preparaFinti(app);
-  // Solo pesi aperti, e per la ripulitura un modello che non lo è: la trascrizione (aperta) passa, la ripulitura no.
+  // Solo pesi aperti, e per la ripulitura un modello chiuso senza un equivalente aperto: la trascrizione passa, lei no.
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     const s = await globalThis.SN_STORAGE.getSettings();
-    await globalThis.SN_STORAGE.updateSettings({ openWeightsOnly: true, models: { ...s.models, [C.ACTIONS.DICTATION_CLEANUP]: 'claude' } });
+    await globalThis.SN_STORAGE.updateSettings({
+      openWeightsOnly: true,
+      modelRegistry: { ...s.modelRegistry, chiuso: { label: 'Un modello chiuso', provider: 'openrouter', model: 'openai/gpt-5-mini' } },
+      models: { ...s.models, [C.ACTIONS.DICTATION_CLEANUP]: 'chiuso' },
+    });
   });
   await imposta(app, TRASCRITTA, 'Ciao Sathyaram, ci vediamo alle quattro.');
   const page = await pagina(app);
