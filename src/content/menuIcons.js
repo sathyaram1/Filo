@@ -271,8 +271,8 @@
       const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
       // Un'azione su tutto l'elemento senza contorno («Chiedi a Filo» generico): la voce che la pagina scrive per il suo
       // elemento sa di cosa chiedere, e prende lei il clic.
-      const generica = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0);
-      if (!generica && (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
+      const suTutto = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0);
+      if (!suTutto && (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
         || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05))) {
         stessa.varianti = [...(stessa.varianti || []), scritta, ...(s.varianti || [])];
         continue;
