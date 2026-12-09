@@ -59,7 +59,8 @@ test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo
   const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
   await expect(carta).toBeVisible();
   await carta.screenshot({ path: join(SHOTS, 'scacchissimi-carta.png') });
-  await carta.locator('.dash-carta-titolo, h3, .dash-carta-testa').first().click();
+  await expect(carta.locator('.dash-carta-tit')).toHaveText('Scacchissimi');
+  await carta.locator('.dash-carta-az.principale', { hasText: 'Gioca' }).click();
   let gioco = await finestraCon(app, URL_GIOCO);
   const errori = [];
   gioco.on('pageerror', (e) => errori.push(String(e)));
