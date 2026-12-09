@@ -16,7 +16,7 @@ const strumentiDellaFinestrella = (app) => app.evaluate(({ BrowserWindow }) => {
   return BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w._filoStrumentiDi === f.webContents && /^devtools:/.test(w.webContents.getURL()));
 });
 
-test('F12 nella finestrella di accesso di un sito apre i suoi strumenti', async ({ app, openTab, testServer }) => {
+test('r1 F12 nella finestrella di accesso di un sito apre i suoi strumenti', async ({ app, openTab, testServer }) => {
   await serviSiti(app, { 'login.sito-finto.it/login': FINTA_HTML }, { schemi: ['https'] });
   await app.evaluate(() => { globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null }); });
   await accendi(app, true);
