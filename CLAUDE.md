@@ -72,6 +72,8 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
   le regex ancorate a fine riga smettono di riconoscere i file. Un NUL in un
   sorgente si scrive `\u0000`. Racconto e rimedi:
   `patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`.
+- **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne
+  tocca uno più grande e può spostarne fuori un pezzo coeso, lo fa.
 
 ## Commenti nel codice
 
