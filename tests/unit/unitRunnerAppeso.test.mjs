@@ -91,7 +91,7 @@ test('node --test col ciclo fermo e un figlio uscito non raccolto: la corsa si c
       'vivo.unref();',
       'writeFileSync(pidVivo, String(vivo.pid));',
       "const uscito = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });",
-      "uscito.on('spawn', () => { for (const fine = Date.now() + 60000; Date.now() < fine;); });",
+      "uscito.on('spawn', () => { for (const fine = Date.now() + 120000; Date.now() < fine;); });",
     ].join('\n'));
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
