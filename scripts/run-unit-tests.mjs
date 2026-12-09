@@ -505,7 +505,7 @@ export function testoFileFiniti(chiusi, margineMs, root = REPO_ROOT, figli = {},
     + ' È stato chiuso; gli altri file sono andati avanti.').join('\n');
 }
 
-function chiudiAlbero(c) {
+export function chiudiAlbero(c) {
   // Chiuso da solo, il genitore di node --test lascerebbe vivi i figli appesi: va tolto l'albero intero.
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
