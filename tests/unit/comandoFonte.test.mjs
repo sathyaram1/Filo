@@ -80,7 +80,7 @@ for (const [nome, ctx] of Object.entries(SHELL)) {
 
 test('#2987 fuori dalla cartella personale o nei file nascosti i nomi restano 4', () => {
   const sh = SHELL.sh;
-  for (const cmd of ['ls /etc', 'ls ~/.ssh', 'ls -la ~/.config', 'ls ~/Doc*']) assert.equal(fonte(cmd, sh).classe, 4, cmd);
+  for (const cmd of ['ls /etc', 'ls ~/.gnupg', 'ls -la ~/.config', 'ls ~/Doc*']) assert.equal(fonte(cmd, sh).classe, 4, cmd);
   assert.equal(fonte('ls', { ...sh, cwd: '/tmp' }).classe, 4, 'la cartella di lavoro fuori casa');
   assert.equal(fonte('dir C:\\Windows', SHELL.cmd).classe, 4);
 });
