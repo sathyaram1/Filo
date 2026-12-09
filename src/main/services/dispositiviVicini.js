@@ -26,7 +26,9 @@ const t = (v) => {
   const n = typeof v === 'number' ? v : Date.parse(v || '');
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
-const piega = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Due nomi sono lo stesso nome con la regola della chat (comandiSistema.js), che tiene ogni alfabeto; un nome di soli
+// simboli resta sé stesso, non diventa uguale a ogni altro.
+const piega = (s) => require('./comandiSistema').piega(s) || String(s || '').trim();
 
 // ── Le regole, pure ──
 
