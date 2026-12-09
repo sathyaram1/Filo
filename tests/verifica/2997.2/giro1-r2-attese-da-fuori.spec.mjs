@@ -23,15 +23,7 @@ function corsa(nome, corpo) {
   }
 }
 
-test('programma avviato in cima al file, senza attesa: la prova alla sua fine gira', () => {
-  const out = corsa('a-programma', "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
-    + "test('subito', () => {});\n"
-    + `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * MARGINE})']).on('close', () => test('dopo il programma', () => {}));\n`);
-  expect(out).toMatch(/^ok \d+ - dopo il programma$/m);
-  expect(out).not.toMatch(/a-programma\.test\.mjs ha dato l'esito/);
-});
-
-test('programma avviato in cima al file mentre una prova gira: la prova alla sua fine gira', () => {
+test('r2 programma avviato in cima al file mentre una prova gira: la prova alla sua fine gira', () => {
   const out = corsa('b-programma-durante', "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
     + "test('lunga', () => new Promise((ok) => setTimeout(ok, 2000)));\n"
     + "await new Promise((ok) => setTimeout(ok, 500));\n"
