@@ -60,7 +60,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const momento = `${dataLunga}, ${partOfDay} (giorno ${isWeekend ? 'di weekend' : 'feriale'})`;
 
   const payload = {
-    profilo, preferenze, espansioni, lezioni, stato: stateText,
+    profilo, preferenze, espansioni, stato: stateText,
     // Notifiche e file li può aver scritti un modello che leggeva una pagina: e
     // da qui escono messaggio e bottoni della home (#592.4).
     notifiche: notiList.length
