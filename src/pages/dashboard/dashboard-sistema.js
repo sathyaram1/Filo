@@ -418,15 +418,17 @@
     const lista = questo.elenco;
     const prima = ultimiElenchi[cosa];
     if (prima && !questo.elencoMostrato) disegnaElenco(questo, cosa, prima.r, { aggiorno: true });
-    else if (!questo.elencoMostrato) lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti conosciute…' : 'Leggo i dispositivi abbinati…'));
-    else {
+    else if (!questo.elencoMostrato) {
+      lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti conosciute…' : 'Leggo i dispositivi abbinati…'));
+      conInserto(questo);
+    } else {
       const segno = lista.querySelector('.dash-sis-aggiorno');
       if (segno) segno.hidden = false;
     }
     questo.leggendo = true;
     const r = await leggiElenco(cosa);
     if (questo.letture === giro) questo.leggendo = false;
-    if (box !== questo || questo.letture !== giro) return;
+    if (!viva(questo) || questo.letture !== giro) return;
     if (!r.ok) {
       questo.elencoMostrato = false;
       lista.replaceChildren();
@@ -435,6 +437,7 @@
       lista.appendChild(err);
       mostraErrore(err, r);
       lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
+      conInserto(questo);
       return;
     }
     disegnaElenco(questo, cosa, r);
