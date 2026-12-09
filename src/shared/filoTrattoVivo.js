@@ -34,10 +34,10 @@
   // Una sezione: `chiave`, `testo`, `confronto` (cosa deve cambiare perché la chat la riceva di nuovo), `righe` (la
   // memoria, che si confronta riga per riga), `perId` (i file, per id), `rifai` (un cambio rifà la fotografia),
   // `daFuori` (il testo di altri che porta, per le uscite).
-  const RIGHE_NEUTRE = /^(PROFILO UTENTE:|PREFERENZE:|LEZIONI RECENTI:|\(vuoto\))$/;
+  const RIGHE_NEUTRE = /^(PROFILO UTENTE:|PREFERENZE:|\(vuoto\))$/;
 
-  function righeMemoria({ profilo, preferenze, espansioni, lezioni }) {
-    return [profilo, preferenze, espansioni, lezioni]
+  function righeMemoria({ profilo, preferenze, espansioni }) {
+    return [profilo, preferenze, espansioni]
       .flatMap((t) => String(t || '').split('\n'))
       .map((r) => r.trim())
       .filter((r) => r && !RIGHE_NEUTRE.test(r));
