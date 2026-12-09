@@ -1141,6 +1141,7 @@ function unisciIdentita(a, b) {
     ...base,
     nome: base.nome && base.nome.trim() ? base.nome : altra.nome,
     collegato: typeof base.collegato === 'boolean' ? base.collegato : altra.collegato,
+    ...(base.classe == null && altra.classe != null ? { classe: altra.classe } : {}),
   };
 }
 
