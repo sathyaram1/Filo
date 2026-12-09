@@ -69,7 +69,7 @@ test('tasto destro su un audio dentro un link: le azioni del collegamento restan
   const page = await testServer.openReady(openTab, cardHtml('https://example.com/serie'));
   await openMenuOn(page, '#pod');
   const m = menuDi(page);
-  for (const label of ['Copia URL audio', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
+  for (const label of ['Salva audio come', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
 });
 
 test('"Copia URL" su un video-link copia l\'href del COLLEGAMENTO, non quello del filmato', async ({ app, openTab, testServer }) => {
