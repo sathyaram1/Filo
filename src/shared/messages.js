@@ -1039,6 +1039,11 @@
     // non si dà. La stessa porta dell'azione della chat. { richiesta: { cosa: 'volume'|'bluetooth'|'wifi', … } }
     // → { ok, cosa, … } oppure { ok: false, errore, frase, dove?, apri? }
     SISTEMA_COMANDA: 'sistema_comanda',
+    // main → pagine filo:// (#2396): un abbinamento Bluetooth in corso. { giro, fase: 'inizio'|'chiede'|'fine', nome,
+    // indirizzo, tipo?, pin?, ok? }; con 'chiede' il dispositivo vuole un codice (ConfirmPinMatch, ProvidePin, DisplayPin).
+    SISTEMA_ABBINA: 'sistema_abbina',
+    // pagina filo:// → main: la risposta al codice. { giro, si, pin? } → { ok }. Vale solo per la domanda aperta.
+    SISTEMA_ABBINA_RISPOSTA: 'sistema_abbina_risposta',
     // Apre la pagina delle impostazioni del sistema dove si concede un permesso mancante. { chiave } (una di
     // IMPOSTAZIONI in src/main/services/comandiSistema.js: l'indirizzo non arriva mai da chi chiede) → { ok }
     SISTEMA_APRI_IMPOSTAZIONI: 'sistema_apri_impostazioni',
