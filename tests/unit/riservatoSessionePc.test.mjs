@@ -218,7 +218,7 @@ test('l’elenco dei compiti porta il biglietto, e la creazione dice se il compi
   const scritto = [];
   const io = {
     chiama: async (data) => { mandate.push(data); return data.op === 'elenco' ? { ok: true, aperti: [], storico: [] } : { ok: true, id: 'C-3', fiducia: 'non_fidato', riservato: true }; },
-    bigliettoLocale: async () => SEGRETO, sporca: async () => '', scrivi: (s) => scritto.push(s), errore: () => {},
+    bigliettoLocale: async () => SEGRETO, bigliettoLettura: async () => SEGRETO, sporca: async () => '', scrivi: (s) => scritto.push(s), errore: () => {},
   };
   assert.equal(await compito(['elenco'], io), 0);
   assert.equal(mandate[0].biglietto, SEGRETO);
