@@ -153,9 +153,9 @@ test('con «conferma» Filo si riapre come appena installato: niente memoria, ch
     await expect(page.locator('#sec-wipe-identity')).not.toBeChecked();
     const go = page.locator('#sec-wipe-go');
     await expect(go).toBeDisabled();
-    await page.locator('#sec-wipe-word').fill('confermo');
+    await page.locator('#sec-wipe-word').fill('conferma');
     await expect(go).toBeDisabled();
-    await page.locator('#sec-wipe-word').fill('  Conferma ');
+    await page.locator('#sec-wipe-word').fill('  Elimina tutto ');
     await expect(go).toBeEnabled();
     mkdirSync(SHOTS, { recursive: true });
     await page.locator('#sec-wipe-box').screenshot({ path: join(SHOTS, 'cancella-tutto-conferma-scuro.png') });
