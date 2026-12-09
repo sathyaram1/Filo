@@ -56,7 +56,8 @@ test('da owner il menu Impostazioni non ha più Modelli predefiniti e il menu Ap
   const appOwner = await vociDelMenu(app, shell, 'nav-apps');
   expect(appOwner.slice(0, APP_DI_TUTTI.length)).toEqual(APP_DI_TUTTI);
   expect(appOwner).toContain('Gestione');
-  for (const fuori of ['Modelli predefiniti', 'Inviti e utenti']) expect(appOwner).not.toContain(fuori);
+  // «Feedback» era la vecchia posta, tolta (#1051): Gestione la sostituisce.
+  for (const fuori of ['Modelli predefiniti', 'Inviti e utenti', 'Feedback']) expect(appOwner).not.toContain(fuori);
 
   // Tornato utente comune, tutto come prima.
   await shellDaOwner(app, false);
