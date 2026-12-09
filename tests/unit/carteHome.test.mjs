@@ -116,7 +116,7 @@ test('la parola di testa porta il verso qualunque sia il resto: «nella prima po
   assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   assert.equal(ord('nella prima posizione', 'rapide'), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
   assert.equal(ord('prima delle altre', 'suggerimenti'), 'suggerimenti,editor,mazzi,rapide,chatPura,scacchissimi');
-  assert.equal(ord('dopo le altre', 'mazzi'), 'editor,suggerimenti,rapide,chatPura,mazzi');
+  assert.equal(ord('dopo le altre', 'mazzi'), 'editor,suggerimenti,rapide,chatPura,scacchissimi,mazzi');
   // E nella griglia delle app.
   const p = conTutte();
   const id = p.griglia[4];
@@ -177,7 +177,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.deepEqual(nelPiu.riposti, ['mazzi']);
   assert.ok(!nelPiu.griglia.includes('mazzi'));
-  assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,chatPura,mazzi');
+  assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,chatPura,scacchissimi,mazzi');
   assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', verso: 'cima' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
   const davanti = C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', prima: 'rapide' }).layout;
   assert.equal(ordine(davanti), 'editor,suggerimenti,mazzi,rapide,chatPura,scacchissimi');
