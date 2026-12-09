@@ -188,6 +188,47 @@ describe('quali spec lanciare', () => {
       assert.ok(specsForChangedFiles(['src/main/services/riquadriRotti.js'], veri).includes('tests/cookies-riquadro-rotto'));
     });
 
+    // #3012.1: la ricerca girata al contrario, un modulo al singolare e lo spec al plurale.
+    test('sui file veri, un modulo dal nome composto al singolare porta lo spec che lo nomina al plurale', () => {
+      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+      for (const [f, spec] of [['src/main/services/chiamateModello.js', 'tests/chat-chiamate-modelli'],
+        ['src/shared/tabColor.js', 'tests/tab-colors'],
+        ['src/shared/deckImportExport.js', 'tests/audit-decks-import-header-count']]) {
+        assert.ok(veri.includes(`${spec}.spec.mjs`) && existsSync(resolve(ROOT, f)), `${f} o ${spec} non c’è più: aggiorna la prova`);
+        assert.ok(specsForChangedFiles([f], veri).includes(spec), `${f} → ${specsForChangedFiles([f], veri).join(',')}`);
+      }
+    });
+
+    test('ogni plurale italiano e inglese vale nei due versi: modulo al plurale e spec al singolare, e il contrario', () => {
+      const coppie = [
+        ['blocchiRegole', 'bloccoRegola', 'chi, e femminile'],
+        ['laghiSalati', 'lagoSalato', 'ghi'],
+        ['bancheDati', 'bancaDato', 'che'],
+        ['righeLunghe', 'rigaLunga', 'ghe'],
+        ['pagineSalvate', 'paginaSalvata', 'femminile in e'],
+        ['tabColors', 'tabColor', 'inglese in s'],
+      ];
+      const kebab = (n) => n.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+      const elenco = [...tracked, ...coppie.flatMap(([pl, sg]) => [`tests/zz-${kebab(pl)}.spec.mjs`, `tests/zz-${kebab(sg)}-x.spec.mjs`])];
+      for (const [plurale, singolare, forma] of coppie) {
+        assert.ok(specsForChangedFiles([`src/shared/${plurale}.js`], elenco).includes(`tests/zz-${kebab(singolare)}-x`),
+          `${forma}: ${plurale} non trova lo spec al singolare`);
+        assert.ok(specsForChangedFiles([`src/shared/${singolare}.js`], elenco).includes(`tests/zz-${kebab(plurale)}`),
+          `${forma}: ${singolare} non trova lo spec al plurale`);
+      }
+      assert.ok(!specsForChangedFiles(['src/shared/laghiSalati.js'], elenco).includes('tests/zz-righe-lunghe'));
+    });
+
+    test('un nome composto conta per le sue prime due parole, che devono essere di almeno tre lettere', () => {
+      const elenco = [...tracked, 'tests/cookies-riquadro-rotto.spec.mjs', 'tests/cerca-tab-di-sessione.spec.mjs',
+        'tests/chat-to-do.spec.mjs'];
+      assert.ok(specsForChangedFiles(['src/main/services/riquadriRottiRegoleNuoveCopie.js'], elenco)
+        .includes('tests/cookies-riquadro-rotto'), 'un nome lungo trova lo spec che ne nomina l’inizio');
+      assert.ok(!specsForChangedFiles(['src/shared/tabsDiProva.js'], elenco).includes('tests/cerca-tab-di-sessione'),
+        '«di» non rende specifico «tabs»: porterebbe gli spec di altre funzioni');
+      assert.ok(!specsForChangedFiles(['src/shared/toDoList.js'], elenco).includes('tests/chat-to-do'));
+    });
+
     test('le prove dei giri (tests/verifica) non entrano per prefisso, e con l’elenco non si inventano nomi', () => {
       assert.deepEqual(specsForChangedFiles(['src/pages/giro1/giro1.js'], tracked), []);
     });

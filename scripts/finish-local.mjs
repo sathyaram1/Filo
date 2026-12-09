@@ -410,9 +410,10 @@ export function specsForChangedFiles(changed, tracked) {
   // i prefissi solo con l'elenco degli spec tracciati.
   const esatte = new Set();
   const aree = new Set();
-  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec e al singolare, perché lo spec nomina la
-  // funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`).
-  const composte = new Set();
+  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec, parola per parola e in tutti e due i numeri,
+  // perché lo spec nomina la funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`;
+  // #3012.1: `chiamateModello.js` → `chat-chiamate-modelli`).
+  const composte = new Map();
   const aggiungi = (nome) => {
     const grezzo = String(nome || '');
     if (!grezzo) return;
@@ -423,10 +424,11 @@ export function specsForChangedFiles(changed, tracked) {
     const parole = kebab.split('-');
     const prima = parole[0];
     if (prima !== kebab && prima.length >= 4) aree.add(prima);
-    for (let k = 2; k <= Math.min(parole.length, 4); k++) {
-      const testa = parole.slice(0, k);
-      if (testa.some((p) => p.length < 3)) break;
-      for (const forma of formeComposte(testa)) composte.add(forma);
+    // Le prime due parole bastano: uno spec che ne nomina di più contiene già quelle. Con una parola corta (`di`, `to`)
+    // il nome non è più specifico, e sceglierebbe spec di altre funzioni.
+    const testa = parole.slice(0, 2);
+    if (testa.length === 2 && testa.every((p) => p.length >= 3)) {
+      composte.set(testa.join('-'), testa.map((p) => new Set(singolari(p))));
     }
   };
   for (const f of files) {
@@ -475,8 +477,8 @@ export function specsForChangedFiles(changed, tracked) {
       const nome = b.replace(/^tests\//, '');
       if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
       if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
-      const segnato = `-${nome}-`;
-      if ([...composte].some((c) => segnato.includes(`-${c}-`))) specs.add(b);
+      const parole = nome.split('-').map(singolari);
+      if ([...composte.values()].some((c) => contieneParole(parole, c))) specs.add(b);
     }
   }
   return [...specs];
@@ -494,11 +496,12 @@ function singolari(parola) {
   return [...forme];
 }
 
-/** Ogni combinazione di forme delle parole, unita a trattini. PURA. */
-function formeComposte(parole) {
-  let forme = [''];
-  for (const p of parole) forme = forme.flatMap((f) => singolari(p).map((s) => (f ? `${f}-${s}` : s)));
-  return forme;
+/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
+function contieneParole(parole, composta) {
+  for (let i = 0; i + composta.length <= parole.length; i++) {
+    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
+  }
+  return false;
 }
 
 function elencoCorto(file, mostrati = 8) {
