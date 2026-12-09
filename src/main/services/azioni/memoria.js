@@ -40,9 +40,17 @@ async function azioneSalvaAppunto(action) {
 
 // memoria(scrivi): qui ci si arriva solo dopo il gate sul testo esatto (#592). La riga entra subito nel suo modulo
 // (`argomento`, SPEC-CONTESTO § Le memorie) e nel quaderno, dove l'utente la rilegge, la corregge e la toglie (#872).
-async function azioneSalvaLezione(action, { chatId }) {
+async function azioneSalvaLezione(action, { chatId, confirmed }) {
   const l = global.SN_PREF.lezioneDaAzione(action);
   if (l.rifiuto) return { executed: false, kept: false, output: { error: l.rifiuto, rifiuto: true } };
+  // Una cosa che l'utente ha tolto dalla memoria non la riscrive il modello da solo (il genere detto di passaggio, D-65):
+  // torna se la rimette lui dal quaderno, o se ha visto il testo e detto sì. La riga tolta non si ripete al modello.
+  if (l.testo && !confirmed && await FiloMem.somigliaATolta(l.testo)) {
+    return {
+      executed: false, kept: false,
+      output: { rifiuto: true, error: 'l\'utente aveva tolto dalla memoria una riga che dice questo: non la riscrivi da solo. Se è lui a chiederti di ricordarla, digli che la rimette dal quaderno delle memorie, fra le nascoste' },
+    };
+  }
   let fissata = false;
   let nuova = null;
   let gia = false;
