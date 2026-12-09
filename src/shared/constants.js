@@ -1513,7 +1513,7 @@
   // (SN_FILO_CONTESTO.pianoDellaCache). Sentinella: tests/unit/puntiDiCache.test.mjs.
   const INIZIO_ACCOGLIENZA = '═══ STAI ACCOGLIENDO QUESTO UTENTE';
   // #2536.1 — senza, il modello prendeva la memoria tolta per vuota: «di te non so niente», «niente da togliere».
-  const MEMORIA_NASCOSTA_NELL_INTERVISTA = 'Finché dura, la sua MEMORIA (profilo, preferenze e lezioni) non ce l\'hai davanti apposta, ma c\'è: non dirgli che è vuota o che di lui non sai niente. '
+  const MEMORIA_NASCOSTA_NELL_INTERVISTA = 'Finché dura, la sua MEMORIA (chi è, preferenze e memorie per argomento) non ce l\'hai davanti apposta, ma c\'è: non dirgli che è vuota o che di lui non sai niente. '
     + 'Se ti chiede cosa ricordi o sai di lui, leggila con memoria(leggi) e rispondi da lì. Se ti chiede di togliere o correggere una cosa, memoria(dimentica) e memoria(correggi) funzionano come sempre: leggila prima con memoria(leggi), così le chiami con un pezzo esatto della riga. ';
   const INIZIO_CONTESTO_CHAT = '═══ CONTESTO (cambia a ogni messaggio) ═══';
   // Dove comincia il CONTESTO dell'utente (blocco 3, fotografato fino al prossimo riassunto): il primo punto di cache
