@@ -303,7 +303,7 @@
   max-height: 160px;
   overflow: auto;
   padding: 6px 8px;
-  font: 11px/1.45 var(--sn-font-mono, ui-monospace, monospace);
+  font: 11px/1.45 ui-monospace, Consolas, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--sn-fg);
