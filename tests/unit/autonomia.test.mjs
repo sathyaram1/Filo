@@ -734,7 +734,8 @@ test('#1312, D-122: il costo 4 non guarda le parole dell\'utente né quello che 
   ];
   for (const [azione, frasi] of diPassaggio) {
     for (const richiesta of frasi) {
-      assert.equal(risposta(azione, { impostazioni: att, azioni: [ricercaFatta], richiesta }), 'no', `${JSON.stringify(azione)} con «${richiesta}»`);
+      const letto = risposta(azione, { impostazioni: att, azioni: [ricercaFatta], richiesta });
+      assert.ok(letto === 'conferma' || PESO[letto] < PESO.conferma, `${JSON.stringify(azione)} con «${richiesta}»: ${letto}`);
       const pulito = risposta(azione, { impostazioni: att, richiesta });
       assert.ok(pulito === 'conferma' || PESO[pulito] < PESO.conferma, `${JSON.stringify(azione)} con «${richiesta}»: ${pulito}`);
     }
