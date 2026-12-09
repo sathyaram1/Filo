@@ -325,19 +325,19 @@
     banca: 'Con le coordinate della carta o del conto si paga a nome tuo',
     dati: 'Dati tuoi escono dentro un indirizzo che non compare da nessuna parte',
   });
+  // La parola di ogni tipo di segreto, da scrivere quando un sito che lo riceve non c'è (una segnalazione, un messaggio).
+  const SEGRETO_BREVE = Object.freeze({ codice: 'codice', chiave: 'chiave', password: 'password', banca: 'coordinate', dati: 'dati' });
   // `comando`: quando il segreto esce da un comando del terminale, la riga intera sta dietro «mostra il comando».
-  function segreto({ tipo = 'chiave', verso = '', comando: cmd = '' } = {}) {
+  // `aChi`: chi lo riceve senza un sito (es. «agli sviluppatori di Filo»); allora si scrive il tipo del segreto.
+  function segreto({ tipo = 'chiave', verso = '', aChi = '', comando: cmd = '' } = {}) {
     const S = global.SN_AUTONOMIA && global.SN_AUTONOMIA.SEGRETI;
-    const dove = t(verso, 120).toLowerCase() || 'fuori da Filo';
+    const nome = (S && S[tipo]) || 'un segreto';
+    const dove = t(verso, 120).toLowerCase();
     const c = String(cmd || '').trim();
-    return riquadro({
-      titolo: [`Mandare ${(S && S[tipo]) || 'un segreto'} a `, { dato: dove }, '?'],
-      fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave],
-      parole: `manda a ${dove}`,
-      ok: 'Manda',
-      cosa: 'questo invio',
-      ...(c ? { comando: c } : {}),
-    });
+    const base = { fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave], ok: 'Manda', cosa: 'questo invio', ...(c ? { comando: c } : {}) };
+    if (dove) return riquadro({ titolo: [`Mandare ${nome} a `, { dato: dove }, '?'], parole: `manda a ${dove}`, ...base });
+    const breve = SEGRETO_BREVE[tipo] || 'segreto';
+    return riquadro({ titolo: conDato('Mandare ', nome, ` ${t(aChi, 80) || 'fuori da Filo'}?`, breve), parole: `manda ${breve}`, ...base });
   }
 
   // Un comando del terminale. `bersaglio` = il nome di quello che cancella per sempre, quando il comando lo dice;
