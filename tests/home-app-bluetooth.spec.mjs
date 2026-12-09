@@ -270,7 +270,7 @@ test('#2396 trascinata in chat, una riga del Bluetooth porta il nome e lo stato 
   await expect(page.locator('#input')).toHaveValue(/JBL Go 3.*da abbinare/);
 });
 
-test('#2396 a parole: «cerca dispositivi nuovi» li elenca, «abbina la cassa» chiede conferma e il codice compare nell\'app', async ({ app }) => {
+test('#2396 a parole: «cerca dispositivi nuovi» li elenca; abbinare dalla chat chiede conferma, e il codice compare nell\'app', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo');
   await computerFinto(app, { codice: 'ConfirmPinMatch' });
   const page = await home(app);
