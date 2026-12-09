@@ -18,7 +18,6 @@ const LlmsTxt = globalThis.SN_LLMS_TXT;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { unUsoContato } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { decisioneAutonomia } = require('./autonomiaFonti');
 const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./osservazioniPerModello');
 
 // ─── helpers (identici al background.js originale) ──────────────────────────
