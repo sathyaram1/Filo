@@ -247,7 +247,7 @@ test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da 
   await proposta.hover();
   await proposta.getByRole('button', { name: 'Tienila in memoria' }).click();
   await expect(q.getByText('Non l\'ho scritta: somiglia a una riga che avevi tolto.')).toBeVisible({ timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('Miso');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
 });
 
 test('una pagina tolta dal filo porta via subito la riga del diario nata da lei, anche dal file, senza un messaggio a Filo', async ({ app }) => {
