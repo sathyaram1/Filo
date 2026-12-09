@@ -133,7 +133,7 @@
 
   // Il codice per executeJavaScriptInIsolatedWorld: la funzione qui sopra con i profili e il comando.
   function codice(cmd = { fai: 'leggi' }) {
-    return `(${paginaChat.toString()})(${JSON.stringify(PROFILI)}, ${JSON.stringify(cmd)}, ${norma.toString()})`;
+    return `(${paginaChat.toString()})(${JSON.stringify(PROFILI)}, ${JSON.stringify({ ...cmd, cima: RIGHE_IN_CIMA })}, ${norma.toString()})`;
   }
 
   // La scelta dell'utente: tutte le chat, o quelle per nome. Vuota e non tutte = la prima chat che si aprirà.
