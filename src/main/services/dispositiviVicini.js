@@ -15,12 +15,14 @@ const SONDA_VALE_MS = 20 * 60 * 1000;
 const VISTO_VALE_MS = 60 * 60 * 1000;
 // Il modello che non ha risposto si richiama per quel dispositivo solo dopo un po': un modello mancante non si martella.
 const RIPROVA_MODELLO_MS = 60 * 60 * 1000;
-// Il ritmo del sondaggio (impostazione bluetoothSondaggio): la pausa fra un dispositivo e il successivo. Con un
-// dispositivo collegato si va sempre al passo lento: sondare mentre suona può far saltare l'audio su certi adattatori.
+// Il ritmo del sondaggio (impostazione bluetoothSondaggio): la pausa fra un dispositivo e il successivo. Con cuffie,
+// casse o un'auto collegate si va sempre al passo lento: sondare mentre suona può far saltare l'audio su certi
+// adattatori. Un mouse o una tastiera collegati non rallentano.
 const RITMI_MS = { normale: 10 * 1000, lento: 60 * 1000 };
 const RITMO_DI_SERIE = 'normale';
-// La home ha chiesto l'elenco da poco: finché è così il giro continua.
-const SONDA_FINCHE_MS = 2 * 60 * 1000;
+const ICONE_AUDIO = new Set(['inEar', 'cuffie', 'cassaPiccola', 'cassaGrande', 'hifi', 'auto']);
+// Con la home fuori vista il giro dorme e ricontrolla ogni tanto, senza processi: tornata in vista riparte da sé.
+const RICONTROLLA_MS = 15 * 1000;
 
 const t = (v) => {
   const n = typeof v === 'number' ? v : Date.parse(v || '');
