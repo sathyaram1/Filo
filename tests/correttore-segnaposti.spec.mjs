@@ -696,8 +696,8 @@ async function ilMenuSegueLaRicerca({ app, openTab, testServer }, foto) {
   await expect(page.locator('#ta')).toHaveValue('Google ha un p/e di soli 27, davvero basso. ');
 }
 
-test('il menu aperto sulle x della regola prima della rilettura mostra la ricerca, poi il valore e «Apri la fonte»', async (f) => {
-  await ilMenuSegueLaRicerca(f, 'correttore-segnaposti-menu-segue');
+test('il menu aperto sulle x della regola prima della rilettura mostra la ricerca, poi il valore e «Apri la fonte»', async ({ app, openTab, testServer }) => {
+  await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue');
 });
 
 test.describe('col menu disegnato nella pagina', () => {
