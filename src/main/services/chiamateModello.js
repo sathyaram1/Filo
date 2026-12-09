@@ -10,7 +10,6 @@ const Foto = require('./fotoDellaPagina');
 const Trascrizione = require('./trascrizioneYoutube');
 const { SN_CONST } = globalThis;
 const { ACTIONS, PROMPTS } = SN_CONST;
-const Storage = globalThis.SN_STORAGE;
 const History = globalThis.SN_HISTORY;
 const AICache = globalThis.SN_AI_CACHE;
 const Fx = globalThis.SN_FX;
