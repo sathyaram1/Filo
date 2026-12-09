@@ -521,6 +521,14 @@
             <span>Aiuto nelle pagine</span>
           </label>
         </div>
+        <!-- #3018 — stima: 30 domande al mese su pagine coi commenti, 2 passi l'una, ~2.000 token di commenti a passo
+             (11.000 al tetto) a 0,95 $ per milione (Kimi K2.6 su OpenRouter, dicembre 2026). -->
+        <div class="sn-toggle-row">
+          <label title="Su una pagina con dei commenti (un video di YouTube, un post) l'Aiuto legge anche quelli già caricati, compresi quelli fuori schermo e le risposte aperte, così può dirti cosa ne pensa la gente. Spento, vede solo la parte visibile della pagina.">
+            <input type="checkbox" id="aiutoCommenti" />
+            <span>L'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)</span>
+          </label>
+        </div>
         <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
         <div class="sn-toggle-row">
           <label id="strumentiSviluppoRiga">
