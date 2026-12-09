@@ -485,9 +485,7 @@
     [ACTIONS.HELP_INTENT_JUDGE]: '',
     [ACTIONS.FILO_CHAT]: '',
     [ACTIONS.FILO_DASHBOARD]: '',
-    [ACTIONS.FILO_LESSON]: '',
-    [ACTIONS.FILO_COMPACT]: '',
-    // Vuoto: quello della chat (handlers.js, Compattazione.imposta).
+    // Vuoto: quello della chat (chiamateModello.js, modelloCheCompatta), anche per il riordino delle memorie.
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
     // Vuoti: quello della chat (services/chatPura.js, funzioneDiPartenza).
