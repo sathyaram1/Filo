@@ -1216,15 +1216,14 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   text-align: center;
   font-size: 12px;
 }
-/* Il titolo esteso di un nodo, al passaggio del mouse. */
+/* Il titolo esteso di un nodo, al passaggio del mouse: intero, a capo (#2935). */
 .dash-filo-hint {
   position: fixed;
   z-index: 30;
   pointer-events: none;
   max-width: 60vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  width: max-content;
+  overflow-wrap: anywhere;
   background: var(--dash-ink);
   color: var(--dash-paper);
   font-size: 11.5px;
