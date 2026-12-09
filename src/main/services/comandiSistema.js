@@ -1036,6 +1036,10 @@ function dispositiviDaVoci(u, piattaforma) {
         const campo = (nome) => { const r = righe.find((x) => new RegExp(`^\\s*${nome}:`).test(x)); return r ? r.replace(/^\s*\w+:\s?/, '') : ''; };
         cur.nome = campo('Alias') || campo('Name') || v;
         cur.collegato = /yes/.test(campo('Connected')) ? true : (campo('Connected') ? false : null);
+        // #2395 — classe dichiarata e icona che BlueZ ne ricava: il ripiego dell'icona finché non sceglie il modello.
+        const classe = /^0x([0-9a-f]{1,6})$/i.exec(campo('Class').trim());
+        if (classe) cur.classe = parseInt(classe[1], 16);
+        if (/^[a-z-]{2,40}$/.test(campo('Icon').trim())) cur.iconaSistema = campo('Icon').trim();
       }
     } else if (cur && k === 'nome') cur.nome = v;
     else if (cur && k === 'collegato') cur.collegato = bit(v);
