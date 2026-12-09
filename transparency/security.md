@@ -75,7 +75,7 @@ Due difese di contorno che è giusto sapere. All'agente è negato per costruzion
 
 **Leggere non chiede permesso.** I comandi che leggono e i documenti nella tua cartella utente partono senza conferma: un testo ostile che convincesse l'agente a leggere un file privato lo metterebbe davanti al modello. Portarlo fuori dal computer è più difficile, perché un link o una ricerca che sembrano trasportare dati si fermano su una conferma; ma è un controllo che riconosce le forme note, non una garanzia.
 
-**Le conferme funzionano solo se le leggi.** Quasi tutte le richieste di Filo sono innocue, ed è un bene con un effetto collaterale: dopo un po' ci si abitua all'idea che gli avvisi siano falsi allarmi e si smette di leggerli, e il giorno dell'errore o della manipolazione vera il problema passa sotto gli occhi senza essere visto. La parola «conferma» per le azioni distruttive è rara apposta, per strappare attenzione almeno nei punti critici; ma nessuna conferma può obbligarti a leggerla.
+**Le conferme funzionano solo se le leggi.** Quasi tutte le richieste di Filo sono innocue, ed è un bene con un effetto collaterale: dopo un po' ci si abitua all'idea che gli avvisi siano falsi allarmi e si smette di leggerli, e il giorno dell'errore o della manipolazione vera il problema passa sotto gli occhi senza essere visto. Le parole da scrivere per le azioni distruttive sono rare apposta, e cambiano ogni volta (il nome del file, la cifra, il sito) perché non si battano per riflesso; ma nessuna conferma può obbligarti a leggerla.
 
 ## Da dove viene il file che hai scaricato
 
