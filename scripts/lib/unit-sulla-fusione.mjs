@@ -570,14 +570,21 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
     let novita = null;
     if (!contenuto) {
       const ga = gitIn(a.dir);
-      const fusa = ga([...IDENTITA, '-c', `core.hooksPath=${nessunHook}`, 'merge', '--no-ff', '--no-edit', '--quiet', punta]);
+      const fusa = ga([...IDENTITA, '-c', `core.hooksPath=${nessunHook}`, ...SENZA_DRIVER_ELENCHI, 'merge', '--no-ff', '--no-edit', '--quiet', punta]);
       let n = null;
       if (!fusa.ok) {
         const u = ga(['diff', '--name-only', '--diff-filter=U']);
         const file = u.ok ? u.out.split(/\r?\n/).filter(Boolean) : [];
         if (!file.length) return { errore: `fusione di prova non riuscita (${primaRiga(fusa.out)})`, mainSha };
-        // Un conflitto sul solo registro delle novità si risolve tenendo le righe dei due lati, come farà il server.
-        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: file, nessunHook });
+        // Un conflitto sul registro e sugli elenchi condivisi si risolve tenendo le righe dei due lati, come farà il server.
+        const el = uniscaElenchiNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: file });
+        if (el && !el.ok) {
+          scrivi(`▸ Elenchi: il conflitto non si risolve a macchina (${el.motivo}).`);
+          return { ...decidiEsito({ conflitto: file }), mainSha };
+        }
+        if (el) scrivi(testoElenchi(el.elenchi));
+        const resto = el ? file.filter((f) => f === FILE_NOVITA) : file;
+        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: resto.length ? resto : true, nessunHook });
         if (!n || !n.ok) {
           if (n) scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
           return { ...decidiEsito({ conflitto: file }), mainSha };
