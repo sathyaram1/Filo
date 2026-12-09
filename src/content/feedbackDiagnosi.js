@@ -26,7 +26,6 @@
       sommario.textContent = etichetta(r.errori);
       testoEl.textContent = r.testo
         || `${r.versioni || ''}\nIl testo degli errori parte cifrato: dentro questa pagina non lo mostro, lo leggerebbe anche il sito.`;
-      el.hidden = false;
     };
     const suApertura = () => { if (el.open) chiedi(); };
     el.addEventListener('toggle', suApertura);
