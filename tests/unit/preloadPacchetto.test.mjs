@@ -200,7 +200,7 @@ test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornan
     assert.doesNotMatch(src, /nodeIntegration:\s*true/, `${f}: Node dentro una pagina`);
     assert.doesNotMatch(src, /contextIsolation:\s*false/, `${f}: senza isolamento`);
   }
-  const tabs = leggi('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /sandbox: !isInternal,/, 'le schede web nascono in sandbox; solo le interne, decise a parte, no');
   assert.doesNotMatch(tabs, /page-preload\.js'\)/, 'le schede web usano il preload impacchettato, non quello da disco');
 });
