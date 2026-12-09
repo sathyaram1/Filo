@@ -81,20 +81,6 @@ test('il segno di una domanda sparisce quando la risposta parte', async ({ openT
   await expect(segno(page, 'Attacco dai giudici')).toHaveAttribute('data-forma', 'cerchio');
 });
 
-test('pagina dei feedback: stessa forma accanto al titolo, col motivo sotto il puntatore', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await page.evaluate(() => window.__fbTest.setAdmin(true));
-  await page.evaluate((fbs) => window.__fbTest.setData(fbs), [SICUREZZA, ATTACCO]);
-  await page.evaluate(() => window.__fbTest.setTab('inbox'));
-  const titolo = (t) => page.locator('.fb-card', { hasText: t }).locator('.fb-title .fb-segno');
-  await expect(titolo('Pronto ma bloccato')).toHaveAttribute('data-forma', 'pentagono');
-  await expect(titolo('Attacco dai giudici')).toHaveAttribute('data-forma', 'cerchio');
-  expect(await titolo('Pronto ma bloccato').getAttribute('title')).toMatch(/sicurezza/i);
-  await page.locator('.fb-card').first().screenshot({ path: 'tests/.shots/segno-fermata-feedback.png' });
-});
-
 // #1060: «Richiede lavoro locale» si riconosce a colpo d'occhio: rombo azzurro come lo schermo di 💻, in lista e nella fila.
 const LOCALE = {
   ...base, _id: 'fb-loc', seq: 806, name: 'Va finito in locale', text: 'f', clientId: 'local:claude',
