@@ -60,7 +60,7 @@ const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory(
 // La memoria che il modello ha davanti: quella del CONTESTO e le righe arrivate dopo nei messaggi, ognuna nella sua
 // busta (#1562).
 const memoriaNelPrompt = (prompt) => [...String(prompt).matchAll(/<<<MEMORIA_FILO>>>([\s\S]*?)<<<FINE_MEMORIA_FILO>>>/g)].map((m) => m[1]).join('\n');
-const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer());
+const righeDi = (app, modulo) => app.evaluate(async (_e, m) => ((await globalThis.SN_FILO_MEMORY.quaderno()).moduli.find((x) => x.nome === m) || { righe: [] }).righe, modulo);
 // Una riga per il suo testo intero: «È vegetariano» è anche dentro «L’utente è vegetariano.».
 const esatto = (t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const riga = (page, testo) => page.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto(testo) }) });
