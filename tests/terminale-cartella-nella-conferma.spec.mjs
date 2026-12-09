@@ -43,7 +43,7 @@ test('la cartella col separatore di riga nel nome sta fra virgolette, su una rig
     expect(cartella, JSON.stringify(s.fatti)).toBeTruthy();
     expect(aCapo(cartella)).toHaveLength(1);
     expect(cartella.startsWith('Nella cartella "')).toBe(true);
-    expect(cartella.includes(' '), 'gli spazi del nome restano unificatori').toBe(true);
+    expect(cartella.includes(String.fromCharCode(0xa0)), 'gli spazi del nome restano unificatori').toBe(true);
     // A vista gli spazi del nome non vanno a capo: la frase resta attaccata al nome.
     expect(cartella.replace(/ /g, ' ').endsWith(`${FRASE}"`)).toBe(true);
     await page.screenshot({ path: 'tests/.shots/terminale-cartella-nella-conferma.png' });
