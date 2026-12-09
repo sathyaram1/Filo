@@ -974,7 +974,7 @@ const safebrowseMethods = {
     return [
       { label: 'Chiedi a Filo di questo sito', verbo: 'help', action: 'avviso-sito:chiedi' },
       { label: 'Segnala un falso allarme', verbo: 'feedback', action: 'avviso-sito:segnala' },
-      { label: 'Copia l\'indirizzo', verbo: 'copy', action: 'avviso-sito:copia' },
+      { label: 'Copia l\'indirizzo', verbo: 'share', action: 'avviso-sito:copia' },
       { label: prima ? 'Non aprire' : 'Torna indietro', verbo: 'back', action: 'avviso-sito:indietro' },
     ];
   },
