@@ -420,16 +420,21 @@ function prossimo(dispositivi, voci) {
     .sort((a, b) => a.q - b.q)[0]?.d || null;
 }
 
+// Cuffie, casse o un'auto collegate adesso: l'ultima lettura (elenco o lettore) e l'icona che il riquadro mostra.
+function audioCollegato() {
+  const adesso = collegatiPrima || new Set(ultimoElenco.dispositivi.filter((x) => x.collegato === true).map((x) => x.indirizzo));
+  return ultimoElenco.dispositivi.some((x) => adesso.has(x.indirizzo) && ICONE_AUDIO.has(icona(x, archivio.bt[x.indirizzo])));
+}
+
 async function giroSonda() {
-  if (sondando) return;
-  if (!sonda || !ultimoElenco || Date.now() > sondaFinoA || !inVista()) return;
-  if (ultimoElenco.acceso === false) return;
+  if (sondando || !sonda || !ultimoElenco) return;
+  if (!inVista() || ultimoElenco.acceso === false) { programma(RICONTROLLA_MS); return; }
   const s = await impostazioni();
   const pausa = ritmo(s);
-  if (pausa == null) return;
+  if (pausa == null) { programma(RICONTROLLA_MS); return; }
   await carica();
   const d = prossimo(ultimoElenco.dispositivi, archivio.bt);
-  if (!d) return;
+  if (!d) { programma(RICONTROLLA_MS); return; }
   sondando = true;
   let esito = null;
   try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; } finally { sondando = false; }
