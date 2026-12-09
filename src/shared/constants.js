@@ -389,8 +389,6 @@
     [ACTIONS.HELP_INTENT_JUDGE]: 'Aiuto',
     [ACTIONS.FILO_CHAT]: 'Chat con Filo',
     [ACTIONS.FILO_DASHBOARD]: 'Chat con Filo',
-    [ACTIONS.FILO_LESSON]: 'Memoria di Filo',
-    [ACTIONS.FILO_COMPACT]: 'Memoria di Filo',
     [ACTIONS.FILO_COMPATTAZIONE]: 'Chat con Filo',
     [ACTIONS.FILO_TAB_TRIAGE]: 'Gestione schede',
     [ACTIONS.FILO_TAB_SUMMARY]: 'Gestione schede',
