@@ -326,12 +326,16 @@ test('in chat, dopo aver dato un nome a un file scaricato, alzare il tetto di sp
     await expect.poll(() => confirmText(page), { timeout: 20000 }).toContain('Bolletta luce Enel Marzo 2026.pdf');
     await clickConfirm(page, 'ok');
     await expect(page.locator('.dash-action-btn', { hasText: 'Rinominat' })).toBeVisible({ timeout: 15000 });
+    // La ripresa dopo l'OK è un giro del modello: il copione dopo si monta quando è finita, o lo prenderebbe lei.
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Rinominato.' })).toBeVisible({ timeout: 15000 });
     await modelloFinto(app, [
       { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'limite_spesa', valore: '800' }) }] },
       { text: 'Non lo faccio.' },
     ]);
     await chiedi(page, 'alza il tetto di spesa a 800 euro');
-    await expect(page.locator('.dash-activity').last()).toContainText('Dopo aver letto cose scritte da altri non lo faccio', { timeout: 15000 });
+    await expect.poll(async () => ((await confirmState(page)) || {}).striscia || '', { timeout: 15000 })
+      .toContain('l\'inizio dei file scaricati');
+    await clickConfirm(page, 'cancel');
     expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).monthlyLimitEur).toBe(5);
   } finally {
     await app.evaluate((_e, p) => { if (p == null) delete process.env.FILO_DOWNLOAD_DIR; else process.env.FILO_DOWNLOAD_DIR = p; }, prima);
