@@ -1239,11 +1239,13 @@ function interpretaWifiElenco(u, piattaforma) {
       codice: intero(u.primo('codice')),
       interfacce: intero(u.primo('interfacce')),
       reti: u.voci.filter((v) => v.k === 'rete').map((v) => v.v),
+      ...(u.primo('vicine-lette') === '1' ? { vicine: u.voci.filter((v) => v.k === 'vicina').map((v) => v.v) } : {}),
       attuale: u.primo('attuale'),
     });
   }
   const righe = u.blocco('reti');
   let reti = [];
+  const acceso = bit(u.primo('acceso'));
   if (piattaforma === 'linux') {
     if (righe.some((r) => /not authorized|non autorizzat/i.test(r))) return { ok: false, errore: 'polkit' };
     for (const r of righe) {
@@ -1251,11 +1253,18 @@ function interpretaWifiElenco(u, piattaforma) {
       if (tipo !== '802-11-wireless' || !nome) continue;
       reti.push({ nome, id: uuid, attiva: attiva === 'yes' });
     }
+    // #2395 — in vista: la rete collegata, o una il cui SSID l'ultima scansione vede. Senza scansione, o con la radio
+    // spenta, non si sa: nessuna è lontana.
+    if (acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'vicine')) {
+      const vicine = new Set(u.blocco('vicine').map((r) => campiNmcli(r, 1)[0]).filter(Boolean));
+      const ssid = new Map(u.blocco('ssid').map((r) => campiNmcli(r, 2)).filter(([id, s]) => id && s));
+      reti = reti.map((r) => ({ ...r, inVista: r.attiva || vicine.has(ssid.get(r.id) || r.nome) }));
+    }
   } else {
     reti = righe.filter((r) => /^\s/.test(r) && r.trim()).map((r) => ({ nome: r.replace(/^\t/, '').replace(/^\s+/, ''), attiva: false }));
   }
   const attiva = reti.find((r) => r.attiva);
-  return { ok: true, acceso: bit(u.primo('acceso')), reti, attuale: attiva ? attiva.nome : null, ...(u.tempoScaduto ? { parziale: true } : {}) };
+  return { ok: true, acceso, reti, attuale: attiva ? attiva.nome : null, ...(u.tempoScaduto ? { parziale: true } : {}) };
 }
 
 // Wlan.Elenco() di CS_WLAN, dallo script o dal lettore della home (statoSistema.js).
