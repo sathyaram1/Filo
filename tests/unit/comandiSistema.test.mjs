@@ -205,7 +205,7 @@ test('Linux: un dispositivo abbinato si collega col suo indirizzo, che è l\'uni
   info) cat >/dev/null
     case "$2" in
       00:11:22:33:44:55) printf '	Name: x\\n	Alias: ${nome}\\n	Paired: yes\\n	Connected: no\\n' ;;
-      12:34:56:78:9A:BC) printf '	Name: Mouse\\n	Paired: yes\\n	Connected: yes\\n' ;;
+      12:34:56:78:9A:BC) printf '	Name: Mouse\\n	Class: 0x002580\\n	Icon: input-mouse\\n	Paired: yes\\n	Connected: yes\\n' ;;
       *) printf '	Name: y\\n	Paired: no\\n' ;;
     esac ;;
   connect) echo "Connection successful" ;;
@@ -213,9 +213,10 @@ esac`,
   });
   const elenco = C.interpretaBtElenco(C.leggiUscita(pc.esegui('bt-elenco', {}, 'linux')), 'linux');
   // `info` legge l'ingresso come fa bluetoothctl: non deve mangiarsi i dispositivi che vengono dopo.
+  // Classe e icona dichiarate (#2395) danno l'icona del riquadro finché il modello non sceglie.
   assert.deepEqual(elenco, { ok: true, acceso: true, dispositivi: [
     { indirizzo: '00:11:22:33:44:55', nome, collegato: false },
-    { indirizzo: '12:34:56:78:9A:BC', nome: 'Mouse', collegato: true },
+    { indirizzo: '12:34:56:78:9A:BC', nome: 'Mouse', collegato: true, classe: 0x2580, iconaSistema: 'input-mouse' },
   ] });
   pc.esegui('bt-collega', { indirizzo: '00:11:22:33:44:55', collega: true }, 'linux');
   assert.deepEqual(pc.chiamate('bluetoothctl').filter((a) => a[0] === 'connect'), [['connect', '00:11:22:33:44:55']]);
