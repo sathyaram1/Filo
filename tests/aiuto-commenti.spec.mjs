@@ -321,8 +321,10 @@ test('una pagina con più commenti di quanti ne stanno: il modello sa quanti ne 
   const TANTI = 120;
   const commenti = Array.from({ length: TANTI }, (_, i) => `<div role="comment">c${i} ${'parola '.repeat(70)}</div>`).join('');
   const primo = await primoPassoSu(app, shell, openTab, testServer, commenti);
-  const m = /Commenti della pagina: (\d+) \(.*?Altri (\d+) commenti caricati non ci stanno: se te ne chiedono, di' che hai letto solo i primi (\d+)/.exec(primo);
-  expect(m, 'il conto di quelli fuori c\'è').toBeTruthy();
+  const riga = primo.slice(primo.indexOf('Commenti della pagina'), primo.indexOf('Commenti della pagina') + 400);
+  const CONTO = /Commenti della pagina: (\d+) \(.*?Altri (\d+) commenti caricati non ci stanno: se te ne chiedono, di' che hai letto solo i primi (\d+)/;
+  expect(riga, 'il conto di quelli fuori c\'è').toMatch(CONTO);
+  const m = CONTO.exec(riga);
   const [presi, fuori, primi] = [Number(m[1]), Number(m[2]), Number(m[3])];
   expect(presi).toBe(primi);
   expect(presi + fuori).toBe(TANTI);
