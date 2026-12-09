@@ -370,7 +370,9 @@
   // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, testi corti, niente markup.
   function pulito(r) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.titolo)) return null;
-    const titolo = r.titolo.map((x) => (typeof x === 'string' ? t(x, 200) : x && typeof x === 'object' && x.dato != null ? { dato: t(x.dato, 160) } : null))
+    // I pezzi del titolo tengono gli spazi ai bordi: «Deck - » e «Imoti» si toccano.
+    const pezzo = (x) => String(x).replace(/\s+/g, ' ').slice(0, 200);
+    const titolo = r.titolo.map((x) => (typeof x === 'string' ? pezzo(x) : x && typeof x === 'object' && x.dato != null ? { dato: t(x.dato, 160) } : null))
       .filter((x) => (typeof x === 'string' ? x : x && x.dato));
     if (!titolo.length) return null;
     const out = {
