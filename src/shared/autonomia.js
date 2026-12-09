@@ -7,20 +7,20 @@
 
   // Le frasi descrivono la tabella com'è oggi, senza guardiano: un «sì» da costo 2 in su chiede.
   const LIVELLI = Object.freeze([
-    Object.freeze({ id: 'conservativo', nome: 'Conservativo', frase: 'Senza chiederti fa solo quello che resta in chat o si disfa con un gesto, e per ciò che non si disfa vuole la parola «conferma». Dopo aver letto cose scritte da altri chiede anche per quello che si disfa, e vuole «conferma» per ciò che dura.' }),
-    Object.freeze({ id: 'default', nome: 'Normale', frase: 'Fa da solo quello che si disfa e ti chiede prima di ciò che dura o non si disfa. Dopo aver letto cose scritte da altri, per ciò che non si disfa vuole la parola «conferma».' }),
-    Object.freeze({ id: 'automatico', nome: 'Automatico', frase: 'Come Normale, ma dopo aver letto cose scritte da altri, per ciò che non si disfa basta un OK invece della parola «conferma».' }),
+    Object.freeze({ id: 'conservativo', nome: 'Conservativo', frase: 'Senza chiederti fa solo quello che resta in chat o si disfa con un gesto, e per il resto ti chiede un OK. Dopo aver letto cose scritte da altri chiede anche per quello che si disfa.' }),
+    Object.freeze({ id: 'default', nome: 'Normale', frase: 'Fa da solo quello che si disfa e ti chiede un OK prima di ciò che dura o non si disfa.' }),
+    Object.freeze({ id: 'automatico', nome: 'Automatico', frase: 'Oggi fa come Normale. Quando Filo avrà il guardiano che ricontrolla ciò che esce, farà da solo anche ciò che dura o non si disfa, finché non ha letto cose scritte da altri.' }),
     Object.freeze({ id: 'yolo', nome: 'Yolo', frase: 'Fa da solo tutto quello che il guardiano lascia passare.' }),
   ]);
   const LIVELLO_PREDEFINITO = 'default';
-  // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola.
-  const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre vuole la parola «conferma». Dopo aver letto cose scritte da altri non lo fa: lo fai tu a mano, dove sta la voce.';
+  // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola (D-122).
+  const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre ti fa scrivere due o tre parole che dicono cosa sta per fare, come «elimina bolletta» o «alza a 800». Se nel compito ha letto cose scritte da altri, il riquadro ti dice quali.';
   // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
-    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK. Se nella conversazione ha letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso, come uno che sovrascrive un file, cambia i permessi, avvia un programma o uno script o installa col gestore del sistema, e per uno che non riconosce.',
-    cancella: 'Un comando che cancella senza passare dal cestino vuole la parola «conferma», e dopo aver letto cose scritte da altri Filo non lo lancia: lo scrivi tu nella home.',
-    home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
+    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, e il riquadro ti dice cosa fa il comando e cosa tocca. Se nella conversazione ha letto cose scritte da altri, il riquadro ti dice quali.',
+    cancella: 'Un comando che cancella senza passare dal cestino ti fa scrivere «elimina» e il nome di quello che cancella, a ogni livello.',
+    home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, e il riquadro te lo dice.',
   });
 
   // Il guardiano dei registri e quello di uscita non esistono ancora (#536): finché mancano, yolo non si sceglie
