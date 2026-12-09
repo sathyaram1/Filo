@@ -67,24 +67,39 @@ async function suWindows(shell, attesa, nome) {
   // Rosso due volte nelle corse intere di un contenitore, mai da solo né qui sotto carico (#2947): se la shell finta
   // muore prima del pronto, il rosso dice come e cosa ha scritto, invece del solo «shell terminata».
   const morte = { stderr: '', uscita: null };
+  // Una shell che non risponde, o che sopravvive alla chiusura, si dice qui con cosa aveva letto (#2992): prima teneva
+  // acceso il file fino alla guardia del lanciatore, che sa dire solo il suo nome.
+  const stato = () => ({ morte, pronta: sessione.ready, letto: readFileSync(registro, 'utf8') });
+  let tetto = null;
   try {
     assert.equal(sessione.dead, false, sessione._spawnError);
     sessione.proc.stderr.on('data', (d) => { morte.stderr += d; });
     sessione.proc.once('exit', (codice, segnale) => { morte.uscita = segnale || codice; });
     let voce = null;
-    const uscita = new Promise((ok) => { voce = sessione.exec(attesa, { onExit: ok, onError: (e) => ok({ errore: e, morte }) }); });
+    const uscita = new Promise((ok) => { voce = sessione.exec(attesa, { onExit: ok, onError: (e) => ok({ errore: e, ...stato() }) }); });
     await new Promise((r) => setTimeout(r, 300));
     const bersaglio = path.join(dir, 'da-non-cancellare');
     const partito = sessione.write(`Remove-Item -Recurse -Force "${bersaglio}"\r\n`, voce);
-    const esito = await uscita;
+    const esito = await Promise.race([uscita, new Promise((ok) => {
+      tetto = setTimeout(() => ok({ errore: { message: 'la shell finta non ha risposto in 30 secondi' }, ...stato() }), 30_000);
+    })]);
     await new Promise((r) => setTimeout(r, 500));
     const eseguita = readFileSync(registro, 'utf8').split('\n').some((r) => r.includes(bersaglio));
     return { esito, partito, eseguita, testoAlComando: sessione.testoAlComando };
   } finally {
+    clearTimeout(tetto);
+    const proc = sessione.proc;
     try { sessione.kill(); } catch (_) {}
     process.env.PATH = prima.PATH;
     if (prima.ComSpec === undefined) delete process.env.ComSpec; else process.env.ComSpec = prima.ComSpec;
     if (prima.reg === undefined) delete process.env.FILO_FINTA_REGISTRO; else process.env.FILO_FINTA_REGISTRO = prima.reg;
+    if (proc && proc.exitCode === null && proc.signalCode === null) {
+      const morta = await new Promise((ok) => { proc.once('exit', () => ok(true)); setTimeout(() => ok(false), 5000).unref(); });
+      if (!morta) {
+        proc.kill('SIGKILL');
+        assert.fail(`la shell finta (${shell}) è viva 5 secondi dopo la chiusura della sessione: ${JSON.stringify(stato())}`);
+      }
+    }
   }
 }
 
