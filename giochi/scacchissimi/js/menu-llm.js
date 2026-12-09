@@ -120,24 +120,23 @@ function initializeLLMMenu() {
 
     if (!llmMenu) return;
 
-    renderModelButtons();
-
-    const modelButtons = llmMenu.querySelectorAll('[data-model]');
-    // I modelli passano dal cancello di Filo (js/filo.js): stime e spegnimento si rileggono a ogni apertura del menu.
-    aggiornaStime(llmMenu);
-    window.filoScacchissimi?.quandoCambia(() => aggiornaSpento(llmMenu));
+    // I modelli passano dal cancello di Filo (js/filo.js): elenco, stime e spegnimento si rileggono quando cambiano e
+    // a ogni apertura del menu.
+    const aggiorna = () => {
+        renderModelButtons();
+        aggiornaStime(llmMenu);
+    };
+    aggiorna();
+    window.filoScacchissimi?.quandoCambia(() => {
+        if (renderModelButtons()) aggiornaStime(llmMenu);
+        else aggiornaSpento(llmMenu);
+    });
     new MutationObserver(() => {
-        if (llmMenu.style.display !== 'none') aggiornaStime(llmMenu);
+        if (llmMenu.style.display !== 'none') aggiorna();
     }).observe(llmMenu, { attributes: true, attributeFilter: ['style'] });
 
-    modelButtons.forEach((button) => {
-        const modelName = button.dataset.model;
-        if (!modelName) return;
-
-        button.addEventListener('click', () => {
-            if (button.disabled) return;
-            startLLMGame(modelName);
-        });
+    llmMenu.querySelector('[data-model="AI"]')?.addEventListener('click', (e) => {
+        if (!e.currentTarget.disabled) startLLMGame('AI');
     });
 }
 
