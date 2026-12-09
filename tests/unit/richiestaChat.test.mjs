@@ -271,24 +271,24 @@ test('quello che succede fra due messaggi entra davanti al messaggio dopo, e ci 
 test('il CONTESTO resta fermo: una sezione cambiata arriva nella domanda, e al turno dopo è ancora lì', async () => {
   azzera();
   const uno = await turno({ testo: 'ciao', minutiFa: 30 });
-  const due = await turno({ testo: 'apro YouTube', minutiFa: 20, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', lezioni: '- Non beve caffè.' }) });
+  const due = await turno({ testo: 'apro YouTube', minutiFa: 20, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', preferenze: '- Non beve caffè.' }) });
   assert.equal(due.messages[0].content, uno.messages[0].content, 'il CONTESTO è stato riscritto per un cambio');
   const domanda = testoDi(due.messages.at(-1));
   assert.match(domanda, /Cambiato da quando è stato scritto il CONTESTO/);
   assert.match(domanda, /2\. YouTube/);
   assert.match(domanda, /MEMORIA, righe nuove[\s\S]*Non beve caffè\./);
   assert.ok(domanda.indexOf('<<<MEMORIA_FILO>>>') < domanda.indexOf('Non beve caffè.'), 'la memoria nuova arriva fuori dalla sua busta');
-  const tre = await turno({ testo: 'ok', minutiFa: 10, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', lezioni: '- Non beve caffè.' }) });
+  const tre = await turno({ testo: 'ok', minutiFa: 10, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', preferenze: '- Non beve caffè.' }) });
   assert.equal(json(tre.messages.slice(0, due.messages.length)), json(due.messages));
   assert.doesNotMatch(testoDi(tre.messages.at(-1)), /Cambiato da quando/, 'una sezione già detta torna a ogni messaggio');
 });
 
 test('una riga della memoria tolta rifà la fotografia: non resta davanti al modello, nemmeno nei messaggi di prima', async () => {
   azzera();
-  await turno({ testo: 'ciao', minutiFa: 40, sezioni: sezioniDi({ lezioni: '- Vive a Lisbona.' }) });
-  const due = await turno({ testo: 'ok', minutiFa: 30, sezioni: sezioniDi({ lezioni: '- Vive a Lisbona.\n- Ha un gatto.' }) });
+  await turno({ testo: 'ciao', minutiFa: 40, sezioni: sezioniDi({ preferenze: '- Vive a Lisbona.' }) });
+  const due = await turno({ testo: 'ok', minutiFa: 30, sezioni: sezioniDi({ preferenze: '- Vive a Lisbona.\n- Ha un gatto.' }) });
   assert.match(testoDi(due.messages.at(-1)), /Ha un gatto/);
-  const tre = await turno({ testo: 'dimentica Lisbona', minutiFa: 20, sezioni: sezioniDi({ lezioni: '- Ha un gatto.' }) });
+  const tre = await turno({ testo: 'dimentica Lisbona', minutiFa: 20, sezioni: sezioniDi({ preferenze: '- Ha un gatto.' }) });
   const tutto = tre.messages.map(testoDi).join('\n');
   assert.doesNotMatch(tutto, /Lisbona\./, 'la riga dimenticata è ancora davanti al modello');
   assert.match(tre.messages[0].content, /Ha un gatto/);
