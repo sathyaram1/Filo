@@ -187,5 +187,8 @@ module.exports = {
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
+  prepara: {
+    CLICCA: preparaNellaPagina,
+    SCRIVI_NELLA_PAGINA: preparaNellaPagina,
+  },
 };
-Object.defineProperty(module.exports, 'prepara', { value: prepara, enumerable: false });
