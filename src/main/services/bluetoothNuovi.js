@@ -280,7 +280,9 @@ function richiestaAgente(riga) {
   if (/Authorize service|Accept pairing/i.test(s)) return { tipo: 'ConfirmOnly', pin: '' };
   return null;
 }
-const FINE_LINUX = /Pairing successful|Failed to pair|AlreadyExists|not available|org\.bluez\.Error/i;
+const FINE_LINUX = /Pairing successful|Failed to pair|Device [0-9A-F:]{17} not available/i;
+// Una riga a metà vale solo se la domanda è finita: «Confirm passkey 12» spezzato in due non è il codice 12.
+const DOMANDA_FINITA = /(\(yes\/no\)|\(number in 0-999999\)|PIN code):\s*$/i;
 
 // L'esito dell'abbinamento. `annullato`: l'utente ha detto no; `scaduto`: non ha risposto in tempo.
 function interpretaAbbina(u, piattaforma, { annullato = false, scaduto = false } = {}) {
