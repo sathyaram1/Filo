@@ -186,7 +186,7 @@ export function gancio(input, { registro = fileRegistro(input) } = {}) {
   }
   if ((nome !== 'Bash' && nome !== 'PowerShell') || typeof ti.command !== 'string') return { uscita: null, righe: [] };
   const { letti, avvisati } = registro ? leggiRegistro(registro) : { letti: new Set(), avvisati: new Set() };
-  const nuovi = fileVisti(ti.command, input.cwd).filter((v) => !letti.has(v.file) && !avvisati.has(v.file));
+  const nuovi = fileVisti(ti.command, input.cwd, { powershell: nome === 'PowerShell' }).filter((v) => !letti.has(v.file) && !avvisati.has(v.file));
   const testo = avviso(nuovi);
   if (!testo) return { uscita: null, righe: [] };
   return {
