@@ -37,7 +37,7 @@ export function segmenti(comando, { powershell = false } = {}) {
     const c = s[i];
     if (apice) {
       if (c === apice) apice = '';
-      else if (c === '\\' && apice === '"' && i + 1 < s.length) { parola += s[i + 1]; i += 1; }
+      else if (c === escape && apice === '"' && i + 1 < s.length) { parola += s[i + 1]; i += 1; }
       else parola += c;
       continue;
     }
