@@ -376,10 +376,10 @@ test('a Normale, dopo una lettura, inviare un modulo chiede un OK come un acquis
     const crea = `${s.base}/crea`;
     await aperta(app, crea);
     const invio = await esegui(app, { type: 'CLICCA', url: crea, elemento: 2 }, DOPO_UNA_RICERCA);
-    expect(invio.needsConfirm, 'un modulo inviato non si disfa').toBe(3);
+    expect(invio.needsConfirm, 'un modulo inviato non si disfa: chiede').toBe(2);
     const prodotto = `${s.base}/prodotto`;
     await aperta(app, prodotto);
-    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, DOPO_UNA_RICERCA)).needsConfirm).toBe(3);
+    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, DOPO_UNA_RICERCA)).needsConfirm).toBe(2);
   } finally {
     s.chiudi();
   }
