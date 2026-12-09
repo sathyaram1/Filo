@@ -201,11 +201,10 @@ async function azioneSvuotaCache(action) {
 }
 
 async function azioneCancellaMemoria(action) {
-  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria e il buffer
-  // delle lezioni non compattate. Irreversibile.
+  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
+  // Irreversibile.
   try {
     await FiloMem.setMemory({ PROFILO: '', PREFERENZE: '' });
-    await FiloMem.clearLessonsBuffer();
     // Anche le righe nascoste del quaderno: «tutto» comprende quello che l'utente aveva solo tolto (#872).
     await FiloMem.svuotaQuaderno();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
