@@ -671,8 +671,11 @@
       costo: (a) => (a && a._exfil ? 2 : 0),
       campo: 'web',
       uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
-      fonte: (a, out) => (Array.isArray(out.results) && out.results.length
-        ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' } : null),
+      fonte: (a, out) => {
+        if (!Array.isArray(out.results) || !out.results.length) return null;
+        const q = String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        return { classe: 5, campo: 'web', chiave: 'web:ricerca', ...(q ? { nome: `i risultati della ricerca «${q}»` } : {}), motivo: 'ho fatto una ricerca sul web' };
+      },
       describe: (a) => {
         const q = a.query || a.q || a.testo || a.text || '';
         if (a && a._exfil) {
