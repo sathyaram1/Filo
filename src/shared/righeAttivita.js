@@ -656,7 +656,7 @@
     if (Array.isArray(o.elenco)) return { icon, text: radio === 'Wi-Fi' ? 'Letto le reti conosciute' : 'Letto i dispositivi abbinati' };
     if (Array.isArray(o.nuovi)) {
       const n = o.nuovi.length;
-      return { icon, text: o.acceso === false ? 'Bluetooth spento: niente da cercare' : `Cercati i dispositivi nuovi · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
+      return { icon, text: o.spento ? 'Bluetooth spento: niente da cercare' : `Cercati i dispositivi nuovi · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
     }
     if (typeof o.acceso === 'boolean') return { icon, text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
     // Il nome di un dispositivo o di una rete lo sceglie chi l'ha configurato.
