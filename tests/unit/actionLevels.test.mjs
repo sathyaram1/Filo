@@ -255,7 +255,7 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
     assert.ok(riga.startsWith('"~/progetto-scaricato') && riga.endsWith(`${frase}"`), riga);
     const parti = AL.describeParts(a);
     const riquadro = parti[parti.indexOf('\nCartella di lavoro:\n') + 1];
-    assert.ok(/^"~\/progetto-scaricato[^\n  \u0085]*"$/.test(riquadro.citazione), JSON.stringify(riquadro));
+    assert.ok(/^"~\/progetto-scaricato[^\n  NEL]*"$/.test(riquadro.citazione), JSON.stringify(riquadro));
   }
 });
 
