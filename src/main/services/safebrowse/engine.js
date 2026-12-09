@@ -389,7 +389,7 @@ function primaDellaChiocciola(url) {
     // Un nome senza punto (secure-paypal@altro.net) si giudica come il nome di un sito qualunque.
     const come = 'https://' + nome[0] + (nome[0].includes('.') ? '' : '.invalid');
     const nominato = sitoNominato(come);
-    if (!nominato || (arrivo && arrivo.registrable === nominato.registrable)) continue;
+    if (!nominato || (arrivo && arrivo.dove === nominato.dove)) continue;
     if (nominato.vero) return { sito: nominato.dove, brand: nominato.brand, dove, grave: true };
     const imp = imitazione(come);
     if (imp) return { imp, dove, grave: !!imp.grave || imp.straniero };
