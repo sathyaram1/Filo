@@ -126,19 +126,23 @@
     nomiDati = JSON.stringify((settings && settings.bluetoothNomi) || {});
     cambiaVisibili(Sis().vociVisibili(settings));
     // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
-    if (box && box.voce === 'bluetooth' && box.elenco && prima !== JSON.stringify(preferiti) + nomiDati) caricaElenco(box);
+    if (prima === JSON.stringify(preferiti) + nomiDati) return;
+    for (const q of viste()) if (q.voce === 'bluetooth' && q.elenco) caricaElenco(q);
   }
 
   // #2395 — l'elenco Bluetooth ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e il riquadro
   // aperto lo ridisegna.
   function elencoArrivato(msg) {
+    if (msg && msg.cosa === 'bluetooth-nuovi') { if (global.SN_DASH_BLUETOOTH) global.SN_DASH_BLUETOOTH.nuoviArrivati(msg.nuovi); return; }
     if (!msg || msg.cosa !== 'bluetooth' || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
     ultimiElenchi.bluetooth = { r: msg.r, quando: Date.now() };
     // Le righe si rifanno solo se il dato è cambiato, e mai sotto un comando in corso: un clic non attraversa la
     // sostituzione della sua riga (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
-    if (!box || box.voce !== 'bluetooth' || !box.elenco || !box.elencoMostrato) return;
-    if (box.firmaElenco === JSON.stringify(msg.r.elenco) || box.elenco.querySelector('.dash-sis-occupato')) return;
-    disegnaElenco(box, 'bluetooth', msg.r, { aggiorno: !!box.leggendo });
+    for (const q of viste()) {
+      if (q.voce !== 'bluetooth' || !q.elenco || !q.elencoMostrato) continue;
+      if (q.firmaElenco === JSON.stringify(msg.r.elenco) || q.elenco.querySelector('.dash-sis-occupato')) continue;
+      disegnaElenco(q, 'bluetooth', msg.r, { aggiorno: !!q.leggendo });
+    }
   }
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
