@@ -1633,6 +1633,23 @@
         return { partial: { terminal: { enabled: b } }, label: `Modalità terminale → ${b ? 'attiva' : 'disattivata'}` };
       },
     },
+    // D73 (#981): solo sui siti. Accenderli allenta una difesa, quindi costo 4 con la parola scritta (D48); spegnerli 1.
+    {
+      scrive: ['strumentiSviluppo.enabled'],
+      aiuto: 'true | false (sui siti, F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori; mai sulle pagine di Filo)',
+      keys: ['strumenti_sviluppatori', 'strumenti per sviluppatori', 'strumenti sviluppatori', 'strumenti di sviluppo',
+        'devtools', 'dev tools', 'ispeziona', 'console', 'f12', 'strumentisviluppo', 'strumentisviluppo.enabled'],
+      costo: 2,
+      allenta: (r) => r.partial.strumentiSviluppo.enabled === true,
+      risk: 'Accesi, sui siti F12 e «Ispeziona» aprono la console. Il rischio è che qualcuno ti convinca a incollarci un comando: '
+        + 'quel comando agisce sul sito come se fossi tu, per esempio legge o manda i tuoi dati di quel sito. '
+        + 'Le pagine di Filo restano chiuse alla console.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { strumentiSviluppo: { enabled: b } }, label: `Strumenti per sviluppatori sui siti → ${b ? 'attivi' : 'spenti'}` };
+      },
+    },
     {
       scrive: ['schermo.guarda'],
       aiuto: 'true | false (Filo guarda una finestra o lo schermo quando glielo chiedi in chat)',
