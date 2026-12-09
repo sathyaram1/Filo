@@ -25,9 +25,9 @@ async function nelMondoDelloStrato(strato, codice) {
   await s.send('Runtime.enable');
   for (const c of contesti.filter((x) => x.auxData && x.auxData.type === 'isolated')) {
     const { result } = await s.send('Runtime.evaluate', {
-      expression: `typeof SN_FEEDBACK_UI === 'object' ? (${codice}, true) : false`, contextId: c.id,
+      expression: `typeof SN_FEEDBACK_UI === 'object' ? { valore: (${codice}) } : null`, contextId: c.id, returnByValue: true,
     });
-    if (result && result.value === true) return;
+    if (result && result.value) return result.value.valore;
   }
   throw new Error('nessun mondo di Filo nello strato');
 }
