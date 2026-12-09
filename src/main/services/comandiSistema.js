@@ -737,6 +737,15 @@ nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-rad
 if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
 dice blocco reti
 nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
+# #2395 — le reti che l'ultima scansione vede, e l'SSID di ogni connessione salvata (il nome può essere un altro).
+if V=$(nmcli -t -f SSID device wifi list --rescan no 2>/dev/null); then
+  dice blocco vicine
+  printf '%s\n' "$V" | grezzo
+  dice blocco ssid
+  nmcli -t -f TYPE,UUID connection show 2>/dev/null | while IFS= read -r R; do
+    case "$R" in 802-11-wireless:*) U=\${R#802-11-wireless:}; printf '%s:%s\n' "$U" "$(nmcli -g 802-11-wireless.ssid connection show uuid "$U" 2>/dev/null)" ;; esac
+  done | grezzo
+fi
 `,
     'wifi-collega': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
 case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
