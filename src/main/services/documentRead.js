@@ -701,31 +701,34 @@ function eUtf8Valido(buf) {
 function bilancioUtf8(buf) {
   let valide = 0;
   let rotte = 0;
-  const n = buf.length;
   let i = 0;
-  while (i < n) {
-    const b = buf[i];
-    if (b < 0x80) { i++; continue; }
-    // Quanti byte pretende questo capofila? C0 e C1 sarebbero sempre scritture
-    // sovralunghe, F5 e oltre sono fuori dall'intervallo dei caratteri.
-    let lung = 0;
-    if (b >= 0xC2 && b <= 0xDF) lung = 2;
-    else if (b >= 0xE0 && b <= 0xEF) lung = 3;
-    else if (b >= 0xF0 && b <= 0xF4) lung = 4;
-    let ok = lung > 0 && i + lung <= n;
-    for (let k = 1; ok && k < lung; k++) {
-      const c = buf[i + k];
-      if (c < 0x80 || c > 0xBF) ok = false;
-    }
-    // Le scritture sovralunghe e i mezzi caratteri di coppia: valgono rotte
-    // anche se la forma della sequenza tornerebbe.
-    if (ok && lung === 3 && b === 0xE0 && buf[i + 1] < 0xA0) ok = false;
-    if (ok && lung === 3 && b === 0xED && buf[i + 1] > 0x9F) ok = false;
-    if (ok && lung === 4 && b === 0xF0 && buf[i + 1] < 0x90) ok = false;
-    if (ok && lung === 4 && b === 0xF4 && buf[i + 1] > 0x8F) ok = false;
-    if (ok) { valide++; i += lung; } else { rotte++; i++; }
+  while (i < buf.length) {
+    if (buf[i] < 0x80) { i++; continue; }
+    const lung = lunghezzaUtf8Valida(buf, i);
+    if (lung) { valide++; i += lung; } else { rotte++; i++; }
   }
   return { valide, rotte };
+}
+
+/** Quanti byte è lunga la sequenza UTF-8 scritta bene che comincia in `i`, 0 se è rotta. PURA. */
+function lunghezzaUtf8Valida(buf, i) {
+  const b = buf[i];
+  // C0 e C1 sarebbero sempre scritture sovralunghe, F5 e oltre sono fuori dall'intervallo dei caratteri.
+  let lung = 0;
+  if (b >= 0xC2 && b <= 0xDF) lung = 2;
+  else if (b >= 0xE0 && b <= 0xEF) lung = 3;
+  else if (b >= 0xF0 && b <= 0xF4) lung = 4;
+  if (!lung || i + lung > buf.length) return 0;
+  for (let k = 1; k < lung; k++) {
+    const c = buf[i + k];
+    if (c < 0x80 || c > 0xBF) return 0;
+  }
+  // Le scritture sovralunghe e i mezzi caratteri di coppia: rotte anche se la forma della sequenza tornerebbe.
+  if (lung === 3 && b === 0xE0 && buf[i + 1] < 0xA0) return 0;
+  if (lung === 3 && b === 0xED && buf[i + 1] > 0x9F) return 0;
+  if (lung === 4 && b === 0xF0 && buf[i + 1] < 0x90) return 0;
+  if (lung === 4 && b === 0xF4 && buf[i + 1] > 0x8F) return 0;
+  return lung;
 }
 
 // I 32 caratteri in cui la tabella di Windows si discosta da latin1 (da 0x80 a
