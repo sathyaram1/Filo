@@ -154,7 +154,17 @@ function ElencoBt {
         if ($null -ne $dev) { $nome = [string]$dev.Name }
       } catch {}
     }
-    $null = $lista.Add([ordered]@{ indirizzo = $ind.ToLower(); nome = $nome; collegato = $collegato; le = $le; contenitore = $contenitore })
+    # #2395 — classe dichiarata e ultima volta visto e collegato, dal registro (solo i classici ci stanno).
+    $classe = $null; $visto = $null; $collegatoIl = $null
+    if (-not $le) {
+      try {
+        $reg = Get-ItemProperty -Path ('HKLM:\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices\' + $ind.ToLower()) -ErrorAction Stop
+        if ($null -ne $reg.COD) { $classe = [int64]$reg.COD }
+        $visto = DataRegistro $reg.LastSeen
+        $collegatoIl = DataRegistro $reg.LastConnected
+      } catch {}
+    }
+    $null = $lista.Add([ordered]@{ indirizzo = $ind.ToLower(); nome = $nome; collegato = $collegato; le = $le; contenitore = $contenitore; classe = $classe; visto = $visto; collegatoIl = $collegatoIl })
   }
   $esito.dispositivi = @($lista)
   return $esito
