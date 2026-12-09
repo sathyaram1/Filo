@@ -274,7 +274,7 @@ test('nella sezione Aspettano la scheda di una pratica avviata dice che aspetta,
   }
 });
 
-test('otto attese stanno dentro la scheda, in Gestione e nella pagina dei feedback', async ({ openTab }) => {
+test('otto attese stanno dentro la scheda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((l) => window.__mgTest.setData(l), [fb({ seq: 934, waitsFor: ATTESE_OTTO }), ...ASPETTATI]);
