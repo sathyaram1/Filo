@@ -45,7 +45,7 @@ const {
   ingressiContati,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
-const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno } = require('./chiamateModello');
+const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno, stimaMemoriaDelContesto } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
   archiviaCongedoAccoglienza, closeAndTriageChat, sweepPendingChats, searchArchivedTabs, archivioDaCancellare,
