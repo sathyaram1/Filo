@@ -268,6 +268,109 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
   return { executed: tolte.length > 0, kept: false, output: { dimenticate: tolte, perSempre: action.per_sempre === true } };
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+// #1297 — quello che Filo impara su chi è l'utente nel benvenuto segue la regola dello stile (#592.2).
+async function preparaSalvaLezione(action, { accoglienza, confirmed, assistente, contesto }) {
+  delete action._accoglienza;
+  if (accoglienza && !confirmed && !assistente && !testoDiAltriNelleAzioni(contesto)) action._accoglienza = true;
+}
+
+// Le righe della memoria non arrivano a una pagina visitata: né nel popup che le mostra né lette dal modello.
+function memoriaNegataAlSito(sender) {
+  if (!daPaginaNonDiFilo(sender)) return null;
+  return { executed: false, kept: false, rejected: true, error: 'la memoria si tocca solo dalle pagine di Filo' };
+}
+
+// DIMENTICA: le righe che la frase indica le trova il main, prima del gate,
+// così il popup mostra quelle che se ne andranno (#592).
+async function preparaDimentica(action, { sender, confirmed, perEsecuzione }) {
+  const negata = memoriaNegataAlSito(sender);
+  if (negata) return negata;
+  let righeDaDimenticare = [];
+  try {
+    if (confirmed) {
+      const visti = bersagliMostrati(sender, action);
+      righeDaDimenticare = await FiloMem.linesWithText(visti && Array.isArray(visti.righe) ? visti.righe : []);
+    } else {
+      righeDaDimenticare = await FiloMem.findLines(action.testo ?? action.text ?? action.riga ?? '');
+    }
+  } catch (_) {}
+  action._righe = righeDaDimenticare.map((r) => r.testo);
+  action.per_sempre = perSempreDetto(action.per_sempre);
+  perEsecuzione.righeDaDimenticare = righeDaDimenticare;
+  return null;
+}
+
+// CORREGGI_MEMORIA (#872): la riga la trova il main come per DIMENTICA, e all'OK vale quella che il popup ha mostrato.
+async function preparaCorreggiMemoria(action, { sender, confirmed, perEsecuzione }) {
+  const negata = memoriaNegataAlSito(sender);
+  if (negata) return negata;
+  let trovate = [];
+  try {
+    if (confirmed) {
+      const visti = bersagliMostrati(sender, action);
+      trovate = await FiloMem.linesWithText(visti && Array.isArray(visti.righe) ? visti.righe : []);
+    } else {
+      trovate = (await FiloMem.findLines(action.testo ?? action.text ?? action.riga ?? ''))
+        .filter((r) => r.via && typeof r.via.sempreAperta !== 'string');
+    }
+  } catch (_) {}
+  action._righe = trovate.map((r) => r.testo);
+  perEsecuzione.rigaDaCorreggere = trovate.length === 1 ? trovate[0] : null;
+  return null;
+}
+
+// #1295 — la conversazione la trova il main (l'id detto, o quella di adesso), prima del gate: il popup dice quale.
+async function preparaChat(action, { sender, chatId, type }) {
+  if (daPaginaNonDiFilo(sender)) {
+    return { executed: false, kept: false, rejected: true, error: 'le conversazioni si toccano solo dalle pagine di Filo' };
+  }
+  const detto = String(action.id ?? action.chatId ?? '').trim();
+  const id = detto || (type === 'TOGLI_CHAT' ? String(chatId || '') : '');
+  let chat = null;
+  try { chat = id ? await FiloChats.get(id) : null; } catch (_) { chat = null; }
+  if (!chat || (type === 'RIMETTI_CHAT' && !chat.nascosta)) {
+    return { executed: false, kept: false, output: { trovata: false, ...(chat ? { giaInVista: true } : {}) } };
+  }
+  action.id = chat.id;
+  action._titolo = chat.title || ChatArchive.fallbackTitle(chat.messages);
+  action._corrente = !!chatId && chat.id === chatId;
+  // Il riquadro dice dove resta la conversazione di un'altra app (#1711.1).
+  action._app = globalThis.SN_FILO_APP.eApp(chat.app) ? chat.app : '';
+  if (type === 'TOGLI_CHAT') action.per_sempre = perSempreDetto(action.per_sempre);
+  return null;
+}
+
+// CANCELLA_PAGINE (#866): periodo e numero di pagine li calcola il main, così il popup dice il conto vero.
+async function preparaCancellaPagine(action) {
+  const sito = globalThis.SN_FILO_EVENTI.normaSito(action.sito ?? action.dominio ?? action.site ?? '');
+  // Un sito senza periodo («cancella le pagine di YouTube») vuol dire tutte le sue pagine.
+  const limiti = { ore: action.ore, giorni: action.giorni, da: action.da, a: action.a };
+  const senzaLimiti = Object.values(limiti).every((v) => v == null || v === '');
+  const nome = action.periodo || (sito && senzaLimiti ? 'tutto' : 'ultima_ora');
+  action._periodo = globalThis.SN_FILO_EVENTI.periodo(nome, limiti);
+  if (!action._periodo) {
+    return { executed: false, kept: false, output: { errore: 'periodo non capito: usa ultima_ora, oggi, ieri, tutto, oppure ore, giorni, o da/a (istanti ISO o giorni AAAA-MM-GG)' } };
+  }
+  if (sito) { action._periodo.sito = sito; action._sito = sito; action._nomePeriodo = nome; }
+  try { ({ pagine: action._n, schede: action._schede } = await globalThis.SN_IL_FILO.contaPeriodo(action._periodo)); } catch (_) {}
+  return null;
+}
+
+const PRIMA_DELL_USCITA = {
+  SALVA_LEZIONE: preparaSalvaLezione,
+};
+
+const PREPARA = {
+  DIMENTICA: preparaDimentica,
+  CORREGGI_MEMORIA: preparaCorreggiMemoria,
+  LEGGI_MEMORIA: (action, { sender }) => memoriaNegataAlSito(sender),
+  TOGLI_CHAT: preparaChat,
+  RIMETTI_CHAT: preparaChat,
+  CANCELLA_PAGINE: preparaCancellaPagine,
+};
+
 module.exports = {
   SALVA_APPUNTO: azioneSalvaAppunto,
   SALVA_LEZIONE: azioneSalvaLezione,
