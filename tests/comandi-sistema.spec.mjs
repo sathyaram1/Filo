@@ -285,7 +285,10 @@ test('in chat, dopo «collegati alla rete di casa» trovata come «Casa», alzar
       { text: 'Non lo faccio.' },
     ]);
     await chiedi(page, 'alza il tetto di spesa a 800 euro');
-    await expect(page.locator('.dash-activity').last()).toContainText('Dopo aver letto cose scritte da altri non lo faccio', { timeout: 15_000 });
+    await expect.poll(async () => ((await confirmState(page)) || {}).striscia || '', { timeout: 15_000 })
+      .toContain('i nomi delle reti Wi-Fi intorno');
+    expect((await confirmState(page)).hasInput).toBe(true);
+    await clickConfirm(page, 'cancel');
     expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).monthlyLimitEur).toBe(5);
   } finally {
     await ripristina(app);
