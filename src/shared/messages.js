@@ -118,7 +118,7 @@
     CHAT_PURA_CAMBIATA: 'chat_pura_cambiata',   // broadcast { id }
     // Scacchissimi (#1378), solo dalla pagina filo://scacchissimi: la mossa del modello sfidato e la chat d'aiuto.
     SCACCHISSIMI_CHIEDI: 'scacchissimi_chiedi', // { tipo, modello?, sistema, utente } → { ok, testo, ms } | { ok:false, codice, errore }
-    SCACCHISSIMI_STATO: 'scacchissimi_stato',   // {} → { ok, motivo: '' | 'chiave' }
+    SCACCHISSIMI_STATO: 'scacchissimi_stato',   // {} → { ok, motivo: ''|'chiave'|'modelli', modelli: [{ ref, nome, modello, fornitore }], partenza }
     // Parere LLM carta-vs-mazzo (§6). { deckId, cardIds, compute?, refresh? } →
     // { ok, opinions: { cardId → { text, versione, stale } } }.
     // compute=false: solo cache (mai LLM). refresh=true: ricalcola anche i freschi.
