@@ -714,10 +714,11 @@
       describe: () => 'Salvare un appunto',
     },
     SALVA_LEZIONE: {
-      // Una lezione entra in ogni conversazione e ci resta, come lo stile: se la
+      // Una memoria entra in ogni conversazione e ci resta, come lo stile: se la
       // propone il modello, l'utente ne conferma il testo esatto (#592). Vuota
-      // o oltre il tetto → 1: niente da confermare, il dispatch la respinge.
-      costo: (a) => { const l = lezione(a); return l.testo && !l.rifiuto && !lezioneDellAccoglienza(a) ? 2 : 1; },
+      // o oltre il tetto → 1: niente da confermare, il dispatch la respinge. `_daSola`
+      // lo scrive solo il main, a compito pulito: parte e la chat la dice col suo Annulla (#1565).
+      costo: (a) => { const l = lezione(a); return l.testo && !l.rifiuto && !lezioneDellAccoglienza(a) && !(a && a._daSola === true) ? 2 : 1; },
       campo: null,
       describe: (a) => {
         const l = lezione(a);
