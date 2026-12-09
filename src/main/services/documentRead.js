@@ -569,21 +569,29 @@ function anomalieLettura(s) {
   let strani = 0;
   let inFila = false;
   let lettere = 0;
+  let incollate = 0;
+  // 0: niente; 1: dopo una lettera; 2: cifre subito dopo una lettera.
+  let dopo = 0;
   const perScrittura = new Map();
   for (const ch of s) {
     const codice = ch.codePointAt(0);
     if (STRANO.test(ch) && !(codice < 32 && SERVIZIO_BYTE.has(codice)) && !INVISIBILI_VERI.test(ch)) {
       if (!inFila) strani++;
       inFila = true;
+      dopo = 0;
       continue;
     }
     inFila = false;
-    if (!LETTERA.test(ch)) continue;
+    if (CIFRA.test(ch)) { dopo = dopo ? 2 : 0; continue; }
+    if (!LETTERA.test(ch)) { dopo = 0; continue; }
+    // Cifre incollate fra due lettere («K0g0Y0»): è il giapponese a due byte letto a 8 bit, non una parola.
+    if (dopo === 2) incollate++;
+    dopo = 1;
     lettere++;
     const sc = scritturaDi(ch);
     perScrittura.set(sc, (perScrittura.get(sc) || 0) + 1);
   }
-  return { strani, fuori: lettere - Math.max(0, ...perScrittura.values()) };
+  return { strani, fuori: lettere - Math.max(0, ...perScrittura.values()) + incollate };
 }
 
 // Una coppia di byte che letta a 8 bit sono due caratteri buoni (lettere, cifre, spazi, sequenze UTF-8 scritte bene)
