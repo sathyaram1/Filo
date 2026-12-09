@@ -369,9 +369,10 @@ test.describe('col menu nello strato sopra la scheda', () => {
     const menu = menuDi(page);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
     expect(menu.superficie.url()).toMatch(/^filo:\/\/menu\//);
-    expect(await iconeDellaFila(menu)).toEqual(['link:openTab', 'link:copy', 'link:saveForLater', 'link:help']);
+    expect(await iconeDellaFila(menu)).toEqual(['link:openTab', 'link:saveForLater', 'link:help']);
     await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
-    await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="link:copy"]').click();
+    await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
+    await menu.locator('.sn-menu-altro [data-sn-icon-id="link:share"]').click();
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 10_000 }).toBe('https://esempio.it/pagina');
 
     await page.locator('#vai').click({ button: 'right' });
