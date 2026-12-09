@@ -417,7 +417,7 @@ async function sondaFinta(app) {
     globalThis.SN_DISPOSITIVI_VICINI.usaSonda(async (ind) => ({ presente: globalThis.__vicini.has(ind) }), { homeInVista: () => true });
   });
 }
-const sondati = (app, indirizzi) => app.evaluate(async (ind) => {
+const sondati = (app, indirizzi) => app.evaluate(async (_e, ind) => {
   const V = globalThis.SN_DISPOSITIVI_VICINI;
   for (let i = 0; i < ind.length; i += 1) await V._perProve.giroSonda();
   const a = V._perProve.archivio();
