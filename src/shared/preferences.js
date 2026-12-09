@@ -1641,9 +1641,10 @@
         'devtools', 'dev tools', 'ispeziona', 'console', 'f12', 'strumentisviluppo', 'strumentisviluppo.enabled'],
       costo: 2,
       allenta: (r) => r.partial.strumentiSviluppo.enabled === true,
-      risk: 'Accesi, sui siti F12 e «Ispeziona» aprono la console. Il rischio è che qualcuno ti convinca a incollarci un comando: '
-        + 'quel comando agisce sul sito come se fossi tu, per esempio legge o manda i tuoi dati di quel sito. '
-        + 'Le pagine di Filo restano chiuse alla console.',
+      get risk() {
+        if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+        return `Accesi, sui siti i tasti dei browser e «Ispeziona» aprono la console. ${global.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
+      },
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
