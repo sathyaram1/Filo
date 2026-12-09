@@ -60,9 +60,10 @@
       });
     }
     attuale = { nome, host, chiudi, clicFuori, colonna };
-    const stato = { ...(global.history.state || {}), filoColonna: nome };
-    if (nostra()) global.history.replaceState(stato, '');
-    else global.history.pushState(stato, '');
+    if (!tornando) {
+      if (nostra()) global.history.replaceState({ ...global.history.state, filoColonna: nome }, '');
+      else segna(nome);
+    }
     colonna.dataset.app = nome;
     host.hidden = false;
     // La stessa entrata per ogni app: la classe si rimette per far ripartire l'animazione.
