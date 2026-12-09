@@ -138,9 +138,8 @@
       // Sul Mac `arch <opzioni> programma` lancia il programma: legge solo da nudo.
       if (prog === 'arch' && tokens(trimmed).length > 1) return tre(MOTIVI.lancia);
       // `find` di Windows (FIND.EXE) cerca testo; quello di sh elenca nomi. Senza sapere quale, si chiede.
-      if (prog === 'find' && !qualeFind(c || { shell, sistemaIgnoto: !shell })) return tre(MOTIVI.programma);
-      const esegue = LEVEL1_ESEGUE[prog] && !(prog === 'find' && qualeFind(c || { shell }) === 'windows')
-        ? LEVEL1_ESEGUE[prog](trimmed) : '';
+      if (prog === 'find' && !qualeFind(c)) return tre(MOTIVI.programma);
+      const esegue = LEVEL1_ESEGUE[prog] && !(prog === 'find' && qualeFind(c) === 'windows') ? LEVEL1_ESEGUE[prog](trimmed) : '';
       if (esegue) return tre(MOTIVI[esegue]);
       // Quasi tutti i LEVEL1 restano 1 anche con flag; fanno eccezione i pochi che con certi
       // argomenti IMPOSTANO lo stato.
