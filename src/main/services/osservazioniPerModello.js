@@ -1646,7 +1646,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return 'Comando NON eseguito: la modalità terminale è spenta. Proponi all\'utente di attivarla (impostazioni(imposta) modalita_terminale true) e non riprovare finché non è attiva.';
   }
   if (res.needsConfirm) {
-    return `In attesa della conferma dell'utente: il sistema gli sta mostrando cosa stai per fare («${describe()}»). `
+    // Il motivo a sé (#2986): la volta dopo il modello sceglie, fra due forme equivalenti, quella che non lo ha.
+    const motivo = res.motivo ? `Motivo della conferma: ${String(res.motivo).replace(/\.\s*$/, '')}. ` : '';
+    return `In attesa della conferma dell'utente: il sistema gli sta mostrando cosa stai per fare («${describe()}»). ${motivo}`
       + 'NON richiamare questa azione: la conferma è già in corso. Se hai altro da fare prosegui; altrimenti rispondi in una riga, senza dire di aver già fatto.';
   }
   // Nomi di sveglie e timer e righe della memoria tornano recintati: li può aver
