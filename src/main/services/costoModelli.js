@@ -25,7 +25,13 @@ async function scarica() {
   if (liste[0].status !== 'fulfilled') throw liste[0].reason;
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci) };
+  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
+}
+
+// I modelli di testo come li elenca il catalogo, per chi li fa scegliere per nome (la Chat pura, #1381).
+function testoDaCatalogo(voci) {
+  return (Array.isArray(voci) ? voci : []).filter((m) => m && typeof m.id === 'string')
+    .map((m) => ({ id: m.id, name: m.name, created: m.created, pricing: m.pricing, architecture: m.architecture, hugging_face_id: m.hugging_face_id }));
 }
 
 // Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
