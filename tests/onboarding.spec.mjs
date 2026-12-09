@@ -526,7 +526,7 @@ test('nel benvenuto il livello di autonomia si sceglie con un clic, e il clic è
   const livelli = scelta.locator('.dash-autonomia-livello');
   await expect(livelli).toHaveText(['Conservativo', 'Normale', 'Automatico']);
   await expect(scelta.locator('.dash-autonomia-livello.scelto')).toHaveText('Normale');
-  await expect(scelta.locator('.dash-autonomia-frase')).toHaveText(/ti chiede prima di ciò che dura o non si disfa/);
+  await expect(scelta.locator('.dash-autonomia-frase')).toHaveText(/ti chiede un OK prima di ciò che dura o non si disfa/);
   expect((await onbState(app)).done).toBe(false);
   expect((await onbState(app)).ticked).not.toContain('autonomia');
 
