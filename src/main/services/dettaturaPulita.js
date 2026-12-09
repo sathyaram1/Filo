@@ -87,7 +87,7 @@ function forma(s, tipo) {
   return t;
 }
 
-// I nomi della persona: parole del dizionario personale che hanno una maiuscola o non sono parole comuni.
+// I nomi della persona sono le parole del suo dizionario personale, senza doppioni.
 function nomiDa(dizionario) {
   const out = [];
   const visti = new Set();
