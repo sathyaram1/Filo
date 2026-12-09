@@ -277,7 +277,8 @@ test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'
   }, { t: testo, f: fuori });
 
   for (const fuori of [false, true]) {
-    for (const testo of ['Invia feedback', 'Aiuto']) {
+    // «Aiuto» si chiama «Chiedi a Filo» (#3069.7).
+    for (const testo of ['Invia feedback', 'Chiedi a Filo']) {
       await page.locator('#campo').click({ button: 'right' });
       await expect(voce(testo)).toHaveCount(1);
       expect(await preme(testo, fuori)).toBe(true);
