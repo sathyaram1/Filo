@@ -2152,7 +2152,8 @@
       if (percorso === 'autonomia.livello') {
         return riq().livello({ da: global.SN_AUTONOMIA.livelloAttivo(at && at.autonomia && at.autonomia.livello), a: built.partial.autonomia.livello });
       }
-      return riq().protezione({ percorso, etichetta: built.campo || built.label, rischio: built.risk, valore: built.valore ? '' : String(built.label || '').split('→').slice(1).join('→').trim() });
+      const [voce, ...dopo] = String(built.campo || built.label || '').split('→');
+      return riq().protezione({ percorso, etichetta: voce.trim(), rischio: built.risk, valore: built.valore ? '' : dopo.join('→').trim() });
     },
     ANNULLA_CAMBIO: (a) => {
       const f = fraseDelCambio(a);
