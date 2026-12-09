@@ -721,7 +721,7 @@ timeout 8 bluetoothctl devices 2>/dev/null | while read -r tipo ind resto; do
   INFO=$(timeout 5 bluetoothctl info "$ind" 2>/dev/null </dev/null)
   printf '%s\n' "$INFO" | grep -q 'Paired: yes' || continue
   dice dispositivo "$ind"
-  printf '%s\n' "$INFO" | grep -E '^[[:space:]]*(Alias|Name|Connected):' | grezzo
+  printf '%s\n' "$INFO" | grep -E '^[[:space:]]*(Alias|Name|Connected|Class|Icon):' | grezzo
 done
 `,
     'bt-collega': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
