@@ -669,7 +669,9 @@
     const file = type === 'APRI_FILE' && fatta ? fileDi(x) : null;
     const link = type === 'NAVIGA' && fatta ? linkDi(x) : null;
     const salvate = type === 'CERCA_SALVATE' && fatta ? salvateNominate(x) : null;
-    const perche = esito === FALLITO ? motivo(x) || (diretta ? diretta.text : '') : '';
+    // Una conferma da dare tiene il suo perché (#2986): riletto, il modello sa cosa la chiedeva.
+    const perche = esito === FALLITO ? motivo(x) || (diretta ? diretta.text : '')
+      : esito === CHIESTO && x._confirm && typeof x._confirm.motivo === 'string' ? x._confirm.motivo : '';
     // Il perché che porta un testo non di Filo resta a pezzi anche riaperto, accorciato insieme (#2648.1).
     const m = esito === FALLITO ? motivoAPezzi(x) : '';
     const pm = Array.isArray(m) ? rigaDellaDomanda({ text: piatto(m), parti: m }, MAX_MOTIVO) : null;
