@@ -148,6 +148,16 @@ test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a co
   assert.equal(lp.nome, 'la pagina mtggoldfish.com');
 });
 
+test('la privacy chiesta in chat ha le stesse parole della pagina Sicurezza', () => {
+  const at = { security: { privacy: { livello: 'delicate', chiedi: ['sanita'], sitiAnticipo: [] } } };
+  const LP = globalThis.SN_LIVELLI_PRIVACY;
+  const chat = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'livello_privacy', valore: 'tutto' }, { impostazioni: at });
+  assert.equal(chat.parole, LP.confermaAlzata({ livello: 'anticipo', chiedi: [] }).riquadro.parole);
+  assert.match(chat.parole, /^passa a /);
+  const siti = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_anticipo', valore: 'aggiungi fascicolosanitario.gov.it' }, { impostazioni: at });
+  assert.equal(siti.parole, 'manda su fascicolosanitario.gov.it');
+});
+
 test('ogni fonte ha un nome che regge nella striscia: mai il verbo del motivo', () => {
   const cerca = AL.fonteDi({ type: 'CERCA_WEB', query: 'frigorifero', _output: { results: [{ url: 'https://frigo.test/' }] } });
   assert.deepEqual(R.letture([cerca]), ['i risultati della ricerca «frigorifero»']);
