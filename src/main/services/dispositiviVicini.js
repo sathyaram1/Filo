@@ -140,7 +140,7 @@ function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
     const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
     const base = (m && typeof m.nome === 'string' && m.nome.trim()) || d.nome;
     out.set(d.indirizzo, { mostrato: base, daUtente: false });
-    const k = piega(base);
+    const k = chiaveNome(base);
     if (!gruppi.has(k)) gruppi.set(k, []);
     gruppi.get(k).push(d);
   }
