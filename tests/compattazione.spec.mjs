@@ -227,9 +227,8 @@ const conversazioneTolta = (app, { chat, sospetta, oreFa }) => app.evaluate(asyn
       azioni: [{ type: 'LEGGI_PAGINA', _executed: true, _output: { ok: true, url: 'https://esempio.example/gatti', titolo: 'Gatti', testo: 'nomi per gatti' } }],
     });
   }
-  const buf = await M.appendLesson('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat(chat, { ids: true })).eids });
-  const l = buf[buf.length - 1];
-  await M.hideLine({ lezione: { ts: l.ts, text: l.text } });
+  const w = await M.scriviLezione('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat(chat, { ids: true })).eids });
+  await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
   const vero = C._dip.chiama;
   C._dip.chiama = async () => JSON.stringify({ ore: ['10:00 parlato dei gatti'], memorie: [{ testo: 'L\'utente ha due gatti, Miso e Pepe.', righe: [1] }] });
   try { return await C.compatta({ incognito: false, motivo: 'prova', forza: true }); } finally { C._dip.chiama = vero; }
