@@ -1,6 +1,7 @@
 // Il gancio delle attese in primo piano (#3055): quali chiamate rifiuta, il gancio vero con uno stdin finto, il
 // cablaggio nelle impostazioni del progetto e il tetto in un posto solo col rapporto di fine sessione.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
