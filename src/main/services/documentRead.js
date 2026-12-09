@@ -908,8 +908,13 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
   // solo per sfondare la quota. Quelli si tolgono e si CONTANO, come i byte
   // rotti di un UTF-8 danneggiato, invece di rifiutare il documento dando la
   // colpa alla codifica (#551, ottavo giro).
-  const pulito = senzaRumore(letto.text);
-  if (pulito.persi > RUMORE_TOLLERATO && quotaNonTesto(letto.text) >= QUOTA_NON_TESTO) {
+  //
+  // Prima si sciolgono i caratteri di servizio che sono contenuto, e i byte nulli di una lettura che ha vinto il
+  // confronto con quella a due byte sono il danno di un testo sano: si tolgono e si contano, non si rifiuta (#1317).
+  const servizio = interpretaServizio(letto.text);
+  const pulito = senzaRumore(servizio.text);
+  if (pulito.persi - pulito.nulli > RUMORE_TOLLERATO
+    && quotaNonTesto(servizio.text.replace(/\u0000/g, '')) >= QUOTA_NON_TESTO) {
     return {
       ...base,
       error: 'unreadable',
