@@ -547,7 +547,7 @@ test('nel benvenuto il livello di autonomia si sceglie con un clic, e il clic è
   expect(fine.ticked).toContain('autonomia');
 });
 
-test('nel benvenuto alzare l’autonomia vuole «conferma», e la scelta resta dopo una ripresa', async ({ app, shell, openTab }) => {
+test('nel benvenuto alzare l’autonomia vuole «passa a» e il livello, e la scelta resta dopo una ripresa', async ({ app, shell, openTab }) => {
   test.setTimeout(150_000);
   const page = await apriIntervista(app, shell);
   const scelta = await chiediAutonomia(page, app);
