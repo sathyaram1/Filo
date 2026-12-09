@@ -676,4 +676,6 @@ module.exports = {
   BARRA_SITI: azioneBarraSiti,
   PULSANTE_PREFERENZE: azionePulsantePreferenze,
   ACCOUNT: azioneAccount,
+  primaDellUscita: PRIMA_DELL_USCITA,
+  prepara: PREPARA,
 };
