@@ -219,7 +219,7 @@
       caricati: validi,
       fuori: validi - presi,
       totale: pulito(grezzi.totale, 40),
-      youtube: grezzi.youtube === true,
+      youtube: typeof youtube === 'boolean' ? youtube : grezzi.youtube === true,
     };
   }
 
