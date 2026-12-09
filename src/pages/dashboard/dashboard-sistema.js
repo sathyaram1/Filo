@@ -497,8 +497,7 @@
     segno.hidden = !aggiorno;
     titolo.appendChild(segno);
     lista.appendChild(titolo);
-    if (cosa === 'bluetooth') disegnaGruppi(questo, lista, voci);
-    else for (const v of voci) lista.appendChild(voceElenco(questo, cosa, v));
+    disegnaGruppi(questo, lista, voci, cosa);
     // Il sistema ha smesso di rispondere a metà: quello che c'è è vero, ma può mancare qualcosa.
     if (r.parziale && !aggiorno) {
       const nota = document.createElement('div');
