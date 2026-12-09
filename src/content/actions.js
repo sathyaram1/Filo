@@ -446,6 +446,39 @@
     }
   }
 
+  // Dove andrà la frase dettata (#1369): i segni del campo e il testo prima del cursore. Il main li riprende dal sito
+  // giusto e li toglie dove Filo chiede prima; in un campo password la frase non si ripulisce.
+  function campoDellaDettatura() {
+    refreshPasteContextLive();
+    const ctx = deps.getPasteContext();
+    const el = ctx && ctx.el;
+    if (!el || !el.isConnected || (ctx.kind !== 'input' && ctx.kind !== 'ce')) return null;
+    if (el.tagName === 'INPUT' && String(el.type).toLowerCase() === 'password') return null;
+    const attr = (n) => el.getAttribute(n) || '';
+    const etichetta = attr('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent : '') || attr('title');
+    let prima = '';
+    try {
+      if (ctx.kind === 'input') prima = String(el.value || '').slice(0, ctx.start ?? 0);
+      else if (ctx.range) {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        r.setEnd(ctx.range.startContainer, ctx.range.startOffset);
+        prima = r.toString();
+      }
+    } catch (_) { prima = ''; }
+    return {
+      campo: {
+        type: el.tagName === 'INPUT' ? String(el.type || 'text') : '',
+        role: attr('role'), inputMode: attr('inputmode'), enterKeyHint: attr('enterkeyhint'),
+        name: attr('name'), id: el.id || '',
+        placeholder: attr('placeholder') || attr('aria-placeholder') || attr('data-placeholder'),
+        etichetta: String(etichetta || '').trim(), titolo: document.title || '',
+        multiriga: el.tagName === 'TEXTAREA' || ctx.kind === 'ce',
+      },
+      prima: prima.slice(-2000),
+    };
+  }
+
   // La dettatura arriva molto dopo il click: vedi refreshPasteContextLive.
   function insertDictatedText(text) {
     refreshPasteContextLive();
