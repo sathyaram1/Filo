@@ -43,7 +43,8 @@ test('un promemoria con tre byte guasti a distanza pari si legge com\'è scritto
     assert.equal(r.ok, true, `${posizioni}: ${r.detail}`);
     assert.notEqual(r.codifica, 'due-byte', `${posizioni}: riletto a due byte: ${JSON.stringify(r.text)}`);
     assert.ok(!/[㐀-鿿]/.test(r.text), `${posizioni}: ideogrammi al posto del promemoria: ${r.text}`);
-    assert.ok(r.text.includes('martedì'), `${posizioni}: ${r.text}`);
+    // Resta il promemoria com'è scritto, meno i tre caratteri guasti.
+    assert.equal(r.text, [...testo].filter((_, i) => !posizioni.includes(i)).join(''));
     assert.equal(r.caratteriTolti, 3);
   }
 });
