@@ -2514,7 +2514,7 @@ body.dark-theme .main-menu .menu-tagline > span {
     flex-basis: 100%;
 }
 
-.llm-menu__option[hidden] {
+.llm-menu__more[hidden] {
     display: none;
 }
 
