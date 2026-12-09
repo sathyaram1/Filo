@@ -45,7 +45,7 @@
       messaggi: { riga: 'ol[data-list-id="chat-messages"] > li[id^="chat-messages-"]', autore: '[id^="message-username-"]', testo: '[id^="message-content-"]', mio: '' },
     },
     {
-      id: 'messenger', app: 'Messenger', host: ['messenger.com', 'facebook.com'], segno: '[role="navigation"] a[href*="/t/"]',
+      id: 'messenger', app: 'Messenger', host: ['messenger.com', 'facebook.com'], soloSulSito: true, segno: '[role="navigation"] a[href*="/t/"]',
       elenco: { riga: '[role="navigation"] a[href*="/t/"]', nome: 'span[dir="auto"]', anteprima: 'span[dir="auto"] ~ span, div[dir="auto"] + div span', nonLetti: '[aria-label*="unread" i], [aria-label*="non lett" i]' },
       aperta: '[role="main"] h2 span, [role="main"] h1 span',
       messaggi: { riga: '[role="main"] [role="row"]', autore: 'h4 span, h5 span', testo: 'div[dir="auto"]', mio: '' },
