@@ -157,9 +157,6 @@ async function buildMessages(action, payload, { sender = null, settings = null }
     return [{ role: 'user', content: PROMPTS.translatePageChunk({ chunk: payload.chunk }) }];
   }
   if (action === ACTIONS.HELP) {
-    const indirizzoScheda = (() => {
-      try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
-    })();
     // L'llms.txt e i percorsi condivisi sono dei siti: una pagina di Filo (filo://editor) non ne ha.
     const domain = (() => {
       try { const u = new URL(payload.url || ''); return /^https?:$/.test(u.protocol) ? u.hostname.toLowerCase() : ''; }
