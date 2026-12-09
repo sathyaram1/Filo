@@ -53,11 +53,10 @@ function overlayPreviewHtml(linkHref) {
 // verbo. `aperto` è il menu aperto per ultimo.
 let aperto = null;
 const haVoce = async (label) => expect(await aperto.haVoce(label), label).toBe(true);
-// «Copia URL» del collegamento: l'icona Copia, o una sua variante se il clic copia il filmato o l'immagine.
+// L'indirizzo del collegamento: l'aeroplanino, il cui clic su filmato e immagine dentro un collegamento prende il
+// collegamento; senza riquadro del sistema finisce negli appunti.
 async function copiaUrlDelLink() {
-  const icona = aperto.icona('copy').first();
-  if (/^Copia URL$/.test(String(await icona.getAttribute('aria-label')).trim())) return aperto.scegli(icona);
-  return aperto.variante(icona, /^\s*Copia URL\s*$/);
+  return aperto.scegli(aperto.icona('share').first());
 }
 
 async function openMenuOn(page, selector, position) {
