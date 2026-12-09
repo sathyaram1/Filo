@@ -682,7 +682,7 @@ async function menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb = 
   return { page, menu };
 }
 
-test('il menu aperto sulle x della regola prima della rilettura mostra la ricerca, poi il valore e «Apri la fonte»', async ({ app, openTab, testServer }) => {
+async function ilMenuSegueLaRicerca({ app, openTab, testServer }, foto) {
   const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb: true });
   await expect(menu.locator('.sn-menu-correction-loading')).toHaveText(/Cerco il dato/, { timeout: 8000 });
   await app.evaluate(() => globalThis.__rilasciaWeb());
@@ -691,9 +691,20 @@ test('il menu aperto sulle x della regola prima della rilettura mostra la ricerc
   await expect(menu.voce('Apri la fonte')).toBeVisible();
   // Il valore di questo segno è la riga in cima: «Correggi tutti» non lo ripete.
   await expect(menu.voce('Correggi tutti')).toHaveCount(0);
-  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/correttore-segnaposti-menu-segue.png' });
+  await superficieDelMenu(page).screenshot({ path: `tests/.shots/${foto}.png` });
   await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
   await expect(page.locator('#ta')).toHaveValue('Google ha un p/e di soli 27, davvero basso. ');
+}
+
+test('il menu aperto sulle x della regola prima della rilettura mostra la ricerca, poi il valore e «Apri la fonte»', async (f) => {
+  await ilMenuSegueLaRicerca(f, 'correttore-segnaposti-menu-segue');
+});
+
+test.describe('col menu disegnato nella pagina', () => {
+  test.use({ stratoDelMenu: false });
+  test('il menu aperto sulle x della regola prima della rilettura si riempie anche lì', async (f) => {
+    await ilMenuSegueLaRicerca(f, 'correttore-segnaposti-menu-segue-pagina');
+  });
 });
 
 test('il menu aperto sulle x della regola prima della rilettura, con la ricerca fallita, offre «Cerca di nuovo» che trova il valore', async ({ app, openTab, testServer }) => {
