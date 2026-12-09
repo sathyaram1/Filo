@@ -844,7 +844,6 @@ html,body{background:transparent;overflow:hidden;height:100%}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
 .cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
 .cella .lbl[hidden]{display:none}
-.cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
 .nome{padding:5px 12px 3px;height:${RIGA_NOME_H - 6}px;font-size:12px;line-height:${RIGA_NOME_H - 14}px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nome.riposo{color:var(--muted)}
 .info{padding:5px 14px;border-top:1px solid var(--border)}`;
