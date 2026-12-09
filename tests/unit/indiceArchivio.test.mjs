@@ -70,11 +70,12 @@ test('300 schede e un «troppe richieste»: alla riprova tutte hanno il vettore,
   const prima = b.chiamate.slice(0, 4);
   assert.ok(prima.every((c) => c.t <= b.chiamate[0].fine), `partenze: ${prima.map((c) => c.t - b.chiamate[0].t)}`);
   assert.equal(prima[3].inVolo, 4);
-  // Le chiamate partite dopo l'errore: quante insieme, contando solo loro (le quattro di prima stanno finendo).
+  // Le chiamate partite dopo l'errore: quante insieme, contando solo loro (le quattro di prima stanno finendo) e
+  // nell'ordine di partenza, non per millisecondo. Senza il rallentamento le prime due partono insieme (#3017.1).
   const dopo = b.chiamate.slice(4);
   assert.ok(dopo.length >= 2);
-  const insieme = (c) => dopo.filter((d) => d.t <= c.t && c.t < d.fine).length;
-  assert.ok(insieme(dopo[0]) <= 2 && insieme(dopo[1]) <= 2, `insieme: ${dopo.map(insieme)}`);
+  const insieme = (c, i) => dopo.filter((d, j) => j <= i && c.t < d.fine).length;
+  assert.deepEqual([insieme(dopo[0], 0), insieme(dopo[1], 1)], [1, 1], `insieme: ${dopo.map(insieme)}`);
   assert.ok(Math.max(...dopo.map(insieme)) < 4, `insieme: ${dopo.map(insieme)}`);
   assert.deepEqual(b.avvisi, []);
 });
