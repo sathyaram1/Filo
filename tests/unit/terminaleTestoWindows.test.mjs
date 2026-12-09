@@ -94,10 +94,10 @@ async function suWindows(shell, attesa, nome) {
     if (prima.ComSpec === undefined) delete process.env.ComSpec; else process.env.ComSpec = prima.ComSpec;
     if (prima.reg === undefined) delete process.env.FILO_FINTA_REGISTRO; else process.env.FILO_FINTA_REGISTRO = prima.reg;
     if (proc && proc.exitCode === null && proc.signalCode === null) {
-      const morta = await new Promise((ok) => { proc.once('exit', () => ok(true)); setTimeout(() => ok(false), 5000).unref(); });
+      const morta = await new Promise((ok) => { proc.once('exit', () => ok(true)); setTimeout(() => ok(false), TETTO_ATTESA_MS).unref(); });
       if (!morta) {
         proc.kill('SIGKILL');
-        assert.fail(`la shell finta (${shell}) è viva 5 secondi dopo la chiusura della sessione: ${JSON.stringify(stato())}`);
+        assert.fail(`la shell finta (${shell}) è viva oltre il tetto di attesa dopo la chiusura della sessione: ${JSON.stringify(stato())}`);
       }
     }
   }
