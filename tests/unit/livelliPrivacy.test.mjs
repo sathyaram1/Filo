@@ -94,7 +94,7 @@ test('il documento Privacy nomina i tre livelli, il livello di serie, l\'incogni
   assert.match(testo, /incognito hanno il loro livello, di serie «Chiedi sempre»/);
   assert.match(testo, /\*\*Quello che non esce mai\.\*\*/);
   for (const cosa of ['password', 'numeri di carta e CVV', 'codici usa e getta', 'chiavi e token']) assert.ok(testo.includes(cosa), cosa);
-  assert.match(testo, /«conferma»/);
+  assert.match(testo, /vuole che tu scriva cosa cambia, come «passa a» e il nome del livello/);
 });
 
 test('sulle impostazioni intere alza anche un sito tolto da quelli dove Filo chiede o uno in più fra i non delicati', () => {
