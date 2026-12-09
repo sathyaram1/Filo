@@ -190,8 +190,8 @@
 
   function decide(ingressi) { return decideDettaglio(ingressi).risposta; }
 
-  // Un lavoro che non ha nessuno a cui chiedere (lo era l'agente delle lezioni, tolto con #1565): finché manca il
-  // guardiano, il «sì» che lo aspetta vale solo a compito pulito ('pulito') o mai ('mai'). Scelta dell'owner.
+  // Un lavoro che non ha nessuno a cui chiedere (le lezioni che Filo si scrive dopo un turno, #1312.2): finché manca
+  // il guardiano, il «sì» che lo aspetta vale solo a compito pulito ('pulito') o mai ('mai'). Scelta dell'owner.
   const SENZA_GUARDIANO = 'pulito';
   function parteSenzaChiedere(dettaglio, statoCompito, regola = SENZA_GUARDIANO) {
     if (!dettaglio) return false;
