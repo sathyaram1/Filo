@@ -413,7 +413,9 @@ async function cercaSulComputer() {
 
 const inAttesa = new Map();
 let giri = 0;
+let annuncioFinto = null;
 function annuncia(dati) {
+  if (annuncioFinto) { annuncioFinto(dati); return; }
   try {
     const { MSG } = globalThis.SN_MSG;
     require('./handlers').broadcastToFiloPages({ type: MSG.SISTEMA_ABBINA, ...dati });
