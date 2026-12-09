@@ -6,7 +6,7 @@ import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './branch-integrity.mjs';
 import {
-  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, leggiJson, OGNI_MS, passoDelCampione, QUOTA_VICINA,
+  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, OGNI_MS, passoDelCampione, QUOTA_VICINA,
 } from './campione-memoria.mjs';
 import { gb, leggiFile, letturaMemoria, ripartito, testoMemoria, uccisiPerMemoria } from './memoria-contenitore.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
