@@ -386,7 +386,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
 }
 
 /** Il registro delle decisioni (§3.6) per il terminale: un principio per domanda chiusa. PURA. */
-export function formattaRegistro(r, { titolo = 'Registro delle decisioni', vuoto = 'nessun principio ancora' } = {}) {
+export function formattaRegistro(r, { titolo = 'Registro delle decisioni', vuoto = 'nessun principio ancora', notaTolte = (n) => `${n} di domande non fidate non ti arrivano: il tuo biglietto è pulito` } = {}) {
   const x = r || {};
   const voci = Array.isArray(x.voci) ? x.voci : [];
   const righe = [`${titolo} (${voci.length}${x.altre ? `, e altre ${x.altre} più vecchie` : ''})`];
