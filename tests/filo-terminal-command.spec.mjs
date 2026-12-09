@@ -228,7 +228,7 @@ test('UI livello 3: digitando "conferma" il comando esegue e l’output compare 
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
   // bloccato finché non si digita "conferma"
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(true);
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
   await clickConfirm(page, 'danger');
 
