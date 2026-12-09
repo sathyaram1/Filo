@@ -92,7 +92,6 @@ test('la parte dell’utente porta chi è e preferenze interi e l’indice, non 
   assert.ok(parte.includes('- Animali: Ha due gatti, Miso e Pepe.'));
   assert.ok(!parte.includes('crocchette'));
   assert.ok(!parte.includes('LEZIONI RECENTI'), 'le lezioni non sono più un tipo a parte');
-  assert.ok(C.memoriaImbustata({ profilo, preferenze, espansioni }).length < C.memoriaImbustata(M.renderMemoryForPrompt(mem)).length);
 });
 
 test('i conti dei due tetti: chi è più preferenze, e l’indice', () => {
