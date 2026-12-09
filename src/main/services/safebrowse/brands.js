@@ -20,7 +20,7 @@ const BRANDS = [
   { token: 'isybank', unaLetteraAvvisa: true, display: 'Isybank', domains: ['isybank.com', 'isybank.it'] },
   { token: 'poste', display: 'Poste Italiane', domains: ['poste.it', 'posteitaliane.it', 'postemobile.it', 'postevita.it', 'postel.it', 'postepay.it'] },
   { token: 'bancoposta', unaLetteraAvvisa: true, display: 'Poste Italiane', domains: ['poste.it', 'posteitaliane.it'] },
-  { token: 'nexi', display: 'Nexi', domains: ['nexi.it', 'nexigroup.com'] },
+  { token: 'nexi', display: 'Nexi', domains: ['nexi.it'] },
   { token: 'bper', unaLetteraAvvisa: true, display: 'BPER Banca', domains: ['bper.it'] },
   { token: 'bancobpm', unaLetteraAvvisa: true, display: 'Banco BPM', domains: ['bancobpm.it'] },
   { token: 'bnl', unaLetteraAvvisa: true, display: 'BNL', domains: ['bnl.it'] },
