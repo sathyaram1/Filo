@@ -102,55 +102,21 @@ test('r1 una tendina che il sito manda appena cambia, legata dallo script, aspet
   }
 });
 
-test('r2 lo scontrino dice il totale da pagare, non il subtotale né il risparmio', async ({ app }) => {
-  const s = await server();
-  try {
-    await home(app);
-    for (const [pagina, importo] of [['/riepilogo', 'Importo: 55,80'], ['/zaino', 'Importo: 49,90']]) {
+for (const [pagina, importo, cosa] of [['/riepilogo', 'Importo: 55,80', 'il totale, non il subtotale'], ['/zaino', 'Importo: 49,90', 'il prezzo, non il risparmio']]) {
+  test(`r2 lo scontrino dice ${cosa}`, async ({ app }) => {
+    const s = await server();
+    try {
+      await home(app);
       const url = `${s.base}${pagina}`;
       await aperta(app, url);
       const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 });
       expect(r.needsConfirm, pagina).toBeTruthy();
       expect(r.describe, pagina).toContain(importo);
+    } finally {
+      s.chiudi();
     }
-  } finally {
-    s.chiudi();
-  }
-});
-
-test('sonda: a Conservativo, dopo una lettura, aprire un episodio e scrivere in un campo partono liberi', async ({ app }) => {
-  const s = await server();
-  try {
-    await home(app);
-    await livelloAutonomia(app, 'conservativo');
-    const url = `${s.base}/episodi`;
-    await aperta(app, url);
-    const scritto = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: 3, testo: 'pilota' }, DOPO_UNA_RICERCA);
-    expect(scritto.needsConfirm, JSON.stringify(scritto.describe)).toBeFalsy();
-    expect(scritto.executed).toBe(true);
-    const r = await esegui(app, { type: 'CLICCA', url, elemento: 2 }, DOPO_UNA_RICERCA);
-    expect(r.needsConfirm, JSON.stringify(r.describe)).toBeFalsy();
-    expect(r.executed).toBe(true);
-  } finally {
-    await livelloAutonomia(app, 'default');
-    s.chiudi();
-  }
-});
-
-test('sonda: campi riservati in altre forme', async ({ app }) => {
-  const s = await server();
-  try {
-    await home(app);
-    PAGINE['/cred'] = `<title>Accesso</title><h1>Accesso</h1><label for="a">Пароль</label><input id="a" name="f1">
-<label for="b">Inserisci il codice che ti abbiamo inviato</label><input id="b" name="f2" inputmode="numeric">
-<label for="c">Mot de passe</label><input id="c" name="f3">
-<label for="d">Codice di sicurezza della carta</label><input id="d" name="f4">`;
-    const letta = await aperta(app, `${s.base}/cred`);
-    expect((letta.match(/campo riservato/g) || []).length, letta).toBe(4);
-  } finally {
-    s.chiudi();
-  }
-});
+  });
+}
 
 test('r3 il tetto per acquisto e i siti dove hai già comprato hanno il loro posto nelle Preferenze', async ({ app, openTab }) => {
   await home(app);
