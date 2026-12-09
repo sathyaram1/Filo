@@ -2843,7 +2843,7 @@
   // La parte che NON dipende da quale sezione si guarda: la condivide anche l'elenco unico di
   // quando le sezioni non ci sono.
   function renderListBody() {
-    // Il vuoto lo dice invece di negarli: come in src/pages/feedback/feedback.js.
+    // Il vuoto lo dice invece di negarli.
     if (loadHitCap() && dataLoaded) {
       mgListEmpty.textContent = `${mgListEmpty.textContent} ${FB.COUNT_INCOMPLETE_HINT}`;
     }
