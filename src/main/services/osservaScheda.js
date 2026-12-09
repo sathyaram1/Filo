@@ -124,6 +124,8 @@ async function accendi(id, { chiesto = 'menu', scelta = null } = {}) {
   if (gia && !scelta) return { ok: true, gia: true, sito: gia.sito, ...(gia.app ? { chatOsservate: Chat.descrizione(gia) } : {}) };
   if (gia) {
     Chat.cambiaScelta(gia, scelta);
+    // Tolta l'ultima chat scelta non resta niente da osservare.
+    if (gia.app && !gia.app.scelta.tutte && !gia.app.scelta.chat.length) return { ...(await spegni(id)), spenta: true };
     segnaScheda(gia);
     return { ok: true, cambiata: true, sito: gia.sito, ...(gia.app ? { chatOsservate: Chat.descrizione(gia) } : {}) };
   }
