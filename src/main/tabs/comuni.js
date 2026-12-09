@@ -143,7 +143,11 @@ function ultimoSuono(tab) {
 // Lettura e visione portate da prima (sessione, archivio, copia) valgono solo sulla pagina per cui la scheda è nata:
 // portata altrove senza un gesto nella pagina, quella nuova non risulta letta fin lì (#349.4). L'ancora non cambia pagina.
 function sullaPaginaNata(tab) {
-  return typeof tab._salvataPer === 'string' && senzaAncora(indirizzoCanonico(tab._salvataPer)) === senzaAncora(indirizzoCanonico(tab.url));
+  return typeof tab._salvataPer === 'string' && chiavePagina(tab._salvataPer) === chiavePagina(tab.url);
+}
+// La pagina di un indirizzo, ancora esclusa. Gira anche dentro la pagina (ritorno al punto): solo funzioni che lì esistono.
+function chiavePagina(url) {
+  return senzaAncora(indirizzoCanonico(url));
 }
 // La lettura salvata, o ancora da rimettere a fine caricamento, o null: finché c'è, la posizione della pagina non conta.
 function letturaInSospeso(tab) {
@@ -218,7 +222,12 @@ function hostOf(url) {
   } catch (_) { return null; }
 }
 
+// La stessa regola per uno script dentro la pagina: dichiara `chiavePagina` lì, invece di tenerne una seconda.
+const CHIAVE_PAGINA_JS = [indirizzoCanonico, senzaAncora, chiavePagina].map(String).join('\n');
+
 module.exports = {
+  CHIAVE_PAGINA_JS,
+  chiavePagina,
   isWebUnsafeNav,
   isOsDelegatedScheme,
   openExternalScheme,

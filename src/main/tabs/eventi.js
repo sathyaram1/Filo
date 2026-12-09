@@ -2,8 +2,8 @@
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
 const {
-  fermaInvitoNelRiquadro, fermaNavigazione, hostOf, indirizzoCanonico, isWebUnsafeNav, origineDi,
-  sullaPaginaNata
+  CHIAVE_PAGINA_JS, chiavePagina, fermaInvitoNelRiquadro, fermaNavigazione, hostOf, indirizzoCanonico, isWebUnsafeNav,
+  origineDi, sullaPaginaNata
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const path = require('node:path');
@@ -525,8 +525,8 @@ class EventiSchede {
       let caricata = '';
       try { caricata = wc.getURL(); } catch (_) {}
       // Il documento lo controlla anche la pagina: sotto carico lo script arriva quando la scheda ha già quello dopo,
-      // e il suo indirizzo qui non è ancora cambiato (#2944).
-      const js = `(()=>{try{if(location.href!==${JSON.stringify(caricata)})return;const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
+      // e il suo indirizzo qui non è ancora cambiato (#2944). L'ancora che la pagina riscrive scorrendo non cambia pagina.
+      const js = `(()=>{try{${CHIAVE_PAGINA_JS}\nif(chiavePagina(location.href)!==${JSON.stringify(chiavePagina(caricata))})return;const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
       // Un'altra pagina, arrivata prima del caricamento o prima del secondo tentativo, non salta al punto di questa (#349.4).
       const run = () => { if (sullaPaginaNata(tab)) try { wc.executeJavaScript(js, false).catch(() => {}); } catch (_) {} };
       run();
