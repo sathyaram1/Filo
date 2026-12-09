@@ -555,6 +555,7 @@ const STRANO = /[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}�]/u;
 // marche del verso di lettura dell'arabo e dell'ebraico, la firma.
 const INVISIBILI_VERI = /[­​-‏‪-‮⁠⁦-⁩﻿]/;
 const LETTERA = /\p{L}/u;
+const CIFRA = /\p{Nd}/u;
 const SCRITTURE = [
   ['cjk', /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Bopomofo}]/u],
   ['latino', /\p{sc=Latin}/u],
