@@ -253,7 +253,7 @@ test('coi numeri il tasto delle attese non allunga la fila dei tasti; con uno so
 });
 
 // Chi aspetta non lo prende nessuno: la riga dello stato del lavoro non promette un verificatore o un rientro in coda,
-// e con tante attese l'etichetta va a capo dentro la sua scheda, qui e nella pagina gemella.
+// e con tante attese l'etichetta va a capo dentro la sua scheda.
 const ASPETTATI = Array.from({ length: 8 }, (_, i) => fb({ _id: `w${i}`, seq: 960 + i, name: `Aspettato ${i}` }));
 const ATTESE_OTTO = ASPETTATI.map((a) => ({ id: a._id, num: String(a.seq) }));
 
