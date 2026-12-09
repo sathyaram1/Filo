@@ -236,7 +236,7 @@
 
   // --- Tre punti: il menu di una riga (#2396), le stesse voci del suo tasto destro.
   const puntini =
-    `<path d="M5.5 12h.01"/><path d="M12 12h.01"/><path d="M18.5 12h.01"/>`;
+    `<path stroke-width="3" d="M5.5 12h.01"/><path stroke-width="3" d="M12 12h.01"/><path stroke-width="3" d="M18.5 12h.01"/>`;
 
   // Modelli AI: tre nodi connessi (rete neurale), da distinguere a occhio dall'ingranaggio.
   const models =
