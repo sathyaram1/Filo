@@ -709,6 +709,13 @@ module.exports = function register(on, ctx) {
     if (partita) anticipi.push(ora);
     return { ok: true, partita };
   });
+  // L'anteprima di versione ed errori nel riquadro (#2117). Un riquadro dentro il documento di un sito (lo strato non
+  // c'era) non ne riceve il testo: la pagina lo leggerebbe, e gli errori del main parlano anche delle altre schede.
+  on(MSG.FEEDBACK_DIAGNOSI, async (msg, sender, origin) => {
+    const d = await Diagnosi.componi({ wc: sender?.wc || null });
+    const nelSito = require('./origine').daUnSito(origin, sender) && !sender?.strato;
+    return { ok: true, versioni: d.versioni, errori: d.errori, testo: nelSito ? '' : d.testo };
+  });
   // Il segno dell'installazione si crea solo qui: il riquadro del feedback non lo legge né lo scrive, in nessuna pagina.
   async function segnoDellInstallazione() {
     const S = globalThis.SN_STORAGE;
