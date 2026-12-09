@@ -33,8 +33,9 @@ testo e tiene solo gli id del tratto.
 - **Le fonti stanno a parte** (`FILO_MEMORY_FONTI`), indicizzate dal testo della riga: i moduli restano testo, come li
   legge il prompt.
 - **Una riga tolta non torna dallo stesso tratto** (`tornaDaTolta`): una riga nuova che le somiglia e viene solo da
-  eventi di quella riga resta fuori. Un messaggio nuovo che la ridice la riporta. Dalla chat, una che dice la stessa
-  cosa di una tolta non la riscrive il modello da solo (`somigliaATolta`): la rimette l'utente, o la conferma.
+  eventi di quella riga resta fuori. Un messaggio nuovo che la ridice la riporta. Dalla chat, memoria(scrivi) con una riga
+  che dice la stessa cosa di una tolta si respinge prima del riquadro (`somigliaATolta`): la rimette l'utente dal
+  quaderno. Le altre scritture del modello passano dal riquadro col testo esatto, come vuole la tabella dell'autonomia.
 - **Le scritture della memoria vanno in fila** (`inCodaMemoria`), e il riordino si applica alla memoria di adesso:
   una memoria scritta o una riga corretta mentre il modello lavorava restano. Un campo aperto su una riga che intanto
   è stata spostata resta aperto, e la correzione va alla riga nata da lei (stesse fonti, stesso senso: `erede`), mai a
