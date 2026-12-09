@@ -341,9 +341,11 @@
   function comando({ comando: cmd = '', cartella = '', relativi = null, fa = '', tocca = '', motivo = '', bersagli = [], perSempre = false } = {}) {
     const c = String(cmd || '').trim();
     const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
-    const fatti = [fa, tocca, motivo, conCartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
-    const aperto = !t(fa);
     const nomi = (Array.isArray(bersagli) ? bersagli : []).map((x) => t(x, 160)).filter(Boolean);
+    // Il motivo di una cancellazione («cancella per sempre») ripete il titolo: lì non si scrive.
+    const cancella = nomi.length > 0 || perSempre;
+    const fatti = [fa, tocca, cancella ? '' : motivo, conCartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
+    const aperto = !t(fa);
     const per = { ok: 'Cancella per sempre', annulla: 'Non cancellare', comando: c, cosa: 'questa cancellazione' };
     if (nomi.length === 1) {
       const p = parolaDistintiva(nomi[0]);
