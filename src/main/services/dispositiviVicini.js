@@ -532,7 +532,7 @@ function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; 
 
 const _perProve = {
   azzera() {
-    archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null;
+    archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null; ultimiNuovi = [];
     if (timerSonda) clearTimeout(timerSonda);
     timerSonda = null;
   },
