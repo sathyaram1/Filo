@@ -42,9 +42,9 @@ test('stessi input → stessa firma (stabile e deterministica)', () => {
   assert.equal(D.computeSignature(baseInputs), D.computeSignature({ ...baseInputs }));
 });
 
-test('cambiano le lezioni → la firma cambia (si ricalcola)', () => {
+test('cambiano le memorie per argomento (dove stanno anche le lezioni di prima) → la firma cambia (si ricalcola)', () => {
   const a = D.computeSignature(baseInputs);
-  const b = D.computeSignature({ ...baseInputs, lezioni: 'lezione A + B' });
+  const b = D.computeSignature({ ...baseInputs, espansioni: 'MEMORIE PER ARGOMENTO:\nAnimali:\nDue gatti' });
   assert.notEqual(a, b);
 });
 
