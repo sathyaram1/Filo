@@ -73,7 +73,23 @@
     'ps', 'free', 'lscpu', 'lsblk', 'lsusb', 'printenv', 'whereis', 'who',
     'w', 'vmstat', 'lsof', 'column', 'cut', 'uniq', 'nl', 'file',
     'md5sum', 'sha1sum', 'sha256sum', 'cksum',
+    // Cercano nel contenuto (rg) e nei nomi (find di sh; quello di Windows cerca testo): il perimetro misura dove (#2986).
+    'rg', 'find',
   ]);
+
+  // Letture che con certe opzioni lanciano altri programmi, cancellano o scrivono file: il motivo (chiave di MOTIVI) del
+  // loro 3, '' se leggono. `-z` di rg decomprime con programmi esterni; `--pre`, `--hostname-bin` li scrive chi manda.
+  const LEVEL1_ESEGUE = {
+    rg: (cmd) => (tokens(cmd).slice(1).map(unquote).some((t) => /^-[A-Za-z]*z/.test(t)
+      || [['pre', 3], ['pre-glob', 4], ['hostname-bin', 3], ['search-zip', 3]].some(([n, m]) => opzioneLunga(t, n, m) != null))
+      ? 'lancia' : ''),
+    find: (cmd) => {
+      const t = tokens(cmd).slice(1).map(unquote);
+      if (t.some((x) => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return 'lancia';
+      if (t.includes('-delete')) return 'cancella';
+      return t.some((x) => /^-(?:fprint0?|fprintf|fls)$/.test(x)) ? 'scriveFile' : '';
+    },
+  };
 
   // Alcuni LEVEL1 leggono finché non ricevono gli argomenti che ne cambiano il senso: `date`
   // legge, `date -s` IMPOSTA. Il predicato riceve il comando intero e torna true se MODIFICA.
