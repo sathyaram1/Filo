@@ -165,8 +165,15 @@ function memoriaLettaForPrompt(actions) {
     if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_MEMORIA') continue;
     const o = a._output;
     if (!o || typeof o.memoria !== 'string') continue;
+    // Con l'argomento (#1565): quella memoria sola; vuota, gli argomenti che ci sono, perché il modello scelga quello giusto.
+    const arg = typeof o.argomento === 'string' && o.argomento ? o.argomento : '';
+    const titoli = Array.isArray(o.titoli) ? o.titoli.filter((t) => typeof t === 'string') : [];
+    if (arg && !o.memoria) {
+      blocchi.push(`[memoria(leggi) su «${arg}»: nessuna memoria con questo titolo. ${titoli.length ? `Gli argomenti sono: ${titoli.map((t) => `«${t}»`).join(', ')}.` : 'Non ci sono memorie per argomento.'}]`);
+      continue;
+    }
     blocchi.push(o.memoria
-      ? `[La memoria di Filo sull'utente, letta con memoria(leggi): com'era in quel momento. Per togliere o correggere una cosa usa memoria(dimentica) o memoria(correggi) con un pezzo del suo testo.]\n${o.memoria}`
+      ? `[${arg ? `La memoria «${arg}», letta con memoria(leggi)` : 'La memoria di Filo sull\'utente, letta con memoria(leggi)'}: com'era in quel momento. Per togliere o correggere una cosa usa memoria(dimentica) o memoria(correggi) con un pezzo del suo testo.]\n${o.memoria}`
       : '[La memoria di Filo sull\'utente, letta con memoria(leggi): è vuota, di lui non hai salvato niente.]');
   }
   return blocchi.join('\n\n').trim();
