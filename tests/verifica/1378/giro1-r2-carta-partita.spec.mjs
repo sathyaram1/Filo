@@ -34,7 +34,7 @@ test('r2 con una partita lasciata a metà la carta Scacchissimi della home dice 
   await expect.poll(async () => (await mosse(gioco)).split('\n').filter((r) => r.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
   await gioco.waitForTimeout(1000);
 
-  const casa = await home(app, { scheda: true });
+  const casa = await home(app);
   await casa.reload();
   const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
   await expect(carta).toBeVisible();
