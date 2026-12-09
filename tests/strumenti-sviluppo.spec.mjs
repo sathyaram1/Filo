@@ -151,13 +151,14 @@ test('«Ispeziona» nel tasto destro c\'è solo con gli strumenti accesi e li ap
   await accendi(app, true);
   await page.locator('#titolo').click({ button: 'right' });
   const menu = menuDi(page);
-  await expect(menu.locator(voce)).toHaveCount(1);
-  // Dietro il «+», come le altre voci di rado.
+  // Dietro il «+», come le altre voci di rado. La foto prima delle attese: su main fa da «prima».
   await quandoConta(app, page, '.sn-menu-row-overflow');
   await menu.locator('.sn-menu-row-overflow').click();
+  await page.waitForTimeout(300);
+  mkdirSync('tests/.shots', { recursive: true });
+  await page.screenshot({ path: 'tests/.shots/strumenti-sviluppo-ispeziona.png' });
   await expect(menu.locator(voce)).toBeVisible();
   await quandoConta(app, page, voce);
-  await page.screenshot({ path: 'tests/.shots/strumenti-sviluppo-ispeziona.png' });
   await menu.locator(voce).click();
   await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
 });
