@@ -313,6 +313,7 @@ namespace FiloWlan {
     [DllImport("wlanapi.dll")] static extern int WlanCloseHandle(IntPtr maniglia, IntPtr riservato);
     [DllImport("wlanapi.dll")] static extern int WlanEnumInterfaces(IntPtr maniglia, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanGetProfileList(IntPtr maniglia, ref Guid interfaccia, IntPtr riservato, out IntPtr elenco);
+    [DllImport("wlanapi.dll")] static extern int WlanGetAvailableNetworkList(IntPtr maniglia, ref Guid interfaccia, int opzioni, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
     [DllImport("wlanapi.dll")] static extern int WlanQueryInterface(IntPtr maniglia, ref Guid interfaccia, int codice, IntPtr riservato, out int dimensione, out IntPtr dati, IntPtr tipo);
     [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memoria);
