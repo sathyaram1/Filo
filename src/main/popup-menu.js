@@ -844,7 +844,11 @@ html,body{background:transparent;overflow:hidden;height:100%}
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
 .subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
-.griglia{display:grid;gap:2px;padding:0 8px 4px}
+.griglia{display:grid;gap:2px;padding:0 8px 4px;justify-content:center}
+.menu.al-passaggio{margin-top:${margin + NOME_H}px}
+.menu.al-passaggio .nome{display:none}
+.menu.al-passaggio.con-nome{margin-top:${margin}px}
+.menu.al-passaggio.con-nome .nome{display:block}
 .cella{width:var(--cella,34px);height:var(--cella,34px);padding:0;justify-content:center;border-radius:6px;position:relative}
 .cella .ico{width:var(--icona,18px);height:var(--icona,18px);flex:0 0 var(--icona,18px);color:var(--fg)}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
