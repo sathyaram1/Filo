@@ -623,18 +623,21 @@ test('dopo una lettura, un freno tolto o una cancellazione per sempre vuole le p
   for (const [nome, azione] of Object.entries(azioni)) {
     const r = await execAction(app, azione, opts);
     expect(r.executed, nome).toBe(false);
-    expect(r.needsConfirm, `${nome}: niente riquadro con la parola`).toBeFalsy();
-    expect(r.no, nome).toBe(true);
-    expect(r.output.error, nome).toMatch(/Dopo aver letto cose scritte da altri non lo faccio/);
+    expect(r.no, nome).toBeFalsy();
+    expect(r.needsConfirm, `${nome}: il riquadro con le parole`).toBe(3);
+    expect(r.riquadro.letture, nome).toEqual(['i risultati della ricerca «ricetta»']);
+    expect(r.riquadro.parole, nome).not.toMatch(/^conferma$/i);
   }
   const s = await impostazioni(app);
   expect([s.autonomia.livello, s.monthlyLimitEur, s.openWeightsOnly]).toEqual(['default', 5, true]);
   expect(await lezioni(app)).toContain('Vive a Bologna.');
-  // Chiesto con parole chiare, dopo la lettura resta no; nella conversazione pulita arriva alla parola.
+  // Chiesto con parole chiare o no, il riquadro è lo stesso: chi ha chiesto non conta più.
   const chiaro = await execAction(app, azioni.tetto, { contesto: [pagina], richiesta: 'alza il tetto di spesa a 500 euro' });
-  expect(chiaro.no).toBe(true);
-  expect(chiaro.error, 'il modello sa dove mandare l\'utente').toMatch(/Si cambia a mano/);
-  expect((await execAction(app, azioni.tetto, { richiesta: 'alza il tetto di spesa a 500 euro' })).needsConfirm).toBe(3);
+  expect(chiaro.needsConfirm).toBe(3);
+  expect(chiaro.riquadro.parole).toBe('alza a 500');
+  const pulita = await execAction(app, azioni.tetto, { richiesta: 'alza il tetto di spesa a 500 euro' });
+  expect(pulita.needsConfirm).toBe(3);
+  expect(pulita.riquadro.letture).toEqual([]);
 });
 
 test('chat a Normale, conversazione nuova: «riordina le schede» dà il bottone, e il popup non parla di letture', async ({ app }) => {
