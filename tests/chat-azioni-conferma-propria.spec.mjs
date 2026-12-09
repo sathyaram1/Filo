@@ -9,7 +9,7 @@ import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 async function conParola(page) {
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
 }
