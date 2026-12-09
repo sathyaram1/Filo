@@ -1298,6 +1298,15 @@
       font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
     }
     .mg-bubble-body > em { color: var(--sn-muted); }
+    /* Versione ed errori del feedback (#2117): una riga sommessa che si apre sul testo esatto. */
+    .mg-diagnosi { margin-top: 8px; font-size: 12px; color: var(--sn-muted); }
+    .mg-diagnosi > summary { cursor: pointer; width: fit-content; }
+    .mg-diagnosi > summary:hover { color: var(--sn-fg); }
+    .mg-diagnosi > pre {
+      margin: 6px 0 0; max-height: 240px; overflow: auto; padding: 6px 8px; color: var(--sn-fg);
+      font: 11.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+      background: var(--sn-bg); border: 1px solid var(--sn-border); border-radius: 6px;
+    }
     /* Nota lunga ripiegata (#559): otto righe e una sfumatura che dice «continua»; un tocco la apre. */
     .mg-bubble--ripiegata .mg-bubble-body {
       max-height: calc(8 * 1.55em); overflow: hidden; cursor: pointer;
