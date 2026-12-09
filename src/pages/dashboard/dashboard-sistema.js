@@ -457,7 +457,9 @@
       const segno = lista.querySelector('.dash-sis-aggiorno');
       if (segno) segno.hidden = false;
     }
+    questo.leggendo = true;
     const r = await leggiElenco(cosa);
+    if (questo.letture === giro) questo.leggendo = false;
     if (box !== questo || questo.letture !== giro) return;
     if (!r.ok) {
       questo.elencoMostrato = false;
