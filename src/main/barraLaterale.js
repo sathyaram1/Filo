@@ -882,7 +882,7 @@ class BarraLaterale {
         case 'incognito': try { require('./window').createIncognitoWindow(); } catch (_) {} break;
         case 'openOptions': tabs.openTab('filo://options/options.html'); break;
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
-        case 'feedbackApp': tabs.openTab('filo://feedback/feedback.html'); break;
+        case 'feedbackApp': tabs.openTab(PAGINA_DELL_ICONA.feedbackApp); break;
         case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
         default: return false;
       }
