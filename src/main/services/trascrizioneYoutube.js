@@ -221,6 +221,21 @@ async function prendi(scarica, id) {
       try { segmenti = segmentiDaPannello(JSON.parse(r.testo)); } catch (_) { segmenti = []; }
     }
   }
+  // Gli Shorts non hanno il pannello, e i sottotitoli che il tasto CC promette arrivano vuoti senza quel gettone.
+  if (!righeDa(segmenti).length && traccia) {
+    const r = await scarica(`${ORIGINE}/youtubei/v1/player?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
+      { metodo: 'POST', anonima: true, corpo: JSON.stringify({ context: { client: CLIENTE_APP }, videoId: id }) });
+    let app = null;
+    try { app = r && r.ok ? JSON.parse(r.testo) : null; } catch (_) { app = null; }
+    const t2 = scegliTraccia(app && app.captions && app.captions.playerCaptionsTracklistRenderer);
+    const u2 = t2 && urlDiYoutube(t2.baseUrl);
+    if (u2) {
+      u2.searchParams.delete('fmt');
+      const r2 = await scarica(u2.href, { anonima: true });
+      const s2 = r2 && r2.ok ? segmentiDaTraccia(r2.testo) : [];
+      if (righeDa(s2).length) { segmenti = s2; traccia = t2; }
+    }
+  }
   const righe = righeDa(segmenti);
   if (righe.length) {
     return { stato: 'ok', ...componi(righe), lingua: nomeLingua(traccia && traccia.languageCode), automatica: !!(traccia && traccia.kind === 'asr') };
