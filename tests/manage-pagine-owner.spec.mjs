@@ -97,7 +97,13 @@ test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner apro
   const prima = await schedeSu(GESTIONE);
   const home = await openTab('filo://newtab/');
   await home.waitForFunction(() => !!window.SN_DASH_COMANDI);
-  await home.evaluate(() => window.SN_DASH_COMANDI.setOwner(true));
+  // Lo stato d'accesso letto all'avvio della home arriva quando vuole: la home resta dell'owner qualunque cosa dica dopo.
+  await home.evaluate(() => {
+    const C = window.SN_DASH_COMANDI;
+    const imposta = C.setOwner;
+    C.setOwner = () => imposta(true);
+    imposta(true);
+  });
   const input = home.locator('#dashInput, #input, textarea').first();
   await input.fill('/feedback');
   await input.press('Enter');
