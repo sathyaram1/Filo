@@ -688,9 +688,14 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   for (const k of ['FILO_UNIT_MARGINE_FINITE_MS', 'FILO_UNIT_MARGINE_LAVORO_MS', 'FILO_UNIT_FINITE']) assert.ok(!(k in env), `${k}: le manopole e il file dei segnali non arrivano ai test`);
 });
 
-test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il margine, col figlio, e la corsa va avanti', () => {
+test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il margine, col figlio, e la corsa va avanti', async () => {
   const dir = cartellaTemporanea('filo-prove-finite-');
+  const margine = 3000;
+  // Un sito lento, in un processo che il file di prova non conosce: risponde dopo il doppio del margine.
+  const sito = spawn(process.execPath, ['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
+    + `${2 * margine})).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
   try {
+    const porta = await new Promise((ok, no) => { sito.stdout.once('data', (d) => ok(Number(String(d).trim()))); sito.once('exit', no); });
     const pidFiglio = join(dir, 'figlio.pid');
     writeFileSync(join(dir, 'a-figlio-vivo.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
       + "import { writeFileSync } from 'node:fs';\n"
