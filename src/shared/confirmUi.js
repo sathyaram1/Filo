@@ -638,9 +638,128 @@
     return { oltre, aggiornaNota };
   }
 
+  // Il riquadro per tipo (#1908): ogni testo viene dal modello fisso del tipo e va nel DOM con textContent.
+  // `forte` lo decide la strada (confirmTyped), mai il riquadro che arriva.
+  function riquadroDa(opts, forte) {
+    const R = global.SN_RIQUADRO;
+    const r = opts && opts.riquadro && R ? R.pulito({ ...opts.riquadro, forte }) : null;
+    return r;
+  }
+  function disegnaRiquadro(box, r) {
+    const doc = global.document;
+    if (r.forte) box.classList.add('sn-confirm-forte');
+    const h = doc.createElement('div');
+    h.className = 'sn-confirm-title';
+    for (const x of r.titolo) {
+      if (typeof x === 'string') { h.appendChild(doc.createTextNode(x)); continue; }
+      const u = doc.createElement('span');
+      u.className = 'sn-confirm-dato';
+      u.textContent = x.dato;
+      h.appendChild(u);
+    }
+    box.appendChild(h);
+    const corpo = doc.createElement('div');
+    corpo.className = 'sn-confirm-text';
+    if (r.fatti.length) {
+      const fatti = doc.createElement('div');
+      fatti.className = 'sn-confirm-fatti';
+      for (const f of r.fatti) {
+        const d = doc.createElement('div');
+        d.className = 'sn-confirm-fatto';
+        d.textContent = f;
+        fatti.appendChild(d);
+      }
+      corpo.appendChild(fatti);
+    }
+    const frase = global.SN_RIQUADRO.fraseLetture(r);
+    if (frase) {
+      const s = doc.createElement('div');
+      s.className = 'sn-confirm-striscia';
+      s.textContent = frase;
+      corpo.appendChild(s);
+    }
+    let comando = null;
+    if (r.comando) {
+      comando = doc.createElement('div');
+      comando.className = 'sn-confirm-comando';
+      comando.textContent = r.comando;
+      comando.hidden = true;
+      corpo.appendChild(comando);
+    }
+    if (!corpo.childNodes.length) corpo.style.marginBottom = '12px';
+    box.appendChild(corpo);
+    return { comando };
+  }
+  // «mostra il comando»: la riga tecnica sta dietro un rimando piccolo, a sinistra dei bottoni.
+  function rimandoComando(row, comando, aggiorna) {
+    if (!comando) return;
+    const b = global.document.createElement('button');
+    b.type = 'button';
+    b.className = 'sn-confirm-mostra';
+    b.textContent = 'mostra il comando';
+    b.addEventListener('click', () => {
+      comando.hidden = !comando.hidden;
+      b.textContent = comando.hidden ? 'mostra il comando' : 'nascondi il comando';
+      aggiorna();
+    });
+    row.appendChild(b);
+  }
+
+  // Il riquadro leggero (un clic) e quello forte (le parole), con gli stessi cinque elementi.
+  function confermaRiquadro(r, opts, ospite) {
+    return new Promise((resolve) => {
+      const doc = global.document;
+      const { box, done, troppoPresto, fuoco } = buildOverlay(resolve, ospite, opts);
+      const { comando } = disegnaRiquadro(box, r);
+      let input = null;
+      if (r.forte) {
+        const et = doc.createElement('label');
+        et.className = 'sn-confirm-etichetta';
+        et.append('Scrivi ');
+        const b = doc.createElement('b');
+        b.textContent = r.parole;
+        et.append(b, ' per procedere');
+        input = doc.createElement('input');
+        input.type = 'text';
+        input.className = 'sn-confirm-input';
+        input.setAttribute('autocomplete', 'off');
+        input.setAttribute('spellcheck', 'false');
+        input.setAttribute('aria-label', `Scrivi ${r.parole} per procedere`);
+        box.append(et, input);
+      }
+      const row = buttonRow(box);
+      const cancel = makeBtn(row, r.annulla, 'sn-confirm-btn-cancel');
+      const ok = makeBtn(row, r.ok, r.forte ? 'sn-confirm-btn-danger' : 'sn-confirm-btn-ok');
+      const giuste = () => !input || global.SN_RIQUADRO.paroleGiuste(input.value, r.parole);
+      const aggiorna = () => {
+        ok.disabled = !giuste();
+        inAttesa(ok, giuste() && !visto());
+      };
+      rimandoComando(row, comando, () => aggiorna());
+      if (comando) row.insertBefore(row.lastChild, row.firstChild);
+      const { visto, avanti } = tuttoVisto(box, aggiorna);
+      const premi = (e) => {
+        if (!giuste()) return;
+        if (!visto()) avanti();
+        else if (!troppoPresto(e)) done(true);
+      };
+      if (input) {
+        input.addEventListener('input', aggiorna);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); premi(e); } });
+      }
+      cancel.addEventListener('click', () => done(false));
+      ok.addEventListener('click', premi);
+      aggiorna();
+      if (input) fuoco(input);
+      else { box.tabIndex = -1; box.focus(); }
+    });
+  }
+
   // Livello 2 — popup di conferma con spiegazione + OK/Annulla.
   function confirm(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('confirm', opts);
+    const r = riquadroDa(opts, false);
+    if (r) return confermaRiquadro(r, opts, ospite);
     const { title = 'Conferma', text = '', parti = null, okLabel = 'OK', cancelLabel = 'Annulla', altroLabel = '' } = opts || {};
     return new Promise((resolve) => {
       const { box, done, troppoPresto } = buildOverlay(resolve, ospite, opts);
