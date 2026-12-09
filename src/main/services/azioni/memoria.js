@@ -15,6 +15,8 @@ const { maybeRunCompactor, memoriaPerModello } = require('../chiamateModello');
 const { cancellaChatPerSempre, nascondiChat } = require('../archivioChat');
 const { saveOnboarding } = require('../intervista');
 const { finestreDeiModelli } = require('../turnoChat');
+const { daPaginaNonDiFilo } = require('../handlers/origine');
+const { bersagliMostrati, perSempreDetto, testoDiAltriNelleAzioni } = require('../porteUscita');
 
 async function azioneSalvaAppunto(action) {
   // Filo scrive l'appunto in un file dell'editor: accoda al file attivo finché l'argomento
