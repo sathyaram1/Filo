@@ -222,6 +222,8 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(SHARED_DIR, 'feedbackClientIdHash.js')); } catch (e) { console.error('[Filo riquadri] feedbackClientIdHash.js', e); }
   try { require(path.join(SHARED_DIR, 'feedbackAttachTypes.js')); } catch (e) { console.error('[Filo riquadri] feedbackAttachTypes.js', e); }
+  try { require(path.join(CONTENT_DIR, 'feedbackMonete.js')); } catch (e) { console.error('[Filo riquadri] feedbackMonete.js', e); }
+  try { require(path.join(CONTENT_DIR, 'feedbackDiagnosi.js')); } catch (e) { console.error('[Filo riquadri] feedbackDiagnosi.js', e); }
   try { require(path.join(CONTENT_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo riquadri] redteamAttack.js', e); }
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo riquadri] translatePage.js', e); }
