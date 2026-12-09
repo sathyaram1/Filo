@@ -950,7 +950,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       turno.letti.add(s.id);
       seguitiSerbati.delete(s.id);
       seguitiLetti.push(s.id);
-      testiDeiSeguiti.push(s.testo);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
       paroleUtente = `${paroleUtente}\n${s.testo}`;
       // Un indirizzo scritto nel seguito l'ha dato l'utente: la lettura e il collegamento della risposta non chiedono (#1296.2).
