@@ -908,7 +908,7 @@
     el.appendChild(altre);
     document.body.appendChild(el);
     box = questo;
-    aggiornaComandi(x);
+    aggiornaComandi(questo, x);
     posiziona(el, ancora, punto);
     if (questo.elenco && elencoDaLeggere(v, x)) caricaElenco(questo);
     // L'attesa, l'elenco, un errore cambiano l'altezza: il riquadro resta ancorato e non copre la voce (un clic lì
