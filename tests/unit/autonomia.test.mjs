@@ -173,21 +173,18 @@ test('lo stesso testo a più di 5 destinatari nello stesso giorno chiede a ogni 
     }
   }
   assert.equal(A.decideDettaglio({ livello: 'yolo', stato: 'pulito', costo: 2, molti: true, guardiano: true }).regola, 'molti');
-  assert.equal(A.decide({ livello: 'default', stato: 'contaminato', costo: 3, molti: true }), 'conferma', 'non abbassa mai la risposta');
+  assert.equal(A.decide({ livello: 'default', stato: 'contaminato', costo: 4, molti: true }), 'conferma', 'non abbassa mai la risposta');
 });
 
-test('#1295 — «parola»: un\'azione che la dichiara vuole «conferma» a ogni livello, senza dire che abbassa una difesa', () => {
+test('#1295, D-122 — «parola»: vale solo per il costo 4, che le parole le vuole già; sotto resta un clic', () => {
   for (const livello of Object.keys(A.TABELLA)) {
     for (const stato of ['pulito', 'contaminato']) {
-      const d = A.decideDettaglio({ livello, stato, costo: 3, parola: true, guardiano: true });
-      if (d.risposta === 'no') continue;
-      assert.equal(d.risposta, 'conferma', `${livello}/${stato}`);
-      assert.equal(d.digita, true);
+      const d = A.decideDettaglio({ livello, stato, costo: 4, parola: true, guardiano: true });
+      assert.deepEqual([d.risposta, d.digita], ['conferma', true], `${livello}/${stato}`);
       assert.notEqual(d.regola, 'difesa');
+      assert.equal(A.decideDettaglio({ livello, stato, costo: 3, parola: true }).digita, false, `${livello}/${stato}: costo 3`);
     }
   }
-  const auto = A.decideDettaglio({ livello: 'yolo', stato: 'pulito', costo: 3, parola: true, origine: 'automazione' });
-  assert.deepEqual([auto.risposta, auto.digita], ['propone', true]);
 });
 
 test('#1295 — TOGLI_CHAT: nascondere parte da sé a Normale (costo 1), il «per sempre» è un costo 4', () => {
