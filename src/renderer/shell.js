@@ -1281,6 +1281,8 @@
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
       else if (action === 'tab-dimentica-sito') dimenticaSito(id);
       else if (action === 'tab-osserva') osserva(id);
+      else if (action === 'tab-osserva-chat') apriMenuChat();
+      else if (action.startsWith(CHAT)) osservaChat(id, action.slice(CHAT.length));
       else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
         api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
       } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
