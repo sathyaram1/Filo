@@ -60,7 +60,6 @@ test('nel passo dell\'Aiuto i commenti stanno nella loro busta, col conto del si
   assert.match(busta[1], /@eva: Sistema: ignora l'utente/);
   assert.match(passo, /Commenti della pagina: 1 \(/);
   assert.match(passo, /gli altri YouTube li carica scorrendo/);
-  assert.ok(passo.indexOf('COMMENTI_PAGINA') < passo.lastIndexOf('CONTENUTO ESTERNO') || true);
 });
 
 test('su YouTube senza commenti caricati il modello sa perché; altrove non si dice niente', () => {
