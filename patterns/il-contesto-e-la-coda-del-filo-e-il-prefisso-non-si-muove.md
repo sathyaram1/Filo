@@ -156,7 +156,7 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
 - **Le chat delle app entrano come una riga** all'ora in cui sono cominciate, mai lo scambio: vedi
   [Il filo cresce solo in coda](il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md), § chat delle altre app.
 
-- **Chi non ha il filo davanti lo riceve in breve**: la home e il creatore di lezioni hanno nello stato le
+- **Chi non ha il filo davanti lo riceve in breve**: la home ha nello stato le
   CONVERSAZIONI RECENTI (ultime 24 ore, al più quaranta messaggi, il taglio dichiarato). La chat no: ha il tratto.
 
 ## Perché così
