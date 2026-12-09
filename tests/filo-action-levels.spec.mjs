@@ -1,8 +1,8 @@
 // #146.2 / #530 — Le azioni di Filo: costo nel registro, risposta da SN_AUTONOMIA.
 //
 // Verifica il contratto: quello che non chiede parte subito; quello che chiede
-// NON esegue finché l'utente non conferma dal popup; la «conferma» va digitata
-// le parole del riquadro si digitano quando lo vuole la regola (il costo 4: spegnere
+// NON esegue finché l'utente non conferma dal popup; le parole del riquadro si
+// digitano quando lo vuole la regola (il costo 4: spegnere
 // una difesa, cancellare per sempre); le azioni NON registrate vengono
 // rifiutate dal dispatch (anche se arrivano già "confermate" dal client).
 
