@@ -1094,6 +1094,15 @@ function elencoPs(v) {
   return v == null ? [] : null;
 }
 
+// #2395 — classe dichiarata e date del registro di Windows, solo se hanno la forma giusta.
+function datiRegistro(d) {
+  const out = {};
+  const classe = Number(d.classe);
+  if (Number.isInteger(classe) && classe > 0 && classe < 0x1000000) out.classe = classe;
+  for (const k of ['visto', 'collegatoIl']) if (typeof d[k] === 'string' && Number.isFinite(Date.parse(d[k]))) out[k] = d[k];
+  return out;
+}
+
 // L'elenco di ElencoBt (PS_ELENCO_BT), dallo script o dal lettore della home: una lettura sola per le due strade.
 function elencoBtWindows(o) {
   if (!o || typeof o !== 'object') return { ok: false, errore: 'sconosciuto' };
