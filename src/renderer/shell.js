@@ -1172,7 +1172,29 @@
       showToast((r && r.motivo) || 'Filo non è riuscito a osservare la scheda. Riprova dal tasto destro sulla scheda.', 'osserva');
       return;
     }
-    if (r.acceso && !r.gia) showToast(`Filo osserva ${r.sito}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+    if (r.acceso && !r.gia) {
+      const dove = r.chatOsservate ? `${r.sito}, ${r.chatOsservate}` : r.sito;
+      showToast(`Filo osserva ${dove}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+    }
+  }
+
+  // #2984 — quali chat di un'app di messaggi: il secondo livello di Osserva, e la scelta fatta lì.
+  function apriMenuChat() {
+    const voci = window.SN_MENU_LINGUETTA.vociChat(ctxChat);
+    if (voci.length) api.popupMenu(voci, ctxMenuPos.x, ctxMenuPos.y);
+  }
+  async function osservaChat(id, cosa) {
+    const op = cosa === 'aperta' || cosa === 'tutte' ? { modo: cosa }
+      : cosa.startsWith('+') ? { aggiungi: cosa.slice(1) } : { togli: cosa.slice(1) };
+    let r = null;
+    try { r = await api.tabs.osservaChat(id, op); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a cambiare le chat osservate. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (!r.acceso) { showToast(`Filo non osserva più ${r.sito}: non restava nessuna chat scelta.`, 'osserva'); return; }
+    const tutte = op.modo === 'tutte' ? ' Chiunque ti scriva lì può chiedergli qualcosa; quello che vuole il tuo sì, Filo te lo chiede.' : '';
+    showToast(`Filo osserva ${r.sito}, ${r.chatOsservate || 'le chat scelte'}.${tutte}`, 'osserva');
   }
 
   async function dimenticaSito(id) {
