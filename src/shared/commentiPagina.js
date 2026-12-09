@@ -73,6 +73,83 @@
     } catch (_) { return ''; }
   }
 
+  // ── Ogni altro sito (#3018 r1): blog, forum, social. Un nodo è «di commento» se una sua classe, il suo id o un suo
+  // data-* nomina «comment»; moduli, titoli e contatori no. Il commento è il livello in cui quei nodi si ripetono.
+  const SEL_GENERICO = '[class*="comment" i], [id*="comment" i], [data-e2e*="comment" i], [data-testid*="comment" i]';
+  const RE_ESCLUSO = /form|respond|composer|editor|input|count|header|title|link|button|toggle|icon|avatar|sort|filter|empty|loading|placeholder|widget|recent|more/i;
+  const TAG_FUORI = /^(HTML|BODY|HEAD|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|A|BUTTON|INPUT|TEXTAREA|SELECT|FORM|IMG|SVG|TIME|LABEL)$/i;
+  const SITI_CON_FORMA = /(^|\.)(youtube\.com|reddit\.com)$/;
+
+  function nomeDiCommento(el) {
+    if (!el || el.nodeType !== 1 || TAG_FUORI.test(el.tagName)) return '';
+    const nomi = [
+      ...String(el.getAttribute('class') || '').split(/\s+/),
+      String(el.getAttribute('data-e2e') || ''), String(el.getAttribute('data-testid') || ''),
+      String(el.id || '').replace(/\d+/g, ''),
+    ];
+    return nomi.find((n) => /comment/i.test(n) && !RE_ESCLUSO.test(n)) || '';
+  }
+
+  function firma(el) { return `${el.tagName}|${nomeDiCommento(el)}`; }
+
+  function genitoreDiCommento(el, fino) {
+    for (let p = el.parentElement; p && p !== fino; p = p.parentElement) if (nomeDiCommento(p)) return p;
+    return null;
+  }
+
+  // Il testo del nodo senza quello dei nodi in `salta` (le sue risposte), coi blocchi separati da uno spazio.
+  function testoSenza(el, salta) {
+    let s = '';
+    const visita = (n) => {
+      for (const c of n.childNodes) {
+        if (s.length > MAX_TESTO * 2) return;
+        if (c.nodeType === 3) s += c.nodeValue;
+        else if (c.nodeType === 1 && !salta.has(c) && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BUTTON|TEXTAREA|INPUT|SELECT|SVG)$/i.test(c.tagName)) {
+          visita(c);
+          s += ' ';
+        }
+      }
+    };
+    visita(el);
+    return s;
+  }
+
+  function generici(d, aggiungi) {
+    let host = '';
+    try { host = String(d.location.hostname || ''); } catch (_) {}
+    if (SITI_CON_FORMA.test(host)) return;
+    let nodi = [];
+    try { nodi = Array.from(d.querySelectorAll(SEL_GENERICO)).filter((el) => nomeDiCommento(el) && !el.closest('.sn-sidebar')); } catch (_) { return; }
+    const figli = new Map();
+    const radici = [];
+    for (const el of nodi) {
+      const p = genitoreDiCommento(el, null);
+      if (!p) { radici.push(el); continue; }
+      if (!figli.has(p)) figli.set(p, []);
+      figli.get(p).push(el);
+    }
+    // Scende finché trova un livello che si ripete (i commenti); un nodo con parti tutte diverse è un commento solo.
+    const commentiDi = (el) => {
+      const sotto = figli.get(el) || [];
+      if (!sotto.length) return [el];
+      if (sotto.length === 1) return commentiDi(sotto[0]);
+      const conta = new Map();
+      for (const x of sotto) conta.set(firma(x), (conta.get(firma(x)) || 0) + 1);
+      const [migliore, n] = [...conta.entries()].sort((a, b) => b[1] - a[1])[0];
+      return n >= 2 ? sotto.filter((x) => firma(x) === migliore) : [el];
+    };
+    // Le risposte: i nodi con la stessa forma del commento, annidati dentro di lui.
+    const emetti = (el, risposta) => {
+      const f = firma(el);
+      const risposte = [];
+      const cerca = (n) => { for (const x of figli.get(n) || []) { if (firma(x) === f) risposte.push(x); else cerca(x); } };
+      cerca(el);
+      aggiungi({ autore: '', testo: testoSenza(el, new Set(risposte)), voti: '', quando: '', risposta, generico: true });
+      for (const r of risposte) emetti(r, true);
+    };
+    for (const r of radici) for (const c of commentiDi(r)) emetti(c, false);
+  }
+
   function leggi(doc) {
     const d = doc || (typeof document !== 'undefined' ? document : null);
     if (!d || !d.querySelectorAll) return null;
@@ -80,32 +157,31 @@
     // Oltre il tetto i commenti si contano soltanto: il modello saprà quanti ne restano fuori, senza portarli nel messaggio.
     let altri = 0;
     let caratteri = 0;
+    const aggiungi = (c) => {
+      const testo = pulito(c.testo, MAX_TESTO + 1);
+      if (!testo) return;
+      if (caratteri > TETTO_CARATTERI || commenti.length >= MAX_COMMENTI) { altri++; return; }
+      caratteri += testo.length + 40;
+      commenti.push({ ...c, testo });
+    };
     let nodi = [];
     try { nodi = Array.from(d.querySelectorAll(TUTTE)); } catch (_) { return null; }
     for (const el of nodi) {
       if (el.closest('.sn-sidebar') || !nellaSchedaAttiva(el)) continue;
       const f = FORME.find((x) => el.matches(x.sel));
       if (!f) continue;
-      const testo = pulito(f.testo ? (testoDi(el, f.testo) || testoProprio(el)) : testoProprio(el), MAX_TESTO + 1);
-      if (!testo) continue;
-      if (caratteri > TETTO_CARATTERI || commenti.length >= MAX_COMMENTI) { altri++; continue; }
-      caratteri += testo.length + 40;
       const genitore = el.parentElement && el.parentElement.closest(TUTTE);
-      commenti.push({
+      aggiungi({
         autore: pulito(f.attrAutore ? el.getAttribute(f.attrAutore) : testoDi(el, f.autore), MAX_CAMPO),
-        testo,
+        testo: f.testo ? (testoDi(el, f.testo) || testoProprio(el)) : testoProprio(el),
         voti: pulito(f.attrVoti ? el.getAttribute(f.attrVoti) : testoDi(el, f.voti), 20),
         quando: pulito(testoDi(el, f.quando), 40),
         risposta: f.risposta ? f.risposta(el) : !!genitore,
       });
     }
-    let youtube = false;
-    // Solo la pagina di un video: altrove su YouTube non ci sono commenti da aspettare.
-    try {
-      youtube = /(^|\.)youtube\.com$/.test(String(d.location.hostname)) && /^\/(watch$|shorts\/)/.test(String(d.location.pathname));
-    } catch (_) {}
-    if (!commenti.length && !youtube) return null;
-    return { commenti, altri, totale: totaleDichiarato(d), youtube };
+    if (!nodi.length) generici(d, aggiungi);
+    // Se è la pagina di un video di YouTube lo decide il main dall'indirizzo della scheda, non la pagina.
+    return { commenti, altri, totale: totaleDichiarato(d) };
   }
 
   // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
