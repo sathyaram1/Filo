@@ -3916,6 +3916,7 @@
     NASCOSTE_TRADUZIONE,
     SONDAGGIO_BT,
     sondaggioBluetooth,
+    NOME_DISPOSITIVO_MAX,
     TAG_SENZA_PROSA,
     ETICHETTE_TRADOTTE,
     valoreEtichetta,
