@@ -207,17 +207,17 @@ test('la conferma da scrivere e il semplice avviso passano dalla stessa vista; d
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   const esiti = () => nelMondoDiFilo(app, host, 'window.__esiti');
 
-  // Livello 3: Esegui resta spento finché non si scrive la parola, poi conferma.
+  // Livello 3: Esegui resta spento finché non si scrivono le parole, poi conferma.
   await nelMondoDiFilo(app, host, `
     window.__esiti = [];
-    SN_CONFIRM_UI.confirmTyped({ title: 'Elimina tutto', text: 'Cancella <b>ogni</b> cosa' }).then((v) => window.__esiti.push(['typed', v]));
+    SN_CONFIRM_UI.confirmTyped({ title: 'Elimina tutto', text: 'Cancella <b>ogni</b> cosa', word: 'elimina tutto' }).then((v) => window.__esiti.push(['typed', v]));
     true;`);
   let sopra = await confermaSopraPagina(app);
   let s = await confirmState(sopra);
   expect(s.hasInput).toBe(true);
   expect(s.okDisabled).toBe(true);
   expect(s.text).toContain('Cancella <b>ogni</b> cosa');
-  await sopra.keyboard.type('conferma');
+  await sopra.keyboard.type('elimina tutto');
   await expect.poll(async () => (await confirmState(sopra)).okDisabled).toBe(false);
   await clickConfirm(sopra, 'danger');
   await expect.poll(esiti).toEqual([['typed', true]]);
