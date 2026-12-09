@@ -190,6 +190,8 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   action._perimetro = perimetroLettura(sender);
   // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
   action._perimetro.shell = await shellDeiComandi();
+  // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
+  try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   return null;
 }
 
