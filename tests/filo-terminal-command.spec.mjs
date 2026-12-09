@@ -15,7 +15,7 @@
 // Normale ogni costo ha la sua risposta (1 subito, 2 un OK, 3 «conferma»).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmWords } from './helpers/confirm.mjs';
 import { tempCanonico, cartellaTemporanea } from './helpers/percorsi.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
