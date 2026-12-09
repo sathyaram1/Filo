@@ -372,7 +372,8 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  * - Il primo si chiude dopo un tetto senza un suo passo.
  * - Se nello stesso tetto non è finito nessun file, con lui si chiudono i partiti da almeno un tetto: in fila dietro
  *   di lui costerebbero un tetto ciascuno (#1231).
- * - Se dopo una chiusura non finisce più nessun file per un altro tetto, è ferma la corsa (il disco pieno, #717), o
+ * - Se dopo una chiusura non finisce più nessun file per un altro tetto (per il margine, se il fermo è il primo chiuso:
+ *   node --test non risponde, #3075), è ferma la corsa (il disco pieno, #717), o
  *   chiudere non è servito: ma solo se il fermo è un chiuso o è partito qualcosa dopo. Altrimenti la corsa sta finendo
  *   e il fermo è un altro appeso di prima, che si chiude da solo: chiusa la corsa, gli esiti dietro di lui sparivano (#1235).
  * - `.sospetti()`: i chiusi dopo i quali nessun file è finito da sé. Chiusa la corsa senza file in corso, sono loro
