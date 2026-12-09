@@ -83,7 +83,8 @@
     const stessoAnno = d.getFullYear() === new Date(oggi).getFullYear();
     return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', ...(stessoAnno ? {} : { year: 'numeric' }) });
   }
-  const euro = (n) => `${Number(n).toLocaleString('it-IT', { maximumFractionDigits: 2 })} €`;
+  const euro = (n) => `${Number(n).toLocaleString('it-IT', { maximumFractionDigits: 2, useGrouping: true })} €`;
+  // La cifra da scrivere resta senza punto delle migliaia: «alza a 1500», come la si batte.
   const cifra = (n) => Number(n).toLocaleString('it-IT', { maximumFractionDigits: 2, useGrouping: false });
 
   // ── il riquadro ────────────────────────────────────────────────────────────
