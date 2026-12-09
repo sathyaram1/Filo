@@ -36,8 +36,8 @@ test('r1 il taccuino messo da parte, letto e giudicato superato, si toglie dalla
   let nelMenu = false;
   if (!nelPulsante) {
     await riga.locator('.mg-taccuino-cosa').click({ button: 'right' });
-    const voci = await menuDi(page).voci();
-    nelMenu = voci.some((t) => /scarta|togli|nascondi|archivia/i.test(t));
+    await expect(menuDi(page).voce('Copia il testo')).toBeVisible();
+    nelMenu = (await menuDi(page).voce(/scarta|togli|nascondi|archivia/i).count()) > 0;
   }
   expect(nelPulsante || nelMenu, `pulsanti: ${pulsanti.join(', ')}`).toBe(true);
 });
