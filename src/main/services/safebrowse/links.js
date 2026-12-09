@@ -39,13 +39,17 @@ function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   let u;
   try { u = new URL(String(url)); } catch (_) { return null; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  let v = checkSync(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
-  // Un rimando porta dove dice l'indirizzo che ha dentro: lo giudica come il tasto destro (#1816), e «Continua» vale per lì.
-  if (!v || !LIVELLI.has(v.level)) {
-    v = null;
+  // Il nome di un altro sito prima della «@» e un rimando si leggono con le regole del tasto destro (#1816); per un rimando
+  // «Continua» vale per dove porta.
+  const giudica = (x, ctx) => {
+    const d = checkSync(x, ctx);
+    return d && LIVELLI.has(d.level) ? d : verdettoChiocciola(x);
+  };
+  let v = giudica(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
+  if (!v) {
     for (const dentro of destinazioni(u.href)) {
-      const d = checkSync(dentro, {});
-      if (d && LIVELLI.has(d.level) && (!v || d.level === 'pericoloso')) v = d;
+      const d = giudica(dentro, {});
+      if (d && (!v || d.level === 'pericoloso')) v = d;
     }
     if (!v) return null;
   }
