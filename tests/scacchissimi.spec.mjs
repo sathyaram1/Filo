@@ -168,6 +168,9 @@ test('contro un modello la mossa del Nero passa dal cancello di Filo col modello
   expect(c[0].messaggi[0].role).toBe('system');
   expect(c[0].messaggi.at(-1).content).toContain('AVAILABLE:');
   await expect(gioco.locator('#support-chat-body')).not.toContainText('non ha dato una mossa valida');
+  // Il tempo della mossa resta per la stima accanto al modello.
+  const tempi = await gioco.evaluate(() => JSON.parse(localStorage.getItem('scacchissimi.tempiPerModello') || '{}'));
+  expect(tempi['z-ai/glm-5.3-flash']?.n).toBeGreaterThan(0);
 });
 
 test('a crediti finiti la partita contro un modello continua con l’AI del gioco, detto una volta in chat', async ({ app, openTab }) => {
