@@ -66,7 +66,7 @@ const confermaLeMemorie = (app, risposta, chatId) => app.evaluate(async (_e, { a
   return azioni.length;
 }, { azioni: ((risposta && risposta.actions) || []).filter((a) => a && a._confirm && a.type === 'SALVA_LEZIONE'), chatId });
 
-test('il modello scrive una memoria per argomento: il quaderno la mostra nel suo gruppo e si corregge; la chat dopo ha l’indice e legge il resto', async ({ app, shell, openTab }) => {
+test('memoria per argomento confermata in chat: gruppo nel quaderno, testo modificabile, indice nel messaggio seguente e memoria(leggi)',async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
