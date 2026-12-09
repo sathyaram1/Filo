@@ -1555,8 +1555,10 @@
     const griglia = () => b.closest('.sn-menu-griglia');
     // Il nome letto su un'icona (#1471): chi ci resta sopra un attimo, non chi ci passa.
     let letto = null;
+    // Il «+» aperto si chiama come quello che fa: richiude (#3069.4).
+    const nomeDelPiu = () => (b.getAttribute('aria-expanded') === 'true' ? sub.labelAperto || sub.label : sub.label);
     const mostra = () => {
-      dettoNelNome(griglia(), sub.kind === 'overflow' ? { nome: sub.label, tasto: '' } : sub);
+      dettoNelNome(griglia(), sub.kind === 'overflow' ? { nome: nomeDelPiu(), tasto: '' } : sub);
       if (sub.bersaglio) mostraBersaglio(sub.bersaglio);
       else nascondiBersaglio();
       clearTimeout(letto);
