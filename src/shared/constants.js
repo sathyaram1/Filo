@@ -313,6 +313,8 @@
     PROVIDER_TEST: 'provider_test',
     // Nome sensato a un file dell'utente dal suo contenuto (#950): legge l'inizio del testo o una miniatura.
     FILE_NAME: 'file_name',
+    // Icona e nome leggibile di un dispositivo Bluetooth abbinato (#2395): una chiamata per dispositivo nuovo.
+    BT_DISPOSITIVO: 'bluetooth_device',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
