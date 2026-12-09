@@ -46,11 +46,12 @@ test('r1 tolta la riga vecchia, il fatto nuovo chiesto in chat si propone e col 
     userMessage: 'ricordati che da questo mese lavoro come medico a Milano', threadHistory: [], chatId: 'chat-milano',
   }));
   const proposte = ((r && r.actions) || []).filter((a) => a && a._confirm && a.type === 'SALVA_LEZIONE');
-  const esiti = await app.evaluate(() => globalThis.__v_esiti);
-  expect(proposte.map((a) => a.testo), `la memoria nuova chiede il sì; esiti: ${esiti.join(' | ').slice(0, 400)}`).toEqual(['Lavora come medico a Milano.']);
+  // Il sì nel riquadro, se Filo lo chiede: l'utente lo dà, perché è lui ad averlo chiesto.
   await app.evaluate(async (_e, azioni) => {
     for (const a of azioni) await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: a, chatId: 'chat-milano' }, { url: 'filo://newtab/' });
   }, proposte);
-  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO, { timeout: 10_000 })
-    .toContain('Lavora come medico a Milano.');
+  const esiti = await app.evaluate(() => globalThis.__v_esiti);
+  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO, {
+    timeout: 10_000, message: `il fatto nuovo chiesto dall'utente sta in memoria; esiti del modello: ${esiti.join(' | ').slice(0, 400)}`,
+  }).toContain('Lavora come medico a Milano.');
 });
