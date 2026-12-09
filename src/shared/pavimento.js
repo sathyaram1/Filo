@@ -1517,9 +1517,12 @@
     const conNomiCvv = nomiCvvCorretti(s);
     for (const re of [CVV, CVV_DOPO]) for (const m of conNomiCvv.matchAll(re)) out.push({ valore: m[1], regola: 'cvv' });
     for (const re of [CODICE_ACCESSO, CODICE_ACCESSO_EN]) {
-      for (const m of s.matchAll(re)) if (!FINE_DI_UN_NUMERO.test(m[0].slice(0, -m[1].length))) out.push({ valore: m[1], regola: 'codice' });
+      for (const m of s.matchAll(re)) {
+        const nome = m[0].slice(0, -m[1].length);
+        if (!FINE_DI_UN_NUMERO.test(nome)) out.push(conCheApre({ valore: m[1], regola: 'codice' }, /\bpin\b/i.test(nome)));
+      }
     }
-    for (const m of s.matchAll(PIN)) out.push({ valore: m[1], regola: 'codice' });
+    for (const m of s.matchAll(PIN)) out.push(conCheApre({ valore: m[1], regola: 'codice' }, true));
     // Il valore detto nella frase del nome o nella risposta alla domanda: la regola è quella delle uscite (#2714 giro 7).
     out.push(...global.SN_GUARDIANO_STATICO.valoriDopoIlNome(s));
     codiciVicini(s, out);
