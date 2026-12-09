@@ -2190,6 +2190,13 @@ test('#2986 — cercare «rm|del» fra virgolette non è cancellare; farlo lanci
     for (const cmd of ['bash -c "ls|rm x"', 'cmd /c "dir & del x"', 'xargs "a|rm x"', 'ls | rm x', 'find . -delete']) {
       assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
     }
+    // rg e find cercano un testo: «del» o «rm» nel testo cercato non sono comandi, finché non c'è un'opzione che lancia.
+    for (const cmd of ['rg "prezzo del" note.txt', 'find . -name "del"', 'find . -name rm', 'find "del" note.txt']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), false, cmd);
+    }
+    for (const cmd of ['rg --pre rm foo x', 'find . -exec rm {} \\;', 'find . -name x -execdir del {} +', 'find . | xargs rm']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
+    }
   }
 });
 
