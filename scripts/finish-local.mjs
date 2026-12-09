@@ -495,11 +495,12 @@ function singolari(parola) {
   return [...forme];
 }
 
-/** Ogni combinazione di forme delle parole, unita a trattini. PURA. */
-function formeComposte(parole) {
-  let forme = [''];
-  for (const p of parole) forme = forme.flatMap((f) => singolari(p).map((s) => (f ? `${f}-${s}` : s)));
-  return forme;
+/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
+function contieneParole(parole, composta) {
+  for (let i = 0; i + composta.length <= parole.length; i++) {
+    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
+  }
+  return false;
 }
 
 function elencoCorto(file, mostrati = 8) {
