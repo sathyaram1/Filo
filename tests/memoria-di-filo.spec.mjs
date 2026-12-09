@@ -62,7 +62,8 @@ async function fakeProvider(app, giri) {
   }, giri);
 }
 const restore = (app) => app.evaluate(() => { try { globalThis.__mem_restore?.(); } catch (_) {} });
-const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer().then((b) => b.map((l) => l.text)));
+// Una riga scritta senza argomento va fra le preferenze (#1565): lì si guarda.
+const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => String(m.PREFERENZE || '').split('\n').filter(Boolean)));
 const salva = (testo) => ({ toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo }) }] });
 
 test('in chat una lezione proposta dal modello aspetta l’OK sul testo esatto', async ({ app, shell }) => {
