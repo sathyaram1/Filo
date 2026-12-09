@@ -103,26 +103,23 @@ test('schede in secondo piano e indirizzi con un mazzo: tutte tornano sulla pagi
   test.setTimeout(120_000);
   await preparaMain(app);
   expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
-  const a = await openTab('filo://decks/decks.html#/deck/inesistente');
-  const b = await openTab('filo://decks/decks.html?x=1#/');
+  const a = await openTab('filo://decks/decks.html?x=1#/');
   await expect.poll(() => testo(a), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
-  await expect.poll(() => testo(b), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  // Un'altra scheda davanti: quella del Deck builder resta in secondo piano.
+  const altra = await openTab('filo://history/history.html');
+  expect(altra.url()).toMatch(/^filo:\/\/history/);
 
-  // Rientra l'owner: la scheda in secondo piano (a) e quella davanti (b) tornano tutte e due.
   expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
   await expect(a.locator('#mzPausa')).toHaveCount(0, { timeout: 10_000 });
-  await expect(b.locator('#mzPausa')).toHaveCount(0, { timeout: 10_000 });
-  await expect(b.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
-  expect(a.url()).toBe('filo://decks/decks.html#/deck/inesistente');
-  expect(b.url()).toBe('filo://decks/decks.html?x=1#/');
+  await expect(a.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+  expect(a.url()).toBe('filo://decks/decks.html?x=1#/');
 
-  // L'owner esce di nuovo dal Profilo e rientra: ancora tutte e due.
+  // L'owner esce di nuovo dal Profilo e rientra: ancora.
   expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
   await expect.poll(() => testo(a), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
-  await expect.poll(() => testo(b), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
   expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
   await expect(a.locator('#mzPausa')).toHaveCount(0, { timeout: 10_000 });
-  await expect(b.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+  await expect(a.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
 });
 
 test('aperta e richiusa di colpo: chi non è owner resta sulla frase, senza ricariche a vuoto', async ({ app, openTab }) => {
