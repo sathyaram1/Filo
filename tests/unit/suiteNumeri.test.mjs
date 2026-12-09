@@ -25,7 +25,7 @@ const DOCUMENTI = [
   'CLAUDE.md',
   'README.md',
   'docs/ROUTINE-BRANCH-INTEGRITY.md',
-  'SPEC-RIDISEGNO-MAX.md',
+  'docs/SPEC-RIDISEGNO-MAX.md',
   'routines/roles/verifier.md',
   'playwright.config.js',
   'scripts/finish-local.mjs',
