@@ -122,6 +122,22 @@ test('schede in secondo piano e indirizzi con un mazzo: tutte tornano sulla pagi
   await expect(a.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
 });
 
+for (const attesa of [100, 300, 1000]) {
+  test(`sonda: aperta e richiusa dopo ${attesa} ms`, async ({ app, openTab }) => {
+    test.setTimeout(60_000);
+    await preparaMain(app);
+    expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
+    const d = await openTab('filo://decks/decks.html#/');
+    await expect.poll(() => testo(d), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+    docs['config/mazzi'] = { openToAll: true };
+    await rileggi(app);
+    await new Promise((r) => setTimeout(r, attesa));
+    docs['config/mazzi'] = { openToAll: false };
+    await rileggi(app);
+    await expect.poll(() => testo(d), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  });
+}
+
 test('aperta e richiusa di colpo: chi non è owner resta sulla frase, senza ricariche a vuoto', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await preparaMain(app);
