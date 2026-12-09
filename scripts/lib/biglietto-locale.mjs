@@ -375,10 +375,20 @@ export async function chiama(op, data = {}, deps = {}) {
   return body.result || {};
 }
 
+// Un token per processo: uno strumento fa tre o quattro chiamate, e ognuna ne coniava uno suo (#2983). Un token
+// dell'owner vale un'ora, più di qualunque strumento; uno non coniato si riprova alla chiamata dopo.
+let tokenDelProcesso = null;
+
 async function tokenOwner() {
-  const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
-  const refresh = findAdminRefreshToken();
-  return refresh ? mintIdToken(refresh) : '';
+  if (!tokenDelProcesso) {
+    tokenDelProcesso = (async () => {
+      const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
+      const refresh = findAdminRefreshToken();
+      return refresh ? mintIdToken(refresh) : '';
+    })();
+    tokenDelProcesso.catch(() => { tokenDelProcesso = null; });
+  }
+  return tokenDelProcesso;
 }
 
 /** C'è una credenziale dell'owner su questa macchina? Senza, niente biglietto (e niente chiamate). */
