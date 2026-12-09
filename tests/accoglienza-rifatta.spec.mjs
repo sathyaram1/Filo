@@ -28,8 +28,6 @@ async function useFakeKey(app) {
       apiKeys: { openrouter: 'k-test' },
       models: {
         [C.ACTIONS.FILO_CHAT]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash',
-        [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
         [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
