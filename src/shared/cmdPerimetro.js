@@ -602,6 +602,42 @@
     return { file: file.concat(pos), ricorsivo: false, ignoto: false };
   }
 
+  // rg: il primo operando è il modello (salvo `-e`/`-f`/`--files`), gli altri file o cartelle, che scende tutte; senza
+  // operandi la cartella di lavoro, o ciò che arriva dal tubo. `--files` elenca nomi, come `ls`.
+  const RG_VALORE = 'ABCEMTdegjmrtf';
+  const RG_VALORE_LUNGO = /^--(after-context|before-context|context|encoding|max-columns|type|type-not|threads|max-count|regexp|file|glob|iglob|replace|sort|sortr|max-depth|max-filesize|colors|color|type-add|type-clear|context-separator|field-match-separator|field-context-separator|path-separator|ignore-file|engine|dfa-size-limit|regex-size-limit|pre|pre-glob|hostname-bin|hyperlink-format|generate)$/;
+  function operandiRg(testi, c) {
+    const pos = [];
+    const extra = [];
+    let modello = false;
+    let nomi = false;
+    for (let i = 0; i < testi.length; i++) {
+      const a = testi[i];
+      if (a === '--') { pos.push(...testi.slice(i + 1)); break; }
+      if (a === '--files') { nomi = true; continue; }
+      if (a === '--regexp' || /^--regexp=/.test(a)) { modello = true; if (!a.includes('=')) i += 1; continue; }
+      if (a === '--file' || /^--file=/.test(a)) { modello = true; extra.push(a.includes('=') ? a.slice(7) : testi[(i += 1)] || ''); continue; }
+      if (RG_VALORE_LUNGO.test(a)) { i += 1; continue; }
+      if (a.startsWith('--')) continue;
+      if (/^-[^-]/.test(a)) {
+        // In un gruppo la prima lettera che prende un valore si prende il resto, o la parola dopo.
+        const k = [...a.slice(1)].findIndex((x) => RG_VALORE.includes(x)) + 1;
+        if (!k) continue;
+        const valore = a.slice(k + 1) || testi[(i += 1)] || '';
+        if (a[k] === 'e') modello = true;
+        if (a[k] === 'f') { modello = true; extra.push(valore); }
+        continue;
+      }
+      pos.push(a);
+    }
+    if (!modello && !nomi) pos.shift();
+    const percorsi = pos.filter((p) => p !== '-');
+    if (nomi) return { file: [], ricorsivo: false, ignoto: false, nomi: percorsi };
+    if (!pos.length && !c.dalTubo) return { file: extra, ricorsivo: true, ignoto: false };
+    const ricorsivo = percorsi.some((p) => !P.statoDi || P.statoDi(p, c) !== 'file');
+    return { file: percorsi.concat(extra), ricorsivo, ignoto: false };
+  }
+
   // Il percorso di un punto risolto (radice e pezzi) come lo vuole il disco: lo stesso per ogni sonda del main.
   function assolutoDi(r, c) {
     return c.win ? `${r.radice}\\${r.segs.join('\\')}` : `/${r.segs.join('/')}`;
