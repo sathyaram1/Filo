@@ -269,8 +269,6 @@ async function modelliScegliibili() {
 const svc = {
   elenco, leggi, crea, modifica, eliminaPerSempre, ferma, chiedi, riprova, modelliScegliibili, modelloDiPartenza,
   leggiCatalogo, quandoCambia,
-  // Per le prove: il catalogo si rilegge alla prossima richiesta.
-  dimenticaCatalogo() { catalogo = null; catalogoAt = 0; },
 };
 globalThis.SN_CHAT_PURA_SVC = svc;
 module.exports = svc;
