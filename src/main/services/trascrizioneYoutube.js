@@ -274,7 +274,8 @@ function conScadenza(promessa, ms) {
 function richiestaNellaPagina(o) {
   const ferma = new AbortController();
   const t = setTimeout(() => ferma.abort(), o.tempo);
-  const init = { method: o.metodo, credentials: 'same-origin', signal: ferma.signal };
+  // `anonima`: il lettore per app non è il sito, e gli accessi del sito non gli servono.
+  const init = { method: o.metodo, credentials: o.anonima ? 'omit' : 'same-origin', signal: ferma.signal };
   if (o.corpo) { init.body = o.corpo; init.headers = { 'content-type': 'application/json' }; }
   return fetch(o.percorso, init)
     .then((r) => r.text().then((testo) => (testo.length > o.max
