@@ -1858,7 +1858,7 @@
     // Il contesto del PASSO dell'Aiuto (#1098): apre l'ultimo messaggio dell'utente, accanto allo screenshot, e non
     // entra in cronologia. #593 — qui dentro non scrive Filo: ogni pezzo che viene da fuori sta nella sua busta, e il
     // promemoria in fondo sta dopo tutto il contenuto non fidato della richiesta (#585).
-    helpPasso: ({ url = '', title = '', outline = '', viewport = null, apertaIl = null, paginaDal = null, paginaIgnota = false, adesso = null, documento = null, cambi = '' } = {}) =>
+    helpPasso: ({ url = '', title = '', outline = '', viewport = null, apertaIl = null, paginaDal = null, paginaIgnota = false, adesso = null, documento = null, cambi = '', commenti = null } = {}) =>
       `# Contesto della pagina (lo scrive Filo, cambia a ogni passo)\n` +
       // I cambi sono di Filo (fxRates.js filtra sigle, numeri e data), non del sito: fuori dalle buste.
       (cambi ? `${PROMPTS.filoChatCambiValute(cambi)}\n` : '') +
