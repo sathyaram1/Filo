@@ -16,7 +16,7 @@ const PARTENZA = {
 };
 
 // `ritardo`: quanto ci mette il sistema a dare l'elenco; `elenco`: una risposta fissa dell'elenco (errore, a metà).
-async function computerFinto(app, { stato = PARTENZA, dispositivi = [], ritardo = 0, elenco = null } = {}) {
+async function computerFinto(app, { stato = PARTENZA, dispositivi = [], ritardo = 0, elenco = null, reti = [] } = {}) {
   await app.evaluate(async (_, a) => {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
