@@ -568,11 +568,16 @@ test('Conservativo, dopo una pagina web letta in chat: «dimentica» chiede e di
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     expect(await nascoste(app)).toBe(0);
 
+    // «Per sempre» è costo 4: le parole anche qui, e la striscia nomina la pagina letta (D-122).
     await chiedi(page, 'dimenticalo per sempre');
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fine.' })).toBeVisible({ timeout: 15000 });
-    const blocco = page.locator('.dash-activity').last();
-    await expect(blocco).toContainText('Non dimenticato · Dopo aver letto cose scritte da altri non lo faccio');
-    expect(await blocco.innerText()).not.toMatch(/Dimenticat|Cancellato per sempre/);
+    const btn = page.locator('button.dash-action-btn', { hasText: 'cancellare per sempre' });
+    await expect(btn).toBeVisible({ timeout: 15000 });
+    await btn.click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
+    const s = await confirmState(page);
+    expect(s.hasInput).toBe(true);
+    expect(s.striscia).toContain('In questo compito ho letto testo di altri: la pagina ');
+    await clickConfirm(page, 'cancel');
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     expect(await nascoste(app)).toBe(0);
   } finally {
