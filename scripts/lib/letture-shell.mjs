@@ -19,8 +19,12 @@ const STRUMENTI_LETTURA = new Set(['Read', 'Edit', 'MultiEdit', 'Write', 'Notebo
 const MAI_DA_MODIFICARE = /(^|\/)(node_modules|\.git)\/|\.(log|output)$/i;
 export const MAX_FILE_NEL_MESSAGGIO = 8;
 
-/** Le parole di un comando della shell, a gruppi separati da `&&`, `||`, `;`, `|`, `&` e a capo; apici rispettati. PURA. */
-export function segmenti(comando) {
+/**
+ * Le parole di un comando della shell, a gruppi separati da `&&`, `||`, `;`, `|`, `&` e a capo; apici rispettati.
+ * In PowerShell la barra rovescia è un separatore di percorso e l'escape è l'accento grave. PURA.
+ */
+export function segmenti(comando, { powershell = false } = {}) {
+  const escape = powershell ? '`' : '\\';
   const gruppi = [];
   let parole = [];
   let parola = '';
