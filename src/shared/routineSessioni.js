@@ -48,7 +48,8 @@
     };
   }
 
-  // La fila come la legge il server (routine/fila.configDa): un campo assente o storto vale la partenza.
+  // La fila come la legge il server: gemello di routine/fila.configDa, tenuto uguale da una prova del server
+  // (test/fila-lettura-3033.test.js). Un campo assente o storto vale la partenza.
   function filaDi(d) {
     const P = filaPartenza();
     const tetto = Number(d.filaTetto);
@@ -56,16 +57,20 @@
     return {
       filaAccesa: d.filaAccesa === true,
       filaTetto: Number.isInteger(tetto) && tetto >= 1 ? tetto : P.filaTetto,
-      filaEsclusi: Array.isArray(d.filaEsclusi) ? d.filaEsclusi.filter((v) => typeof v === 'string') : (P.filaEsclusi || []).slice(),
+      filaEsclusi: Array.isArray(d.filaEsclusi)
+        ? vociPulite(d.filaEsclusi.filter((v) => typeof v === 'string')).filter((v) => v.length <= FILA_VOCE_MAX).slice(0, FILA_ESCLUSI_MAX)
+        : (P.filaEsclusi || []).slice(),
       filaSogliaIncagliatoOre: Number.isFinite(soglia) && soglia > 0 ? soglia : P.filaSogliaIncagliatoOre,
     };
   }
+
+  const vociPulite = (lista) => [...new Set(lista.map((v) => String(v == null ? '' : v).trim().replace(/\\+/g, '/').replace(/^\.\//, '')).filter(Boolean))];
 
   /** Un elenco di file esclusi dalla fila: percorsi del repo con le barre normali, una cartella con «/» in fondo. PURA. */
   function esclusiValidi(raw) {
     const lista = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(/[\n,]/) : null);
     if (!lista) return { ok: false, testo: 'File esclusi dalla fila: ci vuole un elenco di percorsi. Non salvato.' };
-    const voci = [...new Set(lista.map((v) => String(v == null ? '' : v).trim().replace(/\\+/g, '/').replace(/^\.\//, '')).filter(Boolean))];
+    const voci = vociPulite(lista);
     if (voci.length > FILA_ESCLUSI_MAX) {
       return { ok: false, testo: `File esclusi dalla fila: ${voci.length} voci, ne stanno ${FILA_ESCLUSI_MAX}. Non salvato.` };
     }
