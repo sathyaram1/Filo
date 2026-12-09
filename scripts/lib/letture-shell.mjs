@@ -37,7 +37,11 @@ export function segmenti(comando, { powershell = false } = {}) {
     const c = s[i];
     if (apice) {
       if (c === apice) apice = '';
-      else if (c === escape && apice === '"' && i + 1 < s.length) { parola += s[i + 1]; i += 1; }
+      // Fra doppi apici bash toglie la barra rovescia solo davanti a $ ` " \ e a capo: `cd "C:\Users\…"` di Git Bash la tiene.
+      else if (c === escape && apice === '"' && i + 1 < s.length && (powershell || '$`"\\\n'.includes(s[i + 1]))) {
+        if (s[i + 1] !== '\n') parola += s[i + 1];
+        i += 1;
+      }
       else parola += c;
       continue;
     }
