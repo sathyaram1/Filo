@@ -3220,6 +3220,8 @@
     spiegaAnticipata: { enabled: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
+    // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
+    strumentiSviluppo: { enabled: false },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
     // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le offre quando si aprono.
     traduzionePagina: { nascoste: 'subito' },
