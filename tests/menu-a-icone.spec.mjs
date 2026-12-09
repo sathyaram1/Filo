@@ -313,11 +313,12 @@ test('«copia» copia la selezione quando c\'è, l\'elemento quando non c\'è', 
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-testo.png') });
   await menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]').click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un paragrafo di prova da selezionare col mouse.');
-  // Senza selezione, sul collegamento: il collegamento.
+  // Senza selezione, sull'immagine: l'immagine stessa (#3069.5: il collegamento si prende con Condividi).
   await page.evaluate(() => getSelection().removeAllRanges());
-  await page.locator('#vai').click({ button: 'right' });
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await page.locator('#foto').click({ button: 'right' });
   await menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]').click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize().width)).toBe(2);
 });
 
 test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu sull\'icona col fuoco', async ({ openTab, testServer }) => {
