@@ -65,13 +65,14 @@
   let onMemoriaCambiata = null;
   function setOnMemoryChange(fn) { onMemoriaCambiata = typeof fn === 'function' ? fn : null; }
 
-  // ===== Lessons buffer =====
-
+  // Il buffer delle lezioni di prima della fase 6 (#1565): si legge solo per portarlo nelle preferenze (migraLezioni).
   async function getLessonsBuffer() {
-    return getRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    const b = await getRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    return Array.isArray(b) ? b : [];
   }
 
   const Q = () => global.SN_QUADERNO;
+  const M = () => global.SN_MEMORIE;
 
   // Lezioni, righe e fonti si rileggono e riscrivono intere: le scritture vanno in fila, o la lezione arrivata mentre
   // l'utente toglie una riga se la mangia (patterns/chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md).
