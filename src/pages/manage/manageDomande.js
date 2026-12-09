@@ -1229,8 +1229,8 @@
       }
     } else {
       box.appendChild(el('p', '', n === 1
-        ? 'Questa domanda è non fidata solo per un guasto già corretto: chi l’ha scritta aveva letto un principio che hai confermato, o la riga «attuata» scritta per te dalla revisione.'
-        : `Queste ${n} domande sono non fidate solo per un guasto già corretto: chi le ha scritte aveva letto un principio che hai confermato, o la riga «attuata» scritta per te dalla revisione.`));
+        ? 'Questa domanda è non fidata solo per un guasto della fiducia, già corretto:'
+        : `Queste ${n} domande sono non fidate solo per un guasto della fiducia, già corretto:`));
       box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') }))));
     }
     if (errore) box.appendChild(el('p', 'mg-dom-conferma-err', errore));
