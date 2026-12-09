@@ -476,8 +476,8 @@
         const classe = typeof classeDelMessaggio === 'function' ? classeDelMessaggio(m, c.fonti) : 1;
         const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},`
           : m.dallaPagina === true ? 'una pagina' : 'utente';
-        const FC = global.SN_FILO_CONTESTO;
-        const fuori = FC ? !!FC.fonteDiFuori(m) : !!(m.esterno || m.daPagina || m.osservata || m.dallaPagina);
+        if (!global.SN_FILO_CONTESTO && typeof require === 'function') require('./filoContesto.js');
+        const fuori = !!global.SN_FILO_CONTESTO.fonteDiFuori(m);
         voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori, classe });
       }
     }
