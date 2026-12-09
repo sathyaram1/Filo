@@ -48,7 +48,7 @@ function finto(risposte = {}) {
 test('argomenti: forme ammesse e rifiuti con l’uso', () => {
   assert.deepEqual(leggiArgomenti(['chiedi', 'd.json']), { cmd: 'chiedi', file: 'd.json' });
   assert.deepEqual(leggiArgomenti(['mostra', 'D-12']), { cmd: 'mostra', id: 'D-12' });
-  assert.deepEqual(leggiArgomenti(['elenco', '--tutte']), { cmd: 'elenco', tutte: true });
+  assert.deepEqual(leggiArgomenti(['elenco', '--tutte']), { cmd: 'elenco', tutte: true, testiNonFidati: false });
   assert.deepEqual(leggiArgomenti(['rispondi', 'D-3', '--scelta', '2', '--testo', 'ok']), { cmd: 'rispondi', id: 'D-3', scelta: 1, testo: 'ok' });
   assert.deepEqual(leggiArgomenti(['consiglio', 'D-1', 'D-2', 'D-1']), { cmd: 'consiglio', ids: ['D-1', 'D-2'] });
   assert.ok(leggiArgomenti(['rispondi', 'D-3']).errore);
