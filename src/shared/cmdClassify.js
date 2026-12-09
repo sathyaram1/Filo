@@ -313,7 +313,9 @@
   function regoleInBreve(shell) {
     const s = shell === 'powershell' || shell === 'cmd' ? shell : 'sh';
     const win = s !== 'sh';
-    const ctx = win ? { shell: s, win, cwd: 'C:\\Users\\u', home: 'C:\\Users\\u' } : { shell: s, cwd: '/home/u', home: '/home/u' };
+    // Una cartella personale qualsiasi: gli esempi si misurano lì dentro.
+    const casa = win ? ['C:', 'u'].join('\\') : '/home/u';
+    const ctx = { shell: s, win, cwd: casa, home: casa };
     const esempi = ESEMPI_LETTURE[s].filter((n) => classify(n, ctx) === 1).join(', ');
     const forzano = [...LUNGHE_PERICOLOSE.slice(0, 3).map((n) => `--${n}`), '-rf'].join(', ');
     const virgolette = s === 'cmd' ? 'fra virgolette doppie chiuse' : 'fra virgolette chiuse';
