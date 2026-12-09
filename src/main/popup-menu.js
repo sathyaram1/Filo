@@ -495,10 +495,19 @@ const SCRIPT_MENU = `(() => {
   const voci = () => [...document.querySelectorAll('button.item')];
   // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
   // Senza un'icona la riga torna a dire di cosa parla il menu (data-riposo), più tenue.
+  // Al passaggio (#3069.3) la riga compare sopra solo su un'icona, nel posto vuoto che la finestra le tiene, e si
+  // richiude con l'ultimo nome poco dopo l'uscita: lo spazio fra due icone non la fa sobbalzare.
+  let chiudiNome = null;
   const nome = (el) => {
     const riga = document.querySelector('.nome');
     if (!riga) return;
     const detto = (el && el.dataset && el.dataset.nome) || '';
+    const menu = riga.closest('.menu');
+    if (menu && menu.classList.contains('al-passaggio')) {
+      clearTimeout(chiudiNome);
+      if (!detto) { chiudiNome = setTimeout(() => menu.classList.remove('con-nome'), 120); return; }
+      menu.classList.add('con-nome');
+    }
     riga.textContent = detto || riga.dataset.riposo || '';
     riga.classList.toggle('riposo', !detto);
     riga.title = detto ? '' : (riga.dataset.riposo || '');
