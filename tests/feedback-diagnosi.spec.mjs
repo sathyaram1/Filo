@@ -71,11 +71,13 @@ test('dal riquadro sopra un sito partono versione ed errori del main e di quella
 test('la diagnosi la scrive il main: quella che arriva col messaggio della pagina non parte', async ({ app, openTab, testServer }) => {
   await reteFinta(app);
   const page = await testServer.openReady(openTab, PAGINA('errore vero della pagina'));
-  const r = await nelMondoDiFilo(app, page, () => new Promise((ok) => {
-    chrome.runtime.sendMessage({
-      type: globalThis.SN_MSG.MSG.SUBMIT_FEEDBACK,
-      payload: { text: 'scritto da un sito', diagnosi: 'Filo 99.0.0 inventata dal sito', submissionId: 'diagnosi-finta-dal-sito-0001' },
-    }).then(ok, ok);
+  await nelMondoDiFilo(app, page, () => globalThis.SN_FEEDBACK_UI.open());
+  const strato = await paginaDelloStrato(app, page);
+  await expect(strato.locator('.sn-fb-modal')).toBeVisible();
+  // Lo stesso messaggio del riquadro, con una diagnosi scritta da chi manda.
+  const r = await strato.evaluate(() => chrome.runtime.sendMessage({
+    type: globalThis.SN_MSG.MSG.SUBMIT_FEEDBACK,
+    payload: { text: 'scritto da un sito', diagnosi: 'Filo 99.0.0 inventata dal sito', submissionId: 'diagnosi-finta-dal-sito-0001' },
   }));
   expect(r).toMatchObject({ ok: true });
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 15_000 }).toBe(1);
