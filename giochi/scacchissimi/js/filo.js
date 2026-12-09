@@ -66,8 +66,8 @@ function secondiPerMossa(modello) {
 
 async function chiedi(dati) {
     const mossa = dati && dati.systemPrompt === LLM_SYSTEM_PROMPT;
-    const motivo = motivoSpento();
-    if (motivo && (mossa || dati.model)) throw Object.assign(new Error(motivo), { spento: true });
+    const motivo = motivoSpento(dati && dati.model);
+    if (motivo) throw Object.assign(new Error(motivo), { spento: true });
     const r = await chrome.runtime.sendMessage({
         type: MSG.SCACCHISSIMI_CHIEDI,
         tipo: mossa ? 'mossa' : 'aiuto',
