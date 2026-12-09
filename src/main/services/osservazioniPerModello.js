@@ -83,7 +83,8 @@ function commandOutputsForPrompt(actions) {
     body = body.trim();
     const meta = [];
     if (typeof out.code === 'number') meta.push(`uscita ${out.code}`);
-    if (out.cwd) meta.push(`cartella ${out.cwd}`);
+    // Il nome della cartella lo sceglie chiunque: con un a capo dentro scriverebbe una riga con la forma di Filo (#1317).
+    if (out.cwd && E.percorsoInFrase(out.cwd)) meta.push(`cartella ${E.percorsoInFrase(out.cwd)}`);
     // La cartella dove stavi guardando non c'è più (rinominata, cancellata,
     // chiavetta staccata): il comando è girato nella home. Va detto, o il
     // modello continua a ragionare su una cartella che non esiste e all'utente
