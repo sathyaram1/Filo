@@ -96,7 +96,7 @@ test('con nomi di lunghezza diversa due clic fermi sulla X chiudono due schede d
   await shell.waitForTimeout(300);
   await shell.mouse.click(punto.x, punto.y);
   await expect(shell.locator('#tabs .tab')).toHaveCount(pagine.length - 1, { timeout: 8_000 });
-  await expect(shell.locator('#tabs .tab .title')).toHaveText(['Home', 'Cronologia AI', 'Feedback', 'Download']);
+  await expect(shell.locator('#tabs .tab .title')).toHaveText(['Home', 'Cronologia AI', 'Sicurezza', 'Download']);
 });
 
 test('chiusa l’ultima scheda, il + resta dov’era e il clic seguente non apre una scheda', async ({ shell }) => {
