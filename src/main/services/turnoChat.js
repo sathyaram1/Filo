@@ -362,6 +362,14 @@ async function handleFiloChat(richiesta) {
   }
 }
 
+// La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
+function confermaDaEsito(res) {
+  return {
+    level: res.needsConfirm, text: res.describe || '', parti: res.parti,
+    ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
+  };
+}
+
 async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '' }, volo) {
   const inizioTurno = Date.now();
   // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
