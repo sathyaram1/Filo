@@ -107,9 +107,9 @@
   // scelta: { tutte, chat } | null (non osservata), descrizione }. Le chat si aggiungono e tolgono una per volta.
   const NOME_VOCE = 60;
   const corto = (n) => { const s = String(n || '').replace(/\s+/g, ' ').trim(); return s.length > NOME_VOCE ? `${s.slice(0, NOME_VOCE - 1)}…` : s; };
-  const stessa = (a, b) => String(a || '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase()
-    === String(b || '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
   function vociChat(info) {
+    if (!global.SN_OSSERVA_CHAT && typeof require === 'function') require('./osservaChat.js');
+    const stessa = (a, b) => global.SN_OSSERVA_CHAT.norma(a) === global.SN_OSSERVA_CHAT.norma(b);
     if (!info) return [];
     const s = info.scelta;
     const out = [];
