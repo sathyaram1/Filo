@@ -111,7 +111,7 @@ ogni volta era già stato chiuso di sotto:
    lavori approvati sono rimasti fermi senza nessuno che li portasse avanti
    (2026-09-24).
 
-Dove vive: `ROUTINE-AUTH-SPEC.md` §11 («Un esito vale per la versione
+Dove vive: `docs/ROUTINE-AUTH-SPEC.md` §11 («Un esito vale per la versione
 esaminata»), `scripts/dispatch.mjs`, `scripts/routine-channel.mjs`,
 `scripts/lib/dirty-tree.mjs` (fino al #1207 anche il citofono della fusione,
 che non c'è più: la fusione la porta il server); la guardia sempre accesa è
