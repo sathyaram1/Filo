@@ -192,6 +192,8 @@ function senzaInvisibili(s) {
 function chiaveTollerante(nome) {
   let s = senzaInvisibili(String(nome == null ? '' : nome));
   s = s.replace(TRATTINI, '-');
+  // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
+  s = s.replace(/…/g, '...');
   // Apici e virgolette tipografiche → forma dritta (l'altra metà dei segni che
   // un programma di scrittura sostituisce da solo mentre si dà il nome).
   s = s.replace(/[‘’ʼ′´]/g, '\'').replace(/[“”″]/g, '"');
