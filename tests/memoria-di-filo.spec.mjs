@@ -247,8 +247,9 @@ test('a voce si dimentica una cosa sola: toglie solo quella, e la riga resta fra
   await expect.poll(async () => (await memoria()).lezioni, { timeout: 10_000 }).toEqual([]);
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   expect((await memoria()).profilo).toBe('Si chiama Marta\nVive a Lisbona');
-  const esito = await app.evaluate(() => JSON.stringify(globalThis.__mem_calls[globalThis.__mem_calls.length - 1].filter((m) => m.role === 'tool')));
-  expect(esito).toContain('quaderno delle memorie');
+  // L'esito arriva al modello col giro dopo: si aspetta quel giro, non il primo che c'è.
+  await expect.poll(() => app.evaluate(() => JSON.stringify(globalThis.__mem_calls[globalThis.__mem_calls.length - 1].filter((m) => m.role === 'tool'))), { timeout: 10_000 })
+    .toContain('quaderno delle memorie');
 
   await fakeProvider(app, [dimentica('Vive a Lisbona'), { text: 'Ok.' }]);
   await page.locator('#input').fill('non vivo più a Lisbona, dimenticalo');
