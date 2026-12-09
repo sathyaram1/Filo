@@ -124,9 +124,10 @@
   padding-top: 4px;
   border-top: 1px dashed var(--sn-border);
 }
-/* «Copia · il collegamento · C» sopra le icone (#2782): fissa, una riga, senza ritardo; a riposo dice di cosa parla il
-   menu, più tenue. Un nome lungo allarga il menu invece di andare a capo: le icone restano dove sono. */
+/* «Copia · il collegamento · C» sopra le icone (#2782): fissa, una riga, senza ritardo; a riposo dice la cosa cliccata,
+   più tenue (#3069.2). Non allarga il menu: la larghezza la dà .sn-menu-nome-misura, il resto si accorcia coi puntini. */
 .sn-menu-nome {
+  contain: inline-size;
   height: 1.3em;
   padding: 3px 2px 5px;
   font-size: 12px;
@@ -136,6 +137,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Tutti i nomi delle icone, invisibili e sovrapposti: il più lungo fa la larghezza, fino al tetto. */
+.sn-menu-nome-misura {
+  display: grid;
+  height: 0;
+  max-width: 320px;
+  padding: 0 2px;
+  overflow: hidden;
+  visibility: hidden;
+  font-size: 12px;
+}
+.sn-menu-nome-misura > * { grid-area: 1 / 1; white-space: nowrap; }
 .sn-menu-griglia-con-seguito { padding-bottom: 6px; border-bottom: 1px solid var(--sn-border); }
 .sn-menu-nome.sn-menu-nome-riposo { color: var(--sn-muted); }
 /* La combinazione di tasti a menu chiuso, accanto al nome come le scorciatoie delle voci scritte. */
