@@ -113,6 +113,6 @@ test('l’elenco dei grandi può solo accorciarsi: una voce aggiunta è rossa, u
   assert.match(rilievi({ righe, scesi: ['src/shared/finto.js'] }).join('\n'), /fra gli scesi va solo/);
   const sceso = NATI_GRANDI[0];
   assert.match(rilievi({ righe: { ...righe, [sceso]: 1500 } }).join('\n'), /va fra gli SCESI/);
-  assert.deepEqual(rilievi({ righe: { ...righe, [sceso]: 1500 }, scesi: [sceso] }), []);
-  assert.match(rilievi({ righe: { ...righe, [sceso]: 2500 }, scesi: [sceso] }).join('\n'), /sopra le 2000/, 'uno sceso che ricresce è di nuovo rosso');
+  assert.deepEqual(rilievi({ righe: { ...righe, [sceso]: 1500 }, scesi: [...SCESI, sceso] }), []);
+  assert.match(rilievi({ righe: { ...righe, [sceso]: 2500 }, scesi: [...SCESI, sceso] }).join('\n'), /sopra le 2000/, 'uno sceso che ricresce è di nuovo rosso');
 });
