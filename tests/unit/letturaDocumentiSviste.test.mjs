@@ -130,7 +130,7 @@ test('la lettura giusta la sceglie il confronto anche davanti a un file che non 
 test('la vecchia marca di fine file si toglie senza dire che il file ha caratteri rotti', async () => {
   const r = await DR.readDocument(scrivi(Buffer.concat([Buffer.from('Spesa: latte, pane, uova.\r\n', 'latin1'), Buffer.from([0x1a])])));
   assert.equal(r.ok, true);
-  assert.equal(r.text, 'Spesa: latte, pane, uova.\r\n');
+  assert.equal(r.text, 'Spesa: latte, pane, uova.');
   assert.equal(r.caratteriTolti, 0);
   assert.equal(r.bytesPersi, 0);
   assert.ok(!/«�»|tolt/.test(notaAlModello(r)), notaAlModello(r));
