@@ -73,9 +73,9 @@ async function azioneSalvaLezione(action, { chatId, confirmed }) {
       console.warn('[Filo] salvataggio della memoria fallito', e?.message || e);
     }
   }
-  // La chat la dice in una riga col suo Annulla, che la riconosce da data e testo (#1297): dalla fase 6 ogni memoria che
-  // il modello scrive da sé, non più solo nel benvenuto, così nessuna entra senza che l'utente la veda (#592.5). Quella
-  // che l'utente ha appena confermato nel riquadro ha il suo «✓ Ricordato».
+  // Partita senza il riquadro (il benvenuto, o un livello che la lascia partire), la chat la dice in una riga col suo
+  // Annulla, che la riconosce da data e testo (#1297): nessuna entra senza che l'utente la veda (#592.5). Quella che
+  // l'utente ha appena confermato nel riquadro ha il suo «✓ Ricordato».
   if (fissata && nuova && !confirmed) return { executed: true, kept: true, output: { ricordo: nuova, ...(titolo ? { argomento: titolo } : {}) } };
   return { executed: fissata, kept: false, ...(gia ? { output: { gia: true } } : {}) };
 }
