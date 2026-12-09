@@ -387,7 +387,7 @@ const segnalazioneDaChat = async (app, testo) => {
 const confermaConLaParola = async (page) => {
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
   expect(await confirmText(page)).toContain('porterebbe fuori una password');
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
 };
@@ -516,7 +516,7 @@ test('una segnalazione proposta da Filo e fermata dalla rilettura: confermata e 
   if (r.needsConfirm >= 3) await proponiInChat(page, proposta, 'prova-proposta');
   else await page.evaluate((a) => window.__filoDashActions.renderActions(document.body.appendChild(document.createElement('div')), [a], { autoConfirm: true }), proposta);
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  if (r.needsConfirm >= 3) await fillConfirmInput(page, 'conferma');
+  if (r.needsConfirm >= 3) await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, r.needsConfirm >= 3 ? 'danger' : 'ok');
   await expect.poll(() => confirmText(page), { timeout: 12_000 }).toContain('Prima che parta, ricontrolla.');
