@@ -803,6 +803,11 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     // intero (#551, sesto giro).
     codifica: '',
     bytesPersi: 0,
+    // La tabella è il vincitore di un confronto, non una dichiarazione del file; i caratteri non-testo tolti (non i
+    // rombi, che restano); i separatori di campo di una volta resi come tabulazioni (#1317).
+    codificaIndovinata: false,
+    caratteriTolti: 0,
+    separatori: false,
   };
   let full = normalizePath(input, cwd);
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
