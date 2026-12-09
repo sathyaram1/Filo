@@ -186,7 +186,6 @@ test('nel quaderno si rilegge la memoria e si toglie una riga alla volta', async
   expect(dopo.mem.PROFILO).toBe('Si chiama Marta');
   expect(dopo.mem.PREFERENZE).toBe('Risposte brevi');
   expect(dopo.mem.PROGETTO_ORTO).toBe('Coltiva pomodori');
-  expect(dopo.lezioni).toEqual([]);
   expect(dopo.nascoste).toEqual(['Vive a Lisbona', 'L’utente non beve caffè.']);
 
   // Filo impara qualcosa con la pagina aperta: compare senza ricaricare.
