@@ -30,7 +30,7 @@ test('una riga per commento con autore, mi piace e data; le risposte rientrate',
 
 test('quello che arriva dalla pagina si pulisce: niente oggetti al posto dei testi, niente commenti vuoti', () => {
   const c = C.perModello({ commenti: [null, 7, { testo: { a: 1 } }, { testo: '   ' }, { autore: ['x'], testo: 'ok', risposta: 'sì' }] });
-  assert.equal(c.testo, '- x: ok');
+  assert.equal(c.testo, '- anonimo: ok');
   assert.equal(c.presi, 1);
   assert.equal(C.perModello(null), null);
   assert.equal(C.perModello('testo'), null);
