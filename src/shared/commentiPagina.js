@@ -31,7 +31,7 @@
   ];
   const TUTTE = FORME.map((f) => f.sel).join(', ');
 
-  const pulito = (s, max) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max);
+  const pulito = (s, max) => (typeof s === 'string' || typeof s === 'number' ? String(s) : '').replace(/\s+/g, ' ').trim().slice(0, max);
 
   function dentro(el, sel) {
     try {
