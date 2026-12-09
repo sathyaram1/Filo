@@ -369,7 +369,10 @@
       cosa: t(r.cosa, 40) || 'questa azione',
       forte: r.forte === true,
     };
-    if (r.comando) out.comando = String(r.comando).slice(0, 4000);
+    if (r.comando) {
+      out.comando = String(r.comando).slice(0, 4000);
+      if (r.comandoAperto === true) out.comandoAperto = true;
+    }
     if (out.forte && !out.parole) return null;
     return out;
   }
@@ -377,6 +380,6 @@
   global.SN_RIQUADRO = Object.freeze({
     parolaDistintiva, normalizza, paroleGiuste, nomeFonte, letture, fraseLetture, dimensione, data,
     file, conversazione, righeMemoria, memoria, archivio, pagine, livello, tetto, PROTEZIONI, protezione, fiducia,
-    RISCHI_SEGRETO, segreto, comando, pulito,
+    RISCHI_SEGRETO, segreto, comando, usaPercorsiRelativi, bersagliDelComando, generico, pulito,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
