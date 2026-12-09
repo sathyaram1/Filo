@@ -53,12 +53,14 @@ function registerProtocolSchemes() {
 // Le pagine in pausa, Red Team (#896) e Deck builder (#1592): a chi non le vede, ogni indirizzo della loro cartella
 // risponde con la sola frase. Si decide dalla cartella, non dal nome: Windows porta allo stesso file anche con altri
 // nomi (`::$DATA`, nome corto). La Bacheca no: in pausa resta la parte con le segnalazioni dell'utente.
+// Lo script della pausa passa: è lui che la riapre quando la funzione torna visibile (#3002).
 const CARTELLE_IN_PAUSA = [
   ['redteam', () => require('./services/redteamGate')],
   ['decks', () => require('./services/inPausa').cancello('mazzi')],
 ].map(([cartella, cancello]) => ({
   dir: path.join(SRC, 'pages', cartella),
   pausa: path.join(SRC, 'pages', cartella, 'pausa.html'),
+  liberi: ['pausa.html', 'pausa.js'].map((f) => path.join(SRC, 'pages', cartella, f).toLowerCase()),
   cancello,
 }));
 
@@ -66,7 +68,7 @@ const CARTELLE_IN_PAUSA = [
 async function paginaInPausa(resolved) {
   const p = resolved.toLowerCase();
   for (const c of CARTELLE_IN_PAUSA) {
-    if (!dentro(c.dir.toLowerCase(), p) || p === c.pausa.toLowerCase()) continue;
+    if (!dentro(c.dir.toLowerCase(), p) || c.liberi.includes(p)) continue;
     return (await c.cancello().assicura()).visible ? null : c.pausa;
   }
   return null;
