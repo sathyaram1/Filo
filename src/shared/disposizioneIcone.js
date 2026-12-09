@@ -282,6 +282,62 @@
   const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
     [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
 
+  // La riga del nome a riposo dice la cosa cliccata (#3069.2): chi chiama legge la pagina, qui solo la forma. Il testo
+  // arriva dalla pagina: chi lo mostra lo scrive come testo. '' se non c'è niente da dire (vale la frase dell'oggetto).
+  const unaRiga = (s) => pulita(s).replace(/[\u0000-\u001f\u007f]/g, '');
+  function durata(sec) {
+    if (sec === Infinity) return 'in diretta';
+    const n = Math.floor(Number(sec));
+    if (!Number.isFinite(n) || n <= 0) return '';
+    const due = (x) => String(x).padStart(2, '0');
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    return h ? `${h}:${due(m)}:${due(n % 60)}` : `${m}:${due(n % 60)}`;
+  }
+  // «Titolo - YouTube» → «Titolo»: il nome del sito sta già nella scheda. Il contatore davanti («(3) ») no.
+  function senzaSito(titolo, host = '') {
+    const t = unaRiga(titolo).replace(/^\(\d+\+?\)\s+/, '');
+    const parti = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+    const sito = parti.length > 1 ? parti[parti.length - 2] : parti[0];
+    const m = /^(.+?)\s+[-|–—·]\s+([^-|–—·]+)$/.exec(t);
+    const coda = m ? m[2].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    return m && sito && coda && (coda === sito || coda.includes(sito) || sito.includes(coda)) ? m[1].trim() : t;
+  }
+  function doveVa(url) {
+    let u;
+    try { u = new URL(String(url || '')); } catch (_) { return ''; }
+    if (u.protocol === 'mailto:' || u.protocol === 'tel:') return unaRiga(decodeURIComponent(u.pathname));
+    if (!/^(https?|filo|file):$/.test(u.protocol)) return '';
+    let percorso = u.pathname;
+    try { percorso = decodeURIComponent(percorso); } catch (_) {}
+    percorso = percorso.replace(/\/+$/, '');
+    const dove = u.protocol === 'file:' ? percorso : `${u.protocol === 'filo:' ? 'filo://' : ''}${u.host.replace(/^www\./, '')}${percorso}`;
+    return unaRiga(dove);
+  }
+  function primeParole(testo, quante = 6) {
+    const parole = unaRiga(testo).split(' ').filter((p) => /[\p{L}\p{N}]/u.test(p));
+    if (!parole.length) return '';
+    const inizio = parole.slice(0, quante).join(' ');
+    return `«${inizio}${parole.length > quante ? '…' : ''}» · ${parole.length === 1 ? '1 parola' : `${parole.length.toLocaleString('it-IT')} parole`}`;
+  }
+  function dettoARiposo(cosa = {}) {
+    const c = cosa && typeof cosa === 'object' ? cosa : {};
+    const e = (...p) => p.filter(Boolean).join(' · ');
+    switch (c.tipo) {
+      case 'media': return e(senzaSito(c.titolo, c.host) || unaRiga(c.frase), durata(c.durata));
+      case 'link': return doveVa(c.url);
+      case 'immagine': {
+        const w = Math.round(Number(c.larghezza)) || 0;
+        const h = Math.round(Number(c.altezza)) || 0;
+        return e(unaRiga(c.alt), w > 0 && h > 0 ? `${w} × ${h}` : '');
+      }
+      case 'selezione': return primeParole(c.testo);
+      case 'campo': return unaRiga(c.nome);
+      case 'pagina': return senzaSito(c.titolo, c.host);
+      default: return '';
+    }
+  }
+
   // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
   function tastiUnici(voci) {
     const presi = new Set();
