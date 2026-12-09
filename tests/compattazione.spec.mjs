@@ -8,6 +8,8 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ORA_MS = 60 * 60 * 1000;
 const RIGA = '09:12 incollati quattro capitoli della tesi sulle api, discussi con Filo';
+// Ogni riga della memoria, di ogni modulo, con le sue fonti: dalla fase 6 una memoria tenuta è subito una riga (#1565).
+const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.flatMap((m) => m.righe));
 
 // Tre scambi di tre ore fa in un'altra chat, ognuno da circa 25.000 token: insieme passano la soglia di serie e il
 // listino, e stanno in una compattazione sola.
