@@ -181,12 +181,13 @@ test('con «L\'Aiuto legge i commenti» spento i commenti non partono', async ({
 test('l\'interruttore dei commenti sta in Preferenze con la sua stima, e spegnerlo si ricorda', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab('filo://preferences/preferences.html');
+  // La foto prima delle attese: spec-su-main la scatta anche su main, dove la casella non c'è.
+  await page.locator('#sec-funzioni').scrollIntoViewIfNeeded();
+  await page.locator('#sec-funzioni').screenshot({ path: 'tests/.shots/aiuto-commenti-preferenze.png' });
   const casella = page.locator('#aiutoCommenti');
-  await casella.scrollIntoViewIfNeeded();
   await expect(casella).toBeChecked();
   const riga = page.locator('label', { has: casella });
   await expect(riga).toContainText('L\'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)');
-  await page.locator('#sec-funzioni').screenshot({ path: 'tests/.shots/aiuto-commenti-preferenze.png' });
   await casella.click();
   await expect.poll(() => app.evaluate(async () => {
     const s = await globalThis.SN_STORAGE.getSettings();
