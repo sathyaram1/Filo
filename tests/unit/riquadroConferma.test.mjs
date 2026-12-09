@@ -170,6 +170,15 @@ test('la privacy chiesta in chat ha le stesse parole della pagina Sicurezza', ()
   assert.equal(siti.parole, 'manda su fascicolosanitario.gov.it');
 });
 
+test('una conversazione dei Mazzi si cancella dal filo, e il riquadro dice che nei Mazzi resta (#1711.1)', () => {
+  const r = AL.riquadroFor({ type: 'TOGLI_CHAT', per_sempre: true, _titolo: 'verbi', _app: 'mazzi' });
+  assert.equal(titolo(r), 'Cancellare dal filo per sempre la conversazione «verbi»?');
+  assert.ok(r.fatti.includes('Nei Mazzi la conversazione resta.'), testo(r));
+  const filo = AL.riquadroFor({ type: 'TOGLI_CHAT', per_sempre: true, _titolo: 'verbi' });
+  assert.equal(titolo(filo), 'Cancellare per sempre la conversazione «verbi»?');
+  assert.ok(!filo.fatti.some((f) => /resta/.test(f)));
+});
+
 test('un comando che cancella non ripete il titolo nei fatti', () => {
   const r = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf "/tmp/x/da-cancellare-892"' });
   assert.equal(titolo(r), 'Cancellare per sempre «da-cancellare-892» con un comando?');
