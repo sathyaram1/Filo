@@ -227,15 +227,15 @@ function modelloDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) 
 }
 
 // Le voci del registro che partirebbero adesso, poi i modelli del catalogo che le stesse regole ammettono (coi crediti
-// di Filo solo quelli della politica). Una voce che non può partire non compare.
-async function modelliScegliibili() {
+// di Filo solo quelli della politica). Una voce che non può partire non compare. Scacchissimi chiede le sole voci del
+// registro, giudicate per la sua funzione (`action`, `catalogo: false`).
+async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PURA, catalogo = true } = {}) {
   const C = globalThis.SN_CONST;
   const { getEffectiveSettings } = require('./impostazioniEffettive');
   const Parte = require('./modelloParte');
   const eff = await getEffectiveSettings();
   const reg = eff.modelRegistry || {};
   const filoPays = await Parte.pagaFiloPer(eff);
-  const action = C.ACTIONS.CHAT_PURA;
   const registro = [];
   for (const [ref, voce] of Object.entries(reg)) {
     if (!voce || typeof voce !== 'object' || ref === L().NOME_DI_PASSAGGIO) continue;
