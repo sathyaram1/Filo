@@ -46,14 +46,21 @@ test('tabs.js aggancia i suoi moduli: ognuno porta una classe di metodi, e i met
   }
 });
 
-test('un metodo scritto due volte, nella classe e in un modulo, ferma il caricamento invece di sovrascriversi', () => {
-  const classe = readFileSync(entrata, 'utf8');
-  const nellaClasse = [...classe.matchAll(/^ {2}(?:async )?([A-Za-z_$][\w$]*)\([^)]*\) \{$/gm)].map((m) => m[1]);
-  for (const { f, esporta } of moduli) {
-    const [C] = Object.values(esporta);
-    for (const n of Object.getOwnPropertyNames(C.prototype)) {
-      if (n !== 'constructor') assert.ok(!nellaClasse.includes(n), `${n} sta sia nella classe di tabs.js sia in ${f}`);
-    }
+// In una classe il secondo metodo con lo stesso nome vince in silenzio: diviso in file, lo si scopre all'avvio.
+test('un metodo scritto in due moduli ferma il caricamento di tabs.js invece di sovrascriversi', () => {
+  const [primo, secondo] = moduli;
+  const [Primo] = Object.values(primo.esporta);
+  const [Secondo] = Object.values(secondo.esporta);
+  const doppio = Object.getOwnPropertyNames(Secondo.prototype).find((n) => n !== 'constructor');
+  const Finto = class extends Primo {};
+  Object.defineProperty(Finto.prototype, doppio, { value() {}, writable: true, configurable: true, enumerable: false });
+  sostituto = { richiesta: `./tabs/${basename(primo.f, '.js')}`, esporta: { [Object.keys(primo.esporta)[0]]: Finto } };
+  delete require.cache[entrata];
+  try {
+    assert.throws(() => require(entrata), new RegExp(`TabManager\\.${doppio} è definito due volte`));
+  } finally {
+    sostituto = null;
+    delete require.cache[entrata];
   }
-  assert.match(classe, /throw new Error\(`TabManager\.\$\{nome\} è definito due volte`\)/);
+  assert.ok(readFileSync(entrata, 'utf8').includes(`require('./tabs/${basename(primo.f, '.js')}')`), 'il modulo sostituito non è quello che tabs.js carica');
 });
