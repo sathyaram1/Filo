@@ -820,21 +820,26 @@
         if (v) ops.push(...v.split(','));
         else if (t && !t.startsWith('-')) ops.push(...t.split(','));
       }
-      const elenco = ELENCHI.has(prog);
-      for (const t of ops) {
-        // Il valore di un gruppo può essere `env:` o `HKCU:`; Test-Path ne dice solo se esiste,
-        // ma se viene dal contenuto di un file può essere un percorso di rete (#1072).
-        if (t.includes(SEGNAPOSTO) && ((elenco && prog !== 'test-path') || c.valoriIgnoti)) return due(MOTIVI.ignoto);
-        // Il valore di un gruppo, se relativo, si risolve contro una cwd di rete (#1072.4).
-        if (t.includes(SEGNAPOSTO) && c.cwd && c.cwd.rete) return due(MOTIVI.rete);
-        const d = dove(t, c);
-        if (d === MOTIVI.rete || (elenco && d === MOTIVI.sistema)) return due(d);
-      }
-      if (!ops.length && ELENCA_CARTELLA.has(prog)) {
-        if (c.cwd && c.cwd.provider) return due(MOTIVI.sistema);
-        if (c.cwd && c.cwd.rete) return due(MOTIVI.rete);
-        if (!c.cwd) return due(MOTIVI.ignoto);
-      }
+      return elencoDi(ops, ELENCHI.has(prog), c, prog);
+    }
+    return UNO;
+  }
+
+  // Chi prende percorsi: `elenco` se ne guarda solo nomi e metadati. Senza operandi chi elenca guarda la cartella di lavoro.
+  function elencoDi(ops, elenco, c, prog = '') {
+    for (const t of ops) {
+      // Il valore di un gruppo può essere `env:` o `HKCU:`; Test-Path ne dice solo se esiste,
+      // ma se viene dal contenuto di un file può essere un percorso di rete (#1072).
+      if (t.includes(SEGNAPOSTO) && ((elenco && prog !== 'test-path') || c.valoriIgnoti)) return due(MOTIVI.ignoto);
+      // Il valore di un gruppo, se relativo, si risolve contro una cwd di rete (#1072.4).
+      if (t.includes(SEGNAPOSTO) && c.cwd && c.cwd.rete) return due(MOTIVI.rete);
+      const d = dove(t, c);
+      if (d === MOTIVI.rete || (elenco && d === MOTIVI.sistema)) return due(d);
+    }
+    if (!ops.length && (!prog || ELENCA_CARTELLA.has(prog))) {
+      if (c.cwd && c.cwd.provider) return due(MOTIVI.sistema);
+      if (c.cwd && c.cwd.rete) return due(MOTIVI.rete);
+      if (!c.cwd) return due(MOTIVI.ignoto);
     }
     return UNO;
   }
