@@ -81,7 +81,9 @@ fidato) e **accumula** le radici di quello che il server gli consegna:
 - la posta: `posta:<id>`;
 - le pagine web che il server cerca per un compito (§ 5.1): `web:<indirizzo>`;
 - registri ed elenchi (il registro delle decisioni, l'elenco delle domande):
-  le radici delle sole voci non fidate che stampano;
+  le radici delle sole voci non fidate che stampano. Dallo strumento del PC
+  quelle voci escono senza testo, se non si chiede il contrario: il server
+  non le manda, e la sessione resta pulita (#2983);
 - un ramo: le radici dei biglietti che l'hanno scritto.
 
 Una radice non si perde leggendo: si toglie solo col timbro dell'owner
