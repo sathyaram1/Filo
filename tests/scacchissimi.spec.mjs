@@ -45,10 +45,16 @@ async function iniziaPartita(gioco, modello) {
 
 async function piazzaUnPezzo(gioco) {
   const prima = await mosse(gioco);
-  await gioco.locator('#piece-gallery .piece-option:not([disabled])').first().click();
-  for (const y of [9, 8, 7, 0, 1, 2]) {
-    await gioco.locator(`#chessboard .square[data-x="3"][data-y="${y}"]`).click();
-    if ((await mosse(gioco)) !== prima) return;
+  // Le copie di uno sciame hanno già il pezzo scelto: si sceglie solo se non c'è.
+  if (!(await gioco.locator('#piece-gallery .piece-option.piece-selected').count())) {
+    await gioco.locator('#piece-gallery .piece-option:not([disabled])').first().click();
+  }
+  for (const y of [9, 8, 7]) {
+    for (let x = 0; x < 8; x++) {
+      if (await gioco.locator(`#chessboard .square[data-x="${x}"][data-y="${y}"] .token`).count()) continue;
+      await gioco.locator(`#chessboard .square[data-x="${x}"][data-y="${y}"]`).click();
+      if ((await mosse(gioco)) !== prima) return;
+    }
   }
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-pezzo-rifiutato.png') });
   throw new Error('nessuna casella ha accettato il pezzo');
