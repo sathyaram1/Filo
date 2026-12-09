@@ -10,8 +10,6 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { broadcastToTabs } = require('./broadcast');
 const { contaSe, winOf } = require('./handlersComuni');
 const { applySettingsUpdate } = require('./impostazioniEffettive');
-const { maybeRunLessonAgent, maybeRunCompactor } = require('./chiamateModello');
-const { annunciaLezioniImparate } = require('./archivioChat');
 
 // Ogni scrittura dello stato dell'intervista viene ANNUNCIATA a tutte le schede: di schede
 // nuove se ne aprono quante si vuole, e senza annuncio la seconda resterebbe indietro.
