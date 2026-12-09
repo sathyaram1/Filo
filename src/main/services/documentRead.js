@@ -591,7 +591,7 @@ function anomalieLettura(s) {
   let inFila = false;
   let lettere = 0;
   let incollate = 0;
-  // 0: niente; 1: dopo una lettera; 2: cifre subito dopo una lettera.
+  // 0: niente; 1: dopo una lettera; 2: un solo zero subito dopo una lettera.
   let dopo = 0;
   const perScrittura = new Map();
   for (const ch of s) {
