@@ -849,19 +849,25 @@ export async function esegui(argv, io = {}) {
       return 0;
     }
     if (a.cmd === 'elenco') {
-      const r = await lettura(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' });
-      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', r.domande);
+      const r = await lettura(Object.assign(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' }, senzaTesti));
+      const tutte = Array.isArray(r.domande) ? r.domande : [];
+      const viste = conTesti ? tutte : tutte.map((d) => D.senzaTestoNonFidato(d));
+      const senzaTitolo = viste.filter((d) => d && d.senzaTesto === true).length;
+      const tenuti = tenutiDalServer(r);
+      if (!tenuti && tutte.some((d) => d && d.fiducia !== 'fidato' && d.senzaTesto !== true)) errore(SERVER_DI_PRIMA);
+      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', tenuti ? viste.filter((d) => d && d.senzaTesto !== true) : tutte);
       if (riga) errore(riga);
-      scrivi(formattaConteggi(conteggiDi(r.domande, r.conteggi)));
+      scrivi(formattaConteggi(conteggiDi(viste, r.conteggi)));
       scrivi('');
-      scrivi(formattaElenco(r.domande));
-      if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${(r.domande || []).length}: il server non le ha mandate tutte.`);
+      scrivi(formattaElenco(viste));
+      if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${tutte.length}: il server non le ha mandate tutte.`);
+      if (senzaTitolo) scrivi(`\n${senzaTitolo} ${senzaTitolo === 1 ? 'domanda non fidata senza titolo' : 'domande non fidate senza titolo'}: ${OPZIONE_TESTI} lo stampa, e sporca la sessione.`);
       return 0;
     }
     // Col token del proprietario il server non distingue una sessione dall'owner: la sessione lo dice, col suo biglietto,
     // e le sue parole prendono la fiducia del biglietto invece di valere come dell'owner.
     const daSessione = async () => {
-      const s = await bigliettoLocale();
+      const s = await perScrivere();
       if (conChiave()) return s ? { biglietto: s } : {};
       return s ? { sessione: true, biglietto: s } : { sessione: true };
     };
