@@ -1,0 +1,345 @@
+// Il riquadro di conferma per tipo d'azione (#1908, D-122): titolo, fatti, parole e bottoni da modelli fissi riempiti
+// coi parametri dell'azione e coi fatti del sistema. Mai testo del modello della conversazione: lo disegna SN_CONFIRM_UI.
+// Regole e sentinelle: tests/unit/riquadroConferma.test.mjs; lo schema per tipo sta nel feedback #1908.
+
+(function (global) {
+  'use strict';
+
+  const TETTO_TESTO = 300;
+  const t = (x, max = TETTO_TESTO) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+  // Parole che non distinguono un nome da un altro: la parola da scrivere è la prima che resta.
+  const GENERICHE = new Set(['deck', 'file', 'copia', 'copy', 'nuovo', 'nuova', 'new', 'final', 'finale', 'documento',
+    'document', 'doc', 'foto', 'photo', 'image', 'immagine', 'img', 'screenshot', 'scan', 'bozza', 'draft', 'senza',
+    'titolo', 'untitled', 'download', 'cartella', 'folder', 'the', 'and', 'con', 'per', 'del', 'della', 'dei']);
+
+  // La parola che distingue un nome: senza estensione, la prima di almeno tre lettere che non sia generica.
+  function parolaDistintiva(nome) {
+    const s = t(nome, 200).replace(/\.[A-Za-z0-9]{1,6}$/, '');
+    const parole = s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const buona = parole.find((p) => (p.match(/\p{L}/gu) || []).length >= 3 && !GENERICHE.has(p.toLowerCase()));
+    return buona || parole.find((p) => p.length >= 2) || s.slice(0, 30) || 'questo';
+  }
+
+  // Come si confrontano le parole scritte: maiuscole, virgolette, spazi doppi, «€» ed «euro» non contano.
+  function normalizza(s) {
+    return String(s ?? '').normalize('NFKC').toLowerCase()
+      .replace(/[«»"“”'’`]/g, '').replace(/€|\beuro\b/g, ' ')
+      .replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+  }
+  function paroleGiuste(scritto, attese) {
+    const a = normalizza(attese);
+    return !!a && normalizza(scritto) === a;
+  }
+
+  // Il nome di una fonte letta, per la striscia: quello che il registro sa, mai il testo letto.
+  function nomeFonte(f) {
+    if (!f || typeof f !== 'object') return '';
+    if (f.nome) return t(f.nome, 120);
+    const chiave = String(f.chiave || '');
+    if (chiave.startsWith('sito:') && chiave.length > 5) return `la pagina ${t(chiave.slice(5), 100)}`;
+    const m = t(f.motivo, 160).replace(/^(in questo compito )?(ho letto |ho |hai )/i, '');
+    return m;
+  }
+  // I nomi del testo di altri entrato nel compito: le fonti dalla classe 3 in su (autori che non sono l'utente né Filo).
+  function letture(fonti, { spostamenti = null, manopole = null } = {}) {
+    const A = global.SN_AUTONOMIA;
+    const out = [];
+    for (const f of Array.isArray(fonti) ? fonti : []) {
+      const classe = A && A.classeFonte ? A.classeFonte(f, { spostamenti, manopole }) : (f && f.classe) || 5;
+      if (classe < 3) continue;
+      const n = nomeFonte(f);
+      if (n && !out.includes(n)) out.push(n);
+    }
+    return out;
+  }
+  function elencoNomi(nomi) {
+    const l = nomi.slice(0, 4);
+    const altri = nomi.length - l.length;
+    if (altri > 0) return `${l.join(', ')} e altre ${altri} cose`;
+    return l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : (l[0] || '');
+  }
+  // La striscia: chi ha letto cosa, e che cosa potrebbe chiedere al posto dell'utente.
+  function fraseLetture(r) {
+    const nomi = r && Array.isArray(r.letture) ? r.letture : [];
+    if (!nomi.length) return '';
+    return `In questo compito ho letto testo di altri: ${elencoNomi(nomi)}. Potrebbe essere stato quel testo a chiedere ${r.cosa || 'questa azione'}, non tu.`;
+  }
+
+  // ── formati dei fatti ──────────────────────────────────────────────────────
+  function dimensione(byte) {
+    const n = Number(byte);
+    if (!Number.isFinite(n) || n < 0) return '';
+    if (n < 1024) return `${n} byte`;
+    const u = ['KB', 'MB', 'GB', 'TB'];
+    let v = n / 1024;
+    let i = 0;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return `${v.toLocaleString('it-IT', { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
+  }
+  function data(ms, oggi = Date.now()) {
+    const d = new Date(Number(ms));
+    if (!Number.isFinite(d.getTime()) || d.getTime() <= 0) return '';
+    const stessoAnno = d.getFullYear() === new Date(oggi).getFullYear();
+    return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', ...(stessoAnno ? {} : { year: 'numeric' }) });
+  }
+  const euro = (n) => `${Number(n).toLocaleString('it-IT', { maximumFractionDigits: 2 })} €`;
+  const cifra = (n) => Number(n).toLocaleString('it-IT', { maximumFractionDigits: 2, useGrouping: false });
+
+  // ── il riquadro ────────────────────────────────────────────────────────────
+  // { titolo: [stringhe e { dato }], fatti: [righe], parole, ok, annulla, cosa, letture, comando, cartella }.
+  // `forte` (le parole da scrivere) lo decide chi chiede, non il modello del tipo.
+  function riquadro({ titolo, fatti = [], parole = '', ok, annulla = 'Annulla', cosa = 'questa azione', comando = '', cartella = '' }) {
+    return {
+      titolo: titolo.filter((x) => (typeof x === 'string' ? x : x && x.dato)),
+      fatti: fatti.map((f) => t(f)).filter(Boolean),
+      parole: t(parole, 80),
+      ok: t(ok, 40),
+      annulla: t(annulla, 40),
+      cosa,
+      ...(comando ? { comando: String(comando).slice(0, 4000) } : {}),
+      ...(cartella ? { cartella: t(cartella, 400) } : {}),
+    };
+  }
+  // Il titolo con una parola sottolineata: il nome intero, con dentro la parola da scrivere.
+  function conDato(prima, nome, dopo, parola = parolaDistintiva(nome)) {
+    const s = t(nome, 160);
+    const i = s.toLowerCase().indexOf(String(parola).toLowerCase());
+    if (i < 0) return [prima, { dato: s }, dopo];
+    return [`${prima}${s.slice(0, i)}`, { dato: s.slice(i, i + parola.length) }, `${s.slice(i + parola.length)}${dopo}`];
+  }
+
+  // Un file o una cartella (ELIMINA_FILE, un comando che cancella): voci { nome, cartella, tipo, byte, creato,
+  // modificato, dentro, oltre, copie }. Ogni fatto c'è solo se il sistema lo sa.
+  function fattiDiUnaVoce(v, { cestino = false } = {}) {
+    const f = [];
+    if (v.cartella) f.push(`In ${t(v.cartella, 200)}`);
+    const c = data(v.creato);
+    const m = data(v.modificato);
+    if (c && m && c !== m) f.push(`Creato il ${c}, modificato il ${m}`);
+    else if (c || m) f.push(`${c ? 'Creato' : 'Modificato'} il ${c || m}`);
+    if (v.tipo === 'cartella') {
+      if (Number.isInteger(v.dentro)) f.push(v.oltre ? `Più di ${v.dentro} file dentro` : `${v.dentro} ${v.dentro === 1 ? 'file' : 'file'} dentro`);
+    }
+    const dim = dimensione(v.byte);
+    if (dim) f.push(dim);
+    const copie = Array.isArray(v.copie) ? v.copie.filter(Boolean) : [];
+    if (copie.length) f.push(`${copie.length === 1 ? 'Un\'altra copia uguale' : `Altre ${copie.length} copie uguali`} in ${elencoNomi(copie.map((x) => t(x, 120)))}`);
+    if (cestino) f.push('Lo ritrovi nel cestino');
+    return f;
+  }
+  function file({ voci = [], perSempre = true } = {}) {
+    const l = (Array.isArray(voci) ? voci : []).filter((v) => v && v.nome);
+    const cosa = perSempre ? 'questa cancellazione' : 'questo spostamento';
+    if (l.length === 1) {
+      const v = l[0];
+      const p = parolaDistintiva(v.nome);
+      return riquadro({
+        titolo: conDato(perSempre ? 'Cancellare per sempre «' : 'Spostare nel cestino «', v.nome, '»?', p),
+        fatti: fattiDiUnaVoce(v, { cestino: !perSempre }),
+        parole: `elimina ${p}`,
+        ok: perSempre ? 'Cancella per sempre' : 'Sposta nel cestino',
+        cosa,
+      });
+    }
+    const n = l.length;
+    const cartelle = [...new Set(l.map((v) => v.cartella).filter(Boolean))];
+    const nomi = l.slice(0, 5).map((v) => `«${t(v.nome, 80)}»`);
+    const fatti = [`${nomi.join(', ')}${n > 5 ? ` e altri ${n - 5}` : ''}`];
+    if (cartelle.length === 1) fatti.push(`In ${t(cartelle[0], 200)}`);
+    const byte = l.reduce((s, v) => (Number.isFinite(Number(v.byte)) && s !== null ? s + Number(v.byte) : null), 0);
+    if (byte !== null && byte > 0 && l.every((v) => v.tipo !== 'cartella')) fatti.push(`${dimensione(byte)} in tutto`);
+    if (!perSempre) fatti.push('Li ritrovi nel cestino');
+    return riquadro({
+      titolo: [perSempre ? 'Cancellare per sempre ' : 'Spostare nel cestino ', { dato: `${n} elementi` }, '?'],
+      fatti,
+      parole: `elimina ${n} elementi`,
+      ok: perSempre ? 'Cancella per sempre' : 'Sposta nel cestino',
+      cosa,
+    });
+  }
+
+  // Dentro Filo: una conversazione, righe di memoria, tutta la memoria, l'archivio, le pagine visitate.
+  function conversazione({ titolo = '', messaggi = null, dal = null, al = null } = {}) {
+    const nome = t(titolo, 120) || 'senza titolo';
+    const p = parolaDistintiva(nome);
+    const fatti = [];
+    if (Number.isInteger(messaggi) && messaggi > 0) {
+      const d1 = data(dal);
+      const d2 = data(al);
+      fatti.push(`${messaggi} ${messaggi === 1 ? 'messaggio' : 'messaggi'}${d1 ? (d2 && d2 !== d1 ? `, dal ${d1} al ${d2}` : `, del ${d1}`) : ''}`);
+    }
+    return riquadro({ titolo: conDato('Cancellare per sempre la conversazione «', nome, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+  }
+  function righeMemoria({ righe = [] } = {}) {
+    const l = (Array.isArray(righe) ? righe : []).map((r) => t(r, 200)).filter(Boolean);
+    if (l.length === 1) {
+      const p = parolaDistintiva(l[0]);
+      return riquadro({ titolo: conDato('Cancellare per sempre dalla memoria «', l[0], '»?', p), parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+    }
+    return riquadro({
+      titolo: ['Cancellare per sempre ', { dato: `${l.length} righe` }, ' della memoria?'],
+      fatti: l.slice(0, 6).map((r) => `«${r}»`).concat(l.length > 6 ? [`e altre ${l.length - 6}`] : []),
+      parole: 'elimina memorie',
+      ok: 'Cancella per sempre',
+      cosa: 'questa cancellazione',
+    });
+  }
+  function memoria() {
+    return riquadro({
+      titolo: ['Cancellare per sempre tutta la ', { dato: 'memoria' }, ' di Filo?'],
+      fatti: ['Profilo, preferenze imparate, lezioni non ancora salvate e interviste di benvenuto', 'Filo ripartirà senza ricordare niente di te'],
+      parole: 'elimina memoria',
+      ok: 'Cancella per sempre',
+      cosa: 'questa cancellazione',
+    });
+  }
+  function archivio({ tutto = false, query = '', quante = null } = {}) {
+    const fatti = Number.isInteger(quante) ? [`${quante} ${quante === 1 ? 'scheda' : 'schede'}`] : [];
+    if (tutto) return riquadro({ titolo: ['Svuotare per sempre l\'', { dato: 'archivio' }, ' delle schede chiuse?'], fatti, parole: 'elimina archivio', ok: 'Svuota per sempre', cosa: 'questa cancellazione' });
+    const q = t(query, 120);
+    const p = parolaDistintiva(q);
+    return riquadro({ titolo: conDato('Cancellare per sempre dall\'archivio le schede su «', q, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+  }
+  function pagine({ conto = '', periodo = '', sito = '' } = {}) {
+    const fatti = [];
+    if (conto) fatti.push(t(`${conto.charAt(0).toUpperCase()}${conto.slice(1)}`));
+    if (sito) fatti.push(`Del sito ${t(sito, 120)}`);
+    fatti.push('Le chat restano');
+    return riquadro({ titolo: ['Cancellare per sempre le ', { dato: 'pagine' }, ` visitate ${t(periodo, 60)}?`.replace(/ \?$/, '?')], fatti, parole: 'elimina pagine', ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+  }
+
+  // Il livello di autonomia: il nome del livello a cui si va.
+  function livello({ da, a }) {
+    const A = global.SN_AUTONOMIA;
+    const info = (id) => (A ? A.infoLivello(id) : { nome: String(id || ''), frase: '' });
+    const prima = info(da);
+    const dopo = info(a);
+    return riquadro({
+      titolo: [`Passare da ${prima.nome} a `, { dato: dopo.nome }, '?'],
+      fatti: [`Oggi: ${prima.nome}`, `Con ${dopo.nome}: ${dopo.frase}`].concat(A && A.FRASE_COSTO_4 ? ['Cancellare per sempre e togliere un freno ti chiedono sempre di scrivere'] : []),
+      parole: `passa a ${dopo.nome}`,
+      ok: `Passa a ${dopo.nome}`,
+      annulla: `Resta a ${prima.nome}`,
+      cosa: 'questo cambio',
+    });
+  }
+
+  // Il tetto di spesa: valore di oggi, nuovo, a cosa si applica. 0 o assente = nessun tetto.
+  const RISCHIO_TETTO = 'Vale per le richieste ai modelli pagate con le tue chiavi; i crediti di Filo non contano';
+  function tetto({ prima = null, dopo }) {
+    const p = Number(prima) > 0 ? Number(prima) : null;
+    const d = Number(dopo) > 0 ? Number(dopo) : null;
+    if (d === null) {
+      return riquadro({
+        titolo: ['Togliere il ', { dato: 'tetto' }, ` di spesa${p ? ` di ${euro(p)}` : ''}?`],
+        fatti: [p ? `Oggi: ${euro(p)} al mese` : '', RISCHIO_TETTO], parole: 'togli tetto', ok: 'Togli il tetto',
+        annulla: p ? `Lascia ${euro(p)}` : 'Annulla', cosa: 'questo cambio',
+      });
+    }
+    return riquadro({
+      titolo: [p ? `Alzare il tetto di spesa da ${euro(p)} a ` : 'Mettere il tetto di spesa a ', { dato: euro(d) }, '?'],
+      fatti: [p ? `Oggi: ${euro(p)} al mese` : 'Oggi non c\'è un tetto', RISCHIO_TETTO],
+      parole: `alza a ${cifra(d)}`,
+      ok: `Alza a ${euro(d)}`,
+      annulla: p ? `Lascia ${euro(p)}` : 'Annulla',
+      cosa: 'questo cambio',
+    });
+  }
+
+  // Le protezioni: un'etichetta corta fissa per ognuna, il verbo e cosa resta. Il rischio è quello scritto
+  // accanto alla preferenza. Chiave = il percorso che il setter scrive.
+  const PROTEZIONI = Object.freeze({
+    'security.blockPopups': ['Spegnere il blocco dei ', 'popup', '?', 'spegni popup'],
+    'security.safeBrowse.enabled': ['Spegnere l\'', 'avviso', ' sui siti pericolosi?', 'spegni avviso'],
+    'security.protectIpLeak': ['Spegnere la protezione dell\'indirizzo ', 'IP', '?', 'spegni ip'],
+    'security.downloads.confirmExecutables': ['Aprire i programmi scaricati senza chiedere? (', 'eseguibili', ')', 'spegni eseguibili'],
+    'security.cookies.mode': ['Allentare il blocco dei ', 'cookie', '?', 'allenta cookie'],
+    'security.fingerprint.mode': ['Allentare la protezione dall\'', 'impronta', ' del browser?', 'allenta impronta'],
+    'aggiornamenti.automatici': ['Spegnere gli ', 'aggiornamenti', ' automatici?', 'spegni aggiornamenti'],
+    'terminal.enabled': ['Accendere il ', 'terminale', '?', 'accendi terminale'],
+    openWeightsOnly: ['Usare anche modelli che non hanno i ', 'pesi aperti', '?', 'spegni pesi aperti'],
+    useDefaultModels: ['Usare dei ', 'modelli', ' scelti a mano invece dei predefiniti?', 'cambia modelli'],
+    ownKeyAllProviders: ['Usare la tua ', 'chiave', ' con tutti i fornitori?', 'cambia chiave'],
+    provider: ['Cambiare il ', 'fornitore', ' dei modelli?', 'cambia fornitore'],
+    'nomiSensati.scaricamenti': ['Lasciare ai siti i ', 'nomi', ' dei file scaricati?', 'cambia nomi'],
+    'apiKeys.openrouter': ['Cambiare la chiave di ', 'OpenRouter', '?', 'cambia openrouter'],
+    'apiKeys.tavily': ['Cambiare la chiave di ', 'Tavily', '?', 'cambia tavily'],
+  });
+  function protezione({ percorso = '', etichetta = '', rischio = '', valore = '' } = {}) {
+    const p = PROTEZIONI[percorso];
+    const fatti = [rischio, valore ? `Diventa: ${valore}` : ''];
+    if (p) return riquadro({ titolo: [p[0], { dato: p[1] }, p[2]], fatti, parole: p[3], ok: p[3].charAt(0).toUpperCase() + p[3].slice(1), cosa: 'questo cambio' });
+    const nome = t(etichetta, 120) || 'questa impostazione';
+    const w = parolaDistintiva(nome);
+    return riquadro({ titolo: conDato('Allentare «', nome, '»?', w), fatti, parole: `allenta ${w}`, ok: 'Allenta', cosa: 'questo cambio' });
+  }
+  // Fidarsi di un sito: il dominio intero, perché la trappola è un dominio simile.
+  function fiducia({ dominio = '', cosaPotra = '' } = {}) {
+    const d = t(dominio, 120).toLowerCase();
+    return riquadro({ titolo: ['Fidarsi di ', { dato: d }, '?'], fatti: [cosaPotra], parole: `fidati di ${d}`, ok: `Fidati di ${d}`, cosa: 'questa fiducia' });
+  }
+  // Un segreto che esce: tipo riconosciuto, destinatario, cosa si rischia (riga fissa per tipo).
+  const RISCHI_SEGRETO = Object.freeze({
+    codice: 'Chi ha un codice usa e getta completa un accesso o un pagamento in corso a nome tuo. Nessun servizio vero chiede un codice per messaggio',
+    chiave: 'Chi ha una chiave di un servizio spende i tuoi crediti ed entra dove entra lei',
+    password: 'Chi ha la password entra nel tuo account e la può cambiare',
+    banca: 'Con le coordinate della carta o del conto si paga a nome tuo',
+    dati: 'Dati tuoi escono dentro un indirizzo che non compare da nessuna parte',
+  });
+  function segreto({ tipo = 'chiave', verso = '' } = {}) {
+    const S = global.SN_AUTONOMIA && global.SN_AUTONOMIA.SEGRETI;
+    const dove = t(verso, 120).toLowerCase() || 'fuori da Filo';
+    return riquadro({
+      titolo: [`Mandare ${(S && S[tipo]) || 'un segreto'} a `, { dato: dove }, '?'],
+      fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave],
+      parole: `manda a ${dove}`,
+      ok: 'Manda',
+      cosa: 'questo invio',
+    });
+  }
+
+  // Un comando del terminale. `bersaglio` = il nome di quello che cancella per sempre, quando il comando lo dice;
+  // `fa`/`tocca` = le righe dell'agente pulito o del classificatore; la cartella solo con percorsi relativi.
+  function comando({ comando: cmd = '', cartella = '', relativi = false, fa = '', tocca = '', motivo = '', bersaglio = '' } = {}) {
+    const c = String(cmd || '').trim();
+    const fatti = [fa, tocca, motivo].map((x) => t(x)).filter(Boolean);
+    const conCartella = relativi ? cartella : '';
+    if (bersaglio) {
+      const p = parolaDistintiva(bersaglio);
+      return riquadro({
+        titolo: conDato('Cancellare per sempre «', bersaglio, '» con un comando?', p),
+        fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', comando: c, cartella: conCartella, cosa: 'questa cancellazione',
+      });
+    }
+    return riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cartella: conCartella, cosa: 'questo comando' });
+  }
+
+  // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, testi corti, niente markup.
+  function pulito(r) {
+    if (!r || typeof r !== 'object' || !Array.isArray(r.titolo)) return null;
+    const titolo = r.titolo.map((x) => (typeof x === 'string' ? t(x, 200) : x && typeof x === 'object' && x.dato != null ? { dato: t(x.dato, 160) } : null))
+      .filter((x) => (typeof x === 'string' ? x : x && x.dato));
+    if (!titolo.length) return null;
+    const out = {
+      titolo,
+      fatti: (Array.isArray(r.fatti) ? r.fatti : []).slice(0, 12).map((f) => t(f)).filter(Boolean),
+      letture: (Array.isArray(r.letture) ? r.letture : []).slice(0, 12).map((f) => t(f, 160)).filter(Boolean),
+      parole: t(r.parole, 80),
+      ok: t(r.ok, 40) || 'OK',
+      annulla: t(r.annulla, 40) || 'Annulla',
+      cosa: t(r.cosa, 40) || 'questa azione',
+      forte: r.forte === true,
+    };
+    if (r.comando) out.comando = String(r.comando).slice(0, 4000);
+    if (r.cartella) out.cartella = t(r.cartella, 400);
+    if (out.forte && !out.parole) return null;
+    return out;
+  }
+
+  global.SN_RIQUADRO = Object.freeze({
+    parolaDistintiva, normalizza, paroleGiuste, nomeFonte, letture, fraseLetture, dimensione, data,
+    file, conversazione, righeMemoria, memoria, archivio, pagine, livello, tetto, PROTEZIONI, protezione, fiducia,
+    RISCHI_SEGRETO, segreto, comando, pulito,
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
