@@ -757,52 +757,35 @@ async function memoriaPerValuta() {
   }
 }
 
-// Compatta il buffer delle lezioni nei moduli di memoria. runCompactor() la forza subito:
-// alla fine dell'intervista le lezioni devono già essere in memoria per la prima home.
-// `rilancia`: chi l'ha chiesta a mano riceve l'errore (un riordino fermato dal tetto non avviene, e lo si dice: #1302).
-async function maybeRunCompactor({ rilancia = false } = {}) {
+// Il riordino delle memorie (SPEC-CONTESTO § Le memorie): quando chi è l'utente più le preferenze, o l'indice, passano il
+// loro tetto, il modello della compattazione sposta i dettagli in memorie per argomento. Sposta righe intere, non le
+// riscrive: niente si perde. `forza`: anche sotto i tetti (chi l'ha chiesto a mano); `rilancia`: chi l'ha chiesto a mano
+// riceve l'errore (un riordino fermato dal tetto di spesa non avviene, e lo si dice: #1302). Torna { spostate, unite } o null.
+async function riordinaMemoria({ forza = false, rilancia = false } = {}) {
   try {
-    const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_COMPACT)) return false;
-    const inizio = new Date().toISOString();
-    // Le fonti per prime: la loro versione dice se l'utente ha cambiato qualcosa dopo questa lettura (#872).
-    const meta = await FiloMem.getFonti();
+    const M = globalThis.SN_MEMORIE;
     const memory = await FiloMem.getMemory();
-    const buf = await FiloMem.getLessonsBuffer();
-    if (!buf.length) return false;
-    // Ogni riga e ogni lezione col suo segno: il compattatore cita i segni, e le fonti passano alle note (#872).
-    const Q = globalThis.SN_QUADERNO;
-    const { moduli, lezioni, rif } = Q.perCompattatore(memory, meta, buf);
+    const tetti = await tettiDelContesto();
+    if (!forza && !M.oltre(memory, tetti)) return null;
+    const { testo, rif, righe, argomenti } = M.perRiordino(memory);
+    if (!righe && argomenti < 2) return null;
+    const settings = await getEffectiveSettings();
+    const di = modelloCheCompatta(settings);
     const r = await handleAIRequest({
-      action: ACTIONS.FILO_COMPACT,
-      payload: { moduli, lezioni, tolte: await testoRigheTolte() },
-      origin: 'filo:compact',
+      action: ACTIONS.FILO_COMPATTAZIONE,
+      payload: { daCompattare: M.richiestaRiordino({ testo, conti: M.conti(memory), tetti }), motivo: 'riordino' },
+      origin: 'filo:riordino',
       intera: true,
+      modelloDi: di === ACTIONS.FILO_COMPATTAZIONE ? null : di,
     });
-    const text = (r?.text || '').trim();
-    const versione = meta.versione || 0;
-    let applicata;
-    const nessuna = !text || /^NESSUNA MODIFICA/i.test(text);
-    let nonRimesse = 0;
-    if (nessuna) {
-      applicata = await FiloMem.applicaCompattazione({ patch: {}, usate: buf, versione });
-    } else {
-      const letto = Q.leggiCompattatore(FiloMem.parseCompactorOutput(text), {
-        rif, meta, tolte: meta.nascoste, ora: inizio,
-      });
-      nonRimesse = letto.scartate.length;
-      if (letto.scartate.length) console.warn(`[Filo] compattatore: ${letto.scartate.length} righe tolte dall'utente non rimesse`);
-      applicata = await FiloMem.applicaCompattazione({ patch: letto.patch, righe: letto.righe, usate: buf, versione });
-    }
-    if (!applicata) console.warn('[Filo] compattatore: l\'utente ha cambiato la memoria mentre lavorava, riparte al giro dopo');
-    try {
-      globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !applicata ? 'rimandata' : nessuna ? 'nessuna' : 'applicata', nonRimesse });
-    } catch (_) {}
-    return applicata;
+    const mosse = M.leggiRiordino(r && r.text, rif);
+    const fatto = mosse ? await FiloMem.applicaRiordino(mosse) : { spostate: 0, unite: 0 };
+    try { globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !mosse ? 'illeggibile' : (fatto.spostate || fatto.unite) ? 'applicata' : 'nessuna', nonRimesse: 0 }); } catch (_) {}
+    return fatto;
   } catch (e) {
-    console.warn('[Filo] compactor failed', e);
+    console.warn('[Filo] riordino della memoria non riuscito:', e?.message || e);
     if (rilancia) throw e;
-    return false;
+    return null;
   }
 }
 
