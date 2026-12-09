@@ -478,6 +478,15 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
+test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+  const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
+  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
+  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
+  const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+  assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
+  assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
+});
+
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
   const s = { num: '1800', stato: 'todo', priorita: 3, titolo: 'T', aspetta: [], aspettava: [], nonFermano: ['1563', ''], unisce: [] };
   const riga = M.rigaSchedaServer(s);
