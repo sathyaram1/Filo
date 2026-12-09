@@ -177,11 +177,11 @@ test('livello 3: il bottone resta bloccato finché non si digita "conferma"', as
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(true);
 
   // Parola sbagliata → ancora bloccato.
-  await fillConfirmInput(page, 'confermo');
+  await fillConfirmInput(page, 'conferma');
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(true);
 
-  // Parola giusta → si sblocca ed esegue.
-  await fillConfirmInput(page, 'conferma');
+  // Parole giuste → si sblocca ed esegue.
+  await fillConfirmInput(page, 'elimina tutto');
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
   await clickConfirm(page, 'danger');
   await expect(host).toHaveCount(0);
