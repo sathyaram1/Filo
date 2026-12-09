@@ -41,6 +41,9 @@ const SITI_VERI = [
   'gls-poland.com', 'dhlecommerce.co.uk', 'steamuserimages-a.akamaihd.net', 'posteo.de', 'www.post.ch', 'www.mail.com',
   'netflix.shop', 'stripe.press', 'dropbox.tech', 'www.dropboxforum.com', 'www.google.com.hk', 'www.amazon.co.za', 'www.chase.co.uk',
   'www.microsofttranslator.com', 'www.unicreditbank.sk', 'www.dhlparcel.pl', 'www.poste.dz',
+  // giro 3: siti ufficiali col nome che sembra una truffa (fra i marchi), e quelli tolti dai marchi perché l'elenco li copre
+  'www.mybrt.it', 'www.tiktokshop.com', 'www.google.se', 'www.google.co.uk', 'ebay.com.my', 'aliexpress.ru', 'lnkd.in',
+  'www.youtubekids.com', 'store.steampowered.com', 'www.steamgames.com', 'telegra.ph', 'www.jpmorganchase.com',
 ];
 
 test('i siti veri dei marchi e quelli più visitati non prendono l’avviso d’imitazione da nessuna strada', () => {
