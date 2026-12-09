@@ -526,7 +526,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     if (e && e.code === 'NO_MODEL_FOR_ACTION') throw e;
   }
-  let messages = await buildMessages(action, { ...payload, modelName }, { sender });
+  let messages = await buildMessages(action, { ...payload, modelName }, { sender, settings });
   messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
 
   // `noCache` salta la LETTURA, non la scrittura: serve ai ritentativi sul JSON illeggibile,
