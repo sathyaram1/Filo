@@ -402,8 +402,8 @@ function ritmo(s) {
   return v === 'spento' ? null : RITMI_MS[v] || RITMI_MS[RITMO_DI_SERIE];
 }
 
-function sondaFinche(ms = SONDA_FINCHE_MS) {
-  sondaFinoA = Math.max(sondaFinoA, Date.now() + ms);
+// Il giro parte col primo elenco letto e non si ferma più: con la home in vista sonda, altrimenti dorme (#2395 r1).
+function riprendiGiro() {
   if (!timerSonda && !sondando) programma(0);
 }
 
