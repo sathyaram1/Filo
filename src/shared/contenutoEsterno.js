@@ -568,6 +568,14 @@
     return neutralizza(nota, { unaRiga: true }).trim();
   }
 
+  // Un percorso dentro una frase di Filo (la cartella nella conferma di un comando, la riga d'esito per il modello): il
+  // nome di una cartella lo sceglie chiunque, anche chi l'ha messa in un archivio. Su una riga, e fra virgolette perché
+  // una frase attaccata al nome si veda che è nome (#1317).
+  function percorsoInFrase(percorso) {
+    const p = perCanaleSistema(percorso);
+    return p ? `"${p}"` : '';
+  }
+
   // Vero se un testo contiene una marcatura di busta. Serve alle sentinelle e a
   // chi vuole controllare che un canale sia rimasto pulito.
   function contieneMarcatura(testo) {
