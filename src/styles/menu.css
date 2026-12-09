@@ -205,18 +205,6 @@
 }
 .sn-menu .sn-menu-griglia .sn-menu-row-btn[hidden] { display: none; }
 .sn-menu-row-btn svg { width: var(--sn-icona, 20px); height: var(--sn-icona, 20px); }
-/* Il segno piccolo di chi ha varianti nel suo tasto destro. */
-.sn-menu-row-btn[data-sn-varianti="1"]::after {
-  content: "";
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.55;
-}
 /* Il valore è l'icona: 1×, 119%. */
 .sn-menu-valore {
   font-size: calc(var(--sn-icona, 20px) * 0.62);
