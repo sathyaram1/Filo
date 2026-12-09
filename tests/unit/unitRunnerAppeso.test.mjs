@@ -87,7 +87,7 @@ test('node --test col ciclo fermo e un figlio uscito non raccolto: la corsa si c
       'const [avanzamento, file, pidVivo] = process.argv.slice(2);',
       "process.on('SIGTERM', () => {});",
       "writeFileSync(avanzamento, JSON.stringify({ via: file }) + '\\n');",
-      "const vivo = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 90000)'], { stdio: 'ignore' });",
+      "const vivo = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 180000)'], { stdio: 'ignore' });",
       'vivo.unref();',
       'writeFileSync(pidVivo, String(vivo.pid));',
       "const uscito = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });",
