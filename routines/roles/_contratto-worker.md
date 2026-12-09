@@ -168,7 +168,7 @@ Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
 `npx playwright test` (le prove del giro, otto minuti e mezzo, e gli spec mirati),
 `spec-su-main`, `prova-test-nuovi`, `npm run test:prova`. **Nessuna chiamata in
 primo piano supera i quattro minuti e mezzo**: il suo `timeout` non va mai
-oltre 270000. Al timeout Claude Code non uccide il comando: lo sposta in
+oltre 270000, e un gancio rifiuta la chiamata che lo supera (#3055). Al timeout Claude Code non uccide il comando: lo sposta in
 sottofondo e continua, ma l'attesa fino a lì ha già fatto scadere la cache
 (#2793: nelle verifiche di #2555 le riscritture erano il 60% della spesa). In
 sottofondo invece il timeout è quanto il comando può girare: si dimensiona
