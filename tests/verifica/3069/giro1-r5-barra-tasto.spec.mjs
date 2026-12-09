@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { barraPage, comandaBarra } from '../../helpers/barra.mjs';
 
-test('r4 l\'icona «Chiedi a Filo» della barra laterale dice la sua combinazione di tasti', async ({ app, openTab, testServer }) => {
+test('r5 l\'icona «Chiedi a Filo» della barra laterale dice la sua combinazione di tasti', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, '<!doctype html><title>Sito</title><body style="padding:40px"><h1>Un sito</h1></body>');
   await comandaBarra(app, 'clic');
   const barra = await barraPage(app);
