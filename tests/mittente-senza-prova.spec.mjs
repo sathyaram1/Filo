@@ -1,6 +1,6 @@
 // #595, #912: chi ha scritto un feedback si legge dalla prova del mittente, mai dal solo nome. Un nome riservato
-// senza prova (o come lo lascia il server quando lo rifiuta, `non-provato:…`) è un utente in Gestione e nella pagina
-// Feedback: icona, etichetta, colore, bolla e filtro «Solo automatici». Regola: tests/unit/mittentiProvati.test.mjs.
+// senza prova (o come lo lascia il server quando lo rifiuta, `non-provato:…`) è un utente in Gestione: icona,
+// etichetta e bolla. Regola: tests/unit/mittentiProvati.test.mjs.
 import { test, expect } from './fixtures/electron.mjs';
 
 const URL = 'filo://manage/manage.html';
