@@ -49,7 +49,7 @@ function togliEsitazioni(dettato) {
 }
 
 // Il tipo di campo dai segni che la pagina dà: una ricerca resta corta, una mail ha frasi intere.
-const PAROLE_RICERCA = /\b(search|cerca|ricerca|query|buscar|busca|recherche|rechercher|suche|suchen|find)\b/i;
+const PAROLE_RICERCA = /\b(search|cerca|ricerca|query|buscar|busca|recherche|rechercher|suche|suchen)\b/i;
 const SITI_MAIL = /(^|\.)(mail\.google\.com|outlook\.(live|office|office365)\.com|mail\.yahoo\.com|mail\.proton\.me|app\.fastmail\.com|mail\.libero\.it|webmail\.)/i;
 const SITI_MESSAGGI = /(^|\.)(web\.whatsapp\.com|web\.telegram\.org|app\.slack\.com|discord\.com|messenger\.com|teams\.microsoft\.com|teams\.live\.com|chat\.google\.com|signal\.org|instagram\.com)$/i;
 function tipoDelCampo(campo) {
