@@ -1419,6 +1419,9 @@ const COMPUTER = {
   async wifiCollega(p) { return interpretaWifiCollega(await eseguiScript('wifi-collega', p), process.platform, p.rete); },
   async btDimentica(p) { return interpretaBtDimentica(await eseguiScript('bt-dimentica', p), process.platform); },
   async wifiDimentica(p) { return interpretaWifiDimentica(await eseguiScript('wifi-dimentica', p), process.platform); },
+  // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
+  async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
+  async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
 };
 const computer = () => computerFinto || COMPUTER;
 
