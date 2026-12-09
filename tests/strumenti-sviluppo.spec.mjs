@@ -137,7 +137,8 @@ test('mai su una pagina di Filo, e una scheda che va su filo:// li chiude', asyn
   await premi(app, interna, ...scorciatoia);
   await interna.waitForTimeout(800);
   expect(await aperti(app, interna)).toBe(false);
-  expect(await nellaScheda(app, interna, (wc) => require('./strumentiSviluppo').apri(wc))).toBe(false);
+  expect(await nellaScheda(app, interna, (wc, _a, electron) => process.mainModule.require(process.mainModule.require('node:path')
+    .join(electron.app.getAppPath(), 'src', 'main', 'strumentiSviluppo.js')).apri(wc))).toBe(false);
 
   const page = await testServer.openReady(openTab, HTML);
   await premi(app, page, 'F12');
