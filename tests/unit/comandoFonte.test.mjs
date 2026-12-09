@@ -133,6 +133,9 @@ test('#2987 l\'azione tornata dalla pagina usa la classe misurata all\'esecuzion
   const scaricati = { stdout: 'fattura.pdf', stderr: '' };
   scaricati.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte({ comando: 'ls Downloads', _perimetro: sh }, scaricati);
   assert.equal(AL.fonteDi(JSON.parse(JSON.stringify({ type: 'ESEGUI_COMANDO', comando: 'ls Downloads', _output: scaricati }))).classe, 5);
+  // Un perimetro scritto sull'azione da chi la rimanda non vale contro la misura del main.
+  const finto = { ...sh, scaricati: '/altrove' };
+  assert.equal(AL.fonteDi({ type: 'ESEGUI_COMANDO', comando: 'ls Downloads', _perimetro: finto, _output: scaricati }).classe, 5);
   // Una classe che non è 4 o 5 non si accetta: vale la regola di sempre.
   assert.equal(AL.fonteDi({ type: 'ESEGUI_COMANDO', comando: 'ls', _output: { stdout: 'x', letto: { classe: 1, chiave: 'k', motivo: 'm' } } }).classe, 4);
 });
