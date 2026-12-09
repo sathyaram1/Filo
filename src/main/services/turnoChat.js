@@ -1713,25 +1713,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     onboardingClosed = !!after.done;
     if (!internal) releaseOnboardingResume();
   }
-  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano come contesto (#868), lo stato
-  // di Filo (schede, sveglie, notifiche) no: da lì non si impara (#592.5).
-  let conversazioniLezioni = '';
-  try {
-    if (filo) conversazioniLezioni = FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti));
-  } catch (_) {}
-  const imparatoQui = { chat: chatId, turno: rispostaTs };
-  if (onboardingClosed) {
-    // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno (#1312.2).
-    const lessons = !intervistaLetta && await lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette });
-    finishOnboarding({ userMessage, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno, lessons, ...imparatoQui });
-  } else if (!mutoDopoOk && !sitoOsservato) {
-    // I seguiti letti sono parte della domanda a cui la risposta risponde.
-    const domandaIntera = [String(userMessage || ''), ...testiDeiSeguiti].filter(Boolean).join('\n');
-    lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette })
-      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno }) : []))
-      .then((righe) => annunciaLezioniImparate({ ...imparatoQui, righe }))
-      .catch(() => {});
-  }
+  // Dopo il turno nessun agente delle lezioni: quello che vale la pena ricordare lo scrive il modello con memoria(scrivi),
+  // e la compattazione fa da rete (SPEC-CONTESTO § Le memorie).
+  if (onboardingClosed) finishOnboarding();
   // F4 — Feedback autonomo: fire-and-forget, non blocca la risposta all'utente.
   // Se in questo turno abbiamo già proposto la segnalazione all'utente (#360),
   // quella anonima non parte: una sola segnalazione per lo stesso buco. Nemmeno dopo
