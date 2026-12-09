@@ -31,7 +31,7 @@ function togliEsitazioni(dettato, lang = '') {
   for (const p of pezzi) {
     if (!p || /^\s+$/.test(p)) { out.push(p); continue; }
     const m = /^([«"'(]*)(.*?)([.,;:!?…»"')]*)$/u.exec(p);
-    if (m && ESITAZIONE.test(m[2])) {
+    if (m && (ESITAZIONE.test(m[2]) || (conUm && UM.test(m[2])))) {
       tolta = true;
       const chiude = m[3].replace(/[,;:]/g, '');
       if (chiude) {
