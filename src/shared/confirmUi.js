@@ -224,7 +224,8 @@
    il titolo nel colore dell'errore e il campo; il leggero no. La striscia è l'unica cosa tinta. */
 .sn-confirm-forte .sn-confirm-title { color: var(--sn-error, #b91c1c); }
 .sn-confirm-title { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
-.sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* Sottolineato solo dove va scritto: nel leggero non c'è niente da scrivere. */
+.sn-confirm-forte .sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sn-confirm-fatti { display: flex; flex-direction: column; gap: 4px; }
 .sn-confirm-fatto { color: color-mix(in srgb, var(--sn-fg, #1a1918) 80%, transparent); }
 .sn-confirm-striscia {
