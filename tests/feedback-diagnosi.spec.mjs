@@ -94,12 +94,13 @@ test('la diagnosi la scrive il main: quella che arriva col messaggio della pagin
   await nelMondoDelloStrato(strato, `(() => {
     const prima = chrome.runtime.sendMessage.bind(chrome.runtime);
     chrome.runtime.sendMessage = (m, ...resto) => {
-      if (m && m.type === SN_MSG.MSG.SUBMIT_FEEDBACK) m.payload.diagnosi = 'Filo 99.0.0 inventata dal sito';
+      if (m && m.type === SN_MSG.MSG.SUBMIT_FEEDBACK) { m.payload.diagnosi = 'Filo 99.0.0 inventata dal sito'; globalThis.__iniettata = true; }
       return prima(m, ...resto);
     };
   })()`);
   await strato.locator('.sn-fb-text').fill('scritto da un sito');
   await strato.locator('.sn-fb-send').click();
+  expect(await nelMondoDelloStrato(strato, 'globalThis.__iniettata === true'), 'il messaggio è partito con la diagnosi finta').toBe(true);
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 15_000 }).toBe(1);
   const partito = await app.evaluate(() => globalThis.__rete.payload[0]);
   expect(partito.diagnosi).not.toContain('inventata dal sito');
