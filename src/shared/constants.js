@@ -1419,7 +1419,6 @@
     },
     linux: {
       nome: 'Linux',
-      shell: 'una shell POSIX (sh/bash): comandi come `ls`, `cat`, `xdg-open`, `grep`',
       percorsi: 'percorsi in stile Unix, con le barre in avanti: `/home/anna/Downloads/estratto-conto.pdf`, o `~/Downloads/...`',
       esempioPercorso: '/home/anna/Downloads/estratto-conto.pdf',
       shellPref: '"sh" | "bash"',
