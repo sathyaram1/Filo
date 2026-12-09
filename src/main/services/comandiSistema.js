@@ -1718,20 +1718,6 @@ async function segnaNome(d, nome) {
   await require('./handlers').applySettingsUpdate({ bluetoothNomi: dopo });
 }
 
-// Il dispositivo detto a parole: prima fra i nomi che la home mostra (unici), poi fra i nomi veri; due con lo stesso
-// nome vero sono ambigui e tornano coi nomi mostrati, che li distinguono. { d } o { candidati }.
-function scegliDispositivo(chiesto, elenco) {
-  const mostrato = (x) => x.mostrato || x.nome;
-  const s = scegliNome(chiesto, elenco.map(mostrato));
-  if (s.scelto) return { d: elenco.find((x) => mostrato(x) === s.scelto) };
-  const v = scegliNome(chiesto, elenco.map((x) => x.nome));
-  if (v.scelto) {
-    const stessi = elenco.filter((x) => x.nome === v.scelto);
-    return stessi.length === 1 ? { d: stessi[0] } : { candidati: stessi.map(mostrato) };
-  }
-  return { candidati: s.candidati || (v.candidati ? elenco.filter((x) => v.candidati.includes(x.nome)).map(mostrato) : null) };
-}
-
 async function bluetooth(q) {
   if (q.acceso != null) return radio(q);
   const letto = await computer().btElenco();
