@@ -277,3 +277,59 @@ test('un percorso in grassetto o come indirizzo file:// apre il file, come fra v
   require(join(ROOT, 'src', 'shared', 'urlNav.js'));
   assert.equal(globalThis.SN_URL_NAV.percorsoChiesto(`**${p}**`), p);
 });
+
+test('un nome che ha già un punto, chiesto senza estensione, apre l\'unico file che si chiama così', async () => {
+  for (const [vero, chiesto] of [
+    ['Verbale 12.03.2025.txt', 'Verbale 12.03.2025'],
+    ['Preventivo v1.2.md', 'Preventivo v1.2'],
+    ['Fattura n.45.txt', 'Fattura n.45'],
+    // Salvato come «Preventivo.txt» con le estensioni nascoste: sul disco è .txt.txt, l'utente vede .txt.
+    ['Preventivo.txt.txt', 'Preventivo.txt'],
+  ]) {
+    const dir = join(TMP, `punto-${++n}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, vero), `contenuto di ${vero}`, 'utf8');
+    const r = await DR.readDocument(join(dir, chiesto));
+    assert.equal(r.ok, true, `${chiesto}: ${r.detail}`);
+    assert.equal(r.name, vero);
+  }
+});
+
+test('un testo cinese breve a due byte senza firma si legge com\'è scritto', () => {
+  for (const testo of [
+    '中华人民共和国是工人阶级领导的以工农联盟',
+    '额比上个月增长了百分之二十主要原因是线上',
+    '中华人民共和国是工人阶级领导的以工农联盟为基础的人民民主专政的社会主义国家。社会主义制度是中华人民共和国的根本制度。中华人民共和国是工人阶级领导的以工农联盟为基础的人民民主专政的社会',
+  ]) {
+    for (const verso of ['le', 'be']) {
+      const b = Buffer.from(testo, 'utf16le');
+      if (verso === 'be') b.swap16();
+      const r = DR.testoDiUnFile(b);
+      assert.equal(r.ok, true, `${verso}: rifiutato`);
+      assert.equal(r.text, testo, verso);
+    }
+  }
+});
+
+test('l\'indice dei documenti legge quello che legge la lettura: niente file segnati illeggibili a torto', async () => {
+  const T = require(join(ROOT, 'src', 'main', 'services', 'documentiTesto.js'));
+  const US = '\u001f';
+  let movimenti = '';
+  for (let i = 0; i < 120; i++) movimenti += `0${(i % 9) + 1}/03/2026${US}Pagamento fornitore ${i}${US}${i},50\r\n`;
+  const nota = Buffer.from('Nota di lavoro: il geometra conferma le tracce per giovedì, il fornitore consegna lunedì. '.repeat(45), 'utf8');
+  const guasti = [];
+  for (let p = 1; p < nota.length; p += 20) guasti.push(p);
+  let barra = '';
+  for (let i = 0; i <= 100; i += 5) barra += `Scarico attività ${String(i).padStart(3)}%${'\b'.repeat(4)}`;
+  for (const [nome, contenuto, atteso] of [
+    ['movimenti.txt', Buffer.from(movimenti, 'utf8'), 'Pagamento fornitore 119'],
+    ['nota.txt', guasta(nota, guasti), 'geometra'],
+    ['scarico.log', Buffer.from(`${barra}\nTOTALE: 931,50 €\n`.repeat(40), 'utf8'), 'TOTALE: 931,50 €'],
+  ]) {
+    const p = scrivi(contenuto, nome);
+    assert.equal((await DR.readDocument(p)).ok, true, nome);
+    const e = await T.estrai(p);
+    assert.equal(e.errore, '', `${nome}: l'indice lo segna ${e.errore}`);
+    assert.ok(e.testo.includes(atteso), `${nome}: ${e.testo.slice(0, 80)}`);
+  }
+});
