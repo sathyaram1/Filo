@@ -113,7 +113,7 @@ test('il rimedio si rimanda con «Non ora», e un elenco vuoto non mostra niente
   await serverFinto(app, { voci: [VOCI[1]] });
   const page = await apriDomande(app, openTab);
   const box = page.locator('#mgDomandeRimedio');
-  await expect(box).toContainText('Questa domanda è non fidata solo per un guasto già corretto');
+  await expect(box).toContainText('Questa domanda è non fidata solo per un guasto della fiducia, già corretto:');
   await expect(box.locator('button[data-rimedio="si"]')).toHaveText('Segna fidata');
   await box.locator('button[data-rimedio="no"]').click();
   await expect(box).toBeHidden();
