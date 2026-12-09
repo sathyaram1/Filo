@@ -105,7 +105,7 @@ test('di serie la chat aperta: un\'altra chat non fa niente; cambiare chat a man
   test.info().annotations.push({ type: 'tempo', description: `chat chiusa, due messaggi aprendo la chat: ${Date.now() - t2} ms` });
   turni = await turniAlModello(app);
   expect(turni[2]).toContain('Sara: ciao\nSara: apri la mappa di Roma');
-  expect(turni[2]).toContain('(Sara nella chat «Gruppo cena»)');
+  expect(turni[2]).toContain('Sara nella chat «Gruppo cena»\nSara: ciao');
   await expect.poll(() => a.page.evaluate(() => window.aperte), { timeout: 5000 }).toEqual(['Mario', 'Gruppo cena', 'Mario']);
 
   // Un messaggio lungo che l'anteprima accorcia: letto per intero.
