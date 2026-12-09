@@ -3757,11 +3757,10 @@
   // Il quadrato per fermare compare sotto il dito che ha appena mandato: per questo tempo ignora clic e Invio a vuoto,
   // così il secondo colpo di un doppio clic non ferma quello che è appena partito (#1296). Home e Aiuto.
   const PAUSA_QUADRATO_MS = 500;
-  function memoriaImbustata({ profilo, preferenze, espansioni, lezioni } = {}, etichettaProfilo = 'PROFILO UTENTE') {
+  function memoriaImbustata({ profilo, preferenze, espansioni } = {}, etichettaProfilo = 'PROFILO UTENTE') {
     const corpo = `${etichettaProfilo}:\n${profilo || '(vuoto)'}\n\n`
       + `PREFERENZE:\n${preferenze || '(vuoto)'}`
-      + (espansioni ? `\n\n${espansioni}` : '')
-      + (lezioni ? `\n\nLEZIONI RECENTI:\n${lezioni}` : '');
+      + (espansioni ? `\n\n${espansioni}` : '');
     return esterno().imbusta({ tipo: 'MEMORIA_FILO', testo: corpo, conIntestazione: true, max: MEMORIA_MAX });
   }
 
