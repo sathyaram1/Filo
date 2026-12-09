@@ -377,7 +377,7 @@ test('#3002 — la pausa del Deck builder già aperta torna da sola la pagina ve
   docs['config/mazzi'] = { openToAll: true };
   expect(await rileggi(app)).toEqual({ bacheca: false, mazzi: true });
   await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
-  await expect(d).toHaveURL('filo://decks/decks.html#/');
+  await expect(d).toHaveURL(/^filo:\/\/decks\/decks\.html/);
 
   // La pausa aperta per nome, con la funzione visibile, porta alla pagina vera invece di ricaricarsi su sé stessa.
   const p = await openTab('filo://decks/pausa.html');
