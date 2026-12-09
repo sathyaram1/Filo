@@ -507,15 +507,76 @@ export function testoFileFiniti(chiusi, margini, root = REPO_ROOT, figli = {}, {
     + ' È stato chiuso; gli altri file sono andati avanti.').join('\n');
 }
 
-export function chiudiAlbero(c) {
-  // Chiuso da solo, il genitore di node --test lascerebbe vivi i figli appesi: va tolto l'albero intero.
+/**
+ * Chiude il `node --test` `c` con l'albero intero: chiuso da solo, lascerebbe vivi i figli appesi. `subito`: per un
+ * genitore che non risponde, il SIGTERM lo gestirebbe il suo ciclo, fermo (#3075).
+ */
+export function chiudiAlbero(c, { subito = false } = {}) {
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
   } else {
+    // Fuori da Windows SIGKILL non scende ai figli: si prendono dall'elenco finché sono ancora sotto di lui.
+    const forza = () => {
+      if (c.exitCode !== null || c.signalCode !== null) return;
+      const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: 60_000 });
+      const albero = r.status === 0 ? discendenti(leggiProcessi(r.stdout), [c.pid]) : [c.pid];
+      for (const pid of albero.includes(c.pid) ? albero : [c.pid, ...albero]) {
+        try { process.kill(pid, 'SIGKILL'); } catch (_) { /* già uscito */ }
+      }
+    };
+    if (subito) { forza(); return; }
     // node --test chiude i suoi figli al SIGTERM; il SIGKILL resta per un genitore che non risponde più.
     c.kill('SIGTERM');
-    setTimeout(() => { try { c.kill('SIGKILL'); } catch (_) { /* già uscito */ } }, 30_000).unref();
+    setTimeout(forza, 30_000).unref();
   }
+}
+
+/** `radici` e tutti i loro discendenti in `lista` ({ pid, ppid }), dall'alto. PURA. */
+export function discendenti(lista, radici) {
+  const out = [];
+  const coda = [...radici];
+  while (coda.length) {
+    const pid = coda.shift();
+    if (out.includes(pid)) continue;
+    out.push(pid);
+    for (const x of lista) if (x.ppid === pid) coda.push(x.pid);
+  }
+  return out;
+}
+
+/** I figli di `padre` usciti e non ancora raccolti, dalle righe «pid ppid stato» di ps. PURA. */
+export function zombiDi(testo, padre) {
+  return String(testo || '').split(/\r?\n/).flatMap((l) => {
+    const m = l.match(/^\s*(\d+)\s+(\d+)\s+(\S+)/);
+    return m && Number(m[2]) === padre && m[3].startsWith('Z') ? [Number(m[1])] : [];
+  });
+}
+
+/**
+ * Un `node --test` che per `margine` non raccoglie un figlio uscito ha il ciclo fermo: non scriverà più niente, e il
+ * tetto sull'avanzamento lo aspetterebbe intero, con l'orologio rallentato dal suo stesso giro a vuoto (#3075). PURA.
+ */
+export function guardiaRaccolta(margine) {
+  const visti = new Map();
+  return (zombi, ora) => {
+    for (const pid of [...visti.keys()]) if (!zombi.includes(pid)) visti.delete(pid);
+    for (const pid of zombi) if (!visti.has(pid)) visti.set(pid, ora);
+    return [...visti.values()].some((da) => ora - da >= margine);
+  };
+}
+
+function figliNonRaccolti(pid) {
+  // Su Windows un processo uscito non aspetta il padre: il segnale non esiste, e resta il tetto sull'avanzamento.
+  if (process.platform === 'win32') return [];
+  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid=,stat='], { encoding: 'utf8', timeout: 60_000 });
+  return r.status === 0 ? zombiDi(r.stdout, pid) : [];
+}
+
+/** PURA. */
+export function testoRunnerAppeso(inCorso, margineMs, root = REPO_ROOT) {
+  const file = inCorso.length ? ` In corso, senza esito: ${inCorso.map((f) => perLaRiga(f, root)).join(', ')}.` : '';
+  return `[test:unit] ROSSO: node --test non raccoglieva da ${durataDetta(margineMs)} un suo processo già uscito: era appeso lui, `
+    + `e la corsa è stata chiusa.${file}`;
 }
 
 /** Le righe «pid ppid riga di comando» dell'elenco dei processi, in { pid, ppid, riga }. PURA. */
