@@ -48,7 +48,7 @@ test('la riga di una domanda d\'OK tiene il testo del modello nel suo riquadro, 
   }
 });
 
-test('la riga del diario in diretta porta i pezzi, accorciata come prima', () => {
+test('la riga del diario in diretta porta i pezzi, accorciata come la riga d\'archivio', () => {
   const a = conferma(azioni()[0]);
   const r = RA.riga(a);
   assert.match(r.text, /^Conferma chiesta · /);
