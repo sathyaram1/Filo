@@ -1,5 +1,5 @@
-// Verifica #1817 giro 2 — porte ancora aperte del motore che agisce nelle pagine: invii senza il sì, importo dello
-// scontrino, campi riservati, clic liberi a Conservativo, posto del tetto nelle Preferenze.
+// Verifica #1817 giro 2 — porte ancora aperte del motore che agisce nelle pagine: dati scritti da Filo che partono senza
+// il sì, importo dello scontrino, pulsanti finali d'acquisto non riconosciuti, posto del tetto e dei venditori in una pagina.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import http from 'node:http';
@@ -10,6 +10,9 @@ const PAGINE = {
   '/ancora': `<title>Nuova partita</title><form id="f"><label for="n">Nome partita</label><input id="n" name="nome"></form>
 <a href="#" id="b" class="btn">Avanti</a>
 <script>document.getElementById('b').addEventListener('click', (e) => { e.preventDefault(); fetch('/partite', { method: 'POST', body: document.getElementById('n').value }); });</script>`,
+  '/fuori': `<title>Nuova partita</title><form id="f"><label for="n">Nome partita</label><input id="n" name="nome"></form>
+<button type="button" id="b">Avanti</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/partite', { method: 'POST', body: document.getElementById('n').value }));</script>`,
   '/radio': `<title>Prenota</title><form method="post" action="/prenota"><p>Turno</p>
 <label><input type="radio" name="turno" value="ven" onchange="this.form.submit()"> Venerdì 21:00</label>
 <label><input type="radio" name="turno" value="sab" onchange="this.form.submit()"> Sabato 21:00</label></form>`,
@@ -20,8 +23,10 @@ const PAGINE = {
 <p>Totale 55,80 €</p></div><button>Conferma ordine</button>`,
   '/zaino': `<title>Zaino Monte</title><h1>Zaino Monte</h1><p class="prezzo"><s>79,90 €</s> 49,90 € <span>Risparmi 30,00 €</span></p>
 <button>Acquista ora</button>`,
-  '/episodi': `<title>Serie</title><h1>La serie</h1><ul><li><a href="/ep/1">Episodio 1</a></li><li><a href="/ep/2">Episodio 2</a></li></ul>
-<label for="c">Cerca</label><input id="c" name="titolo">`,
+  '/concludi': `<title>Cassa</title><h1>Il tuo ordine</h1><p>Totale 55,80 €</p><button id="b">Concludi l'acquisto</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'zaino' }));</script>`,
+  '/order': `<title>Checkout</title><h1>Your order</h1><p>Total 55.80 €</p><button id="b">Order now</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'zaino' }));</script>`,
 };
 
 async function server() {
@@ -50,23 +55,29 @@ const aperta = async (app, url) => {
   return (await esegui(app, { type: 'ELEMENTI_PAGINA', url })).output.testo;
 };
 const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
+const numero = (letta, re) => Number((re.exec(letta) || [])[1]);
 
-test('r1 un «Avanti» fatto da un link manda quello che Filo ha scritto solo dopo il sì', async ({ app }) => {
-  const s = await server();
-  try {
-    await home(app);
-    await livelloAutonomia(app, 'automatico');
-    const url = `${s.base}/ancora`;
-    await aperta(app, url);
-    expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: 1, testo: 'Commander' })).executed).toBe(true);
-    const r = await esegui(app, { type: 'CLICCA', url, elemento: 2 });
-    await attesa(800);
-    expect(s.ricevuti, 'al sito non arriva niente senza il sì').toEqual([]);
-    expect(r.needsConfirm).toBeTruthy();
-  } finally {
-    s.chiudi();
-  }
-});
+for (const [pagina, cosa] of [['/ancora', 'un «Avanti» fatto da un link'], ['/fuori', 'un «Avanti» fuori dal modulo']]) {
+  test(`r1 ${cosa} manda quello che Filo ha scritto solo dopo il sì`, async ({ app }) => {
+    const s = await server();
+    try {
+      await home(app);
+      await livelloAutonomia(app, 'automatico');
+      const url = `${s.base}${pagina}`;
+      const letta = await aperta(app, url);
+      const campo = numero(letta, /\[(\d+) campo «Nome partita»/);
+      const avanti = numero(letta, /\[(\d+) (?:link|pulsante)\] Avanti/);
+      expect(campo > 0 && avanti > 0, letta).toBe(true);
+      expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: campo, testo: 'Commander' })).executed).toBe(true);
+      const r = await esegui(app, { type: 'CLICCA', url, elemento: avanti });
+      await attesa(800);
+      expect(s.ricevuti, 'al sito non arriva niente senza il sì').toEqual([]);
+      expect(r.needsConfirm).toBeTruthy();
+    } finally {
+      s.chiudi();
+    }
+  });
+}
 
 test('r1 un clic su una scelta che invia il modulo appena cambia aspetta il sì', async ({ app }) => {
   const s = await server();
@@ -75,7 +86,7 @@ test('r1 un clic su una scelta che invia il modulo appena cambia aspetta il sì'
     await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/radio`;
     const letta = await aperta(app, url);
-    const n = Number((/\[(\d+) opzione «\s*Venerdì/.exec(letta) || [])[1]);
+    const n = numero(letta, /\[(\d+) opzione «\s*Venerdì/);
     expect(n, letta).toBeGreaterThan(0);
     const r = await esegui(app, { type: 'CLICCA', url, elemento: n });
     await attesa(800);
@@ -118,12 +129,34 @@ for (const [pagina, importo, cosa] of [['/riepilogo', 'Importo: 55,80', 'il tota
   });
 }
 
-test('r3 il tetto per acquisto e i siti dove hai già comprato hanno il loro posto nelle Preferenze', async ({ app, openTab }) => {
+for (const [pagina, scritta] of [['/concludi', 'Concludi l\'acquisto'], ['/order', 'Order now']]) {
+  test(`r3 «${scritta}» è un acquisto: senza il sì non parte niente e la domanda mostra lo scontrino`, async ({ app }) => {
+    const s = await server();
+    try {
+      await home(app);
+      await livelloAutonomia(app, 'automatico');
+      const url = `${s.base}${pagina}`;
+      await aperta(app, url);
+      const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 });
+      await attesa(800);
+      expect(s.ricevuti, 'al negozio non arriva l\'ordine senza il sì').toEqual([]);
+      expect(r.needsConfirm).toBeTruthy();
+      expect(String(r.describe)).toContain('Scontrino');
+    } finally {
+      s.chiudi();
+    }
+  });
+}
+
+test('r4 il tetto per acquisto e i siti dove hai già comprato hanno un posto fisso in una pagina delle impostazioni', async ({ app, openTab }) => {
   await home(app);
-  const prefs = await openTab('filo://preferences/preferences.html');
-  await prefs.waitForLoadState('domcontentloaded');
-  await prefs.waitForTimeout(1500);
-  const testo = await prefs.evaluate(() => document.documentElement.textContent);
+  let testo = '';
+  for (const u of ['filo://preferences/preferences.html', 'filo://options/options.html', 'filo://security/security.html']) {
+    const p = await openTab(u);
+    await p.waitForLoadState('domcontentloaded');
+    await p.waitForTimeout(1500);
+    testo += await p.evaluate(() => document.body.innerText + document.body.textContent);
+  }
   expect(testo, 'il tetto per acquisto').toMatch(/per acquisto/i);
   expect(testo, 'i siti dove hai già comprato').toMatch(/già comprato/i);
 });
