@@ -387,8 +387,8 @@ test('la risposta di un\'altra chat nata dalle sole parole dell\'utente non spor
   }
 });
 
-// Una conversazione nuova avrebbe davanti le stesse risposte: il «no» del costo 4 non la consiglia, dice solo la strada a mano.
-test('dopo una risposta di un\'altra chat nata da una pagina: il no al costo 4 non consiglia una conversazione nuova, che nascerebbe uguale', async ({ app }) => {
+// Una conversazione nuova avrebbe davanti le stesse risposte: il riquadro del costo 4 lo dice nella striscia.
+test('dopo una risposta di un\'altra chat nata da una pagina: il riquadro del costo 4 ha la striscia, come l\'avrebbe una conversazione nuova', async ({ app }) => {
   try {
     const page = await home(app);
     await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Vive a Bologna.', PREFERENZE: '' }));
