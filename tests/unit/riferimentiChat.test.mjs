@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -42,7 +43,7 @@ test('la forma: titolo su una riga, tetto dichiarato, niente di vuoto', () => {
 
 test('l\'Aiuto e la home usano la stessa forma: nessuno ne tiene una sua', () => {
   for (const p of ['src/content/sidebar.js', 'src/pages/dashboard/dashboard.js']) {
-    const s = readFileSync(join(RADICE, p), 'utf8');
+    const s = p.endsWith('dashboard.js') ? sorgenteHome() : readFileSync(join(RADICE, p), 'utf8');
     assert.match(s, /SN_RIFERIMENTI_CHAT/, p);
     assert.doesNotMatch(s, /trascinato dall'utente nella chat/, `${p} scrive il testo per il modello da sé`);
   }

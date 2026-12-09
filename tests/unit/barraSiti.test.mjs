@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, chmodSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -483,7 +484,7 @@ test('#2711 le frasi di una mossa senza effetto delle chat di prima diventano qu
 });
 
 test('#2711 la riga d\'attesa della chat parla delle app della home, non della barra che non c\'è più', () => {
-  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const home = sorgenteHome();
   const riga = home.match(/BARRA_SITI:\s*'([^']*)'/);
   assert.ok(riga, 'la riga d\'attesa dei collegamenti');
   assert.doesNotMatch(riga[1], /barra/i);

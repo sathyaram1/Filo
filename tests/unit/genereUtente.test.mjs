@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -77,7 +78,7 @@ test('i testi fissi di benvenuto non danno un genere all\'utente', () => {
     assert.doesNotMatch(t, GENERATE, `${nome}: «${t}»`);
   }
   // Il titolo dell'avviso d'ingresso con un invito, nella home.
-  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const home = sorgenteHome();
   const titoli = [...home.matchAll(/title:\s*entrato\s*\?\s*'([^']+)'/g)].map((m) => m[1]);
   assert.equal(titoli.length, 1);
   assert.doesNotMatch(titoli[0], GENERATE);
@@ -208,7 +209,7 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
   assert.ok(DAI_SORGENTI.length > 50000, `letti solo ${DAI_SORGENTI.length} testi`);
   const letti = (rel, pezzo) => DAI_SORGENTI.some(([, r, t]) => r === rel && t.includes(pezzo));
   // Le due frasi di #2817.2 erano fuori dalla lettura: la riga della home in chat e la descrizione del cookie Automatico.
-  assert.ok(letti('src/pages/dashboard/dashboard.js', 'Leggo le tue impostazioni'), 'la home');
+  assert.ok(letti('src/pages/dashboard/dashboard.turno.js', 'Leggo le tue impostazioni'), 'la home');
   assert.ok(letti('src/shared/i18n.js', 'chiede ai siti di non profilarti e carica i video YouTube'), 'una frase spezzata fra due pezzi');
   assert.ok(letti('src/pages/security/security.html', 'Categorie bloccate'), 'il testo di una pagina .html');
   assert.ok(letti('transparency/privacy.md', 'Filo'), 'un documento');

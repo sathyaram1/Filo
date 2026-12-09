@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
@@ -105,6 +106,6 @@ test('Modelli predefiniti e Inviti e utenti non hanno ingressi fuori da Gestione
   const vecchi = /filo:\/\/admin-defaults\/|filo:\/\/credits\/owner\.html/;
   for (const file of [['src', 'renderer', 'shell.js'], ['src', 'main', 'menu.js'], ['src', 'main', 'barraLaterale.js'],
     ['src', 'pages', 'dashboard', 'dashboard.js'], ['src', 'shared', 'wallet.js'], ['src', 'pages', 'credits', 'credits.html']]) {
-    assert.ok(!vecchi.test(leggi(...file)), `${file.join('/')} porta ancora al vecchio indirizzo di una pagina dell'owner`);
+    assert.ok(!vecchi.test(file.at(-1) === 'dashboard.js' ? sorgenteHome() : leggi(...file)),`${file.join('/')} porta ancora al vecchio indirizzo di una pagina dell'owner`);
   }
 });

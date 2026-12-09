@@ -14,6 +14,7 @@ import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { sorgenteHandlers, casiDelleAzioni } from '../helpers/sorgenteHandlers.mjs';
 import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1073,7 +1074,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     for (const passo of ['fermaNavigazione(', '_maybeBlockNavigation(', 'this.openTab(']) assert.ok(apre.includes(passo), `apriDaCollegamento senza ${passo}`);
     assert.ok(corpo(tabs, 'function fermaNavigazione(').includes('openExternalScheme('), 'fermaNavigazione non passa la posta al sistema');
     prima(corpo(src('main', 'services', 'handlers', 'misc.js'), "on('fetch_link_meta'"), 'controllaUscita(', 'perContoDellaScheda(', 'leggere un collegamento lo chiede al sito prima della porta');
-    const dash = src('pages', 'dashboard', 'dashboard.js');
+    const dash = sorgenteHome();
     assert.ok(/document\.addEventListener\('click', apriDaCollegamento, true\)/.test(dash), 'i collegamenti della pagina non passano da apriProposta');
     assert.match(corpo(dash, 'const apriDaCollegamento = (e) =>'), /mailto/);
     assert.match(corpo(dash, 'async function apriProposta('), /MSG\.FILO_APRI_PROPOSTA/);
@@ -1117,7 +1118,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   // Il testo di un suggerimento della home lo scrive un modello: non è voce dell'utente, né un comando con la barra.
   test('un suggerimento della home va in chat come testo di un modello', () => {
-    const dash = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+    const dash = sorgenteHome();
     const clic = corpo(dash, 'async function onSuggestionClick(');
     // #592.12: il clic non spedisce niente, la richiesta aspetta l'Invio nel campo e parte col segno del modello.
     assert.ok(!/submitMessage|dispatchEvent|handleSlashCommand/.test(clic), 'il clic spedisce in chat senza che l\'utente veda cosa');
@@ -1362,7 +1363,7 @@ describe('sentinella: nessun chiamante della porta prende un guasto per via libe
 
   test('clic, tasto destro e anteprima riconoscono con la stessa regola un collegamento scritto da un modello', () => {
     const regola = /SN_MARKDOWN(?:\?)?\.scrittoDaUnModello/;
-    assert.match(corpo(src('pages', 'dashboard', 'dashboard.js'), 'async function apriProposta('), regola);
+    assert.match(corpo(sorgenteHome(), 'async function apriProposta('), regola);
     assert.match(src('content', 'popup.js'), /const conVerdetto = [\s\S]{0,80}SN_MARKDOWN\?\.scrittoDaUnModello/);
     const spiega = corpo(src('content', 'actions.js'), 'function buildInlineExplainLink(');
     assert.match(spiega, regola);
