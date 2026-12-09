@@ -887,7 +887,15 @@
       const box = q('.sn-confirm-box');
       return {
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
-        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
+        text: pezzi.map((n) => (n.nodeType === 1 && (n.classList.contains('sn-confirm-quote') || n.classList.contains('sn-confirm-fatti')) ? voci(n) : n.textContent)).join('\n'),
+        // Il riquadro per tipo (#1908): i fatti, la striscia delle letture, il dato sottolineato, cosa scrivere.
+        fatti: Array.from(active.root.querySelectorAll('.sn-confirm-fatto')).map((f) => f.textContent),
+        striscia: (q('.sn-confirm-striscia') && q('.sn-confirm-striscia').textContent) || '',
+        dati: Array.from(active.root.querySelectorAll('.sn-confirm-dato')).map((d) => d.textContent),
+        forte: !!q('.sn-confirm-forte'),
+        etichetta: (q('.sn-confirm-etichetta') && q('.sn-confirm-etichetta').textContent) || '',
+        comando: q('.sn-confirm-comando') ? { testo: q('.sn-confirm-comando').textContent, visibile: !q('.sn-confirm-comando').hidden } : null,
+        mostraComando: (q('.sn-confirm-mostra') && q('.sn-confirm-mostra').textContent) || '',
         citazioni: quote.map(voci),
         fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
         riquadro: primo ? {
