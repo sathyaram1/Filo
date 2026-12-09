@@ -330,7 +330,7 @@
     inAttesa(opt, false);
     // L'annuncio del nuovo stato può arrivare mentre l'opzione aspettava: la si rietichetta adesso.
     const x = descrizione()[questo.voce];
-    if (x) aggiornaComandi(x);
+    if (x) aggiornaComandi(questo, x);
     mostraErrore(questo.errore, r.ok ? null : r);
     if (r.ok && dopo) dopo(r);
   }
