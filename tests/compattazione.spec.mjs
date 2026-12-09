@@ -196,10 +196,10 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   const tieni = gruppo.locator('.qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await tieni.hover();
   await tieni.getByRole('button', { name: 'Tienila in memoria' }).click();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.getLessonsBuffer()).map((l) => l.text)), { timeout: 10000 })
+  await expect.poll(async () => (await righeInMemoria(app)).map((l) => l.testo), { timeout: 10000 })
     .toContain('Le piace cucinare.');
   // Tenuta, la riga porta con sé il punto del filo da cui è nata, come la proposta.
-  const tenuta = await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.getLessonsBuffer()).find((l) => l.text === 'Le piace cucinare.'));
+  const tenuta = (await righeInMemoria(app)).find((l) => l.testo === 'Le piace cucinare.');
   const eventi = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chat('sosp1', { ids: true })).eids);
   expect(tenuta.fonti && tenuta.fonti.length, 'la riga tenuta ha il salto al punto del filo').toBeGreaterThan(0);
   expect(eventi).toEqual(expect.arrayContaining(tenuta.fonti));
