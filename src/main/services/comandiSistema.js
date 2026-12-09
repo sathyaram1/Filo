@@ -1160,7 +1160,10 @@ function rifinisciDispositivi(lista) {
     out.push({ ...d });
   }
   return out.map((d) => {
-    const x = { ...d, nome: typeof d.nome === 'string' && d.nome.trim() ? d.nome : nomeDiRiserva(d) };
+    const vero = typeof d.nome === 'string' && d.nome.trim();
+    const x = { ...d, nome: vero ? d.nome : nomeDiRiserva(d) };
+    // Il lettore della home non vede chi il sistema lascia senza nome: la sua storia la decide solo l'elenco (#2395).
+    if (!vero) x.senzaNome = true;
     delete x.contenitore;
     return x;
   });
