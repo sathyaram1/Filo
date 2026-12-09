@@ -560,7 +560,7 @@ function pareDueByte(buf) {
   // La stessa misura pesa sulle due letture: una coppia che a 8 bit non fa due caratteri buoni è un indizio contro
   // quella lettura, come una che li fa lo è contro quella a due byte. Pesata da una parte sola, un testo cinese breve
   // (un carattere su tre o quattro è una coincidenza) perdeva contro la sua lettura a 8 bit (#1317 giro 1).
-  let costoMeglio = a8.strani + a8.fuori + (Math.floor(b.length / 2) - coppie) * PESO_COINCIDENZA;
+  let costoMeglio = a8.strani + a8.fuori + (Math.floor(b.length / 2) - coppie) * PESO_SPAIATA;
   const coincidenze = coppie * PESO_COINCIDENZA;
   for (const verso of ['le', 'be']) {
     const a = anomalieLettura(leggiDueByte(b, verso, false));
