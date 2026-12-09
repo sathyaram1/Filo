@@ -195,6 +195,7 @@ require(path.join(SHARED, 'scryfallQuery.js'));
 require(path.join(SHARED, 'deckOpinions.js')); // pareri/auto-tag §6-§7 (logica pura)
 require(path.join(SHARED, 'deckImportExport.js')); // parser rigido testo↔carte §11 (logica pura)
 require(path.join(SHARED, 'deckChat.js'));     // chat per mazzo §3.2: cosa si conserva (logica pura)
+require(path.join(SHARED, 'chatPura.js'));     // #1381 — la Chat pura: conversazioni e cosa vede ogni modello (logica pura)
 require(path.join(SHARED, 'editorStore.js'));   // collezione file editor (logica pura)
 require(path.join(SHARED, 'editorVersions.js')); // storico/punti di ripristino (logica pura)
 require(path.join(SHARED, 'editorNotes.js'));   // appunti di Filo dentro i file editor (dipende dai due sopra)

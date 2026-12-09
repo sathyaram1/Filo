@@ -22,6 +22,10 @@
       id: 'rapide', titolo: 'Impostazioni rapide', icona: 'options', url: 'filo://preferences/preferences.html',
       nomi: ['impostazioni rapide', 'rapide', 'preferenze rapide'],
     },
+    {
+      id: 'chatPura', titolo: 'Chat pura', icona: 'models', url: 'filo://chatpura/chatpura.html',
+      nomi: ['chat pura', 'chat coi modelli', 'confronta modelli', 'modelli a confronto', 'parla coi modelli'],
+    },
   ];
 
   // Le app che una carta non ce l'hanno: in «altro» restano un tasto.
@@ -58,10 +62,11 @@
   // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
   // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
   const CLIC = {
-    editor: 'voce → quel documento, carta → l\'Editor',
-    mazzi: 'voce → quel mazzo, carta → l\'app',
+    editor: 'voce → la sua pagina, carta → l\'app',
+    mazzi: 'voce → la sua pagina, carta → l\'app',
     suggerimenti: 'clic → fa il suggerimento',
     rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
+    chatPura: 'voce → la sua pagina, carta → l\'app',
     cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
@@ -647,11 +652,13 @@
     for (const t of TASTI) gruppi.set(clic(t.id), [...(gruppi.get(clic(t.id)) || []), nome(t)]);
     gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti']);
     gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
+    const gruppiCarte = new Map();
+    for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
       `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo, la × la toglie;`,
       `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
-        + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
+        + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
     ].join('\n');
   }
 

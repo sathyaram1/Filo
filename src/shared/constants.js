@@ -51,6 +51,8 @@
     // Chat del banco di lavoro (§3.2): { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
     // Se ne va col mazzo. Vedi src/main/services/deckChats.js.
     DECK_CHATS: 'deckChats',
+    // Chat pura (#1381): { id → conversazione } (SN_CHAT_PURA). Vedi src/main/services/chatPura.js.
+    CHAT_PURA: 'chatPura',
     COSTS: 'costs',
     // Cache locale del doc Firestore `credits/<uid>`: la verità sta lì, questa è una copia.
     CREDITS: 'credits',
@@ -265,6 +267,9 @@
     // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un
     // altro mazzo. Output JSON tipizzato.
     DECKS_CHAT: 'decks_chat_ai',
+    // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
+    // quello di partenza di una conversazione nuova; vuoto, quello della chat.
+    CHAT_PURA: 'chat_pura_ai',
     // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
@@ -421,6 +426,7 @@
     [ACTIONS.FILO_TAB_SEARCH]: 'Ricerca schede',
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Titolo e tipo di una chat',
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
+    [ACTIONS.CHAT_PURA]: 'Chat pura',
     [ACTIONS.DECKS_OPINION]: 'Mazzi — parere carta',
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
@@ -474,6 +480,8 @@
     // Vuoto: quello della chat (handlers.js, Compattazione.imposta).
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
+    // Vuoto: quello della chat (services/chatPura.js, modelloDiPartenza).
+    [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
     [ACTIONS.DECKS_SEARCH_FILTER]: '',

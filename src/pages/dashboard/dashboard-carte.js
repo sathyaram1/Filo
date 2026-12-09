@@ -26,6 +26,7 @@
     cornice: [],
     editor: null,
     mazzi: null,
+    chatPura: null,
     impostazioni: null,
     // Bacheca e Deck builder in pausa (#1592): finché il main non risponde, in pausa come per chi non li vede.
     aperte: { bacheca: false, mazzi: false },
@@ -35,6 +36,7 @@
   const SUGGERIMENTI_VISIBILI = 5;
   const URL_EDITOR = 'filo://editor/editor.html';
   const URL_MAZZI = 'filo://decks/decks.html';
+  const URL_CHAT_PURA = 'filo://chatpura/chatpura.html';
   const URL_SCARICAMENTI = 'filo://downloads/downloads.html';
   const URL_PREFERENZE = 'filo://preferences/preferences.html';
   const URL_PREFERENZE_AGGIORNAMENTI = `${URL_PREFERENZE}#sec-aggiornamenti`;
@@ -647,6 +649,32 @@
     };
   }
 
+  // Chat pura (#1381): le conversazioni recenti; «Nuova conversazione» apre la pagina su una conversazione nuova.
+  function cartaChatPura() {
+    const r = dati.chatPura;
+    const conv = (r || []).filter((c) => !c.eliminata);
+    const titolo = (c) => (global.SN_CHAT_PURA ? global.SN_CHAT_PURA.titoloDi(c) : (c.titolo || c.primaDomanda)) || 'Conversazione vuota';
+    const dataDi = (c) => (c.aggiornata ? new Date(c.aggiornata).toISOString() : '');
+    const voci = conv.slice(0, VOCI_IN_CARTA).map((c) => {
+      const coda = quando(dataDi(c));
+      return {
+        testo: titolo(c), coda,
+        fai: () => apri(`${URL_CHAT_PURA}#${encodeURIComponent(c.id)}`),
+        filo: `La conversazione «${titolo(c)}» è nella Chat pura${coda ? ` (ultima modifica: ${coda})` : ''}.`,
+      };
+    });
+    if (conv.length > VOCI_IN_CARTA) voci.push({ testo: `altre ${conv.length - VOCI_IN_CARTA} nella Chat pura`, fai: () => apri(URL_CHAT_PURA), piano: true });
+    const nomi = conv.slice(0, 3).map((c) => `«${titolo(c)}»`).join(', ');
+    return {
+      stato: r ? (conv.length ? plurale(conv.length, 'conversazione', 'conversazioni') : 'nessuna conversazione') : '…',
+      voci,
+      dettaglio: conv.map((c) => { const q = quando(dataDi(c)); return `- «${titolo(c)}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
+      principale: { etichetta: 'Nuova conversazione', fai: () => apri(`${URL_CHAT_PURA}#nuova`) },
+      apri: () => apri(URL_CHAT_PURA),
+      filo: conv.length ? `Nella Chat pura hai ${plurale(conv.length, 'conversazione', 'conversazioni')}${nomi ? `: ${nomi}` : ''}.` : 'La Chat pura è vuota.',
+    };
+  }
+
   // L'icona del sito se si carica, altrimenti quella del tipo di suggerimento.
   const ICONA_SUGGERIMENTO = { gmail: 'mailOpen', calendar: 'calendar', editor: 'editor', file: 'folder', note: 'note', link: 'globe', web: 'globe' };
   function faviconDi(s) {
@@ -729,7 +757,7 @@
     };
   }
 
-  const COSTRUTTORI = { editor: cartaEditor, mazzi: cartaMazzi, suggerimenti: cartaSuggerimenti, rapide: cartaRapide };
+  const COSTRUTTORI = { editor: cartaEditor, mazzi: cartaMazzi, suggerimenti: cartaSuggerimenti, rapide: cartaRapide, chatPura: cartaChatPura };
 
   // La carta di una funzione in pausa non c'è, né a destra né fra le tolte: la disposizione salvata resta com'è.
   const inPausa = (id) => id === 'mazzi' && !dati.aperte.mazzi;
@@ -1613,6 +1641,11 @@
     dati.mazzi = r && r.ok && Array.isArray(r.decks) ? r.decks : [];
     disegna();
   }
+  async function caricaChatPura() {
+    const r = await d.send({ type: MSG.CHAT_PURA_ELENCO });
+    dati.chatPura = r && r.ok && Array.isArray(r.conversazioni) ? r.conversazioni : [];
+    disegna();
+  }
   async function caricaLavori() {
     const r = await d.send({ type: MSG.LAVORI_IN_CORSO });
     dati.lavori = r && r.ok && Array.isArray(r.lavori) ? r.lavori : [];
@@ -1632,6 +1665,12 @@
   function ricaricaDownloadsPresto() {
     if (downloadsTimer) return;
     downloadsTimer = setTimeout(() => { downloadsTimer = null; caricaDownloads().catch(() => {}); }, 250);
+  }
+  // Una risposta che arriva a pezzi annuncia ogni modello che finisce: la carta si rilegge una volta sola.
+  let chatPuraTimer = null;
+  function ricaricaChatPuraPresto() {
+    if (chatPuraTimer) return;
+    chatPuraTimer = setTimeout(() => { chatPuraTimer = null; caricaChatPura().catch(() => {}); }, 400);
   }
 
   function init(deps) {
@@ -1658,6 +1697,7 @@
       else if (msg.type === MSG.LAVORI_CAMBIATI && Array.isArray(msg.lavori)) { dati.lavori = msg.lavori; disegna(); }
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
       else if (msg.type === MSG.FILO_LIVE_UPDATED || msg.type === MSG.EDITOR_DOCUMENTI_CAMBIATI) caricaEditor().catch(() => {});
+      else if (msg.type === MSG.CHAT_PURA_CAMBIATA) ricaricaChatPuraPresto();
       else if (msg.type === MSG.DATI_IMPORTATI) { caricaMazzi().catch(() => {}); caricaPrimoIncontro().catch(() => {}); }
       else if (msg.type === MSG.FILO_ONBOARDING_UPDATED || msg.type === MSG.FILO_READY_CHANGED) caricaPrimoIncontro().catch(() => {});
       else if (msg.type === MSG.SETTINGS_UPDATED && msg.settings) { dati.impostazioni = msg.settings; disegna(); }
@@ -1668,6 +1708,7 @@
       else if (msg.type === MSG.TAB_IN_VISTA && msg.inVista) {
         caricaEditor().catch(() => {});
         caricaMazzi().catch(() => {});
+        caricaChatPura().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         caricaAperte().catch(() => {});
@@ -1676,7 +1717,7 @@
         disegna();
       }
     });
-    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaImpostazioni(), caricaLavori(),
+    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaImpostazioni(), caricaLavori(),
       caricaAperte(true), caricaCornice()]).catch(() => {});
   }
 

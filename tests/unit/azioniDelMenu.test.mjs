@@ -121,7 +121,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
 // pulsanti degli avvisi (`actions`/`azioni`) finiscono nel tasto destro come le altre (#2555.2). Fuori: i valori di un
 // elenco («Partita ${formato}»), e la riga di una carta della home che non è una voce («altri ${n} nell'Editor»).
 const DATI = new Set(['(gruppo naturale)', 'per tipo', 'per tag', 'per costo di mana', 'per colore', 'Invitato da', 'Partita',
-  'altri']);
+  'altri', 'altre']);
 const S = String.raw`(['"\x60])((?:(?!\1).)+?)\1`;
 const FORME = [
   new RegExp(String.raw`type:\s*'item'[^}\n]*?label:\s*${S}`, 'g'),

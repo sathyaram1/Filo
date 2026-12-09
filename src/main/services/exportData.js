@@ -546,6 +546,7 @@ const REGOLE_IMPORT = {
   DECK_TAG_CACHE: 'contenuto',
   DECK_SEARCH_CACHE: 'contenuto',
   DECK_CHATS: 'contenuto',
+  CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
   CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',

@@ -28,6 +28,8 @@
   const FUNZIONI = {
     [A.FILO_CHAT]: ['conversazione', U('messaggio', 'messaggi')],
     [A.DECKS_CHAT]: ['documento', U('messaggio', 'messaggi')],
+    // Senza il contesto di Filo: la conversazione sola, come un documento.
+    [A.CHAT_PURA]: ['documento', U('risposta', 'risposte')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
     [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
