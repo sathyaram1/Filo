@@ -170,10 +170,10 @@ test('senza crediti la sfida ai modelli è spenta col motivo e la via per i Cred
   const spento = gioco.locator('#llm-menu__spento');
   await expect(spento).toContainText('servono i crediti di Filo');
   await expect(spento.locator('a', { hasText: 'Apri i Crediti' })).toHaveAttribute('href', 'filo://credits/credits.html');
-  await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"]')).toBeDisabled();
+  // Nessun modello che non potrebbe partire: resta l'AI locale.
+  await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
   await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
-  // Accanto a ogni modello il costo di una mossa e il tempo (un trattino finché non l'hai sfidato).
-  await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"] .llm-menu__stima')).toContainText('a mossa');
+  await expect(gioco.locator('#llm-menu .llm-menu__more')).toBeHidden();
   await gioco.waitForTimeout(2500); // il foglio finisce di scriversi
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-senza-crediti.png') });
 
