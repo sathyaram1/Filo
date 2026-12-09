@@ -684,8 +684,10 @@
       const fra = preferito(v);
       out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin',
         () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
+      out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
+      if (v.nomeDato) out.push(voceMenu('Ridai il nome di Filo', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
       out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
-      out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(v.nome)));
+      out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
       if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
       return out;
     }
