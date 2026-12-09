@@ -58,6 +58,11 @@ async function dagliStrumenti(app, page, msg) {
   }, msg);
 }
 
+// L'elemento scelto negli strumenti, come lo vede la console ($0): l'id, '' se nessuno.
+const selezionato = async (app, page) => (await dagliStrumenti(app, page, { id: 800500 + Math.floor(Math.random() * 1000),
+  method: 'Runtime.evaluate', params: { expression: '$0 ? $0.id : ""', includeCommandLineAPI: true, returnByValue: true } }))
+  ?.result?.result?.value;
+
 test('spenti di serie: F12 e la scorciatoia non aprono niente', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
   await premi(app, page, 'F12');
