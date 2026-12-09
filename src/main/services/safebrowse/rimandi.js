@@ -122,4 +122,4 @@ function dirette(url) {
   return out;
 }
 
-module.exports = { tipo, siApre, destinazioni, ACCORCIATORI };
+module.exports = { tipo, siApre, destinazioni, ACCORCIATORI, PROFONDITA };
