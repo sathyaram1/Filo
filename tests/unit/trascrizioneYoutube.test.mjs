@@ -127,7 +127,7 @@ test('un video senza sottotitoli non chiede niente al lettore per app; la nota o
   assert.ok(!viste.some((v) => v.url.includes('/youtubei/v1/player')));
   assert.match(T.notaPerModello(assente), /tasto destro sul video, «Trascrivi»/);
   assert.match(T.notaPerModello({ stato: 'errore', motivo: 'x' }), /tasto destro sul video, «Trascrivi»/);
-  assert.match(T.unisciAllaPagina({ testo: 'p' }, assente).video.nota, /TRASCRIVI_MEDIA/);
+  assert.match(T.unisciAllaPagina({ testo: 'p' }, assente).video.nota, /web\(trascrivi\)/);
 });
 
 test('anche l\'XML delle tracce si legge, con le entità', () => {
