@@ -170,11 +170,13 @@ function accettabile(dettato, pulito) {
     if (dette[i + 2]) insieme.add(dette[i] + dette[i + 1] + dette[i + 2]);
   }
   const candidati = [...insieme];
+  const suoni = new Set(candidati.map(suono).filter((s) => s.length >= 2));
   const nuove = [];
   for (const w of parole(p)) {
     if (w.length < 4 || /^\p{N}+$/u.test(w) || insieme.has(w)) continue;
     const soglia = Math.max(1, Math.round(w.length * 0.34));
-    if (!candidati.some((c) => distanza(w, c) <= soglia)) nuove.push(w);
+    if (candidati.some((c) => distanza(w, c) <= soglia) || suoni.has(suono(w))) continue;
+    nuove.push(w);
   }
   // Un articolo o una preposizione che la grammatica chiede: al più una parola nuova ogni dieci dette, mai in una frase corta.
   if (nuove.length > Math.floor(dette.length / 10)) return { ok: false, motivo: 'aggiunte', nuove };
