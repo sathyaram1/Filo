@@ -289,7 +289,6 @@
         : { label: 'Le tue segnalazioni', icon: 'feedback', url: 'filo://board/board.html#segnalazioni' },
     ];
     if (isAdmin) {
-      entries.push({ label: 'Feedback', icon: 'feedback', url: 'filo://feedback/feedback.html' });
       entries.push({ label: 'Gestione', icon: 'feedback', url: 'filo://manage/manage.html' });
     }
     return entries;
