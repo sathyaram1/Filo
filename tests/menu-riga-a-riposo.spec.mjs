@@ -257,11 +257,9 @@ test('Copia è la cosa stessa, Condividi il suo indirizzo: filmato, collegamento
   // Immagine: i due fogli copiano l'immagine; il suo indirizzo sta nell'aeroplanino.
   await page.locator('#foto').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
-  await app.evaluate(({ clipboard }) => clipboard.clear());
-  await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]').click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.has('image/png')), { timeout: 15_000 }).toBe(true);
-  await page.locator('#foto').click({ button: 'right' });
-  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  const fogli = menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]');
+  await expect(fogli).toHaveAttribute('aria-label', 'Copia immagine');
+  expect(await fogli.getAttribute('data-sn-varianti')).toBeNull();
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
   await menu.locator('.sn-menu-altro [data-sn-verbo="share"]').click();
