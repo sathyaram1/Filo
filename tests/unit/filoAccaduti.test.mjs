@@ -451,8 +451,8 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   }
   const testo = (p) => tutti.find((s) => s.p === p).testo;
   assert.match(testo('src/main/services/nomiFile.js'), /azioneDalPunto\('RINOMINA_FILE'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('PROXY_TAB'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('PROXY_TAB'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
   for (const g of ['file_apri', 'tabs:set-proxy', 'tabs:clear-proxy']) assert.ok(!(g in A.GESTI), `${g}: il segno nasce nel punto, non due volte`);
 });
 
