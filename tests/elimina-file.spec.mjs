@@ -108,11 +108,10 @@ test('«cancellalo per sempre» vuole «elimina» e il nome, e il file non finis
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
     const s = await confirmState(page);
     expect(s.hasInput, 'per sempre vuole la parola').toBe(true);
-    expect(s.text).toContain('Cancellare per sempre questo file:');
-    expect(s.text).toContain(nome);
-    expect(s.text).toContain('Non passa dal cestino: non si potrà più recuperare.');
+    expect(s.title).toBe(`Cancellare per sempre «${nome}»?`);
+    expect(s.etichetta).toBe('Scrivi elimina vecchio per procedere');
     expect(existsSync(file)).toBe(true);
-    await fillConfirmInput(page, 'conferma');
+    await fillConfirmInput(page, 'elimina vecchio');
     const premuto = await page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
     expect(premuto).toBe(true);
     await expect.poll(() => existsSync(file), { timeout: 15_000 }).toBe(false);
