@@ -628,7 +628,6 @@ function anomalieLettura(s) {
 // anomalia: misurato, ogni peso fra un quinto e tre quinti separa i due casi fino a un terzo di coppie guaste, e mezzo sta
 // nel mezzo (la prova a caso è in tests/unit/documentRead.test.mjs).
 const PESO_COINCIDENZA = 0.5;
-const PESO_SPAIATA = Number(process.env.PS || 0.25);
 function coppieCoincidenti(b, conUtf8) {
   const buono = new Uint8Array(b.length);
   let i = 0;
