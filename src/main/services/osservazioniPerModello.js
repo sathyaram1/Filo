@@ -167,7 +167,8 @@ function memoriaLettaForPrompt(actions) {
     if (!o || typeof o.memoria !== 'string') continue;
     // Con l'argomento (#1565): quella memoria sola; vuota, gli argomenti che ci sono, perché il modello scelga quello giusto.
     const arg = typeof o.argomento === 'string' && o.argomento ? o.argomento : '';
-    const titoli = Array.isArray(o.titoli) ? o.titoli.filter((t) => typeof t === 'string') : [];
+    const titoli = (Array.isArray(o.titoli) ? o.titoli.filter((t) => typeof t === 'string') : [])
+      .map((t) => globalThis.SN_ESTERNO.neutralizza(t, { unaRiga: true }));
     if (arg && !o.memoria) {
       blocchi.push(`[memoria(leggi) su «${arg}»: nessuna memoria con questo titolo. ${titoli.length ? `Gli argomenti sono: ${titoli.map((t) => `«${t}»`).join(', ')}.` : 'Non ci sono memorie per argomento.'}]`);
       continue;
