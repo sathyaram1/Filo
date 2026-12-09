@@ -721,7 +721,7 @@
 
     // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
     // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
-    const pipe = splitSafePipeline(trimmed);
+    const pipe = pezziVeri(splitSafePipeline(mascherato));
     if (pipe) {
       if (usaUltimoArg(trimmed, c)) return TRE;
       if (!pipe.every((p) => segmentIsRead(p, true, c))) return TRE;
