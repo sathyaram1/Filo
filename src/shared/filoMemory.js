@@ -357,25 +357,17 @@
       || (Array.isArray(n.lezioni) && n.lezioni.includes(chiave)));
   }
 
-  // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il
-  // compattatore la riporta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
+  // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il riordino
+  // la sposta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
   // `fonti`: gli eventi che il quaderno mostrava per la riga, per ritrovarla se nel frattempo è stata riordinata.
   async function editLine(via, testo, { fonti = [] } = {}) {
     const nuovo = String(testo || '').trim();
     if (!nuovo || /[\r\n]/.test(nuovo)) return false;
     const ora = new Date().toISOString();
     if (via && via.lezione && typeof via.lezione === 'object') {
-      const buf = await getLessonsBuffer();
-      const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
-      if (i < 0) {
-        const e = await erede(via.lezione.text, fonti);
-        return e ? editLine(e, nuovo) : false;
-      }
-      const vecchia = buf[i];
-      buf[i] = { ...vecchia, text: nuovo, corretta: ora };
-      await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-      await setFonti(toccata(await getFonti()));
-      return true;
+      const { sue, erede: e } = await postiDellaLezione(via.lezione, fonti);
+      const dove = sue.length === 1 ? sue[0] : (sue.length ? null : e);
+      return dove ? editLine({ modulo: dove.modulo, riga: dove.riga }, nuovo) : false;
     }
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
       const mem = await getMemory();
