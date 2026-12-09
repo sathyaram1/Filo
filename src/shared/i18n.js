@@ -229,6 +229,7 @@
     voce_err_mic_assente: 'Non trovo un microfono: collegane uno e riprova.',
     voce_err_mic_occupato: 'Il microfono non risponde: forse lo sta usando un\'altra app. Chiudila e riprova.',
     voce_err_trascrizione: 'Non sono riuscito a trascrivere quello che hai detto: %s',
+    voce_ripulitura_saltata: 'Ho scritto quello che hai detto senza ripulirlo: %s',
     voce_riprova: 'riprova tra poco.',
     voce_vuoto: 'Non ho capito quello che hai detto: riprova parlando un po\' più vicino al microfono.',
     voce_err_muto: 'Non ho sentito niente: premi il microfono e parla, o controlla che sia acceso quello giusto.',
