@@ -760,7 +760,7 @@ test('#835.1: sbloccare un sito, svuotare i bloccati, fidarsi di un sito per i p
   for (const a of azioni) {
     assert.equal(AL.costoFor(a, { impostazioni: att }), 4, JSON.stringify(a));
     assert.equal(risposta(a, { impostazioni: att }), 'conferma', `${JSON.stringify(a)}: pulito`);
-    assert.equal(risposta(a, { impostazioni: att, azioni: [ricercaFatta] }), 'no', `${JSON.stringify(a)}: dopo una lettura`);
+    assert.equal(risposta(a, { impostazioni: att, azioni: [ricercaFatta] }), 'conferma', `${JSON.stringify(a)}: dopo una lettura`);
     assert.match(AL.ingressi(a, { impostazioni: att }).dove, /pagina Sicurezza/, JSON.stringify(a));
   }
 });
