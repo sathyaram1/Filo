@@ -149,7 +149,7 @@ test('il preload dice al main quando ha un testo in attesa, e il main lo segna p
 test('scheda, finestra e uscita da Filo chiedono tutte a chiusuraConCaselle', async () => {
   const { readFileSync } = await import('node:fs');
   const leggi = (f) => readFileSync(new URL(`../../src/main/${f}`, import.meta.url), 'utf8');
-  const tabs = leggi('tabs.js');
+  const tabs = (await import('../helpers/sorgenteSchede.mjs')).sorgenteSchede();
   assert.doesNotMatch(tabs, /\.webContents\.close\(\)/, 'una scheda chiusa senza aspettare le sue caselle');
   assert.match(tabs, /ChiusuraConCaselle\.chiudi\(/);
   assert.match(leggi('window.js'), /on\('close'[\s\S]{0,400}congedaSchede\(/);
