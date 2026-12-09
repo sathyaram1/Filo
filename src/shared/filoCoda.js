@@ -46,6 +46,7 @@
     if (m.spontaneo) v.spontaneo = true;
     // Arrivato in una scheda osservata (#2876): la bolla dice da dove, non è dell'utente.
     if (m.role === 'user' && typeof m.osservata === 'string' && m.osservata) v.osservata = m.osservata;
+    if (v.osservata && typeof m.osservataDove === 'string' && m.osservataDove) v.osservataDove = m.osservataDove;
     // Le schede lasciate nel messaggio (#2085): senza, il filo riletto mostra i segni ⟦ ⟧ al posto dei gettoni.
     if (m.role === 'user' && Array.isArray(m.schede) && m.schede.length) v.schede = m.schede.slice();
     // I verdetti dei collegamenti di una frase di Filo (#868.6, #1505): la home li ritrova anche dopo un riavvio.
