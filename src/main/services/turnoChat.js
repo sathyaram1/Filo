@@ -1579,7 +1579,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     if (res.kept) {
       const rendered = res.needsConfirm
-        ? { ...proposal, _confirm: { level: res.needsConfirm, text: res.describe || '', parti: res.parti, ...(res.avviso ? { avviso: res.avviso } : {}) } }
+        ? { ...proposal, _confirm: confermaDaEsito(res) }
         : { ...proposal };
       if (res.output) rendered._output = res.output;
       renderedActions.push(rendered);
