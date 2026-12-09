@@ -2,8 +2,8 @@
 //
 // Verifica il contratto: quello che non chiede parte subito; quello che chiede
 // NON esegue finché l'utente non conferma dal popup; la «conferma» va digitata
-// quando lo vuole la regola (qui: spegnere una difesa, o un'azione irreversibile
-// dopo aver letto cose scritte da altri); le azioni NON registrate vengono
+// le parole del riquadro si digitano quando lo vuole la regola (il costo 4: spegnere
+// una difesa, cancellare per sempre); le azioni NON registrate vengono
 // rifiutate dal dispatch (anche se arrivano già "confermate" dal client).
 
 import { test, expect } from './fixtures/electron.mjs';
