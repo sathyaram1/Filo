@@ -50,8 +50,9 @@ test('«Ispeziona» nel tasto destro della finestrella apre i suoi strumenti, o 
   await quandoConta(app, popup, '.sn-menu-row-overflow');
   await menu.locator('.sn-menu-row-overflow').click();
   await popup.waitForTimeout(500);
-  const c'e = await menu.locator(voce).count();
-  if (c'e === 0) return;
+  const presente = await menu.locator(voce).count();
+  console.log(`[verifica] «Ispeziona» nella finestrella: ${presente ? 'c\'è' : 'non c\'è'}`);
+  if (presente === 0) return;
   await menu.locator(voce).click();
   await expect.poll(() => strumentiDellaFinestrella(app), { timeout: 8000 }).toBe(true);
 });
