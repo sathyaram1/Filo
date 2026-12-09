@@ -92,11 +92,12 @@ test('le dichiarazioni di primo livello sono le stesse prima e dopo, a meno degl
   expect(dopo.length).toBe(prima.length);
 });
 
-test('le fette dichiarano solo funzioni, e il resto gira nello stesso ordine di prima', () => {
+// Le fette portano anche qualche let/const col suo valore di partenza (null, un letterale): che al caricamento non chiamino
+// niente lo tiene la sentinella delle fette. Qui: ciò che resta in dashboard.js gira nell'ordine di prima.
+test('le istruzioni rimaste in dashboard.js girano nello stesso ordine di prima', () => {
   const dopo = istruzioniRamo();
-  const nelleFette = dopo.filter((x) => x.file !== 'dashboard.js' && !x.fn).map((x) => `${x.nome} (${x.file})`);
-  expect(nelleFette).toEqual([]);
-  const ordinePrima = istruzioniMain().filter((x) => !x.fn).map((x) => x.testo);
+  const spostate = new Set(dopo.filter((x) => x.file !== 'dashboard.js' && !x.fn).map((x) => x.testo));
+  const ordinePrima = istruzioniMain().filter((x) => !x.fn && !spostate.has(x.testo)).map((x) => x.testo);
   const ordineDopo = dopo.filter((x) => x.file === 'dashboard.js' && !x.fn).map((x) => x.testo);
   expect(ordineDopo).toEqual(ordinePrima);
 });
