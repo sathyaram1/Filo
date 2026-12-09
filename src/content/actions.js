@@ -932,13 +932,33 @@
 
   // L'avviso sull'indirizzo lo calcola Filo, non il modello: si mostra SUBITO e
   // resta anche se la spiegazione non arriva mai (#725).
+  // Il posto dell'avviso si tiene subito, l'esame lo fa il main (#1816): marchi e siti più visitati non stanno nella pagina.
+  // Senza risposta resta l'esame che la pagina sa fare da sé (azioni, chiavi nell'indirizzo).
   function mostraAvvisoLink(el, url) {
-    const avviso = LinkSospetto.avviso(LinkSospetto.analizza(url));
-    if (!avviso) return;
+    const posto = document.createElement('div');
+    posto.hidden = true;
+    el.appendChild(posto);
+    return chrome.runtime.sendMessage({ type: MSG.LINK_ESAME, url }).catch(() => null).then((r) => {
+      const esito = r && Array.isArray(r.codici) ? r : { ...LinkSospetto.esame(url), avviso: '' };
+      riempiAvvisoLink(posto, esito);
+      return esito;
+    });
+  }
+
+  // Rosso solo per i casi sicuri, i dubbi in giallo (D17, #725.3). `prima`: l'avviso va sopra la spiegazione già scritta.
+  function disegnaAvvisoLink(el, esito, prima = null) {
     const w = document.createElement('div');
+    el.insertBefore(w, prima);
+    riempiAvvisoLink(w, esito);
+  }
+
+  function riempiAvvisoLink(w, { codici, grave, avviso }) {
+    const testo = (typeof avviso === 'string' && avviso) || LinkSospetto.avviso(codici);
+    if (!testo) { w.remove(); return; }
     w.className = 'sn-menu-link-warn';
-    w.textContent = avviso;
-    el.appendChild(w);
+    w.dataset.tono = grave ? 'grave' : 'dubbio';
+    w.textContent = testo;
+    w.hidden = false;
   }
 
   // Quello che Filo dice di un'immagine viene da byte che il sito non può leggere (altro dominio,
@@ -1101,13 +1121,14 @@
         (async () => {
           const url = indirizzoDelLink(linkEl);
           const anchorText = nomeDelLink(linkEl).slice(0, 200);
-          const flags = LinkSospetto.analizza(url);
           el.textContent = '';
-          mostraAvvisoLink(el, url);
+          const esame = mostraAvvisoLink(el, url);
           const body = document.createElement('div');
           body.className = 'sn-menu-link-body';
           body.textContent = I18n.t('menu_link_loading');
           el.appendChild(body);
+          const flags = [...(await esame).codici];
+          if (cancelled) return;
 
           // Quando il sito non si contatta lo decide il main (#1307). Un sito bloccato non si spiega: si dice che è in lista.
           let ogTitle = '', ogDescription = '', r = null;
@@ -1124,6 +1145,11 @@
             el.classList.remove('sn-menu-inline-loading');
             body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             return;
+          } else if (r?.sospetto && Array.isArray(r.codici)) {
+            // #1307.1 — un rinvio porta a un sosia: l'avviso nomina la destinazione, e la spiegazione lo sa.
+            const codici = r.codici.filter((c) => typeof c === 'string');
+            disegnaAvvisoLink(el, { codici, grave: r.grave === true, avviso: typeof r.avviso === 'string' ? r.avviso : '' }, body);
+            for (const c of codici) if (!flags.includes(c)) flags.push(c);
           }
 
           // Aperto il menu parte da sola; dove il livello di privacy chiede prima (#1589), parte al clic.

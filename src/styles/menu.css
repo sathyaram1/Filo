@@ -630,6 +630,10 @@
   word-break: break-word;
   margin-bottom: 4px;
 }
+/* Un dubbio, non un caso sicuro: il tono dell'avviso «sospetto» all'apertura (D17). */
+.sn-menu-link-warn[data-tono="dubbio"] {
+  color: var(--sn-warn, #9a3412);
+}
 /* La notizia del sito in lista sopra la descrizione di un'immagine-link: un fatto, non un pericolo. */
 .sn-menu-link-nota {
   font-weight: 600;

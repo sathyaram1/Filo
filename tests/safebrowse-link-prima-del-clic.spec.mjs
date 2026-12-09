@@ -139,6 +139,26 @@ test('link a un\'imitazione di marchio: verdetto pronto senza rete, al clic l\'a
   await expect(pagina.locator('#pw')).toHaveValue('ok');
 });
 
+// #965.3 — l'accorciatore ufficiale di un marchio è del marchio: il link di un amico ad apple.co si apre al clic.
+test('un link all\'accorciatore ufficiale di Apple si apre al clic senza l\'avviso intermedio', async ({ app, openTab, testServer }) => {
+  await contaLaRete(app, { 'apple.co/3abcdef': '<title>Apple</title><p id="mela">Apple Music</p>' });
+  const pagina = await testServer.openReady(openTab, '<title>Chat</title><p>Senti questa: '
+    + '<a id="amico" href="https://apple.co/3abcdef">apple.co/3abcdef</a> e non questa: '
+    + '<a id="truffa" href="https://paypa1.com/login">paypa1</a></p>');
+  await fuocoAllaPagina(app);
+  // Il sosia accanto dice che i link della pagina sono già stati esaminati: quello di Apple non ha verdetto.
+  await expect.poll(() => verdettoPronto(app, 'https://paypa1.com/login')).toBe('pericoloso');
+  expect(await verdettoPronto(app, 'https://apple.co/3abcdef')).toBe(null);
+
+  const t0 = Date.now();
+  await clicFermato(app, '#amico');
+  await pagina.waitForURL('https://apple.co/3abcdef');
+  await expect(pagina.locator('#mela')).toBeVisible();
+  console.log(`[965.3] dal clic alla pagina di apple.co: ${Date.now() - t0} ms`);
+  await verdettiFiniti(app);
+  expect((await copertura(app)).coperta).toBe(false);
+});
+
 test('link sospetto che si apre in una scheda nuova: l\'avviso compare sulla pagina, «Continua» apre la scheda senza ripeterlo', async ({ app, openTab, testServer }) => {
   await contaLaRete(app, { 'paypal-login.com/conto': '<title>Conto</title><p>conto</p>' });
   const pagina = await testServer.openReady(openTab, '<title>Notizie</title>'

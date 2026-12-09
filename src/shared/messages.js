@@ -348,6 +348,9 @@
     // #1307 — se Filo non contatterebbe il sito di un link (sospetto, o in lista), senza contattarlo.
     // { url } → { bloccato?: 'blacklist'|'lists', host?, sospetto? } | {}
     LINK_FERMATO: 'link_fermato',
+    // #1816 — l'avviso del tasto destro su un link: lo calcola il main, che ha i marchi e i siti più visitati.
+    // { url } → { codici: string[], grave: boolean, avviso: string }
+    LINK_ESAME: 'link_esame',
     // #946 — «Copia immagine» appena scritta negli appunti: gli appunti la ricodificano
     // e ne perdono le etichette, quindi il main ricorda l'esito letto sull'originale
     // per i pixel della copia, e la chat lo ritrova quando la si incolla.
