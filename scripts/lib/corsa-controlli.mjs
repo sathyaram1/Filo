@@ -198,7 +198,7 @@ const TITOLO_CORSA = 'finish:check interrotto senza finire ';
 /** Il guasto di una corsa di finish:check rimasta a metà: interrotta, mai un numero che il segno non sa. PURA. */
 export function guastoDellaCorsa(segno, memoria, coda = '') {
   return guasto('finish-check', `${TITOLO_CORSA}(${doveDellaCorsa(segno)})`, {
-    memoria, prima: segno.memoria || null, daMs: Date.parse(String(segno.inizio || '')), coda,
+    memoria, prima: segno.memoria || null, daMs: Date.parse(String(segno.inizio || '')), coda, campione: segno.campione || null,
   });
 }
 
