@@ -403,9 +403,8 @@ function verdettoChiocciola(url) {
   if (!c) return null;
   const chi = c.brand ? c.brand.display : c.imp ? c.imp.brand.display : c.sito;
   const nome = c.sito ? ` con ${c.sito}` : ` con un nome che ricorda ${chi}`;
-  const message = c.grave
-    ? { title: `Attenzione: questo non è ${chi}`, body: `Il link comincia${nome}, ma porta a ${c.dove}.` }
-    : { title: `${chi}? Controlla l'indirizzo`, body: `Il link comincia${nome}, ma porta a ${c.dove}.` };
+  const body = `Il link comincia${nome}, ma porta ${/^a/i.test(c.dove) ? 'ad' : 'a'} ${c.dove}.`;
+  const message = { title: c.grave ? `Attenzione: questo non è ${chi}` : `${chi}? Controlla l'indirizzo`, body };
   return { level: c.grave ? 'pericoloso' : 'sospetto', reasons: ['nome_prima_della_chiocciola'], message, scope: c.dove };
 }
 
