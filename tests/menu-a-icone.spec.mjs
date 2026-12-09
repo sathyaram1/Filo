@@ -87,7 +87,9 @@ test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quell
   expect(new Set(verbi(s)).size, 'un verbo, un\'icona').toBe(verbi(s).length);
   expect(s.icone.find((i) => i.verbo === 'openTab').nome).toBe('Apri in nuova tab');
   expect(s.icone.find((i) => i.verbo === 'save').nome).toBe('Salva immagine come…');
-  expect(await variantiDi(page, menu, 'copy')).toEqual(['Copia URL immagine', 'Copia URL']);
+  expect(s.icone.find((i) => i.verbo === 'share').nome).toBe('Condividi link');
+  await menu.locator('.sn-menu-row-overflow').click();
+  expect(await variantiDi(page, menu, 'share')).toEqual(['Condividi l\'indirizzo dell\'immagine']);
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-immagine-link.png') });
   await page.keyboard.press('Escape');
 
