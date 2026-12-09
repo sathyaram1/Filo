@@ -24,7 +24,7 @@ const leggi = (f) => readFileSync(resolve(ROOT, f), 'utf8');
 const DOCUMENTI = [
   'CLAUDE.md',
   'README.md',
-  'ROUTINE-BRANCH-INTEGRITY.md',
+  'docs/ROUTINE-BRANCH-INTEGRITY.md',
   'SPEC-RIDISEGNO-MAX.md',
   'routines/roles/verifier.md',
   'playwright.config.js',
@@ -43,8 +43,8 @@ test('nessun documento del repo cita più le misure vecchie della suite', () => 
 // Il numero vero lo tiene allineato la sentinella di proveDeiGiri, ma solo in CLAUDE.md e README.md:
 // ridetto altrove resta indietro senza che nulla diventi rosso (#1589.3, «~350 spec» con la suite a 590).
 test('fuori da CLAUDE.md e README.md nessun documento ridice quante spec ha la suite', () => {
-  // ROUTINE-BRANCH-INTEGRITY.md racconta la misura di una data: è cronaca, non dichiarazione.
-  const ESCLUSI = new Set(['CLAUDE.md', 'README.md', 'ROUTINE-BRANCH-INTEGRITY.md']);
+  // docs/ROUTINE-BRANCH-INTEGRITY.md racconta la misura di una data: è cronaca, non dichiarazione.
+  const ESCLUSI = new Set(['CLAUDE.md', 'README.md', 'docs/ROUTINE-BRANCH-INTEGRITY.md']);
   const ripetuti = [];
   for (const f of DOCUMENTI.filter((d) => !ESCLUSI.has(d))) {
     for (const m of leggi(f).matchAll(/~\s*[\d.]+\s+(spec|casi)\b/g)) ripetuti.push(`${f}: «${m[0]}»`);
@@ -67,7 +67,7 @@ test('chi legge il README trova il comando dei controlli in locale', () => {
 });
 
 test('il documento sull\'integrità del ramo non dichiara più rimossa la regola', () => {
-  const t = leggi('ROUTINE-BRANCH-INTEGRITY.md');
+  const t = leggi('docs/ROUTINE-BRANCH-INTEGRITY.md');
   assert.doesNotMatch(t, /è stata \*\*rimossa\*\* da\n`CLAUDE\.md`/);
   assert.match(t, /finish:check/);
 });
