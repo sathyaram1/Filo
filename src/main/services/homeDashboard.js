@@ -337,7 +337,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
 // dal modello chiede l'OK, e un codice letto lì non esce. `parole` = quello che l'utente ha scritto, che può uscire.
 function contestoDellaHome(inputs) {
   const p = (inputs && inputs.payload) || {};
-  const letto = ['stato', 'notifiche', 'salvati', 'appunti', 'lezioni', 'eventi']
+  // La memoria c'è perché le lezioni, scritte anche da chat che avevano letto una pagina, ora stanno lì (#1565).
+  const letto = ['stato', 'notifiche', 'salvati', 'appunti', 'profilo', 'preferenze', 'espansioni', 'eventi']
     .map((k) => (typeof p[k] === 'string' ? p[k] : '')).filter((t) => t.trim()).join('\n');
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, ((inputs && inputs.saved) || []).map((x) => x && x.url).filter(Boolean).join('\n'));
