@@ -39,11 +39,12 @@ test('tasto destro su una miniatura-link: compaiono sia le azioni immagine sia q
   await expect(menu).toBeVisible();
   const m = menuDi(page);
   // Famiglia immagine (era già presente).
-  for (const label of ['Copia immagine', 'Salva immagine come', 'Copia URL immagine', 'Cerca immagine']) {
+  // L'indirizzo dell'immagine sta fra le varianti di Condividi (#3069.5).
+  for (const label of ['Copia immagine', 'Salva immagine come', 'Condividi l\'indirizzo dell\'immagine', 'Cerca immagine']) {
     expect(await m.haVoce(label), label).toBe(true);
   }
   // Famiglia link (prima del fix spariva del tutto).
-  for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
+  for (const label of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link']) {
     expect(await m.haVoce(label), label).toBe(true);
   }
 });
