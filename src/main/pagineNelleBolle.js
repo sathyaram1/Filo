@@ -221,6 +221,7 @@ class PagineNelleBolle {
     if (this.controllo) return;
     const L = PB().LIMITI;
     this.controllo = setInterval(() => {
+      for (const v of this.vive.values()) if (v.wc && !vivo(v.wc)) this._ferma(v);
       const aperte = [...this.vive.values()].filter((v) => v.wc && vivo(v.wc));
       if (!aperte.length) { clearInterval(this.controllo); this.controllo = null; return; }
       const adesso = Date.now();
