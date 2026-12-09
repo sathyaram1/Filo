@@ -606,15 +606,7 @@ export function processiDelFile(lista, padre, file, { root = REPO_ROOT, p = path
       return false;
     });
   };
-  const out = [];
-  const coda = lista.filter((x) => x.ppid === padre && nomina(x.riga)).map((x) => x.pid);
-  while (coda.length) {
-    const pid = coda.shift();
-    if (out.includes(pid)) continue;
-    out.push(pid);
-    for (const x of lista) if (x.ppid === pid) coda.push(x.pid);
-  }
-  return out;
+  return discendenti(lista, lista.filter((x) => x.ppid === padre && nomina(x.riga)).map((x) => x.pid));
 }
 
 /** Chiude il solo processo che esegue `file`, coi suoi figli: node lo dà rosso e va avanti. false se non l'ha chiuso. */
