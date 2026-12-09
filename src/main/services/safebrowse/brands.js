@@ -11,7 +11,7 @@ const BRANDS = [
   { token: 'venmo', display: 'Venmo', domains: ['venmo.com'] },
   { token: 'wise', display: 'Wise', domains: ['wise.com', 'transferwise.com'] },
   { token: 'revolut', display: 'Revolut', domains: ['revolut.com'] },
-  { token: 'chase', display: 'Chase', domains: ['chase.com', 'jpmorganchase.com'] },
+  { token: 'chase', display: 'Chase', domains: ['chase.com'] },
   { token: 'wellsfargo', display: 'Wells Fargo', domains: ['wellsfargo.com', 'wf.com'] },
   { token: 'bankofamerica', display: 'Bank of America', domains: ['bankofamerica.com'] },
   { token: 'unicredit', display: 'UniCredit', domains: ['unicredit.it', 'unicreditgroup.eu', 'unicredit.eu', 'unicredit.ro', 'unicreditbank.cz', 'unicreditbank.hu', 'unicreditbank.si', 'unicreditbank.rs', 'unicreditbank.ba', 'unicreditbulbank.bg'] },
