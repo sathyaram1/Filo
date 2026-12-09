@@ -1350,6 +1350,7 @@
     const tempiVoce = dictationTimes(settings.dictation);
     if (vuole('dictation.silenceSec')) $('dictationSilence').value = String(tempiVoce.silenceSec);
     if (vuole('dictation.cancelSec')) $('dictationCancel').value = String(tempiVoce.cancelSec);
+    if (vuole('dictation.ripulisci')) $('dictationRipulisci').checked = !(settings.dictation && settings.dictation.ripulisci === false);
     scriviTempiVoce();
 
     const cf = settings.contestoFilo || {};
