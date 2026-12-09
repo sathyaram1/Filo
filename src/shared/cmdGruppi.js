@@ -624,7 +624,7 @@
       }
       const dopo = cmd[i + 1];
       if (dopo === undefined || /[&|<>()%\r\n]/.test(dopo)) return null;
-      out += dopo; // `^"` non apre né chiude le virgolette
+      out += dopo === '"' ? virgoletta : dopo; // `^"` non apre né chiude le virgolette
       i += 1;
       tolti = true;
     }
