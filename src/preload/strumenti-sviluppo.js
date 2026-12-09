@@ -46,7 +46,7 @@
       const fuori = { aStrumenti: null, aPagina: [] };
       if (!o || typeof o !== 'object') return fuori;
       if (o.id != null && !o.method) {
-        if (s === '' && nostri.has(o.id)) { nostri.delete(o.id); return fuori; }
+        if (nostri.delete(chiave(s, o.id))) return fuori;
         const r = richieste.get(chiave(s, o.id));
         richieste.delete(chiave(s, o.id));
         const prima = [];
