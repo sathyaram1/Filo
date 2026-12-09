@@ -189,7 +189,7 @@ test('#2027.3: con una chiave lo strumento del manutentore e il registro delle d
     try {
       assert.equal((await manutentore.chiama({ passphrase: 'k' }, 'leggi', { numero: '813' }, { fetchImpl, attempts: 1 })).ok, true);
       await manutentore.chiama({ ticket: 't1' }, 'leggi', { numero: '813' }, { fetchImpl, attempts: 1 });
-      await registroConChiave('k', 'rimborso', { fetchImpl, attempts: 1 });
+      await registroConChiave('k', 'rimborso', {}, { fetchImpl, attempts: 1 });
     } finally {
       if (prima === undefined) delete process.env.FILO_BIGLIETTO_FILE; else process.env.FILO_BIGLIETTO_FILE = prima;
     }
