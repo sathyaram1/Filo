@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
-import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, confirmText } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const PARTENZA = {
