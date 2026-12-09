@@ -32,7 +32,8 @@ resto lo scrivi come esterno, senza livello.
 
 ## Passi
 
-1. **Capisci il sintomo** (`feedback.text`, `feedback.documents`, le immagini
+1. **Capisci il sintomo** (`feedback.text`, `feedback.documents`, versione ed
+   errori in `feedback.diagnosi`, le immagini
    di `payload.immagini` aperte con Read): cosa voleva fare l'utente, cosa
    lamentava.
 2. **Sei già sul ramo del lavoro: non cambiarlo.** Una critica emessa da
