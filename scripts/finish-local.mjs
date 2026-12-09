@@ -701,7 +701,11 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
   const reporter = memoria ? [`--reporter=list,${daAlbero.startsWith('.') || isAbsolute(daAlbero) ? daAlbero : `./${daAlbero}`}`] : [];
-  const env = (base) => (memoria ? { ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir } : base);
+  // Gli spec in corso vanno accanto al segno della corsa, dove li legge il campione della memoria (#3048).
+  const env = (base) => (memoria ? {
+    ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir,
+    FILO_SPEC_IN_CORSO_FILE: accanto(memoria.file, FILE_IN_CORSO),
+  } : base);
   let ok = true;
   lotti.forEach((lotto, i) => {
     if (tetto && !tetto.corre(lotto.map((f) => f.replace(/\.spec\.mjs$/, '')))) return;
