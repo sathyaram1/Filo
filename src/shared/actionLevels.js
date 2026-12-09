@@ -1414,7 +1414,7 @@
       // src/shared/cmdClassify.js. 1 = sola lettura; 2 = modifica recuperabile;
       // 3 = cancellazioni, comandi pericolosi e qualsiasi comando non riconosciuto.
       // Una sequenza di comandi (`&&`/`||`/`;`) prende il costo massimo dei suoi pezzi.
-      // L'uscita sporca il compito: classe 4, o 5 se il comando scarica dal web.
+      // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       costo: (a) => {
         const C = global.SN_CMD_CLASSIFY;
