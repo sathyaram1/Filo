@@ -988,11 +988,6 @@
     return truncated ? `(${v}+)` : `(${v})`;
   }
 
-  // Spiega il «+», e anche una sezione che sembra vuota perché i vecchi non sono in pagina:
-  // per questo non nomina il numero.
-  const COUNT_CAP_HINT =
-    `Caricati i ${LIST_PAGE_SIZE} feedback più recenti: se ce ne sono di più vecchi, non sono in pagina e non entrano nel conto.`;
-
   // Chi legge TUTTI i feedback (la Gestione, #676) non ha un tetto: il «+» lì
   // vuol dire che il freno sulle pagine ha interrotto la lettura.
   const COUNT_INCOMPLETE_HINT =
