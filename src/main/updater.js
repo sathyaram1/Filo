@@ -757,9 +757,16 @@ async function trova() {
   return !!stato.versioneTrovata;
 }
 
+// Una versione pronta si riscarica solo se il feed ne offre una più nuova.
+function piuNuovaDellaPronta(v) {
+  if (!stato.pronta) return true;
+  const cmp = v ? R.confrontaVersioni(v, stato.pronta) : null;
+  return cmp != null && cmp > 0;
+}
+
 async function scarica() {
   const u = updater;
-  if (!u || stato.scaricamento || stato.pronta) return;
+  if (!u || stato.scaricamento || !piuNuovaDellaPronta(stato.versioneTrovata)) return;
   try {
     if (!stato.versioneTrovata) await u.checkForUpdates();
     if (!stato.versioneTrovata) {
