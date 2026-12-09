@@ -724,7 +724,8 @@ function grigliaHTML(entries) {
   const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
   // Tagliata dal bordo del menu si legge intera passandoci sopra.
   const riposo = testoHTML(aRiposo(entries));
-  let html = `<div class="nome riposo" aria-live="polite" data-riposo="${riposo}" title="${riposo}">${riposo}</div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
+  const passaggio = m.nome === 'passaggio' ? ' data-al-passaggio="1"' : '';
+  let html = `<div class="nome riposo" aria-live="polite" data-riposo="${riposo}" title="${riposo}"${passaggio}>${riposo}</div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
   voci.forEach((v) => {
     const e = v.e;
     const nome = testoHTML(e.label || '');
