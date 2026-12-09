@@ -418,8 +418,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // archiviata la domanda con cui Filo l'ha aperta: è per questo che il
   // salvataggio sta qui sotto e non in cima, dove lo stato dell'intervista
   // non si era ancora letto.
-  // Gli eventi del filo con cui questo turno ci entra: le lezioni che ne nascono li ricordano come fonti (#872).
-  const fontiTurno = [];
   const citazione = internal ? { ref: null, citata: null } : await citazioneDelMessaggio(rispostaA, chatId);
   if (chatId && !internal) {
     // Da adesso questa chat è di questa scheda: quando la scheda sparisce, la
