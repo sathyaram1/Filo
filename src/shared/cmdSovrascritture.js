@@ -342,7 +342,8 @@
       }
       return peggiore(det, classifyOneDet(altrove.raw, cc));
     }
-    const base = classifyOneLetto(raw, c);
+    const det = classifyOneLetto(raw, c);
+    const base = det.level;
     // git cambia le sue impostazioni con `git config`, che misura la chiave.
     if (base === 2 && programOf(dequote(raw)) !== 'git' && toccaIlCuoreDiGit(raw, c)) return { level: 3, motivo: CUORE_GIT };
     // Git con `--output` vale 3 comunque (#1994); sopra un file che c'è già si dice anche perché (#2292).
@@ -351,7 +352,7 @@
       const motivo = sovrascrive(raw, c);
       if (motivo) return { level: 3, motivo };
     }
-    return base === 1 ? perimetroDi(raw, c) : { level: base, motivo: '' };
+    return base === 1 ? perimetroDi(raw, c) : det;
   }
 
   // Dopo un `cd` la cartella è quella nuova, o la vecchia se il `cd` fallisce. Dove la shell la risolve in un modo
