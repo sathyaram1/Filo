@@ -185,6 +185,8 @@ test('riga del nome sempre o solo al passaggio: le icone non si spostano, e il n
   await page.mouse.click(600, 2, { button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   const prima = menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-btn').first();
+  // Finita l'entrata (sale di 2 px in 100 ms): si misura il menu fermo.
+  await page.waitForTimeout(250);
   const b = await prima.boundingBox();
   await menu.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await expect(menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-nome')).toBeVisible();
