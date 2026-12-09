@@ -1504,6 +1504,8 @@ function normalizzaRichiesta(r) {
       if (indirizzo) out.indirizzo = indirizzo;
       // #2096 — dimenticare il dispositivo abbinato o la rete conosciuta: chi la chiede la conferma prima.
       if (vero(q.dimentica)) { out.dimentica = true; return out; }
+      // #2396 — abbinare (e collegare) uno dei dispositivi nuovi in vista.
+      if (cosa === 'bluetooth' && vero(q.abbina)) { out.abbina = true; return out; }
       // #2096 — fra i preferiti (in cima all'elenco della home) o fuori.
       if (cosa === 'bluetooth' && q.preferito != null && q.preferito !== '') {
         const b = booleano(q.preferito);
