@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { fileDellaHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
