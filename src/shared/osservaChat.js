@@ -100,9 +100,11 @@
         const copia = su.cloneNode(true);
         for (const b of qsa(copia, P.elenco.nonLetti)) b.remove();
         anteprima = String(copia.textContent || '').replace(/\s+/g, ' ').trim();
-        const pieno = String(el.getAttribute('title') || '').trim();
-        intera = !/(…|\.\.\.)$/.test(anteprima) || (!!pieno && !/(…|\.\.\.)$/.test(pieno));
-        if (pieno && anteprima.endsWith(pieno.slice(0, 1)) === false && !anteprima.includes(pieno)) anteprima = anteprima.replace(/(…|\.\.\.)$/, '').trim();
+        // Un sito che accorcia l'anteprima a volte tiene il testo intero nel title.
+        const pieno = String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+        const corto = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (pieno && corto && pieno !== corto && anteprima.includes(corto)) anteprima = anteprima.replace(corto, pieno);
+        intera = !/(…|\.\.\.)$/.test(anteprima);
       }
       const badge = qs(r, P.elenco.nonLetti);
       const cifre = badge ? parseInt(testo(badge).replace(/\D+/g, ''), 10) : 0;
