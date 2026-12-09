@@ -108,9 +108,8 @@ test('correggo in «vegano»: al turno dopo Filo usa la correzione, e la riga ti
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(1);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
   const page = await openTab(QUADERNO);
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
   const nota = riga(page, 'È vegetariano');
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
 
