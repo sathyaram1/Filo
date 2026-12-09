@@ -299,6 +299,9 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
   }
 });
 
+// Col menu dentro la pagina (l'interruttore, o la riserva): lo stesso nello strato sta in fila-campi-e-finestra.spec.mjs.
+test.describe('col menu dentro la pagina', () => {
+test.use({ stratoDelMenu: false });
 test('un\'icona della barra portata nella fila del tasto destro lascia la barra, e trascinata indietro ci torna', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, SITO(testServer.asset(PNG, 'image/png')));
@@ -351,6 +354,7 @@ test('un\'icona della barra portata nella fila del tasto destro lascia la barra,
   await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 6)).toEqual(['help', 'back', 'forward', 'reload', 'saveForLater', 'home']);
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toHaveCount(0);
   expect((await salvata(app))['fila:pagina']).not.toContain('saveForLater');
+});
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {

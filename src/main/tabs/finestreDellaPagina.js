@@ -335,7 +335,6 @@ class FinestreDellaPagina {
       },
       scheda: (wc) => (wc === pwc && !pwc.isDestroyed() ? { id: `finestrella-${pwc.id}`, url: pwc.getURL() } : null),
     });
-    if (!strato.acceso) return;
     win._filoStrato = strato;
     pwc.on('context-menu', (_e, params) => strato.segnaClic(pwc, params));
     win.on('resize', () => strato.posa());

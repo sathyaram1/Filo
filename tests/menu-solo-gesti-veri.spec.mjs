@@ -7,6 +7,10 @@ import { statoCronologia, testiCronologia } from './helpers/cronologiaAppunti.mj
 import { conta } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
+// Le difese del menu dentro la pagina, che restano per la riserva e per l'interruttore fino al passo 5 (#1055, #1056):
+// nello strato lo stesso sito ostile lo prova tests/menu-nello-strato.spec.mjs.
+test.use({ stratoDelMenu: false });
+
 const SEGRETO = 'pw-Segreta-589-otto';
 
 // Lo script del sito: tutto ciò che fa lo fa da sé, dentro il clic dell'utente su un suo pulsante. menu-dal-sito

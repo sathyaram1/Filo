@@ -101,7 +101,7 @@ test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quell
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-film.png') });
   // La rotella sulla velocità la cambia senza aprire niente.
   await menu.locator('[data-sn-verbo="speed"]').hover();
-  await page.mouse.wheel(0, -100);
+  await menu.mouse.wheel(0, -100);
   await expect.poll(() => page.evaluate(() => document.getElementById('film').playbackRate)).toBeGreaterThan(1);
   await expect(menu.locator('[data-sn-verbo="speed"] .sn-menu-valore')).not.toHaveText('1×');
   await expect(menu.locator('.sn-menu-sub')).toHaveCount(0);
@@ -120,7 +120,7 @@ test('la riga del nome dice nome, oggetto e tasto senza ritardo, e il tasto sing
   // Il contorno dell'oggetto, sulla pagina.
   await expect(menu.locator('.sn-menu-bersaglio').first()).toBeVisible();
   // Il tasto C copia il collegamento.
-  await page.keyboard.press('c');
+  await menu.tastiera.press('c');
   await expect(menu.pannelli).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
 });
@@ -321,8 +321,8 @@ test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu 
     await page.locator('#foto').click({ button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
     let passi = 0;
-    while (passi++ < 12 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'copy'))) await page.keyboard.press('ArrowRight');
-    await page.keyboard.press(tasto);
+    while (passi++ < 12 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'copy'))) await menu.tastiera.press('ArrowRight');
+    await menu.tastiera.press(tasto);
     await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Copia URL immagine']);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
@@ -358,7 +358,7 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
   await expect(menu.locator('[data-sn-verbo="zoom"] .sn-menu-valore')).toHaveText('250%');
   // La rotella verso l'alto, oltre il 200%: lo scatto di Ctrl+.
   await menu.locator('[data-sn-verbo="zoom"]').hover();
-  await page.mouse.wheel(0, -100);
+  await menu.mouse.wheel(0, -100);
   await expect.poll(zoom).toBeGreaterThan(250);
   await expect(menu.locator('[data-sn-verbo="zoom"] .sn-menu-valore')).toHaveText(`${await zoom()}%`);
   await page.keyboard.press('Escape');

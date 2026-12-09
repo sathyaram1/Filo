@@ -113,7 +113,7 @@ test('la velocità si cambia davvero (la rotella accelera, il clic sceglie il va
   const velocita = menu.icona('speed');
   await expect(velocita).toHaveAttribute('aria-label', 'Velocità 1×');
   await velocita.hover();
-  await page.mouse.wheel(0, -100);
+  await menuDi(page).mouse.wheel(0, -100);
   await expect.poll(() => page.evaluate(() => document.getElementById('v').playbackRate)).toBe(1.25);
   await page.keyboard.press('Escape');
 

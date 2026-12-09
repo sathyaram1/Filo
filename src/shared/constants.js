@@ -3266,6 +3266,8 @@
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
     strumentiSviluppo: { enabled: false },
+    // #1055 — il menu del tasto destro nello strato di Filo sopra la scheda; spento, torna quello nella pagina.
+    menuNelloStrato: { enabled: true },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
     // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le offre quando si aprono.
     traduzionePagina: { nascoste: 'subito' },

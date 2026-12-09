@@ -9,11 +9,25 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
 - **Perché:** disegnato nella pagina, il menu lo legge e lo preme il sito: la cronologia degli appunti
   letta, un «Incolla» travestito (#586, #589.11, #592.13). L'owner ha deciso di portarlo tutto fuori
   (29/09/2026) con un piano in cinque passi: 1 le prove che lo trovano ovunque sia
-  (`tests/helpers/menuContestuale.mjs`), 2 lo strato, 3 il menu nello strato, 4 l'accensione, 5 via le
+  (`tests/helpers/menuContestuale.mjs`), 2 lo strato, 3 il menu nello strato, 4 l'accensione, 5 via la riserva e le
   vecchie difese nella pagina.
-- **Spento di serie** fino al passo 4: `ACCESO_DI_SERIE` in `src/main/stratoDelMenu.js`, e nelle prove
-  `test.use({ stratoDelMenu: true })` (ambiente `FILO_STRATO_MENU=1`). Spento, non nasce nessuna vista e
-  Filo fa quello che faceva.
+- **Acceso di serie dal passo 4 (#1055)**, sui siti. Sulle pagine di Filo il menu resta nella pagina: i loro menu
+  propri (carte della home, Maiusc+F10 su un elemento) si aprono senza il `context-menu` del browser, e le prove da
+  tastiera di quelle pagine guardano il fuoco nel documento; portarle nello strato è un lavoro a sé. L'utente torna al menu
+  nella pagina con `menuNelloStrato.enabled` (Preferenze → Avanzate → «Tasto destro», o chiedendolo a Filo): il main
+  lo segue con `segui(settings)`, il preload richiede la risposta a ogni `settings_updated`, e chi aveva un menu aperto
+  dall'altra parte lo chiude. Spento, la vista se ne va e Filo fa quello che faceva prima. Nelle prove l'opzione
+  `stratoDelMenu` vale null (come l'app); `false` forza il menu nella pagina (`FILO_STRATO_MENU=0`).
+- **La riserva.** APRI ha risposta «mostrato» solo quando la pagina dello strato dice di aver disegnato quel menu
+  (`strato:disegnato`). Un no dello strato, o nessuna risposta entro `RISERVA_MS` (1.500 ms, in
+  `src/content/menuNelloStrato.js`), e il content script apre il menu nella pagina e chiude lo strato; chiuso
+  dall'utente prima di comparire (Esc, altra scheda), niente. Misura del 09/12/2026 in
+  `tests/menu-strato-di-serie.spec.mjs` (mousedown del tasto destro → menu nel DOM, 9 aperture): strato mediana
+  15 ms, massimo 54; nella pagina mediana 9 ms, massimo 29. Il tetto sta sopra anche lo strato che finisce di caricare
+  appena aperta la finestra. La riserva è il menu di prima tranne la cronologia degli appunti: con lo strato acceso
+  la pagina non la riceve mai, nemmeno in riserva, e Incolla incolla senza le cose copiate prima (voluto: è lo scopo
+  dello strato; lo prova la riserva in `tests/menu-strato-di-serie.spec.mjs`). Lo stato spento si legge all'avvio
+  (`src/main/main.js`) e a ogni cambio: la prova del riavvio sta nello stesso spec.
 - **Una vista per finestra, pronta e nascosta.** Nasce dopo la shell e carica fuori dalla finestra (dentro
   si prenderebbe la tastiera di chi scrive); ci entra alla prima apertura. Niente finestra nuova a ogni
   clic, come invece fa `src/main/popup-menu.js` (fuoco a un'altra finestra, trasparenza che su Linux
@@ -51,8 +65,9 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
 - **Alla pagina non si regala il gesto** (`patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md`): la voce
   scelta parte col fuoco tornato alla scheda.
 - **Un tasto destro fuori dal menu** chiude e il main lo rigioca sulla scheda: il menu nuovo si apre lì, come oggi.
-- **Test:** `tests/strato-del-menu.spec.mjs` (lo strato) e `tests/menu-nello-strato.spec.mjs` (il menu, e il sito
-  ostile di #586 giro 16). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli. Il tasto destro passa da `page.mouse` (lo smistamento di
+- **Test:** `tests/strato-del-menu.spec.mjs` (lo strato), `tests/menu-nello-strato.spec.mjs` (il menu, e il sito
+  ostile di #586 giro 16) e `tests/menu-strato-di-serie.spec.mjs` (riquadro piccolo, riserva, interruttore, pagine di
+  Filo, tempi). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli. Il tasto destro passa da `page.mouse` (lo smistamento di
   Chromium lo porta dentro un riquadro di un altro sito; un `sendInputEvent` andrebbe sempre al documento
   principale). La pagina dello strato e il suo stato si chiedono a `paginaDelloStrato` e
   `statoDelloStrato` in `tests/helpers/menuContestuale.mjs`. Nessuno l'ha provato su un Mac o su un Linux

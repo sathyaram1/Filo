@@ -3049,6 +3049,19 @@
         return { partial: { feedbackRilettura: { enabled: b } }, label: `Rilettura del feedback prima dell'invio → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    {
+      scrive: ['menuNelloStrato.enabled'],
+      aiuto: 'true | false (il menu del tasto destro si disegna sopra la pagina, fuori dal sito: i riquadri piccoli non lo tagliano e il sito non lo legge; false torna al menu di prima, disegnato dentro la pagina)',
+      costo: 1,
+      // Nessuna chiave nomina il menu di prima: un sì lo spegnerebbe.
+      keys: ['menu_nello_strato', 'menu sopra la pagina', 'menu del tasto destro sopra la pagina', 'strato del menu',
+        'menunellostrato', 'menunellostrato.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { menuNelloStrato: { enabled: b } }, label: `Menu del tasto destro → ${b ? 'sopra la pagina' : 'dentro la pagina, come prima'}` };
+      },
+    },
     // D61 (#1290): «traduci tutto» o «traduci solo quando apro». Un sì (tradurle) vale «subito», un no «quando le apro»:
     // per questo nessuna chiave nomina una delle due scelte, che rovescerebbe il senso del sì.
     {
