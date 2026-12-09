@@ -2565,6 +2565,7 @@
     pasteHistoryEntry,
     insertTextAtSelection,
     insertDictatedText,
+    campoDellaDettatura,
     buildPasteItem,
     getClipboardHistory,
     pushClipboardEntry,
