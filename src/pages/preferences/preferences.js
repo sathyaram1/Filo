@@ -2400,6 +2400,7 @@
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
+    $('menuIconeNome').addEventListener('change', persist);
     for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
     for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {
       $(id).addEventListener('change', persist);
