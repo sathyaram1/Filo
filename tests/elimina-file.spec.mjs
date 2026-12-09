@@ -81,9 +81,8 @@ test('dopo aver letto una pagina, «cancella X» chiede col riquadro leggero, ma
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
     const s = await confirmState(page);
     expect(s.hasInput, 'dopo una lettura il cestino chiede, ma non vuole la parola').toBe(false);
-    expect(s.text).toContain('Spostare nel cestino questo file:');
-    expect(s.text).toContain(nome);
-    expect(s.text).toContain('Te lo chiedo sempre, prima di toccare i tuoi file.');
+    expect(s.title).toBe(`Spostare nel cestino «${nome}»?`);
+    expect(s.striscia).toContain('In questo compito ho letto testo di altri');
     expect(s.text).not.toContain('proposta');
     await clickConfirm(page, 'cancel');
     expect(existsSync(file), 'annullato, il file resta').toBe(true);
