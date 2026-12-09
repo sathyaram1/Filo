@@ -391,7 +391,7 @@
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'il Bluetooth e i dispositivi già abbinati; rinomina: il nome nella home (vuoto: quello di Filo).',
+      description: 'il Bluetooth e i dispositivi già abbinati.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), elenca: B() }, required: [],
     },
     ORDINA_DESKTOP: {
