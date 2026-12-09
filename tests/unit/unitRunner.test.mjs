@@ -770,10 +770,13 @@ test('un file ha finito solo se lo tengono acceso processi e tubi: un timer o un
     assert.deepEqual(lavoroInProgramma(['PipeWrap', r]), [r], `${r} è lavoro in programma: senza, il file si chiuderebbe mentre lavora`);
   }
   assert.deepEqual(lavoroInProgramma(['Timeout', 'PipeWrap', 'Timeout', 'Immediate']), ['Immediate', 'Timeout'], 'una volta ciascuno');
-  // Un programma avviato fuori dalle prove è lavoro del file; uno avviato da una prova, o un tubo, no (#2997.2).
-  const fuori = (voce) => ({ [AVVIATO_FUORI]: voce });
-  assert.deepEqual(attesaDelFile([fuori('programma'), { spawnargs: ['sleep'] }, fuori('programma'), { fd: 3 }, null, fuori('server')]), ['programma', 'server']);
-  assert.deepEqual(attesaDelFile([{ spawnargs: ['sleep'] }]), []);
+  // Un'attesa da fuori partita fuori dalle prove è lavoro del file finché resta accesa; stdout e stderr del file no (#2997.2).
+  const accesa = { hasRef: () => true };
+  const stdout = { hasRef: () => true };
+  const avviate = [{ nome: 'ProcessWrap', risorsa: accesa }, { nome: 'UDPWrap', risorsa: accesa }, { nome: 'ProcessWrap', risorsa: { hasRef: () => true } },
+    { nome: 'TCPServerWrap', risorsa: { hasRef: () => false } }, { nome: 'PipeWrap', risorsa: stdout }, { nome: 'TCPWrap', risorsa: null }];
+  assert.deepEqual(attesaDelFile(avviate, [stdout]), ['programma avviato fuori dalle prove', 'scambio UDP fuori dalle prove']);
+  for (const [nome, voce] of ATTESE_DA_FUORI) assert.ok(voce, `${nome}: ogni attesa da fuori ha la voce che il rosso dirà`);
   const vivo = { spawnargs: ['/bin/sh', '-c', 'x'.repeat(400)], pid: 7, exitCode: null, signalCode: null };
   const morto = { spawnargs: ['node', 'b'], pid: 8, exitCode: 0, signalCode: null };
   const [riga, ...altre] = figliVivi([vivo, morto, { fd: 1 }, null]);
