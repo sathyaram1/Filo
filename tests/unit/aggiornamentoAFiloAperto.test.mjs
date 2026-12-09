@@ -292,6 +292,72 @@ test('annullato lo scaricamento di una versione, il giro non lo fa ripartire', a
   assert.equal(diTipo(U.TIPO_DISPONIBILE).length, 1, 'la carta «Installa» della versione non c\'è più');
 });
 
+test('spento, con «Installa» già premuto, una versione più nuova trovata a Filo aperto prende il posto della pronta: una carta, e la richiesta passa a lei', async () => {
+  const u = aggiornatoreFinto('0.3.1');
+  await avvia(u, { automatici: false });
+  await U.installaAggiornamento();
+  await calma();
+  u.finisci();
+  await calma();
+  assert.deepEqual(vive().map((n) => `${n.action.tipo} ${n.action.versione}`), ['aggiornamento-pronto 0.3.1']);
+  u.feed.versione = '0.3.2';
+  await avanza(3 * ORA + 5 * MIN);
+  assert.equal(u.scaricamenti, 2, 'la versione più nuova non si è scaricata');
+  assert.deepEqual(vive().map((n) => `${n.action.tipo} ${n.action.versione}`), [`${U.TIPO_DISPONIBILE} 0.3.2`], 'due carte, o la carta della vecchia');
+  assert.equal(U.conStatoAggiornamento(vive())[0].aggiornamento?.percento, 12, 'la carta della più nuova non mostra lo scaricamento');
+  u.finisci();
+  await calma();
+  assert.deepEqual(vive().map((n) => `${n.action.tipo} ${n.action.versione}`), ['aggiornamento-pronto 0.3.2']);
+  const st = await U.statoAggiornamento();
+  assert.equal(st.versione, '0.3.2');
+  assert.equal(st.riavvio, true);
+});
+
+test('uno scaricamento che non riesce, con o senza l\'evento d\'errore, non ferma i controlli a Filo aperto', async () => {
+  for (const [automatici, modo] of [[true, 'muto'], [true, 'evento'], [false, 'muto'], [false, 'evento']]) {
+    memoriaFinta();
+    const u = aggiornatoreFinto('0.3.0');
+    u.scaricoRotto = modo;
+    await avvia(u, { automatici });
+    if (!automatici) { await U.installaAggiornamento(); await calma(); }
+    const caso = `${automatici ? 'acceso' : 'spento con «Installa»'}, ${modo}`;
+    assert.equal(u.scaricamenti, 1, caso);
+    assert.notEqual((await U.statoAggiornamento()).fase, 'scarica', `${caso}: Filo crede di scaricare ancora`);
+    u.scaricoRotto = false;
+    await avanza(3 * ORA + 5 * MIN);
+    assert.equal(u.controlli, automatici ? 2 : 2, `${caso}: il giro non è partito`);
+    assert.equal(u.scaricamenti, 2, `${caso}: il giro dopo non ha riprovato lo scaricamento`);
+  }
+});
+
+test('su Mac e Linux una versione che non si installa da sola non si riscarica a ogni giro', async () => {
+  for (const p of ['darwin', 'linux']) {
+    await conPiattaforma(p, async () => {
+      memoriaFinta();
+      const u = aggiornatoreFinto('0.3.0');
+      u.scaricoRotto = 'evento';
+      await avvia(u);
+      assert.equal(u.scaricamenti, 1, p);
+      const avvisi = vive().filter((n) => n.action?.tipo === `aggiornamento-${p === 'darwin' ? 'mac' : 'linux'}`);
+      assert.equal(avvisi.length, 1, `${p}: manca l'avviso che dice cosa fare`);
+      await avanza(3 * ORA + 5 * MIN);
+      await avanza(3 * ORA + 5 * MIN);
+      assert.equal(u.controlli, 3, p);
+      assert.equal(u.scaricamenti, 1, `${p}: la stessa versione si riscarica a ogni giro`);
+      // Una più nuova sì: magari lei si installa.
+      u.feed.versione = '0.3.1';
+      await avanza(3 * ORA + 5 * MIN);
+      assert.equal(u.scaricamenti, 2, `${p}: la versione più nuova non si è scaricata`);
+    });
+  }
+});
+
+test('Filo ascolta il risveglio del computer all\'avvio dell\'aggiornatore', () => {
+  const src = readFileSync(join(ROOT, 'src', 'main', 'updater.js'), 'utf8');
+  const corpo = src.slice(src.indexOf('function initAutoUpdater('), src.indexOf('\n}\n', src.indexOf('function initAutoUpdater(')));
+  assert.match(corpo, /powerMonitor\.on\(\s*'resume',\s*alRisveglio\s*\)/, 'il risveglio dalla sospensione non fa più ricontrollare');
+});
+
 test('l\'intervallo si chiede anche a Filo, a parole', async () => {
   await import('../../src/shared/constants.js');
   await import('../../src/shared/preferences.js');
