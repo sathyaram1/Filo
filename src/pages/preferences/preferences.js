@@ -2304,6 +2304,7 @@
     }
     $('menuNelloStrato').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
+    $('bluetoothSondaggio').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
     $('dimenticaSitoDopo').addEventListener('change', persist);
     $('descriviImmagini').addEventListener('change', persist);
