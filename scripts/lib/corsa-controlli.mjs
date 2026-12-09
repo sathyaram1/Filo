@@ -85,7 +85,43 @@ export function corsaInterrotta(root, { file = fileCorsa(root), viva = corsaViva
   try { s = JSON.parse(readFileSync(file, 'utf8')); } catch (_) { return null; }
   if (!s || typeof s !== 'object' || !Number.isInteger(s.pid)) return null;
   if (s.ramo && s.ramo !== ramo()) return null;
-  return viva(s.pid) ? null : s;
+  return viva(s.pid) ? null : { ...s, campione: campioneDellaCorsa(file, s) };
+}
+
+const dove = (p) => (p.spec && p.spec.length ? ` durante ${p.spec.map(pulito).join(', ')}` : p.fase ? ` in fase ${pulito(p.fase)}` : '');
+const usata = (p) => (Number.isFinite(p.usataMb) ? `${gb(p.usataMb)}${Number.isFinite(p.tettoMb) ? ` su ${gb(p.tettoMb)}` : ''}` : 'memoria non letta');
+
+/** Il momento del campione con più memoria usata, in una frase; '' senza. PURA. */
+export function piccoDelCampione(c) {
+  const p = c && c.picco;
+  return p ? `picco ${usata(p)} alle ${oraUtc(p.ora)}${dove(p)}` : '';
+}
+
+/** La memoria dei comandi oltre la quota del tetto. PURA. */
+export function vicinaAlTetto(p) {
+  return !!p && Number.isFinite(p.usataMb) && Number.isFinite(p.tettoMb) && p.tettoMb > 0 && p.usataMb >= QUOTA_VICINA * p.tettoMb;
+}
+
+/**
+ * Com'era la memoria prima che la corsa si fermasse, dal campione su disco: prima il giudizio (vicina o lontana dal
+ * tetto, con lo spec), poi picco, ultimo campione, figli di finish:check e picco del kernel. '' senza campione. PURA.
+ */
+export function testoCampione(c) {
+  if (!c || !c.ultimo) return '';
+  const { picco, ultimo, piccoAlbero } = c;
+  const ogni = Number.isFinite(c.ogniMs) ? `, uno ogni ${Math.max(1, Math.round(c.ogniMs / 1000))} s` : '';
+  const parti = [];
+  if (piccoAlbero && Number.isFinite(piccoAlbero.alberoMb)) parti.push(`finish:check e i suoi processi al massimo ${gb(piccoAlbero.alberoMb)} alle ${oraUtc(piccoAlbero.ora)}${dove(piccoAlbero)}`);
+  if (Number.isFinite(c.piccoComandiMb)) parti.push(`picco del kernel per i comandi ${gb(c.piccoComandiMb)}, cache compresa`);
+  const numeri = [piccoDelCampione(c), `ultimo campione alle ${oraUtc(ultimo.ora)}: ${usata(ultimo)}${dove(ultimo)}`, ...parti].filter(Boolean).join('; ');
+  const quota = `${Math.round(QUOTA_VICINA * 100)}%`;
+  let giudizio = 'memoria senza un tetto noto';
+  if (vicinaAlTetto(picco)) {
+    giudizio = `la memoria era VICINA AL TETTO (oltre il ${quota})${dove(picco)}: la causa probabile è la memoria della prova, non il contenitore`;
+  } else if (picco && Number.isFinite(picco.tettoMb)) {
+    giudizio = `la memoria è rimasta sotto il ${quota} del tetto fino all'ultimo campione: non spiega l'interruzione, salvo un picco più rapido di un campione`;
+  }
+  return `campione su disco (${c.campioni || 1} letture${ogni}): ${giudizio}; ${numeri}`;
 }
 
 // Due avvii più vicini di così sono lo stesso: i tick di /proc e l'arrotondamento al secondo.
