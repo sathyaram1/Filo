@@ -313,14 +313,15 @@ function perScheda(wc, indirizzo, { scaricaRete = null } = {}) {
   return inCorso(id, () => prendi(scaricaDallaPagina(wc), id));
 }
 
-// Senza scheda, dal main: solo GET, senza gli accessi dell'utente. `scaricaGet(url)` → `{ ok, stato, testo }`.
+// Senza scheda, dal main e senza gli accessi dell'utente: GET, e il POST solo per le richieste che non li chiedono
+// (`anonima`, il lettore per app: #3018). `scaricaGet(url, { metodo, corpo })` → `{ ok, stato, testo }`.
 function dallaRete(indirizzo, scaricaGet) {
   const id = idVideo(indirizzo);
   if (!id || typeof scaricaGet !== 'function') return Promise.resolve(null);
-  return inCorso(id, () => prendi(async (url, { metodo = 'GET' } = {}) => {
+  return inCorso(id, () => prendi(async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
     const u = urlDiYoutube(url);
-    if (!u || metodo !== 'GET') return { ok: false, stato: 0, testo: '' };
-    try { return await scaricaGet(u.href); } catch (_) { return { ok: false, stato: 0, testo: '' }; }
+    if (!u || (metodo !== 'GET' && !(metodo === 'POST' && anonima === true))) return { ok: false, stato: 0, testo: '' };
+    try { return await scaricaGet(u.href, metodo === 'POST' ? { metodo, corpo } : {}); } catch (_) { return { ok: false, stato: 0, testo: '' }; }
   }, id));
 }
 
