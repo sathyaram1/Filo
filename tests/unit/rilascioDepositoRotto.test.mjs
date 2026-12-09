@@ -19,7 +19,9 @@ const TETTO_MS = 60_000;
 /** Corre `node --test` sul file con `env`; chiude l'albero dei processi se passa il tetto. */
 function corriDaSolo(env) {
   return new Promise((ok) => {
-    const c = spawn(process.execPath, ['--test', FILE], { cwd: REPO, env, windowsHide: true });
+    // Il formato si chiede: da Node 23 il predefinito fuori dal terminale non è più TAP, e le righe cercate sotto sì.
+    const c = spawn(process.execPath, ['--test', '--test-reporter=tap', '--test-reporter-destination=stdout', FILE],
+      { cwd: REPO, env, windowsHide: true });
     let uscita = '';
     c.stdout.on('data', (d) => { uscita += d; });
     c.stderr.on('data', (d) => { uscita += d; });
