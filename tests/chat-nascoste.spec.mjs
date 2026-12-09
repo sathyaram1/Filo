@@ -677,7 +677,7 @@ test('una nascosta cancellata a parole o da un’altra scheda toglie dalla home 
   await nascondi('c-kant');
   await nascondi('c-hegel');
 
-  // A parole, nella chat di un'altra home: «cancella per sempre la chat su Kant», con la parola «conferma».
+  // A parole, nella chat di un'altra home: «cancella per sempre la chat su Kant», con le parole del riquadro.
   await modello(app, { titoli: { Kant: 'Kant', Hegel: 'Hegel' }, chiede: 'per sempre', chiamata: { name: 'TOGLI_CHAT', args: { id: 'c-kant', per_sempre: true } } });
   const chat = await openTab(HOME);
   await expect(chat.locator('#input')).toBeVisible({ timeout: 15_000 });
