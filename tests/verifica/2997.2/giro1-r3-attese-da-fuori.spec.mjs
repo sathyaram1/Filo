@@ -32,7 +32,7 @@ test('r3 programma avviato in cima al file mentre una prova gira: la prova alla 
   expect(out).not.toMatch(/b-programma-durante\.test\.mjs ha dato l'esito/);
 });
 
-test('r2 risposta UDP chiesta in cima al file: la prova all\'arrivo gira', async () => {
+test('r3 risposta UDP chiesta in cima al file: la prova all\'arrivo gira', async () => {
   const eco = spawn(process.execPath, ['-e', "const s = require('node:dgram').createSocket('udp4');"
     + `s.on('message', (m, r) => setTimeout(() => s.send(m, r.port, r.address), ${2 * MARGINE}));`
     + "s.bind(0, '127.0.0.1', () => console.log('PORTA=' + s.address().port));"], { stdio: ['ignore', 'pipe', 'inherit'] });
