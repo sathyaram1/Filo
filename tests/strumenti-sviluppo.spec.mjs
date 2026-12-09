@@ -187,15 +187,16 @@ test('mai su una pagina di Filo, e una scheda che va su filo:// li chiude', asyn
 
 test('l\'interruttore in Preferenze → Avanzate li accende, coi tasti scritti nell\'hover', async ({ app, openTab }) => {
   const pref = await openTab('filo://preferences/preferences.html');
+  // La foto per prima: su main fa da «prima».
+  await pref.locator('#sec-funzioni').scrollIntoViewIfNeeded();
+  mkdirSync('tests/.shots', { recursive: true });
+  await pref.locator('#sec-funzioni').screenshot({ path: 'tests/.shots/strumenti-sviluppo-preferenze.png' });
   const casella = pref.locator('#strumentiSviluppo');
-  await casella.scrollIntoViewIfNeeded();
   await expect(casella).not.toBeChecked();
   const titolo = await pref.locator('#strumentiSviluppoRiga').getAttribute('title');
   expect(titolo).toContain('F12');
   expect(titolo).toContain(process.platform === 'darwin' ? 'Cmd+Alt+I' : 'Ctrl+Shift+I');
   expect(titolo).toMatch(/incollare un comando nella console/);
-  mkdirSync('tests/.shots', { recursive: true });
-  await pref.locator('#sec-funzioni').screenshot({ path: 'tests/.shots/strumenti-sviluppo-preferenze.png' });
   await casella.check();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).strumentiSviluppo.enabled)).toBe(true);
   await casella.uncheck();
