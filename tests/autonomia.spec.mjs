@@ -517,15 +517,17 @@ test('chat a Normale: «dimentica per sempre» vuole «elimina» e la parola del
     expect((await nascoste()).join('\n'), 'il «per sempre» butta il testo anche dal quaderno').not.toContain('Bologna');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Dimenticato.' })).toHaveCount(1, { timeout: 15000 });
 
-    // Dopo una ricerca la stessa richiesta è un no che dice le strade: niente riquadro, la riga resta.
+    // Dopo una ricerca la stessa richiesta arriva allo stesso riquadro, che nomina la ricerca; annullato, la riga resta.
     await chiedi(page, 'cerca il meteo');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Sole.' })).toBeVisible({ timeout: 15000 });
     await chiedi(page, 'dimentica per sempre che ho un gatto');
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Non posso, dopo la ricerca.' })).toBeVisible({ timeout: 15000 });
-    const blocco = page.locator('.dash-activity').last();
-    await expect(blocco).toContainText('Non dimenticato · Dopo aver letto cose scritte da altri non lo faccio');
-    await expect(blocco).toContainText('ho fatto una ricerca sul web');
-    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+    await expect(btn.last()).toBeVisible({ timeout: 15000 });
+    await btn.last().click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
+    const letta = await confirmState(page);
+    expect(letta.hasInput).toBe(true);
+    expect(letta.striscia).toContain('i risultati della ricerca «meteo»');
+    await clickConfirm(page, 'cancel');
     expect(await lezioni(app)).toContain('Ha un gatto.');
   } finally {
     await ripristina(app);
