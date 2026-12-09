@@ -8,9 +8,10 @@
 //     `altroLabel`: un secondo sì, diverso da OK, che risolve 'altro'; solo nelle pagine di Filo.
 //     `allegati`/`scartati`/`limiti`: le miniature di quello che parte (#1668); il `tieni` di ogni voce dice cosa resta.
 //
-//   SN_CONFIRM_UI.confirmTyped({ title, text, word, avviso }) → Promise<bool>
-//     Livello 3: box con attrito maggiore — il bottone resta disabilitato
-//     finché l'utente non digita espressamente la parola ("conferma").
+//   SN_CONFIRM_UI.confirmTyped({ title, text, word, avviso, riquadro }) → Promise<bool>
+//     Livello 3: il bottone resta spento finché l'utente non scrive le parole
+//     del riquadro (#1908, verbo e dato) o `word`.
+//   `riquadro` (anche in confirm): titolo, fatti e striscia dai modelli fissi di SN_RIQUADRO.
 //
 // Esc o click fuori dal box = annulla (il click fuori solo dopo il primo mezzo secondo). Una sola conferma alla volta.
 // `coprePagina`: la domanda è sulla pagina stessa (sito pericoloso) — la
