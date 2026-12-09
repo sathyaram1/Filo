@@ -1653,10 +1653,12 @@
       const btn = document.createElement('button');
       btn.className = 'dash-action-btn dash-action-btn-primary';
       btn.type = 'button';
-      // Il comando sul bottone è accorciato; intero sta nel popup e al passaggio del mouse.
+      // Il comando si legge sul bottone prima del sì, a capo (#2935); oltre una riga d'archivio si vede tagliato, e
+      // intero sta nel popup e al passaggio del mouse.
       const cmdText = String(a.comando || a.command || a.cmd || '').trim();
       const isCmd = type === 'ESEGUI_COMANDO';
-      const short = cmdText.length > 60 ? `${cmdText.slice(0, 57)}…` : cmdText;
+      const MAX_CMD = global.SN_ESITO.MAX_RIGA;
+      const short = cmdText.length > MAX_CMD ? `${cmdText.slice(0, MAX_CMD - 1)}…` : cmdText;
       // Il testo completo (cosa fa + rischi, #183) vive nel popup. Sul bottone —
       // che resta solo come ripiego se l'utente annulla — basta la prima riga.
       const fullText = String(a._confirm.text || '');
