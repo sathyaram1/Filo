@@ -152,7 +152,7 @@ test('riga del nome sempre o solo al passaggio: le icone non si spostano, e il n
   const sempre = await passaggio(page, menu, '#film');
   expect(sempre.rigaPrima.visibile).toBe(true);
   expect(sempre.rigaDurante.testo).toMatch(/^Riproduci · il filmato · K/);
-  expect(sempre.daDurante).toEqual(sempre.daPrima);
+  fermo(sempre.daDurante, sempre.daPrima);
   expect(sempre.rigaDopo.testo).toBe('Come si fa il pane');
   expect(sempre.ms).toBeLessThan(50);
 
