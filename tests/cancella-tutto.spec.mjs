@@ -128,7 +128,7 @@ async function aspettaUscita(app) {
   if (proc.exitCode === null) await new Promise((r) => proc.once('exit', r));
 }
 
-test('con «conferma» Filo si riapre come appena installato: niente memoria, chat, editor, salvati, archivio né cookie', async () => {
+test('con «elimina tutto» Filo si riapre come appena installato: niente memoria, chat, editor, salvati, archivio né cookie', async () => {
   test.setTimeout(180_000);
   const vergine = cartellaTemporanea('filo-vergine-');
   const userData = cartellaTemporanea('filo-cancella-');
