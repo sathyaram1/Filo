@@ -292,11 +292,12 @@ test('Windows: senza posizione il Wi-Fi lo dice, e la radio spenta si riconosce'
 
 test('Windows: i dispositivi abbinati con nome, indirizzo e stato; un dispositivo che non è audio lo dice', () => {
   const elenco = { acceso: true, errore: null, dispositivi: [
-    { indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1' },
+    // #2395 — classe e date del registro: passano solo con la forma giusta.
+    { indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1', classe: 2360344, visto: '2026-12-01T10:00:00.0000000Z', collegatoIl: 'boh' },
     { indirizzo: 'zz', nome: 'strano', collegato: null, le: false, contenitore: '' },
   ] };
   const u = C.leggiUscita(`FILO:elenco=${JSON.stringify(elenco)}\n`);
-  assert.deepEqual(C.interpretaBtElenco(u, 'win32'), { ok: true, acceso: true, dispositivi: [{ indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1' }] });
+  assert.deepEqual(C.interpretaBtElenco(u, 'win32'), { ok: true, acceso: true, dispositivi: [{ indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1', classe: 2360344, visto: '2026-12-01T10:00:00.0000000Z' }] });
   // Lo stesso elenco dal lettore della home: una lettura sola per le due strade.
   assert.deepEqual(C.elencoBtWindows(elenco), C.interpretaBtElenco(u, 'win32'));
   // PowerShell 5.1 scrive un elenco di un solo elemento senza le parentesi.
