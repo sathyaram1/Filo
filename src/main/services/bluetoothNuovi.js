@@ -457,7 +457,7 @@ async function cerca(q, aiuti) {
   const { computer, fallito, rifinisci } = aiuti;
   const V = require('./dispositiviVicini');
   const letto = await computer.btCerca();
-  if (!letto.ok) return fallito(letto.errore, { ...q, cerca: true });
+  if (!letto.ok) return { ...fallito(letto.errore, { ...q, cerca: true }), cerca: true };
   if (letto.acceso === false) return { ok: true, cosa: 'bluetooth', nuovi: [], acceso: false };
   // Gli abbinati restano fuori anche se il sistema li rivede (l'altra metà LE delle stesse cuffie).
   let conosciuti = [];
