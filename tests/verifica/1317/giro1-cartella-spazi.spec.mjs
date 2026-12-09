@@ -1,4 +1,4 @@
-// #1317 giro 1: una frase attaccata al nome di una cartella, nella conferma vera di una cancellazione e nel riquadro del cd.
+// #1317 giro 1: una frase attaccata al nome di una cartella, nella conferma vera di una cancellazione.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { livelloAutonomia } from '../../helpers/autonomia.mjs';
