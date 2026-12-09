@@ -332,6 +332,7 @@ export async function leggi(id, { bearer, base = FIRESTORE_BASE, fetchImpl = fet
   const pieno = await decifra({
     _id: doc.name, clientId: f.clientId?.stringValue || '', name: f.name?.stringValue || '',
     text: f.text?.stringValue || '', notes: f.notes?.stringValue || '', url: f.url?.stringValue || '',
+    diagnosi: f.diagnosi?.stringValue || '',
   });
   const s = segno || randomBytes(6).toString('hex');
   const fb = {
