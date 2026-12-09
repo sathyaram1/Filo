@@ -233,17 +233,14 @@ test('a voce si dimentica una cosa sola: toglie solo quella, e la riga resta fra
   await app.evaluate(async () => {
     const M = globalThis.SN_FILO_MEMORY;
     await M.setMemory({ PROFILO: 'Si chiama Marta\nVive a Lisbona', PREFERENZE: 'Risposte brevi' });
-    await M.appendLesson('L’utente non beve caffè.');
+    await M.scriviLezione('L’utente non beve caffè.');
   });
-  const memoria = () => app.evaluate(async () => ({
-    profilo: (await globalThis.SN_FILO_MEMORY.getMemory()).PROFILO,
-    lezioni: (await globalThis.SN_FILO_MEMORY.getLessonsBuffer()).map((l) => l.text),
-  }));
+  const memoria = () => app.evaluate(async () => ({ profilo: (await globalThis.SN_FILO_MEMORY.getMemory()).PROFILO }));
 
   await fakeProvider(app, [dimentica('non beve caffè'), { text: 'Fatto.' }]);
   await page.locator('#input').fill('dimentica che non bevo caffè');
   await page.locator('#sendBtn').click();
-  await expect.poll(async () => (await memoria()).lezioni, { timeout: 10_000 }).toEqual([]);
+  await expect.poll(() => lezioni(app), { timeout: 10_000 }).toEqual(['Risposte brevi']);
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   expect((await memoria()).profilo).toBe('Si chiama Marta\nVive a Lisbona');
   const esito = await app.evaluate(() => JSON.stringify(globalThis.__mem_calls[globalThis.__mem_calls.length - 1].filter((m) => m.role === 'tool')));
