@@ -499,6 +499,8 @@
     for (const k of BANDIERE) if (opts && opts[k] === true) richiesta[k] = true;
     const parti = partiPerFuori(opts && opts.parti);
     if (parti) richiesta.parti = parti;
+    const rq = riquadroDa(opts, false);
+    if (rq) { delete rq.forte; richiesta.riquadro = rq; }
     const suTasto = (t) => { if (campo && prima.isConnected && typeof t === 'string') applicaTasto(prima, t); };
     aperteFuori++;
     let attesa;
