@@ -179,6 +179,8 @@
     // Stacking dei popup: sopra i box aperti prima, sotto quelli dopo. Il menu del tasto destro ha
     // z-index più alto e resta sempre sopra.
     activeStack = Popup?.registerStack?.(root) || null;
+    const staccaDiagnosi = global.SN_FB_DIAGNOSI?.monta(root.querySelector('.sn-fb-diagnosi'));
+    if (typeof staccaDiagnosi === 'function') stacchi.push(staccaDiagnosi);
 
     const modal = root.querySelector('.sn-fb-modal');
     const dragHandle = root.querySelector('.sn-fb-drag');
