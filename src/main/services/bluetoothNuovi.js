@@ -346,7 +346,8 @@ function eseguiInterattivo(comando, p, { suVoce, suTesto, scadenzaMs }) {
       testoErr = (testoErr + pezzo).slice(-8192);
       if (suTesto) suTesto(pezzo, ingresso);
     });
-    const timer = setTimeout(() => { tempoScaduto = true; require('./terminal').runCommand && figlio.kill('SIGKILL'); }, scadenzaMs);
+    // L'albero intero: bluetoothctl e il cat che gli passa le risposte non restano vivi dopo la shell.
+    const timer = setTimeout(() => { tempoScaduto = true; require('./alberoProcessi').fermaAlbero(figlio, { segnale: 'SIGKILL' }); }, scadenzaMs);
     figlio.on('close', () => {
       clearTimeout(timer);
       const u = C.leggiUscita(uscita);
