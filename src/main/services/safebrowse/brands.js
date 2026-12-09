@@ -118,7 +118,7 @@ const ALTRI_INDIRIZZI = {
   whatsapp: ['whatsapp.github.io'],
   twitter: ['twitter.github.io', 'twitterdev.github.io'],
   linkedin: ['linkedin.github.io', 'linkedin.cn'],
-  tiktok: ['tiktok.github.io'],
+  tiktok: ['tiktok.github.io', 'tiktokshop.com'],
   discord: ['discord.github.io', 'discord.co', 'discord.dev'],
   netflix: [
     'netflix.github.io', 'netflix-skunkworks.github.io', 'netflixstudios.com', 'netflix.app.link',
