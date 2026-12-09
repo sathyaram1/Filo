@@ -262,7 +262,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   await expect(help).toHaveAttribute('aria-label', 'Leggi la risposta');
-  await expect(help).toHaveAttribute('data-icona', 'help');
+  await expect(help).toHaveAttribute('data-icona', 'filoLogo');
   await help.click();
   await expect(aiuto).toBeVisible();
   await expect(aiuto.locator('.sn-sidebar-msg-assistant', { hasText: RISPOSTA })).toBeVisible();
