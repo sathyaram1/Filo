@@ -77,7 +77,7 @@ test('i testi fissi di benvenuto non danno un genere all\'utente', () => {
     assert.doesNotMatch(t, GENERATE, `${nome}: «${t}»`);
   }
   // Il titolo dell'avviso d'ingresso con un invito, nella home.
-  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const home = sorgenteHome();
   const titoli = [...home.matchAll(/title:\s*entrato\s*\?\s*'([^']+)'/g)].map((m) => m[1]);
   assert.equal(titoli.length, 1);
   assert.doesNotMatch(titoli[0], GENERATE);
