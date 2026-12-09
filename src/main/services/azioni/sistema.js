@@ -230,7 +230,7 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   let gia = false;
   // Rete e dispositivo da confermare: il popup nomina quello che partirà, trovato prima di chiedere; all'OK parte
   // quello mostrato. Un nome che non ne trova uno solo torna al modello con l'elenco, senza una conferma a vuoto.
-  if (nome && (type === 'WIFI' || q.collega === false || q.dimentica)) {
+  if (nome && (type === 'WIFI' || q.collega === false || q.dimentica || q.abbina)) {
     if (confirmed) {
       const visti = bersagliMostrati(sender, action);
       if (visti && typeof visti.nome === 'string' && visti.nome) nome = visti.nome;
