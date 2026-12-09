@@ -10,10 +10,15 @@
   // `soglia`: oltre questa stima una richiesta della chat parte solo dopo la compattazione (SPEC-CONTESTO § La compattazione).
   // `esito`: oltre, un esito arriva al modello a pagine; `budget`: i token che le richieste di un turno possono mandare in
   // tutto, la rete contro i giri senza fine al posto dei 12 giri (SPEC-CONTESTO § Gli esiti degli strumenti).
-  const TETTI_DI_SERIE = Object.freeze({ giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, cache: '1h' });
+  // `memoria`: chi è l'utente più le preferenze; `indice`: l'indice delle memorie per argomento (§ Le memorie). Oltre, il
+  // riordino sposta i dettagli: sono la misura a cui tendere, non un taglio.
+  const TETTI_DI_SERIE = Object.freeze({
+    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, memoria: 3000, indice: 2000, cache: '1h',
+  });
   const LIMITI = Object.freeze({
     giorni: Object.freeze([0.5, 365]), token: Object.freeze([2000, 2000000]), soglia: Object.freeze([5000, 2000000]),
     esito: Object.freeze([1000, 100000]), budget: Object.freeze([100000, 50000000]),
+    memoria: Object.freeze([500, 50000]), indice: Object.freeze([200, 50000]),
   });
   // Quanto vive la cache della parte fissa della chat (SPEC-CONTESTO § Le costanti): le sole due durate di Anthropic.
   const DURATE_CACHE = Object.freeze(['5m', '1h']);
