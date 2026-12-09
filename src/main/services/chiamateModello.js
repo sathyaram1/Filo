@@ -729,22 +729,28 @@ function extractJson(text) {
   return null;
 }
 
-async function lessonsBufferText() {
-  const buf = await FiloMem.getLessonsBuffer();
-  if (!buf.length) return '';
-  return buf.map((l) => `- ${l.text}`).join('\n');
+// I tetti del contesto come li vede la chat: dell'utente, poi dell'owner, poi del codice.
+async function tettiDelContesto() {
+  const settings = await getEffectiveSettings();
+  return globalThis.SN_FILO_CONTESTO.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
 }
 
-// La memoria come la vede il modello della chat: la usano il CONTESTO, memoria(leggi) (#2536.1) e «Valuta» (#1449).
-async function memoriaPerModello() {
-  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(await FiloMem.getMemory());
-  return { profilo, preferenze, espansioni, lezioni: await lessonsBufferText() };
+// La memoria come la vede il modello della chat (SPEC-CONTESTO § Le memorie): chi è l'utente e le preferenze interi, delle
+// memorie per argomento l'indice, entro il suo tetto. `intera`: anche il testo delle memorie per argomento, per
+// memoria(leggi) senza argomento (#2536.1) e per «Valuta» (#1449), che non ha lo strumento per leggerle.
+async function memoriaPerModello({ intera = false } = {}) {
+  const mem = await FiloMem.getMemory();
+  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(mem);
+  if (intera) return { profilo, preferenze, espansioni };
+  let tetto = Infinity;
+  try { tetto = (await tettiDelContesto()).indice; } catch (_) {}
+  return { profilo, preferenze, espansioni: globalThis.SN_MEMORIE.indice(mem, { tetto }).testo };
 }
 
 // Senza memoria il parere di «Valuta» parte lo stesso.
 async function memoriaPerValuta() {
   try {
-    return await memoriaPerModello();
+    return await memoriaPerModello({ intera: true });
   } catch (e) {
     console.warn('[Filo] memoria per «Valuta»:', e?.message || e);
     return {};
