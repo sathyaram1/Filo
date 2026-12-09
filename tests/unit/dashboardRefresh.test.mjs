@@ -31,7 +31,6 @@ const baseInputs = {
   profilo: 'PM di Filo',
   preferenze: 'risposte brevi',
   espansioni: '',
-  lezioni: 'lezione A',
   noteIds: ['n1', 'n2'],
   notificaIds: ['x1'],
   salvatiUrls: ['https://a.com', 'https://b.com'],
