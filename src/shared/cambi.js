@@ -121,6 +121,7 @@
     'dictation.autoSend': { nome: 'invio di quello che detti nelle chat', valore: sino('da solo', 'a mano, dopo averlo corretto'), livello: 1 },
     'dictation.silenceSec': { nome: 'pausa che chiude il microfono delle chat', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.cancelSec': { nome: 'tempo per annullare l\'invio vocale', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'dictation.ripulisci': { nome: 'dettatura ripulita', valore: ATTIVA, livello: 1 },
     'contestoFilo.giorni': {
       nome: 'giorni di conversazioni che la chat ricorda',
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${numero(v)} ${Number(v) === 1 ? 'giorno' : 'giorni'}`),
@@ -191,6 +192,8 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
+    'menuNelloStrato.enabled': { nome: 'menu del tasto destro sopra la pagina', valore: ATTIVO, livello: 1 },
+    'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
       // I due valori li dice constants.js: qui si chiede solo quale dei due è (#1290.2).
@@ -223,6 +226,7 @@
     'correttore.segnaposti': { nome: 'segnaposto del correttore', valore: ATTIVI, livello: 1 },
     'correttore.segnapostiWeb': { nome: 'ricerca sul web per i segnaposto', valore: ATTIVA, livello: 1 },
     'featureFlags.help': { nome: 'Aiuto nelle pagine', valore: ATTIVO, livello: 1 },
+    'strumentiSviluppo.enabled': { nome: 'strumenti per sviluppatori sui siti', valore: ATTIVI, livello: 2 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
@@ -242,6 +246,12 @@
       valore: (v) => `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €`,
       livello: 2,
     },
+    'acquistiPagina.tettoPerAcquisto': {
+      nome: 'tetto per acquisto nei siti',
+      valore: (v) => (Number(v) > 0 ? `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €` : 'nessuno'),
+      livello: 2,
+    },
+    'acquistiPagina.venditori': { nome: 'siti dove hai già comprato con Filo', elenco: true, livello: 2 },
     'costoModelli.soglia': {
       nome: 'avviso sui modelli costosi',
       valore: (v) => (Number(v) > 0 ? `oltre ${Number(v).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 })} volte il predefinito` : 'mai'),
@@ -652,11 +662,11 @@
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Crediti', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', feedback: 'la pagina Feedback', board: 'le tue segnalazioni',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione',
+    registra: 'la Registrazione', chatpura: 'la Chat pura',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».

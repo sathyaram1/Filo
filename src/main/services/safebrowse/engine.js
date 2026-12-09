@@ -7,6 +7,8 @@
 const { normalize } = require('./normalize');
 const { isWhitelisted, hostedPlatform, pagePath } = require('./whitelist');
 const { localSignals } = require('./signals');
+const { legitBrandOf, dominioUfficiale } = require('./brands');
+const { esente } = require('./piuVisitati');
 
 const ESE = globalThis.SN_ESEGUIBILI || (require('../../../shared/eseguibili.js'), globalThis.SN_ESEGUIBILI);
 
@@ -343,4 +345,72 @@ function segnaliDi(verdict) {
   return s.length ? s : [SOLO_SITO];
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, eDiFile, SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+// Il marchio che l'indirizzo imita, dal solo indirizzo: è il giudizio dell'avviso all'apertura, e lo chiede
+// anche il menu dei link (#725.8), così la stessa pagina non è sospetta per uno e pulita per l'altro.
+function imitazione(url) {
+  const v = evaluate(url);
+  if (!v.imp) return null;
+  const n = v.norm;
+  const somiglia = v.imp.reason === 'typo' || v.imp.reason === 'confusable';
+  const straniero = /[^\x00-\x7f]/.test(v.imp.sld || '');
+  return {
+    somiglia, straniero, grave: v.level === 'pericoloso', brand: v.imp.brand, reason: v.imp.reason, publicSuffix: n.publicSuffix,
+    dove: n.registrableUnicode || n.registrable,
+  };
+}
+
+// Il sito che un pezzo d'indirizzo nomina (www.paypal.com prima della chiocciola, #725.8): il dominio, o l'indirizzo
+// ufficiale intero che lo riconosce (amazon.com.be), col marchio; `vero` se è un sito che esiste davvero (un marchio o
+// uno dei più visitati). Nulla se non nomina un sito.
+function sitoNominato(url) {
+  const n = normalize(url);
+  if (!n || !n.ok || n.isIp || n.single || n.suffixOnly || !n.registrable) return null;
+  const ufficiale = dominioUfficiale(n.registrable, n.host);
+  const brand = ufficiale ? legitBrandOf(ufficiale) : null;
+  return {
+    registrable: n.registrable, dove: ufficiale || n.registrableUnicode || n.registrable, brand, vero: !!brand || esente(n),
+  };
+}
+
+// https://www.paypal.com@altro.net si legge come il sito vero, ma porta a quello dopo la chiocciola: la sola regola per il
+// tasto destro e il clic (#1816). Conta il nome con cui il pezzo comincia: una seconda chiocciola in codice
+// (www.poste.it%40x.net@altro.net) non lo sposta. Torna il sito nominato (`sito`, `brand`) o il marchio che imita (`imp`).
+function primaDellaChiocciola(url) {
+  let u;
+  try { u = new URL(String(url)); } catch (_) { return null; }
+  if (!u.username && !u.password) return null;
+  const arrivo = sitoNominato(u.href);
+  const dove = arrivo ? arrivo.dove : u.hostname;
+  for (const prima of [u.username, u.password]) {
+    let testo = prima || '';
+    try { testo = decodeURIComponent(testo); } catch (_) {}
+    const nome = testo.replace(/^[a-z]+:\/\//i, '').match(/^[^@:/?#\\\s%]+/);
+    if (!nome) continue;
+    // Un nome senza punto (secure-paypal@altro.net) si giudica come il nome di un sito qualunque.
+    const come = 'https://' + nome[0] + (nome[0].includes('.') ? '' : '.invalid');
+    const nominato = sitoNominato(come);
+    if (!nominato || (arrivo && arrivo.dove === nominato.dove)) continue;
+    if (nominato.vero) return { sito: nominato.dove, brand: nominato.brand, dove, grave: true };
+    const imp = imitazione(come);
+    if (imp) return { imp, dove, grave: !!imp.grave || imp.straniero };
+  }
+  return null;
+}
+
+// Il verdetto del clic per un link col nome di un altro sito prima della «@», con le parole dell'avviso.
+function verdettoChiocciola(url) {
+  const c = primaDellaChiocciola(url);
+  if (!c) return null;
+  const chi = c.brand ? c.brand.display : c.imp ? c.imp.brand.display : c.sito;
+  const nome = c.sito ? ` con ${c.sito}` : ` con un nome che ricorda ${chi}`;
+  const body = `Il link comincia${nome}, ma porta ${/^a/i.test(c.dove) ? 'ad' : 'a'} ${c.dove}.`;
+  const message = { title: c.grave ? `Attenzione: questo non è ${chi}` : `${chi}? Controlla l'indirizzo`, body };
+  // I motivi sono quelli di un'imitazione: i contatori della sicurezza li conoscono già.
+  return { level: c.grave ? 'pericoloso' : 'sospetto', reasons: [c.grave ? 'strict_impersonation' : 'broad_impersonation'], message, scope: c.dove };
+}
+
+module.exports = {
+  evaluate, checkSync, imitazione, sitoNominato, primaDellaChiocciola, verdettoChiocciola, buildMessage, agePhrase, gsbText,
+  segnaliDi, eTravestito, eDiFile,
+  SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS,
+};

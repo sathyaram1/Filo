@@ -102,8 +102,24 @@
     },
     MOSTRA_SCHEDA: {
       via: ['scheda', 'mostra'],
-      description: 'porta l\'utente su una scheda aperta (verso: dopo, prima o recente), senza ricaricarla.',
-      properties: { scheda: I(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
+      description: 'porta l\'utente su una scheda aperta (numero, url o verso: dopo, prima o recente), senza ricaricarla.',
+      properties: { scheda: I(), url: S(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
+    },
+    // #575, #1656 — il motore dentro la pagina: la scheda per numero o per url (anche quella aperta dietro), se no la web davanti.
+    ELEMENTI_PAGINA: {
+      via: ['scheda', 'guarda'], risultato: true,
+      description: 'testo visibile di una scheda (url o numero, anche dietro), [n] su ciò che si clicca o scrive; verso: scorre (giu, su, fine); cerca: aspetta che compaia.',
+      properties: { url: S(), scheda: I(), da: I(), verso: S(), cerca: S() }, required: [],
+    },
+    CLICCA: {
+      via: ['scheda', 'clicca'], risultato: true,
+      description: '[n], anche play; invii, accessi e acquisti li conferma l\'utente. «Aprimi X»: apri dietro, arrivaci, avvialo, poi mostra.',
+      properties: { url: S(), scheda: I(), elemento: I() }, required: ['elemento'],
+    },
+    SCRIVI_NELLA_PAGINA: {
+      via: ['scheda', 'scrivi'], risultato: true,
+      description: 'nel campo [n] o la voce di una tendina; mai password né carte.',
+      properties: { url: S(), scheda: I(), elemento: I(), testo: S() }, required: ['elemento', 'testo'],
     },
     SALVA_PER_DOPO: {
       via: ['scheda', 'salva'],
@@ -252,7 +268,7 @@
       // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, chatPura, ora…; sinistra: timer, avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },

@@ -96,6 +96,27 @@ test('mandare un feedback resta una strada di tutti', () => {
     'il manifesto mandava l\'utente alla posta dell\'owner, che lui non può aprire');
 });
 
+// #1051: la vecchia posta dei feedback è tolta. Un menu, una scorciatoia o un'icona che la nomina ancora apre un
+// rimando invece di dire dov'è la cosa; l'indirizzo vive solo nella tabella dei rimandi (e nei contatori, per le regole).
+test('nessuna strada nomina la vecchia posta dei feedback', async () => {
+  const { readdirSync, statSync, existsSync } = await import('node:fs');
+  assert.ok(!existsSync(join(ROOT, 'src', 'pages', 'feedback')), 'la cartella della pagina tolta è tornata');
+  const ammessi = new Set(['src/main/protocol.js', 'src/shared/contatoriStrade.js']);
+  const trovati = [];
+  const giro = (rel) => {
+    for (const nome of readdirSync(join(ROOT, rel))) {
+      const r = `${rel}/${nome}`;
+      if (statSync(join(ROOT, r)).isDirectory()) { giro(r); continue; }
+      if (!/\.(js|html|css|json)$/.test(nome) || ammessi.has(r)) continue;
+      if (/filo:\/\/feedback\b|['"]feedback\/feedback\.html['"]/.test(leggi(r))) trovati.push(r);
+    }
+  };
+  giro('src');
+  assert.deepEqual(trovati, [], 'portano ancora alla pagina tolta');
+  assert.match(leggi('src', 'main', 'protocol.js'), /'feedback\/feedback\.html': 'filo:\/\/manage\/manage\.html'/,
+    'l\'indirizzo vecchio deve portare a Gestione');
+});
+
 // #1414: le pagine dell'owner si raggiungono da Gestione e basta. Un'altra voce di menu che porta lì è un secondo
 // ingresso, e il vecchio indirizzo scritto in un menu è una strada che passa dal rimando invece di dire dov'è la cosa.
 test('Modelli predefiniti e Inviti e utenti non hanno ingressi fuori da Gestione', () => {

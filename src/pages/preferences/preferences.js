@@ -962,6 +962,7 @@
       case 'dictation.autoSend': return $('dictationAutoSend').value !== 'no';
       case 'dictation.silenceSec': return dictationTimes({ silenceSec: $('dictationSilence').value }).silenceSec;
       case 'dictation.cancelSec': return dictationTimes({ cancelSec: $('dictationCancel').value }).cancelSec;
+      case 'dictation.ripulisci': return $('dictationRipulisci').checked;
       case 'contestoFilo.giorni': return tettoContesto('giorni', $('contestoGiorni').value);
       case 'contestoFilo.token': return tettoContesto('token', $('contestoToken').value);
       case 'contestoFilo.soglia': return tettoContesto('soglia', $('contestoSoglia').value);
@@ -976,12 +977,15 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
+      case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
+      case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
       case 'descriviImmagini.enabled': return $('descriviImmagini').checked;
       case 'contatori.attivi': return $('contatoriAttivi').checked;
       case 'featureFlags.help': return $('aiutoAcceso').checked;
+      case 'strumentiSviluppo.enabled': return $('strumentiSviluppo').checked;
       case 'featureFlags.spellcheck': return $('correttoreAcceso').checked;
       case 'featureFlags.spellcheckContext': return $('correttoreSuggerimenti').checked;
       case 'correttore.modelloErrori': return $('correttoreModello').checked;
@@ -1087,6 +1091,7 @@
       case 'dictation.autoSend': return !(s.dictation && s.dictation.autoSend === false);
       case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
       case 'dictation.cancelSec': return dictationTimes(s.dictation).cancelSec;
+      case 'dictation.ripulisci': return !(s.dictation && s.dictation.ripulisci === false);
       case 'contestoFilo.giorni': return tettoContesto('giorni', s.contestoFilo && s.contestoFilo.giorni);
       case 'contestoFilo.token': return tettoContesto('token', s.contestoFilo && s.contestoFilo.token);
       case 'contestoFilo.soglia': return tettoContesto('soglia', s.contestoFilo && s.contestoFilo.soglia);
@@ -1101,6 +1106,9 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
+      case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
+      case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
+      case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
@@ -1346,6 +1354,7 @@
     const tempiVoce = dictationTimes(settings.dictation);
     if (vuole('dictation.silenceSec')) $('dictationSilence').value = String(tempiVoce.silenceSec);
     if (vuole('dictation.cancelSec')) $('dictationCancel').value = String(tempiVoce.cancelSec);
+    if (vuole('dictation.ripulisci')) $('dictationRipulisci').checked = !(settings.dictation && settings.dictation.ripulisci === false);
     scriviTempiVoce();
 
     const cf = settings.contestoFilo || {};
@@ -1366,6 +1375,9 @@
     }
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
+    if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
+    if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
+    if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
     if (vuole('security.cookies.dimenticaDopoMin')) $('dimenticaSitoDopo').value = String(minutiPrimaDiDimenticare(settings.security && settings.security.cookies));
@@ -2279,6 +2291,14 @@
     $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
+    $('aiutoCommenti').addEventListener('change', persist);
+    $('strumentiSviluppo').addEventListener('change', persist);
+    {
+      const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
+      $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
+        + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
+    }
+    $('menuNelloStrato').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
     $('dimenticaSitoDopo').addEventListener('change', persist);
@@ -2388,6 +2408,7 @@
     $('notifSoundVolume').addEventListener('input', () => mostraVolume('notifSoundVolume'));
     $('notifSoundVolume').addEventListener('change', persist);
     $('dictationAutoSend').addEventListener('change', persist);
+    $('dictationRipulisci').addEventListener('change', persist);
     for (const id of ['dictationSilence', 'dictationCancel']) {
       $(id).addEventListener('input', (e) => { scriviTempiVoce(); caselle.cambiato('pref', e); });
     }

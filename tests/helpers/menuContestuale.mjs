@@ -13,8 +13,9 @@ function paginaDi(scheda) {
   return null;
 }
 
-// Con lo strato acceso (#1054) il menu di una pagina web sta nella vista filo://menu/ sopra la scheda, qualunque
-// riquadro l'abbia aperto; spento, e sulle pagine di Filo, nel documento della scheda (o del riquadro, se è un Frame).
+// Con lo strato acceso (di serie, #1055) il menu di una pagina web sta nella vista filo://menu/ sopra la scheda,
+// qualunque riquadro l'abbia aperto; spento (`test.use({ stratoDelMenu: false })`), e sulle pagine di Filo, nel
+// documento della scheda (o del riquadro, se è un Frame).
 export function superficieDelMenu(scheda) {
   const url = typeof scheda.url === 'function' ? scheda.url() : '';
   const pagina = url.startsWith('filo://') ? null : paginaDi(scheda);
@@ -80,6 +81,13 @@ export function menuDi(scheda) {
     superficie,
     locator,
     valuta: (fn, arg) => superficie.evaluate(fn, arg),
+    /** Il mouse sopra il menu (la rotella su un'icona o sul menu): quello dello strato, se il menu sta lì. */
+    mouse: (superficie.mouse || paginaDi(scheda)?.mouse || null),
+    /**
+     * La tastiera del menu aperto (frecce, Invio, tasto singolo, Maiusc+F10 su un'icona). Nello strato è la sua: dal vero
+     * il main gli passa i tasti dati alla scheda, ma i tasti del protocollo di debug non passano dal main.
+     */
+    tastiera: (superficie.keyboard || paginaDi(scheda)?.keyboard || null),
     /** Ogni pannello del menu aperto, principale e sottomenu. */
     pannelli: locator('.sn-menu'),
     principale: locator('.sn-menu:not(.sn-menu-sub)'),
@@ -141,13 +149,17 @@ export async function menuAperto(scheda) {
   return (await menuDi(scheda).pannelli.count()) > 0;
 }
 
-// Esegue `codice` (un'espressione come testo, o una funzione senza argomenti) nel mondo dei content script dove vive il
-// menu: quello isolato sui siti, la pagina stessa su filo://. Lì stanno SN_MENU, SN_VISTO e la cronologia degli appunti.
+// Esegue `codice` (un'espressione come testo, o una funzione senza argomenti) nel mondo dove vive il menu: lo strato se
+// ci ha un menu aperto (lì stanno SN_MENU, SN_VISTO e la cronologia degli appunti), sennò quello dei content script della
+// scheda, isolato sui siti e la pagina stessa su filo:// (SN_DIZIONARIO, SN_SPELL…).
 export async function nelMondoDelMenu(app, scheda, codice) {
   if (typeof codice === 'function') codice = `(${codice})()`;
   const superficie = superficieDelMenu(scheda);
-  const url = superficie.url();
-  if (url.startsWith('filo://')) return superficie.evaluate(codice);
+  const nelloStrato = superficie !== scheda && superficie.url().startsWith('filo://menu/');
+  if (nelloStrato && await superficie.locator('.sn-menu').count()) return superficie.evaluate(codice);
+  const dove = nelloStrato ? scheda : superficie;
+  const url = typeof dove.url === 'function' ? dove.url() : '';
+  if (url.startsWith('filo://')) return dove.evaluate(codice);
   return app.evaluate(async ({ BrowserWindow }, { u, mondo, codice }) => {
     for (const win of BrowserWindow.getAllWindows()) {
       const tab = (win._filoTabs?.tabs || []).find((t) => {
@@ -188,7 +200,7 @@ export function carattereCronologia(app, scheda) {
   })()`);
 }
 
-// Lo strato del menu sopra la scheda (#1053, spento di serie: `test.use({ stratoDelMenu: true })`). La sua pagina
+// Lo strato del menu sopra la scheda (#1053, acceso di serie dal #1055). La sua pagina
 // filo://menu/ fuori dal documento del sito, e lo stato visto dal main: aperto, punto (px della scheda), area, e se la
 // vista è a schermo, in cima alle viste della finestra e dove dice l'area.
 export async function paginaDelloStrato(app) {

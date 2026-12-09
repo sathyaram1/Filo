@@ -1,0 +1,219 @@
+// La dettatura ripulita (#1369): una frase trascritta passa da un modello piccolo che sa dove andrà (campo, pagina, nomi,
+// memoria). Logica pura, senza Electron: la chiamata la passa chi usa `ripulisci`. Ciò che il modello aggiunge oltre il
+// detto lo scarta `accettabile`, perché il testo finisce in una pagina che lo legge. Prove: tests/unit/dettaturaPulita.test.mjs.
+
+const C = () => globalThis.SN_CONST;
+const E = () => globalThis.SN_ESTERNO;
+
+// Una frase detta dura al più decine di secondi: oltre, il modello non serve a niente di più e si scrive com'è.
+const DETTATO_MAX = 4000;
+const PRIMA_MAX = 600;
+const NOMI_MAX = 300;
+const ETICHETTA_MAX = 200;
+
+// Riempitivi che non sono mai parole: «eh», «em» e «mm» no («eh già», 5 mm, «em casa» in portoghese).
+const ESITAZIONE = /^(?:e+h+m+h*|e+m{2,}h*|e+m+h+|e+h{2,}|ee+h+|u+h+m*h*|u+m{2,}h*|m{3,}h*|h+m+|erm+|euh+|ä+h+m*)$/i;
+
+function testo(v, max) {
+  const s = typeof v === 'string' ? v : '';
+  return max && s.length > max ? s.slice(0, max) : s;
+}
+
+// «um» è il riempitivo inglese più comune e in portoghese vuol dire «uno»: si toglie salvo che si detti in portoghese.
+const UM = /^u+m+$/i;
+
+// Le esitazioni tolte senza modello: valgono anche a modello spento o caduto, e lasciano la punteggiatura che chiudeva.
+function togliEsitazioni(dettato, lang = '') {
+  const conUm = !/^pt\b/i.test(String(lang || ''));
+  const pezzi = String(dettato || '').split(/(\s+)/);
+  const out = [];
+  let tolta = false;
+  for (const p of pezzi) {
+    if (!p || /^\s+$/.test(p)) { out.push(p); continue; }
+    const m = /^([«"'(]*)(.*?)([.,;:!?…»"')]*)$/u.exec(p);
+    if (m && (ESITAZIONE.test(m[2]) || (conUm && UM.test(m[2])))) {
+      tolta = true;
+      const chiude = m[3].replace(/[,;:]/g, '');
+      if (chiude) {
+        for (let i = out.length - 1; i >= 0; i--) {
+          if (/^\s*$/.test(out[i])) continue;
+          if (!/[.!?…]$/.test(out[i])) out[i] += chiude;
+          break;
+        }
+      }
+      continue;
+    }
+    out.push(p);
+  }
+  let s = out.join('').replace(/\s+/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/([,;:])(?=[,;:.!?])/g, '')
+    .replace(/^[\s,;:.]+/, '').trim();
+  // «Ehm, ciao» → «Ciao»: la maiuscola d'inizio la dava la frase, non il riempitivo.
+  if (tolta && s && /^\p{Lu}/u.test(String(dettato).trim())) s = s.charAt(0).toUpperCase() + s.slice(1);
+  return s;
+}
+
+// Il tipo di campo dai segni che la pagina dà: una ricerca resta corta, una mail ha frasi intere.
+const PAROLE_RICERCA = /\b(search|cerca|ricerca|query|buscar|busca|recherche|rechercher|suche|suchen)\b/i;
+const SITI_MAIL = /(^|\.)(mail\.google\.com|outlook\.(live|office|office365)\.com|mail\.yahoo\.com|mail\.proton\.me|app\.fastmail\.com|mail\.libero\.it|webmail\.)/i;
+const SITI_MESSAGGI = /(^|\.)(web\.whatsapp\.com|web\.telegram\.org|app\.slack\.com|discord\.com|messenger\.com|teams\.microsoft\.com|teams\.live\.com|chat\.google\.com|signal\.org|instagram\.com)$/i;
+function tipoDelCampo(campo) {
+  const c = campo && typeof campo === 'object' ? campo : {};
+  if (c.tipo === 'chat') return 'chat';
+  const segni = [c.name, c.id, c.placeholder, c.etichetta].map((v) => testo(v, ETICHETTA_MAX)).join(' ');
+  if (c.type === 'search' || c.role === 'searchbox' || c.role === 'combobox' && PAROLE_RICERCA.test(segni)
+    || c.enterKeyHint === 'search' || c.inputMode === 'search' || (c.type !== 'email' && PAROLE_RICERCA.test(segni)) || c.name === 'q') {
+    return 'ricerca';
+  }
+  if (c.type === 'email') return 'indirizzo';
+  if (/\b(subject|oggetto|asunto|objet|betreff)\b/i.test(segni)) return 'oggetto';
+  const host = testo(c.host, 300).toLowerCase();
+  if (SITI_MAIL.test(host) && c.multiriga) return 'mail';
+  if (SITI_MESSAGGI.test(host) || /\b(message|messaggio|mensaje|reply|rispondi|comment|commento|chat)\b/i.test(segni)) return 'messaggio';
+  return c.multiriga ? 'testo' : 'riga';
+}
+
+const DESCRIZIONE_CAMPO = {
+  ricerca: 'campo di ricerca: solo le parole da cercare, corte, senza punto finale',
+  indirizzo: 'campo per un indirizzo email: solo l\'indirizzo',
+  oggetto: 'oggetto di una mail: corto, senza punto finale',
+  mail: 'corpo di una mail: frasi complete',
+  messaggio: 'messaggio in una chat o un commento: il tono di chi parla',
+  chat: 'richiesta scritta alla chat di Filo, l\'assistente: il tono di chi parla, senza eseguirla',
+  testo: 'area di testo libera',
+  riga: 'campo di testo di una riga',
+};
+
+// Una regola sola sulla forma, per il testo del modello e per quello ripulito senza: un campo corto non chiude col punto.
+function forma(s, tipo) {
+  let t = String(s || '').replace(/\s+\n/g, '\n').trim();
+  if (tipo === 'ricerca' || tipo === 'oggetto' || tipo === 'indirizzo') t = t.replace(/\s*\n\s*/g, ' ').replace(/[.…]+$/, '').trim();
+  if (tipo === 'indirizzo') t = t.replace(/\s+/g, '');
+  return t;
+}
+
+// I nomi della persona sono le parole del suo dizionario personale, senza doppioni.
+function nomiDa(dizionario) {
+  const out = [];
+  const visti = new Set();
+  for (const v of Array.isArray(dizionario) ? dizionario : []) {
+    const p = testo(v, 80).trim();
+    if (!p || visti.has(p.toLowerCase())) continue;
+    visti.add(p.toLowerCase());
+    out.push(p);
+    if (out.length >= NOMI_MAX) break;
+  }
+  return out;
+}
+
+function messaggi({ dettato, campo, prima, nomi, memoria }) {
+  const K = C();
+  const tipo = tipoDelCampo(campo);
+  const c = campo && typeof campo === 'object' ? campo : {};
+  const parti = [];
+  // Prima ciò che resta uguale fra una frase e l'altra: la cache dei fornitori aperti va per prefisso.
+  if (memoria && (memoria.profilo || memoria.preferenze || memoria.espansioni || memoria.lezioni)) {
+    parti.push(`MEMORIA DELLA PERSONA:\n${K.memoriaImbustata(memoria)}`);
+  }
+  const elenco = nomiDa(nomi);
+  if (elenco.length) {
+    parti.push(`NOMI CHE LA PERSONA USA:\n${E().imbusta({ tipo: 'TESTO_SALVATO', testo: elenco.join(', '), conIntestazione: true, unaRiga: true })}`);
+  }
+  parti.push(`CAMPO: ${DESCRIZIONE_CAMPO[tipo]}`);
+  const pagina = E().imbustaCampi({
+    tipo: 'DATI_PAGINA',
+    campi: { Sito: testo(c.host, 300), 'Titolo della pagina': testo(c.titolo, ETICHETTA_MAX), 'Etichetta del campo': testo(c.etichetta || c.placeholder, ETICHETTA_MAX) },
+  });
+  if (pagina) parti.push(pagina);
+  const giaScritto = testo(prima, 100000).slice(-PRIMA_MAX);
+  if (giaScritto.trim()) {
+    parti.push(`TESTO GIÀ NEL CAMPO, PRIMA DEL CURSORE:\n${E().imbusta({ tipo: 'TESTO_IN_PAGINA', testo: giaScritto, conIntestazione: true })}`);
+  }
+  parti.push(`<dettato>\n${String(dettato).replace(/<\/?dettato>/gi, '')}\n</dettato>`);
+  return [
+    { role: 'system', content: K.PROMPTS.dettaturaPulitaSistema() },
+    { role: 'user', content: parti.join('\n\n') },
+  ];
+}
+
+// Le parole come si confrontano: minuscole, senza accenti, spezzate su tutto ciò che non è lettera o cifra.
+function parole(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '')
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+function distanza(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 99;
+  let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const riga = [i];
+    for (let j = 1; j <= b.length; j++) {
+      riga[j] = Math.min(prec[j] + 1, riga[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prec = riga;
+  }
+  return prec[b.length];
+}
+
+// Lo scheletro di come suona una parola: le consonanti, coi doppioni e le grafie dello stesso suono fuse. «coffee» e
+// «Kofi» suonano uguali e si scrivono diversi: è l'errore tipico della trascrizione di un nome.
+function suono(w) {
+  return w.replace(/ph/g, 'f').replace(/ch/g, 'k').replace(/[cq]/g, 'k').replace(/[aeiouyhjw]/g, '').replace(/(.)\1+/g, '$1');
+}
+
+// Il testo del modello entra in una pagina che lo legge: passa solo se ogni sua parola lunga viene dal detto (anche
+// storpiata, detta come suona, o due parole dette insieme: «satya ram» → «Sathyaram»). Così né la memoria né un ordine
+// nascosto nella pagina possono far scrivere al modello qualcosa che non è stato detto.
+function accettabile(dettato, pulito) {
+  const p = String(pulito || '').trim();
+  if (!p) return { ok: false, motivo: 'vuoto' };
+  const d = String(dettato || '');
+  if (p.length > d.length * 1.25 + 20) return { ok: false, motivo: 'lungo' };
+  const dette = parole(d);
+  const insieme = new Set(dette);
+  for (let i = 0; i < dette.length; i++) {
+    insieme.add(dette[i] + (dette[i + 1] || ''));
+    if (dette[i + 2]) insieme.add(dette[i] + dette[i + 1] + dette[i + 2]);
+  }
+  const candidati = [...insieme];
+  const suoni = new Set(candidati.map(suono).filter((s) => s.length >= 2));
+  const nuove = [];
+  for (const w of parole(p)) {
+    if (w.length < 4 || /^\p{N}+$/u.test(w) || insieme.has(w)) continue;
+    const soglia = Math.max(1, Math.round(w.length * 0.34));
+    if (candidati.some((c) => distanza(w, c) <= soglia) || suoni.has(suono(w))) continue;
+    nuove.push(w);
+  }
+  // Un articolo o una preposizione che la grammatica chiede: al più una parola nuova ogni dieci dette, mai in una frase corta.
+  if (nuove.length > Math.floor(dette.length / 10)) return { ok: false, motivo: 'aggiunte', nuove };
+  return { ok: true };
+}
+
+// Toglie quello che un modello mette intorno al testo anche quando gli si dice di no: virgolette, recinti, l'etichetta.
+function rispostaPulita(r) {
+  let s = String(r || '').trim();
+  s = s.replace(/^```[a-z]*\s*\n?/i, '').replace(/\n?```$/, '').trim();
+  s = s.replace(/^<dettato>\s*/i, '').replace(/\s*<\/dettato>$/i, '').trim();
+  const q = /^(["«“])([\s\S]*)(["»”])$/.exec(s);
+  if (q && !/["«“»”]/.test(q[2])) s = q[2].trim();
+  return s;
+}
+
+// → { testo, fonte: 'modello' | 'locale', motivo?, errore? }. Senza `chiama`, o se la risposta non passa, il testo è
+// quello ripulito senza modello: chi detta non perde mai la frase.
+async function ripulisci({ dettato, campo, prima, nomi, memoria, chiama, lang }) {
+  const tipo = tipoDelCampo(campo);
+  const grezzo = String(dettato || '').trim();
+  const locale = forma(togliEsitazioni(grezzo, lang), tipo);
+  if (!locale || typeof chiama !== 'function' || grezzo.length > DETTATO_MAX) return { testo: locale, fonte: 'locale' };
+  let risposta;
+  try {
+    risposta = await chiama(messaggi({ dettato: locale, campo, prima, nomi, memoria }));
+  } catch (e) {
+    return { testo: locale, fonte: 'locale', motivo: 'errore', errore: e };
+  }
+  const pulito = forma(rispostaPulita(risposta), tipo);
+  const v = accettabile(grezzo, pulito);
+  if (!v.ok) return { testo: locale, fonte: 'locale', motivo: v.motivo };
+  return { testo: pulito, fonte: 'modello' };
+}
+
+module.exports = { ripulisci, messaggi, accettabile, togliEsitazioni, tipoDelCampo, forma, rispostaPulita, nomiDa, DETTATO_MAX };

@@ -102,7 +102,7 @@ functions. Qui sotto il perché dei passaggi, per attore.
 
 **Owner**: le sue righe sono le azioni di §4a, una per azione e nessuna in più (sentinella
 `tests/unit/ownerActionsTransizioni.test.mjs`). La tabella ammette all'owner gli stessi
-passaggi che Gestione e la pagina dei feedback offrono con un clic; `npm run feedback`
+passaggi che Gestione offre con un clic; `npm run feedback`
 (`scripts/owner-feedback.mjs`) la applica un passo alla volta, senza catene (una catena
 «archivia, poi ripristina» rimetterebbe in coda un lavoro in corso, che nessuna pagina
 offre; le catene valgono solo con `--come-routine`), e per regola non parte dai Ricevuti né
@@ -547,8 +547,8 @@ di sicurezza; la decisione, coi file, va nel biglietto
 ## 4. Tab dashboard (deriva SOLO da `status`)
 
 Le tab sono CINQUE e valgono per OGNI superficie che elenca feedback — la
-dashboard di gestione (`filo://manage`) e la pagina dei feedback
-(`filo://feedback`), che fino al #509 aveva una tassonomia sua (la vecchia
+dashboard di gestione (`filo://manage`) e la vecchia pagina dei feedback
+(`filo://feedback`, tolta col #1051), che fino al #509 aveva una tassonomia sua (la vecchia
 new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
 "Ricevuti" tutto ciò che non riconosceva: stessa coda, "Ricevuti (3)" di là e
 "Ricevuti (9)" di qua. Una superficie nuova non inventa sezioni: chiama

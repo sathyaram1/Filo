@@ -1,6 +1,6 @@
 // #1664 — una foto oltre i 4 MB, o in un formato che il browser apre ma non era fra i tipi ammessi, si allega
 // rimpicciolita invece di essere rifiutata: nel riquadro «Invia feedback» e nelle caselle di Gestione. Un formato
-// che non si apre (HEIC) si rifiuta dicendo cosa fare. La pagina dei feedback: tests/feedback-comment-attachments.spec.mjs.
+// che non si apre (HEIC) si rifiuta dicendo cosa fare.
 
 import { test, expect } from './fixtures/electron.mjs';
 

@@ -121,6 +121,10 @@ test('i vecchi indirizzi delle pagine dell\'owner rimandano alla loro sezione di
     'filo://ADMIN-DEFAULTS/Admin-Defaults.html?x=1': 'filo://manage/manage.html#predefiniti',
     'filo://credits/owner.html': 'filo://manage/manage.html#utenti',
     'filo://credits/OWNER.html#qualcosa': 'filo://manage/manage.html#utenti',
+    // #1051: la vecchia posta dei feedback è tolta, e una scheda riaperta o un collegamento arrivano a Gestione.
+    'filo://feedback/feedback.html': 'filo://manage/manage.html',
+    'filo://feedback/': 'filo://manage/manage.html',
+    'filo://feedback': 'filo://manage/manage.html',
   };
   for (const [da, a] of Object.entries(casi)) {
     const res = await filoHandler({ url: da });

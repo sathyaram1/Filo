@@ -11,10 +11,21 @@
     {
       version: '0.3.6', date: '2026-12-09',
       features: [
+        { testo: 'Quello che detti entra già pulito: senza «ehm» e ripetizioni, con la sola versione giusta quando ti correggi, coi nomi che Filo conosce scritti bene e corto nelle ricerche. Si spegne in Preferenze, nella sezione del microfono.', segnalazione: 1369 },
+        { testo: 'Se sviluppi siti, accendi «Strumenti per sviluppatori sui siti» in Preferenze, nelle Impostazioni avanzate: F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti sui siti, mai sulle pagine di Filo.', segnalazione: 981 },
+        { testo: 'Sotto un video di YouTube, uno Short, un post o un articolo puoi chiedere all\'Aiuto cosa dicono i commenti o cosa obiettano i critici: legge anche quelli già caricati fuori schermo e le risposte aperte. Sugli Shorts coi sottotitoli sa anche cosa dice il video, pure se lo chiedi alla chat col solo indirizzo, e quando un video non ha trascrizione ti ricorda che «Trascrivi» dal tasto destro ne scrive l\'audio.', segnalazione: 3018 },
         { testo: 'Prima di cancellare per sempre, alzare il tetto di spesa o spegnere una protezione, Filo ti mostra cosa sta per fare coi dati veri (dove sta il file, quanto pesa, il valore di oggi) e ti fa scrivere due o tre parole come «elimina bolletta» o «alza a 800» al posto di «conferma». Se nel frattempo ha letto una pagina, te la nomina.', segnalazione: 1908 },
       ],
       fixes: [
+        { testo: 'Filo legge i file di testo con qualche carattere rovinato, i testi in cinese, giapponese o coreano salvati come «Unicode» dal Blocco note e le esportazioni dei vecchi gestionali, invece di dire che sono in una codifica sconosciuta o di leggerci ideogrammi. Se ha dovuto togliere dei caratteri guasti, te lo dice.', segnalazione: 551 },
+        { testo: 'Puoi chiedere a Filo un documento col nome che vedi in Esplora file, senza estensione: se nella cartella ce n\'è uno solo che si chiama così, lo apre. Funzionano anche i nomi coi puntini di sospensione e i percorsi incollati come file:// o in grassetto.', segnalazione: 551 },
+        { testo: 'Quando Filo chiede conferma per un comando del terminale, il nome della cartella di lavoro sta fra virgolette e su una riga sola: si vede dove finisce.', segnalazione: 551 },
         { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
+        { testo: 'Nuova app Chat pura, fra le carte della home: conversazioni dirette coi modelli, senza la memoria di Filo, e più modelli affiancati che rispondono alla stessa domanda, ognuno nella sua colonna. Il modello lo scegli per ogni conversazione, anche fra quelli appena usciti.', segnalazione: 1381 },
+        { testo: 'In chat la spiegazione di un comando del terminale e il comando stesso si leggono interi: sul pulsante che chiede l\'OK, nella riga «Conferma chiesta» e nella chat riaperta. Un titolo del lavoro tagliato coi puntini si legge intero passandoci sopra, o con un clic.', segnalazione: 2935 },
+        { testo: 'L\'avviso d\'imitazione non accusa più i siti veri: i siti nazionali dei marchi, link come apple.co ed ebay.us e i siti più visitati del web si aprono senza avviso. Riconosce invece le imitazioni di Poste, banche ed enti italiani, anche dietro un rinvio. Col tasto destro su un link il rosso resta per i casi sicuri, i dubbi sono in giallo.', segnalazione: [725, 732, 965, 1304, 1307] },
+        { testo: 'Filo ora agisce dentro le pagine: clicca, compila i campi e arriva al contenuto giusto per te, anche in una scheda dietro che ti mostra quando ha finito, come l\'episodio che hai chiesto già partito. Prima di inviare un modulo, accedere o comprare ti chiede conferma, e per un acquisto ti mostra lo scontrino. Le password non le scrive mai.', segnalazione: [575, 1656] },
+        { testo: 'Sui siti il menu del tasto destro compare sopra la pagina: dentro un riquadro piccolo si vede intero, e il sito non può leggerlo né premerne le voci. Se preferisci quello di prima, lo rimetti in Preferenze → Avanzate → «Tasto destro».', segnalazione: 1055 },
       ],
     },
     {

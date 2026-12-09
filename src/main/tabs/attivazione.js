@@ -225,6 +225,8 @@ class AttivazioneSchede {
       // fila delle schede saprebbe della scheda nuova solo dopo il tasto.
       const scelta = giroAperto && this.tabs.find((t) => t.id === this.activeId);
       if (scelta && scelta !== attiva && this.tastoDelBrowser(input, scelta)) { event.preventDefault(); return; }
+      // Gli strumenti per sviluppatori della scheda davanti anche col fuoco sulla barra (#981).
+      if (attiva && attiva.view && require('../strumentiSviluppo').tasto(attiva.view.webContents, input)) { event.preventDefault(); return; }
       const verso = comandoNavigazione(input);
       if (verso) {
         event.preventDefault();

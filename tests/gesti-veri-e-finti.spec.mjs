@@ -97,6 +97,25 @@ for (const [comando, nome] of [['explain-selection', 'Spiega'], ['translate-sele
   });
 }
 
+// Nello strato (#1055) l'Esc vero lo chiude il main prima di ogni altro uso del tasto: il riquadro non lo vede.
+test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc: il menu nello strato si chiude', async ({ app, openTab, testServer }) => {
+  const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
+  await page.locator('#parola').click({ button: 'right' });
+  const menu = menuDi(page).locator('.sn-menu');
+  await expect(menu).toBeVisible();
+  await page.waitForTimeout(1300);
+  await expect(menu).toBeVisible();
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId).view.webContents;
+    for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'Escape' });
+  });
+  await expect(menu).toBeHidden({ timeout: 5000 });
+});
+
+// Il menu dentro la pagina (la riserva, l'interruttore): l'Esc che Filo rimanda va al frame del menu.
+test.describe('col menu dentro la pagina', () => {
+test.use({ stratoDelMenu: false });
 test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo rimanda: il menu della pagina si chiude', async ({ app, openTab, testServer }) => {
   const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
   await page.locator('#parola').click({ button: 'right' });
@@ -107,6 +126,7 @@ test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo 
   const id = await scheda(app);
   expect(await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs._inoltraEscAllaPagina(x), id)).toBe(true);
   await expect(menu).toBeHidden({ timeout: 5000 });
+});
 });
 
 // #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. I clic partono dal protocollo del

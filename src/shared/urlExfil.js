@@ -851,6 +851,8 @@
     SALVA_PER_DOPO: 'non ho salvato il link',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
+    // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
+    SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
   });
 
   // Le uscite che non sono azioni del registro: il testo che l'assistente di pagina scrive in un campo, lo
@@ -1181,6 +1183,11 @@
     }
     if (tipo === 'CERCA_WEB') {
       const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni });
+      if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
+    }
+    // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
+    if (tipo === 'SCRIVI_NELLA_PAGINA') {
+      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.

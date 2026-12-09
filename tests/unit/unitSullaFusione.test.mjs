@@ -854,6 +854,80 @@ test('prova vera: il conflitto sul solo registro si risolve tenendo le righe dei
   }
 });
 
+test('#3036 prova vera: due aggiunte nello stesso punto di un elenco condiviso si tengono tutte e due, e gli unit girano su quell’unione', () => {
+  const MSG = 'src/shared/messages.js';
+  const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((x) => `    ${x},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
+  const r = repoConNovita();
+  try {
+    r.ok(['checkout', '-q', 'main']);
+    r.scrivi(MSG, messaggi(["A: 'a'", "Z: 'z'"]));
+    r.scrivi('tests/unit/messaggi.test.mjs', "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { readFileSync } from 'node:fs';\n"
+      + `test('le due righe', () => { const t = readFileSync('${MSG}', 'utf8'); assert.match(t, /DI_MAIN/); assert.match(t, /DEL_RAMO/); });\n`);
+    r.ok(['add', '-A']);
+    r.ok(['commit', '-qm', 'messaggi']);
+    r.ok(['push', '-q', 'origin', 'main']);
+    const punta = r.ramo('claude/elenchi', () => r.scrivi(MSG, messaggi(["A: 'a'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"])));
+    r.suMain(() => r.scrivi(MSG, messaggi(["A: 'a'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
+    assert.match(righe.join('\n'), /Elenchi: il conflitto su src\/shared\/messages\.js risolto tenendo le aggiunte dei due lati/);
+    assert.doesNotMatch(righe.join('\n'), /Novità/, 'il registro non c’entra, e non lo si dice');
+    // Il registro sale com'è su main: il server ricalcola lo stesso e lo trova uguale a quello dichiarato.
+    const s = registroDelServer(r, punta, p.novita.data);
+    assert.equal(shaBlob(s.src), p.novita.sha);
+    pulita(r);
+    // La stessa riga cambiata dai due lati resta un conflitto.
+    const urta = r.ramo('claude/urta-elenchi', () => r.scrivi(MSG, messaggi(["A: 'del_ramo'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
+    r.suMain(() => r.scrivi(MSG, messaggi(["A: 'di_main'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
+    const p2 = provaIn(r, urta);
+    assert.equal(p2.esito, 'conflitto');
+    assert.deepEqual(p2.file, [MSG]);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('#3036 prova vera: registro ed elenco in conflitto insieme si uniscono tutti e due, e il server ricalcola lo stesso registro', () => {
+  const MSG = 'src/shared/messages.js';
+  const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((x) => `    ${x},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
+  const registro = (riga) => registroFinto([['0.2.11', ['a', riga]], ['0.2.10', ['vecchia']]]);
+  const r = repoConNovita();
+  try {
+    r.ok(['checkout', '-q', 'main']);
+    r.scrivi(MSG, messaggi(["A: 'a'", "Z: 'z'"]));
+    r.scrivi('tests/unit/messaggi.test.mjs', "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { readFileSync } from 'node:fs';\n"
+      + `test('le due righe', () => { const t = readFileSync('${MSG}', 'utf8'); assert.match(t, /DI_MAIN/); assert.match(t, /DEL_RAMO/); });\n`);
+    r.ok(['add', '-A']);
+    r.ok(['commit', '-qm', 'messaggi']);
+    r.ok(['push', '-q', 'origin', 'main']);
+    const punta = r.ramo('claude/registro-ed-elenchi', () => {
+      r.scrivi(NOVITA, registro('del ramo'));
+      r.scrivi(MSG, messaggi(["A: 'a'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"]));
+    });
+    r.suMain(() => {
+      r.scrivi(NOVITA, registro('di main'));
+      r.scrivi(MSG, messaggi(["A: 'a'", "DI_MAIN: 'di_main'", "Z: 'z'"]));
+    });
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
+    const testo = righe.join('\n');
+    assert.match(testo, /Elenchi: il conflitto su src\/shared\/messages\.js risolto tenendo le aggiunte dei due lati/);
+    assert.match(testo, /conflitto sul registro risolto tenendo le righe dei due lati/);
+    assert.equal(p.novita.conflitto, true);
+    const s = registroDelServer(r, punta, p.novita.data);
+    assert.equal(s.ok, true, s.motivo);
+    assert.equal(shaBlob(s.src), p.novita.sha, 'il server ricalcola lo stesso registro che la prova ha provato');
+    assert.deepEqual(dati(s.src)[0].features, ['a', 'di main', 'del ramo']);
+    assert.deepEqual(campoPerIlServer(p).novita, p.novita);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
 test('#2959.1: la prova unisce il registro solo quando lo decide la regola condivisa, la stessa che chiama la fila del server', () => {
   const NF = globalThis.SN_NOVITA_FUSIONE;
   const vera = NF.decidiUnione;

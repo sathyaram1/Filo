@@ -478,6 +478,15 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
+test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+  const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
+  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
+  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
+  const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+  assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
+  assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
+});
+
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
   const s = { num: '1800', stato: 'todo', priorita: 3, titolo: 'T', aspetta: [], aspettava: [], nonFermano: ['1563', ''], unisce: [] };
   const riga = M.rigaSchedaServer(s);
@@ -830,6 +839,23 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
   assert.equal(s.corpi.length, n);
+});
+
+test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
+  const s = serverFinto(t, { 'l4.rimanda': [200, { ok: true, numero: '901', sha: 'b'.repeat(40) }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  const conStdin = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  conStdin('Controlla il mittente prima di scrivere.\n');
+  assert.equal(await M.main(['l4', 'rimanda', '#901', 'b'.repeat(40), '-'], CHIAVE), 0);
+  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['l4.rimanda', { numero: '901', sha: 'b'.repeat(40), testo: 'Controlla il mittente prima di scrivere.' }]]);
+  assert.match(s.out.join('\n'), /#901: rimandato in correzione/);
+  conStdin('   \n');
+  assert.equal(await M.main(['l4', 'rimanda', '901', 'b'.repeat(40), '-'], CHIAVE), 1);
+  assert.equal(await M.main(['l4', 'rimanda', '901', '-'], CHIAVE), 1);
+  assert.equal(s.corpi.length, 1);
+  assert.match(s.err.join('\n'), /l4 rimanda <N> <sha del commit bocciato> -/);
 });
 
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {

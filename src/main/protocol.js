@@ -77,7 +77,9 @@ function relIsUnsafe(rel) {
 
 // Le pagine dell'owner entrate in Gestione (#1414): l'indirizzo di prima, da un link, un avviso salvato o una scheda
 // riaperta, porta alla sezione. Qui e non nelle pagine: è l'unico punto da cui passano tutte le strade.
+// La vecchia posta dei feedback è tolta (#1051): Gestione la sostituisce.
 const INDIRIZZI_SPOSTATI = Object.freeze({
+  'feedback/feedback.html': 'filo://manage/manage.html',
   'admin-defaults/admin-defaults.html': 'filo://manage/manage.html#predefiniti',
   'credits/owner.html': 'filo://manage/manage.html#utenti',
 });

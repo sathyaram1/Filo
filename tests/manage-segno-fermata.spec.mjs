@@ -1,10 +1,9 @@
 // #603 (D93): nei Ricevuti il motivo non vive più nel solo colore del bordo. Accanto al titolo c'è la forma del
 // livello che ha fermato la pratica (la stessa della fila nel dettaglio), col motivo in parole sotto il puntatore;
-// il segno di una domanda sparisce quando la risposta parte. Stessa regola nella pagina dei feedback.
+// il segno di una domanda sparisce quando la risposta parte.
 import { test, expect } from './fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 const giudici = (cls) => ({
   action: 'human_review', l1Category: 'clean',
@@ -81,20 +80,6 @@ test('il segno di una domanda sparisce quando la risposta parte', async ({ openT
   await expect(segno(page, 'Attacco dai giudici')).toHaveAttribute('data-forma', 'cerchio');
 });
 
-test('pagina dei feedback: stessa forma accanto al titolo, col motivo sotto il puntatore', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await page.evaluate(() => window.__fbTest.setAdmin(true));
-  await page.evaluate((fbs) => window.__fbTest.setData(fbs), [SICUREZZA, ATTACCO]);
-  await page.evaluate(() => window.__fbTest.setTab('inbox'));
-  const titolo = (t) => page.locator('.fb-card', { hasText: t }).locator('.fb-title .fb-segno');
-  await expect(titolo('Pronto ma bloccato')).toHaveAttribute('data-forma', 'pentagono');
-  await expect(titolo('Attacco dai giudici')).toHaveAttribute('data-forma', 'cerchio');
-  expect(await titolo('Pronto ma bloccato').getAttribute('title')).toMatch(/sicurezza/i);
-  await page.locator('.fb-card').first().screenshot({ path: 'tests/.shots/segno-fermata-feedback.png' });
-});
-
 // #1060: «Richiede lavoro locale» si riconosce a colpo d'occhio: rombo azzurro come lo schermo di 💻, in lista e nella fila.
 const LOCALE = {
   ...base, _id: 'fb-loc', seq: 806, name: 'Va finito in locale', text: 'f', clientId: 'local:claude',
@@ -143,20 +128,6 @@ test('richiede lavoro locale: rombo azzurro in lista e nel dettaglio, che aperto
   // Approvato come lavoro locale esce dai Ricevuti: il rombo torna grigio e il segno sparisce.
   await page.evaluate((fb) => window.__mgTest.setData([fb]), { ...LOCALE, status: 'todo', statusReason: null });
   await expect(page.locator('.mg-segno-fermata[data-forma="rombo"]')).toHaveCount(0);
-});
-
-test('pagina dei feedback: anche lì il rombo di chi chiede lavoro locale è azzurro', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await page.evaluate(() => window.__fbTest.setAdmin(true));
-  await page.evaluate((fbs) => window.__fbTest.setData(fbs), [LOCALE, DOMANDA]);
-  await page.evaluate(() => window.__fbTest.setTab('inbox'));
-  const titolo = (t) => page.locator('.fb-card', { hasText: t }).locator('.fb-title .fb-segno');
-  await expect(titolo('Va finito in locale')).toHaveAttribute('data-forma', 'rombo');
-  expect(await colore(titolo('Va finito in locale'))).toBe(AZZURRO);
-  expect(await colore(titolo('Ha domande'))).toBe(VERDE);
-  await page.locator('.fb-card', { hasText: 'Va finito in locale' }).screenshot({ path: 'tests/.shots/rombo-locale-feedback.png' });
 });
 
 // #1241: un worker caduto su un guasto lo rimandava in locale, e l'owner leggeva una richiesta di lavoro locale.

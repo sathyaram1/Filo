@@ -41,6 +41,7 @@
     getSettings: () => settings,
     restorePasteContext: () => restorePasteContext(),
     insertDictatedText: (text) => Actions.insertDictatedText(text),
+    campoDellaDettatura: () => Actions.campoDellaDettatura(),
     blobToDataUrl: (blob) => Actions.blobToDataUrl(blob),
   });
   EditBox.init({
@@ -2360,6 +2361,13 @@
         varianti: [sito.prima
           ? { label: I18n.t('menu_del_sito_torna_filo'), onClick: () => impostaMenuDelSito(false) }
           : { label: I18n.t('menu_del_sito_sempre'), onClick: () => impostaMenuDelSito(true) }],
+      };
+    }
+    // #981 — gli strumenti per sviluppatori sull'elemento, solo sui siti e se accesi in Preferenze (decide anche il main).
+    if (!PAGINA_DI_FILO && /^https?:$/.test(location.protocol) && settings && settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true) {
+      a.inspect = {
+        label: 'Ispeziona',
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.STRUMENTI_ISPEZIONA })).catch(() => {}); } catch (_) {} },
       };
     }
     // #760 — il tasto destro dentro un riquadro di un altro sito riattiva o toglie i cookie del suo servizio.

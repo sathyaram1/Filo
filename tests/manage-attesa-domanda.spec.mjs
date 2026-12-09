@@ -126,42 +126,6 @@ test('tema scuro: il segno resta leggibile', async ({ openTab }) => {
   expect(colore).not.toBe('rgba(0, 0, 0, 0)');
 });
 
-test('pagina dei feedback: stessa scheda In coda, e il segno «aspetta D-n» accanto alla data', async ({ openTab }) => {
-  const fb = await openTab('filo://feedback/feedback.html');
-  await fb.waitForLoadState('domcontentloaded');
-  await fb.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await fb.evaluate((items) => window.__fbTest.setData(items), [ATTESA, SICUREZZA]);
-  await fb.locator('#tabs [data-tab="queue"]').click();
-  const card = fb.locator('.fb-card', { hasText: 'Colore del tema' });
-  await expect(card).toHaveCount(1);
-  await expect(card.locator('.fb-domanda')).toHaveText('aspetta D-7');
-  await fb.locator('#tabs [data-tab="inbox"]').click();
-  await expect(fb.locator('.fb-card', { hasText: 'Bloccato dalla sicurezza' })).toHaveCount(1);
-  await expect(fb.locator('.fb-card', { hasText: 'Colore del tema' })).toHaveCount(0);
-});
-
-test('pagina dei feedback: il segno «aspetta D-n» è un tasto che apre la domanda in Gestione', async ({ openTab }) => {
-  const fb = await openTab('filo://feedback/feedback.html');
-  await fb.waitForLoadState('domcontentloaded');
-  await fb.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await fb.evaluate(() => window.__fbTest.whenReady());
-  await fb.evaluate(() => {
-    window.__aperti = [];
-    const orig = window.filo.message.bind(window.filo);
-    window.filo.message = async (msg) => {
-      if (msg && msg.type === 'open_url') { window.__aperti.push(msg.url); return { ok: true }; }
-      return orig(msg);
-    };
-  });
-  await fb.evaluate(() => window.__fbTest.setAdmin(true));
-  await fb.evaluate((items) => window.__fbTest.setData(items), [ATTESA]);
-  await fb.locator('#tabs [data-tab="queue"]').click();
-  const segno = fb.locator('.fb-card', { hasText: 'Colore del tema' }).locator('button.fb-domanda');
-  await expect(segno).toHaveText('aspetta D-7');
-  await segno.click();
-  expect(await fb.evaluate(() => window.__aperti)).toEqual(['filo://manage/manage.html#domanda=D-7']);
-});
-
 test('Gestione aperta con #domanda=D-n apre quella domanda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);

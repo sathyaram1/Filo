@@ -1,0 +1,711 @@
+// Chat pura (#1381): conversazioni isolate coi modelli scelti, più modelli affiancati sulla stessa domanda.
+// La pagina mostra e chiede; cosa vede ogni modello e cosa si salva lo decidono il main e SN_CHAT_PURA.
+// Prove: tests/chat-pura.spec.mjs.
+
+(function () {
+  'use strict';
+
+  const { MSG } = window.SN_MSG;
+  const L = window.SN_CHAT_PURA;
+  const Md = window.SN_MARKDOWN;
+  const Err = window.SN_CHAT_ERRORS;
+  const $ = (id) => document.getElementById(id);
+  const send = (m) => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => null);
+
+  function icona(nome, size = 16) {
+    const I = window.SN_ICONS;
+    return I && typeof I[nome] === 'function' ? I[nome](size) : '';
+  }
+  function el(tag, cls, testo) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (testo != null) n.textContent = testo;
+    return n;
+  }
+  function quando(ms) {
+    const d = new Date(ms);
+    if (!ms || Number.isNaN(d.getTime())) return '';
+    const g = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const oggi = g(new Date());
+    if (g(d) === oggi) return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    if (g(d) === oggi - 864e5) return 'ieri';
+    return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  }
+  const euro = (n) => (n == null ? '—' : `${String(n).replace('.', ',')} $`);
+
+  // ── Stato ────────────────────────────────────────────────────────────────
+  let elenco = [];
+  let corrente = null;         // la conversazione aperta, com'è nel main
+  let bozza = { modelli: [] }; // la conversazione nuova prima della prima domanda: non esiste finché non si chiede
+  let scegliibili = null;      // { registro, catalogo, partenza }
+  const vive = new Map();      // reqId «id|turno|modello» → { testo, ragionamento }
+
+  const modelli = () => (corrente ? corrente.modelli : bozza.modelli);
+
+  // ── Messaggi d'errore e d'esito ──────────────────────────────────────────
+  const cifra = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
+  function fraseRifiuto(r) {
+    const e = r && r.errore;
+    if (e === 'domanda_lunga') return `La domanda è lunga ${cifra(r.lunghezza)} caratteri: il massimo è ${cifra(r.max)}. Accorciala o dividila in due.`;
+    if (e === 'nessun_modello') return 'Scegli almeno un modello con il «+» qui sopra.';
+    if (e === 'troppi_turni') return `Questa conversazione ha già ${cifra(r.max)} domande: aprine una nuova.`;
+    if (e === 'troppi_modelli') return `Si possono affiancare al massimo ${r.max} modelli: togline uno prima.`;
+    if (e === 'titolo_lungo') return `Il titolo può avere al massimo ${r.max} caratteri.`;
+    if (e === 'eliminata') return 'Questa conversazione è fra le eliminate: rimettila fra le conversazioni per continuare.';
+    if (e === 'non_trovata') return 'Questa conversazione non c\'è più.';
+    return 'Non ci sono riuscito: riprova.';
+  }
+  function mostraErrore(testo, azione) {
+    const e = $('errore');
+    e.replaceChildren();
+    if (!testo) { e.hidden = true; return; }
+    e.append(document.createTextNode(testo));
+    if (azione) {
+      const b = el('button', '', azione.etichetta);
+      b.type = 'button';
+      b.addEventListener('click', azione.fai);
+      e.append(' ', b);
+    }
+    e.hidden = false;
+  }
+  let esitoTimer = null;
+  function esito(testo, annulla) {
+    const e = $('esito');
+    clearTimeout(esitoTimer);
+    e.replaceChildren(document.createTextNode(testo));
+    if (annulla) {
+      const b = el('button', '', 'Annulla');
+      b.type = 'button';
+      b.addEventListener('click', () => { e.hidden = true; annulla(); });
+      e.append(' ', b);
+    }
+    e.hidden = false;
+    esitoTimer = setTimeout(() => { e.hidden = true; }, annulla ? 8000 : 4000);
+  }
+
+  // ── Elenco delle conversazioni ───────────────────────────────────────────
+  const titolo = (r) => L.titoloDi(r) || 'Conversazione nuova';
+
+  function voceConversazione(r) {
+    const b = el('button', 'cp-voce');
+    b.type = 'button';
+    b.dataset.id = r.id;
+    b.draggable = true;
+    if (corrente && corrente.id === r.id) b.setAttribute('aria-current', 'true');
+    const t = el('span', 'cp-voce-titolo', titolo(r));
+    t.title = titolo(r);
+    b.append(t, el('span', 'cp-voce-quando', quando(r.aggiornata)));
+    b.addEventListener('click', () => apri(r.id));
+    b.addEventListener('dblclick', () => rinomina(r.id));
+    return b;
+  }
+
+  function disegnaElenco() {
+    const attive = elenco.filter((r) => !r.eliminata);
+    const via = elenco.filter((r) => r.eliminata);
+    $('conversazioni').replaceChildren(...attive.map(voceConversazione));
+    if (corrente) $('nuova').removeAttribute('aria-current'); else $('nuova').setAttribute('aria-current', 'true');
+    const det = $('eliminate');
+    det.hidden = !via.length;
+    det.querySelector('summary').textContent = `Eliminate (${via.length})`;
+    $('elencoEliminate').replaceChildren(...via.map(voceConversazione));
+  }
+
+  async function caricaElenco() {
+    const r = await send({ type: MSG.CHAT_PURA_ELENCO });
+    if (!r || !r.ok) return;
+    elenco = r.conversazioni || [];
+    disegnaElenco();
+  }
+
+  function rinomina(id) {
+    const b = document.querySelector(`.cp-voce[data-id="${CSS.escape(id)}"]`);
+    const r = elenco.find((x) => x.id === id);
+    if (!b || !r) return;
+    const campo = el('input', 'cp-voce-campo');
+    campo.value = r.titolo || r.primaDomanda || '';
+    campo.maxLength = L.MAX_TITOLO;
+    campo.setAttribute('aria-label', 'Titolo della conversazione');
+    b.replaceChildren(campo);
+    campo.focus();
+    campo.select();
+    let fatto = false;
+    const chiudi = async (salva) => {
+      if (fatto) return;
+      fatto = true;
+      if (salva && campo.value.trim() !== (r.titolo || '')) {
+        const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'rinomina', titolo: campo.value });
+        if (!res || !res.ok) esito(fraseRifiuto(res));
+      }
+      await caricaElenco();
+    };
+    campo.addEventListener('click', (e) => e.stopPropagation());
+    campo.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); chiudi(true); } else if (e.key === 'Escape') { e.preventDefault(); chiudi(false); }
+    });
+    campo.addEventListener('blur', () => chiudi(true));
+  }
+
+  async function elimina(id) {
+    const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'elimina' });
+    if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
+    if (corrente && corrente.id === id) nuovaConversazione();
+    await caricaElenco();
+    esito('Conversazione eliminata', () => ripristina(id));
+  }
+  async function ripristina(id) {
+    const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'ripristina' });
+    if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
+    await caricaElenco();
+    if (corrente && corrente.id === id) { corrente = res.conversazione; disegnaTutto(); }
+  }
+  async function eliminaPerSempre(id) {
+    const res = await send({ type: MSG.CHAT_PURA_ELIMINA, id });
+    if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
+    if (corrente && corrente.id === id) nuovaConversazione();
+    await caricaElenco();
+  }
+
+  // ── La conversazione aperta ──────────────────────────────────────────────
+  function bozzaDi(id) { try { return localStorage.getItem(`chatPura:bozza:${id || 'nuova'}`) || ''; } catch (_) { return ''; } }
+  function salvaBozza() {
+    try {
+      const k = `chatPura:bozza:${corrente ? corrente.id : 'nuova'}`;
+      const v = $('domanda').value;
+      if (v) localStorage.setItem(k, v); else localStorage.removeItem(k);
+    } catch (_) {}
+  }
+
+  async function apri(id) {
+    const r = await send({ type: MSG.CHAT_PURA_LEGGI, id });
+    if (!r || !r.ok) { esito(fraseRifiuto(r)); return; }
+    corrente = r.conversazione;
+    if (location.hash !== `#${id}`) history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+    $('domanda').value = bozzaDi(id);
+    adatta();
+    mostraErrore('');
+    disegnaTutto(true);
+  }
+
+  function nuovaConversazione() {
+    corrente = null;
+    bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [] };
+    history.replaceState(null, '', '#nuova');
+    $('domanda').value = bozzaDi(null);
+    adatta();
+    mostraErrore('');
+    disegnaTutto();
+    $('domanda').focus();
+  }
+
+  function disegnaTutto(inFondo = false) {
+    disegnaElenco();
+    disegnaColonne();
+    disegnaTurni();
+    aggiornaTasti();
+    if (corrente && corrente.eliminata) mostraErrore(fraseRifiuto({ errore: 'eliminata' }), { etichetta: 'Rimetti fra le conversazioni', fai: () => ripristina(corrente.id) });
+    if (inFondo) { const t = $('turni'); t.scrollTop = t.scrollHeight; }
+  }
+
+  function disegnaColonne() {
+    const ms = modelli();
+    const box = $('colonne');
+    box.style.setProperty('--n', String(Math.max(1, ms.length)));
+    if (!ms.length) {
+      box.replaceChildren(el('div', 'cp-senza-modelli', 'Nessun modello: aggiungine uno col «+».'));
+      return;
+    }
+    box.replaceChildren(...ms.map((m) => {
+      const c = el('div', 'cp-modello');
+      c.dataset.ref = m.ref;
+      c.draggable = true;
+      const n = el('span', 'cp-modello-nome', m.nome);
+      n.title = m.ref === m.nome ? m.ref : `${m.nome} (${m.ref})`;
+      const via = el('button', 'cp-icona');
+      via.type = 'button';
+      via.innerHTML = icona('close', 14);
+      via.title = 'Togli';
+      via.setAttribute('aria-label', `Togli ${m.nome}`);
+      via.addEventListener('click', () => togliModello(m.ref));
+      c.append(n, via);
+      return c;
+    }));
+  }
+
+  async function impostaModelli(lista) {
+    if (lista.length > L.MAX_MODELLI) { mostraErrore(fraseRifiuto({ errore: 'troppi_modelli', max: L.MAX_MODELLI })); return false; }
+    if (!corrente) {
+      bozza = { modelli: lista };
+      disegnaTutto();
+      return true;
+    }
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id: corrente.id, op: 'modelli', modelli: lista });
+    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return false; }
+    corrente = r.conversazione;
+    mostraErrore('');
+    disegnaTutto();
+    return true;
+  }
+  function togliModello(ref) { return impostaModelli(modelli().filter((m) => m.ref !== ref)); }
+  function aggiungiModello(m) {
+    if (modelli().some((x) => x.ref === m.ref)) return togliModello(m.ref);
+    return impostaModelli([...modelli(), { ref: m.ref, nome: m.nome }]);
+  }
+  function spostaModello(ref, passo) {
+    const ms = modelli().slice();
+    const i = ms.findIndex((m) => m.ref === ref);
+    const j = i + passo;
+    if (i < 0 || j < 0 || j >= ms.length) return;
+    [ms[i], ms[j]] = [ms[j], ms[i]];
+    impostaModelli(ms);
+  }
+
+  // Una risposta: il testo che c'è (anche a metà), e sotto lo stato.
+  function cellaHtml(turno, m) {
+    const r = turno.risposte[m.ref];
+    const c = el('div', 'cp-risposta');
+    c.dataset.ref = m.ref;
+    c.dataset.turno = turno.id;
+    c.draggable = true;
+    if (!r) {
+      c.dataset.stato = 'assente';
+      const b = el('button', 'cp-testo-tasto', `Chiedi a ${m.nome}`);
+      b.type = 'button';
+      b.addEventListener('click', () => riprova(turno.id, m.ref));
+      c.append(b);
+      return c;
+    }
+    c.dataset.stato = r.stato;
+    const viva = vive.get(`${corrente.id}|${turno.id}|${m.ref}`);
+    const testo = r.stato === 'attesa' && viva ? viva.testo : r.testo;
+    const ragionamento = r.stato === 'attesa' && viva ? viva.ragionamento : r.ragionamento;
+    if (ragionamento) {
+      const d = el('details', 'cp-ragionamento');
+      d.open = r.stato === 'attesa' && !testo;
+      d.append(el('summary', '', 'Ragionamento'), el('div', '', ragionamento));
+      c.append(d);
+    }
+    if (testo) {
+      const t = el('div', 'filo-md');
+      t.innerHTML = Md ? Md.render(testo) : '';
+      if (!Md) t.textContent = testo;
+      c.append(t);
+    }
+    if (r.stato === 'attesa' && !testo) c.append(el('span', 'cp-rotella'));
+    const nota = (testo2, errore) => { const n = el('div', `cp-nota${errore ? ' cp-errore-nota' : ''}`, testo2); c.append(n); return n; };
+    const riprovaTasto = (n) => {
+      const b = el('button', 'cp-testo-tasto', 'Riprova');
+      b.type = 'button';
+      b.addEventListener('click', () => riprova(turno.id, m.ref));
+      n.append(' ', b);
+    };
+    if (r.stato === 'errore') riprovaTasto(nota(r.errore || 'Qualcosa è andato storto.', true));
+    else if (r.stato === 'fermata') riprovaTasto(nota('Fermata.'));
+    else if (r.stato === 'interrotta') riprovaTasto(nota('Interrotta: Filo si è chiuso mentre rispondeva.'));
+    else if (r.stato === 'ok' && r.tagliata) nota(r.errore || (Err ? Err.rispostaInterrotta('length') : ''));
+    if (r.stato === 'ok' && (r.modello || r.servitoDa)) {
+      c.append(el('div', 'cp-servita', [r.modello, r.servitoDa ? `servita da ${r.servitoDa}` : ''].filter(Boolean).join(' · ')));
+    }
+    return c;
+  }
+
+  function turnoHtml(t) {
+    const a = el('article', `cp-turno${t.fuori ? ' cp-fuori' : ''}`);
+    a.dataset.turno = t.id;
+    const q = el('div', 'cp-domanda', t.domanda);
+    q.draggable = true;
+    if (t.fuori) q.append(el('span', 'cp-fuori-nota', 'Fuori dal contesto: i modelli non la vedono più.'));
+    const ms = modelli();
+    const rs = el('div', 'cp-risposte');
+    rs.style.setProperty('--n', String(Math.max(1, ms.length)));
+    rs.append(...ms.map((m) => cellaHtml(t, m)));
+    a.append(q, rs);
+    return a;
+  }
+
+  function disegnaTurni() {
+    const box = $('turni');
+    if (!corrente || !corrente.turni.length) {
+      box.replaceChildren(el('div', 'cp-vuoto', modelli().length > 1
+        ? 'Scrivi una domanda: ogni modello risponde nella sua colonna, senza vedere gli altri né la memoria di Filo.'
+        : 'Scrivi una domanda: il modello risponde senza vedere le altre conversazioni né la memoria di Filo.'));
+      return;
+    }
+    const restaInFondo = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.replaceChildren(...corrente.turni.map(turnoHtml));
+    if (restaInFondo) box.scrollTop = box.scrollHeight;
+  }
+
+  // Solo la cella che riceve pezzi si ridisegna, e al più una volta per fotogramma.
+  const daRidisegnare = new Set();
+  let fotogramma = 0;
+  function ridisegnaCella(chiave) {
+    daRidisegnare.add(chiave);
+    if (fotogramma) return;
+    fotogramma = requestAnimationFrame(() => {
+      fotogramma = 0;
+      const box = $('turni');
+      const inFondo = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      for (const k of daRidisegnare) {
+        const [id, turno, ...resto] = k.split('|');
+        const ref = resto.join('|');
+        if (!corrente || corrente.id !== id) continue;
+        const t = corrente.turni.find((x) => x.id === turno);
+        const m = modelli().find((x) => x.ref === ref);
+        const vecchia = box.querySelector(`.cp-risposta[data-turno="${CSS.escape(turno)}"][data-ref="${CSS.escape(ref)}"]`);
+        if (t && m && vecchia) vecchia.replaceWith(cellaHtml(t, m));
+      }
+      daRidisegnare.clear();
+      if (inFondo) box.scrollTop = box.scrollHeight;
+    });
+  }
+
+  const inCorso = () => Boolean(corrente && corrente.turni.some((t) => Object.values(t.risposte).some((r) => r.stato === 'attesa')));
+  function aggiornaTasti() {
+    $('ferma').hidden = !inCorso();
+    const chiusa = Boolean(corrente && corrente.eliminata);
+    $('domanda').disabled = chiusa;
+    $('invia').disabled = chiusa;
+  }
+
+  // ── Domande, Riprova, Ferma ─────────────────────────────────────────────
+  let inInvio = false;
+  async function invia() {
+    const campo = $('domanda');
+    const domanda = campo.value.trim();
+    if (!domanda || inInvio) return;
+    if (!modelli().length) { mostraErrore(fraseRifiuto({ errore: 'nessun_modello' })); return; }
+    inInvio = true;
+    try {
+      let id = corrente && corrente.id;
+      if (!id) {
+        const n = await send({ type: MSG.CHAT_PURA_NUOVA, modelli: bozza.modelli });
+        if (!n || !n.ok) { mostraErrore(fraseRifiuto(n)); return; }
+        try { localStorage.removeItem('chatPura:bozza:nuova'); } catch (_) {}
+        corrente = n.conversazione;
+        id = corrente.id;
+        history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+      }
+      const r = await send({ type: MSG.CHAT_PURA_CHIEDI, id, domanda });
+      if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); salvaBozza(); return; }
+      campo.value = '';
+      salvaBozza();
+      adatta();
+      mostraErrore('');
+      corrente = r.conversazione;
+      disegnaTutto(true);
+      caricaElenco();
+    } finally {
+      inInvio = false;
+    }
+  }
+
+  async function riprova(turno, ref) {
+    if (!corrente) return;
+    vive.delete(`${corrente.id}|${turno}|${ref}`);
+    const r = await send({ type: MSG.CHAT_PURA_RIPROVA, id: corrente.id, turno, modello: ref });
+    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
+    corrente = r.conversazione;
+    disegnaTutto();
+  }
+
+  function ferma(turno) {
+    if (!corrente) return;
+    send({ type: MSG.CHAT_PURA_FERMA, id: corrente.id, ...(turno ? { turno } : {}) });
+  }
+
+  async function contesto(turno, dentro) {
+    if (!corrente) return;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id: corrente.id, op: 'contesto', turno, dentro });
+    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
+    corrente = r.conversazione;
+    disegnaTutto();
+  }
+
+  // ── La scelta dei modelli ───────────────────────────────────────────────
+  async function caricaScegliibili() {
+    const r = await send({ type: MSG.CHAT_PURA_MODELLI });
+    if (r && r.ok) scegliibili = r;
+    return scegliibili;
+  }
+
+  function opzioneHtml(m, coda) {
+    const b = el('button', 'cp-opzione');
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-checked', modelli().some((x) => x.ref === m.ref) ? 'true' : 'false');
+    const n = el('span', 'cp-opzione-nome', m.nome);
+    n.title = m.ref;
+    b.append(n);
+    if (coda) b.append(el('span', 'cp-opzione-coda', coda));
+    b.addEventListener('click', async () => {
+      await aggiungiModello(m);
+      disegnaScelte();
+    });
+    return b;
+  }
+
+  function disegnaScelte() {
+    const box = $('scelte');
+    const q = $('cerca').value.trim().toLowerCase();
+    const va = (m) => !q || `${m.nome} ${m.ref}`.toLowerCase().includes(q);
+    const s = scegliibili || { registro: [], catalogo: [] };
+    const reg = s.registro.filter(va);
+    // Il catalogo intero sono centinaia di modelli: senza ricerca si vedono i più recenti.
+    const cat = s.catalogo.filter(va).slice(0, q ? 60 : 15);
+    const parti = [];
+    if (reg.length) parti.push(el('h3', '', 'I modelli di Filo'), ...reg.map((m) => opzioneHtml(m)));
+    if (cat.length) {
+      parti.push(el('h3', '', q ? 'Dal catalogo' : 'Usciti di recente'));
+      parti.push(...cat.map((m) => {
+        const p = m.prezzo || {};
+        const o = opzioneHtml(m, `${euro(p.ingresso)} · ${euro(p.uscita)}`);
+        o.title = `${m.ref}: ${euro(p.ingresso)} per milione di parole lette, ${euro(p.uscita)} per milione scritte`;
+        return o;
+      }));
+    }
+    // Un indirizzo del catalogo scritto per intero vale anche se il catalogo non si è potuto leggere.
+    const scritto = $('cerca').value.trim();
+    if (L.eDelCatalogo(scritto) && ![...s.registro, ...s.catalogo].some((m) => m.ref === scritto)) {
+      parti.push(el('h3', '', 'Indirizzo scritto'), opzioneHtml({ ref: scritto, nome: scritto }));
+    }
+    if (!parti.length) parti.push(el('div', 'cp-scelte-vuoto', scegliibili ? 'Nessun modello con questo nome.' : 'Sto leggendo i modelli…'));
+    box.replaceChildren(...parti);
+  }
+
+  function apriScelta() {
+    const s = $('scelta');
+    s.hidden = false;
+    $('aggiungi').setAttribute('aria-expanded', 'true');
+    $('cerca').value = '';
+    disegnaScelte();
+    $('cerca').focus();
+    caricaScegliibili().then(() => { if (!s.hidden) disegnaScelte(); }).catch(() => {});
+  }
+  function chiudiScelta() {
+    $('scelta').hidden = true;
+    $('aggiungi').setAttribute('aria-expanded', 'false');
+  }
+
+  // ── Tasto destro e trascinamento ────────────────────────────────────────
+  function vociMenu(target) {
+    const n = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    if (!n || !n.closest) return [];
+    const voce = n.closest('.cp-voce[data-id]');
+    if (voce) {
+      const id = voce.dataset.id;
+      const r = elenco.find((x) => x.id === id);
+      if (!r) return [];
+      if (r.eliminata) {
+        return [
+          { type: 'item', icon: icona('putBack', 16), label: 'Rimetti fra le conversazioni', onClick: () => { ripristina(id); } },
+          { type: 'item', icon: icona('trash', 16), label: 'Elimina per sempre', onClick: () => { eliminaPerSempre(id); } },
+        ];
+      }
+      return [
+        { type: 'item', icon: icona('rename', 16), label: 'Rinomina', onClick: () => rinomina(id) },
+        { type: 'item', icon: icona('trash', 16), label: 'Elimina', onClick: () => { elimina(id); } },
+      ];
+    }
+    const modello = n.closest('.cp-modello[data-ref]');
+    if (modello) {
+      const ref = modello.dataset.ref;
+      const i = modelli().findIndex((m) => m.ref === ref);
+      const voci = [{ type: 'item', icon: icona('close', 16), label: 'Togli dalla conversazione', onClick: () => { togliModello(ref); } }];
+      if (i > 0) voci.push({ type: 'item', icon: icona('back', 16), label: 'Sposta a sinistra', onClick: () => spostaModello(ref, -1) });
+      if (i >= 0 && i < modelli().length - 1) voci.push({ type: 'item', icon: icona('forward', 16), label: 'Sposta a destra', onClick: () => spostaModello(ref, 1) });
+      voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia il nome del modello', onClick: () => { navigator.clipboard.writeText(ref).catch(() => {}); } });
+      return voci;
+    }
+    if (!corrente) return [];
+    const cella = n.closest('.cp-risposta[data-ref]');
+    if (cella) {
+      const t = corrente.turni.find((x) => x.id === cella.dataset.turno);
+      const r = t && t.risposte[cella.dataset.ref];
+      const voci = [];
+      if (r && r.testo) voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia la risposta', onClick: () => { navigator.clipboard.writeText(r.testo).catch(() => {}); } });
+      if (r && r.stato === 'attesa') voci.push({ type: 'item', icon: icona('stop', 16), label: 'Ferma', onClick: () => ferma(t.id) });
+      else if (t) voci.push({ type: 'item', icon: icona('retry', 16), label: r ? 'Rifai la risposta' : 'Chiedi a questo modello', onClick: () => { riprova(t.id, cella.dataset.ref); } });
+      return voci;
+    }
+    const q = n.closest('.cp-turno[data-turno]');
+    if (q) {
+      const t = corrente.turni.find((x) => x.id === q.dataset.turno);
+      if (!t) return [];
+      return [
+        t.fuori
+          ? { type: 'item', icon: icona('putBack', 16), label: 'Rimetti nel contesto', onClick: () => { contesto(t.id, true); } }
+          : { type: 'item', icon: icona('eyeOff', 16), label: 'Togli dal contesto', onClick: () => { contesto(t.id, false); } },
+        { type: 'item', icon: icona('copy', 16), label: 'Copia la domanda', onClick: () => { navigator.clipboard.writeText(t.domanda).catch(() => {}); } },
+        { type: 'item', icon: icona('pencil', 16), label: 'Correggi e richiedi', onClick: () => { $('domanda').value = t.domanda; adatta(); salvaBozza(); $('domanda').focus(); } },
+      ];
+    }
+    return [];
+  }
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  if (!window.SN_VOCI_PAGINA.includes(vociMenu)) window.SN_VOCI_PAGINA.push(vociMenu);
+
+  // Un modello lasciato su un altro prende il suo posto: le colonne si riordinano come le icone. Quale si trascina lo
+  // sa la pagina, non i dati del trascinamento, che un sito potrebbe scrivere.
+  let trascinato = '';
+  document.addEventListener('dragend', () => { trascinato = ''; });
+  document.addEventListener('dragover', (e) => {
+    const su = e.target && e.target.closest && e.target.closest('.cp-modello[data-ref]');
+    if (su && trascinato && e.dataTransfer) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+  });
+  document.addEventListener('drop', (e) => {
+    const su = e.target && e.target.closest && e.target.closest('.cp-modello[data-ref]');
+    const ref = su ? trascinato : '';
+    trascinato = '';
+    if (!ref || ref === su.dataset.ref) return;
+    e.preventDefault();
+    const ms = modelli().slice();
+    const da = ms.findIndex((m) => m.ref === ref);
+    const a = ms.findIndex((m) => m.ref === su.dataset.ref);
+    if (da < 0 || a < 0) return;
+    const [m] = ms.splice(da, 1);
+    ms.splice(a, 0, m);
+    impostaModelli(ms);
+  });
+
+  // Una domanda o una risposta si trascina in una chat come il suo testo; una conversazione come il suo titolo.
+  document.addEventListener('dragstart', (e) => {
+    const n = e.target && e.target.closest ? e.target : null;
+    const modello = n && n.closest('.cp-modello[data-ref]');
+    if (modello && e.dataTransfer) {
+      const m = modelli().find((x) => x.ref === modello.dataset.ref);
+      trascinato = modello.dataset.ref;
+      e.dataTransfer.setData('text/plain', m ? m.nome : modello.dataset.ref);
+      e.dataTransfer.effectAllowed = 'copyMove';
+      return;
+    }
+    if (!n || !e.dataTransfer || !corrente && !n.closest('.cp-voce')) return;
+    let testo = '';
+    const voce = n.closest('.cp-voce[data-id]');
+    const cella = n.closest('.cp-risposta[data-ref]');
+    const q = n.closest('.cp-domanda');
+    if (voce) testo = titolo(elenco.find((x) => x.id === voce.dataset.id) || {});
+    else if (cella) {
+      const t = corrente.turni.find((x) => x.id === cella.dataset.turno);
+      testo = (t && t.risposte[cella.dataset.ref] && t.risposte[cella.dataset.ref].testo) || '';
+    } else if (q) {
+      const t = corrente.turni.find((x) => x.id === q.closest('.cp-turno').dataset.turno);
+      testo = (t && t.domanda) || '';
+    }
+    if (!testo) return;
+    e.dataTransfer.setData('text/plain', testo);
+    e.dataTransfer.effectAllowed = 'copy';
+  });
+
+  // ── Campo ───────────────────────────────────────────────────────────────
+  function adatta() {
+    const c = $('domanda');
+    c.style.height = 'auto';
+    c.style.height = `${Math.min(c.scrollHeight - 18, window.innerHeight * 0.4)}px`;
+  }
+
+  // ── Aggiornamenti dal main ──────────────────────────────────────────────
+  let rilettura = null;
+  function rileggiPresto(id) {
+    clearTimeout(rilettura);
+    rilettura = setTimeout(async () => {
+      await caricaElenco();
+      if (!corrente || (id && corrente.id !== id)) return;
+      const r = await send({ type: MSG.CHAT_PURA_LEGGI, id: corrente.id });
+      if (!r || !r.ok) return;
+      corrente = r.conversazione;
+      // Una risposta finita non ha più bisogno dei pezzi tenuti qui.
+      for (const k of [...vive.keys()]) {
+        const [cid, turno, ...resto] = k.split('|');
+        const t = cid === corrente.id ? corrente.turni.find((x) => x.id === turno) : null;
+        const rr = t && t.risposte[resto.join('|')];
+        if (!rr || rr.stato !== 'attesa') vive.delete(k);
+      }
+      disegnaTutto();
+    }, 60);
+  }
+
+  function aggancia() {
+    if (window.filo && window.filo.onAnswer) {
+      window.filo.onAnswer((d) => {
+        if (!d || typeof d.reqId !== 'string' || !corrente || !d.reqId.startsWith(`${corrente.id}|`)) return;
+        const v = vive.get(d.reqId) || { testo: '', ragionamento: '' };
+        if (d.reset) v.testo = '';
+        else if (d.delta) v.testo += d.delta;
+        vive.set(d.reqId, v);
+        ridisegnaCella(d.reqId);
+      });
+    }
+    if (window.filo && window.filo.onReasoning) {
+      window.filo.onReasoning((d) => {
+        if (!d || typeof d.reqId !== 'string' || !corrente || !d.reqId.startsWith(`${corrente.id}|`) || !d.text) return;
+        const v = vive.get(d.reqId) || { testo: '', ragionamento: '' };
+        v.ragionamento += d.text;
+        vive.set(d.reqId, v);
+        ridisegnaCella(d.reqId);
+      });
+    }
+    try {
+      chrome.runtime.onMessage.addListener((m) => {
+        if (m && m.type === MSG.CHAT_PURA_CAMBIATA) rileggiPresto(m.id);
+        else if (m && m.type === MSG.SETTINGS_UPDATED) scegliibili = null;
+      });
+    } catch (_) {}
+  }
+
+  // ── Avvio ───────────────────────────────────────────────────────────────
+  async function avvia() {
+    try {
+      const settings = await window.SN_STORAGE.getSettings();
+      window.SN_PAGE_THEME = settings.theme;
+      window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
+    } catch (_) {}
+    if (Md && Md.bindLinks) Md.bindLinks($('turni'), (url) => send({ type: MSG.OPEN_URL, url }));
+    const nuova = $('nuova');
+    nuova.innerHTML = icona('plus', 16);
+    nuova.append(el('span', 'cp-voce-titolo', 'Nuova conversazione'));
+    nuova.addEventListener('click', nuovaConversazione);
+    $('aggiungi').innerHTML = icona('plus', 16);
+    $('aggiungi').addEventListener('click', () => ($('scelta').hidden ? apriScelta() : chiudiScelta()));
+    $('cerca').addEventListener('input', disegnaScelte);
+    $('cerca').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); chiudiScelta(); $('aggiungi').focus(); }
+      if (e.key === 'Enter') { e.preventDefault(); const p = $('scelte').querySelector('.cp-opzione'); if (p) p.click(); }
+    });
+    document.addEventListener('mousedown', (e) => {
+      if ($('scelta').hidden) return;
+      if (!$('scelta').contains(e.target) && !$('aggiungi').contains(e.target)) chiudiScelta();
+    });
+    // Esc chiude la scelta anche col fuoco su un modello appena scelto, non solo nel campo di ricerca.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || $('scelta').hidden || e.target === $('cerca')) return;
+      e.preventDefault();
+      chiudiScelta();
+      $('aggiungi').focus();
+    });
+    const campo = $('domanda');
+    campo.addEventListener('input', () => { adatta(); salvaBozza(); });
+    campo.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); invia(); }
+      else if (e.key === 'Escape' && inCorso()) { e.preventDefault(); ferma(); }
+    });
+    $('invia').addEventListener('click', invia);
+    $('ferma').addEventListener('click', () => ferma());
+    aggancia();
+    await Promise.all([caricaElenco(), caricaScegliibili().catch(() => null)]);
+    const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+    const primo = elenco.find((r) => !r.eliminata);
+    if (h && h !== 'nuova' && elenco.some((r) => r.id === h)) await apri(h);
+    else if (!h && primo) await apri(primo.id);
+    else nuovaConversazione();
+    window.addEventListener('hashchange', () => {
+      const id = decodeURIComponent(location.hash.replace(/^#/, ''));
+      if (id === 'nuova') nuovaConversazione();
+      else if (id && (!corrente || corrente.id !== id)) apri(id);
+    });
+    document.body.dataset.pronto = '1';
+  }
+
+  avvia().catch((e) => console.warn('[Filo] chat pura', e));
+})();

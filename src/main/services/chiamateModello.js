@@ -136,7 +136,7 @@ function testoDelTurnoAutomatico(payload) {
 }
 
 // `sender`: la scheda per conto della quale si legge quello che serve al prompt (l'llms.txt dell'Aiuto).
-async function buildMessages(action, payload, { sender = null } = {}) {
+async function buildMessages(action, payload, { sender = null, settings = null } = {}) {
   if (payload && Array.isArray(payload.messages) && payload.messages.length) {
     return payload.messages;
   }
@@ -179,10 +179,17 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       siteKnowledge, knownPaths,
       valuta: payload.valuta === true ? await memoriaPerValuta() : null,
     }) };
+    const indirizzoScheda = (() => {
+      try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
+    })();
     const parts = [{ type: 'text', text: PROMPTS.helpPasso({
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
       adesso: Date.now(), documento: payload.documento || null, cambi,
+      // #3018 — spento in Preferenze, i commenti letti nella pagina non partono. Se è un video di YouTube lo dice
+      // l'indirizzo della scheda, con la regola della trascrizione (dirette comprese), non la pagina.
+      commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
+        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) }),
     }) }];
     // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
     const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
@@ -298,7 +305,58 @@ async function buildMessages(action, payload, { sender = null } = {}) {
 // chi ha servito. `payload`: { audioBase64, format, lang, interim } — oppure,
 // nella forma vecchia, { dataUrl, lang }.
 function handleTranscription(args) {
-  return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, () => trascrivi(args));
+  return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, async () => conRipulitura(args, await trascrivi(args)));
+}
+
+// La dettatura ripulita (#1369): la frase definitiva passa dal modello piccolo prima di tornare al campo. Oltre questo
+// tempo la frase entra com'è trascritta: chi detta non aspetta un modello lento.
+const RIPULITURA_MAX_MS = 8000;
+// Solo la configurazione del modello della ripulitura non passa da sé e non l'ha già detta la trascrizione (chiave
+// rifiutata e crediti finiti fermano prima lei): si dice una volta per dettatura. Rete e tempo scaduto restano zitti, la
+// frase è già entrata; zitto anche il modello mancante, che finché l'owner non lo sceglie avviserebbe chiunque detti.
+const RIPULITURA_DA_DIRE = ['NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY'];
+
+async function conRipulitura({ settings, payload, origin, signal }, r) {
+  const p = payload || {};
+  const q = p.ripulisci && typeof p.ripulisci === 'object' ? p.ripulisci : null;
+  if (p.interim || !q || !r || !r.text || (settings.dictation && settings.dictation.ripulisci === false)) return r;
+  const Pulita = require('./dettaturaPulita');
+  let nomi = [];
+  const DIZ = SN_CONST.STORAGE_KEYS.PERSONAL_DICT;
+  try { nomi = (await globalThis.chrome.storage.local.get(DIZ))[DIZ] || []; } catch (_) {}
+  let memoria = {};
+  try { memoria = await memoriaPerModello(); } catch (_) {}
+  const ctrl = new AbortController();
+  const fermaTutto = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', fermaTutto, { once: true }); }
+  const tetto = setTimeout(fermaTutto, RIPULITURA_MAX_MS);
+  let servita = null;
+  const chiama = async (messages) => {
+    const c = await Gate.complete({ action: ACTIONS.DICTATION_CLEANUP, messages, signal: ctrl.signal });
+    const CE = globalThis.SN_CHAT_ERRORS;
+    if (c && CE && CE.troncata(c.finishReason)) throw CE.erroreTagliata(c.finishReason);
+    servita = c;
+    return (c && c.text) || '';
+  };
+  let esito;
+  try {
+    esito = await Pulita.ripulisci({ dettato: r.text, campo: q.campo, prima: q.prima, nomi, memoria, chiama, lang: p.lang });
+  } finally {
+    clearTimeout(tetto);
+    if (signal) signal.removeEventListener('abort', fermaTutto);
+  }
+  if (servita) {
+    // In Cronologia la frase com'era e com'è entrata, con chi l'ha servita: la riscrittura si rilegge.
+    History.append({
+      action: ACTIONS.DICTATION_CLEANUP, provider: servita.provider, model: servita.model, servedBy: servita.servedBy,
+      policyViolation: servita.violation, input: { dettato: r.text, scartata: esito.fonte !== 'modello' ? esito.motivo || '' : '' },
+      output: esito.testo, origin, costEur: servita.costEur, usage: servita.usage,
+    }).catch(() => {});
+  }
+  const e = esito.errore;
+  if (e && e.name !== 'AbortError') console.warn('[Filo] dettatura ripulita saltata:', e.message || e);
+  const avviso = e && RIPULITURA_DA_DIRE.includes(e.code) ? { code: e.code, error: String(e.message || '') } : null;
+  return { ...r, text: esito.testo, grezzo: r.text, ripulita: esito.fonte === 'modello', ...(avviso ? { avvisoRipulitura: avviso } : {}) };
 }
 
 // I tentativi che sanno trascrivere, o l'errore che dice cosa manca: la trascrizione di un audio intero (#1815) lo
@@ -450,14 +508,22 @@ async function handleAIRequest({ intera = false, conSeguito = false, ...opts }) 
   return r;
 }
 
-async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null }) {
-  const settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
+async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null }) {
+  let settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return handleTranscription({ settings, payload, origin, signal });
   // NIENTE payload.modelOverride: il modello di una funzione viene SOLO dalla configurazione
   // effettiva, o un chiamante potrebbe imporne uno scritto nel codice. `modelloDi` nomina
   // un'altra funzione di cui prendere il modello («Valuta» usa quello della chat, #1449): lo decide il main.
+  // Unica eccezione la chat pura (#1381): lì il modello lo sceglie l'utente per la conversazione, e passa dagli
+  // stessi cancelli (politica, esclusione, pesi aperti) di una voce del registro.
+  const scelta = action === ACTIONS.CHAT_PURA && modelloScelto
+    ? globalThis.SN_CHAT_PURA.registroCon(modelloScelto, settings.modelRegistry) : null;
+  if (action === ACTIONS.CHAT_PURA && modelloScelto && !scelta) {
+    throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'MODELLO_SCONOSCIUTO', action });
+  }
+  if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
   const configurata = modelloDi || action;
-  const model = modelForAction(settings, configurata);
+  const model = scelta ? scelta.ref : modelForAction(settings, configurata);
   // Nome CONCRETO del modello primario, non il nickname: l'assistente deve poter dire che
   // modello è (#158). Un problema di configurazione invece ferma tutto subito.
   let modelName = model;
@@ -467,7 +533,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     if (e && e.code === 'NO_MODEL_FOR_ACTION') throw e;
   }
-  let messages = await buildMessages(action, { ...payload, modelName }, { sender });
+  let messages = await buildMessages(action, { ...payload, modelName }, { sender, settings });
   messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
 
   // `noCache` salta la LETTURA, non la scrittura: serve ai ritentativi sul JSON illeggibile,
@@ -497,7 +563,10 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const t0 = Date.now();
   const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
   const mark = (k) => { if (timing[k] == null) timing[k] = Date.now() - t0; };
-  const textStreamer = onText ? createAnswerStreamer(onText) : null;
+  // La chat pura mostra la risposta com'è: una che comincia con «{» non è il formato vecchio di Filo.
+  const textStreamer = !onText ? null
+    : action === ACTIONS.CHAT_PURA ? { push: (d) => onText({ delta: d }), flush() {}, reset() {} }
+      : createAnswerStreamer(onText);
   let result;
   try {
     result = (onReasoning || onText || onToolCall)
@@ -551,7 +620,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   if (!skipCache && !globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
   return {
     text: conIContiFatti(action, messages, result.text, payload), toolCalls, reasoningDetails, finishReason: result.finishReason || null,
-    model: concreteModel, provider: usedProvider, costEur, usage: result.usage, timing,
+    model: concreteModel, provider: usedProvider, servedBy: servedBy || null, costEur, usage: result.usage, timing,
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
     keyFallback: ripiegoDaDire(result.keyFallback),
@@ -603,7 +672,7 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
-  let messages = await buildMessages(action, payload);
+  let messages = await buildMessages(action, payload, { settings });
   messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
   // Quando il prompt l'ha composto il main (chi chiama ha mandato il dato
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del

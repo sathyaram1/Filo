@@ -19,6 +19,9 @@
     LEGGI_FILE: ['Letto un file', (k) => `Letti ${n(k)} file`, 'file'],
     LEGGI_DOCUMENTO: ['Letto un documento', (k) => `Letti ${n(k)} documenti`, 'documento'],
     LEGGI_PAGINA: ['Letta una pagina', (k) => `Lette ${n(k)} pagine`, 'pagina web'],
+    ELEMENTI_PAGINA: ['Guardata una pagina', (k) => `Guardata una pagina ${n(k)} volte`, 'pagina web'],
+    CLICCA: ['Cliccato nella pagina', (k) => `Fatti ${n(k)} clic nella pagina`, 'clic'],
+    SCRIVI_NELLA_PAGINA: ['Scritto in un campo', (k) => `Scritto in ${n(k)} campi`, 'campo'],
     TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
     VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
@@ -247,7 +250,10 @@
     }
     const r = el.getBoundingClientRect();
     if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
-    hint.style.left = `${r.left + r.width / 2}px`;
+    // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
+    const w = hint.offsetWidth;
+    const vw = document.documentElement.clientWidth;
+    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
     hint.style.top = `${r.top}px`;
     hint.classList.add('dash-filo-hint-vis');
   }

@@ -488,6 +488,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   try { require('../movimento').segui(merged); } catch (_) {}
   try { require('../popup-menu').segui(merged); } catch (_) {}
+  try { require('../stratoDelMenu').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });

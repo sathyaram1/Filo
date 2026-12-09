@@ -223,6 +223,7 @@
     },
     { nome: 'Correttore', ids: ['spellcheck-semantic', 'spellcheck-context'], nomi: ['correttore', 'correttore ortografico', 'correzione', 'spellcheck', 'spell check', 'spell checker', 'spelling', 'proofreader'] },
     { nome: 'Dettatura dal microfono', ids: ['transcribe-audio'], nomi: ['dettatura', 'dettare', 'microfono', 'trascrizione audio', 'dictation', 'speech to text', 'voice typing'] },
+    { nome: 'Dettatura ripulita', ids: ['dictation-cleanup'], nomi: ['dettatura ripulita', 'ripulitura della dettatura', 'pulizia della dettatura', 'dictation cleanup'] },
     { nome: 'Lettura ad alta voce', ids: ['tts'], nomi: ['lettura ad alta voce', 'leggi ad alta voce', 'voce', 'sintesi vocale', 'read aloud', 'text to speech', 'tts', 'voice'] },
   ];
   const ARTICOLO = /^(?:(?:il|lo|la|i|gli|le|l|del|dello|della|dei|degli|delle|dell|per|per il|per la|per i|per le|the|of|for)\s+)+/;
@@ -1633,6 +1634,24 @@
         return { partial: { terminal: { enabled: b } }, label: `Modalità terminale → ${b ? 'attiva' : 'disattivata'}` };
       },
     },
+    // D73 (#981): solo sui siti. Accenderli allenta una difesa, quindi costo 4 con la parola scritta (D48); spegnerli 1.
+    {
+      scrive: ['strumentiSviluppo.enabled'],
+      aiuto: 'true | false (sui siti, F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori; mai sulle pagine di Filo)',
+      keys: ['strumenti_sviluppatori', 'strumenti per sviluppatori', 'strumenti sviluppatori', 'strumenti di sviluppo',
+        'devtools', 'dev tools', 'ispeziona', 'console', 'f12', 'strumentisviluppo', 'strumentisviluppo.enabled'],
+      costo: 2,
+      allenta: (r) => r.partial.strumentiSviluppo.enabled === true,
+      get risk() {
+        if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+        return `Accesi, sui siti i tasti dei browser e «Ispeziona» aprono la console. ${global.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
+      },
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { strumentiSviluppo: { enabled: b } }, label: `Strumenti per sviluppatori sui siti → ${b ? 'attivi' : 'spenti'}` };
+      },
+    },
     {
       scrive: ['schermo.guarda'],
       aiuto: 'true | false (Filo guarda una finestra o lo schermo quando glielo chiedi in chat)',
@@ -2348,6 +2367,28 @@
       },
     },
     {
+      // #575 — quanto può costare un acquisto che Filo fa dentro una pagina: oltre, il motore non clicca nemmeno col sì.
+      scrive: ['acquistiPagina.tettoPerAcquisto'],
+      aiuto: 'numero in euro (quanto può costare al massimo un acquisto che Filo fa per te dentro un sito; con un tetto Filo non compra nemmeno quando il prezzo non è in euro o non si legge; 0 = nessun tetto, ogni acquisto chiede comunque conferma)',
+      keys: ['tetto_acquisti', 'tetto acquisti', 'tetto per acquisto', 'tetto di spesa per acquisto', 'limite acquisti', 'limite per acquisto',
+        'spesa massima per acquisto', 'tetto degli acquisti'],
+      costo: 2,
+      allenta: (r, at) => {
+        const tetto = (v) => (Number(v) > 0 ? Number(v) : Infinity);
+        const prima = at && at.acquistiPagina ? at.acquistiPagina.tettoPerAcquisto : null;
+        return tetto(r.partial.acquistiPagina.tettoPerAcquisto) > tetto(prima);
+      },
+      risk: 'Decide quanto può costare al massimo un acquisto che Filo fa per te dentro un sito (0 lo toglie). Alzarlo lascia passare '
+        + 'acquisti più cari; ogni acquisto chiede comunque la tua conferma con lo scontrino.',
+      build(v) {
+        let n = parseItalianNumber(v);
+        if (!Number.isFinite(n) || n < 0) return null;
+        n = Math.min(100000, n);
+        const eur = n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+        return { partial: { acquistiPagina: { tettoPerAcquisto: n } }, label: n > 0 ? `Tetto per acquisto → ${eur} €` : 'Tetto per acquisto → nessuno' };
+      },
+    },
+    {
       scrive: ['costoModelli.soglia'],
       aiuto: 'numero di volte (0-1000): avvisa quando il modello scelto per una funzione costa almeno tante volte il predefinito; 0 o "mai" per non avvisare',
       keys: ['avviso_modelli_costosi', 'avviso modelli costosi', 'avviso sui modelli costosi', 'soglia avviso costo modelli',
@@ -2708,6 +2749,15 @@
       risk: 'Cambia i siti da cui un programma scaricato non chiede conferma: da un sito in elenco un programma scende '
         + 'e si apre senza domande.',
     }),
+    // #575 — li annota Filo dopo un acquisto confermato; l'utente li vede e li toglie da qui.
+    elenco({
+      keys: ['venditori_usati', 'venditori già usati', 'siti dove ho comprato', 'negozi dove ho comprato', 'venditori usati'],
+      percorso: 'acquistiPagina.venditori',
+      allentaSe: 'aggiungi',
+      nome: 'Siti dove hai già comprato con Filo',
+      aiuto: 'siti dove hai già comprato con Filo: lo scontrino di un acquisto dice se il venditore è fra questi',
+      risk: 'Cambia i siti che lo scontrino di un acquisto segna come venditore già usato.',
+    }),
     elenco({
       keys: ['siti_fidati_cookie', 'siti fidati cookie', 'siti fidati per i cookie', 'tieni l\'accesso', 'tieni l\'accesso su',
         'tieni l\'accesso qui', 'non tenere l\'accesso', 'siti dove l\'accesso resta', 'resta connesso', 'resta connessa',
@@ -2845,6 +2895,18 @@
         if (n == null || n.rifiuto) return n;
         const { cancelSec } = global.SN_CONST.dictationTimes({ cancelSec: n });
         return { partial: { dictation: { cancelSec } }, label: `Tempo per annullare l'invio vocale → ${String(cancelSec).replace('.', ',')} s` };
+      },
+    },
+    {
+      scrive: ['dictation.ripulisci'],
+      aiuto: 'true | false (ogni frase dettata, nei campi delle pagine e nelle chat, passa da un modello che toglie esitazioni e ripetizioni, scrive giusti i nomi che conosci e adatta la forma al campo; spenta, entra com\'è trascritta)',
+      costo: 1,
+      keys: ['ripulisci_dettatura', 'ripulisci la dettatura', 'dettatura pulita', 'pulizia dettatura', 'ripulitura dettatura',
+        'dictation.ripulisci'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { dictation: { ripulisci: b } }, label: `Dettatura ripulita → ${b ? 'attiva' : 'spenta'}` };
       },
     },
     // ── #868: quanto filo la chat ha davanti (vince il minore dei due tetti) ──
@@ -2985,6 +3047,31 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { feedbackRilettura: { enabled: b } }, label: `Rilettura del feedback prima dell'invio → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['menuNelloStrato.enabled'],
+      aiuto: 'true | false (il menu del tasto destro si disegna sopra la pagina, fuori dal sito: i riquadri piccoli non lo tagliano e il sito non lo legge; false torna al menu di prima, disegnato dentro la pagina)',
+      costo: 1,
+      // Nessuna chiave nomina il menu di prima: un sì lo spegnerebbe.
+      keys: ['menu_nello_strato', 'menu sopra la pagina', 'menu del tasto destro sopra la pagina', 'strato del menu',
+        'menunellostrato', 'menunellostrato.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { menuNelloStrato: { enabled: b } }, label: `Menu del tasto destro → ${b ? 'sopra la pagina' : 'dentro la pagina, come prima'}` };
+      },
+    },
+    {
+      scrive: ['aiutoCommenti.enabled'],
+      aiuto: 'true | false (su una pagina con dei commenti, come un video di YouTube, l\'Aiuto legge anche quelli già caricati, fuori schermo e risposte aperte comprese; spenta, vede solo la parte visibile e spende un po\' meno)',
+      costo: 1,
+      keys: ['commenti_aiuto', 'commenti nell\'aiuto', 'aiuto legge i commenti', 'leggi i commenti', 'commenti della pagina',
+        'aiutocommenti', 'aiutocommenti.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { aiutoCommenti: { enabled: b } }, label: `L'Aiuto legge i commenti della pagina → ${b ? 'sì' : 'no'}` };
       },
     },
     // D61 (#1290): «traduci tutto» o «traduci solo quando apro». Un sì (tradurle) vale «subito», un no «quando le apro»:

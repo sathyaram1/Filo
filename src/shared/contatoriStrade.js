@@ -63,6 +63,7 @@
   });
 
   // Le chiavi di FILO_TAB_LABELS (src/renderer/shell.js) e le pagine in più del feedback; ogni altra pagina è «altro».
+  // La vecchia posta dei feedback, tolta (#1051), resta: le regole pubblicate la ammettono, e toglierla vuole regole nuove.
   const ETICHETTE = Object.freeze(['newtab', 'options/options.html', 'options/altro.html', 'security/security.html',
     'preferences/preferences.html', 'editor/editor.html', 'feedback/feedback.html', 'history/history.html',
     'quaderno/quaderno.html', 'home/home.html', 'spellcheck/spellcheck.html']);

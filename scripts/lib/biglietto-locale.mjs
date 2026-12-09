@@ -18,6 +18,9 @@ const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb
 export const LOCAL_TICKET_URL = `${BASE}/localTicket`;
 // Un hook di avvio non deve tenere ferma la sessione: oltre, si va avanti senza biglietto.
 export const TEMPO_MASSIMO_MS = 8000;
+// Lo sporco dichiarato da uno strumento che stampa testo esterno: chi lo lancia aspetta, e una consegna mancata lascia
+// la sessione non fidata. Largo sull'avvio a freddo della funzione e sui 250 documenti di un pezzo (#2983).
+export const TEMPO_SPORCO_MS = 30000;
 // Il tetto del processo intero, come il `timeout 15` di .claude/hooks/session-start.sh: lo usa anche la consegna in
 // sottofondo dello sporco (#1211).
 export const TETTO_AVVIO_MS = 15000;
@@ -372,10 +375,27 @@ export async function chiama(op, data = {}, deps = {}) {
   return body.result || {};
 }
 
-async function tokenOwner() {
+// Un token per processo: uno strumento fa tre o quattro chiamate, e ognuna ne coniava uno suo (#2983). Il token
+// dell'owner vale un'ora: un processo lungo ne conia uno nuovo prima; uno non coniato si riprova alla chiamata dopo.
+const DURATA_TOKEN_MS = 50 * 60 * 1000;
+let tokenDelProcesso = null;
+let tokenConiatoIl = 0;
+
+async function coniaDalPc() {
   const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
   const refresh = findAdminRefreshToken();
   return refresh ? mintIdToken(refresh) : '';
+}
+
+/** Il token dell'owner del processo; `conia` lo sostituiscono le prove. */
+export async function tokenOwner(conia = coniaDalPc, nowMs = Date.now()) {
+  if (!tokenDelProcesso || nowMs - tokenConiatoIl > DURATA_TOKEN_MS) {
+    tokenConiatoIl = nowMs;
+    const p = Promise.resolve().then(conia);
+    tokenDelProcesso = p;
+    p.catch(() => { if (tokenDelProcesso === p) tokenDelProcesso = null; });
+  }
+  return tokenDelProcesso;
 }
 
 /** C'è una credenziale dell'owner su questa macchina? Senza, niente biglietto (e niente chiamate). */
@@ -415,12 +435,30 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
 }
 
 /**
- * Il segreto con cui la sessione scrive compiti e domande: '' senza biglietto, o col segno riservato rimasto solo in
- * locale, perché il server fa riservato quello che una sessione scrive senza biglietto (#2027.3). Mai un'eccezione.
+ * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, col segno riservato o
+ * con lo sporco rimasti solo in locale, perché il server fa non fidato e riservato quello che una sessione scrive senza
+ * biglietto (#2027.3, #2983): una scrittura non nasce fidata da una sessione che ha letto testo esterno. Mai un'eccezione.
+ * @returns {Promise<{ segreto: string, motivo: string }>}
  */
-export async function segretoPerScrivere(opts = {}) {
+export async function perScrivere(opts = {}) {
   const b = await trovaBiglietto(opts).catch(() => null);
-  return b && typeof b.ticket === 'string' && !b.riservatoInAttesa ? b.ticket : '';
+  if (!b || typeof b.ticket !== 'string') return { segreto: '', motivo: '' };
+  if (b.inAttesa) return { segreto: '', motivo: 'una lettura esterna di questa sessione è annotata solo in locale (il server non l’ha ancora ricevuta): scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  return { segreto: b.ticket, motivo: '' };
+}
+
+export async function segretoPerScrivere(opts = {}) {
+  return (await perScrivere(opts)).segreto;
+}
+
+/**
+ * Il segreto che accompagna una lettura: il server ci segna sporco e segno riservato prima che il testo esca, anche
+ * da un biglietto sporco o con qualcosa in attesa. Dal solo file, senza chiamare il server. '' senza biglietto.
+ */
+export function segretoPerLeggere({ env, cwd } = {}) {
+  const b = trovaBiglietti({ env, cwd })[0];
+  return b ? b.ticket : '';
 }
 
 /**
@@ -429,7 +467,7 @@ export async function segretoPerScrivere(opts = {}) {
  */
 export async function rigaSporco(cosa, motivi, opts = {}) {
   const testo = `${cosa}: ${motivi.join('; ')}`;
-  const r = await sporca(testo, opts);
+  const r = await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
   if (r.puliti && !r.sporcati && !r.errori.length) return `Biglietto della sessione NON sporcato: ${cosa} viene da testo fidato.`;
   if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
   if (r.sporcati) return `Biglietto della sessione sporcato (${motivi.join('; ')}): da qui ciò che scrivi nasce non fidato.`;

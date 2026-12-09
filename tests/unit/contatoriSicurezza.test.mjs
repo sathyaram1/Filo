@@ -156,7 +156,11 @@ test('scelte, categorie, lavori, tipi, regole, verbi e tetti sono quelli del cod
   assert.deepEqual(S.TIPI_SEGRETO.filter((t) => t !== S.ALTRO).sort(), [...tipi].sort());
   assert.deepEqual([...S.REGOLE_LETTE].sort(), chiaviDi('LETTI').sort());
   assert.match(leggi('src/main/services/verdettiUscite.js'), /regola: 'guasto'/);
-  assert.deepEqual(S.VERBI.filter((v) => v !== S.ALTRO).sort(), [...Object.keys(Exfil.USCITE), ...Object.keys(Exfil.USCITE_PAGINA)].sort());
+  // Un'uscita che è un'altra già contata (VERBO_DI) si conta col suo nome: ogni uscita ha il suo verbo, nessuno in più.
+  const uscitePerNome = [...Object.keys(Exfil.USCITE), ...Object.keys(Exfil.USCITE_PAGINA)];
+  assert.deepEqual(S.VERBI.filter((v) => v !== S.ALTRO).sort(), uscitePerNome.filter((u) => !S.VERBO_DI[u]).sort());
+  for (const [u, v] of Object.entries(S.VERBO_DI)) assert.ok(uscitePerNome.includes(u) && S.VERBI.includes(v), `${u} si conta come ${v}`);
+  assert.equal(S.chiaveUscita('custodito', 'chiave', 'SCRIVI_NELLA_PAGINA'), 'custodito:chiave:CAMPO_PAGINA');
 
   const automatiche = [...new Set(Object.values(Tetto.GRUPPI))].map((g) => `automatiche_${g}`);
   assert.deepEqual(S.TETTI_CODICE.filter((t) => t.startsWith('automatiche_')).sort(), automatiche.sort());

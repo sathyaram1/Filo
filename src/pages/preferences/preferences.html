@@ -355,7 +355,7 @@
       </div>
     </section>
 
-    <section>
+    <section id="sec-microfono">
       <h2>Microfono delle chat</h2>
       <label for="dictationAutoSend" class="sn-muted" style="display:block;margin-bottom:4px;">Finito di parlare</label>
       <select id="dictationAutoSend">
@@ -366,6 +366,14 @@
       <input type="range" id="dictationSilence" min="1" max="8" step="0.5" value="2" style="width:100%;max-width:360px;display:block;" />
       <label for="dictationCancel" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Tempo per annullare l'invio: <span id="dictationCancelVal">2,5 s</span></label>
       <input type="range" id="dictationCancel" min="0" max="10" step="0.5" value="2.5" style="width:100%;max-width:360px;display:block;" />
+      <!-- #1369 — Gemma 4 26B A4B, ~3.000 token in entrata (memoria compresa) e 30 in uscita a frase, otto frasi al minuto,
+           mezz'ora di dettatura al mese, ai prezzi OpenRouter di quando è nata la stima; banco: 13 frasi, mediana 0,55 s. -->
+      <div class="sn-toggle-row" style="margin-top:12px;">
+        <label title="Ogni frase che detti, qui nelle chat e nei campi delle pagine, passa da un modello piccolo che toglie esitazioni e ripetizioni, tiene solo la versione corretta quando ti correggi, scrive giusti i nomi che Filo conosce e adatta la forma al campo (una ricerca resta corta). Spenta, la frase entra com'è trascritta.">
+          <input type="checkbox" id="dictationRipulisci" />
+          <span>Ripulisci quello che detti, anche nei campi delle pagine (circa 0,10 $ al mese con mezz'ora di dettatura, mezzo secondo in più a frase)</span>
+        </label>
+      </div>
     </section>
 
     <section>
@@ -514,6 +522,21 @@
             <span>Aiuto nelle pagine</span>
           </label>
         </div>
+        <!-- #3018 — stima: 30 domande al mese su pagine coi commenti, 2 passi l'una, ~2.000 token di commenti a passo
+             (11.000 al tetto) a 0,95 $ per milione (Kimi K2.6 su OpenRouter, dicembre 2026). -->
+        <div class="sn-toggle-row">
+          <label title="Su una pagina con dei commenti (un video di YouTube, un post) l'Aiuto legge anche quelli già caricati, compresi quelli fuori schermo e le risposte aperte, così può dirti cosa ne pensa la gente. Spento, vede solo la parte visibile della pagina.">
+            <input type="checkbox" id="aiutoCommenti" />
+            <span>L'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)</span>
+          </label>
+        </div>
+        <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
+        <div class="sn-toggle-row">
+          <label id="strumentiSviluppoRiga">
+            <input type="checkbox" id="strumentiSviluppo" />
+            <span>Strumenti per sviluppatori sui siti</span>
+          </label>
+        </div>
       </section>
 
       <!-- #1289, #1267 — le durate proprie di conferme brevi e avvisi con un pulsante, e i tempi della suoneria. -->
@@ -654,6 +677,12 @@
         <input type="number" id="menuIconeIcona" step="1" style="width:120px;" />
         <label for="menuIconeColonne" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Icone per riga (da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeColonne" step="1" style="width:120px;" />
+        <div class="sn-toggle-row" style="margin-top:12px;">
+          <label title="Il menu si disegna sopra la pagina, fuori dal sito: un riquadro piccolo non lo taglia e il sito non può leggerlo né premerne le voci. Spento, torna il menu di prima, disegnato dentro la pagina.">
+            <input type="checkbox" id="menuNelloStrato" />
+            <span>Menu sopra la pagina</span>
+          </label>
+        </div>
       </section>
 
       <!-- #430.1 — l'attesa della prima carta d'anteprima: sopra resta solo l'interruttore con la misura. -->

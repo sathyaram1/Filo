@@ -8,14 +8,12 @@
 //   3. La stessa cosa dal tasto destro sulla scheda, con lo stesso nome.
 //   4. Lo stesso clic segna fidato il feedback (#1148, richiesta al server); In coda il dettaglio lo dice, e
 //      l'etichetta dice che l'ha approvato l'owner. Se il server non lo segna, il messaggio lo dice.
-//   5. La pagina gemella dei feedback offre la stessa azione e scrive gli stessi campi.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 function fb(over = {}) {
   return Object.assign({
@@ -181,19 +179,4 @@ test('segnalato dai giudici: sul rombo il tasto c’è e l’hover dice di guard
   await apri(page, [fb({ pipeline: { verdicts: [{ judge: 'A', class: 'attack' }], expectedJudges: ['A'] } })]);
   await page.locator('.mg-item').click();
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveAttribute('title', /Attenzione: .*attacco.*guardalo prima/);
-});
-
-test('la pagina gemella dei feedback offre la stessa azione e scrive gli stessi campi', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW && window.filo);
-  await stubMain(page);
-  await page.evaluate((items) => { window.__fbTest.setAdmin && window.__fbTest.setAdmin(true); window.__fbTest.setData(items); }, [fb()]);
-  const btn = page.locator('.fb-act[data-local="1"]');
-  await expect(btn).toHaveText('💻 Lavoro server');
-  await btn.click();
-  await expect.poll(() => page.evaluate(() => window.__updates.length)).toBe(1);
-  const updates = await page.evaluate(() => window.__updates);
-  expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });
-  await expect.poll(() => page.evaluate(() => window.__fiducia)).toEqual([{ type: 'fiducia_segna', feedbackId: 'u-913' }]);
 });

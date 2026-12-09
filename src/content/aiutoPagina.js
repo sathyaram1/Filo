@@ -140,7 +140,8 @@
     ]);
     const outline = (() => { try { return Extract?.extractInteractiveOutline?.() || ''; } catch (_) { return ''; } })();
     const viewport = (() => { try { return Extract?.viewportInfo?.() || null; } catch (_) { return null; } })();
-    return { url: location.href, titolo: document.title, outline, viewport, screenshot, fotoMancante, origineImmagini };
+    const commenti = (() => { try { return global.SN_COMMENTI_PAGINA?.leggi(document) || null; } catch (_) { return null; } })();
+    return { url: location.href, titolo: document.title, outline, viewport, screenshot, fotoMancante, origineImmagini, commenti };
   }
 
   // ---------- Azioni SULLA PAGINA (parità col menu tasto destro) ----------

@@ -175,7 +175,7 @@
   const mgUserNoteBtn    = document.getElementById('mgUserNoteBtn');
   const mgUserNoteMsg    = document.getElementById('mgUserNoteMsg');
 
-  // I disegni delle forme vivono nel modulo condiviso: la pagina dei feedback disegna lo stesso segno.
+  // I disegni delle forme vivono nel modulo condiviso.
   const FORME_SVG = window.SN_MANAGE_REVIEW.FORME_SVG;
 
   // Preferito ⭐ (owner-only): flag in chiaro, indipendente dallo stato.
@@ -2843,7 +2843,7 @@
   // La parte che NON dipende da quale sezione si guarda: la condivide anche l'elenco unico di
   // quando le sezioni non ci sono.
   function renderListBody() {
-    // Il vuoto lo dice invece di negarli: come in src/pages/feedback/feedback.js.
+    // Il vuoto lo dice invece di negarli.
     if (loadHitCap() && dataLoaded) {
       mgListEmpty.textContent = `${mgListEmpty.textContent} ${FB.COUNT_INCOMPLETE_HINT}`;
     }
@@ -3798,10 +3798,8 @@
 
     renderThread(fb);
 
-    // Azioni di stato (owner-only). QUALI sono NON lo decide più questa pagina:
-    // le legge da MR.ownerActions, la stessa tabella che disegna i pulsanti
-    // della pagina dei feedback. Prima erano due insiemi costruiti a mano, e
-    // sulla stessa segnalazione offrivano cose diverse (#509, terzo giro).
+    // Azioni di stato (owner-only). QUALI sono NON lo decide questa pagina:
+    // le legge da MR.ownerActions, la tabella unica delle azioni (#509).
     //
     // Stato illeggibile: la tabella non offre niente e il blocco sparisce. I
     // pulsanti nascono dallo stato, e su una segnalazione cifrata la macchina
@@ -6425,7 +6423,7 @@
 
   // ── Aggiornamento continuo ────────────────────────────────────────────────
   // Solo mentre qualcuno guarda: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md. Il giro
-  // della pagina è quello condiviso con la pagina Feedback (SN_FEEDBACK_LIVE_PAGINA); qui solo gli agganci.
+  // della pagina sta in SN_FEEDBACK_LIVE_PAGINA; qui solo gli agganci.
   const LIVE = window.SN_FEEDBACK_LIVE;
   // Sorgenti sostituibili dagli spec (che non hanno Firestore); `giro` lo mette il modulo (il main).
   const liveSources = {
@@ -8881,7 +8879,7 @@
   }
   window.addEventListener('hashchange', apriFeedbackDallIndirizzo);
 
-  // `#domanda=D-12`: arriva dal segno «aspetta D-12» della pagina dei feedback, che porta dove si risponde.
+  // `#domanda=D-12`: arriva da un segno «aspetta D-12», che porta dove si risponde.
   function apriDomandaDallIndirizzo() {
     const m = /^#domanda=(D-[1-9]\d{0,8})$/.exec(String(location.hash || ''));
     if (!m) return;

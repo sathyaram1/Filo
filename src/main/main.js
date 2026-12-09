@@ -251,6 +251,7 @@ app.whenReady().then(async () => {
     syncNativeTheme(s.theme);
     try { require('./movimento').segui(s); } catch (_) {}
     try { require('./popup-menu').segui(s); } catch (_) {}
+    try { require('./stratoDelMenu').segui(s); } catch (_) {}
     // Gestione cookie: emetti GPC sulla sessione di default secondo la modalità.
     require('./services/cookies').configureFromSettings(s);
     // Cookie dei contenuti incorporati di terzi (#758): va agganciato prima della prima scheda, è lui che vede
@@ -269,6 +270,7 @@ app.whenReady().then(async () => {
     // Le scorciatoie scelte dall'utente (#842) valgono dal primo tasto premuto.
     try { require('./shortcuts').configura(s); } catch (_) {}
     require('./shortcuts').seguiPannelli().catch(() => {});
+    try { require('./strumentiSviluppo').avvia(); } catch (_) {}
     // #588 — conferma prima di scaricare/aprire un programma: la config va
     // letta PRIMA del primo will-download, che è sincrono e non può attenderla.
     try { require('./services/downloads').configureFromSettings(s); } catch (_) {}

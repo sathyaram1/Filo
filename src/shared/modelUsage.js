@@ -72,6 +72,8 @@
     user('spellcheck-semantic', 'Errori del correttore (controllo rapido)', 'Scrittura', A.SPELLCHECK_SEMANTIC),
     user('spellcheck-context', 'Suggerimenti del correttore (controllo ragionato)', 'Scrittura', A.SPELLCHECK_CONTEXT),
     user('transcribe-audio', 'Dettatura dal microfono', 'Scrittura', A.TRANSCRIBE_AUDIO),
+    user('dictation-cleanup', 'Dettatura ripulita (esitazioni, nomi, forma del campo)', 'Scrittura', A.DICTATION_CLEANUP,
+      'Si spegne in Preferenze → Microfono delle chat; spenta, il testo entra com\'è trascritto.'),
     user('tts', 'Lettura ad alta voce', 'Scrittura', A.TTS),
 
     user('help', 'Sidebar Aiuto', 'Aiuto', A.HELP),
@@ -102,6 +104,9 @@
 
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
+
+    user('chat-pura', 'Chat pura — modello di una conversazione nuova', 'Chat pura', A.CHAT_PURA,
+      'Il modello con cui parte una conversazione nuova della Chat pura; nella conversazione lo cambi o ne affianchi altri. Vuoto: il modello della chat.'),
 
     // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
     { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },

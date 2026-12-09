@@ -271,3 +271,80 @@ test('la PSL impacchettata porta la licenza MPL, il commit da cui viene e regole
   assert.deepEqual(PSL.rules.filter((r) => !/^(\*\.|!)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r)), []);
   assert.ok(PSL.rules.includes('github.io') && PSL.rules.includes('*.compute.amazonaws.com'));
 });
+
+test('le pagine GitHub dei marchi sono del marchio, il sosia accanto no (#732)', () => {
+  for (const url of [
+    'https://google.github.io/', 'https://microsoft.github.io/vscode/', 'https://googlechromelabs.github.io/squoosh/',
+    'https://www.google.github.io/', 'https://Facebook.GitHub.io/react/', 'https://krakenjs.github.io/zoid/',
+    'https://github.github.io/', 'https://gitlab-org.gitlab.io/',
+  ]) assert.equal(livello(url), 'safe', url);
+  for (const url of [
+    'https://google-login.github.io/', 'https://microsoft-account.github.io/', 'https://google.github.io.esempio.com/',
+  ]) assert.notEqual(livello(url), 'safe', url);
+});
+
+// Un indirizzo che non è un sito intero (amazon.com.be sotto com.be) si trova per host (#1304): vale anche lui.
+test('ogni indirizzo ufficiale di un marchio si apre senza l’avviso di nessun marchio', () => {
+  const { BRANDS } = require('../../src/main/services/safebrowse/brands.js');
+  for (const b of BRANDS) for (const d of b.domains) assert.equal(evaluate('https://' + d + '/').imp, undefined, b.display + ': ' + d);
+  assert.notEqual(livello('https://paypal.com.be/'), 'safe');
+  assert.notEqual(livello('https://amazon-login.com.be/'), 'safe');
+});
+
+test('un marchio che è anche una parola conta solo da solo o in una forma tipica; uno distintivo anche attaccato (#732)', () => {
+  for (const url of [
+    'https://pineapple.github.io/', 'https://otherwise.github.io/', 'https://bitwise.github.io/', 'https://purchase.com/',
+    'https://steampunk.it/', 'https://likewise.io/', 'https://pinstripe.com/', 'https://revolution.com/', 'https://appleinsider.com/',
+    'https://chromium.googlesource.com/', 'https://github.githubassets.com/x', 'https://netflixtechblog.com/',
+  ]) assert.equal(livello(url), 'safe', url);
+  for (const [url, marchio] of [
+    ['https://paypallogin.github.io/', 'paypal'], ['https://paypallogin.com/', 'paypal'], ['https://pay-pal-login.com/', 'paypal'],
+    ['https://apple-pie.it/', 'apple'], ['https://appleid-verifica.com/', 'apple'], ['https://apple.esempio.com/', 'apple'],
+    ['https://posteitaliane-verifica.com/', 'poste'], ['https://posteitalianeverifica.com/', 'poste'], ['https://steam-gift.github.io/', 'steam'],
+    ['https://steamcommunity-gift.com/', 'steam'], ['https://chasebank-login.com/', 'chase'], ['https://paypal-login.esempio.com/', 'paypal'],
+  ]) {
+    const v = evaluate(url);
+    assert.notEqual(v.level, 'safe', url);
+    assert.equal(v.imp && v.imp.brand.token, marchio, url + ' ' + JSON.stringify(v.reasons));
+  }
+});
+
+test('l’elenco dei marchi che sono parole è uno solo, e ogni voce è un marchio vero', () => {
+  const { BRANDS, MARCHI_PAROLA } = require('../../src/main/services/safebrowse/brands.js');
+  const token = new Set(BRANDS.map((b) => b.token));
+  for (const [parola, forme] of MARCHI_PAROLA) {
+    assert.ok(token.has(parola), parola);
+    for (const f of forme) assert.ok(f.includes(parola) && f !== parola, parola + ': ' + f);
+  }
+  const fs = require('node:fs');
+  const link = fs.readFileSync(new URL('../../src/shared/linkSospetto.js', import.meta.url), 'utf8');
+  assert.match(link, /\{ imitazione, primaDellaChiocciola \} = require\('\.\.\/main\/services\/safebrowse\/engine\.js'\)/,
+    'l’avviso sui link deve chiedere il verdetto al controllo dell’apertura');
+});
+
+test('le pagine GitHub più visitate di Google e Amazon e le parole come amazonia non fanno scattare il marchio (#732)', () => {
+  for (const url of [
+    'https://google-gemini.github.io/gemini-cli/', 'https://googleprojectzero.github.io/0days-in-the-wild/',
+    'https://google-ai-edge.github.io/', 'https://amazon-ion.github.io/ion-docs/', 'https://amazonia.github.io/', 'https://amazonia.org/',
+  ]) assert.equal(livello(url), 'safe', url);
+  for (const url of ['https://amazonlogin.com/', 'https://amazon-login.github.io/', 'https://google-gemini-login.github.io/']) {
+    assert.notEqual(livello(url), 'safe', url);
+  }
+});
+
+test('un marchio-parola scritto con lettere finte e attaccato a un’altra parola avvisa all’apertura (#732)', () => {
+  const { domainToASCII } = require('node:url');
+  for (const [h, marchio] of [['аpplelogin.com', 'apple'], ['сhaselogin.com', 'chase'], ['аpplelogin.github.io', 'apple'], ['app1elogin.com', 'apple']]) {
+    const v = evaluate('https://' + domainToASCII(h) + '/');
+    assert.notEqual(v.level, 'safe', h);
+    assert.equal(v.imp && v.imp.brand.token, marchio, h + ' ' + JSON.stringify(v.reasons));
+  }
+  for (const url of ['https://pineapple.github.io/', 'https://appleseed.github.io/']) assert.equal(livello(url), 'safe', url);
+});
+
+test('i domini con cui i marchi servono file e allegati sono loro anche all’apertura (#732)', () => {
+  for (const url of [
+    'https://cdn.discordapp.com/attachments/1/2/foto.png', 'https://media.discordapp.net/x.png', 'https://i.ebayimg.com/images/x.jpg',
+    'https://mmg.whatsapp.net/x', 'https://connect.facebook.net/it_IT/sdk.js', 'https://content.dropboxapi.com/x',
+  ]) assert.equal(livello(url), 'safe', url);
+});

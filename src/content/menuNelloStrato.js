@@ -1,5 +1,5 @@
-// Il menu del tasto destro nello strato di Filo sopra la scheda (#1054), a interruttore acceso: qui restano il contesto
-// e le funzioni delle voci, tenute per numero; nel documento del sito non entra niente del menu, nemmeno staccato.
+// Il menu del tasto destro nello strato di Filo sopra la scheda (#1054, acceso di serie da #1055): qui restano il
+// contesto e le funzioni delle voci, tenute per numero; nel documento entra solo la riserva, se lo strato non disegna.
 // Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 (function (global) {
@@ -10,10 +10,14 @@
   const MSG = global.SN_MSG && global.SN_MSG.MSG;
   if (!Menu || !D || !MSG || typeof chrome === 'undefined' || !chrome.runtime) return;
 
-  // Lo chiede il preload al main, una volta: sulle pagine di Filo non c'è e il menu resta nella pagina.
+  // Lo chiede il preload al main, una volta, e di nuovo dopo un cambio delle impostazioni.
   function acceso() {
     try { return typeof global.SN_STRATO_MENU_ACCESO === 'function' && global.SN_STRATO_MENU_ACCESO() === true; } catch (_) { return false; }
   }
+
+  // Lo strato disegna in qualche decina di ms (le misure stanno nel pattern in testa al file); oltre questo tempo, o a
+  // un suo no, il menu si apre nella pagina come prima del passo 4 (#1055).
+  const RISERVA_MS = 1500;
 
   const locale = {
     open: Menu.open,
@@ -75,10 +79,20 @@
     invia(MSG.STRATO_MENU_AGGIORNA, { id: m.id, cosa, ...dati });
   }
 
-  function pulisci(m) {
+  // `riserva`: il menu passa alla pagina, e chi l'ha aperto saprà della chiusura da lì.
+  function pulisci(m, { riserva = false } = {}) {
     if (!m) return;
     for (const fn of m.pulizie.splice(0)) { try { fn(); } catch (_) {} }
+    if (!riserva && typeof m.alChiudere === 'function') { try { m.alChiudere(); } catch (_) {} }
+    m.alChiudere = null;
     if (corrente === m) corrente = null;
+  }
+
+  function riserva(m, opzioni) {
+    if (corrente !== m) return;
+    invia(MSG.STRATO_MENU_CHIUDI, { id: m.id });
+    pulisci(m, { riserva: true });
+    try { locale.open(opzioni); } catch (e) { console.error(e); }
   }
 
   // Una sezione che cresce dopo: ogni cambio diventa una copia del suo HTML, spedita allo strato al fotogramma dopo.
@@ -122,9 +136,9 @@
   function apri(opzioni) {
     const items = Array.isArray(opzioni && opzioni.items) ? opzioni.items : [];
     if (corrente) chiudi();
-    const m = { id: nuovoId(), funzioni: [], pulizie: [], inline: new Map(), montaggi: [], sezioni: 0 };
+    const m = { id: nuovoId(), funzioni: [], pulizie: [], inline: new Map(), montaggi: [], sezioni: 0,
+      alChiudere: opzioni && typeof opzioni.alChiudere === 'function' ? opzioni.alChiudere : null };
     corrente = m;
-    if (opzioni && typeof opzioni.alChiudere === 'function') m.pulizie.push(opzioni.alChiudere);
     // La pagina che scorre chiude il menu normale, come nel documento: lo strato non scorre con lei e resterebbe sopra un
     // punto che non è più quello cliccato.
     if (!(opzioni && opzioni.keepOnScroll)) {
@@ -177,9 +191,17 @@
     let zoom = 1;
     try { zoom = (Number(global.SN_ZOOM_PAGINA?.percentuale?.()) || 100) / 100; } catch (_) {}
     const origine = { x: Number(opzioni && opzioni.x) || 0, y: Number(opzioni && opzioni.y) || 0, zoom };
-    // Rifiutato (il tasto destro non era di questo riquadro, o troppo vecchio): non resta un menu che si crede aperto.
+    // Lo strato non ha disegnato (muto, il tasto destro non visto dal main): il menu si apre nella pagina. Chiuso
+    // dall'utente prima di comparire: niente.
+    let risposto = false;
+    const attesa = setTimeout(() => { if (!risposto) riserva(m, opzioni); }, RISERVA_MS);
     invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine } })
-      .then((r) => { if (!(r && r.ok) && corrente === m) pulisci(m); });
+      .then((r) => {
+        risposto = true;
+        clearTimeout(attesa);
+        if (corrente !== m || (r && r.ok && r.mostrato)) return;
+        if (r && r.chiuso) pulisci(m); else riserva(m, opzioni);
+      });
     for (const fn of m.montaggi.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
   }
 
@@ -212,7 +234,12 @@
         global.SN_POPUP.apriCollegamento(b, { sfondo: msg.sfondo === true });
         return;
       }
-      if (b && typeof b.click === 'function') b.click();
+      // Il clic vero l'ha visto il main sullo strato: qui è di Filo, e i tasti che rifiutano i clic finti lo accettano.
+      if (b && typeof b.dispatchEvent === 'function') {
+        const ev = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
+        try { global.SN_FILO_UI?.nostro?.(ev); } catch (_) {}
+        b.dispatchEvent(ev);
+      }
       return;
     }
     const fn = m.funzioni[Number(msg.n)];
@@ -247,29 +274,45 @@
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === MSG.STRATO_MENU_ESEGUI) { esegui(msg); return; }
     if (msg.type === MSG.STRATO_MENU_INCOLLA) { incolla(msg); return; }
-    if (msg.type === MSG.STRATO_MENU_CHIUSO && corrente && msg.id === corrente.id) pulisci(corrente);
+    if (msg.type === MSG.STRATO_MENU_CHIUSO && corrente && msg.id === corrente.id) { pulisci(corrente); return; }
+    // L'interruttore in Preferenze (#1055): la risposta del main si richiede, e il menu aperto dall'altra parte si chiude.
+    if (msg.type === MSG.SETTINGS_UPDATED) {
+      const prima = acceso();
+      try { global.SN_STRATO_MENU_ACCESO?.dimentica?.(); } catch (_) {}
+      if (acceso() === prima) return;
+      if (corrente) chiudi();
+      if (locale.isOpen()) locale.close();
+    }
   });
 
-  Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items); return acceso() ? apri(o) : locale.open(o); };
-  Menu.close = () => (acceso() ? chiudi() : locale.close());
+  // Il menu nella pagina vale finché è aperto anche a strato acceso: è la riserva, o era aperto prima dell'interruttore.
+  const nellaPagina = () => !acceso() || (!corrente && locale.isOpen());
+
+  Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items);
+    if (!acceso()) return locale.open(o);
+    if (locale.isOpen()) locale.close();
+    return apri(o);
+  };
+  Menu.close = () => {
+    if (corrente) chiudi();
+    if (locale.isOpen()) locale.close();
+  };
   // La griglia in cima e il campo del collegamento (#1434, #2555): le voci restano qui, lo strato li disegna.
   Menu.openLinkSubmenu = (ancora, opts) => {
-    if (!acceso()) return locale.openLinkSubmenu(ancora, opts);
+    if (!(ancora instanceof Ancora)) return locale.openLinkSubmenu(ancora, opts);
     const m = corrente;
-    if (!m || !(ancora instanceof Ancora)) return;
+    if (!m) return;
     aggiorna(m, 'collegamento-apri', { ancora: ancora.segno, opts: D.descrivi(opts || {}, opDi(m)) });
   };
   Menu.refreshIconRow = (items, o) => {
-    if (!acceso()) return locale.refreshIconRow(items, o);
-    if (corrente) {
-      aggiorna(corrente, 'riga', {
-        items: D.descrivi(perLoStrato(items), opDi(corrente)), vuota: !!(o && o.vuota),
-        altro: D.descrivi(perLoStrato(o && o.altro), opDi(corrente)),
-      });
-    }
+    if (!corrente) return locale.refreshIconRow(items, o);
+    aggiorna(corrente, 'riga', {
+      items: D.descrivi(perLoStrato(items), opDi(corrente)), vuota: !!(o && o.vuota),
+      altro: D.descrivi(perLoStrato(o && o.altro), opDi(corrente)),
+    });
   };
-  Menu.isSubMenuOpen = () => (acceso() ? false : locale.isSubMenuOpen());
-  Menu.isOpen = () => (acceso() ? !!corrente : locale.isOpen());
+  Menu.isSubMenuOpen = () => (corrente ? false : locale.isSubMenuOpen());
+  Menu.isOpen = () => !!corrente || locale.isOpen();
   // Il testo di un'immagine descritta nello strato è testo e basta: lì non c'è un sito che lo cerchi.
   Menu.testoNascosto = (labelEl, btnEl, s) => {
     if (labelEl && inerte && labelEl.ownerDocument === inerte) {
@@ -281,7 +324,7 @@
   };
   // Un'icona portata dalla barra laterale sopra il menu aperto (#871, #1434): il gesto è della barra, lo strato la posa.
   Menu.trascinaDaFuori = (d) => {
-    if (!acceso()) return locale.trascinaDaFuori(d);
+    if (nellaPagina()) return locale.trascinaDaFuori(d);
     if (!d) return false;
     // Nessun menu aperto: l'icona lasciata qui dalla barra non va da nessuna parte (#1471), come nella pagina.
     if (!corrente) {

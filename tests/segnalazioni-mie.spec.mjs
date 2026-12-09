@@ -13,6 +13,7 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { paginaDellaScheda } from './helpers/schede.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BACHECA = 'filo://board/board.html';
@@ -208,10 +209,15 @@ test('i siti non leggono e non toccano l\'elenco', async ({ app }) => {
   expect(daFilo.voci.map((v) => v.id)).toEqual(['mia']);
 });
 
-test('chi non gestisce i feedback, dalla loro pagina, arriva alle sue segnalazioni', async ({ openTab }) => {
-  const posta = await openTab('filo://feedback/feedback.html');
-  const link = posta.locator('#adminMie');
+// #1051: la vecchia posta è tolta e il suo indirizzo porta a Gestione; il collegamento alle proprie segnalazioni sta lì.
+test('chi non gestisce i feedback, dall\'indirizzo della vecchia posta, arriva alle sue segnalazioni', async ({ app, shell }) => {
+  const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), 'filo://feedback/feedback.html');
+  let posta = null;
+  await expect.poll(async () => Boolean(posta = await paginaDellaScheda(app, aperta.id, (w) => w.url().startsWith('filo://manage/'))),
+    { message: 'l\'indirizzo vecchio non è arrivato in Gestione', timeout: 15_000 }).toBe(true);
+  const link = posta.locator('#mgMie');
   await expect(link).toBeVisible({ timeout: 15_000 });
+  await posta.screenshot({ path: 'tests/.shots/gestione-non-owner-segnalazioni.png' }).catch(() => {});
   await link.click();
   await expect.poll(() => posta.url()).toBe(`${BACHECA}#segnalazioni`);
   await expect(posta.locator('#bdMie')).toBeVisible();

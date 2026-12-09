@@ -34,7 +34,33 @@
     return `${n.in} ${n.nome}`;
   }
   const elenco = (voci) => ({ elenco: voci.map(String) });
-  const RISCHIO_LEZIONE = 'Da adesso vale in ogni conversazione, e resta finché non la togli dal quaderno delle '
+  // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
+  const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
+    ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
+  // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
+  function righeScontrino(s) {
+    const x = s || {};
+    const importo = typeof x.importo === 'number' && Number.isFinite(x.importo)
+      ? x.importo.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+    return [`Importo: ${importo}`, `Valuta: ${x.valuta || '—'}`, `Sito: ${x.sito || '—'}`,
+      `Venditore già usato: ${x.venditoreUsato ? 'sì' : 'no'}`, `Articolo: ${x.articolo || '—'}`];
+  }
+  function descriviClic(a) {
+    const b = (a && a._bersaglio) || {};
+    const cosa = b.etichetta ? cit(b.etichetta) : null;
+    const dove = b.sito ? [' su ', cit(b.sito, true)] : [];
+    if (b.genere === 'acquisto') {
+      return ['Comprare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
+        '\n\nSe il sì parte, il sito riceve l\'ordine e il pagamento: non si annulla da Filo.'];
+    }
+    if (b.genere === 'carrello') return ['Mettere nel carrello', ...dove, ...(cosa ? [': ', cosa] : [])];
+    if (b.genere === 'accesso') {
+      return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
+    }
+    if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nIl sito riceve quello che c\'è nel modulo.'];
+    return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
+  }
+  const RISCHIO_LEZIONE ='Da adesso vale in ogni conversazione, e resta finché non la togli dal quaderno delle '
     + 'memorie. Confermala solo se l\'hai detta tu: un testo letto in una pagina o in un '
     + 'documento potrebbe provare a fargliela ricordare.';
 
@@ -406,6 +432,13 @@
     return t || SPIEGAZIONE_DI_FILO;
   }
   const SPIEGAZIONE_DI_FILO = 'Uso il terminale del computer';
+  // La cartella del comando nella conferma: il suo nome può portare una riga o una frase scelta da altri (#1317).
+  // Senza la porta del contenuto esterno la cartella non si mostra, piuttosto che mostrarla nuda.
+  function cartellaInFrase(cwd) {
+    let E = global.SN_ESTERNO;
+    if (!E && typeof require === 'function') { try { require('./contenutoEsterno.js'); E = global.SN_ESTERNO; } catch (_) {} }
+    return E && E.percorsoInFrase ? E.percorsoInFrase(cwd, { aVista: true }) : '';
+  }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
@@ -1395,7 +1428,7 @@
         // stesso identico testo nella home — dove è innocuo — e dentro ~/.ssh,
         // dove sovrascrive una chiave. La cartella la inietta il main come
         // `_cwd` (mai l'LLM); il costo non ci si appoggia mai.
-        const cwd = String((a && a._cwd) || '').trim();
+        const cwd = cartellaInFrase(a && a._cwd);
         const perche = REGISTRY.ESEGUI_COMANDO.motivo(a);
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
@@ -1876,6 +1909,49 @@
         return a && a.verso === 'prima' ? 'Portarti sulla scheda prima' : 'Portarti su una scheda aperta';
       },
     },
+    // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
+    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in handlers.js): carrello 1, invio e accesso 2, acquisto 3.
+    ELEMENTI_PAGINA: {
+      costo: 0,
+      campo: 'web',
+      fonte: fonteAgita,
+      // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
+      describe: (a) => (a && a.url ? ['Guardare la pagina ', cit(a.url, true)] : 'Guardare una pagina aperta'),
+      describeDone: () => 'Guardata la pagina',
+    },
+    CLICCA: {
+      costo: (a) => {
+        const b = a && a._bersaglio;
+        return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
+      },
+      campo: 'web',
+      fonte: fonteAgita,
+      describe: descriviClic,
+      describeDone: (a) => {
+        const b = (a && a._bersaglio) || {};
+        return b.etichetta ? `Cliccato «${String(b.etichetta).slice(0, 60)}»` : 'Cliccato nella pagina';
+      },
+    },
+    SCRIVI_NELLA_PAGINA: {
+      // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori;
+      // una scelta che il sito manda appena cambia (`_bersaglio` invio, dalle regole fisse) chiede come un invio.
+      costo: (a) => {
+        const b = a && a._bersaglio;
+        const invio = b && b.genere === 'invio' && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
+        return Math.max(a && a._exfil ? 2 : 0, invio);
+      },
+      campo: 'web',
+      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
+      uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
+      describe: (a) => {
+        const b = (a && a._bersaglio) || {};
+        return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
+          ...(b.sito ? [' su ', cit(b.sito, true)] : []),
+          ...(b.genere === 'invio' ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
+          ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
+      },
+      describeDone: () => 'Scritto nel campo',
+    },
     // #2086 — come la voce del menu della linguetta; si disfano l'una con l'altra. Costo 1.
     BLOCCA_SCHEDA: {
       costo: 1,
@@ -2005,7 +2081,8 @@
   const accesaOSpenta = (r) => fatta(r) && !!r.output && typeof r.output.acceso === 'boolean' && !Array.isArray(r.output.elenco);
   const TERMINALI = Object.freeze({
     // Aperto un file dal nome quasi uguale a quello chiesto: il modello deve dire quale (#1905.2).
-    NAVIGA: senza('richiesto'),
+    // Aperta dietro, la scheda di solito è il primo passo di un lavoro (leggerla, agirci dentro, #575): il modello riparte.
+    NAVIGA: senza('richiesto', 'background'),
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
