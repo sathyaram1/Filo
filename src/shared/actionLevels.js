@@ -954,7 +954,7 @@
       campo: 'web',
       uscita: indirizzoCheEsce,
       fonte: (a, out) => (out && out.trascrizione
-        ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho trascritto un audio dal web' }
+        ? { classe: 5, campo: 'web', chiave: 'web:pagina', ...nomeDellaPagina(a, out), motivo: 'ho trascritto un audio dal web' }
         : null),
       describe: (a) => {
         const url = indirizzoDi(a);
