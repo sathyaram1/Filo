@@ -165,8 +165,8 @@ function fileScaricato(p) {
 
 // L'unico punto del main che chiede a SN_AUTONOMIA se un'azione parte (#530). Il guardiano di uscita non
 // esiste ancora: i «sì» da costo 2 in su chiedono. `perche` è la frase del popup quando non è ovvio cosa fa chiedere.
-// `chiesta` = l'azione viene dalla conversazione, non da una proposta che Filo fa da sé: senza, il costo 4 non parte.
-function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = null, assistente = false, origine = 'chat', dentroPerimetro = true, chiesta = true, impostazioni = null } = {}) {
+// `letture` = i nomi del testo di altri entrato nel compito, per la striscia del riquadro (#1908): dal registro, mai dal modello.
+function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = null, assistente = false, origine = 'chat', dentroPerimetro = true, impostazioni = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
   const aut = (impostazioni && impostazioni.autonomia) || {};
   const livello = A.livelloAttivo(aut.livello);
@@ -177,15 +177,10 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   const st = statoPer(costo);
   const ingressi = {
     livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
-    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, origine, dentroPerimetro, guardiano: false,
+    difesa: ing.difesa, parola: !!ing.parola, origine, dentroPerimetro, guardiano: false,
   };
   const d = A.decideDettaglio(ingressi);
-  let nuovaUguale = false;
-  const diUnaNuova = d.risposta === 'no' && Array.isArray(contesto) ? LETTURE_DI_UNA_NUOVA.get(contesto) : null;
-  if (diUnaNuova) {
-    const stNuova = A.stato({ fonti: A.fontiPerCosto(fontiDelCompito(null, diUnaNuova), costo), livello, spostamenti: aut.fonti, manopole: aut.manopole });
-    nuovaUguale = A.decide({ ...ingressi, stato: stNuova.stato }) === 'no';
-  }
+  const letture = globalThis.SN_RIQUADRO.letture(A.fontiPerCosto(fonti, costo), { spostamenti: aut.fonti, manopole: aut.manopole });
   let perche = '';
   if (d.risposta !== 'si' && d.risposta !== 'no') {
     // La lettura è il perché quando, a compito pulito e col guardiano, la risposta sarebbe più larga.
