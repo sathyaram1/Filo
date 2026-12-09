@@ -124,6 +124,21 @@ test('dal tasto destro sulla scheda fa la stessa cosa del tasto, e apre la prati
   expect((await page.evaluate(() => window.__fiducia)).at(-1)).toEqual({ type: 'fiducia_segna', feedbackId: fb._id, fidato: false });
 });
 
+test('#2617: un allineato segnato fidato passa dai Ricevuti a «In coda», e il messaggio lo dice', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica({ _id: 'allineato-2575', seq: 2575, status: 'aligned' });
+  await apri(page, [fb], { inCoda: true, tab: 'inbox' });
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  await page.locator('#mgFiduciaBtn').click();
+  await expect(page.locator('#mgManageMsg')).toContainText('Da ora (#2575) è fidato, ed è In coda.');
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toHaveCount(0);
+  expect(await page.evaluate(() => window.__updates)).toEqual([]);
+});
+
 test('se il server non lo segna, il messaggio dice perché e il tasto resta', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const fb = pratica();
