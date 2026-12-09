@@ -2,31 +2,26 @@
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
+import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 const D = require('../../../src/main/services/documentRead.js');
 
-function cartellaCon(nome) {
-  const dir = mkdtempSync(join(tmpdir(), 'filo-1317-r2-'));
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, nome), `contenuto di ${nome}`);
-  return dir;
-}
-
 for (const [vero, chiesto] of [
   ['Verbale 12.03.2025.txt', 'Verbale 12.03.2025'],
-  ['Preventivo v1.2.docx', 'Preventivo v1.2'],
+  ['Preventivo v1.2.md', 'Preventivo v1.2'],
   ['Fattura n.45.txt', 'Fattura n.45'],
   ['Preventivo.txt.txt', 'Preventivo.txt'],
 ]) {
   test(`r2 «${chiesto}» apre «${vero}», l'unico file della cartella con quel nome`, async () => {
-    const dir = cartellaCon(vero);
+    const dir = cartellaTemporanea('filo-1317-r2-');
     try {
+      writeFileSync(join(dir, vero), `contenuto di ${vero}`);
       const r = await D.readDocument(join(dir, chiesto));
       expect(r.detail || '').toBe('');
       expect(r.name).toBe(vero);
-    } finally { rmSync(dir, { recursive: true, force: true }); }
+      expect(r.text).toBe(`contenuto di ${vero}`);
+    } finally { togliCartella(dir); }
   });
 }
