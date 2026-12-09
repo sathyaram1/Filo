@@ -910,25 +910,8 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     return { ...base, error: 'unsupported', detail: 'è un file binario, non testo' };
   }
   base.kind = 'text';
-  const letto = decodeTextDettaglio(buf);
-  // Ultima rete: se quello che è venuto fuori non è testo — byte nulli,
-  // caratteri di controllo a raffica — non lo si dichiara letto. Un file in una
-  // codifica che Filo non sa riconoscere arrivava al modello come una fila di
-  // caratteri nulli, e Filo diceva di averlo letto: il modello rispondeva sul
-  // nulla senza che nessuno potesse accorgersene (#551, sesto giro).
-  //
-  // Un PUGNO di caratteri così però non è una codifica sbagliata: è un
-  // documento sano con qualche byte perso, e su un file corto bastava un byte
-  // solo per sfondare la quota. Quelli si tolgono e si CONTANO, come i byte
-  // rotti di un UTF-8 danneggiato, invece di rifiutare il documento dando la
-  // colpa alla codifica (#551, ottavo giro).
-  //
-  // Prima si sciolgono i caratteri di servizio che sono contenuto, e i byte nulli di una lettura che ha vinto il
-  // confronto con quella a due byte sono il danno di un testo sano: si tolgono e si contano, non si rifiuta (#1317).
-  const servizio = interpretaServizio(letto.text);
-  const pulito = senzaRumore(servizio.text);
-  if (pulito.persi - pulito.nulli > RUMORE_TOLLERATO
-    && quotaNonTesto(servizio.text.replace(/\u0000/g, '')) >= QUOTA_NON_TESTO) {
+  const t = testoDiUnFile(buf);
+  if (!t.ok) {
     return {
       ...base,
       error: 'unreadable',
@@ -936,11 +919,28 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
         + 'non vuol dire niente. Riaprilo e risalvalo in UTF-8',
     };
   }
+  const { text, ok, ...dettagli } = t;
+  return { ...base, ok: true, kind: 'text', ...capText(text, da), ...dettagli };
+}
+
+/**
+ * Il testo di un file di testo, come lo legge chiunque in Filo (la lettura dei documenti, il nome dalla testa del file).
+ * PURA. → { ok, text, codifica, codificaIndovinata, bytesPersi, caratteriTolti, separatori }
+ *
+ * Ultima rete: se quello che viene fuori non è testo (caratteri di controllo a raffica) non lo si dichiara letto
+ * (#551, sesto giro). Un pugno di caratteri così è un documento sano con qualche byte perso: si tolgono e si contano
+ * (#551, ottavo giro). I caratteri di servizio che sono contenuto si sciolgono prima, e i byte nulli di una lettura che ha
+ * vinto il confronto con quella a due byte sono danno, non il segno di una tabella sbagliata (#1317).
+ */
+function testoDiUnFile(buf) {
+  const letto = decodeTextDettaglio(buf);
+  const servizio = interpretaServizio(letto.text);
+  const pulito = senzaRumore(servizio.text);
+  const ok = !(pulito.persi - pulito.nulli > RUMORE_TOLLERATO
+    && quotaNonTesto(servizio.text.replace(/\u0000/g, '')) >= QUOTA_NON_TESTO);
   return {
-    ...base,
-    ok: true,
-    kind: 'text',
-    ...capText(pulito.text, da),
+    ok,
+    text: ok ? pulito.text : '',
     codifica: letto.codifica,
     codificaIndovinata: !!letto.indovinata,
     bytesPersi: letto.bytesPersi,
