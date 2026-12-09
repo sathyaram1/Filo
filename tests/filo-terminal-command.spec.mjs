@@ -211,26 +211,26 @@ test('UI: l’output di un comando livello 1 compare nella bolla di chat', async
   await expect(page.locator('#test-actions .dash-cmd-output')).toContainText('ciao');
 });
 
-test('UI livello 3: digitando "conferma" il comando esegue e l’output compare in chat', async ({ openTab }) => {
+test('UI livello 3: scritte le parole del riquadro il comando esegue e l’output compare in chat', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
-  const action = {
-    type: 'ESEGUI_COMANDO', comando: 'echo confermato',
-    _confirm: { level: 3, text: 'Eseguire nel terminale:\necho confermato' },
-  };
-  await page.evaluate((a) => {
+  // Come la porta la chat: la domanda col suo riquadro (#1908).
+  await page.evaluate(() => {
     const host = document.createElement('div');
     host.id = 'test-actions';
     document.body.appendChild(host);
-    window.__filoDashActions.renderActions(host, [a]);
-  }, action);
+    window.__filoDashActions.renderActions(host, [{
+      type: 'ESEGUI_COMANDO', comando: 'echo confermato',
+      _confirm: { level: 3, text: 'Eseguire nel terminale:\necho confermato', riquadro: window.SN_RIQUADRO.comando({ comando: 'echo confermato' }) },
+    }]);
+  });
 
   const btn = page.locator('#test-actions .dash-action-btn');
   await expect(btn).toContainText('echo confermato');
   await btn.click();
 
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  // bloccato finché non si digita "conferma"
+  // bloccato finché non si scrivono le parole
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(true);
   await fillConfirmWords(page);
   await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
