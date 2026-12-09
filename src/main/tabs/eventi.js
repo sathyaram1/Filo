@@ -795,7 +795,7 @@ class EventiSchede {
     wc.on('context-menu', (_e, params) => {
       if (this.strato.acceso) this.strato.segnaClic(wc, params);
       // «Nascondi questo riquadro» da un riquadro incorporato toglie quello che sta in questo punto (#1813.1).
-      try { wc._filoTastoDestro = { nodo: params.frame ? params.frame.frameTreeNodeId : null, x: params.x, y: params.y, alle: Date.now() }; } catch (_) {}
+      segnaTastoDestro(wc, params);
       // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
       // solo il principale: nei campi dentro un riquadro i suggerimenti cadrebbero nel vuoto.
       const target = params.frame && !params.frame.detached ? params.frame : wc;
