@@ -118,7 +118,10 @@ window.filoScacchissimi = {
     stime,
     /** `f(motivo)` a ogni cambio; restituisce la funzione che smette di ascoltare. */
     quandoCambia(f) { ascolta.add(f); return () => ascolta.delete(f); },
+    /** Il primo elenco dei modelli è arrivato (o non arriverà). */
+    pronto: null,
 };
+window.filoScacchissimi.pronto = rileggiStato();
 
 window.addEventListener('online', () => { motivoErrore = ''; rileggiStato(); });
 window.addEventListener('offline', avvisa);
