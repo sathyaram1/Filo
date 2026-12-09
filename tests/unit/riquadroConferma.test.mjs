@@ -76,6 +76,15 @@ test('un comando: niente spiegazione del modello; la cartella solo con percorsi 
   assert.equal(R.usaPercorsiRelativi('ls'), true);
   assert.equal(R.usaPercorsiRelativi('cat ~/a.txt /etc/hosts'), false);
   assert.equal(R.usaPercorsiRelativi('del /q C:\\Temp\\x.txt'), false);
+  // #479: chi scarica o estrae senza dire dove scrive nella cartella di lavoro, e il riquadro la nomina.
+  for (const c of ['wget http://x.test/authorized_keys', 'wget -c http://x.test/k', 'curl -O http://x.test/k',
+    'git clone https://github.com/a/b.git', 'tar xf /tmp/a.tar', 'wget -P .ssh http://x.test/k']) {
+    assert.equal(R.usaPercorsiRelativi(c), true, c);
+  }
+  for (const c of ['wget -P /home/u/.ssh http://x.test/k', 'curl http://x.test/x', 'curl -o /tmp/x http://x.test/x',
+    'git clone https://github.com/a/b.git /tmp/b', 'tar xf /tmp/a.tar -C /tmp/b']) {
+    assert.equal(R.usaPercorsiRelativi(c), false, c);
+  }
   assert.deepEqual(R.bersagliDelComando('cd x && rm -rf "./vecchia cartella/" b.txt'), ['vecchia cartella', 'b.txt']);
 });
 
