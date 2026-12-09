@@ -516,7 +516,7 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    const cambiata = Array.isArray(salvato.primary) || TUTTE.some((z) => !uguali(layout[z], salvato[z]));
+    const cambiata = Array.isArray(originale.primary) || TUTTE.some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
 
