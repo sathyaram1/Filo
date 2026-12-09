@@ -391,7 +391,7 @@
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'dispositivi abbinati; cerca: quelli nuovi in vista; abbina col dispositivo: lo abbina e collega.',
+      description: 'dispositivi abbinati; cerca: i nuovi; abbina: abbina e collega.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
     ORDINA_DESKTOP: {
