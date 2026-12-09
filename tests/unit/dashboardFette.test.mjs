@@ -61,7 +61,7 @@ test('i nomi della home non coprono un globale del browser, di un altro script d
   }
   assert.ok(home.size > 200, `nomi della home letti: ${home.size}`);
   // I globali del browser (lib.dom di TypeScript): una funzione col nome di uno di loro lo rimpiazzerebbe nella pagina.
-  const dom = readFileSync(join(ROOT, 'node_modules', 'typescript', 'lib', 'lib.dom.d.ts'), 'utf8');
+  const dom = readFileSync(join(dirname(createRequire(import.meta.url).resolve('typescript')), 'lib.dom.d.ts'), 'utf8');
   const browser = new Set([...dom.matchAll(/^declare (?:var|let|const|function) ([\w$]+)/gm)].map((m) => m[1]));
   assert.ok(browser.size > 500, `globali del browser letti: ${browser.size}`);
   const copre = [];
