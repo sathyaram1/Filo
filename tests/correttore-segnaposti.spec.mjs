@@ -691,7 +691,7 @@ test('il menu aperto sulle x della regola prima della rilettura mostra la ricerc
   await expect(menu.voce('Apri la fonte')).toBeVisible();
   // Il valore di questo segno è la riga in cima: «Correggi tutti» non lo ripete.
   await expect(menu.voce('Correggi tutti')).toHaveCount(0);
-  await page.screenshot({ path: 'tests/.shots/correttore-segnaposti-menu-segue.png' });
+  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/correttore-segnaposti-menu-segue.png' });
   await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
   await expect(page.locator('#ta')).toHaveValue('Google ha un p/e di soli 27, davvero basso. ');
 });
