@@ -15,9 +15,59 @@ function buildModelButton(model, className) {
     const note = document.createElement('span');
     note.className = 'llm-menu__note';
     note.textContent = model.note;
+    // In Filo: costo e tempo di una mossa con questo modello (js/filo.js), scritti da aggiornaStime.
+    const stima = document.createElement('span');
+    stima.className = 'llm-menu__stima';
+    stima.textContent = '– a mossa';
 
-    button.append(name, maker, note);
+    button.append(name, maker, note, stima);
     return button;
+}
+
+// Il costo dal listino di Filo, il tempo dalle tue partite; un numero che non si conosce resta un trattino.
+// Un modello che il listino non elenca più non compare; uno che i crediti non pagano resta, spento, col motivo.
+async function aggiornaStime(llmMenu) {
+    const F = window.filoScacchissimi;
+    if (!F) return;
+    const stime = await F.stime();
+    for (const button of llmMenu.querySelectorAll('[data-model]')) {
+        const voce = stime[button.dataset.model];
+        if (!voce) continue;
+        const s = voce.stima;
+        const span = button.querySelector('.llm-menu__stima');
+        button.hidden = Boolean(s && !s.ok && s.motivo === 'modello');
+        button.dataset.nonPaga = s && !s.ok && s.motivo === 'crediti' ? s.testo : '';
+        const costo = s && s.ok ? s.breve : '–';
+        const tempo = voce.secondi != null ? `${voce.secondi} s` : '– s';
+        if (span) {
+            span.textContent = button.dataset.nonPaga ? s.breve : `${costo} e ${tempo} a mossa`;
+            span.title = s ? `${s.testo}${s.ok ? ` ${voce.secondi != null ? `Risponde in circa ${voce.secondi} secondi a mossa, nelle tue partite.` : 'Il tempo di risposta lo misura la prima partita.'}` : ''}` : '';
+        }
+    }
+    aggiornaSpento(llmMenu);
+}
+
+// Senza rete o senza crediti i modelli si spengono col motivo; l'AI locale resta.
+function aggiornaSpento(llmMenu) {
+    const F = window.filoScacchissimi;
+    const motivo = F ? F.motivoSpento() : '';
+    const riga = document.getElementById('llm-menu__spento');
+    if (riga) {
+        riga.replaceChildren(document.createTextNode(motivo));
+        if (motivo && F.servonoCrediti()) {
+            const link = document.createElement('a');
+            link.href = 'filo://credits/credits.html';
+            link.textContent = 'Apri i Crediti';
+            riga.append(' ', link);
+        }
+        riga.hidden = !motivo;
+    }
+    for (const button of llmMenu.querySelectorAll('[data-model]')) {
+        if (button.dataset.model === 'AI') continue;
+        const perche = motivo || button.dataset.nonPaga || '';
+        button.disabled = Boolean(perche);
+        if (perche) button.title = perche; else button.removeAttribute('title');
+    }
 }
 
 function renderModelButtons() {
