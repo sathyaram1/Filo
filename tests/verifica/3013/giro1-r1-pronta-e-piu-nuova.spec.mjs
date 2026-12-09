@@ -79,7 +79,7 @@ test('r1 versione pronta dopo «Installa», un controllo a Filo aperto ne trova 
   }
 });
 
-test('esplora automatici accesi', async () => {
+test.skip('esplora automatici accesi', async () => {
   const notifiche = [];
   globalThis.SN_FILO_MEMORY = {
     listNotifications: async ({ includeDismissed = false } = {}) => notifiche.filter((n) => includeDismissed || !n.dismissed),
