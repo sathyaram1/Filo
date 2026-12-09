@@ -794,6 +794,8 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'il figlio rimasto vivo è stato chiuso col suo file');
   } finally {
     sito.kill('SIGKILL');
+    eco.kill('SIGKILL');
+    bussa?.kill('SIGKILL');
     togliCartella(dir);
   }
 });
