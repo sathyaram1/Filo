@@ -406,6 +406,13 @@
     return t || SPIEGAZIONE_DI_FILO;
   }
   const SPIEGAZIONE_DI_FILO = 'Uso il terminale del computer';
+  // La cartella del comando nella conferma: il suo nome può portare una riga o una frase scelta da altri (#1317).
+  // Senza la porta del contenuto esterno la cartella non si mostra, piuttosto che mostrarla nuda.
+  function cartellaInFrase(cwd) {
+    let E = global.SN_ESTERNO;
+    if (!E && typeof require === 'function') { try { require('./contenutoEsterno.js'); E = global.SN_ESTERNO; } catch (_) {} }
+    return E && E.percorsoInFrase ? E.percorsoInFrase(cwd) : '';
+  }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
