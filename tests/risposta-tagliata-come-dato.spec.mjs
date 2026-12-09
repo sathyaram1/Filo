@@ -77,7 +77,7 @@ test('chi usa la risposta come dato riceve un errore che nomina il tetto, mai un
     )).catch((e) => ({ ok: false, error: e.message, code: e.code, ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) }));
     const intero = await chiedi(C.ACTIONS.EDITOR_SUMMARY, { intera: true });
     const mostrato = await chiedi(C.ACTIONS.EDITOR_SUMMARY);
-    await globalThis.SN_FILO_MEMORY.appendLesson('Preferisce risposte brevi');
+    await globalThis.SN_FILO_MEMORY.scriviLezione('Preferisce risposte brevi');
     const riordino = await globalThis.SN_HANDLE_MESSAGE({ type: M.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' });
     return { intero, mostrato, riordino };
   });
