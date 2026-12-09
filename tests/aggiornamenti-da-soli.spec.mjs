@@ -228,7 +228,7 @@ test('«non aggiornarti da solo» in chat: la conferma spiega il rischio, e solo
   await chat.screenshot({ path: `${SHOTS}/aggiornamenti-chat-conferma.png` });
 
   // Spegnerli abbassa una difesa (#530): vuole la parola «conferma» a ogni livello.
-  await fillConfirmInput(chat, 'conferma');
+  await fillConfirmWords(chat);
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'danger');
   await expect.poll(async () => (await impostazioni(app)).aggiornamenti.automatici, { timeout: 5_000 }).toBe(false);
