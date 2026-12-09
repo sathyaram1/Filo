@@ -934,16 +934,12 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
     const t = altra === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
     assert.doesNotMatch(t, /RUN_TAB_TRIAGE/, `${altra}: il riordino delle schede passa da riordinaSchede, che chiede alla regola`);
   }
-  // Le lezioni che Filo si scrive da solo dopo la chat passano dalla stessa regola di SALVA_LEZIONE.
-  const chat = h.slice(h.indexOf('async function handleFiloChat('));
-  const chiamata = chat.indexOf('maybeRunLessonAgent({ userMessage');
-  assert.ok(chiamata > 0 && chat.lastIndexOf('lezioniAutomaticheConsentite(', chiamata) > 0, 'le lezioni automatiche chiedono al modulo');
-  assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?decisioneAutonomia\(/);
 });
 
-// #1543 — la chiusura dell'intervista di benvenuto non estrae lezioni senza il permesso degli altri turni: ogni chiamata
-// dice `lessons` da sé, e chi se ne dimentica non ne estrae.
-test('#1543: ogni chiusura dell\'intervista passa il permesso delle lezioni, e di serie è no', () => {
+// #1543, #1565 — una memoria nasce solo da memoria(scrivi), che passa dalla regola di SALVA_LEZIONE, o dalla
+// compattazione, che da un tratto sospetto propone soltanto: nessuna chiusura dell'intervista e nessun turno fa partire
+// un agente che scrive da sé.
+test('#1543: nessuna chiusura dell\'intervista e nessun turno fa partire un agente delle lezioni', () => {
   const file = [];
   const giro = (d) => {
     for (const n of readdirSync(d)) {
@@ -953,25 +949,13 @@ test('#1543: ogni chiusura dell\'intervista passa il permesso delle lezioni, e d
     }
   };
   giro(join(ROOT, 'src', 'main'));
-  const chiamate = [];
+  let chiusure = 0;
   for (const p of file) {
     const t = readFileSync(p, 'utf8');
-    for (const m of t.matchAll(/(?<!function )\bfinishOnboarding\((\{[^)]*\})?\)/g)) chiamate.push({ dove: relative(ROOT, p), arg: m[1] || '' });
+    assert.doesNotMatch(t, /maybeRunLessonAgent|lezioniAutomaticheConsentite|ACTIONS\.FILO_LESSON\b/, relative(ROOT, p));
+    chiusure += [...t.matchAll(/(?<!function )\bfinishOnboarding\(\)/g)].length;
   }
-  assert.ok(chiamate.length >= 3, `le tre strade che chiudono l'intervista (trovate ${chiamate.length})`);
-  for (const c of chiamate) assert.match(c.arg, /\blessons\b/, `${c.dove}: finishOnboarding senza \`lessons\` esplicito`);
-  const intervista = readFileSync(join(ROOT, 'src', 'main', 'services', 'intervista.js'), 'utf8');
-  assert.match(intervista, /function finishOnboarding\(\{[^}]*\blessons = false\b/, 'di serie niente lezioni');
-  assert.match(intervista, /const first = lessons === true\s*\?\s*maybeRunLessonAgent\(/, 'l\'agente parte solo col sì');
-  const turno = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
-  // La strada della parola di uscita: niente lezioni da un messaggio incollato o da un'intervista con testo di altri.
-  const uscita = turno.slice(turno.indexOf('Onboarding.isExitRequest(onbBefore'), turno.indexOf('onboardingClosed: true }'));
-  assert.match(uscita, /const lessons = !messaggioDaFuori && !Onboarding\.haTestoDiAltri\(closed\)\s*&& await lezioniAutomaticheConsentite\(/);
-  // Il turno che chiude: il segno di testo di altri si legge DOPO aver appeso la risposta (una pagina letta adesso).
-  const chiude = turno.slice(turno.indexOf('let intervistaLetta = false;'), turno.indexOf('const imparatoQui'));
-  assert.ok(chiude.indexOf('Onboarding.appendTurn(after') > 0 && chiude.indexOf('intervistaLetta = Onboarding.haTestoDiAltri(after)') > chiude.indexOf('Onboarding.appendTurn(after'),
-    'il controllo guarda l\'intervista col turno di Filo già appeso');
-  assert.match(turno, /const lessons = !intervistaLetta && await lezioniAutomaticheConsentite\(\{ sender, contesto: azioniViste, fontiLette \}\);\s*finishOnboarding\(\{[^}]*\blessons\b/);
+  assert.ok(chiusure >= 3, `le tre strade che chiudono l'intervista (trovate ${chiusure})`);
 });
 
 test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul computer come un link', () => {
