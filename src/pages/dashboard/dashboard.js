@@ -723,6 +723,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     Sistema.aggiornato(msg.stato);
   } else if (msg?.type === MSG.SISTEMA_ELENCO) {
     Sistema.elencoArrivato(msg);
+  } else if (msg?.type === MSG.SISTEMA_ABBINA) {
+    self.SN_DASH_BLUETOOTH.codice(msg);
   } else if (msg?.type === MSG.FILO_PARLA && msg.chat) {
     filoParla(msg);
   } else if (msg?.type === MSG.FILO_LEZIONI_IMPARATE && msg.chat) {
