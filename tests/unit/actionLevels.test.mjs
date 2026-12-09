@@ -247,7 +247,8 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
     `~/progetto-scaricato${' '.repeat(80)}${frase}`]) {
     const a = { type: 'ESEGUI_COMANDO', comando: 'rm vecchio.txt', _cwd: cwd };
     const d = AL.describe(a);
-    const righe = d.split(/\r\n|[\n\r\u0085  ]/);
+    const righe = aCapo(d);
+    const vecchiaRiga = (/\r\n|[\n\r\u0085  ]/);
     assert.ok(!righe.some((r) => r.trim().startsWith('Filo:')), `la frase sta su una riga sua: ${JSON.stringify(d)}`);
     // Il nome intero sta fra virgolette, sia nel testo piatto sia nei riquadri della finestra.
     const riga = righe[righe.indexOf('Cartella di lavoro:') + 1];
