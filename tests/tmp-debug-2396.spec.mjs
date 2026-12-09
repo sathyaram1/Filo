@@ -24,7 +24,8 @@ test('debug', async ({ app }) => {
   await page.waitForTimeout(8000);
   console.log('CONFIRM', JSON.stringify(await confirmText(page)));
   console.log('CHIAMATE', JSON.stringify(await app.evaluate(() => globalThis.__pcChiamate)));
-  console.log('MSG', JSON.stringify(await app.evaluate(() => globalThis.__chatFinta_calls.map((m) => m.slice(-2)))).slice(0, 3000));
+  console.log('MSG', JSON.stringify(await app.evaluate(() => globalThis.__chatFinta_calls.map((m) => m.slice(-1)))).slice(-2500));
+  console.log('BOLLE', JSON.stringify(await page.locator('#bubbles').innerText()).slice(-1500));
   await ripristina(app);
   expect(1).toBe(1);
 });
