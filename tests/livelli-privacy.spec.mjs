@@ -278,7 +278,7 @@ test('in Sicurezza il livello si vede e si cambia: abbassarlo parte, alzarlo vuo
   await expect(sicurezza.locator('#privacy-livello-sempre')).toBeChecked();
   expect((await privacy(app)).livello).toBe('sempre');
   await sicurezza.locator('label:has(#privacy-livello-anticipo)').click();
-  await fillConfirmInput(sicurezza, 'conferma');
+  await fillConfirmWords(sicurezza);
   await scrollConfirmToEnd(sicurezza);
   await clickConfirm(sicurezza, 'danger');
   await expect.poll(async () => (await privacy(app)).livello, { timeout: 4000 }).toBe('anticipo');
@@ -295,7 +295,7 @@ test('in Sicurezza il livello si vede e si cambia: abbassarlo parte, alzarlo vuo
 
   // L'incognito ha il suo livello; e un cambio arrivato dalla chat si vede qui senza ricaricare.
   await sicurezza.locator('#privacy-incognito').selectOption('delicate');
-  await fillConfirmInput(sicurezza, 'conferma');
+  await fillConfirmWords(sicurezza);
   await scrollConfirmToEnd(sicurezza);
   await clickConfirm(sicurezza, 'danger');
   await expect.poll(async () => (await privacy(app)).incognito, { timeout: 4000 }).toBe('delicate');
@@ -328,7 +328,7 @@ test('in Sicurezza un sito in più fra quelli in anticipo vuole «conferma»: an
 
   await casella.fill('fascicolosanitario.gov.it');
   await casella.blur();
-  await fillConfirmInput(sicurezza, 'conferma');
+  await fillConfirmWords(sicurezza);
   await scrollConfirmToEnd(sicurezza);
   await clickConfirm(sicurezza, 'danger');
   await expect.poll(async () => (await privacy(app)).sitiAnticipo, { timeout: 4000 }).toEqual(['fascicolosanitario.gov.it']);
@@ -361,7 +361,7 @@ test('in Sicurezza togliere un sito fra quelli dove Filo chiede sempre vuole «c
 
   await casella.fill('notaio-bianchi.it');
   await casella.blur();
-  await fillConfirmInput(sicurezza, 'conferma');
+  await fillConfirmWords(sicurezza);
   await scrollConfirmToEnd(sicurezza);
   await clickConfirm(sicurezza, 'danger');
   await expect.poll(siti, { timeout: 4000 }).toEqual(['notaio-bianchi.it']);
