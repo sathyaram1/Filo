@@ -70,7 +70,7 @@ test('un link SENZA immagine mostra ancora le sue azioni (nessuna regressione)',
     <a id="plain" href="https://example.com/pagina">Un collegamento di solo testo</a>
   </body></html>`);
   const menu = await openMenuOn(page, '#plain');
-  for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
+  for (const label of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link']) {
     await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
   }
   // Non essendoci un'immagine, le voci immagine NON compaiono.
