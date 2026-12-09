@@ -38,7 +38,7 @@ function numero(file, nome) {
 }
 
 test('il tetto del main non sta sotto quello della pagina', () => {
-  const main = numero('src/main/tabs.js', 'ESC_RIVENDICAZIONI_MAX');
+  const main = numero('src/main/tabs/cornice.js', 'ESC_RIVENDICAZIONI_MAX');
   const pagina = numero('src/content/content.js', 'TETTO_PROVE_FORTI');
   assert.ok(
     main >= pagina,
