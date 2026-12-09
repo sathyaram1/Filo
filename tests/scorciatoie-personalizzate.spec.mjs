@@ -184,7 +184,7 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
   // A icone (#2555): la scorciatoia di Aiuto sta sotto il nome, nella riga del nome, passando sull'icona.
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  const aiuto = menu.voce('Aiuto').first();
+  const aiuto = menu.voce('Chiedi a Filo').first();
   if (!(await aiuto.isVisible())) await menu.piu.click();
   await aiuto.hover();
   await expect(menu.nome).toContainText('Alt+Shift+K');
