@@ -397,7 +397,7 @@ export function formattaRegistro(r, { titolo = 'Registro delle decisioni', vuoto
   }
   if (x.assente) righe.push(`  ${visibile(x.assente)}`);
   else if (!voci.length) righe.push(`  ${vuoto}`);
-  if (x.nonFidateTolte) righe.push(`  (${x.nonFidateTolte} di domande non fidate non ti arrivano: il tuo biglietto è pulito)`);
+  if (x.nonFidateTolte) righe.push(`  (${notaTolte(x.nonFidateTolte)})`);
   if (x.errore) righe.push(`  ${visibile(x.errore)}`);
   return righe.join('\n');
 }
