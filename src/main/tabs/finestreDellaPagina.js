@@ -221,9 +221,7 @@ class FinestreDellaPagina {
     // Una pagina del sito come una scheda: F12, la scorciatoia e «Ispeziona» aprono i suoi strumenti (#981.1).
     pwc._filoPaginaWeb = true;
     pwc.on('before-input-event', (e, input) => { if (require('../strumentiSviluppo').tasto(pwc, input)) e.preventDefault(); });
-    pwc.on('context-menu', (_e, params) => {
-      try { pwc._filoTastoDestro = { nodo: params.frame ? params.frame.frameTreeNodeId : null, x: params.x, y: params.y, alle: Date.now() }; } catch (_) {}
-    });
+    pwc.on('context-menu', (_e, params) => segnaTastoDestro(pwc, params));
     // Come per le schede: fuori produzione i log della finestrella arrivano al main.
     if (process.env.NODE_ENV !== 'production') {
       pwc.on('console-message', ({ level, message }) => { console.log(`[popup:${level || 'log'}] ${message}`); });
