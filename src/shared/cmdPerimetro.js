@@ -807,7 +807,7 @@
     if (PROCESSI.has(prog)) return due(MOTIVI.processi);
     if (prog === 'git') return gitPerimetro(raw, c);
     if (LETTORI.has(prog)) return primoFuori(operandiLettore(prog, testi), c);
-    if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, { ...c, cwd: c.dalTubo ? c.cwd : c.cwd });
+    if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, c);
     if (cerca) {
       if (cerca.ricorsivo) return due(MOTIVI.ricorsivo);
       if (cerca.ignoto) return due(MOTIVI.ignoto);
