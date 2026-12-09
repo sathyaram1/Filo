@@ -42,8 +42,8 @@ for (const [nome, segna, ancoraIniziale] of VARIANTI) {
       }, url);
       const w = await aspettaFinestra(app, (x) => x.url().startsWith(base), 'la guida');
       await w.waitForLoadState('load');
-      await expect.poll(() => w.evaluate(() => location.hash), { message: 'il primo tentativo ha cambiato l\'ancora' })
-        .toMatch(/^#y\d{3,}/);
+      await expect.poll(() => w.evaluate((prima) => location.hash !== prima && /^#y\d{3,}$/.test(location.hash), ancoraIniziale),
+        { message: 'il primo tentativo ha cambiato l\'ancora' }).toBe(true);
       await new Promise((r) => setTimeout(r, 1500));
       const pos = await w.evaluate(() => Math.round(scrollY / (document.documentElement.scrollHeight - innerHeight) * 100));
       expect(pos, 'riaperta a metà, resta a metà anche dopo il testo arrivato tardi').toBeGreaterThanOrEqual(46);
