@@ -114,7 +114,8 @@ test('su un\'immagine la fila ha le sue azioni, e il «+» le altre; sul testo d
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
   // La fila di partenza di #2555 (disposizioneIcone.js, CONTESTI): l'Aiuto c'è in ogni menu.
   const fila = await iconeDellaFila(menu);
-  expect(fila).toEqual(['immagine:save', 'immagine:copy', 'immagine:ask', 'immagine:search', 'immagine:help']);
+  // «Chiedi a Filo» sull'immagine è un'icona sola con l'Aiuto (#3069.7).
+  expect(fila).toEqual(['immagine:save', 'immagine:copy', 'immagine:search', 'immagine:help']);
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:save"]')).toHaveAttribute('aria-label', /Salva immagine/);
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
   const griglia = menu.locator('.sn-menu-altro');
