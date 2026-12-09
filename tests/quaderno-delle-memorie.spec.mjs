@@ -128,8 +128,9 @@ test('correggo in «vegano»: al turno dopo Filo usa la correzione, e la riga ti
 
   await turno(app, 'chat-cena', 'cosa mi cucino stasera?');
   const prompt = await app.evaluate(() => globalThis.__q_prompt[globalThis.__q_prompt.length - 1]);
-  expect(prompt).toContain('È vegano');
-  expect(prompt).not.toContain('È vegetariano');
+  // La memoria del prompt porta la correzione (la richiesta di scriverla resta nel filo, ed è giusto che si veda).
+  expect(memoriaNelPrompt(prompt)).toContain('È vegano');
+  expect(memoriaNelPrompt(prompt)).not.toContain('È vegetariano');
 
   // Esc lascia com'era; un testo oltre il tetto si rifiuta dicendolo e resta nel campo.
   await corretta.locator('.qd-testo').dblclick();
