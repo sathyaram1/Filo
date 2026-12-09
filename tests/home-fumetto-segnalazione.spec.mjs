@@ -73,7 +73,7 @@ test('#1635 la segnalazione proposta e quella inviata mostrano titolo e testo ne
 
     await tasto.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5000 });
-    if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+    if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
     // Partita, il tasto spuntato dice ancora cosa è partito; e così la riga del diario, aperto il blocco del lavoro.
@@ -110,7 +110,7 @@ async function conInvioFinto(app, fn) {
 }
 
 async function confermaInvio(page) {
-  if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+  if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
 }
