@@ -767,8 +767,11 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     for (const p of ['lascia un figlio vivo', 'seconda prova', "lunga dopo l'await", 'finita', 'sano', "figlio dopo l'await",
       'prima della chiusura lunga', 'dopo la chiusura lunga', 'subito', 'registrata dal timer', 'nel primo gruppo', 'dopo la preparazione',
       'lascia un intervallo', 'prima del programma', 'registrata alla fine del programma', 'prima della risposta',
-      'registrata alla risposta: ok']) assert.match(r.stdout, new RegExp(`^\\s*ok \\d+ - ${p}$`, 'm'), uscita);
-    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer|h-gruppo-aspetta-programma|j-prova-dopo-programma|k-prova-dopo-risposta)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
+      'registrata alla risposta: ok', 'lunga mentre parte il programma', 'registrata dopo il programma partito durante una prova',
+      'prima dello scambio UDP', 'registrata alla risposta UDP: eco', 'prima della richiesta', 'registrata alla richiesta',
+      'dopo la preparazione col server']) assert.match(r.stdout, new RegExp(`^\\s*ok \\d+ - ${p}$`, 'm'), uscita);
+    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer|h-gruppo-aspetta-programma|j-prova-dopo-programma|k-prova-dopo-risposta|l-programma-durante-prova|m-prova-dopo-udp|n-prova-alla-richiesta)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
+    assert.match(r.stdout, /ROSSO: .*o-server-dimenticato-in-before\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito/, uscita);
     assert.match(r.stdout, /ROSSO: .*i-intervallo-dimenticato\.test\.mjs ha dato l'esito di tutte le sue prove ma per 9 secondi non è uscito: .*attese del file rimaste accese \(Timeout\)/, uscita);
     assert.match(r.stdout, /ROSSO: .*e-await-poi-figlio\.test\.mjs ha dato l'esito di tutte le sue prove/, uscita);
     assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito: lo tenevano acceso questi processi figli rimasti vivi: \d+ \S+ -e setInterval/, uscita);
