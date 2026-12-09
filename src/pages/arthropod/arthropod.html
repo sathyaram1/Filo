@@ -809,36 +809,7 @@
         </div>
     </div>
 
-    <div id="username-modal" class="modal" style="display: none;">
-        <div class="modal-content modal-content--narrow">
-            <span class="close-modal" id="username-modal-close">&times;</span>
-            <h2>Crea il tuo profilo</h2>
-            <p>Scegli un nome utente per Scacchissimi.</p>
-            <form id="username-form" autocomplete="off">
-                <label for="username-input">Nome utente</label>
-                <input type="text" id="username-input" maxlength="20" required>
-                <p class="form-hint">Consentiti lettere, numeri e underscore.</p>
-                <p class="form-error" id="username-error" style="display: none;"></p>
-                <div class="modal-actions">
-                    <button type="submit" id="username-submit-btn">Salva</button>
-                    <button type="button" id="username-cancel-btn" class="secondary-button">Annulla</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Firebase SDK (CDN, non ancora migrato a npm) -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
-
-    <!-- Entry point (ES module — Vite gestisce le dipendenze) -->
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
-
-
-
-
 
