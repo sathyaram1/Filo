@@ -257,7 +257,11 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
     const riquadro = parti[parti.indexOf('\nCartella di lavoro:\n') + 1];
     const c = riquadro.citazione;
     assert.ok(c.startsWith('"~/progetto-scaricato') && c.endsWith('"') && aCapo(c).length === 1, JSON.stringify(riquadro));
+    assert.ok(!/ /.test(c), `uno spazio dove la riga può andare a capo: ${JSON.stringify(c)}`);
   }
+  // Su Mac e Linux una virgoletta del nome non chiude il nome prima della frase.
+  const c = AL.describeParts({ type: 'ESEGUI_COMANDO', comando: 'rm x', _cwd: `~/progetto" ${frase}. "x` }).find((p) => p && p.citazione && p.citazione.includes('progetto')).citazione;
+  assert.ok(!c.slice(1, -1).includes('"'), c);
 });
 
 test('#479 — la strada equivalente a `wget -O`: spostarsi e poi scaricare', () => {
