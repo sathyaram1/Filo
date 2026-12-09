@@ -36,7 +36,7 @@ function pratica(over = {}) {
 }
 
 /** Il canale verso il main: proprietario, e i gesti registrati. */
-async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '' } = {}) {
+async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '', inCoda = false } = {}) {
   await page.evaluate((cfg) => {
     window.__updates = [];
     window.__fiducia = [];
