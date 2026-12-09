@@ -164,6 +164,117 @@ async function azioneComandoFinestra(action, { sender }) {
   return { executed: true, kept: false, output: { window: cmd } };
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+// Modalità terminale: gate duro, indipendente dal livello (#146.6). Con la modalità spenta Filo non esegue ALCUN
+// comando, e il controllo viene prima del gate dei livelli: un terminale spento non fa comparire il box da digitare.
+async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
+  const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
+  if (!s.terminal || !s.terminal.enabled) {
+    return { executed: false, kept: true, output: { command: cmd, blocked: 'disabled' } };
+  }
+  // La cartella del popup la calcola il main sulla cwd vera, mai l'LLM, e non decide il livello: l'assistente la
+  // sposta da sé con `cd`. Se è sparita il comando girerà nella home, e il popup dice quella (#551). Il prefisso `_`
+  // la tiene fuori dalla firma dell'azione (actionSignature), così RUN e CONFIRM combaciano.
+  action._cwd = displayCwd(cartellaDelComando(getAssistantCwd(sender)));
+  // Ripulita qui una volta, la stessa per popup, bottone e conferma (idempotente: la firma regge).
+  const AL = globalThis.SN_ACTION_LEVELS;
+  if (AL && AL.spiegazioneComando) action.spiegazione = AL.spiegazioneComando(action);
+  // La frase che spiega il terminale va coi comandi in chat finché non è stata
+  // mostrata (#892); la conferma è un secondo giro della stessa proposta.
+  if (cmd && !confirmed && !assistente && await primaVoltaDelTerminale()) action._primaVolta = true;
+  action._perimetro = perimetroLettura(sender);
+  // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
+  action._perimetro.shell = await shellDeiComandi();
+  return null;
+}
+
+// Guardare lo schermo (#778): gate duro e scelta della finestra, prima del gate dei livelli. Spenta in Preferenze,
+// Filo guarda solo le sue pagine (#2363); cosa resta fuori lo decide Schermo.prepara. Il popup deve dire QUALE
+// finestra: la sceglie qui il main, dal nome che ha dato il modello; all'OK vale quella mostrata.
+async function preparaVediSchermo(action, { sender, confirmed }) {
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
+  const mostrata = confirmed ? ((bersagliMostrati(sender, action) || {}).finestra || null) : null;
+  let da = {};
+  try {
+    da = {
+      finestra: sender && sender.win ? sender.win.id : null, pagina: sender && sender.wc ? sender.wc.id : null,
+      incognito: !!(sender && (sender.isIncognito || (sender.win && sender.win._filoIncognito))) || require('../../shim/storage').inIncognito(),
+    };
+  } catch (_) { da = {}; }
+  const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da });
+  return pre.esito || null;
+}
+
+// #874 — il livello di un comando del sistema lo decide la stessa lettura della richiesta che poi la esegue:
+// scritta qui sempre, sopra qualunque valore arrivato col modello.
+async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
+  const C = require('../comandiSistema');
+  if (!confirmed) delete action._nomeTrovato;
+  const q = C.normalizzaRichiesta(richiestaDiSistema(type, action));
+  // Una richiesta che non partirebbe torna al modello subito, senza un popup che chiede di confermarla.
+  if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: type.toLowerCase(), errore: 'richiesta', frase: q.errore } };
+  let nome = q.nome || '';
+  // Il dispositivo che la conferma ha nominato, fissato col suo indirizzo: lo scrive solo il main (#2394.1).
+  let indirizzo = '';
+  // Già com'è chiesto (la rete è quella, le cuffie sono staccate, la radio è spenta): niente da confermare.
+  let gia = false;
+  // Rete e dispositivo da confermare: il popup nomina quello che partirà, trovato prima di chiedere; all'OK parte
+  // quello mostrato. Un nome che non ne trova uno solo torna al modello con l'elenco, senza una conferma a vuoto.
+  if (nome && (type === 'WIFI' || q.collega === false || q.dimentica)) {
+    if (confirmed) {
+      const visti = bersagliMostrati(sender, action);
+      if (visti && typeof visti.nome === 'string' && visti.nome) nome = visti.nome;
+      if (visti && typeof visti.indirizzo === 'string') indirizzo = visti.indirizzo;
+    } else {
+      const trovato = await C.risolviNome(q);
+      if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
+      // Il nome vero l'ha scelto chi gestisce la rete o il dispositivo: entra nel compito come una lettura.
+      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome) nome = trovato.nome;
+      if (trovato.indirizzo) indirizzo = trovato.indirizzo;
+      gia = trovato.gia === true;
+    }
+  } else if (!nome && q.acceso === false && !confirmed) {
+    const letto = globalThis.SN_SISTEMA_MAIN && typeof globalThis.SN_SISTEMA_MAIN.stato === 'function' ? globalThis.SN_SISTEMA_MAIN.stato() : null;
+    // Una radio letta prima di una pausa del lettore (`vecchio`) non è «già spenta»: si chiede la conferma (#2394).
+    const vecchia = letto && Array.isArray(letto.vecchio) && letto.vecchio.includes(type === 'WIFI' ? 'wifi' : 'bluetooth');
+    const radio = letto && !vecchia && (type === 'WIFI' ? letto.wifi : letto.bluetooth);
+    gia = !!radio && radio.acceso === false;
+  }
+  action._richiestaSistema = { ...q, ...(nome ? { nome } : {}), ...(gia ? { gia: true } : {}) };
+  // Il nome sta anche fuori, dove il recinto dei testi salvati lo trova (CAMPI_SALVATI in azioniPerModello.js).
+  if (nome) action._nomeSistema = nome;
+  else delete action._nomeSistema;
+  if (type === 'BLUETOOTH' && nome && indirizzo) action._indirizzoSistema = indirizzo;
+  else delete action._indirizzoSistema;
+  return null;
+}
+
+// #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
+async function preparaInstallaAggiornamento(action) {
+  // «non installare l'aggiornamento» (#786.1): l'unico valore di `operazione` che questa azione conosce.
+  action.annulla = String(action.operazione || '').trim().toLowerCase() === 'annulla';
+  if (!action.annulla) delete action.annulla;
+  let st = null;
+  if (!action.annulla) { try { st = await require('../../updater').statoAggiornamento(); } catch (_) {} }
+  action._riavvio = !!(st && st.riavvio);
+  action._versione = action._riavvio ? st.versione : null;
+  action._conBarra = action._riavvio && st.piattaforma === 'win32';
+}
+
+const PREPARA = {
+  ESEGUI_COMANDO: preparaEseguiComando,
+  VEDI_SCHERMO: preparaVediSchermo,
+  VOLUME: preparaComandoDiSistema,
+  BLUETOOTH: preparaComandoDiSistema,
+  WIFI: preparaComandoDiSistema,
+  INSTALLA_AGGIORNAMENTO: preparaInstallaAggiornamento,
+};
+
 module.exports = {
   ESEGUI_COMANDO: azioneEseguiComando,
   VEDI_SCHERMO: azioneVediSchermo,
