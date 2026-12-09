@@ -158,7 +158,7 @@
     if (cartelle.length) {
       const scaricato = cartelle.some((x) => x.scaricato);
       fonti.push({
-        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveFile([...new Set(cartelle.map((x) => x.percorso))]),
+        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveDiFile([...new Set(cartelle.map((x) => x.percorso))], perimetro),
         motivo: scaricato ? 'ho guardato dentro una cartella che comprende i file scaricati' : 'ho guardato dentro intere cartelle',
       });
     }
