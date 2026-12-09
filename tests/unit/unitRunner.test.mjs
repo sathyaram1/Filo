@@ -726,6 +726,14 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     // Un intervallo dimenticato: si chiude col margine largo, non al tetto lungo.
     writeFileSync(join(dir, 'i-intervallo-dimenticato.test.mjs'), "import { test } from 'node:test';\n"
       + "test('lascia un intervallo', () => { setInterval(() => {}, 1000); });\n");
+    // Un programma o una risposta dalla rete chiesti in cima al file, senza attesa, registrano una prova alla loro fine
+    // (#2997.2): sono lavoro del file, non avanzi di una prova.
+    writeFileSync(join(dir, 'j-prova-dopo-programma.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
+      + "test('prima del programma', () => {});\n"
+      + `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * margine})']).on('close', () => test('registrata alla fine del programma', () => {}));\n`);
+    writeFileSync(join(dir, 'k-prova-dopo-risposta.test.mjs'), "import { test } from 'node:test';\n"
+      + "test('prima della risposta', () => {});\n"
+      + `fetch('http://127.0.0.1:${porta}/').then((r) => r.text()).then((t) => test('registrata alla risposta: ' + t, () => {}));\n`);
     const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine), FILO_UNIT_MARGINE_LAVORO_MS: String(3 * margine) };
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=7'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
