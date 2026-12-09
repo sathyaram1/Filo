@@ -161,6 +161,90 @@ test('«Ispeziona» nel tasto destro c\'è solo con gli strumenti accesi e li ap
   await quandoConta(app, page, voce);
   await menu.locator(voce).click();
   await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+  // L'elemento sotto il puntatore è quello scelto negli strumenti: $0 della console (#981.1).
+  await expect.poll(() => selezionato(app, page), { timeout: 15_000 }).toBe('titolo');
+});
+
+test('F12 col fuoco sulla barra della finestra apre e chiude gli strumenti della scheda davanti', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, HTML);
+  await accendi(app, true);
+  const dallaBarra = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w.focus();
+    w.webContents.focus();
+    w.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'F12' });
+    w.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'F12' });
+    return w.webContents.isFocused();
+  });
+  expect(await dallaBarra(), 'il tasto arriva alla barra, non alla pagina').toBe(true);
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+  await dallaBarra();
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(false);
+});
+
+test('dal menu aperto da tastiera «Ispeziona» apre gli strumenti', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, HTML);
+  await accendi(app, true);
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('Shift+F10');
+  const menu = menuDi(page);
+  await expect(menu.locator('.sn-menu[role=menu]')).toBeVisible();
+  await quandoConta(app, page, '.sn-menu-row-overflow');
+  await menu.locator('.sn-menu-row-overflow').click();
+  const voce = '.sn-menu-griglia .sn-menu-row-btn[aria-label="Ispeziona"]';
+  await quandoConta(app, page, voce);
+  await menu.locator(voce).click();
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+});
+
+// La finestrella di accesso che un sito apre: una pagina web come le schede (#981.1).
+const FINTA = 'https://login.sito-finto.it/login';
+const FINTA_HTML = '<title>Accedi</title><body style="padding:40px"><h1 id="t">Accedi</h1><input type="password"></body>';
+const bottone = (u) => `<title>Negozio</title><button id="b" style="width:220px;height:60px"
+  onclick="window.open(${JSON.stringify(u).replace(/"/g, '&quot;')},'login','width=420,height=520')">Accedi con…</button>`;
+
+async function apriFinestrella(app, openTab, testServer) {
+  await serviSiti(app, { 'login.sito-finto.it/login': FINTA_HTML }, { schemi: ['https'] });
+  await app.evaluate(() => { globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null }); });
+  await accendi(app, true);
+  const page = await testServer.openReady(openTab, bottone(FINTA));
+  await page.click('#b');
+  await expect.poll(() => app.windows().some((p) => p.url().includes('sito-finto')), { timeout: 10_000 }).toBe(true);
+  const popup = app.windows().find((p) => p.url().includes('sito-finto'));
+  await popup.waitForLoadState('load');
+  await expect(popup.locator('#t')).toBeVisible();
+  return popup;
+}
+
+test('nella finestrella di accesso F12 e la scorciatoia dei browser aprono e chiudono i suoi strumenti', async ({ app, openTab, testServer }) => {
+  const popup = await apriFinestrella(app, openTab, testServer);
+  await premi(app, popup, 'F12');
+  await expect.poll(() => aperti(app, popup), { timeout: 10_000 }).toBe(true);
+  // Gli strumenti mostrano la finestrella, non la scheda che l'ha aperta.
+  await expect.poll(async () => (await dagliStrumenti(app, popup, { id: 800401, method: 'Runtime.evaluate',
+    params: { expression: 'location.hostname', returnByValue: true } }))?.result?.result?.value, { timeout: 10_000 }).toBe('login.sito-finto.it');
+  await premi(app, popup, 'F12');
+  await expect.poll(() => aperti(app, popup)).toBe(false);
+  await premi(app, popup, ...scorciatoia);
+  await expect.poll(() => aperti(app, popup), { timeout: 10_000 }).toBe(true);
+  // Chiusa la finestrella, i suoi strumenti se ne vanno con lei.
+  await popup.close();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .filter((w) => !w.isDestroyed() && /^devtools:/.test(w.webContents.getURL())).length), { timeout: 10_000 }).toBe(0);
+});
+
+test('nella finestrella di accesso «Ispeziona» apre i suoi strumenti sull\'elemento cliccato', async ({ app, openTab, testServer }) => {
+  const popup = await apriFinestrella(app, openTab, testServer);
+  await popup.locator('#t').click({ button: 'right' });
+  const menu = menuDi(popup);
+  await expect(menu.locator('.sn-menu')).toBeVisible({ timeout: 10_000 });
+  await quandoConta(app, popup, '.sn-menu-row-overflow');
+  await menu.locator('.sn-menu-row-overflow').click();
+  const voce = '.sn-menu-griglia .sn-menu-row-btn[aria-label="Ispeziona"]';
+  await quandoConta(app, popup, voce);
+  await menu.locator(voce).click();
+  await expect.poll(() => aperti(app, popup), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => selezionato(app, popup), { timeout: 15_000 }).toBe('t');
 });
 
 test('mai su una pagina di Filo, e una scheda che va su filo:// li chiude', async ({ app, openTab, testServer }) => {
