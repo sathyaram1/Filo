@@ -180,6 +180,34 @@ function decora(dispositivi, { preferiti = [], nomiUtente = {}, voci = {}, ora =
   });
 }
 
+// #2396 — chi il computer vede e non ha mai abbinato: fuori gli abbinati (anche l'altra metà LE delle stesse cuffie, che
+// Windows elenca a parte), un LE solo se si annuncia con un nome e accetta collegamenti. Uno per indirizzo, col nome.
+const cifre = (ind) => String(ind || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+function separaNuovi(trovati, conosciuti = []) {
+  const noti = new Set((Array.isArray(conosciuti) ? conosciuti : []).map((d) => cifre(d && d.indirizzo)));
+  const visti = new Map();
+  for (const d of Array.isArray(trovati) ? trovati : []) {
+    if (!d || typeof d !== 'object') continue;
+    const k = cifre(d.indirizzo);
+    if (k.length !== 12 || noti.has(k)) continue;
+    const nome = typeof d.nome === 'string' ? d.nome.trim() : '';
+    if (d.le === true && (!nome || d.collegabile === false)) continue;
+    const x = { ...d, nome };
+    const prima = visti.get(k);
+    if (prima && (prima.nome && !nome)) continue;
+    visti.set(k, x);
+  }
+  return [...visti.values()];
+}
+
+// L'ordine dei nuovi: chi dice il suo nome prima di chi non lo dice, poi il più vicino (il segnale più forte: di solito è
+// quello in mano), poi il nome. Senza segnale si va dopo chi ce l'ha.
+function ordinaNuovi(lista) {
+  const segnale = (d) => (Number.isFinite(d.segnale) ? d.segnale : -Infinity);
+  return [...(Array.isArray(lista) ? lista : [])].sort((a, b) => (!!a.senzaNome - !!b.senzaNome)
+    || (segnale(b) - segnale(a)) || String(a.nome).localeCompare(String(b.nome)));
+}
+
 // La risposta del modello: icona dalla serie, nome corto su una riga. null se non serve.
 function leggiScelta(testo) {
   const m = /\{[\s\S]*\}/.exec(String(testo || ''));
