@@ -2156,6 +2156,13 @@
       if (percorso === 'autonomia.livello') {
         return riq().livello({ da: global.SN_AUTONOMIA.livelloAttivo(at && at.autonomia && at.autonomia.livello), a: built.partial.autonomia.livello });
       }
+      // La privacy chiesta in chat ha il riquadro della pagina Sicurezza: stesse parole per la stessa scelta.
+      const LP = global.SN_LIVELLI_PRIVACY;
+      const privacy = built.partial.security && built.partial.security.privacy;
+      if (LP && privacy && /^security\.privacy\.(livello|incognito|sitiAnticipo)$/.test(percorso)) {
+        const r = LP.confermaAlzata(privacy, at && at.security && at.security.privacy);
+        if (r && r.riquadro) return r.riquadro;
+      }
       const [voce, ...dopo] = String(built.campo || built.label || '').split('→');
       return riq().protezione({ percorso, etichetta: voce.trim(), rischio: built.risk, valore: built.valore ? '' : dopo.join('→').trim() });
     },
