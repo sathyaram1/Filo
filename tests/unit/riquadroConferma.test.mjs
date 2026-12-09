@@ -148,13 +148,13 @@ test('una conferma salvata torna col suo riquadro, ripulito', () => {
   const E = globalThis.SN_ESITO;
   const riq = { ...R.tetto({ prima: 300, dopo: 800 }), letture: ['la pagina x.com'], extra: '<b>no</b>' };
   const v = E.voceArchivio({ type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '800', _executed: false, _confirm: { level: 3, text: 'Limite di spesa', riquadro: riq } });
-  const back = E.azioneDaVoce ? E.azioneDaVoce(v) : null;
-  const c = v && (v.conferma || (back && back._confirm));
-  assert.ok(c, JSON.stringify(v));
-  const salvato = c.riquadro;
+  assert.ok(v && v.conferma, JSON.stringify(v));
+  const salvato = v.conferma.riquadro;
   assert.equal(salvato.parole, 'alza a 800');
   assert.deepEqual(salvato.letture, ['la pagina x.com']);
   assert.ok(!('extra' in salvato) && !('forte' in salvato));
+  const riaperta = E.azioneRiaperta(JSON.parse(JSON.stringify(v)));
+  assert.deepEqual(riaperta._confirm.riquadro, salvato);
 });
 
 test('i testi dei livelli e del terminale non chiedono più «conferma»; la parola di «Cancella tutto» è una sola', () => {
