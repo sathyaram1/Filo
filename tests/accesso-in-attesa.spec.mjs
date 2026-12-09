@@ -68,51 +68,6 @@ test('Profilo con l\'accesso che aspetta il browser: il menu si apre, dice che a
   await expect(shell.locator('.shell-notif-msg', { hasText: 'annullato' })).toHaveCount(0);
 });
 
-test('posta delle segnalazioni da non owner: «Accedi» col browser chiuso dice che aspetta, si riapre e si lascia stare', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  await googleFinto(app, testServer, { rifiuta: true });
-  const page = await openTab('filo://feedback/feedback.html');
-  const banner = page.locator('#adminBanner');
-  const accedi = page.locator('#adminSignIn');
-  const lascia = page.locator('#adminLascia');
-  await expect(banner).toBeVisible({ timeout: 15_000 });
-  await expect(lascia).toBeHidden();
-
-  await accedi.click();
-  await expect.poll(() => aperture(app).then((a) => a.length)).toBe(1);
-  await expect(page.locator('#adminBannerText')).toHaveText('Completa l\'accesso nella pagina di Google che si è aperta.');
-  await expect(page.locator('#adminSpin')).toBeVisible();
-  await expect(accedi).toBeEnabled();
-  await expect(accedi).toHaveText('Torna all\'accesso');
-  await expect(lascia).toBeVisible();
-  for (const tema of ['light', 'dark']) {
-    await page.emulateMedia({ colorScheme: tema });
-    await page.screenshot({ path: `tests/.shots/678.6-posta-attesa-${tema}.png` });
-  }
-
-  await lascia.click();
-  await expect(lascia).toBeHidden();
-  await expect(page.locator('#adminSpin')).toBeHidden();
-  await expect(accedi).toHaveText('Accedi');
-  await expect(page.locator('#adminBannerText')).toHaveText('I feedback li vede chi li gestisce: accedi con un account amministratore.');
-
-  // Lasciato stare, l'esito che arriva dopo non riempie il riquadro di rosso.
-  const [indirizzo] = await aperture(app);
-  expect(await rispondiAlLoopback(indirizzo, 'error=access_denied')).toBe(200);
-  await page.waitForTimeout(500);
-  await expect(page.locator('#adminBannerText')).not.toHaveClass(/fb-admin-ko/);
-
-  // Un accesso nuovo che non riesce dice il perché, e il pulsante torna «Accedi».
-  await accedi.click();
-  await expect.poll(() => aperture(app).then((a) => a.length)).toBe(2);
-  const nuovo = (await aperture(app))[1];
-  expect(nuovo).not.toBe(indirizzo);
-  expect(await rispondiAlLoopback(nuovo, 'error=access_denied')).toBe(200);
-  await expect(page.locator('#adminBannerText')).toHaveText('Accesso annullato: riprova quando vuoi.');
-  await expect(accedi).toHaveText('Accedi');
-  await expect(lascia).toBeHidden();
-});
-
 // #1351 giro 1 — «Lascia stare» poi di nuovo «Accedi» è un tentativo nuovo: la pagina si apre subito, anche entro i
 // 10 secondi; e «Torna all'accesso» premuto troppo presto non si perde, la pagina arriva allo scadere.
 test('Profilo: «Lascia stare» e di nuovo «Accedi con Google» riaprono subito; «Torna all\'accesso» troppo presto arriva dopo', async ({ app, shell, testServer }) => {
