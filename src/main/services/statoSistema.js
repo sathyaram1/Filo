@@ -411,6 +411,53 @@ function Scrivi($oggetto) {
   return $j
 }
 __ELENCO_BT__
+# #2395 — un dispositivo classico acceso ma non collegato non si annuncia: lo si chiama (servizi senza cache, per un LE
+# i servizi GATT), al più 2 + 6 secondi. La chiamata non ferma il giro: SondaAvanza la guarda a ogni passo e la
+# risposta (presente vero, falso, o null se Windows non lo trova) parte quando arriva.
+$global:sonda = $null
+function SondaFine($presente) {
+  $s = $global:sonda
+  $global:sonda = $null
+  if ($null -eq $s) { return }
+  if ($null -ne $s.dev) { try { $s.dev.Dispose() } catch {} }
+  $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'sonda'; indirizzo = $s.ind; presente = $presente } })
+}
+function SondaParte([string]$ind, [bool]$le) {
+  if ($null -ne $global:sonda) { SondaFine $null }
+  $n = [Convert]::ToUInt64($ind, 16)
+  if ($le) { $op = [Windows.Devices.Bluetooth.BluetoothLEDevice]::FromBluetoothAddressAsync($n); $tipo = [Windows.Devices.Bluetooth.BluetoothLEDevice] }
+  else { $op = [Windows.Devices.Bluetooth.BluetoothDevice]::FromBluetoothAddressAsync($n); $tipo = [Windows.Devices.Bluetooth.BluetoothDevice] }
+  $global:sonda = @{ ind = $ind; le = $le; fase = 1; dev = $null; scade = (Get-Date).AddMilliseconds(2000); t = $null }
+  $global:sonda.t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+}
+function SondaAvanza {
+  $s = $global:sonda
+  if ($null -eq $s) { return }
+  try {
+    if (-not $s.t.IsCompleted) {
+      if ((Get-Date) -gt $s.scade) { if ($s.fase -eq 1) { SondaFine $null } else { SondaFine $false } }
+      return
+    }
+    if ($s.fase -eq 1) {
+      $dev = $null
+      try { $dev = $s.t.Result } catch {}
+      if ($null -eq $dev) { SondaFine $null; return }
+      $s.dev = $dev
+      if ([string]$dev.ConnectionStatus -eq 'Connected') { SondaFine $true; return }
+      $senzaCache = [Windows.Devices.Bluetooth.BluetoothCacheMode]::Uncached
+      if ($s.le) { $op = $dev.GetGattServicesAsync($senzaCache); $tipo = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult] }
+      else { $op = $dev.GetRfcommServicesAsync($senzaCache); $tipo = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult] }
+      $s.fase = 2
+      $s.scade = (Get-Date).AddMilliseconds(6000)
+      $s.t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+      return
+    }
+    $r = $null
+    try { $r = $s.t.Result } catch {}
+    if ($s.le) { SondaFine (($null -ne $r) -and ([string]$r.Status -eq 'Success')) }
+    else { SondaFine (($null -ne $r) -and ([string]$r.Error -eq 'Success')) }
+  } catch { SondaFine $null }
+}
 $global:retiPronte = $false
 function Rispondi([string]$cosa) {
   if ($cosa -eq 'bluetooth') {
