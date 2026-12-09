@@ -172,9 +172,8 @@ module.exports = function register(on, ctx) {
     if (!q || typeof q !== 'object') { delete msg.payload.ripulisci; return; }
     const dato = q.campo && typeof q.campo === 'object' ? q.campo : {};
     const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true };
-    if (dato.tipo === 'chat' && !daPaginaNonDiFilo(sender)) campo.tipo = 'chat';
+    if (dato.tipo === 'chat') campo.tipo = 'chat';
     const delicata = Boolean(await chiedePrima(msg, sender, 'testo'));
-    if (delicata) ContatoriSicurezza.misura('paginaDelicata', 'campi', 'contesto_dettatura');
     for (const k of SEGNI_DEL_CAMPO) {
       if (typeof dato[k] !== 'string' || !dato[k]) continue;
       if (delicata && !['type', 'role', 'inputMode', 'enterKeyHint'].includes(k)) continue;
