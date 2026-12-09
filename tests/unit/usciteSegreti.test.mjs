@@ -1363,7 +1363,7 @@ describe('sentinella: nessun chiamante della porta prende un guasto per via libe
 
   test('clic, tasto destro e anteprima riconoscono con la stessa regola un collegamento scritto da un modello', () => {
     const regola = /SN_MARKDOWN(?:\?)?\.scrittoDaUnModello/;
-    assert.match(corpo(src('pages', 'dashboard', 'dashboard.js'), 'async function apriProposta('), regola);
+    assert.match(corpo(sorgenteHome(), 'async function apriProposta('), regola);
     assert.match(src('content', 'popup.js'), /const conVerdetto = [\s\S]{0,80}SN_MARKDOWN\?\.scrittoDaUnModello/);
     const spiega = corpo(src('content', 'actions.js'), 'function buildInlineExplainLink(');
     assert.match(spiega, regola);
