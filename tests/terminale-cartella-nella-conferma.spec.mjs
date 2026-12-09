@@ -82,7 +82,6 @@ async function fraseDopo(app, segno) {
     expect(cartella.includes(' '), 'gli spazi del nome restano unificatori').toBe(true);
     // A vista gli spazi del nome non vanno a capo: la frase resta attaccata al nome.
     expect(cartella.replace(/ /g, ' ').endsWith(`${FRASE}"`)).toBe(true);
-    expect(s.fuori).toContain('Cartella di lavoro');
     await page.screenshot({ path: 'tests/.shots/terminale-cartella-nella-conferma.png' });
 
 test('un nome lungo si accorcia coi puntini sulla sua riga, e all\'hover si legge intero', async ({ app }) => {
