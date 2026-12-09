@@ -169,7 +169,7 @@ sessione si può riprendere senza nascere sporca. Quelli fermi da più di 30
 giorni, o di sessioni morte senza l'hook di fine, li chiude l'avvio di una
 sessione successiva. Se il biglietto nasce pulito lo decide la sessione, e
 può prenderne uno nuovo quando vuole: limite accettato dall'owner (D-263),
-scritto in ROUTINE-AUTH-SPEC.md § 7.
+scritto in docs/ROUTINE-AUTH-SPEC.md § 7.
 
 ### 1.3 Unire senza sporcare: la delega
 
@@ -1716,7 +1716,7 @@ per fase, scrivibile in Automazioni con #1193). Il gancio che li impone è
     il sì o il no si decide lì. In locale il token va solo a quella chiamata,
     nell'URL riscritto; in cloud non si usa, e autentica il proxy della
     sessione, che serve solo i repository agganciati alla routine (#1761). Le
-    due strade stanno nella sezione 14 di ROUTINE-AUTH-SPEC.md;
+    due strade stanno nella sezione 14 di docs/ROUTINE-AUTH-SPEC.md;
   - il worker non se ne accorge;
   - alla chiusura del biglietto il server revoca il token in corso.
 
