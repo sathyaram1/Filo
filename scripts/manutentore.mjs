@@ -1192,6 +1192,19 @@ export function pezzoAnnullo(a) {
   return `; ${tentato}; il server lo chiede al prossimo giro`;
 }
 
+/**
+ * Il perché di un tentativo fallito come l'ha scritto l'azione, coi messaggi di GitHub (#3081), o perché il server non
+ * l'ha letto. Viene dalla nostra azione: una riga, accorciata ma detta. PURA.
+ */
+function motivoDelTentativo(u) {
+  if (u.messaggio) {
+    const m = unaRiga(u.messaggio);
+    return `: «${m.length > MOTIVO_MAX ? `${m.slice(0, MOTIVO_MAX)}…` : m}»`;
+  }
+  return u.senzaMessaggio ? ` (motivo non letto: ${unaRiga(u.senzaMessaggio).slice(0, 120)})` : '';
+}
+const MOTIVO_MAX = 400;
+
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
   ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '', t.testo.trim() || '(vuoto)']
   : [String(t || 'Non letto.')]);
