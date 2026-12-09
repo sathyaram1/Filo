@@ -1490,6 +1490,8 @@ function normalizzaRichiesta(r) {
   if (cosa === 'bluetooth' || cosa === 'wifi') {
     const out = { cosa };
     if (vero(q.elenca)) { out.elenca = true; if (q.precarica === true) out.precarica = true; return out; }
+    // #2396 — i dispositivi mai abbinati che il computer vede adesso.
+    if (cosa === 'bluetooth' && vero(q.cerca)) { out.cerca = true; return out; }
     const nome = testo(cosa === 'wifi' ? (q.rete ?? q.nome ?? q.ssid) : (q.dispositivo ?? q.nome));
     // Riquadro e tasto destro passano anche l'indirizzo: trova il dispositivo anche senza nome, e fra due nomi uguali.
     const indirizzo = cosa === 'bluetooth' && normalizzaIndirizzo(q.indirizzo, 'win32') ? String(q.indirizzo).trim() : null;
