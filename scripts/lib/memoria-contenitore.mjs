@@ -123,7 +123,7 @@ function arrotonda(o) {
   return r;
 }
 
-const gb = (mb) => `${(mb / 1024).toFixed(1).replace('.', ',')} GB`;
+export const gb = (mb) =>`${(mb / 1024).toFixed(1).replace('.', ',')} GB`;
 
 /**
  * Il contenitore, o il cgroup dei comandi, è ripartito fra `prima` e `dopo`: avvio diverso, o un contatore tornato
