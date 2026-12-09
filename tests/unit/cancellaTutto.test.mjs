@@ -173,7 +173,7 @@ test('il main non parte senza la parola scritta, qualunque cosa mandi la pagina'
   }
   assert.ok(!fs.existsSync(join(dir, C.SEGNO)));
   assert.deepEqual(chiamate, []);
-  assert.deepEqual(await C.chiedi({ parola: ' Conferma ', ancheIdentita: 'sì' }), { ok: true });
+  assert.deepEqual(await C.chiedi({ parola: ' Elimina  Tutto ', ancheIdentita: 'sì' }), { ok: true });
   const segno = JSON.parse(fs.readFileSync(join(dir, C.SEGNO), 'utf8'));
   assert.equal(segno.ancheIdentita, false, 'solo un true vero cancella l\'identità');
   await new Promise((r) => setTimeout(r, 600));
