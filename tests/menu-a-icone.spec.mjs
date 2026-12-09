@@ -121,7 +121,7 @@ test('la riga del nome dice nome, oggetto e tasto senza ritardo, e il tasto sing
   const condividi = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
   await expect(condividi).toBeVisible();
   await condividi.hover();
-  await expect(menu.locator('.sn-menu-nome')).toHaveText('Condividi link · P', { timeout: 300 });
+  await expect(menu.locator('.sn-menu-nome')).toHaveText('Condividi · il collegamento · P', { timeout: 300 });
   // Il contorno dell'oggetto, sulla pagina.
   await expect(menu.locator('.sn-menu-bersaglio').first()).toBeVisible();
   // Il tasto P condivide il collegamento: senza riquadro del sistema, il suo indirizzo negli appunti.
