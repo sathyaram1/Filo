@@ -318,7 +318,7 @@ test('in Sicurezza si vedono i siti segnati per il campo password: uno tolto tor
   await expect(riga.getByRole('button', { name: 'Non è delicato' })).toBeEnabled();
   expect((await impostazioni(shell)).security.pagineDelicate.nonDelicati || []).toEqual([]);
   await riga.getByRole('button', { name: 'Non è delicato' }).click();
-  await fillConfirmInput(sicurezza, 'conferma');
+  await fillConfirmWords(sicurezza);
   await scrollConfirmToEnd(sicurezza);
   await clickConfirm(sicurezza, 'danger');
   await expect(riga).toContainText('non delicato per te');
