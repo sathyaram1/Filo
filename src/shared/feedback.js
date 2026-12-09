@@ -779,7 +779,7 @@
     const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
       maybeEncrypt(url || ''),
-      maybeEncrypt(testoDiagnosi.slice(0, DIAGNOSI_MAX)),
+      maybeEncrypt(testoDiagnosi.length > DIAGNOSI_MAX ? `${testoDiagnosi.slice(0, DIAGNOSI_MAX)}… [tagliato]` : testoDiagnosi),
     ]);
 
     // L'hash del clientId si calcola SEMPRE, anche a cifratura spenta: il match passa da lì.
