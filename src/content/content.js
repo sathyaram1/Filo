@@ -2976,31 +2976,18 @@
     return out;
   }
 
-  // Come si dice l'oggetto principale del menu, nella riga del nome a riposo, e quello di un audio.
-  function oggettiDel(contesto) {
-    const audio = contesto.media && contesto.media.tagName === 'AUDIO';
-    return audio ? { media: 'l\'audio', indirizzoMedia: 'l\'indirizzo dell\'audio' } : {};
-  }
-  // Quale oggetto, per contesto: la frase sta una volta sola, fra gli oggetti dell'elenco unico.
-  const RIPOSO = Object.freeze({
-    scrivibile: 'selezione', campo: 'selezione', testo: 'selezione', immagine: 'immagine', link: 'link', media: 'media',
-    cursore: 'campo', pagina: '',
-  });
-  const fraseARiposo = (nome, oggetti) => {
-    const k = RIPOSO[nome];
-    return (k && (oggetti[k] || self.SN_DISPOSIZIONE_ICONE?.OGGETTI?.[k])) || '';
-  };
-
-  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento.
+  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento. La riga
+  // del nome a riposo e le frasi degli oggetti: src/content/rigaARiposo.js.
   function aggiornaFila() { MenuIcons?.aggiorna?.(); }
   function filaContestuale(contesto, { selInfo, target, clipboardHistory, sito = null, scritte = [] }) {
     const nome = contesto && contesto.nome;
     if (!nome || !MenuIcons?.fila) return null;
     const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
-    const oggetti = oggettiDel(contesto);
+    const Riposo = self.SN_RIGA_A_RIPOSO;
+    const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
     return MenuIcons.fila(nome, rifai(), {
       bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
-      oggetto: fraseARiposo(nome, oggetti),
+      oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
   function aspettoDelMenu() {
