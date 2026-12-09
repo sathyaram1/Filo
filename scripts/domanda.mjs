@@ -732,7 +732,7 @@ export async function esegui(argv, io = {}) {
         errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): la domanda non è partita.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
-      const segreto = await bigliettoLocale();
+      const segreto = await perScrivere();
       const r = await chiama(Object.assign({ op: 'chiedi', domanda: letta.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
       scrivi(`OK: domanda ${visibile(r.id || '')} aperta (${fiduciaDetta(r.fiducia)})${inSmistamento(r)}.`);
       return 0;
