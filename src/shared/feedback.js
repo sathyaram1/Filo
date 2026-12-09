@@ -910,6 +910,11 @@
       }
       res = await scrivi();
     }
+    // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
+    if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
+      delete doc.fields.diagnosi;
+      res = await scrivi();
+    }
     if (!senderProof && res.status === 403 && dateDelServer.includes('updatedAt')) {
       // Regole senza `updatedAt` ancora in produzione: si toglie solo quello,
       // non numero e titolo con tutto lo schema.
