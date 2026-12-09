@@ -403,7 +403,7 @@ test('I — «accendi il blocco della pubblicità», «blocca example.org» e «
 
   await modelloFinto(app, [imposta('giudizio_ai_siti', 'spegni', 'a5'), { text: 'Ti chiedo conferma.' }]);
   await scrivi(chat, 'spegni il giudizio AI');
-  const giudizio = await domanda('Giudizio AI sui siti sospetti → disattivato');
+  const giudizio = await domanda('Spegnere il giudizio AI sui siti?');
   expect(giudizio.hasInput, 'spegnere una protezione vuole la parola').toBe(true);
   expect(giudizio.text, 'il riquadro dice cosa esce dal computer').toMatch(/modello AI.*mai il testo della pagina/s);
   await chat.screenshot({ path: 'tests/.shots/835-spegni-giudizio-ai.png' });
