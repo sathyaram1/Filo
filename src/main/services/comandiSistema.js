@@ -588,6 +588,7 @@ try {
   Dice 'codice' $e.Codice
   Dice 'interfacce' $e.Interfacce
   foreach ($n in $e.Reti) { Dice 'rete' $n }
+  if ($null -ne $e.Vicine) { Dice 'vicine-lette' '1'; foreach ($n in $e.Vicine) { Dice 'vicina' $n } }
   if ($e.Attuale) { Dice 'attuale' $e.Attuale }
 } catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
 `,
