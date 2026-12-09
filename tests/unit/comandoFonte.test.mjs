@@ -177,7 +177,7 @@ test('#2987.1 un elenco che scende nelle sottocartelle si riconosce in ogni graf
 });
 
 test('#2987.2 un collegamento alla cartella Download o fuori dalla cartella personale vale per dove porta', () => {
-  const radice = mkdtempSync(join(tmpdir(), 'filo-2987-'));
+  const radice = cartellaTemporanea('filo-2987-');
   try {
     const casa = join(radice, 'casa');
     mkdirSync(join(casa, 'Downloads'), { recursive: true });
