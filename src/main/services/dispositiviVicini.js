@@ -443,6 +443,10 @@ const _perProve = {
     if (timerSonda) clearTimeout(timerSonda);
     timerSonda = null;
   },
+  // La sonda e la home in vista vere, dopo una prova che le ha finte.
+  ripristina() {
+    if (sondaVera) { sonda = sondaVera.fn; inVista = sondaVera.homeInVista || (() => false); }
+  },
   archivio: () => archivio,
   giroSonda: () => giroSonda(),
   nomina: () => nomina(),
