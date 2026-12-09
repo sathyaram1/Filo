@@ -112,7 +112,7 @@ const ALTRI_INDIRIZZI = {
   apple: ['apple.github.io', 'apple-oss-distributions.github.io', 'apple-dns.net'],
   facebook: [
     'facebook.github.io', 'facebookresearch.github.io', 'facebookincubator.github.io', 'facebookexperimental.github.io',
-    'facebookarchive.github.io', 'facebookblueprint.com',
+    'facebookarchive.github.io',
   ],
   instagram: ['instagram.github.io'],
   whatsapp: ['whatsapp.github.io'],
