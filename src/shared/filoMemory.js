@@ -1187,7 +1187,7 @@
   global.SN_FILO_MEMORY = {
     // raw log
     // lessons
-    scriviLezione: inFila(scriviLezione), migraLezioni: inFila(migraLezioni),
+    scriviLezione: inFila(scriviLezione), migraLezioni: inFila(migraLezioni), somigliaATolta,
     // moduli
     getMemory, setMemory, patchMemory, renderMemoryForPrompt, forgetModuleLine,
     setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
