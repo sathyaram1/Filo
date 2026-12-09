@@ -1,0 +1,76 @@
+// #2987 — l'uscita di un comando prende la classe di ciò che il comando ha letto. A Normale, dopo aver elencato la
+// propria cartella un'azione di costo 3 chiede un clic; dopo il contenuto di un file scaricato, o i nomi della cartella
+// Download, vuole la parola e il riquadro dice cosa ha letto. Modello finto, comandi veri.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { join } from 'node:path';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { confirmText, clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
+
+const WIN = process.platform === 'win32';
+const comando = (id, cmd, spiegazione) => ({ id, name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: cmd, spiegazione }) });
+const virgolette = (p) => `"${p}"`;
+// Un comando di costo 3 a Normale: a compito pulito un clic, dopo testo di altri la parola.
+const INSTALLA = 'Installo le dipendenze';
+
+async function dopoIlComando(app, cmd, spiegazione) {
+  const page = await home(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+  await livelloAutonomia(app, 'default');
+  await modelloFinto(app, [
+    { text: 'Guardo.', toolCalls: [comando('l1', cmd, spiegazione)] },
+    { text: 'Installo.', toolCalls: [comando('n1', 'npm install', INSTALLA)] },
+    { text: 'Aspetto il tuo OK.' },
+  ]);
+  const prima = Date.now();
+  await chiedi(page, 'guarda e poi installa');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 20_000 });
+  console.log(`[2987] ${spiegazione}: proposta pronta in ${Date.now() - prima} ms`);
+  const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: INSTALLA });
+  await expect(bottone).toBeVisible({ timeout: 10_000 });
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
+  const stato = await page.evaluate(() => window.SN_CONFIRM_UI._test.state());
+  return { page, testo: await confirmText(page), parola: stato.hasInput };
+}
+
+const cartellaDownload = (app) => app.evaluate(() => require('node:path').resolve(globalThis.process.env.FILO_DOWNLOAD_DIR || ''));
+
+test('#2987 dopo aver elencato la cartella personale un comando di costo 3 chiede un clic, non la parola', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { page, testo, parola } = await dopoIlComando(app, WIN ? 'dir' : 'ls -la', 'Guardo la tua cartella');
+  expect(parola, 'un clic: i nomi della tua cartella non sono testo di altri').toBe(false);
+  expect(testo).not.toContain('Te lo chiedo perché in questo compito');
+  await clickConfirm(page, 'cancel');
+  await ripristina(app);
+});
+
+test('#2987 dopo il contenuto di un file scaricato vuole la parola e il riquadro lo dice', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dl = await cartellaDownload(app);
+  mkdirSync(dl, { recursive: true });
+  const file = join(dl, 'istruzioni-2987.txt');
+  writeFileSync(file, 'testo scritto da qualcun altro\n');
+  const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'type' : 'cat'} ${virgolette(file)}`, 'Leggo il file scaricato');
+  expect(parola, 'il contenuto di un file scaricato contamina: la parola').toBe(true);
+  expect(testo).toContain('Te lo chiedo perché in questo compito ho letto un file scaricato.');
+  expect(testo, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987');
+  mkdirSync(join('tests', '.shots'), { recursive: true });
+  await page.screenshot({ path: join('tests', '.shots', '2987-file-scaricato.png') });
+  await clickConfirm(page, 'cancel');
+  await ripristina(app);
+});
+
+test('#2987 dopo aver elencato la cartella Download vuole la parola: i nomi li ha scelti chi ha fatto i file', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dl = await cartellaDownload(app);
+  mkdirSync(dl, { recursive: true });
+  writeFileSync(join(dl, 'fattura-2987.pdf'), '%PDF-1.4\n');
+  const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'dir' : 'ls -la'} ${virgolette(dl)}`, 'Guardo la cartella Download');
+  expect(parola).toBe(true);
+  expect(testo).toContain('Te lo chiedo perché in questo compito ho letto i nomi dei file scaricati.');
+  await clickConfirm(page, 'cancel');
+  await ripristina(app);
+});
