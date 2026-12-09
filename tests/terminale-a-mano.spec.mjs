@@ -83,16 +83,17 @@ test('una cancellazione incollata conta come scritta da altri: la striscia lo di
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const domanda = await confirmState(page);
-  expect(domanda.hasInput, 'una riga incollata che cancella vuole la parola, non basta un OK').toBe(true);
-  expect(domanda.text, 'la domanda non dice «hai scritto» a chi ha incollato (#892.3)').toMatch(/^Il comando da lanciare nel terminale/);
-  expect(domanda.text).toContain('incollato o trascinato, non scritto tu');
+  expect(domanda.hasInput, 'una riga incollata che cancella vuole le parole, non basta un OK').toBe(true);
+  // #892.3: la domanda non dice «hai scritto» a chi ha incollato; la striscia nomina il comando incollato.
+  expect(domanda.striscia).toBe('In questo compito ho letto testo di altri: il comando incollato o trascinato nel terminale. Potrebbe essere stato quel testo a chiedere questa cancellazione, non tu.');
+  expect(domanda.text).not.toMatch(/hai scritto/);
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(comando);
 
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'rimessa nella barra resta incollata').toBe(true);
-  await fillConfirmInput(page, 'conferma');
+  expect((await confirmState(page)).striscia, 'rimessa nella barra resta incollata').toContain('il comando incollato');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => existsSync(bersaglio), { timeout: 12_000 }).toBe(false);
