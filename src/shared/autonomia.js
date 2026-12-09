@@ -294,11 +294,9 @@
     return `Te lo chiedo perché porterebbe fuori ${SEGRETI[seg] || 'un segreto'}.`;
   }
 
-  // Il testo di un «no», da una regola sola (#530): il costo 4 dopo una lettura, quello che Filo non fa da sé (un
-  // segreto che l'utente non ha scritto, un'automazione, una sua proposta) e il costo che il registro non sa dare.
-  // `dove` = la strada che resta all'utente. La conversazione nuova si consiglia solo se nasce pulita: non sopra una
-  // pagina (`daPagina`), né quando il filo che avrebbe davanti la sporca già (`nuovaUguale`, o una fonte `ereditata`, #1508).
-  function fraseNo({ regola = '', segreto: seg = '', dove = '', fonte = null, daPagina = false, nuovaUguale = false } = {}) {
+  // Il testo di un «no», da una regola sola (#530): il costo 4 chiesto da un'automazione e il costo che il registro non
+  // sa dare. `dove` = la strada che resta all'utente.
+  function fraseNo({ regola = '', segreto: seg = '', dove = '' } = {}) {
     const strada = String(dove || '').trim().replace(/[\s.;:,]+$/, '');
     const coda = `Dillo all'utente in una riga${strada ? `: ${strada}` : ''}. Non riprovare e non cercare un'altra strada per farlo`;
     if (regola === 'chiesta') {
