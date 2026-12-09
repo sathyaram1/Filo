@@ -155,7 +155,7 @@ async function accendi(id, { chiesto = 'menu', scelta = null } = {}) {
   if (!osservate.has(st.id)) return { ok: false, motivo: 'La scheda si è chiusa.' };
   st.timer = setInterval(() => { giro(st).catch((e) => console.warn('[Osserva]', e?.message || e)); }, GIRO_MS);
   st.timer.unref?.();
-  return { ok: true, sito, chat: st.chat };
+  return { ok: true, sito, chat: st.chat, ...(st.app ? { chatOsservate: Chat.descrizione(st) } : {}) };
 }
 
 async function spegni(id, { motivo = '' } = {}) {
@@ -166,7 +166,10 @@ async function spegni(id, { motivo = '' } = {}) {
   const t = trova(st.id);
   if (t) {
     delete t.tab.osservata;
-    try { wcDi(t.tab)?.setBackgroundThrottling(true); } catch (_) {}
+    delete t.tab.osservataChat;
+    const wc = wcDi(t.tab);
+    try { wc?.setBackgroundThrottling(true); } catch (_) {}
+    try { if (st.tasti) wc?.removeListener('before-input-event', st.tasti); } catch (_) {}
     try { t.tm._broadcast(); } catch (_) {}
   }
   if (st.turni.length || st.righe) await riga(st, motivo ? `Ho smesso di osservare ${st.sito}: ${motivo}` : `Ho smesso di osservare ${st.sito}.`);
