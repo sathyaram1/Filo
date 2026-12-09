@@ -295,7 +295,10 @@ async function collegatiLetti(nomi, ora = Date.now()) {
 // La rete Wi-Fi collegata, dallo stesso lettore: per l'ordine delle reti conosciute.
 async function reteLetta(nome, ora = Date.now()) {
   if (nome === ultimaRete) {
-    if (nome) { await carica(); voceRete(nome).ultima = ora; salva(); }
+    if (!nome) return;
+    await carica();
+    const v = voceRete(nome);
+    if (ora - t(v.ultima) >= ULTIMA_OGNI_MS) { v.ultima = ora; salva(); }
     return;
   }
   ultimaRete = nome || null;
