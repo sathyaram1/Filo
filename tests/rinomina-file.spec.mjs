@@ -308,8 +308,8 @@ test('in chat, l\'utente che dice no: niente cambia sul disco', async ({ app }) 
 });
 
 // #1840 — l'inizio di un file scaricato l'ha scritto qualcun altro: rinominarlo dalla chat è una lettura, e dopo
-// togliere un freno (costo 4) riceve il no. Il segno lo mette il main sul percorso vero, non la prova.
-test('in chat, dopo aver dato un nome a un file scaricato, alzare il tetto di spesa riceve il no', async ({ app }) => {
+// togliere un freno (costo 4) ha la striscia che la nomina (D-122, #1908). Il segno lo mette il main sul percorso vero.
+test('in chat, dopo aver dato un nome a un file scaricato, alzare il tetto di spesa nomina i file letti', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = cartellaInCasa('filo-nomi-scaricati-');
   writeFileSync(join(dir, 'scan_00231.pdf'), BOLLETTA);
