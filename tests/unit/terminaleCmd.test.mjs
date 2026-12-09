@@ -299,7 +299,7 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
     assert.ok(regole.length <= 1200, `${shell}: ${regole.length} caratteri`);
     const acceso = P.filoChatComputer('win32', { shell, regole });
     assert.match(acceso, new RegExp(`li esegue ${nome}`));
-    for (const pezzo of [esempio, 'git status', 'cartella intera', '«conferma»', '--force', 'git grep -e a -e b', 'file(leggi)', 'quella che chiede meno']) {
+    for (const pezzo of [esempio, 'git status', 'cartella intera', '«elimina»', '--force', 'git grep -e a -e b', 'file(leggi)', 'quella che chiede meno']) {
       assert.ok(acceso.includes(pezzo), `${shell}: manca «${pezzo}»`);
     }
   }
