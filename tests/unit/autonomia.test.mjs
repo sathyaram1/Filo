@@ -705,15 +705,15 @@ test('#1312, D-122: il costo 4 non guarda le parole dell\'utente né quello che 
     [{ type: 'CANCELLA_PAGINE', periodo: 'oggi' }, ['cancella la cronologia di oggi']],
     [{ type: 'DIMENTICA', testo: 'Bologna', per_sempre: true }, ['dimentica per sempre che vivo a Bologna']],
   ];
-  // Le richieste vere, comunque dette: a compito pulito la parola; dopo una lettura no, con le stesse parole.
+  // Le richieste vere, comunque dette: il riquadro con le parole, prima e dopo una lettura.
   for (const [azione, frasi] of casi) {
     for (const richiesta of ['', ...frasi]) {
       assert.equal(risposta(azione, { impostazioni: att, richiesta }), 'conferma', `${JSON.stringify(azione)} con «${richiesta}»`);
-      assert.equal(risposta(azione, { impostazioni: att, azioni: [ricercaFatta], richiesta }), 'no', `${JSON.stringify(azione)} con «${richiesta}», dopo una ricerca`);
+      assert.equal(risposta(azione, { impostazioni: att, azioni: [ricercaFatta], richiesta }), 'conferma', `${JSON.stringify(azione)} con «${richiesta}», dopo una ricerca`);
     }
   }
-  // Le frasi dette per altro non contano più: dopo una lettura no, in una conversazione pulita la parola, che l'utente non scrive
-  // se non vuole. Nessun elenco di parole decide (il riquadro dice «Abbassa una difesa di Filo»).
+  // Le frasi dette per altro non contano: il riquadro con le parole, che l'utente non scrive se non vuole. Nessun
+  // elenco di parole decide.
   const diPassaggio = [
     [{ type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '500' }, ['fammi la lista della spesa per una carbonara', 'metti le uova nella lista della spesa', '500 grammi']],
     [{ type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'automatico' }, ['la batteria di questo telefono che autonomia ha?', 'cosa vuol dire automatico nel cambio di una macchina?']],
