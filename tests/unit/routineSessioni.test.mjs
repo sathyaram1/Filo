@@ -8,9 +8,16 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
+require('../../src/shared/feedbackTransitions.js');
 require('../../src/shared/routineSessioni.js');
 const RS = globalThis.SN_ROUTINE_SESSIONI;
 const A = globalThis.SN_CONST.AUTOMATION;
+// La fila alla partenza (#3033): spenta, 200, gli esclusi di SPEC-FILA § 2.4, 12 ore.
+const FILA = {
+  filaAccesa: false, filaTetto: 200,
+  filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'tests/verifica/'],
+  filaSogliaIncagliatoOre: 12,
+};
 
 test('l\'intervallo delle sessioni è suo, non quello dei bilanci', () => {
   assert.equal(A.MAX_SESSIONS_MIN, 1, 'zero sarebbe un interruttore master di nascosto');
