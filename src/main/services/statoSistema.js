@@ -479,6 +479,7 @@ __WLAN__'@
       }
       $w = [FiloWlan.Wlan]::Elenco()
       $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale
+      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
   }
