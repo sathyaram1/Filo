@@ -40,7 +40,9 @@
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
     transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
-    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
+    // Prendere l'indirizzo di qualcosa è Condividi, anche detto «Copia link» (#3069.5): Copia è solo la cosa stessa.
+    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia', 'copia l\'indirizzo', 'copia link', 'copia il link',
+      'copia url', 'copia l\'url', 'copia il collegamento']),
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
