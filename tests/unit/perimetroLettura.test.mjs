@@ -648,7 +648,7 @@ test('#1072.1 — un download scritto con `^` o con le virgolette resta testo de
 // Su Linux cmd non c'è (la shell si risolve in sh): resta la regola del main, scritta.
 test('#1072.1 — il comando dell\'assistente si giudica con la shell delle Preferenze, e parte con quella stessa', () => {
   const src = sorgenteHandlers();
-  assert.match(src, /if \(type === 'ESEGUI_COMANDO'\) action\._perimetro\.shell = await shellDeiComandi\(\);/);
+  assert.match(src, /\nasync function preparaEseguiComando\(action[\s\S]*?\n {2}action\._perimetro\.shell = await shellDeiComandi\(\);\n[\s\S]*?\n\}\n/);
   const esegui = src.slice(src.indexOf('async function azioneEseguiComando(')).slice(0, 1500);
   assert.match(esegui, /const shell = \(action\._perimetro && action\._perimetro\.shell\) \|\| await shellDeiComandi\(\);/);
   assert.match(esegui, /runCommand\(cmd, \{ shell,/);
