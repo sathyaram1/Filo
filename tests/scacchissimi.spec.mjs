@@ -111,7 +111,9 @@ async function fornitoreFinto(app, { crediti = false } = {}) {
       globalThis.__scacchi_chiamate.push({ modello: attempts[0] && attempts[0].model, messaggi: messages });
       if (finiti) throw Object.assign(new Error('OpenRouter 402: Insufficient credits'), { status: 402 });
       const n = globalThis.__scacchi_chiamate.length - 1;
-      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: `<move>Torre ${caselle[n % caselle.length]}</move>`, finishReason: 'stop' };
+      const domanda = String(messages.at(-1).content);
+      const pezzo = ((domanda.match(/AVAILABLE: ([^(,\n]+)/) || [])[1] || 'Torre').trim();
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: `<move>${pezzo} ${caselle[n % caselle.length]}</move>`, finishReason: 'stop' };
     };
   }, crediti);
 }
