@@ -400,10 +400,16 @@ async function memoriaFinta(app) {
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   });
 }
-const turno = (app, chatId, userMessage) => app.evaluate(
-  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
-  { chatId, userMessage },
-);
+// Il turno, e il sì dell'utente nel riquadro alla memoria che lascia da confermare.
+const turno = (app, chatId, userMessage) => app.evaluate(async (_e, a) => {
+  const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId });
+  for (const x of (r && r.actions) || []) {
+    if (x && x._confirm && x.type === 'SALVA_LEZIONE') {
+      await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: x, chatId: a.chatId }, { url: 'filo://newtab/' });
+    }
+  }
+  return r;
+}, { chatId, userMessage });
 
 test('il riordino e le righe tolte e rimesse dal quaderno si contano senza il testo', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
