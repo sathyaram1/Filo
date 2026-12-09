@@ -1,5 +1,5 @@
 // #892.1 — un comando scritto a mano nella home passa dagli stessi livelli di autonomia di quelli di Filo: una lettura
-// parte, una cancellazione senza cestino vuole la parola «conferma» (#1909; col no torna nella barra), e la shell non
+// parte, una cancellazione senza cestino vuole le parole del riquadro (#1909, #1908; col no torna nella barra), e la shell non
 // parte senza quel sì nemmeno chiamata direttamente. Una / seguita da una parola che non è un programma resta un messaggio per Filo.
 
 import { test, expect } from './fixtures/electron.mjs';
