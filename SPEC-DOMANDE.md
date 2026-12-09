@@ -567,7 +567,10 @@ lavoro che ne ha la decisione (#2078). Su una domanda **aperta o chiusa e non
 fidata** (#2982) stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner
 le legge e le dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token
 admin: né una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta
-indietro. Un turno non fidato dopo la ricalcola come sempre.
+indietro e lascia il segno `fiduciaToltaDallOwner`: finché c'è, nessun timbro la
+rialza (né il ricalcolo di un timbro né il giro delle vive), la riga del perché
+dice che l'ha tolta lui e il rimedio di #2982 non la elenca; la ridà solo il suo
+«Segna fidata». Un turno non fidato dopo la ricalcola come sempre.
 
 Ogni scrittura di un biglietto su una domanda le lascia le radici del biglietto
 (#2982): una non fidata dice perché in una riga accanto a «Non fidata»
