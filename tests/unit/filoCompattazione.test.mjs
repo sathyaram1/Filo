@@ -150,7 +150,10 @@ test('la risposta di chi compatta: righe delle ore con le fonti citate e l\'inte
   // Una memoria che cita le sue righe nasce solo da quei messaggi: il punto del filo nel quaderno.
   const citata = L.leggiRisposta('{"ore":["10:00 a"],"memorie":[{"testo":"ha due gatti","righe":[1]}]}', righe);
   assert.deepEqual(citata.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1'] }]);
-  assert.match(L.ISTRUZIONI, /"memorie":\[\{"testo":"…","righe":\[2\]\}\]/, 'chi compatta sa che le memorie citano le righe');
+  assert.match(L.ISTRUZIONI, /"memorie":\[\{"testo":"…","argomento":"","righe":\[2\]\}\]/, 'chi compatta sa che le memorie citano le righe e dicono dove vanno');
+  // L'argomento dice in quale memoria va (#1565); senza, fra le preferenze.
+  const conArgomento = L.leggiRisposta('{"ore":["10:00 a"],"memorie":[{"testo":"ha due gatti","argomento":" Animali\\n","righe":[1]}]}', righe);
+  assert.deepEqual(conArgomento.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1'], argomento: 'Animali' }]);
   // Senza righe citate la riga copre tutto il pezzo.
   assert.deepEqual(L.leggiRisposta('{"ore":["10:00 tutto"]}', righe).ore[0].fonti, ['ab|t1', 'ab|t2']);
   assert.equal(L.leggiRisposta('non so', righe), null);
