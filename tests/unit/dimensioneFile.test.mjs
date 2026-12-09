@@ -44,10 +44,11 @@ const NATI_GRANDI = Object.freeze([
   'src/shared/manageReview.js',
   'src/shared/preferences.js',
 ]);
-const IMPRONTA_NATI_GRANDI = 'IMPRONTA';
+const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa1972af3a90a36f';
 
-// Quelli che oggi stanno ancora sopra la soglia: un sottoinsieme di NATI_GRANDI.
-const GRANDI = Object.freeze([...NATI_GRANDI]);
+// Quelli di NATI_GRANDI scesi sotto la soglia (divisi, o tolti): da qui non escono più.
+const SCESI = Object.freeze([]);
+const GRANDI = NATI_GRANDI.filter((p) => !SCESI.includes(p));
 
 // Dati, non codice: crescono di una voce alla volta, e dividerli non toglie niente a chi li legge.
 const DATI = Object.freeze({
