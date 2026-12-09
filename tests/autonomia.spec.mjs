@@ -605,9 +605,9 @@ test('riordinare le schede e svuotare l\'archivio chiedono come dice la regola, 
   expect(letta.domanda).toBe('conferma');
 });
 
-// Il costo 4 lo decide quello che il compito ha letto, non le parole (#1312, strada B): dopo una lettura un freno
-// tolto o una cancellazione per sempre è un no, comunque l'utente l'abbia chiesto; in una conversazione pulita la parola.
-test('dopo una lettura, un freno tolto o una cancellazione per sempre è un no anche chiesto con parole chiare', async ({ app }) => {
+// D-122: dopo una lettura un freno tolto o una cancellazione per sempre arriva al riquadro con le parole, che nomina la
+// lettura; niente cambia finché l'utente non le scrive, comunque l'abbia chiesto.
+test('dopo una lettura, un freno tolto o una cancellazione per sempre vuole le parole e il riquadro nomina la lettura', async ({ app }) => {
   await home(app);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' }, monthlyLimitEur: 5, openWeightsOnly: true }));
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Vive a Bologna.', PREFERENZE: '' }));
