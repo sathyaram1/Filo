@@ -141,9 +141,50 @@ test('una pagina ospitata fra i più visitati non è esente: il nome lo sceglie 
 test('dentro un rimando il tasto destro e il clic vedono lo stesso sosia', () => {
   for (const s of ['https://href.li/?https://paypal.support/', 'https://www.google.com/url?q=https://poste.it.accesso-sicuro.net/',
     'https://l.facebook.com/l.php?u=https%3A%2F%2Fpaypal.support%2F', 'https://urldefense.com/v3/__https://paypal.support/login__;!!abc',
-    'https://web.archive.org/web/2020/https://paypal.support/', 'https://esempio.it/esci?next=https://paypal.support/']) {
+    'https://web.archive.org/web/2020/https://paypal.support/', 'https://esempio.it/esci?next=https://paypal.support/',
+    // giro 3: un rimando dentro un rimando, a due e a tre livelli
+    'https://www.google.com/url?q=https://l.facebook.com/l.php?u=https%3A%2F%2Fpaypal.support%2F',
+    'https://href.li/?https://www.google.com/url?q=https%3A%2F%2Fl.facebook.com%2Fl.php%3Fu%3Dhttps%253A%252F%252Fpaypal.support%252F']) {
     const r = strade(s);
     assert.deepEqual({ menu: r.menu, clic: r.clic }, { menu: true, clic: true }, s);
   }
   assert.deepEqual(strade('https://www.google.com/url?q=https://www.repubblica.it/'), { apertura: false, menu: false, clic: false });
+  assert.deepEqual(strade('https://www.google.com/url?q=https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.repubblica.it%2F'),
+    { apertura: false, menu: false, clic: false });
+});
+
+// #1816 giro 3 — il nome di un sito vero prima della «@» si legge con la stessa regola dal tasto destro e al clic, anche
+// quando è un indirizzo ufficiale intero (amazon.com.be) o un sito che l'elenco conosce e i marchi no (google.se).
+test('il nome di un sito vero prima della chiocciola: rosso dal tasto destro e avviso bloccante al clic', () => {
+  for (const [u, nome] of [
+    ['https://www.paypal.com@accesso-sicuro.net/login', 'PayPal'],
+    ['https://www.poste.it%40verifica-conto.net@accesso-sicuro.net/', 'Poste Italiane'],
+    ['https://www.amazon.com.be@accesso-sicuro.net/', 'Amazon'],
+    ['https://netflix.app.link@accesso-sicuro.net/', 'Netflix'],
+    ['https://www.amazon.de@accesso-sicuro.net/', 'Amazon'],
+    ['https://www.google.se@accesso-sicuro.net/', 'google.se'],
+    ['https://www.repubblica.it@accesso-sicuro.net/', 'repubblica.it'],
+    ['https://www.google.com/url?q=https://www.paypal.com@accesso-sicuro.net/', 'PayPal'],
+  ]) {
+    const e = LS.esame(u);
+    assert.equal(e.grave, true, `${u}: ${JSON.stringify(e)}`);
+    assert.ok(LS.avviso(e.codici).includes(nome), `${u}: ${LS.avviso(e.codici)}`);
+    const c = esaminaLink(u, checkSync);
+    assert.equal(c && c.level, 'pericoloso', `${u}: ${JSON.stringify(c)}`);
+    assert.ok(c.message.title.includes(nome) && c.message.body.includes('accesso-sicuro.net'), JSON.stringify(c.message));
+  }
+  // Un nome che ricorda un marchio senza esserne il sito: avviso giallo da tutte e due.
+  const u = 'https://secure-paypal@accesso-sicuro.net/';
+  assert.equal(LS.esame(u).grave, false);
+  assert.equal(esaminaLink(u, checkSync).level, 'sospetto');
+  // Lo stesso sito prima e dopo, o un nome qualunque, non dice niente.
+  for (const x of ['https://www.paypal.com@www.paypal.com/', 'https://mario@esempio-qualunque.it/', 'https://www.amazon.com.be@amazon.com.be/']) {
+    assert.deepEqual(LS.analizza(x), [], x);
+    assert.equal(esaminaLink(x, checkSync), null, x);
+  }
+});
+
+test('telegra.ph, dove chiunque pubblica, non è un indirizzo di Telegram', () => {
+  assert.equal(legitBrandOf('telegra.ph'), null);
+  assert.deepEqual(strade('telegra.ph'), { apertura: false, menu: false, clic: false });
 });
