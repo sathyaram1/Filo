@@ -16,6 +16,7 @@ const ConversazioniApp = require('./conversazioniApp');
 const FiloParla = require('./filoParla');
 const SempreAperte = require('./sempreAperte');
 const ChiudiSchede = require('./chiudiSchede');
+const TabellaAzioni = require('./tabellaAzioni');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
 const { MSG } = SN_MSG;
