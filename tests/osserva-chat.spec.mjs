@@ -27,7 +27,7 @@ const stato = (app) => app.evaluate(() => globalThis.SN_OSSERVA_MAIN.stato());
 const chatDi = (app, id) => app.evaluate((_e, c) => globalThis.SN_FILO_CHATS.get(c), id);
 const testoDi = (m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'));
 const turniAlModello = async (app) => [...new Set((await chiamateAlModello(app))
-  .flatMap((msgs) => msgs.map(testoDi).filter((t) => /scritto altri, non l'utente/.test(t) && /^\[Osservi la scheda/.test(t))))];
+  .flatMap((msgs) => msgs.map(testoDi).filter((t) => /scritto altri, non l'utente/.test(t))))];
 const casaId = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs
   .tabs.find((t) => String(t.url).startsWith('filo://newtab')).id);
 
