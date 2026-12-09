@@ -274,8 +274,8 @@ test('un guasto non diventa una domanda per l\'owner (#1790)', () => {
 // D-263 (#1924.1): il biglietto locale pulito lo dichiara la sessione; l'owner l'ha tenuto come limite, e un limite non
 // scritto lo si crede chiuso.
 test('il biglietto locale che nasce pulito per parola della sessione è un limite scritto fra quelli dichiarati', () => {
-  assert.match(sezione('### 1.2').replace(/\s+/g, ' '), /Se il biglietto nasce pulito lo decide la sessione.{0,120}\(D-263\), scritto in ROUTINE-AUTH-SPEC\.md § 7/);
-  const auth = readFileSync(join(ROOT, 'ROUTINE-AUTH-SPEC.md'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(sezione('### 1.2').replace(/\s+/g, ' '), /Se il biglietto nasce pulito lo decide la sessione.{0,120}\(D-263\), scritto in docs\/ROUTINE-AUTH-SPEC\.md § 7/);
+  const auth = readFileSync(join(ROOT, 'docs/ROUTINE-AUTH-SPEC.md'), 'utf8').replace(/\r\n/g, '\n');
   const s7 = auth.slice(auth.indexOf('\n## 7. '), auth.indexOf('\n## 8. ')).replace(/\s+/g, ' ');
   assert.match(s7, /Una sessione locale decide da sola se il suo biglietto nasce pulito\*\* \(#1924\.1, limite accettato dall'owner con D-263\)/);
 });
