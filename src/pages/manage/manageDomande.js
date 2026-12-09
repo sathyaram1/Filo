@@ -1636,6 +1636,18 @@
       disegnaConferma();
     });
   }
+  const rimedioBox = $('mgDomandeRimedio');
+  if (rimedioBox) {
+    rimedioBox.addEventListener('click', (e) => {
+      const apriId = e.target.closest('[data-apri]');
+      if (apriId) { apriDomanda(apriId.dataset.apri); return; }
+      const b = e.target.closest('[data-rimedio]');
+      if (!b || b.disabled) return;
+      if (b.dataset.rimedio === 'si') { sanaRimedio(); return; }
+      rimedio = null;
+      disegnaRimedio();
+    });
+  }
   const confBox = $('mgDomandeConferma');
   if (confBox) {
     confBox.addEventListener('click', (e) => {
