@@ -44,8 +44,6 @@
       // impostarlo: questo elenco è quel posto e va tenuto completo.
       [A.EDIT_TEXT, 'options_action_edit_text'],
       [A.EXPLAIN_LINK, 'options_action_explain_link'],
-      [A.FILO_LESSON, 'options_action_filo_lesson'],
-      [A.FILO_COMPACT, 'options_action_filo_compact'],
       [A.FILO_COMPATTAZIONE, 'options_action_filo_compattazione'],
       [A.SAFEBROWSE_JUDGE, 'options_action_safebrowse_judge'],
       [A.GEOBLOCK_CLASSIFY, 'options_action_geoblock_classify'],
