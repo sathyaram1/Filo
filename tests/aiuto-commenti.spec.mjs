@@ -291,10 +291,13 @@ for (const [sito, { corpo, righe, conta }] of Object.entries(SITI)) {
     test.setTimeout(90_000);
     const primo = await primoPassoSu(app, shell, openTab, testServer, corpo);
     expect(primo).toContain(`Commenti della pagina: ${conta} (`);
-    for (const r of righe) expect(primo).toContain(r);
-    expect(primo, 'il modulo per scrivere non è un commento').not.toContain('Invia commento');
-    expect(primo, 'il titolo della sezione nemmeno').not.toContain('2 commenti su');
-    expect(primo, 'un autore che non si sa non si inventa').not.toContain('anonimo');
+    // Solo dentro la busta dei commenti: il modulo per scrivere sta anche nell'elenco degli elementi cliccabili.
+    const i = primo.indexOf('COMMENTI_PAGINA');
+    const busta = primo.slice(i, primo.indexOf('COMMENTI_PAGINA', i + 20));
+    for (const r of righe) expect(busta).toContain(r);
+    expect(busta, 'il modulo per scrivere non è un commento').not.toContain('Invia commento');
+    expect(busta, 'il titolo della sezione nemmeno').not.toContain('2 commenti su');
+    expect(busta, 'un autore che non si sa non si inventa').not.toContain('anonimo');
   });
 }
 
