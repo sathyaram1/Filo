@@ -1529,6 +1529,8 @@ _cacheDOM () {
     _getAssistantDisplayName() {
         if (this.game?.mode === 'local')
             return CHAT_LOCAL_HEADER;
+        // In Filo fuori da una sfida a un modello risponde il modello scelto in Filo per l'aiuto.
+        if (this.game?.mode !== 'LLM') return 'Filo';
         const modelId = this.game?.model || CHAT_ASSISTANT_MODEL;
         if (typeof modelId === 'string') {
             const trimmed = modelId.trim();
