@@ -2927,10 +2927,17 @@
       if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
       suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
-      suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
       if (contesto.link) azioniPerLink(contesto.link, azioni);
+      // Un'icona sola: il filmato si condivide dal collegamento che lo apre, se c'è (Actions.shareMedia).
+      azioni.share = { su: { media: { label: m.share.label, onClick: m.share.onClick, azione: 'share-copy-link' } } };
     }
-    Object.assign(azioni, azioniComuni(sito, target));
+    const comuni = azioniComuni(sito, target);
+    // Su un'immagine «Chiedi a Filo» allega l'immagine; l'Aiuto senza immagine resta nel menu dell'icona.
+    if (comuni.help && azioni.help && azioni.help.su) {
+      suOggetto(azioni, 'help', 'elemento', { ...comuni.help, label: I18n.t('menu_help_senza_immagine') });
+      delete comuni.help;
+    }
+    Object.assign(azioni, comuni);
     return azioni;
   }
 
