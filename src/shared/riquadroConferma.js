@@ -304,16 +304,15 @@
   // `fa`/`tocca` = le righe dell'agente pulito o del classificatore; la cartella solo con percorsi relativi.
   function comando({ comando: cmd = '', cartella = '', relativi = false, fa = '', tocca = '', motivo = '', bersaglio = '' } = {}) {
     const c = String(cmd || '').trim();
-    const fatti = [fa, tocca, motivo].map((x) => t(x)).filter(Boolean);
-    const conCartella = relativi ? cartella : '';
+    const fatti = [fa, tocca, motivo, relativi && cartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
     if (bersaglio) {
       const p = parolaDistintiva(bersaglio);
       return riquadro({
         titolo: conDato('Cancellare per sempre «', bersaglio, '» con un comando?', p),
-        fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', comando: c, cartella: conCartella, cosa: 'questa cancellazione',
+        fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', comando: c, cosa: 'questa cancellazione',
       });
     }
-    return riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cartella: conCartella, cosa: 'questo comando' });
+    return riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' });
   }
 
   // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, testi corti, niente markup.
