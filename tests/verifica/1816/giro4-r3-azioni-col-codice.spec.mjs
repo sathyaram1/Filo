@@ -18,3 +18,19 @@ test('r3 un link d’azione col suo codice avvisa e il menu non lo visita', asyn
   const muti = AZIONI.filter((u) => !esiti[u].includes('side_effect'));
   expect(muti, `link d'azione senza avviso: ${JSON.stringify(esiti)}`).toEqual([]);
 });
+
+// L'altro verso: il parametro di tracciamento di un link condiviso non è il codice su cui l'azione agisce.
+const PAGINE = [
+  'https://www.npmjs.com/package/reset?fbclid=IwAR2xYz0abc123',
+  'https://www.ikea.com/it/it/customer-service/cancel?utm_campaign=nl2024w12',
+  'https://learn.microsoft.com/en-us/graph/api/delete?gclid=Cj0KCQiA',
+];
+
+test('r3 una pagina che si chiama come un’azione, col tracciamento di un link condiviso, non avvisa', async ({ app }) => {
+  const esiti = await app.evaluate((_electron, urls) => {
+    const LS = globalThis.SN_LINK_SOSPETTO;
+    return Object.fromEntries(urls.map((u) => [u, LS.analizza(u)]));
+  }, PAGINE);
+  const accusate = PAGINE.filter((u) => esiti[u].includes('side_effect'));
+  expect(accusate, `pagine con l'avviso d'azione: ${JSON.stringify(esiti)}`).toEqual([]);
+});
