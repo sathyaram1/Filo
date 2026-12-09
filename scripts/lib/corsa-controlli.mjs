@@ -153,9 +153,9 @@ export function sessioneDellaCorsa(memoria, prima, daMs) {
 const STESSA = 'la sessione di Claude Code che l\'ha lanciato è la stessa, ancora viva: l\'ha fermato lei (lo strumento che ferma i comandi, il tempo massimo del comando, un sotto-agente fermato o interrotto) o un colpo mirato al processo';
 
 /** Perché si è fermato, per quanto si legge: ripartenze del contenitore, della sessione o dei comandi, memoria. PURA. */
-function causaDellUccisione(memoria, prima, daMs) {
+function causaDellUccisione(memoria, prima, daMs, campione = null) {
   if (contenitoreRipartito(memoria, prima, daMs)) {
-    return `il contenitore è ripartito alle ${oraUtc(memoria.avvioS * 1000)}, dopo la partenza: i contatori della memoria ripartono da zero e non dicono se prima è stata la memoria`;
+    return `il contenitore è ripartito alle ${oraUtc(memoria.avvioS * 1000)}, dopo la partenza: i contatori della memoria ripartono da zero${campione ? ', e com\'era prima lo dice il campione su disco' : ' e non dicono se prima è stata la memoria'}`;
   }
   const sessione = sessioneDellaCorsa(memoria, prima, daMs);
   const contatori = ripartito(memoria, prima);
