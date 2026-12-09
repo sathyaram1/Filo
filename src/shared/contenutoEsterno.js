@@ -616,6 +616,7 @@
     // esattamente questi (#551, quarto giro di verifica).
     invisibiliTolti: (s) => String(s == null ? '' : s).replace(FORMATTAZIONE_RE, ''),
     perCanaleSistema,
+    percorsoInFrase,
     contieneMarcatura,
     promemoria,
     LIMITI: { MAX_CHARS },
