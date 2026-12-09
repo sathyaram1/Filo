@@ -724,7 +724,7 @@ export async function esegui(argv, io = {}) {
   const conChiave = () => cred && cred.tipo !== 'admin';
   const parla = (data) => (conChiave() ? chiamaChiave(data, cred.passphrase) : chiama(data));
   // Ogni scrittura prende il biglietto da qui, che lo nega a una sessione con sporco o segno rimasti in locale e dice
-  // perché (#2983): la sentinella domandaScrittureSporco.test.mjs lo controlla comando per comando.
+  // perché (#2983): la sentinella domandaElencoPulito.test.mjs lo controlla comando per comando.
   const perScrivere = async () => {
     const p = await bigliettoLocale();
     if (!p || typeof p !== 'object') return String(p || '');
