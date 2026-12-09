@@ -491,6 +491,8 @@
     [ACTIONS.DECKS_CHAT]: '',
     // Vuoto: quello della chat (services/chatPura.js, modelloDiPartenza).
     [ACTIONS.CHAT_PURA]: '',
+    // Vuoto: quello della chat (handlers/scacchissimi.js).
+    [ACTIONS.SCACCHISSIMI]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
     [ACTIONS.DECKS_SEARCH_FILTER]: '',
