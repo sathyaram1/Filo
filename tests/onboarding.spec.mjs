@@ -19,7 +19,7 @@
 // chiusura), (4) è rossa (il pulsante non c'è).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 test.use({ accoglienzaFatta: false });
 
