@@ -30,7 +30,7 @@ test('le righe del lavoro fermato e la pausa del quadrato vivono in un posto sol
   assert.equal(typeof CE.FERMATO_PRIMA, 'string');
   assert.ok(globalThis.SN_CONST.PAUSA_QUADRATO_MS > 0);
   for (const f of ['src/content/sidebar.js', 'src/pages/dashboard/dashboard.js', 'src/pages/dashboard/dashboard-attivita.js']) {
-    const s = leggi(f);
+    const s = f.endsWith('/dashboard.js') ? sorgenteHome() : leggi(f);
     assert.ok(!s.includes(`'${CE.FERMATO_QUI}'`) && !s.includes(`'${CE.FERMATO_PRIMA}'`), `${f} riscrive una riga dello stop`);
     assert.doesNotMatch(s, /PAUSA_QUADRATO\s*=\s*\d/, `${f} riscrive la pausa del quadrato`);
   }
