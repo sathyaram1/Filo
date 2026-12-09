@@ -743,7 +743,7 @@ if V=$(nmcli -t -f SSID device wifi list --rescan no 2>/dev/null); then
   printf '%s\n' "$V" | grezzo
   dice blocco ssid
   nmcli -t -f TYPE,UUID connection show 2>/dev/null | while IFS= read -r R; do
-    case "$R" in 802-11-wireless:*) U=\${R#802-11-wireless:}; printf '%s:%s\n' "$U" "$(nmcli -g 802-11-wireless.ssid connection show uuid "$U" 2>/dev/null)" ;; esac
+    case "$R" in 802-11-wireless:*) U=$(printf '%s' "$R" | cut -d: -f2); printf '%s:%s\n' "$U" "$(nmcli -g 802-11-wireless.ssid connection show uuid "$U" 2>/dev/null)" ;; esac
   done | grezzo
 fi
 `,
