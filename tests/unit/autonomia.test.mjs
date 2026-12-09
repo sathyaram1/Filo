@@ -117,36 +117,32 @@ test('sopra la tabella (a): un\'uscita fuori perimetro chiede, o cade nella cell
   assert.equal(A.decide({ livello: 'default', stato: 'pulito', costo: 1, dentroPerimetro: false, origine: 'automazione' }), 'propone');
 });
 
-test('sopra la tabella (b): da un\'automazione CHIEDE diventa PROPONE, CONFERMA propone con la parola', () => {
+test('sopra la tabella (b): da un\'automazione CHIEDE diventa PROPONE, sotto il 4 senza parole', () => {
   const chiede = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo: 2, origine: 'automazione' });
   assert.deepEqual([chiede.risposta, chiede.digita], ['propone', false]);
-  const conferma = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo: 3, origine: 'automazione' });
-  assert.deepEqual([conferma.risposta, conferma.digita], ['propone', true]);
+  const tre = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo: 3, origine: 'automazione' });
+  assert.deepEqual([tre.risposta, tre.digita], ['propone', false]);
   assert.equal(A.decide({ livello: 'default', stato: 'pulito', costo: 1, origine: 'automazione' }), 'si');
   const cons = A.decideDettaglio({ livello: 'conservativo', stato: 'contaminato', costo: 3, origine: 'automazione' });
-  assert.deepEqual([cons.risposta, cons.digita], ['propone', true], 'la tabella non dice più no');
+  assert.deepEqual([cons.risposta, cons.digita], ['propone', false], 'la tabella non dice più no');
 });
 
-test('costo 4 (strada B): a compito pulito «conferma» a ogni livello, yolo compreso; dopo una lettura no; mai da un\'automazione', () => {
+test('costo 4 (D-122): le parole a ogni livello, yolo compreso, anche dopo una lettura; mai da un\'automazione', () => {
   for (const livello of Object.keys(A.TABELLA)) {
     for (const guardiano of [false, true]) {
       for (const difesa of [false, true]) {
         const ing = { livello, costo: difesa ? 1 : 4, difesa, guardiano };
-        const d = A.decideDettaglio({ ...ing, stato: 'pulito' });
-        assert.deepEqual([d.risposta, d.digita], ['conferma', true], `${livello}: pulito`);
-        assert.equal(A.decide({ ...ing, stato: 'pulito', dentroPerimetro: false }), 'conferma', `${livello}: fuori perimetro resta la parola`);
-        const letto = A.decideDettaglio({ ...ing, stato: 'contaminato' });
-        assert.deepEqual([letto.risposta, letto.regola], ['no', 'lettura'], `${livello}: dopo una lettura`);
         for (const stato of ['pulito', 'contaminato']) {
-          assert.equal(A.decide({ ...ing, stato, chiesta: false }), 'no', `${livello}/${stato}: segreto non scritto o proposta di Filo`);
+          const d = A.decideDettaglio({ ...ing, stato });
+          assert.deepEqual([d.risposta, d.digita], ['conferma', true], `${livello}/${stato}`);
+          assert.equal(A.decide({ ...ing, stato, dentroPerimetro: false }), 'conferma', `${livello}/${stato}: fuori perimetro restano le parole`);
+          assert.equal(A.decide({ ...ing, stato, chiesta: false }), 'conferma', `${livello}/${stato}: chi l'ha chiesta non conta più`);
           assert.equal(A.decide({ ...ing, stato, origine: 'automazione' }), 'no', `${livello}/${stato}: da un'automazione`);
         }
       }
     }
   }
-  assert.equal(A.decideDettaglio({ livello: 'yolo', stato: 'pulito', costo: 4, chiesta: false }).regola, 'chiesta');
-  // Sotto il 4, `chiesta` non cambia niente: il resto lo dice la tabella.
-  assert.equal(A.decide({ livello: 'default', stato: 'pulito', costo: 1, chiesta: false }), 'si');
+  assert.equal(A.decideDettaglio({ livello: 'yolo', stato: 'pulito', costo: 4, origine: 'automazione' }).regola, 'chiesta');
 });
 
 // #1312.2 — le lezioni che Filo si scrive da solo non hanno nessuno a cui chiedere.
