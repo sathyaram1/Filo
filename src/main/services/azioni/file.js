@@ -4,7 +4,7 @@
 const PageRead = require('../pageRead');
 const {
   getAssistantCwd, cartellaDelComando, bersagliMostrati, perimetroLettura, LOTTO_ELIMINA, motivoEliminazione,
-  motivoNonEliminato, LOTTO_RINOMINA,
+  motivoNonEliminato, LOTTO_RINOMINA, preparaRinomina, preparaEliminazione, perSempreDetto,
 } = require('../porteUscita');
 const { fileScaricato, ricercaSuAltroComputer } = require('../autonomiaFonti');
 
