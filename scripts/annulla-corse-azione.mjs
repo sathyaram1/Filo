@@ -84,7 +84,27 @@ export async function annullaUna(id, { api, attendi = (ms) => new Promise((r) =>
   if (!senzaLavori) return { id, esito: 'non_annullata', motivo: rifiuti };
   const d = await api('DELETE', `actions/runs/${id}`);
   if ((d.status === 204 || d.status === 200) && !(await leggi())) return { id, esito: 'tolta', motivo: `mai avviata da GitHub; ${rifiuti}` };
+  // #3081: GitHub rifiuta la cancellazione di una corsa ancora in coda a chiunque, token, PAT o pagina; un permesso
+  // mancante ha un altro messaggio e resta non_annullata. Da qui non si toglie: solo il supporto di GitHub.
+  if (d.status === 403 && RIFIUTO_DI_GITHUB.test(messaggio(d))) {
+    return { id, esito: 'bloccata', motivo: `mai avviata da GitHub, che non la lascia né annullare né cancellare: la toglie solo il supporto di GitHub; ${rifiuti}, delete: ${detto(d)}` };
+  }
   return { id, esito: 'non_annullata', motivo: `mai avviata da GitHub; ${rifiuti}, delete: ${detto(d)}` };
+}
+
+const RIFIUTO_DI_GITHUB = /^Could not delete the workflow run/i;
+// Gli esiti di una corsa del cancello rimasta in coda: l'azione esce rossa e il server ne legge il motivo.
+export const RIMASTE = Object.freeze(['non_annullata', 'bloccata']);
+
+const messaggio = (r) => (r && r.json && typeof r.json.message === 'string' ? r.json.message.replace(/\s+/g, ' ').trim().slice(0, 80) : '');
+
+/**
+ * La riga di una corsa nel registro dell'azione: il server di Filo la legge per il quadro del manutentore (#3081), quindi
+ * forma fissa, `corsa <numero>: <esito>` col motivo fra parentesi, su una riga. PURA.
+ */
+export function rigaDiEsito(e) {
+  const motivo = String((e && e.motivo) || '').replace(/\s+/g, ' ').trim();
+  return `corsa ${e.id}: ${e.esito}${motivo ? ` (${motivo})` : ''}`;
 }
 
 /** Lo stato di una risposta col messaggio di GitHub, su una riga. PURA. */
