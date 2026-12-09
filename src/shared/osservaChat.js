@@ -39,7 +39,7 @@
       messaggi: { riga: '.chat.active .bubble[data-mid]', autore: '.name .peer-title, .colored-name', testo: '.translatable-message, .message', mio: '.is-out' },
     },
     {
-      id: 'discord', app: 'Discord', host: ['discord.com'], segno: '[data-list-item-id^="private-channels-"]',
+      id: 'discord', app: 'Discord', host: ['discord.com'], soloSulSito: true, segno: '[data-list-item-id^="private-channels-"]',
       elenco: { riga: '[data-list-item-id^="private-channels-"]', nome: '[class*="name_"]', anteprima: '', nonLetti: '[class*="numberBadge"]' },
       aperta: 'section[aria-label] h1, [class*="titleWrapper"] h1',
       messaggi: { riga: 'ol[data-list-id="chat-messages"] > li[id^="chat-messages-"]', autore: '[id^="message-username-"]', testo: '[id^="message-content-"]', mio: '' },
