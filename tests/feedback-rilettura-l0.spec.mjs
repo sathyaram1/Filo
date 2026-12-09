@@ -377,16 +377,17 @@ test('con un altro riquadro di feedback aperto, quello rimandato indietro aspett
 });
 
 // #1403.1 — la segnalazione scritta da Filo in chat e confermata passa dalla stessa rilettura. La password l'ha scritta
-// l'utente: una che non ha scritto lui non esce mai (#810), e la sua la manda solo con la parola «conferma» (#2644).
+// l'utente: esce solo con le parole del riquadro (#2644, #1908).
 const segnalazioneDaChat = async (app, testo) => {
   const r = await app.evaluate((_e, { a, richiesta }) => globalThis.SN_EXECUTE_FILO_ACTION(a, { richiesta }),
     { a: { type: 'INVIA_FEEDBACK', testo, titolo: 'Accesso alla banca' }, richiesta: testo });
-  expect(r.needsConfirm, 'una password scritta dall\'utente esce con la parola «conferma»').toBe(3);
-  return { type: 'INVIA_FEEDBACK', testo, titolo: 'Accesso alla banca', _confirm: { level: r.needsConfirm, text: r.describe, parti: r.parti } };
+  expect(r.needsConfirm, 'una password scritta dall\'utente esce con le parole del riquadro').toBe(3);
+  // Come la porta la chat (turnoChat.confermaDaEsito): la domanda col suo riquadro.
+  return { type: 'INVIA_FEEDBACK', testo, titolo: 'Accesso alla banca', _confirm: { level: r.needsConfirm, text: r.describe, parti: r.parti, riquadro: r.riquadro } };
 };
 const confermaConLaParola = async (page) => {
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  expect(await confirmText(page)).toContain('porterebbe fuori una password');
+  expect((await confirmState(page)).title).toBe('Mandare una password agli sviluppatori di Filo?');
   await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
