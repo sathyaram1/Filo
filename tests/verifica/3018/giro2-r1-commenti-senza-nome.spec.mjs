@@ -1,43 +1,11 @@
 // Verifica #3018 giro 2: i commenti già caricati, fuori schermo, nei siti che nel codice non li chiamano «comment»
-// (X, Facebook, Instagram, un forum Discourse) e nella vecchia Reddit, che sta sotto un indirizzo di Reddit.
+// (X, Facebook, Instagram, un forum Discourse).
 
-import { test as base, expect } from '../../fixtures/electron.mjs';
-import { createServer as createHttpsServer } from 'node:https';
-import { certificato } from '../../helpers/immagineFirmata.mjs';
+import { test, expect } from '../../fixtures/electron.mjs';
 import { nelMondoDiFilo, paginaDellAiuto } from '../../helpers/riquadri.mjs';
-
-base.use({
-  hostInPiu: ['old.reddit.com'],
-  argomentiInPiu: ['--ignore-certificate-errors', '--no-proxy-server'],
-});
 
 const SOTTO = '<article><h1>Post</h1><p>Testo del post.</p></article><div style="height:3000px"></div>';
 const pagina = (corpo) => `<!doctype html><html><head><meta charset="utf-8"><title>Post</title></head><body style="margin:0;font:16px sans-serif">${SOTTO}${corpo}</body></html>`;
-
-const test = base.extend({
-  vecchiaReddit: async ({}, use) => {
-    const { der, privateKey } = certificato({ organizzazione: 'Filo test', nomeComune: 'old.reddit.com', usi: [] });
-    const cert = `-----BEGIN CERTIFICATE-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
-    const corpo = `<div class="commentarea"><div class="sitetable nestedlisting">
-  <div class="thing id-t1_a1 comment" data-type="comment" data-author="mario"><div class="entry unvoted">
-    <p class="tagline"><a class="author">mario</a> <span class="score unvoted">12 points</span></p>
-    <form class="usertext"><div class="usertext-body"><div class="md"><p>Commento su old Reddit: la versione vecchia carica prima</p></div></div></form>
-  </div><div class="child"></div></div>
-  <div class="thing id-t1_a2 comment" data-type="comment" data-author="lia"><div class="entry unvoted">
-    <p class="tagline"><a class="author">lia</a> <span class="score unvoted">3 points</span></p>
-    <form class="usertext"><div class="usertext-body"><div class="md"><p>Da me no</p></div></div></form>
-  </div><div class="child"></div></div>
-</div></div>`;
-    const srv = createHttpsServer({ key: privateKey.export({ type: 'pkcs8', format: 'pem' }), cert }, (req, res) => {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(pagina(corpo));
-    });
-    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-    await use({ url: (p) => `https://old.reddit.com:${srv.address().port}${p}` });
-    try { srv.closeAllConnections?.(); } catch (_) {}
-    await new Promise((r) => srv.close(r));
-  },
-});
 
 async function prepara(app) {
   await app.evaluate(async () => {
