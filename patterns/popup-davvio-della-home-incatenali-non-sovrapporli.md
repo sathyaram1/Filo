@@ -7,7 +7,7 @@ ringraziamento feedback risolto C5). Mostrarli insieme li impila e confonde.
 
 - **Sequenza, non stack:** il primo popup riceve un callback `onClose`; il
   secondo parte **alla chiusura** del primo, o **subito** se il primo non compare.
-  In `dashboard.js`: `maybeShowUpdateRecap(onClose)` ritorna `true`/`false` (se ha
+  In `dashboard.avvio.js`: `maybeShowUpdateRecap(onClose)` ritorna `true`/`false` (se ha
   mostrato il recap) e invoca `onClose` quando l'utente lo chiude; l'init fa
   `if (!shown) await maybeShowFeedbackRewards()`.
 - **Side-effect una volta sola:** un popup che *accredita crediti* va calcolato
