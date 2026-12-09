@@ -3,7 +3,7 @@
 
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { broadcastLiveUpdate } = require('../broadcast');
-const { timerRefOf, describeTimerEntry, cleanLabel } = require('../porteUscita');
+const { timerRefOf, describeTimerEntry, cleanLabel, bersagliMostrati } = require('../porteUscita');
 
 async function azioneTimer(action, { chatId }) {
   const seconds = Number(action.seconds || action.secondi || 0);
