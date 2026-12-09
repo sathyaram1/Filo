@@ -270,17 +270,21 @@ test('incollata, svuotata e riportata con Annulla: il riquadro del comando nomin
   await expect(input).toHaveValue(comando);
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'la riga riportata con Annulla resta incollata').toBe(true);
+  const incollata = await confirmState(page);
+  expect(incollata.striscia, 'la riga riportata con Annulla resta incollata').toContain('il comando incollato o trascinato nel terminale');
+  expect(incollata.hasInput, 'sotto il costo 4 un clic').toBe(false);
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(comando);
   expect(existsSync(bersaglio)).toBe(true);
 
-  // Scritta a mano da capo, la stessa riga è dell'utente: chiede un OK, non la parola.
+  // Scritta a mano da capo, la stessa riga è dell'utente: lo stesso clic, senza striscia.
   await input.fill('');
   await input.pressSequentially(comando, { delay: 0 });
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'scritta a mano basta un OK').toBe(false);
+  const scritta = await confirmState(page);
+  expect(scritta.hasInput, 'scritta a mano basta un OK').toBe(false);
+  expect(scritta.striscia).toBe('');
   await clickConfirm(page, 'cancel');
   expect(existsSync(bersaglio)).toBe(true);
 });
