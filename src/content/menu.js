@@ -1576,12 +1576,16 @@
         b.setAttribute('aria-expanded', String(apri));
         b.classList.toggle('sn-menu-row-overflow-aperto', apri);
         setIconContent(b, global.SN_ICONS?.[apri ? 'collapse' : 'plus']?.(16) || (apri ? '−' : '+'));
-        if (sub.label) {
+        const detto = nomeDelPiu();
+        if (detto) {
+          b.setAttribute('aria-label', detto);
           const lbl = document.createElement('span');
           lbl.className = 'sn-menu-label sn-menu-label-nascosta';
-          lbl.textContent = sub.label;
+          lbl.textContent = detto;
           b.appendChild(lbl);
         }
+        // Sotto il puntatore il nome cambia subito, non al prossimo passaggio.
+        if (b.matches(':hover') || document.activeElement === b) dettoNelNome(griglia(), { nome: detto, tasto: '' });
       };
       disegniDelPiu.set(b, disegna);
       const apriFermo = () => {
