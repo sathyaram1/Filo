@@ -26,15 +26,17 @@ const timerFermo = { normale: null, incognito: null };
 const basi = { normale: null, incognito: null };
 let timerGiorni = null;
 
-// Una memoria passa dalla strada delle lezioni con gli eventi del filo da cui nasce: una che ridice una riga tolta
+// Una memoria passa dalla strada di memoria(scrivi) con gli eventi del filo da cui nasce: una che ridice una riga tolta
 // dall'utente dallo stesso tratto non entra. → { scritta, rifiuto, riga } come SN_FILO_MEMORY.scriviLezione.
 const scriviMemoria = (testo, fonti) => globalThis.SN_FILO_MEMORY.scriviLezione(testo, fonti);
 
-// `chiama({ messages, motivo, incognito })` → il testo del modello; `applicaMemoria(testo, { fonti, origine })` →
-// scriviMemoria (o solo true/false). Li dà il main all'avvio (handlers.js), le prove li sostituiscono.
+// `chiama({ messages, motivo, incognito })` → il testo del modello; `applicaMemoria(testo, { fonti, origine, argomento })`
+// → scriviMemoria (o solo true/false); `riordina()` → il riordino delle memorie oltre i tetti. Li dà il main all'avvio
+// (chiamateModello.js), le prove li sostituiscono.
 const _dip = {
   chiama: null,
   applicaMemoria: scriviMemoria,
+  riordina: null,
   livello: async () => {
     let aut = {};
     try { aut = (await globalThis.SN_STORAGE.getSettings()).autonomia || {}; } catch (_) {}
