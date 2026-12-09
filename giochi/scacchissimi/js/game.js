@@ -2159,7 +2159,7 @@ getPieceAt(pos) {
     }
     /** Perché adesso il modello non si può chiamare ('' se si può); detto in chat una volta per motivo. */
     _llmSpentoOra() {
-        const motivo = (typeof window !== 'undefined' && window.filoScacchissimi?.motivoSpento?.()) || '';
+        const motivo = (typeof window !== 'undefined' && window.filoScacchissimi?.motivoSpento?.(this.model)) || '';
         if (motivo && motivo !== this._llmSpentoDetto)
             this.addChatMessage({ text: `${motivo} Intanto il Nero lo muove l'AI del gioco.`, authorName: 'Sistema' });
         this._llmSpentoDetto = motivo;
