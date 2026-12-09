@@ -2325,6 +2325,7 @@
     $('testoCampiCancella').addEventListener('click', cancellaTestoCampi);
     $('contestoSoglia').addEventListener('input', stimaSoglia);
     for (const id of ['contestoBudget', 'contestoEsito']) $(id).addEventListener('input', stimaBudget);
+    for (const id of ['contestoMemoria', 'contestoIndice']) $(id).addEventListener('input', stimaMemoria);
     for (const id of window.SN_FILO_CONTESTO.NUMERI_DEI_TETTI.map(window.SN_FILO_CONTESTO.campoDelTetto)) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
