@@ -629,10 +629,16 @@ async function consegnaRegistro(biglietto, data) {
   return deliver(biglietto, 'registro', data);
 }
 
-/** Il segreto del biglietto della sessione, '' senza: il server allora la fa non fidata e riservata. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server la fa non fidata e riservata. */
 async function segretoLocale() {
-  const { segretoPerScrivere } = await import('./lib/biglietto-locale.mjs');
-  return segretoPerScrivere();
+  const { perScrivere } = await import('./lib/biglietto-locale.mjs');
+  return perScrivere();
+}
+
+/** Il biglietto che accompagna una lettura, perché il server segni la sessione (#2027): '' senza. */
+async function segretoLettura() {
+  const { segretoPerLeggere } = await import('./lib/biglietto-locale.mjs');
+  return segretoPerLeggere();
 }
 
 async function sporcaSessione(cosa, motivi, opts = {}) {
