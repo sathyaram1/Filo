@@ -274,7 +274,9 @@
       if (!tok.length) continue;
       if (cancellaDa(tok, 0)) return true;
       const prog = nomeProgramma(tok[0]);
-      if (INERTI.has(prog) && prog === tok[0]) continue;
+      // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
+      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo));
+      if (inerte && prog === tok[0]) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
       for (let i = 1; i < tok.length; i++) if (cancellaDa(tok, i)) return true;
     }
