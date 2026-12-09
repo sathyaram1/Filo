@@ -192,9 +192,9 @@ test('una sessione partita sopra i cloni: il preflight manda l’orchestratore n
 });
 
 test('il comando del compito programmato trova dispatch sopra i cloni e dentro Filo, qualunque nome abbia la cartella', { skip: process.platform === 'win32' && 'il comando gira nella shell della cloud' }, () => {
-  const spec = readFileSync(join(REPO, 'ROUTINE-AUTH-SPEC.md'), 'utf8');
+  const spec = readFileSync(join(REPO, 'docs/ROUTINE-AUTH-SPEC.md'), 'utf8');
   const comando = (spec.match(/^\s*(node "\$\(ls -d [^\n]*--preflight)\s*$/m) || [])[1];
-  assert.ok(comando, 'il comando sta in ROUTINE-AUTH-SPEC.md § 14');
+  assert.ok(comando, 'il comando sta in docs/ROUTINE-AUTH-SPEC.md § 14');
   const sopra = cartellaTemporanea('filo-sopra-i-cloni-');
   try {
     const filo = join(sopra, 'un nome qualunque');
