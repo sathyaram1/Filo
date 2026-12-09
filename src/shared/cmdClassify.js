@@ -308,32 +308,61 @@
     });
   }
 
-  // Le regole del livello in breve, per il prompt della chat a terminale acceso (#2986). Gli esempi sono solo quelli che
-  // qui valgono davvero 1 nella shell data, le opzioni che forzano vengono dall'elenco: la frase non resta indietro.
+  // Le regole del livello in breve, per il prompt della chat a terminale acceso (#2986). Ogni frase porta i suoi esempi e
+  // compare solo se nella shell data il classificatore li mette tutti al livello che promette: il testo non resta indietro.
   const ESEMPI_LETTURE = {
     powershell: ['Get-ChildItem', 'Get-Content', 'Select-String', 'Measure-Object', 'Sort-Object', 'Test-Path', 'git status', 'git log'],
     cmd: ['dir', 'type', 'findstr', 'find', 'where', 'git status', 'git log'],
     sh: ['ls', 'cat', 'head', 'grep', 'rg', 'find', 'wc', 'git status', 'git log'],
   };
+  const PER_SHELL = {
+    powershell: { leggi: 'Get-Content', cerca: 'Select-String', fuori: 'C:\\Windows\\win.ini', nascosto: '.ssh\\config' },
+    cmd: { leggi: 'type', cerca: 'findstr', fuori: 'C:\\Windows\\win.ini', nascosto: '.ssh\\config' },
+    sh: { leggi: 'cat', cerca: 'grep', fuori: '/etc/hosts', nascosto: '.ssh/config' },
+  };
+  // [frase, esempi] con `{…}` riempiti da PER_SHELL e dalla cartella personale.
+  const REGOLE_CLIC = [
+    ['cercare in una cartella intera (git grep, rg su una cartella, grep -r)', ['git grep foo', 'rg foo', 'grep -r foo src']],
+    ['leggere fuori dalla cartella personale o un file nascosto', ['{leggi} {fuori}', '{leggi} {casa}{sep}{nascosto}']],
+    ['creare, copiare o spostare file', ['mkdir nuova', 'cp a.txt nuovo', 'mv a.txt nuovo']],
+    ['git che cambia qualcosa', ['git commit -m x', 'git checkout main']],
+    ['curl', ['curl https://example.com']],
+  ];
+  const REGOLE_CONFERMA = [
+    ['programmi che Filo non conosce', ['frobnicate']],
+    ['${…}', ['echo ${env:x}']],
+    ['backtick', ['ls `pwd`']],
+    ['redirezioni (> <)', ['{leggi} a.txt > b.txt', '{leggi} < a.txt']],
+    ['&', ['{leggi} a.txt &']],
+    ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
+    ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
+    ['wget', ['wget https://example.com']],
+  ];
   function regoleInBreve(shell) {
     const s = shell === 'powershell' || shell === 'cmd' ? shell : 'sh';
     const win = s !== 'sh';
     // Una cartella personale qualsiasi: gli esempi si misurano lì dentro.
     const casa = win ? ['C:', 'u'].join('\\') : '/home/u';
     const ctx = { shell: s, win, cwd: casa, home: casa };
+    const v = { ...PER_SHELL[s], casa, sep: win ? '\\' : '/' };
+    const riempi = (cmd) => cmd.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+    const vale = (esempi, prova) => esempi.every((e) => prova(classify(riempi(e), ctx)));
+    const frasi = (regole, prova) => regole.filter(([, esempi]) => vale(esempi, prova)).map(([f]) => f);
     const esempi = ESEMPI_LETTURE[s].filter((n) => classify(n, ctx) === 1).join(', ');
-    const forzano = [...LUNGHE_PERICOLOSE.slice(0, 3).map((n) => `--${n}`), '-rf'].join(', ');
-    const virgolette = s === 'cmd' ? 'fra virgolette doppie chiuse' : 'fra virgolette chiuse';
+    const tubo = vale([`{leggi} a.txt | {cerca} x`], (l) => l === 1) ? ', anche in un tubo dove ogni pezzo è una lettura' : '';
+    const virgolette = !vale(['{cerca} "a|b;c&d<e>f" a.txt'], (l) => l === 1) ? ''
+      : s === 'cmd' ? ' | ; & < > fra virgolette doppie chiuse sono testo.' : ' | ; & < > fra virgolette chiuse sono testo.';
+    const forzano = [...LUNGHE_PERICOLOSE.slice(0, 3).map((n) => `--${n}`), '-rf'].filter((o) => vale([`cp ${o} a.txt nuovo`], (l) => l >= 3));
+    const conferma = frasi(REGOLE_CONFERMA, (l) => l >= 3);
+    if (forzano.length) conferma.push(`opzioni che forzano o cancellano (${forzano.join(', ')})`);
     const forme = s === 'powershell'
       ? 'Select-String e -Filter invece di Where-Object con comandi dentro'
       : s === 'cmd' ? 'findstr con /c:"testo" per una frase' : 'grep -e a -e b per più parole';
     return 'Il livello di un comando lo calcola Filo, non tu; queste regole (all\'autonomia Normale) servono a scegliere la forma.\n'
-      + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi}), anche in un tubo dove ogni pezzo è una lettura, `
-      + `dentro la cartella personale e fuori dai file nascosti. | ; & < > ${virgolette} sono testo.\n`
-      + '- Chiede un clic: cercare in una cartella intera (git grep, rg su una cartella, grep -r), leggere fuori dalla cartella '
-      + 'personale o un file nascosto, creare, copiare o spostare file, git che cambia qualcosa, curl.\n'
-      + '- Chiede di scrivere «conferma»: programmi che Filo non conosce, ${…}, backtick, redirezioni (> <), &, più righe, '
-      + `blocchi che chiamano altri comandi, wget, opzioni che forzano o cancellano (${forzano}).\n`
+      + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi})${tubo}, `
+      + `dentro la cartella personale e fuori dai file nascosti.${virgolette}\n`
+      + `- Chiede un clic: ${frasi(REGOLE_CLIC, (l) => l === 2).join(', ')}.\n`
+      + `- Chiede di scrivere «conferma»: ${conferma.join(', ')}.\n`
       + `Forme da preferire: git grep -e a -e b; ${forme}; file(leggi) per leggere un file solo. `
       + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve a ciò che devi fare.';
   }
