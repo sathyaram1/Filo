@@ -42,7 +42,8 @@ const SPEC = 'tests/segreti-uscite';
 
 /** Una corsa finta con lo spec in corso scritto dal reporter vero e tre letture del campionatore. */
 function corsaCampionata(root, usate, { fasePoi = null } = {}) {
-  let adesso = '2026-12-09T03:00:00.000Z';
+  // Prima dell'ora vera: il reporter scrive gli spec in corso con l'orologio della macchina.
+  let adesso = '2020-01-01T00:00:00.000Z';
   const c = apriCorsa(root, { sha: 'abcdef1234567890', proc: { pid: PID, on: () => {} }, memoria: () => lettura(5000), ora: () => adesso });
   c.fase('Spec delle aree toccate (91) — lotto 3/4, 23 spec');
   const prima = process.env.FILO_SPEC_IN_CORSO_FILE;
