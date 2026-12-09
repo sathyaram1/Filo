@@ -198,6 +198,17 @@ test('Wi-Fi: la collegata in cima, poi la rete usata più spesso e di recente; u
   V._perProve.azzera();
 });
 
+test('il ritmo si cambia anche a parole: «di rado», «spento», un sì vale «spesso»; il filo lo dice con le sue parole', () => {
+  for (const m of ['contenutoEsterno', 'nomiSito', 'tasti', 'preferences', 'cambi']) require(`../../src/shared/${m}.js`);
+  const s = globalThis.SN_PREF.setterDi('bluetoothSondaggio');
+  assert.ok(s, 'nessuna chiave scrive bluetoothSondaggio');
+  assert.deepEqual(s.build('di rado').partial, { bluetoothSondaggio: 'lento' });
+  assert.deepEqual(s.build('spento').partial, { bluetoothSondaggio: 'spento' });
+  assert.deepEqual(s.build('sì').partial, { bluetoothSondaggio: 'normale' });
+  assert.equal(s.build('boh'), null);
+  assert.equal(globalThis.SN_CONST.sondaggioBluetooth('qualcosa'), 'normale');
+});
+
 test('il ritmo: lento e normale dall\'impostazione, spento ferma, un valore ignoto vale quello di serie', () => {
   assert.equal(V.ritmo({ bluetoothSondaggio: 'lento' }), V.RITMI_MS.lento);
   assert.equal(V.ritmo({ bluetoothSondaggio: 'spento' }), null);
