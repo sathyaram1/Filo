@@ -1,7 +1,7 @@
 // Livelli di autonomia (#530, tabella del 30/09 con #1312) nell'app vera: il selettore in Preferenze, la home che non
 // lo porta (#1188), il dispatch che senza guardiano chiede un OK dal costo 2 e vuole «conferma» per il costo 4.
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, scrollConfirmToEnd, fillConfirmInput } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, scrollConfirmToEnd, fillConfirmInput, fillConfirmWords } from './helpers/confirm.mjs';
 import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { writeFileSync, rmSync, mkdirSync } from 'node:fs';
