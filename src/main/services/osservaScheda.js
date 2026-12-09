@@ -7,13 +7,16 @@
 const { BrowserWindow } = require('electron');
 
 const O = () => globalThis.SN_OSSERVA;
+const OC = () => globalThis.SN_OSSERVA_CHAT;
+// #2984 — le app di messaggi, chat per chat.
+const Chat = require('./osservaChat');
 // Quanto spesso si chiede alla scheda se è cambiata: un numero dal mondo isolato, non una lettura.
 const GIRO_MS = 1000;
 // La seconda lettura che lascia indietro orologi e contatori.
 const STABILE_MS = 800;
 const ORA_MS = 3600_000;
 // Mondo isolato proprio: la pagina non vede il contatore e non lo tocca.
-const MONDO = 2876;
+const MONDO = Chat.MONDO;
 const CONTA_JS = `(() => {
   let s = window.__filoOsserva;
   if (!s) {
