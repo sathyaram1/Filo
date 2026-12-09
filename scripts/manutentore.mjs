@@ -1,4 +1,4 @@
-// Il manutentore dal terminale (SPEC-MANUTENTORE.md § 3, § 4, § 9): contesto intero e piccolo, ordini, taccuino, recap,
+// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md § 3, § 4, § 9): contesto intero e piccolo, ordini, taccuino, recap,
 // sveglie e novità, tutti verso l'endpoint del manutentore con la sua chiave (o il biglietto della sua sessione), mai col
 // token admin. Regole: tests/unit/manutentore.test.mjs; i sottocomandi in SOTTOCOMANDI, l'uso in `npm run manutentore`.
 
