@@ -51,11 +51,15 @@ const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
 const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
+// #2395 — la riga è il dispositivo: collegato o no lo dice il suo aspetto (data-collegato), non un verbo.
+const dispositivo = (page, nome, collegato) => riquadro(page)
+  .locator(`.dash-sis-disp${collegato == null ? '' : `[data-collegato="${collegato ? 1 : 0}"]`}`, { hasText: nome });
 
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
+    globalThis.SN_DISPOSITIVI_VICINI._perProve.ripristina();
   }).catch(() => {});
   await ripristina(app).catch(() => {});
 });
