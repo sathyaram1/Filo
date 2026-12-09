@@ -43,7 +43,10 @@ function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   // «Continua» vale per dove porta.
   const giudica = (x, ctx) => {
     const d = checkSync(x, ctx);
-    return d && LIVELLI.has(d.level) ? d : verdettoChiocciola(x);
+    const sito = d && LIVELLI.has(d.level) ? d : null;
+    if (sito && sito.level === 'pericoloso') return sito;
+    const c = verdettoChiocciola(x);
+    return c && (!sito || c.level === 'pericoloso') ? c : sito;
   };
   let v = giudica(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
   if (!v) {
