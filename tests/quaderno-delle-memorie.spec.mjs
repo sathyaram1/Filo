@@ -11,43 +11,45 @@ import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 
-// Chat, lezioni e compattatore finti: la chat risponde, il creatore di lezioni impara «vegetariano» dal messaggio che lo
-// dice, il compattatore porta la lezione fra le preferenze citandone il segno. Ogni prompt resta in __q_prompt.
-async function configura(app, { compattatore = 'PREFERENZE:\nÈ vegetariano (fonti: L1)' } = {}) {
-  await app.evaluate(async (_e, uscitaCompattatore) => {
+// Chat e riordino finti: la chat risponde, e a «sono vegetariano» scrive la memoria con memoria(scrivi), come fa il
+// modello vero dalla fase 6 (#1565); il riordino sposta quello che la prova gli mette in __q_riordino. Ogni prompt
+// della chat resta in __q_prompt.
+async function configura(app) {
+  await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: {
-        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash', [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
-      },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__q_prompt = [];
-    globalThis.__q_compattatore = uscitaCompattatore;
+    globalThis.__q_riordino = { sposta: [] };
     const rispondi = async ({ attempts, messages }) => {
       const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
-      if (joined.includes('analizzare l\'ultima interazione')) {
-        return { ...base, text: /UTENTE: [^\n]*vegetarian/i.test(joined) ? 'LEZIONE: L’utente è vegetariano.' : 'NULLA DA IMPARARE' };
-      }
-      if (joined.includes('integrare le nuove lezioni')) {
-        // Un compattatore lento, quando la prova lo trattiene: l'utente intanto lavora nel quaderno.
+      if (joined.includes('Tieni in ordine la memoria')) {
+        // Un riordino lento, quando la prova lo trattiene: l'utente intanto lavora nel quaderno.
         if (globalThis.__q_attesa) await globalThis.__q_attesa;
-        return { ...base, text: globalThis.__q_compattatore };
+        return { ...base, text: JSON.stringify(globalThis.__q_riordino) };
       }
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Cibo' }) };
       globalThis.__q_prompt.push(joined);
       // Un giro con le azioni che il modello emette, se la prova le ha messe in fila.
       const giro = (globalThis.__q_giri || []).shift();
       if (giro && giro.toolCalls) return { ...base, text: '', toolCalls: giro.toolCalls, finishReason: 'tool_calls' };
-      return { ...base, text: (giro && giro.text) || 'Ne terrò conto.' };
+      if (giro && giro.text) return { ...base, text: giro.text };
+      const ultima = messages[messages.length - 1] || {};
+      const domanda = typeof ultima.content === 'string' ? ultima.content : JSON.stringify(ultima.content);
+      if (ultima.role === 'user' && /sono vegetarian/i.test(domanda)) {
+        const args = JSON.stringify({ azione: 'scrivi', testo: 'È vegetariano' });
+        return { ...base, text: '', toolCalls: [{ id: 'm1', name: 'memoria', arguments: args }], finishReason: 'tool_calls' };
+      }
+      return { ...base, text: 'Ne terrò conto.' };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
-  }, compattatore);
+  });
 }
 
 const turno = (app, chatId, userMessage) => app.evaluate(
