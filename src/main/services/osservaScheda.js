@@ -216,29 +216,78 @@ async function giroOra(st) {
   st.ultimo = st.primo;
 }
 
-// true = c'è da rileggere: dopo un turno, o con righe arrivate mentre Filo guardava.
+// true = c'è da rileggere: dopo un turno, o con righe arrivate mentre Filo guardava. In un'app di messaggi, dopo la chat
+// aperta tocca alle altre chat ammesse, dall'elenco (#2984).
 async function leggiEFai(st) {
   const arrivo = st.primo;
+  const r = await dallaPagina(st, arrivo);
+  if (!st.app || !st.scatto || osservate.get(st.id) !== st) return r;
+  return (await dalleAltreChat(st, arrivo)) || r;
+}
+
+// Un'altra chat aperta (a mano, o per la prima volta) è la base nuova della conversazione aperta, senza turno.
+function nuovaBase(st, righe) {
+  if (!st.app || !Chat.cambioDiChat(st, st.scatto)) return false;
+  st.viste = O().segna(null, righe);
+  st.ultima = righe;
+  segnaScheda(st);
+  return true;
+}
+
+async function dallaPagina(st, arrivo) {
   const prima = await leggi(st);
   if (!prima) return false;
+  if (nuovaBase(st, prima)) return false;
   const ultima = st.ultima || prima;
   st.ultima = prima;
   if (!st.viste) { st.viste = O().segna(null, prima); return false; }
-  const candidate = O().senzaScorrevoli(O().nuove(st.viste, prima), ultima, prima);
+  const candidate = O().senzaScorrevoli(st.app ? OC().inCoda(st.viste, prima) : O().nuove(st.viste, prima), ultima, prima);
   if (!candidate.length) { st.viste = O().segna(st.viste, prima); return false; }
   await new Promise((ok) => setTimeout(ok, STABILE_MS));
   const dopo = (await leggi(st)) || prima;
+  if (nuovaBase(st, dopo)) return false;
   st.ultima = dopo;
   const esito = O().dopoLaRilettura(st.viste, prima, dopo, candidate);
   const { nuove } = esito;
   st.viste = esito.viste;
   if (osservate.get(st.id) !== st) return false;
   if (!nuove.length) return esito.rileggi;
+  // Una chat aperta che l'utente non ha scelto si segue (per non prenderne i messaggi per nuovi), ma non fa turni.
+  if (st.app && !OC().ammessa(st.app.scelta, st.app.aperta)) return false;
   if (O().troppe(nuove)) {
     st.viste = O().segna(st.viste, dopo);
     await riga(st, `La pagina di ${st.sito} è cambiata quasi tutta (${nuove.length} righe nuove insieme): la prendo come nuovo punto di partenza, senza fare niente.`);
     return false;
   }
+  if (!(await sottoIlTetto(st))) return false;
+  let dove = '';
+  if (st.app) {
+    const chiDi = new Map(st.scatto.messaggi.map((m) => [OC().riga(m), m.mio ? 'Tu' : m.chi]));
+    dove = OC().provenienza({ chat: st.app.aperta, da: nuove.map((x) => chiDi.get(x) || '') });
+  }
+  await turno(st, nuove.join('\n'), arrivo, dove);
+  return true;
+}
+
+async function dalleAltreChat(st, arrivo) {
+  const t = trova(st.id);
+  const wc = t && wcDi(t.tab);
+  if (!wc) return false;
+  const disturba = () => {
+    try { return t.tm.inVista(st.id) && t.win.isFocused() && Date.now() - st.ultimoTasto < Chat.TASTI_MS; } catch (_) { return false; }
+  };
+  const { messaggi, rinviati } = await Chat.dallElenco(st, wc, st.scatto, { disturba });
+  let fatto = false;
+  for (const m of messaggi) {
+    if (osservate.get(st.id) !== st || !(await sottoIlTetto(st))) return false;
+    await turno(st, m.righe.join('\n'), arrivo, OC().provenienza({ chat: m.chat, da: m.da }));
+    fatto = true;
+  }
+  return fatto || rinviati;
+}
+
+// Il tetto dei turni in un'ora vale per tutta la scheda, qualunque chat li porti: oltre, l'osservazione si spegne.
+async function sottoIlTetto(st) {
   const { turniOra } = await opzioni();
   const ora = Date.now();
   st.turni = st.turni.filter((x) => ora - x < ORA_MS);
@@ -249,14 +298,13 @@ async function leggiEFai(st) {
       require('./avvisoFinestra').avvisoNellaFinestra(`Filo ha smesso di osservare ${st.sito}: ${perche} Riaccendila dal tasto destro sulla scheda.`,
         { chiave: `osserva:${st.id}`, durataSec: 15, tipo: 'osserva_tetto' });
     } catch (_) {}
-    return;
+    return false;
   }
   st.turni.push(ora);
-  await turno(st, nuove.join('\n'), arrivo);
   return true;
 }
 
-async function turno(st, testo, arrivo) {
+async function turno(st, testo, arrivo, dove = '') {
   const t = trova(st.id);
   if (!t) return;
   await chatPronta(st);
