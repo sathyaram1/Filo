@@ -148,6 +148,22 @@ test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a co
   assert.equal(lp.nome, 'la pagina mtggoldfish.com');
 });
 
+test('ogni fonte ha un nome che regge nella striscia: mai il verbo del motivo', () => {
+  const cerca = AL.fonteDi({ type: 'CERCA_WEB', query: 'frigorifero', _output: { results: [{ url: 'https://frigo.test/' }] } });
+  assert.deepEqual(R.letture([cerca]), ['i risultati della ricerca «frigorifero»']);
+  const senzaNome = [
+    ['web:ricerca', 'ho fatto una ricerca sul web', 'i risultati di una ricerca sul web'],
+    ['chat:testo-di-altri', 'è entrato in chat un testo che non hai scritto tu', 'un testo incollato o trascinato in chat'],
+    ['chat:immagine', 'ho guardato un\'immagine che hai incollato', 'un\'immagine incollata'],
+    ['terminale:uscita', 'ho letto l\'uscita di un comando', 'l\'uscita di un comando'],
+    ['ignota:x', 'ho scaricato qualcosa', 'un testo scritto da altri'],
+  ];
+  for (const [chiave, motivo, nome] of senzaNome) {
+    assert.deepEqual(R.letture([{ classe: 5, chiave, motivo }]), [nome], chiave);
+    assert.doesNotMatch(R.fraseLetture({ cosa: 'x', letture: [nome] }), /altri: (fatto|guardato|è entrato|scaricato)/);
+  }
+});
+
 test('una conferma salvata torna col suo riquadro, ripulito', () => {
   const E = globalThis.SN_ESITO;
   const riq = { ...R.tetto({ prima: 300, dopo: 800 }), letture: ['la pagina x.com'], extra: '<b>no</b>' };
