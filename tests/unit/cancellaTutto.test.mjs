@@ -179,7 +179,7 @@ test('il main non parte senza la parola scritta, qualunque cosa mandi la pagina'
   await new Promise((r) => setTimeout(r, 600));
   assert.deepEqual(chiamate.sort(), ['cache', 'dati dei siti', 'esci', 'riapri']);
   // Un secondo clic mentre Filo si chiude non riscrive la richiesta.
-  assert.deepEqual(await C.chiedi({ parola: 'conferma', ancheIdentita: true }), { ok: true, giaChiesto: true });
+  assert.deepEqual(await C.chiedi({ parola: 'elimina tutto', ancheIdentita: true }), { ok: true, giaChiesto: true });
   assert.equal(JSON.parse(fs.readFileSync(join(dir, C.SEGNO), 'utf8')).ancheIdentita, false);
 });
 
