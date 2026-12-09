@@ -567,7 +567,7 @@
   ]);
   function gruppoComeArgomento(prog) {
     return (PS_READ.has(prog) || LEVEL1.has(prog) || SPOSTAMENTI.has(prog)) && !ESEGUONO_BLOCCHI.has(prog)
-      && !LEVEL1_MUTATES[prog] && prog !== 'grep' && prog !== 'findstr';
+      && !LEVEL1_MUTATES[prog] && !LEVEL1_ESEGUE[prog] && prog !== 'grep' && prog !== 'findstr';
   }
   const gruppiAlPosto = (testo) => testo.split(/;|&&|\|\|/).every((istr) => istr.split('|')
     .every((seg, i) => !seg.includes(SEGNAPOSTO) || (i === 0 && gruppoComeArgomento(programOf(dequote(seg))))));
