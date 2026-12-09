@@ -186,7 +186,9 @@
 
   // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
   // quanti commenti restano fuori: mai un taglio muto.
-  function perModello(grezzi, { tetto = TETTO_CARATTERI } = {}) {
+  // `youtube`: lo decide il main dall'indirizzo della scheda (r4); senza, vale quello scritto in `grezzi`.
+  function perModello(grezzi, { tetto = TETTO_CARATTERI, youtube } = {}) {
+    if ((!grezzi || typeof grezzi !== 'object') && youtube === true) grezzi = { commenti: [] };
     if (!grezzi || typeof grezzi !== 'object') return null;
     const lista = Array.isArray(grezzi.commenti) ? grezzi.commenti.slice(0, MAX_COMMENTI) : [];
     const righe = [];
