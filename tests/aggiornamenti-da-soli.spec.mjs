@@ -3,7 +3,7 @@
 // finto, nel main; foto in tests/.shots/. Regola della piattaforma: patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 
