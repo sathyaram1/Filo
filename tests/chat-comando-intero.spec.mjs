@@ -43,7 +43,9 @@ test('#2935 spiegazione e comando si leggono interi nel diario, sul bottone e ne
     const testa = diario.locator('.dash-activity-head');
     if (await testa.isVisible()) await testa.click();
     const nodoLs = diario.locator('.dash-activity-seg-head', { hasText: 'Eseguito un comando' });
+    await nodoLs.evaluate((t) => { window.__enter = 0; t.addEventListener('mouseenter', () => { window.__enter += 1; }); t.addEventListener('mouseover', () => { window.__over = (window.__over || 0) + 1; }); });
     await nodoLs.hover();
+    console.log('ENTER', await page.evaluate(() => [window.__enter, window.__over]));
     console.log('DEBUG', await nodoLs.evaluate((t) => { const e = t.querySelector('.dash-activity-seg-label'); return [e, ...e.querySelectorAll('*')].map((x) => `${x.className}:${x.scrollWidth}/${x.clientWidth}`).join(' ') + ' title=' + t.title + ' html=' + t.outerHTML.slice(0, 100) + ' punto=' + (() => { const r = t.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h ? h.outerHTML.slice(0, 120) : 'nessuno'; })(); }));
     await expect.poll(async () => spazi(await nodoLs.getAttribute('title')), { message: 'il titolo tagliato si legge all\'hover' })
       .toContain(SPIEGA_LS);
