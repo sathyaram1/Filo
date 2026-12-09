@@ -249,16 +249,19 @@ function contaCollegamento(voce, ora) {
   ore[new Date(ora).getHours()] += 1;
   voce.ore = ore;
 }
+// L'ultima volta si riscrive al più ogni dieci minuti: il lettore la rivede ogni 30 s, il disco no.
+const ULTIMA_OGNI_MS = 10 * 60 * 1000;
 let collegatiPrima = null;
 function segnaCollegati(indirizzi, ora) {
   const adesso = new Set(indirizzi);
+  let cambiato = false;
   for (const ind of adesso) {
     const v = voceBt(ind);
-    if (!collegatiPrima || !collegatiPrima.has(ind)) contaCollegamento(v, ora);
-    v.ultima = ora;
+    if (!collegatiPrima || !collegatiPrima.has(ind)) { contaCollegamento(v, ora); cambiato = true; }
+    if (cambiato || ora - t(v.ultima) >= ULTIMA_OGNI_MS) { v.ultima = ora; cambiato = true; }
   }
   collegatiPrima = adesso;
-  salva();
+  if (cambiato) salva();
 }
 
 let ultimoElenco = null;
