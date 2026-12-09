@@ -46,10 +46,14 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], ritardo 
         return { ok: true, collegato: p.collega };
       },
       async btDimentica(p) { traccia('btDimentica', p); return { ok: true }; },
-      async wifiElenco() { traccia('wifiElenco'); return { ok: true, acceso: true, reti: [], attuale: null }; },
+      async wifiElenco() {
+        traccia('wifiElenco');
+        const attiva = a.reti.find((r) => r.attiva);
+        return { ok: true, acceso: true, reti: a.reti.map((r) => ({ ...r })), attuale: attiva ? attiva.nome : null };
+      },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
-  }, { stato, dispositivi, ritardo, elenco });
+  }, { stato, dispositivi, ritardo, elenco, reti });
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
