@@ -981,7 +981,7 @@
     home:         (size) => wrap(home, { size }),
     apps:         (size) => wrap(apps, { size }),
     caretDown:    (size) => wrap(caretDown, { size }),
-    puntini:      (size) => wrap(puntini.replace(/<path /g, '<path stroke-width="3" '), { size }),
+    puntini:      (size) => wrap(puntini, { size }),
     // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
     // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
     editor:       (size) => wrap(note, { size }),
