@@ -60,9 +60,10 @@ for (const [nome, ctx] of Object.entries(SHELL)) {
   });
 
   test(`#2987 ${nome}: git grep, git log e un comando ignoto restano 4`, () => {
-    const g = fonte('git grep x', ctx);
-    assert.equal(g.classe, 4);
-    assert.match(g.chiave, /^file:/, 'la ricerca porta la chiave della cartella');
+    const progetto = nome === 'sh' ? '/home/mario/progetto' : `${CASA_WIN}\\progetto`;
+    const g = fonte('git grep x', { ...ctx, cwd: progetto });
+    assert.deepEqual([g.classe, g.chiave], [4, `file:${progetto}`], 'la ricerca porta la chiave della cartella');
+    assert.equal(fonte('git grep x', ctx).classe, 5, 'dalla cartella personale l\'albero comprende la cartella Download');
     assert.deepEqual(fonte('git log', ctx), { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
     assert.equal(fonte('frobnicate --tutto', ctx).chiave, 'terminale:uscita');
     assert.equal(fonte('npm install', ctx).classe, 4);
