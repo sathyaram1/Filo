@@ -285,10 +285,10 @@ test('#2396 a parole: «cerca dispositivi nuovi» li elenca, «abbina la cassa»
   await ripristina(app);
 
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'a1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'la cassa jbl', abbina: true }) }] },
+    { toolCalls: [{ id: 'a1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'la jbl', abbina: true }) }] },
     { text: 'Abbinata.' },
   ]);
-  await chiedi(page, 'abbina la cassa jbl');
+  await chiedi(page, 'abbina la jbl');
   await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('JBL Go 3');
   await clickConfirm(page, 'ok');
   // Il codice lo chiede l'app, che si apre da sola nella colonna.
