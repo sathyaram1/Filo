@@ -62,6 +62,7 @@ const dispositivo = (page, nome, collegato) => riquadro(page)
 
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
+    globalThis.__attesaCollega = null;
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
     globalThis.SN_DISPOSITIVI_VICINI._perProve.ripristina();
