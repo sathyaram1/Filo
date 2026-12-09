@@ -52,6 +52,8 @@
     'chat:suggerimento': 'un suggerimento scritto da un modello',
     'osserva:testo-di-altri': 'un messaggio arrivato nella scheda che osservi',
     'salvate:titoli': 'i titoli delle pagine salvate per dopo',
+    'sistema:wifi': 'i nomi delle reti Wi-Fi intorno',
+    'sistema:bluetooth': 'i nomi dei dispositivi Bluetooth intorno',
   });
   // Il nome di una fonte letta, per la striscia: quello che il registro sa, mai il testo letto.
   function nomeFonte(f) {
