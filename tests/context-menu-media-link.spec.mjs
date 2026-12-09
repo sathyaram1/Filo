@@ -44,14 +44,12 @@ async function openMenuOn(page, selector, position = { x: 20, y: 20 }) {
   return menu;
 }
 
-const LINK_LABELS = ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link'];
+// L'indirizzo si prende con Condividi (#3069.5): un'icona sola, che sul filmato dentro un collegamento prende lui.
+const LINK_LABELS = ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link'];
 
-// A icone (#2555): «Copia URL» del collegamento è l'icona Copia, o una sua variante se il clic copia il filmato.
 async function copiaUrlDelLink(page) {
   const m = menuDi(page);
-  const icona = m.icona('copy').first();
-  if (/^Copia URL$/.test(String(await icona.getAttribute('aria-label')).trim())) return m.scegli(icona);
-  return m.variante(icona, /^\s*Copia URL\s*$/);
+  return m.scegli(m.icona('share').first());
 }
 
 test('tasto destro su un video dentro un link: compaiono sia le azioni del video sia quelle del link', async ({ openTab, testServer }) => {
