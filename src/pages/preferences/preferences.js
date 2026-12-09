@@ -968,6 +968,8 @@
       case 'contestoFilo.soglia': return tettoContesto('soglia', $('contestoSoglia').value);
       case 'contestoFilo.esito': return tettoContesto('esito', $('contestoEsito').value);
       case 'contestoFilo.budget': return tettoContesto('budget', $('contestoBudget').value);
+      case 'contestoFilo.memoria': return tettoContesto('memoria', $('contestoMemoria').value);
+      case 'contestoFilo.indice': return tettoContesto('indice', $('contestoIndice').value);
       case 'contestoFilo.cache': return window.SN_FILO_CONTESTO.durataIn($('contestoCache').value);
       case 'lunghezzaRisposte.conversazioni': return tettoRisposte($('lunghezzaConversazioni').value);
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
