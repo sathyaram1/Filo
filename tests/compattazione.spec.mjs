@@ -11,12 +11,13 @@ const RIGA = '09:12 incollati quattro capitoli della tesi sulle api, discussi co
 // Ogni riga della memoria, di ogni modulo, con le sue fonti: dalla fase 6 una memoria tenuta è subito una riga (#1565).
 const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.flatMap((m) => m.righe));
 
-// Tre scambi di tre ore fa in un'altra chat, ognuno da circa 25.000 token: insieme passano la soglia di serie e il
-// listino, e stanno in una compattazione sola.
+// Tre scambi di tre ore fa in un'altra chat, ognuno da circa 24.000 token: insieme passano la soglia di serie e il
+// listino, e stanno in una compattazione sola. Tutti e tre devono stare nel tratto sopra la parte fissa: con 1.700
+// ripetizioni ci stavano per meno di 200 token, e una riga in più nelle istruzioni li lasciava fuori.
 const scriviVecchi = (app) => app.evaluate(async (_e, ore) => {
   const Chats = globalThis.SN_FILO_CHATS;
   const t0 = Date.now() - 3 * ore;
-  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${'Le api bottinatrici tornano all\'alveare e danzano. '.repeat(1700)}`;
+  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${'Le api bottinatrici tornano all\'alveare e danzano. '.repeat(1600)}`;
   for (let i = 0; i < 3; i++) {
     await Chats.append('vecchia1', { role: 'user', text: capitolo(i), ts: new Date(t0 + i * 60000).toISOString() });
     await Chats.append('vecchia1', { role: 'filo', text: `Letto il capitolo ${i}.`, ts: new Date(t0 + i * 60000 + 5000).toISOString() });
