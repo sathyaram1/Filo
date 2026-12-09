@@ -7,7 +7,8 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
-const V = require('../../src/main/services/dispositiviVicini.js');
+require('../../src/shared/constants.js');
+const V =require('../../src/main/services/dispositiviVicini.js');
 
 const ORA = Date.parse('2026-12-09T18:30:00');
 const MIN = 60 * 1000;
