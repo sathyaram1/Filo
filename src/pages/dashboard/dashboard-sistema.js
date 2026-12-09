@@ -633,7 +633,7 @@
       questo.rinominando = false;
       const dopo = questo.daRidisegnare;
       questo.daRidisegnare = null;
-      if (dopo && box === questo) disegnaElenco(questo, dopo.cosa, dopo.r, { aggiorno: dopo.aggiorno });
+      if (dopo && viva(questo)) disegnaElenco(questo, dopo.cosa, dopo.r, { aggiorno: dopo.aggiorno });
     };
     // Il campo è dentro la riga: i suoi tasti e clic non la collegano.
     campo.addEventListener('click', (e) => e.stopPropagation());
