@@ -150,6 +150,12 @@
     return !!c.sistemaIgnoto || (!shellPosix(c) && c.shell !== 'cmd');
   }
 
+  // Quale `find` lancia la shell: 'windows' (FIND.EXE, cerca testo nei file), 'posix' (elenca nomi), '' se non si sa.
+  function qualeFind(c) {
+    if (!c || c.sistemaIgnoto) return '';
+    return shellPosix(c) || !c.win ? 'posix' : 'windows';
+  }
+
   // /bin/sh su Debian e Ubuntu è dash, che non conosce `$'…'`: lì `\'` chiude la stringa e il resto diventa
   // altri argomenti. Dove sh può essere dash si misurano tutte e due le letture (#1511).
   function forseDash(c) {
