@@ -572,6 +572,7 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
       const ga = gitIn(a.dir);
       const fusa = ga([...IDENTITA, '-c', `core.hooksPath=${nessunHook}`, ...SENZA_DRIVER_ELENCHI, 'merge', '--no-ff', '--no-edit', '--quiet', punta]);
       let n = null;
+      let soloElenchi = false;
       if (!fusa.ok) {
         const u = ga(['diff', '--name-only', '--diff-filter=U']);
         const file = u.ok ? u.out.split(/\r?\n/).filter(Boolean) : [];
