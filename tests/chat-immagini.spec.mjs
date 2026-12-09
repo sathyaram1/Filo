@@ -259,7 +259,7 @@ test('tasto destro su un\'immagine creata: niente indirizzo da copiare o cercare
   await img.click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.voce('Copia immagine')).toBeVisible({ timeout: 10_000 });
-  await expect(menu.voce('Copia URL immagine')).toHaveCount(0);
+  await expect(menu.voce('Condividi l\'indirizzo dell\'immagine')).toHaveCount(0);
   await expect(menu.voce('Cerca immagine')).toHaveCount(0);
   await page.keyboard.press('Escape');
 });
