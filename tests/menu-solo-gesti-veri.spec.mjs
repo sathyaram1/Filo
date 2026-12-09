@@ -297,7 +297,7 @@ test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).scegli(voce('Aiuto'));
+  await menuDi(page).scegli(voce('Chiedi a Filo'));
   await expect.poll(() => conta(app, page, '.sn-sidebar'), { timeout: 8_000 }).toBe(1);
 });
 
