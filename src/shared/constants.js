@@ -410,6 +410,7 @@
     [ACTIONS.DESCRIBE_IMAGE]: 'Descrivi immagine',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Trascrivi immagine (OCR)',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
+    [ACTIONS.DICTATION_CLEANUP]: 'Dettatura ripulita',
     [ACTIONS.TTS]: 'Lettura ad alta voce',
     // Un nome solo per il correttore, anche per le voci vecchie della correzione di una parola (#481, #1446).
     [ACTIONS.SPELLCHECK_SEMANTIC]: 'Correttore ortografico',
