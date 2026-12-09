@@ -320,10 +320,11 @@
       return riquadro({ titolo: ['Svuotare «', { dato: elenco }, '»?'], fatti, parole: 'svuota elenco', ok: 'Svuota', annulla: 'Lascia com\'è', cosa: 'questo cambio' });
     }
     const dato = l.length === 1 ? l[0] : `${l.length} siti`;
-    const [Verbo, verbo, prep] = op === 'togli' ? ['Togliere', 'togli', 'da'] : op === 'sostituisci' ? ['Lasciare solo', 'lascia', 'in'] : ['Aggiungere', 'aggiungi', 'a'];
+    const [Verbo, verbo, prep, ok] = op === 'togli' ? ['Togliere', 'togli', 'da', 'Togli']
+      : op === 'sostituisci' ? ['Lasciare solo', 'lascia', 'in', 'Cambia l\'elenco'] : ['Aggiungere', 'aggiungi', 'a', 'Aggiungi'];
     return riquadro({
       titolo: [`${Verbo} `, { dato }, ` ${prep} «${elenco}»?`], fatti, parole: `${verbo} ${dato}`,
-      ok: `${Verbo}`, annulla: 'Lascia com\'è', cosa: 'questo cambio',
+      ok, annulla: 'Lascia com\'è', cosa: 'questo cambio',
     });
   }
   function protezione({ percorso = '', etichetta = '', rischio = '', valore = '' } = {}) {
