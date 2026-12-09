@@ -119,13 +119,31 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
+  // Un indirizzo copiato si dice sempre, anche quando gli appunti dicono no (#3069.5).
+  async function copiaIndirizzo(url) {
+    if (await scriviNegliAppunti(url)) { Popup.showToast(I18n.t('toast_indirizzo_copiato')); return true; }
+    Popup.toastErrore('toast_copia_non_riuscita');
+    return false;
+  }
+
   function copyUrlToClipboard(url) {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copyToClipboard(String(url).trim());
+    copiaIndirizzo(String(url).trim());
     return true;
+  }
+
+  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Il riquadro del sistema dove esiste, se no l'indirizzo
+  // negli appunti, detto.
+  async function condividiIndirizzo(url, titolo = '') {
+    if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
+    const href = String(url).trim();
+    if (navigator.share) {
+      try { await navigator.share({ title: String(titolo || '').trim() || href, url: href }); return true; } catch (_) {}
+    }
+    return copiaIndirizzo(href);
   }
 
   // Il testo esatto selezionato nel campo dove si scrive. Una casella per l'email o per un numero non espone
