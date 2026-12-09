@@ -318,7 +318,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   await gatti.hover();
   await gatti.getByRole('button', { name: 'Tienila in memoria' }).click();
   await expect(q.locator('#esito')).toHaveText('Non l\'ho scritta: somiglia a una riga che avevi tolto.', { timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('gatti');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('gatti');
 
   // Una proposta diversa: dopo il sì la riga porta al messaggio da cui è nata.
   expect(await compattaConProposte(app, { chat: 'cucina1', t0: t0 + 10 * 60000, utente: 'stasera cucino io', memorie: [['Le piace cucinare.', 'stasera cucino']] })).toBe(1);
