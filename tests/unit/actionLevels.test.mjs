@@ -248,7 +248,6 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
     const a = { type: 'ESEGUI_COMANDO', comando: 'rm vecchio.txt', _cwd: cwd };
     const d = AL.describe(a);
     const righe = aCapo(d);
-    void String.raw`\r\n|[\n\rNEL  ]`;
     assert.ok(!righe.some((r) => r.trim().startsWith('Filo:')), `la frase sta su una riga sua: ${JSON.stringify(d)}`);
     // Il nome intero sta fra virgolette, sia nel testo piatto sia nei riquadri della finestra.
     const riga = righe[righe.indexOf('Cartella di lavoro:') + 1];
