@@ -759,6 +759,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     const pid = Number(readFileSync(pidFiglio, 'utf8'));
     assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'il figlio rimasto vivo è stato chiuso col suo file');
   } finally {
+    sito.kill('SIGKILL');
     togliCartella(dir);
   }
 });
