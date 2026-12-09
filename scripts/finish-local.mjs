@@ -476,8 +476,8 @@ export function specsForChangedFiles(changed, tracked) {
       const nome = b.replace(/^tests\//, '');
       if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
       if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
-      const segnato = `-${nome}-`;
-      if ([...composte].some((c) => segnato.includes(`-${c}-`))) specs.add(b);
+      const parole = nome.split('-').map(singolari);
+      if ([...composte.values()].some((c) => contieneParole(parole, c))) specs.add(b);
     }
   }
   return [...specs];
