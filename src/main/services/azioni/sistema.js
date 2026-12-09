@@ -8,8 +8,10 @@ const { SN_CONST } = globalThis;
 const { ACTIONS, PROMPTS } = SN_CONST;
 const { Schermo, winOf } = require('../handlersComuni');
 const { Gate } = require('../impostazioniEffettive');
+const Storage = globalThis.SN_STORAGE;
 const {
-  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire,
+  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire, cartellaDelComando, displayCwd,
+  primaVoltaDelTerminale, perimetroLettura, bersagliMostrati, richiestaDiSistema,
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
