@@ -50,6 +50,7 @@ async function piazzaUnPezzo(gioco) {
     await gioco.locator(`#chessboard .square[data-x="3"][data-y="${y}"]`).click();
     if ((await mosse(gioco)) !== prima) return;
   }
+  await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-pezzo-rifiutato.png') });
   throw new Error('nessuna casella ha accettato il pezzo');
 }
 
