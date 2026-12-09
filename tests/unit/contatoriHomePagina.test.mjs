@@ -115,7 +115,7 @@ test('fasce, tipi, passi, proposte e automatismi sono quelli del codice, e ognun
     pubblicita_saltata: 'src/content/adSkip.js',
   };
   for (const t of [...H.TIPI_PROPOSTA, ...H.AUTOMATISMI]) assert.ok(leggi(dove[t]).includes(`'${t}'`), `nessuno conta ${t}`);
-  for (const [t, f] of [['banner_cookie', 'src/main/services/handlers/contatori.js'], ['zoom_ricordato', 'src/main/tabs.js'],
+  for (const [t, f] of [['banner_cookie', 'src/main/services/handlers/contatori.js'], ['zoom_ricordato', 'src/main/tabs/attivazione.js'],
     ['segnalazione_automatica', 'src/main/services/handlers/filo.js']]) {
     assert.match(leggi(f), new RegExp(`'disfatto', '${t}'|disfatto\\('${t}'`), `nessuno disfa ${t}`);
   }
