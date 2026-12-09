@@ -207,13 +207,13 @@ test('contro un modello di Filo la mossa del Nero passa dal cancello col modello
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-modelli.png') });
   await gioco.click('#llm-back-btn');
 
-  await iniziaPartita(gioco, 'z-ai/glm-5.3-flash');
+  await iniziaPartita(gioco, 'gemma');
   await piazzaUnPezzo(gioco);
   // Il Nero piazza dove ha detto il modello: la prima casella del fornitore finto.
   await expect.poll(async () => / a10\b/.test(await mosse(gioco)), { timeout: 20_000 }).toBe(true);
   const c = await chiamate(app);
   expect(c.length).toBeGreaterThan(0);
-  expect(c[0].modello).toBe('z-ai/glm-5.3-flash');
+  expect(c[0].modello).toBe('google/gemma-4-31b-it');
   expect(c[0].messaggi[0].role).toBe('system');
   expect(c[0].messaggi.at(-1).content).toContain('AVAILABLE:');
   await expect(gioco.locator('#support-chat-body')).not.toContainText('non ha dato una mossa valida');
