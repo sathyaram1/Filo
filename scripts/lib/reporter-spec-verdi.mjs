@@ -22,16 +22,36 @@ export default class SpecVerdi {
       if (!this.esiti.has(s)) this.esiti.set(s, new Map());
       this.esiti.get(s).set(t.id, false);
     }
+    this.scriviInCorso();
   }
 
   nome(t) {
     return relative(this.radice, t.location.file).split(sep).join('/').replace(/\.spec\.mjs$/, '');
   }
 
+  // Uno spec è in corso dal primo test che parte all'ultimo che finisce; coi lavoratori in parallelo sono più d'uno.
+  contaInCorso(test, passo) {
+    if (!this.fileInCorso) return;
+    const s = this.nome(test);
+    const prima = this.inCorso.get(s) || 0;
+    const dopo = Math.max(0, prima + passo);
+    if (dopo) this.inCorso.set(s, dopo); else this.inCorso.delete(s);
+    if (!prima !== !dopo) this.scriviInCorso();
+  }
+
+  scriviInCorso() {
+    if (this.fileInCorso) scriviJson(this.fileInCorso, { ora: new Date().toISOString(), spec: [...this.inCorso.keys()].sort() });
+  }
+
+  onTestBegin(test) { this.contaInCorso(test, 1); }
+
+  onEnd() { this.inCorso.clear(); this.scriviInCorso(); }
+
   // Una regola sola: verde finché l'ULTIMO esito di ogni test è quello atteso. Un salto imposto da un errore prima
   // (preparazione caduta, gruppo in fila) ha come atteso «passato» e non conta; un test già passato che torna rosso a
   // un nuovo tentativo del gruppo toglie il segno.
   onTestEnd(test, result) {
+    this.contaInCorso(test, -1);
     if (!this.file || !this.chiave) return;
     const s = this.nome(test);
     const esiti = this.esiti.get(s);
