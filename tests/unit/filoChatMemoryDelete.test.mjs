@@ -20,8 +20,8 @@ test('la chat ha memoria(cancella_tutto), e la parte fissa dice che la conferma 
   // Senza lo strumento il modello non può cancellare: confabula «fatto» (#165).
   assert.match(memoria, /- cancella_tutto\(\): cancella tutta la memoria di Filo/);
   const p = C.PROMPTS.filoChatStatic();
-  // Cancellare per sempre vuole «conferma», che apre il sistema (#1312), e non si dichiara prima dell'esito.
-  assert.match(p, /fanno scrivere «conferma» all'utente\. Tu chiami l'azione e basta: non chiedere il permesso a parole/);
+  // Cancellare per sempre fa scrivere le parole del riquadro, che apre il sistema (#1312, #1908), e non si dichiara prima dell'esito.
+  assert.match(p, /fanno scrivere all'utente le parole che il riquadro gli indica\. Tu chiami l'azione e basta: non chiedere il permesso a parole/);
   assert.match(p, /Non dire fatto niente che l'esito non conferma/);
 });
 
