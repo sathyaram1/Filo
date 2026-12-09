@@ -224,12 +224,11 @@ test('#1909 — ELIMINA_FILE: il cestino chiede sempre, anche a compito pulito; 
   assert.equal(AL.campoFor(cestino), 'file');
   for (const livello of ['conservativo', 'default', 'automatico']) {
     assert.equal(risposta(cestino, { livello }), 'chiede', `${livello}, compito pulito`);
-    // Dopo una lettura un clic, salvo Conservativo, che dalla tabella del 30/09 vuole la parola per ciò che dura.
-    const dopo = livello === 'conservativo' ? 'conferma' : 'chiede';
-    assert.equal(risposta(cestino, { livello, azioni: [ricercaFatta] }), dopo, `${livello}, dopo una lettura`);
-    assert.equal(risposta(cestino, { livello, paginaWeb: true }), dopo, `${livello}, dopo una pagina web`);
+    // Dopo una lettura il cestino resta un clic a ogni livello (D-122: le parole solo per il costo 4).
+    assert.equal(risposta(cestino, { livello, azioni: [ricercaFatta] }), 'chiede', `${livello}, dopo una lettura`);
+    assert.equal(risposta(cestino, { livello, paginaWeb: true }), 'chiede', `${livello}, dopo una pagina web`);
     assert.equal(risposta(sempre, { livello }), 'conferma', `${livello}, per sempre`);
-    assert.equal(risposta(sempre, { livello, paginaWeb: true }), 'no', `${livello}, per sempre dopo una pagina web`);
+    assert.equal(risposta(sempre, { livello, paginaWeb: true }), 'conferma', `${livello}, per sempre dopo una pagina web`);
   }
   assert.equal(AL.ingressi(cestino, {}).parola, false);
   assert.match(AL.ingressi(sempre, {}).dove, /cestino/, 'il no dice la strada che resta');
