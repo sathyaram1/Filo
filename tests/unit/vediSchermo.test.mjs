@@ -658,7 +658,7 @@ test('Wayland: niente elenco delle altre app, si passa dal selettore del sistema
   assert.equal(Schermo.sessioneWayland({ XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'wayland-0' }, 'darwin'), false);
 });
 
-test('l\'impostazione si accende con un OK a ogni livello (la parola solo dove la tabella la vuole per il costo 2), e si spegne da sola', () => {
+test('l\'impostazione si accende con un OK a ogni livello, e si spegne da sola', () => {
   const on = { type: 'IMPOSTA_PREFERENZA', chiave: 'guarda_schermo', valore: 'on' };
   const built = globalThis.SN_PREF.buildPreferencePartial('guarda_schermo', 'on');
   assert.equal(built.costo, 2);
