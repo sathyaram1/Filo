@@ -166,7 +166,7 @@ function memoriaLettaForPrompt(actions) {
     const o = a._output;
     if (!o || typeof o.memoria !== 'string') continue;
     // Con l'argomento (#1565): quella memoria sola; vuota, gli argomenti che ci sono, perché il modello scelga quello giusto.
-    const arg = typeof o.argomento === 'string' && o.argomento ? o.argomento : '';
+    const arg = typeof o.argomento === 'string' && o.argomento ? globalThis.SN_ESTERNO.neutralizza(o.argomento, { unaRiga: true }) : '';
     const titoli = (Array.isArray(o.titoli) ? o.titoli.filter((t) => typeof t === 'string') : [])
       .map((t) => globalThis.SN_ESTERNO.neutralizza(t, { unaRiga: true }));
     if (arg && !o.memoria) {
