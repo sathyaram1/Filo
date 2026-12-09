@@ -288,10 +288,9 @@ test('regola del freno: togliere un freno è costo 4, l\'avviso del riquadro lo 
   assert.ok(A.livelloValido('yolo'));
   assert.deepEqual(A.livelliSelezionabili().map((l) => l.id), ['conservativo', 'default', 'automatico']);
   // Il riquadro dell'alzata è uno solo, per Preferenze e per l'intervista di benvenuto (#1188).
-  const r = A.confermaAlzata('automatico');
-  assert.equal(r.title, 'Autonomia: Automatico');
-  assert.ok(r.text.includes(A.infoLivello('automatico').frase));
-  assert.equal(r.avviso, 'Così Filo si fida di più.');
+  const r = A.confermaAlzata('automatico').riquadro;
+  assert.equal(r.parole, 'passa a Automatico');
+  assert.ok(r.fatti.some((f) => f.includes(A.infoLivello('automatico').frase)));
 });
 
 test('un backup che rientra, o un ripristino, non alzano l\'autonomia: vince la più stretta', () => {
