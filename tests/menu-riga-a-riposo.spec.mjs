@@ -236,7 +236,7 @@ test('Copia è la cosa stessa, Condividi il suo indirizzo: filmato, collegamento
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="share"]').click();
   await expect.poll(appunti, { timeout: 8000 }).toBe(page.url());
-  await avviso('Indirizzo copiato');
+  await avviso('Copiato negli appunti');
 
   // Collegamento: solo l'aeroplanino.
   await page.locator('#vai').click({ button: 'right' });
