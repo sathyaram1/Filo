@@ -652,11 +652,13 @@
     for (const t of TASTI) gruppi.set(clic(t.id), [...(gruppi.get(clic(t.id)) || []), nome(t)]);
     gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti']);
     gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
+    const gruppiCarte = new Map();
+    for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
       `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo, la × la toglie;`,
       `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
-        + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
+        + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
     ].join('\n');
   }
 
