@@ -73,6 +73,7 @@
         osservaTurniOra: 'osserva.turniOra',
         aggiornamentiAutomatici: 'aggiornamenti.automatici',
         aggiornamentiInstalla: 'aggiornamenti.installa',
+        aggiornamentiOgniOre: 'aggiornamenti.ogniOre',
         propostaEmailAttiva: 'propostaEmail.attiva',
         propostaEmailIncognito: 'propostaEmail.incognito',
         testoCampiAttivo: 'testoDeiCampi.attivo',

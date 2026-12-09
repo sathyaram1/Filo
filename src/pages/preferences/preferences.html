@@ -883,13 +883,15 @@
 
       <section id="sec-aggiornamenti">
         <h2>Aggiornamenti</h2>
-        <p class="sn-muted">A ogni avvio Filo controlla se c'è una versione nuova, la scarica e la installa. Se togli la spunta ti avvisa nella home e aspetta che premi «Installa». Fino ad allora restano aperti anche i problemi di sicurezza già corretti nella versione nuova.</p>
+        <p class="sn-muted">All'avvio, e poi a intervalli finché resta aperto, Filo controlla se c'è una versione nuova, la scarica e la installa. Se togli la spunta ti avvisa nella home e aspetta che premi «Installa». Fino ad allora restano aperti anche i problemi di sicurezza già corretti nella versione nuova.</p>
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="aggiornamentiAutomatici" />
             <span>Installa gli aggiornamenti da solo</span>
           </label>
         </div>
+        <label for="aggiornamentiOgniOre" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Cerca versioni nuove</label>
+        <select id="aggiornamentiOgniOre"></select>
         <!-- Solo su Windows: su Mac e Linux all'apertura non si installa niente (src/main/aggiornamentoRegole.js). -->
         <div id="aggiornamentiQuando" hidden>
           <p class="sn-muted" style="margin-top:12px;">Installata alla chiusura non si vede: se riapri Filo in quei dieci secondi, Windows dice che il collegamento non funziona.</p>

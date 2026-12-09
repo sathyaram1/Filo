@@ -20,6 +20,7 @@
         { testo: 'Una registrazione dello schermo che per un attimo non si lascia leggere, per esempio perché l\'antivirus la sta controllando, non si perde più: Filo dice che non è riuscito a salvarla e puoi riprovare.', segnalazione: 2972 },
         { testo: 'Quando chiedi a Filo di aprire localhost:3000, un file o una mail, fa la cosa giusta invece di cercarlo su Google: la pagina si apre come dalla barra, la mail si apre nel tuo programma di posta, e di un file senza cartella, come index.html, ti dice che non sa dove sta. Se un sito apre un file del computer da un pulsante, Filo ti dice che l\'ha fermato.', segnalazione: 1318 },
         { testo: 'Nelle chat di Filo «40 litri a 1,879 € al litro» dà il conto, 75,16 €, invece di un trattino, e lo stesso vale per miglia nautiche, calorie e gli altri numeri con tre decimali. Quando i cambi del giorno non arrivano, una valuta convertita col cambio di oggi trovato sul web non viene più chiamata stima.', segnalazione: 1801 },
+        { testo: 'Filo trova le versioni nuove anche se lo tieni aperto per giorni: controlla ogni 3 ore e quando il computer si risveglia. L\'intervallo si cambia in Preferenze, alla voce Aggiornamenti.', segnalazione: 3013 },
       ],
     },
     {

@@ -2945,7 +2945,8 @@
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
-    aggiornamenti: { automatici: true, installa: 'avvio' },
+    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; 3 è metà della cadenza dei rilasci (sei ore).
+    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
     // #2378 — il testo scritto nei campi dei siti torna dopo una ricarica, una scheda riaperta o un riavvio; `giorni` fra
@@ -3442,6 +3443,12 @@
     const buono = Number.isFinite(n) && o.pausaMs !== null && o.pausaMs !== '' && typeof o.pausaMs !== 'boolean';
     return { pausaMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.ricercaFilo.pausaMs };
   }
+  // #3013 — ogni quante ore Filo aperto ricontrolla le versioni nuove: le leggono il main, le Preferenze e la chat.
+  const AGGIORNAMENTI_ORE = Object.freeze([1, 3, 6, 12, 24]);
+  function oreControlloAggiornamenti(impostazioni) {
+    const n = Number(impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.ogniOre);
+    return AGGIORNAMENTI_ORE.includes(n) ? n : DEFAULT_SETTINGS.aggiornamenti.ogniOre;
+  }
   const ANTEPRIMA_SCHEDE_LIMITI = Object.freeze({ ritardoMs: Object.freeze([0, 3000]) });
   function ritardoAnteprimaSchede(v) {
     const o = v && typeof v === 'object' ? v : {};
@@ -3910,6 +3917,8 @@
     opzioniRicercaFilo,
     ANTEPRIMA_SCHEDE_LIMITI,
     ritardoAnteprimaSchede,
+    AGGIORNAMENTI_ORE,
+    oreControlloAggiornamenti,
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
     ctrlTab,
