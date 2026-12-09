@@ -925,25 +925,7 @@
     }, 0);
   }
 
-  // Al clic il riquadro sta sopra la voce, o sotto se sopra non c'è posto; al tasto destro parte dal puntatore.
-  function posiziona(el, ancora, punto) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    let x;
-    let y;
-    if (punto) {
-      x = punto.x;
-      y = punto.y + h > vh - 4 ? punto.y - h : punto.y;
-    } else {
-      const r = ancora.getBoundingClientRect();
-      x = r.right - w;
-      y = r.top - h - 6 >= 4 ? r.top - h - 6 : r.bottom + 6;
-    }
-    el.style.left = `${Math.max(4, Math.min(x, vw - w - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
-  }
+  const posiziona = (el, ancora, punto) => P().posiziona(el, ancora, punto);
 
   // ── Bluetooth, Wi-Fi e muto come interruttori delle Impostazioni rapide (#874.3) ──
   // Lo stato è quello delle voci (radioAccesa), il comando passa dalla porta dei riquadri e della chat. `acceso: null`:
