@@ -662,9 +662,10 @@
   // Un comando dato dal menu di una riga: la riga mostra l'attesa, il riquadro l'errore, e l'elenco si rilegge.
   async function dallaRiga(opt, richiesta) {
     const q = opt._riga && opt._riga.questo;
-    if (q && box === q && opt.isConnected) return esegui(opt, richiesta, () => caricaElenco(q));
+    if (q && viva(q) && opt.isConnected) return esegui(opt, richiesta, () => caricaElenco(q));
     const r = await comanda(richiesta);
-    if (!r.ok && box && box.errore) mostraErrore(box.errore, r);
+    const dove = viva(q) ? q : box || app;
+    if (!r.ok && dove && dove.errore) mostraErrore(dove.errore, r);
     return r;
   }
   async function dimentica(opt) {
