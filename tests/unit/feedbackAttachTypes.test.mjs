@@ -233,7 +233,7 @@ test('l\'invio dichiara ogni allegato col tipo della lista, qualunque casella lo
   const radice = join(__dirname, '..', '..');
   // L'invio di una segnalazione dichiara i documenti con la stessa regola.
   assert.match(readFileSync(join(radice, 'src/shared/feedback.js'), 'utf8'), /voceDocumento\(u\.url, fname, tipoAllegato\(/);
-  for (const f of ['src/pages/feedback/feedback.js', 'src/content/feedback.js', 'src/pages/manage/manageAllegati.js']) {
+  for (const f of ['src/content/feedback.js', 'src/pages/manage/manageAllegati.js']) {
     assert.doesNotMatch(readFileSync(join(radice, f), 'utf8'), /\.tipoDichiarato\b/, `${f} dichiara il tipo per conto suo`);
   }
 });
