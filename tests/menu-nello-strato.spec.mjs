@@ -315,11 +315,12 @@ test.describe('il menu nello strato', () => {
     await page.mouse.click(100, 100, { button: 'right' });
     await apertoNelloStrato(app, page);
     const menu = menuDi(page);
-    await expect(menu.voce('Copia URL')).toHaveCount(0);
+    // L'indirizzo del collegamento si prende con Condividi (#3069.5).
+    await expect(menu.voce('Condividi link')).toHaveCount(0);
     const strato = menu.superficie;
     const l = await page.locator('#link').boundingBox();
     await strato.mouse.click(l.x + 10, l.y + l.height / 2, { button: 'right' });
-    await expect(menu.voce('Copia URL')).toBeVisible({ timeout: 5000 });
+    await expect(menu.voce('Condividi link')).toBeVisible({ timeout: 5000 });
     const s = await statoDelloStrato(app);
     expect(Math.abs(s.punto.x - Math.round(l.x + 10))).toBeLessThanOrEqual(1);
     await strato.keyboard.press('Escape');
