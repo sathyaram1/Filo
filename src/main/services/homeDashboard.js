@@ -26,7 +26,6 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const canServe = SN_CONST.canServeAction(settings, ACTIONS.FILO_DASHBOARD);
   const memory = await FiloMem.getMemory();
   const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(memory);
-  const lezioni = await lessonsBufferText();
   // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
   const conversazioni = await ContestoFilo.messaggiDelFilo().catch(() => []);
   const { stateText } = await FiloState.assemble({ sistema: false, conversazioni });
