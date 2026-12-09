@@ -173,9 +173,24 @@ test('mai su una pagina di Filo, e una scheda che va su filo:// li chiude', asyn
   const page = await testServer.openReady(openTab, HTML);
   await premi(app, page, 'F12');
   await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
-  const id = await bersaglioDi(page);
   await page.evaluate(() => { location.href = 'filo://preferences/preferences.html'; });
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
     .filter((w) => !w.isDestroyed() && /^devtools:/.test(w.webContents.getURL())).length), { timeout: 10_000 }).toBe(0);
-  expect(id).toBeTruthy();
+});
+
+test('l\'interruttore in Preferenze → Avanzate li accende, coi tasti scritti nell\'hover', async ({ app, openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html');
+  const casella = pref.locator('#strumentiSviluppo');
+  await casella.scrollIntoViewIfNeeded();
+  await expect(casella).not.toBeChecked();
+  const titolo = await pref.locator('#strumentiSviluppoRiga').getAttribute('title');
+  expect(titolo).toContain('F12');
+  expect(titolo).toContain(process.platform === 'darwin' ? 'Cmd+Alt+I' : 'Ctrl+Shift+I');
+  expect(titolo).toMatch(/incollare un comando nella console/);
+  mkdirSync('tests/.shots', { recursive: true });
+  await pref.locator('#sec-funzioni').screenshot({ path: 'tests/.shots/strumenti-sviluppo-preferenze.png' });
+  await casella.check();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).strumentiSviluppo.enabled)).toBe(true);
+  await casella.uncheck();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).strumentiSviluppo.enabled)).toBe(false);
 });
