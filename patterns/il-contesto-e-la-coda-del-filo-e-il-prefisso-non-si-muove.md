@@ -62,7 +62,7 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   compattato (`ts` su ogni fonte, rinnovato a ogni rilettura), e da un pezzo sospetto le memorie aspettano nel
   quaderno, con un avviso nella cornice; una lettura è sospetta con la regola della sicurezza della chat (senza fonte,
   pulita). Le memorie che la compattazione scrive o propone citano le righe da cui nascono e portano quei messaggi come
-  fonti, come le lezioni: il quaderno ne fa il salto al punto del filo, e una riga tolta dall'utente non torna dallo
+  fonti, come quelle di memoria(scrivi), e dicono in quale memoria vanno (`argomento`): il quaderno ne fa il salto al punto del filo, e una riga tolta dall'utente non torna dallo
   stesso tratto (`tornaDaTolta`), nemmeno con «Tienila in memoria». Una conversazione o una pagina cancellata porta via
   subito le righe del diario nate da lei, anche dal disco (la pagina al primo avviso del filo, `dimenticaPagine`); una
   conversazione nascosta le tiene, fuori dal CONTESTO finché non torna.
