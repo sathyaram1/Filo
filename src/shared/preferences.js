@@ -1390,6 +1390,18 @@
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
     },
     {
+      scrive: ['menuIcone.nome'],
+      costo: 1,
+      aiuto: '"sempre" | "passaggio" (la riga col nome sopra le icone del tasto destro: sempre, o solo passando su un\'icona)',
+      keys: ['menu_icone_nome', 'riga del nome', 'nome delle icone', 'nome sopra le icone', 'riga del nome del tasto destro'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        const nome = /passagg|hover|sopra un|solo quando/.test(t) ? 'passaggio' : /sempre|fissa|riposo/.test(t) ? 'sempre' : '';
+        if (!nome) return null;
+        return { partial: { menuIcone: { nome } }, label: `Riga del nome nel tasto destro → ${nome === 'sempre' ? 'sempre' : 'solo al passaggio'}` };
+      },
+    },
+    {
       scrive: ['barraLaterale.attesaMs'],
       costo: 1,
       aiuto: 'millisecondi 100-3000 (attesa sul bordo prima che la barra laterale si apra)',
