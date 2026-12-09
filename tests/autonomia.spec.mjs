@@ -161,7 +161,7 @@ test('un link coi tuoi dati: in un compito pulito chiede un OK; dall\'assistente
   await expect.poll(aperta, { timeout: 8000 }).toBe(true);
 });
 
-test('Conservativo: dopo una ricerca chiede anche un timer o un «dimentica»; il costo 4 vuole «conferma» e non parte su proposta', async ({ app }) => {
+test('Conservativo: dopo una ricerca chiede anche un timer o un «dimentica»; il costo 4 vuole le parole e non parte da un\'automazione', async ({ app }) => {
   await home(app);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }));
   const timer = await execAction(app, { type: 'TIMER', seconds: 60, etichetta: 'pasta' }, { contesto: [ricercaFatta] });
