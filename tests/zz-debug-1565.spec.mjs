@@ -18,6 +18,14 @@ for (const rip of [1700]) {
       const vero = LC.motivo;
       LC.motivo = (o) => { const x = vero(o); globalThis.__motivi.push({ token: o.token, base: o.base, turno: o.turno, tokenTratto: o.tokenTratto, x }); return x; };
       globalThis.SN_COMPATTAZIONE._dip.chiama = async () => JSON.stringify({ ore: [{ testo: 'x' }], memorie: [] });
+      const CF = process.mainModule.require('./services/contestoFilo');
+      const veroC = CF.componi;
+      globalThis.__componi = [];
+      CF.componi = async (o) => {
+        const f = await veroC(o);
+        globalThis.__componi.push({ tetti: o.tetti, token: f.token, n: (f.messaggi || []).length, lens: (f.messaggi || []).map((m) => String(typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).length) });
+        return f;
+      };
     }, rip);
     await modelloFinto(app, [{ text: 'Sì.' }]);
     await chiedi(page, 'ti ricordi di cosa parlava la mia tesi?');
