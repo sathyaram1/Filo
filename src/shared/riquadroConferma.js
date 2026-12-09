@@ -75,7 +75,7 @@
     let v = n / 1024;
     let i = 0;
     while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-    return `${v.toLocaleString('it-IT', { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
+    return `${v.toLocaleString('it-IT', { maximumFractionDigits: v < 10 ? 1 : 0, useGrouping: true })} ${u[i]}`;
   }
   function data(ms, oggi = Date.now()) {
     const d = new Date(Number(ms));
