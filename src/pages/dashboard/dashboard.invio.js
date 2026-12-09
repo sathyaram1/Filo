@@ -142,7 +142,18 @@ async function inviaComposto(c, { daModello = false, bolla = null, dallaPagina =
   await prendiIlFilo();
   threadHistory.push(riga);
 
-  await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(rispostaA ? { rispostaA } : {}), composizione: c });
+  await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(dallaPagina ? { dallaPagina } : {}), ...(rispostaA ? { rispostaA } : {}), composizione: c });
+}
+
+// Il messaggio che una pagina nella chat manda (#2385): arriva imbustato dal main e parte come quello di un modello,
+// nella bolla «dalla pagina». Aspetta il turno in corso; se intanto la chat aperta è un'altra, non parte.
+async function inviaDallaPagina({ testo, messaggio, chatId: diChi = '' }) {
+  if (!messaggio) return;
+  for (let i = 0; sending && i < 600; i += 1) await new Promise((ok) => setTimeout(ok, 200));
+  if (sending || (diChi && chatId && diChi !== chatId)) return;
+  const b = Pagine.bollaDallaPagina(makeBubble({ role: 'user', text: '' }), testo);
+  bubblesEl.appendChild(b);
+  await inviaComposto(composizione(messaggio), { daModello: true, bolla: b, dallaPagina: true });
 }
 
 // Condiviso fra il primo invio e il «Riprova»: riprovare deve comportarsi come inviare.
