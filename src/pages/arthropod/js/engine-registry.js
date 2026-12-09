@@ -41,20 +41,13 @@ export function loadRegistry({ force = false } = {}) {
 
 // In Filo i moduli arrivano senza Vite: un motore è un file sotto engines/, e il registro non ne nomina altri.
 const MOTORE = /^engines\/[\w-]+\/v\d+\/engine\.js$/;
-const ENGINE_LOADERS = new Proxy({}, {
-    get: (_, chiave) => {
-        const modulo = String(chiave).replace(/^\.\.\//, '');
-        return MOTORE.test(modulo) ? () => import(new URL(`../${modulo}`, import.meta.url).href) : undefined;
-    },
-});
 
 /** Carica il modulo di un motore, con cache. */
 export async function loadEngine(entry) {
     if (engineCache.has(entry.id)) return engineCache.get(entry.id);
 
-    const loader = ENGINE_LOADERS[`../${entry.module}`];
-    if (!loader) throw new Error(`motore ${entry.id} non presente nella build`);
-    const module = await loader();
+    if (!MOTORE.test(String(entry.module || ''))) throw new Error(`motore ${entry.id} non presente nella build`);
+    const module = await import(new URL(`../${entry.module}`, import.meta.url).href);
     const engine = module.default;
     if (!engine || typeof engine.chooseMove !== 'function' || typeof engine.choosePlacement !== 'function')
         throw new Error(`il motore ${entry.id} non rispetta il contratto`);
