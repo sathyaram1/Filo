@@ -1077,6 +1077,7 @@
       case 'barraLaterale.attesaMs': return opzioniBarraLaterale(s.barraLaterale).attesaMs;
       case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
+      case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
       case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
       case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
