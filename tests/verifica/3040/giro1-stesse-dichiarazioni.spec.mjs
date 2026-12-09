@@ -93,6 +93,12 @@ test('le dichiarazioni di primo livello sono le stesse prima e dopo, a meno degl
   expect(dopo.length).toBe(prima.length);
 });
 
+test('dashboard.js e le sue fette stanno sotto le 1.000 righe', () => {
+  const righe = Object.fromEntries(fileDelRamo().map((f) => [f, readFileSync(join(ROOT, DIR, f), 'utf8').split('\n').length]));
+  expect(Object.keys(righe).length).toBeGreaterThan(1);
+  expect(Object.entries(righe).filter(([, n]) => n >= 1000)).toEqual([]);
+});
+
 // Le fette portano anche qualche let/const col suo valore di partenza (null, un letterale): che al caricamento non chiamino
 // niente lo tiene la sentinella delle fette. Qui: ciò che resta in dashboard.js gira nell'ordine di prima.
 test('le istruzioni rimaste in dashboard.js girano nello stesso ordine di prima', () => {
