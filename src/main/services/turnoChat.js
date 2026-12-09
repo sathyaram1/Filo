@@ -362,6 +362,15 @@ async function handleFiloChat(richiesta) {
   }
 }
 
+// La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
+// le regole servono al modello per scegliere la forma.
+function terminaleDelPrompt(settings) {
+  if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
+  const shell = require('./terminal').resolveShell(settings.terminal.shell);
+  const C = globalThis.SN_CMD_CLASSIFY;
+  return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
+}
+
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
 function confermaDaEsito(res) {
   return {
