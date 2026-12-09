@@ -119,7 +119,6 @@ test('il menu a icone è largo quanto le sue icone: margine a destra uguale a qu
   });
   expect(m.colonne).toBeGreaterThanOrEqual(3);
   expect(Math.abs(m.sinistra - m.destra)).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: resolve(SHOTS, 'menu-3069-filmato.png') });
 });
 
 // La stessa posizione, a meno di un frammento di pixel (la correzione dell'altezza della riga ha i decimali).
