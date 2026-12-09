@@ -1,6 +1,6 @@
 // owner-feedback.mjs — l'owner scrive sui feedback, con le SUE credenziali.
 //
-// PERCHÉ ESISTE (spec ROUTINE-AUTH-SPEC.md §8.5)
+// PERCHÉ ESISTE (spec docs/ROUTINE-AUTH-SPEC.md §8.5)
 //   La coda su git nasceva da un vincolo delle ROUTINE: non potendo scrivere su
 //   Firestore, depositavano la decisione come file nel repo e un automatismo la
 //   applicava. L'owner quel vincolo non l'ha mai avuto — le sue credenziali
@@ -849,7 +849,7 @@ export async function scrivi(id, to, nota, opts = {}) {
   // campo: per Firestore vuol dire «via».
   if (doc.fields?.localMerges && globalThis.SN_FEEDBACK?.riapre?.(statusToPublic(from), to)) mask.push('localMerges');
 
-  // I DUE TESTI (spec ROUTINE-AUTH-SPEC.md §8): il report per te viaggia
+  // I DUE TESTI (spec docs/ROUTINE-AUTH-SPEC.md §8): il report per te viaggia
   // cifrato, la frase per chi ha mandato il feedback resta in chiaro — la legge
   // sulla sua macchina, che la chiave non ce l'ha.
   let notaNuova = false;
