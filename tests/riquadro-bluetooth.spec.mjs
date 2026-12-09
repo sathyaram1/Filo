@@ -114,11 +114,11 @@ test('un dispositivo che Windows lascia senza nome ha il nome di Windows, si col
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso', { timeout: 8_000 });
   await voce(page, 'bluetooth').click();
-  const riga = opzione(page, 'Collega Dispositivo Bluetooth LE 00:11:22:33:44:55');
+  const riga = dispositivo(page, 'Dispositivo Bluetooth LE 00:11:22:33:44:55', false);
   await expect(riga).toBeVisible({ timeout: 8_000 });
   await expect(riquadro(page).locator('.sn-select-option', { hasText: /^Collega\s*$/ })).toHaveCount(0);
   await riga.click();
-  await expect(opzione(page, 'Scollega Dispositivo Bluetooth LE 00:11:22:33:44:55')).toBeVisible({ timeout: 8_000 });
+  await expect(dispositivo(page, 'Dispositivo Bluetooth LE 00:11:22:33:44:55', true)).toBeVisible({ timeout: 8_000 });
   await expect(riquadro(page).locator('.dash-sis-errore:not([hidden])')).toHaveCount(0);
   const collegati = (await chiamate(app)).filter((c) => c[0] === 'btCollega').map((c) => c[1]);
   expect(collegati).toEqual([{ indirizzo: '00:11:22:33:44:55', collega: true }]);
