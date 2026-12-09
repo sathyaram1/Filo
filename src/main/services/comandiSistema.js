@@ -1910,14 +1910,18 @@ async function risolviNome(richiesta) {
   const r = await comanda({ cosa: q.cosa, elenca: true });
   if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
   const nomi = r.elenco.map((x) => x.mostrato || x.nome);
-  const s = q.cosa === 'bluetooth' ? scegliDispositivo(q.nome, r.elenco) : { d: r.elenco.find((v) => v.nome === scegliNome(q.nome, nomi).scelto), candidati: scegliNome(q.nome, nomi).candidati };
+  let s;
+  if (q.cosa === 'bluetooth') s = scegliDispositivo(q.nome, r.elenco);
+  else {
+    const w = scegliNome(q.nome, nomi);
+    s = { d: w.scelto ? r.elenco.find((v) => v.nome === w.scelto) : null, candidati: w.candidati };
+  }
   if (s.d) {
     const x = s.d;
-    s.scelto = x.nome;
     // Dimenticare non è mai «già fatto»: quello che si legge nell'elenco è ancora abbinato o conosciuto.
     const gia = q.dimentica ? false
       : q.cosa === 'wifi' ? x.attiva === true : typeof x.collegato === 'boolean' && x.collegato === q.collega;
-    return { nome: s.scelto, gia, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
+    return { nome: x.nome, gia, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
   return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
