@@ -1706,11 +1706,6 @@
     nome.title = g.__snRiposo;
     if (it.vuota || g.__snAlPassaggio) nome.hidden = true;
     g.appendChild(nome);
-    // La larghezza la danno le icone e i loro nomi, non la riga a riposo (#3069.1): un titolo lungo si accorcia.
-    const misura = document.createElement('div');
-    misura.className = 'sn-menu-nome-misura';
-    misura.setAttribute('aria-hidden', 'true');
-    g.appendChild(misura);
     const row = document.createElement('div');
     row.className = 'sn-menu-row';
     row.setAttribute('role', 'group');
