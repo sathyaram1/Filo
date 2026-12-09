@@ -3445,6 +3445,10 @@
       turniOra: durataDentro(o.turniOra, OSSERVA_LIMITI.turniOra, d.turniOra),
     };
   }
+  // Il rischio degli strumenti per sviluppatori (#981): lo leggono la chat prima di accenderli e l'hover in Preferenze.
+  const RISCHIO_STRUMENTI_SVILUPPO = 'Il rischio è che qualcuno ti convinca a incollare un comando nella console: '
+    + 'quel comando agisce sul sito come se fossi tu, per esempio legge o manda i tuoi dati di quel sito. '
+    + 'Le pagine di Filo restano chiuse alla console.';
   const RICERCA_FILO_LIMITI = Object.freeze({ pausaMs: Object.freeze([0, 3000]) });
   function opzioniRicercaFilo(v) {
     const o = v && typeof v === 'object' ? v : {};
