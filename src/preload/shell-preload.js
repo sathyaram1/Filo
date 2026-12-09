@@ -12,6 +12,13 @@ contextBridge.exposeInMainWorld('filoShell', {
   linkSuScheda: (dati) => ipcRenderer.send('shell:link-su-scheda', dati && typeof dati === 'object' ? dati : {}),
   // #2084 — una scheda trascinata fuori dalla fila: `fase` sopra, lascia o esci, coi punti della finestra.
   schedaFuori: (dati) => ipcRenderer.send('shell:scheda-fuori', dati && typeof dati === 'object' ? dati : {}),
+  // #3059 — le zone trascinabili della fila: dove stanno le schede, e la richiesta del main di rigenerarle.
+  rettangoliSchede: (r) => ipcRenderer.send('shell:rettangoli-schede', Array.isArray(r) ? r : []),
+  onRigeneraZone: (fn) => {
+    const wrapped = () => { try { fn(); } catch (_) {} };
+    ipcRenderer.on('shell:rigenera-zone', wrapped);
+    return () => ipcRenderer.removeListener('shell:rigenera-zone', wrapped);
+  },
   // Dove sta il puntatore quando è fuori dal documento della barra (#428).
   puntatore: () => ipcRenderer.invoke('shell:puntatore'),
   tabs: {
