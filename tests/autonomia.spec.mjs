@@ -766,7 +766,6 @@ test('l\'Aiuto chiuso e riaperto è una conversazione nuova: non porta con sé l
   });
   const page = await openTab(PREFS);
   await page.waitForFunction(() => typeof window.__filoSidebarTest?.runPageAction === 'function', null, { timeout: 10000 });
-  // Un comando che cancella vorrebbe la parola (#1909): qui serve un costo 3 che chiede soltanto un OK.
   const comando = { type: 'ESEGUI_COMANDO', comando: 'node prova-inesistente-530-aiuto.js' };
   const lancia = () => page.evaluate((a) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_RUN_ACTION, action: a }), comando);
 
@@ -774,15 +773,15 @@ test('l\'Aiuto chiuso e riaperto è una conversazione nuova: non porta con sé l
   await page.evaluate(cercaDallAiuto, 'qualcosa');
   const prima = await lancia();
   expect(prima.no).toBeFalsy();
-  expect(prima.needsConfirm).toBe(3);
-  expect(prima.describe).toContain('ricerca sul web');
+  expect(prima.needsConfirm).toBe(2);
+  expect(prima.riquadro.letture.length, 'il riquadro nomina la ricerca').toBeGreaterThan(0);
 
-  // Chiuso e riaperto, l'Aiuto non ha letto niente: un OK, e il riquadro non parla più della ricerca.
+  // Chiuso e riaperto, l'Aiuto non ha letto niente: il riquadro non parla più della ricerca.
   await page.evaluate(() => { window.SN_SIDEBAR.close(); window.SN_SIDEBAR.open(); });
   const dopo = await lancia();
   expect(dopo.no).toBeFalsy();
   expect(dopo.needsConfirm).toBe(2);
-  expect(dopo.describe).not.toContain('ricerca sul web');
+  expect(dopo.riquadro.letture).toEqual([]);
 });
 
 // Riordino e svuotamento dell'archivio chiedono col loro pannello: in chat, finché manca il guardiano, il pannello c'è sempre.
