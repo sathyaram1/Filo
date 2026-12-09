@@ -644,7 +644,8 @@
       if (l == null) return null;
       const interni = l.replace(/'/g, APICE_TESTO);
       const programmiC = interni.replace(/(\\+)"/g, (m, b) => (b.length % 2 ? '\\'.repeat(b.length >> 1) + VIRGOLETTE_TESTO : m));
-      return [...new Set([programmiC, interni, l])];
+      // La lettura di cmd stesso: un `^"` è testo, e le stringhe chiuse si contano senza.
+      return [...new Set([programmiC, interni, l, comeCmd(cmd, VIRGOLETTE_TESTO)])];
     }
     return [cmd.replace(/[\u201C-\u201F]/g, '"')
       .replace(/[\u2018-\u201B]/g, "'")
