@@ -19,8 +19,12 @@ function testo(v, max) {
   return max && s.length > max ? s.slice(0, max) : s;
 }
 
+// «um» è il riempitivo inglese più comune e in portoghese vuol dire «uno»: si toglie salvo che si detti in portoghese.
+const UM = /^u+m+$/i;
+
 // Le esitazioni tolte senza modello: valgono anche a modello spento o caduto, e lasciano la punteggiatura che chiudeva.
-function togliEsitazioni(dettato) {
+function togliEsitazioni(dettato, lang = '') {
+  const conUm = !/^pt\b/i.test(String(lang || ''));
   const pezzi = String(dettato || '').split(/(\s+)/);
   const out = [];
   let tolta = false;
