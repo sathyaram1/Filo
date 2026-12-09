@@ -298,7 +298,58 @@ async function buildMessages(action, payload, { sender = null } = {}) {
 // chi ha servito. `payload`: { audioBase64, format, lang, interim } — oppure,
 // nella forma vecchia, { dataUrl, lang }.
 function handleTranscription(args) {
-  return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, () => trascrivi(args));
+  return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, async () => conRipulitura(args, await trascrivi(args)));
+}
+
+// La dettatura ripulita (#1369): la frase definitiva passa dal modello piccolo prima di tornare al campo. Oltre questo
+// tempo la frase entra com'è trascritta: chi detta non aspetta un modello lento.
+const RIPULITURA_MAX_MS = 8000;
+// Questi non passano da soli: si dicono una volta per dettatura. Rete e tempo scaduto restano zitti, la frase è già entrata.
+const RIPULITURA_DA_DIRE = ['NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY', 'LIMIT_REACHED'];
+
+async function conRipulitura({ settings, payload, origin, signal }, r) {
+  const p = payload || {};
+  const q = p.ripulisci && typeof p.ripulisci === 'object' ? p.ripulisci : null;
+  if (p.interim || !q || !r || !r.text || (settings.dictation && settings.dictation.ripulisci === false)) return r;
+  const Pulita = require('./dettaturaPulita');
+  let nomi = [];
+  try { nomi = (await globalThis.chrome.storage.local.get(C.STORAGE_KEYS.PERSONAL_DICT))[C.STORAGE_KEYS.PERSONAL_DICT] || []; } catch (_) {}
+  let memoria = {};
+  try { memoria = await memoriaPerModello(); } catch (_) {}
+  const ctrl = new AbortController();
+  const fermaTutto = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', fermaTutto, { once: true }); }
+  const tetto = setTimeout(fermaTutto, RIPULITURA_MAX_MS);
+  let servita = null;
+  const chiama = async (messages) => {
+    const c = await Gate.complete({ action: ACTIONS.DICTATION_CLEANUP, messages, signal: ctrl.signal });
+    const CE = globalThis.SN_CHAT_ERRORS;
+    if (c && CE && CE.troncata(c.finishReason)) throw CE.erroreTagliata(c.finishReason);
+    servita = c;
+    return (c && c.text) || '';
+  };
+  let esito;
+  try {
+    esito = await Pulita.ripulisci({ dettato: r.text, campo: q.campo, prima: q.prima, nomi, memoria, chiama });
+  } finally {
+    clearTimeout(tetto);
+    if (signal) signal.removeEventListener('abort', fermaTutto);
+  }
+  if (servita) {
+    // In Cronologia la frase com'era e com'è entrata, con chi l'ha servita: la riscrittura si rilegge.
+    History.append({
+      action: ACTIONS.DICTATION_CLEANUP, provider: servita.provider, model: servita.model, servedBy: servita.servedBy,
+      policyViolation: servita.violation, input: { dettato: r.text, scartata: esito.fonte !== 'modello' ? esito.motivo || '' : '' },
+      output: esito.testo, origin, costEur: servita.costEur, usage: servita.usage,
+    }).catch(() => {});
+  }
+  const e = esito.errore;
+  if (e && e.name !== 'AbortError') console.warn('[Filo] dettatura ripulita saltata:', e.message || e);
+  const daDire = e && (RIPULITURA_DA_DIRE.includes(e.code) || [401, 402, 403].includes(Number(e.status)));
+  const avviso = daDire
+    ? { code: e.code || '', error: RIPULITURA_DA_DIRE.includes(e.code) ? String(e.message || '') : globalThis.SN_CHAT_ERRORS.sentence(e) }
+    : null;
+  return { ...r, text: esito.testo, grezzo: r.text, ripulita: esito.fonte === 'modello', ...(avviso ? { avvisoRipulitura: avviso } : {}) };
 }
 
 // I tentativi che sanno trascrivere, o l'errore che dice cosa manca: la trascrizione di un audio intero (#1815) lo
