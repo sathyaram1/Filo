@@ -26,6 +26,7 @@
       global.history.replaceState(Object.keys(resto).length ? resto : null, '');
     }
     global.addEventListener('popstate', () => {
+      if (tornando) { tornando = false; if (attuale) segna(attuale.nome); return; }
       if (attuale && !nostra(attuale.nome)) { attuale.daCronologia = true; attuale.chiudi(); }
     });
     document.addEventListener('pointerdown', (e) => {
