@@ -427,7 +427,7 @@ export function specsForChangedFiles(changed, tracked) {
     for (let k = 2; k <= Math.min(parole.length, 4); k++) {
       const testa = parole.slice(0, k);
       if (testa.some((p) => p.length < 3)) break;
-      for (const forma of formeComposte(testa)) composte.add(forma);
+      composte.set(testa.join('-'), testa.map((p) => new Set(singolari(p))));
     }
   };
   for (const f of files) {
