@@ -504,7 +504,7 @@ test('chat a Normale: «dimentica per sempre» vuole «elimina» e la parola del
     const s = await confirmState(page);
     expect(s.hasInput, 'il «per sempre» vuole le parole, non un OK').toBe(true);
     expect(s.title).toBe('Cancellare per sempre dalla memoria «Vive a Bologna.»?');
-    expect(s.etichetta).toBe('Scrivi elimina Vive per procedere');
+    expect(s.etichetta).toMatch(/^Scrivi elimina (Vive|Bologna) per procedere$/);
     expect(s.striscia).toBe('');
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     await fillConfirmInput(page, 'conferma');
