@@ -5,7 +5,7 @@
 // La finestra si apre dalle impostazioni ("rivedi il tutorial"); la ×, il
 // clic fuori (main.js) ed Esc la chiudono, e chiuderla ferma il video.
 
-const BASE = `${import.meta.env.BASE_URL}tutorial/`;
+const BASE = new URL('../tutorial/', import.meta.url).href;
 const VIDEOS = ['generale', 'insetti'];
 
 const $ = id => document.getElementById(id);
