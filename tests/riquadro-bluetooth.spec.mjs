@@ -160,7 +160,7 @@ test('un elenco che il sistema non finisce in tempo dice cosa è successo; uno a
 
   await computerFinto(app, { elenco: { ok: true, acceso: true, parziale: true, dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] } });
   await voce(page, 'bluetooth').click();
-  await expect(opzione(page, 'Collega Cuffie')).toBeVisible({ timeout: 8_000 });
+  await expect(dispositivo(page, 'Cuffie', false)).toBeVisible({ timeout: 8_000 });
   await expect(riquadro(page).locator('.dash-sis-parziale')).toHaveText(/ne può mancare qualcuno/);
   await riquadro(page).screenshot({ path: 'tests/.shots/2394-bluetooth-parziale.png' }).catch(() => {});
   const prima = (await chiamate(app)).filter((c) => c[0] === 'btElenco').length;
