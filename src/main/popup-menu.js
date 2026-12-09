@@ -621,8 +621,8 @@ function segui(settings) {
 }
 function misure() {
   const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
-    || { icona: 20, colonne: 6 };
-  return { icona: a.icona, colonne: a.colonne, cella: disposizione().cellaDelMenu(a.icona) };
+    || { icona: 20, colonne: 6, nome: 'sempre' };
+  return { icona: a.icona, colonne: a.colonne, nome: a.nome, cella: disposizione().cellaDelMenu(a.icona) };
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
