@@ -2157,6 +2157,14 @@ getPieceAt(pos) {
         }
         return new Error(`${RETRY_LIMIT} risposte non valide di fila (l'ultima: ${errore})`);
     }
+    /** Perché adesso il modello non si può chiamare ('' se si può); detto in chat una volta per motivo. */
+    _llmSpentoOra() {
+        const motivo = (typeof window !== 'undefined' && window.filoScacchissimi?.motivoSpento?.()) || '';
+        if (motivo && motivo !== this._llmSpentoDetto)
+            this.addChatMessage({ text: `${motivo} Intanto il Nero lo muove l'AI del gioco.`, authorName: 'Sistema' });
+        this._llmSpentoDetto = motivo;
+        return motivo;
+    }
     /** Il modello ha fallito: lo si dice in chat e nell'avviso degli errori. */
     _reportLLMFailure(err, { fallback = true } = {}) {
         const reason = err?.message || String(err);
