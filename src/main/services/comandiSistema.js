@@ -1106,6 +1106,7 @@ function elencoBtWindows(o) {
     collegato: typeof d.collegato === 'boolean' ? d.collegato : null,
     le: d.le === true,
     contenitore: typeof d.contenitore === 'string' && d.contenitore ? d.contenitore : null,
+    ...datiRegistro(d),
   }));
   return validaElencoBt({ ok: true, acceso: typeof o.acceso === 'boolean' ? o.acceso : null, dispositivi }, 'win32');
 }
