@@ -429,7 +429,9 @@ async function giroSonda() {
 }
 
 // Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js).
+let sondaVera = null;
 function usaSonda(fn, { homeInVista } = {}) {
+  if (!sondaVera) sondaVera = { fn, homeInVista };
   sonda = typeof fn === 'function' ? fn : null;
   if (typeof homeInVista === 'function') inVista = homeInVista;
 }
