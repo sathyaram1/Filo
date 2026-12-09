@@ -49,7 +49,7 @@ test('/feedback da chi non gestisce i feedback: niente posta dell\'owner, la str
     }
     return urls;
   });
-  expect(dopo.filter((u) => u.includes('feedback/feedback.html'))).toHaveLength(0);
+  expect(dopo.filter((u) => u.includes('manage/manage.html'))).toHaveLength(0);
   // #986 — l'unica scheda nuova sono le segnalazioni mandate da chi scrive, in Bacheca.
   expect(dopo.length).toBe(primaSchede + 1);
   expect(dopo.filter((u) => u.startsWith('filo://board/board.html#segnalazioni'))).toHaveLength(1);
