@@ -1319,42 +1319,14 @@ function interpretaWifiCollega(u, piattaforma, nome) {
   return { ok: true, confermato: !!(m && m[1].trim() === nome) };
 }
 
-// ── Cosa dire quando non riesce: una frase, e dove si concede quello che manca ──
+// ── Cosa dire quando non riesce: frasiSistema.js ──
 
-const IMPOSTAZIONI = {
-  'win-radio': 'ms-settings:privacy-radios',
-  'win-aereo': 'ms-settings:network-airplanemode',
-  'win-posizione': 'ms-settings:privacy-location',
-  'win-bluetooth': 'ms-settings:bluetooth',
-  'mac-bluetooth': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth',
-  'mac-wifi': 'x-apple.systempreferences:com.apple.wifi-settings-extension',
-  'mac-registrazione-schermo': 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-  'mac-automazione': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation',
-  'mac-microfono': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-  'mac-fotocamera': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
-  'win-microfono': 'ms-settings:privacy-microphone',
-  'win-fotocamera': 'ms-settings:privacy-webcam',
-  'win-wifi': 'ms-settings:network-wifi',
-  'win-audio': 'ms-settings:sound',
-  'mac-bluetooth-dispositivi': 'x-apple.systempreferences:com.apple.BluetoothSettings',
-  'mac-audio': 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
-};
-
-// #2096 — il pannello delle impostazioni del sistema per Bluetooth, Wi-Fi e audio. Linux non ha un indirizzo comune a
-// tutti i desktop: lì la voce non c'è (chi la mostra chiede pannelliImpostazioni).
-const PANNELLI = {
-  win32: { bluetooth: 'win-bluetooth', wifi: 'win-wifi', audio: 'win-audio' },
-  darwin: { bluetooth: 'mac-bluetooth-dispositivi', wifi: 'mac-wifi', audio: 'mac-audio' },
-  linux: {},
-};
+const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega } = require('./frasiSistema');
 // Le prove su Linux fingono Windows o Mac per attraversare la strada vera dalla voce del menu all'indirizzo aperto.
 let piattaformaPannelli = null;
 function pannelliImpostazioni(piattaforma = piattaformaPannelli || process.platform) {
   return { ...(PANNELLI[piattaforma] || {}) };
 }
-
-// Solo per un codice che nessuno script scrive (un RadioAccessStatus nuovo di Windows, per esempio).
-const FRASE_RISERVA = 'Il sistema non ha eseguito il comando.';
 
 // Ogni codice d'errore ha la sua frase (cosa è successo, cosa può fare l'utente): la sentinella è in
 // tests/unit/comandiSistema.test.mjs. Il dettaglio tecnico va nel log (eseguiScript), non qui.
