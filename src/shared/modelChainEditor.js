@@ -22,6 +22,7 @@
       [A.DESCRIBE_IMAGE, 'options_action_describe_image'],
       [A.TRANSCRIBE_IMAGE, 'options_action_transcribe_image'],
       [A.TRANSCRIBE_AUDIO, 'options_action_transcribe_audio'],
+      [A.DICTATION_CLEANUP, 'options_action_dictation_cleanup'],
       [A.TTS, 'options_action_tts'],
       [A.SPELLCHECK_SEMANTIC, 'spell_action_semantic_label'],
       [A.SPELLCHECK_CONTEXT, 'spell_action_coerenza_label'],
