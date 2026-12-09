@@ -95,6 +95,7 @@
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuNelloStrato: 'menuNelloStrato.enabled',
         traduzioneNascoste: 'traduzionePagina.nascoste',
+        bluetoothSondaggio: 'bluetoothSondaggio',
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
