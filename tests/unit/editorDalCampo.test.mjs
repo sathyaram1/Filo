@@ -112,7 +112,7 @@ test('un velo lungo non viene interrotto dalla rete di sicurezza', (c) => {
 // Una proprietà col nome di un metodo lo oscura: con `this._inArrivo = id` (#2389) la cronologia delle schede si
 // rompeva dopo il primo editor nato dal campo.
 test('in TabManager nessuna proprietà prende il nome di un metodo', () => {
-  const s = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  const s = sorgenteSchede();
   const PAROLE = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return']);
   const metodi = new Set([...s.matchAll(/^ {2}(?:async |static |get |set )?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/gm)].map((m) => m[1]).filter((n) => !PAROLE.has(n)));
   const scritte = [...s.matchAll(/this\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)].map((m) => m[1]);
