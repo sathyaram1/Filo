@@ -153,7 +153,8 @@ test('contro un modello la mossa del Nero passa dal cancello di Filo col modello
 
   await iniziaPartita(gioco, 'z-ai/glm-5.3-flash');
   await piazzaUnPezzo(gioco);
-  await expect.poll(async () => (await mosse(gioco)).includes('Torre'), { timeout: 20_000 }).toBe(true);
+  // Il Nero piazza dove ha detto il modello: la prima casella del fornitore finto.
+  await expect.poll(async () => / a10\b/.test(await mosse(gioco)), { timeout: 20_000 }).toBe(true);
   const c = await chiamate(app);
   expect(c.length).toBeGreaterThan(0);
   expect(c[0].modello).toBe('z-ai/glm-5.3-flash');
