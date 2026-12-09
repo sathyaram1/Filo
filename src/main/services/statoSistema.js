@@ -869,6 +869,14 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
   // Una riga di prima del sonno non smentisce la radio che l'elenco ha appena letto.
   if (!fresco && stato) for (const v of RADIO) if (!lette.includes(v) && (letteRadio[v] || 0) > (stato.letto || 0)) tenute[v] = stato[v];
   const nuovo = S().normalizza({ ...grezzo, ...tenute });
+  // #2395 — la storia dei collegamenti (chi, a che ora): l'ordine del riquadro Bluetooth e delle reti la legge.
+  if (fresco) {
+    try {
+      const V = require('./dispositiviVicini');
+      if (nuovo.bluetooth && Array.isArray(nuovo.bluetooth.dispositivi)) V.collegatiLetti(nuovo.bluetooth.dispositivi).catch(() => {});
+      if (nuovo.rete) V.reteLetta(nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null).catch(() => {});
+    } catch (_) {}
+  }
   const f = JSON.stringify(nuovo);
   stato = { ...nuovo, letto: fresco ? Date.now() : (stato ? stato.letto : 0) };
   const prima = ultimoPerFilo;
