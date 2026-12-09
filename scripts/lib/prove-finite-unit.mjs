@@ -12,8 +12,8 @@ const destinazione = process.env.FILO_UNIT_FINITE;
 const file = process.argv[1] ? resolve(process.argv[1]) : '';
 
 // Le sole cose che tengono acceso un file senza che lui abbia altro in programma, se le ha avviate una prova: aspettano
-// un altro processo o la rete. Il resto (un timer, un'immediata, una lettura in corso) può essere lavoro del file, come una prova registrata da un
-// timer, o un intervallo dimenticato: il lanciatore gli dà un margine più lungo, non il tetto (#2997.1).
+// un altro processo o la rete. Il resto (un timer, un'immediata, una lettura in corso) può essere lavoro del file, come
+// una prova registrata da un timer, o un intervallo dimenticato: il lanciatore gli dà un margine più lungo (#2997.1).
 export const ATTESE_DA_FUORI = new Set(['ProcessWrap', 'PipeWrap', 'TTYWrap', 'TCPWrap', 'TCPServerWrap', 'UDPWrap', 'SignalWrap', 'FSEventWrap', 'StatWatcher']);
 
 /** I tipi di lavoro in programma fra le risorse vive, una volta ciascuno. PURA. */
