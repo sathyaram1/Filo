@@ -1,5 +1,5 @@
 // #2619.5 — impostazioni e hook di git scelgono il programma che parte al prossimo comando git: scriverli con una copia,
-// uno spostamento o `git config` vale quanto la redirezione sullo stesso file (3, si digita «conferma»).
+// uno spostamento o `git config` vale quanto la redirezione sullo stesso file (costo 3, chiede).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
