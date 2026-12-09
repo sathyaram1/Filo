@@ -325,7 +325,7 @@
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     return {
       daFuori: daFuoriDi(msgs),
-      parole: msgs.filter((m) => m && m.role === 'user' && !m.daModello && !daPaginaIl(m)).map((m) => String(m.text || '')).join('\n'),
+      parole: msgs.filter((m) => m && m.role === 'user' && !m.daModello && !fonteDiFuori(m)).map((m) => String(m.text || '')).join('\n'),
       classeLetta: classeDelleRisposte(msgs, chat && chat.fonti),
     };
   }
