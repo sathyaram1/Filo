@@ -1749,7 +1749,6 @@
     'security/security.html': 'Sicurezza',
     'preferences/preferences.html': 'Preferenze',
     'editor/editor.html': 'Editor',
-    'feedback/feedback.html': 'Feedback',
     'history/history.html': 'Cronologia AI',
     'quaderno/quaderno.html': 'Memorie',
     'home/home.html': 'Aperti per dopo',
