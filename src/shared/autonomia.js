@@ -151,24 +151,23 @@
   function piuStretta(a, b) { return PESO[a] >= PESO[b] ? a : b; }
 
   // Ingressi: livello, stato ('pulito'|'contaminato'), costo 0-4, dentroPerimetro, origine ('chat'|'automazione'),
-  // campo, manopole; più difesa (l'azione toglie un freno: costo 4), chiesta (falso per un segreto che l'utente non ha
-  // scritto), parola (l'azione vuole «conferma» a ogni livello) e molti (lo stesso testo a più di 5 destinatari nello
-  // stesso giorno), che dichiara chi conosce l'azione. `guardiano` dice se il guardiano di uscita c'è.
-  // Esce { risposta, digita, regola, cella }: risposta fra RISPOSTE, digita = va scritta la parola «conferma».
+  // campo, manopole; più difesa (l'azione toglie un freno: costo 4), parola (l'azione vuole le parole a ogni livello)
+  // e molti (lo stesso testo a più di 5 destinatari nello stesso giorno), che dichiara chi conosce l'azione.
+  // `guardiano` dice se il guardiano di uscita c'è. Chi ha chiesto l'azione non conta più (D-122).
+  // Esce { risposta, digita, regola, cella }: risposta fra RISPOSTE, digita = vanno scritte le parole del riquadro.
   function decideDettaglio({
     livello, stato: st, costo, dentroPerimetro = true, origine = 'chat', campo = null,
-    manopole = null, difesa = false, chiesta = true, parola = false, molti = false, guardiano = false,
+    manopole = null, difesa = false, parola = false, molti = false, guardiano = false,
   } = {}) {
     const lv = livelloDa(livello);
     if (!costoValido(costo)) return { risposta: 'no', digita: false, regola: 'costo', cella: 'no' };
     const automazione = origine === 'automazione';
     const c = costoReale({ costo, difesa, campo, manopole });
-    // Il costo 4 non parte mai da un'automazione, né per un segreto che l'utente non ha scritto lui.
-    if (c === COSTO_MAX && (!chiesta || automazione)) return { risposta: 'no', digita: false, regola: 'chiesta', cella: 'no' };
+    // Il costo 4 non parte mai da un'automazione: nessuno davanti al riquadro.
+    if (c === COSTO_MAX && automazione) return { risposta: 'no', digita: false, regola: 'chiesta', cella: 'no' };
     const contaminato = st !== 'pulito';
     let cella = TABELLA[lv][contaminato ? 'contaminato' : 'pulito'][c];
-    // Conta lo stato, non le parole (#1312, strada B): dopo una lettura il costo 4 è no a ogni livello.
-    if (cella === 'no') return { risposta: 'no', digita: false, regola: 'lettura', cella };
+    if (cella === 'no') return { risposta: 'no', digita: false, regola: 'tabella', cella };
     let regola = difesa ? 'difesa' : 'tabella';
     if (!dentroPerimetro && c < COSTO_MAX) {
       regola = 'perimetro';
