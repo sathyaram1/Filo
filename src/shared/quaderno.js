@@ -57,15 +57,14 @@
 
   const contenute = (fonti, dentro) => fonti.length > 0 && fonti.every((id) => dentro.includes(id));
 
-  // Il segno di una lezione (data e testo, come la riconosce la memoria) e quello di una riga senza origine registrata:
-  // le righe del compattatore li portano in `lezioni`, così la × di «Ho imparato» ritrova la riga nata da lei (#592.5).
+  // Il segno di una memoria scritta da Filo (data e testo): la riga lo porta in `lezioni`, così la × di «Ho imparato»
+  // ritrova la riga nata da lei (#592.5).
   function impronta(s) {
     let h = 0x811c9dc5;
     for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(16).padStart(8, '0');
   }
   const chiaveLezione = (l) => `L${impronta(`${l && l.ts}|${l && l.text}`)}`;
-  const chiaveRiga = (testo) => `R${impronta(norma(testo))}`;
 
   // Il testo di ogni origine (`pezzi`, chiave → { testo, nata }): tolta una lezione unita ad altro, la riga torna a dire
   // il resto con le parole di prima (#1835.1). Un pezzo per chiave di `lezioni`, e mai più di quelle.
