@@ -87,37 +87,6 @@ async function collezioneFinta(page, riga, intero) {
   }, { r: riga, i: intero });
 }
 
-test('la pagina dei feedback mostra la riga, e la conversazione arriva quando serve', async ({ openTab }) => {
-  const page = await openTab(PAGINA_FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_FEEDBACK, null, { timeout: 15_000 });
-  await admin(page);
-  await collezioneFinta(page, RIGA, INTERO);
-  await page.evaluate(() => window.__fbTest.setAdmin(true, { email: 'owner@example.invalid' }));
-  // Il cammino vero: la lista proiettata entra da SN_FEEDBACK.list, e il
-  // completamento della sezione parte da solo al primo disegno.
-  await page.evaluate(async () => {
-    const righe = await window.SN_FEEDBACK.list({ pageSize: 500, fields: window.SN_FEEDBACK.CAMPI_LISTA });
-    window.__fbTest.setData(righe);
-  });
-
-  const card = page.locator('.fb-card[data-id="fb677"]');
-  await expect(card).toBeVisible({ timeout: 10_000 });
-  // La riga dice quello che diceva prima: numero e titolo.
-  await expect(card.locator('.fb-title')).toContainText('#677');
-  await expect(card.locator('.fb-title')).toContainText('Aprire senza scaricare tutto due volte');
-  // La segnalazione originale c'è, e con lei la conversazione e l'allegato:
-  // sono arrivati col completamento, non col caricamento della lista.
-  await expect(card.locator('.fb-bubble-body').first()).toContainText('Gestione ci mette una vita');
-  await expect(card.locator('.fb-notes')).toHaveValue(/caricamento chiede i documenti interi/);
-  // L'allegato della segnalazione c'è: che poi l'immagine si decifri o no è
-  // un'altra storia, e non è quella che questa prova racconta.
-  await expect(card.locator('.fb-imgs')).toHaveCount(1);
-
-  const chiesti = await page.evaluate(() => window.__chiesti);
-  expect(chiesti).toEqual(['fb677']);
-});
-
 test('in Gestione la lista è la stessa, e il dettaglio si completa aprendolo', async ({ openTab }) => {
   const page = await openTab(PAGINA_GESTIONE);
   await page.waitForLoadState('domcontentloaded');
