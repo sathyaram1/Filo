@@ -1880,13 +1880,14 @@
     // #3018 — `c` è l'esito di SN_COMMENTI_PAGINA.perModello: i conti li fa Filo, il testo dei commenti sta nella busta.
     commentiAiuto: (c) => {
       if (!c) return '';
-      const dichiarati = c.totale ? ` Il sito dice di averne: «${esterno().imbustaCampi ? String(c.totale).replace(/[^\p{L}\p{N} .,]/gu, '') : ''}».` : '';
       if (!c.presi) {
         return c.youtube
-          ? `\nCommenti: nella pagina non ce n'è ancora nessuno caricato.${dichiarati} YouTube li carica quando si scorre fino a loro, `
+          ? '\nCommenti: nella pagina non ce n\'è ancora nessuno caricato. YouTube li carica quando si scorre fino a loro, '
             + 'e negli Shorts quando si apre il pannello dei commenti: se l\'utente ne chiede, diglielo (o apri tu il pannello) invece di inventarli.\n'
           : '';
       }
+      // Il conto che scrive il sito («1.731 commenti») sta nella busta: è testo suo.
+      const dichiarati = c.totale ? ' La prima riga della busta è il numero di commenti che dichiara il sito.' : '';
       const fuori = c.fuori > 0
         ? ` Altri ${c.fuori} commenti caricati non ci stanno e restano fuori: se te ne chiedono, di' che hai letto solo i primi ${c.presi}.`
         : '';
