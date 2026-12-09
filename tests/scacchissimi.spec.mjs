@@ -82,7 +82,8 @@ test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo
   await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith(URL_GIOCO); } catch (_) { return false; } })).toBe(false);
   await apriDalMenuApp(shell, app, 'Scacchissimi');
   gioco = await finestraCon(app, URL_GIOCO);
-  await expect.poll(() => mosse(gioco), { timeout: 15_000 }).toBe(partita);
+  // La stessa partita: le mosse di prima ci sono tutte (l'AI, se toccava a lei, intanto continua il suo turno).
+  await expect.poll(async () => (await mosse(gioco)).startsWith(partita), { timeout: 15_000 }).toBe(true);
   await expect(gioco.locator('#main-menu')).toBeHidden();
   expect(errori).toEqual([]);
 });
