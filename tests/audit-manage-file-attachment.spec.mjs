@@ -1,10 +1,9 @@
 // AUDIT (prober): nella dashboard di gestione (filo://manage), il dettaglio di
 // un feedback mostra le IMMAGINI allegate alla segnalazione originale
 // (fb.images) ma NON i FILE allegati (fb.files: pdf/txt/log caricati dal
-// tester col box feedback). La vecchia dashboard (filo://feedback) li mostra
-// (filesListHtml); la nuova bolla della segnalazione in manage.js (renderThread,
-// bolla 1) mappa solo fb.images → l'allegato-file del tester è invisibile
-// all'owner nella superficie unificata. Asimmetria tra cammini equivalenti.
+// tester col box feedback): la bolla della segnalazione in manage.js
+// (renderThread, bolla 1) mappava solo fb.images, e l'allegato-file del tester
+// era invisibile all'owner. Asimmetria tra cammini equivalenti.
 //
 // Assert di SUCCESSO: aprendo il dettaglio di un feedback con un file allegato,
 // nel thread deve comparire un riferimento cliccabile al file (nome visibile),
