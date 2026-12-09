@@ -26,6 +26,9 @@ if (!app.requestSingleInstanceLock()) {
 const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
 
+// Gli errori del main dall'avvio, per il feedback che li allega (#2117).
+try { require('./services/diagnosiFeedback').installa(); } catch (_) {}
+
 // «Cancella tutti i dati di Filo» chiesto prima del riavvio (#850): prima che chiunque apra un file della cartella dei dati.
 try { require('./cancellaTutto').allAvvio(app); } catch (e) { console.error('[Filo] cancella tutto:', e?.message || e); }
 
