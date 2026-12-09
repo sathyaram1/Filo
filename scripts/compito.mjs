@@ -149,7 +149,7 @@ export async function esegui(argv, io = {}) {
     }
     if (a.cmd === 'elenco') {
       // Col biglietto il server riconosce la sessione: un titolo riservato le dà il segno prima di uscire (#2027).
-      const r = await chiama(Object.assign({ op: 'elenco' }, await daSessione()));
+      const r = await chiama(Object.assign({ op: 'elenco' }, await daSessione({ lettura: true })));
       const nf = nonFidati([].concat(r.aperti || [], r.storico || []));
       // Il server legge le radici di ogni compito non fidato (#1918): il timbro su quelle ripulisce la sessione.
       if (nf.length) errore(await sporca('elenco dei compiti', [`titoli di compiti non fidati (${nf.slice(0, 10).join(', ')}${nf.length > 10 ? ', …' : ''})`], { letti: nf.map((id) => ({ tipo: 'compito', id: String(id) })) }));
