@@ -622,7 +622,7 @@ test('#2536 — intervista rifatta: il divieto di citare copre la memoria, non s
   const divieto = rifatta.match(/Finché dura l'intervista,[^\n]*?conta solo quello che ti dice qui/)?.[0] || '';
   assert.match(divieto, /dalla MEMORIA o dalle conversazioni passate/, 'il divieto nomina la memoria');
   assert.match(divieto, /non lo nomini se non è lui a chiederti cosa ricordi, non glielo attribuisci/, 'né citato di sua iniziativa né attribuito a lui');
-  assert.match(divieto, /impostazione o in memoria\(impara\)/, 'né riscritto come se l’avesse detto oggi');
+  assert.match(divieto, /impostazione o in memoria\(scrivi\)/, 'né riscritto come se l’avesse detto oggi');
   const primo = C.PROMPTS.filoChatOnboarding({ onboarding: checklist, onboardingTurns: 1, onboardingMax: 5 });
   assert.doesNotMatch(primo, /Finché dura l'intervista/, 'al primo avvio la memoria è vuota: niente divieto');
 });
