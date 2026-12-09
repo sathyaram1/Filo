@@ -161,7 +161,7 @@ test('nel quaderno si rilegge la memoria e si toglie una riga alla volta', async
   await app.evaluate(async () => {
     const M = globalThis.SN_FILO_MEMORY;
     await M.setMemory({ PROFILO: 'Si chiama Marta\nVive a Lisbona', PREFERENZE: 'Risposte brevi', PROGETTO_ORTO: 'Coltiva pomodori' });
-    await M.appendLesson('L’utente non beve caffè.');
+    await M.scriviLezione('L’utente non beve caffè.');
   });
   const page = await openTab('filo://quaderno/quaderno.html');
   const riga = (t) => page.locator('.qd-riga', { hasText: t });
