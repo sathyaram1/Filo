@@ -1084,6 +1084,12 @@ function registerIpcHandlers() {
     return { x: (p.x - b.x) / z, y: (p.y - b.y) / z };
   });
 
+  // #3059 — dove stanno le schede, per riconoscere un clic che il sistema ha dato alla cornice.
+  ipcMain.on('shell:rettangoli-schede', (event, dati) => {
+    const win = finestraDellaBarra(event.sender);
+    if (win) require('./clicNellaCornice').rettangoli(win, dati);
+  });
+
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.
   ipcMain.on('anteprima:mostra', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
