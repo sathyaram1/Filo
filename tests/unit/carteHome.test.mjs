@@ -22,7 +22,7 @@ const conTutte = (l = C.predefinita()) => C.applica(l, { tipo: 'colloca', voci: 
 
 test('chi non ha ancora spostato niente vede tutte le carte, Editor sopra i Mazzi', () => {
   const l = C.normalizza(null);
-  assert.deepEqual(l.destra, ['editor', 'mazzi', 'suggerimenti', 'rapide', 'chatPura']);
+  assert.deepEqual(l.destra, ['editor', 'mazzi', 'suggerimenti', 'rapide', 'chatPura', 'scacchissimi']);
   assert.deepEqual(l.tolte, []);
   assert.deepEqual(C.normalizza('rotta'), l);
 });
