@@ -3,7 +3,7 @@
 // schede chiuse si spegne. Modello ed embedding finti registrano tutto quello che ricevono: si guarda cosa è partito.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmText, CONFIRM_HOST, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { clickConfirm, confirmText, CONFIRM_HOST, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
