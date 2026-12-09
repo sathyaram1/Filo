@@ -395,6 +395,7 @@ async function infoChat(id) {
   return {
     app: s.app, aperta: s.aperta, chat: s.elenco.map((r) => r.nome).slice(0, 40),
     scelta: st && st.app ? { ...st.app.scelta, chat: st.app.scelta.chat.slice() } : null,
+    descrizione: st ? Chat.descrizione(st) : '',
   };
 }
 
