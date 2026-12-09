@@ -4,7 +4,7 @@
 // proponeva le prime 20 schede della ricerca invece delle pertinenti, tutte.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, fillConfirmWords, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 async function conParola(page) {
