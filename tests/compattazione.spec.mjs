@@ -345,7 +345,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   await troppo.hover();
   await troppo.getByRole('button', { name: 'Tienila in memoria' }).click();
   await expect(q.locator('#esito')).toHaveText(/^Non l'ho scritta: la lezione è lunga \d[\d.]* caratteri e il massimo è 800\.$/, { timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('piatti della tradizione');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('piatti della tradizione');
 });
 
 // Quanto pesano strumenti e parte fissa: le soglie delle prove si misurano da lì, non da un numero scritto oggi.
