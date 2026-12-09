@@ -20,6 +20,7 @@ function finto(corse, { cancel = 'annulla', force = 'annulla', lavori = 1, cance
     if (m[2] === 'jobs') return { status: 200, json: { total_count: lavori, jobs: Array.from({ length: lavori }, (_, i) => ({ id: i + 1 })) } };
     if (metodo === 'DELETE') {
       if (cancella === 'rifiuta') return { status: 403, json: { message: 'Resource not accessible by integration' } };
+      if (cancella === 'github') return { status: 403, json: { message: 'Could not delete the workflow run' } };
       delete corse[m[1]];
       return { status: 204, json: null };
     }
