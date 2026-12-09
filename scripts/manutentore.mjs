@@ -1646,7 +1646,7 @@ export function righeL4(x) {
 }
 
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
-  contesto | sveglia | stato | schede | leggi <N>
+  contesto | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
