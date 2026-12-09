@@ -95,7 +95,7 @@ test('di serie la chat aperta: un\'altra chat non fa niente; cambiare chat a man
   test.info().annotations.push({ type: 'tempo', description: `chat chiusa, dall'anteprima al turno: ${Date.now() - t1} ms` });
   turni = await turniAlModello(app);
   expect(turni[1]).toContain('Luca: apri il meteo di Milano');
-  expect(turni[1]).toContain('(Luca nella chat «Gruppo cena»)');
+  expect(turni[1]).toContain('Luca nella chat «Gruppo cena»\nLuca: apri il meteo di Milano');
   expect(await a.page.evaluate(() => window.aperte)).toEqual(['Mario']);
 
   // Due messaggi insieme: Filo apre la chat, li legge tutti e due e torna a quella che l'utente aveva aperto.
