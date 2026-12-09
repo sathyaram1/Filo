@@ -402,6 +402,11 @@ namespace FiloWlan {
             letti++;
             foreach (string nome in nomi) if (!e.Reti.Contains(nome)) e.Reti.Add(nome);
           } else if (c == 5) negati++;
+          List<string> vicine = InVista(h, id);
+          if (vicine != null) {
+            if (e.Vicine == null) e.Vicine = new List<string>();
+            foreach (string nome in vicine) if (!e.Vicine.Contains(nome)) e.Vicine.Add(nome);
+          }
           int c2;
           string attuale = Attuale(h, id, out c2);
           if (attuale != null) e.Attuale = attuale;
