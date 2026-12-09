@@ -94,11 +94,28 @@ test('la carta: foto, tasto destro, e la pagina del gioco', async ({ app }) => {
   }
   await casa.screenshot({ path: join(SHOTS, 'v1378-home-destro.png') });
   await casa.keyboard.press('Escape');
+  await casa.mouse.click(600, 300);
+  await casa.waitForTimeout(500);
+  await casa.screenshot({ path: join(SHOTS, 'v1378-home-dopo-esc.png') });
   // La carta cliccata nel corpo, non sul tasto: apre anche lei?
-  await carta.locator('.dash-carta-tit').click();
+  await carta.locator('.dash-carta-tit').click({ timeout: 5000 });
   const gioco = await finestraCon(app, URL_GIOCO);
   await gioco.waitForTimeout(2500);
   await gioco.screenshot({ path: join(SHOTS, 'v1378-gioco.png') });
+  // Il video del tutorial si può portare avanti?
+  await gioco.locator('#home-settings .home-settings__tutorial').click();
+  const salto = await gioco.evaluate(async () => {
+    const v = document.getElementById('tutorial-video');
+    v.preload = 'auto';
+    v.load();
+    await new Promise((ok) => { v.onloadedmetadata = ok; setTimeout(ok, 8000); });
+    const seekable = v.seekable.length ? v.seekable.end(0) : 0;
+    v.currentTime = 60;
+    await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 8000); });
+    return { durata: v.duration, seekable, dopo: v.currentTime };
+  });
+  console.log('VIDEO', JSON.stringify(salto));
+  await gioco.keyboard.press('Escape');
   // In due sullo stesso schermo.
   await gioco.click('#local-game-btn');
   await gioco.waitForTimeout(1500);
