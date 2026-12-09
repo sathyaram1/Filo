@@ -56,10 +56,7 @@
     const fine = prima.search(/[.!?](\s|$)/);
     const corta = fine >= 0 ? prima.slice(0, fine + 1) : prima;
     const g = grafemi(corta);
-    const taglio = g.length > FRASE_MAX ? `${g.slice(0, FRASE_MAX).join('').trimEnd()}…` : corta;
-    return taglio === prima || (fine >= 0 && taglio === corta && grafemi(corta).length <= FRASE_MAX && righeDi(prima).length)
-      ? taglio
-      : taglio;
+    return g.length > FRASE_MAX ? `${g.slice(0, FRASE_MAX).join('').trimEnd()}…` : corta;
   }
 
   const INTESTAZIONE_INDICE = 'MEMORIE PER ARGOMENTO (qui il titolo e la prima frase; il testo intero con memoria(leggi) e argomento):';
