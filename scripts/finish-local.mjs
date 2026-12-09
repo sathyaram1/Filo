@@ -410,9 +410,10 @@ export function specsForChangedFiles(changed, tracked) {
   // i prefissi solo con l'elenco degli spec tracciati.
   const esatte = new Set();
   const aree = new Set();
-  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec e al singolare, perché lo spec nomina la
-  // funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`).
-  const composte = new Set();
+  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec, parola per parola e in tutti e due i numeri,
+  // perché lo spec nomina la funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`;
+  // #3012.1: `chiamateModello.js` → `chat-chiamate-modelli`).
+  const composte = new Map();
   const aggiungi = (nome) => {
     const grezzo = String(nome || '');
     if (!grezzo) return;
