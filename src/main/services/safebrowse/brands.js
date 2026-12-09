@@ -137,7 +137,7 @@ const ALTRI_INDIRIZZI = {
     'amazonpay.com', 'amazon.com.be', 'amazon-ion.github.io', 'amazon-archives.github.io',
     'amazon-connect.github.io',
   ],
-  ebay: ['ebay.com.my', 'ebay.ph', 'ebay.com.hk', 'ebay.com.sg', 'ebay.in', 'ebay.us', 'ebay.to', 'ebay.github.io'],
+  ebay: ['ebay.ph', 'ebay.com.hk', 'ebay.in', 'ebay.us', 'ebay.to', 'ebay.github.io'],
   coinbase: ['coinbase.github.io'],
   binance: ['binance.github.io'],
   metamask: ['metamask.github.io'],
