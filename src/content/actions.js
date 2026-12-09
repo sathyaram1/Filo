@@ -1627,27 +1627,22 @@
   }
 
   async function shareCurrentPage() {
-    const url = indirizzoDellaPagina();
-    const data = { title: document.title, url };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(url);
+    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
-  // Senza condivisione nativa si copia negli appunti: vale il discorso di «Copia URL»
-  // (#437), l'indirizzo deve essere apribile.
+  // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
     const href = indirizzoDelLink(linkEl);
-    if (!isAddress(href)) {
-      Popup.toastErrore('toast_not_an_address');
-      return;
-    }
-    const data = { title: nomeDelLink(linkEl) || href, url: href };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(href);
+    await condividiIndirizzo(href, nomeDelLink(linkEl) || href);
+  }
+
+  // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
+  // non ha un indirizzo (uno streaming, blob:).
+  async function shareMedia(el, link = null, titolo = '') {
+    const src = mediaSrc(el);
+    const dalLink = link ? indirizzoDelLink(link) : '';
+    const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
+    await condividiIndirizzo(url, titolo || document.title);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
