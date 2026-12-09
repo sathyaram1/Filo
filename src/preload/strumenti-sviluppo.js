@@ -1,8 +1,11 @@
 // Il preload della finestra degli strumenti per sviluppatori sui siti (#981): filtra il protocollo fra gli strumenti e la
 // pagina, così console, sorgenti e debugger raggiungono solo il mondo della pagina, mai i mondi di Filo né altre viste.
-// Senza require (gira in sandbox). Regole: tests/unit/strumentiSviluppoFiltro.test.mjs; chi la apre: src/main/strumentiSviluppo.js.
+// `corpo` gira nel mondo degli strumenti, messo lì prima che partano. Regole: tests/unit/strumentiSviluppo.test.mjs.
 
 (function () {
+  'use strict';
+
+  function corpo(soloFiltro) {
   'use strict';
 
   // Le parti di un id remoto di V8, «isolato.contesto.numero»: il contesto decide in quale mondo agisce.
