@@ -359,15 +359,17 @@ async function nomina({ ora = Date.now() } = {}) {
       const simili = ultimoElenco.dispositivi.filter((x) => x.indirizzo !== d.indirizzo && k && piega(x.nome).split(' ')[0] === k)
         .map((x) => ({ nome: x.nome, mostrato: (nomi.get(x.indirizzo) || {}).mostrato }));
       let scelta = null;
-      try { scelta = leggiScelta(await chiamaModello(messaggi(d, { simili, voce: v, ora }))); } catch (_) { scelta = null; }
+      let guasto = false;
+      try { scelta = leggiScelta(await chiamaModello(messaggi(d, { simili, voce: v, ora }))); } catch (_) { guasto = true; }
       if (scelta) {
         v.modello = { ...scelta, nomeVero: d.nome, quando: Date.now() };
         delete v.provatoModello;
         avvisa();
       }
       salva();
-      // Senza modello impostato ogni chiamata fallisce uguale: si riprova fra un'ora, non con il dispositivo dopo.
-      if (!scelta) break;
+      // Senza modello impostato (o crediti finiti) ogni chiamata fallisce uguale: si riprova fra un'ora, non col
+      // dispositivo dopo. Una risposta che non si legge vale solo per quel dispositivo.
+      if (guasto) break;
     }
   } finally { nominando = false; }
 }
