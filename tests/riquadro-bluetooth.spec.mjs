@@ -44,6 +44,7 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], ritardo 
         d.collegato = p.collega;
         return { ok: true, collegato: p.collega };
       },
+      async btDimentica(p) { traccia('btDimentica', p); return { ok: true }; },
       async wifiElenco() { traccia('wifiElenco'); return { ok: true, acceso: true, reti: [], attuale: null }; },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
