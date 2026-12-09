@@ -618,7 +618,7 @@
     campo.type = 'text';
     campo.className = 'dash-sis-rinomina';
     campo.value = nomeDi(v);
-    campo.maxLength = 60;
+    campo.maxLength = global.SN_CONST.NOME_DISPOSITIVO_MAX;
     campo.setAttribute('aria-label', `Nuovo nome per ${v.nome}`);
     campo.placeholder = v.nome;
     n.replaceWith(campo);
