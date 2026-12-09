@@ -170,7 +170,7 @@ test('riga del nome sempre o solo al passaggio: le icone non si spostano, e il n
   expect(solo.rigaDurante.testo).toMatch(/^Riproduci · il filmato · K/);
   fermo(solo.daDurante, solo.daPrima);
   expect(solo.rigaDopo.visibile).toBe(false);
-  expect(solo.daDopo).toEqual(solo.daPrima);
+  fermo(solo.daDopo, solo.daPrima);
   expect(solo.ms).toBeLessThan(50);
   test.info().annotations.push({ type: 'tempo', description: `dal puntatore al nome: sempre ${sempre.ms.toFixed(1)} ms, al passaggio ${solo.ms.toFixed(1)} ms` });
 
