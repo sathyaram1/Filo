@@ -81,7 +81,8 @@ test('fileVisti: apici, cd, pipe, redirezioni, git show e PowerShell', () => {
   assert.deepEqual(visti(`cd "${s.progetto}/src" && grep -n 'a;b|c' "b c.js" 2>&1 | head -5`), ['src/b c.js']);
   assert.deepEqual(visti('git show origin/main:src/a.js', s.progetto), ['src/a.js']);
   assert.deepEqual(visti(`git -C "${s.progetto}" diff -- src/a.js`), ['src/a.js']);
-  assert.deepEqual(visti('Get-Content src\\a.js', s.progetto).length <= 1, true);
+  assert.deepEqual(fileVisti('Get-Content src/a.js | Select-Object -First 5', s.progetto, { powershell: true }).map((v) => v.file.slice(p.length + 1)), ['src/a.js']);
+  assert.deepEqual(segmenti('Get-Content src\\a.js', { powershell: true }), [['Get-Content', 'src\\a.js']], 'in PowerShell la barra rovescia resta nel percorso');
   assert.deepEqual(visti('timeout 5 cat src/a.js; FOO=1 nl src/shared/patchNotes.js', s.progetto), ['src/a.js', 'src/shared/patchNotes.js']);
 });
 
