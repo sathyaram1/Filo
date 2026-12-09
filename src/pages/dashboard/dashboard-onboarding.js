@@ -163,7 +163,7 @@
       attivo: (v) => global.SN_AUTONOMIA.livelloAttivo(v),
       salvato: (s) => (s && s.autonomia && s.autonomia.livello) || '',
       serve: (s, attuale, nuovo) => global.SN_AUTONOMIA.richiestaCambioLivello(attuale, nuovo),
-      conferma: (nuovo) => global.SN_AUTONOMIA.confermaAlzata(nuovo),
+      conferma: (nuovo, attuale) => global.SN_AUTONOMIA.confermaAlzata(nuovo, attuale),
       scrivi: (nuovo) => ({ autonomia: { livello: nuovo } }),
       tacche: (i) => i + 1,
     },
