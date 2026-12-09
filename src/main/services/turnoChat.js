@@ -362,6 +362,23 @@ async function handleFiloChat(richiesta) {
   }
 }
 
+// La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
+// le regole servono al modello per scegliere la forma.
+function terminaleDelPrompt(settings) {
+  if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
+  const shell = require('./terminal').resolveShell(settings.terminal.shell);
+  const C = globalThis.SN_CMD_CLASSIFY;
+  return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
+}
+
+// La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
+function confermaDaEsito(res) {
+  return {
+    level: res.needsConfirm, text: res.describe || '', parti: res.parti,
+    ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
+  };
+}
+
 async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '' }, volo) {
   const inizioTurno = Date.now();
   // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
@@ -771,9 +788,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const sezioniCon = async () => {
     let diario = '';
     try { diario = await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
+    let terminale = null;
+    try { terminale = terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
     return TV.sezioniUtente({
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
       profilo, preferenze, espansioni, lezioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,
+      terminale,
     });
   };
   let sezioniUtente = await sezioniCon();
@@ -1333,7 +1353,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
         // bottone che apre il popup/box e poi manda MSG.FILO_CONFIRM_ACTION.
-        if (res.needsConfirm) rendered._confirm = { level: res.needsConfirm, text: res.describe || '', parti: res.parti, ...(res.avviso ? { avviso: res.avviso } : {}) };
+        if (res.needsConfirm) rendered._confirm = confermaDaEsito(res);
         if (res.domanda) rendered._domanda = res.domanda;
         if (res.domanda && res.perche) rendered._perche = res.perche;
         // Output di un comando eseguito subito (livello 1) o esito bloccato
@@ -1465,7 +1485,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (!res || !res.needsConfirm) continue;
       const rendered = { ...a };
       delete rendered._argsError;
-      rendered._confirm = { level: res.needsConfirm, text: res.describe || '', parti: res.parti, ...(res.avviso ? { avviso: res.avviso } : {}) };
+      rendered._confirm = confermaDaEsito(res);
       if (res.domanda) rendered._domanda = res.domanda;
       rendered._executed = false;
       renderedActions.push(rendered);
@@ -1579,7 +1599,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     if (res.kept) {
       const rendered = res.needsConfirm
-        ? { ...proposal, _confirm: { level: res.needsConfirm, text: res.describe || '', parti: res.parti, ...(res.avviso ? { avviso: res.avviso } : {}) } }
+        ? { ...proposal, _confirm: confermaDaEsito(res) }
         : { ...proposal };
       if (res.output) rendered._output = res.output;
       renderedActions.push(rendered);

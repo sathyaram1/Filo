@@ -278,9 +278,50 @@ test('la cartella di lavoro esce dalla ricerca per ogni comando del modello su W
 // Senza saperlo il modello scrive `gradlew build` come si fa in cmd: l'utente conferma, fallisce, e conferma di nuovo.
 test('il modello su Windows sa che un programma della cartella di lavoro si chiama con .\\, anche in cmd', () => {
   require(join(ROOT, 'src', 'shared', 'constants.js'));
-  const computer = globalThis.SN_CONST.PROMPTS.filoChatComputer('win32');
-  assert.match(computer, /`\.\\[^`]*`[^.]*cmd/);
-  assert.doesNotMatch(globalThis.SN_CONST.PROMPTS.filoChatComputer('darwin'), /\.\\/);
+  // La shell la dice solo il terminale acceso (#2986).
+  for (const shell of ['powershell', 'cmd']) {
+    assert.match(globalThis.SN_CONST.PROMPTS.filoChatComputer('win32', { shell, regole: '' }), /`\.\\[^`]*`[^.]*cmd/, shell);
+  }
+  assert.doesNotMatch(globalThis.SN_CONST.PROMPTS.filoChatComputer('win32', { shell: 'bash', regole: '' }), /\.\\/);
+  assert.doesNotMatch(globalThis.SN_CONST.PROMPTS.filoChatComputer('darwin', { shell: 'sh', regole: '' }), /\.\\/);
+});
+
+// #2986: a terminale acceso il modello sa quale shell esegue i comandi e le regole del livello; spento, niente.
+test('#2986 — la sezione del computer dice shell vera e regole solo a terminale acceso', () => {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'cmdClassify.js'));
+  const P = globalThis.SN_CONST.PROMPTS;
+  const C = globalThis.SN_CMD_CLASSIFY;
+  const spento = P.filoChatComputer('win32');
+  assert.doesNotMatch(spento, /PowerShell|cmd|livello/);
+  for (const [shell, nome, esempio] of [['powershell', 'PowerShell', 'Select-String'], ['cmd', 'cmd', 'findstr'], ['bash', 'bash', 'rg']]) {
+    const regole = C.regoleInBreve(shell);
+    assert.ok(regole.length <= 1200, `${shell}: ${regole.length} caratteri`);
+    const acceso = P.filoChatComputer('win32', { shell, regole });
+    assert.match(acceso, new RegExp(`li esegue ${nome}`));
+    for (const pezzo of [esempio, 'git status', 'cartella intera', '«conferma»', '--force', 'git grep -e a -e b', 'file(leggi)', 'quella che chiede meno']) {
+      assert.ok(acceso.includes(pezzo), `${shell}: manca «${pezzo}»`);
+    }
+  }
+  // Gli esempi di lettura sono quelli che il classificatore fa partire da soli in quella shell.
+  assert.ok(!C.regoleInBreve('sh').includes('Get-ChildItem'));
+  assert.ok(C.regoleInBreve('sh').includes('find'));
+  // Ogni frase compare solo se i suoi esempi valgono il livello promesso: una regola che cambia la toglie, e qui si vede.
+  const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
+    'git che cambia qualcosa', 'curl'];
+  const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
+    'wget', 'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
+  for (const shell of ['powershell', 'cmd', 'sh']) {
+    const righe = C.regoleInBreve(shell).split('\n');
+    const riga = (inizio) => righe.find((r) => r.startsWith(inizio)) || '';
+    for (const f of clic) assert.ok(riga('- Chiede un clic').includes(f), `${shell}: clic «${f}»`);
+    for (const f of conferma) assert.ok(riga('- Chiede di scrivere').includes(f), `${shell}: conferma «${f}»`);
+    assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
+    assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
+  }
+  // In PowerShell più righe di sole letture partono da sole: la frase non c'è.
+  assert.ok(!C.regoleInBreve('powershell').includes('più righe'));
+  for (const shell of ['cmd', 'sh']) assert.ok(C.regoleInBreve(shell).includes('più righe'), shell);
 });
 
 test('il terminale dove scrive l\'utente resta il cmd di sempre: un programma della cartella parte per nome', SOLO_FUORI, async () => {

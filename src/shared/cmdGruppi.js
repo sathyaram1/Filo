@@ -9,11 +9,14 @@
     CALCOLANO, nomiVariabili, VAR_INNOCUE, peggiore, due, MOTIVI, APICE_TESTO, VIRGOLETTE_TESTO, contesto, segniInterni,
     forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, splitSafeSequence, UNO, classifyOneDet,
     spostati, chiaveCwd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
-    parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe,
+    parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe, mascheraSeparatori, rimettiSeparatori,
+    LEVEL1_ESEGUE, tre,
   } = P;
   // Le forme composte di PowerShell (#1314) valgono dove la shell è di sicuro PowerShell: in sh e in cmd `"a" + x`
   // lancia un programma, e senza contesto la shell non si sa.
   const psCerta = (c) => !c.sistemaIgnoto && forsePowerShell(c);
+  // Quali virgolette conta la shell (vedi `stringheChiuse`): senza contesto valgono le regole di tutte.
+  const famigliaDi = (c) => (c.sistemaIgnoto ? 'tutte' : c.shell === 'cmd' ? 'cmd' : shellPosix(c) ? 'posix' : 'ps');
 
   // ── Gruppi, sottoespressioni e `if` di PowerShell (#516) ─────────────────
   // `( )`, `@( )` e `$( )` ESEGUONO ciò che contengono, anche come argomento di
@@ -565,7 +568,7 @@
   ]);
   function gruppoComeArgomento(prog) {
     return (PS_READ.has(prog) || LEVEL1.has(prog) || SPOSTAMENTI.has(prog)) && !ESEGUONO_BLOCCHI.has(prog)
-      && !LEVEL1_MUTATES[prog] && prog !== 'grep' && prog !== 'findstr';
+      && !LEVEL1_MUTATES[prog] && !LEVEL1_ESEGUE[prog] && prog !== 'grep' && prog !== 'findstr';
   }
   const gruppiAlPosto = (testo) => testo.split(/;|&&|\|\|/).every((istr) => istr.split('|')
     .every((seg, i) => !seg.includes(SEGNAPOSTO) || (i === 0 && gruppoComeArgomento(programOf(dequote(seg))))));
@@ -607,7 +610,8 @@
   // cmd toglie ogni `^` fuori dalle virgolette prima di passare il comando: `^.ssh` è `.ssh`, `^\^\host` è
   // `\\host`, `-^-force` è `--force` (#1072.1). null dove qui non si legge come cmd: un `^` in coda (si
   // prende la riga dopo), su un separatore (diventa testo), accanto alle espansioni `%` (fatte prima) e `!`.
-  function comeCmd(cmd) {
+  // `virgoletta`: cosa scrivere al posto di `^"`; il programma riceve un `"`, ma per cmd non è una virgoletta (#2986).
+  function comeCmd(cmd, virgoletta = '"') {
     let out = '';
     let virgolette = false;
     let tolti = false;
@@ -620,7 +624,7 @@
       }
       const dopo = cmd[i + 1];
       if (dopo === undefined || /[&|<>()%\r\n]/.test(dopo)) return null;
-      out += dopo; // `^"` non apre né chiude le virgolette
+      out += dopo === '"' ? virgoletta : dopo; // `^"` non apre né chiude le virgolette
       i += 1;
       tolti = true;
     }
@@ -640,7 +644,8 @@
       if (l == null) return null;
       const interni = l.replace(/'/g, APICE_TESTO);
       const programmiC = interni.replace(/(\\+)"/g, (m, b) => (b.length % 2 ? '\\'.repeat(b.length >> 1) + VIRGOLETTE_TESTO : m));
-      return [...new Set([programmiC, interni, l])];
+      // La lettura di cmd stesso: un `^"` è testo, e le stringhe chiuse si contano senza.
+      return [...new Set([programmiC, interni, l, comeCmd(cmd, VIRGOLETTE_TESTO)])];
     }
     return [cmd.replace(/[\u201C-\u201F]/g, '"')
       .replace(/[\u2018-\u201B]/g, "'")
@@ -675,13 +680,28 @@
     return parti.length < 2 || parti.some((p) => p.includes('&') || sposta(p)) ? null : parti;
   }
 
+  // Il perché di un 3 nato da un segno che qui non si legge (CHAIN_RE), dal più grave.
+  function motivoDeiSegni(s) {
+    if (/[\r\n]/.test(s)) return MOTIVI.righe;
+    if (s.includes('${')) return MOTIVI.graffe;
+    if (s.includes('`')) return MOTIVI.accento;
+    if (s.includes('$(')) return MOTIVI.dentro;
+    if (s.includes('>')) return MOTIVI.scriveFile;
+    if (s.includes('<')) return MOTIVI.ingresso;
+    if (/(^|[^&])&(?!&)/.test(s)) return MOTIVI.aParte;
+    return MOTIVI.unisce;
+  }
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
+    // Ogni passo che spezza o cerca separatori guarda il testo mascherato; i pezzi tornano col testo vero (#2986).
+    const mascherato = mascheraSeparatori(trimmed, famigliaDi(c));
+    const pezziVeri = (parti) => parti && parti.map(rimettiSeparatori);
 
     // Sequenza pura → livello massimo dei pezzi. Vale anche con UN solo pezzo: `git checkout .;`
     // va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
-    const seq = splitSafeSequence(trimmed);
+    const seq = pezziVeri(splitSafeSequence(mascherato));
     if (seq && seq.length) {
       let cands = [c];
       let det = UNO;
@@ -713,15 +733,15 @@
       }
       return det;
     }
-    const istruzioni = seq ? null : istruzioniConTubi(trimmed, c);
+    const istruzioni = seq ? null : pezziVeri(istruzioniConTubi(mascherato, c));
     if (istruzioni) return istruzioni.map((p) => classificaPiatta(p, c)).reduce(peggiore);
 
     // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
     // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
-    const pipe = splitSafePipeline(trimmed);
+    const pipe = pezziVeri(splitSafePipeline(mascherato));
     if (pipe) {
       if (usaUltimoArg(trimmed, c)) return TRE;
-      if (!pipe.every((p) => segmentIsRead(p, true, c))) return TRE;
+      if (!pipe.every((p) => segmentIsRead(p, true, c))) return tre(MOTIVI.unisce);
       const progs = pipe.map((p) => programOf(dequote(p)));
       const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
       let det = UNO;
@@ -738,13 +758,14 @@
         if (i > 0 && progs[i] === 'join-path' && argomenti(p, c).some((a) => parametro(a.testo, 'resolve', 1))) det = peggiore(det, due(MOTIVI.ignoto));
         if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
         if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
-        if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, i < pipe.length - 1 ? { ...cp, stampaLibera: false } : cp));
+        const cs = { ...cp, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === pipe.length - 1 };
+        if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, cs));
       });
       return det;
     }
 
     // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
-    if (!seq && CHAIN_RE.test(trimmed)) return TRE;
+    if (!seq && CHAIN_RE.test(mascherato)) return tre(motivoDeiSegni(mascherato));
     if (usaUltimoArg(trimmed, c)) return TRE;
 
     return classifyOneDet(trimmed, c);
@@ -779,5 +800,5 @@
   }
   const comeParola = (v) => (/^[\w./:=@%+,-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
 
-  Object.assign(P, { comeCmd, classifyDetail });
+  Object.assign(P, { comeCmd, classifyDetail, famigliaDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -163,10 +163,12 @@ async function eseguiAzioneFilo(action, {
   const sospesa = () => {
     const describe = Levels.describe(action);
     const parti = Levels.describeParts(action);
+    const motivo = Levels.motivoFor(action);
     return {
       executed: false,
       kept: true,
       needsConfirm: decisione.digita ? 3 : 2,
+      ...(motivo ? { motivo } : {}),
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,

@@ -45,14 +45,14 @@
 
   function sezioniUtente({
     sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '', lezioni = '',
-    statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '',
+    statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
   } = {}) {
     const out = [];
     const metti = (chiave, testo, extra = {}) => {
       const t = String(testo || '').trim();
       if (t) out.push({ chiave, testo: t, ...extra });
     };
-    metti('COMPUTER', P().filoChatComputer(sistema));
+    metti('COMPUTER', P().filoChatComputer(sistema, terminale));
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
     metti('STILE', P().filoChatStile(stile), { rifai: true });
