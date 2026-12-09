@@ -29,6 +29,7 @@ async function dopoIlComando(app, cmd, spiegazione) {
   await chiedi(page, 'guarda e poi installa');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 20_000 });
   console.log(`[2987] ${spiegazione}: proposta pronta in ${Date.now() - prima} ms`);
+  console.log('DEBUG', JSON.stringify((await app.evaluate(() => globalThis.__chatFinta_calls || []))[1]).slice(-3000));
   const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: INSTALLA });
   await expect(bottone).toBeVisible({ timeout: 10_000 });
   await bottone.click();
