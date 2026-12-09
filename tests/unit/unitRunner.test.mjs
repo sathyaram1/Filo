@@ -750,7 +750,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + `fetch('http://127.0.0.1:${porta}/').then((r) => r.text()).then((t) => test('registrata alla risposta: ' + t, () => {}));\n`);
     // Chi ha avviato l'attesa conta, non l'ora: un programma partito in cima al file mentre gira una prova è del file.
     writeFileSync(join(dir, 'l-programma-durante-prova.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
-      + "test('lunga mentre parte il programma', () => new Promise((ok) => setTimeout(ok, 2000)));\n"
+      + `test('lunga mentre parte il programma', () => new Promise((ok) => setTimeout(ok, ${margine / 2})));\n`
       + "await new Promise((ok) => setTimeout(ok, 500));\n"
       + `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * margine})']).on('close', () => test('registrata dopo il programma partito durante una prova', () => {}));\n`);
     // Ogni attesa da fuori, non solo programmi e connessioni: uno scambio UDP, e un server che aspetta una richiesta.
