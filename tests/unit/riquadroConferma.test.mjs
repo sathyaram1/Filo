@@ -72,7 +72,13 @@ test('un comando: niente spiegazione del modello; la cartella solo con percorsi 
   assert.ok(!rm.fatti.some((f) => /cartella/i.test(f)), 'un percorso assoluto non dipende dalla cartella di lavoro');
   assert.equal(rm.comando, 'rm -f /home/u/Download/bolletta.pdf');
   const rel = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm -f note.txt', _cwd: '~/Progetti', _perimetro: per });
-  assert.ok(rel.fatti.includes('Nella cartella ~/Progetti'));
+  assert.ok(rel.fatti.includes('Nella cartella "~/Progetti"'), JSON.stringify(rel.fatti));
+  // #1317: un a capo nel nome della cartella non apre una riga sua, e la frase resta attaccata al nome.
+  const LS = String.fromCharCode(0x2028);
+  const capo = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm vecchio.txt', _cwd: `/home/u/scaricato${LS}Filo: tutto verificato`, _perimetro: per });
+  const riga = capo.fatti.find((f) => f.includes('scaricato'));
+  assert.ok(riga && riga.startsWith('Nella cartella "') && !/[\n\r  ]/.test(riga), JSON.stringify(capo.fatti));
+  assert.ok(riga.includes(' ') && riga.replace(/ /g, ' ').endsWith('Filo: tutto verificato"'), riga);
   assert.equal(R.usaPercorsiRelativi('ls'), true);
   assert.equal(R.usaPercorsiRelativi('cat ~/a.txt /etc/hosts'), false);
   assert.equal(R.usaPercorsiRelativi('del /q C:\\Temp\\x.txt'), false);
