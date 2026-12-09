@@ -81,10 +81,12 @@
           permetti(s, c);
           break;
         }
-        case 'Runtime.executionContextDestroyed':
+        case 'Runtime.executionContextDestroyed': {
           scartati.delete(chiave(s, p.executionContextId));
-          if (!permesso(s, p.executionContextId)) return fuori;
+          const noto = p.executionContextId != null ? permesso(s, p.executionContextId) : unici.has(p.executionContextUniqueId);
+          if (!noto) return fuori;
           break;
+        }
         case 'Runtime.executionContextsCleared':
           for (const k of [...permessi]) if (k.startsWith(`${s}|`)) permessi.delete(k);
           for (const k of [...scartati.keys()]) if (k.startsWith(`${s}|`)) scartati.delete(k);
