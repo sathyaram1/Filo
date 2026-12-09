@@ -582,7 +582,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // gliela attribuiva o la ricopiava nel profilo, anche col divieto scritto. Fuori dall'intervista torna intera.
   // La frase che dice al modello che la memoria c'è ma è fuori vale solo con questa decisione (payloadBase).
   const memoriaNascosta = onbActive && onbBefore.rifatta === true;
-  const { profilo, preferenze, espansioni, lezioni } = memoriaNascosta ? {} : await memoriaPerModello();
+  const { profilo, preferenze, espansioni } = memoriaNascosta ? {} : await memoriaPerModello();
   // Nel benvenuto delle schede aperte arriva solo il sito: un titolo scritto da una pagina non detta lo stile (#1297).
   const { state: statoDelTurno, stateText, sezioniChat: sezioniDelTurno, attese: attesePrimaDelModello } = await FiloState.assemble({
     creditiFreschi: true, soloSiti: onbActive, finestra: winOf(sender)?.id ?? null, schedaChat: sender?.tab?.id ?? null,
