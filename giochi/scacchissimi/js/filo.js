@@ -16,12 +16,14 @@ const FRASI = {
 
 let motivoServer = '';
 let motivoErrore = '';
+// Un modello tolto da Filo dopo che la partita l'aveva scelto: spento lui solo, non la sfida a tutti.
+const modelliSpenti = new Map();
 const ascolta = new Set();
 
-/** Perché adesso non si può sfidare un modello, in una frase; '' se si può. */
-function motivoSpento() {
+/** Perché adesso non si può sfidare un modello (`modello`, se detto), in una frase; '' se si può. */
+function motivoSpento(modello) {
     if (navigator.onLine === false) return FRASI.rete;
-    return motivoErrore || (motivoServer ? FRASI[motivoServer] || '' : '');
+    return motivoErrore || (motivoServer ? FRASI[motivoServer] || '' : '') || (modello && modelliSpenti.get(modello)) || '';
 }
 
 function avvisa() {
