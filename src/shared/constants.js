@@ -2546,9 +2546,16 @@
 
     // Le parti del CONTESTO della chat (blocco 3), una funzione per sezione: le mette in fila e le confronta
     // src/shared/filoTrattoVivo.js, che fotografa la parte dell'utente e ne manda i cambi nei messaggi.
-    filoChatComputer: (sistema) =>
-      `═══ IL COMPUTER DELL'UTENTE ═══\n` +
-      `Gira su ${descriviSistema(sistema).nome}. Quando lanci un comando da terminale usa ${descriviSistema(sistema).shell}. Quando indichi un file usa ${descriviSistema(sistema).percorsi}. Non proporre comandi né percorsi di un altro sistema: qui non funzionano. Le shell che la modalità terminale accetta qui: ${descriviSistema(sistema).shellPref}.`,
+    // `terminale` ({ shell, regole }) solo a modalità terminale accesa (#2986): spenta, shell e regole non servono.
+    filoChatComputer: (sistema, terminale = null) => {
+      const s = descriviSistema(sistema);
+      const sh = terminale && NOMI_SHELL[terminale.shell];
+      const qui = sh && s.chiamaQui && terminale.shell !== 'bash' ? `; ${s.chiamaQui}` : '';
+      return `═══ IL COMPUTER DELL'UTENTE ═══\n`
+        + `Gira su ${s.nome}. Quando indichi un file usa ${s.percorsi}. Non proporre percorsi di un altro sistema: qui non funzionano.`
+        + (sh ? ` I comandi da terminale li esegue ${sh}: scrivili per lei${qui}. Le shell che la modalità terminale accetta qui: ${s.shellPref}.` : '')
+        + (sh && terminale.regole ? `\n${String(terminale.regole).trim()}` : '');
+    },
     filoChatCapacita: (capacita) =>
       capacita
         ? `═══ COSA SA FARE FILO (capacità) ═══\n`
