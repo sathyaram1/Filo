@@ -677,16 +677,13 @@ alfiere f8
 
 const DEPTH = 2;
 
-// Modelli per la sfida LLM: in Filo l'elenco è uno solo, src/shared/scacchissimi.js, e il main accetta solo quelli.
-// `featured` → nella griglia principale; gli altri stanno sotto «Altri modelli».
-const LLM_MODELS = ((globalThis.SN_SCACCHISSIMI && globalThis.SN_SCACCHISSIMI.MODELLI) || []).map((m) => ({
-    id: m.id, name: m.nome, maker: m.produttore, note: m.nota, featured: Boolean(m.inEvidenza),
-}));
+// Modelli per la sfida LLM: in Filo sono quelli del registro di Filo, e li mette qui js/filo.js quando li sa
+// (SN_SCACCHISSIMI.elencoDelMenu). `featured` → nella griglia principale; gli altri stanno sotto «Altri modelli».
+const LLM_MODELS = [];
 
-// Chat assistant defaults
-const CHAT_ASSISTANT_MODEL = 'z-ai/glm-5.3-flash';
-// GLM 5.3 Flash ragiona sempre prima di rispondere (sforzo "low", deciso dal
-// proxy): il budget deve bastare per il ragionamento E per la risposta.
+// Chat assistant defaults: in Filo il modello dell'aiuto lo decide Filo (la funzione «Scacchissimi», o la chat).
+const CHAT_ASSISTANT_MODEL = '';
+// Il budget deve bastare per il ragionamento E per la risposta.
 const CHAT_ASSISTANT_MAX_TOKENS = 3000;
 const CHAT_SYSTEM_PROMPT = `
 Sei l'assistente di Scacchissimi.
