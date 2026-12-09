@@ -44,8 +44,10 @@ async function azioneSalvaLezione(action, { chatId, confirmed }) {
   const l = global.SN_PREF.lezioneDaAzione(action);
   if (l.rifiuto) return { executed: false, kept: false, output: { error: l.rifiuto, rifiuto: true } };
   // Una cosa che l'utente ha tolto dalla memoria non la riscrive il modello da solo (il genere detto di passaggio, D-65):
-  // torna se la rimette lui dal quaderno, o se ha visto il testo e detto sì. La riga tolta non si ripete al modello.
-  if (l.testo && !confirmed && await FiloMem.somigliaATolta(l.testo)) {
+  // torna se la rimette lui dal quaderno, se ha visto il testo e detto sì, o se la ridice nell'intervista di benvenuto.
+  // La riga tolta non si ripete al modello.
+  const accoglienza = !!globalThis.SN_ACTION_LEVELS.lezioneDellAccoglienza(action);
+  if (l.testo && !confirmed && !accoglienza && await FiloMem.somigliaATolta(l.testo)) {
     return {
       executed: false, kept: false,
       output: { rifiuto: true, error: 'l\'utente aveva tolto dalla memoria una riga che dice questo: non la riscrivi da solo. Se è lui a chiederti di ricordarla, digli che la rimette dal quaderno delle memorie, fra le nascoste' },
