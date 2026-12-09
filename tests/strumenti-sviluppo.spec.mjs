@@ -23,7 +23,9 @@ async function nellaScheda(app, page, fn, arg) {
   }, { id, sorgente: fn.toString(), arg });
 }
 
-const aperti = (app, page) => nellaScheda(app, page, (wc) => wc.isDevToolsOpened());
+// Con la finestra degli strumenti di Filo isDevToolsOpened() resta false: aperti = la sua finestra viva, legata alla scheda.
+const aperti = (app, page) => nellaScheda(app, page, (wc, _a, electron) => electron.BrowserWindow.getAllWindows()
+  .some((w) => !w.isDestroyed() && w._filoStrumentiDi === wc && /^devtools:/.test(w.webContents.getURL())));
 
 // Un tasto come lo manda il sistema: passa da before-input-event, prima della pagina.
 const premi = (app, page, keyCode, modifiers = []) => nellaScheda(app, page, (wc, a) => {
