@@ -786,7 +786,7 @@ test('cancellata per sempre a parole la chat di adesso, il messaggio dopo non la
   await expect(bottone).toBeVisible({ timeout: 20_000 });
   await bottone.click();
   await expect(dash.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await dash.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  await fillConfirmWords(dash);
   await dash.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
   await expect.poll(async () => (await tutte(app)).filter((c) => c.messages.some((m) => /segretissimi/.test(m.text))).length, { timeout: 20_000 }).toBe(0);
   await expect(dash.locator('.dash-bubble-note', { hasText: 'tolta dal filo' })).toBeVisible({ timeout: 10_000 });
