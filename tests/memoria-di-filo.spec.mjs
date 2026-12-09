@@ -189,7 +189,7 @@ test('nel quaderno si rilegge la memoria e si toglie una riga alla volta', async
   expect(dopo.nascoste).toEqual(['Vive a Lisbona', 'L’utente non beve caffè.']);
 
   // Filo impara qualcosa con la pagina aperta: compare senza ricaricare.
-  await app.evaluate(() => globalThis.SN_FILO_MEMORY.appendLesson('L’utente preferisce il tè.'));
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.scriviLezione('L’utente preferisce il tè.'));
   await expect(riga('preferisce il tè')).toHaveCount(1, { timeout: 5_000 });
 
   // Una riga già sparita altrove: la pagina non dice «Tolta».
