@@ -72,6 +72,8 @@
     user('spellcheck-semantic', 'Errori del correttore (controllo rapido)', 'Scrittura', A.SPELLCHECK_SEMANTIC),
     user('spellcheck-context', 'Suggerimenti del correttore (controllo ragionato)', 'Scrittura', A.SPELLCHECK_CONTEXT),
     user('transcribe-audio', 'Dettatura dal microfono', 'Scrittura', A.TRANSCRIBE_AUDIO),
+    user('dictation-cleanup', 'Dettatura ripulita (esitazioni, nomi, forma del campo)', 'Scrittura', A.DICTATION_CLEANUP,
+      'Si spegne in Preferenze → Microfono; spenta, il testo entra com\'è trascritto.'),
     user('tts', 'Lettura ad alta voce', 'Scrittura', A.TTS),
 
     user('help', 'Sidebar Aiuto', 'Aiuto', A.HELP),
