@@ -32,7 +32,7 @@ const FB_WITH_FILE = {
 };
 
 // Assert vivo: la bolla della segnalazione in manage mostra sia le immagini
-// sia i file allegati (parità con la vecchia dashboard filo://feedback).
+// sia i file allegati.
 test('il dettaglio di manage mostra anche i FILE allegati alla segnalazione, non solo le immagini', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
