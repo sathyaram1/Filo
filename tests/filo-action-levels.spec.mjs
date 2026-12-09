@@ -195,12 +195,12 @@ test('livello 3 con un testo lungo: Invio e clic portano avanti il testo, e in f
   await page.evaluate(() => {
     window.__typedResult = undefined;
     const righe = Array.from({ length: 60 }, (_, i) => `Riga ${i + 1}.`).join('\n');
-    window.SN_CONFIRM_UI.confirmTyped({ title: 'Eliminazione', text: righe })
+    window.SN_CONFIRM_UI.confirmTyped({ title: 'Eliminazione', text: righe, word: 'elimina tutto' })
       .then((r) => { window.__typedResult = r; });
   });
   const host = page.locator(CONFIRM_HOST);
   await expect(host).toBeVisible();
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmInput(page, 'elimina tutto');
   expect((await confirmState(page)).okDisabled).toBe(true);
 
   await page.keyboard.press('Enter');
