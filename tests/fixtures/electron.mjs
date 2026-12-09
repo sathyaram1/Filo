@@ -68,6 +68,13 @@ export async function aspettaFinestra(app, trova, perche) {
   return win;
 }
 
+// `app` arriva alla prova con la finestra delle schede già nata: col solo `app`, `_filoTabs` letto subito a macchina
+// carica era ancora undefined (#3021). Sentinella: tests/unit/primaFinestra.test.mjs.
+export async function aspettaFinestraDelleSchede(app) {
+  const nata = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w._filoTabs));
+  await expect.poll(nata, { message: 'app: la finestra delle schede di Filo non è nata', timeout: 0, intervals: [50] }).toBe(true);
+}
+
 // Quello che l'app scrive su stdout/stderr (in test le righe render-process-gone e did-fail-load)
 // Playwright non lo mostra: senza, un rosso che c'è solo in GitHub non si spiega (#639).
 const TETTO_RIGHE_APP = 20_000;
