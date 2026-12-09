@@ -45,7 +45,11 @@
   function letture(fonti, { spostamenti = null, manopole = null } = {}) {
     const A = global.SN_AUTONOMIA;
     const out = [];
-    for (const f of Array.isArray(fonti) ? fonti : []) {
+    const l = Array.isArray(fonti) ? fonti : [];
+    // La stessa lettura arriva anche senza nome (dal turno salvato): col nome accanto, quella generica non dice niente.
+    const conNome = new Set(l.filter((f) => f && f.nome && f.chiave).map((f) => f.chiave));
+    for (const f of l) {
+      if (f && !f.nome && f.chiave && conNome.has(f.chiave)) continue;
       const classe = A && A.classeFonte ? A.classeFonte(f, { spostamenti, manopole }) : (f && f.classe) || 5;
       if (classe < 3) continue;
       const n = nomeFonte(f);
