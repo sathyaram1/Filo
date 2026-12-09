@@ -1720,6 +1720,11 @@
     altro.hidden = true;
     keepPageFocus(altro);
     g.appendChild(altro);
+    // La larghezza la danno le icone e i loro nomi, non la riga a riposo (#3069.1): un titolo lungo si accorcia.
+    const misura = document.createElement('div');
+    misura.className = 'sn-menu-nome-misura';
+    misura.setAttribute('aria-hidden', 'true');
+    g.appendChild(misura);
     riempiGriglia(g, it);
     if (it.dropTarget) attachDropZone(row, { target: it.dropTarget, onDrop: it.onDrop });
     if (it.altro && it.altro.dropTarget) attachDropZone(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
