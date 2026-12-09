@@ -80,11 +80,11 @@ async function chiedi(dati) {
         return r.testo;
     }
     const errore = (r && r.errore) || 'Il modello non ha risposto.';
-    if (r && r.spento) {
-        motivoErrore = errore;
-        avvisa();
-    }
-    throw Object.assign(new Error(errore), { code: r && r.codice, spento: Boolean(r && r.spento) });
+    const tolto = r && r.codice === 'MODELLO_SCONOSCIUTO' && dati.model;
+    if (tolto) modelliSpenti.set(String(dati.model), errore);
+    else if (r && r.spento) motivoErrore = errore;
+    if (tolto || (r && r.spento)) avvisa();
+    throw Object.assign(new Error(errore), { code: r && r.codice, spento: Boolean(tolto || (r && r.spento)) });
 }
 
 // La forma delle Cloud Functions che il gioco già usa: httpsCallable('callLLM')(dati) → { data }.
