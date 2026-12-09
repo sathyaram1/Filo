@@ -97,18 +97,16 @@ async function dallElenco(st, wc, s, { disturba = () => false } = {}) {
 }
 
 // Cambia le chat osservate: { modo: 'aperta' | 'tutte' } o { aggiungi | togli: nome } o { chat: [...], tutte }.
-function cambiaScelta(st, op) {
+function cambiaScelta(st, op = {}) {
   if (!st.app) {
-    st.sceltaChiesta = op && (op.chat || op.tutte) ? OC().scelta(op) : op && op.modo === 'tutte' ? { tutte: true, chat: [] } : st.sceltaChiesta;
+    const ora = st.sceltaChiesta || { tutte: false, chat: [] };
+    st.sceltaChiesta = op.tutte === true || Array.isArray(op.chat) ? OC().scelta(op) : op.modo === 'aperta' ? null : OC().cambia(ora, op);
     return;
   }
-  if (op && (Array.isArray(op.chat) || op.tutte === true)) {
-    const nomi = [...st.app.elenco.keys()];
-    const veri = [...(st.scatto && st.scatto.elenco ? st.scatto.elenco.map((r) => r.nome) : [])];
-    st.app.scelta = op.tutte === true ? { tutte: true, chat: [] } : OC().scelta({ chat: OC().risolvi(op.chat, veri.length ? veri : nomi) });
-    return;
-  }
-  st.app.scelta = OC().cambia(st.app.scelta, { ...op, aperta: st.app.aperta });
+  const nomi = st.scatto && Array.isArray(st.scatto.elenco) ? st.scatto.elenco.map((r) => r.nome) : [];
+  st.app.scelta = op.tutte === true ? { tutte: true, chat: [] }
+    : Array.isArray(op.chat) ? OC().scelta({ chat: OC().risolvi(op.chat, nomi) })
+      : OC().cambia(st.app.scelta, { ...op, aperta: st.app.aperta });
 }
 
 const descrizione = (st) => (st.app ? OC().descrivi(st.app.scelta) : '');
