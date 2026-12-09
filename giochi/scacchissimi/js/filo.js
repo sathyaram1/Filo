@@ -2,7 +2,7 @@
 // (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza crediti o dopo un errore che non
 // passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è.
 
-import { LLM_SYSTEM_PROMPT } from './constants.js';
+import { LLM_SYSTEM_PROMPT, LLM_MODELS } from './constants.js';
 
 const { MSG } = window.SN_MSG;
 const ACTION = window.SN_CONST.ACTIONS.SCACCHISSIMI;
@@ -11,6 +11,7 @@ const TEMPI = 'scacchissimi.tempiPerModello';
 const FRASI = {
     rete: 'Senza rete i modelli non rispondono: puoi giocare con l\'AI locale.',
     chiave: 'Per sfidare un modello servono i crediti di Filo: li trovi nella pagina Crediti.',
+    modelli: 'Nessuno dei modelli di Filo può giocare adesso: li scegli nella pagina Modelli.',
 };
 
 let motivoServer = '';
