@@ -1,4 +1,4 @@
-// Pannello destro a tre stati del Builder (task 6, DECK-BUILDER-SPEC.md §5):
+// Pannello destro a tre stati del Builder (task 6, docs/DECK-BUILDER-SPEC.md §5):
 // statistiche a riposo, preview UNIFICATA su hover (apertura ~200ms,
 // aggiornamento sul posto riga→riga, ritorno alle statistiche dopo ~1s di
 // linger) e carosello di triage al click (indicatore posizione, navigazione
