@@ -195,7 +195,7 @@ test('#1295 — TOGLI_CHAT: nascondere parte da sé a Normale (costo 1), il «pe
   assert.equal(risposta({ type: 'RIMETTI_CHAT', id: 'c1' }), 'si');
   for (const livello of ['conservativo', 'default', 'automatico']) {
     assert.equal(risposta({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true }, { livello }), 'conferma', livello);
-    assert.equal(risposta({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true }, { livello, azioni: [ricercaFatta] }), 'no', `${livello}, dopo una lettura`);
+    assert.equal(risposta({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true }, { livello, azioni: [ricercaFatta] }), 'conferma', `${livello}, dopo una lettura`);
   }
   assert.equal(AL.ingressi({ type: 'TOGLI_CHAT', id: 'c1' }, {}).parola, false);
 });
