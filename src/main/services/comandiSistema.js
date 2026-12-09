@@ -881,6 +881,12 @@ if networksetup -listpreferredwirelessnetworks "$D" 2>/dev/null | sed 's/^[[:spa
   },
 };
 
+// #2396 — cercare e abbinare i dispositivi mai abbinati: gli script stanno in bluetoothNuovi.js, con le parti di qui.
+{
+  const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p]);
+}
+
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
 
 const AMBIENTE = {
@@ -892,6 +898,8 @@ const AMBIENTE = {
   'wifi-collega': ['RETE', 'UUID'],
   'bt-dimentica': ['INDIRIZZO'],
   'wifi-dimentica': ['RETE', 'UUID'],
+  'bt-cerca': [],
+  'bt-abbina': ['INDIRIZZO', 'LE'],
 };
 
 const INDIRIZZO = {
