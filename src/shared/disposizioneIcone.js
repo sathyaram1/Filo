@@ -56,6 +56,8 @@
     feedback: v('Feedback', 'feedback', 'j', 'mandare un feedback', ['segnala']),
     filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni filo', 'accendi filo']),
     redteam: v('Red-team', 'redteam', '7', 'inviare un attacco'),
+    // #981: solo sui siti e con gli strumenti per sviluppatori accesi in Preferenze.
+    inspect: v('Ispeziona', 'terminal', '9', 'ispezionare', ['ispeziona']),
     cookie: v('Cookie', 'cookie', '6', 'decidere i cookie'),
     // Le voci delle pagine di Filo e dei loro menu: si riconoscono dalla prima parola dell'etichetta.
     reply: v('Rispondi', 'reply', 'r', 'rispondere', ['rispondi']),
