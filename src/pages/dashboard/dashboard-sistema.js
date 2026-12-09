@@ -240,7 +240,7 @@
       firmaInterruttori = firmaI;
       if (perInterruttori) perInterruttori();
     }
-    if (box) aggiornaBox(d);
+    for (const q of viste()) aggiornaVista(q, d);
   }
 
   // ── Il riquadro della voce: tasto destro, clic, Invio. Dice tutto quello che la voce sa, e la toglie ──
