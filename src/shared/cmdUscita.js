@@ -297,6 +297,8 @@
       const prova = win && /^[A-Za-z]:$/.test(testa) ? `${testa}\\` : (testa || '/');
       try {
         const r = vero(prova);
+        // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
+        if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
         return coda.length ? `${r.replace(/[\\/]+$/, '')}${sep}${coda.reverse().join(sep)}` : r;
       } catch (_) { /* si risale */ }
       const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
