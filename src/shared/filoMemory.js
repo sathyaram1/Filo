@@ -84,31 +84,70 @@
   }
   const inFila = (fn) => (...a) => inCodaMemoria(() => fn(...a));
 
-  // `fonti`: gli eventi del filo da cui la lezione è nata (#872). Una lezione che ridice una riga tolta dall'utente,
-  // dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che dicono la lezione, quando `fonti` porta anche
-  // il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo simile.
-  async function appendLesson(lesson, { fonti = [], origine } = {}) {
-    const buf = await getLessonsBuffer();
-    const text = String(lesson || '').trim();
-    const f = Q() ? Q().unisci(fonti) : [];
-    const o = origine === undefined ? f : (Q() ? Q().unisci(origine) : []);
-    if ((o.length || origine !== undefined) && Q() && Q().tornaDaTolta(text, o, (await getFonti()).nascoste)) return buf;
-    buf.push({ ts: new Date().toISOString(), text, ...(f.length ? { fonti: f } : {}) });
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    return buf;
-  }
-
-  // La strada di ogni lezione (agente delle lezioni, chat, compattazione): tetto e caratteri, poi il buffer con le fonti.
-  // → { scritta, rifiuto, riga }; `scritta` false senza rifiuto = somiglia a una riga tolta dall'utente.
-  async function scriviLezione(testo, opzioni = {}) {
+  // La strada di ogni memoria che Filo scrive (memoria(scrivi), compattazione): tetto e caratteri, poi subito una riga
+  // nel suo modulo (`argomento`: SN_MEMORIE.moduloDi) col segno di chi l'ha scritta, che la × di «Ho imparato» usa per
+  // ritrovarla (#592.5). `fonti`: gli eventi del filo da cui nasce (#872). Una memoria che ridice una riga tolta
+  // dall'utente, dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che la dicono, quando `fonti` porta
+  // anche il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo.
+  // → { scritta, rifiuto, gia, riga: { ts, text, fonti, modulo } }; `scritta` false senza rifiuto = tolta o già detta.
+  async function scriviLezione(testo, { fonti = [], origine, argomento = '' } = {}) {
     const P = global.SN_PREF;
     const l = P ? P.lezioneDaAzione({ testo }) : { testo: String(testo || '').trim() };
     if (l.rifiuto) return { scritta: false, rifiuto: l.rifiuto, riga: null };
-    if (!l.testo) return { scritta: false, vuota: true, riga: null };
-    const prima = (await getLessonsBuffer()).length;
-    const buf = await appendLesson(l.testo, opzioni);
-    const scritta = Array.isArray(buf) && buf.length > prima;
-    return { scritta, riga: scritta ? buf[buf.length - 1] : null };
+    const text = String(l.testo || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+    if (!text) return { scritta: false, vuota: true, riga: null };
+    const f = Q() ? Q().unisci(fonti) : [];
+    const o = origine === undefined ? f : (Q() ? Q().unisci(origine) : []);
+    const meta = await getFonti();
+    if ((o.length || origine !== undefined) && Q() && Q().tornaDaTolta(text, o, meta.nascoste)) return { scritta: false, riga: null };
+    const mem = await getMemory();
+    const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
+    const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
+    if (Q() && righe.some((r) => Q().norma(r) === Q().norma(text))) return { scritta: false, gia: true, riga: null };
+    const ts = new Date().toISOString();
+    const chiave = Q() ? Q().chiaveLezione({ ts, text }) : null;
+    await setMemory({ ...mem, [modulo]: [...righe, text].join('\n') });
+    meta.righe[modulo] = [...(meta.righe[modulo] || []), {
+      testo: text, fonti: f, nata: ts, ...(chiave ? { lezioni: [chiave], pezzi: { [chiave]: { testo: text, nata: ts } } } : {}),
+    }];
+    await setFonti(meta);
+    return { scritta: true, riga: { ts, text, ...(f.length ? { fonti: f } : {}), modulo } };
+  }
+
+  // Le lezioni di prima della fase 6 (#1565) diventano righe delle preferenze, coi loro segni: nessuna si perde, una
+  // uguale a una riga che c'è già le dà le sue fonti. Il buffer si svuota dopo, così un arresto a metà rifà la strada
+  // e le righe già scritte non si doppiano. Torna quante righe nuove.
+  async function migraLezioni() {
+    const buf = await getLessonsBuffer();
+    if (!buf.length) return 0;
+    const nuove = M() ? M().lezioniInRighe(buf) : [];
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const righe = Q().righeDi(mem.PREFERENZE);
+    const lista = (meta.righe.PREFERENZE || []).slice();
+    let n = 0;
+    for (const r of nuove) {
+      if (!righe.some((x) => Q().norma(x) === Q().norma(r.testo))) {
+        righe.push(r.testo);
+        lista.push(r);
+        n++;
+        continue;
+      }
+      const m = lista.find((x) => Q().norma(x.testo) === Q().norma(r.testo));
+      if (!m) { lista.push(r); continue; }
+      m.fonti = Q().unisci(m.fonti, r.fonti);
+      if (r.lezioni) {
+        m.lezioni = Q().unisci(m.lezioni, r.lezioni);
+        m.pezzi = { ...(m.pezzi || {}), ...r.pezzi };
+      }
+    }
+    if (nuove.length) {
+      meta.righe.PREFERENZE = lista;
+      await setMemory({ ...mem, PREFERENZE: righe.join('\n') });
+      await setFonti(meta);
+    }
+    await setRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    return n;
   }
 
   // ===== Quaderno delle memorie (#872) =====
