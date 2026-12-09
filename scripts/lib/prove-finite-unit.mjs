@@ -33,12 +33,18 @@ export function figliVivi(maniglie) {
   return righe.length > 5 ? [...righe.slice(0, 5), `e altri ${righe.length - 5}`] : righe;
 }
 
-// Un programma, una connessione o un server avviati mentre nessuna prova gira sono lavoro del file, come una prova che
-// registrerà alla loro fine; quelli avviati da una prova e sopravvissuti sono avanzi suoi (#2997.2).
-export const AVVIATO_FUORI = Symbol.for('filo.unit.avviatoFuoriDalleProve');
+/**
+ * Le attese da fuori partite fuori dalle prove (`{ nome, risorsa }`) ancora accese, una volta ciascuna; `escluse` sono
+ * stdin, stdout e stderr del file, che non aspettano niente. PURA.
+ */
+export const attesaDelFile = (avviate, escluse = []) => [...new Set(avviate
+  .filter(({ risorsa }) => risorsa && !escluse.includes(risorsa) && risorsa.hasRef?.() === true)
+  .map(({ nome }) => ATTESE_DA_FUORI.get(nome)))].sort();
 
-/** Le attese da fuori che il file ha avviato fuori dalle prove, fra le maniglie vive, una volta ciascuna. PURA. */
-export const attesaDelFile = (maniglie) => [...new Set(maniglie.map((h) => h?.[AVVIATO_FUORI]).filter(Boolean))].sort();
+// Chi ha avviato un'attesa lo dice il contesto asincrono, non l'orologio: una prova, una sua preparazione o chiusura
+// (le risorse di tipo Test, tranne il corpo di un describe) e quello che ne discende. Tutto il resto è cima del file.
+const DENTRO = Symbol('filo.unit.dentroUnaProva');
+const PER_TIPO = new Map([...ATTESE_DA_FUORI.keys()].map((n) => [n.toUpperCase(), n]));
 
 // Un nipote che eredita ambiente e opzioni di node non è un file di prova della corsa.
 if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CONTEXT || '').startsWith('child')) {
