@@ -385,6 +385,10 @@ class EventiSchede {
         console.log(`[tab:${tab.id.slice(0, 6)}:${tag}] ${message}${src}`);
       });
     }
+    // Gli errori della pagina partono col feedback mandato da qui (#2117).
+    wc.on('console-message', (d) => {
+      if (d && d.level === 'error') require('../services/diagnosiFeedback').erroreDellaPagina(wc, d);
+    });
     // #327 — senza questo una navigazione fallita lascia la scheda bianca su chrome-error://:
     // si carica la pagina d'errore interna. -3 (ERR_ABORTED) si ignora, è uno stop voluto.
     wc.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame, pid, rid) => {
