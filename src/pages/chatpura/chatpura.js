@@ -43,11 +43,12 @@
   const modelli = () => (corrente ? corrente.modelli : bozza.modelli);
 
   // ── Messaggi d'errore e d'esito ──────────────────────────────────────────
+  const cifra = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
   function fraseRifiuto(r) {
     const e = r && r.errore;
-    if (e === 'domanda_lunga') return `La domanda è lunga ${Number(r.lunghezza).toLocaleString('it-IT')} caratteri: il massimo è ${Number(r.max).toLocaleString('it-IT')}. Accorciala o dividila in due.`;
+    if (e === 'domanda_lunga') return `La domanda è lunga ${cifra(r.lunghezza)} caratteri: il massimo è ${cifra(r.max)}. Accorciala o dividila in due.`;
     if (e === 'nessun_modello') return 'Scegli almeno un modello con il «+» qui sopra.';
-    if (e === 'troppi_turni') return `Questa conversazione ha già ${Number(r.max).toLocaleString('it-IT')} domande: aprine una nuova.`;
+    if (e === 'troppi_turni') return `Questa conversazione ha già ${cifra(r.max)} domande: aprine una nuova.`;
     if (e === 'troppi_modelli') return `Si possono affiancare al massimo ${r.max} modelli: togline uno prima.`;
     if (e === 'titolo_lungo') return `Il titolo può avere al massimo ${r.max} caratteri.`;
     if (e === 'eliminata') return 'Questa conversazione è fra le eliminate: rimettila fra le conversazioni per continuare.';
