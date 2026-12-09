@@ -1944,7 +1944,7 @@
     const testo = [];
     const azioni = [];
     for (const v of voci) {
-      if (v && (v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function') azioni.push(v);
+      if (v && (v.dinamica || ((v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function'))) azioni.push(v);
       else if (v) testo.push(v);
     }
     return { testo, azioni };
@@ -2073,45 +2073,56 @@
     return items;
   }
 
-  // Su un segnaposto (#1448): il valore in cima, un clic; il perché con la fonte e la data; «Ignora». Mentre Filo cerca,
-  // la riga del valore aspetta e si riempie quando la ricerca risponde.
-  function vociSegnaposto(editableEl, sp) {
+  // Su un segnaposto (#1448): il valore in cima, un clic; il perché con la fonte e la data; «Apri la fonte» o «Cerca di
+  // nuovo» quando servono; «Ignora». Il menu aperto segue il segno in ogni stato (#3008): le x della regola riprese dalla
+  // rilettura, la ricerca che parte, trova o fallisce. `vivo.suggerimento` è il segno com'è adesso.
+  function vociSegnaposto(editableEl, sp, vivo = {}) {
     if (!sp.dubbio) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
+    vivo.suggerimento = sp;
     const riga = (s) => {
       if (s.cercando) return { hidden: false, perche: perche(s), label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
       const v = s.correzioni && s.correzioni[0];
       return { hidden: false, perche: perche(s), label: v || '', loading: false, onClick: v ? () => SpellCheck.riempi(editableEl, s) : null };
     };
-    const ascolti = [];
-    let staccato = null;
-    const segui = (fn) => {
-      ascolti.push(fn);
-      if (!staccato) staccato = SpellCheck.seguiSegno(editableEl, sp, (nuovo) => { if (nuovo && !nuovo.cercando) for (const f of ascolti) f(nuovo); });
+    const chiaveRiga = (s) => JSON.stringify([s.start, s.end, !!s.cercando, (s.correzioni || [])[0] || '', perche(s)]);
+    // Azioni della griglia che dipendono dalla ricerca: sempre passate, senza etichetta la griglia non le disegna.
+    const fonte = { type: 'item', dinamica: true, label: '', onClick: null };
+    const cercaAncora = { type: 'item', dinamica: true, verbo: 'reload', label: '', onClick: null };
+    const azioni = (s) => {
+      const url = (s.fonteDato && s.fonteDato.url) || '';
+      fonte.label = url ? I18n.t('spell_segnaposto_apri_fonte') : '';
+      fonte.onClick = url ? () => Actions.apriInSchedaNuova(url) : null;
+      cercaAncora.label = s.ricercaFallita ? I18n.t(s.vocePerCercare || 'spell_segnaposto_riprova') : '';
+      cercaAncora.onClick = s.ricercaFallita ? () => SpellCheck.cercaDiNuovo(editableEl, s) : null;
+      return JSON.stringify([url, cercaAncora.label]);
     };
-    const righe = [
+    let chiaveAzioni = azioni(sp);
+    return [
       {
         type: 'correction', ...riga(sp), senzaFreccia: true,
         onMount: (_root, update) => {
-          if (sp.cercando) segui((nuovo) => update(riga(nuovo)));
-          return () => { if (staccato) staccato(); };
+          let mostrata = chiaveRiga(sp);
+          return SpellCheck.seguiSegno(editableEl, sp, (nuovo) => {
+            if (!nuovo || nuovo.tipo !== 'segnaposto') return;
+            vivo.suggerimento = nuovo;
+            const k = chiaveRiga(nuovo);
+            if (k !== mostrata) { mostrata = k; update(riga(nuovo)); }
+            const ka = azioni(nuovo);
+            if (ka !== chiaveAzioni) { chiaveAzioni = ka; aggiornaFila(); }
+          }, { subito: true });
         },
       },
-    ];
-    if (sp.fonteDato && sp.fonteDato.url) {
-      righe.push({ type: 'item', label: I18n.t('spell_segnaposto_apri_fonte'), onClick: () => Actions.apriInSchedaNuova(sp.fonteDato.url) });
-    }
-    if (sp.ricercaFallita) righe.push({ type: 'item', verbo: 'reload', label: I18n.t(sp.vocePerCercare || 'spell_segnaposto_riprova'), onClick: () => SpellCheck.cercaDiNuovo(editableEl, sp) });
-    righe.push(
-      { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sp) },
+      fonte,
+      cercaAncora,
+      { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, vivo.suggerimento || sp) },
       { type: 'separator' },
-    );
-    return righe;
+    ];
   }
 
   // Su un suggerimento: il perché con la frase della pagina, la correzione se c'è, «Ignora», e «Valuta» per il parere
   // sul testo intero (#1449). Mai applicato da solo.
-  function vociSuggerimento(editableEl, sugg, valutaQui = null) {
-    if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg);
+  function vociSuggerimento(editableEl, sugg, valutaQui = null, vivo = {}) {
+    if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg, vivo);
     if (!sugg.dubbio && (sugg.fonte === 'ragionato' || sugg.giudicatoDa === 'ragionato')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
     const correzioni = sugg.correzioni || [];
     const righe = correzioni.length ? [] : [{ type: 'correction', label: '', perche: perche(sugg), senzaFreccia: true }];
@@ -2166,12 +2177,13 @@
     // Su un suggerimento «Valuta» sta col suggerimento, e una volta sola nel menu.
     const valutaQui = suggerimento ? campoDaValutare(editableEl) : null;
     const sopra = [];
+    const vivo = { errore, suggerimento };
     if (errore) sopra.push(...vociErrore(editableEl, errore));
-    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui));
+    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui, vivo));
     const { testo, azioni } = separaLeAzioni(sopra);
-    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo.
+    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
-    const minimoCorreggi = 1 + [errore, suggerimento].filter(correggibile).length;
+    const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
     const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
@@ -2860,7 +2872,8 @@
       if (contesto.valutaQui) { const v = buildValutaItem(contesto.valutaQui); azioni.valuta = { label: v.label, onClick: v.onClick }; }
       const campoDiFilo = SpellCheck?.findSupportedEditable?.(target) || null;
       if (campoDiFilo) {
-        const tutti = voceCorreggiTutti(campoDiFilo, contesto.minimoCorreggi || 1);
+        const m = contesto.minimoCorreggi;
+        const tutti = voceCorreggiTutti(campoDiFilo, (typeof m === 'function' ? m() : m) || 1);
         if (tutti) azioni.correggiTutti = { label: tutti.label, onClick: tutti.onClick };
         const controlla = voceControlla(campoDiFilo);
         if (controlla) azioni.controlla = { label: controlla.label, onClick: controlla.onClick };

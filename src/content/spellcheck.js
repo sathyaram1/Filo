@@ -3092,7 +3092,8 @@
     return 'partito';
   }
 
-  function seguiSegno(el, segno, cb) {
+  // `subito`: un giro anche appena montato, dopo il disegno, per il segno cambiato fra la foto del menu e l'apertura.
+  function seguiSegno(el, segno, cb, { subito = false } = {}) {
     const state = el && monitored.get(el);
     if (!state || !segno) return () => {};
     const f = () => {
@@ -3101,6 +3102,7 @@
       cb(ora || null);
     };
     state.ascoltatori.add(f);
+    if (subito) Promise.resolve().then(() => { if (state.ascoltatori.has(f)) f(); });
     return () => state.ascoltatori.delete(f);
   }
 
