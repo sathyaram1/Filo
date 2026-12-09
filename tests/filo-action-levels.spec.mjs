@@ -304,36 +304,37 @@ test('un riquadro che si apre mentre scrivi lascia i tasti al tuo campo: avviso 
 });
 
 // L'Invio che spedisce e i tasti dati a un popup non sono «sta scrivendo»: la
-// conferma da digitare che si apre subito dopo prende «conferma» nel suo campo.
-test('nell’Aiuto, dopo l’invio o dopo un popup confermato da tastiera, «conferma» va nel campo del popup', async ({ openTab }) => {
+// conferma da digitare che si apre subito dopo prende le sue parole nel suo campo.
+test('nell’Aiuto, dopo l’invio o dopo un popup confermato da tastiera, le parole vanno nel campo del popup', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
   await page.evaluate(() => window.SN_SIDEBAR.open());
   const area = page.locator('.sn-sidebar-input textarea');
   await expect(area).toBeVisible();
   const scriviConferma = async (caso) => {
     await expect.poll(async () => (await confirmState(page))?.hasInput).toBe(true);
-    await page.keyboard.type('conferma', { delay: 30 });
+    await page.keyboard.type('elimina memoria', { delay: 30 });
     const s = await confirmState(page);
     const chat = await area.inputValue();
     await page.keyboard.press('Escape');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-    expect(chat, `${caso}: «conferma» è finito nel campo dell’Aiuto`).toBe('');
-    expect(s.okDisabled, `${caso}: «conferma» non è arrivato al campo del popup`).toBe(false);
+    expect(chat, `${caso}: le parole sono finite nel campo dell’Aiuto`).toBe('');
+    expect(s.okDisabled, `${caso}: le parole non sono arrivate al campo del popup`).toBe(false);
   };
+  const domanda = { title: 'Cancellare per sempre tutta la memoria?', text: 'Eliminare tutta la memoria.', word: 'elimina memoria' };
 
   await area.click();
   await page.keyboard.type('cancella tutta la memoria', { delay: 20 });
   await page.keyboard.press('Enter');
   await page.waitForTimeout(500);
-  await page.evaluate(() => { window.SN_CONFIRM_UI.confirmTyped({ title: 'Filo chiede conferma', text: 'Eliminare tutta la memoria.' }); });
+  await page.evaluate((d) => { window.SN_CONFIRM_UI.confirmTyped(d); }, domanda);
   await scriviConferma('dopo l’invio');
 
   await area.evaluate((el) => { el.value = ''; });
   await area.click();
-  await page.evaluate(() => {
-    window.SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: 'Procedo?' })
-      .then(() => window.SN_CONFIRM_UI.confirmTyped({ title: 'Filo chiede conferma', text: 'Eliminare tutta la memoria.' }));
-  });
+  await page.evaluate((d) => {
+    window.SN_CONFIRM_UI.confirm({ title: 'Procedere?', text: 'Procedo?' })
+      .then(() => window.SN_CONFIRM_UI.confirmTyped(d));
+  }, domanda);
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
   await aspettaConfermaPronta(page);
   for (const tasto of ['Tab', 'Tab', 'Enter']) {
