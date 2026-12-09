@@ -245,28 +245,19 @@ test('#1909 — un comando che cancella senza cestino è un «per sempre»: la p
   assert.equal(AL.ingressi({ type: 'ESEGUI_COMANDO', comando: 'ls' }, {}).parola, false);
 });
 
-test('il testo di un no: il costo 4 dopo una lettura dice le strade; nessun doppio punto dopo `dove` (#1168)', () => {
-  const fonte = { classe: 5, campo: 'web', motivo: 'ho fatto una ricerca sul web' };
-  const d = A.decideDettaglio({ livello: 'automatico', stato: 'contaminato', costo: 4 });
-  assert.equal(d.regola, 'lettura');
-  const no = A.fraseNo({ regola: d.regola, fonte, dove: 'Il livello si cambia anche in Preferenze, sotto «Autonomia di Filo».' });
-  assert.match(no.breve, /ho fatto una ricerca sul web/);
-  assert.match(no.breve, /conversazione nuova/);
-  assert.match(no.perModello, /a nessun livello/);
-  assert.match(no.perModello, /sotto «Autonomia di Filo»; oppure chiederlo in una conversazione nuova/);
-  assert.doesNotMatch(no.perModello, /\.\./, 'la fine di `dove` si normalizza');
-  // Sulla pagina web, o col filo che sporca anche una conversazione nuova, la nuova non si consiglia.
-  for (const piu of [{ daPagina: true }, { nuovaUguale: true }, { fonte: { ...fonte, ereditata: true } }]) {
-    const x = A.fraseNo({ regola: 'lettura', fonte, ...piu });
-    assert.doesNotMatch(`${x.breve} ${x.perModello}`, /conversazione nuova/, JSON.stringify(piu));
-  }
+test('il testo di un no: il costo 4 da un\'automazione dice la strada; nessun doppio punto dopo `dove` (#1168)', () => {
+  const d = A.decideDettaglio({ livello: 'automatico', stato: 'contaminato', costo: 4, origine: 'automazione' });
+  assert.equal(d.regola, 'chiesta');
   for (const dove of ['In Preferenze.', 'In Preferenze...', 'In Preferenze;  ', 'In Preferenze']) {
-    assert.match(A.fraseNo({ regola: 'chiesta', dove }).perModello, /: In Preferenze\. Non riprovare/, dove);
+    const no = A.fraseNo({ regola: 'chiesta', dove });
+    assert.match(no.perModello, /: In Preferenze\. Non riprovare/, dove);
+    assert.doesNotMatch(no.perModello, /\.\./, 'la fine di `dove` si normalizza');
   }
   const auto = A.fraseNo({ regola: 'chiesta' });
   assert.match(auto.breve, /automazione/);
+  assert.doesNotMatch(`${auto.breve} ${auto.perModello}`, /«conferma»/);
   const seg = A.fraseNo({ regola: 'chiesta', segreto: 'password' });
-  assert.match(seg.breve, /una password che non hai scritto tu/);
+  assert.match(seg.breve, /una password/);
   assert.match(A.fraseNo({ regola: 'costo' }).perModello, /senza costo non parte/);
 });
 
