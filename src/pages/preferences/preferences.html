@@ -679,6 +679,11 @@
         <input type="number" id="menuIconeIcona" step="1" style="width:120px;" />
         <label for="menuIconeColonne" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Icone per riga (da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeColonne" step="1" style="width:120px;" />
+        <label for="menuIconeNome" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="La riga sopra le icone che dice cosa fa quella sotto il puntatore. «Solo al passaggio»: a riposo il menu è solo icone, e la riga compare sopra quando ci passi.">Riga del nome</label>
+        <select id="menuIconeNome">
+          <option value="sempre">Sempre</option>
+          <option value="passaggio">Solo al passaggio su un'icona</option>
+        </select>
         <div class="sn-toggle-row" style="margin-top:12px;">
           <label title="Il menu si disegna sopra la pagina, fuori dal sito: un riquadro piccolo non lo taglia e il sito non può leggerlo né premerne le voci. Spento, torna il menu di prima, disegnato dentro la pagina.">
             <input type="checkbox" id="menuNelloStrato" />
