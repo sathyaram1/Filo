@@ -178,15 +178,17 @@ test('Conservativo: dopo una ricerca chiede anche un timer o un «dimentica»; i
   const cancella = await execAction(app, { type: 'CANCELLA_MEMORIA' });
   expect(cancella.executed).toBe(false);
   expect(cancella.needsConfirm, 'cancellare per sempre vuole la parola').toBe(3);
-  // Dopo una lettura il costo 4 è no, e il no dice dove farlo a mano (#1312, strada B).
+  // Dopo una lettura il costo 4 vuole le stesse parole, e il riquadro nomina la lettura (D-122).
   const letta = await execAction(app, { type: 'CANCELLA_MEMORIA' }, { contesto: [ricercaFatta] });
-  expect(letta.no).toBe(true);
-  expect(letta.error).toMatch(/quaderno delle memorie/);
-  // Una proposta che Filo fa da sé: il costo 4 non parte nemmeno con la parola.
-  const proposta = await execAction(app, { type: 'CANCELLA_MEMORIA' }, { chiesta: false });
+  expect(letta.no).toBeFalsy();
+  expect(letta.needsConfirm).toBe(3);
+  expect(letta.riquadro.letture).toEqual(['i risultati della ricerca «meteo»']);
+  // Un'automazione: nessuno davanti al riquadro, il costo 4 non parte.
+  const proposta = await execAction(app, { type: 'CANCELLA_MEMORIA' }, { origine: 'automazione' });
   expect(proposta.no).toBe(true);
-  expect(proposta.output.error).toMatch(/Filo non lo fa da solo/);
-  expect(proposta.error).not.toMatch(/\.\./);
+  const motivo = String(proposta.error || proposta.output?.error || '');
+  expect(motivo).toMatch(/per un'automazione/);
+  expect(motivo).not.toMatch(/\.\./);
   expect(await lezioni(app)).toContain('Vive a Bologna.');
 
   // Alzare il livello dalla chat: la parola; abbassarlo: subito.
