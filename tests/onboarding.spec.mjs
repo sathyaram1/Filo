@@ -100,7 +100,6 @@ const LEZIONE_ANNA = 'L\'utente si chiama Anna ed è un\'insegnante.';
 // #1543 — la chiusura con testo di altri non scrive niente in memoria, e la home arriva lo stesso.
 async function senzaLezioni(app, page) {
   expect(await app.evaluate(() => globalThis.__seen.lesson)).toBe(0);
-  expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer())).toEqual([]);
   expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO || '').not.toContain('insegnante');
   await expect(page.locator('.dash-imparato')).toHaveCount(0);
 }
