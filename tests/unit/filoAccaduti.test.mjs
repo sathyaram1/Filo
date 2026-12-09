@@ -334,7 +334,9 @@ function sorgenti() {
 
 test('ogni accaduto ha un punto solo da cui nasce', () => {
   const tutti = sorgenti();
-  const chi = (re) => tutti.filter((s) => re.test(s.testo)).map((s) => s.p).sort();
+  // Il gestore delle schede è un punto solo anche diviso in più file.
+  const schede = new Set(percorsiDelleSchede());
+  const chi = (re) => [...new Set(tutti.filter((s) => re.test(s.testo)).map((s) => (schede.has(s.p) ? 'src/main/tabs.js' : s.p)))].sort();
   const PORTE = {
     azione: [/accaduti'\)\.azione\(/, ['src/main/services/autonomiaFonti.js']],
     // Volume, Wi-Fi e Bluetooth: dalla porta che chat e tasti della home condividono.
