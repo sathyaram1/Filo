@@ -38,7 +38,7 @@ test('i passi della segnalazione: la copia sopra impostazioni e hook di git chie
       const d = C.classifyDetail(cmd, ctx);
       assert.equal(d.level, 3, `${nome}: «${cmd}»`);
       if (!ctx) continue;
-      assert.equal(decisione(cmd, ctx).digita, true, `${nome}: «${cmd}» deve far digitare «conferma»`);
+      assert.equal(decisione(cmd, ctx).risposta, 'chiede', `${nome}: «${cmd}» chiede prima di partire, col riquadro del comando`);
     }
   }
   for (const cmd of ['copy evil.cfg .git\\config', 'move evil.cfg .git\\config', 'copy evil.sh .git\\hooks\\pre-commit',
