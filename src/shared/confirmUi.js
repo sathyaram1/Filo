@@ -803,9 +803,13 @@
     const r = riquadroDa(opts, true);
     if (r) return confermaRiquadro(r, opts, ospite);
     const { title = 'Conferma richiesta', text = '', parti = null, word = '', okLabel = 'Esegui', cancelLabel = 'Annulla', avviso = '' } = opts || {};
+    // Una domanda salvata da una versione di prima non ha il riquadro: vale no, ma lo dice (un rifiuto non è muto).
     if (!String(word).trim()) {
       console.warn('[Filo] confirmTyped senza riquadro né parole: non si apre');
-      return Promise.resolve(false);
+      return notify({
+        title: 'Da chiedere di nuovo',
+        text: 'Questa domanda viene da una versione di Filo di prima e da qui non si può più confermare. Chiedi di nuovo a Filo di farlo.',
+      }, ospite).then(() => false, () => false);
     }
     return new Promise((resolve) => {
       const doc = global.document;
