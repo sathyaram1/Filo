@@ -896,7 +896,7 @@
     const o = a && a._output;
     return isType(a, 'IMPOSTA_PREFERENZA') && a._executed !== false && !!o && typeof o.stile === 'string' && !!o.stile.trim();
   }
-  // #1297 — quello che Filo impara su chi è l'utente nel benvenuto: la stessa riga dello stile.
+  // #1297 — quello che Filo si scrive in memoria (nel benvenuto e, dal #1565, in ogni chat): la stessa riga dello stile.
   function lezioneAccoglienza(a) {
     const r = a && a._output && a._output.ricordo;
     return isType(a, 'SALVA_LEZIONE') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
