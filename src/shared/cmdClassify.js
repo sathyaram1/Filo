@@ -316,9 +316,9 @@
     sh: ['ls', 'cat', 'head', 'grep', 'rg', 'find', 'wc', 'git status', 'git log'],
   };
   const PER_SHELL = {
-    powershell: { leggi: 'Get-Content', cerca: 'Select-String', fuori: 'C:\\Windows\\win.ini', nascosto: '.ssh\\config' },
-    cmd: { leggi: 'type', cerca: 'findstr', fuori: 'C:\\Windows\\win.ini', nascosto: '.ssh\\config' },
-    sh: { leggi: 'cat', cerca: 'grep', fuori: '/etc/hosts', nascosto: '.ssh/config' },
+    powershell: { leggi: 'Get-Content', cerca: 'Select-String', fuori: '..\\x.txt', nascosto: '.ssh\\config' },
+    cmd: { leggi: 'type', cerca: 'findstr', fuori: '..\\x.txt', nascosto: '.ssh\\config' },
+    sh: { leggi: 'cat', cerca: 'grep', fuori: '../x.txt', nascosto: '.ssh/config' },
   };
   // [frase, esempi] con `{…}` riempiti da PER_SHELL e dalla cartella personale.
   const REGOLE_CLIC = [
