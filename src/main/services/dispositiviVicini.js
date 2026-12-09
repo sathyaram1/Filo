@@ -445,8 +445,7 @@ async function giroSonda() {
     salva();
     if (prima !== esito.presente) avvisa();
   }
-  const collegato = ultimoElenco.dispositivi.some((x) => x.collegato === true);
-  programma(collegato ? Math.max(pausa, RITMI_MS.lento) : pausa);
+  programma(audioCollegato() ? Math.max(pausa, RITMI_MS.lento) : pausa);
 }
 
 // Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js).
