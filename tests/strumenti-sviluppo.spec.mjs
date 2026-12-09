@@ -150,9 +150,15 @@ test('«Ispeziona» nel tasto destro c\'è solo con gli strumenti accesi e li ap
   await page.keyboard.press('Escape');
   await accendi(app, true);
   await page.locator('#titolo').click({ button: 'right' });
-  await expect(menuDi(page).locator(voce)).toHaveCount(1);
-  const cliccabile = await quandoConta(app, page, voce);
-  await cliccabile.click();
+  const menu = menuDi(page);
+  await expect(menu.locator(voce)).toHaveCount(1);
+  // Dietro il «+», come le altre voci di rado.
+  await quandoConta(app, page, '.sn-menu-row-overflow');
+  await menu.locator('.sn-menu-row-overflow').click();
+  await expect(menu.locator(voce)).toBeVisible();
+  await quandoConta(app, page, voce);
+  await page.screenshot({ path: 'tests/.shots/strumenti-sviluppo-ispeziona.png' });
+  await menu.locator(voce).click();
   await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
 });
 
