@@ -623,7 +623,7 @@ esac`,
 // #2394 — ogni codice che uno script o un interprete può scrivere ha la sua frase, non quella di riserva: lo
 // sentinella legge i codici dal sorgente, così uno nuovo senza frase fa rosso qui.
 test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, diversa da quella di riserva', () => {
-  const sorgenti = ['comandiSistema.js', 'statoSistema.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
+  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
   const codici = new Set();
   for (const re of [/Dice 'errore' '([a-z][a-z-]*)'/g, /dice errore ([a-z][a-z-]*)/g, /FILO:errore=([a-z][a-z-]*)/g,
     /errore: '([a-z][a-z-]*)'/g, /errore = '([a-z][a-z-]*)'/g, /fallito\('([a-z][a-z-]*)'/g,
