@@ -95,7 +95,7 @@ window.firebaseFunctions = {
     },
 };
 
-/** Le stime accanto ai modelli: costo per mossa dal listino di Filo, `null` per un modello che non si può usare. */
+/** Le stime accanto ai modelli: costo per mossa dal listino di Filo e secondi per mossa misurati, per id. */
 async function stime() {
     const S = window.SN_STIMA_COSTO;
     let contesto = null;
