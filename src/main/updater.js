@@ -516,23 +516,28 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     stato.versioneTrovata = info?.version || null;
     contaAggiornamento('trovato', String(info?.version || '?'));
     console.log('[updater] update disponibile:', info?.version);
-    if (stato.chiesta && stato.chiesta !== stato.versioneTrovata) dimenticaRichiesta();
+    // L'«Installa» premuto in questa sessione vale anche per la versione più nuova che un controllo a Filo aperto
+    // trova dopo: la richiesta passa a lei, che si scarica e prende il posto di quella pronta (#3013).
+    if (stato.chiesta && stato.chiesta !== stato.versioneTrovata) {
+      if (stato.chiesto && !stato.automatici) ricordaRichiesta(stato.versioneTrovata);
+      else dimenticaRichiesta();
+    }
     // Un «Installa» di un avvio precedente, interrotto dalla chiusura, riprende da solo: l'utente l'aveva già chiesto.
     else if (stato.chiesta && !stato.automatici && !stato.chiesto) {
       stato.chiesto = true;
       regola();
-      Promise.resolve().then(scarica);
     }
-    // Da acceso anche sopra una versione pronta: la più nuova ne prende il posto.
-    if ((stato.fase !== 'pronto' || stato.automatici) && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
+    const chiesta = !stato.automatici && stato.chiesto && piuNuovaDellaPronta(stato.versioneTrovata);
+    // Da acceso, o chiesta, anche sopra una versione pronta: la più nuova ne prende il posto.
+    if ((stato.fase !== 'pronto' || stato.automatici || chiesta) && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
     if (!stato.automatici) avvisaVersioneNuova(stato.versioneTrovata);
     else togliCarte((n) => n.action.versione !== stato.versioneTrovata);
+    if (chiesta) Promise.resolve().then(scarica);
     // Da acceso parte qui, come partiva da sé in electron-updater: a controllo finito.
     if (stato.automatici) {
       Promise.resolve().then(() => stato.automatici && scaricaVerificata(au)).catch((e) => {
         console.error('[updater] scaricamento fallito:', e?.message || e);
-        // Un rifiuto che non passa dall'evento d'errore lascerebbe «scarica» per sempre, e i giri dopo salterebbero.
-        if (stato.fase === 'scarica') { stato.fase = 'errore'; stato.scaricamento = null; }
+        scaricamentoFallito();
       });
     }
   });
