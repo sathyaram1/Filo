@@ -684,11 +684,14 @@
     const { cosa, v } = opt._riga;
     const C = global.SN_CONFIRM_UI;
     const bt = cosa === 'bluetooth';
+    // Col nome della riga, che distingue due omonimi; il nome vero accanto, quello che il sistema mostrerà.
+    const detto = bt ? nomeDi(v) : v.nome;
+    const chi = detto !== v.nome ? `${detto} (${v.nome})` : v.nome;
     const ok = C ? await C.confirm({
       title: bt ? 'Dimenticare il dispositivo?' : 'Dimenticare la rete?',
-      parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: v.nome },
+      parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
         bt ? 'Per usarlo di nuovo andrà riabbinato dalle impostazioni del sistema.' : 'Per ricollegarti servirà di nuovo la password.'],
-      text: bt ? `Il computer dimentica «${v.nome}». Per usarlo di nuovo andrà riabbinato dalle impostazioni del sistema.`
+      text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato dalle impostazioni del sistema.`
         : `Il computer dimentica la rete «${v.nome}». Per ricollegarti servirà di nuovo la password.`,
       okLabel: 'Dimentica',
     }) : false;
