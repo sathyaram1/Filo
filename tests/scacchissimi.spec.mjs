@@ -130,6 +130,7 @@ test('senza crediti la sfida ai modelli è spenta col motivo e la via per i Cred
   await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
   // Accanto a ogni modello il costo di una mossa e il tempo (un trattino finché non l'hai sfidato).
   await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"] .llm-menu__stima')).toContainText('a mossa');
+  await gioco.waitForTimeout(2500); // il foglio finisce di scriversi
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-senza-crediti.png') });
 
   await gioco.evaluate(() => {
