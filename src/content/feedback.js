@@ -148,6 +148,7 @@
             <textarea class="sn-fb-text" rows="4" placeholder="Descrivi il bug o la feature che vorresti. Puoi trascinare qui documenti o immagini."></textarea>
           </div>
           <div class="sn-fb-thumbs"></div>
+          <details class="sn-fb-diagnosi" hidden><summary></summary><pre class="sn-fb-diagnosi-testo"></pre></details>
           <div class="sn-fb-status" aria-live="polite"></div>
         </div>
         <div class="sn-fb-actions">
