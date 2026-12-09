@@ -1,4 +1,4 @@
-// Rilevamento geo-block, livello 1 deterministico (proxy-per-tab-spec.md §4): i segnali
+// Rilevamento geo-block, livello 1 deterministico (docs/proxy-per-tab-spec.md §4): i segnali
 // conclusivi stanno qui, la coda ambigua va all'LLM di geoBlockClassifier.js.
 // RILEVA ed espone, non agisce mai; niente electron, il wiring è in tabs.js (_wireGeoBlock).
 
