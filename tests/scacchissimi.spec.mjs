@@ -186,15 +186,20 @@ test('senza crediti la sfida ai modelli è spenta col motivo e la via per i Cred
   await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
 });
 
-test('contro un modello la mossa del Nero passa dal cancello di Filo col modello scelto nel gioco', async ({ app, openTab }) => {
+test('contro un modello di Filo la mossa del Nero passa dal cancello col modello scelto nel gioco', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await fornitoreFinto(app);
   const gioco = await openTab(URL_GIOCO);
   await gioco.click('#llm-challenge-btn');
   await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
-  await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"]')).toBeEnabled();
+  // I modelli del registro di Filo, quello di partenza per primo dopo l'AI locale.
+  const primo = gioco.locator('#llm-menu__featured [data-model]').nth(1);
+  await expect(primo).toHaveAttribute('data-model', 'deepseek-flash');
+  await expect(primo).toContainText('quello scelto in Filo per Scacchissimi');
+  await expect(primo).toBeEnabled();
+  expect(await gioco.locator('#llm-menu [data-model]').count()).toBeGreaterThan(3);
   // Con la propria chiave il costo è in dollari, dal listino; il tempo è un trattino finché non l'hai sfidato.
-  const stima = gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"] .llm-menu__stima');
+  const stima = primo.locator('.llm-menu__stima');
   // Senza rete verso OpenRouter il listino manca e il costo resta un trattino, detto all'hover.
   await expect(stima).toContainText(/(\$|–) e – s a mossa/);
   await expect(stima).toHaveAttribute('title', /OpenRouter/);
