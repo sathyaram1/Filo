@@ -21,9 +21,11 @@ const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerDoman
 const USO = [
   'Uso: node scripts/domanda.mjs <comando>',
   '  chiedi <file.json | ->                apre una domanda (JSON da file o da stdin): prima la smista un agente',
-  '  registro <parole>                     cerca fra i principi delle domande chiuse: da guardare prima di chiedere',
+  '  registro <parole> [--titoli-non-fidati]   cerca fra i principi delle domande chiuse: da guardare prima di chiedere',
   '  mostra D-n                            la domanda intera, con le note per gli agenti',
-  '  elenco [--tutte]                      le domande aperte, in smistamento e in lavorazione, coi conteggi (--tutte: anche chiuse)',
+  '  elenco [--tutte] [--titoli-non-fidati]   le domande aperte, in smistamento e in lavorazione, coi conteggi (--tutte: anche chiuse)',
+  '                                        senza --titoli-non-fidati le domande e i principi non fidati escono senza testo,',
+  '                                        e la sessione resta pulita; con l\'opzione escono interi, e la sporcano',
   '  rispondi D-n [--scelta N] [--testo "…" | --testo -]   --scelta applica l\'opzione N, numerata come in «mostra»;',
   '                                        il testo da solo resta parole e non applica niente',
   '  consiglio D-1 [D-2 …]                 applica l\'opzione consigliata',
