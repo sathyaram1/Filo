@@ -557,8 +557,9 @@ test('nel benvenuto alzare l’autonomia vuole «conferma», e la scelta resta d
   // Annullare il riquadro lascia tutto com'era, e non parte nessuna risposta.
   await livello('Automatico').click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  expect((await confirmState(page)).hasInput, 'alzare il livello vuole la parola digitata').toBe(true);
-  expect((await confirmState(page)).text).toContain('Così Filo si fida di più.');
+  expect((await confirmState(page)).hasInput, 'alzare il livello vuole le parole digitate').toBe(true);
+  expect((await confirmState(page)).title).toBe('Passare da Normale a Automatico?');
+  expect((await confirmState(page)).etichetta).toBe('Scrivi passa a Automatico per procedere');
   await clickConfirm(page, 'cancel');
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   expect(await livelloAutonomia(app)).toBe('default');
