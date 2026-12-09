@@ -1108,6 +1108,8 @@
   let ctxMenuPos = { x: 0, y: 0 };
   // Richiesto a ogni apertura: la configurazione può cambiare a Filo acceso.
   let ctxProxyStatus = null;
+  // L'app di messaggi della scheda del tasto destro (#2984): le chat fra cui scegliere.
+  let ctxChat = null;
   let ctxGiro = 0;
   const senzaErrore = (fn) => { try { return Promise.resolve(fn()).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   async function openTabContextMenu(t, x, y) {
