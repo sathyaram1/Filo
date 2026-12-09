@@ -63,6 +63,9 @@ async function piazzaUnPezzo(gioco) {
 test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo la scheda e dal menu App ritrovo la partita', async ({ app, shell }) => {
   test.setTimeout(90_000);
   const casa = await home(app);
+  // La home intera, prima di cercare la carta: su main è il «prima» del confronto.
+  await casa.waitForTimeout(1500);
+  await casa.screenshot({ path: join(SHOTS, 'scacchissimi-home-di-filo.png') });
   const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
   await expect(carta).toBeVisible();
   await carta.screenshot({ path: join(SHOTS, 'scacchissimi-carta.png') });
