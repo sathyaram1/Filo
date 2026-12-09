@@ -6,8 +6,9 @@
   'use strict';
 
   const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md']);
-  // Oltre, l'unione non si tenta: due lati così lontani si uniscono a mano, e il conto resta piccolo anche sul server.
-  const TETTO_DIFFERENZE = 20000;
+  // Righe diverse fra un lato e la base oltre le quali l'unione non si tenta (resta un conflitto, col motivo): il conto
+  // tiene in memoria circa il quadrato di questo numero, e anche un ramo vecchio di settimane ne cambia poche centinaia.
+  const TETTO_DIFFERENZE = 3000;
 
   const righeDi = (t) => String(t).split('\n');
 
