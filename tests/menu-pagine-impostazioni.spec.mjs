@@ -254,8 +254,8 @@ test('Preferenze: se la voce cliccata viene ridisegnata mentre Filo si prepara, 
   await etichetta.evaluate((el) => el.replaceWith(document.getElementById('autoArchiveEnabled').closest('label')));
   await apriImpostazioni(app);
   expect(await etichette(page)).toContain('Spiega cosa fa');
-  expect(await variantiDiChiedi(page)).toContain('Chiedi a Filo');
-  await menuDi(page).sottomenu.locator('.sn-menu-item', { hasText: 'Chiedi a Filo' }).click();
+  // «Chiedi a Filo» è la sua icona, la f del logo (#3069.7): il clic chiede della voce sotto il cursore.
+  await menuDi(page).icona('help').click();
   const campo = page.locator('.sn-sidebar-input textarea');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveValue(/^Sull'impostazione «.*riordino.*»: $/i);
