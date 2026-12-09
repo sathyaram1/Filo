@@ -474,7 +474,7 @@
     const p = prezzoPer(prezzoChat, u.base + token);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const usd = u.messaggiAlMese * token * lettura;
-    const secondi = (token / 15000).toLocaleString('it-IT', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    const secondi = (token / 15000).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1, minimumFractionDigits: 1 });
     return {
       usd, token,
       testo: `Al tetto, chi sei, preferenze e indice delle memorie pesano circa ${numero(token)} token in ogni richiesta: circa ${cifraUsd(usd)} $ al mese con ${u.messaggiAlMese} messaggi, e ${secondi} s in più quando la cache è fredda.`,
