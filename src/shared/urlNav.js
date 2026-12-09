@@ -145,9 +145,9 @@
     return null;
   }
 
-  // Le coppie con cui un percorso arriva incartato: «Copia come percorso» di Windows, il Markdown di un modello, le
-  // virgolette tipografiche di un testo incollato.
-  const INCARTI = [['"', '"'], ['\'', '\''], ['`', '`'], ['«', '»'], ['“', '”'], ['‘', '’'], ['„', '“'], ['<', '>']];
+  // Le coppie con cui un percorso arriva incartato: «Copia come percorso» di Windows, il Markdown di un modello (anche il
+  // grassetto, #1317), le virgolette tipografiche di un testo incollato.
+  const INCARTI = [['**', '**'], ['"', '"'], ['\'', '\''], ['`', '`'], ['«', '»'], ['“', '”'], ['‘', '’'], ['„', '“'], ['<', '>']];
   const incartato = (t) => INCARTI.some(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
   // Il segno con cui un modello chiude la frase («apri conto.pdf.») non è dell'indirizzo (#1318.3): un elenco solo.
   const FINE_FRASE = /[.,;:!?]+$/;
