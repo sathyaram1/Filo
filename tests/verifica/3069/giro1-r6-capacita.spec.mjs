@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-test('r5 il manifesto delle capacità non descrive più l\'icona dell\'Aiuto col punto di domanda', () => {
+test('r6 il manifesto delle capacità non descrive più l\'icona dell\'Aiuto col punto di domanda', () => {
   globalThis.self = globalThis;
   require('../../../src/shared/capabilities.js');
   const testo = JSON.stringify(globalThis.SN_CAPABILITIES || {});
