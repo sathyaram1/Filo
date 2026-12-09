@@ -97,7 +97,7 @@ test('le attività contate nelle pagine mandano solo i campi della loro misura',
     aiuto: [leggi('src', 'content', 'sidebar.js'), /const datiSessione = \(s\) => \(\{([^}]*)\}\)/g],
     dettatura: [leggi('src', 'shared', 'ascolto.js'), /MSG\.CONTATORI_EVENTO, misura, cosa: 'dettatura',([^}]*)\}/g],
     lettura: [leggi('src', 'content', 'tts.js'), /misura: 'lettura',([^}]*)\}/g],
-    suggerimento: [leggi('src', 'pages', 'dashboard', 'dashboard.js'), /misura: 'suggerimento',([^}]*)\}/g],
+    suggerimento: [sorgenteHome(), /misura: 'suggerimento',([^}]*)\}/g],
   };
   for (const [misura, [s, re]] of Object.entries(fonti)) {
     const viste = [...s.matchAll(re)];
