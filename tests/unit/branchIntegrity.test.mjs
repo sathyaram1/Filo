@@ -1,4 +1,4 @@
-// Integrità del ramo nelle routine — spec: ROUTINE-BRANCH-INTEGRITY.md
+// Integrità del ramo nelle routine — spec: docs/ROUTINE-BRANCH-INTEGRITY.md
 //
 // Ogni test corrisponde a un punto della spec (A/B/C/D/E) e alla sezione
 // "Verifica". Girano su repo git temporanei con un finto `origin` (un bare
