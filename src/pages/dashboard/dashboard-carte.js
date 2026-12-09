@@ -37,6 +37,7 @@
   const URL_EDITOR = 'filo://editor/editor.html';
   const URL_MAZZI = 'filo://decks/decks.html';
   const URL_CHAT_PURA = 'filo://chatpura/chatpura.html';
+  const URL_SCACCHISSIMI = 'filo://scacchissimi/scacchissimi.html';
   const URL_SCARICAMENTI = 'filo://downloads/downloads.html';
   const URL_PREFERENZE = 'filo://preferences/preferences.html';
   const URL_PREFERENZE_AGGIORNAMENTI = `${URL_PREFERENZE}#sec-aggiornamenti`;
