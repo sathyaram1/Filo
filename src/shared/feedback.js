@@ -243,7 +243,7 @@
   }
 
   // Frase unica per chi manda: dice cosa è mancato E che non è partito niente.
-  // La leggono il riquadro dentro le pagine, la pagina dei feedback e la board.
+  // La leggono il riquadro dentro le pagine, Gestione e la board.
   // Va bene sia per un invio sia per un singolo allegato, perché in tutti e due
   // i casi la cosa vera da dire è la stessa: non è arrivato niente da nessuna
   // parte, e il motivo.
