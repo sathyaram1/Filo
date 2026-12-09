@@ -217,7 +217,7 @@
     const dopo = info(a);
     return riquadro({
       titolo: [`Passare da ${prima.nome} a `, { dato: dopo.nome }, '?'],
-      fatti: [`Oggi: ${prima.nome}`, `Con ${dopo.nome}: ${dopo.frase}`].concat(A && A.FRASE_COSTO_4 ? ['Cancellare per sempre e togliere un freno ti chiedono sempre di scrivere'] : []),
+      fatti: [`Oggi: ${prima.nome}`, `Con ${dopo.nome}: ${dopo.frase}`, 'Per cancellare per sempre o togliere un freno ti chiede comunque, a ogni livello'],
       parole: `passa a ${dopo.nome}`,
       ok: `Passa a ${dopo.nome}`,
       annulla: `Resta a ${prima.nome}`,
