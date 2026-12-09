@@ -477,7 +477,7 @@
         const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},`
           : m.dallaPagina === true ? 'una pagina' : 'utente';
         if (!global.SN_FILO_CONTESTO && typeof require === 'function') require('./filoContesto.js');
-        const fuori = !!global.SN_FILO_CONTESTO.fonteDiFuori(m);
+        const fuori = !!(m.esterno || global.SN_FILO_CONTESTO.fonteDiFuori(m));
         voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori, classe });
       }
     }
