@@ -531,6 +531,8 @@ async function abbina(q, aiuti) {
 const _perProve = {
   azzera() { ultimaRicerca = { quando: 0, nuovi: [] }; for (const a of [...inAttesa.values()]) a.fatto({ si: false }); },
   inAttesa: () => [...inAttesa.keys()],
+  // Le prove senza Electron sentono gli annunci alle pagine qui.
+  usaAnnuncio(fn) { annuncioFinto = typeof fn === 'function' ? fn : null; },
 };
 
 module.exports = {
