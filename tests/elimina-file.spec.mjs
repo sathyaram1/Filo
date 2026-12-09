@@ -198,8 +198,8 @@ test('«cancella la bolletta» con il nome scritto quasi giusto sposta nel cesti
     await chiedi(page, 'cancella la bolletta del caffè in Download');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
     const s = await confirmState(page);
-    expect(s.text).toContain(vero);
-    expect(s.text).not.toContain(basename(scritto));
+    expect(s.title).toContain(vero);
+    expect(`${s.title}\n${s.text}`).not.toContain(basename(scritto));
     await clickConfirm(page, 'ok');
     await expect.poll(() => existsSync(file), { timeout: 15_000 }).toBe(false);
     if (process.platform === 'linux') expect(nelCestino(vero), 'il file vero si ritrova nel cestino').toBe(true);
