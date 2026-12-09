@@ -575,7 +575,7 @@
     const modello = n && n.closest('.cp-modello[data-ref]');
     if (modello && e.dataTransfer) {
       const m = modelli().find((x) => x.ref === modello.dataset.ref);
-      e.dataTransfer.setData(TIPO_MODELLO, modello.dataset.ref);
+      trascinato = modello.dataset.ref;
       e.dataTransfer.setData('text/plain', m ? m.nome : modello.dataset.ref);
       e.dataTransfer.effectAllowed = 'copyMove';
       return;
