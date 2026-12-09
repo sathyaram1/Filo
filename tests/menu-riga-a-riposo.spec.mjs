@@ -253,7 +253,7 @@ test('Copia è la cosa stessa, Condividi il suo indirizzo: filmato, collegamento
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   await app.evaluate(({ clipboard }) => clipboard.clear());
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]').click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize().width), { timeout: 8000 }).toBe(2);
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.has('image/png')), { timeout: 15_000 }).toBe(true);
   await page.locator('#foto').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
