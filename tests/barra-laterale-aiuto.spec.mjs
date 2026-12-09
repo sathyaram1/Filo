@@ -113,9 +113,9 @@ test('in cima alla barra: un clic apre l\'Aiuto, il secondo detta nella sua case
   const barra = await barraAperta(app);
   mkdirSync(SHOTS, { recursive: true });
   const help = icona(barra);
-  // Per partenza sta in cima, col punto di domanda.
+  // Per partenza sta in cima, con la f del logo (#3069.7).
   expect(await barra.locator('#nav .ico').first().getAttribute('data-id')).toBe('help');
-  await expect(help).toHaveAttribute('data-icona', 'help');
+  await expect(help).toHaveAttribute('data-icona', 'filoLogo');
   await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await expect(help).toHaveAttribute('aria-disabled', 'false');
   await barra.screenshot({ path: `${SHOTS}/barra-aiuto-chiuso.png` });
