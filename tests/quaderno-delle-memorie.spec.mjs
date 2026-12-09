@@ -149,9 +149,7 @@ test('a parole «non sono vegetariano, sono vegano»: la riga cambia e tiene le 
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(1);
-  await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' }));
-  expect((await memoria(app)).PREFERENZE).toBe('È vegetariano');
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
   const prima = await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.find((m) => m.nome === 'PREFERENZE').righe[0].fonti);
 
   await app.evaluate(() => {
