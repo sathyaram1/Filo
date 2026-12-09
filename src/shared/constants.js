@@ -1405,7 +1405,6 @@
   const SISTEMI = {
     darwin: {
       nome: 'macOS (un Mac)',
-      shell: 'una shell POSIX (sh/zsh): comandi come `ls`, `cat`, `open`, `grep`',
       percorsi: 'percorsi in stile Unix, con le barre in avanti: `/Users/anna/Downloads/estratto-conto.pdf`, o `~/Downloads/...`',
       esempioPercorso: '/Users/anna/Downloads/estratto-conto.pdf',
       shellPref: '"sh" | "bash"',
