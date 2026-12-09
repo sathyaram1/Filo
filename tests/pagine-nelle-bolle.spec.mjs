@@ -258,6 +258,58 @@ test('un ciclo infinito o la memoria piena fermano solo la pagina: la home rispo
   }
 });
 
+test('una pagina che si chiude da sé lascia «la pagina non risponde» con la riprova, non la bolla vuota', async ({ app }) => {
+  const CHIUDE = '<!doctype html><body style="margin:12px;font:15px system-ui"><p>Timer</p><button id="chiudi">Chiudi</button>'
+    + '<script>document.getElementById("chiudi").onclick = () => window.close();</script></body>';
+  const page = await home(app);
+  try {
+    await modelloFinto(app, giri(pagina('p1', CHIUDE, 'Timer')));
+    await chiedi(page, 'fammi un timer');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    await clic(app, id, '#chiudi');
+    const ferma = page.locator('.dash-pagina-ferma');
+    await expect(ferma).toHaveCount(1, { timeout: 10000 });
+    await expect(ferma).toContainText('La pagina non risponde.');
+    expect(await aperte(app)).toHaveLength(0);
+    await ferma.getByRole('button', { name: 'Riprova' }).click();
+    await expect.poll(() => aperte(app), { timeout: 10000 }).toHaveLength(1);
+    await expect(page.locator('.dash-pagina-ferma')).toHaveCount(0);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+test('dopo un clic la porta rifiuta una pagina nuova, il riordino delle schede e lo svuotamento dell\'archivio', async ({ app }) => {
+  const ESCLUSE = `<!doctype html><body style="font:15px system-ui">
+<button id="pagina">Pagina</button> <button id="riordina">Riordina</button> <button id="archivio">Svuota</button>
+<script>
+window.__esiti = {};
+const e = (k, v) => { window.__esiti[k] = v; };
+document.getElementById('pagina').onclick = async () => e('pagina', await filo.azione('home', { azione: 'pagina', html: '<p>altra</p>' }));
+document.getElementById('riordina').onclick = async () => e('riordina', await filo.azione('PULISCI_TAB', {}));
+document.getElementById('archivio').onclick = async () => e('archivio', await filo.azione('CANCELLA_ARCHIVIO', {}));
+</script></body>`;
+  const page = await home(app);
+  try {
+    await modelloFinto(app, giri(pagina('p1', ESCLUSE, 'Escluse')));
+    await chiedi(page, 'una pagina coi bottoni');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    for (const k of ['pagina', 'riordina', 'archivio']) {
+      await clic(app, id, `#${k}`);
+      await expect.poll(async () => (await esiti(app, id))[k]?.ok, { timeout: 8000, message: k }).toBe(false);
+      expect((await esiti(app, id))[k].errore, k).toMatch(/si chiede nella chat, non da una pagina/);
+    }
+    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+    expect(await aperte(app), 'nessuna pagina nuova').toHaveLength(1);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('la porta: un clic fa partire un\'azione, senza clic niente, un valore digitato chiede l\'OK, la chat riceve la busta', async ({ app, testServer }) => {
   const meta = testServer.html('<p>destinazione</p>');
   const PORTA = `<!doctype html><body style="font:15px system-ui">
