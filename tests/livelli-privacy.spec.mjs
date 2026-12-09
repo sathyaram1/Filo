@@ -320,7 +320,8 @@ test('in Sicurezza un sito in più fra quelli in anticipo vuole «conferma»: an
   await expect(sicurezza.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5000 });
   const stato = await confirmState(sicurezza);
   expect(stato.hasInput, 'alzare quanto esce vuole la parola scritta').toBe(true);
-  expect(stato.text).toContain('fascicolosanitario.gov.it');
+  expect(stato.title).toBe('Mandare tutto in anticipo su fascicolosanitario.gov.it?');
+  expect(stato.etichetta).toBe('Scrivi manda su fascicolosanitario.gov.it per procedere');
   await clickConfirm(sicurezza, 'cancel');
   await expect(casella).toHaveValue('');
   await sicurezza.waitForTimeout(600);
