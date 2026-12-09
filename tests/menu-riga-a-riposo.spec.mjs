@@ -104,6 +104,12 @@ test('il menu a icone è largo quanto le sue icone: margine a destra uguale a qu
   const menu = menuDi(page);
   await page.locator('#film').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  await page.waitForTimeout(250);
+  // Il menu dov'è disegnato (lo strato sopra la scheda, o la pagina): prima e dopo si confrontano da qui.
+  await menu.principale.screenshot({ path: resolve(SHOTS, 'menu-3069-filmato-menu.png') });
+  await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
+  await menu.principale.screenshot({ path: resolve(SHOTS, 'menu-3069-filmato-meno.png') });
+  await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
   const m = await menu.valuta(() => {
     const root = document.querySelector('.sn-menu:not(.sn-menu-sub)');
     const r = root.getBoundingClientRect();
