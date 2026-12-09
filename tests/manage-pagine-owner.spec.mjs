@@ -86,6 +86,25 @@ test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gest
   await expect(page.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible();
 });
 
+// #1051: la vecchia posta dei feedback è tolta; una scheda riaperta, un collegamento o /feedback dell'owner portano a Gestione.
+test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner aprono Gestione sui feedback', async ({ app, shell, openTab }) => {
+  const page = await apriIndirizzo(app, shell, 'filo://feedback/feedback.html');
+  await expect(page.locator('.mg-sezione--active[data-sezione="feedback"]')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => page.url()).toBe(GESTIONE);
+
+  const schedeSu = (prefisso) => app.evaluate(({ BrowserWindow }, p) => BrowserWindow.getAllWindows()
+    .flatMap((w) => (w._filoTabs?.tabs || []).map((t) => String(t.url || ''))).filter((u) => u.startsWith(p)).length, prefisso);
+  const prima = await schedeSu(GESTIONE);
+  const home = await openTab('filo://newtab/');
+  await home.waitForFunction(() => !!window.SN_DASH_COMANDI);
+  await home.evaluate(() => window.SN_DASH_COMANDI.setOwner(true));
+  const input = home.locator('#dashInput, #input, textarea').first();
+  await input.fill('/feedback');
+  await input.press('Enter');
+  await expect.poll(() => schedeSu(GESTIONE), { message: '/feedback dell\'owner non ha aperto Gestione', timeout: 10_000 }).toBe(prima + 1);
+  expect(await schedeSu('filo://feedback/')).toBe(0);
+});
+
 test('il rimando della pagina Crediti porta a Utenti, in Gestione', async ({ openTab }) => {
   const crediti = await openTab('filo://credits/credits.html');
   const link = crediti.locator('#ownerLink a');
