@@ -354,13 +354,17 @@ function notaPerModello(e, { conPagina = false, fino = 0 } = {}) {
         + 'usa lei, non il titolo.';
     return `[È la pagina di un video di YouTube: ${dove}${frasiDelSalto(e)}]`;
   }
+  // #3018 — senza sottotitoli resta l'audio: Filo lo trascrive su richiesta, mai da sé (costa a minuto di parlato).
+  const ripiego = perChat
+    ? ' Se l\'utente vuole sapere cosa si dice, proponigli di trascriverne l\'audio (TRASCRIVI_MEDIA sull\'indirizzo del video).'
+    : ' Digli anche che Filo può trascriverne l\'audio: tasto destro sul video, «Trascrivi», oppure chiederlo alla chat di Filo.';
   if (e.stato === 'assente') {
     return '[È la pagina di un video di YouTube che non ha trascrizione (né sottotitoli caricati né generati da YouTube): del video '
       + 'hai solo titolo, descrizione e il resto della pagina. Se ti chiedono di cosa parla, di\' all\'utente che il video non '
-      + 'ha trascrizione e non rispondere come se l\'avessi ascoltato.]';
+      + `ha trascrizione e non rispondere come se l'avessi ascoltato.${ripiego}]`;
   }
   return `[È la pagina di un video di YouTube, ma Filo non è riuscito a leggerne la trascrizione (${e.motivo || 'motivo ignoto'}). `
-    + 'Se ti chiedono di cosa parla, dillo all\'utente e non rispondere come se l\'avessi letta.]';
+    + `Se ti chiedono di cosa parla, dillo all'utente e non rispondere come se l'avessi letta.${ripiego}]`;
 }
 
 // Per la lettura della pagina: il testo comincia con la trascrizione, così la prima porzione letta la contiene.
