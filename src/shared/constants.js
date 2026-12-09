@@ -3912,6 +3912,8 @@
     DEFAULT_MODEL_REGISTRY,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
+    SONDAGGIO_BT,
+    sondaggioBluetooth,
     TAG_SENZA_PROSA,
     ETICHETTE_TRADOTTE,
     valoreEtichetta,
