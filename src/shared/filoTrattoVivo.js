@@ -44,7 +44,7 @@
   }
 
   function sezioniUtente({
-    sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '', lezioni = '',
+    sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '',
     statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
   } = {}) {
     const out = [];
