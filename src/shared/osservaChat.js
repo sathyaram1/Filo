@@ -225,6 +225,22 @@
     return { novita, memoria: dopo };
   }
 
+  // Delle righe della chat aperta, quelle nuove che stanno dopo l'ultima già vista: un messaggio arriva in fondo, mentre
+  // quelle che compaiono sopra sono la storia che la pagina carica scorrendo in su, o dopo aver aperto la chat.
+  function inCoda(viste, righe) {
+    const lista = Array.isArray(righe) ? righe : [];
+    const qui = new Map();
+    let ultimaVista = -1;
+    const nuove = [];
+    lista.forEach((r, i) => {
+      const n = (qui.get(r) || 0) + 1;
+      qui.set(r, n);
+      if (n > ((viste && viste.get(r)) || 0)) nuove.push(i);
+      else ultimaVista = i;
+    });
+    return nuove.filter((i) => i > ultimaVista).map((i) => lista[i]);
+  }
+
   // L'anteprima basta se è un messaggio solo e si legge intero; altrimenti la chat si apre e si legge.
   function bastaLAnteprima(n) {
     return !!n && n.nuovi === 1 && n.intera && !!String(n.anteprima || '').trim();
