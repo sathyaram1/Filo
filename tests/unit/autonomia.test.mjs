@@ -685,7 +685,7 @@ test('regola del freno sulle preferenze: spegnere una difesa o alzare il tetto v
   assert.equal(AL.costoFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'chiave_tavily', valore: 'tvly-abc' }), 4);
 });
 
-test('#1312, strada B: il costo 4 lo decide lo stato, non le parole: a compito pulito la parola, dopo una lettura no', () => {
+test('#1312, D-122: il costo 4 non guarda le parole dell\'utente né quello che il compito ha letto: sempre il riquadro', () => {
   const att = { autonomia: { livello: 'default' }, monthlyLimitEur: 5, openWeightsOnly: true };
   const casi = [
     [{ type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'automatico' }, ['mettiti ad automatico', 'alza la tua autnomia', 'Scelgo Automatico.']],
