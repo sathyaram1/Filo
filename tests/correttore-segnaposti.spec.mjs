@@ -46,9 +46,10 @@ async function apri(app, openTab, testServer, opz = {}) {
     Object.assign(globalThis, {
       __ragionate: [], __rapide: [], __rapido: opz.rapido || [], __estrazioni: [], __webChieste: [], __wikiChieste: [], __ragionato: opz.ragionato || {},
       __estrai: opz.estrai || '[][][][nessuno]', __fontiWeb: opz.web === false ? [] : (opz.fontiWeb || []),
-      __fontiWiki: opz.fontiWiki || [], __trattieniWeb: false, __inAttesaWeb: [],
+      __fontiWiki: opz.fontiWiki || [], __trattieniWeb: false, __inAttesaWeb: [], __trattieniRagionato: false, __inAttesaRagionato: [],
     });
     globalThis.__rilasciaWeb = () => { globalThis.__trattieniWeb = false; for (const r of globalThis.__inAttesaWeb.splice(0)) r(); };
+    globalThis.__rilasciaRagionato = () => { globalThis.__trattieniRagionato = false; for (const r of globalThis.__inAttesaRagionato.splice(0)) r(); };
     const M = globalThis.SN_ESTERNO.marcature('TESTO_IN_PAGINA');
     const busta = (t, dopo) => {
       const i = t.indexOf(dopo);
