@@ -334,7 +334,8 @@ async function risolviTollerante(full) {
     const ultimo = i === segs.length - 1;
     const diretto = path.join(cur, segs[i]);
     if (await esiste(diretto)) { cur = diretto; continue; }
-    const cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    let cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    if (ultimo && !cand.length) cand = await candidatiPerGambo(cur, segs[i]);
     // Zero: non c'è niente di simile. Due o più: non si tira a indovinare su un
     // file dell'utente — si dice che sono più d'uno e li si elenca. Vale anche
     // a METÀ percorso: a storpiarsi può essere il nome di una cartella, e
