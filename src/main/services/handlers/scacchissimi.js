@@ -4,7 +4,7 @@
 const { daFilo } = require('./origine');
 
 // Senza crediti né chiave, o oltre il limite di spesa: ritentare alla mossa dopo non serve, la modalità si spegne.
-const CODICI_CHE_SPENGONO = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'MODELLO_SCONOSCIUTO']);
+const CODICI_CHE_SPENGONO = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL']);
 
 function spegne(e) {
   if (!e) return false;
@@ -21,10 +21,14 @@ module.exports = function register(on, ctx) {
     return handler(msg, sender, origin);
   };
 
+  // I modelli che il gioco può sfidare adesso: quelli del registro di Filo che partirebbero, con le regole della Chat
+  // pura giudicate per questa funzione. Nessuno: perché ('chiave' senza crediti né chiave, 'modelli' se no).
   on(MSG.SCACCHISSIMI_STATO, soloDalGioco(async () => {
+    const m = await require('../chatPura').modelliScegliibili({ action: A().SCACCHISSIMI, catalogo: false });
     const settings = await getEffectiveSettings();
     const conChiave = globalThis.SN_CONST.modelProvidersWithKey(settings.apiKeys).length > 0;
-    return { ok: true, motivo: conChiave ? '' : 'chiave' };
+    const modelli = (m && m.registro) || [];
+    return { ok: true, motivo: modelli.length ? '' : conChiave ? 'modelli' : 'chiave', modelli, partenza: (m && m.partenza) || null };
   }));
 
   on(MSG.SCACCHISSIMI_CHIEDI, soloDalGioco(async (msg, sender, origin) => {
@@ -49,7 +53,9 @@ module.exports = function register(on, ctx) {
       return {
         ok: false,
         codice: String((e && e.code) || (e && e.status) || ''),
-        errore: globalThis.SN_CHAT_ERRORS.sentence(e),
+        errore: e && e.code === 'MODELLO_SCONOSCIUTO'
+          ? 'Questo modello non c\'è più fra quelli di Filo: torna al menu e scegline un altro.'
+          : globalThis.SN_CHAT_ERRORS.sentence(e),
         spento: spegne(e),
       };
     }
