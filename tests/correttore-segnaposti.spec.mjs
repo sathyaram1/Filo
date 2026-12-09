@@ -658,9 +658,18 @@ test('fonti che non rispondono: «La ricerca non è riuscita» e «Cerca di nuov
 
 // #3008 — il menu aperto sulle x della regola mentre la rilettura è in volo segue il segno: i puntini della ricerca, poi
 // il valore con la fonte e «Apri la fonte»; se la ricerca fallisce, «Cerca di nuovo». Senza riaprirlo.
-async function menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb = false } = {}) {
+async function menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb = false, reteGiu = false } = {}) {
   const page = await apri(app, openTab, testServer, P_E);
-  await app.evaluate((_e, w) => { globalThis.__trattieniRagionato = true; globalThis.__trattieniWeb = w; }, trattieniWeb);
+  await app.evaluate((_e, { w, giu }) => {
+    globalThis.__trattieniRagionato = true;
+    globalThis.__trattieniWeb = w;
+    globalThis.__reteGiu = giu;
+    const F = globalThis.SN_FONTI_SEGNAPOSTO;
+    for (const k of ['web', 'wikipedia']) {
+      const f = F[k];
+      F[k] = async (...a) => { if (globalThis.__reteGiu) throw new Error('fetch failed: ENOTFOUND'); return f(...a); };
+    }
+  }, { w: trattieniWeb, giu: reteGiu });
   await page.locator('#ta').click();
   await page.keyboard.type('Google ha un p/e di soli xx, davvero basso. ');
   await expect(ocra(page, 'xx')).toHaveCount(1, { timeout: 8000 });
