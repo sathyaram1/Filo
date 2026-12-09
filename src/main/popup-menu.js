@@ -604,6 +604,7 @@ const SCRIPT_MENU = `(() => {
       const m = document.createElement('div');
       m.className = 'menu';
       m.innerHTML = d.html;
+      if (m.querySelector('.nome[data-al-passaggio]')) m.classList.add('al-passaggio');
       document.body.prepend(m);
       // Una voce tagliata dal bordo (il nome di un sito, di una cartella) si legge intera al passaggio.
       for (const l of m.querySelectorAll('.item .lbl')) if (l.scrollWidth > l.clientWidth + 1) l.closest('.item').title = l.textContent;
