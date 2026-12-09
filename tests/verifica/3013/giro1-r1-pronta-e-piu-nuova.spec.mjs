@@ -78,3 +78,51 @@ test('r1 versione pronta dopo «Installa», un controllo a Filo aperto ne trova 
     mock.timers.reset();
   }
 });
+
+test('esplora automatici accesi', async () => {
+  const notifiche = [];
+  globalThis.SN_FILO_MEMORY = {
+    listNotifications: async ({ includeDismissed = false } = {}) => notifiche.filter((n) => includeDismissed || !n.dismissed),
+    addNotification: async (n) => { const e = { ...n, id: String(notifiche.length + 1), dismissed: false }; notifiche.unshift(e); return e; },
+    dismissNotification: async (id) => { const n = notifiche.find((x) => x.id === id); if (n) n.dismissed = true; return notifiche; },
+    setNotificationText: async () => false,
+  };
+  globalThis.SN_STORAGE = { getRaw: async (k, d) => d, setRaw: async () => {} };
+  const dati = cartellaTemporanea('filo-ver3013-dati-');
+  const cache = join(cartellaTemporanea('filo-ver3013-cache-'), 'pending');
+  mkdirSync(cache, { recursive: true });
+  const installatore = join(cache, 'Filo-Setup.exe');
+  writeFileSync(installatore, 'MZ x');
+  writeFileSync(join(cache, 'update-info.json'), JSON.stringify({ fileName: 'Filo-Setup.exe', sha512: createHash('sha512').update('MZ x').digest('base64') }));
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  try {
+    const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+    prova.finto.removeAllListeners();
+    prova.registro.risposta = { evento: 'update-available', dati: { version: '0.2.234', tag: 'v0.2.234' } };
+    U.avviaAggiornatore(prova.finto, { automatici: true, chiesta: null, annuncia: () => {} });
+    await scorri(50);
+    prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: installatore });
+    await scorri(50);
+    // giro che fallisce: niente carta d'errore
+    prova.registro.risposta = { evento: 'error', dati: new Error('net::ERR_INTERNET_DISCONNECTED') };
+    const origCheck = prova.finto.checkForUpdates;
+    prova.finto.checkForUpdates = async () => { prova.finto.emit('checking-for-update'); return origCheck(); };
+    await scorri(3 * ORA + 11 * 60 * 1000);
+    await scorri(50);
+    const dopoErrore = JSON.stringify(notifiche.filter((n) => !n.dismissed).map((n) => n.action));
+    prova.registro.risposta = { evento: 'update-available', dati: { version: '0.2.235', tag: 'v0.2.235' } };
+    await scorri(3 * ORA + 11 * 60 * 1000);
+    await scorri(50);
+    const scaricamentiDopoGiro = prova.registro.scaricamenti;
+    // risveglio subito dopo: non deve ricontrollare
+    const c0 = prova.registro.controlli;
+    U.alRisveglio();
+    await scorri(31 * 1000);
+    const c1 = prova.registro.controlli;
+    prova.finto.emit('update-downloaded', { version: '0.2.235', downloadedFile: installatore });
+    await scorri(50);
+    expect(JSON.stringify({ dopoErrore, scaricamentiDopoGiro, c0, c1, carte: notifiche.filter((n) => !n.dismissed).map((n) => n.action), stato: await U.statoAggiornamento() })).toBe('');
+  } finally {
+    mock.timers.reset();
+  }
+});
