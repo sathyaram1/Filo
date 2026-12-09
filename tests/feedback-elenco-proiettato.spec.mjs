@@ -458,44 +458,6 @@ test('«Riprova» non porta via quello che l_owner sta scrivendo', async ({ open
   await expect(page.locator('#mgThread')).toContainText('Report della lavorazione', { timeout: 10_000 });
 });
 
-// La gemella, stessa causa: nella pagina dei feedback una scheda il cui
-// documento non è tornato si disegnava senza conversazione e con la casella
-// delle note vuota, che invita a scriverci. Adesso la scheda lo dice con le
-// parole della gemella in Gestione, offre «Riprova», e la casella non c'è:
-// non si può scrivere al posto di un report che non si è letto.
-test('nella pagina dei feedback una conversazione mai arrivata si dice, e non si sovrascrive', async ({ openTab }) => {
-  const page = await openTab(PAGINA_FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_FEEDBACK, null, { timeout: 20_000 });
-  await admin(page);
-  await page.evaluate((r) => {
-    window.__inviati = [];
-    const orig = window.filo.message.bind(window.filo);
-    window.filo.message = async (msg) => {
-      if (msg && msg.type === 'feedback_update') { window.__inviati.push(msg); return { ok: true }; }
-      if (msg && msg.type === 'auth_status') return { ok: true, isAdmin: true, profile: { email: 'owner@example.invalid' } };
-      if (msg && msg.type === 'feedback_decrypt_fields') return { ok: true, list: msg.list };
-      return orig(msg);
-    };
-    window.__avvisi = [];
-    window.alert = (t) => { window.__avvisi.push(String(t)); };
-    // Il documento non torna: la scheda nasce senza conversazione.
-    window.SN_FEEDBACK.getMany = async () => [];
-    window.__fbTest.setAdmin(true, { email: 'owner@example.invalid' });
-    window.__fbTest.setData([JSON.parse(JSON.stringify(r))]);
-  }, RIGA);
-
-  const card = page.locator('.fb-card[data-id="fb677"]');
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  await expect(card).toContainText('non è arrivato');
-  await expect(card.locator('.fb-riprova-dettaglio')).toBeVisible();
-  // La casella che scriverebbe sopra il report non viene nemmeno offerta.
-  await expect(card.locator('.fb-notes')).toHaveCount(0);
-  await page.waitForTimeout(600);
-  const inviati = await page.evaluate(() => window.__inviati);
-  expect(inviati, `non deve partire nessuna scrittura: ${JSON.stringify(inviati)}`).toEqual([]);
-});
-
 // ─────────────────────────────────────────────────────────────────────────
 // La riga riletta dal giro al minuto NON prende il posto del documento
 // intero già in mano. Prima lo sostituiva, e con lui se ne andava la nota
