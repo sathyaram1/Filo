@@ -403,9 +403,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Il testo di altri nei blocchi davanti ai messaggi (pagine visitate, nomi di dispositivi, timer), senza un'azione (#2293).
   const dalPreambolo = globalThis.SN_URL_EXFIL.testoDeiSitiComeAzione((filo && filo.daFuori) || []);
   if (dalPreambolo) azioniViste.push(dalPreambolo);
-  // Quello che una conversazione nuova avrebbe davanti, compresa questa: decide se il «no» può consigliarla.
-  const tuttoIlTratto = FCx.trattoComeAzione(vistiDalFilo, { chatCorrente: null });
-  LETTURE_DI_UNA_NUOVA.set(azioniViste, [...(filo ? filo.perUnaNuova || [] : []), ...(tuttoIlTratto ? [tuttoIlTratto] : [])]);
   // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
   const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
   // Le parole dell'utente: un codice che ha scritto lui può uscire (#810), le coordinate bancarie del compito le ha
