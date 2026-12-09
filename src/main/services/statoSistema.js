@@ -657,8 +657,10 @@ function elencoDaRiga(riga) {
   let j;
   try { j = JSON.parse(String(riga || '').trim()); } catch (_) { return null; }
   const e = j && typeof j === 'object' && !Array.isArray(j) ? j.elenco : null;
-  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi') ? e : null;
+  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi' || e.cosa === 'sonda') ? e : null;
 }
+// Una sonda aspetta al più la ricerca del dispositivo e quella dei servizi dello script (2 + 6 s), più il margine.
+const SONDA_MS = 15 * 1000;
 
 // Il tempo per la risposta a un elenco: col PowerShell già acceso bastano le attese dello script (al più 5 s per le
 // radio, 16 per le ricerche, 6 per i nomi), mentre uno che parte su un PC lento ci mette da solo decine di secondi (#2394).
