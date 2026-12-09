@@ -605,6 +605,8 @@
     admin_defaults_contesto_soglia: 'Soglia di compattazione',
     admin_defaults_contesto_esito: 'Tetto di un esito',
     admin_defaults_contesto_budget: 'Budget di un messaggio',
+    admin_defaults_contesto_memoria: 'Chi sei e preferenze',
+    admin_defaults_contesto_indice: 'Indice delle memorie',
     admin_defaults_contesto_cache: 'Durata della cache',
     admin_defaults_contesto_cache_5m: '5 minuti',
     admin_defaults_contesto_cache_1h: 'un\'ora',
