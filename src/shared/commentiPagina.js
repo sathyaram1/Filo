@@ -101,7 +101,7 @@
     let youtube = false;
     try { youtube = /(^|\.)youtube\.com$/.test(String(d.location && d.location.hostname)); } catch (_) {}
     if (!commenti.length && !youtube) return null;
-    return { commenti, totale: totaleDichiarato(d), youtube };
+    return { commenti, altri, totale: totaleDichiarato(d), youtube };
   }
 
   // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
