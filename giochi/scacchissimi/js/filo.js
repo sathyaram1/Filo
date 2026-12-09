@@ -136,6 +136,7 @@ window.addEventListener('offline', avvisa);
 chrome.runtime.onMessage?.addListener?.((msg) => {
     if (msg && (msg.type === MSG.CREDITS_CHANGED || msg.type === MSG.SETTINGS_UPDATED)) {
         motivoErrore = '';
+        modelliSpenti.clear();
         rileggiStato();
     }
 });
