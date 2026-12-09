@@ -474,7 +474,7 @@ test('annullare dalla home un livello abbassato vuole «conferma»; il ripristin
   expect((await privacy(app)).livello, 'annullato il riquadro resta stretto').toBe('sempre');
   await riga.hover();
   await riga.locator('.dash-cambio-annulla', { hasText: 'annulla' }).click();
-  await fillConfirmInput(casa, 'conferma');
+  await fillConfirmWords(casa);
   await scrollConfirmToEnd(casa);
   await clickConfirm(casa, 'danger');
   await expect.poll(async () => (await privacy(app)).livello, { timeout: 4000 }).toBe('anticipo');
@@ -511,7 +511,7 @@ test('«annulla» sul segno del messaggio e dal tasto destro sulla bolla rimette
     await segno.hover();
     await expect(bottone, 'detto no non è un errore').toHaveText('annulla');
     await bottone.click();
-    await fillConfirmInput(casa, 'conferma');
+    await fillConfirmWords(casa);
     await scrollConfirmToEnd(casa);
     await clickConfirm(casa, 'danger');
     await expect.poll(async () => (await privacy(app)).livello, { timeout: 5000 }).toBe('anticipo');
@@ -528,7 +528,7 @@ test('«annulla» sul segno del messaggio e dal tasto destro sulla bolla rimette
     await expect(menu).toBeVisible();
     await menu.getByText(/^Annulla · .*livello di privacy/).click();
     await expect(casa.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5000 });
-    await fillConfirmInput(casa, 'conferma');
+    await fillConfirmWords(casa);
     await scrollConfirmToEnd(casa);
     await clickConfirm(casa, 'danger');
     await expect.poll(async () => (await privacy(app)).livello, { timeout: 5000 }).toBe('anticipo');
