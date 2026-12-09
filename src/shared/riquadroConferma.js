@@ -32,14 +32,36 @@
     return !!a && normalizza(scritto) === a;
   }
 
+  // Il nome fisso di una fonte senza nome proprio: il motivo è una frase col verbo («ho fatto una ricerca»), non un nome.
+  const NOMI_FONTI = Object.freeze({
+    'web:ricerca': 'i risultati di una ricerca sul web',
+    'web:immagini': 'le immagini trovate sul web',
+    'web:pagina': 'una pagina web',
+    'web:comando': 'una pagina scaricata dal web con un comando',
+    'filo:espanso': 'il filo di quelle ore, con pagine e testi arrivati da fuori',
+    'filo:racconto': 'un mio messaggio che racconta avvisi e download',
+    'filo:da-fuori': 'un testo arrivato da fuori',
+    'schermo:finestra': 'una finestra sullo schermo',
+    'schermo:titoli': 'i titoli delle finestre aperte',
+    'terminale:uscita': 'l\'uscita di un comando',
+    'chat:testo-di-altri': 'un testo incollato o trascinato in chat',
+    'aiuto:testo-di-altri': 'un testo incollato o trascinato in chat',
+    'benvenuto:testo-di-altri': 'un testo incollato o trascinato in chat',
+    'chat:immagine': 'un\'immagine incollata',
+    'aiuto:immagine': 'un\'immagine incollata',
+    'chat:suggerimento': 'un suggerimento scritto da un modello',
+    'osserva:testo-di-altri': 'un messaggio arrivato nella scheda che osservi',
+    'salvate:titoli': 'i titoli delle pagine salvate per dopo',
+  });
   // Il nome di una fonte letta, per la striscia: quello che il registro sa, mai il testo letto.
   function nomeFonte(f) {
     if (!f || typeof f !== 'object') return '';
     if (f.nome) return t(f.nome, 120);
     const chiave = String(f.chiave || '');
+    if (Object.prototype.hasOwnProperty.call(NOMI_FONTI, chiave)) return NOMI_FONTI[chiave];
     if (chiave.startsWith('sito:') && chiave.length > 5) return `la pagina ${t(chiave.slice(5), 100)}`;
-    const m = t(f.motivo, 160).replace(/^(in questo compito )?(ho letto |ho |hai )/i, '');
-    return m;
+    const m = /^(?:in questo compito )?ho letto (.+)$/i.exec(t(f.motivo, 160));
+    return m ? m[1] : 'un testo scritto da altri';
   }
   // I nomi del testo di altri entrato nel compito: le fonti dalla classe 3 in su (autori che non sono l'utente né Filo).
   function letture(fonti, { spostamenti = null, manopole = null } = {}) {
