@@ -463,7 +463,8 @@ service cloud.firestore {
            'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
            'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
            'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
-           'updatedAt'       // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
+           'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
+           'diagnosi'        // #2117: versione ed errori recenti dell'app, cifrati come il testo
           ]
         )
         // Le due date le mette Firestore (REQUEST_TIME, #1517): chi scrive senza account non sceglie
