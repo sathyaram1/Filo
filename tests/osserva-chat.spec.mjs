@@ -203,7 +203,8 @@ test('a parole «osserva le chat di Mario e del lavoro» chiede il sì nominando
   await shell.evaluate((i) => window.filoShell.tabs.activate(i), await casaId(app));
   await chiedi(casa, 'osserva le chat di mario e del lavoro su whatsapp');
   await expect(casa.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => confirmText(casa), { timeout: 5000 }).toMatch(/le chat «mario» e «lavoro»/);
+  // Le chat sono citazioni, ognuna nel suo riquadro.
+  await expect.poll(() => confirmText(casa), { timeout: 5000 }).toMatch(/le chat\s+mario\s+e\s+lavoro\s*:/);
   expect(await stato(app)).toEqual([]);
   await clickConfirm(casa, 'ok');
   await expect.poll(async () => (await stato(app)).map((x) => x.scelta), { timeout: 10_000 }).toEqual([{ tutte: false, chat: ['Mario', 'Lavoro'] }]);
