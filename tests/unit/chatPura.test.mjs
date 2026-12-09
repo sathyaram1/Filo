@@ -178,6 +178,31 @@ test('Ferma tiene quello che il modello aveva scritto; un errore resta con la su
   assert.equal((await S.leggi(conv.id)).turni[0].risposte[A.ref].testo, 'Adesso sì');
 });
 
+test('il catalogo della scelta è il listino delle stime di costo: una lettura sola, coi soli modelli di testo', async () => {
+  require(join(ROOT, 'src', 'shared', 'stimaCosto.js'));
+  const prima = globalThis.fetch;
+  const chieste = [];
+  globalThis.fetch = async (url) => {
+    chieste.push(String(url));
+    const testo = String(url).endsWith('/models');
+    const data = testo
+      ? [{ id: 'qwen/qwen3-nuovo', name: 'Qwen3 Nuovo', created: 5, pricing: { prompt: '0.0000002', completion: '0.0000008' }, architecture: { output_modalities: ['text'] } }]
+      : [{ id: 'hexgrad/voce', name: 'Voce', architecture: { output_modalities: ['audio'] } }];
+    return { ok: true, json: async () => ({ data }) };
+  };
+  try {
+    const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
+    const uno = await S.leggiCatalogo();
+    const due = await S.leggiCatalogo();
+    assert.deepEqual(uno.map((m) => m.id), ['qwen/qwen3-nuovo']);
+    assert.equal(uno[0].pricing.prompt, '0.0000002');
+    assert.deepEqual(due, uno);
+    assert.equal(chieste.filter((u) => u.endsWith('/models')).length, 1, 'il catalogo si legge una volta, poi vale quello in memoria');
+  } finally {
+    globalThis.fetch = prima;
+  }
+});
+
 test('eliminare tiene la conversazione fra le eliminate; per sempre solo una già eliminata', async () => {
   storageFinto();
   const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
