@@ -1,4 +1,4 @@
-// Logica PURA del client Scryfall (DECK-BUILDER-SPEC.md §13.2): query, semplificazione
+// Logica PURA del client Scryfall (docs/DECK-BUILDER-SPEC.md §13.2): query, semplificazione
 // delle carte, costi di mana, freschezza cache. La parte I/O vive in
 // src/main/services/scryfall.js.
 
