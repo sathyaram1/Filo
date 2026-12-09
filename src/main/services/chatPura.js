@@ -243,11 +243,11 @@ async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PU
     if (!C.buildModelAttempts([ref], reg, C.PROVIDER_ORDER, eff.apiKeys || {}).length) continue;
     const v = await Parte.verdetto({ provider: voce.provider, model: voce.model, weights: voce.weights }, { action, eff, filoPays, hostSempre: false });
     if (!v.ok) continue;
-    registro.push({ ref, nome: String(voce.label || ref), modello: String(voce.model || '') });
+    registro.push({ ref, nome: String(voce.label || ref), modello: String(voce.model || ''), fornitore: String(voce.provider || '') });
   }
   const conChiave = Boolean(eff.apiKeys && eff.apiKeys.openrouter);
   const dalCatalogo = [];
-  if (conChiave) {
+  if (conChiave && catalogo) {
     const nelRegistro = new Set(registro.map((m) => m.modello));
     const tutti = (await catalogoInCache()).filter((m) => perConversare('openrouter', m.id, m));
     for (const meta of tutti) {
