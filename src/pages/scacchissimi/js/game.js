@@ -2198,6 +2198,7 @@ getPieceAt(pos) {
         console.error('Errore chiamata LLM:', error);
         const wrapped = new Error(`Errore LLM: ${error.message}`);
         wrapped.code = error.code;
+        wrapped.spento = Boolean(error.spento);
         throw wrapped;
     }
 }
