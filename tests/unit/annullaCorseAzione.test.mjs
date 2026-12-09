@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { corseDa, delCancello, annullaUna, annullaCorse, apiDi, rigaDiEsito, rigaDiErrore, MAX_CORSE, CONTROLLI, WORKFLOW } from '../../scripts/annulla-corse-azione.mjs';
 
 const WF = readFileSync(new URL('../../.github/workflows/annulla-corse.yml', import.meta.url), 'utf8');
