@@ -74,8 +74,8 @@
   }
 
   // ── Alzare o abbassare ───────────────────────────────────────────────────────
-  // Alzare quanto esce (un livello più largo, una categoria che smette di chiedere, un sito in anticipo in più) vuole la
-  // parola «conferma» scritta, da qualunque strada arrivi; abbassarlo no.
+  // Alzare quanto esce (un livello più largo, una categoria che smette di chiedere, un sito in anticipo in più) vuole le
+  // parole del riquadro scritte (#1908), da qualunque strada arrivi; abbassarlo no.
   const rango = (v) => { const i = ORDINE.indexOf(v); return i < 0 ? ORDINE.length : i; };
   function alza(prima, dopo) {
     const a = regola({ security: { privacy: prima } });
