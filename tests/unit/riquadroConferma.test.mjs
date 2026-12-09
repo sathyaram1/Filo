@@ -32,6 +32,7 @@ test('la parola da scrivere è quella che distingue il nome, sottolineata nel ti
   assert.equal(r.parole, 'elimina Imoti');
   assert.equal(r.ok, 'Cancella per sempre');
   assert.deepEqual(r.fatti, ['In /home/u/Download', '2 KB'], 'la dimensione sta su una riga sua, e niente fatti che non si sanno');
+  assert.equal(titolo(R.pulito({ ...r, forte: true })), titolo(r), 'ripulito, il titolo tiene gli spazi attorno al dato');
 });
 
 test('le parole si confrontano senza badare a maiuscole, virgolette, spazi doppi o «€»', () => {
