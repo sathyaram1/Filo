@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
-import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { paginaWhatsapp } from './helpers/whatsappFinto.mjs';
 
 const CHAT = () => ({
