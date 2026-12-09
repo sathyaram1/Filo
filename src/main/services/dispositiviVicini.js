@@ -297,10 +297,12 @@ async function collegatiLetti(nomi, ora = Date.now()) {
   // dice quale, e quei dispositivi restano come li ha lasciati l'ultima lettura per indirizzo (#2395 r6).
   const detti = new Set(nomi);
   const indirizzi = [];
+  const nomeDetto = (d) => (d.senzaNome ? '' : d.nome || '');
   for (const d of ultimoElenco.dispositivi) {
-    const unico = !!d.nome && ultimoElenco.dispositivi.filter((x) => x.nome === d.nome).length === 1;
-    if (unico) { if (detti.has(d.nome)) indirizzi.push(d.indirizzo); continue; }
-    if (collegatiPrima && collegatiPrima.has(d.indirizzo) && (!d.nome || detti.has(d.nome))) indirizzi.push(d.indirizzo);
+    const n = nomeDetto(d);
+    const unico = !!n && ultimoElenco.dispositivi.filter((x) => nomeDetto(x) === n).length === 1;
+    if (unico) { if (detti.has(n)) indirizzi.push(d.indirizzo); continue; }
+    if (collegatiPrima && collegatiPrima.has(d.indirizzo) && (!n || detti.has(n))) indirizzi.push(d.indirizzo);
   }
   segnaCollegati(indirizzi, ora);
 }
