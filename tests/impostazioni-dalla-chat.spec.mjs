@@ -371,8 +371,8 @@ test('I — «accendi il blocco della pubblicità», «blocca example.org» e «
   await expect(sec.locator('#sec-adblock')).not.toBeChecked({ timeout: 8_000 });
   const sicurezza = async () => (await impostazioni(app)).security;
   const chiuso = () => expect.poll(async () => confirmState(chat), { timeout: 5_000 }).toBeNull();
-  const domanda = async (testo) => {
-    await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 10_000 }).toContain(testo);
+  const domanda = async (titolo) => {
+    await expect.poll(async () => (await confirmState(chat))?.title || '', { timeout: 10_000 }).toContain(titolo);
     return confirmState(chat);
   };
 
