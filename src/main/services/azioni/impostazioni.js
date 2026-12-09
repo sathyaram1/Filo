@@ -2,18 +2,19 @@
 // Nata da handlers.js: esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta dopo il preambolo.
 
 const Registro = require('../registroCambi');
-const { SN_MSG } = globalThis;
+const { SN_MSG, SN_CONST } = globalThis;
 const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
-const { winOf, bannerDellaScheda } = require('../handlersComuni');
+const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
-const { idDelCambio } = require('../porteUscita');
+const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
+const { daPaginaNonDiFilo } = require('../handlers/origine');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
 const {
-  saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta,
+  saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
 const { carteSinistraPerChat, descriviCarte, rimettiSinistraDaChat, cartaSinistraDaChat } = require('../homeDashboard');
 
@@ -532,6 +533,133 @@ async function azioneAccount(action, { sender }) {
   return eseguiAccount(action, sender);
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+// IMPOSTA_ESTETICA: il livello dipende dallo stato risultante, che solo il main conosce.
+// `_illegible` si inietta PRIMA del gate, mai dall'LLM (#146.4).
+async function preparaImpostaEstetica(action) {
+  try {
+    const T = globalThis.SN_THEME_TOKENS;
+    const token = action.token ?? action.nome ?? action.name ?? action.chiave ?? action.elemento;
+    const valore = action.valore ?? action.value ?? action.val ?? action.colore;
+    if (T && T.validate(token, valore)) {
+      const settings = await Storage.getSettings();
+      action._illegible = T.illegibleAfter(token, valore, settings.themeTokens || {}, resolveTheme(settings));
+    }
+  } catch (_) {}
+}
+
+// Un elenco di siti che resterebbe com'è (aggiungere un sito che c'è già, toglierne uno che non c'è)
+// non chiede conferma per poi non fare niente: lo si sa prima del gate, mai dall'LLM (#949).
+async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed, assistente, contesto }) {
+  delete action._invariato;
+  // Il costo del modello scelto per una funzione (#819): lo scrive solo il main, qui sotto.
+  delete action._costoModello;
+  delete action._modelloAttuale;
+  delete action._cateneModello;
+  // Mai dal modello né da una conferma: lo scrive solo un turno dell'intervista di benvenuto (#592.2).
+  delete action._accoglienza;
+  try {
+    const setter = global.SN_PREF.setterDellaChiave(action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza);
+    if (accoglienza && !confirmed && !assistente && setter && setter.scrive.includes('agentStyle')
+      && !testoDiAltriNelleAzioni(contesto)) action._accoglienza = true;
+  } catch (_) {}
+  // «Questo sito», «scheda: <titolo>» fra i siti delicati, quelli in anticipo (#1589) e quelli col menu proprio (#975): la chat vede i titoli
+  // delle schede, non gli indirizzi (#1004).
+  try {
+    const chiave = action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza;
+    const setter = global.SN_PREF.setterDellaChiave(chiave);
+    if (setter && (setter.scrive.includes('security.pagineDelicate.siti') || setter.scrive.includes('menuDelSito.siti')
+      || setter.scrive.includes('security.privacy.sitiAnticipo')
+      || setter.scrive.includes('blocklist') || setter.scrive.includes('security.safeBrowse.trustedSites')
+      || setter.scrive.includes('security.cookies.bannerSites'))) {
+      // Dall'Aiuto di un sito «questo sito» è lui, e le altre schede non si nominano (#843).
+      const daSito = daPaginaNonDiFilo(sender);
+      const { tm, tab } = daSito ? { tm: null, tab: { url: sender?.tab?.url || sender?.url } } : targetWebTab(sender);
+      const schede = tm ? tm.tabs.filter((t) => !t.isInternal).map((t) => ({ url: t.url, title: t.title })) : [];
+      const r = globalThis.SN_PAGINE_DELICATE.risolviSchede(
+        action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
+        { schede, attiva: tab ? tab.url : '' },
+      );
+      if (r.rifiuto) return { executed: false, kept: false, output: { error: r.rifiuto, rifiuto: true } };
+      action.valore = r.valore;
+    }
+  } catch (_) {}
+  try {
+    const built = global.SN_PREF.buildPreferencePartial(
+      action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza,
+      action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
+    );
+    // Senza una chiave propria l'interruttore dei fornitori esclusi non ha effetto (#962): si dice, senza chiedere un OK.
+    if (built && built.partial && built.partial.ownKeyAllProviders === true
+      && !SN_CONST.hasOwnOpenrouterKey(await Storage.getSettings())) {
+      return { executed: false, kept: false, output: { error: global.SN_PREF.SENZA_CHIAVE_PROPRIA, rifiuto: true } };
+    }
+    // Il modello di una funzione: si controlla prima della conferma, che non chieda un OK a un cambio che non parte.
+    if (built && built.modelloFunzione) {
+      const v = await require('../costoModelli').verificaCambio(built.modelloFunzione, { Defaults: require('../defaultsStore') });
+      if (v.rifiuto) return { executed: false, kept: false, output: { error: v.rifiuto, rifiuto: true, ...(v.perModello ? { perModello: v.perModello } : {}) } };
+      if (v.costo) action._costoModello = v.costo;
+      if (v.attuale) action._modelloAttuale = v.attuale;
+      if (v.catene && typeof v.catene === 'object') action._cateneModello = v.catene;
+    }
+    if (built && built.elenco) {
+      const r = global.SN_PREF.applicaElenco(built.elenco, await Storage.getSettings());
+      if (r.invariato) action._invariato = r.invariato;
+      // #947.3 — «togli» una cartella dove l'utente ha cercato una volta: non è nell'elenco, ma c'è da dimenticare.
+      if (r.invariato && built.elenco.percorso === 'documenti.cartelle' && built.elenco.op === 'togli'
+        && (await require('../documentiIndice').occasionaliFra(built.elenco.voci)).length) delete action._invariato;
+      // #947 — una cartella dei documenti che non c'è non entra nell'elenco: si dice subito, senza chiedere un OK a vuoto.
+      if (!r.invariato && built.elenco.percorso === 'documenti.cartelle' && built.elenco.op !== 'togli') {
+        const mancanti = await require('../documentiIndice').cartelleMancanti(built.elenco.voci);
+        if (mancanti.length) {
+          action._invariato = `${mancanti.map((m) => `«${m}»`).join(', ')} non ${mancanti.length > 1 ? 'sono cartelle' : 'è una cartella'} `
+            + 'di questo computer: controlla il percorso';
+        }
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+// «Metti Screenshot in cima alla barra»: l'icona detta col nome del menu diventa il suo id prima del registro, così
+// popup, esito e diario dicono quella giusta.
+async function preparaSpostaIcona(action) {
+  if (!globalThis.SN_DISPOSIZIONE_ICONE) return;
+  const id = globalThis.SN_DISPOSIZIONE_ICONE.risolvi(action.icona ?? action.id, action.contesto);
+  if (id) { action.icona = id; delete action.id; }
+}
+
+// Il livello di un annullo è quello del cambio che rimette: lo legge il main dal registro, sempre,
+// sopra qualunque valore arrivato con l'azione.
+async function preparaAnnullaCambio(action) {
+  const bersaglio = await Registro.livelloDi(idDelCambio(action));
+  action._livelloCambio = bersaglio ? bersaglio.livello : 1;
+  action._fraseCambio = bersaglio ? bersaglio.frase : '';
+  action._fraseCambioParti = bersaglio && bersaglio.parti ? bersaglio.parti : null;
+  action._allentaCambio = !bersaglio || bersaglio.allenta !== false;
+  action._doveCambio = bersaglio && action._allentaCambio ? String(bersaglio.dove || '') : '';
+}
+
+// #1619 — il ripristino pesa quanto quello che cambierebbe adesso: lo legge il main, sempre, sopra qualunque
+// valore arrivato col modello; all'OK si rilegge, e si conferma quello che poi si scrive.
+async function preparaPulsantePreferenze(action) {
+  delete action._ripristino;
+  const P = globalThis.SN_PULSANTI_PREFERENZE;
+  if (P && P.pulsanteDi(action) === 'ripristina_tutto') action._ripristino = await anteprimaRipristino();
+}
+
+const PRIMA_DELL_USCITA = {
+  IMPOSTA_ESTETICA: preparaImpostaEstetica,
+  IMPOSTA_PREFERENZA: preparaImpostaPreferenza,
+};
+
+const PREPARA = {
+  SPOSTA_ICONA: preparaSpostaIcona,
+  ANNULLA_CAMBIO: preparaAnnullaCambio,
+  PULSANTE_PREFERENZE: preparaPulsantePreferenze,
+};
+
 module.exports = {
   ONBOARDING: azioneOnboarding,
   INVIA_FEEDBACK: azioneInviaFeedback,
@@ -549,4 +677,6 @@ module.exports = {
   BARRA_SITI: azioneBarraSiti,
   PULSANTE_PREFERENZE: azionePulsantePreferenze,
   ACCOUNT: azioneAccount,
+  primaDellUscita: PRIMA_DELL_USCITA,
+  prepara: PREPARA,
 };
