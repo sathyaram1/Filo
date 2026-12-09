@@ -52,6 +52,8 @@
     'chat:suggerimento': 'un suggerimento scritto da un modello',
     'osserva:testo-di-altri': 'un messaggio arrivato nella scheda che osservi',
     'salvate:titoli': 'i titoli delle pagine salvate per dopo',
+    'rinomina:scaricati': 'l\'inizio dei file scaricati',
+    'rinomina:file': 'l\'inizio dei tuoi file',
     'sistema:wifi': 'i nomi delle reti Wi-Fi intorno',
     'sistema:bluetooth': 'i nomi dei dispositivi Bluetooth intorno',
   });
