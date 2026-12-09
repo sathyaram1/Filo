@@ -212,25 +212,23 @@
     return n ? { modulo: n.modulo || 'PREFERENZE', lezione: !!n.lezione, nata: n.nata || null } : null;
   }
 
-  // Una nascosta torna dov'era: nel suo modulo, o fra le lezioni da riordinare.
+  // Una nascosta torna dov'era, nel suo modulo. Una lezione tolta prima della fase 6 torna fra le preferenze, col suo
+  // segno: la × e il «Rimetti» della chat la ritrovano (#1565).
   async function restoreHidden(id) {
     const meta = await getFonti();
     const n = meta.nascoste.find((x) => x.id === id);
     if (!n || !n.testo) return false;
     meta.nascoste = meta.nascoste.filter((x) => x !== n);
-    if (n.lezione) {
-      const buf = await getLessonsBuffer();
-      buf.push({ ts: n.nata || new Date().toISOString(), text: n.testo, ...(n.fonti.length ? { fonti: n.fonti } : {}) });
-      await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    } else {
-      const nome = n.modulo || 'PREFERENZE';
-      const mem = await getMemory();
-      const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
-      await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
-      meta.righe[nome] = [...(meta.righe[nome] || []), {
-        testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(n.lezioni ? { lezioni: n.lezioni } : {}), ...(n.pezzi ? { pezzi: n.pezzi } : {}),
-      }];
-    }
+    const nome = n.modulo || 'PREFERENZE';
+    const mem = await getMemory();
+    const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
+    await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
+    const segno = n.lezione && Q() ? Q().chiaveLezione({ ts: n.nata, text: n.testo }) : null;
+    const lezioni = segno ? Q().unisci(n.lezioni, [segno]) : n.lezioni;
+    const pezzi = segno ? { ...(n.pezzi || {}), [segno]: { testo: n.testo, nata: n.nata || null } } : n.pezzi;
+    meta.righe[nome] = [...(meta.righe[nome] || []), {
+      testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(lezioni && lezioni.length ? { lezioni } : {}), ...(pezzi ? { pezzi } : {}),
+    }];
     await setFonti(toccata(meta));
     return true;
   }
