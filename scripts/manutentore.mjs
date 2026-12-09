@@ -1871,8 +1871,9 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const num = numeroDi(arg);
       const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
-      const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore });
-      return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}.`);
+      const fermo = opzione(argv, '--fermo');
+      const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
+      return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}${x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`);
     }
     case 'attesa': {
       const togli = argv.includes('--togli');
