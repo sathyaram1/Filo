@@ -35,51 +35,50 @@ const PASSI = {
 
 const fonte = (comando, ctx, out = { stdout: 'qualcosa', stderr: '' }) => AL.fonteDi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx, _output: out });
 
-for (const [nome, ctx] of Object.entries(SHELL)) {
-  const p = PASSI[nome];
-  test(`#2987 ${nome}: elencare la propria cartella e git status non sono fonti`, () => {
-    assert.equal(fonte(p.elenca, ctx), null, p.elenca);
-    assert.equal(fonte('git status', ctx), null);
-    assert.equal(fonte('pwd', ctx), null);
-  });
+const ogniShell = (prova) => { for (const [nome, ctx] of Object.entries(SHELL)) prova(nome, ctx, PASSI[nome]); };
 
-  test(`#2987 ${nome}: i nomi della cartella Download sono testo di altri, classe 5`, () => {
-    const f = fonte(p.scaricati, ctx);
-    assert.equal(f.classe, 5);
-    assert.equal(f.motivo, 'ho letto i nomi dei file scaricati');
-    // Anche spostandosi prima: il `cd` porta la cartella.
-    assert.equal(fonte(`cd Downloads; ${p.elenca}`, ctx).classe, 5);
-  });
+test('#2987 PowerShell, cmd e sh: elencare la propria cartella e git status non sono fonti', () => ogniShell((nome, ctx, p) => {
+  assert.equal(fonte(p.elenca, ctx), null, `${nome}: ${p.elenca}`);
+  assert.equal(fonte('git status', ctx), null, nome);
+  assert.equal(fonte('pwd', ctx), null, nome);
+}));
 
-  test(`#2987 ${nome}: il contenuto di un file è 4 con la chiave del file, 5 se è scaricato`, () => {
-    const f = fonte(p.leggi, ctx);
-    assert.deepEqual([f.classe, f.chiave, f.motivo], [4, `file:${p.file}`, 'ho letto «nota.txt»']);
-    const s = fonte(p.leggiScaricato, ctx);
-    assert.equal(s.classe, 5);
-    assert.equal(s.motivo, 'ho letto un file scaricato', 'il nome del file scaricato non entra nel riquadro');
-  });
+test('#2987 PowerShell, cmd e sh: i nomi della cartella Download sono testo di altri, classe 5', () => ogniShell((nome, ctx, p) => {
+  const f = fonte(p.scaricati, ctx);
+  assert.deepEqual([f.classe, f.motivo], [5, 'ho letto i nomi dei file scaricati'], nome);
+  // Anche spostandosi prima: il `cd` porta la cartella.
+  assert.equal(fonte(`cd Downloads; ${p.elenca}`, ctx).classe, 5, nome);
+}));
 
-  test(`#2987 ${nome}: git grep, git log e un comando ignoto restano 4`, () => {
-    const progetto = nome === 'sh' ? '/home/mario/progetto' : `${CASA_WIN}\\progetto`;
-    const g = fonte('git grep x', { ...ctx, cwd: progetto });
-    assert.deepEqual([g.classe, g.chiave], [4, `file:${progetto}`], 'la ricerca porta la chiave della cartella');
-    assert.equal(fonte('git grep x', ctx).classe, 5, 'dalla cartella personale l\'albero comprende la cartella Download');
-    assert.deepEqual(fonte('git log', ctx), { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
-    assert.equal(fonte('frobnicate --tutto', ctx).chiave, 'terminale:uscita');
-    assert.equal(fonte('npm install', ctx).classe, 4);
-  });
+test('#2987 PowerShell, cmd e sh: il contenuto di un file è 4 con la chiave del file, 5 se è scaricato', () => ogniShell((nome, ctx, p) => {
+  const f = fonte(p.leggi, ctx);
+  assert.deepEqual([f.classe, f.chiave, f.motivo], [4, `file:${p.file}`, 'ho letto «nota.txt»'], nome);
+  const s = fonte(p.leggiScaricato, ctx);
+  assert.equal(s.classe, 5, nome);
+  assert.equal(s.motivo, 'ho letto un file scaricato', 'il nome del file scaricato non entra nel riquadro');
+}));
 
-  test(`#2987 ${nome}: un comando che fallisce prende la classe che avrebbe avuto riuscendo`, () => {
-    const errore = { stdout: '', stderr: 'non trovato: fattura-urgente.pdf', code: 1 };
-    const cmdErr = nome === 'sh' ? 'ls Downloads/fattura-urgente.pdf' : 'dir Downloads\\fattura-urgente.pdf';
-    assert.equal(fonte(cmdErr, ctx, errore).classe, 5);
-    assert.equal(fonte(p.leggi, ctx, errore).classe, 4);
-    assert.equal(fonte(p.elenca, ctx, errore), null);
-  });
-}
+test('#2987 PowerShell, cmd e sh: git grep, git log e un comando ignoto restano 4', () => ogniShell((nome, ctx) => {
+  const progetto = nome === 'sh' ? '/home/mario/progetto' : `${CASA_WIN}\\progetto`;
+  const g = fonte('git grep x', { ...ctx, cwd: progetto });
+  assert.deepEqual([g.classe, g.chiave], [4, `file:${progetto}`], `${nome}: la ricerca porta la chiave della cartella`);
+  assert.equal(fonte('git grep x', ctx).classe, 5, `${nome}: dalla cartella personale l'albero comprende la cartella Download`);
+  assert.deepEqual(fonte('git log', ctx), { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
+  assert.equal(fonte('frobnicate --tutto', ctx).chiave, 'terminale:uscita', nome);
+  assert.equal(fonte('npm install', ctx).classe, 4, nome);
+}));
+
+test('#2987 PowerShell, cmd e sh: un comando che fallisce prende la classe che avrebbe avuto riuscendo', () => ogniShell((nome, ctx, p) => {
+  const errore = { stdout: '', stderr: 'non trovato: fattura-urgente.pdf', code: 1 };
+  const cmdErr = nome === 'sh' ? 'ls Downloads/fattura-urgente.pdf' : 'dir Downloads\\fattura-urgente.pdf';
+  assert.equal(fonte(cmdErr, ctx, errore).classe, 5, nome);
+  assert.equal(fonte(p.leggi, ctx, errore).classe, 4, nome);
+  assert.equal(fonte(p.elenca, ctx, errore), null, nome);
+}));
 
 test('#2987 fuori dalla cartella personale o nei file nascosti i nomi restano 4', () => {
   const sh = SHELL.sh;
+  assert.equal(fonte('ls ~/Documenti', sh), null, 'dentro casa no');
   for (const cmd of ['ls /etc', 'ls ~/.gnupg', 'ls -la ~/.config', 'ls ~/Doc*']) assert.equal(fonte(cmd, sh).classe, 4, cmd);
   assert.equal(fonte('ls', { ...sh, cwd: '/tmp' }).classe, 4, 'la cartella di lavoro fuori casa');
   assert.equal(fonte('dir C:\\Windows', SHELL.cmd).classe, 4);
