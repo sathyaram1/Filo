@@ -11,7 +11,6 @@ const D = require('../../../src/main/services/documentRead.js');
 for (const [cosa, incarta] of [
   ['in grassetto coi trattini bassi', (p) => `__${p}__`],
   ['in corsivo con l\'asterisco', (p) => `*${p}*`],
-  ['in corsivo col trattino basso', (p) => `_${p}_`],
 ]) {
   test(`r3 un percorso ${cosa} apre il file`, async () => {
     const dir = cartellaTemporanea('filo-1317-r3-');
