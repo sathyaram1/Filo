@@ -139,7 +139,7 @@ test('una domanda parte verso ogni modello col suo modello scelto; le risposte a
   const wc = wcFinto();
   const r = await S.chiedi({ id: conv.id, domanda: 'Che cos\'è il tempo?', wc, handleAIRequest });
   assert.equal(r.ok, true);
-  await finito();
+  await finoA(salvate(S, conv.id));
   assert.deepEqual(chiamate.map((c) => c.modelloScelto).sort(), [A.ref, B.ref].sort());
   assert.ok(chiamate.every((c) => c.action === globalThis.SN_CONST.ACTIONS.CHAT_PURA));
   assert.ok(chiamate.every((c) => c.messages.length === 1 && c.messages[0].role === 'user'));
