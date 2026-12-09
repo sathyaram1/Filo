@@ -324,7 +324,7 @@
     for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
       const parole = (pezzo.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) => p.replace(/^["']|["']$/g, ''));
       if (!parole.length) continue;
-      const argomenti = parole.slice(1).filter((p) => p && !/^-/.test(p) && !/^\//.test(p) === !/^\/[a-z?]$/i.test(p));
+      const argomenti = parole.slice(1).filter((p) => p && !/^-/.test(p) && !/^\/[a-z?]$/i.test(p));
       if (!argomenti.length) return true;
       if (argomenti.some((p) => !ASSOLUTO.test(p))) return true;
     }
