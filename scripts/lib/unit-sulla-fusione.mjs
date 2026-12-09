@@ -23,6 +23,12 @@ const novitaFusione = () => {
   if (!globalThis.SN_NOVITA_FUSIONE) createRequire(import.meta.url)(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'novitaFusione.js'));
   return globalThis.SN_NOVITA_FUSIONE;
 };
+const elenchiFusione = () => {
+  if (!globalThis.SN_ELENCHI_FUSIONE) createRequire(import.meta.url)(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'elenchiFusione.js'));
+  return globalThis.SN_ELENCHI_FUSIONE;
+};
+// La prova vede i conflitti che vede il server: il driver degli elenchi della copia (driver-elenchi.mjs) qui non lavora.
+const SENZA_DRIVER_ELENCHI = ['-c', 'merge.elenchi.driver=git merge-file --marker-size=%L %A %O %B'];
 
 // Il reporter è quello di QUESTI strumenti, non dell'albero provato: se l'albero lo rompesse, ogni prova uscirebbe
 // «rossa anche su main» e fonderebbe tutto.
