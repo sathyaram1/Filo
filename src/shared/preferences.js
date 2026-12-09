@@ -3194,7 +3194,6 @@
     const finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
     return {
       ...b,
-      scrive: Array.isArray(setter.scrive) ? setter.scrive.slice() : [],
       costo: finale,
       allenta,
       ...(chiede ? { chiede: true } : {}),
