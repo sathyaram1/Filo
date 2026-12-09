@@ -196,10 +196,11 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   // Lo stesso scambio riscritto (la compattazione di quel tratto): non torna. Una cosa nuova da un altro tratto sì.
   const scritte = await app.evaluate(async () => {
     const F = globalThis.SN_IL_FILO;
+    // Il messaggio dell'utente da cui la memoria era nata (memoria(scrivi) cita quello).
     const eids = await F.transazione(async (t) => (t.chat('chat-cibo')._ids || []).map((a) => (a && a[0]) || ''));
     const M = globalThis.SN_FILO_MEMORY;
     return [
-      (await M.scriviLezione('L’utente è vegetariano.', { fonti: eids })).scritta,
+      (await M.scriviLezione('L’utente è vegetariano.', { fonti: eids.slice(0, 1) })).scritta,
       (await M.scriviLezione('Ama le spezie', { fonti: ['altro-tratto'] })).scritta,
     ];
   });
