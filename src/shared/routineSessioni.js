@@ -44,7 +44,34 @@
       riservatiOff: d.riservatiOff === true,
       riservatiTetto: tettoDi(d.riservatiTetto, max),
       unitWindows: UNIT_WINDOWS.includes(d.unitWindows) ? d.unitWindows : UNIT_WINDOWS[0],
+      ...filaDi(d),
     };
+  }
+
+  // La fila come la legge il server (routine/fila.configDa): un campo assente o storto vale la partenza.
+  function filaDi(d) {
+    const P = filaPartenza();
+    const tetto = Number(d.filaTetto);
+    const soglia = Number(d.filaSogliaIncagliatoOre);
+    return {
+      filaAccesa: d.filaAccesa === true,
+      filaTetto: Number.isInteger(tetto) && tetto >= 1 ? tetto : P.filaTetto,
+      filaEsclusi: Array.isArray(d.filaEsclusi) ? d.filaEsclusi.filter((v) => typeof v === 'string') : (P.filaEsclusi || []).slice(),
+      filaSogliaIncagliatoOre: Number.isFinite(soglia) && soglia > 0 ? soglia : P.filaSogliaIncagliatoOre,
+    };
+  }
+
+  /** Un elenco di file esclusi dalla fila: percorsi del repo con le barre normali, una cartella con «/» in fondo. PURA. */
+  function esclusiValidi(raw) {
+    const lista = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(/[\n,]/) : null);
+    if (!lista) return { ok: false, testo: 'File esclusi dalla fila: ci vuole un elenco di percorsi. Non salvato.' };
+    const voci = [...new Set(lista.map((v) => String(v == null ? '' : v).trim().replace(/\\+/g, '/').replace(/^\.\//, '')).filter(Boolean))];
+    if (voci.length > FILA_ESCLUSI_MAX) {
+      return { ok: false, testo: `File esclusi dalla fila: ${voci.length} voci, ne stanno ${FILA_ESCLUSI_MAX}. Non salvato.` };
+    }
+    const storta = voci.find((v) => v.length > FILA_VOCE_MAX || v.startsWith('/') || v.split('/').includes('..'));
+    if (storta) return { ok: false, testo: `File esclusi dalla fila: «${storta.slice(0, 60)}» non è un percorso del repo. Non salvato.` };
+    return { ok: true, voci };
   }
 
   // La routine riservati senza un tetto scritto ha solo quello comune, come il server (policy.tettoRiservatiOf).
