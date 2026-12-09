@@ -105,6 +105,9 @@ async function fornitoreFinto(app, { crediti = false } = {}) {
     globalThis.__scacchi_chiamate = [];
     const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      // Le altre funzioni di Filo (la home con una chiave) non contano: rispondono e basta.
+      const delGioco = messages.some((m) => typeof m.content === 'string' && (/AVAILABLE:|MOVES:/.test(m.content) || m.content === 'u'));
+      if (!delGioco) return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'ok', finishReason: 'stop' };
       globalThis.__scacchi_chiamate.push({ modello: attempts[0] && attempts[0].model, messaggi: messages });
       if (finiti) throw Object.assign(new Error('OpenRouter 402: Insufficient credits'), { status: 402 });
       const n = globalThis.__scacchi_chiamate.length - 1;
