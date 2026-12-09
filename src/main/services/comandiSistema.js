@@ -1276,7 +1276,10 @@ function elencoWifiWindows(o) {
   if (o.interfacce != null && Number(o.interfacce) === 0) return { ok: false, errore: 'nessuna-radio' };
   const attuale = typeof o.attuale === 'string' && o.attuale ? o.attuale : null;
   const nomi = (elencoPs(o.reti) || []).filter((n) => typeof n === 'string' && n);
-  return { ok: true, acceso: null, reti: [...new Set(nomi)].map((nome) => ({ nome, attiva: nome === attuale })), attuale };
+  // #2395 — le reti salvate che Windows vede adesso; senza il dato (vecchio lettore, Windows che non lo dice) nessuna è lontana.
+  const vicine = o.vicine == null ? null : new Set((typeof o.vicine === 'string' ? [o.vicine] : elencoPs(o.vicine) || []).filter((n) => typeof n === 'string'));
+  const rete = (nome) => ({ nome, attiva: nome === attuale, ...(vicine ? { inVista: nome === attuale || vicine.has(nome) } : {}) });
+  return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale };
 }
 
 // I codici di wlanapi che l'utente può fare qualcosa per togliere.
