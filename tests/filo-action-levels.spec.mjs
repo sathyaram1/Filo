@@ -168,7 +168,7 @@ test('livello 3: il bottone resta bloccato finché non si digita "conferma"', as
 
   await page.evaluate(() => {
     window.__typedResult = undefined;
-    window.SN_CONFIRM_UI.confirmTyped({ title: 'Eliminazione', text: 'Eliminare tutto.' })
+    window.SN_CONFIRM_UI.confirmTyped({ title: 'Eliminazione', text: 'Eliminare tutto.', word: 'elimina tutto' })
       .then((r) => { window.__typedResult = r; });
   });
 
