@@ -157,7 +157,7 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'fondo' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   const fermo = C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'su' });
   assert.equal(fermo.cambiato, false);
-  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'chatPura', verso: 'giu' }).cambiato, false);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'scacchissimi', verso: 'giu' }).cambiato, false);
 });
 
 test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
