@@ -791,12 +791,18 @@
     });
   }
 
-  // Livello 3 — l'utente deve digitare la parola (default "conferma") per
-  // sbloccare il bottone. Per azioni irreversibili.
-  // `avviso` sostituisce la frase sull'irreversibilità quando a chiedere la parola è altro (una difesa abbassata).
+  // Livello 3 — l'utente scrive le parole del riquadro (`riquadro.parole`, #1908) o `word` per sbloccare il bottone.
+  // Nessuna parola predefinita: senza, la domanda non si apre e vale no. `avviso` sostituisce la frase
+  // sull'irreversibilità quando a chiedere la parola è altro (una difesa abbassata).
   function confirmTyped(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('typed', opts);
-    const { title = 'Conferma richiesta', text = '', parti = null, word = 'conferma', okLabel = 'Esegui', cancelLabel = 'Annulla', avviso = '' } = opts || {};
+    const r = riquadroDa(opts, true);
+    if (r) return confermaRiquadro(r, opts, ospite);
+    const { title = 'Conferma richiesta', text = '', parti = null, word = '', okLabel = 'Esegui', cancelLabel = 'Annulla', avviso = '' } = opts || {};
+    if (!String(word).trim()) {
+      console.warn('[Filo] confirmTyped senza riquadro né parole: non si apre');
+      return Promise.resolve(false);
+    }
     return new Promise((resolve) => {
       const doc = global.document;
       const { box, done, troppoPresto, fuoco } = buildOverlay(resolve, ospite, opts);
