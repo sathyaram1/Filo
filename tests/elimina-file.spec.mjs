@@ -40,11 +40,9 @@ test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un c
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
     const s = await confirmState(page);
     expect(s.hasInput, 'il cestino si conferma con un clic, non con la parola').toBe(false);
-    expect(s.text).toContain('Spostare nel cestino questo file:');
-    expect(s.text).toContain(nome);
-    expect(s.text).toContain(dir);
-    expect(s.text).toContain('Lo ritrovi nel cestino, se vuoi rimetterlo al suo posto.');
-    expect(s.text).toContain('Te lo chiedo sempre, prima di toccare i tuoi file.');
+    expect(s.title).toBe(`Spostare nel cestino «${nome}»?`);
+    expect(s.fatti).toContain(`In ${dir}`);
+    expect(s.fatti).toContain('Lo ritrovi nel cestino');
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'elimina-file-cestino.png') });
     expect(existsSync(file), 'prima del clic il file è ancora al suo posto').toBe(true);
