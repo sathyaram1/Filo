@@ -798,5 +798,5 @@
   }
   const comeParola = (v) => (/^[\w./:=@%+,-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
 
-  Object.assign(P, { comeCmd, classifyDetail });
+  Object.assign(P, { comeCmd, classifyDetail, famigliaDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
