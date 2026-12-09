@@ -488,18 +488,14 @@
     return true;
   }
 
-  // La memoria come la rilegge l'utente nelle Preferenze (#592): i moduli in
-  // righe, le lezioni ancora da riordinare e i siti da tenere aperti (#823).
+  // La memoria come la rilegge l'utente nelle Preferenze (#592): i moduli in righe e i siti da tenere aperti (#823).
   async function viewForUser() {
     const mem = await getMemory();
     const moduli = Object.entries(mem || {})
       .filter(([, v]) => typeof v === 'string')
       .map(([nome, v]) => ({ nome, righe: v.split(/\r?\n/).map((r) => r.trim()).filter(Boolean) }));
-    const lezioni = (await getLessonsBuffer())
-      .filter((l) => l && typeof l.text === 'string' && l.text.trim())
-      .map((l) => ({ ts: l.ts, text: l.text }));
     const sempreAperte = Object.keys(await listKeepOpen()).sort();
-    return { moduli, lezioni, sempreAperte };
+    return { moduli, sempreAperte };
   }
 
   const fraseSempreAperta = (host) => `Tieni sempre aperto ${host}`;
@@ -508,10 +504,9 @@
   // sono, altrimenti quelle che la contengono. Ognuna porta il `via` di
   // FILO_MEMORY_FORGET, così la voce toglie esattamente quello che toglie la ×.
   async function tutteLeRighe() {
-    const { moduli, lezioni, sempreAperte } = await viewForUser();
+    const { moduli, sempreAperte } = await viewForUser();
     return [
       ...moduli.flatMap((m) => m.righe.map((riga) => ({ testo: riga, via: { modulo: m.nome, riga } }))),
-      ...lezioni.map((l) => ({ testo: l.text, via: { lezione: { ts: l.ts, text: l.text } } })),
       ...sempreAperte.map((host) => ({ testo: fraseSempreAperta(host), via: { sempreAperta: host } })),
     ];
   }
