@@ -125,7 +125,7 @@ test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compit
   const daComune = documentiNominati(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
   const daiTesti = testi.flatMap(([, t]) => documentiNominati(t));
   const nominati = [...new Set(['CLAUDE.md', ...daComune, ...daiTesti])];
-  for (const n of ['FEEDBACK-STATES.md', 'ROUTINE-AUTH-SPEC.md', 'SPEC-RIDISEGNO-MAX.md', 'routines/roles/_criteri-verifica.md']) {
+  for (const n of ['FEEDBACK-STATES.md', 'docs/ROUTINE-AUTH-SPEC.md', 'docs/SPEC-RIDISEGNO-MAX.md', 'routines/roles/_criteri-verifica.md']) {
     assert.ok(daComune.includes(n), `${n} non risulta più fra i documenti nominati da CLAUDE.md: la lettura dei nomi si è rotta`);
   }
   assert.ok(daiTesti.includes('SPEC-DOMANDE.md'), 'SPEC-DOMANDE.md non risulta più fra i documenti nominati dal testo di chi verifica: la lettura dei nomi si è rotta');
