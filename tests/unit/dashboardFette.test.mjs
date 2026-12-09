@@ -42,7 +42,9 @@ test('ogni fetta è fra gli <script> della home, prima di dashboard.js che la us
 test('una fetta al caricamento dichiara e basta: niente DOM, niente chiamate', () => {
   for (const f of fette) {
     // Un contesto vuoto: una fetta che chiamasse qualcosa o toccasse la pagina mentre si carica qui esploderebbe.
-    const sandbox = vm.createContext({});
+    const sandbox = {};
+    sandbox.window = sandbox.self = sandbox;
+    vm.createContext(sandbox);
     assert.doesNotThrow(() => vm.runInContext(readFileSync(join(DIR, f), 'utf8'), sandbox, { filename: f }),
       `${f} fa qualcosa al caricamento: lo stato e il cablaggio stanno in dashboard.js, nell'ordine di prima`);
     assert.match(readFileSync(join(DIR, f), 'utf8'), /^(\/\/[^\n]*\n)+\n'use strict';\n/, `${f}: intestazione e poi 'use strict'`);
