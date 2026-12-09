@@ -1119,15 +1119,18 @@
       senzaErrore(() => api.tabs.proxyStatus()),
       senzaErrore(() => (api.tabs.permessi ? api.tabs.permessi(t.id) : null)),
       senzaErrore(() => api.message({ type: 'eccezioni_sito_stato', tabId: t.id })),
+      // #2984 — l'app di messaggi della scheda: una pagina che non risponde non fa aspettare il menu.
+      senzaErrore(() => Promise.race([api.tabs.osservaInfo(t.id), new Promise((ok) => setTimeout(() => ok(null), 400))])),
     ]);
     // Un tasto destro più recente su un'altra scheda ha già il suo menu: questo arriverebbe dopo, con le voci sbagliate.
     if (mio !== ctxGiro) return;
     ctxProxyStatus = proxy;
+    ctxChat = chat;
     // Lo stato di adesso, non quello del tasto destro: un blocco cambiato mentre il menu si preparava vale.
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
-    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni })], ctxMenuPos.x, ctxMenuPos.y);
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
