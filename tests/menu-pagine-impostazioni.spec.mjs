@@ -132,6 +132,18 @@ test('Preferenze: i dispositivi Bluetooth preferiti si vedono tutti e si tolgono
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothPreferiti)).toEqual(['66:77:88:99:AA:BB']);
 });
 
+// #2395 — i nomi dati ai dispositivi nella home hanno un posto fisso: si vedono tutti, anche di uno dimenticato, e si tolgono.
+test('Preferenze: i nomi dati ai dispositivi Bluetooth si vedono tutti e si tolgono', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothNomi: { '00:11:22:33:44:55': 'Cuffie di mamma', '66:77:88:99:AA:BB': 'Vecchio mouse' } }));
+  const page = await openTab('filo://preferences/preferences.html');
+  const righe = page.locator('#bluetoothNomi .mem-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.first()).toContainText('Cuffie di mamma');
+  await righe.first().locator('.mem-via').click();
+  await expect(righe).toHaveCount(1);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothNomi)).toEqual({ '66:77:88:99:AA:BB': 'Vecchio mouse' });
+});
+
 test('Modelli: la stessa voce sulle impostazioni della pagina', async ({ openTab }) => {
   const page = await openTab('filo://options/options.html');
   const casella = page.locator('#useDefaultModels');
