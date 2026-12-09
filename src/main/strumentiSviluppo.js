@@ -25,7 +25,7 @@ function ammessa(wc) {
 function chiudi(wc) {
   const win = aperti.get(wc);
   aperti.delete(wc);
-  try { if (vivo(wc) && wc.isDevToolsOpened()) wc.closeDevTools(); } catch (_) {}
+  try { if (vivo(wc)) wc.closeDevTools(); } catch (_) {}
   try { if (vivo(win)) win.destroy(); } catch (_) {}
 }
 
