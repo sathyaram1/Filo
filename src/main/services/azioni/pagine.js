@@ -13,4 +13,6 @@ async function azioneMostraPagina(action, { sender, contesto, fontiLette, assist
   return { executed: true, kept: true, output: { pagina: { id: p.id, titolo: p.titolo }, frase: 'La pagina è nella tua bolla, sotto il testo della risposta.' } };
 }
 
-module.exports = { MOSTRA_PAGINA: azioneMostraPagina };
+module.exports = {
+  MOSTRA_PAGINA: azioneMostraPagina,
+};
