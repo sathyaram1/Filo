@@ -211,9 +211,14 @@ test('il registro con la barra di avanzamento si legge come lo mostrava il termi
 test('un file pieno di caratteri di controllo resta rifiutato: è il segno di una tabella sbagliata', async () => {
   const rumore = Buffer.alloc(600);
   for (let i = 0; i < rumore.length; i++) rumore[i] = i % 3 === 0 ? 0x41 + (i % 26) : 1 + (i % 7);
-  const r = await DR.readDocument(scrivi(rumore));
-  assert.equal(r.ok, false);
-  assert.equal(r.error, 'unreadable');
+  // Un testo russo a quattro byte per carattere: né a 8 bit né a due byte viene fuori un testo.
+  const quattro = Buffer.alloc(TESTI.russo.length * 4);
+  [...TESTI.russo].forEach((c, i) => quattro.writeUInt32LE(c.codePointAt(0), i * 4));
+  for (const b of [rumore, quattro]) {
+    const r = await DR.readDocument(scrivi(b));
+    assert.equal(r.ok, false, JSON.stringify(r.text.slice(0, 40)));
+    assert.equal(r.error, 'unreadable');
+  }
 });
 
 // ── #551.2 e #551.3: nomi e percorsi ─────────────────────────────────────────
