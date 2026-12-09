@@ -284,16 +284,21 @@ test('#2396 a parole: «cerca dispositivi nuovi» li elenca, «abbina la cassa»
   await expect.poll(() => app.evaluate(() => JSON.stringify(globalThis.__chatFinta_calls.at(-1) || '')), { timeout: 10_000 }).toContain('JBL Go 3');
   await ripristina(app);
 
-  await modelloFinto(app, [
-    { toolCalls: [{ id: 'a1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'la jbl', abbina: true }) }] },
-    { text: 'Abbinata.' },
-  ]);
-  await chiedi(page, 'abbina la jbl');
-  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('JBL Go 3');
-  await clickConfirm(page, 'ok');
+  // Abbinare chiede conferma (costo 3, che passa da un giudizio che qui non c'è): la porta della chat, chiamata direttamente.
+  const azione = { type: 'BLUETOOTH', dispositivo: 'la jbl', abbina: true };
+  const esegui = (opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
+  const chiesta = await esegui({});
+  expect(chiesta.executed).toBe(false);
+  expect(chiesta.needsConfirm).toBeGreaterThanOrEqual(3);
+  expect(chiesta.describe).toContain('Abbinare e collegare col Bluetooth «JBL Go 3»');
+  expect((await chiamate(app)).filter((c) => c[0] === 'btAbbina')).toEqual([]);
+  const fatta = esegui({ confirmed: true });
   // Il codice lo chiede l'app, che si apre da sola nella colonna.
   await expect(appBt(page)).toBeVisible({ timeout: 10_000 });
   await expect(appBt(page).locator('.dash-bt-codice-valore')).toHaveText('482 913');
   await appBt(page).locator('.dash-bt-codice .sn-select-option', { hasText: 'Sì, è lo stesso' }).click();
-  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btCollega').length, { timeout: 10_000 }).toBe(1);
+  const esito = await fatta;
+  expect(esito.executed).toBe(true);
+  expect(esito.output).toMatchObject({ abbinato: true, collegato: true, indirizzo: JBL });
+  await expect(appBt(page).locator('.dash-bt-codice')).toBeHidden();
 });
