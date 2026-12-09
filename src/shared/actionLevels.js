@@ -2166,6 +2166,10 @@
         if (r && r.riquadro) return r.riquadro;
       }
       const [voce, ...dopo] = String(built.campo || built.label || '').split('→');
+      // Un elenco di siti: il dato da scrivere è il sito, non il nome dell'elenco.
+      if (built.elenco && Array.isArray(built.elenco.voci)) {
+        return riq().elencoSiti({ nome: built.elenco.nome || voce.trim(), op: built.elenco.op, voci: built.elenco.voci, rischio: built.risk });
+      }
       return riq().protezione({ percorso, etichetta: voce.trim(), rischio: built.risk, valore: built.valore ? '' : dopo.join('→').trim() });
     },
     ANNULLA_CAMBIO: (a) => {
