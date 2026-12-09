@@ -158,9 +158,10 @@ test('la riga di una conferma da dare e di un\'azione non riuscita è la stessa 
   const diretta = RA.riga(chiesta);
   const riaperta = E.rigaDellaVoce(salvata(chiesta));
   assert.equal(riaperta.testo, diretta.text);
-  assert.ok(diretta.text.length < 80, 'accorciata a una riga di diario');
-  assert.equal(diretta.title, lunga, 'intera all\'hover');
-  assert.equal(riaperta.title, lunga);
+  // Intera e a capo, prima del sì (#2935): l'hover serve solo oltre una riga d'archivio (tests/unit/comandoIntero.test.mjs).
+  assert.equal(diretta.text, `Conferma chiesta · ${lunga}`);
+  assert.equal(diretta.title, undefined);
+  assert.equal(riaperta.title, undefined);
   for (const fallita of [
     { type: 'IMPOSTA_PREFERENZA', chiave: 'x', valore: 'y', _executed: false, _output: { error: 'valore non ammesso' } },
     { type: 'AZIONE_NUOVA', _executed: false, _output: { error: 'non si può' } },
