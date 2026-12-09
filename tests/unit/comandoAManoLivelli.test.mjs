@@ -44,7 +44,7 @@ test('la decisione è quella dei comandi di Filo: registro delle azioni e SN_AUT
   assert.match(start, /daFuori: daFuori === true \|\| daFuoriAllaDomanda/, 'alla partenza vale ancora com\'era alla domanda');
 });
 
-test('#1840: la chiave in un comando battuto a mano l\'ha scritta l\'utente (la parola); incollato, no', async () => {
+test('#1840, D-122: una chiave in un comando, battuto o incollato, esce solo con le parole del riquadro', async () => {
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
   for (const f of ['constants.js', 'contenutoEsterno.js', 'capabilities.js', 'themeTokens.js', 'cmdClassify.js',
