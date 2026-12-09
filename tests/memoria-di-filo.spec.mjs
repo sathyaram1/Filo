@@ -344,7 +344,7 @@ test('«dimentica per sempre»: righe arrivate mentre il popup è aperto restano
   await app.evaluate(async (_e, righe) => {
     for (const r of righe) await globalThis.SN_FILO_MEMORY.appendLesson(r);
   }, nuove);
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => lezioni(app), { timeout: 5_000 }).toEqual(nuove);
