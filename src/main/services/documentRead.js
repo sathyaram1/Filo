@@ -570,28 +570,83 @@ function leggiDueByte(buf, verso, conFirma) {
  */
 function pareDueByte(buf) {
   if (!buf || buf.length < 8) return '';
-  const n = Math.min(buf.length - (buf.length % 2), 8192);
-  let alti = 0;  // nullo in posizione dispari: byte alto nel verso piccolo
-  let bassi = 0; // nullo in posizione pari: byte alto nel verso grande
-  for (let i = 0; i < n; i += 2) {
-    if (buf[i] === 0x00) bassi++;
-    if (buf[i + 1] === 0x00) alti++;
+  // La firma di UTF-8 dichiara la tabella: non c'è niente da indovinare.
+  if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return '';
+  const b = buf.subarray(0, Math.min(buf.length - (buf.length % 2), 8192));
+  const otto = leggiOttoBit(b);
+  const a8 = anomalieLettura(otto.text);
+  let meglio = '';
+  let costoMeglio = a8.strani + a8.fuori;
+  const coincidenze = coppieCoincidenti(b, otto.codifica !== 'windows') * PESO_COINCIDENZA;
+  for (const verso of ['le', 'be']) {
+    const a = anomalieLettura(leggiDueByte(b, verso, false));
+    // Il binario letto a coppie è pieno di caratteri che non esistono: non è testo in nessuna delle due letture.
+    if (a.strani / (b.length / 2) >= QUOTA_NON_TESTO) continue;
+    const costo = a.strani + a.fuori + coincidenze;
+    if (costo < costoMeglio) { meglio = verso; costoMeglio = costo; }
   }
-  const totale = alti + bassi;
-  if (!totale) return '';
-  const verso = alti > bassi ? 'le' : 'be';
-  if (Math.max(alti, bassi) / totale < 0.9) return '';
-  // I nulli sono la STRUTTURA del file o il suo DANNO? In un file scritto a due
-  // byte per carattere ogni spazio, ogni a capo e ogni segno di punteggiatura
-  // mette un nullo dal lato alto delle coppie, e in un testo vero quei caratteri
-  // sono almeno uno ogni dieci: in italiano i nulli sono quasi uno per coppia,
-  // in russo e in greco circa uno su cinque. In un testo a 8 bit con qualche
-  // byte guasto sono due o tre in tutto il file, cioè meno di uno su mille. Fra
-  // i due casi c'è un fattore mille, quindi qui non c'è nessuna soglia fine da
-  // tarare: è la differenza fra una cosa che c'è per costruzione e una che c'è
-  // per sbaglio.
-  if (Math.max(alti, bassi) < (n / 2) / 10) return '';
-  return quotaNonTesto(leggiDueByte(buf, verso, false)) < QUOTA_NON_TESTO ? verso : '';
+  return meglio;
+}
+
+// Le anomalie di una lettura: caratteri che in un testo non stanno (controlli, nulli, formati invisibili, punti di
+// codice vuoti o privati, rombi; una fila conta una volta, come un punto guasto) e lettere fuori dalla scrittura che
+// domina (ideogrammi con una lettera latina in mezzo, coreano dentro il cinese). PURA. → { strani, fuori }
+const STRANO = /[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}�]/u;
+// Formati invisibili che un testo vero porta davvero: trattino morbido, spazio a larghezza zero e unione delle emoji,
+// marche del verso di lettura dell'arabo e dell'ebraico, la firma.
+const INVISIBILI_VERI = /[­​-‏‪-‮⁠⁦-⁩﻿]/;
+const LETTERA = /\p{L}/u;
+const SCRITTURE = [
+  ['cjk', /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Bopomofo}]/u],
+  ['latino', /\p{sc=Latin}/u],
+  ['cirillico', /\p{sc=Cyrillic}/u],
+  ['greco', /\p{sc=Greek}/u],
+];
+function scritturaDi(ch) {
+  for (const [nome, re] of SCRITTURE) if (re.test(ch)) return nome;
+  return `blocco-${ch.codePointAt(0) >> 8}`;
+}
+function anomalieLettura(s) {
+  let strani = 0;
+  let inFila = false;
+  let lettere = 0;
+  const perScrittura = new Map();
+  for (const ch of s) {
+    const codice = ch.codePointAt(0);
+    if (STRANO.test(ch) && !(codice < 32 && SERVIZIO_BYTE.has(codice)) && !INVISIBILI_VERI.test(ch)) {
+      if (!inFila) strani++;
+      inFila = true;
+      continue;
+    }
+    inFila = false;
+    if (!LETTERA.test(ch)) continue;
+    lettere++;
+    const sc = scritturaDi(ch);
+    perScrittura.set(sc, (perScrittura.get(sc) || 0) + 1);
+  }
+  return { strani, fuori: lettere - Math.max(0, ...perScrittura.values()) };
+}
+
+// Una coppia di byte che letta a 8 bit sono due caratteri buoni (lettere, cifre, spazi, sequenze UTF-8 scritte bene)
+// letta a due byte fa un carattere vero solo per coincidenza: in un testo davvero a due byte capita a un carattere su
+// cinque in cinese e fino a tre su quattro nel giapponese delle sillabe, in un testo a 8 bit a tutti. Pesa un quarto di
+// anomalia: il giapponese resta sotto, un promemoria a 8 bit con qualche byte guasto resta sopra (prove in
+// tests/unit/documentRead.test.mjs, anche a caso su un decimo e più di coppie guaste).
+const PESO_COINCIDENZA = 0.25;
+function coppieCoincidenti(b, conUtf8) {
+  const buono = new Uint8Array(b.length);
+  let i = 0;
+  while (i < b.length) {
+    const x = b[i];
+    if (x < 0x80) { buono[i] = (x >= 0x20 && x < 0x7f) || x === 9 || x === 10 || x === 13 ? 1 : 0; i++; continue; }
+    const lung = conUtf8 ? lunghezzaUtf8Valida(b, i) : 0;
+    if (!lung) { i++; continue; }
+    buono.fill(1, i, i + lung);
+    i += lung;
+  }
+  let n = 0;
+  for (let k = 0; k + 1 < b.length; k += 2) if (buono[k] && buono[k + 1]) n++;
+  return n;
 }
 
 /**
