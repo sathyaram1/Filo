@@ -2172,6 +2172,14 @@ test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che ese
   }
   // In cmd `%` e `^` si espandono anche fra virgolette.
   for (const cmd of ['git grep "a%x%|b"', 'git grep "a^|b"', 'git grep "a!x!|b"']) assert.equal(C.classify(cmd, SHELL_2986.cmd), 3, cmd);
+  // Fuori dalle virgolette `^"` è testo per cmd, e %…% si espande prima delle virgolette: il tubo dopo è vero.
+  for (const ctx of [SHELL_2986.cmd, undefined]) {
+    for (const cmd of ['findstr a^" f.txt|rd /s /q C:\\Users\\u&echo "', 'type f.txt^"|del x&echo "', 'findstr %x% "a|del y" f.txt',
+      'findstr x f.txt %PATH:~0,1%"|del y&rem "']) {
+      assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${ctx ? 'cmd' : 'nessuna shell'}`);
+    }
+  }
+  assert.equal(C.classify('findstr a^" f.txt', SHELL_2986.cmd), 1);
 });
 
 test('#2986 — cercare «rm|del» fra virgolette non è cancellare; farlo lanciare a una shell sì', () => {
