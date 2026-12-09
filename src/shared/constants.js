@@ -3464,6 +3464,14 @@
     return modoNascoste(settings && settings.traduzionePagina && settings.traduzionePagina.nascoste);
   }
 
+  // Il ritmo con cui la home sonda i dispositivi Bluetooth abbinati (#2395): i tre valori di `bluetoothSondaggio`,
+  // scritti solo qui; ogni altro valore è il di serie. La pausa di ognuno sta in dispositiviVicini.js.
+  const SONDAGGIO_BT = Object.freeze({ NORMALE: 'normale', LENTO: 'lento', SPENTO: 'spento' });
+  function sondaggioBluetooth(settings) {
+    const v = settings && settings.bluetoothSondaggio;
+    return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
+  }
+
   // Sottoalberi che la traduzione della pagina non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo
   // romperebbe. SELECT non c'è perché si scende fino alle OPTION. Li legge anche la sonda dei componenti chiusi (#1290.2).
   const TAG_SENZA_PROSA = Object.freeze([
