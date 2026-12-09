@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -413,7 +414,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
   // Chi ascolta i tasti deve passare il numero di schede, altrimenti su Mac
   // "l'ultima" resta bloccata alla nona.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
       `${rel} non dice quante schede ci sono: su Mac Cmd+9 non arriverebbe mai all'ultima`);
   }
   // La forma del main process (`before-input-event`) usa altri nomi di campo.
@@ -425,7 +426,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
 
   // E chi ascolta i tasti deve passare di qui, non rifarsi la regola in casa.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
       `${rel} decide da sé quale tasto salta di scheda: su Mac tornerà a rubare Opzione+cifra`);
   }
 });
@@ -463,7 +464,7 @@ test('Ctrl+Tab e Ctrl+Shift+Tab: la scheda dopo e quella prima, in tondo, su Mac
   assert.match(T.chiLaPrende('Ctrl+Tab', 'win32'), /scheda usata prima/);
   assert.match(T.chiLaPrende('Ctrl+Shift+Tab', 'linux'), /recenti/);
   // Il main li prende da ogni vista con il fuoco, fila delle schede compresa (#2376): una porta sola.
-  const tabs = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /versoCtrlTab\(/, 'tabs.js non ascolta Ctrl+Tab: dalla pagina il tasto non cambia scheda');
   assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,800}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
   assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /indiceSchedaVicina\(/,

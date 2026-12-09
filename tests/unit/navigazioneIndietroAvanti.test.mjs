@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -126,7 +127,7 @@ test('chi si assegna una scorciatoia sa che queste sono già prese', () => {
 const sorgente = (...parti) => readFileSync(join(ROOT, ...parti), 'utf8');
 
 test('i tasti arrivano sia dalla pagina sia dalla barra di Filo', () => {
-  const tabs = sorgente('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /comandoNavigazione/, 'tabs.js non chiede più la regola a src/shared/tasti.js');
   // Due porte: la webContents della scheda (fuoco nella pagina) e quella della
   // shell (fuoco sulla fila delle schede, dopo un clic lì). Coprirne una sola è
@@ -147,7 +148,7 @@ test('i tasti arrivano sia dalla pagina sia dalla barra di Filo', () => {
 // #685.1 — sulla pagina Cmd+freccia è prima della pagina, come in Safari e Chrome:
 // il main la lascia passare, e naviga solo se il preload la rimanda perché nessuno l'ha usata.
 test('Cmd+freccia: la pagina la usa per prima, e solo un tasto vero torna al main', () => {
-  const tabs = sorgente('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /if \(fuoriDalCampo\) wc\._filoCmdFreccia = \{ verso: fuoriDalCampo, t: Date\.now\(\) \}/,
     'dalla pagina il main naviga da sé invece di lasciare il tasto alla pagina');
   assert.match(tabs, /cmdFrecciaNonUsata\(wc, verso\) \{\s*const visto = wc && wc\._filoCmdFreccia;\s*if \(!visto \|\| visto\.verso !== verso/,
@@ -225,7 +226,7 @@ test('il menu su un blocco sigillato non ha una regola sua né un\'attesa sua (#
   const content = sorgente('src', 'content', 'content.js');
   assert.match(content, /SN_CAMPO_TESTO\?\.ospiteSigillato\?\.\(document\)/, 'il menu deve chiedere a src/shared/campoTesto.js');
   // Al tasto destro il browser risponde una volta sola: l'attesa della sua risposta sta nel correttore (onNextNativeSuggestion).
-  const tabs = sorgente('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   const da = tabs.indexOf("wc.on('context-menu'");
   const alClic = tabs.slice(da, tabs.indexOf('\n    });', da));
   assert.equal((alClic.match(/\.send\('filo:broadcast'/g) || []).length, 1, 'un tasto destro, un messaggio dal browser');

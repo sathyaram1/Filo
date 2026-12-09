@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -125,7 +126,7 @@ test('le pagine sono quelle di FILO_TAB_LABELS più quelle del feedback, e le fa
 });
 
 test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', () => {
-  const sorgenti = ['src/main/shortcuts.js', 'src/main/tabs.js', 'src/main/tabs/tabZoom.js', 'src/main/window.js', 'src/main/menu.js',
+  const sorgenti = ['src/main/shortcuts.js', ...percorsiDelleSchede(), 'src/main/tabs/tabZoom.js', 'src/main/window.js', 'src/main/menu.js',
     'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
     'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/content/content.js', 'src/content/actions.js',
     'src/preload/page-preload.js', 'src/pages/dashboard/dashboard-comandi.js', 'src/pages/dashboard/dashboard-carte.js',
@@ -137,7 +138,7 @@ test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', ()
     assert.ok(sorgenti.includes(`'${v}'`), `nessuno conta la strada «${v}»`);
   }
   for (const v of S.VOCI_NATIVO) assert.ok(sorgenti.includes(`'${v}'`), `nessuno conta «${v}»`);
-  const tabs = leggi('src/main/tabs.js');
+  const tabs = sorgenteSchede();
   const mappa = /const STRADA_DELLA_CHIUSURA = Object\.freeze\(\{([\s\S]*?)\}\);/.exec(tabs)[1];
   const VIE_CHIUSURA = globalThis.SN_CONTATORI_FINESTRA ? globalThis.SN_CONTATORI_FINESTRA.VIE_CHIUSURA : null;
   for (const [, chiusura, strada] of mappa.matchAll(/(\w+): '(\w+)'/g)) {

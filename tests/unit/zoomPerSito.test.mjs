@@ -59,8 +59,8 @@ test('lo zoom salvato con una scheda vale solo dove la memoria non conosce il si
 });
 
 test('tabs.js non decide da sé quali pagine hanno la memoria dello zoom', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const sorgente = await readFile(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
+  const { sorgenteSchede } = await import('../helpers/sorgenteSchede.mjs');
+  const sorgente = sorgenteSchede();
   assert.doesNotMatch(sorgente, /\? *ospiteDelloZoom\(/, 'il filtro dei siti sta in ospiteDelSito');
   assert.doesNotMatch(sorgente, /function ospiteDelloZoom/);
 });
