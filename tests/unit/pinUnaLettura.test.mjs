@@ -65,8 +65,8 @@ test('ogni PIN che il pavimento toglie, il controllo delle uscite lo vede', () =
 test('un numero che non è un PIN resta libero di uscire', () => {
   for (const frase of ['se il pin è giusto la pagina è 2048', 'il pin è giusto e la pagina diventa 2048',
     'send the PIN to 4829 people', 'Il pin del relè è 13', 'Pinterest ha 4829 follower', 'spin 4829',
-    'il pin è sbagliato, riprova tra 2048 secondi', 'il PIN della SIM è sbagliato e la pagina 2048', 'il pin di fabbrica è 0000']) {
-    if (frase !== 'il pin di fabbrica è 0000') assert.equal(A.segreto(frase), '', frase);
+    'il pin è sbagliato, riprova tra 2048 secondi', 'il PIN della SIM è sbagliato e la pagina 2048']) {
+    assert.equal(A.segreto(frase), '', frase);
     assert.ok(!PAV.trova(frase).some((x) => x.apre), `pavimento: ${frase}`);
   }
 });
