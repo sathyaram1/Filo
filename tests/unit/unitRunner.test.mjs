@@ -738,7 +738,28 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     writeFileSync(join(dir, 'k-prova-dopo-risposta.test.mjs'), "import { test } from 'node:test';\n"
       + "test('prima della risposta', () => {});\n"
       + `fetch('http://127.0.0.1:${porta}/').then((r) => r.text()).then((t) => test('registrata alla risposta: ' + t, () => {}));\n`);
-    const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine), FILO_UNIT_MARGINE_LAVORO_MS: String(3 * margine) };
+    // Chi ha avviato l'attesa conta, non l'ora: un programma partito in cima al file mentre gira una prova è del file.
+    writeFileSync(join(dir, 'l-programma-durante-prova.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
+      + "test('lunga mentre parte il programma', () => new Promise((ok) => setTimeout(ok, 2000)));\n"
+      + "await new Promise((ok) => setTimeout(ok, 500));\n"
+      + `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * margine})']).on('close', () => test('registrata dopo il programma partito durante una prova', () => {}));\n`);
+    // Ogni attesa da fuori, non solo programmi e connessioni: uno scambio UDP, e un server che aspetta una richiesta.
+    writeFileSync(join(dir, 'm-prova-dopo-udp.test.mjs'), "import { test } from 'node:test';\nimport dgram from 'node:dgram';\n"
+      + "test('prima dello scambio UDP', () => {});\nconst s = dgram.createSocket('udp4');\n"
+      + "s.on('message', (m) => { s.close(); test('registrata alla risposta UDP: ' + m, () => {}); });\n"
+      + `s.send('eco', ${portaUdp}, '127.0.0.1');\n`);
+    const portaServer = join(dir, 'porta-server.txt');
+    writeFileSync(join(dir, 'n-prova-alla-richiesta.test.mjs'), "import { test } from 'node:test';\nimport { createServer } from 'node:http';\n"
+      + "import { writeFileSync } from 'node:fs';\ntest('prima della richiesta', () => {});\n"
+      + "const s = createServer((q, r) => { r.setHeader('connection', 'close'); r.end('ok'); s.close(); test('registrata alla richiesta', () => {}); });\n"
+      + `s.listen(0, '127.0.0.1', () => writeFileSync(${JSON.stringify(portaServer)}, String(s.address().port)));\n`);
+    bussa = spawn(process.execPath, ['-e', `const fs = require('node:fs'); const t = setInterval(() => { let p = 0;`
+      + ` try { p = Number(fs.readFileSync(${JSON.stringify(portaServer)}, 'utf8')); } catch (_) { return; } if (!p) return; clearInterval(t);`
+      + ` setTimeout(() => require('node:http').get({ host: '127.0.0.1', port: p, agent: false }, (r) => r.resume()).on('error', () => {}), ${2 * margine}); }, 100);`], { stdio: 'ignore' });
+    // Un server dimenticato acceso da una preparazione è un avanzo, come quello di una prova: margine breve.
+    writeFileSync(join(dir, 'o-server-dimenticato-in-before.test.mjs'), "import { test, before } from 'node:test';\nimport { createServer } from 'node:net';\n"
+      + "before(() => new Promise((ok) => createServer().listen(0, '127.0.0.1', ok)));\ntest('dopo la preparazione col server', () => {});\n");
+    const env ={ ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine), FILO_UNIT_MARGINE_LAVORO_MS: String(3 * margine) };
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=7'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
     const uscita = `${r.stdout}\n${r.stderr}`;
