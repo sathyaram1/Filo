@@ -64,26 +64,47 @@ function fileDiCodice(dir, out = []) {
   }
   return out;
 }
-const righe = (p) => { const t = readFileSync(join(REPO, p), 'utf8'); return t.split('\n').length - (t.endsWith('\n') ? 1 : 0); };
-const tutti = [...fileDiCodice('src'), ...fileDiCodice('scripts')].sort();
-const sopra = tutti.filter((p) => righe(p) > SOGLIA);
+const righeDi = (t) => t.split('\n').length - (t.endsWith('\n') ? 1 : 0);
+const impronta = (elenco) => createHash('sha256').update(elenco.join('\n')).digest('hex');
 
-test('nessun file di codice nuovo sopra le 2.000 righe', () => {
-  const nuovi = sopra.filter((p) => !GRANDI.includes(p) && !Object.hasOwn(DATI, p)).map((p) => `${p} (${righe(p)} righe)`);
-  assert.deepEqual(nuovi, [], 'sopra le 2.000 righe: sposta fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)');
-});
-
-test('l’elenco dei file grandi può solo accorciarsi', () => {
-  assert.equal(createHash('sha256').update(NATI_GRANDI.join('\n')).digest('hex'), IMPRONTA_NATI_GRANDI,
-    'l’elenco di nascita non si cambia: un file nuovo sopra la soglia si divide, non si aggiunge');
-  assert.deepEqual(SCESI.filter((p) => !NATI_GRANDI.includes(p)), [], 'fra gli scesi va solo un file dell’elenco di nascita');
-  const scesi = GRANDI.filter((p) => !sopra.includes(p)).map((p) => `${p} (${tutti.includes(p) ? `${righe(p)} righe` : 'non c’è più'})`);
-  assert.deepEqual(scesi, [], 'sceso sotto le 2.000 righe, o tolto: va fra gli SCESI, e da lì non torna sopra la soglia');
-});
-
-test('i file di dati hanno il loro motivo e ci sono ancora', () => {
-  for (const [p, motivo] of Object.entries(DATI)) {
-    assert.ok(tutti.includes(p), `${p}: non c'è più, si toglie dai dati`);
-    assert.ok(motivo.length > 20, `${p}: serve il motivo per cui è un dato e non codice`);
+/** Cosa non va, file per file. `righe`: { percorso: numero di righe } dei file di codice. PURA. */
+function rilievi({ righe, nati = NATI_GRANDI, scesi = SCESI, dati = DATI }) {
+  const grandi = nati.filter((p) => !scesi.includes(p));
+  const out = [];
+  if (impronta(nati) !== IMPRONTA_NATI_GRANDI) out.push('l’elenco di nascita è cambiato: un file nuovo sopra la soglia si divide, non si aggiunge');
+  for (const p of scesi) if (!nati.includes(p)) out.push(`${p}: fra gli scesi va solo un file dell’elenco di nascita`);
+  for (const [p, n] of Object.entries(righe)) {
+    if (n > SOGLIA && !grandi.includes(p) && !Object.hasOwn(dati, p)) {
+      out.push(`${p}: ${n} righe, sopra le ${SOGLIA}: sposta fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)`);
+    }
   }
+  for (const p of grandi) {
+    if (!(righe[p] > SOGLIA)) out.push(`${p}: ${p in righe ? `${righe[p]} righe` : 'non c’è più'}: va fra gli SCESI, e da lì non torna sopra la soglia`);
+  }
+  for (const [p, motivo] of Object.entries(dati)) {
+    if (!(p in righe)) out.push(`${p}: non c'è più, si toglie dai dati`);
+    if (String(motivo).length < 20) out.push(`${p}: serve il motivo per cui è un dato e non codice`);
+  }
+  return out;
+}
+
+const righe = Object.fromEntries([...fileDiCodice('src'), ...fileDiCodice('scripts')].map((p) => [p, righeDi(readFileSync(join(REPO, p), 'utf8'))]));
+
+test('nessun file di codice nuovo sopra le 2.000 righe, e l’elenco dei grandi è quello vero', () => {
+  assert.deepEqual(rilievi({ righe }), []);
+});
+
+test('un file finto di 2.001 righe è rosso, uno di 2.000 no', () => {
+  assert.equal(righeDi(`${'// x\n'.repeat(2001)}`), 2001);
+  assert.match(rilievi({ righe: { ...righe, 'src/shared/finto.js': 2001 } }).join('\n'), /src\/shared\/finto\.js: 2001 righe/);
+  assert.deepEqual(rilievi({ righe: { ...righe, 'src/shared/finto.js': 2000 } }), []);
+});
+
+test('l’elenco dei grandi può solo accorciarsi: una voce aggiunta è rossa, un file sceso va fra gli scesi', () => {
+  assert.match(rilievi({ righe: { ...righe, 'src/shared/finto.js': 2500 }, nati: [...NATI_GRANDI, 'src/shared/finto.js'] }).join('\n'), /elenco di nascita è cambiato/);
+  assert.match(rilievi({ righe, scesi: ['src/shared/finto.js'] }).join('\n'), /fra gli scesi va solo/);
+  const sceso = NATI_GRANDI[0];
+  assert.match(rilievi({ righe: { ...righe, [sceso]: 1500 } }).join('\n'), /va fra gli SCESI/);
+  assert.deepEqual(rilievi({ righe: { ...righe, [sceso]: 1500 }, scesi: [sceso] }), []);
+  assert.match(rilievi({ righe: { ...righe, [sceso]: 2500 }, scesi: [sceso] }).join('\n'), /sopra le 2000/, 'uno sceso che ricresce è di nuovo rosso');
 });
