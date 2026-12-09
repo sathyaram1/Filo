@@ -224,6 +224,19 @@ test('ogni comando che scrive: con lo sporco in attesa niente biglietto, e lo di
   assert.equal(compiti.filter((c) => c.errore && c.errore.includes(motivo)).length, 2);
 });
 
+test('sentinella: il biglietto senza controlli lo prendono solo le letture', () => {
+  const radice = fileURLToPath(new URL('../../', import.meta.url));
+  const strumenti = readdirSync(join(radice, 'scripts')).filter((n) => n.endsWith('.mjs')).map((n) => join('scripts', n));
+  const usano = strumenti.filter((p) => /segretoPerLeggere/.test(readFileSync(join(radice, p), 'utf8')));
+  assert.deepEqual(usano.sort(), ['scripts/compito.mjs', 'scripts/domanda.mjs'].map((p) => join(...p.split('/'))).sort(),
+    'uno strumento nuovo che scrive prende il biglietto da perScrivere');
+  for (const p of usano) {
+    const testo = readFileSync(join(radice, p), 'utf8');
+    // Una sola strada per il biglietto di lettura: la funzione che lo chiede, e il punto che la usa.
+    assert.equal((testo.match(/await bigliettoLettura\(\)/g) || []).length, 1, `${p}: bigliettoLettura serve una lettura sola`);
+  }
+});
+
 test('un token dell’owner per processo, e uno non coniato si riprova', async () => {
   let coniati = 0;
   const conia = async () => { coniati += 1; return `tok-${coniati}`; };
