@@ -55,7 +55,7 @@ test('solo la pagina del gioco spende a nome di chi gioca', () => {
   }
 });
 
-test('l’elenco del gioco: id unici, tutti a pesi aperti nel registro della politica', () => {
+test('l’elenco del gioco: id unici, ognuno ammesso, nient’altro', () => {
   const ids = S.MODELLI.map((m) => m.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const m of S.MODELLI) {
