@@ -423,7 +423,7 @@ const sondati = (app, indirizzi) => app.evaluate(async (_e, ind) => {
   const a = V._perProve.archivio();
   return ind.every((x) => a && a.bt[x] && a.bt[x].sonda);
 }, indirizzi);
-const vicino = (app, ind, si) => app.evaluate(({ ind, si }) => { if (si) globalThis.__vicini.add(ind); else globalThis.__vicini.delete(ind); }, { ind, si });
+const vicino = (app, ind, si) => app.evaluate((_e, { ind, si }) => { if (si) globalThis.__vicini.add(ind); else globalThis.__vicini.delete(ind); }, { ind, si });
 
 test('#2395 Wi-Fi: le reti salvate che il computer non vede stanno chiuse sotto «Non in vista»', async ({ app }) => {
   await computerFinto(app, { reti: [
