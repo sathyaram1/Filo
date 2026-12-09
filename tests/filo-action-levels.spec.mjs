@@ -269,7 +269,7 @@ test('#479: scaricare dopo essersi spostati in una cartella sensibile chiede "co
     'wget --spider http://esempio.test/authorized_keys',
   ]) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, DOPO_UNA_RICERCA);
-    expect(r.needsConfirm, comando).toBe(3);
+    expect(r.needsConfirm, comando).toBe(COSTO_3);
   }
 
   // curl senza flag di output stampa a schermo: non fa atterrare niente, resta
