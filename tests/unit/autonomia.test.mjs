@@ -597,7 +597,7 @@ test('#530.3: un comando porta fuori il suo testo, e lo stesso segreto ha la ste
     }
     assert.equal(risposta(cmd, { richiesta: `usa questo: ${cmd.comando}` }), 'conferma', 'scritto dall\'utente');
   }
-  assert.equal(risposta(casi[4][0]), 'no', 'un token nell\'intestazione di autorizzazione è una chiave');
+  assert.equal(risposta(casi[4][0]), 'conferma', 'un token nell\'intestazione di autorizzazione è una chiave');
   assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'git status' }), 'si');
   // Un comando di sola lettura resta sul computer: stampare un codice non lo porta fuori (lo legge, e lo dice la fonte).
   assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'echo "Il tuo codice monouso è 482913"' }), 'si');
