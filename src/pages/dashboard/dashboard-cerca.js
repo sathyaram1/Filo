@@ -462,13 +462,6 @@
     });
     // Col pannello ancora aperto (il fuoco torna da un menu) la scelta fatta con le frecce resta dov'era.
     campo.addEventListener('focus', () => { if (pannello.hidden && campo.value.trim().length >= 2) cerca().catch(() => {}); });
-    // Esc chiude anche col fuoco su un risultato o sulla X.
-    host.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !aperta) return;
-      e.preventDefault();
-      e.stopPropagation();
-      chiudi();
-    });
     document.addEventListener('mousemove', (e) => {
       puntatore = { x: e.clientX, y: e.clientY };
       const f = fermoAlDisegno;
