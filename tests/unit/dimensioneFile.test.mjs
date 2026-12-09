@@ -48,7 +48,10 @@ const NATI_GRANDI = Object.freeze([
 const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa1972af3a90a36f';
 
 // Quelli di NATI_GRANDI scesi sotto la soglia (divisi, o tolti): da qui non escono più.
-const SCESI = Object.freeze([]);
+const SCESI = Object.freeze([
+  'src/main/tabs.js',
+  'src/pages/dashboard/dashboard.js',
+]);
 const GRANDI = NATI_GRANDI.filter((p) => !SCESI.includes(p));
 
 // Dati, non codice: crescono di una voce alla volta, e dividerli non toglie niente a chi li legge.
