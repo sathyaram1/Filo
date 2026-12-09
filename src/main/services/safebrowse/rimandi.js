@@ -86,8 +86,23 @@ function siApre(url) {
 }
 
 // Gli indirizzi che un link porta scritti dentro di sé: quello di un rimando noto, letto nel suo formato, e ogni indirizzo
-// intero in un parametro, nel percorso o dopo il «#» (archivi, next=). È la sola lettura per il tasto destro e il clic (#1816).
+// intero in un parametro, nel percorso o dopo il «#» (archivi, next=). Un rimando dentro un rimando (Google che porta a
+// Facebook che porta al sosia) si apre fino a `PROFONDITA` livelli. È la sola lettura per il tasto destro e il clic (#1816).
+const PROFONDITA = 4;
 function destinazioni(url) {
+  const out = [];
+  const apri = (x, livello) => {
+    for (const d of dirette(x)) {
+      if (out.includes(d)) continue;
+      out.push(d);
+      if (livello < PROFONDITA) apri(d, livello + 1);
+    }
+  };
+  apri(url, 1);
+  return out;
+}
+
+function dirette(url) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return []; }
   if (!/^https?:$/.test(u.protocol)) return [];
