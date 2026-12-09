@@ -119,6 +119,43 @@ test('il modello che aggiunge cose non dette non scrive nel campo: entra la fras
   expect(await ripulite(app)).toHaveLength(1);
 });
 
+test('il microfono della chat di Filo ripulisce allo stesso modo, sapendo che è una chat', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await preparaFinti(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ dictation: { autoSend: false } }));
+  await imposta(app, TRASCRITTA, 'Ciao Sathyaram, ci vediamo alle quattro.');
+  const page = await pagina(app);
+  const mic = page.locator('.dash-input-wrap .sn-voce-btn');
+  await mic.click();
+  await expect(mic).toHaveAttribute('data-stato', 'ascolta', { timeout: 5_000 });
+  await page.evaluate(() => { window.__fakeMic.gain.gain.value = 0.4; });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__fakeMic.gain.gain.value = 0; });
+  await expect(page.locator('#input')).toHaveValue('Ciao Sathyaram, ci vediamo alle quattro.', { timeout: 15_000 });
+  const [chiamata] = await ripulite(app);
+  expect(chiamata.messaggi[1].content).toContain('CAMPO: richiesta scritta alla chat di Filo');
+});
+
+test('se il modello della ripulitura non può partire la frase entra lo stesso, e un avviso dice perché', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await preparaFinti(app);
+  // Solo pesi aperti, e per la ripulitura un modello che non lo è: la trascrizione (aperta) passa, la ripulitura no.
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.updateSettings({ openWeightsOnly: true, models: { ...s.models, [C.ACTIONS.DICTATION_CLEANUP]: 'claude' } });
+  });
+  await imposta(app, TRASCRITTA, 'Ciao Sathyaram, ci vediamo alle quattro.');
+  const page = await pagina(app);
+  expect(await detta(page, '#campoTesto')).toBe('Ciao satya ram, ci vediamo alle tre, anzi alle quattro. ');
+  const avviso = page.locator('.sn-toast', { hasText: /senza ripulirlo/ });
+  await expect(avviso).toHaveCount(1, { timeout: 5_000 });
+  await expect(avviso).toContainText(/pesi aperti/i);
+  expect(await ripulite(app)).toHaveLength(0);
+});
+
 test('spenta in Preferenze (con la stima accanto) o chiedendolo a Filo, la frase entra com\'è trascritta', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
