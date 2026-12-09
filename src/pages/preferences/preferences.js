@@ -1100,6 +1100,8 @@
       case 'contestoFilo.soglia': return tettoContesto('soglia', s.contestoFilo && s.contestoFilo.soglia);
       case 'contestoFilo.esito': return tettoContesto('esito', s.contestoFilo && s.contestoFilo.esito);
       case 'contestoFilo.budget': return tettoContesto('budget', s.contestoFilo && s.contestoFilo.budget);
+      case 'contestoFilo.memoria': return tettoContesto('memoria', s.contestoFilo && s.contestoFilo.memoria);
+      case 'contestoFilo.indice': return tettoContesto('indice', s.contestoFilo && s.contestoFilo.indice);
       case 'contestoFilo.cache': return window.SN_FILO_CONTESTO.durataIn(s.contestoFilo && s.contestoFilo.cache);
       case 'lunghezzaRisposte.conversazioni':
       case 'lunghezzaRisposte.testi':
