@@ -44,6 +44,7 @@
         dictationAutoSend: 'dictation.autoSend',
         dictationSilence: 'dictation.silenceSec',
         dictationCancel: 'dictation.cancelSec',
+        dictationRipulisci: 'dictation.ripulisci',
         timerRingtone: 'timerRingtone',
         timerRingtoneVolume: 'timerRingtoneVolume',
         suoneriaMinuti: 'suoneriaDurata.minuti',

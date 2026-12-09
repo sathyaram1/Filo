@@ -72,6 +72,7 @@
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
     [A.TTS]: ['voce', U('lettura', 'letture')],
     [A.TRANSCRIBE_AUDIO]: ['voce', U('dettatura', 'dettature')],
+    [A.DICTATION_CLEANUP]: ['breve', U('frase', 'frasi')],
   };
   const FUNZIONE_IGNOTA = ['testo', U('uso', 'usi')];
 

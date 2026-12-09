@@ -962,6 +962,7 @@
       case 'dictation.autoSend': return $('dictationAutoSend').value !== 'no';
       case 'dictation.silenceSec': return dictationTimes({ silenceSec: $('dictationSilence').value }).silenceSec;
       case 'dictation.cancelSec': return dictationTimes({ cancelSec: $('dictationCancel').value }).cancelSec;
+      case 'dictation.ripulisci': return $('dictationRipulisci').checked;
       case 'contestoFilo.giorni': return tettoContesto('giorni', $('contestoGiorni').value);
       case 'contestoFilo.token': return tettoContesto('token', $('contestoToken').value);
       case 'contestoFilo.soglia': return tettoContesto('soglia', $('contestoSoglia').value);
@@ -1088,6 +1089,7 @@
       case 'dictation.autoSend': return !(s.dictation && s.dictation.autoSend === false);
       case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
       case 'dictation.cancelSec': return dictationTimes(s.dictation).cancelSec;
+      case 'dictation.ripulisci': return !(s.dictation && s.dictation.ripulisci === false);
       case 'contestoFilo.giorni': return tettoContesto('giorni', s.contestoFilo && s.contestoFilo.giorni);
       case 'contestoFilo.token': return tettoContesto('token', s.contestoFilo && s.contestoFilo.token);
       case 'contestoFilo.soglia': return tettoContesto('soglia', s.contestoFilo && s.contestoFilo.soglia);
@@ -1348,6 +1350,7 @@
     const tempiVoce = dictationTimes(settings.dictation);
     if (vuole('dictation.silenceSec')) $('dictationSilence').value = String(tempiVoce.silenceSec);
     if (vuole('dictation.cancelSec')) $('dictationCancel').value = String(tempiVoce.cancelSec);
+    if (vuole('dictation.ripulisci')) $('dictationRipulisci').checked = !(settings.dictation && settings.dictation.ripulisci === false);
     scriviTempiVoce();
 
     const cf = settings.contestoFilo || {};
@@ -2397,6 +2400,7 @@
     $('notifSoundVolume').addEventListener('input', () => mostraVolume('notifSoundVolume'));
     $('notifSoundVolume').addEventListener('change', persist);
     $('dictationAutoSend').addEventListener('change', persist);
+    $('dictationRipulisci').addEventListener('change', persist);
     for (const id of ['dictationSilence', 'dictationCancel']) {
       $(id).addEventListener('input', (e) => { scriviTempiVoce(); caselle.cambiato('pref', e); });
     }

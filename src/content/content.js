@@ -41,6 +41,7 @@
     getSettings: () => settings,
     restorePasteContext: () => restorePasteContext(),
     insertDictatedText: (text) => Actions.insertDictatedText(text),
+    campoDellaDettatura: () => Actions.campoDellaDettatura(),
     blobToDataUrl: (blob) => Actions.blobToDataUrl(blob),
   });
   EditBox.init({

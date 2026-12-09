@@ -354,7 +354,7 @@
       </div>
     </section>
 
-    <section>
+    <section id="sec-microfono">
       <h2>Microfono delle chat</h2>
       <label for="dictationAutoSend" class="sn-muted" style="display:block;margin-bottom:4px;">Finito di parlare</label>
       <select id="dictationAutoSend">
@@ -365,6 +365,14 @@
       <input type="range" id="dictationSilence" min="1" max="8" step="0.5" value="2" style="width:100%;max-width:360px;display:block;" />
       <label for="dictationCancel" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Tempo per annullare l'invio: <span id="dictationCancelVal">2,5 s</span></label>
       <input type="range" id="dictationCancel" min="0" max="10" step="0.5" value="2.5" style="width:100%;max-width:360px;display:block;" />
+      <!-- #1369 — Gemma 4 26B A4B, ~3.000 token in entrata (memoria compresa) e 30 in uscita a frase, otto frasi al minuto,
+           mezz'ora di dettatura al mese, ai prezzi OpenRouter di quando è nata la stima; banco: 13 frasi, mediana 0,55 s. -->
+      <div class="sn-toggle-row" style="margin-top:12px;">
+        <label title="Ogni frase che detti, qui nelle chat e nei campi delle pagine, passa da un modello piccolo che toglie esitazioni e ripetizioni, tiene solo la versione corretta quando ti correggi, scrive giusti i nomi che Filo conosce e adatta la forma al campo (una ricerca resta corta). Spenta, la frase entra com'è trascritta.">
+          <input type="checkbox" id="dictationRipulisci" />
+          <span>Ripulisci quello che detti, anche nei campi delle pagine (circa 0,10 $ al mese con mezz'ora di dettatura, mezzo secondo in più a frase)</span>
+        </label>
+      </div>
     </section>
 
     <section>

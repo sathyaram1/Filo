@@ -229,6 +229,7 @@
     voce_err_mic_assente: 'Non trovo un microfono: collegane uno e riprova.',
     voce_err_mic_occupato: 'Il microfono non risponde: forse lo sta usando un\'altra app. Chiudila e riprova.',
     voce_err_trascrizione: 'Non sono riuscito a trascrivere quello che hai detto: %s',
+    voce_ripulitura_saltata: 'Ho scritto quello che hai detto senza ripulirlo: %s',
     voce_riprova: 'riprova tra poco.',
     voce_vuoto: 'Non ho capito quello che hai detto: riprova parlando un po\' più vicino al microfono.',
     voce_err_muto: 'Non ho sentito niente: premi il microfono e parla, o controlla che sia acceso quello giusto.',
@@ -455,6 +456,7 @@
     options_action_describe_image: 'Descrizione immagini (cronologia incolla, finestre guardate dalla chat)',
     options_action_transcribe_image: 'Trascrizione (OCR) di una regione dello schermo',
     options_action_transcribe_audio: 'Dettatura (trascrizione audio dal microfono)',
+    options_action_dictation_cleanup: 'Dettatura ripulita (toglie le esitazioni, scrive giusti i tuoi nomi)',
     options_action_tts: 'Lettura ad alta voce (sintesi vocale)',
     // Categorie dei modelli (etichette nel menu di scelta).
     caps_cat_text: 'Testo',
