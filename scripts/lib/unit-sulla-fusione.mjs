@@ -595,7 +595,7 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
       }
       if (n && n.ok) {
         novita = n.novita;
-        scrivi(testoNovita(novita));
+        if (novita.righe || !novita.conflitto || conflittoSulRegistro(fusa, ga)) scrivi(testoNovita(novita));
       }
     }
     let scelti = null;
