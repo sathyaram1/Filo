@@ -77,7 +77,7 @@ test('la diagnosi la scrive il main: quella che arriva col messaggio della pagin
       payload: { text: 'scritto da un sito', diagnosi: 'Filo 99.0.0 inventata dal sito', submissionId: 'diagnosi-finta-dal-sito-0001' },
     }).then(ok, ok);
   }));
-  expect(r && r.ok).toBe(true);
+  expect(r).toMatchObject({ ok: true });
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 15_000 }).toBe(1);
   const partito = await app.evaluate(() => globalThis.__rete.payload[0]);
   expect(partito.diagnosi).not.toContain('inventata dal sito');
