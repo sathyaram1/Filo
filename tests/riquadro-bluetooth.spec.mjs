@@ -178,7 +178,7 @@ test('l\'elenco si legge quando la home si apre: al clic sul riquadro i disposit
   await page.waitForTimeout(RITARDO + 300);
   const t0 = Date.now();
   await voce(page, 'bluetooth').click();
-  await expect(opzione(page, 'Collega Cuffie')).toBeVisible();
+  await expect(dispositivo(page, 'Cuffie', false)).toBeVisible();
   const dalClic = Date.now() - t0;
   console.log(`[#2394] clic → elenco: ${dalClic} ms (la lettura del sistema finto ne prende ${RITARDO})`);
   expect(dalClic).toBeLessThan(RITARDO);
