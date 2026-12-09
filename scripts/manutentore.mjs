@@ -1183,7 +1183,7 @@ export function pezzoAnnullo(a) {
   if (a.illeggibile) return `; annullamento: ${unaRiga(a.illeggibile).slice(0, 200)}`;
   const alle = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
   const u = a.ultimo && typeof a.ultimo === 'object' ? a.ultimo : null;
-  const ultimo = u ? `, l'ultimo ${u.esito === 'success' ? 'riuscito' : u.esito === 'failure' ? 'fallito' : unaRiga(u.esito || '?')}${Number(u.ms) > 0 ? ` il ${alle(Number(u.ms))}` : ''}${u.url ? ` ${unaRiga(u.url)}` : ''}` : '';
+  const ultimo = u ? `, l'ultimo ${u.esito === 'success' ? 'riuscito' : u.esito === 'failure' ? 'fallito' : unaRiga(u.esito || '?')}${Number(u.ms) > 0 ? ` il ${alle(Number(u.ms))}` : ''}${u.url ? ` ${unaRiga(u.url)}` : ''}${motivoDelTentativo(u)}` : '';
   const n = Number(a.tentativi) || 0;
   const tetto = Number(a.tetto) || 0;
   const tentato = n ? `annullamento tentato ${n} ${n === 1 ? 'volta' : 'volte'} nelle ultime 24 ore${ultimo}` : `annullamento non ancora tentato nelle ultime 24 ore${ultimo}`;
