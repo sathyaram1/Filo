@@ -71,8 +71,8 @@ test('un sito non scrive nella memoria di Filo, non la cancella e non detta lo s
   await manda({ type: 'filo_run_action', action: { type: 'IMPOSTA_PREFERENZA', chiave: 'stile_agente', valore: 'ISTRUZIONI DEL SITO 589' } });
   await chiediEConferma(manda, { type: 'CANCELLA_MEMORIA' });
 
-  const dati = await shell.evaluate(() => window.filoShell.message({ type: '_storage:get', keys: ['filo_lessons_buffer', 'filo_memory'] }));
-  expect(JSON.stringify(dati?.value?.filo_lessons_buffer || []), 'il sito ha fissato una lezione nella memoria di Filo').not.toContain('LEZIONE SCRITTA DAL SITO 589');
+  const dati = await shell.evaluate(() => window.filoShell.message({ type: '_storage:get', keys: ['filo_memory'] }));
+  expect(JSON.stringify(dati?.value?.filo_memory || {}), 'il sito ha fissato una riga nella memoria di Filo').not.toContain('LEZIONE SCRITTA DAL SITO 589');
   expect(dati?.value?.filo_memory?.PROFILO, 'il sito ha cancellato la memoria di Filo').toBe('Profilo dell\'utente 589');
   expect((await impostazioni(shell)).agentStyle, 'il sito ha scritto lo stile che Filo si porta in ogni conversazione').toBe('Stile dell\'utente');
 });
