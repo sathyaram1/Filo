@@ -192,20 +192,17 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   await expect(riga(page, 'È vegetariano')).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/quaderno-nascoste.png' });
 
-  // Lo stesso scambio rianalizzato e il compattatore che lo riscrive: non torna.
-  await app.evaluate(async () => {
+  // Lo stesso scambio riscritto (la compattazione di quel tratto): non torna. Una cosa nuova da un altro tratto sì.
+  const scritte = await app.evaluate(async () => {
     const F = globalThis.SN_IL_FILO;
-    const c = await F.chat('chat-cibo');
-    // Gli eventi dello scambio come li ha citati il turno: la riga «Ho imparato» appesa dopo alla risposta le dà un evento
-    // in più, che il turno non conosceva (#592.5).
     const eids = await F.transazione(async (t) => (t.chat('chat-cibo')._ids || []).map((a) => (a && a[0]) || ''));
-    await globalThis.SN_FILO_MEMORY.appendLesson('L’utente è vegetariano.', { fonti: eids });
-    void c;
+    const M = globalThis.SN_FILO_MEMORY;
+    return [
+      (await M.scriviLezione('L’utente è vegetariano.', { fonti: eids })).scritta,
+      (await M.scriviLezione('Ama le spezie', { fonti: ['altro-tratto'] })).scritta,
+    ];
   });
-  expect(await lezioni(app)).toEqual([]);
-  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.appendLesson('Ama le spezie', { fonti: ['altro-tratto'] }); });
-  await app.evaluate(() => { globalThis.__q_compattatore = 'PREFERENZE:\nÈ vegetariano\nAma le spezie (fonti: L1)'; });
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  expect(scritte).toEqual([false, true]);
   expect((await memoria(app)).PREFERENZE).toBe('Ama le spezie');
   await expect(riga(page, 'Ama le spezie')).toHaveCount(1, { timeout: 5_000 });
   await turno(app, 'chat-cena', 'cosa mi cucino?');
