@@ -5,6 +5,7 @@
 'use strict';
 
 const { destinazioni } = require('./rimandi');
+const { verdettoChiocciola } = require('./engine');
 
 // Link per messaggio dalla pagina: oltre, il main rifiuta col numero e la pagina spezza.
 const LOTTO_MAX = 500;
