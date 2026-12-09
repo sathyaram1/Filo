@@ -266,8 +266,8 @@ test('l\'icona Aiuto dice cosa farà il clic: apre, detta, ferma', () => {
   assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'ascolta' }).etichetta, 'voce_ferma');
   assert.equal(D.aspettoAiuto({ pannello: 'chiuso', risposta: true }).etichetta, 'aiuto_leggi_risposta');
   // Uno stato che non conosce vale chiuso: il clic apre, non detta.
-  assert.equal(D.aspettoAiuto({ pannello: 'boh', voce: '__proto__' }).icona, 'help');
-  assert.equal(D.aspettoAiuto(undefined).icona, 'help');
+  assert.equal(D.aspettoAiuto({ pannello: 'boh', voce: '__proto__' }).icona, 'filoLogo');
+  assert.equal(D.aspettoAiuto(undefined).icona, 'filoLogo');
   // Le chiavi esistono, e il pannello Aiuto della pagina decide il clic con la stessa funzione.
   require(join(ROOT, 'src', 'shared', 'i18n.js'));
   for (const k of ['menu_help', 'voce_parla', 'voce_ferma', 'voce_trascrivo', 'voce_annulla_invio', 'aiuto_leggi_risposta',
