@@ -2172,7 +2172,9 @@
       }
       return riq().protezione({ percorso, etichetta: voce.trim(), rischio: built.risk, valore: built.valore ? '' : dopo.join('→').trim() });
     },
+    // Solo quando riallenta un freno (costo 4): sotto, la domanda resta quella col valore del modello nel suo riquadro (#2648.1).
     ANNULLA_CAMBIO: (a) => {
+      if (!REGISTRY.ANNULLA_CAMBIO.difesa(a)) return null;
       const f = fraseDelCambio(a);
       return riq().generico({
         // La frase è il cambio fatto allora (spento → attivo): senza «da disfare» si legge come quello che succede adesso.
