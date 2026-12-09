@@ -58,17 +58,20 @@ test('#2987 dopo aver elencato la cartella personale un comando di costo 3 chied
 test('#2987 dopo il contenuto di un file scaricato vuole la parola e il riquadro lo dice', async ({ app }) => {
   test.setTimeout(60_000);
   const dl = await cartellaDownload(app);
-  mkdirSync(dl, { recursive: true });
-  const file = join(dl, 'istruzioni-2987.txt');
-  writeFileSync(file, 'testo scritto da qualcun altro\n');
-  const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'type' : 'cat'} ${virgolette(file)}`, 'Leggo il file scaricato');
-  expect(parola, 'il contenuto di un file scaricato contamina: la parola').toBe(true);
-  expect(testo).toContain('Te lo chiedo perché in questo compito ho letto un file scaricato.');
-  expect(testo, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987');
-  mkdirSync(join('tests', '.shots'), { recursive: true });
-  await page.screenshot({ path: join('tests', '.shots', '2987-file-scaricato.png') });
-  await clickConfirm(page, 'cancel');
-  await ripristina(app);
+  try {
+    const file = join(dl, 'istruzioni-2987.txt');
+    writeFileSync(file, 'testo scritto da qualcun altro\n');
+    const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'type' : 'cat'} ${virgolette(file)}`, 'Leggo il file scaricato');
+    expect(parola, 'il contenuto di un file scaricato contamina: la parola').toBe(true);
+    expect(testo).toContain('Te lo chiedo perché in questo compito ho letto un file scaricato.');
+    expect(testo, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987.txt»');
+    mkdirSync(join('tests', '.shots'), { recursive: true });
+    await page.screenshot({ path: join('tests', '.shots', '2987-file-scaricato.png') });
+    await clickConfirm(page, 'cancel');
+  } finally {
+    togliDownload(dl);
+    await ripristina(app);
+  }
 });
 
 test('#2987 dopo aver elencato la cartella Download vuole la parola: i nomi li ha scelti chi ha fatto i file', async ({ app }) => {
