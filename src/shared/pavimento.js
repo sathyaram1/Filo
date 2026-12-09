@@ -305,8 +305,9 @@
       if (delMioApparecchio(prima) || etichettaSbloccabile(prima)) out.push(conCheApre({ valore: m[0], regola: 'codice' }, true));
     }
   }
-  // `apre`: il codice di qualcosa che apre (il mio telefono, il cancello, la carta). Il controllo delle uscite prende
-  // questi, la password e il CVV (guardianoStatico.js, segretiInUscita); il resto lo legge con le sue forme.
+  // `apre`: il codice di qualcosa che apre (il mio telefono, il cancello, la carta) e ogni PIN, con qualunque nome. Il
+  // controllo delle uscite prende questi, la password e il CVV (guardianoStatico.js, segretiInUscita), così un PIN che
+  // qui non arriva ai modelli non esce nemmeno da un'azione (#1403.132); gli altri codici li legge con le sue forme.
   const conCheApre = (x, apre) => (apre ? Object.assign(x, { apre: true }) : x);
   // «The serial code of my phone»: un nome comune davanti a «code» ne fa un identificativo, come nell'etichetta inglese.
   const INIZIA_COL_NOME = new RegExp(`^${NOME_SBLOCCO}`, 'iu');
