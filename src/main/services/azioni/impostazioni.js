@@ -2,18 +2,19 @@
 // Nata da handlers.js: esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta dopo il preambolo.
 
 const Registro = require('../registroCambi');
-const { SN_MSG } = globalThis;
+const { SN_MSG, SN_CONST } = globalThis;
 const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
-const { winOf, bannerDellaScheda } = require('../handlersComuni');
+const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
-const { idDelCambio } = require('../porteUscita');
+const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
+const { daPaginaNonDiFilo } = require('../handlers/origine');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
 const {
-  saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta,
+  saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
 const { carteSinistraPerChat, descriviCarte, rimettiSinistraDaChat, cartaSinistraDaChat } = require('../homeDashboard');
 
