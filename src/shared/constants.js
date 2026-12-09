@@ -3382,7 +3382,7 @@
       const [min, max] = MENU_ICONE_LIMITI[k];
       return Number.isFinite(x) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, x)) : d[k];
     };
-    return { icona: n('icona'), colonne: n('colonne') };
+    return { icona: n('icona'), colonne: n('colonne'), nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome };
   }
 
   // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
