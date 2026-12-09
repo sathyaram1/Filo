@@ -416,6 +416,10 @@ function Rispondi([string]$cosa) {
   if ($cosa -eq 'bluetooth') {
     try { $e = ElencoBt } catch { $e = [ordered]@{ errore = 'eccezione' } }
     $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'bluetooth'; acceso = $e.acceso; dispositivi = $e.dispositivi; errore = $e.errore } })
+  } elseif ($cosa -match '^sonda ([0-9a-f]{12}) ([01])$') {
+    $ind = $Matches[1]; $le = $Matches[2] -eq '1'
+    try { $e = SondaBt $ind $le } catch { $e = [ordered]@{ cosa = 'sonda'; indirizzo = $ind; presente = $null } }
+    $null = Scrivi ([ordered]@{ elenco = $e })
   } elseif ($cosa -eq 'wifi') {
     $r = [ordered]@{ cosa = 'wifi' }
     try {
