@@ -50,8 +50,9 @@ test('dal riquadro sopra un sito partono versione ed errori del main e di quella
   await expect(strato.locator('.sn-fb-modal')).toBeVisible();
   const riga = strato.locator('.sn-fb-diagnosi');
   await expect(riga).toBeVisible();
-  console.log(`[2117] riga della diagnosi visibile in ${Date.now() - t0} ms dall'apertura`);
+  const visibile = Date.now() - t0;
   await expect(riga.locator('summary')).toHaveText(/^Partono anche la versione di Filo e \d+ errori recenti$/);
+  console.log(`[2117] riga visibile a ${visibile} ms dall'apertura, col conto degli errori a ${Date.now() - t0} ms`);
   await expect(riga.locator('pre')).toBeHidden();
   await strato.screenshot({ path: 'tests/.shots/2117-riga-chiusa.png' });
 
