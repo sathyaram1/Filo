@@ -2158,7 +2158,7 @@
     }
     let difesa = false;
     try { difesa = !!valore(entry.difesa, action, ctx); } catch (_) { difesa = true; }
-    // Un'azione che vuole la parola «conferma» a ogni livello, senza abbassare una difesa (#1295).
+    // Un'azione che vuole le parole del riquadro a ogni livello, senza abbassare una difesa (#1295).
     let parola = false;
     try { parola = !!valore(entry.parola, action, ctx); } catch (_) { parola = true; }
     let dove = '';
