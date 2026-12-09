@@ -269,6 +269,10 @@
     'nomiSensati.scaricamenti': ['Lasciare ai siti i ', 'nomi', ' dei file scaricati?', 'cambia nomi'],
     'apiKeys.openrouter': ['Cambiare la chiave di ', 'OpenRouter', '?', 'cambia openrouter'],
     'apiKeys.tavily': ['Cambiare la chiave di ', 'Tavily', '?', 'cambia tavily'],
+    'security.privacy.livello': ['Allargare quanto Filo manda ai modelli dalle ', 'pagine', '?', 'allarga privacy'],
+    'security.privacy.incognito': ['Allargare quanto Filo manda ai modelli in ', 'incognito', '?', 'allarga incognito'],
+    'security.privacy.chiedi': ['Togliere delle ', 'categorie', ' su cui Filo chiede prima?', 'togli categorie'],
+    'security.privacy.sitiAnticipo': ['Mandare tutto in ', 'anticipo', ' su altri siti?', 'manda in anticipo'],
   });
   function protezione({ percorso = '', etichetta = '', rischio = '', valore = '' } = {}) {
     const p = PROTEZIONI[percorso];
