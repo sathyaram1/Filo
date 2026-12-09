@@ -454,7 +454,7 @@ async function decidi(idProposta, tieni) {
   if (tieni) {
     // Tenuta, la riga resta legata al punto del filo da cui è nata (le proposte di prima ne hanno solo le fonti).
     const fonti = Array.isArray(p.origine) ? p.origine : (Array.isArray(p.fonti) ? p.fonti : []);
-    try { w = await _dip.applicaMemoria(p.testo, { fonti }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
+    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(p.argomento ? { argomento: p.argomento } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
   }
   await salva(false);
   return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}) };
