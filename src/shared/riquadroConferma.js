@@ -139,6 +139,7 @@
         fatti: fattiDiUnaVoce(v, { cestino: !perSempre }),
         parole: `elimina ${p}`,
         ok: perSempre ? 'Cancella per sempre' : 'Sposta nel cestino',
+        annulla: v.tipo === 'cartella' ? 'Tieni la cartella' : 'Tieni il file',
         cosa,
       });
     }
