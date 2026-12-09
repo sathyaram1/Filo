@@ -59,7 +59,7 @@ async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '',
       if (t === 'merge_approval_approve') { window.__fusioni.push(msg.id); return { ok: true, result: 'merged', sha: 'deadbeefcafe' }; }
       return orig(msg);
     };
-  }, { preapproved, pending, fiduciaErr });
+  }, { preapproved, pending, fiduciaErr, inCoda });
 }
 
 async function apri(page, fbs, opts) {
