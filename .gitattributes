@@ -44,8 +44,8 @@
 # Dove il driver non è impostato (Actions, GitHub) git fa la sua fusione di testo: scripts/lib/driver-novita.mjs.
 src/shared/patchNotes.js merge=novita
 
-# Gli elenchi dove ogni lavoro aggiunge una riga: un conflitto fra due aggiunte nello stesso punto le tiene tutte e due
-# (#3036). Regola: src/shared/elenchiFusione.js (la stessa del server); driver: scripts/lib/driver-elenchi.mjs.
+# Gli elenchi dove ogni lavoro aggiunge una riga: conflitto solo sulla stessa riga cambiata dai due lati o su una voce
+# doppia; aggiunte nello stesso punto e righe attaccate si tengono tutte (#3036). Regola: src/shared/elenchiFusione.js (la stessa del server); driver: scripts/lib/driver-elenchi.mjs.
 src/shared/capabilities.js merge=elenchi
 src/shared/constants.js merge=elenchi
 src/shared/messages.js merge=elenchi
