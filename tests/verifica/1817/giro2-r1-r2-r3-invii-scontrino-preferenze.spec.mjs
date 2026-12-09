@@ -4,7 +4,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import http from 'node:http';
 import { home } from '../../helpers/chatFinta.mjs';
-import { livelloAutonomia, DOPO_UNA_RICERCA } from '../../helpers/autonomia.mjs';
+import { livelloAutonomia } from '../../helpers/autonomia.mjs';
 
 const PAGINE = {
   '/ancora': `<title>Nuova partita</title><form id="f"><label for="n">Nome partita</label><input id="n" name="nome"></form>
