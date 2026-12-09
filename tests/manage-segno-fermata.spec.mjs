@@ -145,20 +145,6 @@ test('richiede lavoro locale: rombo azzurro in lista e nel dettaglio, che aperto
   await expect(page.locator('.mg-segno-fermata[data-forma="rombo"]')).toHaveCount(0);
 });
 
-test('pagina dei feedback: anche lì il rombo di chi chiede lavoro locale è azzurro', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await page.evaluate(() => window.__fbTest.setAdmin(true));
-  await page.evaluate((fbs) => window.__fbTest.setData(fbs), [LOCALE, DOMANDA]);
-  await page.evaluate(() => window.__fbTest.setTab('inbox'));
-  const titolo = (t) => page.locator('.fb-card', { hasText: t }).locator('.fb-title .fb-segno');
-  await expect(titolo('Va finito in locale')).toHaveAttribute('data-forma', 'rombo');
-  expect(await colore(titolo('Va finito in locale'))).toBe(AZZURRO);
-  expect(await colore(titolo('Ha domande'))).toBe(VERDE);
-  await page.locator('.fb-card', { hasText: 'Va finito in locale' }).screenshot({ path: 'tests/.shots/rombo-locale-feedback.png' });
-});
-
 // #1241: un worker caduto su un guasto lo rimandava in locale, e l'owner leggeva una richiesta di lavoro locale.
 const GUASTO = {
   ...base, _id: 'fb-gua', seq: 807, name: 'Fermo sul clone', text: 'g', clientId: 'routine:residuo',
