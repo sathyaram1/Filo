@@ -298,6 +298,8 @@ module.exports = function register(on, ctx) {
     }
     return r;
   }));
+  // #2396 — il codice di un abbinamento confermato (o scritto) dall'app Bluetooth della home.
+  on(MSG.SISTEMA_ABBINA_RISPOSTA, require('./origine').soloFilo(async (msg) => require('../bluetoothNuovi').risposta(msg)));
   on(MSG.SISTEMA_APRI_IMPOSTAZIONI, require('./origine').soloFilo(async (msg) => {
     const C = require('../comandiSistema');
     // `pannello` (bluetooth, wifi, audio) lo traduce il main per la piattaforma; `chiave` è già una voce dell'elenco.
