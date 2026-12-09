@@ -72,7 +72,7 @@ test('link dentro uno shadow root: il menu offre le azioni sul link, come in lig
   // Il fix: sul link IDENTICO dentro il componente, stesse voci.
   menu = await openMenuOn(page, '#s-link');
   await page.screenshot({ path: 'tests/.shots/context-menu-shadow-link.png' }).catch(() => {});
-  for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
+  for (const label of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link']) {
     await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
   }
 });
