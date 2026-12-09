@@ -182,11 +182,13 @@
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
     }
-    if (o.blocked === 'scheme') return 'indirizzo non ammesso';
+    // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
+    if (o.blocked === 'scheme' || o.blocked === 'indirizzo') return o.avviso ? pulito(o.avviso) : 'indirizzo non ammesso';
     if (o.blocked === 'file') {
       return {
         assente: 'file non trovato', cartella: 'è una cartella', tipo: 'una scheda non mostra questo tipo di file',
         assistente: 'si apre dalla chat della home', rete: 'percorso di rete non ammesso',
+        incompleto: ['non si sa in che cartella sta ', { citazione: pulito(o.percorso) }],
       }[o.motivo] || 'file non aperto';
     }
     if (o.cartellaDiRete) return 'la cartella sta su un altro computer della rete';

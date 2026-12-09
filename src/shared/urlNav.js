@@ -5,24 +5,8 @@
 (function (global) {
   'use strict';
 
-  // #433 — SUFFISSI DELLE RETI DOMESTICHE. Nomi come nas.lan, raspberrypi.local
-  // o stampante.home esistono SOLO dentro la rete di casa: li assegna il router
-  // (o mDNS), non il DNS pubblico. Chiederli al resolver pubblico dà ENOTFOUND
-  // anche quando il dispositivo è lì e risponde — per questo vanno trattati come
-  // localhost e gli IP privati (schema http, niente controllo esistenza).
-  //   • local            → mDNS/Bonjour (RFC 6762) — raspberrypi.local
-  //   • home.arpa        → nome ufficiale delle reti domestiche (RFC 8375)
-  //   • internal         → riservato da ICANN all'uso privato (2024)
-  //   • home/corp        → richiesti come gTLD e RIFIUTATI da ICANN proprio
-  //                        perché già usati ovunque nelle reti private
-  //   • lan/intranet/…   → mai delegati, e assegnati di fatto dai router
-  //   • box              → UNICA ECCEZIONE: è un gTLD pubblico davvero
-  //                        esistente. Sta qui perché fritz.box è l'indirizzo
-  //                        predefinito dei router FRITZ!Box (diffusissimi) e
-  //                        quello è il caso reale; il prezzo è che un sito
-  //                        pubblico .box si aprirebbe in http invece che https.
-  //   • ip               → mai delegato: è dove rispondono i router Speedport
-  //                        di Telekom (speedport.ip).
+  // #433 — suffissi che esistono solo nella rete di casa (router, mDNS): http come localhost, niente DNS pubblico.
+  // box è un gTLD vero, tenuto per fritz.box (un sito .box pubblico si apre in http); ip è di speedport.ip.
   const LOCAL_NET_TLDS = new Set([
     'local', 'lan', 'home', 'internal', 'intranet', 'private', 'box',
     'homenet', 'localdomain', 'corp', 'ip',
@@ -134,52 +118,78 @@
     try { return isHomeNetworkHost(new URL(String(url)).hostname); } catch (_) { return false; }
   }
 
-  // IPv4 dotted-quad con ottetti in range (0-255). Serve a distinguere un IP
-  // letterale (127.0.0.1, 192.168.1.1) da un dominio con "TLD" numerico o da un
-  // token qualsiasi con dei punti: solo un vero IPv4 conta come indirizzo.
   function isIpv4(host) {
     const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(host || ''));
     if (!m) return false;
     return m.slice(1, 5).every((o) => Number(o) <= 255);
   }
 
-  // Trasforma input dell'utente in un URL navigabile:
-  //   - se ha uno schema esplicito → naviga così com'è;
-  //   - se sembra un indirizzo (dominio con punto, host locale noto, o host
-  //     seguito da ":porta") → naviga, scegliendo http per gli host locali e
-  //     https altrimenti;
-  //   - altrimenti → ricerca Google.
-  // La parte ":porta" è il motivo del fix #233: prima ogni "host:porta"
-  // (localhost:3000, 127.0.0.1:8080, example.com:8443/admin) cadeva in ricerca.
-  // Indirizzi completi anche senza «//» (#482): diventati ricerca, la posta finiva su Google invece che al programma di
+  // «host:porta» è un indirizzo (#233), non una ricerca. Indirizzi completi anche senza «//» (#482): diventati ricerca, la posta finiva su Google invece che al programma di
   // posta, e un data:/javascript: sfuggiva all'avviso di chi lo ferma. Un altro «parola:» resta testo («ricetta: pasta»).
   const SCHEMI_SENZA_BARRE = /^(?:mailto|tel|sms|data|javascript|file):/i;
 
   // Un percorso del computer scritto com'è (\\nas\cartella, C:\…, /home/…, ~/…) è un file, non una ricerca (#482 giro 2):
-  // diventato ricerca, il percorso finiva su Google invece di essere fermato e detto come ogni file.
-  const RADICI_DEL_COMPUTER = /^\/(?:home|Users|tmp|private|var|etc|opt|mnt|media|Volumes|root|srv|usr|Library|Applications|System)(?:\/|$)/;
+  // diventato ricerca, il percorso finiva su Google invece di essere fermato e detto come ogni file. Le radici sono
+  // quelle dove sta un file dell'utente, anche la chiavetta di Linux sotto /run/media (#1318); «/wiki/Roma» resta testo.
+  const RADICI_DEL_COMPUTER = /^\/(?:home|Users|tmp|private|var|etc|opt|mnt|media|run|Volumes|Network|root|srv|usr|bin|sbin|lib|lib64|boot|dev|proc|sys|snap|nix|net|afs|cygdrive|sdcard|storage|Library|Applications|System)(?:\/|$)/;
+  // Fuori da quelle radici (un secondo disco montato in /data) vale la forma: tre pezzi, o due col nome di un file.
+  const PERCORSO_PER_FORMA = /^\/[^/\s][^/]*(?:\/[^/\s][^/]*){2,}\/?$|^\/[^/\s][^/]*\/[^/\s][^/]*\.[a-z0-9]{1,8}$/i;
   const pezzi = (s) => s.replace(/\\/g, '/').split('/').map((p) => encodeURIComponent(p)).join('/');
-  // L'unica pulizia di un percorso (apertura in scheda, lettura dei documenti, perimetro dei comandi), o una strada vede
-  // un altro percorso (#1499): i segni di citazione in testa e in coda, anche spaiati, come li copia «Copia come
-  // percorso» o li aggiunge il modello (#1905.2).
-  function pulisciPercorso(percorso) {
-    return String(percorso == null ? '' : percorso).trim().replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
-  }
-  function percorsoDelComputer(testo) {
-    const raw = pulisciPercorso(testo);
+  function percorsoDelComputer(raw) {
     let m = /^\\\\([^\\/\s?#]+)(?:[\\/](.*))?$/.exec(raw);
     if (m) return `file://${m[1]}/${pezzi(m[2] || '')}`;
     m = /^([a-z]):[\\/](.*)$/i.exec(raw);
     if (m) return `file:///${m[1]}:/${pezzi(m[2])}`;
-    if (RADICI_DEL_COMPUTER.test(raw)) return `file://${pezzi(raw)}`;
+    if (RADICI_DEL_COMPUTER.test(raw) || PERCORSO_PER_FORMA.test(raw)) return `file://${pezzi(raw)}`;
     if (/^~(?:[\\/]|$)/.test(raw)) return `file:///${pezzi(raw)}`;
     return null;
+  }
+
+  // Le coppie con cui un percorso arriva incartato: «Copia come percorso» di Windows, il Markdown di un modello, le
+  // virgolette tipografiche di un testo incollato.
+  const INCARTI = [['"', '"'], ['\'', '\''], ['`', '`'], ['«', '»'], ['“', '”'], ['‘', '’'], ['„', '“'], ['<', '>']];
+  const incartato = (t) => INCARTI.some(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
+  // Il segno con cui un modello chiude la frase («apri conto.pdf.») non è dell'indirizzo (#1318.3): un elenco solo.
+  const FINE_FRASE = /[.,;:!?]+$/;
+  function senzaIncarti(s) {
+    let t = String(s == null ? '' : s).trim();
+    const senzaPunto = t.replace(FINE_FRASE, '');
+    if (senzaPunto !== t && incartato(senzaPunto)) t = senzaPunto;
+    for (let giro = 0; giro < 4; giro++) {
+      const c = INCARTI.find(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
+      if (!c) break;
+      t = t.slice(c[0].length, t.length - c[1].length).trim();
+    }
+    return t;
+  }
+
+  function percorsoDiFile(indirizzo) {
+    let u;
+    try { u = new URL(indirizzo); } catch (_) { return indirizzo; }
+    if (u.protocol !== 'file:') return indirizzo;
+    let p = u.pathname;
+    try { p = decodeURIComponent(p); } catch (_) {}
+    // file:///C:/x arriva come «/C:/x», e normalizeUrl scrive ~/x come file:///~/x.
+    if (/^\/(?:[a-z]:|~(?:\/|$))/i.test(p)) p = p.slice(1);
+    return u.hostname && u.hostname !== 'localhost' ? `\\\\${u.hostname}${p.replace(/\//g, '\\')}` : p;
+  }
+
+  // Il percorso nudo, comunque sia stato incollato: fra virgolette o apici inversi, con un segno di citazione spaiato in
+  // testa o in coda (#1499), come indirizzo file://, col prefisso \\?\ dei percorsi lunghi di Windows. Una funzione sola
+  // per la barra, per chi misura il perimetro e per chi legge il disco (#1318): ognuno vedrebbe un altro file.
+  function pulisciPercorso(input) {
+    let s = senzaIncarti(input).replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
+    if (/^file:/i.test(s)) s = percorsoDiFile(s);
+    return s.replace(/^\\\\[?.]\\UNC\\/i, '\\\\').replace(/^\\\\[?.]\\(?=[a-z]:)/i, '');
   }
 
   function normalizeUrl(input) {
     const raw = String(input || '').trim();
     if (!raw) return 'filo://newtab/';
-    const file = percorsoDelComputer(raw);
+    // Un file:// fra virgolette resta l'indirizzo che è; un percorso incartato è il file che c'è dentro.
+    const nudo = senzaIncarti(raw);
+    if (/^file:/i.test(nudo)) return nudo;
+    const file = percorsoDelComputer(pulisciPercorso(nudo));
     if (file) return file;
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) || raw.startsWith('filo://') || SCHEMI_SENZA_BARRE.test(raw)) return raw;
 
@@ -202,15 +212,88 @@
         return scheme + raw;
       }
     }
-    return 'https://www.google.com/search?q=' + encodeURIComponent(raw);
+    return RICERCA + encodeURIComponent(raw);
+  }
+  const RICERCA = 'https://www.google.com/search?q=';
+
+  // Quello che l'assistente chiede di aprire non diventa mai una ricerca (per cercare ha la sua azione, #1318 giro 1):
+  // un indirizzo di posta senza «mailto:» va al programma di posta, il resto è '' e l'assistente lo sa.
+  // Una lettura sola per l'apertura e per il bottone in chat (#1318 giro 2 e 3): un percorso o un nome di file è un file
+  // anche dove la barra vedrebbe un sito («./conto.pdf», «conto.pdf»), mai un sito inventato dato per aperto.
+  const POSTA_NUDA = /^[^\s@<>()"'`,;:\\/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
+  function indirizzoChiesto(input) {
+    const scritto = String(input == null ? '' : input).trim();
+    const s = senzaPuntoFinale(scritto);
+    if (!s) return '';
+    // Il segno in fondo di uno schema vero può essere suo (?subject=Ciao!); quello di «localhost:3000.» no.
+    if (schemaVero(scritto) && schemaVero(s)) return scritto;
+    if (sembraPercorso(s)) {
+      const file = normalizeUrl(s);
+      return /^file:/i.test(file) ? file : '';
+    }
+    const url = normalizeUrl(s);
+    if (url !== RICERCA + encodeURIComponent(s)) return url;
+    const posta = senzaIncarti(s);
+    return POSTA_NUDA.test(posta) ? `mailto:${posta}` : '';
+  }
+  // Un nome da solo è un sito se finisce con un dominio di primo livello vero (obsidian.md, bun.sh, docs.rs) o è un nome
+  // della rete di casa; altrimenti è un file (index.html, app.js, conto.pdf) (#1318.3). Elenco dei domini: la Public
+  // Suffix List di stessoSito.js, non un elenco di estensioni. zip e mov sono domini veri ma quasi sempre file.
+  const TLD_DA_FILE = new Set(['zip', 'mov']);
+  const NOME_CON_ESTENSIONE = /^[^/\\:?#@<>"|*\r\n]+\.([a-z][a-z0-9-]{0,62})$/i;
+  function primoLivelloVero(etichetta) {
+    let S = global.SN_STESSO_SITO;
+    if (!S && typeof require === 'function') { try { S = require('./stessoSito.js'); } catch (_) { S = null; } }
+    return !!(S && S.dominioDiPrimoLivello && S.dominioDiPrimoLivello(etichetta));
+  }
+  function nomeDiFile(s) {
+    const m = NOME_CON_ESTENSIONE.exec(s);
+    if (!m || isLocalHost(s)) return false;
+    const fine = m[1].toLowerCase();
+    return TLD_DA_FILE.has(fine) || !primoLivelloVero(fine);
+  }
+  // «Documenti/conto.pdf», la forma di Mac e Linux: un file se finisce col nome di un file e la testa non è un sito
+  // («esempio.com/report.pdf» resta un sito).
+  function relativoConBarra(s) {
+    const m = /^([^/\\:?#@<>"|*\s][^/\\:?#@<>"|*]*)\/(?:[^/\\:?#@<>"|*]+\/)*([^/\\:?#@<>"|*]+)$/.exec(s);
+    return !!m && !isLocalHost(m[1]) && (!m[1].includes('.') || nomeDiFile(m[1])) && nomeDiFile(m[2]);
+  }
+  // Ha la forma di un percorso anche dove Filo non sa dove porta: relativo, con una variabile, con le barre di Windows,
+  // o un nome di file da solo.
+  function sembraPercorso(input) {
+    const s = pulisciPercorso(input);
+    return /\\/.test(s) || /^(?:\.{1,2}[\\/]|[/~]|%[^%\s]+%|\$[a-z_]+)/i.test(s) || nomeDiFile(s) || relativoConBarra(s);
+  }
+  function senzaPuntoFinale(s) {
+    return String(s == null ? '' : s).trim().replace(FINE_FRASE, '');
+  }
+  // Il percorso pulito di ciò che l'assistente chiede di aprire, se è un percorso; '' per tutto il resto.
+  function percorsoChiesto(input) {
+    const s = senzaPuntoFinale(input);
+    return sembraPercorso(s) ? pulisciPercorso(s) : '';
+  }
+
+  // Quello che diventa un indirizzo scritto da un modello o dall'interfaccia di Filo: con uno schema vero si carica com'è,
+  // il resto come lo legge la barra. «localhost:3000» e «nas.lan:5000» sembrano uno schema ma sono host e porta, e un
+  // percorso fra virgolette è un file: presi per schemi venivano fermati come indirizzi ignoti (#1318).
+  // La regola di «nome e porta» è questa sola: la lettura delle pagine e il doppio tocco la chiedono qui.
+  const HOST_E_PORTA = /^[a-z0-9.-]+:\d{1,5}(?:[/?#]|$)/i;
+  const hostEPorta = (s) => HOST_E_PORTA.test(String(s == null ? '' : s).trim());
+  function schemaVero(s) {
+    return /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^[a-z]:[\\/]/i.test(s) && !HOST_E_PORTA.test(s);
+  }
+  function indirizzoDaCaricare(input) {
+    const s = String(input == null ? '' : input).trim();
+    return schemaVero(s) ? s : normalizeUrl(s);
   }
 
   // Un file di QUESTO computer (indirizzo file: o percorso scritto com'è), come indirizzo file:; '' per tutto il resto,
   // compresa una cartella di rete (file://nas/…, \\nas\…), che aprendosi consegna l'hash NTLM (#1905).
+  // Fra virgolette o apici inversi è lo stesso file che scritto nudo, come nella barra (#1318).
   function fileDiQuestoComputer(input) {
-    const raw = pulisciPercorso(input);
+    const raw = senzaIncarti(input);
     if (!raw) return '';
-    const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw) ? raw : (percorsoDelComputer(raw) || '');
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw) ? raw : (percorsoDelComputer(pulisciPercorso(raw)) || '');
     let u;
     try { u = new URL(url); } catch (_) { return ''; }
     if (u.protocol !== 'file:' || (u.hostname && u.hostname.toLowerCase() !== 'localhost')) return '';
@@ -337,7 +420,8 @@
   global.SN_URL_NAV = {
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
-    normalizeUrl, looksLikeAddress, canonicalizeFiloUrl, fileDiQuestoComputer, pulisciPercorso, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
+    normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, schemaVero, hostEPorta, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
+    fileDiQuestoComputer, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

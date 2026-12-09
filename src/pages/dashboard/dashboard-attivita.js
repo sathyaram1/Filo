@@ -496,7 +496,7 @@
         let dettaglio = '';
         try { if (tipo === 'NAVIGA') dettaglio = new URL(String(a.url || o.url || '')).hostname.replace(/^www\./, ''); } catch (_) {}
         // Il nome del file viene dal percorso dato dal modello: nel titolo sta nel suo riquadro (#2648).
-        const nome = tipo === 'APRI_FILE' ? String(a.percorso || a.path || '').split(/[\\/]/).pop().trim() : '';
+        const nome = tipo === 'APRI_FILE' ? String((self.SN_URL_NAV ? self.SN_URL_NAV.pulisciPercorso(a.percorso || a.path) : (a.percorso || a.path)) || '').split(/[\\/]/).pop().trim() : '';
         if (nome) dettaglio = [{ citazione: nome, nuda: true }];
         const testo = fallita ? (FAILED_LABELS[tipo] || 'Azione non riuscita') : '';
         registra({ tipo, testo, dettaglio, esito: a._confirm ? 'chiesta' : (fallita ? 'fallita' : 'ok') }, a);
@@ -1884,11 +1884,18 @@
       let label = String(a.label || a.etichetta || '').trim();
       // Un file del computer (#1905) si chiama col suo nome; il link nudo lo rifiuterebbe Chromium, lo riapre il main.
       const file = window.SN_URL_NAV && window.SN_URL_NAV.fileDiQuestoComputer ? window.SN_URL_NAV.fileDiQuestoComputer(a.url) : '';
+      // L'indirizzo che il main ha aperto, letto come lo legge lui: «localhost:3000» o la posta senza «mailto:» scritti
+      // così come href non riaprono niente, o portano a una ricerca (#1318).
+      const url = file || (window.SN_URL_NAV && a.url ? window.SN_URL_NAV.indirizzoChiesto(a.url) : String(a.url || ''));
       if (!label && file) {
         try { label = decodeURIComponent(new URL(file).pathname.split('/').pop()); } catch (_) { label = 'file'; }
       }
       if (!label) {
-        try { label = new URL(a.url).hostname.replace(/^www\./, ''); } catch (_) { label = a.url || 'Apri'; }
+        try {
+          const u = new URL(url);
+          label = u.protocol === 'mailto:' ? decodeURIComponent(u.pathname) : u.hostname.replace(/^www\./, '');
+        } catch (_) { label = ''; }
+        label = label || String(a.url || '') || 'Apri';
       }
       // #376 — aperto in SECONDO PIANO: la scheda esiste già e sta suonando
       // dietro. Il chip allora non è più "riapri" ma "portami lì": attiva
@@ -1903,10 +1910,10 @@
           const r = await send({ type: MSG.FOCUS_TAB, id: bgTabId });
           // Se quella scheda nel frattempo è stata chiusa, il riferimento deve
           // comunque funzionare: riapre il link invece di non fare nulla.
-          if (!r || !r.ok) apriProposta(a.url || '', btn);
+          if (!r || !r.ok) apriProposta(url, btn);
         });
       } else {
-        btn.href = a.url || '#';
+        btn.href = url || '#';
         btn.target = '_blank';
         btn.rel = 'noopener';
         btn.title = `Riapri ${label}`;
@@ -1922,7 +1929,7 @@
       }
       btn.className = 'dash-action-btn dash-action-link-chip';
       if (a._callId) btn.dataset.callId = String(a._callId);
-      btn.appendChild(iconaSitoEl(a.url));
+      btn.appendChild(iconaSitoEl(url));
       btn.appendChild(document.createTextNode(bgTabId ? `▸ ${label}` : `↗ ${label}`));
       return btn;
     }
@@ -1934,7 +1941,11 @@
     if (RA.lezioneImparata(a)) return rigaLezioneImparataEl(a, chat);
     if (sceltaAutonomia(a)) return sceltaAutonomiaEl(a);
     if (sceltaContatori(a)) return sceltaContatoriEl(a);
-    if (type === 'APRI_FILE' && fileDelBottone(a)) return bottoneFile(a, chat);
+    if (type === 'APRI_FILE') {
+      // Fra virgolette («Copia come percorso» di Windows), fra apici inversi o come file:// è lo stesso file (#1318).
+      const nudo = self.SN_URL_NAV ? self.SN_URL_NAV.pulisciPercorso(a.percorso || a.path) : String(a.percorso || a.path || '');
+      if (fileDelBottone({ ...a, percorso: nudo })) { a.percorso = nudo; return bottoneFile(a, chat); }
+    }
     if (type === 'APRI_FILE') {
       const btn = document.createElement('a');
       btn.className = 'dash-action-btn';

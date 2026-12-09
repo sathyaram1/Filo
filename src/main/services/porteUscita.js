@@ -438,8 +438,7 @@ function testoDiSconosciuti(azioni) {
 
 function indirizzoCaricato(tipo, indirizzo) {
   if (comeLettura(tipo)) return PageRead.normalizzaUrl(indirizzo).url || '';
-  if (/^[a-z][a-z0-9+.-]*:/i.test(indirizzo)) return indirizzo;
-  return (globalThis.SN_URL_NAV && globalThis.SN_URL_NAV.normalizeUrl && globalThis.SN_URL_NAV.normalizeUrl(indirizzo)) || '';
+  return (globalThis.SN_URL_NAV && globalThis.SN_URL_NAV.indirizzoChiesto && globalThis.SN_URL_NAV.indirizzoChiesto(indirizzo)) || '';
 }
 
 function urlDellaScheda(s) {

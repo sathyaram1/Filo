@@ -154,9 +154,10 @@
     return classifyDetail(cmd, ctx).level;
   }
 
-  // La pulizia vive in urlNav.js, dove la usa anche chi apre il file in una scheda.
-  if (!global.SN_URL_NAV && typeof require === 'function') require('./urlNav.js');
+  // La pulizia dei percorsi è una sola, quella della barra (urlNav.js, #1318): chi misura il perimetro e chi tocca il
+  // disco devono vedere lo stesso file (#1499).
   function pulisciPercorso(percorso) {
+    if (!global.SN_URL_NAV && typeof require === 'function') require('./urlNav.js');
     return global.SN_URL_NAV.pulisciPercorso(percorso);
   }
 

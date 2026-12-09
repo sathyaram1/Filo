@@ -26,9 +26,10 @@
   function indirizzo(s) {
     let u = String(s == null ? '' : s).trim();
     if (!u || u.length > TETTO_URL || /\s/.test(u)) return '';
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(u) || /^[a-z0-9.-]+:\d/i.test(u)) {
-      const U = nav();
-      if (!U || !U.looksLikeAddress(u)) return '';
+    const U = nav();
+    if (!U) return '';
+    if (!U.schemaVero(u)) {
+      if (!U.looksLikeAddress(u)) return '';
       u = U.normalizeUrl(u);
     }
     try {

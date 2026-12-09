@@ -33,6 +33,7 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+require('../../shared/urlNav.js');
 
 if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
 // Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
@@ -69,7 +70,7 @@ const KNOWN_BINARY = {
 };
 
 /**
- * Normalizza il percorso che arriva dall'LLM: toglie virgolette e spazi, espande
+ * Normalizza il percorso che arriva dall'LLM: toglie incarti e spazi, espande
  * `~` nella home dell'utente, e restituisce un assoluto. PURA.
  *
  * `base` è la cartella in cui Filo sta guardando col terminale, e serve ai nomi
@@ -82,7 +83,7 @@ const KNOWN_BINARY = {
  * terminale parte, mai sulla cartella del programma.
  */
 function normalizePath(input, base, { path: P = path, casa = os.homedir() } = {}) {
-  // Gli LLM incartano volentieri i percorsi tra virgolette o apici: la pulizia è quella del perimetro.
+  // La pulizia del perimetro, che scioglie anche gli incarti come la barra (#1318): chi misura e chi legge vedono un file.
   let p = classificatore().pulisciPercorso(input);
   if (!p) return '';
   if (p === '~') p = casa;

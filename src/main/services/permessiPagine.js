@@ -461,6 +461,14 @@ function gestoRecente(wc) {
   return gestoEntro(wc, GESTO_MS);
 }
 
+// Un avviso per gesto vero: il clic che fa rifiutare tre file ne dice uno, e la pagina da sola nessuno (#1318).
+function gestoPerUnAvviso(wc) {
+  const t = wc && wc._filoGestoAlle;
+  if (!t || Date.now() - t >= GESTO_MS || (wc._filoAvvisoDopo || 0) >= t) return false;
+  wc._filoAvvisoDopo = Date.now();
+  return true;
+}
+
 // La scheda nata da un clic dell'utente (un collegamento, il menu di Filo) eredita quel gesto per tutta la catena che
 // ne parte (il documento vuoto, i rinvii, quello da script), per l'invito e per la posta, finché scade o la posta lo
 // spende: una regola sola (#664 giro 2, #737.10).
@@ -1422,7 +1430,7 @@ function siDato(ses, url, parte, wc = null) {
 }
 
 module.exports = {
-  installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
+  installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoPerUnAvviso, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
   SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
   chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
