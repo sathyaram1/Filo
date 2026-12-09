@@ -108,8 +108,8 @@
     user('chat-pura', 'Chat pura — modello di una conversazione nuova', 'Chat pura', A.CHAT_PURA,
       'Il modello con cui parte una conversazione nuova della Chat pura; nella conversazione lo cambi o ne affianchi altri. Vuoto: il modello della chat.'),
 
-    user('scacchissimi', 'Scacchissimi — aiuto in partita', 'Scacchissimi', A.SCACCHISSIMI,
-      'Risponde nella chat del gioco quando giochi contro una persona o contro il computer. Contro un modello risponde il modello che hai sfidato, scelto nel gioco. Vuoto: il modello della chat.'),
+    user('scacchissimi', 'Scacchissimi — modello del gioco', 'Scacchissimi', A.SCACCHISSIMI,
+      'Il primo modello proposto quando sfidi un modello nel gioco (lì ne scegli anche un altro), e quello che risponde nella chat del gioco quando giochi contro una persona o contro il computer. Vuoto: il modello della chat.'),
 
     // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
     { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },
