@@ -303,7 +303,36 @@
     });
   }
 
+  // Le regole del livello in breve, per il prompt della chat a terminale acceso (#2986). Gli esempi sono solo quelli che
+  // qui valgono davvero 1 nella shell data, le opzioni che forzano vengono dall'elenco: la frase non resta indietro.
+  const ESEMPI_LETTURE = {
+    powershell: ['Get-ChildItem', 'Get-Content', 'Select-String', 'Measure-Object', 'Sort-Object', 'Test-Path', 'git status', 'git log'],
+    cmd: ['dir', 'type', 'findstr', 'find', 'where', 'git status', 'git log'],
+    sh: ['ls', 'cat', 'head', 'grep', 'rg', 'find', 'wc', 'git status', 'git log'],
+  };
+  function regoleInBreve(shell) {
+    const s = shell === 'powershell' || shell === 'cmd' ? shell : 'sh';
+    const win = s !== 'sh';
+    const ctx = win ? { shell: s, win, cwd: 'C:\\Users\\u', home: 'C:\\Users\\u' } : { shell: s, cwd: '/home/u', home: '/home/u' };
+    const esempi = ESEMPI_LETTURE[s].filter((n) => classify(n, ctx) === 1).join(', ');
+    const forzano = [...LUNGHE_PERICOLOSE.slice(0, 3).map((n) => `--${n}`), '-rf'].join(', ');
+    const virgolette = s === 'cmd' ? 'fra virgolette doppie chiuse' : 'fra virgolette chiuse';
+    const forme = s === 'powershell'
+      ? 'Select-String e -Filter invece di Where-Object con comandi dentro'
+      : s === 'cmd' ? 'findstr con /c:"testo" per una frase' : 'grep -e a -e b per più parole';
+    return 'Il livello di un comando lo calcola Filo, non tu; queste regole servono a scegliere la forma.\n'
+      + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi}), anche in un tubo dove ogni pezzo è una lettura, `
+      + `dentro la cartella personale e fuori dai file nascosti. | ; & < > ${virgolette} sono testo.\n`
+      + '- Chiede un clic: cercare in una cartella intera (git grep, rg su una cartella, grep -r), leggere fuori dalla cartella '
+      + 'personale o un file nascosto, creare, copiare o spostare file, git che cambia qualcosa, curl.\n'
+      + '- Chiede di scrivere «conferma»: programmi che Filo non conosce, ${…}, backtick, redirezioni (> <), &, più righe, '
+      + `blocchi che chiamano altri comandi, wget, opzioni che forzano o cancellano (${forzano}).\n`
+      + `Forme da preferire: git grep -e a -e b; ${forme}; file(leggi) per leggere un file solo. `
+      + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve a ciò che devi fare.';
+  }
+
   global.SN_CMD_CLASSIFY = {
+    regoleInBreve,
     gitConfigLancia,
     // Per la sentinella che prova su ogni nome le forme che scrivono o eseguono: chi aggiunge un nome la deve aggiornare.
     nomiDiLettura: () => ({ level1: [...LEVEL1], ps: [...PS_READ], git: [...GIT_READ] }),
