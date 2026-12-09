@@ -137,7 +137,7 @@ test('#3081: lo script vero, contro un GitHub finto, scrive la riga che il serve
     const script = fileURLToPath(new URL('../../scripts/annulla-corse-azione.mjs', import.meta.url));
     const fatto = await new Promise((risolvi) => execFile(process.execPath, [script], {
       env: { ...process.env, GH_TOKEN: 'finto', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: `http://127.0.0.1:${port}`, CORSE: '47899476311' },
-      timeout: 120000,
+      timeout: TETTO_ATTESA_MS,
     }, (err, stdout) => risolvi({ codice: err ? err.code : 0, stdout })));
     assert.equal(fatto.codice, 1, 'rossa: la corsa resta');
     const righe = fatto.stdout.trim().split('\n');
