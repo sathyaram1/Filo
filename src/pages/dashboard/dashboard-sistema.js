@@ -512,6 +512,7 @@
     // Senza gruppo (l'ordine non è arrivato) tutti sono «primi»: meglio un elenco lungo che uno nascosto.
     for (const v of voci.filter((x) => !x.gruppo || x.gruppo === 'primi')) lista.appendChild(voceElenco(questo, cosa, v));
     for (const [g, etichetta] of GRUPPI) {
+      if (g === 'lontani') conInserto(questo);
       const dentro = voci.filter((x) => x.gruppo === g);
       if (!dentro.length) continue;
       const aperto = !!questo.aperti[g];
