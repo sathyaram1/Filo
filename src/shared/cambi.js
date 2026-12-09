@@ -187,6 +187,7 @@
     'doppioCtrl.lettere': { nome: 'lettere del doppio Ctrl', valore: (l) => (global.SN_DOPPIO_CTRL ? global.SN_DOPPIO_CTRL.descrivi(l) : 'cambiate'), livello: 1 },
     'ricercaFilo.pausaMs': { nome: 'pausa prima che la ricerca nel filo porti al risultato', valore: millisecondi, livello: 1 },
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
+    'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {

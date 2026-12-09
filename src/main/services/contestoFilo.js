@@ -359,13 +359,13 @@ async function vociDiPagine(visite, acc) {
 }
 
 // Le cose successe nel filo da `da`: gli accaduti, i cambi (un cambio ritoccato conta all'ora dell'ultimo ritocco) e le
-// pagine visitate.
-async function eventiDa(da, incognito) {
+// pagine visitate (`pagine: false`, senza: SN_FILO_CONTESTO.pagineAlModello).
+async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
   const leggi = async (fn) => { try { return (await fn()) || []; } catch (_) { return []; } };
   const [acc, cambi, visite] = await Promise.all([
     leggi(() => F().accaduti({ da }, { incognito })),
     leggi(() => F().cambi({ incognito })),
-    leggi(() => F().pagine({ da, a: null }, { incognito })),
+    conVisite ? leggi(() => F().pagine({ da, a: null }, { incognito })) : [],
   ]);
   const t0 = Date.parse(da);
   const dalCambio = (c) => ({ tipo: 'cambio', id: c.id, ts: c.agg || c.ts, cambio: c });
@@ -389,9 +389,11 @@ function domandaNelFilo(lista, chatId, userMessage) {
 // `immagini: false`: il modello ha rifiutato le immagini dei turni passati, al loro posto resta la nota.
 // `domanda(...)`: la domanda di adesso resa come la renderà il tratto dei turni dopo, con le note di questo turno.
 // `senzaEsiti`: oltre il listino, anche dopo la compattazione, gli esiti dei turni passati escono (SPEC-CONTESTO).
-async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false } = {}) {
+// `impostazioni`: quelle della chat, per l'interruttore delle pagine visitate (SN_FILO_CONTESTO.pagineAlModello).
+async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false, impostazioni = null } = {}) {
   // Deciso alla richiesta, come fa il filo: dall'incognito si legge il filo in memoria, mai quello sul disco.
   if (incognito == null) incognito = require('../shim/storage').inIncognito();
+  const visiteAlModello = FC().pagineAlModello(impostazioni, { incognito });
   const lato = incognito ? 'incognito' : 'normale';
   const chats = await F().chats({ incognito });
   const conDomanda = messaggiDi(chats);
@@ -413,22 +415,23 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const senzaTolti = (azioni) => FC().senzaCancellati(azioni, vivi);
   // Dal taglio dei giorni, non dall'inizio scelto del tratto: le cose successe prima del suo primo messaggio sono sue.
   const daEventi = new Date(FC().taglio(ora, tetti.giorni)).toISOString();
-  const eventi = await eventiDa(daEventi, incognito);
+  const eventi = await eventiDa(daEventi, incognito, { pagine: visiteAlModello });
   let tolte = 0;
   try { tolte = await F().cancellazioni({ incognito }); } catch (_) { tolte = 0; }
   const perMessaggio = TV().eventiPerMessaggi(conDomanda, eventi, { da: daEventi, chiave: FC().chiave });
   const epoca = epocaDi(lato);
   // Le cose successe si scrivono la prima volta e restano quelle: un evento arrivato in ritardo non riscrive un messaggio
   // già mandato. Si rifanno dopo una cancellazione, e quando una sua pagina diventa delicata o della rete di casa (un
-  // sito segnato dopo, un campo password): quello che il modello non deve avere esce anche dalle copie.
+  // sito segnato dopo, un campo password), e quando l'interruttore delle pagine cambia (#1299): quello che il modello non
+  // deve avere esce anche dalle copie.
   const riservate = (lista) => lista.filter((ev) => ev && ev.tipo === 'navigazione' && (ev.casa || ev.delicata)).map((ev) => ev.id).join(',');
   const eventiDi = (m) => {
     const k = FC().chiave(m);
     const memo = memoDi(k);
     const suoi = perMessaggio.get(k) || [];
     const fuori = riservate(suoi);
-    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori) {
-      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori };
+    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori || memo.eventi.visite !== visiteAlModello) {
+      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori, visite: visiteAlModello };
     }
     return memo;
   };

@@ -3203,6 +3203,9 @@
     // #1004 — riassunto e indice delle schede chiuse, per ritrovarle nel filo della home per significato. Spento, di una
     // scheda che si chiude non parte niente verso i modelli: la si ritrova per parole.
     riassuntoSchede: { enabled: true },
+    // #1299 — le righe delle pagine visitate nel contesto della chat (D56: acceso di serie). La regola:
+    // SN_FILO_CONTESTO.pagineAlModello (non qui: questo file gira anche sui siti, che l'impostazione non la leggono).
+    pagineAlModello: { enabled: true },
     // #818 — la spiegazione che parte appena selezioni un testo, così al tasto destro è già pronta. Spenta, parte
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },

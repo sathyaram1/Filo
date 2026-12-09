@@ -29,6 +29,7 @@
         autoArchiveOnClose: 'autoArchive.onClose',
         autoArchiveIdleHours: 'autoArchive.idleHours',
         riassuntoSchede: 'riassuntoSchede.enabled',
+        pagineAlModello: 'pagineAlModello.enabled',
         agentStylePreset: 'agentStyle',
         agentStyleText: 'agentStyle',
         ttsModelVoice: 'tts.modelVoice',
