@@ -166,17 +166,21 @@ export const test = base.extend({
       },
     });
     const usciteApp = registraUsciteApp(app);
+    const chiudi = async (rosso) => {
+      await chiudiApp(app);
+      // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.
+      if (rosso) {
+        try {
+          const file = testInfo.outputPath('uscita-app.txt');
+          writeFileSync(file, usciteApp());
+          await testInfo.attach('uscita-app', { path: file, contentType: 'text/plain' });
+        } catch (_) {}
+      }
+      try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    };
+    try { await aspettaFinestraDelleSchede(app); } catch (e) { await chiudi(true); throw e; }
     await use(app);
-    await chiudiApp(app);
-    // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.
-    if (testInfo.status !== testInfo.expectedStatus) {
-      try {
-        const file = testInfo.outputPath('uscita-app.txt');
-        writeFileSync(file, usciteApp());
-        await testInfo.attach('uscita-app', { path: file, contentType: 'text/plain' });
-      } catch (_) {}
-    }
-    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    await chiudi(testInfo.status !== testInfo.expectedStatus);
   },
 
   // Pagina della shell del browser (tab bar + barra indirizzi). È la prima
