@@ -286,13 +286,7 @@ async function buildMessages(action, payload, { sender = null, settings = null }
   if (action === ACTIONS.FILO_DASHBOARD) {
     return [{ role: 'user', content: PROMPTS.filoDashboard(payload) }];
   }
-  if (action === ACTIONS.FILO_LESSON) {
-    return [{ role: 'user', content: PROMPTS.filoLesson(payload) }];
-  }
-  if (action === ACTIONS.FILO_COMPACT) {
-    return [{ role: 'user', content: PROMPTS.filoCompact(payload) }];
-  }
-  // I messaggi li compone src/shared/filoCompattazione.js: il tratto è già fatto di righe scritte dal codice.
+  // I messaggi li compone src/shared/filoCompattazione.js (o memorie.js, per il riordino): righe scritte dal codice.
   if (action === ACTIONS.FILO_COMPATTAZIONE) {
     return (Array.isArray(payload.daCompattare) ? payload.daCompattare : []).map((m) => ({ role: m.role, content: String(m.content || '') }));
   }
