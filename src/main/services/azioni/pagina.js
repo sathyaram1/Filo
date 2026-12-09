@@ -183,12 +183,14 @@ async function azioneScrivi(action, ctx) {
   return { executed: true, kept: true, output: { paginaAgita: true, scritto: true, valore: r.valore, url: s.url } };
 }
 
+const PREPARA = {
+  CLICCA: preparaNellaPagina,
+  SCRIVI_NELLA_PAGINA: preparaNellaPagina,
+};
+
 module.exports = {
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
-  prepara: {
-    CLICCA: preparaNellaPagina,
-    SCRIVI_NELLA_PAGINA: preparaNellaPagina,
-  },
+  prepara: PREPARA,
 };
