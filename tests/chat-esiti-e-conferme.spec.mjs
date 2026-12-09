@@ -147,7 +147,7 @@ test('#1294 riaperta, la chat ridà il bottone del file che la risposta mostrava
 const TERMINALE = { id: 'p1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"modalita_terminale","valore":true}' };
 async function confermaScritta(page) {
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
 }
@@ -293,7 +293,7 @@ test('#1443.2 chiusa in una home, la conversazione non la continua un\'altra hom
 async function okAlBottone(page, bottone) {
   await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
-  if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+  if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect(bottone).toHaveText(/^✓/, { timeout: 10_000 });
@@ -555,7 +555,7 @@ test('#1373 un comando che non riesce dopo l\'OK: il modello riceve il perché e
     const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la sottocartella' });
     await bottone.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
-    if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+    if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
     await expect(bottone).toHaveText(/^✗/, { timeout: 10_000 });
@@ -615,7 +615,7 @@ test('#1685 una segnalazione confermata che non parte: la ripresa e la chat riap
     await modelloFinto(app, [{ text: '', toolCalls: [FEEDBACK] }, { text: 'NON PARTITA: manca la rete.' }, { text: 'Ok.' }]);
     await chiedi(page, 'segnala che il timer non suona');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-    if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+    if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'NON PARTITA' })).toBeVisible({ timeout: 10_000 });
@@ -847,7 +847,7 @@ test('#1685 eliminazione dall\'archivio: un no resta un no, e una non riuscita l
     await elimina.click();
     // Cancellare per sempre è costo 4 (#1312): il riquadro vuole la parola «conferma».
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
-    await fillConfirmInput(page, 'conferma');
+    await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'NON ELIMINATE' }), 'il guasto torna al modello').toBeVisible({ timeout: 10_000 });
