@@ -195,7 +195,6 @@
       };
       meta.nascoste.push(n);
       await setFonti(toccata(meta));
-      await togliLezioniSimili(n.testo, n.fonti);
       return n.id;
     }
     return null;
