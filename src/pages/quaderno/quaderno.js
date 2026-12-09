@@ -59,7 +59,6 @@
       if (!m.righe || !m.righe.length) continue;
       out.push({ id: `m:${m.nome}`, titolo: nomeGruppo(m.nome), righe: m.righe.map((r) => ({ ...r, tipo: 'riga' })) });
     }
-    if (d.lezioni && d.lezioni.length) out.push({ id: 'lezioni', titolo: 'Imparato da poco', righe: d.lezioni.map((r) => ({ ...r, tipo: 'riga' })) });
     if (d.sempreAperte && d.sempreAperte.length) {
       out.push({ id: 'siti', titolo: 'Siti sempre aperti', righe: d.sempreAperte.map((s) => ({ tipo: 'sito', host: s.host, testo: `Tieni sempre aperto ${s.host}`, nata: s.ts, fonti: [] })) });
     }
