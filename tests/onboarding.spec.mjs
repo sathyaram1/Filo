@@ -577,7 +577,7 @@ test('nel benvenuto alzare l’autonomia vuole «conferma», e la scelta resta d
   await queueChat(app, { text: 'Fatto a modo tuo.', actions: [{ type: 'ONBOARDING', spunta: ['autonomia'] }] });
   await livello('Automatico').click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('automatico');
