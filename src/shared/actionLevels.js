@@ -2108,6 +2108,13 @@
     return piatto(describeParts(action));
   }
 
+  // Perché un'azione chiede la conferma, in una frase di Filo; '' se il tipo non lo dice a parte.
+  function motivoFor(action) {
+    const entry = voce(action);
+    if (!entry || typeof entry.motivo !== 'function') return '';
+    try { return String(entry.motivo(action) || ''); } catch (_) { return ''; }
+  }
+
   // A fatto compiuto, per l'esito che torna al modello; senza voce propria vale `describe`.
   function describeDone(action) {
     return piatto(describeDoneParts(action));
