@@ -363,7 +363,7 @@
       + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi})${tubo}, `
       + `dentro la cartella personale e fuori dai file nascosti.${virgolette}\n`
       + `- Chiede un clic: ${frasi(REGOLE_CLIC, (l) => l === 2).join(', ')}.\n`
-      + `- Chiede di scrivere «conferma»: ${conferma.join(', ')}.\n`
+      + `- Chiede un clic e dice perché: ${conferma.join(', ')}. Cancellare senza cestino fa scrivere all'utente «elimina» e il nome.\n`
       + `Forme da preferire: git grep -e a -e b; ${forme}; file(leggi) per leggere un file solo. `
       + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve a ciò che devi fare.';
   }
