@@ -376,6 +376,7 @@
     [ACTIONS.DESCRIBE_IMAGE]: 'Immagini',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Immagini',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
+    [ACTIONS.DICTATION_CLEANUP]: 'Dettatura',
     [ACTIONS.TTS]: 'Lettura ad alta voce',
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.HELP_INTENT_GUESS]: 'Aiuto',
