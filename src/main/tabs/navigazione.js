@@ -349,6 +349,8 @@ class NavigazioneSchede {
     if (this._tastoCtrlTab(input, tab)) return true;
     // Il tasto che ha chiuso un giro vale per la scheda scelta.
     if (tab.id !== this.activeId) tab = this.tabs.find((t) => t.id === this.activeId) || tab;
+    // F12 e la scorciatoia dei browser, anche dalla barra: solo sui siti e con l'impostazione accesa (#981).
+    if (tab.view && require('../strumentiSviluppo').tasto(tab.view.webContents, input)) return true;
     // Salto alla N-esima scheda: Alt+cifra su Windows/Linux, Cmd+cifra su
     // Mac (lì Opzione+cifra scrive un simbolo, e prendercela impediva di
     // digitarlo). Quale combinazione sia, e come si chiama nell'elenco delle

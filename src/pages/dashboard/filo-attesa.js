@@ -250,7 +250,10 @@
     }
     const r = el.getBoundingClientRect();
     if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
-    hint.style.left = `${r.left + r.width / 2}px`;
+    // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
+    const w = hint.offsetWidth;
+    const vw = document.documentElement.clientWidth;
+    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
     hint.style.top = `${r.top}px`;
     hint.classList.add('dash-filo-hint-vis');
   }

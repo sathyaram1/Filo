@@ -82,6 +82,14 @@
       css: '--sn-success',
       default: { light: '#1e8449', dark: '#5fd08a' },
     },
+    // Il dubbio fra l'errore e la conferma: l'avviso del tasto destro su un link che potrebbe essere un'imitazione,
+    // col tono dell'avviso «sospetto» all'apertura (D17, #725.3). Superficie di sola pagina, come `error`.
+    warn: {
+      label: 'Colore degli avvisi di dubbio',
+      type: 'color',
+      css: '--sn-warn',
+      default: { light: '#9a3412', dark: '#f0853c' },
+    },
     // Sfondo al passaggio del mouse: la tinta che prendono voci di menu, righe,
     // bottoni secondari e azioni-carta in hover (theme.css `--sn-hover`). Era
     // l'unico colore di superficie delle pagine filo:// non ancora esposto come

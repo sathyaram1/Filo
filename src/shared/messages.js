@@ -348,6 +348,9 @@
     // #1307 — se Filo non contatterebbe il sito di un link (sospetto, o in lista), senza contattarlo.
     // { url } → { bloccato?: 'blacklist'|'lists', host?, sospetto? } | {}
     LINK_FERMATO: 'link_fermato',
+    // #1816 — l'avviso del tasto destro su un link: lo calcola il main, che ha i marchi e i siti più visitati.
+    // { url } → { codici: string[], grave: boolean, avviso: string }
+    LINK_ESAME: 'link_esame',
     // #946 — «Copia immagine» appena scritta negli appunti: gli appunti la ricodificano
     // e ne perdono le etichette, quindi il main ricorda l'esito letto sull'originale
     // per i pixel della copia, e la chat lo ritrova quando la si incolla.
@@ -969,6 +972,7 @@
     ECCEZIONI_SITO_STATO: 'eccezioni_sito_stato', // { tabId? (solo da Filo) } → { web, sito, pubblicita, bloccato, bloccabile }
     RIQUADRO_NASCONDI: 'riquadro_nascondi', // (sito) { selettore, nota } | { incorporato: true } (da un riquadro incorporato) → { ok } il riquadro sotto il tasto destro, ricordato per il sito
     RIQUADRO_NEL_PUNTO: 'riquadro_nel_punto', // (main → pagina) { x, y } nasconde il riquadro incorporato in quel punto della pagina
+    STRUMENTI_ISPEZIONA: 'strumenti_ispeziona', // (sito) {} → { ok } apre gli strumenti per sviluppatori sull'elemento sotto il tasto destro (#981)
     RIQUADRI_PER_TESTO: 'riquadri_per_testo', // (pagina) {} → { regole: [{ selettore, nota }] }; (main → pagina) { regole } quando cambiano
 
     // === Account "Accedi con Google" (vedi src/main/auth/) ===

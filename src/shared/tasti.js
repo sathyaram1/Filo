@@ -364,6 +364,26 @@
   }
   function etichettaPannello(esplicita) { return etichetta(ACCEL_PANNELLO, esplicita); }
 
+  // ── Gli strumenti per sviluppatori sui siti (#981) ────────────────────────
+  // F12 e la scorciatoia dei browser: Ctrl+Shift+I qui, Cmd+Opzione+I su Mac (la forma di Chrome e Safari).
+  // Nessuno dei due è riservato da Filo: valgono solo con l'impostazione accesa (src/main/strumentiSviluppo.js).
+  const ACCEL_STRUMENTI_F = 'F12';
+  function accelStrumentiSviluppo(esplicita) { return suMac(esplicita) ? 'Ctrl+Alt+I' : 'Ctrl+Shift+I'; }
+  function etichetteStrumentiSviluppo(esplicita) {
+    return [ACCEL_STRUMENTI_F, etichetta(accelStrumentiSviluppo(esplicita), esplicita)];
+  }
+  function comandoStrumentiSviluppo(ev, esplicita) {
+    if (!ev) return false;
+    const [ctrl, meta, alt, shift] = ['ctrl', 'meta', 'alt', 'shift'].map((m) => modificatore(ev, m));
+    const code = String(ev.code || '');
+    const key = String(ev.key || '');
+    if (code === 'F12' || (!code && key === 'F12')) return !ctrl && !meta && !alt && !shift;
+    // Il tasto fisico: su Mac Opzione+I scrive un accento morto, e il carattere non è più «i».
+    if (!(code ? code === 'KeyI' : key.toLowerCase() === 'i')) return false;
+    if (suMac(esplicita)) return meta && alt && !ctrl && !shift;
+    return ctrl && shift && !alt && !meta;
+  }
+
   // ── Lo schermo intero ─────────────────────────────────────────────────────
   // Il tasto abituale di ogni sistema, quindi un tasto DIVERSO e non una riscrittura: F11 su Windows e
   // Linux, Control+Cmd+F su Mac (lì F11 è del sistema e Cmd+F è la ricerca). Valido anche come acceleratore.
@@ -687,7 +707,8 @@
     const f = forma(testo);
     const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
-    const delBrowser = USATI_DAI_BROWSER.find(([x]) => forma(x) === f);
+    const delBrowser = [...USATI_DAI_BROWSER, [accelStrumentiSviluppo(esplicita), 'apre gli strumenti per sviluppatori']]
+      .find(([x]) => forma(x) === f);
     if (delBrowser) return { tipo: 'browser', nome, cosa: delBrowser[1] };
     // Dopo i tasti presi: la pressione che il nome descrive non è quella vera.
     const cambia = modificatoreCheCambiaSimbolo(testo, esplicita);
@@ -1154,6 +1175,7 @@
     versoCtrlTab, versoCtrlPagina, indiceSchedaInBarra, etichettaSchedaInBarra,
     comandoNavigazione, comandoNavigazioneFuoriDalCampo, etichettaIndietro, etichettaAvanti,
     comandoBarra, etichettaBarra, ACCEL_BARRA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
+    accelStrumentiSviluppo, etichetteStrumentiSviluppo, comandoStrumentiSviluppo,
     tastiRiservati, riservato,
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
