@@ -736,7 +736,7 @@ function grigliaHTML(entries) {
     }
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
-    html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
+    html += `<button class="item cella" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
       ` data-nome="${detto}" data-tasto="${testoHTML(v.tasto)}"${verbo}${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
   html += '</div>';
