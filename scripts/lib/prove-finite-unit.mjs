@@ -69,18 +69,24 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     ultimoPasso = ora;
     scrivi({ passo: file });
   };
-  const segna = (proto, metodo, voce) => {
-    const vero = proto[metodo];
-    proto[metodo] = function (...a) { if (!inCorso) this[AVVIATO_FUORI] = voce; return vero.apply(this, a); };
-  };
-  segna(ChildProcess.prototype, 'spawn', 'programma avviato fuori dalle prove');
-  segna(Socket.prototype, 'connect', 'connessione aperta fuori dalle prove');
-  segna(Server.prototype, 'listen', 'server in ascolto fuori dalle prove');
+  let avviate = [];
+  createHook({
+    init(_id, tipo, _da, risorsa) {
+      if (!risorsa || typeof risorsa !== 'object') return;
+      const dentro = (tipo === 'Test' && risorsa.constructor?.name !== 'Suite') || executionAsyncResource()?.[DENTRO] === true;
+      if (dentro) risorsa[DENTRO] = true;
+      else if (PER_TIPO.has(tipo)) avviate.push({ nome: PER_TIPO.get(tipo), risorsa });
+    },
+  }).enable();
   const guarda = () => {
     const finite = corpoFinito && codaVuota && prove > 0 && !inCorso;
     let maniglie = [];
     if (finite) try { maniglie = process._getActiveHandles(); } catch (_) { /* il rosso resta generico */ }
-    const lavoro = finite ? [...lavoroInProgramma(process.getActiveResourcesInfo()), ...attesaDelFile(maniglie)] : null;
+    // Le chiuse non tornano: via, così l'elenco resta corto.
+    avviate = avviate.filter(({ risorsa }) => risorsa.hasRef?.() === true);
+    const lavoro = finite
+      ? [...lavoroInProgramma(process.getActiveResourcesInfo()), ...attesaDelFile(avviate, [process.stdout?._handle, process.stderr?._handle])]
+      : null;
     const ora = lavoro && lavoro.join(',');
     if (ora === dette) return;
     const prima = dette;
