@@ -226,7 +226,7 @@ test('a crediti finiti la partita contro un modello continua con l’AI del gioc
   test.setTimeout(90_000);
   await fornitoreFinto(app, { crediti: true });
   const gioco = await openTab(URL_GIOCO);
-  await iniziaPartita(gioco, 'z-ai/glm-5.3-flash');
+  await iniziaPartita(gioco, 'deepseek-flash');
   await piazzaUnPezzo(gioco);
   // Il Nero piazza lo stesso, con l'AI del gioco, e la chat dice perché.
   await expect.poll(async () => (await mosse(gioco)).split('\n').filter((r) => r.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
