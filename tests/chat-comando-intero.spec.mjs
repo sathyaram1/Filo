@@ -44,6 +44,7 @@ test('#2935 spiegazione e comando si leggono interi nel diario, sul bottone e ne
     if (await testa.isVisible()) await testa.click();
     const nodoLs = diario.locator('.dash-activity-seg-head', { hasText: 'Eseguito un comando' });
     await nodoLs.hover();
+    console.log('DEBUG', await nodoLs.evaluate((t) => { const e = t.querySelector('.dash-activity-seg-label'); return [e, ...e.querySelectorAll('*')].map((x) => `${x.className}:${x.scrollWidth}/${x.clientWidth}`).join(' ') + ' title=' + t.title + ' html=' + t.outerHTML.slice(0, 300); }));
     await expect.poll(async () => spazi(await nodoLs.getAttribute('title')), { message: 'il titolo tagliato si legge all\'hover' })
       .toContain(SPIEGA_LS);
     await page.screenshot({ path: 'tests/.shots/comando-intero-diario.png' });
