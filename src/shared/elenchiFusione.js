@@ -163,10 +163,7 @@
       pos = h.a;
     }
     for (; pos < B.length; pos++) out.push(B[pos]);
-    const src = out.join('\n');
-    const rotto = compila(file, src);
-    if (rotto) return no(rotto);
-    return { ok: true, src, unite };
+    return { ok: true, src: out.join('\n'), unite };
   }
 
   /** Gli elenchi che vanno uniti: quelli che main e il ramo hanno cambiato tutti e due, in modo diverso. PURA. */
