@@ -182,8 +182,7 @@ test.describe('utente già accolto', () => {
   test('nell’intervista rifatta il modello non vede la memoria; la chat della carbonara sì, prima e dopo', async ({ app, shell, openTab }) => {
     test.setTimeout(150_000);
     await app.evaluate(async () => {
-      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.' });
-      await globalThis.SN_FILO_MEMORY.appendLesson('Ha prenotato un volo per Lisbona.');
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
     });
     const carb = await carbonara(app, shell);
     const ultimo = () => app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1]);
