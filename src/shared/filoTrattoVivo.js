@@ -57,8 +57,8 @@
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
     metti('STILE', P().filoChatStile(stile), { rifai: true });
     metti('MODELLO', C().rigaNomeModello(modelName));
-    metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni, lezioni }), {
-      righe: righeMemoria({ profilo, preferenze, espansioni, lezioni }),
+    metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni }), {
+      righe: righeMemoria({ profilo, preferenze, espansioni }),
     });
     // Il filo compattato cambia solo alla compattazione e una volta al giorno: ogni cambio rifà la fotografia.
     metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true });
