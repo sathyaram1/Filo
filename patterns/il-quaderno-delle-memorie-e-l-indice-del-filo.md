@@ -23,24 +23,22 @@ testo e tiene solo gli id del tratto.
 
 - **Gli eventi hanno un indirizzo.** `src/shared/filoEventi.js` piega l'id di ogni evento-messaggio accanto al
   messaggio (`dove(stato, id)`, `copiaChat(c, { ids: true })`); `FiloChats.append` torna gli `eids` del turno.
-- **Lezione → fonti.** Il creatore di lezioni riceve gli eventi dello scambio (la domanda e la risposta) e
-  `appendLesson(testo, { fonti })` li salva con la lezione; SALVA_LEZIONE cita l'ultima domanda dell'utente.
-- **Compattatore → note.** `SN_QUADERNO.perCompattatore` dà a ogni riga e lezione un segno (`[R3]`, `[L2]`), il
-  modello li cita in fondo a ogni riga (`(fonti: R3, L2)`) e `leggiCompattatore` li trasforma in fonti e data di
-  nascita. Il modello non vede mai un id del filo. Una riga senza segni si riconosce per testo; una nuova senza
-  niente nasce senza fonti, e nel quaderno non ha il salto.
+- **Memoria → fonti, subito.** memoria(scrivi) e la compattazione scrivono la riga nel suo modulo
+  (`scriviLezione(testo, { fonti, argomento })`, regole del modulo in `src/shared/memorie.js`) con gli eventi da cui
+  nasce e un segno (`lezioni`), che la × di «Ho imparato» usa per ritrovarla (#592.5). Non c'è più un buffer di
+  lezioni da riordinare (#1565): quelle di prima sono diventate righe delle preferenze (`migraLezioni`).
+- **Il riordino sposta, non riscrive.** Quando chi è e preferenze passano il loro tetto, il modello vede le righe coi
+  segni (`[R3]`) e risponde solo con spostamenti verso memorie per argomento: ogni riga viaggia con fonti, data e
+  correzione, e nessuna si perde. Il modello non vede mai un id del filo.
 - **Le fonti stanno a parte** (`FILO_MEMORY_FONTI`), indicizzate dal testo della riga: i moduli restano testo, come li
   legge il prompt.
 - **Una riga tolta non torna dallo stesso tratto** (`tornaDaTolta`): una riga nuova che le somiglia e viene solo da
-  eventi di quella riga resta fuori, sia come lezione sia nell'uscita del compattatore. Un messaggio nuovo che la
-  ridice la riporta. Lezioni e compattatore ricevono anche il testo delle righe tolte, per non riscriverle.
-- **Le scritture della memoria vanno in fila** (`inCodaMemoria`), e il compattatore toglie dal buffer solo le lezioni
-  che ha letto: una lezione arrivata mentre il modello scriveva non si perde.
-- **Il compattatore non scrive sopra l'utente.** Ogni cambio dell'utente (correggere, togliere, rimettere, svuotare)
-  alza `versione` nelle fonti; il compattatore la legge per prima e applica la sua uscita solo se è ancora quella,
-  altrimenti tutto resta com'è e riparte al giro dopo. Un campo aperto su una riga che intanto è stata riordinata
-  resta aperto, e la correzione va alla riga nata da lei (stesse fonti, stesso senso: `erede`), mai a una che ne ha
-  assorbite altre.
+  eventi di quella riga resta fuori. Un messaggio nuovo che la ridice la riporta. Dalla chat, una che dice la stessa
+  cosa di una tolta non la riscrive il modello da solo (`somigliaATolta`): la rimette l'utente, o la conferma.
+- **Le scritture della memoria vanno in fila** (`inCodaMemoria`), e il riordino si applica alla memoria di adesso:
+  una memoria scritta o una riga corretta mentre il modello lavorava restano. Un campo aperto su una riga che intanto
+  è stata spostata resta aperto, e la correzione va alla riga nata da lei (stesse fonti, stesso senso: `erede`), mai a
+  una che ne ha assorbite altre.
 - **Due righe uguali in un modulo sono una** (`setMemory`): il quaderno riconosce le righe dal testo.
 - **Il campo della correzione.** Invio, la spunta o uscire dalla riga salvano; Esc e la × accanto annullano; salvata
   vuota la riga si toglie (fra le nascoste, ritrovata dalle fonti anche dopo un riordino). Un clic dentro la riga o nel
