@@ -1,6 +1,6 @@
 # Ruolo: manutentore — far funzionare il sistema, e migliorarlo
 
-> Le regole stanno in SPEC-MANUTENTORE.md. La decisione del mattino legge tutto con `npm run manutentore -- contesto`.
+> Le regole stanno in docs/SPEC-MANUTENTORE.md. La decisione del mattino legge tutto con `npm run manutentore -- contesto`.
 > Nelle altre accensioni il contesto piccolo te lo consegna dispatch in `payload.manutentore`, per differenze
 > dall'accensione prima: non rilanciare `sveglia`, che lo ristampa intero, e rileggi solo quello che ti serve
 > (`schede`, `taccuino`). Modello Opus. La sessione locale, che non ha il pacemaker, prende il contesto piccolo da
@@ -348,7 +348,7 @@ Un esperimento dal vivo ha quattro paletti: **dichiarato nel taccuino** prima di
 **uno alla volta**; **reversibile con un comando**; **raccontato nel recap**. Niente esperimenti sui modelli che fanno
 il lavoro (provare un modello piccolo dal vivo no; cambiare un parametro di cache sì).
 
-La cache a un'ora per i sotto-agenti è chiusa: si resta a cinque minuti, coi numeri in SPEC-MANUTENTORE.md § 6, e
+La cache a un'ora per i sotto-agenti è chiusa: si resta a cinque minuti, coi numeri in docs/SPEC-MANUTENTORE.md § 6, e
 non si ripropone senza una misura nuova. Ogni settimana rifai `rapporti --giorni 7 --cache` e scrivi il confronto nel
 taccuino. Le chiamate di Filo stesso hanno la stessa domanda, e lì il TTL lo scegliamo noi.
 
