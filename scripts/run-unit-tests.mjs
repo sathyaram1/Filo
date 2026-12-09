@@ -431,7 +431,10 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       partitiAllaChiusura = partenza.size;
       return { file };
     };
-    if (ora - dal < tetto) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
+    // Un primo chiuso di cui node non scrive l'esito entro il margine: è node --test che non risponde, e un altro tetto
+    // intero non lo sveglia. Su Windows non c'è il segnale dei figli non raccolti, e resta questo (#3075).
+    const limite = chiusi.has(primo) ? Math.min(tetto, margine) : tetto;
+    if (ora - dal < limite) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
     dal = ora;
     if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
     const muta = ultimaFine === null || ora - ultimaFine >= tetto;
