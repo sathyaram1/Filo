@@ -383,9 +383,13 @@ test('in chat «manda meno roba ai modelli» lo abbassa subito; «manda tutto» 
   await expect(home.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const stato = await confirmState(home);
   expect(stato.hasInput, 'alzare quanto esce vuole la parola scritta').toBe(true);
-  expect(stato.text).toMatch(/password, carte e codici restano comunque sul computer/i);
+  // Le stesse parole della pagina Sicurezza per la stessa scelta.
+  expect(stato.fatti).toContain('Password, numeri di carta e codici non escono comunque');
+  expect(stato.etichetta).toMatch(/^Scrivi passa a .+ per procedere$/);
   expect((await privacy(app)).livello, 'prima della parola non è cambiato niente').toBe('delicate');
   await fillConfirmInput(home, 'conferma');
+  expect((await confirmState(home)).okDisabled, '«conferma» non basta').toBe(true);
+  await fillConfirmWords(home);
   await scrollConfirmToEnd(home);
   await clickConfirm(home, 'danger');
   await corsa;
