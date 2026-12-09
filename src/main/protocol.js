@@ -124,8 +124,9 @@ async function filoHandler(request) {
       // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim
       // costruisce filo://src/..., che atterra qui.
       fsPath = path.join(SRC, rel);
-    } else if (GIOCHI_SERVITI.has(host)) {
-      const cartella = path.join(GIOCHI, host);
+    } else if (cartellaDelGioco(host)) {
+      // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
+      const cartella = cartellaDelGioco(host);
       fsPath = path.join(cartella, rel || `${host}.html`);
       if (!dentro(cartella, path.resolve(fsPath))) return new Response('Forbidden', { status: 403 });
     } else {
