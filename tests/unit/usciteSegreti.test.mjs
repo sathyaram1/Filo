@@ -1074,7 +1074,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     for (const passo of ['fermaNavigazione(', '_maybeBlockNavigation(', 'this.openTab(']) assert.ok(apre.includes(passo), `apriDaCollegamento senza ${passo}`);
     assert.ok(corpo(tabs, 'function fermaNavigazione(').includes('openExternalScheme('), 'fermaNavigazione non passa la posta al sistema');
     prima(corpo(src('main', 'services', 'handlers', 'misc.js'), "on('fetch_link_meta'"), 'controllaUscita(', 'perContoDellaScheda(', 'leggere un collegamento lo chiede al sito prima della porta');
-    const dash = src('pages', 'dashboard', 'dashboard.js');
+    const dash = sorgenteHome();
     assert.ok(/document\.addEventListener\('click', apriDaCollegamento, true\)/.test(dash), 'i collegamenti della pagina non passano da apriProposta');
     assert.match(corpo(dash, 'const apriDaCollegamento = (e) =>'), /mailto/);
     assert.match(corpo(dash, 'async function apriProposta('), /MSG\.FILO_APRI_PROPOSTA/);
