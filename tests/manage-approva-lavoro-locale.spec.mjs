@@ -8,7 +8,6 @@
 //   3. La stessa cosa dal tasto destro sulla scheda, con lo stesso nome.
 //   4. Lo stesso clic segna fidato il feedback (#1148, richiesta al server); In coda il dettaglio lo dice, e
 //      l'etichetta dice che l'ha approvato l'owner. Se il server non lo segna, il messaggio lo dice.
-//   5. La pagina gemella dei feedback offre la stessa azione e scrive gli stessi campi.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
