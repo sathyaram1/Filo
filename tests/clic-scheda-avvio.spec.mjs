@@ -34,7 +34,10 @@ for (const modo of ['davanti', 'nascosta', 'ridotta']) test(`clic nativo su una 
   }));
   console.log('info', JSON.stringify(info), JSON.stringify(rects));
   const esiti = [];
-  for (const r of rects.slice(0, 4)) {
+  for (let i = 0; i < 4; i++) {
+    const r = (await shell.evaluate(() => [...document.querySelectorAll('.tab')].map((t) => {
+      const b = t.getBoundingClientRect(); return { id: t.dataset.id, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    })))[i];
     xdo('mousemove', Math.round(info.cb.x + r.x), Math.round(info.cb.y + r.y));
     await shell.waitForTimeout(300);
     xdo('click', 1);
