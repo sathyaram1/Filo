@@ -90,7 +90,8 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('.qd-gruppo', { hasText: 'Chi sei' })).toHaveCount(0, { timeout: 5_000 });
   const prima = await app.evaluate(() => globalThis.__g_esiti.length);
-  await turno(app, 'chat-3', 'sono stanca anche oggi');
+  const ancora = await turno(app, 'chat-3', 'sono stanca anche oggi');
+  expect(daConfermare(ancora), 'una riga tolta non torna a chiedere il sì').toEqual([]);
   await expect.poll(() => app.evaluate(() => globalThis.__g_esiti.length), { timeout: 10_000 }).toBeGreaterThan(prima);
   expect(await app.evaluate(() => globalThis.__g_esiti[globalThis.__g_esiti.length - 1])).toContain('aveva tolto dalla memoria');
   expect(await tutta(app)).not.toContain('femminile');
