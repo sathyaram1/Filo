@@ -17,7 +17,7 @@ const FiloMem = globalThis.SN_FILO_MEMORY;
 const { broadcastToTabs } = require('./broadcast');
 const { contaSe } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { extractJson, lessonsBufferText } = require('./chiamateModello');
+const { extractJson } = require('./chiamateModello');
 const ContestoArchivio = require('./contestoArchivio');
 const CercaChiuse = require('./cercaSchedeChiuse');
 
