@@ -27,7 +27,7 @@ const { Schermo, unUsoContato, contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
 const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk, shellDeiComandi } = require('./porteUscita');
 const {
-  fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
+  fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, executeFiloAction,
 } = require('./autonomiaFonti');
 const PerimetroCompiti = require('./perimetroCompiti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
