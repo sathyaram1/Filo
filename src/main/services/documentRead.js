@@ -591,7 +591,7 @@ function anomalieLettura(s) {
 // cinque in cinese e fino a tre su quattro nel giapponese delle sillabe, in un testo a 8 bit a tutti. Pesa un quarto di
 // anomalia: il giapponese resta sotto, un promemoria a 8 bit con qualche byte guasto resta sopra (prove in
 // tests/unit/documentRead.test.mjs, anche a caso su un decimo e più di coppie guaste).
-const PESO_COINCIDENZA = 0.25;
+const PESO_COINCIDENZA = Number(process.env.PESO_PROVA) || 0.25;
 function coppieCoincidenti(b, conUtf8) {
   const buono = new Uint8Array(b.length);
   let i = 0;
