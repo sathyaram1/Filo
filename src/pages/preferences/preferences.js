@@ -2284,11 +2284,9 @@
     $('feedbackRilettura').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     {
-      // Il rischio è quello che dice la chat prima di accenderli: un testo solo (SN_PREF).
       const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
-      const voce = (window.SN_PREF?.PREF_SETTERS || []).find((s) => (s.scrive || []).includes('strumentiSviluppo.enabled'));
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
-        + 'Mai sulle pagine di Filo.' + (voce && voce.risk ? `\n\n${voce.risk}` : '');
+        + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
     }
     $('traduzioneNascoste').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
