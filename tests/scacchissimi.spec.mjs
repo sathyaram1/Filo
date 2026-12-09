@@ -134,9 +134,16 @@ test('dentro il pacchetto: i caratteri a mano, i video del tutorial e le AI scri
 
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
+// I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash.
 async function fornitoreFinto(app, { crediti = false } = {}) {
   await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' } });
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
   });
   await app.evaluate((_e, finiti) => {
     globalThis.__scacchi_chiamate = [];
