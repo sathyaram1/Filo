@@ -286,9 +286,12 @@ const DOMANDA_FINITA = /(\(yes\/no\)|\(number in 0-999999\)|PIN code):\s*$/i;
 
 // L'esito dell'abbinamento. `annullato`: l'utente ha detto no; `scaduto`: non ha risposto in tempo.
 function interpretaAbbina(u, piattaforma, { annullato = false, scaduto = false } = {}) {
-  const errore = u.primo('errore');
-  if (errore) return { ok: false, errore };
-  const negato = scaduto ? 'abbina-senza-risposta' : annullato ? 'abbina-annullato' : null;
+  const dalloScript = u.primo('errore');
+  if (dalloScript) return { ok: false, errore: dalloScript };
+  let errore = null;
+  if (scaduto) errore = 'abbina-senza-risposta';
+  else if (annullato) errore = 'abbina-annullato';
+  const negato = errore;
   if (piattaforma === 'win32') {
     const stato = String(u.primo('stato') || '');
     if (stato === 'Paired' || stato === 'AlreadyPaired') return { ok: true };
