@@ -2165,7 +2165,7 @@
       const motivo = REGISTRY.ESEGUI_COMANDO.motivo(a);
       return R.comando({
         comando: cmd, cartella, motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
-        bersaglio: via.length === 1 ? via[0] : via.length > 1 ? `${via[0]}» e altri ${via.length - 1} «` : '',
+        bersagli: via, perSempre: cancellaColComando(a),
       });
     },
   };
