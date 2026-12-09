@@ -44,6 +44,38 @@ test('lascia passare il resto: entro il tetto, senza timeout, in sottofondo con 
   for (const x of [null, undefined, 'testo', {}, { tool_name: 'Bash' }, { tool_name: 'Bash', tool_input: null }]) assert.equal(A.decidiAttesa(x), null);
 });
 
+test('rifiuta l\'attesa scritta nella shell in primo piano: sleep, cicli che dormono, tail --pid, timeout su una shell', () => {
+  const nega = (command, tool_name = 'Bash') => {
+    const e = A.decidiAttesa(chiamata(tool_name, { command, description: 'Wait for finish:check run 3' }));
+    return e ? e.hookSpecificOutput.permissionDecision : null;
+  };
+  for (const c of [
+    'sleep 600',
+    'cd /tmp/x && sleep 30 && cat log',
+    'until grep -q FINITO log; do sleep 30; done',
+    'while pgrep -f finish-local >/dev/null; do\n  sleep 20\ndone; tail -5 log',
+    '/usr/bin/sleep 5',
+    'tail --pid=1234 -f /dev/null',
+    'tail -f log --pid 1234',
+    'timeout 2400 bash -c "until test -f fatto; do :; done"',
+  ]) assert.equal(nega(c), 'deny', c);
+  assert.equal(nega('Start-Sleep -Seconds 600; Get-Content log', 'PowerShell'), 'deny');
+  const motivo = A.decidiAttesa(chiamata('Bash', { command: 'sleep 60' })).hookSpecificOutput.permissionDecisionReason;
+  assert.match(motivo, /run_in_background: true/);
+  assert.match(motivo, /aspetta/);
+
+  for (const c of [
+    'npm run finish:check',
+    'echo "poi sleep 3; fatto"',
+    "node -e 'setTimeout(()=>{}, 1000) // sleep'",
+    'grep -rn sleep scripts | head',
+    'timeout 100 node scripts/manutentore.mjs rapporti',
+    'git log --grep=sleep',
+    'while IFS= read -r l; do echo "$l"; done < elenco',
+  ]) assert.equal(nega(c), null, c);
+  assert.equal(A.decidiAttesa(chiamata('Bash', { command: 'sleep 30 && node verifica.mjs', run_in_background: true })), null, 'in sottofondo non ferma il turno');
+});
+
 function lanciaGancio(input) {
   return spawnSync('bash', [GANCIO], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
