@@ -148,6 +148,7 @@
     [A.DESCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_AUDIO]: 'whisper, nemotron-asr',
+    [A.DICTATION_CLEANUP]: 'deepseek-flash, gemma-lite',
     [A.SPELLCHECK_SEMANTIC]: 'deepseek-flash, gemma-lite',
     [A.SPELLCHECK_CONTEXT]: 'deepseek-flash, gemma-lite',
     [A.EDIT_TEXT]: 'claude, deepseek',
