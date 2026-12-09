@@ -1,11 +1,6 @@
-// Unit test per il TETTO del caricamento dei feedback e per come si scrive un
-// conteggio che ne deriva (src/shared/feedback.js): LIST_PAGE_SIZE, listHitCap,
-// countLabel. Logica pura, gira via `npm run test:unit` senza Electron né rete.
-//
-// Perché esiste: le pagine che elencano i feedback ne caricano al massimo
-// LIST_PAGE_SIZE, dal più recente al più vecchio. Superata quella soglia un
-// conteggio calcolato in pagina NON è un totale, e scriverlo come tale ("312")
-// è peggio che non scriverlo: sembra una risposta. Il "+" è la forma onesta.
+// Come si scrive un conteggio di feedback (src/shared/feedback.js): un numero
+// da una lettura che non è arrivata in fondo NON è un totale, e scriverlo come
+// tale ("312") è peggio che non scriverlo. Il "+" è la forma onesta.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
