@@ -220,7 +220,7 @@ comando no); lo stesso tasto, premuto, la toglie: biglietti e derivati nuovi nas
 toglie da sé anche una nota nuova scritta dagli strumenti delle sessioni (`npm run feedback`, le note dei giri) senza un
 biglietto pulito (#1428): prima la fiducia, poi la nota; se la prima non va, la nota non parte. Da chiusa la
 fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati), lo spareggio della coda
-(fidati prima) e L5 (§4b, e ROUTINE-AUTH-SPEC.md).
+(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md).
 
 **La prova del mittente** (#595, #912, #1037): un nome riservato vale solo con `senderProof`, che
 scrivono alla nascita l'admin (owner, sessioni, esploratore) e il server (routine). Dopo, nessun
@@ -896,7 +896,7 @@ può essere tutto allineato anche su un feedback tornato indietro dopo.
 - Presa in carico: `todo → working` + `workingSince: <now ISO>`.
 - **TTL 60 minuti**: `working` con `workingSince` più vecchio = istanza morta → chiunque
   (dispatch al giro dopo, o l'Action in riconciliazione) lo riporta a `todo`.
-- ⚠️ **Superato dal 2026-08-17** (spec `ROUTINE-AUTH-SPEC.md`): il lock non è più
+- ⚠️ **Superato dal 2026-08-17** (spec `docs/ROUTINE-AUTH-SPEC.md`): il lock non è più
   un file su git. Lo prende il **server** rilasciando il biglietto, dura quanto
   il semaforo e si tiene vivo col battito. `working` resta il riflesso persistito
   che la dashboard mostra. Tutto ciò che qui sotto parla di file di claim, di
