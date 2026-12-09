@@ -970,6 +970,7 @@ module.exports = {
   quotaNonTesto,
   senzaRumore,
   interpretaServizio,
+  testoDiUnFile,
   anomalieLettura,
   leggiOttoBit,
   RUMORE_TOLLERATO,
