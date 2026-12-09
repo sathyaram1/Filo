@@ -1,0 +1,77 @@
+// I pezzi del riquadro di sistema della home e dell'app Bluetooth della colonna (#874, #2396): la voce che si sceglie,
+// l'attesa con la rotellina, l'errore che dice perché e apre le impostazioni. Non chiede niente al main da sé (chi la
+// usa passa `send`), non decide le frasi (le scrive il main, comandiSistema.js e frasiSistema.js).
+(function (global) {
+  'use strict';
+
+  // Le frasi d'errore le scrive il main; questa è solo per una risposta che non arriva.
+  const NON_RISPOSTO = 'Filo non ha risposto: riprova.';
+
+  function creaOpzione(testo, fn, cls = '') {
+    const opt = document.createElement('div');
+    opt.className = `sn-select-option${cls ? ` ${cls}` : ''}`;
+    opt.setAttribute('role', 'menuitem');
+    opt.tabIndex = 0;
+    opt.textContent = testo;
+    const vai = () => { if (opt.getAttribute('aria-disabled') !== 'true') fn(opt); };
+    opt.addEventListener('click', vai);
+    opt.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); }
+    });
+    return opt;
+  }
+
+  function inAttesa(opt, si) {
+    if (!opt) return;
+    opt.classList.toggle('dash-sis-occupato', si);
+    if (si) opt.setAttribute('aria-disabled', 'true');
+    else opt.removeAttribute('aria-disabled');
+    if (si && !opt.querySelector('.dash-sis-rotella')) {
+      const r = document.createElement('span');
+      r.className = 'dash-sis-rotella';
+      r.setAttribute('aria-hidden', 'true');
+      opt.prepend(r);
+    } else if (!si) {
+      const r = opt.querySelector('.dash-sis-rotella');
+      if (r) r.remove();
+    }
+  }
+
+  function rigaAttesa(testo) {
+    const attesa = document.createElement('div');
+    attesa.className = 'dash-sis-attesa';
+    const rot = document.createElement('span');
+    rot.className = 'dash-sis-rotella';
+    rot.setAttribute('aria-hidden', 'true');
+    attesa.append(rot, document.createTextNode(testo));
+    return attesa;
+  }
+
+  // Un comando non riuscito dice perché, e se manca un permesso apre il posto dove si concede.
+  function mostraErrore(dove, r, { send, MSG }) {
+    if (!dove) return;
+    dove.replaceChildren();
+    dove.hidden = !r;
+    if (!r) return;
+    try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'comando_sistema_non_riuscito' })).catch(() => {}); } catch (_) {}
+    const frase = document.createElement('div');
+    frase.textContent = r.frase || NON_RISPOSTO;
+    dove.appendChild(frase);
+    if (r.dove) {
+      const come = document.createElement('div');
+      come.className = 'dash-sis-come';
+      come.textContent = r.dove;
+      dove.appendChild(come);
+    }
+    if (r.apri) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dash-sis-apri';
+      b.textContent = 'Apri le impostazioni';
+      b.addEventListener('click', () => { send({ type: MSG.SISTEMA_APRI_IMPOSTAZIONI, chiave: r.apri }).catch(() => {}); });
+      dove.appendChild(b);
+    }
+  }
+
+  global.SN_DASH_SIS_PEZZI = { NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
