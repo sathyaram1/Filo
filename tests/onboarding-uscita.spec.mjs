@@ -70,10 +70,6 @@ async function stubAgents(app) {
     const reply = (messages) => {
       const all = JSON.stringify(messages || []);
       if (globalThis.__failAll) throw new Error('provider giù');
-      if (all.includes('integrare le nuove lezioni')) {
-        return 'PROFILO:\nAnna, insegnante.\n\nPREFERENZE:\nRisposte brevi.';
-      }
-      if (all.includes('analizzare l')) return 'LEZIONE: L\'utente si chiama Anna.';
       if (all.includes('preparare la dashboard')) {
         return JSON.stringify({ message: 'Buongiorno Anna.', suggestions: [] });
       }
