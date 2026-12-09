@@ -678,8 +678,8 @@
     const ok = C ? await C.confirm({
       title: bt ? 'Dimenticare il dispositivo?' : 'Dimenticare la rete?',
       parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
-        bt ? 'Per usarlo di nuovo andrà riabbinato dalle impostazioni del sistema.' : 'Per ricollegarti servirà di nuovo la password.'],
-      text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato dalle impostazioni del sistema.`
+        bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password.'],
+      text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.`
         : `Il computer dimentica la rete «${v.nome}». Per ricollegarti servirà di nuovo la password.`,
       okLabel: 'Dimentica',
     }) : false;
