@@ -2,7 +2,7 @@
 //
 // È il cuore della logica che evita di rigenerare la home (con l'LLM) a ogni
 // apertura di scheda. Due cose da garantire:
-//   1) la FIRMA cambia quando cambiano gli input "veri" (lezioni/memorie/appunti/
+//   1) la FIRMA cambia quando cambiano gli input "veri" (memorie/appunti/
 //      salvati/notifiche/timer/n.tab) e NON cambia per i campi temporali;
 //   2) lo SCHEDULER ricalcola al massimo una volta ogni intervallo, accorpando
 //      tutte le richieste nel mezzo (coalesce) e tenendo il contesto più recente.
