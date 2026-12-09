@@ -224,7 +224,14 @@
     });
   }
 
+  if (soloFiltro) return { creaFiltro };
+  installa(window);
+  return null;
+  }
+
   const inFinestra = typeof window !== 'undefined' && window.location && /^devtools:/i.test(String(window.location.href));
-  if (inFinestra) installa(window);
-  if (typeof module === 'object' && module && !inFinestra) module.exports = { creaFiltro };
+  // Il preload sta nel suo mondo isolato: il filtro va nel mondo degli strumenti, prima dei loro script.
+  if (inFinestra) {
+    try { require('electron').webFrame.executeJavaScript(`(${corpo})(false)`).catch(() => {}); } catch (e) { console.error('[Filo] strumenti per sviluppatori', e); }
+  } else if (typeof module === 'object' && module) module.exports = corpo(true);
 })();
