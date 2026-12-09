@@ -592,6 +592,7 @@
     opt.append(ico, testo);
     opt.dataset.indirizzo = v.indirizzo || '';
     opt.dataset.collegato = collegato ? '1' : '0';
+    opt.dataset.icona = v.icona || '';
     opt.setAttribute('aria-label', `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegato' : ''}`);
     // L'hover dice cosa fa il clic, e i nomi interi che la riga può tagliare.
     opt.title = `${collegato ? 'Scollega' : 'Collega'} «${nome}»${nome !== v.nome ? `\n${v.nome}` : ''}`;
