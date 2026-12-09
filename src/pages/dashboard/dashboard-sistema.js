@@ -510,6 +510,7 @@
       lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
     }
     questo.elencoMostrato = true;
+    questo.firmaElenco = JSON.stringify(voci);
   }
 
   function voceElenco(questo, cosa, v) {
