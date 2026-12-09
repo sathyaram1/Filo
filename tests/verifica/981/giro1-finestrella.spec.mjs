@@ -39,12 +39,9 @@ test('«Ispeziona» nel tasto destro della finestrella apre i suoi strumenti, o 
   await app.evaluate(() => { globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null }); });
   await accendi(app, true);
   const page = await testServer.openReady(openTab, bottone(FINTA));
-  const [finestrella] = await Promise.all([
-    app.waitForEvent('window', { predicate: (p) => p.url().includes('sito-finto'), timeout: 8000 }).catch(() => null),
-    page.click('#b'),
-  ]);
-  const popup = finestrella || app.windows().find((p) => p.url().includes('sito-finto'));
-  expect(popup).toBeTruthy();
+  await page.click('#b');
+  await expect.poll(() => app.windows().some((p) => p.url().includes('sito-finto')), { timeout: 8000 }).toBe(true);
+  const popup = app.windows().find((p) => p.url().includes('sito-finto'));
   await popup.waitForLoadState('load');
   await popup.locator('#t').click({ button: 'right' });
   const menu = menuDi(popup);
