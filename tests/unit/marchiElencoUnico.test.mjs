@@ -10,7 +10,9 @@ import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(import.meta.dirname, '..', '..');
-const { BRANDS } = require(join(ROOT, 'src/main/services/safebrowse/brands.js'));
+const { BRANDS, LEGIT_DOMAINS } = require(join(ROOT, 'src/main/services/safebrowse/brands.js'));
+const { normalize } = require(join(ROOT, 'src/main/services/safebrowse/normalize.js'));
+const { matchBrands } = require(join(ROOT, 'src/main/services/safebrowse/signals.js'));
 const { EXTRA } = require(join(ROOT, 'src/main/services/safebrowse/whitelist.js'));
 const { piuVisitato } = require(join(ROOT, 'src/main/services/safebrowse/piuVisitati.js'));
 
