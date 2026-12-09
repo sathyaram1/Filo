@@ -1,6 +1,6 @@
 // Gli strumenti per sviluppatori sui siti (#981): spenti F12 non apre niente; accesi si aprono su una pagina del mini
-// server con F12, con la scorciatoia dei browser e con «Ispeziona»; mai su una pagina filo://; dalla console il mondo di
-// Filo e la finestra principale non si raggiungono. Il filtro, caso per caso: tests/unit/strumentiSviluppo.test.mjs.
+// server e nella finestrella di accesso di un sito con F12, con la scorciatoia dei browser e con «Ispeziona»; mai su una
+// pagina filo://; dalla console il mondo di Filo e la finestra principale non si raggiungono. Il filtro, caso per caso: tests/unit/strumentiSviluppo.test.mjs.
 
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
