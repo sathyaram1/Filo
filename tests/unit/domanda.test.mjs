@@ -278,7 +278,8 @@ test('mostra ed elenco: stampare una domanda non fidata sporca la sessione prima
     { id: 'D-2', titolo: 'b', priorita: 'importante', stato: 'aperta', fiducia: 'non_fidato' },
     { id: 'D-7', titolo: 'c', priorita: 'importante', stato: 'aperta' },
   ] } });
-  assert.equal(await esegui(['elenco'], elenco.io), 0);
+  // I titoli non fidati escono solo con l'opzione (#2983).
+  assert.equal(await esegui(['elenco', '--titoli-non-fidati'], elenco.io), 0);
   assert.equal(elenco.sporcate.length, 1, 'una volta sola per tutto l’elenco');
   assert.match(elenco.sporcate[0].motivi[0], /2 domande non fidate \(D-2, D-7\)/);
   assert.deepEqual(elenco.ordine.slice(0, 2), ['sporca', 'scrivi']);
