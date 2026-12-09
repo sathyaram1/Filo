@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, schede, apri } from './helpers/reteFinta.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd, fillConfirmInput } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd, fillConfirmWords } from './helpers/confirm.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const PAGINA_BLOCCATA = /^filo:\/\/error\/error\.html\?.*code=blocked/;
