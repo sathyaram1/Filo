@@ -455,6 +455,7 @@
     [ACTIONS.ARCHIVE_EMBED]: 'Archivio schede — indicizzazione',
     [ACTIONS.PROVIDER_TEST]: 'Prova di un fornitore',
     [ACTIONS.FILE_NAME]: 'Nome sensato a un file',
+    [ACTIONS.BT_DISPOSITIVO]: 'Icona e nome dei dispositivi Bluetooth',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
   };
