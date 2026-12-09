@@ -393,7 +393,6 @@ async function nomina({ ora = Date.now() } = {}) {
 
 let sonda = null;
 let inVista = () => false;
-let sondaFinoA = 0;
 let timerSonda = null;
 let sondando = false;
 
