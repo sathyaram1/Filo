@@ -74,6 +74,8 @@ const TESTI = {
   coreano: '내일 회의는 오후 세 시에 시작합니다. 자료는 전날까지 공유해 주세요. 감사합니다.\r\n',
   russo: 'Завтра собрание в три часа дня. Пожалуйста, пришлите отчёт до пятницы. Спасибо!\r\n',
   greco: 'Αύριο η συνάντηση είναι στις τρεις το απόγευμα. Παρακαλώ στείλτε την αναφορά.\r\n',
+  // Chiavi, codici e identificativi hanno cifre fra le lettere: non sono giapponese letto a 8 bit.
+  codici: 'KEY=4F9C2A7E1B8D3065C4A9E2F71D0B6C3A\nid=550e8400-e29b-41d4-a716-446655440000\nA0B12;Vite M4x20;IT60X0542811101000000123456\n',
 };
 
 test('un testo cinese, giapponese o coreano a due byte senza firma si legge, non è una codifica sconosciuta', async () => {
