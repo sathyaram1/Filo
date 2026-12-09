@@ -14,6 +14,7 @@ const { evaluate, checkSync } = require('../../src/main/services/safebrowse/engi
 const { esaminaLink } = require('../../src/main/services/safebrowse/links.js');
 const { piuVisitato, esente } = require('../../src/main/services/safebrowse/piuVisitati.js');
 const { normalize } = require('../../src/main/services/safebrowse/normalize.js');
+const { legitBrandOf } = require('../../src/main/services/safebrowse/brands.js');
 const ELENCO = require('../../src/vendor/siti-piu-visitati/elenco.js');
 const { dominiDa, pseudoRegistro, testoElenco } = await import('../../scripts/aggiorna-piu-visitati.mjs');
 
