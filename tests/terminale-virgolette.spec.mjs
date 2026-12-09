@@ -135,10 +135,11 @@ test('#968: al posto del programma il percorso fra virgolette è un comando che 
   await expect(input).toHaveValue(windows ? `/& "${programma}"` : `/"${programma}"`, { timeout: 8_000 });
   await expect(input).toHaveClass(/is-cmd-shell/, { timeout: 12_000 });
   await page.keyboard.press('Enter');
-  // Un programma che il terminale non riconosce chiede prima; incollato, vuole la parola «conferma» (#892.1).
-  await fillConfirmWords(page);
+  // Un programma che il terminale non riconosce chiede prima: un clic, e la striscia nomina la riga incollata (#892.1, #1908).
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  expect((await confirmState(page)).striscia).toContain('il comando incollato o trascinato nel terminale');
   await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'danger');
+  await clickConfirm(page, 'ok');
   await expect(page.locator('.dash-term-out').last()).toContainText('eseguito-968', { timeout: 15_000 });
 });
 
