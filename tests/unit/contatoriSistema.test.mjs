@@ -587,7 +587,7 @@ test('ogni passo dell’avvio, ogni canale sincrono e ogni passo degli aggiornam
   for (const e of ['salvataggio_tornato', 'chiave_non_serializzabile', 'cambiato_senza_set', 'cifratura_assente']) {
     assert.ok(storage.includes(`contaDisco('${e}')`), `nessuno conta «${e}»`);
   }
-  const tabs = leggi('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /recuperaScheda\(tab,/);
   assert.match(leggi('src', 'main', 'tabs', 'recuperoCrash.js'), /processoMorto\('scheda_in_recupero'/);
   for (const e of C.ESITI_SESSIONE) assert.ok(tabs.includes(`'${e}'`), `la sessione «${e}» non si conta`);
