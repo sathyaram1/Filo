@@ -42,7 +42,7 @@ export function segmenti(comando, { powershell = false } = {}) {
       continue;
     }
     if (c === "'" || c === '"') { apice = c; inParola = true; continue; }
-    if (c === '\\' && i + 1 < s.length) {
+    if (c === escape && i + 1 < s.length) {
       if (s[i + 1] !== '\n') { parola += s[i + 1]; inParola = true; }
       i += 1;
       continue;
