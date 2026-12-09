@@ -76,15 +76,19 @@
     const d = doc || (typeof document !== 'undefined' ? document : null);
     if (!d || !d.querySelectorAll) return null;
     const commenti = [];
+    // Oltre il tetto i commenti si contano soltanto: il modello saprà quanti ne restano fuori, senza portarli nel messaggio.
+    let altri = 0;
+    let caratteri = 0;
     let nodi = [];
     try { nodi = Array.from(d.querySelectorAll(TUTTE)); } catch (_) { return null; }
     for (const el of nodi) {
-      if (commenti.length >= MAX_COMMENTI) break;
       if (el.closest('.sn-sidebar') || !nellaSchedaAttiva(el)) continue;
       const f = FORME.find((x) => el.matches(x.sel));
       if (!f) continue;
       const testo = pulito(f.testo ? (testoDi(el, f.testo) || testoProprio(el)) : testoProprio(el), MAX_TESTO + 1);
       if (!testo) continue;
+      if (caratteri > TETTO_CARATTERI || commenti.length >= MAX_COMMENTI) { altri++; continue; }
+      caratteri += testo.length + 40;
       const genitore = el.parentElement && el.parentElement.closest(TUTTE);
       commenti.push({
         autore: pulito(f.attrAutore ? el.getAttribute(f.attrAutore) : testoDi(el, f.autore), MAX_CAMPO),
