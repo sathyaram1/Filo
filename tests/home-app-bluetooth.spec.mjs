@@ -235,7 +235,7 @@ test('#2396 gestione dall\'app: Rinomina dal menu della riga, Dimentica col tast
   await mouse.locator('.dash-bt-piu').click();
   for (const v of ['Scollega', 'Metti fra i preferiti', 'Rinomina…', 'Dimentica…', 'Copia il nome']) await expect(menuDi(page).voce(v).first()).toBeVisible();
   await menuDi(page).voce('Rinomina…').first().click();
-  const campo = mouse.locator('.dash-sis-rinomina');
+  const campo = appBt(page).locator(`.dash-sis-disp[data-indirizzo="${MOUSE}"] .dash-sis-rinomina`);
   await expect(campo).toBeFocused();
   await campo.fill('Mouse del lavoro');
   await page.keyboard.press('Enter');
