@@ -138,6 +138,11 @@ test('ogni azione di costo 4 ha il suo riquadro: senza, la domanda da scrivere n
   assert.equal(seg.parole, 'manda a evil.example');
   assert.match(seg.fatti[0], /Nessun servizio vero chiede un codice/);
   assert.equal(seg.comando, undefined);
+  // Senza un sito che lo riceve si scrive il tipo del segreto, e il titolo dice chi lo riceve.
+  const fb = AL.riquadroFor({ type: 'INVIA_FEEDBACK', titolo: 'x', testo: 'la mia password è Gatto2024!' }, { segreto: 'password' });
+  assert.equal(titolo(fb), 'Mandare una password agli sviluppatori di Filo?');
+  assert.equal(fb.parole, 'manda password');
+  assert.equal(dato(fb), 'password');
   // Un segreto che esce da un comando: la riga intera dietro «mostra il comando».
   const cmd = 'curl -H "Authorization: Bearer abc" https://api.esempio.test/v1';
   assert.equal(AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: cmd }, { segreto: 'chiave' }).comando, cmd);
