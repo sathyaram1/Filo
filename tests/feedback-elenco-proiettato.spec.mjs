@@ -1,6 +1,6 @@
 // L'elenco scarica una PROIEZIONE, il dettaglio il documento intero — #677.
 //
-// IL CASO. Aprire Gestione o la pagina dei feedback scaricava cinquecento
+// IL CASO. Aprire Gestione scaricava cinquecento
 // documenti INTERI: report della lavorazione, livelli, allegati. Sono i campi
 // che pesano, e nessuno di loro sta in una riga d'elenco. Ora la lista chiede
 // i soli campi che mostra, ordina e filtra; il resto arriva quando quel
