@@ -83,7 +83,8 @@ test('immagine dentro uno shadow root: il menu offre le azioni sull\'immagine', 
   await openMenuOn(page, '#s-img');
   // A icone (#2555): un'icona, dietro il «+» o una variante nel menu dell'icona dello stesso verbo.
   const m = menuDi(page);
-  for (const label of ['Copia immagine', 'Salva immagine come', 'Copia URL immagine', 'Cerca immagine']) {
+  // L'indirizzo dell'immagine si prende con Condividi (#3069.5).
+  for (const label of ['Copia immagine', 'Salva immagine come', 'Condividi l\'indirizzo dell\'immagine', 'Cerca immagine']) {
     expect(await m.haVoce(label), label).toBe(true);
   }
 });
