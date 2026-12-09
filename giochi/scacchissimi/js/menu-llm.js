@@ -73,7 +73,7 @@ function aggiornaSpento(llmMenu) {
     }
     for (const button of llmMenu.querySelectorAll('[data-model]')) {
         if (button.dataset.model === 'AI') continue;
-        const perche = motivo || button.dataset.nonPaga || '';
+        const perche = (F && F.motivoSpento(button.dataset.model)) || button.dataset.nonPaga || '';
         button.disabled = Boolean(perche);
         if (perche) button.title = perche; else button.removeAttribute('title');
     }
