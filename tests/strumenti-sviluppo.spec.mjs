@@ -243,12 +243,7 @@ test('nella finestrella di accesso «Ispeziona» apre i suoi strumenti sull\'ele
   await popup.locator('#t').click({ button: 'right' });
   // Il menu sta nello strato della finestrella, non in quello della finestra con le schede.
   let strato = null;
-  await expect.poll(async () => {
-    for (const w of app.windows().filter((x) => x.url().startsWith('filo://menu/'))) {
-      if (await w.locator('.sn-menu').count()) { strato = w; return true; }
-    }
-    return false;
-  }, { timeout: 10_000 }).toBe(true);
+  await expect.poll(async () => Boolean(strato = await stratoAperto(app)), { timeout: 10_000 }).toBe(true);
   const menu = menuDi(strato);
   await quandoConta(app, strato, '.sn-menu-row-overflow');
   await menu.locator('.sn-menu-row-overflow').click();
