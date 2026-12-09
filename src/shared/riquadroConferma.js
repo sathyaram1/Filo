@@ -303,7 +303,29 @@
     'security.privacy.incognito': ['Allargare quanto Filo manda ai modelli in ', 'incognito', '?', 'allarga incognito'],
     'security.privacy.chiedi': ['Togliere delle ', 'categorie', ' su cui Filo chiede prima?', 'togli categorie'],
     'security.privacy.sitiAnticipo': ['Mandare tutto in ', 'anticipo', ' su altri siti?', 'manda in anticipo'],
+    'security.adblock.enabled': ['Spegnere il blocco di ', 'pubblicità', ' e tracker?', 'spegni pubblicità'],
+    'security.siteBlock.enabled': ['Spegnere il ', 'blocco', ' dei siti?', 'spegni blocco'],
+    'security.siteBlock.useAdblockLists': ['Spegnere le ', 'liste', ' pubbliche dei siti bloccati?', 'spegni liste'],
+    'security.safeBrowse.llmJudge': ['Spegnere il ', 'giudizio', ' AI sui siti?', 'spegni giudizio'],
+    'security.safeBrowse.networkSignals': ['Spegnere i ', 'controlli', ' di rete sui siti?', 'spegni controlli'],
+    'security.safeBrowse.sandbox': ['Spegnere l\'', 'isolamento', ' dei link sospetti?', 'spegni isolamento'],
   });
+  // Un elenco di siti che si allarga o si accorcia nel verso che allenta (fidati, bloccati, eccezioni): il dato è il sito,
+  // perché la trappola è un dominio simile. `op`: 'aggiungi' | 'togli' | 'sostituisci'.
+  function elencoSiti({ nome = '', op = 'aggiungi', voci = [], rischio = '' } = {}) {
+    const l = (Array.isArray(voci) ? voci : []).map((v) => t(v, 120).toLowerCase()).filter(Boolean);
+    const elenco = t(nome, 80) || 'questo elenco';
+    const fatti = [rischio, l.length > 1 ? l.slice(0, 8).join(', ') + (l.length > 8 ? ` e altri ${l.length - 8}` : '') : ''];
+    if (!l.length) {
+      return riquadro({ titolo: ['Svuotare «', { dato: elenco }, '»?'], fatti, parole: 'svuota elenco', ok: 'Svuota', annulla: 'Lascia com\'è', cosa: 'questo cambio' });
+    }
+    const dato = l.length === 1 ? l[0] : `${l.length} siti`;
+    const [Verbo, verbo, prep] = op === 'togli' ? ['Togliere', 'togli', 'da'] : op === 'sostituisci' ? ['Lasciare solo', 'lascia', 'in'] : ['Aggiungere', 'aggiungi', 'a'];
+    return riquadro({
+      titolo: [`${Verbo} `, { dato }, ` ${prep} «${elenco}»?`], fatti, parole: `${verbo} ${dato}`,
+      ok: `${Verbo}`, annulla: 'Lascia com\'è', cosa: 'questo cambio',
+    });
+  }
   function protezione({ percorso = '', etichetta = '', rischio = '', valore = '' } = {}) {
     const p = PROTEZIONI[percorso];
     const fatti = [rischio, valore ? `Diventa: ${valore}` : ''];
