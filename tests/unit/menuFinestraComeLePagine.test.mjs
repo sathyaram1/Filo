@@ -120,11 +120,26 @@ test('#2555.7 ogni menu a icone della finestra dice di cosa parla, con una frase
   // La barra laterale la passa per ogni menu che apre.
   const barra = readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8');
   for (const m of barra.matchAll(/this\._apriMenu\(([^;]*)\);/g)) assert.match(m[1], /scegli, (riposo|\{ oggetto: '\w+' \})$/, m[0]);
-  // La finestra la scrive a riposo, grigia, e la rimette quando il puntatore lascia le icone.
+  // La finestra la scrive a riposo, grigia, e la rimette quando il puntatore lascia le icone. Dice la cosa cliccata per
+  // nome (#3069.2); senza nome, la frase dell'oggetto.
   const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'icona', di: 'Indietro' }, { label: 'Indietro', verbo: 'back', action: 'x' }]);
-  assert.match(html, /<div class="nome riposo"[^>]*data-riposo="l&#39;icona «Indietro»"[^>]*>l&#39;icona «Indietro»<\/div>/);
+  assert.match(html, /<div class="nome riposo"[^>]*data-riposo="Indietro"[^>]*>Indietro<\/div>/);
+  assert.match(Finestra.buildHTML([{ type: 'griglia', oggetto: 'schedaNuova' }, { label: 'Duplica', action: 'x' }]),
+    /<div class="nome riposo"[^>]*data-riposo="la scheda nuova"/);
   assert.match(html, /riga\.dataset\.riposo/);
   assert.match(html, /\.nome\.riposo\{color:var\(--muted\)\}/);
-  // Una chiave che non c'è non scrive niente di suo.
+  // Una chiave che non c'è non scrive niente di suo; un titolo della pagina si scrive come testo.
   assert.match(Finestra.buildHTML([{ type: 'griglia', oggetto: '<b>x' }, { label: 'Copia', action: 'x' }]), /<div class="nome riposo"[^>]*data-riposo=""/);
+  const titolo = Finestra.buildHTML([{ type: 'griglia', oggetto: 'scheda', di: '<img src=x onerror=alert(1)>' }, { label: 'Duplica', action: 'x' }]);
+  assert.ok(!titolo.includes('<img src=x'), 'il titolo della scheda è testo, mai HTML');
+});
+
+// #3069: il pallino sotto le icone con altre azioni non c'è più, in nessuno dei due menu a icone.
+test('nessuna icona porta il segno delle altre azioni, e il menu dell\'icona resta', () => {
+  const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'avviso' }, { label: 'Sblocca e chiudi', verbo: 'close', action: 'a' },
+    { label: 'Chiudi', verbo: 'close', action: 'b' }]);
+  assert.ok(!/::after\{content:''/.test(html) && !/con-varianti/.test(html), 'la finestra non disegna il pallino');
+  assert.match(html, /data-sub="/, 'le altre azioni restano nel tasto destro dell\'icona');
+  const css = readFileSync(join(ROOT, 'src', 'styles', 'menu.css'), 'utf8');
+  assert.ok(!/data-sn-varianti[^{]*::after/.test(css), 'le pagine non disegnano il pallino');
 });
