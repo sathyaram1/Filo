@@ -89,7 +89,7 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page)).toHaveCount(2);
   // Il collegato sta in cima (#2395): è quello che probabilmente si vuole adesso.
   await expect(righe(page).first()).toContainText('Tastiera');
@@ -112,7 +112,7 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   // Riaperta la home, il preferito resta in cima.
   await page.reload();
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toContainText('Tastiera', { timeout: 5_000 });
 
   // Copia il nome.
@@ -173,7 +173,7 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await page.reload();
       await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
 
-      await voce(page, 'bluetooth').click();
+      await voce(page, 'bluetooth').click({ button: 'right' });
       await opzione(page, 'Cuffie').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Bluetooth del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[0]]);
@@ -322,7 +322,7 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothPreferiti: ['00:11:22:33:44:55'] }));
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toHaveClass(/dash-sis-preferito/);
 
   await opzione(page, 'Cuffie').click({ button: 'right' });
