@@ -850,6 +850,16 @@ function documentReadsForPrompt(actions) {
         + 'sono scritti male e nel testo qui sotto compaiono come «�»: '
         + 'non ricopiarli e, se cadono dove serve leggere, dillo all\'utente');
     }
+    // #1317: i caratteri tolti non lasciano segno nel testo, e dire che compaiono come rombi mandava l'utente a cercarli.
+    if (out.caratteriTolti > 0) {
+      meta.push(`${out.caratteriTolti} ${out.caratteriTolti === 1 ? 'carattere guasto (un byte nullo o di controllo) è stato tolto' : 'caratteri guasti (byte nulli o di controllo) sono stati tolti'} `
+        + 'dal testo qui sotto senza lasciare segno: se una parola sembra mozzata può mancarle una lettera');
+    }
+    if (out.separatori) meta.push('i campi del file erano divisi dai separatori di una volta, qui resi come tabulazioni');
+    if (out.codificaIndovinata) {
+      meta.push(`il file non dichiara la sua codifica: è letto ${out.codifica === 'due-byte' ? 'a due byte per carattere' : 'con la tabella di Windows'}, `
+        + 'la lettura che somiglia di più a un testo. Se il testo ti sembra storpiato, dillo all\'utente invece di rispondere');
+    }
     // #593 (terzo giro di verifica) — LA CORNICE LA SCRIVEVA IL DOCUMENTO.
     // Che il testo venga da fuori era già scritto, ma lo era in una riga fra
     // parentesi quadre come tutte le altre: un PDF che contiene quella stessa
