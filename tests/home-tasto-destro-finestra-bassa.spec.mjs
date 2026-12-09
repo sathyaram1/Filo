@@ -54,4 +54,16 @@ test('diagnosi', async ({ app }) => {
     const l = await page.evaluate(() => window.__scr.filter((x) => !x.includes(' tip ')));
     if (l.length) console.log(l.join('\n'));
   }
+  for (const sel of ['#altroPiu', TASTO('rete')]) {
+    await page.keyboard.press('Escape');
+    await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__scr.length = 0; });
+    console.log('SB', await page.locator('#right').evaluate((c) => getComputedStyle(c).scrollBehavior + ' ' + getComputedStyle(document.documentElement).scrollBehavior));
+    await page.locator(sel).first().click({ button: 'right' });
+    const serie = [];
+    for (let i = 0; i < 8; i++) { serie.push(await page.locator('#right').evaluate((c) => c.scrollTop)); await page.waitForTimeout(50); }
+    console.log('LOCATOR', sel, serie.join(','));
+    console.log((await page.evaluate(() => window.__scr.filter((x) => !x.includes(' tip ')))).join('\n'));
+  }
 });
