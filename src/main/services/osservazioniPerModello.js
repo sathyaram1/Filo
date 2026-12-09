@@ -1692,9 +1692,13 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const o = res.output;
     const accendi = action.spegni !== true;
     if (o.error) return `Osservazione NON ${accendi ? 'accesa' : 'spenta'}: ${o.error}. Dillo in una riga.`;
-    if (o.gia) return conTitolo(accendi ? 'La scheda era già osservata. Dillo in una riga.' : 'La scheda non era osservata. Dillo in una riga.', o.titolo);
+    // #2984 — in un'app di messaggi, quali chat: il modello le dice all'utente con le parole dell'app.
+    const quali = o.chatOsservate ? ` Osservi ${o.chatOsservate}: cambiare la chat aperta non la ferma.` : '';
+    if (o.spenta) return conTitolo('Non restava nessuna chat da osservare: hai smesso di osservare la scheda. Dillo in una riga.', o.titolo);
+    if (o.gia) return conTitolo(accendi ? `La scheda era già osservata.${quali} Dillo in una riga.` : 'La scheda non era osservata. Dillo in una riga.', o.titolo);
+    if (o.cambiata) return conTitolo(`Chat osservate cambiate.${quali} Dillo in una riga.`, o.titolo);
     return conTitolo(accendi
-      ? 'Da adesso osservi la scheda: quello che ci arriva scritto lo leggi e lo fai, e lo racconti nella conversazione «Osservo <sito>» della home. Si spegne dall\'occhio sulla linguetta, dal tasto destro sulla scheda o chiedendolo. Dillo in una riga.'
+      ? `Da adesso osservi la scheda: quello che ci arriva scritto lo leggi e lo fai, e lo racconti nella conversazione «Osservo <sito>» della home.${quali} Si spegne dall'occhio sulla linguetta, dal tasto destro sulla scheda o chiedendolo. Dillo in una riga.`
       : 'Non osservi più la scheda. Dillo in una riga.', o.titolo);
   }
   if (type === 'RIAPRI_SCHEDA' && res.output && !res.needsConfirm && !res.output.nonRaggiungibile && !res.output.tagliato) {
