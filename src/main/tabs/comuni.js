@@ -260,4 +260,5 @@ module.exports = {
   senzaAncora,
   titoloInAttesa,
   hostOf,
+  segnaTastoDestro,
 };
