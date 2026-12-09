@@ -2245,6 +2245,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       outline: letta.outline || '',
       viewport: letta.viewport || null,
       origineImmagini: letta.origineImmagini || undefined,
+      commenti: letta.commenti || undefined,
     };
   }
 
