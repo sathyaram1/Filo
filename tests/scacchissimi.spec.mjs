@@ -87,3 +87,103 @@ test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo
   await expect(gioco.locator('#main-menu')).toBeHidden();
   expect(errori).toEqual([]);
 });
+
+// Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
+// `crediti: true` risponde come OpenRouter a crediti finiti.
+async function fornitoreFinto(app, { crediti = false } = {}) {
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' } });
+  });
+  await app.evaluate((_e, finiti) => {
+    globalThis.__scacchi_chiamate = [];
+    const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      globalThis.__scacchi_chiamate.push({ modello: attempts[0] && attempts[0].model, messaggi: messages });
+      if (finiti) throw Object.assign(new Error('OpenRouter 402: Insufficient credits'), { status: 402 });
+      const n = globalThis.__scacchi_chiamate.length - 1;
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: `<move>Torre ${caselle[n % caselle.length]}</move>`, finishReason: 'stop' };
+    };
+  }, crediti);
+}
+const chiamate = (app) => app.evaluate(() => globalThis.__scacchi_chiamate || []);
+
+test('senza crediti la sfida ai modelli è spenta col motivo e la via per i Crediti, senza rete pure; l’AI locale resta', async ({ openTab }) => {
+  const gioco = await openTab(URL_GIOCO);
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  await gioco.click('#llm-challenge-btn');
+  const spento = gioco.locator('#llm-menu__spento');
+  await expect(spento).toContainText('servono i crediti di Filo');
+  await expect(spento.locator('a', { hasText: 'Apri i Crediti' })).toHaveAttribute('href', 'filo://credits/credits.html');
+  await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"]')).toBeDisabled();
+  await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
+  // Accanto a ogni modello il costo di una mossa e il tempo (un trattino finché non l'hai sfidato).
+  await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"] .llm-menu__stima')).toContainText('a mossa');
+  await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-senza-crediti.png') });
+
+  await gioco.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(spento).toContainText('Senza rete');
+  await expect(spento.locator('a')).toHaveCount(0);
+  await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
+});
+
+test('contro un modello la mossa del Nero passa dal cancello di Filo col modello scelto nel gioco', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await fornitoreFinto(app);
+  const gioco = await openTab(URL_GIOCO);
+  await gioco.click('#llm-challenge-btn');
+  await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
+  await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"]')).toBeEnabled();
+  await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-modelli.png') });
+  await gioco.click('#llm-back-btn');
+
+  await iniziaPartita(gioco, 'z-ai/glm-5.3-flash');
+  await piazzaUnPezzo(gioco);
+  await expect.poll(async () => (await mosse(gioco)).includes('Torre'), { timeout: 20_000 }).toBe(true);
+  const c = await chiamate(app);
+  expect(c.length).toBeGreaterThan(0);
+  expect(c[0].modello).toBe('z-ai/glm-5.3-flash');
+  expect(c[0].messaggi[0].role).toBe('system');
+  expect(c[0].messaggi.at(-1).content).toContain('AVAILABLE:');
+  await expect(gioco.locator('#support-chat-body')).not.toContainText('non ha dato una mossa valida');
+});
+
+test('a crediti finiti la partita contro un modello continua con l’AI del gioco, detto una volta in chat', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await fornitoreFinto(app, { crediti: true });
+  const gioco = await openTab(URL_GIOCO);
+  await iniziaPartita(gioco, 'z-ai/glm-5.3-flash');
+  await piazzaUnPezzo(gioco);
+  // Il Nero piazza lo stesso, con l'AI del gioco, e la chat dice perché.
+  await expect.poll(async () => (await mosse(gioco)).split('\n').filter((r) => r.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  const chat = gioco.locator('#support-chat-body');
+  await expect(chat).toContainText('Intanto il Nero lo muove l\'AI del gioco');
+  await expect(chat).not.toContainText('non ha dato una mossa valida');
+  const prima = (await chiamate(app)).length;
+  await piazzaUnPezzo(gioco);
+  await expect.poll(async () => (await mosse(gioco)).split('\n').filter((r) => r.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(4);
+  // Spenta, la sfida non richiama il fornitore a ogni mossa.
+  expect((await chiamate(app)).length).toBe(prima);
+  await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-crediti-finiti.png') });
+});
+
+test('il cancello del gioco: solo dalla sua pagina e solo coi modelli del suo elenco', async ({ app, openTab }) => {
+  await fornitoreFinto(app);
+  const gioco = await openTab(URL_GIOCO);
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  const chiedi = (page, m) => page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SCACCHISSIMI_CHIEDI, ...x }), m);
+  const fuori = await chiedi(gioco, { tipo: 'mossa', modello: 'anthropic/claude-opus-5', sistema: 's', utente: 'u' });
+  expect(fuori).toMatchObject({ ok: false, codice: 'RIFIUTATA' });
+  const buona = await chiedi(gioco, { tipo: 'mossa', modello: 'deepseek/deepseek-v4.1-flash', sistema: 's', utente: 'u' });
+  expect(buona).toMatchObject({ ok: true, modello: 'deepseek/deepseek-v4.1-flash' });
+
+  const altra = await openTab('filo://decks/decks.html');
+  await altra.waitForLoadState('domcontentloaded');
+  const daAltrove = await altra.evaluate(() => chrome.runtime.sendMessage({
+    type: window.SN_MSG.MSG.SCACCHISSIMI_CHIEDI, tipo: 'mossa', modello: 'deepseek/deepseek-v4.1-flash', sistema: 's', utente: 'u',
+  }));
+  expect(daAltrove).toMatchObject({ ok: false, codice: 'forbidden' });
+  expect((await chiamate(app)).length).toBe(1);
+});
