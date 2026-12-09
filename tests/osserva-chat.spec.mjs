@@ -215,5 +215,7 @@ test('a parole «osserva le chat di Mario e del lavoro» chiede il sì nominando
   const [s] = await stato(app);
   await expect.poll(async () => ((await chatDi(app, s.chat))?.messages || []).filter((m) => m.role === 'filo').length, { timeout: 30_000 }).toBeGreaterThan(0);
   expect((await stato(app)).map((x) => x.scelta)).toEqual([{ tutte: false, chat: ['Mario', 'Lavoro'] }]);
+  const esito = (await chiamateAlModello(app)).flat().filter((m) => m.role === 'tool' && m.tool_call_id === 'o2').map(testoDi).join('\n');
+  expect(esito).toContain('lo fa solo l\'utente');
   await ripristina(app);
 });
