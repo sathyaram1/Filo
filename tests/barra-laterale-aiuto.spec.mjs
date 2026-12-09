@@ -319,7 +319,7 @@ test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza 
 
   // L'Aiuto spento in Preferenze: il pannello se ne va e l'icona lo dice.
   await imposta(app, { blocklist: [], featureFlags: { help: false } });
-  await expect(help).toHaveAttribute('data-sugg', 'Aiuto spento in Preferenze', { timeout: 8_000 });
+  await expect(help).toHaveAttribute('data-sugg', 'Chiedi a Filo è spento in Preferenze', { timeout: 8_000 });
   await expect(help).toHaveAttribute('aria-disabled', 'true');
   await expect(strato.locator('.sn-sidebar')).toHaveCount(0);
   mkdirSync(SHOTS, { recursive: true });
@@ -367,7 +367,7 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await pannelloFermo(barra);
   if (await daParte.count() === 0) await barra.locator('#nav [data-altro]').click();
   await expect(daParte).toHaveAttribute('aria-disabled', 'true', { timeout: 8_000 });
-  await expect(daParte).toHaveAttribute('data-sugg', 'Aiuto spento in Preferenze');
+  await expect(daParte).toHaveAttribute('data-sugg', 'Chiedi a Filo è spento in Preferenze');
   await comandaBarra(app, 'chiudi');
   await imposta(app, { featureFlags: { help: true } });
 
