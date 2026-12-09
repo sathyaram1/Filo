@@ -1896,7 +1896,7 @@
           + 'quindi non dire che sono tutti.'
         : ' Sono solo quelli che la pagina ha già caricato, anche fuori schermo.';
       return `\nCommenti della pagina: ${c.presi} (una riga per commento, ↳ per le risposte).${dichiarati}${nonCaricati}${fuori}\n`
-        + `${esterno().imbusta({ tipo: 'COMMENTI_PAGINA', testo: c.testo })}\n`;
+        + `${esterno().imbusta({ tipo: 'COMMENTI_PAGINA', testo: `${c.totale ? `Numero dichiarato dal sito: ${c.totale}\n` : ''}${c.testo}` })}\n`;
     },
 
     // Ciò che è fisso per dominio (#1098): sta nel sistema dopo le regole, così il prefisso regge fra un passo e l'altro.
