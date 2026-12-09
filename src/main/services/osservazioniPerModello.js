@@ -814,8 +814,8 @@ function documentReadsForPrompt(actions) {
     if (out.ok && out.requested) {
       blocks.push(
         `[Al percorso "${E.perCanaleSistema(out.requested)}" non c'era nessun file. Nella stessa `
-        + `cartella ce n'era uno solo col nome uguale a meno di accenti, maiuscole e tipo di `
-        + `trattino, ed è quello che hai letto: il nome VERO è "${etichetta}". Usa questo d'ora `
+        + `cartella ce n'era uno solo col nome uguale a meno di accenti, maiuscole, tipo di `
+        + `trattino o estensione, ed è quello che hai letto: il nome VERO è "${etichetta}". Usa questo d'ora `
         + `in poi e dillo all'utente in una riga.]`,
       );
     }
