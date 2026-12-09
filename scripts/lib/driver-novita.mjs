@@ -25,15 +25,20 @@ export const CONFLITTO = 37;
 export const COMANDO = `if [ -f ${SCRIPT} ]; then node ${SCRIPT} %O %A %B %L; r=$?; if [ $r -eq 0 ]; then exit 0; fi; if [ $r -eq ${CONFLITTO} ]; then exit 1; fi; fi; git merge-file --marker-size=%L %A %O %B`;
 const VOCI = Object.freeze({ [`merge.${NOME}.name`]: 'registro delle novità: le righe dei due lati (#2224)', [`merge.${NOME}.driver`]: COMANDO });
 
-function gitIn(cwd, args) {
+export function gitIn(cwd, args) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   return { ok: r.status === 0, status: r.status, out: String(r.stdout || ''), err: String(r.stderr || (r.error && r.error.message) || '').trim() };
 }
 
 /** Il driver nella config del repo (comune a tutte le sue worktree). Idempotente e best-effort: non lancia mai. */
 export function ensureDriverNovita(root) {
+  return scriviVociDriver(root, VOCI);
+}
+
+/** Le voci di un driver nella config del repo; lo usa anche il driver degli elenchi (driver-elenchi.mjs). */
+export function scriviVociDriver(root, voci) {
   let cambiato = false;
-  for (const [chiave, valore] of Object.entries(VOCI)) {
+  for (const [chiave, valore] of Object.entries(voci)) {
     const letto = gitIn(root, ['config', '--local', '--get-all', chiave]);
     if (letto.ok && letto.out.replace(/\n$/, '') === valore) continue;
     // 1 = nessuna voce; ogni altro esito è una config che non si legge, e non si scrive.
