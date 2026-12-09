@@ -443,11 +443,11 @@ test('acceso o spento dal riquadro o da fuori, l\'elenco del riquadro aperto si 
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
   await voce(page, 'bluetooth').click();
-  await expect(opzione(page, 'Scollega Cuffie')).toBeVisible({ timeout: 5_000 });
+  await expect(dispositivo(page, 'Cuffie', true)).toBeVisible({ timeout: 5_000 });
   await opzione(page, 'Spegni il Bluetooth').click();
   await expect(opzione(page, 'Accendi il Bluetooth')).toBeVisible({ timeout: 5_000 });
-  await expect(opzione(page, 'Collega Cuffie')).toBeVisible({ timeout: 5_000 });
-  await expect(opzione(page, 'Scollega Cuffie')).toHaveCount(0);
+  await expect(dispositivo(page, 'Cuffie', false)).toBeVisible({ timeout: 5_000 });
+  await expect(dispositivo(page, 'Cuffie', true)).toHaveCount(0);
   const letture = (await chiamate(app)).filter((c) => c[0] === 'btElenco').length;
   // Riacceso da fuori (la chat, il sistema) col riquadro aperto: l'elenco si rilegge da solo.
   await app.evaluate(() => globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'bluetooth', acceso: true }));
