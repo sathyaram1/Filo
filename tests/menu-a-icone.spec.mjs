@@ -62,7 +62,8 @@ test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quell
   let s = await statoMenu(menu);
   expect(s.testo, 'nessuna riga di testo fuori da spiegazioni e dati').toEqual([]);
   expect(new Set(verbi(s)).size).toBe(verbi(s).length);
-  for (const n of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link', 'Invia feedback']) expect(nomi(s)).toContain(n);
+  for (const n of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link', 'Invia feedback']) expect(nomi(s)).toContain(n);
+  expect(verbi(s), 'l\'indirizzo si prende con Condividi (#3069.5)').not.toContain('copy');
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-link.png') });
   await page.keyboard.press('Escape');
 
