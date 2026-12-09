@@ -960,10 +960,12 @@ test('chat: «mettiti ad Automatico» apre il riquadro con la parola, e scritta 
     ]);
     await chiedi(page, 'mettiti ad automatico');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
-    expect((await confirmState(page)).hasInput, 'alzare il livello vuole la parola').toBe(true);
+    const s = await confirmState(page);
+    expect(s.hasInput, 'alzare il livello vuole le parole').toBe(true);
+    expect(s.etichetta).toBe('Scrivi passa a Automatico per procedere');
     expect(await livello(app)).toBe('default');
     await page.screenshot({ path: join(SHOTS, 'autonomia-alza-dalla-chat.png') });
-    await fillConfirmInput(page, 'conferma');
+    await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect.poll(() => livello(app), { timeout: 8000 }).toBe('automatico');
