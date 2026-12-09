@@ -50,7 +50,48 @@ const PS_ELENCO_BT = String.raw`try {
   $null = [Windows.Devices.Bluetooth.BluetoothLEDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
   $null = [Windows.Devices.Enumeration.DeviceInformation,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
   $null = [Windows.Devices.Enumeration.DeviceInformationKind,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothCacheMode,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
 } catch {}
+# #2395 — le date del registro di BTHPORT: SYSTEMTIME (16 byte) o FILETIME (8 byte, o un numero). ISO in UTC, o null.
+function DataRegistro($v) {
+  try {
+    if ($v -is [byte[]]) {
+      if ($v.Length -ge 16) {
+        $u = { param($i) [int][BitConverter]::ToUInt16($v, $i) }
+        return ([DateTime]::new((& $u 0), (& $u 2), (& $u 6), (& $u 8), (& $u 10), (& $u 12), [DateTimeKind]::Utc)).ToString('o')
+      }
+      if ($v.Length -eq 8) { return [DateTime]::FromFileTimeUtc([BitConverter]::ToInt64($v, 0)).ToString('o') }
+    } elseif ($null -ne $v) { return [DateTime]::FromFileTimeUtc([int64]$v).ToString('o') }
+  } catch {}
+  return $null
+}
+# #2395 — un dispositivo classico acceso ma non collegato non si annuncia: lo si chiama (servizi senza cache), al più
+# 2 + 6 secondi. Per un LE gli stessi servizi GATT. presente: vero, falso, o null se Windows non lo trova.
+function SondaBt([string]$ind, [bool]$le) {
+  $r = [ordered]@{ cosa = 'sonda'; indirizzo = $ind; presente = $null }
+  $n = [Convert]::ToUInt64($ind, 16)
+  $senzaCache = [Windows.Devices.Bluetooth.BluetoothCacheMode]::Uncached
+  if ($le) {
+    $dev = AttendiElenco ([Windows.Devices.Bluetooth.BluetoothLEDevice]::FromBluetoothAddressAsync($n)) ([Windows.Devices.Bluetooth.BluetoothLEDevice]) 2000
+    if ($null -eq $dev) { return $r }
+    if ([string]$dev.ConnectionStatus -eq 'Connected') { $r.presente = $true } else {
+      $s = AttendiElenco ($dev.GetGattServicesAsync($senzaCache)) ([Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult]) 6000
+      $r.presente = ($null -ne $s) -and ([string]$s.Status -eq 'Success')
+    }
+  } else {
+    $dev = AttendiElenco ([Windows.Devices.Bluetooth.BluetoothDevice]::FromBluetoothAddressAsync($n)) ([Windows.Devices.Bluetooth.BluetoothDevice]) 2000
+    if ($null -eq $dev) { return $r }
+    if ([string]$dev.ConnectionStatus -eq 'Connected') { $r.presente = $true } else {
+      $s = AttendiElenco ($dev.GetRfcommServicesAsync($senzaCache)) ([Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult]) 6000
+      $r.presente = ($null -ne $s) -and ([string]$s.Error -eq 'Success')
+    }
+  }
+  try { $dev.Dispose() } catch {}
+  return $r
+}
 function AccesoRadio($radio) {
   if (@($radio | Where-Object { [string]$_.State -eq 'On' }).Count -gt 0) { return $true }
   if (@($radio | Where-Object { @('Off', 'Disabled') -contains [string]$_.State }).Count -gt 0) { return $false }
