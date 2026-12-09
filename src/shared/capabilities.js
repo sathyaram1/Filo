@@ -1136,7 +1136,7 @@
     'aspetto-su-misura': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
     'credits-warning': 'impostazioni(imposta)', invites: 'scheda(apri)',
     // Dietro un cancello: valgono quando il cancello si apre.
-    'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)',
+    'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)', scacchissimi: 'scheda(apri)',
   });
 
   global.SN_CAPABILITIES = {
