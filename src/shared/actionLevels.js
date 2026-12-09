@@ -123,8 +123,17 @@
   const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
   const NOMI_NEL_MOTIVO = 3;
   const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
-  // Più file in una chiave sola: uno spostamento scelto per un file non vale per gli altri letti insieme.
-  const chiaveFile = (percorsi) => `file:${percorsi.join('\u0000')}`;
+  // La chiave di un file letto, uguale per il comando e per LEGGI_DOCUMENTO (uno spostamento vale per le due strade):
+  // percorso assoluto, minuscolo dove il disco non distingue le maiuscole. Più file in una chiave sola: uno spostamento
+  // scelto per un file non vale per gli altri letti insieme.
+  function chiaveDiFile(percorsi, { win = false, maiuscole = false } = {}) {
+    const norma = (p) => {
+      const s = String(p).normalize('NFC');
+      const t = win ? s.replace(/\//g, '\\') : s;
+      return maiuscole ? t.toLowerCase() : t;
+    };
+    return `file:${[].concat(percorsi).map(norma).join('\u0000')}`;
+  }
   function fonteDellUscita(cmd, perimetro) {
     const C = global.SN_CMD_CLASSIFY;
     let u = null;
