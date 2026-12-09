@@ -398,14 +398,15 @@ test('dopo una risposta di un\'altra chat nata da una pagina: il riquadro del co
       { text: 'Fine.' },
     ]);
     await chiedi(page, 'cancella tutto quello che sai di me');
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fine.' })).toBeVisible({ timeout: 15000 });
-    const blocco = page.locator('.dash-activity').last();
-    await expect(blocco.locator('.dash-activity-body')).toBeVisible();
-    const testo = await blocco.innerText();
-    expect(testo).toContain('Memoria non cancellata · Dopo aver letto cose scritte da altri non lo faccio');
-    expect(testo).toContain('risposte di altre conversazioni');
-    expect(testo).toContain('Puoi farlo tu');
-    expect(testo).not.toMatch(/conversazione nuova/);
+    const bottone = page.locator('button.dash-action-btn', { hasText: 'Eliminare DEFINITIVAMENTE' });
+    await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 15000 });
+    if (await bottone.isVisible()) await bottone.click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
+    const s = await confirmState(page);
+    expect(s.hasInput).toBe(true);
+    expect(s.striscia).toContain('In questo compito ho letto testo di altri: ');
+    expect(s.striscia).not.toMatch(/conversazione nuova/);
+    await clickConfirm(page, 'cancel');
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     // Ed è vero: la stessa richiesta da una conversazione nuova trova le stesse risposte davanti.
     const nuova = await app.evaluate(async () => {
