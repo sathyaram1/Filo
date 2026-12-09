@@ -1171,6 +1171,96 @@
     cambia();
   }
 
+  // ── Il rimedio di #2982 ───────────────────────────────────────────────────
+  // Le domande abbassate solo dal guasto della fiducia: l'elenco lo prepara il server a secco, e le segna fidate solo
+  // il gesto dell'owner che le ha davanti. Lo stesso riquadro di «Applica il consiglio».
+  let rimedio = null;
+  let rimedioChiesto = false;
+
+  async function caricaRimedio() {
+    if (finte || rimedioChiesto) return;
+    rimedioChiesto = true;
+    const r = await chiedi({ type: T.rimedio });
+    // Un server di prima non lo conosce: come un elenco vuoto, il riquadro non c'è.
+    if (r && r.ok && Array.isArray(r.voci) && r.voci.length) rimedio = { voci: r.voci, esito: null, errore: '', inviando: false };
+    disegnaRimedio();
+  }
+
+  function causaRimedio(v) {
+    const cause = Array.isArray(v.cause) ? v.cause : [];
+    const principi = Array.isArray(v.principi) ? v.principi : [];
+    const lavori = Array.isArray(v.lavori) ? v.lavori : [];
+    return [
+      cause.includes('principio') ? `aveva letto ${principi.length ? principi.join(', ') : 'un principio confermato'}` : '',
+      cause.includes('revisione') ? 'riga «attuata» della revisione' : '',
+      lavori.length ? `la sua risposta ha toccato ${lavori.join(', ')}` : '',
+    ].filter(Boolean).join('; ');
+  }
+
+  function disegnaRimedio() {
+    const box = $('mgDomandeRimedio');
+    if (!box) return;
+    box.hidden = !rimedio;
+    box.replaceChildren();
+    if (!rimedio) return;
+    const { voci, esito, inviando, errore } = rimedio;
+    const elenco = (righe) => {
+      const ul = el('ul', 'mg-dom-conferma-lista');
+      for (const r of righe) {
+        const li = el('li');
+        const num = el('button', 'mg-dq-legame', r.id);
+        num.type = 'button';
+        num.dataset.apri = r.id;
+        num.title = `Apri ${r.id}`;
+        li.append(num, el('span', '', r.testo));
+        ul.appendChild(li);
+      }
+      return ul;
+    };
+    const n = voci.length;
+    if (esito) {
+      box.appendChild(el('p', 'mg-dom-conferma-ok', esito.sanate.length === 1 ? 'Segnata fidata una domanda.' : `Segnate fidate ${esito.sanate.length} domande.`));
+      if (esito.saltate.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', 'Restano come sono:'));
+        box.appendChild(elenco(esito.saltate.map((s) => ({ id: s.id, testo: s.perche }))));
+      }
+    } else {
+      box.appendChild(el('p', '', n === 1
+        ? 'Questa domanda è non fidata solo per un guasto già corretto: chi l’ha scritta aveva letto un principio che hai confermato, o la riga «attuata» scritta per te dalla revisione.'
+        : `Queste ${n} domande sono non fidate solo per un guasto già corretto: chi le ha scritte aveva letto un principio che hai confermato, o la riga «attuata» scritta per te dalla revisione.`));
+      box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') }))));
+    }
+    if (errore) box.appendChild(el('p', 'mg-dom-conferma-err', errore));
+    const tasti = el('div', 'mg-dq-tasti');
+    const tasto = (testo, cosa, cls, titolo) => {
+      const b = el('button', `sn-btn ${cls || ''}`.trim(), testo);
+      b.type = 'button';
+      b.dataset.rimedio = cosa;
+      b.disabled = !!inviando;
+      if (titolo) b.title = titolo;
+      tasti.appendChild(b);
+    };
+    if (!esito) {
+      tasto(inviando ? 'Segno…' : n === 1 ? 'Segna fidata' : `Segna fidate queste ${n}`, 'si', '',
+        'Chi riprende un lavoro con le loro decisioni non si sporca più; le togli una per una dal tasto «Togli fiducia»');
+    }
+    tasto(esito ? 'Chiudi' : 'Non ora', 'no', 'sn-btn-secondary');
+    box.appendChild(tasti);
+  }
+
+  async function sanaRimedio() {
+    if (!rimedio || rimedio.inviando || rimedio.esito) return;
+    rimedio.inviando = true;
+    rimedio.errore = '';
+    disegnaRimedio();
+    const r = await chiedi({ type: T.rimedioSana, ids: rimedio.voci.map((v) => v.id) });
+    rimedio.inviando = false;
+    if (r && r.ok) rimedio.esito = { sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
+    else rimedio.errore = `Non riuscito: ${(r && r.error) || 'nessuna risposta'}. Riprova.`;
+    disegnaRimedio();
+    if (r && r.ok) carica();
+  }
+
   // ── Le radici di una domanda non fidata (#1918, SPEC-DOMANDE.md §1.8) ─────
   // Accanto a «Non fidata»: i testi esterni da cui viene. Un clic timbra la radice, e il server ricalcola tutto ciò che
   // la porta; le dice e le timbra solo il server. I chip sono gli stessi dei feedback (manageRadici.js).
