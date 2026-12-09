@@ -410,7 +410,7 @@
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
-    return !!(C && C.cancellaPerSempre && C.cancellaPerSempre(cmd));
+    return !!(C && C.cancellaPerSempre && C.cancellaPerSempre(cmd, a && a._perimetro));
   }
 
   function nomeLeggibile(n) {
