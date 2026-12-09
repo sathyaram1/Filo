@@ -338,7 +338,7 @@ test('«dimentica per sempre»: righe arrivate mentre il popup è aperto restano
 
   const nuove = ['Al bar ordina un caffè d’orzo per la madre.', 'Il caffè in ufficio lo paga Luca.', 'Il martedì porta il caffè ai colleghi.'];
   await app.evaluate(async (_e, righe) => {
-    for (const r of righe) await globalThis.SN_FILO_MEMORY.appendLesson(r);
+    for (const r of righe) await globalThis.SN_FILO_MEMORY.scriviLezione(r);
   }, nuove);
   await fillConfirmInput(page, 'conferma');
   await scrollConfirmToEnd(page);
