@@ -62,11 +62,11 @@
   // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
   // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
   const CLIC = {
-    editor: 'voce → quel documento, carta → l\'Editor',
-    mazzi: 'voce → quel mazzo, carta → l\'app',
+    editor: 'voce → la sua pagina, carta → l\'app',
+    mazzi: 'voce → la sua pagina, carta → l\'app',
     suggerimenti: 'clic → fa il suggerimento',
     rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
-    chatPura: 'voce → quella conversazione, carta → l\'app',
+    chatPura: 'voce → la sua pagina, carta → l\'app',
     cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
