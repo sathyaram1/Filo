@@ -19,6 +19,7 @@ const U = require(join(ROOT, 'src', 'main', 'updater.js'));
 const ORA = 3600 * 1000;
 const lascia = () => new Promise((r) => setImmediate(r));
 async function scorri(ms) {
+  for (let i = 0; i < 20; i++) await lascia();
   mock.timers.tick(ms);
   for (let i = 0; i < 20; i++) await lascia();
 }
