@@ -927,7 +927,7 @@
       uscita: indirizzoCheEsce,
       // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente.
       fonte: (a, out) => (out && (out.testo || out.text)
-        ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
+        ? { classe: 5, campo: 'web', chiave: 'web:pagina', ...nomeDellaPagina(a, out), motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
         : null),
       describe: (a) => {
         const url = indirizzoDi(a);
