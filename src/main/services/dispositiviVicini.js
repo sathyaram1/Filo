@@ -478,7 +478,15 @@ const _perProve = {
   nomina: () => nomina(),
 };
 
-const api = { elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, _perProve };
+// Il nome vero di un indirizzo, per chi racconta un cambio (cambi.js): dall'ultimo elenco, o da quando il modello l'ha nominato.
+function nomeVero(indirizzo) {
+  const d = ultimoElenco && ultimoElenco.dispositivi.find((x) => x.indirizzo === indirizzo);
+  if (d && d.nome) return d.nome;
+  const m = archivio && archivio.bt[indirizzo] && archivio.bt[indirizzo].modello;
+  return (m && m.nomeVero) || '';
+}
+
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 
 module.exports = {
