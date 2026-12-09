@@ -300,9 +300,8 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
     const M = globalThis.SN_FILO_MEMORY;
     await globalThis.SN_FILO_CHATS.append('gatti1', { role: 'user', text: 'ho due gatti, Miso e Pepe', ts: new Date(t0).toISOString() });
     const eids = (await globalThis.SN_IL_FILO.chat('gatti1', { incognito: false, ids: true })).eids;
-    await M.appendLesson('Ha due gatti, Miso e Pepe.', { fonti: eids });
-    const [l] = await M.getLessonsBuffer();
-    if (!await M.hideLine({ lezione: { ts: l.ts, text: l.text } })) throw new Error('riga non tolta');
+    const w = await M.scriviLezione('Ha due gatti, Miso e Pepe.', { fonti: eids });
+    if (!await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } })) throw new Error('riga non tolta');
   }, t0 - 1000);
   expect(await compattaConProposte(app, { chat: 'gatti1', t0, utente: 'sì, Miso e Pepe', memorie: [['Ha due gatti, Miso e Pepe.', 'ho due gatti']] })).toBe(1);
 
