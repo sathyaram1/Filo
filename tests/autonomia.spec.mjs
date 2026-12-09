@@ -747,13 +747,12 @@ test('Conservativo dopo una ricerca: «cerca sul web» dall\'Aiuto chiede una vo
   page.evaluate(() => window.__filoSidebarTest.runPageAction({ op: 'search_text', text: 'gatti' })).catch(() => {});
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
   const testo = await confirmText(page);
-  // A Conservativo, dopo una lettura, il costo 2 vuole la parola (tabella del 30/09).
+  // Sotto il costo 4 un clic, anche a Conservativo dopo una lettura (D-122).
   // Il testo cercato sta nel suo riquadro (#592.7): nel testo del popup arriva sulla riga dopo.
   expect(testo).toContain('Cercare sul web:\ngatti');
-  expect((await confirmState(page)).hasInput).toBe(true);
-  await fillConfirmInput(page, 'conferma');
+  expect((await confirmState(page)).hasInput).toBe(false);
   await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'danger');
+  await clickConfirm(page, 'ok');
   await expect.poll(() => page.evaluate(() => window.__aperte), { timeout: 8000 }).toBe(1);
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
 });
