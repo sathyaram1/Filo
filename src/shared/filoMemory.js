@@ -19,9 +19,6 @@
 
   const KEYS = global.SN_CONST.STORAGE_KEYS;
 
-  // Quando il buffer di lezioni supera questa soglia in caratteri, il
-  // Compattatore va eseguito (vedi spec sezione 4.2).
-  const LESSONS_BUFFER_TRIGGER_CHARS = 3000;
   // Cap difensivo per le notifiche.
   const NOTIFICATIONS_CAP = 100;
 
