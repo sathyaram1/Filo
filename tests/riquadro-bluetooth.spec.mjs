@@ -37,6 +37,8 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], ritardo 
       },
       async btCollega(p) {
         traccia('btCollega', p);
+        // Un collegamento che la prova tiene in volo finché vuole.
+        if (globalThis.__attesaCollega) await globalThis.__attesaCollega;
         const d = disp.find((x) => x.indirizzo === p.indirizzo);
         if (!d) return { ok: false, errore: 'nessun-dispositivo' };
         d.collegato = p.collega;
