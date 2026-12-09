@@ -145,6 +145,9 @@ test('alzare il tetto di spesa dalla chat fa scrivere «alza a 800»; Annulla di
     expect(s.cancelLabel).toBe('Lascia 300 €');
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'riquadro-conferma-tetto.png') });
+    await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'tema', valore: 'scuro' }));
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(SHOTS, 'riquadro-conferma-scuro.png') });
     await fillConfirmInput(page, 'alza a 800');
     await clickConfirm(page, 'danger');
     await expect.poll(async () => (await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).monthlyLimitEur, { timeout: 15_000 }).toBe(800);
