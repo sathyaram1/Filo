@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { sorgenteHandlers, casiDelleAzioni } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
