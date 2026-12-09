@@ -696,6 +696,10 @@
     ['F6', 'porta alla barra degli indirizzi'], ['F7', 'accende il cursore per muoversi nel testo'],
     ['F10', 'porta al menu del browser'], ['F12', 'apre gli strumenti per sviluppatori'],
   ];
+  // L'elenco unico per la scorciatoia scritta e per quella premuta (#981.1): la seconda leggeva solo i tasti funzione.
+  function usatiDaiBrowser(esplicita) {
+    return [...USATI_DAI_BROWSER, [accelStrumentiSviluppo(esplicita), 'apre gli strumenti per sviluppatori']];
+  }
 
   function rifiutoScritta(sc, esplicita, opzioni) {
     const testo = String(sc == null ? '' : sc).trim();
