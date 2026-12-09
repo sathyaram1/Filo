@@ -60,8 +60,10 @@ async function assertPublicHost(hostname) {
 // `lanSeGiaDiPartenza`: un host di partenza GIÀ privato (l'utente è su una pagina della sua rete) si legge, ma solo in
 // https e restando sulla sua origine: il certificato lega il nome al servizio, così un nome pubblico che il DNS di un
 // sito ostile punta sul router non passa, e un redirect non porta altrove nella rete di casa.
-async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAmmesso, lanSeGiaDiPartenza = false } = {}) {
+// `method`/`body`: un POST (#3018, il lettore per app di YouTube); dopo un redirect si prosegue in GET, come il browser.
+async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAmmesso, lanSeGiaDiPartenza = false, method = 'GET', body } = {}) {
   let current = String(rawUrl || '');
+  let metodo = method === 'POST' ? 'POST' : 'GET';
   let partenza = null;
   let origineLan = null;
   for (let i = 0; i <= maxRedirects; i++) {
