@@ -668,10 +668,9 @@ test('l\'impostazione si accende con un OK a ogni livello, e si spegne da sola',
   assert.deepEqual(built.partial, { schermo: { guarda: true } });
   ogniCaso((c) => {
     const d = decisione(on, c);
-    // Conservativo dopo una lettura vuole «conferma» per ogni costo 2 (tabella del 30/09, #1312): non è un freno tolto.
-    const parola = c.livello === 'conservativo' && c.stato === 'contaminato';
-    assert.ok(d.risposta === (parola ? 'conferma' : 'chiede'), JSON.stringify(c));
-    assert.equal(d.digita, parola);
+    // Sotto il costo 4 un clic a ogni livello, anche dopo una lettura (D-122, #1908): non è un freno tolto.
+    assert.equal(d.risposta, 'chiede', JSON.stringify(c));
+    assert.equal(d.digita, false);
     assert.notEqual(d.regola, 'difesa');
   });
   assert.match(AL.describe(on), /guardare lo schermo/i);
