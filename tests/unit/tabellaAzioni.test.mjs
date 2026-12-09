@@ -3,18 +3,18 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const T = require(join(ROOT, 'src', 'main', 'services', 'tabellaAzioni.js'));
 
 function cartellaCon(file) {
-  const dir = mkdtempSync(join(tmpdir(), 'filo-azioni-'));
+  const dir = cartellaTemporanea('filo-azioni-');
   for (const [nome, testo] of Object.entries(file)) writeFileSync(join(dir, nome), testo);
   return dir;
 }
