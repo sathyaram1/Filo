@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { avviso, fileVisti, MAX_FILE_NEL_MESSAGGIO } from '../../scripts/lib/letture-shell.mjs';
+import { avviso, fileVisti, MAX_FILE_NEL_MESSAGGIO, segmenti } from '../../scripts/lib/letture-shell.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const cartelle = [];
