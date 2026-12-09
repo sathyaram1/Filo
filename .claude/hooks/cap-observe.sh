@@ -87,7 +87,7 @@ let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
 [ -z "$LINE" ] && exit 0
 
 # NOTA: prima scriveva in feedback-triage/ (la coda su git, smontata con la
-# spec ROUTINE-AUTH-SPEC.md); il diagnostico resta su git perché è l'unica cosa
+# spec docs/ROUTINE-AUTH-SPEC.md); il diagnostico resta su git perché è l'unica cosa
 # che sopravvive al container effimero, ma vive in .claude/, non nella coda.
 OBS=".claude/cap-observations.jsonl"
 printf '%s\n' "$LINE" >> "$OBS"
