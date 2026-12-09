@@ -1,7 +1,10 @@
-// diagnosi provvisoria
+// #2914.4 — su una finestra bassa il tasto destro su un tasto della griglia apre il menu e la colonna resta ferma.
+// Il clic si fa col mouse sul punto visibile, come l'utente: `locator.click` porta prima il tasto tutto in vista, e il
+// «+» tagliato dal bordo fa scorrere la colonna di 13 pixel per conto di Playwright, non della home.
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
-import { homeIntera, TASTO } from './helpers/tastiHome.mjs';
+import { homeIntera } from './helpers/tastiHome.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 async function casaBassa(app, alta) {
   await homeIntera(app);
@@ -13,57 +16,33 @@ async function casaBassa(app, alta) {
   return page;
 }
 
-test('diagnosi', async ({ app }) => {
+const posa = (page) => page.locator('#right').evaluate((c) => c.scrollTop);
+
+test('#2914.4 — su una finestra bassa il tasto destro sui tasti della griglia e sul «+» non fa scorrere la colonna', async ({ app }) => {
   const page = await casaBassa(app, 520);
-  await page.waitForTimeout(1500);
-  await page.evaluate(() => {
-    const log = (window.__scr = []);
-    const t0 = performance.now();
-    const traccia = (cosa) => log.push(`${Math.round(performance.now() - t0)} ${cosa} ${new Error().stack.split('\n').slice(2, 6).join(' | ')}`);
-    for (const m of ['scrollBy', 'scrollTo', 'scrollIntoView', 'focus', 'scrollIntoViewIfNeeded']) {
-      const o = HTMLElement.prototype[m] || Element.prototype[m];
-      if (!o) continue;
-      HTMLElement.prototype[m] = function (...a) { traccia(`${m} ${this.id || this.className}`); return o.apply(this, a); };
-    }
-    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
-    Object.defineProperty(Element.prototype, 'scrollTop', { get: d.get, set(v) { traccia(`scrollTop=${v} ${this.id || this.className}`); d.set.call(this, v); }, configurable: true });
-    const r = document.getElementById('right');
-    r.addEventListener('scroll', () => log.push(`${Math.round(performance.now() - t0)} SCROLL ${r.scrollTop} h=${r.scrollHeight}/${r.clientHeight}`));
-    new ResizeObserver(() => log.push(`${Math.round(performance.now() - t0)} RESIZE sh=${r.scrollHeight} ch=${r.clientHeight}`)).observe(r);
-    window.addEventListener('scroll', (e) => { if (e.target !== r) log.push(`scroll altro ${e.target.id || e.target.className || e.target.nodeName}`); }, true);
+  // La prova vale solo se la colonna scorre e il «+» è tagliato dal bordo, il caso della segnalazione.
+  const tagliato = await page.evaluate(() => {
+    const c = document.getElementById('right');
+    return c.scrollHeight > c.clientHeight && document.getElementById('altroPiu').getBoundingClientRect().bottom > c.getBoundingClientRect().bottom;
   });
-  const rects = await page.evaluate(() => {
-    const c = document.getElementById('right').getBoundingClientRect();
-    return [`col ${c.top} ${c.bottom}`, ...[...document.querySelectorAll('#altro .dash-altro-app')].map((b) => {
-      const r = b.getBoundingClientRect(); return `${b.dataset.id || b.id} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.bottom)}`;
-    })];
+  expect(tagliato, 'il «+» non è tagliato dal bordo della colonna').toBe(true);
+  const punti = await page.evaluate(() => {
+    const fondo = document.getElementById('right').getBoundingClientRect().bottom;
+    return [...document.querySelectorAll('#altro .dash-altro-griglia.vista .dash-altro-app')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { id: b.dataset.id || b.id, x: r.left + r.width / 2, y: (r.top + Math.min(r.bottom, fondo)) / 2 };
+    });
   });
-  console.log(rects.join('\n'));
-  const bs = await page.evaluate(() => [...document.querySelectorAll('#altro .dash-altro-griglia.vista .dash-altro-app')].map((b) => {
-    const r = b.getBoundingClientRect(); return { id: b.dataset.id || b.id, x: r.left + r.width / 2, y: Math.min(r.top + r.height / 2, document.getElementById('right').getBoundingClientRect().bottom - 3) };
-  }));
-  for (const b of bs) {
-    await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
-    await page.evaluate(() => { window.__scr.length = 0; });
-    await page.mouse.click(b.x, b.y, { button: 'right' });
-    const serie = [];
-    for (let i = 0; i < 8; i++) { serie.push(await page.locator('#right').evaluate((c) => c.scrollTop)); await page.waitForTimeout(50); }
-    console.log('TASTO', b.id, Math.round(b.y), serie.join(','));
-    const l = await page.evaluate(() => window.__scr.filter((x) => !x.includes(' tip ')));
-    if (l.length) console.log(l.join('\n'));
-  }
-  for (const sel of ['#altroPiu', TASTO('rete')]) {
+  expect(punti.map((p) => p.id)).toContain('altroPiu');
+  const menu = menuDi(page);
+  for (const p of punti) {
     await page.keyboard.press('Escape');
     await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
-    await page.waitForTimeout(300);
-    await page.evaluate(() => { window.__scr.length = 0; });
-    console.log('SB', await page.locator('#right').evaluate((c) => getComputedStyle(c).scrollBehavior + ' ' + getComputedStyle(document.documentElement).scrollBehavior));
-    await page.locator(sel).first().click({ button: 'right' });
+    await page.mouse.click(p.x, p.y, { button: 'right' });
+    await expect(menu.locator('.sn-menu-item, .sn-menu-row-btn').first(), `il menu di ${p.id} non si apre`).toBeVisible();
+    // Il difetto si vedeva entro un terzo di secondo: si guarda per mezzo secondo intero.
     const serie = [];
-    for (let i = 0; i < 8; i++) { serie.push(await page.locator('#right').evaluate((c) => c.scrollTop)); await page.waitForTimeout(50); }
-    console.log('LOCATOR', sel, serie.join(','));
-    console.log((await page.evaluate(() => window.__scr.filter((x) => !x.includes(' tip ')))).join('\n'));
+    for (let i = 0; i < 10; i++) { serie.push(await posa(page)); await page.waitForTimeout(50); }
+    expect(serie.every((v) => v === 0), `col tasto destro su ${p.id} la colonna scorre: ${serie.join(',')}`).toBe(true);
   }
 });
