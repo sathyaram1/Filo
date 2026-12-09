@@ -86,26 +86,28 @@ test('git push è livello 2 (popup), ma senza conferma non parte', async ({ app,
   expect(r.describe).toContain('git push');
 });
 
-test('livello 3: rm, comando inventato e concatenazione richiedono "conferma"', async ({ app, openTab }) => {
+test('rm e una concatenazione che lo contiene vogliono le parole, anche dopo una lettura; un comando inventato un clic', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
-  // La concatenazione resta livello 3 SOLO se contiene un comando rischioso
-  // (qui `rm`): il massimo dei pezzi vince. Una sequenza di sole letture è
-  // gestita dal test successivo (#201).
-  // Il comando sconosciuto dopo una lettura; cancellare per sempre vuole la parola a conversazione pulita, e dopo una
-  // lettura è un no (#1840).
+  // La concatenazione è un «per sempre» SOLO se contiene un comando che cancella (qui `rm`): il massimo dei pezzi
+  // vince. Una sequenza di sole letture è gestita dal test successivo (#201).
+  // Il comando sconosciuto dopo una lettura è costo 3: un clic (D-122). Cancellare per sempre vuole le parole a
+  // conversazione pulita e dopo una lettura, che il riquadro nomina (#1908).
   const sconosciuto = await execAction(app, { type: 'ESEGUI_COMANDO', comando: 'comandoinventato' });
   expect(sconosciuto.executed).toBe(false);
-  expect(sconosciuto.needsConfirm).toBe(3);
+  expect(sconosciuto.needsConfirm).toBe(2);
   for (const comando of ['rm qualcosa', 'echo a && rm b']) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, {});
     expect(r.executed, comando).toBe(false);
     expect(r.needsConfirm, comando).toBe(3);
+    expect(r.riquadro.letture, comando).toEqual([]);
   }
   for (const comando of ['rm qualcosa', 'echo a && rm b']) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
-    expect(r.no, comando).toBe(true);
+    expect(r.no, comando).toBeFalsy();
+    expect(r.needsConfirm, comando).toBe(3);
+    expect(r.riquadro.letture.length, comando).toBeGreaterThan(0);
   }
 });
 
