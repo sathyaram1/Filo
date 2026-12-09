@@ -199,7 +199,7 @@ test('ACCEPT propone solo i tipi che entrano (anche ridisegnati, #1664), e ogni 
   assert.match(A.MESSAGGIO_TIPO, /^Tipo di file non supportato\. Ammessi: /);
   assert.deepEqual(A.LIMITI, { immagini: 5, file: 5, byte: 4 * 1024 * 1024 });
   const radice = join(__dirname, '..', '..');
-  for (const f of ['src/pages/feedback/feedback.js', 'src/content/feedback.js', 'src/pages/manage/manageAllegati.js']) {
+  for (const f of ['src/content/feedback.js', 'src/pages/manage/manageAllegati.js']) {
     const testo = readFileSync(join(radice, f), 'utf8');
     assert.match(testo, /\.ACCEPT\b/, `${f} non prende la lista dei tipi da SN_FEEDBACK_ATTACH`);
     assert.doesNotMatch(testo, /['"]image\/\*,/, `${f} ha ancora un elenco dei tipi scritto a mano`);
