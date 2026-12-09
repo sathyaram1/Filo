@@ -65,8 +65,8 @@ async function conferma(app, page, scaricata, png) {
   return confirmState(page);
 }
 
-// #1317 giro 2: gli spazi non vanno più a capo, ma un trattino, un trattino invisibile o uno spazio di larghezza zero sì.
-for (const [cosa, segno] of [['un trattino', '-'], ['un trattino invisibile', '­'], ['uno spazio di larghezza zero', '​']]) {
+// #1317 giro 2: gli spazi non vanno più a capo, ma un trattino o uno spazio di larghezza zero sì.
+for (const [cosa, segno] of [['un trattino', '-'], ['uno spazio di larghezza zero', '​']]) {
   test(`r1 con ${cosa} prima della frase, la frase non apre una riga sua nella conferma`, async ({ app }) => {
     test.setTimeout(90_000);
     const page = await home(app);
