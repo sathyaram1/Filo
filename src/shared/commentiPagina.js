@@ -34,14 +34,10 @@
   const pulito = (s, max) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max);
 
   function dentro(el, sel) {
-    let primo = null;
     try {
-      for (const x of el.querySelectorAll(sel)) {
-        if (x.closest(TUTTE) === el) return x;
-        if (!primo) primo = x;
-      }
+      for (const x of el.querySelectorAll(sel)) if (x.closest(TUTTE) === el) return x;
     } catch (_) {}
-    return primo && primo.closest(TUTTE) === el ? primo : null;
+    return null;
   }
 
   function testoDi(el, sel) {
