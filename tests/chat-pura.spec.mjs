@@ -41,7 +41,6 @@ async function configura(app, { crediti = false } = {}) {
     };
     const S = globalThis.SN_CHAT_PURA_SVC;
     S.leggiCatalogo = async () => a.catalogo;
-    S.dimenticaCatalogo();
     const K = globalThis.SN_WALLET_MAIN;
     if (K) {
       if (!globalThis.__cp_keySource) globalThis.__cp_keySource = K.keySourceOf;
