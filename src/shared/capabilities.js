@@ -222,7 +222,7 @@
     },
     {
       id: 'dictate', title: 'Detta', category: 'writing',
-      desc: 'Detta in un campo di testo: il testo compare mentre parli, frase dopo frase, nel punto dove sta il cursore. Trascrive con un modello a pesi aperti, nella lingua che parli.',
+      desc: 'Detta in un campo di testo: il testo compare mentre parli, frase dopo frase, nel punto dove sta il cursore. Trascrive con un modello a pesi aperti, nella lingua che parli. Prima di entrare ogni frase passa da un secondo modello piccolo che sa dove andrà: toglie esitazioni (ehm, uhm) e ripetizioni, quando ti correggi («alle tre, anzi alle quattro») tiene solo la correzione, scrive giusti i nomi del tuo dizionario personale e della memoria di Filo, e adatta la forma al campo (in una ricerca niente punto finale, in una mail frasi intere). Vale anche per il microfono delle chat. Si spegne in Preferenze, sezione «Microfono delle chat», o chiedendolo a Filo; il modello si cambia come gli altri («Dettatura ripulita»).',
       invoke: 'In un campo modificabile, dal menu del tasto destro scegli "Detta"; clicca il riquadro rosso per fermare. La freccetta accanto sceglie il modello. Nella casella di una chat di Filo "Detta" fa quello che fa il suo microfono (vedi «Parla a Filo»).',
       doesNot: 'Si ferma da sola dopo cinque minuti. Le frasi provvisorie si vedono nel riquadro, nel campo entrano solo quelle chiuse da una pausa. Se il microfono non ha il permesso, non c’è, o la trascrizione non riesce, un avviso dice cosa fare. Non parte se fra chi serve il modello c’è anche un fornitore che Filo esclude, o se non si sa chi lo serve: lo dice l’avviso, e lo dice già la scelta del modello (freccetta o Opzioni).',
     },
