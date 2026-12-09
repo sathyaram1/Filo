@@ -68,6 +68,7 @@ function finto(cred, risposte = {}) {
     registroCanale: async () => ({ outcome: 'ok', reply: { voci: [] } }),
     biglietto: async () => risposte.biglietto || '',
     bigliettoLocale: async () => 'segreto-locale',
+    bigliettoLettura: async () => 'segreto-locale',
     sporca: async () => { ordine.push('sporca'); return 'sporcato'; },
     leggiFile: (p) => risposte.file[p],
     stdin: async () => '',
