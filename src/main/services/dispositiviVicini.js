@@ -56,7 +56,8 @@ function iconaDaClasse(classe, iconaSistema) {
   }
   if (maggiore === 5) {
     const tipo = (cod >> 6) & 0x3;
-    if ((cod >> 2) & 0xf && [1, 2].includes((cod >> 2) & 0xf)) return 'controller';
+    const basso = (cod >> 2) & 0xf;
+    if (basso === 1 || basso === 2) return 'controller';
     if (tipo === 2) return 'mouse';
     if (tipo === 1 || tipo === 3) return 'tastiera';
     return 'altro';
