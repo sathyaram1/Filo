@@ -317,7 +317,7 @@ async function turno(st, testo, arrivo, dove = '') {
   try {
     r = await require('./turnoChat').handleFiloChat({
       // Senza mittente: è il main che chiede, non una pagina (le azioni si aprono nella finestra principale).
-      userMessage: testo, osservata: st.sito, chatId: st.chat, threadHistory: [], sender: null,
+      userMessage: testo, osservata: st.sito, osservataDove: dove, chatId: st.chat, threadHistory: [], sender: null,
     });
   } catch (e) { errore = String((e && e.message) || e || ''); console.warn('[Osserva] turno non riuscito:', errore); }
   const fine = Date.now();
