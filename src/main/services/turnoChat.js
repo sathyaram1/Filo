@@ -776,9 +776,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const sezioniCon = async () => {
     let diario = '';
     try { diario = await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
+    let terminale = null;
+    try { terminale = terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
     return TV.sezioniUtente({
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
       profilo, preferenze, espansioni, lezioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,
+      terminale,
     });
   };
   let sezioniUtente = await sezioniCon();
