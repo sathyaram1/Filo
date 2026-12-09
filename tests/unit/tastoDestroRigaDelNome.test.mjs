@@ -57,8 +57,9 @@ test('la riga del nome: «sempre» di partenza, «passaggio» l\'altra, il resto
 });
 
 test('a parole: «riga del nome solo al passaggio» e ritorno', () => {
-  require(join(ROOT, 'src', 'shared', 'preferences.js'));
-  const P = globalThis.SN_PREFERENCES;
+  for (const m of ['contenutoEsterno', 'timeFormat', 'storage', 'themeTokens', 'tabColor', 'nomiSito', 'tasti', 'ttsVoices',
+    'filoMemory', 'autonomia', 'preferences']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+  const P = globalThis.SN_PREF;
   const s = P.setterDi('menuIcone.nome');
   assert.ok(s, 'una chiave della chat scrive la riga del nome');
   assert.deepEqual(s.build('solo al passaggio').partial, { menuIcone: { nome: 'passaggio' } });
