@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { bersaglioDi } from './helpers/schede.mjs';
 import { menuDi, quandoConta } from './helpers/menuContestuale.mjs';
+import { serviSiti } from './helpers/reteChiusa.mjs';
 
 const HTML = `<!doctype html><html><head><title>Sito di prova</title></head><body style="padding:40px;font:16px sans-serif">
   <h1 id="titolo">Una pagina da ispezionare</h1><p id="p">Testo della pagina.</p>
