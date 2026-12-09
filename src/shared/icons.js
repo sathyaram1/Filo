@@ -234,6 +234,10 @@
   const caretDown =
     `<path d="M6 9l6 6 6-6"/>`;
 
+  // --- Tre punti: il menu di una riga (#2396), le stesse voci del suo tasto destro.
+  const puntini =
+    `<path d="M5.5 12h.01"/><path d="M12 12h.01"/><path d="M18.5 12h.01"/>`;
+
   // Modelli AI: tre nodi connessi (rete neurale), da distinguere a occhio dall'ingranaggio.
   const models =
     `<circle cx="12" cy="5" r="2"/>` +
