@@ -75,8 +75,8 @@ async function chiama(messages, n, chiamate = null) {
   } finally { globalThis.fetch = orig; }
 }
 
-const sezioniDi = ({ profilo = 'Si chiama Mario.', lezioni = '', schede = '1. Gmail', sistema = 'linux' } = {}) => TV.sezioniUtente({
-  sistema, capacita: CAPS, profilo, lezioni, stile: 'Rispondi asciutto.', files: '(nessuno)',
+const sezioniDi = ({ profilo = 'Si chiama Mario.', preferenze = '', schede = '1. Gmail', sistema = 'linux' } = {}) => TV.sezioniUtente({
+  sistema, capacita: CAPS, profilo, preferenze, stile: 'Rispondi asciutto.', files: '(nessuno)',
   statoSezioni: [{ chiave: 'TAB APERTE', testo: `TAB APERTE\n${schede}` }, { chiave: 'PROCESSI ATTIVI', testo: 'PROCESSI ATTIVI\n(nessuno)' }],
 });
 
