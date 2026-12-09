@@ -11,6 +11,7 @@ import { dirname, join, relative } from 'node:path';
 import vm from 'node:vm';
 import nodeUrl from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
