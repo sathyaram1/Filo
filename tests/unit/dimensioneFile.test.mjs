@@ -1,6 +1,7 @@
 // Un file di codice di src/ o di scripts/ non supera le 2.000 righe, salvo quelli che le superavano quando la regola è
 // nata (#3036, SPEC-FILA § 5.2): quell'elenco può solo accorciarsi. La regola per chi scrive (1.000 righe) sta in CLAUDE.md.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
