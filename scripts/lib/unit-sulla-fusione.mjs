@@ -585,7 +585,8 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
         }
         if (el) scrivi(testoElenchi(el.elenchi));
         const resto = el ? file.filter((f) => f === FILE_NOVITA) : file;
-        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: resto.length ? resto : true, nessunHook });
+        soloElenchi = Boolean(el) && !resto.length;
+        n =uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: resto.length ? resto : true, nessunHook });
         if (!n || !n.ok) {
           if (n) scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
           return { ...decidiEsito({ conflitto: file }), mainSha };
