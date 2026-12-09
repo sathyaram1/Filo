@@ -178,6 +178,27 @@ test('con «L\'Aiuto legge i commenti» spento i commenti non partono', async ({
   expect(primo).not.toContain('Commenti della pagina');
 });
 
+test('l\'interruttore dei commenti sta in Preferenze con la sua stima, e spegnerlo si ricorda', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const page = await openTab('filo://preferences/preferences.html');
+  const casella = page.locator('#aiutoCommenti');
+  await casella.scrollIntoViewIfNeeded();
+  await expect(casella).toBeChecked();
+  const riga = page.locator('label', { has: casella });
+  await expect(riga).toContainText('L\'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)');
+  await page.locator('#sec-funzioni').screenshot({ path: 'tests/.shots/aiuto-commenti-preferenze.png' });
+  await casella.click();
+  await expect.poll(() => app.evaluate(async () => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    return s.aiutoCommenti && s.aiutoCommenti.enabled;
+  }), { timeout: 10_000 }).toBe(false);
+  // A parole: la stessa voce, dalla chat.
+  const esito = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'leggi i commenti', valore: 'sì' }));
+  expect(JSON.stringify(esito)).toMatch(/commenti/i);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).aiutoCommenti.enabled), { timeout: 10_000 }).toBe(true);
+  await expect(casella).toBeChecked({ timeout: 10_000 });
+});
+
 test('su un sito qualunque l\'Aiuto legge i commenti scritti come tali (schema.org e role=comment)', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const url = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><title>Il blog del pane</title></head><body>
