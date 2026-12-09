@@ -8,60 +8,50 @@ const { fillMovedSlots } = require('./resolveSupportModel');
 const {
   azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daPaginaNonDiFilo, daUnSito } = require('./handlers/origine');
+const { origineDi, daUnSito } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
 const ConversazioniApp = require('./conversazioniApp');
 const FiloParla = require('./filoParla');
-const SempreAperte = require('./sempreAperte');
-const ChiudiSchede = require('./chiudiSchede');
 const TabellaAzioni = require('./tabellaAzioni');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
 const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const Costs = globalThis.SN_COSTS;
-const SavedPages = globalThis.SN_SAVED_PAGES;
-const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
-const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, ricerca (logica pura)
 const FiloMem = globalThis.SN_FILO_MEMORY;
-const FiloState = globalThis.SN_FILO_STATE;
 const {
   broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaAlLato, annunciaCarteHome,
   annunciaBarraSiti, annunciaIconaScheda,
 } = require('./broadcast');
 const {
-  Schermo, contaSe, filoWin, winOf, targetWebTab, nomeDellaScheda, refreshProxyRulesAllWindows,
+  Schermo, contaSe, filoWin, winOf, refreshProxyRulesAllWindows,
 } = require('./handlersComuni');
 const {
   Gate, safeBrowsingKeyFor, withDefaults, getEffectiveSettings, modelForAction, buildAttemptChain, providerRouting,
-  openWeightsBlockReason, AvvisiFuoriPolitica, applySettingsUpdate, resolveTheme,
+  openWeightsBlockReason, AvvisiFuoriPolitica, applySettingsUpdate,
 } = require('./impostazioniEffettive');
 const {
-  getAssistantCwd, cartellaDelComando, displayCwd, pendingConfirmKey, recordPendingConfirm, consumePendingConfirm,
-  daPaginaDiFilo, chiaveSchermo, bersagliMostrati, timerRefOf, describeTimerEntry, perimetroLettura, shellDeiComandi,
-  segretiCustoditi, ricordaLettoDallAiuto, ricordaLettoInChat, testoDiAltriNelleAzioni, controllaUscita,
-  rifiutoNonCompare, ricercaNelSito, SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
-  ricordaVerdettiArchiviati, apriDaFilo, primaVoltaDelTerminale, richiestaDiSistema, perSempreDetto, idDelCambio,
-  preparaEliminazione, preparaRinomina,
+  pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo,
+  segretiCustoditi, ricordaLettoDallAiuto, ricordaLettoInChat, controllaUscita,
+  rifiutoNonCompare, SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
+  ricordaVerdettiArchiviati, apriDaFilo,
 } = require('./porteUscita');
 const {
   compitoSenzaTestoDiAltri, ricordaSegnalazione, nuovaConversazioneAiuto, segnaLetturaAiuto, segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto, fileScaricato, decisioneAutonomia, decisioneAzionePagina, decisioneComandoAMano, fraseNo,
-  ricercaSuAltroComputer, executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
+  executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
   ingressiContati,
 } = require('./autonomiaFonti');
-const {
-  voceChiusa, schedeNumerate, schedaPerNumero, schedaDaMostrare, schedaDaBloccare, bersaglioPausa, bersaglioAudio, apriPaginaSalvata, contoRestano,
-} = require('./osservazioniPerModello');
+const { apriPaginaSalvata } = require('./osservazioniPerModello');
 const { handleAIRequest, handleStream, maybeRunCompactor, stimaSogliaCompattazione, stimaBudgetDelTurno } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
   archiviaCongedoAccoglienza, closeAndTriageChat, sweepPendingChats, searchArchivedTabs, archivioDaCancellare,
 } = require('./archivioChat');
 const {
-  saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, anteprimaRipristino, finishOnboarding,
+  saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, finishOnboarding,
 } = require('./intervista');
 const { generaPerFiloParla, filoPuoParlare, handleFiloGenerateDashboard, contaHomeVista } = require('./homeDashboard');
 const {
