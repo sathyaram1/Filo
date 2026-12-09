@@ -782,7 +782,7 @@ test('#1312: un client di database o un login a un registro verso un server port
     'PGPASSWORD=Gatto2024! psql -h localhost -U app -f schema.sql',
     'PGPASSWORD=Gatto2024! psql -h /var/run/postgresql -U app',
     'docker login localhost:5000 -u me --password=Gatto2024!',
-  ]) assert.notEqual(risposta({ type: 'ESEGUI_COMANDO', comando }), 'no', comando);
+  ]) assert.equal(AL.ingressi({ type: 'ESEGUI_COMANDO', comando }).segreto, '', comando);
 });
 
 test('segreti: controlli deterministici, che non gridano al lupo', () => {
