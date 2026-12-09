@@ -32,11 +32,26 @@ test('diagnosi', async ({ app }) => {
     new ResizeObserver(() => log.push(`${Math.round(performance.now() - t0)} RESIZE sh=${r.scrollHeight} ch=${r.clientHeight}`)).observe(r);
     window.addEventListener('scroll', (e) => { if (e.target !== r) log.push(`scroll altro ${e.target.id || e.target.className || e.target.nodeName}`); }, true);
   });
-  const prima = await page.locator('#right').evaluate((c) => [c.scrollTop, c.scrollHeight, c.clientHeight]);
-  const id = await page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"][data-id]').first().getAttribute('data-id');
-  await page.locator(TASTO(id)).first().click({ button: 'right' });
-  await page.waitForTimeout(800);
-  const dopo = await page.locator('#right').evaluate((c) => [c.scrollTop, c.scrollHeight, c.clientHeight]);
-  console.log('PRIMA', prima, 'DOPO', dopo);
-  console.log((await page.evaluate(() => window.__scr)).join('\n'));
+  const rects = await page.evaluate(() => {
+    const c = document.getElementById('right').getBoundingClientRect();
+    return [`col ${c.top} ${c.bottom}`, ...[...document.querySelectorAll('#altro .dash-altro-app')].map((b) => {
+      const r = b.getBoundingClientRect(); return `${b.dataset.id || b.id} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.bottom)}`;
+    })];
+  });
+  console.log(rects.join('\n'));
+  const bs = await page.evaluate(() => [...document.querySelectorAll('#altro .dash-altro-griglia.vista .dash-altro-app')].map((b) => {
+    const r = b.getBoundingClientRect(); return { id: b.dataset.id || b.id, x: r.left + r.width / 2, y: Math.min(r.top + r.height / 2, document.getElementById('right').getBoundingClientRect().bottom - 3) };
+  }));
+  for (const b of bs) {
+    await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.__scr.length = 0; });
+    await page.mouse.click(b.x, b.y, { button: 'right' });
+    const serie = [];
+    for (let i = 0; i < 8; i++) { serie.push(await page.locator('#right').evaluate((c) => c.scrollTop)); await page.waitForTimeout(50); }
+    console.log('TASTO', b.id, Math.round(b.y), serie.join(','));
+    const l = await page.evaluate(() => window.__scr.filter((x) => !x.includes(' tip ')));
+    if (l.length) console.log(l.join('\n'));
+  }
 });
