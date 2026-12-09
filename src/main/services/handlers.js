@@ -164,10 +164,14 @@ async function eseguiAzioneFilo(action, {
     const describe = Levels.describe(action);
     const parti = Levels.describeParts(action);
     const motivo = Levels.motivoFor(action);
+    // Il riquadro per tipo (#1908): modelli fissi coi fatti del main, e i nomi di ciò che il compito ha letto.
+    const r = Levels.riquadroFor(action, { impostazioni, segreto: ing.segreto, cartella: type === 'ESEGUI_COMANDO' ? cartellaDelComandoPer(sender) : '' });
+    const riquadro = r ? { ...r, letture: decisione.letture || [] } : null;
     return {
       executed: false,
       kept: true,
       needsConfirm: decisione.digita ? 3 : 2,
+      ...(riquadro ? { riquadro } : {}),
       ...(motivo ? { motivo } : {}),
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
