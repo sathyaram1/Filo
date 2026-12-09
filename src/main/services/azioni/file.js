@@ -232,6 +232,62 @@ async function azioneRinominaFile(action, { sender }) {
   };
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+async function preparaLeggiDocumento(action, { sender }) {
+  action._perimetro = perimetroLettura(sender);
+}
+
+// #1499 — il costo misura la cartella che l'indice leggerà, risolta qui come la risolve lui (sopra quella arrivata col
+// modello). Una su un altro computer non si cerca: lo si dice subito, senza chiedere un OK che non porterebbe a niente.
+async function preparaCercaDocumenti(action, { sender }) {
+  action._perimetro = perimetroLettura(sender);
+  delete action._cartella;
+  let ch = null;
+  try { ch = await require('../documentiIndice').cartellaChiesta(action.cartella); } catch (_) { ch = null; }
+  if (ch) action._cartella = ch.serie ? '' : ch.percorso;
+  if (ch && ch.rete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  return null;
+}
+
+// #950 — l'elenco vecchio → nuovo lo prepara il main leggendo i file, prima della conferma: il popup mostra
+// i nomi veri, e all'OK si rinomina quello che il popup ha mostrato (bersagliMostrati).
+async function preparaRinominaFile(action, { sender, confirmed, avanzamento }) {
+  if (confirmed) return null;
+  const prep = await preparaRinomina(action, sender, avanzamento);
+  action._proposte = prep.proposte;
+  action._saltati = prep.saltati;
+  action._oltre = prep.oltre;
+  action._daScaricati = prep.proposte.some((p) => fileScaricato(p && p.da));
+  if (!prep.proposte.length) {
+    const errore = prep.errore || (prep.saltati.length ? 'nessuno dei file si può rinominare' : 'nessun file da rinominare');
+    return { executed: false, kept: false, output: { error: errore, saltati: prep.saltati } };
+  }
+  return null;
+}
+
+// #1909 — il «per sempre» vale solo detto chiaro; gli elementi li trova il main, e all'OK valgono quelli mostrati.
+async function preparaEliminaFile(action, { sender, confirmed }) {
+  action.per_sempre = perSempreDetto(action.per_sempre);
+  if (confirmed) return null;
+  const prep = await preparaEliminazione(action, sender);
+  action._file = prep.file;
+  action._saltati = prep.saltati;
+  action._oltre = prep.oltre;
+  if (!prep.file.length) {
+    const errore = prep.errore || (prep.saltati.length ? 'nessuno di questi si può cancellare' : 'niente da cancellare');
+    return { executed: false, kept: false, output: { error: errore, saltati: prep.saltati } };
+  }
+  return null;
+}
+
+const PREPARA = {
+  LEGGI_DOCUMENTO: preparaLeggiDocumento,
+  CERCA_DOCUMENTI: preparaCercaDocumenti,
+  RINOMINA_FILE: preparaRinominaFile,
+  ELIMINA_FILE: preparaEliminaFile,
+};
+
 module.exports = {
   LEGGI_FILE: azioneLeggiFile,
   LEGGI_DOCUMENTO: azioneLeggiDocumento,
@@ -239,4 +295,5 @@ module.exports = {
   APRI_FILE: azioneApriFile,
   ELIMINA_FILE: azioneEliminaFile,
   RINOMINA_FILE: azioneRinominaFile,
+  prepara: PREPARA,
 };
