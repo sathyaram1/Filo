@@ -1697,8 +1697,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ...(renderedActions.some((x) => x && x._output && x._output.sceltaPrivacy) ? { privacy: true } : {}),
       });
     }
-    // Dopo il turno di Filo appeso: una pagina letta proprio nel turno che chiude conta come testo di altri (#1543).
-    intervistaLetta = Onboarding.haTestoDiAltri(after);
     const tetto = !after.done && Onboarding.shouldForceClose(after);
     if (tetto) after = Onboarding.close(after);
     await saveOnboarding(after, { via: tetto ? 'tetto' : '' });
