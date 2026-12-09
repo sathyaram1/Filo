@@ -928,7 +928,10 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     kind: 'text',
     ...capText(pulito.text, da),
     codifica: letto.codifica,
-    bytesPersi: letto.bytesPersi + pulito.persi,
+    codificaIndovinata: !!letto.indovinata,
+    bytesPersi: letto.bytesPersi,
+    caratteriTolti: pulito.persi,
+    separatori: servizio.separatori,
   };
 }
 
