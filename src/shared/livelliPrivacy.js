@@ -142,42 +142,50 @@
       : 'Filo prepara spiegazioni, descrizioni e controlli in anticipo su ogni sito, posta, banca e sanità comprese.';
   }
 
-  // Il riquadro che chiede «conferma» quando si alza dalle Impostazioni o dall'intervista (SN_CONFIRM_UI.confirmTyped).
+  // I riquadri che fanno scrivere due o tre parole quando quanto esce si allarga, da Impostazioni, intervista o annullo
+  // (SN_CONFIRM_UI.confirmTyped, #1908): il verbo e il dato che un attacco cambierebbe.
+  const RESTA = 'Password, numeri di carta e codici non escono comunque';
+  const riq = () => {
+    if (!global.SN_RIQUADRO && typeof require === 'function') { try { require('./riquadroConferma.js'); } catch (_) {} }
+    return global.SN_RIQUADRO;
+  };
+  const conSiti = (siti) => (siti.length === 1 ? siti[0] : `${siti.length} siti`);
   function confermaAlzata(dopo, prima = null) {
     if (dopo && Array.isArray(dopo.sitiAnticipo) && !dopo.livello && !dopo.incognito && !dopo.chiedi) {
       const gia = pulisciSiti(prima && prima.sitiAnticipo);
       const nuovi = pulisciSiti(dopo.sitiAnticipo).filter((s) => !gia.includes(s));
+      const dato = conSiti(nuovi);
       return {
-        title: 'Privacy: siti in anticipo',
-        text: `Filo manderà ai modelli più cose di adesso, senza chiedertelo.\n\nSu ${elencoParole(nuovi)} spiegazioni, descrizioni e `
-          + 'controlli del testo partiranno da soli a ogni livello, anche se il sito è delicato. In incognito vale comunque il suo livello.',
-        avviso: 'Password, numeri di carta e codici non escono comunque.',
-        okLabel: 'Cambia',
+        riquadro: riq().generico({
+          titolo: 'Mandare tutto in anticipo su ', dato,
+          fatti: [...(nuovi.length > 1 ? [elencoParole(nuovi)] : []), 'Spiegazioni, descrizioni e controlli del testo partiranno da soli a ogni livello, anche se il sito è delicato. In incognito vale comunque il suo livello', RESTA],
+          parole: `manda su ${dato}`, ok: 'Manda in anticipo', annulla: 'Lascia com\'è',
+        }),
       };
     }
     const r = regola({ security: { privacy: dopo } });
     const incognito = dopo && dopo.incognito && !dopo.livello;
     const id = incognito ? r.incognito : r.livello;
+    const nome = nomeLivello(id);
     return {
-      title: `${incognito ? 'Privacy in incognito' : 'Privacy'}: ${nomeLivello(id)}`,
-      text: `Filo manderà ai modelli più cose di adesso, senza chiedertelo.\n\n${frase(id, r.chiedi)}`,
-      avviso: 'Password, numeri di carta e codici non escono comunque.',
-      okLabel: 'Cambia',
+      riquadro: riq().generico({
+        titolo: `Passare la privacy${incognito ? ' in incognito' : ''} a `, dato: nome,
+        fatti: [frase(id, r.chiedi), RESTA], parole: `passa a ${nome}`, ok: `Passa a ${nome}`, annulla: 'Lascia com\'è',
+      }),
     };
   }
 
   // Togliere un sito da quelli dove Filo chiede sempre, o dai segnati per un campo password o carta, alza quanto esce
-  // come un sito in anticipo in più: lo stesso riquadro.
+  // come un sito in anticipo in più.
   function confermaSitiTolti(siti, { campi = false } = {}) {
-    const dove = elencoParole((siti || []).map(String));
+    const l = (siti || []).map(String).filter(Boolean);
+    const dato = conSiti(l);
     return {
-      title: campi ? 'Privacy: siti con una password' : 'Privacy: siti dove Filo chiede',
-      text: `Filo manderà ai modelli più cose di adesso, senza chiedertelo.\n\n${campi
-        ? `Su ${dove} Filo non terrà più conto del campo password o carta che ci ha visto`
-        : `Su ${dove} Filo smetterà di chiedere sempre`}: spiegazioni, descrizioni e controlli del testo seguiranno il tuo `
-        + 'livello di privacy, e partiranno da soli dove il livello lo lascia fare.',
-      avviso: 'Password, numeri di carta e codici non escono comunque.',
-      okLabel: 'Cambia',
+      riquadro: riq().generico({
+        titolo: campi ? 'Dimenticare il campo password visto su ' : 'Smettere di chiedere sempre su ', dato,
+        fatti: [...(l.length > 1 ? [elencoParole(l)] : []), 'Spiegazioni, descrizioni e controlli del testo seguiranno il tuo livello di privacy, e partiranno da soli dove il livello lo lascia fare', RESTA],
+        parole: `smetti su ${dato}`, ok: 'Smetti di chiedere', annulla: 'Continua a chiedere',
+      }),
     };
   }
 
@@ -185,11 +193,11 @@
   function confermaAnnullo(fraseCambio) {
     const f = String(fraseCambio || '').trim();
     return {
-      title: 'Privacy: rimetti com\'era',
-      text: `Filo manderà ai modelli più cose di adesso, senza chiedertelo.\n\n${f ? `Rimetti com'era prima di: ${f}. ` : ''}`
-        + 'Spiegazioni, descrizioni e controlli del testo partiranno da soli dove il livello di prima lo lasciava fare.',
-      avviso: 'Password, numeri di carta e codici non escono comunque.',
-      okLabel: 'Rimetti',
+      riquadro: riq().generico({
+        titolo: 'Rimettere com\'era la ', dato: 'privacy',
+        fatti: [...(f ? [`Prima di: ${f}`] : []), 'Spiegazioni, descrizioni e controlli del testo partiranno da soli dove il livello di prima lo lasciava fare', RESTA],
+        parole: 'rimetti privacy', ok: 'Rimetti com\'era', annulla: 'Lascia così',
+      }),
     };
   }
 
