@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.6', date: '2026-12-09',
+      features: [
+        { testo: 'Prima di cancellare per sempre, alzare il tetto di spesa o spegnere una protezione, Filo ti mostra cosa sta per fare coi dati veri (dove sta il file, quanto pesa, il valore di oggi) e ti fa scrivere due o tre parole come «elimina bolletta» o «alza a 800» al posto di «conferma». Se nel frattempo ha letto una pagina, te la nomina.', segnalazione: 1908 },
+      ],
       fixes: [
         { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
       ],
