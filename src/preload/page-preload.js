@@ -1155,6 +1155,8 @@ function loadScripts() {
     try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo CS] feedback shared', e); }
     try { require(path.join(SHARED_DIR, 'feedbackClientIdHash.js')); } catch (e) { console.error('[Filo CS] feedbackClientIdHash', e); }
     try { require(path.join(SHARED_DIR, 'feedbackAttachTypes.js')); } catch (e) { console.error('[Filo CS] feedbackAttachTypes', e); }
+    try { require(path.join(CONTENT_DIR, 'feedbackMonete.js')); } catch (e) { console.error('[Filo CS] feedbackMonete', e); }
+    try { require(path.join(CONTENT_DIR, 'feedbackDiagnosi.js')); } catch (e) { console.error('[Filo CS] feedbackDiagnosi', e); }
     try { require(path.join(CONTENT_DIR, 'feedback.js')); } catch (e) { console.error('[Filo CS] feedback content', e); }
   });
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
