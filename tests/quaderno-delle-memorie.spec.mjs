@@ -222,9 +222,9 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   // Tasto destro sulla nascosta: rimetti.
   const voci = await vociMenu(page, 'È vegetariano');
   expect(voci.slice(0, 2)).toEqual(['Rimetti in memoria', 'Cancella per sempre']);
-  expect(voci[2]).toMatch(/^Vai al tuo messaggio · oggi, \d{2}:\d{2}$/);
-  expect(voci[3]).toMatch(/^Vai alla risposta di Filo · oggi, \d{2}:\d{2}$/);
-  expect(voci[4]).toBe('Copia il testo');
+  // memoria(scrivi) cita il messaggio dell'utente da cui nasce, uno solo.
+  expect(voci[2]).toBe('Vai al punto del filo');
+  expect(voci[3]).toBe('Copia il testo');
   await riga(page, 'È vegetariano').hover();
   await nascoste.locator('.qd-tasto[title="Rimetti in memoria"]').click();
   await expect(page.locator('.qd-gruppo', { hasText: 'Cosa preferisci' }).locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 5_000 });
