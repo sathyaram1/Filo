@@ -80,8 +80,8 @@
     // Un pathspec magico (`:/`) cerca dalla radice del repository, che qui non si conosce; senza pathspec, la cartella.
     if (sub === 'grep') {
       if (testi.some((t) => t.startsWith(':'))) return null;
-      const dove = operandiGrep(testi.slice(1).filter((t) => t !== '--')).file;
-      return (dove.length ? dove : ['.']).map((op) => ({ tipo: 'cartella', op }));
+      const percorsi = operandiGrep(testi.slice(1)).file;
+      return (percorsi.length ? percorsi : ['.']).map((op) => ({ tipo: 'cartella', op }));
     }
     return null;
   }
