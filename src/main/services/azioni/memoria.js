@@ -300,21 +300,16 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
 
 // #1297 — quello che Filo impara su chi è l'utente nel benvenuto segue la regola dello stile (#592.2). Fuori dal
-// benvenuto (#1565) una memoria parte da sola dove partivano le lezioni dell'agente di prima (#530: la stessa decisione,
-// a compito pulito), e la chat la dice con il suo Annulla; altrimenti il riquadro col testo esatto.
-async function preparaSalvaLezione(action, { accoglienza, confirmed, assistente, contesto, sender, fontiLette }) {
+// benvenuto una riga che l'utente ha tolto non torna a chiedergli il sì: si respinge prima del riquadro (D-65, #1565).
+async function preparaSalvaLezione(action, { accoglienza, confirmed, assistente, contesto }) {
   delete action._accoglienza;
-  delete action._daSola;
-  if (confirmed || assistente || testoDiAltriNelleAzioni(contesto)) return;
-  if (accoglienza) { action._accoglienza = true; return; }
+  delete action._tolta;
+  if (confirmed) return;
+  if (accoglienza && !assistente && !testoDiAltriNelleAzioni(contesto)) { action._accoglienza = true; return; }
   try {
-    const ing = globalThis.SN_ACTION_LEVELS.ingressi({ type: 'SALVA_LEZIONE', testo: 'memoria' }, {});
-    if (!ing) return;
-    let impostazioni = {};
-    try { impostazioni = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
-    const d = decisioneAutonomia(ing, { sender, contesto, fontiLette, impostazioni });
-    if (globalThis.SN_AUTONOMIA.parteSenzaChiedere(d, d.stato.stato)) action._daSola = true;
-  } catch (_) { /* senza decisione chiede, col riquadro */ }
+    const l = global.SN_PREF.lezioneDaAzione(action);
+    if (l.testo && !l.rifiuto && await FiloMem.somigliaATolta(l.testo)) action._tolta = true;
+  } catch (_) { /* senza risposta chiede, col riquadro */ }
 }
 
 // Le righe della memoria non arrivano a una pagina visitata: né nel popup che le mostra né lette dal modello.
