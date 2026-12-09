@@ -63,10 +63,11 @@ function aggiornaSpento(llmMenu) {
     const riga = document.getElementById('llm-menu__spento');
     if (riga) {
         riga.replaceChildren(document.createTextNode(motivo));
-        if (motivo && F.servonoCrediti()) {
+        const rimedio = motivo ? F.rimedio() : null;
+        if (rimedio) {
             const link = document.createElement('a');
-            link.href = 'filo://credits/credits.html';
-            link.textContent = 'Apri i Crediti';
+            link.href = rimedio.href;
+            link.textContent = rimedio.testo;
             riga.append(' ', link);
         }
         riga.hidden = !motivo;
