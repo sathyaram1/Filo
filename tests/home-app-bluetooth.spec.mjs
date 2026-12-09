@@ -163,7 +163,7 @@ test('#2396 i nuovi: la ricerca parte da sola e si vede; stanno sotto gli abbina
   await expect(titolo).toHaveText('Nuovi in vista');
   // Il più vicino (segnale più forte) per primo, con l'icona della sua classe.
   await expect(appBt(page).locator('.dash-bt-nuovo .dash-sis-disp-nome')).toHaveText(['WH-1000XM4', 'JBL Go 3']);
-  await expect(nuovo(page, 'WH-1000XM4')).toHaveAttribute('title', /Abbina e collega «WH-1000XM4»/);
+  await expect(nuovo(page, 'WH-1000XM4')).toHaveAttribute('aria-label', 'WH-1000XM4, nuovo');
   // L'ordine nella colonna: abbinati in vista, nuovi, «Non in vista».
   const ordine = await appBt(page).evaluate((host) => {
     const pos = (n) => [...host.querySelectorAll('*')].indexOf(n);
