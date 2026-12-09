@@ -126,7 +126,7 @@ test('«spegni il Bluetooth» in chat e il tasto nel riquadro della home fanno l
   await ripristina(app);
 
   // Il riquadro: lo riaccende e lo rispegne, senza conferma (è un gesto dell'utente).
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(opzione(page, 'Accendi il Bluetooth')).toBeVisible();
   await opzione(page, 'Accendi il Bluetooth').click();
   await expect.poll(async () => (await computer(app)).bluetooth.acceso).toBe(true);
@@ -152,7 +152,7 @@ test('senza il permesso del sistema: la frase, dove si concede e il tasto che ci
     const page = await home(app);
     await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
 
-    await voce(page, 'bluetooth').click();
+    await voce(page, 'bluetooth').click({ button: 'right' });
     await opzione(page, 'Spegni il Bluetooth').click();
     const errore = riquadro(page).locator('.dash-sis-errore').first();
     await expect(errore).toContainText('Windows non lascia a Filo accendere e spegnere le radio');
@@ -204,7 +204,7 @@ test('le cuffie abbinate si collegano dal riquadro del Bluetooth, e una rete con
   });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const collega = dispositivo(page, nomeStrano, false);
   await expect(collega).toBeVisible();
   await expect(riquadro(page).locator('b, img')).toHaveCount(0);
@@ -442,7 +442,7 @@ test('acceso o spento dal riquadro o da fuori, l\'elenco del riquadro aperto si 
   await computerFinto(app, { dispositivi: [cuffie], reti: ['Casa', 'Ufficio'], stato: { ...PARTENZA, bluetooth: { acceso: true, dispositivi: ['Cuffie'] } } });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(dispositivo(page, 'Cuffie', true)).toBeVisible({ timeout: 5_000 });
   await opzione(page, 'Spegni il Bluetooth').click();
   await expect(opzione(page, 'Accendi il Bluetooth')).toBeVisible({ timeout: 5_000 });
@@ -523,10 +523,10 @@ test('aperto il riquadro del Bluetooth, il tasto spegne subito: non aspetta l\'e
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso', { timeout: 8_000 });
   // Aperto e richiuso due volte cercando la voce giusta, poi il gesto.
   for (let i = 0; i < 2; i++) {
-    await voce(page, 'bluetooth').click();
+    await voce(page, 'bluetooth').click({ button: 'right' });
     await page.keyboard.press('Escape');
   }
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect.poll(letture).toBe(1);
   // La lettura non finisce mai da sola: se il tasto la aspettasse, il Bluetooth resterebbe acceso.
   await opzione(page, 'Spegni il Bluetooth').click();
