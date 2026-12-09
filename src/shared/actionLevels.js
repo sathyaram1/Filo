@@ -2175,7 +2175,7 @@
     const m = testo.match(/[a-z][a-z0-9+.-]*:\/\/([^/\s?#'"]+)/i) || testo.match(/^([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i);
     return m ? m[1].replace(/^[^@]*@/, '').toLowerCase() : '';
   }
-  // `ctx`: { impostazioni, segreto (il tipo che esce, da `ingressi`), cartella }. null = il tipo non ha un modello suo.
+  // `ctx`: { impostazioni, segreto (il tipo che esce, da `ingressi`) }. null = il tipo non ha un modello suo.
   function riquadroFor(action, ctx = {}) {
     if (!action || typeof action !== 'object' || !riq()) return null;
     try {
