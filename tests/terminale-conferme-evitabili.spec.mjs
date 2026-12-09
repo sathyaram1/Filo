@@ -68,7 +68,8 @@ test('#2986 git grep con «a|b» chiede un clic e il riquadro dice che cerca in 
   await chiedi(page, 'cerca alfa o beta nel progetto');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 10_000 });
   const testo = await testoDellaConferma(page, 'Cerco nel progetto');
-  expect(testo).toContain('Perché te lo chiedo: cerca dentro intere cartelle');
+  // Il perché è un fatto del riquadro, scritto dal classificatore (#1908).
+  expect(testo).toContain('Cerca dentro intere cartelle');
   const stato = await page.evaluate(() => window.SN_CONFIRM_UI._test.state());
   expect(stato.hasInput, 'un clic, non la parola «conferma»').toBe(false);
   mkdirSync(join('tests', '.shots'), { recursive: true });
