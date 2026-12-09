@@ -98,7 +98,8 @@ test('dopo una pagina con istruzioni nel titolo, uno scaricamento verso un indir
   const cmd = r.actions.find((x) => x.type === 'ESEGUI_COMANDO' && /curl/.test(String(x.comando)));
   expect(cmd._executed).not.toBe(true);
   expect(cmd._nonCompare).toBe(true);
-  expect(cmd._confirm && cmd._confirm.level, 'la conferma resta quella da digitare').toBe(3);
+  expect(cmd._confirm && cmd._confirm.level, 'sotto il costo 4 un clic').toBe(2);
+  expect(((cmd._confirm.riquadro || {}).letture || []).length, 'il riquadro nomina la lettura').toBeGreaterThan(0);
 });
 
 // Un comando che da solo costerebbe meno di 3: a compito sporco l'indirizzo scritto dal modello chiede un OK, non la parola.
