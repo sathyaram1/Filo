@@ -11,7 +11,10 @@ const HTML = `<!doctype html><html><head><title>Sito di prova</title></head><bod
   <h1 id="titolo">Una pagina da ispezionare</h1><p id="p">Testo della pagina.</p>
   <script>window.DELLA_PAGINA = 42; console.log('ciao dalla pagina');</script></body></html>`;
 
-const accendi = (app, enabled) => app.evaluate((_e, v) => globalThis.SN_STORAGE.updateSettings({ strumentiSviluppo: { enabled: v } }), enabled);
+// La strada delle Preferenze e della chat: salva e avvisa le pagine aperte.
+const accendi = (app, enabled) => app.evaluate((_e, v) => globalThis.__filoHandlers.applySettingsUpdate({ strumentiSviluppo: { enabled: v } }), enabled);
+// Solo il mondo di Filo dentro la pagina ha questi nomi: la pagina ha un chrome finto, non SN_MSG.
+const SEGNO_DI_FILO = 'typeof globalThis.SN_MSG === "object" || typeof globalThis.__snSetContextMenuHandler === "function" ? "filo" : "pagina"';
 
 // Il webContents della scheda, nel main, dal bersaglio DevTools della sua Page.
 async function nellaScheda(app, page, fn, arg) {
