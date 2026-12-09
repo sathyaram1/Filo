@@ -173,6 +173,8 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'feedback.js'), 'SN_FEEDBACK');
   safe(path.join(SHARED, 'feedbackClientIdHash.js'), 'SN_FEEDBACK_CLIENT_ID_HASH');
   safe(path.join(SHARED, 'feedbackAttachTypes.js'), 'SN_FEEDBACK_ATTACH'); // allowlist tipi allegato
+  safe(path.join(CONTENT, 'feedbackMonete.js'));
+  safe(path.join(CONTENT, 'feedbackDiagnosi.js'));
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
