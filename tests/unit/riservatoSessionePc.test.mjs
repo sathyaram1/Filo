@@ -85,12 +85,13 @@ test('le letture dello strumento delle domande portano il biglietto della sessio
     if (data.op === 'elenco') return { domande: [] };
     return { voci: [] };
   };
-  const io = { chiama, biglietto: async () => '', credenziale: async () => ({ tipo: 'admin' }), bigliettoLocale: async () => SEGRETO, sporca: async () => '', scrivi: () => {}, errore: () => {} };
+  // Il biglietto delle letture è quello del file, anche quando le scritture non lo avrebbero (#2983).
+  const io = { chiama, biglietto: async () => '', credenziale: async () => ({ tipo: 'admin' }), bigliettoLocale: async () => '', bigliettoLettura: async () => SEGRETO, sporca: async () => '', scrivi: () => {}, errore: () => {} };
   for (const argv of [['mostra', 'D-12'], ['elenco'], ['registro', 'crediti']]) assert.equal(await domanda(argv, io), 0, argv.join(' '));
   assert.deepEqual(mandate.map((d) => [d.op, d.biglietto]), [['mostra', SEGRETO], ['elenco', SEGRETO], ['registro', SEGRETO]]);
   // Senza biglietto la lettura parte come prima.
   mandate.length = 0;
-  await domanda(['mostra', 'D-12'], Object.assign({}, io, { bigliettoLocale: async () => '' }));
+  await domanda(['mostra', 'D-12'], Object.assign({}, io, { bigliettoLettura: async () => '' }));
   assert.equal(mandate[0].biglietto, undefined);
 });
 
@@ -188,7 +189,7 @@ test('#2027.3: con una chiave lo strumento del manutentore e il registro delle d
     try {
       assert.equal((await manutentore.chiama({ passphrase: 'k' }, 'leggi', { numero: '813' }, { fetchImpl, attempts: 1 })).ok, true);
       await manutentore.chiama({ ticket: 't1' }, 'leggi', { numero: '813' }, { fetchImpl, attempts: 1 });
-      await registroConChiave('k', 'rimborso', { fetchImpl, attempts: 1 });
+      await registroConChiave('k', 'rimborso', {}, { fetchImpl, attempts: 1 });
     } finally {
       if (prima === undefined) delete process.env.FILO_BIGLIETTO_FILE; else process.env.FILO_BIGLIETTO_FILE = prima;
     }
@@ -217,7 +218,7 @@ test('l’elenco dei compiti porta il biglietto, e la creazione dice se il compi
   const scritto = [];
   const io = {
     chiama: async (data) => { mandate.push(data); return data.op === 'elenco' ? { ok: true, aperti: [], storico: [] } : { ok: true, id: 'C-3', fiducia: 'non_fidato', riservato: true }; },
-    bigliettoLocale: async () => SEGRETO, sporca: async () => '', scrivi: (s) => scritto.push(s), errore: () => {},
+    bigliettoLocale: async () => SEGRETO, bigliettoLettura: async () => SEGRETO, sporca: async () => '', scrivi: (s) => scritto.push(s), errore: () => {},
   };
   assert.equal(await compito(['elenco'], io), 0);
   assert.equal(mandate[0].biglietto, SEGRETO);
