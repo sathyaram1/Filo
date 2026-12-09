@@ -23,7 +23,7 @@ function corsa(nome, corpo) {
   }
 }
 
-test('r2 programma avviato in cima al file mentre una prova gira: la prova alla sua fine gira', () => {
+test('r3 programma avviato in cima al file mentre una prova gira: la prova alla sua fine gira', () => {
   const out = corsa('b-programma-durante', "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
     + "test('lunga', () => new Promise((ok) => setTimeout(ok, 2000)));\n"
     + "await new Promise((ok) => setTimeout(ok, 500));\n"
