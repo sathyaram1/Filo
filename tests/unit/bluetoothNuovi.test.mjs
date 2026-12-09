@@ -63,7 +63,7 @@ test('la ricerca di Windows: una riga JSON per dispositivo, indirizzi validi, e 
   const r = N.interpretaCerca(u, 'win32');
   assert.equal(r.ok, true);
   assert.equal(r.parziale, true);
-  assert.deepEqual(r.dispositivi, [{ indirizzo: 'aabbccddeeff', nome: 'Cassa è', le: false, segnale: -50, classe: 0x240404 }]);
+  assert.deepEqual(r.dispositivi, [{ indirizzo: 'aabbccddeeff', nome: 'Cassa è "x"', le: false, segnale: -50, classe: 0x240404 }]);
   assert.deepEqual(N.interpretaCerca(C.leggiUscita('FILO:acceso=0'), 'win32'), { ok: true, acceso: false, dispositivi: [] });
   assert.deepEqual(N.interpretaCerca(C.leggiUscita('FILO:errore=nessuna-radio'), 'win32'), { ok: false, errore: 'nessuna-radio' });
 });
