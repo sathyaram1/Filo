@@ -553,12 +553,12 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, _perProve };
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 
 module.exports = {
   ...api,
-  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX,
+  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE,
   piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
-  preferitiDi, nomiDi,
+  preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
 };
