@@ -281,6 +281,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     ...(internal && Array.isArray(dopoOk) ? { dopoOk } : {}),
     ...(daModello ? { daModello: true } : {}),
     ...(daFuori ? { daFuori: true } : {}),
+    ...(dallaPagina ? { dallaPagina: true } : {}),
     // La risposta di Filo che il messaggio cita (#1620): il main ne ritrova il posto nel filo.
     ...(rispostaA ? { rispostaA } : {}),
     // #974.1 — la conversazione di un'altra app riaperta qui: il modello ne ha davanti la riga a ogni età.
