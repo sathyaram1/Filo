@@ -118,8 +118,10 @@ test('l\'Aiuto chiede al server i percorsi del sito, e il documento sulla privac
 });
 
 test('cancellare le pagine visitate è cancellare per sempre, e il documento sulla sicurezza lo dice', () => {
-  const perSempre = /CANCELLA_PAGINE:\s*\{\s*costo:\s*4\b/.test(leggi('src', 'shared', 'actionLevels.js'));
-  legame(perSempre, sicurezza, 'Le pagine visitate si cancellano con la parola «conferma»', 'cronologia cancellata con «conferma»');
+  const perSempre = /CANCELLA_PAGINE:\s*\{\s*costo:\s*4\b/.test(leggi('src', 'shared', 'actionLevels.js'))
+    && /parole: 'elimina pagine'/.test(leggi('src', 'shared', 'riquadroConferma.js'));
+  legame(perSempre, sicurezza, 'Le pagine visitate si cancellano scrivendo «elimina pagine»', 'cronologia cancellata con «elimina pagine»');
+  legame(false, sicurezza, 'Le pagine visitate si cancellano con la parola «conferma»', 'cronologia cancellata con «conferma»');
   legame(false, sicurezza, 'Le pagine visitate si cancellano con un OK', 'cronologia cancellata con un OK');
 });
 
