@@ -52,7 +52,7 @@ const PUNTI = [
 ];
 test('nessun punto di rilascio tiene una lista sua dei tipi d\'immagine', () => {
   for (const p of PUNTI) {
-    const src = leggi(p);
+    const src = p === 'src/pages/dashboard/dashboard.js' ? sorgenteHome() : leggi(p);
     assert.match(src, /SN_TIPI_IMMAGINE|tipiImmagine\.js/, `${p} non usa l'elenco unico`);
     assert.doesNotMatch(src, /png\|jpe?g|'\.png'\s*:|\bpng:\s*'image\/png'|jfif:\s*'image/, `${p} tiene una lista sua`);
   }
