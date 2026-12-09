@@ -232,6 +232,8 @@
     TRANSCRIBE_IMAGE: 'transcribe_image',
     // Serve un modello di TRASCRIZIONE, che ascolta e risponde col testo, non una chat.
     TRANSCRIBE_AUDIO: 'transcribe_audio',
+    // Un modello di testo piccolo che ripulisce la frase trascritta sapendo dove andrà (#1369).
+    DICTATION_CLEANUP: 'dictation_cleanup',
     // Serve un modello di sintesi vocale, altrimenti la lettura ripiega sulla voce del
     // browser.
     TTS: 'tts',
