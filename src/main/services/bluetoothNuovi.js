@@ -390,9 +390,10 @@ async function abbinaSulComputer(p, { chiedi }) {
       const righe = testo.split(/\r?\n/);
       // Una domanda di bluetoothctl non va a capo: resta in fondo, e si legge anche lei.
       testo = righe.pop();
-      for (const r of [...righe, testo]) {
-        const c = richiestaAgente(r);
-        if (c && r === testo) testo = '';
+      const aMeta = testo;
+      for (const r of [...righe, aMeta]) {
+        const c = r === aMeta && !DOMANDA_FINITA.test(r) ? null : richiestaAgente(r);
+        if (c && r === aMeta) testo = '';
         if (c && c.tipo === 'ConfirmOnly') ingresso.scrivi('yes');
         else if (c && c.tipo === 'DisplayPin') chiedi(c);
         else if (c) rispondi(c, ingresso, (x, i) => i.scrivi(x && x.si ? (c.tipo === 'ProvidePin' ? x.pin : 'yes') : 'no'));
