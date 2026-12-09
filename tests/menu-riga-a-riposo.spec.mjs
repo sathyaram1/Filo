@@ -116,6 +116,12 @@ test('il menu a icone è largo quanto le sue icone: margine a destra uguale a qu
   await page.screenshot({ path: resolve(SHOTS, 'menu-3069-filmato.png') });
 });
 
+// La stessa posizione, a meno di un frammento di pixel (la correzione dell'altezza della riga ha i decimali).
+function fermo(a, b) {
+  expect(Math.abs(a.x - b.x), JSON.stringify({ a, b })).toBeLessThan(0.5);
+  expect(Math.abs(a.y - b.y), JSON.stringify({ a, b })).toBeLessThan(0.5);
+}
+
 // La prima icona prima e durante il passaggio, e quanto passa dal puntatore sull'icona al nome scritto.
 async function passaggio(page, menu, sel) {
   await page.locator(sel).click({ button: 'right' });
