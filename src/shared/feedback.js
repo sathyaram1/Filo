@@ -2305,9 +2305,7 @@
     CAMPI_LISTA,
     CAMPI_DETTAGLIO,
     soloLista,
-    listHitCap,
     countLabel,
-    COUNT_CAP_HINT,
     COUNT_INCOMPLETE_HINT,
     updateStatus,
     // Esportata perché owner-feedback.mjs la riusa per scrivere statusPublic.
