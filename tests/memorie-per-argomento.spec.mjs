@@ -120,6 +120,58 @@ test('memoria per argomento confermata in chat: gruppo nel quaderno, testo modif
   expect(secondo).toMatch(/La memoria «Animali», letta con memoria\(leggi\)/);
 });
 
+// Il listino di OpenRouter finto, come in compattazione.spec.mjs: la stima accanto ai tetti ha i suoi prezzi.
+const listinoFinto = (app) => app.evaluate(async () => {
+  const ids = new Set();
+  for (const v of Object.values((globalThis.SN_TEST_MODELS && globalThis.SN_TEST_MODELS.registry) || {})) if (v && v.model) ids.add(v.model);
+  const data = [...ids].map((id) => ({ id, pricing: { prompt: '0.000001', completion: '0.000005', input_cache_read: '0.0000001' } }));
+  const vero = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = String((input && input.url) || input);
+    if (/^https:\/\/openrouter\.ai\/api\/v1\/models/.test(url)) {
+      return new Response(JSON.stringify({ data: url.includes('output_modalities') ? [] : data }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return vero(input, init);
+  };
+  const opzioni = { tab: { id: 5, url: 'filo://options/options.html' }, url: 'filo://options/options.html' };
+  const r = await globalThis.SN_HANDLE_MESSAGE({ type: 'stima_costo_modelli', forzaListino: true }, opzioni);
+  if (!r || !r.ok || !r.contesto || !r.contesto.listino) throw new Error('listino finto non letto: ' + JSON.stringify(r).slice(0, 200));
+});
+
+test('i tetti di chi sei e dell’indice si cambiano in Preferenze, con la stima accanto, e la chat li usa', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  await listinoFinto(app);
+  const argomenti = ['Viaggi', 'Cucina', 'Animali', 'Lavoro', 'Sport', 'Musica', 'Casa', 'Salute'];
+  await app.evaluate((_e, nomi) => globalThis.SN_FILO_MEMORY.setMemory({
+    PROFILO: 'Si chiama Marta', PREFERENZE: 'Risposte brevi',
+    ...Object.fromEntries(nomi.map((n) => [n, `Di ${n.toLowerCase()} ha raccontato parecchio: una frase lunga abbastanza da pesare nell'indice delle memorie.`])),
+  }), argomenti);
+
+  const prefs = await openTab('filo://preferences/preferences.html');
+  const memoriaCampo = prefs.locator('#contestoMemoria');
+  const indiceCampo = prefs.locator('#contestoIndice');
+  const stima = prefs.locator('#contestoMemoriaStima');
+  await expect(memoriaCampo).toHaveAttribute('placeholder', '3000', { timeout: 10_000 });
+  await expect(indiceCampo).toHaveAttribute('placeholder', '2000');
+  await expect(stima).toHaveText(/^Al tetto, chi sei, preferenze e indice delle memorie pesano circa 5\.000 token in ogni richiesta: circa [\d,]+ \$ al mese con 600 messaggi, e [\d,]+ s in più quando la cache è fredda\.$/, { timeout: 15_000 });
+  await indiceCampo.fill('200');
+  await indiceCampo.blur();
+  await expect(stima, 'la stima segue il tetto scritto').toContainText('circa 3.200 token', { timeout: 15_000 });
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).contestoFilo.indice), { timeout: 10_000 }).toBe(200);
+  await prefs.locator('#sec-contesto').screenshot({ path: 'tests/.shots/memorie-tetti-preferenze.png' });
+
+  // Col tetto stretto l'indice tiene i titoli, senza le frasi.
+  await giri(app, [{ text: 'Ciao Marta.' }]);
+  await turno(app, 'chat-tetti', 'ciao');
+  const davanti = memoriaNelPrompt(await app.evaluate(() => globalThis.__m_chat.at(-1)));
+  expect(davanti).toContain('Si chiama Marta');
+  for (const n of argomenti) expect(davanti).toContain(`- ${n}`);
+  expect(davanti).not.toContain('ha raccontato parecchio');
+  expect(davanti).toContain('solo i titoli');
+});
+
 test('un argomento che non c’è: memoria(leggi) lo dice e nomina quelli che ci sono', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
