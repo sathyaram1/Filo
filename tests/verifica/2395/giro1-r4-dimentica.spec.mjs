@@ -50,8 +50,6 @@ test('r4 due i17: la conferma di Dimentica sulla seconda dice «Cuffiette B», n
   await expect(seconda).toBeVisible({ timeout: 10_000 });
   await seconda.click({ button: 'right' });
   await menuDi(page).voce('Dimentica…').first().click();
-  const conferma = page.getByRole('button', { name: 'Dimentica', exact: true });
-  await expect(conferma).toBeVisible({ timeout: 5_000 });
-  const dialogo = page.locator('[role="dialog"], [role="alertdialog"]').filter({ has: conferma });
-  await expect(dialogo).toContainText('Cuffiette B');
+  expect(await confirmText(page)).toContain('Cuffiette B');
+  await clickConfirm(page, 'cancel');
 });
