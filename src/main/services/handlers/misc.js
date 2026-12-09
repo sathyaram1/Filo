@@ -748,6 +748,8 @@ module.exports = function register(on, ctx) {
       const payload = msg.payload || {};
       // Un sito non sceglie il segno (impostazioniPerOrigine.js); una pagina di Filo che non lo porta lo prende qui.
       if (require('./origine').daUnSito(origin, sender) || !payload.clientId) Object.assign(payload, await segnoDellInstallazione());
+      // Versione ed errori li compone il main, con la pagina da cui parte (nello strato, quella sotto): mai il payload.
+      payload.diagnosi = (await Diagnosi.componi({ wc: sender?.wc || null })).testo;
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
