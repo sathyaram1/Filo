@@ -134,29 +134,7 @@ async function eseguiAzioneFilo(action, {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };
   }
-  // #533 — fuori da quello che la richiesta aveva dichiarato prima di leggere testo di altri, l'azione non parte da sé:
-  // la risposta la dà #530 per il fuori perimetro, e il riquadro dice quale uscita in più e perché.
-  const Perimetro = require('./perimetroCompiti');
-  const P = globalThis.SN_PERIMETRO;
-  const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
-  // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
-  const vp = compitoVivo ? P.verdetto(compitoVivo, type, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
-  const fuoriCompito = !vp.dentro;
-  const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
-  let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
-  // Il riquadro nomina il perimetro solo quando è lui a far chiedere: se chiedeva già, il perché di prima resta.
-  if (fuoriCompito && decisione.risposta === 'si') {
-    const ingPerimetro = { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) };
-    decisione = decisioneAutonomia(ingPerimetro, { ...opzioniDecisione, dentroPerimetro: false });
-  } else if (fuoriCompito) {
-    const conPerimetro = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: false });
-    if (conPerimetro.risposta !== decisione.risposta) decisione = { ...conPerimetro, perche: decisione.perche || conPerimetro.perche };
-  }
-  const segnaNelCompito = (esito) => {
-    if (!fuoriCompito) return;
-    P.azione(compitoVivo, { type, famiglia: vp.famiglia, esito });
-    Perimetro.salva(compitoVivo);
-  };
+  let decisione = decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente, origine, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro, impostazioni });
   // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
   // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
   if (action._nonCompare && decisione.digita
