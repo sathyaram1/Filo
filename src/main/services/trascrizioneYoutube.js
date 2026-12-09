@@ -356,7 +356,7 @@ function notaPerModello(e, { conPagina = false, fino = 0, perChat = false } = {}
   }
   // #3018 — senza sottotitoli resta l'audio: Filo lo trascrive su richiesta, mai da sé (costa a minuto di parlato).
   const ripiego = perChat
-    ? ' Se l\'utente vuole sapere cosa si dice, proponigli di trascriverne l\'audio (TRASCRIVI_MEDIA sull\'indirizzo del video).'
+    ? ' Se l\'utente vuole sapere cosa si dice, proponigli di trascriverne l\'audio (web(trascrivi) sull\'indirizzo del video).'
     : ' Digli anche che Filo può trascriverne l\'audio: tasto destro sul video, «Trascrivi», oppure chiederlo alla chat di Filo.';
   if (e.stato === 'assente') {
     return '[È la pagina di un video di YouTube che non ha trascrizione (né sottotitoli caricati né generati da YouTube): del video '
