@@ -575,7 +575,7 @@
       if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
       return {
         ...v.azione, type, _executed: false,
-        _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
+        _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}), ...(v.conferma.riquadro ? { riquadro: v.conferma.riquadro } : {}) },
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
     }
