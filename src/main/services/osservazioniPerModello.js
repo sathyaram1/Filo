@@ -83,7 +83,8 @@ function commandOutputsForPrompt(actions) {
     body = body.trim();
     const meta = [];
     if (typeof out.code === 'number') meta.push(`uscita ${out.code}`);
-    if (out.cwd) meta.push(`cartella ${out.cwd}`);
+    // Il nome della cartella lo sceglie chiunque: con un a capo dentro scriverebbe una riga con la forma di Filo (#1317).
+    if (out.cwd && E.percorsoInFrase(out.cwd)) meta.push(`cartella ${E.percorsoInFrase(out.cwd)}`);
     // La cartella dove stavi guardando non c'è più (rinominata, cancellata,
     // chiavetta staccata): il comando è girato nella home. Va detto, o il
     // modello continua a ragionare su una cartella che non esiste e all'utente
@@ -822,8 +823,8 @@ function documentReadsForPrompt(actions) {
     if (out.ok && out.requested) {
       blocks.push(
         `[Al percorso "${E.perCanaleSistema(out.requested)}" non c'era nessun file. Nella stessa `
-        + `cartella ce n'era uno solo col nome uguale a meno di accenti, maiuscole e tipo di `
-        + `trattino, ed è quello che hai letto: il nome VERO è "${etichetta}". Usa questo d'ora `
+        + `cartella ce n'era uno solo col nome uguale a meno di accenti, maiuscole, tipo di `
+        + `trattino o estensione, ed è quello che hai letto: il nome VERO è "${etichetta}". Usa questo d'ora `
         + `in poi e dillo all'utente in una riga.]`,
       );
     }
@@ -857,6 +858,16 @@ function documentReadsForPrompt(actions) {
       meta.push(`${out.bytesPersi} ${out.bytesPersi === 1 ? 'carattere' : 'caratteri'} del file `
         + 'sono scritti male e nel testo qui sotto compaiono come «�»: '
         + 'non ricopiarli e, se cadono dove serve leggere, dillo all\'utente');
+    }
+    // #1317: i caratteri tolti non lasciano segno nel testo, e dire che compaiono come rombi mandava l'utente a cercarli.
+    if (out.caratteriTolti > 0) {
+      meta.push(`${out.caratteriTolti} ${out.caratteriTolti === 1 ? 'carattere guasto (un byte nullo o di controllo) è stato tolto' : 'caratteri guasti (byte nulli o di controllo) sono stati tolti'} `
+        + 'dal testo qui sotto senza lasciare segno: se una parola sembra mozzata può mancarle una lettera');
+    }
+    if (out.separatori) meta.push('i campi del file erano divisi dai separatori di una volta, qui resi come tabulazioni');
+    if (out.codificaIndovinata) {
+      meta.push(`il file non dichiara la sua codifica: è letto ${out.codifica === 'due-byte' ? 'a due byte per carattere' : 'con la tabella di Windows'}, `
+        + 'la lettura che somiglia di più a un testo. Se il testo ti sembra storpiato, dillo all\'utente invece di rispondere');
     }
     // #593 (terzo giro di verifica) — LA CORNICE LA SCRIVEVA IL DOCUMENTO.
     // Che il testo venga da fuori era già scritto, ma lo era in una riga fra

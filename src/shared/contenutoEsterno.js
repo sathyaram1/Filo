@@ -492,7 +492,7 @@
     // sola, e una marcatura che qualcuno avesse spezzato su due righe qui
     // torna intera, dove la regola la vede.
     s = unaRiga
-      ? s.replace(/[\t\r\n\u2028\u2029]+/g, ' ')
+      ? s.replace(/[\t\r\n\u0085\u2028\u2029]+/g, ' ')
       : s.replace(/[\u2028\u2029]/g, '\n');
     s = spegniMarcature(s);
     // E comunque i nomi delle marcature non si scrivono: è la seconda serratura
@@ -577,6 +577,19 @@
     return neutralizza(nota, { unaRiga: true }).trim();
   }
 
+  // Un percorso dentro una frase di Filo (la cartella nella conferma di un comando, la riga d'esito per il modello): il
+  // nome di una cartella lo sceglie chiunque, anche chi l'ha messa in un archivio. Su una riga, e fra virgolette perché
+  // una frase attaccata al nome si veda che è nome (#1317).
+  // `aVista` è la forma per gli occhi dell'utente (la conferma), mai per il modello, che il percorso lo ricopia in un
+  // comando: una fila di spazi o di bianchi diventa uno spazio che non va a capo, e una virgoletta del nome non chiude il
+  // nome. Così una frase attaccata non comincia una riga sua (#1317 giro 1).
+  const BIANCHI = /[\s⠀ㅤᅟᅠﾠ]+/g;
+  function percorsoInFrase(percorso, { aVista = false } = {}) {
+    let p = perCanaleSistema(percorso);
+    if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
+    return p ? `"${p}"` : '';
+  }
+
   // Vero se un testo contiene una marcatura di busta. Serve alle sentinelle e a
   // chi vuole controllare che un canale sia rimasto pulito.
   function contieneMarcatura(testo) {
@@ -617,6 +630,7 @@
     // esattamente questi (#551, quarto giro di verifica).
     invisibiliTolti: (s) => String(s == null ? '' : s).replace(FORMATTAZIONE_RE, ''),
     perCanaleSistema,
+    percorsoInFrase,
     contieneMarcatura,
     promemoria,
     LIMITI: { MAX_CHARS },

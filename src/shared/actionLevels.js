@@ -432,6 +432,13 @@
     return t || SPIEGAZIONE_DI_FILO;
   }
   const SPIEGAZIONE_DI_FILO = 'Uso il terminale del computer';
+  // La cartella del comando nella conferma: il suo nome può portare una riga o una frase scelta da altri (#1317).
+  // Senza la porta del contenuto esterno la cartella non si mostra, piuttosto che mostrarla nuda.
+  function cartellaInFrase(cwd) {
+    let E = global.SN_ESTERNO;
+    if (!E && typeof require === 'function') { try { require('./contenutoEsterno.js'); E = global.SN_ESTERNO; } catch (_) {} }
+    return E && E.percorsoInFrase ? E.percorsoInFrase(cwd, { aVista: true }) : '';
+  }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
@@ -1410,7 +1417,7 @@
         // stesso identico testo nella home — dove è innocuo — e dentro ~/.ssh,
         // dove sovrascrive una chiave. La cartella la inietta il main come
         // `_cwd` (mai l'LLM); il costo non ci si appoggia mai.
-        const cwd = String((a && a._cwd) || '').trim();
+        const cwd = cartellaInFrase(a && a._cwd);
         const perche = REGISTRY.ESEGUI_COMANDO.motivo(a);
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);

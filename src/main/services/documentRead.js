@@ -192,6 +192,8 @@ function senzaInvisibili(s) {
 function chiaveTollerante(nome) {
   let s = senzaInvisibili(String(nome == null ? '' : nome));
   s = s.replace(TRATTINI, '-');
+  // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
+  s = s.replace(/…/g, '...');
   // Apici e virgolette tipografiche → forma dritta (l'altra metà dei segni che
   // un programma di scrittura sostituisce da solo mentre si dà il nome).
   s = s.replace(/[‘’ʼ′´]/g, '\'').replace(/[“”″]/g, '"');
@@ -315,6 +317,24 @@ async function candidatiNellaCartella(dir, nome, soloCartelle) {
   return out;
 }
 
+// L'estensione di un nome di file: un punto e poche lettere o cifre in fondo («Bilancio 2025» non ne ha).
+const ESTENSIONE = /\.[\p{L}\p{N}]{1,10}$/u;
+const gamboDi = (nome) => String(nome).replace(ESTENSIONE, '');
+
+/**
+ * I file della cartella che si chiamano così a meno dell'estensione. #1317: Windows nasconde le estensioni note, quindi
+ * l'utente chiede «Bilancio 2025» e il modello tira a indovinare «Appunti riunione.txt» quando c'è il .md.
+ */
+async function candidatiPerGambo(dir, nome) {
+  let voci;
+  try { voci = await fsp.readdir(dir, { withFileTypes: true }); } catch (_) { return []; }
+  const conEstensione = voci.filter((v) => v.isFile() && gamboDi(v.name) !== v.name);
+  const con = (gambo) => conEstensione.filter((v) => nomiCombaciano(gamboDi(v.name), gambo)).map((v) => v.name);
+  // Prima il nome chiesto intero: «Verbale 12.03.2025» o «Preventivo.txt» (sul disco .txt.txt) non hanno estensione (#1317 giro 1).
+  const interi = con(String(nome));
+  return interi.length ? interi : con(gamboDi(nome));
+}
+
 /**
  * Risolve un percorso che NON esiste così com'è scritto, segmento per segmento:
  * ogni pezzo che non c'è viene cercato tollerante nella cartella che lo
@@ -332,7 +352,8 @@ async function risolviTollerante(full) {
     const ultimo = i === segs.length - 1;
     const diretto = path.join(cur, segs[i]);
     if (await esiste(diretto)) { cur = diretto; continue; }
-    const cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    let cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    if (ultimo && !cand.length) cand = await candidatiPerGambo(cur, segs[i]);
     // Zero: non c'è niente di simile. Due o più: non si tira a indovinare su un
     // file dell'utente — si dice che sono più d'uno e li si elenca. Vale anche
     // a METÀ percorso: a storpiarsi può essere il nome di una cartella, e
@@ -378,6 +399,11 @@ function kindFromExtension(filePath) {
   return 'unknown';
 }
 
+// I caratteri di controllo che in un testo vero sono CONTENUTO: tab, a capo, ritorno a capo, avanzamento pagina,
+// escape, e quelli di servizio dei programmi di una volta (ritorno indietro delle barre di avanzamento, tabulazione
+// verticale, marca di fine file, separatori di campo e di record dei gestionali). `interpretaServizio` li scioglie (#1317).
+const SERVIZIO_BYTE = new Set([8, 9, 10, 11, 12, 13, 26, 27, 28, 29, 30, 31]);
+
 // Per i file senza estensione nota (.eml, .bak) si guarda dentro invece di rifiutarli. PURA.
 // Criterio: nessun byte NUL e pochissimi byte di controllo nel primo tratto.
 function looksLikeText(buf) {
@@ -391,8 +417,7 @@ function looksLikeText(buf) {
   for (let i = 0; i < n; i++) {
     const b = buf[i];
     if (b === 0) return false;
-    // Controlli non stampabili, esclusi tab (9), LF (10), CR (13), FF (12), ESC (27).
-    if (b < 32 && b !== 9 && b !== 10 && b !== 13 && b !== 12 && b !== 27) controls++;
+    if (b < 32 && !SERVIZIO_BYTE.has(b)) controls++;
   }
   return controls / n < 0.02;
 }
@@ -453,14 +478,51 @@ function quotaNonTesto(s) {
 // chiavetta staccata: file sani con qualche byte perso per strada.
 const RUMORE_TOLLERATO = 8;
 
-/** I caratteri che non sono testo, contati e tolti. PURA. → { text, persi } */
+/**
+ * I caratteri che non sono testo, contati e tolti. PURA. → { text, persi, nulli }
+ * I byte nulli si contano a parte: dove la lettura a 8 bit ha vinto il confronto sono il danno di un testo sano, non
+ * il segno di una tabella sbagliata (#1317).
+ */
 function senzaRumore(s) {
   let persi = 0;
-  const text = s.replace(/[\u0000-\u0008\u000B\u000E-\u001A\u001C-\u001F]/g, () => {
+  let nulli = 0;
+  const text = s.replace(/[\u0000-\u0008\u000B\u000E-\u001A\u001C-\u001F]/g, (c) => {
     persi++;
+    if (c === '\u0000') nulli++;
     return '';
   });
-  return { text, persi };
+  return { text, persi, nulli };
+}
+
+/** Una riga col ritorno indietro come la mostrava il terminale: il carattere dopo scrive sopra, non cancella. PURA. */
+function rigaRiscritta(riga) {
+  const fine = riga.endsWith('\r') ? '\r' : '';
+  const corpo = fine ? riga.slice(0, -1) : riga;
+  const out = [];
+  let cursore = 0;
+  for (const ch of corpo) {
+    if (ch === '\b') { cursore = Math.max(0, cursore - 1); continue; }
+    if (ch === '\r') { cursore = 0; continue; }
+    out[cursore++] = ch;
+  }
+  return out.join('') + fine;
+}
+
+/**
+ * I caratteri di servizio che sono CONTENUTO, sciolti nella forma che il modello legge. PURA. → { text, separatori }
+ * #1317: un registro con la barra di avanzamento e l'esportazione di un gestionale che separa i campi coi separatori
+ * di una volta erano file sani rifiutati dando la colpa alla codifica. La marca di fine file non è testo e non è un danno.
+ */
+function interpretaServizio(s) {
+  let t = String(s).replace(/\u001A+$/, '').replace(/\u000B/g, '\n');
+  if (t.includes('\b')) t = t.split('\n').map((r) => (r.includes('\b') ? rigaRiscritta(r) : r)).join('\n');
+  const separatori = /[\u001C-\u001F]/.test(t);
+  if (separatori) {
+    // Con le righe già divise da a capo sono separatori di campo; senza, quello di unità divide i campi e gli altri i record.
+    const aCapo = t.includes('\n');
+    t = t.replace(/[\u001C-\u001F]/g, (c) => (aCapo || c === '\u001F' ? '\t' : '\n'));
+  }
+  return { text: t, separatori };
 }
 
 /** Legge il buffer come testo a due byte nel verso dato. PURA. */
@@ -479,78 +541,107 @@ function leggiDueByte(buf, verso, conFirma) {
 }
 
 /**
- * Lo stesso file, ma SENZA la firma in testa. PURA. → 'le' | 'be' | ''
+ * Il file è scritto a due byte per carattere senza la firma in testa? PURA. → 'le' | 'be' | ''
  *
- * #551, quinto giro. La firma è una cortesia, non un obbligo: chi scrive un
- * file a due byte può ometterla, e allora letto come UTF-8 torna una fila di
- * caratteri nulli fra le lettere — e Filo dichiarava di averlo letto.
- *
- * #551, sesto giro. Prima il riconoscimento contava i byte NULLI e pretendeva
- * che fossero metà: vero finché le lettere sono latine, perché lì il byte alto
- * di ogni coppia è zero. In russo, in greco o in cinese quel byte non è zero,
- * il file non veniva riconosciuto, e Filo dichiarava di averlo letto
- * consegnando al modello una fila di caratteri nulli. La domanda giusta è in
- * due passi, e nessuno dei due ha soglie da tarare sulla lingua:
- *   • un testo a 8 bit non contiene MAI un byte nullo. Se c'è, o il file è a
- *     due byte per carattere o non è testo;
- *   • in un testo a due byte quei nulli stanno TUTTI dalla stessa parte delle
- *     coppie: sono il byte alto degli spazi, degli a capo e della
- *     punteggiatura, che ci sono in qualunque lingua. QUANTI siano dipende
- *     dall'alfabeto — metà in italiano, pochi in russo, pochissimi in cinese —
- *     ma a dire il verso è da che PARTE stanno, e quello non dipende dalla
- *     lingua. Era pretenderne una quota a far cadere gli alfabeti non latini;
- *   • e infine si controlla che quello che ne viene fuori sia davvero testo,
- *     così un file binario pieno di nulli non passa per un documento.
- *
- * #551, settimo giro. «Un testo a 8 bit non contiene MAI un byte nullo» è vero
- * di un testo INTATTO, e di un testo intatto soltanto. Un byte nullo dentro un
- * file di testo capita per davvero: il registro di un programma che si è chiuso
- * male, l'export di un gestionale vecchio, il file recuperato dalla chiavetta
- * staccata del quarto giro. E uno solo bastava: con un nullo soltanto il conto
- * «da che parte stanno» dà il cento per cento, il file veniva riletto due byte
- * alla volta, e quello che ne usciva erano ideogrammi. Ideogrammi che sono
- * caratteri STAMPABILI, quindi nemmeno la rete finale se ne accorgeva: Filo
- * dichiarava letto un estratto conto e rispondeva su una fila di segni cinesi.
- *
- * #551, ottavo giro. La cura del settimo giro chiedeva «questo file, byte per
- * byte, è già testo?» e rispondeva con una percentuale sul file intero: sopra
- * il due per cento di rumore il file tornava a passare per un testo a due byte.
- * Due file normalissimi stanno sopra quella soglia senza esserlo. Un file CORTO:
- * in un promemoria di quaranta caratteri un nullo solo vale il due e mezzo per
- * cento. E un file che contiene già qualche carattere di controllo suo: il
- * registro di un programma che disegna una barra di avanzamento torna indietro
- * di un carattere per volta per riscrivere la riga, e lì il conto sta sopra la
- * soglia da solo, a qualunque lunghezza.
- *
- * La domanda giusta non è quanto rumore c'è, ma se i nulli siano la STRUTTURA
- * del file o il suo DANNO, e si risponde guardando quanti sono rispetto alle
- * coppie. Una percentuale c'è ancora, ma non è più una soglia da tarare: fra i
- * due casi c'è un fattore mille, non un paio di punti.
+ * Si confrontano le letture (a 8 bit, e a due byte nei due versi) e vince quella che somiglia di più a un testo vero:
+ * meno anomalie (`anomalieLettura`), e per quella a due byte le coppie che sono testo anche a 8 bit pesano come
+ * coincidenze. Nessuna soglia sui byte nulli: dal settimo giro di #551 ogni soglia ha lasciato fuori o un testo a 8 bit
+ * con qualche byte guasto (riletto in ideogrammi) o un testo cinese senza firma (rifiutato); #1317.
  */
 function pareDueByte(buf) {
   if (!buf || buf.length < 8) return '';
-  const n = Math.min(buf.length - (buf.length % 2), 8192);
-  let alti = 0;  // nullo in posizione dispari: byte alto nel verso piccolo
-  let bassi = 0; // nullo in posizione pari: byte alto nel verso grande
-  for (let i = 0; i < n; i += 2) {
-    if (buf[i] === 0x00) bassi++;
-    if (buf[i + 1] === 0x00) alti++;
+  // La firma di UTF-8 dichiara la tabella: non c'è niente da indovinare.
+  if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return '';
+  const b = buf.subarray(0, Math.min(buf.length - (buf.length % 2), 8192));
+  const otto = leggiOttoBit(b);
+  const a8 = anomalieLettura(otto.text);
+  let meglio = '';
+  const coppie = coppieCoincidenti(b, otto.codifica !== 'windows');
+  // La stessa misura pesa sulle due letture: una coppia che a 8 bit non fa due caratteri buoni è un indizio contro
+  // quella lettura, come una che li fa lo è contro quella a due byte. Pesata da una parte sola, un testo cinese breve
+  // (un carattere su tre o quattro è una coincidenza) perdeva contro la sua lettura a 8 bit (#1317 giro 1).
+  let costoMeglio = a8.strani + a8.fuori + (Math.floor(b.length / 2) - coppie) * PESO_COINCIDENZA;
+  const coincidenze = coppie * PESO_COINCIDENZA;
+  for (const verso of ['le', 'be']) {
+    const a = anomalieLettura(leggiDueByte(b, verso, false));
+    // Il binario letto a coppie è pieno di caratteri che non esistono, o di lettere di dieci alfabeti: un testo vero ha
+    // una scrittura che vale almeno metà delle sue lettere.
+    if (a.strani / (b.length / 2) >= QUOTA_NON_TESTO || a.dominante * 2 < a.lettere) continue;
+    const costo = a.strani + a.fuori + coincidenze;
+    if (costo < costoMeglio) { meglio = verso; costoMeglio = costo; }
   }
-  const totale = alti + bassi;
-  if (!totale) return '';
-  const verso = alti > bassi ? 'le' : 'be';
-  if (Math.max(alti, bassi) / totale < 0.9) return '';
-  // I nulli sono la STRUTTURA del file o il suo DANNO? In un file scritto a due
-  // byte per carattere ogni spazio, ogni a capo e ogni segno di punteggiatura
-  // mette un nullo dal lato alto delle coppie, e in un testo vero quei caratteri
-  // sono almeno uno ogni dieci: in italiano i nulli sono quasi uno per coppia,
-  // in russo e in greco circa uno su cinque. In un testo a 8 bit con qualche
-  // byte guasto sono due o tre in tutto il file, cioè meno di uno su mille. Fra
-  // i due casi c'è un fattore mille, quindi qui non c'è nessuna soglia fine da
-  // tarare: è la differenza fra una cosa che c'è per costruzione e una che c'è
-  // per sbaglio.
-  if (Math.max(alti, bassi) < (n / 2) / 10) return '';
-  return quotaNonTesto(leggiDueByte(buf, verso, false)) < QUOTA_NON_TESTO ? verso : '';
+  return meglio;
+}
+
+// Le anomalie di una lettura: caratteri che in un testo non stanno (controlli, nulli, formati invisibili, punti di
+// codice vuoti o privati, rombi; una fila conta una volta, come un punto guasto) e lettere fuori dalla scrittura che
+// domina (ideogrammi con una lettera latina in mezzo, coreano dentro il cinese). PURA. → { strani, fuori, lettere, dominante }
+const STRANO = /[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}�]/u;
+// Formati invisibili che un testo vero porta davvero: trattino morbido, spazio a larghezza zero e unione delle emoji,
+// marche del verso di lettura dell'arabo e dell'ebraico, la firma.
+const INVISIBILI_VERI = /[­​-‏‪-‮⁠⁦-⁩﻿]/;
+const LETTERA = /\p{L}/u;
+const SCRITTURE = [
+  ['cjk', /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Bopomofo}]/u],
+  ['latino', /\p{sc=Latin}/u],
+  ['cirillico', /\p{sc=Cyrillic}/u],
+  ['greco', /\p{sc=Greek}/u],
+];
+function scritturaDi(ch) {
+  for (const [nome, re] of SCRITTURE) if (re.test(ch)) return nome;
+  return `blocco-${ch.codePointAt(0) >> 8}`;
+}
+function anomalieLettura(s) {
+  let strani = 0;
+  let inFila = false;
+  let lettere = 0;
+  let incollate = 0;
+  // 0: niente; 1: dopo una lettera; 2: un solo zero subito dopo una lettera.
+  let dopo = 0;
+  const perScrittura = new Map();
+  for (const ch of s) {
+    const codice = ch.codePointAt(0);
+    if (STRANO.test(ch) && !(codice < 32 && SERVIZIO_BYTE.has(codice)) && !INVISIBILI_VERI.test(ch)) {
+      if (!inFila) strani++;
+      inFila = true;
+      dopo = 0;
+      continue;
+    }
+    inFila = false;
+    if (ch === '0') { dopo = dopo === 1 ? 2 : 0; continue; }
+    if (!LETTERA.test(ch)) { dopo = 0; continue; }
+    // Uno zero solo fra due lettere, una volta sì e una no («K0g0Y0»): è il byte alto delle sillabe giapponesi a due
+    // byte letto a 8 bit. Le altre cifre no: codici, chiavi esadecimali e numeri di serie le hanno fra le lettere.
+    if (dopo === 2) incollate++;
+    dopo = 1;
+    lettere++;
+    const sc = scritturaDi(ch);
+    perScrittura.set(sc, (perScrittura.get(sc) || 0) + 1);
+  }
+  const dominante = Math.max(0, ...perScrittura.values());
+  return { strani, fuori: lettere - dominante + incollate, lettere, dominante };
+}
+
+// Una coppia di byte che letta a 8 bit sono due caratteri buoni (lettere, cifre, spazi, sequenze UTF-8 scritte bene)
+// letta a due byte fa un carattere vero solo per coincidenza: in un testo davvero a due byte capita a un carattere su
+// cinque in cinese e fino a tre su quattro nel giapponese delle sillabe, in un testo a 8 bit a tutti. Pesa mezza
+// anomalia: misurato, ogni peso fra un quinto e tre quinti separa i due casi fino a un terzo di coppie guaste, e mezzo sta
+// nel mezzo (la prova a caso è in tests/unit/documentRead.test.mjs).
+const PESO_COINCIDENZA = 0.5;
+function coppieCoincidenti(b, conUtf8) {
+  const buono = new Uint8Array(b.length);
+  let i = 0;
+  while (i < b.length) {
+    const x = b[i];
+    if (x < 0x80) { buono[i] = (x >= 0x20 && x < 0x7f) || x === 9 || x === 10 || x === 13 ? 1 : 0; i++; continue; }
+    const lung = conUtf8 ? lunghezzaUtf8Valida(b, i) : 0;
+    if (!lung) { i++; continue; }
+    buono.fill(1, i, i + lung);
+    i += lung;
+  }
+  let n = 0;
+  for (let k = 0; k + 1 < b.length; k += 2) if (buono[k] && buono[k + 1]) n++;
+  return n;
 }
 
 /**
@@ -605,31 +696,34 @@ function eUtf8Valido(buf) {
 function bilancioUtf8(buf) {
   let valide = 0;
   let rotte = 0;
-  const n = buf.length;
   let i = 0;
-  while (i < n) {
-    const b = buf[i];
-    if (b < 0x80) { i++; continue; }
-    // Quanti byte pretende questo capofila? C0 e C1 sarebbero sempre scritture
-    // sovralunghe, F5 e oltre sono fuori dall'intervallo dei caratteri.
-    let lung = 0;
-    if (b >= 0xC2 && b <= 0xDF) lung = 2;
-    else if (b >= 0xE0 && b <= 0xEF) lung = 3;
-    else if (b >= 0xF0 && b <= 0xF4) lung = 4;
-    let ok = lung > 0 && i + lung <= n;
-    for (let k = 1; ok && k < lung; k++) {
-      const c = buf[i + k];
-      if (c < 0x80 || c > 0xBF) ok = false;
-    }
-    // Le scritture sovralunghe e i mezzi caratteri di coppia: valgono rotte
-    // anche se la forma della sequenza tornerebbe.
-    if (ok && lung === 3 && b === 0xE0 && buf[i + 1] < 0xA0) ok = false;
-    if (ok && lung === 3 && b === 0xED && buf[i + 1] > 0x9F) ok = false;
-    if (ok && lung === 4 && b === 0xF0 && buf[i + 1] < 0x90) ok = false;
-    if (ok && lung === 4 && b === 0xF4 && buf[i + 1] > 0x8F) ok = false;
-    if (ok) { valide++; i += lung; } else { rotte++; i++; }
+  while (i < buf.length) {
+    if (buf[i] < 0x80) { i++; continue; }
+    const lung = lunghezzaUtf8Valida(buf, i);
+    if (lung) { valide++; i += lung; } else { rotte++; i++; }
   }
   return { valide, rotte };
+}
+
+/** Quanti byte è lunga la sequenza UTF-8 scritta bene che comincia in `i`, 0 se è rotta. PURA. */
+function lunghezzaUtf8Valida(buf, i) {
+  const b = buf[i];
+  // C0 e C1 sarebbero sempre scritture sovralunghe, F5 e oltre sono fuori dall'intervallo dei caratteri.
+  let lung = 0;
+  if (b >= 0xC2 && b <= 0xDF) lung = 2;
+  else if (b >= 0xE0 && b <= 0xEF) lung = 3;
+  else if (b >= 0xF0 && b <= 0xF4) lung = 4;
+  if (!lung || i + lung > buf.length) return 0;
+  for (let k = 1; k < lung; k++) {
+    const c = buf[i + k];
+    if (c < 0x80 || c > 0xBF) return 0;
+  }
+  // Le scritture sovralunghe e i mezzi caratteri di coppia: rotte anche se la forma della sequenza tornerebbe.
+  if (lung === 3 && b === 0xE0 && buf[i + 1] < 0xA0) return 0;
+  if (lung === 3 && b === 0xED && buf[i + 1] > 0x9F) return 0;
+  if (lung === 4 && b === 0xF0 && buf[i + 1] < 0x90) return 0;
+  if (lung === 4 && b === 0xF4 && buf[i + 1] > 0x8F) return 0;
+  return lung;
 }
 
 // I 32 caratteri in cui la tabella di Windows si discosta da latin1 (da 0x80 a
@@ -678,21 +772,27 @@ function daCp1252(buf) {
  * consegnare un testo bucato senza dirlo a nessuno.
  */
 function decodeTextDettaglio(buf) {
-  let b = buf;
-  const dichiarato = bomDueByte(b);
-  const due = dichiarato || pareDueByte(b);
+  const dichiarato = bomDueByte(buf);
+  const due = dichiarato || pareDueByte(buf);
   if (due) {
-    return { text: leggiDueByte(b, due, !!dichiarato), codifica: 'due-byte', bytesPersi: 0 };
+    // Senza firma il verso e la tabella sono il vincitore di un confronto, non una dichiarazione: va detto (#1317).
+    return { text: leggiDueByte(buf, due, !!dichiarato), codifica: 'due-byte', bytesPersi: 0, indovinata: !dichiarato };
   }
+  return leggiOttoBit(buf);
+}
+
+/** La lettura a 8 bit: UTF-8, UTF-8 con qualche byte rotto, o la tabella di Windows. PURA. */
+function leggiOttoBit(buf) {
+  let b = buf;
   if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) b = b.subarray(3);
   const { valide, rotte } = bilancioUtf8(b);
-  if (!rotte) return { text: b.toString('utf8'), codifica: 'utf8', bytesPersi: 0 };
+  if (!rotte) return { text: b.toString('utf8'), codifica: 'utf8', bytesPersi: 0, indovinata: false };
   if (valide > rotte) {
     // UTF-8 danneggiato: al posto dei byte rotti resta un rombo, e tutto il
     // resto del documento arriva com'è scritto.
-    return { text: b.toString('utf8'), codifica: 'utf8-danneggiato', bytesPersi: rotte };
+    return { text: b.toString('utf8'), codifica: 'utf8-danneggiato', bytesPersi: rotte, indovinata: false };
   }
-  return { text: daCp1252(b), codifica: 'windows', bytesPersi: 0 };
+  return { text: daCp1252(b), codifica: 'windows', bytesPersi: 0, indovinata: true };
 }
 
 /** Solo il testo, per chi la tabella non gliene importa. PURA. */
@@ -739,6 +839,11 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     // intero (#551, sesto giro).
     codifica: '',
     bytesPersi: 0,
+    // La tabella è il vincitore di un confronto, non una dichiarazione del file; i caratteri non-testo tolti (non i
+    // rombi, che restano); i separatori di campo di una volta resi come tabulazioni (#1317).
+    codificaIndovinata: false,
+    caratteriTolti: 0,
+    separatori: false,
   };
   let full = normalizePath(input, cwd);
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
@@ -832,20 +937,8 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     return { ...base, error: 'unsupported', detail: 'è un file binario, non testo' };
   }
   base.kind = 'text';
-  const letto = decodeTextDettaglio(buf);
-  // Ultima rete: se quello che è venuto fuori non è testo — byte nulli,
-  // caratteri di controllo a raffica — non lo si dichiara letto. Un file in una
-  // codifica che Filo non sa riconoscere arrivava al modello come una fila di
-  // caratteri nulli, e Filo diceva di averlo letto: il modello rispondeva sul
-  // nulla senza che nessuno potesse accorgersene (#551, sesto giro).
-  //
-  // Un PUGNO di caratteri così però non è una codifica sbagliata: è un
-  // documento sano con qualche byte perso, e su un file corto bastava un byte
-  // solo per sfondare la quota. Quelli si tolgono e si CONTANO, come i byte
-  // rotti di un UTF-8 danneggiato, invece di rifiutare il documento dando la
-  // colpa alla codifica (#551, ottavo giro).
-  const pulito = senzaRumore(letto.text);
-  if (pulito.persi > RUMORE_TOLLERATO && quotaNonTesto(letto.text) >= QUOTA_NON_TESTO) {
+  const t = testoDiUnFile(buf);
+  if (!t.ok) {
     return {
       ...base,
       error: 'unreadable',
@@ -853,13 +946,33 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
         + 'non vuol dire niente. Riaprilo e risalvalo in UTF-8',
     };
   }
+  const { text, ok, ...dettagli } = t;
+  return { ...base, ok: true, kind: 'text', ...capText(text, da), ...dettagli };
+}
+
+/**
+ * Il testo di un file di testo, come lo legge chiunque in Filo (la lettura dei documenti, il nome dalla testa del file).
+ * PURA. → { ok, text, codifica, codificaIndovinata, bytesPersi, caratteriTolti, separatori }
+ *
+ * Ultima rete: se quello che viene fuori non è testo (caratteri di controllo a raffica) non lo si dichiara letto
+ * (#551, sesto giro). Un pugno di caratteri così è un documento sano con qualche byte perso: si tolgono e si contano
+ * (#551, ottavo giro). I caratteri di servizio che sono contenuto si sciolgono prima, e i byte nulli di una lettura che ha
+ * vinto il confronto con quella a due byte sono danno, non il segno di una tabella sbagliata (#1317).
+ */
+function testoDiUnFile(buf) {
+  const letto = decodeTextDettaglio(buf);
+  const servizio = interpretaServizio(letto.text);
+  const pulito = senzaRumore(servizio.text);
+  const ok = !(pulito.persi - pulito.nulli > RUMORE_TOLLERATO
+    && quotaNonTesto(servizio.text.replace(/\u0000/g, '')) >= QUOTA_NON_TESTO);
   return {
-    ...base,
-    ok: true,
-    kind: 'text',
-    ...capText(pulito.text, da),
+    ok,
+    text: ok ? pulito.text : '',
     codifica: letto.codifica,
-    bytesPersi: letto.bytesPersi + pulito.persi,
+    codificaIndovinata: !!letto.indovinata,
+    bytesPersi: letto.bytesPersi,
+    caratteriTolti: pulito.persi,
+    separatori: servizio.separatori,
   };
 }
 
@@ -883,6 +996,10 @@ module.exports = {
   bilancioUtf8,
   quotaNonTesto,
   senzaRumore,
+  interpretaServizio,
+  testoDiUnFile,
+  anomalieLettura,
+  leggiOttoBit,
   RUMORE_TOLLERATO,
   QUOTA_NON_TESTO,
   capText,

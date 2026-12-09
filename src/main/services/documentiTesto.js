@@ -86,12 +86,10 @@ async function estrai(percorso) {
         const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
         buf = buf.subarray(0, bytesRead);
       } finally { await fh.close(); }
-      const letto = DR.decodeTextDettaglio(buf);
-      const pulito = DR.senzaRumore(letto.text);
-      if (pulito.persi > DR.RUMORE_TOLLERATO && DR.quotaNonTesto(letto.text) >= DR.QUOTA_NON_TESTO) {
-        return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
-      }
-      return { testo: taglia(pulito.text), pagine: 0, vuoto: false, errore: '' };
+      // La regola di chi legge il documento, una sola: l'indice non segna illeggibile un file che la lettura apre (#1317).
+      const letto = DR.testoDiUnFile(buf);
+      if (!letto.ok) return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
+      return { testo: taglia(letto.text), pagine: 0, vuoto: false, errore: '' };
     }
     if (tipo === 'office') {
       const t = await require('./nomiFile').testoDocumento(percorso);
