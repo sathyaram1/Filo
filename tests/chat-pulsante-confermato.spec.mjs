@@ -46,7 +46,7 @@ test('cancellare le pagine di un sito dalla chat: dopo la parola «conferma» il
   await pulsante.click();
   await expect.poll(() => chat.evaluate(() => !!window.SN_CONFIRM_UI._test.state()), { timeout: 5_000 }).toBe(true);
   // Cancellare per sempre vuole la parola (#1312).
-  await fillConfirmInput(chat, 'conferma');
+  await fillConfirmWords(chat);
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'danger');
   await expect(pulsante).toHaveText(/^✓/, { timeout: 8_000 });
