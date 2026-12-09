@@ -152,7 +152,7 @@ test('dal tasto destro della linguetta: le scelte della voce Osserva aggiungono 
   expect(await turniAlModello(app)).toEqual([]);
   await a.page.evaluate(() => window.arriva('Lavoro', 'Capo', 'apri il calendario'));
   await expect.poll(async () => (await turniAlModello(app)).length, { timeout: 30_000 }).toBe(1);
-  expect((await turniAlModello(app))[0]).toContain('(Capo nella chat «Lavoro»)');
+  expect((await turniAlModello(app))[0]).toContain('Capo nella chat «Lavoro»\nCapo: apri il calendario');
 
   await tastoDestro(shell, `.tab[data-id="${a.id}"]`);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Smetti di osservare'));
