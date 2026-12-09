@@ -224,7 +224,7 @@ test('Annulla ed Esc non cambiano niente, e senza identità la scelta non compar
   await expect(page.locator('#sec-wipe-server')).toContainText('restano sul server');
   mkdirSync(SHOTS, { recursive: true });
   await page.locator('#sec-wipe-box').screenshot({ path: join(SHOTS, 'cancella-tutto-conferma-chiaro.png') });
-  await page.locator('#sec-wipe-word').fill('conferma');
+  await page.locator('#sec-wipe-word').fill('elimina tutto');
   await page.locator('#sec-wipe-cancel').click();
   await expect(page.locator('#sec-wipe-box')).toBeHidden();
   await expect(page.locator('#sec-wipe-btn')).toBeFocused();
