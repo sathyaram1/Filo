@@ -1,6 +1,6 @@
 // #1518 — il deposito degli allegati accetta solo il blob cifrato dall'app: tipo opaco, estensione
 // fissa, nessun metadato. Qui il riquadro del feedback, col deposito finto che applica le regole
-// pubblicate (storage.rules): un'immagine e un .txt arrivano e la dashboard li riapre; un .zip no.
+// pubblicate (storage.rules): un'immagine e un .txt arrivano e Gestione li riapre; un .zip no.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
