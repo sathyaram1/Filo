@@ -1,5 +1,5 @@
 // Sentinella: nessun file sotto scripts/ o src/ indica le routine come posto per la chiave privata dei feedback,
-// che dal canale del server la legge solo lui (ROUTINE-AUTH-SPEC.md §3). Il caso che l'ha fatta nascere: il
+// che dal canale del server la legge solo lui (docs/ROUTINE-AUTH-SPEC.md §3). Il caso che l'ha fatta nascere: il
 // messaggio di gen-feedback-keys.mjs diceva di metterla nella configurazione delle routine (#774).
 
 import { test } from 'node:test';
