@@ -934,7 +934,7 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.ok(pannelli.includes('chiediSecondoRegola(a._domanda') && pannelli.includes('chiediSecondoRegola(domanda'), 'i pannelli chiedono secondo la regola');
   assert.doesNotMatch(pannelli, /SN_CONFIRM_UI|confirmTyped|\bconfirm\(/, 'un pannello non decide da sé come chiedere');
   for (const altra of ['dashboard.js', 'dashboard-comandi.js']) {
-    const t = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
+    const t = altra === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
     assert.doesNotMatch(t, /RUN_TAB_TRIAGE/, `${altra}: il riordino delle schede passa da riordinaSchede, che chiede alla regola`);
   }
   // Le lezioni che Filo si scrive da solo dopo la chat passano dalla stessa regola di SALVA_LEZIONE.
