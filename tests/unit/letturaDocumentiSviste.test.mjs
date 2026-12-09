@@ -30,8 +30,15 @@ const guasta = (buf, posizioni) => {
   for (const p of posizioni) b[p] = 0;
   return b;
 };
-// Quello che Filo scrive al modello sotto il documento letto.
-const notaAlModello = (r) => O.observationsForPrompt([{ type: 'LEGGI_DOCUMENTO', percorso: r.path, _output: { documentRead: r.path, ...r } }]);
+const AZ = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'file.js'));
+// Quello che Filo scrive al modello sotto il documento letto, passando dall'azione di lettura vera: è lei che ricopia i
+// campi dell'esito, e un campo che cade lì non arriva alla nota (#1317 giro 1).
+const notaAlModello = async (r) => {
+  const azione = { type: 'LEGGI_DOCUMENTO', percorso: r.requested || r.path };
+  const esito = await AZ.LEGGI_DOCUMENTO(azione, { confirmed: true, sender: null, decisione: { conCosto: () => 'si' } });
+  azione._output = esito.output;
+  return O.observationsForPrompt([azione]);
+};
 
 // ── #551.1: un testo con qualche byte guasto non diventa una fila di ideogrammi ──
 
