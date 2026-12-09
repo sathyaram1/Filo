@@ -67,7 +67,8 @@
 
   function totaleDichiarato(doc) {
     try {
-      const n = doc.querySelector('ytd-comments-header-renderer #count, #comments-button .yt-spec-button-shape-with-label__label');
+      const n = Array.from(doc.querySelectorAll('ytd-comments-header-renderer #count, #comments-button .yt-spec-button-shape-with-label__label'))
+        .find(nellaSchedaAttiva);
       return n ? pulito(n.textContent, 40) : '';
     } catch (_) { return ''; }
   }
