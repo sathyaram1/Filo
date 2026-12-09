@@ -322,15 +322,18 @@
     banca: 'Con le coordinate della carta o del conto si paga a nome tuo',
     dati: 'Dati tuoi escono dentro un indirizzo che non compare da nessuna parte',
   });
-  function segreto({ tipo = 'chiave', verso = '' } = {}) {
+  // `comando`: quando il segreto esce da un comando del terminale, la riga intera sta dietro «mostra il comando».
+  function segreto({ tipo = 'chiave', verso = '', comando: cmd = '' } = {}) {
     const S = global.SN_AUTONOMIA && global.SN_AUTONOMIA.SEGRETI;
     const dove = t(verso, 120).toLowerCase() || 'fuori da Filo';
+    const c = String(cmd || '').trim();
     return riquadro({
       titolo: [`Mandare ${(S && S[tipo]) || 'un segreto'} a `, { dato: dove }, '?'],
       fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave],
       parole: `manda a ${dove}`,
       ok: 'Manda',
       cosa: 'questo invio',
+      ...(c ? { comando: c } : {}),
     });
   }
 
