@@ -134,6 +134,28 @@ test('#2555.7 ogni menu a icone della finestra dice di cosa parla, con una frase
   assert.ok(!titolo.includes('<img src=x'), 'il titolo della scheda è testo, mai HTML');
 });
 
+// #3069.3: «solo al passaggio» anche nella finestra: a riposo la riga non c'è, e sopra il menu resta il posto vuoto
+// dove compare; le icone stanno in mezzo e la riga a riposo non allarga il menu (#3069.1).
+test('la finestra: riga del nome al passaggio, icone in mezzo, un titolo lungo non allarga', () => {
+  const voci = (di) => [{ type: 'griglia', oggetto: 'scheda', di }, { label: 'Duplica', verbo: 'duplicate', action: 'x' }];
+  const sempre = Finestra.buildHTML(voci('Breve'));
+  assert.match(sempre, /\.griglia\{[^}]*justify-content:center/);
+  assert.doesNotMatch(sempre, /class="menu al-passaggio"/);
+  Finestra.segui({ menuIcone: { nome: 'passaggio' } });
+  try {
+    const passaggio = Finestra.buildHTML(voci('Breve'));
+    assert.match(passaggio, /class="menu al-passaggio"/);
+    assert.match(passaggio, /\.menu\.al-passaggio \.nome\{display:none\}/);
+    assert.match(passaggio, /menu\.classList\.add\('con-nome'\)/);
+  } finally {
+    Finestra.segui({});
+  }
+  // La larghezza la stima la finestra: con un titolo lunghissimo resta quella del titolo breve.
+  const finestra = { getContentBounds: () => ({ x: 0, y: 0, width: 1600, height: 900 }) };
+  const larga = (di) => Finestra.posizioneDelMenu(finestra, voci(di), 100, 100).width;
+  assert.equal(larga('x'.repeat(400)), larga('Breve'));
+});
+
 // #3069: il pallino sotto le icone con altre azioni non c'è più, in nessuno dei due menu a icone.
 test('nessuna icona porta il segno delle altre azioni, e il menu dell\'icona resta', () => {
   const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'avviso' }, { label: 'Chiudi', verbo: 'close', action: 'a', subAction: 'b' }]);
