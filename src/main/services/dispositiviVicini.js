@@ -472,7 +472,7 @@ const _perProve = {
   nomina: () => nomina(),
 };
 
-const api = { elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, sondaFinche, _perProve };
+const api = { elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 
 module.exports = {
