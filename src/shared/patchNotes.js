@@ -12,7 +12,7 @@
       version: '0.3.8', date: '2026-12-10',
       features: [
         { testo: 'Nella Chat pura «Rifai la risposta» tiene anche quella di prima: le frecce sotto la risposta passano dall\'una all\'altra, e il modello ricorda quella che vedi. «Ferma» dal tasto destro ferma solo quel modello. Una conversazione trascinata nel campo di un\'altra le porta domande e risposte, e l\'icona accanto al campo le dà la memoria di Filo, anche prima della prima domanda. La Chat pura adesso sta anche nel menu App.', segnalazione: 1381 },
-        { testo: 'Un feedback porta con sé la versione di Filo e gli ultimi errori dell\'app, cifrati come il testo: chi lo corregge non deve chiederteli. Nel riquadro una riga ripiegata ti mostra cosa parte.', segnalazione: 2117 },
+        { testo: 'Un feedback porta con sé la versione di Filo e gli ultimi errori dell\'app, cifrati come il testo, così chi lo corregge non deve chiederteli. Nel riquadro una riga ripiegata ti mostra cosa parte.', segnalazione: 2117 },
       ],
       fixes: [
         { testo: 'L\'«Annulla» sotto una risposta di Filo che ha tolto una pagina da «Aperti per dopo» la rimette anche se intanto l\'avevi tolta per sempre, salvata di nuovo e tolta ancora: basta che sia fra le «Tolte di recente».', segnalazione: 1282 },
