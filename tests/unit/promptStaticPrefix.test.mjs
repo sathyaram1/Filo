@@ -43,8 +43,8 @@ const chatA = {
   capacita: CAPS,
   modelName: 'gemini-3.1-flash-lite',
   profilo: 'Si chiama Mario, sviluppatore.',
-  preferenze: 'Risposte brevi.',
-  lezioni: 'Preferisce il tema scuro.',
+  preferenze: 'Risposte brevi.\nPreferisce il tema scuro.',
+  espansioni: 'MEMORIE PER ARGOMENTO (qui il titolo e la prima frase; il testo intero con memoria(leggi) e argomento):\n- Animali: Ha due gatti.',
   stato: 'TEMPO: 10:04 di martedì. SCHEDE: 3 aperte.',
   files: '[f-1] Appunti: spesa e idee',
 };
