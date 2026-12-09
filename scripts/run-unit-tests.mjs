@@ -642,6 +642,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
       // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
       const riusciti = giudizio.finite.filter((f) => chiudiFile(c, f));
       finiti.push(...riusciti);
+      for (const f of riusciti) margini[f] = fileFermo.margine(f);
       if (riusciti.length) eFermo = guardiaFermo(tetto);
       return;
     }
