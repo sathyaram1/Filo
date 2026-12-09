@@ -78,6 +78,15 @@ async function leggi(st) {
   const wc = t && wcDi(t.tab);
   if (!wc) return null;
   st.nLetto = await contatore(st);
+  // Un'app di messaggi riconosciuta si legge per messaggi della chat aperta (chi: testo); finché non si riconosce, la
+  // pagina intera. Riconosciuta e muta per un momento (la pagina che ricarica): niente lettura.
+  const s = await Chat.scatto(wc);
+  if (s) {
+    st.scatto = s;
+    if (!st.app) { Chat.avvia(st, s); segnaScheda(st); }
+    return s.messaggi.map(OC().riga);
+  }
+  if (st.app) return null;
   try {
     const r = await require('./pageRead').testoDellaScheda(wc);
     return r && r.ok ? O().righe(r.testo) : null;
