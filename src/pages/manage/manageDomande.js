@@ -92,7 +92,7 @@
   const BOZZE_MAX = 200;
   const bozze = leggiBozze();
   // Gli allegati della risposta, per domanda: partono col testo come righe d'allegato, che il server apre per chi
-  // riprende (immagini `rK.j`), come quelli della risposta dalla pagina dei feedback.
+  // riprende (immagini `rK.j`).
   const allegati = window.SN_MG_ALLEGATI.crea({
     alCambio: () => disegnaDettaglio(),
     alMessaggio: (id, testo) => {

@@ -2269,7 +2269,7 @@
     return fidata === true ? SEGNI_FIDUCIA_NOTA.fidata : SEGNI_FIDUCIA_NOTA.nonfidata;
   }
 
-  /** Il tasto «Frase» da chiuso, uguale in Gestione e nella pagina Feedback (#857): acceso se una
+  /** Il tasto «Frase» da chiuso (#857): acceso se una
    *  frase c'è già, che si legge intera nell'hover. Soli spazi = nessuna frase. PURA. */
   function tastoFrase(frase) {
     const testo = String(frase == null ? '' : frase).trim();
@@ -2279,7 +2279,7 @@
     };
   }
 
-  // «Rimanda in correzione» (#2575) ha la stessa forma in Gestione e nella pagina dei feedback: senza testo il primo
+  // «Rimanda in correzione» (#2575): senza testo il primo
   // gesto arma l'avviso, il secondo manda lo stesso. Prova: tests/manage-rimanda-correzione.spec.mjs.
   const CORREZIONE = Object.freeze({
     segnaposto: 'Cosa correggere: il testo arriva a chi corregge…',

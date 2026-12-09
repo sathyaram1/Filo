@@ -328,8 +328,8 @@ test('un collegamento della spiegazione del tasto destro nella home, mai giudica
 
 test('in una pagina di Filo il tasto centrale su un collegamento di un modello mai giudicato chiede l\'OK come il clic', async ({ app, openTab }) => {
   test.setTimeout(60_000);
-  // La riga che la pagina dei feedback disegna per una risposta di Filo: stesso disegnatore delle chat, nessun verdetto.
-  const page = await openTab('filo://feedback/feedback.html');
+  // La riga che Gestione disegna per una risposta di Filo: stesso disegnatore delle chat, nessun verdetto.
+  const page = await openTab('filo://manage/manage.html');
   await page.waitForFunction(() => !!window.SN_MARKDOWN);
   await page.evaluate((link) => {
     const d = document.createElement('div');
