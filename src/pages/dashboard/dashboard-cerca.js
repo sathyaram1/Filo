@@ -126,7 +126,7 @@
     ++giro;
     svuotaRisultati();
     campo.value = '';
-    const altra = global.SN_DASH_COLONNA.di() !== 'cerca';
+    const altra = global.SN_DASH_COLONNA.inCambio();
     global.SN_DASH_COLONNA.lascia('cerca');
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
     // Lasciata per un'altra app della colonna, il fuoco va a quella.
