@@ -599,9 +599,12 @@ while ($true) {
   if ($json -ne $ultimo) { [Console]::Out.WriteLine($json); [Console]::Out.Flush(); $ultimo = $json }
   $fine = (Get-Date).AddMilliseconds(2000)
   while ($null -ne $richiesta) {
+    SondaAvanza
     $resta = [int](($fine - (Get-Date)).TotalMilliseconds)
     if ($resta -le 0) { break }
-    try { if (-not $richiesta.Wait($resta)) { break } } catch { $richiesta = $null; break }
+    # Con una sonda in volo si guarda ogni 100 ms: la sua risposta non aspetta il giro, e il giro non aspetta lei.
+    if ($null -ne $global:sonda) { $resta = [Math]::Min($resta, 100) }
+    try { if (-not $richiesta.Wait($resta)) { continue } } catch { $richiesta = $null; break }
     $riga = $richiesta.Result
     if ($null -eq $riga) { exit }
     Rispondi $riga.Trim()
