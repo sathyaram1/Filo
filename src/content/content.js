@@ -2593,7 +2593,7 @@
     return {
       copy: () => Actions.copyImage(imgEl),
       save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { copyLink: () => Actions.copyUrlToClipboard(fuori), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
+      ...(fuori ? { shareLink: () => Actions.condividiIndirizzo(fuori, imgEl.alt || ''), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
     };
