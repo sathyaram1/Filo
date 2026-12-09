@@ -49,11 +49,7 @@ test('r1 nel rebase, un ramo che aggiunge un messaggio e poi lo ritocca (due sal
     }
     scrivi(MSG, messaggi("A: 'a'", "Z: 'z'"));
     git(['add', '-A']); git(['commit', '-qm', 'inizio']);
-    const { NOME, COMANDO } = { NOME: 'elenchi', COMANDO: null };
-    void COMANDO;
-    const preparata = spawnSync(process.execPath, ['--input-type=module', '-e', `import('${join(REPO, 'scripts/lib/driver-elenchi.mjs').replace(/\\/g, '/')}').then((m) => m.ensureDriverElenchi(process.cwd()))`], { cwd: casa, encoding: 'utf8' });
-    expect(preparata.status, preparata.stderr).toBe(0);
-    expect(git(['config', '--get', `merge.${NOME}.driver`]).stdout).toContain('elenchi-driver');
+    expect(ensureDriverElenchi(casa).ok).toBe(true);
     git(['checkout', '-qb', 'ramo']);
     scrivi(MSG, messaggi("A: 'a'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"));
     git(['commit', '-qam', 'salvataggio 1: il messaggio']);
