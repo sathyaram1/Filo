@@ -378,6 +378,11 @@ function kindFromExtension(filePath) {
   return 'unknown';
 }
 
+// I caratteri di controllo che in un testo vero sono CONTENUTO: tab, a capo, ritorno a capo, avanzamento pagina,
+// escape, e quelli di servizio dei programmi di una volta (ritorno indietro delle barre di avanzamento, tabulazione
+// verticale, marca di fine file, separatori di campo e di record dei gestionali). `interpretaServizio` li scioglie (#1317).
+const SERVIZIO_BYTE = new Set([8, 9, 10, 11, 12, 13, 26, 27, 28, 29, 30, 31]);
+
 // Per i file senza estensione nota (.eml, .bak) si guarda dentro invece di rifiutarli. PURA.
 // Criterio: nessun byte NUL e pochissimi byte di controllo nel primo tratto.
 function looksLikeText(buf) {
