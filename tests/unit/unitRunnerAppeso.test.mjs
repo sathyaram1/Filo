@@ -104,7 +104,7 @@ test('node --test col ciclo fermo e un figlio uscito non raccolto: la corsa si c
     assert.ok(durata < 30_000, `chiusa dopo ${durata} ms: il giro a vuoto ne durava 60.000`);
     assert.match(testoDelFermo(r), /era appeso lui.*fermo\.test\.mjs/);
     const pid = Number(readFileSync(pidVivo, 'utf8'));
-    await aspettaChe(() => !vivo(pid), { cosa: `il figlio vivo ${pid} chiuso con l'albero`, oltreMs: 10_000 });
+    await aspettaChe(() => !vivo(pid), { cosa: `il figlio vivo ${pid} chiuso con l'albero` });
   } finally {
     togliCartella(dir);
   }
