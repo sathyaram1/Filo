@@ -1726,7 +1726,8 @@
         if (!r || r.errore) return 2;
         // Dimenticato, torna solo riabbinandolo col dispositivo in mano (#2096). I preferiti sono solo un ordine.
         if (r.dimentica) return 3;
-        if (r.preferito != null) return 1;
+        // Il nome nel riquadro è solo un'etichetta di Filo (#2395): il sistema non lo vede.
+        if (r.preferito != null || r.rinomina != null) return 1;
         if (r.gia === true) return 1;
         return r.acceso === false || (r.nome && r.collega === false) ? 2 : 1;
       },
@@ -1735,6 +1736,7 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.elenca) return 'Leggere i dispositivi Bluetooth abbinati';
+        if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
           return ['Dimenticare il dispositivo Bluetooth ', cit(nome), '\n\nPer usarlo di nuovo andrà riabbinato dalle impostazioni del sistema, col dispositivo pronto ad abbinarsi.'];
         }
