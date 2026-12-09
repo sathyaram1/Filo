@@ -49,8 +49,8 @@ export function apiDi({ token, repo, base = 'https://api.github.com', fetchImpl 
 }
 
 /**
- * Una corsa: annullata, già finita, non del cancello o non annullata, col motivo.
- * @returns {Promise<{ id, esito:'annullata'|'forzata'|'gia_finita'|'non_sua'|'non_annullata', motivo:string }>}
+ * Una corsa: annullata, già finita, non del cancello, tolta, bloccata da GitHub o non annullata, col motivo.
+ * @returns {Promise<{ id, esito:'annullata'|'forzata'|'gia_finita'|'non_sua'|'tolta'|'bloccata'|'non_annullata', motivo:string }>}
  */
 export async function annullaUna(id, { api, attendi = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const leggi = async () => {
