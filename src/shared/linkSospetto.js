@@ -94,8 +94,7 @@
   }
 
   // `dove` è il sito a cui il link porta: un altro da quello giudicato quando il nome sta prima della «@».
-  function codiceImitazione(url, dove) {
-    const imp = imitazione ? imitazione(url) : null;
+  function codiceImitazione(imp, dove) {
     if (!imp) return null;
     const dominio = dominioImitato(imp);
     const grave = !!imp.grave || imp.straniero;
@@ -103,17 +102,12 @@
     return { codice: 'nome_altrui:' + dominio + '|' + (dove || imp.dove), grave };
   }
 
-  // https://www.paypal.com@altro.net si legge come il sito vero, ma porta a quello dopo la chiocciola. Conta il nome con
-  // cui il pezzo comincia: una seconda chiocciola in codice (www.poste.it%40x.net@altro.net) non deve spostarlo.
-  function nomePrimaDellaChiocciola(prima, arrivo, dove) {
-    if (!prima || !sitoNominato) return null;
-    const nome = prima.replace(/^[a-z]+:\/\//i, '').match(/^[^@:/?#\\\s%]+/);
-    if (!nome) return null;
-    // Un nome senza punto (secure-paypal@altro.net) si giudica come il nome di un sito qualunque.
-    const come = 'https://' + nome[0] + (nome[0].includes('.') ? '' : '.invalid');
-    const nominato = sitoNominato(come);
-    if (!nominato || (arrivo && arrivo.registrable === nominato.registrable)) return null;
-    return nominato.brand ? { codice: 'nome_altrui:' + nominato.dove + '|' + dove, grave: true } : codiceImitazione(come, dove);
+  // Il nome di un altro sito prima della «@»: la regola è del controllo dell'apertura, la stessa del clic (#1816).
+  function codiceChiocciola(url) {
+    const c = primaDellaChiocciola ? primaDellaChiocciola(url) : null;
+    if (!c) return null;
+    if (c.imp) return { codice: codiceImitazione(c.imp, c.dove).codice, grave: c.grave };
+    return { codice: 'nome_altrui:' + c.sito + '|' + c.dove, grave: c.grave };
   }
 
   function decodifica(s) {
