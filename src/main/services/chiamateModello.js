@@ -907,4 +907,5 @@ module.exports = {
   baseDellaChat,
   stimaSogliaCompattazione,
   stimaBudgetDelTurno,
+  stimaMemoriaDelContesto,
 };
