@@ -32,7 +32,7 @@ async function dopoIlComando(app, cmd, spiegazione) {
   console.log('DEBUG', await app.evaluate(async (_e, c) => {
     const AL = globalThis.SN_ACTION_LEVELS;
     const S = await globalThis.SN_STORAGE.getSettings();
-    const p = { cwd: require('node:os').homedir(), home: require('node:os').homedir(), win: false, maiuscole: false, shell: 'bash', scaricati: process.env.FILO_DOWNLOAD_DIR };
+    const p = { cwd: process.env.HOME, home: process.env.HOME, win: false, maiuscole: false, shell: 'bash', scaricati: process.env.FILO_DOWNLOAD_DIR };
     return JSON.stringify({ env: process.env.FILO_DOWNLOAD_DIR, shell: S.terminal, u: globalThis.SN_CMD_CLASSIFY.uscitaDi(c, p), f: AL.REGISTRY.ESEGUI_COMANDO.fonte({ comando: c, _perimetro: p }, { stdout: 'x' }) });
   }, cmd));
   const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: INSTALLA });
