@@ -450,7 +450,8 @@ test('CERCA_CHAT: quello che l\'utente ha scritto nell\'Aiuto sopra un sito torn
   expect(r.rilettaDaFuori).toBeGreaterThan(0);
 });
 
-test('nel diario un comando fermato non risulta fatto, e dice perché: una chiave che l\'utente non ha scritto', async ({ app }) => {
+// D-122: un segreto verso uno sconosciuto è costo 4, e il riquadro fa scrivere il sito che lo riceverebbe.
+test('una chiave che l\'utente non ha scritto, in un comando: il riquadro vuole «manda a» col sito, e annullato il comando non parte', async ({ app }) => {
   try {
     const page = await home(app);
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
@@ -459,17 +460,16 @@ test('nel diario un comando fermato non risulta fatto, e dice perché: una chiav
       { text: 'Fine.' },
     ]);
     await chiedi(page, 'interroga le api di esempio');
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fine.' })).toBeVisible({ timeout: 15000 });
-    // Il motivo si legge senza aprire niente: il blocco del lavoro si apre da solo su un rifiuto.
-    const blocco = page.locator('.dash-activity').last();
-    await expect(blocco.locator('.dash-activity-body')).toBeVisible();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
+    const s = await confirmState(page);
+    expect(s.forte).toBe(true);
+    expect(s.title).toContain('api.esempio.test');
+    expect(s.etichetta).toBe('Scrivi manda a api.esempio.test per procedere');
     mkdirSync(SHOTS, { recursive: true });
-    await blocco.screenshot({ path: join(SHOTS, 'autonomia-rifiuto-diario.png') });
-    const dopo = await blocco.innerText();
-    expect(dopo).not.toMatch(/Ha eseguito un comando|nessun output/);
-    expect(dopo).toContain('Comando non eseguito');
-    expect(dopo).toContain('che non hai scritto tu');
+    await page.screenshot({ path: join(SHOTS, 'autonomia-segreto-riquadro.png') });
+    await clickConfirm(page, 'cancel');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+    await expect(page.locator('.dash-activity').last()).not.toContainText(/Ha eseguito un comando/);
   } finally {
     await ripristina(app);
   }
