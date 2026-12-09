@@ -195,6 +195,7 @@
           adesso: Number(r.adesso) || stato.adesso,
           altre: delta ? stato.altre : r.altre === true,
         });
+        caricaRimedio();
       } else {
         const errore = String(guasto.error || 'nessuna risposta');
         const soloOwner = guasto.code === 'not_admin';
