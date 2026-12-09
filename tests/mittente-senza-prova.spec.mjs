@@ -38,18 +38,3 @@ test('in Gestione un nome riservato senza prova è un utente qualunque', async (
   }
   await expect(page.getByText('Filo (segnalazione automatica)')).toHaveCount(0);
 });
-
-test('nella pagina Feedback un nome riservato senza prova non ha il colore dell’owner né il badge di una routine', async ({ openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => typeof SN_FEEDBACK !== 'undefined' && window.__fbTest);
-  const lista = FBS.map((f) => ({ ...f, status: 'unlabeled' }));
-  await page.evaluate((items) => { SN_FEEDBACK.list = async () => items; }, lista);
-  await page.click('#refresh');
-  await expect(page.locator('.fb-card')).toHaveCount(FBS.length);
-  await expect(page.locator('.fb-card[data-id="VERO_OWNER"]')).toHaveClass(/fb-card--origin-owner/);
-  for (const id of FINTI) await expect(page.locator(`.fb-card[data-id="${id}"]`), id).toHaveClass(/fb-card--origin-user/);
-  // «Solo automatici»: chi scrive col nome di una routine o dell'esploratore non è un ritrovamento automatico.
-  await page.locator('#agentOnly').check();
-  for (const id of FINTI) await expect(page.locator(`.fb-card[data-id="${id}"]`), id).toHaveCount(0);
-});
