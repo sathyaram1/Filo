@@ -55,6 +55,7 @@ async function aRiposo(page, menu, sel, opzioni = {}) {
   // Il puntatore fuori dalle icone: la riga dice quello che dice a riposo.
   const r = await riga(menu);
   await page.keyboard.press('Escape');
+  await expect(menu.locator('.sn-menu-griglia')).toHaveCount(0, { timeout: 2000 }).catch(() => page.mouse.click(5, 300));
   return r;
 }
 
