@@ -1679,7 +1679,8 @@
         btn.replaceChildren(riga, codice);
       };
       if (isCmd) {
-        if (cosa) btn.classList.add('dash-cmd-btn');
+        // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
+        if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
         if (short !== cmdText) btn.title = cmdText;
         segnaComando('▶');
       } else {
