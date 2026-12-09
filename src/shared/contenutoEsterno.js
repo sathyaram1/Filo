@@ -483,7 +483,7 @@
     // sola, e una marcatura che qualcuno avesse spezzato su due righe qui
     // torna intera, dove la regola la vede.
     s = unaRiga
-      ? s.replace(/[\t\r\n\u2028\u2029]+/g, ' ')
+      ? s.replace(/[\t\r\n\u0085\u2028\u2029]+/g, ' ')
       : s.replace(/[\u2028\u2029]/g, '\n');
     s = spegniMarcature(s);
     // E comunque i nomi delle marcature non si scrivono: è la seconda serratura
