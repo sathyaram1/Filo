@@ -4,7 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { corseDa, delCancello, annullaUna, annullaCorse, apiDi, MAX_CORSE, CONTROLLI, WORKFLOW } from '../../scripts/annulla-corse-azione.mjs';
+import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { corseDa, delCancello, annullaUna, annullaCorse, apiDi, rigaDiEsito, rigaDiErrore, MAX_CORSE, CONTROLLI, WORKFLOW } from '../../scripts/annulla-corse-azione.mjs';
 
 const WF = readFileSync(new URL('../../.github/workflows/annulla-corse.yml', import.meta.url), 'utf8');
 const senzaCommenti = WF.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
