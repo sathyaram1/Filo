@@ -425,6 +425,26 @@ const sondati = (app, indirizzi) => app.evaluate(async (ind) => {
 }, indirizzi);
 const vicino = (app, ind, si) => app.evaluate(({ ind, si }) => { if (si) globalThis.__vicini.add(ind); else globalThis.__vicini.delete(ind); }, { ind, si });
 
+test('#2395 Wi-Fi: le reti salvate che il computer non vede stanno chiuse sotto «Non in vista»', async ({ app }) => {
+  await computerFinto(app, { reti: [
+    { nome: 'Casa', attiva: true, inVista: true },
+    { nome: 'Albergo Roma', attiva: false, inVista: false },
+    { nome: 'Ufficio', attiva: false, inVista: true },
+  ] });
+  const page = await home(app);
+  const rete = page.locator('#altro .dash-sis-voce[data-voce="rete"], #altro .dash-sis-voce[data-voce="wifi"]').first();
+  await expect(rete).toBeVisible({ timeout: 8_000 });
+  await rete.click();
+  await expect(opzione(page, 'Ufficio')).toBeVisible({ timeout: 8_000 });
+  const lontane = riquadro(page).locator('.dash-sis-gruppo[data-gruppo="lontani"]');
+  await expect(lontane).toContainText('Non in vista');
+  await expect(lontane.locator('.dash-sis-quanti')).toHaveText('1');
+  await expect(opzione(page, 'Albergo Roma')).toBeHidden();
+  await lontane.click();
+  await expect(opzione(page, 'Albergo Roma')).toBeVisible();
+  await riquadro(page).screenshot({ path: 'tests/.shots/2395-wifi-non-in-vista.png' });
+});
+
 test('#2395 il riquadro aperto si ridisegna da sé: il nome scelto dal modello e chi una ricerca ritrova arrivano senza riaprirlo', async ({ app }) => {
   test.setTimeout(90_000);
   await modelloDeiDispositivi(app, RISPOSTE);
