@@ -220,8 +220,8 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
 // #892.1 — un comando scritto a mano nella home passa dagli stessi livelli di quelli di Filo, giudicato nella cartella
 // e con la shell della sessione che lo eseguirà. L'ha scritto la persona: niente di letto sporca il compito.
 // Una riga incollata o trascinata l'ha scritta qualcun altro (un sito che dice «scrivi questo in Filo», #892.1):
-// vale come testo d'autore ignoto, e con Normale una cancellazione vuole la parola «conferma».
-const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
+// vale come testo d'autore ignoto, e il riquadro lo nomina nella striscia delle letture (#1908).
+const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', nome: 'il comando incollato o trascinato nel terminale', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
 
 async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = false } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
