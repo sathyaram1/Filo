@@ -104,8 +104,8 @@ async function stime() {
         contesto = r && r.ok ? r.contesto : null;
     } catch (_) { /* senza contesto, niente stima */ }
     const out = {};
-    for (const m of window.SN_SCACCHISSIMI.MODELLI) {
-        const s = contesto && S ? S.stima(ACTION, { provider: 'openrouter', model: m.id }, contesto) : null;
+    for (const m of LLM_MODELS) {
+        const s = contesto && S ? S.stima(ACTION, { provider: m.fornitore, model: m.modello }, contesto) : null;
         out[m.id] = { stima: s, secondi: secondiPerMossa(m.id) };
     }
     return out;
