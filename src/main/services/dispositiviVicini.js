@@ -396,28 +396,34 @@ function avvisa() {
 let chiamaModello = null;
 let nominando = false;
 async function nomina({ ora = Date.now() } = {}) {
-  if (nominando || !chiamaModello || !ultimoElenco) return;
+  if (nominando || !chiamaModello || (!ultimoElenco && !ultimiNuovi.length)) return;
   nominando = true;
   try {
     for (;;) {
-      const d = ultimoElenco.dispositivi.find((x) => {
+      const noti = ultimoElenco ? ultimoElenco.dispositivi : [];
+      // I nuovi dopo gli abbinati, e solo i primi della ricerca: in un condominio se ne vedono decine.
+      const nuovi = ultimiNuovi.slice(0, NUOVI_DA_NOMINARE);
+      const d = [...noti, ...nuovi].find((x) => {
         const v = archivio.bt[x.indirizzo] || {};
         return !v.modello && !(ora - t(v.provatoModello) < RIPROVA_MODELLO_MS);
       });
       if (!d) break;
+      const nuovo = !noti.includes(d);
       const v = voceBt(d.indirizzo);
       v.provatoModello = Date.now();
-      const nomi = nomiMostrati(ultimoElenco.dispositivi, { voci: archivio.bt });
+      const vicini = nuovo ? nuovi : noti;
+      const nomi = nomiMostrati(vicini, { voci: archivio.bt });
       const k = piega(d.nome).split(' ')[0];
-      const simili = ultimoElenco.dispositivi.filter((x) => x.indirizzo !== d.indirizzo && k && piega(x.nome).split(' ')[0] === k)
+      const simili = vicini.filter((x) => x.indirizzo !== d.indirizzo && k && piega(x.nome).split(' ')[0] === k)
         .map((x) => ({ nome: x.nome, mostrato: (nomi.get(x.indirizzo) || {}).mostrato }));
       let scelta = null;
       let guasto = false;
-      try { scelta = leggiScelta(await chiamaModello(messaggi(d, { simili, voce: v, ora }))); } catch (_) { guasto = true; }
+      try { scelta = leggiScelta(await chiamaModello(messaggi(d, { simili, voce: v, ora, nuovo }))); } catch (_) { guasto = true; }
       if (scelta) {
         v.modello = { ...scelta, nomeVero: d.nome, quando: Date.now() };
         delete v.provatoModello;
-        avvisa();
+        if (nuovo) avvisaNuovi();
+        else avvisa();
       }
       salva();
       // Senza modello impostato (o crediti finiti) ogni chiamata fallisce uguale: si riprova fra un'ora, non col
