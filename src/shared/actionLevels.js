@@ -1790,6 +1790,9 @@
         if (!r || r.errore) return 2;
         // Dimenticato, torna solo riabbinandolo col dispositivo in mano (#2096). I preferiti sono solo un ordine.
         if (r.dimentica) return 3;
+        // #2396 — un dispositivo abbinato entra nel computer: una tastiera di un altro scriverebbe al posto dell'utente.
+        if (r.abbina) return 3;
+        if (r.cerca) return 1;
         // Il nome nel riquadro è solo un'etichetta di Filo (#2395): il sistema non lo vede.
         if (r.preferito != null || r.rinomina != null) return 1;
         if (r.gia === true) return 1;
