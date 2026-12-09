@@ -107,6 +107,12 @@ export function rigaDiEsito(e) {
   return `corsa ${e.id}: ${e.esito}${motivo ? ` (${motivo})` : ''}`;
 }
 
+/** La riga `::error::` di una corsa rimasta, senza i `::` che la spezzerebbero. PURA. */
+export function rigaDiErrore(e) {
+  const cosa = e.esito === 'bloccata' ? 'bloccata da GitHub' : 'non annullata';
+  return `corsa ${e.id} ${cosa}: ${String(e.motivo || '').replace(/\s+/g, ' ').replace(/::/g, ': ')}`;
+}
+
 /** Lo stato di una risposta col messaggio di GitHub, su una riga. PURA. */
 function detto(r) {
   const m = messaggio(r);
