@@ -145,7 +145,7 @@
     $('sec-wipe-identity-label').textContent = I18n.t('security_wipe_identity_label');
     $('sec-wipe-identity-desc').textContent = I18n.t('security_wipe_identity_desc');
     $('sec-wipe-word-label').textContent = I18n.t('security_wipe_word_label');
-    $('sec-wipe-word').placeholder = 'conferma';
+    $('sec-wipe-word').placeholder = PAROLA_CANCELLA;
     $('sec-wipe-cancel').textContent = I18n.t('security_wipe_cancel');
     $('sec-wipe-go').textContent = I18n.t('security_wipe_go');
     $('savedHint').textContent = I18n.t('options_saved');
