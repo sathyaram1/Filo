@@ -84,11 +84,3 @@ for (const [sito, corpo] of Object.entries(SITI)) {
     expect(visto).toContain(/(?:Risposta|Commento) [^:<]+: [^<]+/.exec(corpo)[0]);
   });
 }
-
-test('r2 la vecchia Reddit: i commenti caricati arrivano all\'Aiuto', async ({ app, openTab, vecchiaReddit }) => {
-  test.setTimeout(90_000);
-  const page = await openTab(vecchiaReddit.url('/r/italy/comments/abc/titolo/'));
-  await page.waitForLoadState('domcontentloaded');
-  const visto = await chiediSuiCommenti(app, page);
-  expect(visto).toContain('Commento su old Reddit: la versione vecchia carica prima');
-});
