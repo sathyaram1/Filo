@@ -69,9 +69,10 @@ test('un\'esitazione sparisce, col modello e anche senza', async () => {
   const caduto = await P.ripulisci({ dettato: 'Ehm, ci vediamo, uhm, domani.', campo: {}, chiama: finto(new Error('rete')) });
   assert.equal(caduto.fonte, 'locale');
   assert.equal(caduto.testo, 'Ci vediamo, domani.');
-  assert.equal(P.togliEsitazioni('So, um, umm, I was thinking, uh, Friday.'), 'So, um, I was thinking, Friday.');
-  // Parole vere che somigliano a un'esitazione restano.
-  assert.equal(P.togliEsitazioni('Eh già, sono 5 mm, em casa, um carro.'), 'Eh già, sono 5 mm, em casa, um carro.');
+  assert.equal(P.togliEsitazioni('So, um, umm, I was thinking, uh, Friday.', 'en-US'), 'So, I was thinking, Friday.');
+  // Parole vere che somigliano a un'esitazione restano: «um» è «uno» in portoghese.
+  assert.equal(P.togliEsitazioni('Eh già, sono 5 mm, em casa.', 'it-IT'), 'Eh già, sono 5 mm, em casa.');
+  assert.equal(P.togliEsitazioni('Comprei um carro, uhm, ontem.', 'pt-BR'), 'Comprei um carro, ontem.');
   // Fatto solo di riempitivi: niente da scrivere, e il modello non si chiama.
   const vuoto = await P.ripulisci({ dettato: 'Ehm... uhm.', campo: {}, chiama: finto('x') });
   assert.equal(vuoto.testo, '');
