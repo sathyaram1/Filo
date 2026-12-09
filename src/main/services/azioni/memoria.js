@@ -386,4 +386,6 @@ module.exports = {
   TOGLI_CHAT: azioneTogliChat,
   RIMETTI_CHAT: azioneRimettiChat,
   DIMENTICA: azioneDimentica,
+  primaDellUscita: PRIMA_DELL_USCITA,
+  prepara: PREPARA,
 };
