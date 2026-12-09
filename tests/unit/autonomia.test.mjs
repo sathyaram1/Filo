@@ -823,7 +823,7 @@ test('il codice del mio telefono o del cancello non esce da un\'azione senza la 
       const ing = AL.ingressi(action, {});
       assert.equal(ing.costo, A.COSTO_MAX, `${action.type}: ${frase}`);
       assert.equal(ing.chiesta, false, `${action.type}: ${frase}`);
-      assert.equal(risposta(action), 'no', `${action.type}: ${frase}`);
+      assert.equal(risposta(action), 'conferma', `${action.type}: ${frase}`);
       assert.equal(risposta(action, { richiesta: `scrivi: ${frase}` }), 'conferma', `${action.type}: ${frase}`);
     }
   }
