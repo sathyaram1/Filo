@@ -8,10 +8,9 @@
 //   3. Nei Ricevuti un feedback col segno resta lì, lo dice sulla scheda, e l'approvazione
 //      lo porta «In coda».
 //   4. Automazioni: una fusione locale che ha saltato L5 si legge come tale.
-//   5. La pagina gemella dei feedback lo mette In coda come Gestione.
-//   6. «Fondi senza chiedermelo» e «È mio» non ci sono più: c'è «Segna fidato», che arriva
+//   5. «Fondi senza chiedermelo» e «È mio» non ci sono più: c'è «Segna fidato», che arriva
 //      al main come richiesta al server.
-//   7. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
+//   6. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
