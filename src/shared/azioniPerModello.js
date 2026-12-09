@@ -14,7 +14,7 @@
     DIMENTICA: ['_righe'],
     CORREGGI_MEMORIA: ['_righe', 'nuovo'],
     ANNULLA_CAMBIO: ['_fraseCambio'],
-    BLUETOOTH: ['_nomeSistema'],
+    BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
     TOGLI_SALVATA: ['_titolo'],
