@@ -357,6 +357,21 @@ namespace FiloWlan {
       return nomi;
     }
 
+    // #2395 — i profili salvati che l'ultima scansione di Windows vede adesso (WLAN_AVAILABLE_NETWORK, 628 byte col nome
+    // del profilo in testa; 2: anche i profili delle reti nascoste). null se Windows non lo dice: nessuna rete è lontana.
+    static List<string> InVista(IntPtr h, Guid id) {
+      IntPtr elenco;
+      if (WlanGetAvailableNetworkList(h, ref id, 2, IntPtr.Zero, out elenco) != 0) return null;
+      List<string> nomi = new List<string>();
+      int n = Marshal.ReadInt32(elenco, 0);
+      for (int i = 0; i < n; i++) {
+        string p = Marshal.PtrToStringUni(Sposta(elenco, 8 + i * 628));
+        if (!string.IsNullOrEmpty(p) && !nomi.Contains(p)) nomi.Add(p);
+      }
+      WlanFreeMemory(elenco);
+      return nomi;
+    }
+
     // Il profilo a cui l'interfaccia è collegata adesso; null se non lo è. Codice 5: Windows non lo dice (posizione).
     static string Attuale(IntPtr h, Guid id, out int codice) {
       int dimensione;
