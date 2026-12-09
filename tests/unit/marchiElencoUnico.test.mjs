@@ -25,11 +25,33 @@ test('ogni indirizzo di un marchio è scritto una volta sola', () => {
   assert.deepEqual(EXTRA.filter((d) => marchi.has(d)), [], 'già fra i marchi: la lista dei fidati li prende da lì');
 });
 
-test('i siti nazionali che l’elenco dei più visitati copre non sono aggiunti a mano ai marchi', () => {
-  const marchi = new Set(BRANDS.flatMap((b) => b.domains));
-  const esempi = ['amazon.com.mx', 'amazon.com.tr', 'amazon.sa', 'amazon.eg', 'google.com.mx', 'google.com.tr', 'google.co.za',
-    'apple.news', 'revolut.me', 'aboutamazon.com', 'protonvpn.com'];
-  assert.deepEqual(esempi.filter((d) => piuVisitato(d) && marchi.has(d)), []);
+// Restano a mano, anche se l'elenco li pulisce già: i siti dove si accede o si paga, perché fra i marchi l'identità è certa
+// e la pagina dove scrivi la password non passa dal giudizio del modello; x.com, t.me e live.com anche perché solo
+// l'indirizzo intero riconosce x.com.accesso-sicuro.net, che non porta il nome del marchio.
+const ECCEZIONI = new Set([
+  'amazon.it', 'amazon.co.uk', 'amazon.de', 'amazon.fr', 'amazon.es', 'amazon.nl', 'amazon.ca', 'amazon.se', 'amazon.pl',
+  'amazon.ae', 'amazon.sg', 'amazon.in', 'amazon.co.jp', 'amazon.com.au', 'amazon.com.br',
+  'ebay.it', 'ebay.de', 'ebay.co.uk', 'ebay.fr', 'ebay.es', 'ebay.ca', 'ebay.com.au', 'ebay.at', 'ebay.ch', 'ebay.nl',
+  'ebay.be', 'ebay.ie', 'ebay.pl',
+  'posteitaliane.it', 'live.com', 'office365.com', 'x.com', 't.me', 'steamcommunity.com', 'yahoo.co.jp',
+]);
+
+test('un indirizzo di un marchio che l’elenco dei più visitati pulisce già non è scritto a mano (#965.3)', () => {
+  const principali = new Set(BRANDS.map((b) => b.domains[0]));
+  const aMano = [];
+  for (const d of new Set(BRANDS.flatMap((b) => b.domains))) {
+    if (principali.has(d) || ECCEZIONI.has(d) || !piuVisitato(d)) continue;
+    // Senza la voce fra i marchi: se l'elenco basta a non dare l'avviso, la voce è un doppione. Resta chi l'elenco non
+    // esenta, come un nome da truffa (mybrt.it, tiktokshop.com).
+    const marchio = LEGIT_DOMAINS.get(d);
+    LEGIT_DOMAINS.delete(d);
+    try {
+      const m = matchBrands(normalize(`https://www.${d}/`));
+      if (!m.strict && !m.weak && !m.broad) aMano.push(d);
+    } finally { LEGIT_DOMAINS.set(d, marchio); }
+  }
+  assert.deepEqual(aMano, [], 'l’elenco dei più visitati li copre: si tolgono dai marchi, o vanno fra le eccezioni col motivo');
+  assert.deepEqual([...ECCEZIONI].filter((d) => !LEGIT_DOMAINS.has(d) || !piuVisitato(d)), [], 'eccezione che non serve più');
 });
 
 test('le coppie di lettere finte (rn, vv) stanno in un posto solo', () => {
