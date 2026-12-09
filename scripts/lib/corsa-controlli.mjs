@@ -35,17 +35,36 @@ function ramoDi(root) {
  * Apre il segno della corsa: `fase(nome)` lo aggiorna, l'uscita normale lo toglie, `bilancio()` dice la memoria da
  * quando è partita. I segnali non si intercettano: durante una prova lanciata in modo sincrono il gestore non girerebbe
  * fino alla sua fine, e la corsa fermata andrebbe avanti; un segno col processo morto dice già «interrotta».
+ * Il campionatore (#3048) è un processo a parte per lo stesso motivo: un timer qui dentro si fermerebbe con le prove.
  */
-export function apriCorsa(root, { sha = '', ramo = ramoDi(root), proc = process, ora = () => new Date().toISOString(), memoria = letturaMemoria } = {}) {
+export function apriCorsa(root, {
+  sha = '', ramo = ramoDi(root), proc = process, ora = () => new Date().toISOString(), memoria = letturaMemoria,
+  ogniMs = OGNI_MS, campionatore = avviaCampionatore,
+} = {}) {
   const file = fileCorsa(root);
   const segno = { pid: proc.pid, sha, ramo, inizio: ora(), fase: 'avvio', faseDa: ora(), memoria: memoria() };
   const scrivi = () => { if (file) { try { writeFileSync(file, `${JSON.stringify(segno)}\n`); } catch (_) { /* il segno è un aiuto, non un controllo */ } } };
   scrivi();
-  proc.on('exit', () => { if (file) { try { unlinkSync(file); } catch (_) { /* già tolto */ } } });
+  const fileCampione = accanto(file, FILE_CAMPIONE);
+  // Dove la memoria non si legge (Mac, Windows) il campione non direbbe niente; e campiona solo il padre della corsa.
+  const leggibile = Number.isFinite(segno.memoria && segno.memoria.usataMb) || Number.isFinite(segno.memoria && segno.memoria.disponibileMb);
+  if (file && leggibile && proc.pid === process.pid) {
+    const figlio = campionatore(file, proc.pid, ogniMs);
+    passoDelCampione(file, { pid: proc.pid, memoria, ora, campionatore: figlio, ogniMs });
+  }
+  let finale = null;
+  proc.on('exit', () => {
+    if (!file) return;
+    finale = campioneDellaCorsa(file, segno);
+    for (const f of [file, fileCampione]) { try { unlinkSync(f); } catch (_) { /* già tolto */ } }
+  });
   return {
     file,
     fase(nome) { segno.fase = String(nome || ''); segno.faseDa = ora(); scrivi(); },
-    bilancio: () => testoMemoria(memoria(), segno.memoria),
+    bilancio: () => {
+      const picco = piccoDelCampione(finale || campioneDellaCorsa(file, segno));
+      return `${testoMemoria(memoria(), segno.memoria)}${picco ? `; ${picco} nei campioni` : ''}`;
+    },
   };
 }
 
