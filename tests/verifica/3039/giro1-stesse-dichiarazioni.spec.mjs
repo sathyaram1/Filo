@@ -3,7 +3,7 @@
 // di TabManager, a meno di spazi, commenti e della grafia dei require relativi (il modulo è sceso di una cartella).
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
