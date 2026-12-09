@@ -219,3 +219,19 @@ test('lo stato della routine riservati in una riga: cosa ha deciso il pacemaker 
   assert.match(p.dettaglio, /Accensioni di oggi di questa routine: 2\./);
   assert.doesNotMatch(p.dettaglio, /quell'account/);
 });
+
+test('la fila (#3033): la configurazione esiste, si legge e si scrive con un rifiuto che dice il numero', () => {
+  for (const k of ['filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']) assert.ok(RS.CHIAVI.includes(k), `il main inoltra e rilegge ${k}`);
+  assert.deepEqual(RS.valida({ filaAccesa: true, filaTetto: '150', filaSogliaIncagliatoOre: '6,5', filaEsclusi: ' .\\a\\b.js\nPATTERNS.md, tests/verifica/ ' }),
+    { ok: true, valori: { filaTetto: 150, filaSogliaIncagliatoOre: 6.5, filaEsclusi: ['a/b.js', 'PATTERNS.md', 'tests/verifica/'], filaAccesa: true } });
+  assert.deepEqual(RS.valida({ filaEsclusi: [] }), { ok: true, valori: { filaEsclusi: [] } }, 'si può non escludere niente');
+  assert.match(RS.valida({ filaTetto: 0 }).testo, /Tetto della fila: .*da 1 a 100000/);
+  assert.match(RS.valida({ filaTetto: 2.5 }).testo, /intero/);
+  assert.match(RS.valida({ filaSogliaIncagliatoOre: 0 }).testo, /Soglia/);
+  assert.match(RS.valida({ filaEsclusi: ['../fuori.js'] }).testo, /non è un percorso del repo/);
+  assert.match(RS.valida({ filaEsclusi: ['/etc/passwd'] }).testo, /non è un percorso del repo/);
+  assert.match(RS.valida({ filaEsclusi: Array.from({ length: 501 }, (_, i) => `f${i}.js`) }).testo, /501 voci, ne stanno 500/);
+  assert.equal(RS.valida({ filaAccesa: 'sì' }).ok, false, 'l’interruttore è un vero booleano');
+  assert.equal(RS.leggiDoc({ filaAccesa: true, filaTetto: 3, filaEsclusi: ['x.js'] }).filaEsclusi[0], 'x.js');
+  assert.equal(RS.leggiDoc({ filaTetto: -4 }).filaTetto, 200, 'storto vale la partenza');
+});
