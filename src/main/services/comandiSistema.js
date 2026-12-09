@@ -1347,6 +1347,8 @@ const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
 
 const TEMPI_MS = {
   volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000,
+  // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
+  'bt-cerca': 70000, 'bt-abbina': 120000,
 };
 
 let computerFinto = null;
