@@ -254,8 +254,9 @@ test('l\'Aiuto arriva in cima alla barra anche a chi aveva già la sua, e chi lo
 });
 
 test('l\'icona Aiuto dice cosa farà il clic: apre, detta, ferma', () => {
-  assert.deepEqual(D.aspettoAiuto({ pannello: 'chiuso' }), { icona: 'help', etichetta: 'menu_help', ascolta: false });
-  assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'pronto' }).icona, 'help', 'ridotto, il clic lo riapre');
+  // «Chiedi a Filo» con la f del logo (#3069.7).
+  assert.deepEqual(D.aspettoAiuto({ pannello: 'chiuso' }), { icona: 'filoLogo', etichetta: 'menu_help', ascolta: false });
+  assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'pronto' }).icona, 'filoLogo', 'ridotto, il clic lo riapre');
   assert.deepEqual(D.aspettoAiuto({ pannello: 'aperto', voce: 'pronto' }), { icona: 'mic', etichetta: 'voce_parla', ascolta: false });
   for (const voce of ['avvio', 'ascolta']) {
     assert.deepEqual(D.aspettoAiuto({ pannello: 'aperto', voce }), { icona: 'mic', etichetta: 'voce_ferma', ascolta: true }, voce);
