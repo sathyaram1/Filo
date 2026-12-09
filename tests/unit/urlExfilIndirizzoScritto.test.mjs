@@ -45,7 +45,7 @@ test('salvare per dopo un link scritto a memoria o coi tuoi dati chiede come apr
   assert.equal(L.campoFor({ type: 'SALVA_PER_DOPO', url }), L.campoFor({ type: 'NAVIGA', url }));
   assert.equal(L.costoFor({ type: 'SALVA_PER_DOPO' }), 1, 'Alt+S sulla scheda davanti');
   const ing = L.ingressi({ type: 'SALVA_PER_DOPO', url, _nonCompare: true });
-  assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'conferma');
+  assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'chiede');
   assert.match(L.describe({ type: 'SALVA_PER_DOPO', url, _nonCompare: true }), /scritto a memoria/);
   assert.match(L.describe({ type: 'SALVA_PER_DOPO', url, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato/);
 });
