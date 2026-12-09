@@ -91,7 +91,8 @@
     // Il vecchio registro grezzo (5000 voci, testi a 200 caratteri): il contesto è il filo (#868), e alla partenza
     // la chiave si toglie (ilFilo.js).
     FILO_RAW_LOG: 'filo_raw_log',
-    // Buffer lezioni in attesa di compattazione: [{ ts, text, fonti? }], le fonti sono id di eventi del filo (#872).
+    // Le lezioni di prima delle memorie per argomento (#1565): alla partenza e dopo un import passano fra le preferenze e
+    // la chiave si svuota (filoMemory.migraLezioni). Resta per i vecchi export.
     FILO_LESSONS_BUFFER: 'filo_lessons_buffer',
     // L'archivio delle chat di prima del filo (#525): alla partenza diventa segmenti del filo e la chiave sparisce
     // (src/main/services/ilFilo.js). Resta per i vecchi export, che portano le chat qui dentro.
