@@ -72,7 +72,14 @@ test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo
   const partita = await mosse(gioco);
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-partita.png') });
 
-  await gioco.close();
+  // Chiusa come la chiude l'utente: la scheda di Filo, non solo la vista.
+  await app.evaluate(({ BrowserWindow }, u) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      for (const t of tm ? tm.tabs.filter((x) => String(x.url).startsWith(u)) : []) tm.closeTab(t.id);
+    }
+  }, URL_GIOCO);
+  await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith(URL_GIOCO); } catch (_) { return false; } })).toBe(false);
   await apriDalMenuApp(shell, app, 'Scacchissimi');
   gioco = await finestraCon(app, URL_GIOCO);
   await expect.poll(() => mosse(gioco), { timeout: 15_000 }).toBe(partita);
