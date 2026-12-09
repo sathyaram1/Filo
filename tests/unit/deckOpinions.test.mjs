@@ -1,5 +1,5 @@
 // Unit test per src/shared/deckOpinions.js — pareri LLM e auto-tag del deck
-// builder (DECK-BUILDER-SPEC.md §6-§7). Invarianti sotto test:
+// builder (docs/DECK-BUILDER-SPEC.md §6-§7). Invarianti sotto test:
 // - un parere è stantio quando `deck.versione` supera la versione su cui è
 //   stato calcolato (§6.2), e MAI prima;
 // - il parsing delle risposte batch è tollerante (fence, testo attorno) e
