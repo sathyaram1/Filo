@@ -187,3 +187,15 @@ test('una lezione tolta prima dell’aggiornamento, rimessa, torna fra le prefer
   assert.equal((await M.getMemory()).PREFERENZE, 'Ama il jazz');
   assert.equal(await M.lezioneRicordata({ ts: '2026-08-01T00:00:00.000Z', text: 'Ama il jazz' }), true, 'il «Rimetti» della chat la vede tornata');
 });
+
+test('accanto ai due tetti la stima dice token, costo al mese e attesa a cache fredda, e cresce con loro', () => {
+  require(join(root, 'src', 'shared', 'filoCompattazione.js'));
+  const LC = globalThis.SN_FILO_COMPATTAZIONE;
+  const prezzo = { prompt: 1e-6, completion: 5e-6, cacheRead: 1e-7 };
+  const serie = LC.stimaMemoria({ memoria: FC.TETTI_DI_SERIE.memoria, indice: FC.TETTI_DI_SERIE.indice, prezzoChat: prezzo });
+  assert.equal(serie.token, 5000);
+  assert.ok(Math.abs(serie.usd - 600 * 5000 * 1e-7) < 1e-9, 'letti dalla cache a ogni messaggio');
+  assert.match(serie.testo, /^Al tetto, chi sei, preferenze e indice delle memorie pesano circa 5\.000 token in ogni richiesta: circa 0,3 \$ al mese con 600 messaggi, e 0,3 s in più quando la cache è fredda\.$/);
+  assert.ok(LC.stimaMemoria({ memoria: 20000, indice: 10000, prezzoChat: prezzo }).usd > serie.usd);
+  assert.equal(LC.stimaMemoria({ memoria: 3000, indice: 2000, prezzoChat: null }), null, 'senza prezzo nessuna cifra inventata');
+});
