@@ -2929,7 +2929,8 @@
       suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
       if (contesto.link) azioniPerLink(contesto.link, azioni);
       // Un'icona sola: il filmato si condivide dal collegamento che lo apre, se c'è (Actions.shareMedia).
-      azioni.share = { su: { media: { label: m.share.label, onClick: m.share.onClick, azione: 'share-copy-link' } } };
+      const nome = contesto.link ? I18n.t('menu_share_link') : m.share.label;
+      azioni.share = { su: { media: { label: nome, onClick: m.share.onClick, azione: 'share-copy-link' } } };
     }
     const comuni = azioniComuni(sito, target);
     // Su un'immagine «Chiedi a Filo» allega l'immagine; l'Aiuto senza immagine resta nel menu dell'icona.
