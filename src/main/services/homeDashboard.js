@@ -17,7 +17,7 @@ const { broadcastLiveUpdate, broadcastToTabs, ambitoDellaFinestra, annunciaCarte
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { controllaUscita, linkCheChiedonoOk } = require('./porteUscita');
 const { editorFileSummariesList } = require('./osservazioniPerModello');
-const { handleAIRequest, extractJson, lessonsBufferText } = require('./chiamateModello');
+const { handleAIRequest, extractJson } = require('./chiamateModello');
 
 // Sole letture locali più la firma stabile: è la parte economica, quella che si può fare
 // a ogni apertura di scheda (#155).
