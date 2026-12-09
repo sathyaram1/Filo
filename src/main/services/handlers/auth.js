@@ -1759,7 +1759,7 @@ module.exports = function register(on, ctx) {
     }
     if (radice) return { ok: true, radice: String(r.radice || radice), timbrata: r.timbrata === true, cambiati: r.cambiati || {} };
     const fiducia = r.fiducia === 'fidato' || r.fiducia === 'non_fidato' ? r.fiducia : (togli ? 'non_fidato' : 'fidato');
-    return Object.assign({ ok: true, fiducia }, r.rimessoInCoda === true ? { rimessoInCoda: true } : {});
+    return Object.assign({ ok: true, fiducia }, r.rimessoInCoda === true ? { rimessoInCoda: true } : {}, r.inCoda === true ? { inCoda: true } : {});
   }));
 
   // Le radici di un feedback o di una domanda per il cartellino della fiducia (#1918): le legge solo il server.
