@@ -1363,6 +1363,19 @@
           ? { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' }
           : { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' };
       },
+      // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
+      motivo: (a) => {
+        const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
+        const C = global.SN_CMD_CLASSIFY;
+        let perche = '';
+        try { perche = (cmd && C && C.classifyDetail) ? C.classifyDetail(cmd, a._perimetro).motivo : ''; } catch (_) {}
+        if (a && a._nonCompare) {
+          perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
+        } else if (a && a._exfil) {
+          perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
+        }
+        return cancellaColComando(a) ? PERCHE_SENZA_CESTINO : perche;
+      },
       describe: (a) => {
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         // DOVE il comando agisce non si legge nel comando: la cartella di lavoro
@@ -1372,15 +1385,7 @@
         // dove sovrascrive una chiave. La cartella la inietta il main come
         // `_cwd` (mai l'LLM); il costo non ci si appoggia mai.
         const cwd = String((a && a._cwd) || '').trim();
-        const C = global.SN_CMD_CLASSIFY;
-        let perche = '';
-        try { perche = (cmd && C && C.classifyDetail) ? C.classifyDetail(cmd, a._perimetro).motivo : ''; } catch (_) {}
-        if (a && a._nonCompare) {
-          perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
-        } else if (a && a._exfil) {
-          perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
-        }
-        if (cancellaColComando(a)) perche = PERCHE_SENZA_CESTINO;
+        const perche = REGISTRY.ESEGUI_COMANDO.motivo(a);
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
         return [sp === SPIEGAZIONE_DI_FILO ? sp : cit(sp, true), '\n\nIl comando, nel terminale:\n', cmd ? cit(cmd, true) : '(comando vuoto)',
