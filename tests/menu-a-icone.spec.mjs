@@ -272,9 +272,11 @@ test.describe('col menu nello strato sopra la scheda', () => {
     const contorno = await menu.locator('.sn-menu-bersaglio').first().boundingBox();
     expect(Math.abs(contorno.x + 2 - foto.x)).toBeLessThan(4);
     expect(Math.abs(contorno.y + 2 - foto.y)).toBeLessThan(4);
-    expect(await variantiDi(page, menu, 'copy')).toEqual(['Copia URL immagine', 'Copia URL']);
-    await menu.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Copia URL' }).last().click();
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/altra');
+    // L'indirizzo dell'immagine sta nel menu dell'aeroplanino (#3069.5), dietro il «+».
+    await menu.locator('.sn-menu-row-overflow').click();
+    expect(await variantiDi(page, menu, 'share')).toEqual(['Condividi l\'indirizzo dell\'immagine']);
+    await menu.locator('.sn-menu-sub .sn-menu-item').first().click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(img);
     // Il tasto singolo, premuto sulla scheda: a menu aperto è del menu, anche nello strato.
     await page.locator('#vai').click({ button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
