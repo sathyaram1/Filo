@@ -168,7 +168,7 @@ test('riga del nome sempre o solo al passaggio: le icone non si spostano, e il n
   expect(solo.rigaPrima.visibile).toBe(false);
   expect(solo.rigaDurante.visibile).toBe(true);
   expect(solo.rigaDurante.testo).toMatch(/^Riproduci · il filmato · K/);
-  expect(solo.daDurante).toEqual(solo.daPrima);
+  fermo(solo.daDurante, solo.daPrima);
   expect(solo.rigaDopo.visibile).toBe(false);
   expect(solo.daDopo).toEqual(solo.daPrima);
   expect(solo.ms).toBeLessThan(50);
