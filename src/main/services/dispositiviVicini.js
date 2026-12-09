@@ -496,4 +496,5 @@ module.exports = {
   ...api,
   ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX,
   piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
+  preferitiDi, nomiDi,
 };
