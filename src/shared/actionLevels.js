@@ -118,6 +118,67 @@
     return /\b[a-z][a-z0-9+-]+:\/\//i.test(c) || !re || re.test(c);
   }
 
+  // L'uscita di un comando prende la classe di ciò che ha letto (#2987), dall'analisi del classificatore, mai dal modello.
+  // Nel dubbio la regola di sempre, classe 4; «nessuna fonte» solo per una lettura nota nel perimetro (livello 1).
+  const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
+  const NOMI_NEL_MOTIVO = 3;
+  const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
+  // La chiave di un file letto, uguale per il comando e per LEGGI_DOCUMENTO (uno spostamento vale per le due strade):
+  // percorso assoluto, minuscolo dove il disco non distingue le maiuscole. Più file in una chiave sola: uno spostamento
+  // scelto per un file non vale per gli altri letti insieme.
+  function chiaveDiFile(percorsi, { win = false, maiuscole = false } = {}) {
+    const norma = (p) => {
+      const s = String(p).normalize('NFC');
+      const t = win ? s.replace(/\//g, '\\') : s;
+      return maiuscole ? t.toLowerCase() : t;
+    };
+    return `file:${[].concat(percorsi).map(norma).join('\u0000')}`;
+  }
+  function fonteDellUscita(cmd, perimetro) {
+    const C = global.SN_CMD_CLASSIFY;
+    let u = null;
+    try { u = C && C.uscitaDi ? C.uscitaDi(cmd, perimetro) : null; } catch (_) { u = null; }
+    if (!u) return { ...USCITA_DI_UN_COMANDO };
+    const fonti = [];
+    const file = u.filter((x) => x.tipo === 'file');
+    if (file.length) {
+      const trovati = file.filter((x) => x.trovato);
+      const letti = [...new Set((trovati.length ? trovati : file).map((x) => x.percorso))];
+      const scaricato = file.some((x) => x.scaricato);
+      // Il nome di un file lo dice solo se l'hai scelto tu: uno scaricato o uno fuori dalla tua cartella l'ha scelto altri.
+      const tuoi = !scaricato && file.every((x) => x.dentro);
+      const nomi = letti.slice(0, NOMI_NEL_MOTIVO).map((p) => `«${nomeDi(p)}»`).join(', ');
+      const altri = letti.length > NOMI_NEL_MOTIVO ? ` e altri ${letti.length - NOMI_NEL_MOTIVO}` : '';
+      fonti.push({
+        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveDiFile(letti, perimetro),
+        motivo: scaricato ? 'ho letto un file scaricato' : tuoi ? `ho letto ${nomi}${altri}` : 'ho letto un file fuori dalla tua cartella personale',
+      });
+    }
+    const cartelle = u.filter((x) => x.tipo === 'cartella');
+    if (cartelle.length) {
+      const scaricato = cartelle.some((x) => x.scaricato);
+      fonti.push({
+        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveDiFile([...new Set(cartelle.map((x) => x.percorso))], perimetro),
+        motivo: scaricato ? 'ho guardato dentro una cartella che comprende i file scaricati' : 'ho guardato dentro intere cartelle',
+      });
+    }
+    const nomi = u.filter((x) => x.tipo === 'nomi');
+    if (nomi.some((x) => x.scaricato)) fonti.push({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
+    else if (nomi.some((x) => !x.dentro)) fonti.push({ ...USCITA_DI_UN_COMANDO });
+    if (fonti.length) return fonti.reduce((a, b) => (b.classe > a.classe ? b : a));
+    let livello = 3;
+    try { livello = C.classify(cmd, perimetro); } catch (_) { livello = 3; }
+    return livello === 1 ? null : { ...USCITA_DI_UN_COMANDO };
+  }
+  // Ciò che il main ha scritto all'esecuzione (`out.letto`): null o una fonte di classe 4 o 5, altrimenti la regola di sempre.
+  function lettoValido(l) {
+    if (l === null) return null;
+    if (l && typeof l === 'object' && (l.classe === 4 || l.classe === 5) && typeof l.chiave === 'string' && typeof l.motivo === 'string') {
+      return { classe: l.classe, campo: 'terminale', chiave: l.chiave, motivo: l.motivo };
+    }
+    return { ...USCITA_DI_UN_COMANDO };
+  }
+
   // Un comando esce dal computer se nomina un indirizzo che non è il computer stesso, o se usa un programma di rete
   // verso un posto che non sa dire. I nomi risolti dal DNS escono sempre, anche chiesti a un resolver locale.
   // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete.
@@ -941,9 +1002,11 @@
       campo: 'file',
       fonte: (a, out) => {
         if (!out.text) return null;
+        // La chiave del file aperto davvero la scrive il main (`chiaveFile`), come per un comando che lo legge (#2987).
+        const chiave = typeof out.chiaveFile === 'string' && out.chiaveFile.startsWith('file:') ? out.chiaveFile : `file:${out.documentRead || ''}`;
         return out.scaricato
-          ? { classe: 5, campo: 'file', chiave: `file:${out.documentRead || ''}`, motivo: 'ho letto un file scaricato' }
-          : { classe: 4, campo: 'file', chiave: `file:${out.documentRead || ''}`, motivo: 'ho letto un documento dal tuo disco' };
+          ? { classe: 5, campo: 'file', chiave, motivo: 'ho letto un file scaricato' }
+          : { classe: 4, campo: 'file', chiave, motivo: 'ho letto un documento dal tuo disco' };
       },
       describe: (a) => {
         const p = a && (a.percorso ?? a.path ?? a.file ?? a.documento);
@@ -1362,7 +1425,7 @@
       // src/shared/cmdClassify.js. 1 = sola lettura; 2 = modifica recuperabile;
       // 3 = cancellazioni, comandi pericolosi e qualsiasi comando non riconosciuto.
       // Una sequenza di comandi (`&&`/`||`/`;`) prende il costo massimo dei suoi pezzi.
-      // L'uscita sporca il compito: classe 4, o 5 se il comando scarica dal web.
+      // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       costo: (a) => {
         const C = global.SN_CMD_CLASSIFY;
@@ -1392,9 +1455,10 @@
         const t = `${typeof out.stdout === 'string' ? out.stdout : ''}${typeof out.stderr === 'string' ? out.stderr : ''}`;
         if (!t.trim()) return null;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
-        return scaricaDallaRete(cmd)
-          ? { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' }
-          : { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' };
+        if (scaricaDallaRete(cmd)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
+        // Vale prima ciò che il main ha misurato all'esecuzione: un perimetro su un'azione tornata dalla pagina non è suo.
+        if (Object.prototype.hasOwnProperty.call(out, 'letto')) return lettoValido(out.letto);
+        return a && a._perimetro ? fonteDellUscita(cmd, a._perimetro) : { ...USCITA_DI_UN_COMANDO };
       },
       // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
       motivo: (a) => {
@@ -2267,5 +2331,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
+  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -372,6 +372,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
+  ['src/shared/cmdUscita.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
