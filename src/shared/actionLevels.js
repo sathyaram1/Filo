@@ -1384,7 +1384,7 @@
         // stesso identico testo nella home — dove è innocuo — e dentro ~/.ssh,
         // dove sovrascrive una chiave. La cartella la inietta il main come
         // `_cwd` (mai l'LLM); il costo non ci si appoggia mai.
-        const cwd = String((a && a._cwd) || '').trim();
+        const cwd = cartellaInFrase(a && a._cwd);
         const perche = REGISTRY.ESEGUI_COMANDO.motivo(a);
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
