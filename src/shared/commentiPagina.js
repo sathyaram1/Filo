@@ -199,12 +199,13 @@
       let testo = pulito(c.testo, MAX_TESTO + 1);
       if (!testo) continue;
       if (testo.length > MAX_TESTO) testo = `${testo.slice(0, MAX_TESTO)} [… commento tagliato qui]`;
-      const meta = [pulito(c.autore, MAX_CAMPO) || 'anonimo'];
+      // Un commento letto con la forma generica ha l'autore dentro il testo: «anonimo» sarebbe falso.
+      const meta = c.generico === true ? [] : [pulito(c.autore, MAX_CAMPO) || 'anonimo'];
       const voti = pulito(c.voti, 20);
       if (voti) meta.push(`${voti} mi piace`);
       const quando = pulito(c.quando, 40);
       if (quando) meta.push(quando);
-      const riga = `${c.risposta === true ? '    ↳ ' : '- '}${meta.join(' · ')}: ${testo}`;
+      const riga = `${c.risposta === true ? '    ↳ ' : '- '}${meta.length ? `${meta.join(' · ')}: ` : ''}${testo}`;
       if (usati + riga.length + 1 > tetto) break;
       righe.push(riga);
       usati += riga.length + 1;
