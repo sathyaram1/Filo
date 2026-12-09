@@ -2866,6 +2866,18 @@
         return { partial: { dictation: { cancelSec } }, label: `Tempo per annullare l'invio vocale → ${String(cancelSec).replace('.', ',')} s` };
       },
     },
+    {
+      scrive: ['dictation.ripulisci'],
+      aiuto: 'true | false (ogni frase dettata, nei campi delle pagine e nelle chat, passa da un modello che toglie esitazioni e ripetizioni, scrive giusti i nomi che conosci e adatta la forma al campo; spenta, entra com\'è trascritta)',
+      costo: 1,
+      keys: ['ripulisci_dettatura', 'ripulisci la dettatura', 'dettatura pulita', 'pulizia dettatura', 'ripulitura dettatura',
+        'dictation.ripulisci'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { dictation: { ripulisci: b } }, label: `Dettatura ripulita → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
     // ── #868: quanto filo la chat ha davanti (vince il minore dei due tetti) ──
     {
       scrive: ['contestoFilo.giorni'],
