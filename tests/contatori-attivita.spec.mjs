@@ -374,27 +374,26 @@ test('una lettura in corso su una scheda che si chiude si conta, fin dove era ar
   await expect.poll(async () => Object.keys(await misura(app, 'lettura')), { timeout: 8_000 }).toEqual([expect.stringMatching(/^modello\|nessuno\|q(25|50|75|100)$/)]);
 });
 
-// ── Lezioni, riordino e quaderno ────────────────────────────────────────
+// ── Riordino e quaderno ─────────────────────────────────────────────────
+// Dalla fase 6 (#1565) la memoria la scrive la chat con memoria(scrivi), e il riordino sposta righe in argomenti.
 async function memoriaFinta(app) {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: {
-        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash', [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
-      },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const rispondi = async ({ attempts, messages }) => {
       const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
-      if (joined.includes('analizzare l\'ultima interazione')) {
-        return { ...base, text: /UTENTE: [^\n]*vegetarian/i.test(joined) ? `LEZIONE: L’utente è vegetariano.\nLEZIONE: ${'x'.repeat(3000)}` : 'NULLA DA IMPARARE' };
-      }
-      if (joined.includes('integrare le nuove lezioni')) return { ...base, text: 'PREFERENZE:\nÈ vegetariano (fonti: L1)' };
+      if (joined.includes('Tieni in ordine la memoria')) return { ...base, text: JSON.stringify({ sposta: [{ riga: 'R1', argomento: 'Cibo' }] }) };
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Cibo' }) };
+      const ultima = messages[messages.length - 1] || {};
+      if (ultima.role === 'user' && /sono vegetarian/i.test(String(ultima.content))) {
+        return { ...base, text: '', toolCalls: [{ id: 'm1', name: 'memoria', arguments: JSON.stringify({ azione: 'scrivi', testo: 'È vegetariano' }) }], finishReason: 'tool_calls' };
+      }
       return { ...base, text: 'Ne terrò conto.' };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
@@ -406,15 +405,12 @@ const turno = (app, chatId, userMessage) => app.evaluate(
   { chatId, userMessage },
 );
 
-test('le lezioni scritte e scartate, il riordino e le righe tolte e rimesse dal quaderno si contano senza il testo', async ({ app, shell, openTab }) => {
+test('il riordino e le righe tolte e rimesse dal quaderno si contano senza il testo', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await memoriaFinta(app);
-  await turno(app, 'chat-cibo', 'ciao, come va?');
-  await expect.poll(() => misura(app, 'lezioni'), { timeout: 10_000 }).toEqual({ nulla: 1 });
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  // Una lezione scritta, una scartata dal tetto di lunghezza.
-  await expect.poll(() => misura(app, 'lezioni'), { timeout: 10_000 }).toEqual({ nulla: 1, 'l1|l1': 1 });
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => m.PREFERENZE)), { timeout: 10_000 }).toBe('È vegetariano');
 
   const page = await openTab('filo://quaderno/quaderno.html');
   await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
@@ -424,14 +420,14 @@ test('le lezioni scritte e scartate, il riordino e le righe tolte e rimesse dal 
   await nota.hover();
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('#esito')).toContainText('Tolta');
-  await expect.poll(() => misura(app, 'memoria'), { timeout: 5_000 }).toEqual({ 'quaderno|togli|preferenze|giorno': 1 });
+  await expect.poll(() => misura(app, 'memoria'), { timeout: 5_000 }).toEqual({ 'quaderno|togli|espansioni|giorno': 1 });
   const nascoste = page.locator('.qd-gruppo[data-gruppo="nascoste"]');
   await nascoste.locator('summary').click();
   await nota.hover();
   await nascoste.locator('.qd-tasto[title="Rimetti in memoria"]').click();
   await expect.poll(() => misura(app, 'memoria'), { timeout: 5_000 })
-    .toEqual({ 'quaderno|togli|preferenze|giorno': 1, 'quaderno|ripristina|preferenze|giorno': 1 });
-  expect(await tutteLeChiavi(app)).not.toMatch(/vegetarian/i);
+    .toEqual({ 'quaderno|togli|espansioni|giorno': 1, 'quaderno|ripristina|espansioni|giorno': 1 });
+  expect(await tutteLeChiavi(app)).not.toMatch(/vegetarian|cibo/i);
 });
 
 // ── La pulizia delle schede e la scheda riaperta ─────────────────────────
