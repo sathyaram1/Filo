@@ -542,36 +542,7 @@
     return next;
   }
 
-  // Output del Compattatore: blocchi «NOME:\ncontenuto» separati da una riga vuota.
-  // Tollerante: quello che precede il primo header si scarta.
-  function parseCompactorOutput(text) {
-    if (!text) return {};
-    const trimmed = String(text).trim();
-    if (trimmed === 'NESSUNA MODIFICA') return {};
-    const lines = trimmed.split(/\r?\n/);
-    const out = {};
-    let currentName = null;
-    let buffer = [];
-    const flush = () => {
-      if (currentName) {
-        out[currentName] = buffer.join('\n').trim();
-      }
-      buffer = [];
-    };
-    const headerRe = /^([A-Z][A-Z0-9_]{1,40}):\s*$/;
-    for (const line of lines) {
-      const m = line.match(headerRe);
-      if (m) {
-        flush();
-        currentName = m[1];
-        continue;
-      }
-      if (currentName) buffer.push(line);
-    }
-    flush();
-    return out;
-  }
-
+  // La memoria intera, memorie per argomento comprese: per chi non ha lo strumento per leggerle (home, uscite, «Valuta»).
   function renderMemoryForPrompt(memory) {
     if (!memory || typeof memory !== 'object') return { profilo: '', preferenze: '', espansioni: '' };
     const profilo = memory.PROFILO || '';
