@@ -414,7 +414,7 @@
     });
     // Con la riga del nome al passaggio, sopra il menu deve restare il posto per lei: se manca, nasce più in basso.
     const perIlNome = altezzaDelNome(root);
-    if (perIlNome && p.top < perIlNome + 4) p.top = perIlNome + 4;
+    if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
     const primaLeft = parseFloat(root.style.left);
     const primaTop = parseFloat(root.style.top);
     root.style.left = `${p.left}px`;
