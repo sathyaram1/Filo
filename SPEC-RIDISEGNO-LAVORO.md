@@ -2,7 +2,7 @@
 
 Bozza del 27/10/2026, dalle decisioni prese in chat con l'owner. Cambia come si
 sceglie e si accende il lavoro; non cambia il canale autenticato
-(ROUTINE-AUTH-SPEC.md), la macchina a stati (FEEDBACK-STATES.md) né i controlli
+(docs/ROUTINE-AUTH-SPEC.md), la macchina a stati (FEEDBACK-STATES.md) né i controlli
 del server alla fusione. Supera l'orchestratore cieco (#1145) e il compito di
 monitoraggio di SPEC-DOMANDE § 4.3–4.8, che qui diventa il manutentore.
 
@@ -207,7 +207,7 @@ B è il tetto, o `passo`).
 
 Fatto in #1785 (server da rideployare): `routineFeedback`, che dà schede e testi a un
 biglietto con l'ambito `gestione_lavoro`, o al manutentore, nell'ambiente dei riservati e salva le schede nel
-feedback (ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
+feedback (docs/ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
 una routine, il token dell'owner in locale.
 
 Fase 2 (#1786): il manutentore in cloud è quello di SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
