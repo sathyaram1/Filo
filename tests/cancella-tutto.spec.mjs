@@ -253,7 +253,7 @@ test('il main non cancella senza la parola, nÃ© per un\'altra pagina di Filo, nÃ
   const tipo = await page.evaluate(() => window.SN_MSG.MSG.CANCELLA_TUTTI_I_DATI);
   expect(await daPagina({ type: tipo })).toMatchObject({ ok: false, error: 'parola' });
   expect(await daPagina({ type: tipo, parola: 'confermo', ancheIdentita: true })).toMatchObject({ ok: false, error: 'parola' });
-  const da = (url) => app.evaluate((_e, [t, u]) => globalThis.SN_HANDLE_MESSAGE({ type: t, parola: 'conferma' }, { url: u }), [tipo, url]);
+  const da = (url) => app.evaluate((_e, [t, u]) => globalThis.SN_HANDLE_MESSAGE({ type: t, parola: 'elimina tutto' }, { url: u }), [tipo, url]);
   expect(await da('https://evil.example/page')).toMatchObject({ ok: false, error: 'forbidden' });
   expect(await da('filo://newtab/')).toMatchObject({ ok: false, error: 'forbidden' });
   expect(await da('filo://preferences/preferences.html')).toMatchObject({ ok: false, error: 'forbidden' });
