@@ -366,7 +366,8 @@ test('Filo non scrive le credenziali che la regola comune dei campi segreti rico
   }
 });
 
-test('a Normale, dopo una lettura, inviare un modulo vuole la parola «conferma» come un acquisto', async ({ app }) => {
+// D-122 (#1908): sotto il costo 4 chi chiede chiede un clic, anche dopo una lettura; il riquadro nomina la lettura.
+test('a Normale, dopo una lettura, inviare un modulo chiede un OK come un acquisto', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await serverDelleProve();
   try {
