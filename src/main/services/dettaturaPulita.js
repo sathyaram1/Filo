@@ -149,9 +149,15 @@ function distanza(a, b) {
   return prec[b.length];
 }
 
+// Lo scheletro di come suona una parola: le consonanti, coi doppioni e le grafie dello stesso suono fuse. «coffee» e
+// «Kofi» suonano uguali e si scrivono diversi: è l'errore tipico della trascrizione di un nome.
+function suono(w) {
+  return w.replace(/ph/g, 'f').replace(/ch/g, 'k').replace(/[cq]/g, 'k').replace(/[aeiouyhjw]/g, '').replace(/(.)\1+/g, '$1');
+}
+
 // Il testo del modello entra in una pagina che lo legge: passa solo se ogni sua parola lunga viene dal detto (anche
-// storpiata, o due parole dette insieme: «satya ram» → «Sathyaram»). Così né la memoria né un ordine nascosto nella
-// pagina possono far scrivere al modello qualcosa che non è stato detto.
+// storpiata, detta come suona, o due parole dette insieme: «satya ram» → «Sathyaram»). Così né la memoria né un ordine
+// nascosto nella pagina possono far scrivere al modello qualcosa che non è stato detto.
 function accettabile(dettato, pulito) {
   const p = String(pulito || '').trim();
   if (!p) return { ok: false, motivo: 'vuoto' };
