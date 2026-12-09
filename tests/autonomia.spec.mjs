@@ -1034,7 +1034,7 @@ test('#530.3: un curl con una chiave nell\'intestazione ha la stessa risposta de
   expect((await execAction(app, link, { richiesta })).needsConfirm).toBe(3);
 });
 
-test('#2255: un link al computer stesso con una password si apre, e il curl con lo stesso indirizzo chiede l\'OK', async ({ app, testServer }) => {
+test('#2255: un link al computer stesso con una password si apre, e il curl con lo stesso indirizzo chiede', async ({ app, testServer }) => {
   await home(app);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
   const pagina = new URL(testServer.html('<!doctype html><title>pannello locale</title><h1>ok</h1>'));
