@@ -50,7 +50,7 @@ function apri(wc, punto = null) {
     win = new BrowserWindow({
       width: 1100, height: 760, show: false, autoHideMenuBar: true, title: 'Strumenti per sviluppatori',
       // Gli strumenti stessi non si ispezionano: dal loro preload passa il filtro.
-      webPreferences: { preload: PRELOAD, contextIsolation: false, sandbox: true, nodeIntegration: false, devTools: false },
+      webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false },
     });
     win._filoStrumentiDi = wc;
     aperti.set(wc, win);
