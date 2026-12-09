@@ -22,6 +22,7 @@
   const CANDIDATE_MAX = 8;
   // Opzioni corte che prendono il valore nella parola dopo: quella parola può non essere un percorso.
   const VALORE_CORTO = { ls: 'ITw', du: 'BdtX', tree: 'HILPTo', stat: 'cft' };
+  const VALORE_DEL_FILTRO = { head: 'nc', tail: 'ncs', cut: 'bcdf', uniq: 'fsw', column: 'cos', nl: 'bdfhilnsvw' };
   // Opzioni lunghe senza valore: dopo di loro un operando è un percorso.
   const LUNGHE_SENZA_VALORE = new Set(['--all', '--almost-all', '--recursive', '--human-readable', '--summarize', '--long', '--directory']);
   // PowerShell: dopo questi parametri la parola è un percorso; dopo uno senza valore, la parola dopo è un operando.
