@@ -11,7 +11,7 @@
     {
       version: '0.3.6', date: '2026-12-09',
       features: [
-        { testo: 'Su WhatsApp Web, Telegram, Discord e Messenger Filo può osservare più chat insieme: col tasto destro sull\'occhio di «Osserva» scegli solo questa chat, alcune o tutte. Se apri un\'altra chat continua a seguire quelle scelte, e nella home ogni messaggio dice chi l\'ha scritto e in quale chat.', segnalazione: 2984 },
+        { testo: 'Su WhatsApp Web e app simili Filo può osservare più chat insieme: nel menu della scheda, il tasto destro su «Osserva» ti fa scegliere solo questa chat, alcune o tutte. Se apri un\'altra chat continua a seguire quelle scelte, e nella home ogni messaggio dice chi l\'ha scritto e in quale chat.', segnalazione: 2984 },
         { testo: 'Quello che detti entra già pulito: senza «ehm» e ripetizioni, con la sola versione giusta quando ti correggi, coi nomi che Filo conosce scritti bene e corto nelle ricerche. Si spegne in Preferenze, nella sezione del microfono.', segnalazione: 1369 },
         { testo: 'Se sviluppi siti, accendi «Strumenti per sviluppatori sui siti» in Preferenze, nelle Impostazioni avanzate: F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti sui siti, mai sulle pagine di Filo.', segnalazione: 981 },
       ],
