@@ -82,11 +82,12 @@ test('nelle capacità la voce è l’id: due capacità con lo stesso id restano 
 });
 
 test('nell’indice dei pattern la voce è il file del racconto', () => {
-  const idx = (r) => `# Pattern\n\n${r.map((s) => `- **[${s}](patterns/${s}.md)** — regola.\n`).join('')}`;
+  const voce = (titolo, s) => `- **[${titolo}](patterns/${s}.md)** — regola.\n`;
+  const idx = (r) => `# Pattern\n\n${r.map((s) => voce(s, s)).join('')}`;
   const base = idx(['a']);
   const ok = E.uniscaElenco({ file: 'PATTERNS.md', base, main: idx(['a', 'b']), ramo: idx(['a', 'c']) });
   assert.deepEqual([ok.ok, ok.src], [true, idx(['a', 'b', 'c'])]);
-  assert.equal(E.uniscaElenco({ file: 'PATTERNS.md', base, main: idx(['a', 'b']), ramo: `${idx(['a'])}- **[Altro titolo](patterns/b.md)** — x.\n` }).ok, false);
+  assert.equal(E.uniscaElenco({ file: 'PATTERNS.md', base, main: idx(['a', 'b']), ramo: `${idx(['a'])}${voce('Altro titolo', 'b')}` }).ok, false);
 });
 
 test('due lati troppo lontani dalla base restano un conflitto col motivo, non un conto senza fine', () => {
