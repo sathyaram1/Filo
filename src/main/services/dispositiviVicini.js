@@ -74,7 +74,8 @@ function presenza(d, voce, ora, { radioSpenta = false } = {}) {
   if (radioSpenta) return 'ignoto';
   const s = voce && voce.sonda;
   if (s && typeof s.presente === 'boolean' && ora - t(s.quando) <= SONDA_VALE_MS) return s.presente ? 'presente' : 'assente';
-  const visto = Math.max(t(d && d.visto), t(d && d.collegatoIl), t(voce && voce.ultima), s && s.presente === true ? t(s.quando) : 0);
+  // La storia di Filo non dice dov'è adesso: dove nessuno sonda e il sistema non tiene il registro (Linux, Mac) resta ignoto.
+  const visto = Math.max(t(d && d.visto), t(d && d.collegatoIl), s && s.presente === true ? t(s.quando) : 0);
   if (visto) return ora - visto <= VISTO_VALE_MS ? 'presente' : 'assente';
   if (s && s.presente === false) return 'assente';
   return 'ignoto';
