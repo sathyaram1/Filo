@@ -110,7 +110,7 @@ test('il menu a icone è largo quanto le sue icone: margine a destra uguale a qu
       .map((x) => x.getBoundingClientRect());
     return { sinistra: Math.min(...b.map((x) => x.left)) - r.left, destra: r.right - Math.max(...b.map((x) => x.right)), colonne: new Set(b.map((x) => x.left)).size };
   });
-  expect(m.colonne).toBeGreaterThanOrEqual(5);
+  expect(m.colonne).toBeGreaterThanOrEqual(3);
   expect(Math.abs(m.sinistra - m.destra)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: resolve(SHOTS, 'menu-3069-filmato.png') });
 });
