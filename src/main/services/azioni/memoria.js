@@ -230,10 +230,24 @@ async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
   return { executed: ok, kept: false, output: ok ? { corretta: l.testo, prima: rigaDaCorreggere.testo } : { corrette: 0, trovate: 0 } };
 }
 
-// #2536.1 — la memoria per il modello che non ce l'ha nel CONTESTO (l'intervista rifatta la tiene fuori). Vuota è ''.
+// memoria(leggi): con l'argomento il testo intero di quella memoria (nel CONTESTO c'è solo l'indice); senza, la memoria
+// intera, per il modello che non ce l'ha nel CONTESTO (#2536.1, l'intervista rifatta la tiene fuori). Vuota è ''.
 async function azioneLeggiMemoria(action) {
-  const m = await memoriaPerModello();
-  const vuota = !['profilo', 'preferenze', 'espansioni', 'lezioni'].some((k) => String(m[k] || '').trim());
+  const M = globalThis.SN_MEMORIE;
+  const chiesto = typeof action.argomento === 'string' ? action.argomento.trim() : '';
+  if (chiesto) {
+    const mem = await FiloMem.getMemory();
+    const { modulo, nuovo } = M.moduloDi(chiesto, mem);
+    const righe = nuovo ? [] : String(mem[modulo] || '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
+    if (!righe.length) {
+      return { executed: true, kept: true, output: { argomento: chiesto, memoria: '', titoli: M.argomenti(mem).map((a) => a.titolo) } };
+    }
+    const titolo = M.eBase(modulo) ? (modulo === M.PROFILO ? 'CHI È L\'UTENTE' : 'PREFERENZE') : M.titolo(modulo);
+    const testo = globalThis.SN_ESTERNO.imbusta({ tipo: 'MEMORIA_FILO', testo: `${titolo}:\n${righe.join('\n')}`, conIntestazione: true, max: SN_CONST.MEMORIA_MAX });
+    return { executed: true, kept: true, output: { argomento: titolo, memoria: testo } };
+  }
+  const m = await memoriaPerModello({ intera: true });
+  const vuota = !['profilo', 'preferenze', 'espansioni'].some((k) => String(m[k] || '').trim());
   return { executed: true, kept: true, output: { memoria: vuota ? '' : SN_CONST.memoriaImbustata(m) } };
 }
 
