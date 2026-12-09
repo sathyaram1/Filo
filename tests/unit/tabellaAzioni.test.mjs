@@ -101,11 +101,11 @@ test('le preparazioni dei moduli veri: ogni voce punta a una funzione del suo fi
   const fasi = {};
   for (const nome of ['file', 'impostazioni', 'memoria', 'naviga', 'sistema', 'sveglie']) {
     const testo = readFileSync(join(dir, `${nome}.js`), 'utf8');
-    for (const [, costante, fase] of [['PRIMA_DELL_USCITA', 'primaDellUscita'], ['PREPARA', 'prepara']].map((c) => [null, ...c])) {
+    for (const [costante, fase] of [['PRIMA_DELL_USCITA', 'primaDellUscita'], ['PREPARA', 'prepara']]) {
       const m = new RegExp(`\\nconst ${costante} = \\{\\n([\\s\\S]*?)\\n\\};`).exec(testo);
       if (!m) continue;
       assert.match(testo, new RegExp(`\\n  ${fase}: ${costante},\\n`), `${nome}.js non esporta ${costante}`);
-      for (const [, tipo, fn] of m[1].matchAll(/^\s+([A-Z_]+): ([^,]+),$/gm)) {
+      for (const [, tipo, fn] of m[1].matchAll(/^\s+([A-Z_]+): (.+),$/gm)) {
         if (/^\w+$/.test(fn)) assert.match(testo, new RegExp(`\\nasync function ${fn}\\(action\\b`), `${nome}.js: ${tipo} punta a ${fn}`);
         (fasi[fase] ||= []).push(tipo);
       }
