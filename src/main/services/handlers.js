@@ -227,17 +227,9 @@ async function eseguiAzioneFilo(action, {
   }
 }
 
-// Le azioni di Filo per tipo: ogni gruppo in services/azioni/ esporta la sua tabella tipo -> funzione.
-const AZIONI = Object.freeze(Object.assign(Object.create(null),
-  require('./azioni/naviga'),
-  require('./azioni/sveglie'),
-  require('./azioni/memoria'),
-  require('./azioni/file'),
-  require('./azioni/proxy'),
-  require('./azioni/impostazioni'),
-  require('./azioni/sistema'),
-  require('./azioni/immagini'),
-));
+// Le azioni di Filo per tipo, coi moduli di services/azioni/ letti da tabellaAzioni.js: un modulo nuovo non passa da qui.
+const TABELLA = TabellaAzioni.carica();
+const AZIONI = TABELLA.esegui;
 
 // Registro degli handler per dominio: ogni modulo sotto handlers/ registra i suoi tipi e
 // handleMessage fa lookup e fallback; le funzioni di supporto arrivano via ctx.
