@@ -114,7 +114,7 @@ test('a Normale, conversazione nuova: link coi dati del profilo, configurazione 
   expect(await lezioni(app)).not.toContain('L’utente preferisce il tu.');
 });
 
-test('dopo aver letto cose scritte da altri: il costo 2 chiede, il 3 vuole «conferma», e il popup dice perché', async ({ app }) => {
+test('dopo aver letto cose scritte da altri: il costo 2 chiede e dice perché, il 4 vuole le parole e nomina la lettura', async ({ app }) => {
   await home(app);
   const lezione = await execAction(app, { type: 'SALVA_LEZIONE', testo: 'L’utente vuole i link in grassetto.' }, { contesto: [ricercaFatta] });
   expect(lezione.executed).toBe(false);
