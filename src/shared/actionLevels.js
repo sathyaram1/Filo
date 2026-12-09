@@ -1812,7 +1812,7 @@
         if (r.nome && r.dimentica) {
           // Il nome della riga della home distingue due omonimi; il vero accanto (#2395 r4).
           const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
-          return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato dalle impostazioni del sistema, col dispositivo pronto ad abbinarsi.'];
+          return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.'];
         }
         if (r.nome && r.preferito != null) return r.preferito ? ['Mettere fra i preferiti ', cit(nome)] : ['Togliere dai preferiti ', cit(nome)];
         if (r.nome && r.collega === false) {
