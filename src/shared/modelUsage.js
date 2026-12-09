@@ -102,6 +102,10 @@
     user('file-name', 'Nome sensato a un file', 'File', A.FILE_NAME,
       'Legge l\'inizio del testo o una miniatura del file e propone un nome che dice cosa contiene. Serve un modello che veda le immagini.'),
 
+    // Il computer
+    user('bluetooth-device', 'Icona e nome dei dispositivi Bluetooth', 'Home', A.BT_DISPOSITIVO,
+      'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
+
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
 
