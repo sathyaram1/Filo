@@ -1234,6 +1234,7 @@ const api = {
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;
+require('./dispositiviVicini').usaSonda(sondaDalLettore, { homeInVista: () => osservatoreInVista() && utenteCe() });
 
 module.exports = {
   ...api,
