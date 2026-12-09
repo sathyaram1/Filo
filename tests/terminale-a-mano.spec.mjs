@@ -251,9 +251,9 @@ test('il percorso di un documento, di una cartella o una faccina dopo la barra v
   }
 });
 
-// #892.5 — una riga incollata, cancellata e riportata con Annulla è sempre incollata: un comando che chiede vuole la
-// parola «conferma». Anche Ripeti la riporta incollata.
-test('incollata, svuotata e riportata con Annulla: un comando che chiede vuole «conferma»', async ({ app }) => {
+// #892.5 — una riga incollata, cancellata e riportata con Annulla è sempre incollata: il riquadro lo dice nella
+// striscia. Anche Ripeti la riporta incollata.
+test('incollata, svuotata e riportata con Annulla: il riquadro del comando nomina la riga incollata', async ({ app }) => {
   const bersaglio = cartellaDaCancellare();
   const page = await newtabPage(app);
   const input = page.locator('#input');
