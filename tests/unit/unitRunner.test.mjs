@@ -773,6 +773,22 @@ test('un file che scrive i suoi passi si chiude dopo un tetto senza un suo passo
   assert.equal(g([{ passo: 'x' }], 2350), null, 'x va avanti coi suoi passi');
   assert.deepEqual(g([{ fine: 'x' }], 2400), { file: ['senza'] }, '«senza» non scrive passi: si chiude come prima, un tetto da quando è il primo');
 
+  // #3044: su Windows l'esito del primo chiuso arriva dopo più di uno sguardo; senza aspettarlo si chiudeva la corsa intera.
+  const lenta = guardiaPerFile(1000, 60_000, { conPassi: () => true });
+  assert.equal(lenta([{ via: 'a' }, { via: 'b' }, { passo: 'a' }, { passo: 'b' }], 0), null);
+  assert.equal(lenta([{}], 500), null, 'un passo di node dopo l\'ultimo del file');
+  assert.deepEqual(lenta([], 1000), { file: ['a', 'b'] });
+  assert.equal(lenta([], 1500), null, 'node non ha ancora scritto la fine dei chiusi: la corsa non è ferma');
+  assert.equal(lenta([], 1999), null);
+  assert.deepEqual(lenta([], 2000), { tutto: true }, 'nessuna fine per un tetto dalla chiusura: chiudere non è servito');
+  const arriva = guardiaPerFile(1000, 60_000, { conPassi: () => true });
+  arriva([{ via: 'a' }, { via: 'b' }, { via: 'z' }, { passo: 'a' }, { passo: 'b' }, { passo: 'z' }], 0);
+  arriva([{}], 500);
+  assert.deepEqual(arriva([{ passo: 'z' }], 1000), { file: ['a', 'b'] });
+  assert.equal(arriva([], 1800), null);
+  assert.equal(arriva([{ fine: 'a' }, { fine: 'b' }, {}], 1900), null, 'le fini arrivate tardi: z è il primo');
+  assert.equal(arriva([{ fine: 'z' }], 2500), null);
+
   const vecchia = guardiaPerFile(1000, 60_000);
   vecchia([{ via: 'a' }, { via: 'b' }, { passo: 'a' }, { passo: 'b' }, {}], 0);
   assert.equal(vecchia([{ via: 'z' }, { fine: 'z' }], 900), null);
