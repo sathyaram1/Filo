@@ -12,8 +12,8 @@ const RIGA = '09:12 incollati quattro capitoli della tesi sulle api, discussi co
 const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.flatMap((m) => m.righe));
 
 // Tre scambi di tre ore fa in un'altra chat, ognuno da circa 24.000 token: insieme passano la soglia di serie e il
-// listino, e stanno in una compattazione sola. Tutti e tre devono stare nel tratto sopra la parte fissa: con 1.700
-// ripetizioni ci stavano per meno di 200 token, e una riga in più nelle istruzioni li lasciava fuori.
+// listino, e stanno in una compattazione sola. Nel tratto sopra la parte fissa ci stanno tutti e tre con qualche
+// migliaio di token di margine: una riga in più nelle istruzioni non ne lascia fuori uno.
 const scriviVecchi = (app) => app.evaluate(async (_e, ore) => {
   const Chats = globalThis.SN_FILO_CHATS;
   const t0 = Date.now() - 3 * ore;
