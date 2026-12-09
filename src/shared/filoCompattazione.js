@@ -345,7 +345,8 @@
     for (const m of Array.isArray(j.memorie) ? j.memorie : []) {
       const t = typeof m === 'string' ? m : (m && m.testo);
       if (!stringa(t) || memorie.length >= MAX_MEMORIE) continue;
-      memorie.push({ testo: unaRiga(t, 1000), fonti: [...new Set(daDove(m).map((r) => r.fonte))] });
+      const argomento = m && typeof m.argomento === 'string' ? unaRiga(m.argomento, 60) : '';
+      memorie.push({ testo: unaRiga(t, 1000), fonti: [...new Set(daDove(m).map((r) => r.fonte))], ...(argomento ? { argomento } : {}) });
     }
     return { ore, memorie };
   }
