@@ -2477,7 +2477,10 @@
         const scelta = spuntate();
         if (!scelta.length) return;
         const text = `Eliminare definitivamente ${quante(scelta.length)} dall’archivio.`;
-        const ok = await chiediSecondoRegola(a._domanda, { title: 'Eliminazione definitiva', text, okLabel: 'Elimina' }, a._perche, 'CANCELLA_ARCHIVIO');
+        // Il riquadro per tipo (#1908) col numero delle spuntate; le letture sono quelle che il main ha messo nella domanda.
+        const giaLetto = a._confirm && a._confirm.riquadro && Array.isArray(a._confirm.riquadro.letture) ? a._confirm.riquadro.letture : [];
+        const riquadro = { ...global.SN_RIQUADRO.archivio({ tutto: a.tutto === true, query: a.query || a.testo || '', quante: scelta.length }), letture: giaLetto };
+        const ok = await chiediSecondoRegola(a._domanda, { title: 'Eliminazione definitiva', text, okLabel: 'Elimina', riquadro }, a._perche, 'CANCELLA_ARCHIVIO');
         if (del.disabled) return;
         if (!ok) { pannelloSenzaEsito(a, chat, { no: true, gruppo, activity }); return; }
         del.disabled = true;
