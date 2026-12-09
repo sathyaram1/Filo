@@ -119,12 +119,22 @@
     else send({ type: MSG.SISTEMA_STATO, segue: false }).catch(() => {});
   }
 
+  let nomiDati = '{}';
   function applicaImpostazioni(settings) {
-    const prima = JSON.stringify(preferiti);
+    const prima = JSON.stringify(preferiti) + nomiDati;
     preferiti = Array.isArray(settings && settings.bluetoothPreferiti) ? settings.bluetoothPreferiti.filter((p) => typeof p === 'string' && p) : [];
+    nomiDati = JSON.stringify((settings && settings.bluetoothNomi) || {});
     cambiaVisibili(Sis().vociVisibili(settings));
-    // Un preferito messo o tolto mentre l'elenco è aperto: l'ordine si rilegge.
-    if (box && box.voce === 'bluetooth' && box.elenco && prima !== JSON.stringify(preferiti)) caricaElenco(box);
+    // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
+    if (box && box.voce === 'bluetooth' && box.elenco && prima !== JSON.stringify(preferiti) + nomiDati) caricaElenco(box);
+  }
+
+  // #2395 — l'elenco Bluetooth ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e il riquadro
+  // aperto lo ridisegna.
+  function elencoArrivato(msg) {
+    if (!msg || msg.cosa !== 'bluetooth' || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
+    ultimiElenchi.bluetooth = { r: msg.r, quando: Date.now() };
+    if (box && box.voce === 'bluetooth' && box.elenco && box.elencoMostrato) disegnaElenco(box, 'bluetooth', msg.r, { aggiorno: !!box.leggendo });
   }
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
