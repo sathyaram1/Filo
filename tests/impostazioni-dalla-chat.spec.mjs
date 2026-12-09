@@ -4,7 +4,7 @@
 // fix la chiave non esiste e l'interruttore resta acceso.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, fillConfirmWords, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 async function trovaPagina(app, prova, timeout = 10_000) {
