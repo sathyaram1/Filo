@@ -425,7 +425,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
 
   // E chi ascolta i tasti deve passare di qui, non rifarsi la regola in casa.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
       `${rel} decide da sé quale tasto salta di scheda: su Mac tornerà a rubare Opzione+cifra`);
   }
 });
