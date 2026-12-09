@@ -208,7 +208,7 @@ async function eseguiAzioneFilo(action, {
     const esegui = Object.hasOwn(AZIONI, type) ? AZIONI[type] : null;
     if (!esegui) return { executed: false, kept: false };
     return await esegui(action, {
-      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, segnale, nascostiDellaChat,
+      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
       decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
