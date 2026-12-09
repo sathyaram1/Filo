@@ -289,6 +289,8 @@ test('dopo il clic il modello sa che il file è nel cestino; un file sparito pri
     const ultimo = JSON.stringify((await chiamateAlModello(app)).at(-1));
     expect(ultimo).toContain('Spostato nel cestino un elemento (si rimette da lì)');
     expect(ultimo).not.toContain('Cancellato per sempre');
+    // Il giro di «grazie» finisce col modello finto di questa parte: dopo, quello della parte sotto non gli risponde.
+    await expect.poll(async () => (await page.locator('.dash-bubble').allInnerTexts()).at(-1), { timeout: 15_000 }).not.toBe('grazie');
   } finally {
     await ripristina(app);
     togliDalCestino(nome);
