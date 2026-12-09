@@ -354,7 +354,8 @@ test('in Sicurezza togliere un sito fra quelli dove Filo chiede sempre vuole «c
   await expect(sicurezza.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5000 });
   const stato = await confirmState(sicurezza);
   expect(stato.hasInput, 'alzare quanto esce vuole la parola scritta').toBe(true);
-  expect(stato.text).toContain('studiorossi.it');
+  expect(stato.title).toContain('studiorossi.it');
+  expect(stato.etichetta).toBe('Scrivi smetti su studiorossi.it per procedere');
   await clickConfirm(sicurezza, 'cancel');
   await expect(casella).toHaveValue(/studiorossi\.it[\s\S]*notaio-bianchi\.it/);
   await sicurezza.waitForTimeout(600);
