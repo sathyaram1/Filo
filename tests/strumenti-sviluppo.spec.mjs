@@ -141,6 +141,9 @@ test('mai su una pagina di Filo, e una scheda che va su filo:// li chiude', asyn
   expect(await aperti(app, interna)).toBe(false);
   expect(await nellaScheda(app, interna, (wc, _a, electron) => process.mainModule.require(process.mainModule.require('node:path')
     .join(electron.app.getAppPath(), 'src', 'main', 'strumentiSviluppo.js')).apri(wc))).toBe(false);
+  // Nemmeno la finestra principale.
+  expect(await app.evaluate(({ BrowserWindow, app: a }) => process.mainModule.require(process.mainModule.require('node:path')
+    .join(a.getAppPath(), 'src', 'main', 'strumentiSviluppo.js')).apri(BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents))).toBe(false);
 
   const page = await testServer.openReady(openTab, HTML);
   await premi(app, page, 'F12');
