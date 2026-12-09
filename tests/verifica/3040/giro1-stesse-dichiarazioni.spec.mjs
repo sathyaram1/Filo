@@ -23,16 +23,23 @@ const sorgente = (nome, testo) => ts.createSourceFile(nome, testo, ts.ScriptTarg
 function token(nodo, sf) {
   const sc = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, sf.text.slice(nodo.getStart(sf), nodo.getEnd()));
   const out = [];
-  for (let k = sc.scan(); k !== ts.SyntaxKind.EndOfFileToken; k = sc.scan()) {
-    if (k === ts.SyntaxKind.SlashToken || k === ts.SyntaxKind.SlashEqualsToken) {
-      const re = sc.reScanSlashToken();
-      if (re === ts.SyntaxKind.RegularExpressionLiteral) { out.push(sc.getTokenText()); continue; }
-    }
-    if (k === ts.SyntaxKind.CloseBraceToken) {
-      const t = sc.reScanTemplateToken(false);
-      if (t !== ts.SyntaxKind.CloseBraceToken) { out.push(sc.getTokenText()); continue; }
-    }
+  const K = ts.SyntaxKind;
+  const graffe = []; // per ogni ${ aperto, le graffe aperte dentro di lui
+  let prec = null;
+  const regexPossibile = () => prec == null || [K.OpenParenToken, K.OpenBracketToken, K.OpenBraceToken, K.CommaToken, K.SemicolonToken,
+    K.ColonToken, K.EqualsToken, K.QuestionToken, K.ExclamationToken, K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken,
+    K.EqualsGreaterThanToken, K.ReturnKeyword, K.TypeOfKeyword, K.CaseKeyword, K.PlusToken, K.MinusToken, K.EqualsEqualsEqualsToken,
+    K.ExclamationEqualsEqualsToken, K.TemplateHead, K.TemplateMiddle, K.CloseBraceToken].includes(prec);
+  for (let k = sc.scan(); k !== K.EndOfFileToken; k = sc.scan()) {
+    if ((k === K.SlashToken || k === K.SlashEqualsToken) && regexPossibile()) k = sc.reScanSlashToken();
+    else if (k === K.CloseBraceToken && graffe.length) {
+      if (graffe[graffe.length - 1] === 0) { k = sc.reScanTemplateToken(false); if (k === K.TemplateTail) graffe.pop(); }
+      else graffe[graffe.length - 1]--;
+    } else if (k === K.OpenBraceToken && graffe.length) graffe[graffe.length - 1]++;
+    else if (k === K.DollarBraceToken) graffe[graffe.length - 1]++;
+    if (k === K.TemplateHead) graffe.push(0);
     out.push(sc.getTokenText());
+    prec = k;
   }
   return out.join(' ');
 }
