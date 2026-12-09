@@ -1,5 +1,5 @@
-// Esplorazione del giro 1 di #2935: col ragionamento la chat mostra il diario, coi riquadri «Ha eseguito un comando» e
-// la riga «Conferma chiesta».
+// Esplorazione del giro 1 di #2935: il diario del turno («Ha eseguito un comando», «Conferma chiesta») prima e dopo
+// l'OK e nella chat riaperta.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { join } from 'node:path';
@@ -32,20 +32,27 @@ async function modelloCheRagiona(app, giri) {
   }, giri);
 }
 
-const info = (page) => page.evaluate(() => {
+const SEL = '.dash-activity-label, .dash-activity-seg-label, .dash-activity-row, .dash-cmd-cosa, .dash-cmd-line, .dash-cmd-btn-cosa, .dash-cmd-btn-codice';
+const info = (page) => page.evaluate((sel) => {
   const out = [];
-  for (const el of document.querySelectorAll('.dash-bubble-filo .dash-activity-label, .dash-bubble-filo .dash-activity-seg-label, .dash-bubble-filo .dash-activity-row, .dash-bubble-filo .dash-cmd-cosa, .dash-bubble-filo .dash-cmd-line')) {
+  for (const el of document.querySelectorAll(sel)) {
     if (el.offsetParent === null) continue;
     const cs = getComputedStyle(el);
-    out.push({ cls: el.className, txt: (el.innerText || '').slice(0, 500), title: el.title || el.closest('[title]')?.title || '', tagliato: el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible' });
+    out.push({ cls: el.className, txt: (el.innerText || '').slice(0, 600), title: (el.closest('[title]') || {}).title || '', tagliato: el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible' });
   }
   return out;
-});
-const apriTutto = async (page) => {
-  const h = page.locator('.dash-bubble-filo .dash-activity-head');
-  for (let i = 0; i < await h.count(); i++) if (await h.nth(i).isVisible()) await h.nth(i).click();
-  await page.waitForTimeout(500);
+}, SEL);
+const apriTesta = async (page) => {
+  const h = page.locator('.dash-activity-head');
+  for (let i = 0; i < await h.count(); i++) if (await h.nth(i).isVisible()) { await h.nth(i).click(); }
+  await page.waitForTimeout(700);
 };
+const apriNodi = async (page) => {
+  const s = page.locator('.dash-activity-seg-head');
+  for (let i = 0; i < await s.count(); i++) if (await s.nth(i).isVisible()) await s.nth(i).click();
+  await page.waitForTimeout(700);
+};
+const log = (nome, fase, x) => console.log(`[${nome}] ${fase}:`, JSON.stringify(x, null, 1));
 
 async function esplora(app, nome, spiegazione, comando, livello2) {
   const page = await home(app);
@@ -53,68 +60,64 @@ async function esplora(app, nome, spiegazione, comando, livello2) {
   await livelloAutonomia(app, 'conservativo');
   await modelloCheRagiona(app, [
     { ragiona: 'Devo lanciare un comando nel terminale per farlo.', toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando, spiegazione }) }] },
-    { ragiona: 'Aspetto.', text: livello2 ? 'Aspetto il tuo OK.' : 'Fatto.' },
+    { ragiona: 'Ho finito.', text: 'Fatto.' },
     { text: 'Fatto.' },
   ]);
   await chiedi(page, `fai ${nome}`);
-  await expect(page.locator('.dash-bubble-filo', { hasText: livello2 ? 'Aspetto il tuo OK' : 'Fatto.' })).toBeVisible({ timeout: 10_000 });
+  if (livello2) await expect(page.locator('.dash-cmd-btn, .dash-action-btn-primary').first()).toBeVisible({ timeout: 10_000 });
+  else await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `tests/.shots/2935-${nome}-a.png`, fullPage: true });
-  console.log(`[${nome}] A chiuso:`, JSON.stringify(await info(page), null, 1));
-  await apriTutto(page);
-  console.log(`[${nome}] A aperto:`, JSON.stringify(await info(page), null, 1));
-  const segs = page.locator('.dash-bubble-filo .dash-activity-seg-head');
-  for (let i = 0; i < await segs.count(); i++) if (await segs.nth(i).isVisible()) await segs.nth(i).click();
-  await page.waitForTimeout(500);
+  log(nome, 'A chiuso', await info(page));
+  await apriTesta(page);
   await page.screenshot({ path: `tests/.shots/2935-${nome}-b.png`, fullPage: true });
-  console.log(`[${nome}] B nodi aperti:`, JSON.stringify(await info(page), null, 1));
-  console.log(`[${nome}] B bolle:\n${(await page.locator('.dash-bubble-filo').allInnerTexts()).join('\n====\n')}`);
+  log(nome, 'B testa aperta', await info(page));
+  await apriNodi(page);
+  await page.screenshot({ path: `tests/.shots/2935-${nome}-c.png`, fullPage: true });
+  log(nome, 'C nodi aperti', await info(page));
   if (livello2) {
-    const bottone = page.locator('.dash-bubble-filo .dash-action-btn.dash-action-btn-primary').first();
+    const bottone = page.locator('.dash-action-btn.dash-action-btn-primary').first();
     await bottone.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
     if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 10_000 });
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `tests/.shots/2935-${nome}-c.png`, fullPage: true });
-    console.log(`[${nome}] C dopo OK:`, JSON.stringify(await info(page), null, 1));
-    await apriTutto(page);
-    console.log(`[${nome}] C dopo OK aperto:`, JSON.stringify(await info(page), null, 1));
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' }).first()).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: `tests/.shots/2935-${nome}-d.png`, fullPage: true });
+    log(nome, 'D dopo OK', await info(page));
+    await apriTesta(page);
+    await apriNodi(page);
+    await page.screenshot({ path: `tests/.shots/2935-${nome}-e.png`, fullPage: true });
+    log(nome, 'E dopo OK aperto', await info(page));
   }
   const chats = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.filter((c) => !c.app)));
   const chat = chats.find((c) => c.messages.some((m) => m.text === `fai ${nome}`));
-  console.log(`[${nome}] archivio esiti:`, JSON.stringify(chat.messages.map((m) => m.esiti).filter(Boolean)));
+  log(nome, 'archivio', chat.messages.map((m) => m.esiti).filter(Boolean));
   await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), chat.id);
   await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat.id)}`);
   await expect(page.locator('.dash-bubble-filo').first()).toBeVisible({ timeout: 8_000 });
   await page.waitForTimeout(800);
-  console.log(`[${nome}] D riaperta:`, JSON.stringify(await info(page), null, 1));
-  await apriTutto(page);
-  const segs2 = page.locator('.dash-bubble-filo .dash-activity-seg-head');
-  for (let i = 0; i < await segs2.count(); i++) if (await segs2.nth(i).isVisible()) await segs2.nth(i).click();
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: `tests/.shots/2935-${nome}-d.png`, fullPage: true });
-  console.log(`[${nome}] D riaperta aperta:`, JSON.stringify(await info(page), null, 1));
-  console.log(`[${nome}] D bolle:\n${(await page.locator('.dash-bubble-filo').allInnerTexts()).join('\n====\n')}`);
+  await page.screenshot({ path: `tests/.shots/2935-${nome}-f.png`, fullPage: true });
+  log(nome, 'F riaperta', await info(page));
+  await apriTesta(page);
+  await apriNodi(page);
+  await page.screenshot({ path: `tests/.shots/2935-${nome}-g.png`, fullPage: true });
+  log(nome, 'G riaperta aperta', await info(page));
 }
 
 const SPIEGA = 'Creo nella cartella temporanea una sottocartella chiamata «archivio fotografie vacanze estate» dove potrai spostare le foto del viaggio, senza toccare nient\'altro.';
+const LUNGHE = ['clienti-principali-della-ditta-individuale', 'anno-duemilaventisei-esercizio-fiscale', 'trimestre-quarto-ottobre-novembre-dicembre', 'fatture-emesse-e-ricevute-con-note-di-credito', 'documenti-da-archiviare-entro-fine-mese-corrente', 'copie-di-sicurezza'];
 
-test('esplora2: comando da confermare, col ragionamento', async ({ app }) => {
-  test.setTimeout(120_000);
-  const dir = cartellaTemporanea('v2935-');
-  try {
-    await esplora(app, 'conferma', SPIEGA, `mkdir -p "${join(dir, 'archivio-fotografie-vacanze-estate-duemilaventisei-montagna-e-mare')}"`, true);
-  } finally { await ripristina(app); togliCartella(dir); }
-});
-
-test('esplora2: comando che legge, partito subito, col ragionamento', async ({ app }) => {
-  test.setTimeout(120_000);
-  const dir = cartellaTemporanea('v2935-');
-  try {
-    await esplora(app, 'lettura', 'Guardo quali file ci sono nella cartella temporanea dove stanno le foto del viaggio, per dirti quanti sono e come si chiamano, senza cambiare niente.', `ls -la "${dir}"`, false);
-  } finally { await ripristina(app); togliCartella(dir); }
-});
+for (const [nome, lungo, l2] of [['conferma', false, true], ['lettura', false, false], ['conferma-lunga', true, true]]) {
+  test(`esplora2: ${nome}`, async ({ app }) => {
+    test.setTimeout(120_000);
+    const dir = cartellaTemporanea('v2935-');
+    try {
+      const cmd = l2 ? `mkdir -p "${lungo ? join(dir, ...LUNGHE) : join(dir, 'archivio-fotografie-vacanze-estate-duemilaventisei-montagna-e-mare')}"` : `ls -la "${dir}"`;
+      const sp = l2 ? SPIEGA : 'Guardo quali file ci sono nella cartella temporanea dove stanno le foto del viaggio, per dirti quanti sono e come si chiamano, senza cambiare niente.';
+      await esplora(app, nome, sp, cmd, l2);
+    } finally { await ripristina(app); togliCartella(dir); }
+  });
+}
