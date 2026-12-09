@@ -24,11 +24,11 @@
 //   node scripts/finish-local.mjs                 # controlli + richiesta di fusione
 //   node scripts/finish-local.mjs --check         # solo i controlli
 //
-//   La scorciatoia --no-verify NON esiste più (SPEC-RIDISEGNO-MAX.md §8): la
+//   La scorciatoia --no-verify NON esiste più (docs/SPEC-RIDISEGNO-MAX.md §8): la
 //   verifica indipendente non si salta — un controllo che si può saltare
 //   finisce saltato proprio nei casi in cui serviva.
 //
-// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (SPEC-RIDISEGNO-MAX.md §10)
+// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Fino al 2026-08-20 questo script fondeva e pubblicava da qui, con le
 //   credenziali dell'owner. Ma su questa macchina gira un LLM che legge testo
 //   scritto da sconosciuti: finché una credenziale capace di scrivere sul ramo
@@ -51,7 +51,7 @@
 //   obbligatori: sono quelli che dicono se il lavoro è finito. Il server non
 //   li rifà e non ci crede — controlla altro.
 //
-// SE IL SERVER BLOCCA (SPEC-RIDISEGNO-MAX.md §10, #908)
+// SE IL SERVER BLOCCA (docs/SPEC-RIDISEGNO-MAX.md §10, #908)
 //   I controlli deterministici del server fermano chi tocca le aree protette, e
 //   il lavoro locale ci cade quasi sempre. Con la pratica (`--feedback`, o il
 //   feedbackId che `verify-local.mjs start --feedback` scrive nel ramo) il server
@@ -951,7 +951,7 @@ async function main() {
   // serve il PERCHÉ, non «argomento sconosciuto» (feedback #565).
   if (argv.includes('--no-verify')) {
     console.error('La scorciatoia --no-verify non esiste più: i controlli e la verifica');
-    console.error('indipendente girano sempre (SPEC-RIDISEGNO-MAX.md §8).');
+    console.error('indipendente girano sempre (docs/SPEC-RIDISEGNO-MAX.md §8).');
     process.exit(1);
   }
   const { estraiOpzioneFeedback, parseRiferimento } = await import('./lib/pratica-locale.mjs');
