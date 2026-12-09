@@ -1744,7 +1744,7 @@
         }
         if (r.nome && r.preferito != null) return r.preferito ? ['Mettere fra i preferiti ', cit(nome)] : ['Togliere dai preferiti ', cit(nome)];
         if (r.nome && r.collega === false) {
-          return ['Scollegare dal Bluetooth ', cit(nome), '\n\nSe è una tastiera, un mouse o le cuffie che stai usando, smette di funzionare finché non lo ricolleghi.'];
+          return ['Scollegare dal Bluetooth ', cit(a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome), '\n\nSe è una tastiera, un mouse o le cuffie che stai usando, smette di funzionare finché non lo ricolleghi.'];
         }
         // Il nome del dispositivo lo sceglie chi l'ha fatto, o il modello: nel riquadro.
         if (r.nome) return ['Collegare col Bluetooth ', cit(nome)];
