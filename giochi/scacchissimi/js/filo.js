@@ -33,7 +33,11 @@ function avvisa() {
 async function rileggiStato() {
     try {
         const r = await chrome.runtime.sendMessage({ type: MSG.SCACCHISSIMI_STATO });
-        if (r && r.ok) motivoServer = r.motivo || '';
+        if (r && r.ok) {
+            motivoServer = r.motivo || '';
+            // Lo stesso array che il gioco importa: menu e chat leggono i nomi da lì.
+            LLM_MODELS.splice(0, LLM_MODELS.length, ...window.SN_SCACCHISSIMI.elencoDelMenu(r.modelli, r.partenza));
+        }
     } catch (_) { /* resta quello di prima */ }
     avvisa();
 }
