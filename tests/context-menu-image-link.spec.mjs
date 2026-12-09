@@ -55,9 +55,10 @@ test('"Copia URL" su una miniatura-link copia l\'href del COLLEGAMENTO, non quel
   await openMenuOn(page, '#thumb');
 
   // Prima del fix questa voce non esisteva sul menu di un'immagine-link → il click
-  // non troverebbe nulla e il test fallirebbe. A icone (#2555) è una variante dell'icona Copia, che copia l'immagine.
+  // non troverebbe nulla e il test fallirebbe. L'indirizzo si prende con Condividi (#3069.5): il clic prende il
+  // collegamento, l'indirizzo dell'immagine è fra le sue varianti.
   const m = menuDi(page);
-  await m.variante(m.icona('copy').first(), /^\s*Copia URL\s*$/);
+  await m.scegli(m.icona('share').first());
 
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
