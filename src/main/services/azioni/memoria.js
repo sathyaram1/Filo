@@ -75,8 +75,9 @@ async function azioneSalvaLezione(action, { chatId, confirmed }) {
     }
   }
   // La chat la dice in una riga col suo Annulla, che la riconosce da data e testo (#1297): dalla fase 6 ogni memoria che
-  // il modello scrive da sé, non più solo nel benvenuto, così nessuna entra senza che l'utente la veda (#592.5).
-  if (fissata && nuova) return { executed: true, kept: true, output: { ricordo: nuova, ...(titolo ? { argomento: titolo } : {}) } };
+  // il modello scrive da sé, non più solo nel benvenuto, così nessuna entra senza che l'utente la veda (#592.5). Quella
+  // che l'utente ha appena confermato nel riquadro ha il suo «✓ Ricordato».
+  if (fissata && nuova && !confirmed) return { executed: true, kept: true, output: { ricordo: nuova, ...(titolo ? { argomento: titolo } : {}) } };
   return { executed: fissata, kept: false, ...(gia ? { output: { gia: true } } : {}) };
 }
 
