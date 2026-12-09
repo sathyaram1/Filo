@@ -79,7 +79,7 @@
     host.hidden = true;
     host.classList.remove('dash-colonna-attiva', 'dash-colonna-entra');
     delete colonna.dataset.app;
-    if (!cambio && !daCronologia && nostra(nome)) global.history.back();
+    if (!cambio && !daCronologia && nostra(nome)) { tornando = true; global.history.back(); }
   }
 
   global.SN_DASH_COLONNA = { prendi, lascia, di: () => (attuale ? attuale.nome : null) };
