@@ -280,6 +280,7 @@
     const entries = [
       { label: 'Editor', icon: 'editor', url: 'filo://editor/editor.html' },
       ...(inPausaVisibili.mazzi ? [{ label: 'Deck builder MTG', icon: 'decks', url: 'filo://decks/decks.html' }] : []),
+      { label: 'Scacchissimi', icon: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html' },
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
       { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
       { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
