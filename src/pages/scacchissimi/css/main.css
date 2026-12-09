@@ -4273,7 +4273,7 @@ body.dark-theme .main-menu .menu-tagline > span {
     color: inherit;
 }
 
-.sheet-page :is(.llm-menu__provider, .llm-menu__note, .arena-menu__version, .arena-menu__difficulty, .arena-menu__families) {
+.sheet-page :is(.llm-menu__provider, .llm-menu__note, .llm-menu__stima, .arena-menu__version, .arena-menu__difficulty, .arena-menu__families) {
     color: var(--hand-pencil);
     font-size: 1.02rem;
     letter-spacing: 0;
