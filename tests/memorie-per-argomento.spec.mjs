@@ -1,0 +1,160 @@
+// SPEC-CONTESTO § Le memorie, fase 6 (#1565): il modello scrive una memoria sotto un argomento con memoria(scrivi), il
+// quaderno la mostra in quel gruppo e la si corregge; a ogni messaggio la chat ha davanti solo l'indice (titolo e prima
+// frase) e il resto lo legge con memoria(leggi); dopo un turno nessun agente delle lezioni chiama un modello; le lezioni
+// di prima dell'aggiornamento diventano preferenze all'avvio, tutte.
+
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { writeFileSync, rmSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const QUADERNO = 'filo://quaderno/quaderno.html';
+const esatto = (t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+const riga = (page, testo) => page.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto(testo) }) });
+const gruppo = (page, titolo) => page.locator('.qd-gruppo').filter({ has: page.locator('h2', { hasText: titolo }) });
+const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
+
+// La chat finta: un giro per volta da __m_giri; ogni chiamata a un modello, di chiunque, resta in __m_chiamate. Le
+// chiavi `filo_lesson` e `filo_compact` sono quelle dell'agente delle lezioni e del suo compattatore di prima: con un
+// modello impostato, prima dell'aggiornamento partivano dopo ogni turno.
+async function configura(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: {
+        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
+        filo_lesson: 'deepseek-flash', filo_compact: 'deepseek-flash',
+      },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__m_chiamate = [];
+    globalThis.__m_chat = [];
+    const rispondi = async ({ attempts, messages }) => {
+      const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      globalThis.__m_chiamate.push(joined);
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+      if (joined.includes('analizzare l\'ultima interazione')) return { ...base, text: 'LEZIONE: L\'utente ha due gatti.' };
+      if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Gatti' }) };
+      if (!joined.includes('═══ CONTENUTO ESTERNO ═══')) return { ...base, text: '' };
+      globalThis.__m_chat.push(joined);
+      const giro = (globalThis.__m_giri || []).shift() || { text: 'Va bene.' };
+      if (giro.toolCalls) return { ...base, text: '', toolCalls: giro.toolCalls, finishReason: 'tool_calls' };
+      return { ...base, text: giro.text };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
+  });
+}
+const giri = (app, g) => app.evaluate((_e, x) => { globalThis.__m_giri = x; }, g);
+const chiama = (id, args) => ({ id, name: 'memoria', arguments: JSON.stringify(args) });
+const turno = (app, chatId, userMessage) => app.evaluate(
+  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
+  { chatId, userMessage },
+);
+
+test('il modello scrive una memoria per argomento: il quaderno la mostra nel suo gruppo e si corregge; la chat dopo ha l’indice e legge il resto', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta', PREFERENZE: 'Risposte brevi' }));
+
+  await giri(app, [
+    { toolCalls: [
+      chiama('m1', { azione: 'scrivi', testo: 'Ha due gatti, Miso e Pepe.', argomento: 'Animali' }),
+      chiama('m2', { azione: 'scrivi', testo: 'Miso mangia solo crocchette al salmone.', argomento: 'animali' }),
+    ] },
+    { text: 'Che bei nomi!' },
+  ]);
+  const inizio = Date.now();
+  await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
+  await expect.poll(async () => (await memoria(app)).Animali, { timeout: 10_000 })
+    .toBe('Ha due gatti, Miso e Pepe.\nMiso mangia solo crocchette al salmone.');
+  expect((await memoria(app)).PREFERENZE).toBe('Risposte brevi', 'un argomento detto con altre maiuscole è la stessa memoria');
+  const durata = Date.now() - inizio;
+  console.log(`[memorie] turno con due memoria(scrivi): ${durata} ms`);
+
+  // Dopo il turno nessun modello rilegge lo scambio per scegliere lezioni: un secondo e mezzo basta all'agente di prima.
+  await app.evaluate(() => new Promise((r) => setTimeout(r, 1500)));
+  const lezioni = await app.evaluate(() => globalThis.__m_chiamate.filter((c) => c.includes('analizzare l\'ultima interazione')).length);
+  expect(lezioni, 'una chiamata all\'agente delle lezioni dopo il turno').toBe(0);
+
+  const page = await openTab(QUADERNO);
+  const animali = gruppo(page, 'Animali');
+  await expect(animali.locator('.qd-riga')).toHaveCount(2, { timeout: 8_000 });
+  await expect(animali.locator(riga(page, 'Ha due gatti, Miso e Pepe.')).locator('.qd-salto')).toHaveCount(1);
+  await page.screenshot({ path: 'tests/.shots/memorie-per-argomento.png' });
+  await riga(page, 'Ha due gatti, Miso e Pepe.').locator('.qd-testo').dblclick();
+  await page.locator('.qd-campo').fill('Ha tre gatti: Miso, Pepe e Nina.');
+  await page.locator('.qd-campo').press('Enter');
+  await expect(page.locator('#esito')).toContainText('Corretta');
+  await expect(animali.locator(riga(page, 'Ha tre gatti: Miso, Pepe e Nina.'))).toHaveCount(1, { timeout: 5_000 });
+  expect((await memoria(app)).Animali).toBe('Ha tre gatti: Miso, Pepe e Nina.\nMiso mangia solo crocchette al salmone.');
+
+  // Il messaggio dopo: chi è e preferenze interi, dell'argomento il titolo e la prima frase; il resto con memoria(leggi).
+  await giri(app, [{ toolCalls: [chiama('l1', { azione: 'leggi', argomento: 'ANIMALI' })] }, { text: 'Miso mangia crocchette.' }]);
+  await app.evaluate(() => { globalThis.__m_chat = []; });
+  await turno(app, 'chat-cena', 'cosa compro per i gatti?');
+  const [primo, secondo] = await app.evaluate(() => globalThis.__m_chat);
+  expect(primo).toContain('Si chiama Marta');
+  expect(primo).toContain('Risposte brevi');
+  expect(primo).toContain('- Animali: Ha tre gatti: Miso, Pepe e Nina.');
+  expect(primo).not.toContain('crocchette al salmone.\n');
+  expect(secondo).toContain('Miso mangia solo crocchette al salmone.');
+  expect(secondo).toMatch(/La memoria «Animali», letta con memoria\(leggi\)/);
+});
+
+test('un argomento che non c’è: memoria(leggi) lo dice e nomina quelli che ci sono', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: '', Viaggi: 'Ama i treni notturni' }));
+  await giri(app, [{ toolCalls: [chiama('l1', { azione: 'leggi', argomento: 'Cucina' })] }, { text: 'Non ne so niente.' }]);
+  await turno(app, 'chat-cucina', 'cosa sai della mia cucina?');
+  const ultimo = await app.evaluate(() => globalThis.__m_chat.at(-1));
+  expect(ultimo).toContain('memoria(leggi) su «Cucina»: nessuna memoria con questo titolo. Gli argomenti sono: «Viaggi».');
+});
+
+testSenzaFixture('dopo l’aggiornamento le lezioni di prima sono memorie: fra le preferenze del quaderno, tutte, e il buffer è vuoto', async () => {
+  testSenzaFixture.setTimeout(90_000);
+  const userData = cartellaTemporanea('filo-lezioni-in-memoria-');
+  const lezioni = [
+    { ts: '2026-11-01T10:00:00.000Z', text: 'L’utente vuole risposte brevi.', fonti: [] },
+    { ts: '2026-11-02T10:00:00.000Z', text: 'Rivolgiti a lei al femminile.' },
+    { ts: '2026-11-03T10:00:00.000Z', text: 'Non proporgli ricette con la carne.', corretta: '2026-11-04T10:00:00.000Z' },
+  ];
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    filo_memory: { PROFILO: 'Si chiama Anna', PREFERENZE: 'Ama il tè' },
+    filo_lessons_buffer: lezioni,
+  }), 'utf8');
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: APP_ROOT,
+    env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test', FILO_TEST_ACCOLTO: '1' },
+  });
+  try {
+    await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory()), { timeout: 20_000 })
+      .toEqual({ PROFILO: 'Si chiama Anna', PREFERENZE: 'Ama il tè\nL’utente vuole risposte brevi.\nRivolgiti a lei al femminile.\nNon proporgli ricette con la carne.' });
+    const buffer = await app.evaluate(async () => (await chrome.storage.local.get('filo_lessons_buffer')).filo_lessons_buffer);
+    expect(buffer).toEqual([]);
+
+    const shell = await primaFinestra(app);
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), QUADERNO);
+    let page = null;
+    await expect.poll(() => { page = app.windows().find((w) => w.url().startsWith(QUADERNO)); return !!page; }, { timeout: 15_000 }).toBe(true);
+    const pref = gruppo(page, 'Cosa preferisci');
+    for (const l of lezioni) await expect(pref.locator(riga(page, l.text))).toHaveCount(1, { timeout: 10_000 });
+    await expect(page.locator('.qd-gruppo', { hasText: 'Imparato da poco' })).toHaveCount(0);
+    await expect(riga(page, 'Non proporgli ricette con la carne.').locator('.qd-meta')).toContainText('corretta da te');
+    await page.screenshot({ path: 'tests/.shots/memorie-lezioni-di-prima.png' });
+  } finally {
+    await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
