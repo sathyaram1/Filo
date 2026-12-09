@@ -299,77 +299,34 @@
   let volumeVoluto = null;
   let volumeInVolo = false;
 
-  // Le frasi d'errore le scrive il main (comandiSistema.js); questa è solo per una risposta che non arriva.
-  const NON_RISPOSTO = 'Filo non ha risposto: riprova.';
+  // L'opzione, l'attesa e l'errore sono gli stessi nell'app Bluetooth della colonna: dashboard-sistema-pezzi.js.
+  const P = () => global.SN_DASH_SIS_PEZZI;
+  const creaOpzione = (...a) => P().creaOpzione(...a);
+  const inAttesa = (...a) => P().inAttesa(...a);
+  const rigaAttesa = (testo) => P().rigaAttesa(testo);
   async function comanda(richiesta) {
     let r = null;
     try { r = await send({ type: MSG.SISTEMA_COMANDA, richiesta }); } catch (_) {}
-    return r && typeof r === 'object' ? r : { ok: false, frase: NON_RISPOSTO };
+    return r && typeof r === 'object' ? r : { ok: false, frase: P().NON_RISPOSTO };
   }
-
-  function creaOpzione(testo, fn, cls = '') {
-    const opt = document.createElement('div');
-    opt.className = `sn-select-option${cls ? ` ${cls}` : ''}`;
-    opt.setAttribute('role', 'menuitem');
-    opt.tabIndex = 0;
-    opt.textContent = testo;
-    const vai = () => { if (opt.getAttribute('aria-disabled') !== 'true') fn(opt); };
-    opt.addEventListener('click', vai);
-    opt.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); }
-    });
-    return opt;
-  }
-
-  function inAttesa(opt, si) {
-    if (!opt) return;
-    opt.classList.toggle('dash-sis-occupato', si);
-    if (si) opt.setAttribute('aria-disabled', 'true');
-    else opt.removeAttribute('aria-disabled');
-    if (si && !opt.querySelector('.dash-sis-rotella')) {
-      const r = document.createElement('span');
-      r.className = 'dash-sis-rotella';
-      r.setAttribute('aria-hidden', 'true');
-      opt.prepend(r);
-    } else if (!si) {
-      const r = opt.querySelector('.dash-sis-rotella');
-      if (r) r.remove();
-    }
-  }
-
-  // Un comando non riuscito dice perché, e se manca un permesso apre il posto dove si concede.
+  // Il riquadro a comparsa si riposiziona quando un errore lo allunga; la colonna no.
   function mostraErrore(dove, r) {
-    if (!dove) return;
-    dove.replaceChildren();
-    dove.hidden = !r;
-    if (!r) return;
-    try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'comando_sistema_non_riuscito' })).catch(() => {}); } catch (_) {}
-    const frase = document.createElement('div');
-    frase.textContent = r.frase || NON_RISPOSTO;
-    dove.appendChild(frase);
-    if (r.dove) {
-      const come = document.createElement('div');
-      come.className = 'dash-sis-come';
-      come.textContent = r.dove;
-      dove.appendChild(come);
-    }
-    if (r.apri) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'dash-sis-apri';
-      b.textContent = 'Apri le impostazioni';
-      b.addEventListener('click', () => { send({ type: MSG.SISTEMA_APRI_IMPOSTAZIONI, chiave: r.apri }).catch(() => {}); });
-      dove.appendChild(b);
-    }
-    if (box) posiziona(box.el, box.ancora, box.punto);
+    P().mostraErrore(dove, r, { send, MSG });
+    if (box && dove && box.el.contains(dove)) posiziona(box.el, box.ancora, box.punto);
   }
+
+  // #2396 — le viste di una voce: il riquadro a comparsa (`box`) e l'app Bluetooth nella colonna (`app`), anche insieme.
+  let app = null;
+  const viste = () => [box, app].filter(Boolean);
+  const viva = (q) => !!q && (q === box || q === app);
+  const vistaDi = (el) => viste().find((q) => q.el.contains(el)) || null;
 
   async function esegui(opt, richiesta, dopo) {
-    const questo = box;
+    const questo = vistaDi(opt) || box;
     inAttesa(opt, true);
     const r = await comanda(richiesta);
     if (r.ok && questo) contaVoce(questo.voce, 'comando_dato');
-    if (!questo || box !== questo) return;
+    if (!viva(questo)) return;
     inAttesa(opt, false);
     // L'annuncio del nuovo stato può arrivare mentre l'opzione aspettava: la si rietichetta adesso.
     const x = descrizione()[questo.voce];
