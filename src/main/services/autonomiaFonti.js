@@ -284,18 +284,15 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
     ...Levels.percheDelComando(action, motivo),
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
-  const avviso = d.digita ? Levels.avvisoDelComando(action) : '';
-  return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro, ...(avviso ? { avviso } : {}) };
+  // Il riquadro della home è quello della chat (#1908): la riga incollata compare nella striscia come testo di altri.
+  const r = Levels.riquadroFor({ ...action, _cwd: dove }, { impostazioni, segreto: ing.segreto });
+  const riquadro = r ? { ...r, letture: d.letture || [] } : null;
+  return { risposta: d.risposta, digita: d.digita, parti, contati, ...(riquadro ? { riquadro } : {}) };
 }
 
 // Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.
-function fraseNo(ing, decisione, sender) {
-  return globalThis.SN_AUTONOMIA.fraseNo({
-    regola: decisione.regola, segreto: ing.segreto, dove: ing.dove,
-    fonte: decisione.stato && decisione.stato.fonte,
-    daPagina: daPaginaNonDiFilo(sender),
-    nuovaUguale: !!decisione.nuovaUguale,
-  });
+function fraseNo(ing, decisione) {
+  return globalThis.SN_AUTONOMIA.fraseNo({ regola: decisione.regola, segreto: ing.segreto, dove: ing.dove });
 }
 
 // L'esito di una ricerca fra i documenti chiesta in una cartella di un altro computer (#1499): niente disco, si dice.
