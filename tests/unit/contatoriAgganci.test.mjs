@@ -196,7 +196,7 @@ test('i menu a comparsa contano apertura, scelta con il posto e chiusura senza s
 // La chat (#1463): le reazioni e le copie che la home manda sono dell'elenco chiuso, e ogni chiusura di una chat dice
 // la sua via; una chiusura senza via non si conterebbe.
 test('la home manda reazioni e copie dell’elenco chiuso, e ogni chiusura di una chat dice come è finita', () => {
-  const home = leggi('src', 'pages', 'dashboard', 'dashboard.js');
+  const home = sorgenteHome();
   const handlers = sorgenteHandlers();
   const filo = leggi('src', 'main', 'services', 'handlers', 'filo.js');
   const dette = [...home.matchAll(/contaReazione\('([a-z_]+)'\)/g)].map((m) => m[1]);
