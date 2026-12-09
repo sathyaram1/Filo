@@ -849,7 +849,7 @@
   // `host`, senza «Nascondi» e senza posizione. `estra`: { inserto, decoraRiga, radioCambiata } dell'app.
   function vistaInColonna(host, estra = {}) {
     lasciaColonna();
-    const x = descrizione().bluetooth || { dettaglio: [Sis().CATALOGO.find((v) => v.id === 'bluetooth').detto] };
+    const x = descrizione().bluetooth || { dettaglio: ['Bluetooth'] };
     const el = document.createElement('div');
     el.className = 'dash-sis-box dash-bt-vista';
     el.dataset.voce = 'bluetooth';
