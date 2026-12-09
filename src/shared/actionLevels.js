@@ -2030,7 +2030,14 @@
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (a && a.spegni === true) return t ? ['Smettere di osservare ', cit(t)] : 'Smettere di osservare la scheda';
-        return t ? ['Osservare ', cit(t), ': quello che ci arriva scritto lo faccio da solo'] : 'Osservare questa scheda: quello che ci arriva scritto lo faccio da solo';
+        // #2984 — in un'app di messaggi il sì dice quali chat: con tutte, chiunque scriva all'utente.
+        const tutte = a && (a.tutte === true || /^(true|1|si|sì|yes)$/i.test(String(a.tutte ?? '')));
+        const chat = !tutte && a ? (Array.isArray(a.chat) ? a.chat : typeof a.chat === 'string' ? [a.chat] : [])
+          .map((c) => String(c ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 8) : [];
+        const quali = tutte ? [', tutte le chat: chi ti scrive lì può chiedermi cose, e']
+          : chat.length ? [chat.length === 1 ? ', la chat ' : ', le chat ', ...chat.flatMap((c, i) => [i ? (i === chat.length - 1 ? ' e ' : ', ') : '', cit(c)]), ':'] : [':'];
+        return t ? ['Osservare ', cit(t), ...quali, ' quello che ci arriva scritto lo faccio da solo']
+          : ['Osservare questa scheda', ...quali, ' quello che ci arriva scritto lo faccio da solo'];
       },
     },
     // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è

@@ -544,9 +544,20 @@ async function azioneOsservaScheda(action, { sender, schedeViste }) {
   const b = unica ? { tab: unica } : await schedaDaBloccare(tm, action, schedeViste, sender);
   if (!b || b.errore) return { executed: false, kept: true, output: { error: (b && b.errore) || 'numero di scheda non valido' } };
   const titolo = (await nomeDellaScheda())(b.tab);
-  const r = on ? await Osserva.accendi(b.tab.id, { chiesto: 'chat' }) : await Osserva.spegni(b.tab.id);
+  const r = on ? await Osserva.accendi(b.tab.id, { chiesto: 'chat', scelta: sceltaDelleChat(action) }) : await Osserva.spegni(b.tab.id);
   if (!r.ok) return { executed: false, kept: true, output: { error: r.motivo, titolo } };
-  return { executed: true, kept: true, output: { titolo, ...(r.sito ? { sito: r.sito } : {}), ...(r.gia ? { gia: true } : {}) } };
+  return { executed: true, kept: true, output: {
+    titolo, ...(r.sito ? { sito: r.sito } : {}), ...(r.gia ? { gia: true } : {}),
+    ...(r.chatOsservate ? { chatOsservate: r.chatOsservate } : {}), ...(r.cambiata ? { cambiata: true } : {}), ...(r.spenta ? { spenta: true } : {}),
+  } };
+}
+
+// #2984 — le chat chieste a parole: «tutte», o dei nomi (anche uno solo scritto come testo). null = la chat aperta.
+function sceltaDelleChat(action) {
+  if (action.tutte === true || /^(true|1|si|sì|yes)$/i.test(String(action.tutte ?? ''))) return { tutte: true };
+  const chat = (Array.isArray(action.chat) ? action.chat : typeof action.chat === 'string' ? [action.chat] : [])
+    .map((c) => String(c ?? '').trim()).filter(Boolean);
+  return chat.length ? { chat } : null;
 }
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────

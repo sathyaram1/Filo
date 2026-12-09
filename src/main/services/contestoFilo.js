@@ -240,6 +240,7 @@ function messaggiDi(chats) {
         ...(typeof m.esterno === 'string' ? { esterno: m.esterno } : {}),
         ...(m.daModello ? { daModello: true } : {}),
         ...(m.role === 'user' && typeof m.osservata === 'string' && m.osservata ? { osservata: m.osservata } : {}),
+        ...(m.role === 'user' && m.osservata && typeof m.osservataDove === 'string' && m.osservataDove ? { osservataDove: m.osservataDove } : {}),
         ...(classe > 1 ? { classeLetta: classe } : {}),
         ...(Number(m.images) > 0 ? { images: Number(m.images) } : {}),
         ...(m.role === 'user' && m.rispostaA ? { rispostaA: citata(m) } : {}),

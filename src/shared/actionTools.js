@@ -143,8 +143,8 @@
     },
     OSSERVA_SCHEDA: {
       via: ['scheda', 'osserva'],
-      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette.',
-      properties: { scheda: I(), spegni: B() }, required: [],
+      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette; chat/tutte: quali chat di un\'app di messaggi.',
+      properties: { scheda: I(), spegni: B(), chat: LISTA(S()), tutte: B() }, required: [],
     },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],

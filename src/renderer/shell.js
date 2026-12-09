@@ -1108,6 +1108,8 @@
   let ctxMenuPos = { x: 0, y: 0 };
   // Richiesto a ogni apertura: la configurazione può cambiare a Filo acceso.
   let ctxProxyStatus = null;
+  // L'app di messaggi della scheda del tasto destro (#2984): le chat fra cui scegliere.
+  let ctxChat = null;
   let ctxGiro = 0;
   const senzaErrore = (fn) => { try { return Promise.resolve(fn()).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   async function openTabContextMenu(t, x, y) {
@@ -1115,19 +1117,22 @@
     ctxTabId = t.id;
     ctxMenuPos = { x: Math.round(x), y: Math.round(y) };
     // Le domande al main partono insieme: in fila, il menu aspettava la somma (#1090).
-    const [proxy, permessi, eccezioni] = await Promise.all([
+    const [proxy, permessi, eccezioni, chat] = await Promise.all([
       senzaErrore(() => api.tabs.proxyStatus()),
       senzaErrore(() => (api.tabs.permessi ? api.tabs.permessi(t.id) : null)),
       senzaErrore(() => api.message({ type: 'eccezioni_sito_stato', tabId: t.id })),
+      // #2984 — l'app di messaggi della scheda: una pagina che non risponde non fa aspettare il menu.
+      senzaErrore(() => Promise.race([api.tabs.osservaInfo(t.id), new Promise((ok) => setTimeout(() => ok(null), 400))])),
     ]);
     // Un tasto destro più recente su un'altra scheda ha già il suo menu: questo arriverebbe dopo, con le voci sbagliate.
     if (mio !== ctxGiro) return;
     ctxProxyStatus = proxy;
+    ctxChat = chat;
     // Lo stato di adesso, non quello del tasto destro: un blocco cambiato mentre il menu si preparava vale.
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
-    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni })], ctxMenuPos.x, ctxMenuPos.y);
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
@@ -1167,7 +1172,29 @@
       showToast((r && r.motivo) || 'Filo non è riuscito a osservare la scheda. Riprova dal tasto destro sulla scheda.', 'osserva');
       return;
     }
-    if (r.acceso && !r.gia) showToast(`Filo osserva ${r.sito}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+    if (r.acceso && !r.gia) {
+      const dove = r.chatOsservate ? `${r.sito}, ${r.chatOsservate}` : r.sito;
+      showToast(`Filo osserva ${dove}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+    }
+  }
+
+  // #2984 — quali chat di un'app di messaggi: il secondo livello di Osserva, e la scelta fatta lì.
+  function apriMenuChat() {
+    const voci = window.SN_MENU_LINGUETTA.vociChat(ctxChat);
+    if (voci.length) api.popupMenu(voci, ctxMenuPos.x, ctxMenuPos.y);
+  }
+  async function osservaChat(id, cosa) {
+    const op = cosa === 'aperta' || cosa === 'tutte' ? { modo: cosa }
+      : cosa.startsWith('+') ? { aggiungi: cosa.slice(1) } : { togli: cosa.slice(1) };
+    let r = null;
+    try { r = await api.tabs.osservaChat(id, op); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a cambiare le chat osservate. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (!r.acceso) { showToast(`Filo non osserva più ${r.sito}: non restava nessuna chat scelta.`, 'osserva'); return; }
+    const tutte = op.modo === 'tutte' ? ' Chiunque ti scriva lì può chiedergli qualcosa; quello che vuole il tuo sì, Filo te lo chiede.' : '';
+    showToast(`Filo osserva ${r.sito}, ${r.chatOsservate || 'le chat scelte'}.${tutte}`, 'osserva');
   }
 
   async function dimenticaSito(id) {
@@ -1232,8 +1259,11 @@
       // Quale voce si sceglie (#1470); le chiusure le conta la chiusura, e il paese scelto non esce.
       // Di una riga dei permessi si conta la voce, non quale permesso.
       const PERMESSO = 'tab-permesso-togli:';
+      // Il nome di una chat non esce nei contatori: si conta la voce.
+      const CHAT = 'tab-osserva-chat:';
       if (/^tab-/.test(action) && !/^tab-close/.test(action) && !action.startsWith('tab-proxy-go:')) {
-        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli' : action;
+        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli'
+          : action.startsWith(CHAT) ? (/^tab-osserva-chat:(aperta|tutte)$/.test(action) ? action : 'tab-osserva-chat:nome') : action;
         try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: voce })).catch(() => {}); } catch (_) {}
       }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
@@ -1251,6 +1281,8 @@
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
       else if (action === 'tab-dimentica-sito') dimenticaSito(id);
       else if (action === 'tab-osserva') osserva(id);
+      else if (action === 'tab-osserva-chat') apriMenuChat();
+      else if (action.startsWith(CHAT)) osservaChat(id, action.slice(CHAT.length));
       else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
         api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
       } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
@@ -1421,7 +1453,7 @@
     d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
     d.titolo = tabLabel(t);
     d.audio = t.muted ? 'muta' : suona ? 'suona' : '';
-    if (t.osservata) d.osservata = String(t.osservata);
+    if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
     if (t.bloccata) d.bloccata = true;
     const pm = t.permessi;
     if (pm && ((pm.usati && pm.usati.length) || (pm.negati && pm.negati.length))) {

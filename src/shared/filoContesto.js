@@ -345,8 +345,10 @@
     if (m.role === 'user') {
       // Il testo di una scheda osservata (#2876): la domanda di adesso porta la cornice intera, i messaggi passati il segno.
       const O = osservataIl(m) ? global.SN_OSSERVA : null;
-      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA))
-        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n` : '') + conCitazioni(testo, m.rispostaA);
+      // Chat e mittenti (#2984) li scrivono altri: sotto il segno, col testo.
+      const dove = osservataIl(m) && typeof m.osservataDove === 'string' && m.osservataDove ? `${m.osservataDove}\n` : '';
+      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA), m.osservataDove || '')
+        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${dove}` : '') + conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()

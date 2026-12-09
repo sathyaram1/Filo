@@ -787,7 +787,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   box-shadow: inset 0 0 0 1px var(--dash-ink);
 }
 .dash-bubble-user[data-osservata]::before {
-  content: 'da ' attr(data-osservata);
+  content: attr(data-osservata-da);
   display: block;
   font-size: 0.8em;
   opacity: 0.65;
