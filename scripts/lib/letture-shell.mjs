@@ -94,10 +94,10 @@ export function intervallo(verbo, parole) {
  * I file che il comando mostra, risolti dalla cartella `cwd` e dai `cd` del comando stesso:
  * [{ file, intervallo }], senza doppioni. Legge il disco solo per sapere se un argomento è un file.
  */
-export function fileVisti(comando, cwd) {
+export function fileVisti(comando, cwd, { powershell = false } = {}) {
   let dove = cwd || process.cwd();
   const visti = new Map();
-  for (const gruppo of segmenti(comando)) {
+  for (const gruppo of segmenti(comando, { powershell })) {
     let parole = gruppo.filter((p) => !/^\d*[<>]/.test(p));
     while (parole.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(parole[0]) || PREFISSI.has(parole[0]))) parole = parole.slice(1);
     if (parole[0] === 'timeout') parole = parole.slice(1).filter((p, i) => !(i === 0 && /^\d/.test(p)));
