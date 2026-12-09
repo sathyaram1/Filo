@@ -220,7 +220,8 @@
         if (nonLetti > v.nonLetti) nuovi = nonLetti - v.nonLetti;
         else if (anteprima && !inScrittura && !v.viste.includes(anteprima)) nuovi = 1;
       } else if (r.alto && nonLetti > 0) nuovi = nonLetti;
-      if (nuovi > 0) novita.push({ nome: pulito(r.nome), chiave: k, anteprima: inScrittura ? '' : anteprima, intera: r.intera !== false, nuovi });
+      const daContatore = !!v ? nonLetti > v.nonLetti : nonLetti > 0;
+      if (nuovi > 0) novita.push({ nome: pulito(r.nome), chiave: k, anteprima: inScrittura ? '' : anteprima, intera: r.intera !== false, nuovi, daContatore });
     }
     return { novita, memoria: dopo };
   }
