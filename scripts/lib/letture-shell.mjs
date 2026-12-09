@@ -164,9 +164,10 @@ export function avviso(visti) {
   const mostrati = visti.slice(0, MAX_FILE_NEL_MESSAGGIO).map(riga);
   const altri = visti.length - mostrati.length;
   const coda = altri > 0 ? `\n…e altri ${altri} file visti nello stesso comando.` : '';
-  const testa = 'Visto solo dalla shell, che per Edit e Write non conta come lettura: se lo modifichi, prima Read '
-    + 'sull\'intervallo da cambiare (offset e limit), o il rifiuto costa un turno.';
-  return visti.length === 1 ? `${testa}\n${mostrati[0]}` : `${testa.replace('Visto', 'Visti').replace('lo modifichi', 'ne modifichi uno')}\n${mostrati.join('\n')}${coda}`;
+  const testa = visti.length === 1
+    ? 'Visto solo dalla shell, che per Edit e Write non conta come lettura: se lo modifichi, prima Read'
+    : 'Visti solo dalla shell, che per Edit e Write non conta come lettura: se ne modifichi uno, prima Read';
+  return `${testa} sull'intervallo da cambiare (offset e limit), o il rifiuto costa un turno.\n${mostrati.join('\n')}${coda}`;
 }
 
 /** L'uscita del gancio per un evento PostToolUse: { uscita } da stampare (o null) e le righe da annotare. Legge il disco. */
