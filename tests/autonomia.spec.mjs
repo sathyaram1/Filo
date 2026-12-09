@@ -202,23 +202,23 @@ test('Conservativo: dopo una ricerca chiede anche un timer o un «dimentica»; i
   expect(await livello(app)).toBe('default');
 });
 
-test('Normale dopo una ricerca: un comando di costo 3 vuole «conferma» e il riquadro dice cosa ha letto; in una conversazione nuova un OK', async ({ app }) => {
+test('Normale dopo una ricerca: un comando di costo 3 chiede un clic e il riquadro nomina la ricerca; in una conversazione nuova lo stesso clic senza', async ({ app }) => {
   await home(app);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
-  // Un comando che cancella vorrebbe la parola anche qui (#1909): la strada della conversazione nuova si prova con un altro costo 3.
   const comando = { type: 'ESEGUI_COMANDO', comando: 'node prova-inesistente-530.js' };
   const r = await execAction(app, comando, { contesto: [ricercaFatta] });
   expect(r.executed).toBe(false);
   expect(r.no).toBeFalsy();
-  expect(r.needsConfirm).toBe(3);
-  expect(r.describe).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
+  // Sotto il costo 4 un clic, anche dopo una lettura (D-122): le parole restano al costo 4.
+  expect(r.needsConfirm).toBe(2);
+  expect(r.riquadro.forte).toBeFalsy();
+  expect(r.riquadro.letture).toEqual(['i risultati della ricerca «meteo»']);
   const nuova = await execAction(app, comando);
   expect(nuova.needsConfirm).toBe(2);
-  expect(nuova.describe).not.toContain('ricerca sul web');
-  // A Conservativo il costo 3 vuole la parola comunque: la lettura non cambia la risposta, e il riquadro non la nomina.
+  expect(nuova.riquadro.letture).toEqual([]);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }));
   const cons = await execAction(app, comando, { contesto: [ricercaFatta] });
-  expect(cons.needsConfirm).toBe(3);
+  expect(cons.needsConfirm).toBe(2);
 });
 
 test('chat: un documento letto dal disco fa chiedere la lezione, e il popup dice cosa ha letto', async ({ app }) => {
