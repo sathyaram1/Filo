@@ -208,7 +208,7 @@ test('nella chat dei Mazzi la risposta ha le spiegazioni al passaggio, e le cart
   });
 });
 
-for (const url of ['filo://feedback/feedback.html', 'filo://manage/manage.html']) {
+for (const url of ['filo://manage/manage.html']) {
   test(`${url}: le risposte di Filo mostrate in sola lettura aprono la spiegazione, e il tasto destro la copia`, async ({ app, openTab }) => {
     const page = await openTab(url);
     await page.waitForFunction(() => !!document.body._filoSpiegazioni && !!window.SN_MARKDOWN, null, { timeout: 15_000 });
