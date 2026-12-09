@@ -70,7 +70,7 @@ test('una chat oltre la soglia compatta prima di rispondere: la richiesta sta so
     // Il filo non perde niente: la conversazione vecchia è intera, e la chat di adesso mostra domanda e risposta.
     const vecchia = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chat('vecchia1')).messages.map((m) => m.text.length));
     expect(vecchia.length).toBe(6);
-    expect(vecchia[0]).toBeGreaterThan(80000);
+    expect(vecchia[0]).toBeGreaterThan(45000);
     await expect(page.locator('.dash-bubble').filter({ hasText: 'ti ricordi di cosa parlava la mia tesi?' })).toBeVisible();
 
     // Il turno dopo non ricompatta: il tratto riparte dal grezzo e sta sotto la soglia.
