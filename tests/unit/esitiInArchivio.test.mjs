@@ -297,6 +297,23 @@ test('un pannello che aspetta il clic è una conferma chiesta, non un\'azione fa
   assert.match(E.rigaDellaVoce(v).testo, /^Conferma chiesta/);
 });
 
+// #2986: il perché della conferma resta un campo a sé nella voce, e il modello lo rilegge accanto alla riga.
+test('una conferma chiesta per un comando tiene il suo motivo, e il modello lo legge', () => {
+  require(join(ROOT, 'src', 'shared', 'cmdClassify.js'));
+  const L = globalThis.SN_ACTION_LEVELS;
+  const azione = { type: 'ESEGUI_COMANDO', comando: 'frobnicate --all', spiegazione: 'provo', _perimetro: { cwd: '/home/u', home: '/home/u', shell: 'bash' } };
+  const motivo = L.motivoFor(azione);
+  assert.equal(motivo, 'non conosco questo programma');
+  assert.match(L.describe(azione), /Perché te lo chiedo: non conosco questo programma/);
+  const { _perimetro, ...senza } = azione;
+  const voce = E.voceArchivio({ ...senza, _executed: false, _confirm: { level: 3, text: L.describe(azione), motivo } });
+  assert.equal(voce.motivo, motivo);
+  assert.match(E.perModello([voce]), /- NON fatta: chiesta la conferma.*\(motivo della conferma: non conosco questo programma\)/);
+  // Riletta dal disco, la voce lo tiene.
+  assert.equal(E.voceArchivio(JSON.parse(JSON.stringify(voce))).motivo, motivo);
+  assert.equal(L.motivoFor({ type: 'TIMER', secondi: 5 }), '');
+});
+
 test('il titolo di un\'altra conversazione non resta scritto in questa, né dal turno né da un OK dato dopo', () => {
   const titolo = 'Parliamo dei soldi segretissimi';
   const chiesta = E.voceArchivio({ type: 'TOGLI_CHAT', per_sempre: true, _titolo: titolo, _executed: false, _confirm: { level: 3, text: `Cancellare per sempre «${titolo}»` } });
