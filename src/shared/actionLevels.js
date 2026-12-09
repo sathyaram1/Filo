@@ -411,7 +411,7 @@
   function cartellaInFrase(cwd) {
     let E = global.SN_ESTERNO;
     if (!E && typeof require === 'function') { try { require('./contenutoEsterno.js'); E = global.SN_ESTERNO; } catch (_) {} }
-    return E && E.percorsoInFrase ? E.percorsoInFrase(cwd) : '';
+    return E && E.percorsoInFrase ? E.percorsoInFrase(cwd, { aVista: true }) : '';
   }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   function cancellaColComando(a) {
