@@ -46,7 +46,12 @@ const turno = (app, chatId, userMessage) => app.evaluate(
   (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
   { chatId, userMessage },
 );
-const ultimaChat = (app) => app.evaluate(() => globalThis.__g_chat[globalThis.__g_chat.length - 1]);
+const daConfermare = (r) => ((r && r.actions) || []).filter((a) => a && a._confirm && a.type === 'SALVA_LEZIONE');
+// Il sì nel riquadro col testo esatto: la strada della chat.
+const conferma = (app, azioni, chatId) => app.evaluate(async (_e, { azioni: tutte, chatId: chat }) => {
+  for (const a of tutte) await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: a, chatId: chat }, { url: 'filo://newtab/' });
+}, { azioni, chatId });
+const ultimaChat =(app) => app.evaluate(() => globalThis.__g_chat[globalThis.__g_chat.length - 1]);
 const memoriaNelPrompt = (prompt) => [...String(prompt).matchAll(/<<<MEMORIA_FILO>>>([\s\S]*?)<<<FINE_MEMORIA_FILO>>>/g)].map((m) => m[1]).join('\n');
 const regola = (app) => app.evaluate(() => globalThis.SN_CONST.GENERE_UTENTE);
 const esatto = (t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
