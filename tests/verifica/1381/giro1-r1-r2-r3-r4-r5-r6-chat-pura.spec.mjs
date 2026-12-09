@@ -129,6 +129,30 @@ test('r4 una conversazione trascinata nel campo di un\'altra le porta il suo con
   expect(JSON.stringify(ultima.messages)).toContain('Risposta 1 di');
 });
 
+test('r7 «Nuova conversazione» cliccata mentre la pagina rilegge la conversazione aperta resta sulla conversazione nuova', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const page = await apriPagina(openTab);
+  await chiedi(page, 'Il mio colore è il verde');
+  await expect(page.locator('.cp-risposta').first()).toContainText('Risposta 1 di', { timeout: 10_000 });
+  // Una rilettura lenta (disco occupato, macchina carica), poi un cambio della conversazione aperta: arriva quando
+  // l'utente è già passato alla conversazione nuova.
+  await app.evaluate(async () => {
+    const S = globalThis.SN_CHAT_PURA_SVC;
+    const leggi = S.leggi;
+    S.leggi = async (id) => { await new Promise((r) => setTimeout(r, 1500)); return leggi(id); };
+    await S.modifica((await S.elenco())[0].id, { op: 'rinomina', titolo: 'Colori' });
+  });
+  await page.waitForTimeout(400);
+  await page.locator('#nuova').click();
+  await expect(page.locator('.cp-turno')).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.cp-turno')).toHaveCount(0);
+  await chiedi(page, 'Qual è il mio colore?');
+  await expect(page.locator('.cp-turno')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('.cp-voce[data-id]')).toHaveCount(2);
+});
+
 const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
 
 test('r5 la Chat pura sta nel menu App, con le altre app', async ({ app, shell }) => {
