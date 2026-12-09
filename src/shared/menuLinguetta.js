@@ -34,7 +34,7 @@
   function voci(t, { proxy = null, permessi = [], eccezioni = null, chat = null } = {}) {
     const tab = t || {};
     const gruppi = [];
-    const scelte = chat ? { subAction: 'tab-osserva-chat' } : {};
+    const conChat = chat ? { subAction: 'tab-osserva-chat' } : {};
     gruppi.push([
       tab.bloccata
         ? { label: 'Sblocca', verbo: 'lock', icon: 'lockOpen', oggetto: SCHEDA, action: 'tab-sblocca' }
