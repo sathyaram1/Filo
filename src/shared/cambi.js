@@ -201,6 +201,12 @@
         ? 'solo quando le apri' : 'subito, insieme al resto'),
       livello: 1,
     },
+    // #2395 — i tre valori li dice constants.js.
+    bluetoothSondaggio: {
+      nome: 'controllo dei dispositivi Bluetooth vicini',
+      valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth({ bluetoothSondaggio: v })] || 'spesso'),
+      livello: 1,
+    },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
