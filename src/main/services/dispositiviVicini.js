@@ -394,13 +394,10 @@ function avvisa() {
 // #2396 — i dispositivi mai abbinati dell'ultima ricerca: nome e icona come gli abbinati (il modello, o la classe).
 let ultimiNuovi = [];
 const NUOVI_DA_NOMINARE = 12;
-async function nuoviLetti(nuovi, ora = Date.now()) {
+// Nell'archivio entra solo chi il modello nomina: gli indirizzi LE che cambiano da soli non lo riempiono.
+async function nuoviLetti(nuovi) {
   await carica();
   ultimiNuovi = (Array.isArray(nuovi) ? nuovi : []).map((d) => ({ ...d }));
-  for (const d of ultimiNuovi) {
-    const v = voceBt(d.indirizzo);
-    if (!v.primaVista) v.primaVista = ora;
-  }
   nomina();
 }
 async function decoraNuovi(nuovi) {
