@@ -375,12 +375,15 @@ export async function chiama(op, data = {}, deps = {}) {
   return body.result || {};
 }
 
-// Un token per processo: uno strumento fa tre o quattro chiamate, e ognuna ne coniava uno suo (#2983). Un token
-// dell'owner vale un'ora, più di qualunque strumento; uno non coniato si riprova alla chiamata dopo.
+// Un token per processo: uno strumento fa tre o quattro chiamate, e ognuna ne coniava uno suo (#2983). Il token
+// dell'owner vale un'ora: un processo lungo ne conia uno nuovo prima; uno non coniato si riprova alla chiamata dopo.
+const DURATA_TOKEN_MS = 50 * 60 * 1000;
 let tokenDelProcesso = null;
+let tokenConiatoIl = 0;
 
 async function tokenOwner() {
-  if (!tokenDelProcesso) {
+  if (!tokenDelProcesso || Date.now() - tokenConiatoIl > DURATA_TOKEN_MS) {
+    tokenConiatoIl = Date.now();
     tokenDelProcesso = (async () => {
       const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
       const refresh = findAdminRefreshToken();
