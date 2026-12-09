@@ -112,7 +112,7 @@
       return { nome, anteprima: anteprima.slice(0, 2000), intera, nonLetti: badge ? (cifre > 0 ? cifre : 1) : 0, y: rett.top, i };
     }).filter((x) => x.nome);
     const ordine = lista.slice().sort((a, b) => (a.y - b.y) || (a.i - b.i));
-    const elenco = lista.map((x) => ({ nome: x.nome, anteprima: x.anteprima, intera: x.intera, nonLetti: x.nonLetti, alto: inCima && ordine.indexOf(x) < 6 }));
+    const elenco = lista.map((x) => ({ nome: x.nome, anteprima: x.anteprima, intera: x.intera, nonLetti: x.nonLetti, alto: inCima && ordine.indexOf(x) < cmd.cima }));
     const apertaEl = qs(document, P.aperta);
     const aperta = apertaEl ? String(apertaEl.getAttribute('title') || testo(apertaEl)).trim() : '';
     let chi = '';
