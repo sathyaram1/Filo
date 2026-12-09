@@ -93,4 +93,4 @@ function avvia() {
   require('./shim/storage').onChanged((cambi) => { if (cambi && cambi.settings) configura(cambi.settings.newValue); });
 }
 
-module.exports = { avvia, configura, apri, tasto, chiudi, ammessa, aperti: (wc) => aperti.has(wc) };
+module.exports = { avvia, configura, apri, tasto, chiudi, ammessa, aperti: (wc) => vivo(aperti.get(wc)) };
