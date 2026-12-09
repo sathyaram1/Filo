@@ -759,10 +759,11 @@
     const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     const rigaChat = el && el.closest('.dash-activity-row');
     if (rigaChat && rigaChat._sistema) return vociRigaChat(rigaChat);
-    if (!el || !box || !box.el.contains(el)) return [];
+    const q = el && vistaDi(el);
+    if (!q) return [];
     const opt = el.closest('.sn-select-option');
     if (opt && opt._riga) return vociRiga(opt);
-    if (box.comandi && box.comandi.contains(el)) return vociComandi(box, el);
+    if (q.comandi && q.comandi.contains(el)) return vociComandi(q, el);
     return [];
   }
 
