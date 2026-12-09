@@ -863,7 +863,7 @@ async function main() {
       const r = await lancia(['--test', ...l.flags, ...gruppo], temp, l);
       if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       // Un file fermo è un rosso del suo gruppo, non un'interruzione: i gruppi dopo partono.
-      if (r.fermo) { await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS)); esiti.push(1); continue; }
+      if (r.fermo) { await scrivi(testoDelFermo(r)); esiti.push(1); continue; }
       if (r.error) {
         console.error(`[test:unit] non sono riuscito a lanciare node per il gruppo ${i + 1}: ${r.error.message}`);
         esiti.push(1);
