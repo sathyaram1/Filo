@@ -664,6 +664,7 @@
     const con = (cosa) => aPezzi(icon, [`${cosa} · `, nome]);
     if (o.dimenticato || o.dimenticata) return con(o.dimenticata ? 'Rete dimenticata' : 'Dimenticato');
     if (typeof o.preferito === 'boolean') return con(o.preferito ? 'Fra i preferiti' : 'Tolto dai preferiti');
+    if (o.abbinato) return con(o.collegato === true ? 'Abbinato e collegato' : 'Abbinato');
     if (o.gia) return con('Già così');
     // Il sistema ha preso la richiesta ma non ha ancora confermato: la riga non promette di più.
     if (radio === 'Wi-Fi') return con(o.confermato === false ? 'Collegamento chiesto' : 'Collegato al Wi-Fi');
