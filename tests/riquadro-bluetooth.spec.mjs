@@ -204,8 +204,10 @@ async function modelloDeiDispositivi(app, risposte) {
     });
     globalThis.__nomiChiesti = [];
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      const u = messages.find((m) => m.role === 'user').content;
-      const vero = (/Nome vero: ([^\n]+)/.exec(u) || [])[1] || '';
+      const u = String((messages.find((m) => m.role === 'user') || {}).content || '');
+      const vero = (/Nome vero: ([^\n]+)/.exec(u) || [])[1];
+      // Le altre funzioni della home che chiamano un modello non contano.
+      if (vero == null) return { text: '', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       globalThis.__nomiChiesti.push(vero);
       const r = Object.entries(risposte).find(([k]) => vero.includes(k));
       return { text: r ? JSON.stringify(r[1]) : 'non so', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
