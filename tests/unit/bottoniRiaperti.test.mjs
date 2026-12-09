@@ -273,7 +273,7 @@ test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il mo
   const esito = readFileSync(join(ROOT, 'src', 'shared', 'esitoAzione.js'), 'utf8');
   assert.equal((esito.match(/=== MOTIVO_NO/g) || []).length, 1, 'il confronto col motivo del no sta solo in soloNo');
   for (const f of ['dashboard-attivita.js', 'dashboard.js']) {
-    assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'pages', 'dashboard', f), 'utf8'), /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
+    assert.doesNotMatch(f === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', f), 'utf8'), /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
   }
 });
 
