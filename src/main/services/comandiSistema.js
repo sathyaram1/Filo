@@ -958,10 +958,15 @@ function parametri(comando, p, piattaforma) {
     if (typeof q.collega !== 'boolean') throw new Error('collega dev\'essere sì o no');
     fuori.INDIRIZZO = ind;
     fuori.COLLEGA = q.collega ? '1' : '0';
-  } else if (comando === 'bt-dimentica') {
+  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina') {
     const ind = String(q.indirizzo || '');
     if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
     fuori.INDIRIZZO = ind;
+    // Windows cerca un LE e un classico con due chiamate diverse; altrove l'indirizzo basta.
+    if (comando === 'bt-abbina' && q.le != null && piattaforma === 'win32') {
+      if (typeof q.le !== 'boolean') throw new Error('le dev\'essere sì o no');
+      fuori.LE = q.le ? '1' : '0';
+    }
   } else if (comando === 'wifi-collega' || comando === 'wifi-dimentica') {
     if (piattaforma === 'linux') {
       const u = String(q.uuid || '');
