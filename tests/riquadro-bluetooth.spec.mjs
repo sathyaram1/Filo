@@ -385,3 +385,116 @@ test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta
   await voce(page, 'bluetooth').click();
   await expect(dispositivo(page, 'Cuffie di papà')).toBeVisible({ timeout: 8_000 });
 });
+
+test('#2395 la conferma di Dimentica nomina il dispositivo come la riga: con due i17 si sa quale', async ({ app }) => {
+  await modelloDeiDispositivi(app, RISPOSTE);
+  await computerFinto(app, { dispositivi: [
+    { indirizzo: '00:11:22:33:44:03', nome: 'i17', collegato: false },
+    { indirizzo: '00:11:22:33:44:04', nome: 'i17', collegato: false },
+  ] });
+  const page = await home(app);
+  await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
+  await voce(page, 'bluetooth').click();
+  const seconda = dispositivo(page, 'Cuffiette B');
+  await expect(seconda).toBeVisible({ timeout: 10_000 });
+  await seconda.click({ button: 'right' });
+  await menuDi(page).voce('Dimentica…').first().click();
+  const testo = await confirmText(page);
+  expect(testo).toContain('Cuffiette B');
+  expect(testo).toContain('i17');
+  await clickConfirm(page, 'ok');
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btDimentica').map((c) => c[1].indirizzo)).toEqual(['00:11:22:33:44:04']);
+});
+
+// Una ricerca dei vicini finta: presente chi sta in __vicini. `giro` fa un passo del giro e aspetta l'avviso alla home.
+async function sondaFinta(app) {
+  await app.evaluate(() => {
+    globalThis.__vicini = new Set();
+    globalThis.SN_DISPOSITIVI_VICINI.usaSonda(async (ind) => ({ presente: globalThis.__vicini.has(ind) }), { homeInVista: () => true });
+  });
+}
+const sondati = (app, indirizzi) => app.evaluate(async (ind) => {
+  const V = globalThis.SN_DISPOSITIVI_VICINI;
+  for (let i = 0; i < ind.length; i += 1) await V._perProve.giroSonda();
+  const a = V._perProve.archivio();
+  return ind.every((x) => a && a.bt[x] && a.bt[x].sonda);
+}, indirizzi);
+const vicino = (app, ind, si) => app.evaluate(({ ind, si }) => { if (si) globalThis.__vicini.add(ind); else globalThis.__vicini.delete(ind); }, { ind, si });
+
+test('#2395 il riquadro aperto si ridisegna da sé: il nome scelto dal modello e chi una ricerca ritrova arrivano senza riaprirlo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await modelloDeiDispositivi(app, RISPOSTE);
+  // Il modello risponde solo quando la prova lo libera.
+  await app.evaluate(() => {
+    const vero = globalThis.SN_PROVIDERS.completeWithFallback;
+    const attesa = new Promise((r) => { globalThis.__liberaModello = r; });
+    globalThis.SN_PROVIDERS.completeWithFallback = async (o) => { await attesa; return vero(o); };
+  });
+  await sondaFinta(app);
+  const CASSA = '00:11:22:33:55:01';
+  await computerFinto(app, { dispositivi: [
+    { indirizzo: CASSA, nome: 'TREVI XF 480 KB 2', collegato: false, classe: 0x240418 },
+    { indirizzo: '00:11:22:33:55:02', nome: 'Pixel 7', collegato: false, classe: 0x5a020c },
+  ] });
+  const page = await home(app);
+  await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
+  await expect.poll(() => sondati(app, [CASSA, '00:11:22:33:55:02']), { timeout: 20_000 }).toBe(true);
+  await voce(page, 'bluetooth').click();
+  // Lontana e senza il nome del modello: il nome vero, sotto «Non in vista».
+  await expect(dispositivo(page, 'TREVI XF 480 KB 2')).toHaveCount(1, { timeout: 8_000 });
+  await expect(dispositivo(page, 'TREVI XF 480 KB 2')).toBeHidden();
+  await app.evaluate(() => globalThis.__liberaModello());
+  await expect(dispositivo(page, 'Cassa Trevi')).toHaveCount(1, { timeout: 10_000 });
+  // La cassa si accende: il giro la ritrova e la riga sale fra i primi, a riquadro aperto.
+  await vicino(app, CASSA, true);
+  await expect.poll(async () => { await sondati(app, [CASSA, '00:11:22:33:55:02']); return dispositivo(page, 'Cassa Trevi').isVisible(); }, { timeout: 15_000 }).toBe(true);
+});
+
+test('#2395 un ridisegno da solo non interrompe una rinomina né la riga di un comando in corso', async ({ app }) => {
+  test.setTimeout(90_000);
+  await modelloDeiDispositivi(app, RISPOSTE);
+  await sondaFinta(app);
+  const CASSA = '00:11:22:33:66:01';
+  const TELEFONO = '00:11:22:33:66:02';
+  await vicino(app, CASSA, true);
+  await vicino(app, TELEFONO, true);
+  await computerFinto(app, { dispositivi: [
+    { indirizzo: CASSA, nome: 'TREVI XF 480 KB 3', collegato: false, classe: 0x240418 },
+    { indirizzo: TELEFONO, nome: 'Pixel 6', collegato: false, classe: 0x5a020c },
+  ] });
+  const page = await home(app);
+  await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
+  await expect.poll(() => sondati(app, [CASSA, TELEFONO]), { timeout: 20_000 }).toBe(true);
+  await voce(page, 'bluetooth').click();
+  const telefono = dispositivo(page, 'Pixel 6');
+  await expect(telefono).toBeVisible({ timeout: 8_000 });
+  await expect(dispositivo(page, 'Cassa Trevi')).toBeVisible({ timeout: 10_000 });
+
+  // Durante una rinomina la cassa sparisce: il campo resta col testo scritto, e il ridisegno arriva dopo l'Invio.
+  await telefono.click({ button: 'right' });
+  await menuDi(page).voce('Rinomina…').first().click();
+  const campo = riquadro(page).locator('.dash-sis-rinomina');
+  await expect(campo).toBeFocused();
+  await page.keyboard.type('Telefono di Ale');
+  await vicino(app, CASSA, false);
+  await expect.poll(async () => { await sondati(app, [CASSA]); return app.evaluate((c) => globalThis.SN_DISPOSITIVI_VICINI._perProve.archivio().bt[c].sonda.presente, CASSA); }, { timeout: 15_000 }).toBe(false);
+  await page.waitForTimeout(800);
+  await expect(campo).toBeFocused();
+  await expect(campo).toHaveValue(/Telefono di Ale$/);
+  await page.keyboard.press('Enter');
+  await expect(dispositivo(page, 'Telefono di Ale')).toBeVisible({ timeout: 8_000 });
+  await expect(dispositivo(page, 'Cassa Trevi')).toBeHidden({ timeout: 8_000 });
+
+  // Durante un collegamento la riga del comando non si rifà sotto il clic.
+  await app.evaluate(() => { globalThis.__attesaCollega = new Promise((r) => { globalThis.__liberaCollega = r; }); });
+  const riga = await dispositivo(page, 'Telefono di Ale').elementHandle();
+  await dispositivo(page, 'Telefono di Ale').click();
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btCollega').length).toBe(1);
+  await vicino(app, CASSA, true);
+  await expect.poll(async () => { await sondati(app, [CASSA]); return app.evaluate((c) => globalThis.SN_DISPOSITIVI_VICINI._perProve.archivio().bt[c].sonda.presente, CASSA); }, { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(800);
+  expect(await riga.evaluate((el) => el.isConnected)).toBe(true);
+  await app.evaluate(() => globalThis.__liberaCollega());
+  await expect(dispositivo(page, 'Telefono di Ale', true)).toBeVisible({ timeout: 8_000 });
+  await expect(dispositivo(page, 'Cassa Trevi')).toBeVisible({ timeout: 8_000 });
+});
