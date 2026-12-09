@@ -1399,7 +1399,7 @@ async function eseguiScript(comando, p) {
   }
   return u;
 }
-const ELENCHI = new Set(['bt-elenco', 'wifi-elenco']);
+const ELENCHI = new Set(['bt-elenco', 'wifi-elenco', 'bt-cerca']);
 
 // Il computer vero, oppure quello delle prove: stessa forma, dati già interpretati.
 const COMPUTER = {
