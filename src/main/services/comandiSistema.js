@@ -1724,6 +1724,13 @@ function comanda(richiesta) {
 async function risolviNome(richiesta) {
   const q = normalizzaRichiesta(richiesta);
   if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
+  // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
+  if (q.abbina) {
+    const t = await require('./bluetoothNuovi').trovaNuovo(q, aiutiNuovi());
+    if (t.esito) return t.esito.ok ? {} : { esito: t.esito };
+    if (t.d) return { nome: t.d.nome, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
+    return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome } };
+  }
   const r = await comanda({ cosa: q.cosa, elenca: true });
   if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
   const nomi = r.elenco.map((x) => x.mostrato || x.nome);
