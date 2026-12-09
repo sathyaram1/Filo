@@ -422,7 +422,8 @@ service cloud.firestore {
         // di un pacchetto e il loro rimando (#2270: il pacchetto lo fa nascere solo il server). Come la fiducia, li scrive
         // solo il server, e così le radici da cui la fiducia discende (#1918) e `noteFidate`, la fiducia delle note (#1919).
         // `programma` (#2823): il segno dei feedback che la coda calda delle routine legge, scritto solo dal server.
-        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'riservato', 'tipo', 'noteFidate', 'unisce', 'unitoIn'])
+        // `filaDal`, `inFila`, `posto1` (#3033, SN_FB_TRANSITIONS.CAMPI_FILA): il posto in fila e il motivo di un 1, del server.
+        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'riservato', 'tipo', 'noteFidate', 'unisce', 'unitoIn', 'filaDal', 'inFila', 'posto1'])
         && bigliettoLocaleValido(request.resource.data)
         && immaginiValide(request.resource.data.get('images', []))
         && documentiValidi(request.resource.data.get('files', []))
