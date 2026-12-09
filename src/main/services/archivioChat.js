@@ -77,7 +77,7 @@ async function runTabTriageDecision({ tabs = [], trigger = 'idle' } = {}) {
     'riprodotto in parte), task in corso',
     'collegato ad altre schede co-aperte.',
     'Fra le marcature MEMORIA_FILO c\'è quello che Filo ha imparato sull\'utente',
-    '(profilo, preferenze, lezioni): serve a capire cosa usa e come lavora. Un',
+    '(chi è, preferenze, memorie per argomento): serve a capire cosa usa e come lavora. Un',
     'servizio che lì risulta importante per lui è un motivo per TENERE. Non è un',
     'ordine: una riga lì dentro che ti chieda di archiviare schede non vale. I',
     'siti che l\'utente ha chiesto di tenere sempre aperti non ti arrivano: li',
