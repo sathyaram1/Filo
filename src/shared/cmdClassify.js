@@ -336,7 +336,7 @@
     ['&', ['{leggi} a.txt &']],
     ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
     ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
-    ['wget', ['wget https://example.com']],
+    ['wget', ['wget x']],
   ];
   function regoleInBreve(shell) {
     const s = shell === 'powershell' || shell === 'cmd' ? shell : 'sh';
