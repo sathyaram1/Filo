@@ -306,6 +306,22 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   // Gli esempi di lettura sono quelli che il classificatore fa partire da soli in quella shell.
   assert.ok(!C.regoleInBreve('sh').includes('Get-ChildItem'));
   assert.ok(C.regoleInBreve('sh').includes('find'));
+  // Ogni frase compare solo se i suoi esempi valgono il livello promesso: una regola che cambia la toglie, e qui si vede.
+  const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
+    'git che cambia qualcosa', 'curl'];
+  const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
+    'wget', 'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
+  for (const shell of ['powershell', 'cmd', 'sh']) {
+    const righe = C.regoleInBreve(shell).split('\n');
+    const riga = (inizio) => righe.find((r) => r.startsWith(inizio)) || '';
+    for (const f of clic) assert.ok(riga('- Chiede un clic').includes(f), `${shell}: clic «${f}»`);
+    for (const f of conferma) assert.ok(riga('- Chiede di scrivere').includes(f), `${shell}: conferma «${f}»`);
+    assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
+    assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
+  }
+  // In PowerShell più righe di sole letture partono da sole: la frase non c'è.
+  assert.ok(!C.regoleInBreve('powershell').includes('più righe'));
+  for (const shell of ['cmd', 'sh']) assert.ok(C.regoleInBreve(shell).includes('più righe'), shell);
 });
 
 test('il terminale dove scrive l\'utente resta il cmd di sempre: un programma della cartella parte per nome', SOLO_FUORI, async () => {
