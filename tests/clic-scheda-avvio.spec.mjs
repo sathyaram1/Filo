@@ -4,18 +4,25 @@ import { spawnSync } from 'node:child_process';
 
 const xdo = (...a) => spawnSync('xdotool', a.map(String), { encoding: 'utf8' });
 
-test('clic nativo su una scheda dopo la riapertura della sessione', async ({ app, shell }) => {
+for (const modo of ['davanti', 'nascosta', 'ridotta']) test(`clic nativo su una scheda dopo la riapertura della sessione (${modo})`, async ({ app, shell }) => {
   test.skip(process.platform !== 'linux' || spawnSync('sh', ['-c', 'command -v xdotool']).status !== 0, 'serve xdotool');
-  await app.evaluate(async ({ BrowserWindow }) => {
+  await app.evaluate(async ({ BrowserWindow }, modo) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     w.setPosition(0, 0);
     w.show(); w.focus();
+    await new Promise((r) => setTimeout(r, 500));
+    if (modo === 'nascosta') w.hide();
+    if (modo === 'ridotta') w.minimize();
+    await new Promise((r) => setTimeout(r, 300));
     const tm = w._filoTabs;
     await globalThis.SN_STORAGE.setRaw(tm._sessionKey(), {
       tabs: ['filo://newtab/', 'filo://downloads/', 'filo://history/history.html', 'filo://novita/novita.html'], activeIndex: 3,
     });
     await tm.restoreSession();
-  });
+    await new Promise((r) => setTimeout(r, 800));
+    if (modo === 'nascosta') w.showInactive();
+    if (modo === 'ridotta') w.restore();
+  }, modo);
   await expect.poll(() => shell.evaluate(() => document.querySelectorAll('.tab').length)).toBeGreaterThan(4);
   await shell.waitForTimeout(1500);
   const info = await app.evaluate(({ BrowserWindow }) => {
