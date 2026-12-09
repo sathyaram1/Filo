@@ -3,7 +3,7 @@
 // Ogni prova guarda quello che arriva all'utente; la foto composta (home più pagine) va in tests/.shots/.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import dgram from 'node:dgram';
 import { mkdirSync, existsSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
