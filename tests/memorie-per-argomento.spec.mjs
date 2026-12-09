@@ -80,7 +80,9 @@ test('il modello scrive una memoria per argomento: il quaderno la mostra nel suo
     { text: 'Che bei nomi!' },
   ]);
   const inizio = Date.now();
-  await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
+  const risposta = await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
+  expect((await memoria(app)).Animali, 'prima del sì nel riquadro la memoria non c’è').toBeUndefined();
+  expect(await confermaLeMemorie(app, risposta, 'chat-gatti')).toBe(2);
   await expect.poll(async () => (await memoria(app)).Animali, { timeout: 10_000 })
     .toBe('Ha due gatti, Miso e Pepe.\nMiso mangia solo crocchette al salmone.');
   expect((await memoria(app)).PREFERENZE, 'un argomento detto con altre maiuscole è la stessa memoria').toBe('Risposte brevi');
