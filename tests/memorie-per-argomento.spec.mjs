@@ -102,11 +102,12 @@ test('il modello scrive una memoria per argomento: il quaderno la mostra nel suo
   await app.evaluate(() => { globalThis.__m_chat = []; });
   await turno(app, 'chat-cena', 'cosa compro per i gatti?');
   const [primo, secondo] = await app.evaluate(() => globalThis.__m_chat);
-  expect(primo).toContain('Si chiama Marta');
-  expect(primo).toContain('Risposte brevi');
-  expect(primo).toContain('- Animali: Ha tre gatti: Miso, Pepe e Nina.');
-  expect(primo).not.toContain('crocchette al salmone.\n');
-  expect(secondo).toContain('Miso mangia solo crocchette al salmone.');
+  const davanti = memoriaNelPrompt(primo);
+  expect(davanti).toContain('Si chiama Marta');
+  expect(davanti).toContain('Risposte brevi');
+  expect(davanti).toContain('- Animali: Ha tre gatti: Miso, Pepe e Nina.');
+  expect(davanti).not.toContain('crocchette');
+  expect(memoriaNelPrompt(secondo)).toContain('Miso mangia solo crocchette al salmone.');
   expect(secondo).toMatch(/La memoria «Animali», letta con memoria\(leggi\)/);
 });
 
