@@ -61,7 +61,7 @@ test('profilo nuovo: una cancellazione scritta a mano vuole la parola, col no to
 
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect(page.locator('.dash-term-cmd').last()).toContainText(rmDi(bersaglio), { timeout: 12_000 });
