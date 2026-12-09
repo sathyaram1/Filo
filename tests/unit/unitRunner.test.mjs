@@ -705,7 +705,6 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + "test('seconda prova', () => {});\n");
     // Un await in cima al file fra due prove, più lungo del margine: lì la coda è vuota ma il file non ha finito (#2997).
     // Dopo l'await, un figlio vivo si dice come in un file senza await.
-    const margine = 3000;
     writeFileSync(join(dir, 'b-await-fra-le-prove.test.mjs'), "import { test } from 'node:test';\n"
       + `test('prima dell\\'await', () => {});\nawait new Promise((ok) => setTimeout(ok, ${2 * margine}));\n`
       + `test('lunga dopo l\\'await', () => new Promise((ok) => setTimeout(ok, ${2 * margine})));\n`);
