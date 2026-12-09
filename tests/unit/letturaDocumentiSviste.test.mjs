@@ -135,12 +135,12 @@ test('la vecchia marca di fine file si toglie senza dire che il file ha caratter
   assert.equal(r.text, 'Spesa: latte, pane, uova.');
   assert.equal(r.caratteriTolti, 0);
   assert.equal(r.bytesPersi, 0);
-  assert.ok(!/«�»|tolt/.test(notaAlModello(r)), notaAlModello(r));
+  assert.ok(!/«�»|tolt/.test(await notaAlModello(r)), await notaAlModello(r));
 });
 
 test('i caratteri tolti si dicono tolti, i rombi rimasti si dicono rombi', async () => {
   const tolti = await DR.readDocument(scrivi(guasta(Buffer.from('Promemoria: chiamare l\'idraulico martedì.', 'utf8'), [7])));
-  const nota = notaAlModello(tolti);
+  const nota = await notaAlModello(tolti);
   assert.match(nota, /1 carattere guasto .* è stato tolto/);
   assert.ok(!nota.includes('compaiono come «�»'), 'dice che un carattere tolto compare come rombo');
 
@@ -149,24 +149,24 @@ test('i caratteri tolti si dicono tolti, i rombi rimasti si dicono rombi', async
   assert.equal(rombi.bytesPersi, 1);
   assert.equal(rombi.caratteriTolti, 0);
   assert.ok(rombi.text.includes('�'));
-  assert.match(notaAlModello(rombi), /compaiono come «�»/);
-  assert.ok(!/tolt/.test(notaAlModello(rombi)));
+  assert.match(await notaAlModello(rombi), /compaiono come «�»/);
+  assert.ok(!/tolt/.test(await notaAlModello(rombi)));
 });
 
 test('quando la tabella è indovinata la nota per il modello lo dice', async () => {
   const ansi = await DR.readDocument(scrivi(Buffer.from([...Buffer.from('Contratto '), 0x97, ...Buffer.from(' attivit'), 0xe0, ...Buffer.from(' 12 '), 0x80])));
   assert.equal(ansi.text, 'Contratto — attività 12 €');
   assert.equal(ansi.codificaIndovinata, true);
-  assert.match(notaAlModello(ansi), /non dichiara la sua codifica: è letto con la tabella di Windows/);
+  assert.match(await notaAlModello(ansi), /non dichiara la sua codifica: è letto con la tabella di Windows/);
 
   const senzaFirma = await DR.readDocument(scrivi(Buffer.from(TESTI.cinese, 'utf16le')));
-  assert.match(notaAlModello(senzaFirma), /non dichiara la sua codifica: è letto a due byte per carattere/);
+  assert.match(await notaAlModello(senzaFirma), /non dichiara la sua codifica: è letto a due byte per carattere/);
 
   const conFirma = await DR.readDocument(scrivi(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(TESTI.cinese, 'utf16le')])));
   const utf8 = await DR.readDocument(scrivi(Buffer.from('Città — 12 €', 'utf8')));
   for (const r of [conFirma, utf8]) {
     assert.equal(r.codificaIndovinata, false);
-    assert.ok(!/non dichiara la sua codifica/.test(notaAlModello(r)));
+    assert.ok(!/non dichiara la sua codifica/.test(await notaAlModello(r)));
   }
 });
 
@@ -190,7 +190,7 @@ test('l\'esportazione di un gestionale coi separatori di una volta si legge, coi
   assert.equal(campi.length, 120);
   const somma = campi.reduce((s, c) => s + Number(c[2].replace(',', '.')), 0);
   assert.equal(somma.toFixed(2), totale.toFixed(2));
-  assert.match(notaAlModello(r), /separatori di una volta, qui resi come tabulazioni/);
+  assert.match(await notaAlModello(r), /separatori di una volta, qui resi come tabulazioni/);
 
   // Senza a capo i record li divide il separatore di record, i campi quello di unità.
   const record = DR.interpretaServizio(`a${US}1\u001eb${US}2\u001e`);
@@ -237,7 +237,7 @@ test('un documento chiesto senza estensione, o con quella sbagliata, si apre se 
   const sbagliata = await DR.readDocument(join(dir, 'Appunti riunione.txt'));
   assert.equal(sbagliata.ok, true, sbagliata.detail);
   assert.equal(sbagliata.name, 'Appunti riunione.md');
-  assert.match(notaAlModello(sbagliata), /estensione/);
+  assert.match(await notaAlModello(sbagliata), /estensione/);
 
   // Con due candidati non si indovina: si elencano e sceglie l'utente.
   writeFileSync(join(dir, 'Bilancio 2025.pdf'), '%PDF-1.4', 'utf8');
