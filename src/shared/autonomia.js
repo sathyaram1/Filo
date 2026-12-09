@@ -48,23 +48,24 @@
   const COSTO_MAX = 4;
 
   // Costo 0, 1, 2, 3, 4 (decisione dell'owner del 30/09). Un «sì» da costo 2 in su passa dal guardiano.
-  // Il costo 4 lo decide lo stato del compito, non come l'utente l'ha detto (#1312, strada B).
+  // D-122 (#1908): solo il costo 4 fa scrivere delle parole, a ogni livello e anche dopo una lettura; la difesa è il
+  // riquadro, che dice cosa è stato letto. Sotto il 4 chi chiede chiede un clic.
   const TABELLA = Object.freeze({
     conservativo: Object.freeze({
-      pulito: Object.freeze(['si', 'si', 'chiede', 'conferma', 'conferma']),
-      contaminato: Object.freeze(['si', 'chiede', 'conferma', 'conferma', 'no']),
+      pulito: Object.freeze(['si', 'si', 'chiede', 'chiede', 'conferma']),
+      contaminato: Object.freeze(['si', 'chiede', 'chiede', 'chiede', 'conferma']),
     }),
     default: Object.freeze({
       pulito: Object.freeze(['si', 'si', 'si', 'chiede', 'conferma']),
-      contaminato: Object.freeze(['si', 'si', 'chiede', 'conferma', 'no']),
+      contaminato: Object.freeze(['si', 'si', 'chiede', 'chiede', 'conferma']),
     }),
     automatico: Object.freeze({
       pulito: Object.freeze(['si', 'si', 'si', 'si', 'conferma']),
-      contaminato: Object.freeze(['si', 'si', 'si', 'chiede', 'no']),
+      contaminato: Object.freeze(['si', 'si', 'si', 'chiede', 'conferma']),
     }),
     yolo: Object.freeze({
       pulito: Object.freeze(['si', 'si', 'si', 'si', 'conferma']),
-      contaminato: Object.freeze(['si', 'si', 'si', 'si', 'no']),
+      contaminato: Object.freeze(['si', 'si', 'si', 'si', 'conferma']),
     }),
   });
   // Da questo costo in su un «sì» parte solo dopo il guardiano di uscita.
