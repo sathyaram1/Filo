@@ -1741,7 +1741,7 @@
     mgChannelSection.hidden = false;
   }
 
-  // ── Fusioni in attesa del via libera (SPEC-RIDISEGNO-MAX.md §10) ─────────
+  // ── Fusioni in attesa del via libera (docs/SPEC-RIDISEGNO-MAX.md §10) ─────────
   //
   // UNA FUSIONE FERMA È UNA SEGNALAZIONE COL QUADRATO ROSSO (contratto
   // 2026-09-13). Prima viveva in un riquadro suo, in cima ai Ricevuti: due
