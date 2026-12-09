@@ -260,8 +260,11 @@ test('un marker mai chiuso si prende solo la sua espressione', () => {
   assert.ok(c.entro, c.come);
 });
 
+// I cambi di riserva come li passa chi risolve i marker (SN_FX.tassiStimatiIn).
+const riserva = (tassi) => ({ cambiStimati: Object.entries(tassi).map(([sigla, tasso]) => ({ sigla, tasso })) });
+
 test('una conversione coi cambi di riserva lo dice accanto al risultato', () => {
-  const stima = { cambiStimati: [92, 1.08, 149.7, 4.0215] };
+  const stima = riserva({ INR: 92, USD: 1.08, ISK: 149.7, ILS: 4.0215 });
   assert.equal(risolvi('3000 rupie sono [[calc: 3000/92 | eur]] €.', stima),
     '3000 rupie sono 32,61 € (stima, cambio non aggiornato).');
   // La nota una volta sola, e non se il modello l'ha già detto.
@@ -285,7 +288,7 @@ test('una conversione coi cambi di riserva lo dice accanto al risultato', () => 
 // #1801.1 — con i cambi di riserva ogni prezzo moltiplicato o diviso diventava «stima, cambio non aggiornato»:
 // un conto in euro che non usa nessun cambio è esatto, e non si dichiara stima.
 test('un conto in euro che non usa un cambio non è una stima', () => {
-  const stima = { cambiStimati: [92, 1.08, 149.7, 4.0215] };
+  const stima = riserva({ INR: 92, USD: 1.08, ISK: 149.7, ILS: 4.0215 });
   assert.equal(risolvi('Tre biglietti da 12,50 € fanno [[calc: 3*12.5 | eur]] € in tutto.', stima),
     'Tre biglietti da 12,50 € fanno 37,50 € in tutto.');
   assert.equal(risolvi('A testa [[calc: 150/4 | eur]] €', stima), 'A testa 37,50 €');
@@ -299,7 +302,7 @@ test('un conto in euro che non usa un cambio non è una stima', () => {
 // #1801.2 — i cambi salvati un altro giorno nel prompt si accorciano (ISK 150,04 → 150): un conto in euro che ha
 // quel numero come prezzo non è una conversione. In euro si arriva dividendo per il tasso.
 test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () => {
-  const stima = { cambiStimati: [150, 400, 25, 92.4] };
+  const stima = riserva({ ISK: 150, HUF: 400, CZK: 25, INR: 92.4 });
   assert.equal(risolvi('La cena da 150 € in quattro fa [[calc: 150/4 | eur]] € a testa.', stima),
     'La cena da 150 € in quattro fa 37,50 € a testa.');
   assert.equal(risolvi('Due notti da 400 € fanno [[calc: 400*2 | eur]] €.', stima), 'Due notti da 400 € fanno 800,00 €.');
@@ -315,7 +318,9 @@ test('un tasso tondo non fa stima un conto in euro che lo ha come prezzo', () =>
 // #1801.2 — il conto che converte lo dichiara con la valuta di partenza: anche col tasso arrotondato dal modello
 // (92 al posto di 92,4) è una stima, e un numero che somiglia a un tasso non basta a farne una.
 test('una conversione si riconosce dalla valuta di partenza, non da un numero vicino a un tasso', () => {
-  const stima = { cambiStimati: [92.4, 1.0815, 17215.5, 0.8492, 4.0215, 19.83, 11.72, 24.32, 400] };
+  const stima = riserva({
+    INR: 92.4, USD: 1.0815, IDR: 17215.5, GBP: 0.8492, ILS: 4.0215, ZAR: 19.83, SEK: 11.72, CZK: 24.32, HUF: 400,
+  });
   const nota = ' (stima, cambio non aggiornato)';
   assert.equal(risolvi('[[calc: 3000/92 | eur da INR]] €', stima), `32,61 €${nota}`);
   assert.equal(risolvi('[[calc: 50/1.08 | eur da USD]] €', stima), `46,30 €${nota}`);
@@ -336,4 +341,72 @@ test('una conversione si riconosce dalla valuta di partenza, non da un numero vi
   // Il marker con la dichiarazione, rotto o ancora in arrivo, non lascia pezzi nel testo.
   assert.equal(risolvi('Costa [[calc: 3000/92 | eur da INR. Fine'), 'Costa —. Fine');
   assert.equal(risolvi('Costa [[calc: 3000/92 | eur da I', { streaming: true }), 'Costa …');
+});
+
+// #1801.3 — il prezzo della benzina e i fattori esatti (miglio nautico, caloria) hanno tre decimali: chi ha scritto
+// il numero nella conversazione dice come leggerlo, e uno che nessuno ha scritto è il punto decimale del prompt.
+test('un numero con tre decimali si legge come lo scrive la conversazione', () => {
+  const { numeriScrittiIn } = globalThis.SN_CALC;
+  const domanda = numeriScrittiIn([{ role: 'user', content: '40 litri di benzina a 1,879 € al litro quanto fanno?' }]);
+  assert.deepEqual(domanda, ['1,879']);
+  assert.equal(risolvi('40 litri a 1,879 €/l fanno [[calc: 40*1.879 | eur]] €', { numeriScritti: domanda }),
+    '40 litri a 1,879 €/l fanno 75,16 €');
+  assert.equal(risolvi('fanno [[calc: 40*1,879 | eur]] €', { numeriScritti: domanda }), 'fanno 75,16 €');
+  const nessuno = { numeriScritti: [] };
+  assert.equal(risolvi('12 miglia nautiche sono [[calc: 12*1.852]] km', nessuno), '12 miglia nautiche sono 22,224 km');
+  assert.equal(risolvi('250 kcal sono [[calc: 250*4.184]] kJ', nessuno), '250 kcal sono 1046 kJ');
+  assert.equal(risolvi('[[calc: 40*1.850 | eur]] €', { numeriScritti: ['1,850'] }), '74,00 €');
+  // Scritto col punto dall'utente resta migliaia.
+  const rupie = numeriScrittiIn('quanto fanno 1.299 rupie?');
+  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', { numeriScritti: rupie }), '14,06 €');
+  // Restano un trattino: la virgola che nessuno ha scritto, i due modi insieme, la conversazione che non si conosce.
+  assert.equal(risolvi('[[calc: 3,141*2]]', nessuno), '—');
+  assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', { numeriScritti: ['1,879', '1.879'] }), '— €');
+  assert.equal(risolvi('[[calc: 40*1.879 | eur]] €'), '— €');
+  // Solo i numeri che si leggono in due modi, e interi: migliaia con decimali, milioni e decimali corti no.
+  assert.deepEqual(numeriScrittiIn([
+    { role: 'user', content: [{ type: 'text', text: '1.234,56 € e 2.500.000 dong, 12,5 km, 11.879 e 1,879.50 $' }] },
+    { role: 'filo', text: 'sono 22,224 km' },
+  ]), ['11.879', '22,224']);
+});
+
+// #1801.3 giro 1 — come leggere «1.879» lo dice l'utente; un testo che ha solo letto il modello (pagina, web, risposte
+// di Filo) no: «$3.459» di una pagina americana diventava tremila euro. Gli esempi delle istruzioni non contano.
+test('un numero letto dal modello e non scritto dall\'utente non decide da solo come leggere il conto', () => {
+  const { numeriScrittiIn, numeriLettiIn } = globalThis.SN_CALC;
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  const { PROMPTS, NUMERI_NEL_MARKER } = globalThis.SN_CONST;
+  const conti = (utente, letti) => ({ numeriScritti: [...numeriScrittiIn(utente), ...numeriLettiIn(letti, [NUMERI_NEL_MARKER])] });
+  const pagina = (t) => [{ role: 'user', content: t }];
+  // Copiato com'è da una pagina: vale tre o tremila, come su main.
+  assert.equal(risolvi('[[calc: 3.459/1.0815 | eur da USD]] €', conti('e in euro?', pagina('Regular gas averages $3.459 per gallon.'))), '— €');
+  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', conti('', pagina('Il biglietto costa 1.299 rupie.'))), '— €');
+  // La virgola della pagina diventata il punto del conto: il modello l'ha letta come decimale.
+  assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', conti('', pagina('Benzina self 1,879 €/l.'))), '75,16 €');
+  assert.equal(risolvi('[[calc: 40*1,879 | eur]] €', conti('', pagina('Benzina self 1,879 €/l.'))), '— €');
+  // Lo zero in fondo resta migliaia, come prima; e l'utente vince sulla pagina.
+  assert.equal(risolvi('[[calc: 1.500/92.4 | eur da INR]] €', conti('', pagina('Costa 1.500 rupie.'))), '16,23 €');
+  assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', conti('a 1,879 € al litro', pagina('Prezzo: $1.879'))), '75,16 €');
+  // Una risposta di Filo è un testo letto anche lei.
+  assert.equal(risolvi('[[calc: 3.459*2 | valuta]] $', conti('e due?', [{ role: 'filo', text: 'Costa $3.459.' }])), '— $');
+  // «non 1.609» delle istruzioni non è un numero di nessuno: il fattore resta un decimale.
+  assert.deepEqual(numeriLettiIn([{ role: 'system', content: PROMPTS.helpStatic() }], [NUMERI_NEL_MARKER]), []);
+  assert.equal(risolvi('5 miglia sono [[calc: 5*1.609]] km', conti('quanti km sono 5 miglia?', [{ role: 'system', content: PROMPTS.helpStatic() }])),
+    '5 miglia sono 8,045 km');
+});
+
+// #1801.3 — coi cambi di riserva, una valuta che non è fra loro si converte col cambio trovato sul web: quel conto
+// non usa nessun cambio non aggiornato. Da euro conta la valuta d'arrivo.
+test('la nota sulla stima va solo alle conversioni da o verso una valuta coi cambi di riserva', () => {
+  const stima = riserva({ INR: 92.41, USD: 1.0815, CZK: 24.32 });
+  const nota = ' (stima, cambio non aggiornato)';
+  assert.equal(risolvi('Al cambio di oggi trovato sul web 2.500.000 dong sono [[calc: 2500000/30500 | eur da VND]] €.', stima),
+    'Al cambio di oggi trovato sul web 2.500.000 dong sono 81,97 €.');
+  assert.equal(risolvi('100 € sono [[calc: 100*30500 | valuta da EUR]] VND', stima), '100 € sono 3.050.000,00 VND');
+  assert.equal(risolvi('100 € sono [[calc: 100*92.41 | valuta da EUR]] INR', stima), `100 € sono 9.241,00 INR${nota}`);
+  assert.equal(risolvi('[[calc: 3000/92 | eur da inr]] €', stima), `32,61 €${nota}`);
+  // Fra due valute basta una coi cambi di riserva; con l'arrivo scritto col simbolo vale il tasso copiato.
+  assert.equal(risolvi('[[calc: 1000000/30500*1.08 | valuta da VND]] USD', stima), `35,41 USD${nota}`);
+  assert.equal(risolvi('[[calc: 1000000/30500*1.0815 | valuta da VND]] $', stima), `35,46 $${nota}`);
+  assert.equal(risolvi('[[calc: 1000000/30500*25 | valuta da VND]] Kč', stima), '819,67 Kč');
 });

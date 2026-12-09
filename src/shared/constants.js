@@ -1522,10 +1522,11 @@
   // Una lista sola per «Spiega» e «Approfondisci»: il modello deve
   // riconoscere «rupie» come INR ovunque gli si chieda un cambio (#724.1).
   const NOMI_VALUTE = 'rupie = INR, real = BRL, zloty = PLN, won = KRW, rand = ZAR, baht = THB, lira turca = TRY, fiorino = HUF, corona ceca = CZK, peso messicano = MXN, dollari = USD, sterline = GBP, franchi svizzeri = CHF, yen = JPY, yuan = CNY';
-  // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si legge uno o mille (calcMarkers.js, leggiNumero).
+  // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si leggerebbe come lo scrive la conversazione, e
+  // «1.610» come milleseicentodieci (calcMarkers.js, leggiNumero).
   const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
-  // per «3,141» o «1.609», che valgono uno o mille (calcMarkers.js, leggiNumero); un fattore a memoria è spesso così.
+  // per «3,141» che nessuno ha scritto, che vale tre o tremila (calcMarkers.js, leggiNumero).
   // Spiega e Approfondisci: la sigla dopo «da» dice a Filo che il conto usa un cambio (calcMarkers.js, #1801.2).
   const CONVERTI_IN_EURO = 'Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur da <SIGLA>]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro convertito da quella valuta, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ';
   const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), mai tre decimali (1.6093, non 1.609), percentuali come 150*20%';
@@ -3769,6 +3770,8 @@
   ];
 
   global.SN_CONST = {
+    // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriLettiIn).
+    NUMERI_NEL_MARKER,
     DATE_DA_GIUDICARE,
     STORAGE_KEYS,
     CORRETTORE_TEMPI,

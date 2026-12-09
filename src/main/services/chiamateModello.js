@@ -35,10 +35,25 @@ function formatKnownPathsForPrompt(rawPaths) {
 // fatti: la bolla e la cronologia che torna al modello leggono numeri, mai «[[calc: …]]» (#724.5, #1260).
 // Se il modello ha letto i cambi di riserva, la conversione lo dice.
 const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
-function conIContiFatti(action, messages, text) {
+// Quello che chi risolve i marker deve sapere dei messaggi che il modello ha letto: anche il riquadro che li risolve
+// mentre il testo scorre (handleStream). Le parole dell'utente sono la domanda e la storia dell'Aiuto, e in Spiega le
+// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3).
+function letturaDeiConti(messages, action, payload) {
+  const Calc = globalThis.SN_CALC;
+  const p = payload || {};
+  const utente = action === ACTIONS.HELP
+    ? [String(p.userMessage || ''), ...(Array.isArray(p.history) ? p.history : []).filter((m) => m && m.role === 'user')]
+    : (Array.isArray(p.messages) ? p.messages.slice(1).filter((m) => m && m.role === 'user') : []);
+  const esempi = [SN_CONST.NUMERI_NEL_MARKER];
+  return {
+    cambiStimati: Fx.tassiStimatiIn(messages),
+    numeriScritti: [...Calc.numeriScrittiIn(utente, esempi), ...Calc.numeriLettiIn(messages || [], esempi)],
+  };
+}
+function conIContiFatti(action, messages, text, payload) {
   const Calc = globalThis.SN_CALC;
   if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
-  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.tassiStimatiIn(messages) });
+  return Calc.resolveCalcMarkers(text, letturaDeiConti(messages, action, payload));
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
@@ -462,7 +477,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const cached = (noCache || skipCache) ? null : await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
     try { globalThis.SN_CONTATORI_MAIN?.servitaDaCache(action); } catch (_) {}
-    return { text: conIContiFatti(action, messages, cached.text), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
+    return { text: conIContiFatti(action, messages, cached.text, payload), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
   }
 
   const attempts = buildAttemptChain(settings, model, configurata);
@@ -535,7 +550,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   // Una risposta tagliata (tetto o errore a metà flusso) non si rilegge dalla cache: chi riprova deve poterla avere intera (#1097.3).
   if (!skipCache && !globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
   return {
-    text: conIContiFatti(action, messages, result.text), toolCalls, reasoningDetails, finishReason: result.finishReason || null,
+    text: conIContiFatti(action, messages, result.text, payload), toolCalls, reasoningDetails, finishReason: result.finishReason || null,
     model: concreteModel, provider: usedProvider, costEur, usage: result.usage, timing,
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
@@ -596,7 +611,7 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
   // `cambiStimati` (i tassi di riserva letti): il riquadro risolve i marker da sé mentre il testo scorre, e la nota
   // sulla stima la deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.tassiStimatiIn(messages) });
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, ...letturaDeiConti(messages, action, payload) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {

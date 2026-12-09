@@ -1056,7 +1056,7 @@
     // La posa si rifà insieme al disegno, non al prossimo passo di rendering (#502); reset, fine ed errore lo annullano,
     // o un disegno in ritardo coprirebbe quello che hanno scritto loro.
     const ridisegno = unoPerFotogramma(() => scrollaConservando(popup, () => {
-      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, cambiStimati: popup.cambiStimati }));
+      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, ...popup.conti }));
     }));
 
     port.onMessage.addListener((m) => {
@@ -1071,8 +1071,12 @@
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
         if (Array.isArray(m.messages) && m.messages.length) popup.conversation = m.messages.slice();
-        // I cambi di riserva che il modello ha letto: la conversione che li usa lo dice (#1260, #1801.1).
-        popup.cambiStimati = Array.isArray(m.cambiStimati) ? m.cambiStimati : [];
+        // I cambi di riserva che il modello ha letto: la conversione che li usa lo dice (#1260, #1801.1). E come la
+        // conversazione scrive «1,879»: il conto che lo copia lo legge allo stesso modo (#1801.3).
+        popup.conti = {
+          cambiStimati: Array.isArray(m.cambiStimati) ? m.cambiStimati : [],
+          numeriScritti: Array.isArray(m.numeriScritti) ? m.numeriScritti : [],
+        };
         setMeta(popup, `${I18n.t('popup_model')}: ${popup.model}`);
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
@@ -1100,7 +1104,7 @@
       } else if (m.type === 'done') {
         popup.primaRisposta = true;
         const vuota = firstDelta;   // nessun delta arrivato (es. cache vuota errore)
-        const resolved = resolveCalcMarkers(buf, { cambiStimati: popup.cambiStimati });
+        const resolved = resolveCalcMarkers(buf, popup.conti);
         const eur = m.costEur || 0;
         // L'ultima riscrittura può ACCORCIARE il testo (markdown completo al posto del parziale):
         // senza rimettere la posizione, chi stava rileggendo viene sbalzato dal clamp del browser.
