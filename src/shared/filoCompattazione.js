@@ -465,6 +465,22 @@
     };
   }
 
+  // Accanto ai tetti di chi sei e preferenze e dell'indice delle memorie (#1565): al tetto stanno in ogni richiesta, letti
+  // dalla cache; a cache fredda si rileggono a ~15.000 token al secondo, come in stimaSoglia.
+  function stimaMemoria({ memoria, indice, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+    const token = (Number(memoria) > 0 ? Number(memoria) : 0) + (Number(indice) > 0 ? Number(indice) : 0);
+    if (!prezzoChat || !(token > 0)) return null;
+    const u = { ...USO, ...(uso || {}) };
+    const p = prezzoPer(prezzoChat, u.base + token);
+    const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
+    const usd = u.messaggiAlMese * token * lettura;
+    const secondi = (token / 15000).toLocaleString('it-IT', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    return {
+      usd, token,
+      testo: `Al tetto, chi sei, preferenze e indice delle memorie pesano circa ${numero(token)} token in ogni richiesta: circa ${cifraUsd(usd)} $ al mese con ${u.messaggiAlMese} messaggi, e ${secondi} s in più quando la cache è fredda.`,
+    };
+  }
+
   // Le righe che portano un evento cancellato escono: quello che è cancellato non torna dal riassunto (#868.1).
   function senzaCancellate(righe, vivo) {
     if (typeof vivo !== 'function') return Array.isArray(righe) ? righe : [];
