@@ -324,7 +324,7 @@ test('l\'indice dei documenti legge quello che legge la lettura: niente file seg
   for (const [nome, contenuto, atteso] of [
     ['movimenti.txt', Buffer.from(movimenti, 'utf8'), 'Pagamento fornitore 119'],
     ['nota.txt', guasta(nota, guasti), 'geometra'],
-    ['scarico.log', Buffer.from(`${barra}\nTOTALE: 931,50 €\n`.repeat(40), 'utf8'), 'TOTALE: 931,50 €'],
+    ['scarico.txt', Buffer.from(`${barra}\nTOTALE: 931,50 €\n`.repeat(40), 'utf8'), 'TOTALE: 931,50 €'],
   ]) {
     const p = scrivi(contenuto, nome);
     assert.equal((await DR.readDocument(p)).ok, true, nome);
