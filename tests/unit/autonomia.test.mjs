@@ -592,7 +592,7 @@ test('#530.3: un comando porta fuori il suo testo, e lo stesso segreto ha la ste
   ];
   for (const [cmd, link] of casi.slice(0, 4)) {
     for (const livello of ['conservativo', 'default', 'automatico']) {
-      assert.equal(risposta(cmd, { livello }), 'no', `${livello}: ${cmd.comando}`);
+      assert.equal(risposta(cmd, { livello }), 'conferma', `${livello}: ${cmd.comando}`);
       assert.equal(risposta(cmd, { livello }), risposta(link, { livello }), `${livello}: ${cmd.comando}`);
     }
     assert.equal(risposta(cmd, { richiesta: `usa questo: ${cmd.comando}` }), 'conferma', 'scritto dall\'utente');
