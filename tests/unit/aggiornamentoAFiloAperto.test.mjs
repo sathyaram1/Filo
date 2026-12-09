@@ -325,7 +325,7 @@ test('uno scaricamento che non riesce, con o senza l\'evento d\'errore, non ferm
     assert.notEqual((await U.statoAggiornamento()).fase, 'scarica', `${caso}: Filo crede di scaricare ancora`);
     u.scaricoRotto = false;
     await avanza(3 * ORA + 5 * MIN);
-    assert.equal(u.controlli, automatici ? 2 : 2, `${caso}: il giro non è partito`);
+    assert.equal(u.controlli, 2, `${caso}: il giro non è partito`);
     assert.equal(u.scaricamenti, 2, `${caso}: il giro dopo non ha riprovato lo scaricamento`);
   }
 });
