@@ -1,12 +1,11 @@
-// #1593 (D-65) — «sono stanca» in chat: Filo lo impara come cosa sua in Memoria (da vedere e da togliere), e i modelli
-// che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, la memoria non la porta più e la
-// regola li manda alle forme neutre. Modelli finti: il creatore di lezioni impara il genere solo se il prompt glielo chiede.
+// #1593 (D-65) — «sono stanca» in chat: Filo lo scrive in Memoria con memoria(scrivi) (da vedere e da togliere), e i
+// modelli che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, un altro «sono stanca» non la
+// riscrive e la regola li manda alle forme neutre. Chat finta: scrive il genere solo se il prompt glielo chiede.
 
 import { test, expect } from './fixtures/electron.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
-const LEZIONE = 'L\'utente parla di sé al femminile: rivolgiti a lei al femminile.';
-const RIGA = 'Parla di sé al femminile: rivolgiti a lei al femminile';
+const RIGA = 'Parla di sé al femminile: rivolgiti a lei al femminile.';
 
 async function configura(app) {
   await app.evaluate(async (_e, a) => {
@@ -14,33 +13,33 @@ async function configura(app) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: {
-        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash', [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
-      },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__g_chat = [];
-    globalThis.__g_lezioni = [];
+    globalThis.__g_esiti = [];
+    const testo = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content));
     const rispondi = async ({ attempts, messages }) => {
-      const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      const joined = messages.map(testo).join('\n');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
-      if (joined.includes('analizzare l\'ultima interazione')) {
-        globalThis.__g_lezioni.push(joined);
-        const chiede = joined.includes('genere con cui l\'utente parla di sé');
-        const tolta = /RIGHE CHE L'UTENTE HA TOLTO[\s\S]*Parla di sé al femminile[\s\S]*INTERAZIONE:/.test(joined);
-        // Solo l'ultimo scambio: lo stato di Filo riporta anche i messaggi di prima.
-        const detto = /INTERAZIONE:\nUTENTE: [^\n]*\bstanca\b/i.test(joined);
-        return { ...base, text: chiede && !tolta && detto ? `LEZIONE: ${a.lezione}` : 'NULLA DA IMPARARE' };
-      }
-      if (joined.includes('integrare le nuove lezioni')) return { ...base, text: `PROFILO:\n${a.riga} (fonti: L1)` };
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Stanchezza' }) };
+      if (!joined.includes('═══ CONTENUTO ESTERNO ═══')) return { ...base, text: '' };
+      const ultimo = messages[messages.length - 1];
+      if (ultimo.role === 'tool') {
+        globalThis.__g_esiti.push(testo(ultimo));
+        return { ...base, text: 'Prenditi una pausa.' };
+      }
       globalThis.__g_chat.push(joined);
+      const chiede = joined.includes('il genere quando parla di sé');
+      if (chiede && /\bstanca\b/i.test(testo(ultimo))) {
+        return { ...base, text: '', finishReason: 'tool_calls',
+          toolCalls: [{ id: `g${globalThis.__g_chat.length}`, name: 'memoria', arguments: JSON.stringify({ azione: 'scrivi', testo: a.riga, argomento: 'chi' }) }] };
+      }
       return { ...base, text: 'Prenditi una pausa.' };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
-  }, { lezione: LEZIONE, riga: RIGA });
+  }, { riga: RIGA });
 }
 
 const turno = (app, chatId, userMessage) => app.evaluate(
@@ -52,6 +51,7 @@ const memoriaNelPrompt = (prompt) => [...String(prompt).matchAll(/<<<MEMORIA_FIL
 const regola = (app) => app.evaluate(() => globalThis.SN_CONST.GENERE_UTENTE);
 const esatto = (t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const riga = (page, testo) => page.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto(testo) }) });
+const tutta = (app) => app.evaluate(async () => Object.values(await globalThis.SN_FILO_MEMORY.getMemory()).join('\n'));
 
 test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha davanti; tolto, non torna e restano le forme neutre', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
@@ -66,18 +66,14 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   expect(memoriaNelPrompt(prompt)).not.toContain('femminile');
 
   await turno(app, 'chat-1', 'sono stanca, oggi ho lavorato tanto');
-  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer())).map((l) => l.text), { timeout: 10_000 }).toEqual([LEZIONE]);
+  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO, { timeout: 10_000 }).toBe(RIGA);
 
-  // Il quaderno la mostra subito, fra le cose imparate da poco; riordinata, sta in «Chi sei».
+  // Il quaderno la mostra subito, in «Chi sei».
   const page = await openTab(QUADERNO);
-  await expect(page.locator('.qd-gruppo', { hasText: 'Imparato da poco' }).locator(riga(page, LEZIONE))).toHaveCount(1, { timeout: 8_000 });
-  await turno(app, 'chat-1', 'cosa mi consigli per stasera?');
-  expect(memoriaNelPrompt(await ultimaChat(app))).toContain(LEZIONE);
-
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
   const nota = page.locator('.qd-gruppo', { hasText: 'Chi sei' }).locator(riga(page, RIGA));
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
-  await page.screenshot({ path: 'tests/.shots/genere-dell-utente-quaderno.png' });  await turno(app, 'chat-2', 'e domani?');
+  await page.screenshot({ path: 'tests/.shots/genere-dell-utente-quaderno.png' });
+  await turno(app, 'chat-2', 'e domani?');
   prompt = await ultimaChat(app);
   expect(memoriaNelPrompt(prompt)).toContain(RIGA);
   expect(prompt).toContain(R);
@@ -86,14 +82,13 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   await nota.hover();
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('.qd-gruppo', { hasText: 'Chi sei' })).toHaveCount(0, { timeout: 5_000 });
-  const prima = await app.evaluate(() => globalThis.__g_lezioni.length);
+  const prima = await app.evaluate(() => globalThis.__g_esiti.length);
   await turno(app, 'chat-3', 'sono stanca anche oggi');
-  await expect.poll(() => app.evaluate(() => globalThis.__g_lezioni.length), { timeout: 10_000 }).toBeGreaterThan(prima);
-  const ultimaLezione = await app.evaluate(() => globalThis.__g_lezioni[globalThis.__g_lezioni.length - 1]);
-  expect(ultimaLezione).toMatch(/RIGHE CHE L'UTENTE HA TOLTO[\s\S]*Parla di sé al femminile[\s\S]*INTERAZIONE:\nUTENTE: sono stanca anche oggi/);
+  await expect.poll(() => app.evaluate(() => globalThis.__g_esiti.length), { timeout: 10_000 }).toBeGreaterThan(prima);
+  expect(await app.evaluate(() => globalThis.__g_esiti[globalThis.__g_esiti.length - 1])).toContain('aveva tolto dalla memoria');
+  expect(await tutta(app)).not.toContain('femminile');
   await turno(app, 'chat-4', 'cosa faccio stasera?');
   prompt = await ultimaChat(app);
   expect(memoriaNelPrompt(prompt)).not.toContain('femminile');
   expect(prompt).toContain(R);
-  expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer())).toEqual([]);
 });
