@@ -26,6 +26,7 @@
         { testo: 'Filo ora agisce dentro le pagine: clicca, compila i campi e arriva al contenuto giusto per te, anche in una scheda dietro che ti mostra quando ha finito, come l\'episodio che hai chiesto già partito. Prima di inviare un modulo, accedere o comprare ti chiede conferma, e per un acquisto ti mostra lo scontrino. Le password non le scrive mai.', segnalazione: [575, 1656] },
         { testo: 'Sui siti il menu del tasto destro compare sopra la pagina: dentro un riquadro piccolo si vede intero, e il sito non può leggerlo né premerne le voci. Se preferisci quello di prima, lo rimetti in Preferenze → Avanzate → «Tasto destro».', segnalazione: 1055 },
         { testo: 'Su Windows le schede rispondono al clic anche subito dopo l\'avvio, senza dover passare a un\'altra finestra e tornare.', segnalazione: 3059 },
+        { testo: 'Dopo che Filo ha elencato i file della tua cartella, le azioni che chiedono un OK tornano a chiederlo con un clic, senza farti scrivere «conferma». Il contenuto di un file e i nomi nella cartella Download contano ancora come testo scritto da altri, e il riquadro dice cosa ha letto.', segnalazione: 2987 },
       ],
     },
     {
