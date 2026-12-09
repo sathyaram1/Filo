@@ -199,10 +199,10 @@ function rispostaPulita(r) {
 
 // → { testo, fonte: 'modello' | 'locale', motivo?, errore? }. Senza `chiama`, o se la risposta non passa, il testo è
 // quello ripulito senza modello: chi detta non perde mai la frase.
-async function ripulisci({ dettato, campo, prima, nomi, memoria, chiama }) {
+async function ripulisci({ dettato, campo, prima, nomi, memoria, chiama, lang }) {
   const tipo = tipoDelCampo(campo);
   const grezzo = String(dettato || '').trim();
-  const locale = forma(togliEsitazioni(grezzo), tipo);
+  const locale = forma(togliEsitazioni(grezzo, lang), tipo);
   if (!locale || typeof chiama !== 'function' || grezzo.length > DETTATO_MAX) return { testo: locale, fonte: 'locale' };
   let risposta;
   try {
