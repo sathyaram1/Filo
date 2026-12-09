@@ -3929,6 +3929,7 @@
     opzioniOsserva,
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
+    RISCHIO_STRUMENTI_SVILUPPO,
     ANTEPRIMA_SCHEDE_LIMITI,
     ritardoAnteprimaSchede,
     AGGIORNAMENTI_ORE,
