@@ -796,7 +796,7 @@
   }
 
   // Livello 3 — l'utente scrive le parole del riquadro (`riquadro.parole`, #1908) o `word` per sbloccare il bottone.
-  // Nessuna parola predefinita: senza, la domanda non si apre e vale no. `avviso` sostituisce la frase
+  // Nessuna parola predefinita: senza, vale no e un avviso lo dice. `avviso` sostituisce la frase
   // sull'irreversibilità quando a chiedere la parola è altro (una difesa abbassata).
   function confirmTyped(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('typed', opts);
