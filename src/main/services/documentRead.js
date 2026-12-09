@@ -611,7 +611,8 @@ function anomalieLettura(s) {
     const sc = scritturaDi(ch);
     perScrittura.set(sc, (perScrittura.get(sc) || 0) + 1);
   }
-  return { strani, fuori: lettere - Math.max(0, ...perScrittura.values()) + incollate };
+  const dominante = Math.max(0, ...perScrittura.values());
+  return { strani, fuori: lettere - dominante + incollate, lettere, dominante };
 }
 
 // Una coppia di byte che letta a 8 bit sono due caratteri buoni (lettere, cifre, spazi, sequenze UTF-8 scritte bene)
