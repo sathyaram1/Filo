@@ -255,7 +255,7 @@ export function fbDaVoce(v) {
   return {
     _id: String((v && v.id) || ''), seq: Number(r.seq) || null, subSeq: Number(r.subSeq) || 0, status: String(r.status || '').trim(),
     name: String(t.name || ''), url: String(t.url || ''), text: String(t.text || ''), notes: String(t.notes || ''),
-    clientId: String(t.clientId || ''), senderProof: String(t.senderProof || ''),
+    diagnosi: String(t.diagnosi || ''), clientId: String(t.clientId || ''), senderProof: String(t.senderProof || ''),
     ...(t.localApproval && t.localApproval.by ? { localApproval: { by: String(t.localApproval.by) } } : {}),
     // Le attese si stampano sempre, come in locale: senza i loro stati (statiDaServer) valgono «non letto».
     attese: Array.isArray(v && v.attese) ? v.attese
