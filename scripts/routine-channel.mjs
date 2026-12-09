@@ -1939,7 +1939,7 @@ if (isMain) {
     } else { data[key] = next; i += 1; }
   }
 
-  // I DUE TESTI (spec ROUTINE-AUTH-SPEC.md §8) hanno destinatari diversi: il
+  // I DUE TESTI (spec docs/ROUTINE-AUTH-SPEC.md §8) hanno destinatari diversi: il
   // report va cifrato per l'owner, la frase resta in chiaro per chi ha mandato
   // il feedback. Chi consegna scrive `--frase`, una parola sola in italiano come
   // il resto delle ricette; il server la riceve col suo nome. Un solo nome per
