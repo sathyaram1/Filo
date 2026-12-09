@@ -136,8 +136,7 @@ test('#2555.7 ogni menu a icone della finestra dice di cosa parla, con una frase
 
 // #3069: il pallino sotto le icone con altre azioni non c'è più, in nessuno dei due menu a icone.
 test('nessuna icona porta il segno delle altre azioni, e il menu dell\'icona resta', () => {
-  const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'avviso' }, { label: 'Sblocca e chiudi', verbo: 'close', action: 'a' },
-    { label: 'Chiudi', verbo: 'close', action: 'b' }]);
+  const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'avviso' }, { label: 'Chiudi', verbo: 'close', action: 'a', subAction: 'b' }]);
   assert.ok(!/::after\{content:''/.test(html) && !/con-varianti/.test(html), 'la finestra non disegna il pallino');
   assert.match(html, /data-sub="/, 'le altre azioni restano nel tasto destro dell\'icona');
   const css = readFileSync(join(ROOT, 'src', 'styles', 'menu.css'), 'utf8');
