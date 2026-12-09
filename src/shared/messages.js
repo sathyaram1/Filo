@@ -644,6 +644,7 @@
     // Invio feedback → Firestore/Storage. Passa dal main perché le CSP delle pagine ospiti
     // bloccano i fetch diretti dal preload.
     SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi? } — con rileggi passa da L0 (#1403)
+    FEEDBACK_DIAGNOSI: 'feedback_diagnosi',       // → { versioni, errori, testo }: cosa parte col feedback (#2117)
     // L0 (#1403): la rilettura del testo parte mentre si scrive, così all'invio è già pronta. { testo }
     FEEDBACK_L0_ANTICIPA: 'feedback_l0_anticipa',
     // Broadcast main→content per un toast di sistema (es. esito differito di un invio).
