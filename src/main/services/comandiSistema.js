@@ -1829,7 +1829,7 @@ globalThis.SN_COMANDI_SISTEMA = api;
 
 module.exports = {
   ...api,
-  PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
+  PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, dispositiviMac, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
   costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
   interpretaBtDimentica, interpretaWifiDimentica, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
