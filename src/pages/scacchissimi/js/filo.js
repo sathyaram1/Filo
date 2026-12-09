@@ -108,6 +108,8 @@ async function stime() {
 
 window.filoScacchissimi = {
     motivoSpento,
+    /** Il rimedio è nella pagina Crediti (non la rete né un errore del modello). */
+    servonoCrediti: () => navigator.onLine !== false && !motivoErrore && motivoServer === 'chiave',
     stime,
     /** `f(motivo)` a ogni cambio; restituisce la funzione che smette di ascoltare. */
     quandoCambia(f) { ascolta.add(f); return () => ascolta.delete(f); },
