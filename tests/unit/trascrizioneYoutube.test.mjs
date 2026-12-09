@@ -97,6 +97,39 @@ test('se la traccia torna vuota si chiede il pannello «Mostra trascrizione», c
   assert.deepEqual(JSON.parse(post.corpo), { context: { client: { clientName: 'WEB', clientVersion: '2.2' } }, params: 'PARAMS==' });
 });
 
+// #3018 — uno Short col tasto CC: la traccia del lettore web torna vuota e il pannello non c'è.
+test('se traccia e pannello non consegnano, i sottotitoli si chiedono al lettore per app, senza gli accessi del sito', async () => {
+  const r = lettore([{ baseUrl: '/api/timedtext?v=abc&lang=it&kind=asr&exp=xpe', languageCode: 'it', kind: 'asr' }]);
+  const coda = '<script>ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script>';
+  const app = lettore([{ baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=it&kind=asr&app=1&fmt=srv3', languageCode: 'it', kind: 'asr' }]);
+  const { scarica, viste } = rete([
+    ['/watch?v=', pagina(r, coda)],
+    ['/api/timedtext', (url) => ({ ok: true, stato: 200, testo: url.includes('app=1')
+      ? '<transcript><text start="0.5">ciao dallo short</text><text start="21">e arrivederci</text></transcript>' : '' })],
+    ['/youtubei/v1/player', JSON.stringify(app)],
+  ]);
+  const e = await T.prendi(scarica, 'abcdefghijk');
+  assert.equal(e.stato, 'ok');
+  assert.equal(e.testo, '[0:00] ciao dallo short\n[0:21] e arrivederci');
+  assert.equal(e.lingua, 'italiano');
+  const post = viste.find((v) => v.url.includes('/youtubei/v1/player'));
+  assert.equal(post.metodo, 'POST');
+  assert.ok(post.url.includes('key=KEY123'));
+  assert.deepEqual(JSON.parse(post.corpo), { context: { client: { clientName: 'ANDROID', clientVersion: '20.10.38' } }, videoId: 'abcdefghijk' });
+  const traccia = viste.find((v) => v.url.includes('app=1'));
+  assert.ok(!traccia.url.includes('fmt='), 'la traccia del lettore per app si chiede nel suo formato');
+});
+
+test('un video senza sottotitoli non chiede niente al lettore per app; la nota offre la trascrizione dell\'audio', async () => {
+  const { scarica, viste } = rete([['/watch', pagina(lettore(null))]]);
+  const assente = await T.prendi(scarica, 'abcdefghijk');
+  assert.deepEqual(assente, { stato: 'assente' });
+  assert.ok(!viste.some((v) => v.url.includes('/youtubei/v1/player')));
+  assert.match(T.notaPerModello(assente), /tasto destro sul video, «Trascrivi»/);
+  assert.match(T.notaPerModello({ stato: 'errore', motivo: 'x' }), /tasto destro sul video, «Trascrivi»/);
+  assert.match(T.unisciAllaPagina({ testo: 'p' }, assente).video.nota, /TRASCRIVI_MEDIA/);
+});
+
 test('anche l\'XML delle tracce si legge, con le entità', () => {
   const s = T.segmentiDaTraccia('<transcript><text start="1.5" dur="2">l&#39;ora &amp; il tempo</text><text start="3">poi</text></transcript>');
   assert.deepEqual(s, [{ ms: 1500, t: 'l\'ora & il tempo' }, { ms: 3000, t: 'poi' }]);
