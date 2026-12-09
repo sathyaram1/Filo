@@ -4,7 +4,7 @@
 // lettera, Invio, Esc.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, fillConfirmWords } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
 
