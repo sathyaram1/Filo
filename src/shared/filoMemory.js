@@ -552,7 +552,7 @@
       .filter(([_, v]) => v && String(v).trim().length);
     let espansioni = '';
     if (others.length) {
-      espansioni = 'ESPANSIONI:\n' + others.map(([k, v]) => `${k}:\n${v}`).join('\n\n');
+      espansioni = 'MEMORIE PER ARGOMENTO:\n' + others.map(([k, v]) => `${M() ? M().titolo(k) : k}:\n${v}`).join('\n\n');
     }
     return { profilo, preferenze, espansioni };
   }
