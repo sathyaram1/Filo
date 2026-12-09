@@ -2535,6 +2535,10 @@ body.dark-theme .main-menu .menu-tagline > span {
     display: none;
 }
 
+.llm-menu__spento a {
+    color: var(--pen-blue, var(--ink));
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    ANIMAZIONI E TRANSIZIONI
    ══════════════════════════════════════════════════════════════════ */
