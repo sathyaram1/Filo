@@ -217,8 +217,7 @@ async function apriFinestrella(app, openTab, testServer) {
   await page.click('#b');
   await expect.poll(() => app.windows().some((p) => p.url().includes('sito-finto')), { timeout: 10_000 }).toBe(true);
   const popup = app.windows().find((p) => p.url().includes('sito-finto'));
-  await popup.waitForLoadState('load');
-  await expect(popup.locator('#t')).toBeVisible();
+  await popup.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
   return popup;
 }
 
