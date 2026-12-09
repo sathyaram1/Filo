@@ -216,6 +216,13 @@ export function testoNovita(n) {
     : `▸ Novità: ${quante} sotto versioni già uscite su main ${n.righe === 1 ? 'portata' : 'portate'} nel blocco in cima. La fusione vera farà lo stesso.`;
 }
 
+/** La riga che dice cosa la prova ha fatto degli elenchi condivisi (#3036). PURA. */
+export function testoElenchi(elenchi) {
+  const quali = (elenchi || []).map((e) => e.file);
+  if (!quali.length) return '▸ Elenchi: il conflitto si scioglie col registro, nessun elenco da unire.';
+  return `▸ Elenchi: il conflitto su ${quali.join(', ')} risolto tenendo le aggiunte dei due lati. La fusione vera farà lo stesso.`;
+}
+
 /** Cosa si stampa dopo la prova. PURA. */
 export function testoProva(prova) {
   const p = prova || {};
