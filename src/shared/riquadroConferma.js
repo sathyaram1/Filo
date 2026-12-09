@@ -89,7 +89,7 @@
   // ── il riquadro ────────────────────────────────────────────────────────────
   // { titolo: [stringhe e { dato }], fatti: [righe], parole, ok, annulla, cosa, letture, comando, cartella }.
   // `forte` (le parole da scrivere) lo decide chi chiede, non il modello del tipo.
-  function riquadro({ titolo, fatti = [], parole = '', ok, annulla = 'Annulla', cosa = 'questa azione', comando = '', cartella = '' }) {
+  function riquadro({ titolo, fatti = [], parole = '', ok, annulla = 'Annulla', cosa = 'questa azione', comando = '' }) {
     return {
       titolo: titolo.filter((x) => (typeof x === 'string' ? x : x && x.dato)),
       fatti: fatti.map((f) => t(f)).filter(Boolean),
@@ -98,7 +98,6 @@
       annulla: t(annulla, 40),
       cosa,
       ...(comando ? { comando: String(comando).slice(0, 4000) } : {}),
-      ...(cartella ? { cartella: t(cartella, 400) } : {}),
     };
   }
   // Il titolo con una parola sottolineata: il nome intero, con dentro la parola da scrivere.
