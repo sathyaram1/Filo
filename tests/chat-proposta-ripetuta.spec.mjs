@@ -47,7 +47,7 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   await aspettaConfermaPronta(page);
   await scrollConfirmToEnd(page);
   // Abbassa una difesa: si scrive «conferma» e il tasto è quello rosso.
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => automatici(app), { timeout: 10_000 }).toBe(false);
 });
