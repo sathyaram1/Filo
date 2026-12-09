@@ -38,33 +38,35 @@ async function azioneSalvaAppunto(action) {
   return { executed: wrote, kept: false };
 }
 
+// memoria(scrivi): qui ci si arriva solo dopo il gate sul testo esatto (#592). La riga entra subito nel suo modulo
+// (`argomento`, SPEC-CONTESTO § Le memorie) e nel quaderno, dove l'utente la rilegge, la corregge e la toglie (#872).
 async function azioneSalvaLezione(action, { chatId }) {
-  // Qui ci si arriva solo dopo l'OK dell'utente sul testo esatto (livello
-  // 2, #592). La lezione entra nel buffer e da subito in LEZIONI RECENTI
-  // di ogni conversazione; l'utente la rilegge e la toglie in Preferenze.
   const l = global.SN_PREF.lezioneDaAzione(action);
   if (l.rifiuto) return { executed: false, kept: false, output: { error: l.rifiuto, rifiuto: true } };
   let fissata = false;
   let nuova = null;
+  let gia = false;
+  let titolo = '';
   if (l.testo) {
     try {
       let fonte = '';
       try { fonte = chatId ? await globalThis.SN_IL_FILO.ultimaDomanda(chatId) : ''; } catch (_) {}
-      const w = await FiloMem.scriviLezione(l.testo, { fonti: fonte ? [fonte] : [] });
-      if (w.riga) nuova = { ts: w.riga.ts, text: w.riga.text };
-      fissata = true;
-      if (await FiloMem.lessonsBufferShouldCompact()) {
-        maybeRunCompactor().catch((e) => console.warn('[Filo] compact failed', e));
+      const argomento = typeof action.argomento === 'string' ? action.argomento : '';
+      const w = await FiloMem.scriviLezione(l.testo, { fonti: fonte ? [fonte] : [], argomento });
+      if (w.riga) {
+        nuova = { ts: w.riga.ts, text: w.riga.text };
+        titolo = globalThis.SN_MEMORIE.eBase(w.riga.modulo) ? '' : globalThis.SN_MEMORIE.titolo(w.riga.modulo);
       }
+      gia = !!w.gia;
+      fissata = !!(w.scritta || w.gia);
     } catch (e) {
-      console.warn('[Filo] salvataggio lezione fallito', e?.message || e);
+      console.warn('[Filo] salvataggio della memoria fallito', e?.message || e);
     }
   }
   // Nel benvenuto la chat la dice in una riga col suo Annulla, che la riconosce da data e testo (#1297).
   const ricordo = fissata && nuova && globalThis.SN_ACTION_LEVELS.lezioneDellAccoglienza(action);
-  return ricordo
-    ? { executed: true, kept: true, output: { ricordo: nuova } }
-    : { executed: fissata, kept: false };
+  if (ricordo) return { executed: true, kept: true, output: { ricordo: nuova } };
+  return { executed: fissata, kept: false, ...(gia || titolo ? { output: { ...(gia ? { gia: true } : {}), ...(titolo ? { argomento: titolo } : {}) } } : {}) };
 }
 
 async function azioneEspandiFilo(action) {
