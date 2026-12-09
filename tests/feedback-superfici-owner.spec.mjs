@@ -1,6 +1,6 @@
 // Le superfici dell'owner non mandano gli altri in un vicolo cieco (#583).
 //
-// La posta delle segnalazioni la legge solo chi le gestisce. Per tutti gli
+// La posta delle segnalazioni (Gestione) la legge solo chi le gestisce. Per tutti gli
 // altri era comunque annunciata in tre posti — il menu App della home, l'icona
 // del menu del tasto destro, il comando /feedback in chat — e portava a una
 // pagina con quattro schede vuote, una ricerca, un «Riprova» che non poteva
