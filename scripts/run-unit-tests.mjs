@@ -663,6 +663,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   if (raccogli) for (const k of Object.keys(uscita)) c[k].on('data', (d) => uscita[k].push(d));
   const raccolto = () => (raccogli ? { stdout: Buffer.concat(uscita.stdout).toString('utf8'), stderr: Buffer.concat(uscita.stderr).toString('utf8') } : {});
   let fermo = null;
+  let appeso = null;
   const chiusi = [];
   const finiti = [];
   const figli = {};
