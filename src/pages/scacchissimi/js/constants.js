@@ -677,25 +677,11 @@ alfiere f8
 
 const DEPTH = 2;
 
-// Modelli per la sfida LLM (menu «Scegli LLM»). Solo pesi aperti, serviti da
-// host indipendenti: la politica sui modelli è applicata dal proxy
-// (functions/model-policy.js), che accetta solo gli id elencati in
-// functions/llm-models.js. Le due liste devono coincidere:
-// `npm run check:llm-models` lo verifica.
+// Modelli per la sfida LLM: in Filo l'elenco è uno solo, src/shared/scacchissimi.js, e il main accetta solo quelli.
 // `featured` → nella griglia principale; gli altri stanno sotto «Altri modelli».
-const LLM_MODELS = [
-    { id: 'z-ai/glm-5.3-flash', name: 'GLM 5.3 Flash', maker: 'Z.ai', note: 'Il miglior rapporto qualità/prezzo', featured: true },
-    { id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', maker: 'DeepSeek', note: 'Forte, veloce ed economico', featured: true },
-    { id: 'xiaomi/mimo-v2.6-pro', name: 'MiMo 2.6 Pro', maker: 'Xiaomi', note: 'Il più forte, ma ha un solo host: a volte non risponde', featured: true },
-    { id: 'z-ai/glm-5.3', name: 'GLM 5.3', maker: 'Z.ai', note: 'Fortissimo, più caro', featured: true },
-    { id: 'z-ai/glm-5.2:free', name: 'GLM 5.2', maker: 'Z.ai', note: 'Gratis', featured: true },
-    { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo 2.6 Flash', maker: 'Xiaomi', note: 'Economico, un solo host' },
-    { id: 'moonshotai/kimi-k3', name: 'Kimi K3', maker: 'Moonshot', note: 'Fortissimo ma costoso e lento' },
-    { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', maker: 'Qwen', note: 'Piccolo ma solido' },
-    { id: 'minimax/minimax-m3', name: 'MiniMax M3', maker: 'MiniMax', note: 'Una via di mezzo' },
-    { id: 'google/gemma-4-31b-it', name: 'Gemma 4 31B', maker: 'Google', note: 'Piccolo ed economico' },
-    { id: 'openai/gpt-oss-120b', name: 'gpt-oss 120B', maker: 'OpenAI', note: 'Il più economico, il più debole' },
-];
+const LLM_MODELS = ((globalThis.SN_SCACCHISSIMI && globalThis.SN_SCACCHISSIMI.MODELLI) || []).map((m) => ({
+    id: m.id, name: m.nome, maker: m.produttore, note: m.nota, featured: Boolean(m.inEvidenza),
+}));
 
 // Chat assistant defaults
 const CHAT_ASSISTANT_MODEL = 'z-ai/glm-5.3-flash';
