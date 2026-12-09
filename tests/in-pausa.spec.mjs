@@ -350,6 +350,41 @@ test('#991.2 — rinnovo rifiutato all’owner: Bacheca e Deck builder già aper
   expect(await avvisiDiAccesso(shell)).toEqual([false, true, false]);
 });
 
+test('#3002 — la pausa del Deck builder già aperta torna da sola la pagina vera quando lo si rivede', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await preparaMain(app);
+  expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
+  const d = await openTab('filo://decks/decks.html#/');
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG');
+  const testo = () => d.evaluate(() => document.body.innerText.trim()).catch(() => '');
+
+  // L'owner esce dal menu del Profilo: la scheda diventa la frase; rientra con la sessione ricaricata: torna il Deck builder.
+  expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
+  await expect.poll(testo, { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  await ricarica(app, 'owner');
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+  await expect(d.locator('#mzPausa')).toHaveCount(0);
+
+  // Esce di nuovo e rientra con l'accesso completo (rinnovo e rilettura degli interruttori).
+  expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
+  await expect.poll(testo, { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+
+  // Chi non è owner ha la frase aperta; l'interruttore riacceso (qui da un'altra installazione) gli riapre la scheda.
+  expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
+  await expect.poll(testo, { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  docs['config/mazzi'] = { openToAll: true };
+  expect(await rileggi(app)).toEqual({ bacheca: false, mazzi: true });
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+  await expect(d).toHaveURL('filo://decks/decks.html#/');
+
+  // La pausa aperta per nome, con la funzione visibile, porta alla pagina vera invece di ricaricarsi su sé stessa.
+  const p = await openTab('filo://decks/pausa.html');
+  await expect(p).toHaveURL('filo://decks/decks.html', { timeout: 10_000 });
+  await expect(p.locator('h1').first()).toHaveText('Deck builder MTG');
+});
+
 test('#1592 — all’agente di chi non è owner, in pausa, non arrivano né la Bacheca né il Deck builder', async ({ app, shell }) => {
   void shell; // Filo avviato del tutto: il fetch del main si ridirige dopo che l'avvio ha messo il suo
   await preparaMain(app);
