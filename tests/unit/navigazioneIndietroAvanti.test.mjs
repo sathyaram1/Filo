@@ -126,7 +126,7 @@ test('chi si assegna una scorciatoia sa che queste sono già prese', () => {
 const sorgente = (...parti) => readFileSync(join(ROOT, ...parti), 'utf8');
 
 test('i tasti arrivano sia dalla pagina sia dalla barra di Filo', () => {
-  const tabs = sorgente('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /comandoNavigazione/, 'tabs.js non chiede più la regola a src/shared/tasti.js');
   // Due porte: la webContents della scheda (fuoco nella pagina) e quella della
   // shell (fuoco sulla fila delle schede, dopo un clic lì). Coprirne una sola è
