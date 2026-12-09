@@ -131,7 +131,7 @@ test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', ()
     'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
     'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/content/content.js', 'src/content/actions.js',
     'src/preload/page-preload.js', 'src/pages/dashboard/dashboard-comandi.js', 'src/pages/dashboard/dashboard-carte.js',
-    'src/pages/dashboard/dashboard-attivita.js', 'src/pages/dashboard/dashboard.js'].map(leggi).join('\n');
+    'src/pages/dashboard/dashboard-attivita.js', ...fileDellaHome()].map(leggi).join('\n');
   // La riga di icone del tasto destro non c'è più (#1246): resta nell'elenco e nelle regole, e nessuno la conta.
   const morte = ['tasto_destro_riga'];
   for (const v of [...S.VIE_AZIONE, ...S.VIE_CRONOLOGIA, ...S.VIE_PAGINA, ...S.VIE_AIUTO, ...S.MOTIVI_A_VUOTO]) {
