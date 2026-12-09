@@ -7,7 +7,15 @@
 
   // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
   // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
-  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows']);
+  // `fila*`: la fila (SPEC-FILA § 2.4, § 2.11, § 2.12, #3033), coi valori di partenza in SN_FB_TRANSITIONS.FILA_CONFIG.
+  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
+    'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']);
+  // Tetti larghi contro un valore scritto male, non scelte: la fila ha 200 lavori alla partenza, una soglia di 12 ore.
+  const FILA_TETTO_MAX = 100000;
+  const FILA_ESCLUSI_MAX = 500;
+  const FILA_VOCE_MAX = 300;
+  const FILA_SOGLIA_MAX_ORE = 24 * 365;
+  const filaPartenza = () => ((global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.FILA_CONFIG) || {});
   // Vuoto = si alternano, che è il comportamento senza il campo.
   const ACCOUNT = Object.freeze(['', 'A', 'B']);
   // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
