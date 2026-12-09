@@ -1458,8 +1458,39 @@
         riga.appendChild(n);
       }
     }
-    else { riga.textContent = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
+    else { riga.textContent = griglia.__snRiposo || ''; riga.title = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
     fraseDellaVoce(griglia, it && it.nota);
+  }
+
+  // «Solo al passaggio» (#3069.3): la riga compare sopra le icone e il menu sale di quanto è alta, così le icone restano
+  // dove sono; uscendo dalle icone si richiude. L'attesa breve copre lo spazio fra due icone: niente sobbalzi.
+  function nomeAlPassaggio(g, riga, mostra) {
+    clearTimeout(g.__snChiudiNome);
+    if (mostra) { spostaPerIlNome(g, riga, true); return; }
+    g.__snChiudiNome = setTimeout(() => spostaPerIlNome(g, riga, false), 120);
+  }
+  function spostaPerIlNome(g, riga, mostra) {
+    if (riga.hidden === !mostra) return;
+    const row = g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    const root = g.closest('.sn-menu');
+    if (!row || row.hidden || !root) return;
+    const prima = row.getBoundingClientRect().top;
+    riga.hidden = !mostra;
+    const dopo = row.getBoundingClientRect().top;
+    const top = parseFloat(root.style.top);
+    if (Number.isFinite(top) && Math.abs(dopo - prima) > 0.1) root.style.top = `${top - (dopo - prima)}px`;
+  }
+  // Quanto sale il menu quando la riga compare: misurata accesa un istante, senza disegnarla.
+  function altezzaDelNome(root) {
+    const g = root && root.querySelector('.sn-menu-griglia-al-passaggio');
+    const riga = g && g.querySelector('.sn-menu-nome');
+    const row = g && g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    if (!riga || !riga.hidden || !row || row.hidden) return 0;
+    const prima = row.getBoundingClientRect().top;
+    riga.hidden = false;
+    const h = row.getBoundingClientRect().top - prima;
+    riga.hidden = true;
+    return Math.max(0, h);
   }
 
   // Una nota che è una frase (un avvertimento prima di scegliere) si legge intera, a capo, in un riquadro attaccato
