@@ -140,7 +140,8 @@ test('dal tasto destro della linguetta: le scelte della voce Osserva aggiungono 
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Osserva questa scheda'));
   await variantiDi(app, 'Osserva questa scheda');
   let voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Tutte le chat'));
-  expect(voci.map((x) => x.testo)).toEqual(['Solo questa chat', 'Tutte le chat', 'Osserva «Mario»', 'Osserva «Lavoro»']);
+  // Le chat nell'ordine dell'elenco del sito: la più recente in cima.
+  expect(voci.map((x) => x.testo)).toEqual(['Solo questa chat', 'Tutte le chat', 'Osserva «Lavoro»', 'Osserva «Mario»']);
   await scegli(app, 'Osserva «Lavoro»');
   await expect.poll(async () => (await stato(app)).map((x) => x.scelta), { timeout: 10_000 }).toEqual([{ tutte: false, chat: ['Lavoro'] }]);
   await expect(shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`)).toHaveAttribute('data-tip', /la chat «Lavoro»/);
