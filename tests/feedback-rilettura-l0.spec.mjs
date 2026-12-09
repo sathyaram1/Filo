@@ -516,7 +516,7 @@ test('una segnalazione proposta da Filo e fermata dalla rilettura: confermata e 
   const a = { type: 'INVIA_FEEDBACK', testo, titolo: 'Zoom', _proposta: true };
   const r = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { richiesta: a.testo }), a);
   expect(r.needsConfirm).toBeGreaterThan(0);
-  const proposta = { ...a, _confirm: { level: r.needsConfirm, text: r.describe, parti: r.parti } };
+  const proposta = { ...a, _confirm: { level: r.needsConfirm, text: r.describe, parti: r.parti, riquadro: r.riquadro } };
   // Sotto la parola il riquadro si apre da solo; con la parola, dal clic sul bottone.
   if (r.needsConfirm >= 3) await proponiInChat(page, proposta, 'prova-proposta');
   else await page.evaluate((a) => window.__filoDashActions.renderActions(document.body.appendChild(document.createElement('div')), [a], { autoConfirm: true }), proposta);
