@@ -109,7 +109,7 @@ export function rigaDiEsito(e) {
 
 /** Lo stato di una risposta col messaggio di GitHub, su una riga. PURA. */
 function detto(r) {
-  const m = r && r.json && typeof r.json.message === 'string' ? r.json.message.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  const m = messaggio(r);
   return `${r ? r.status : '?'}${m ? ` «${m}»` : ''}`;
 }
 
