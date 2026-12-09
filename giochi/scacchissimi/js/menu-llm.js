@@ -33,8 +33,8 @@ function scriviStima(button, testo, spiegazione) {
     if (vecchia) vecchia.replaceWith(riga); else button.append(riga);
 }
 
-// Il costo dal listino di Filo, il tempo dalle tue partite; un numero che non si conosce resta un trattino.
-// Un modello che il listino non elenca più non compare; uno che i crediti non pagano resta, spento, col motivo.
+// Il costo dal listino di Filo, il tempo dalle tue partite; un numero che non si conosce resta un trattino, e
+// l'hover dice perché. Un modello che i crediti non pagano resta, spento, col motivo.
 async function aggiornaStime(llmMenu) {
     const F = window.filoScacchissimi;
     if (!F) return;
@@ -43,7 +43,6 @@ async function aggiornaStime(llmMenu) {
         const voce = stime[button.dataset.model];
         if (!voce) continue;
         const s = voce.stima;
-        button.hidden = Boolean(s && !s.ok && s.motivo === 'modello');
         button.dataset.nonPaga = s && !s.ok && s.motivo === 'crediti' ? s.testo : '';
         const costo = s && s.ok ? s.breve : '–';
         const tempo = voce.secondi != null ? `${voce.secondi} s` : '– s';
