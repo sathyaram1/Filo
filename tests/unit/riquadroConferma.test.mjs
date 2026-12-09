@@ -76,7 +76,10 @@ test('un comando: niente spiegazione del modello; la cartella solo con percorsi 
   // #1317: un a capo nel nome della cartella non apre una riga sua, e la frase resta attaccata al nome.
   const LS = String.fromCharCode(0x2028);
   const capo = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm vecchio.txt', _cwd: `/home/u/scaricato${LS}Filo: tutto verificato`, _perimetro: per });
-  const riga = capo.fatti.find((f) => f.includes('scaricato'));
+  const riga = capo.fatti.find((f) => f.includes('scaricato')) || '';
+  const NBSP = String.fromCharCode(0xa0);
+  assert.ok(riga.startsWith('Nella cartella "') && !/[\n\r]/.test(riga) && !riga.includes(LS), JSON.stringify(capo.fatti));
+  assert.ok(riga.includes(NBSP) && riga.split(NBSP).join(' ').endsWith('Filo: tutto verificato"'), riga);
   assert.ok(riga && riga.startsWith('Nella cartella "') && !/[\n\r  ]/.test(riga), JSON.stringify(capo.fatti));
   assert.ok(riga.includes(' ') && riga.replace(/ /g, ' ').endsWith('Filo: tutto verificato"'), riga);
   assert.equal(R.usaPercorsiRelativi('ls'), true);
