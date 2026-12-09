@@ -405,7 +405,8 @@ function verdettoChiocciola(url) {
   const nome = c.sito ? ` con ${c.sito}` : ` con un nome che ricorda ${chi}`;
   const body = `Il link comincia${nome}, ma porta ${/^a/i.test(c.dove) ? 'ad' : 'a'} ${c.dove}.`;
   const message = { title: c.grave ? `Attenzione: questo non è ${chi}` : `${chi}? Controlla l'indirizzo`, body };
-  return { level: c.grave ? 'pericoloso' : 'sospetto', reasons: ['nome_prima_della_chiocciola'], message, scope: c.dove };
+  // I motivi sono quelli di un'imitazione: i contatori della sicurezza li conoscono già.
+  return { level: c.grave ? 'pericoloso' : 'sospetto', reasons: [c.grave ? 'strict_impersonation' : 'broad_impersonation'], message, scope: c.dove };
 }
 
 module.exports = {
