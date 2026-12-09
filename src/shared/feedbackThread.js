@@ -475,7 +475,7 @@
   // rideploya.
   //
   // ⚠️ IL TETTO È IN BYTE, E STA SOTTO QUELLO DELLE REGOLE. Il taglio si fa sul
-  // testo in chiaro, ma su Firestore ci va il CIFRATO (spec ROUTINE-AUTH-SPEC.md
+  // testo in chiaro, ma su Firestore ci va il CIFRATO (spec docs/ROUTINE-AUTH-SPEC.md
   // §8), che è più lungo di un terzo: 6 + ceil(4*(94+byte)/3). Con il tetto
   // uguale a quello delle regole la conversazione passava il taglio e veniva
   // respinta dalle regole subito dopo: il feedback diventava immobile (nessun
