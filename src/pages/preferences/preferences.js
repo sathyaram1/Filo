@@ -976,6 +976,7 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
+      case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
@@ -1103,6 +1104,7 @@
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
+      case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
@@ -1369,6 +1371,7 @@
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
+    if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
     if (vuole('security.cookies.dimenticaDopoMin')) $('dimenticaSitoDopo').value = String(minutiPrimaDiDimenticare(settings.security && settings.security.cookies));
@@ -2288,6 +2291,7 @@
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
         + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
     }
+    $('menuNelloStrato').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
     $('dimenticaSitoDopo').addEventListener('change', persist);

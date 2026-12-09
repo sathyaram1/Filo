@@ -1,6 +1,6 @@
 // #1053 — lo strato del menu del tasto destro: una vista di Filo sopra la scheda, fuori dal documento del sito, che si
 // apre nel punto del tasto destro (anche con la pagina ingrandita e dentro un riquadro) e si chiude da sola.
-// Spento di serie: qui lo accende `stratoDelMenu`. Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
+// Acceso di serie (#1055). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 import { test, expect } from './fixtures/electron.mjs';
 import { paginaDelloStrato, statoDelloStrato } from './helpers/menuContestuale.mjs';
@@ -74,8 +74,6 @@ async function chiuso(app) {
 }
 
 test.describe('strato acceso', () => {
-  test.use({ stratoDelMenu: true });
-
   test('nasce una volta, pronto e nascosto, e si apre nel punto del tasto destro anche con lo zoom e nel riquadro', async ({ app, openTab, testServer }) => {
     const { page, riquadro } = await apriSito(openTab, testServer);
     const strato = await paginaDelloStrato(app);
@@ -203,13 +201,17 @@ test.describe('strato acceso', () => {
   });
 });
 
-test('spento di serie: nessuno strato, e il tasto destro non lo apre', async ({ app, openTab, testServer }) => {
-  const { page } = await apriSito(openTab, testServer);
-  const p = await centro(page, '#bersaglio', 1);
-  await clicDestro(page, p);
-  await page.waitForTimeout(500);
-  const s = await statoDelloStrato(app);
-  expect(s.acceso).toBe(false);
-  expect(s.vista).toBe(null);
-  expect(app.windows().some((w) => w.url().startsWith('filo://menu/'))).toBe(false);
+test.describe('strato spento', () => {
+  test.use({ stratoDelMenu: false });
+
+  test('nessuno strato, e il tasto destro non lo apre', async ({ app, openTab, testServer }) => {
+    const { page } = await apriSito(openTab, testServer);
+    const p = await centro(page, '#bersaglio', 1);
+    await clicDestro(page, p);
+    await page.waitForTimeout(500);
+    const s = await statoDelloStrato(app);
+    expect(s.acceso).toBe(false);
+    expect(s.vista).toBe(null);
+    expect(app.windows().some((w) => w.url().startsWith('filo://menu/'))).toBe(false);
+  });
 });

@@ -7,6 +7,10 @@ import { statoCronologia, testiCronologia, cronologiaPronta } from './helpers/cr
 import { CONFIRM_HOST, clickConfirm, confermaSopraPagina, confirmState } from './helpers/confirm.mjs';
 import { menuDi, nelMondoDelMenu } from './helpers/menuContestuale.mjs';
 
+// Le difese del menu dentro la pagina, che restano per la riserva e per l'interruttore fino al passo 5 (#1055, #1056):
+// nello strato il velo del sito non arriva (tests/menu-nello-strato.spec.mjs).
+test.use({ stratoDelMenu: false });
+
 const SEGRETO = 'pw-Segreta-589-undici';
 
 // Lo script del sito: un velo bianco sopra tutto, che il mouse attraversa, steso appena il menu entra nella pagina.

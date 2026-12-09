@@ -918,12 +918,7 @@ try {
   } catch (_) {}
   try { Object.defineProperty(window, PRELOAD_PROPRIO, { value: true }); } catch (_) {}
   segui(window);
-  // Il menu del tasto destro si disegna nello strato sopra la scheda (#1054)? Lo dice il main, una volta per riquadro.
-  let stratoMenu = null;
-  globalThis.SN_STRATO_MENU_ACCESO = () => {
-    if (stratoMenu === null) { try { stratoMenu = ipcRenderer.sendSync('filo:strato-menu') === true; } catch (_) { stratoMenu = false; } }
-    return stratoMenu;
-  };
+  globalThis.SN_STRATO_MENU_ACCESO = require('./strato-menu-acceso.js')(ipcRenderer);
   globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer);
 } catch (_) {}
 

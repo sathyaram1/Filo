@@ -1,4 +1,4 @@
-// #1054 — col menu nello strato acceso il tasto destro su un sito apre il menu di Filo sopra la scheda, e funziona come
+// #1054, #1055 — di serie il tasto destro su un sito apre il menu di Filo nello strato sopra la scheda, e funziona come
 // quello di oggi: Incolla e cronologia, Detta, spiegazione, correttore; la barra laterale gli sta sopra; un sito ostile
 // non legge la cronologia (#586 giro 16). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
@@ -7,8 +7,6 @@ import { menuDi, menuDelloStratoAperto, paginaDelloStrato, statoDelloStrato, sta
 import { cronologiaPronta } from './helpers/cronologiaAppunti.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
-
-test.use({ stratoDelMenu: true });
 
 const pausa = (ms) => new Promise((r) => { setTimeout(r, ms); });
 

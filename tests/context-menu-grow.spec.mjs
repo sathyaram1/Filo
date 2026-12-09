@@ -192,8 +192,9 @@ async function rotellaSulMenu(page, giri, passo = 200) {
     const m = document.querySelector('.sn-menu:not(.sn-menu-sub)').getBoundingClientRect();
     return { x: Math.round(m.left + m.width / 2), y: Math.round(m.top + m.height / 2) };
   });
-  await page.mouse.move(c.x, c.y);
-  for (let i = 0; i < giri; i++) await page.mouse.wheel(0, passo);
+  const { mouse } = menuDi(page);
+  await mouse.move(c.x, c.y);
+  for (let i = 0; i < giri; i++) await mouse.wheel(0, passo);
 }
 
 async function statoScorrimento(page) {

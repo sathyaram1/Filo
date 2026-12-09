@@ -12,7 +12,7 @@ import { primaFinestra } from './primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const OPZIONI_FIXTURE = Object.freeze({ accoglienzaFatta: true, riservaNuovaScheda: false, stratoDelMenu: false, argomentiInPiu: [], hostInPiu: [], inPausaAperte: true, envInPiu: {} });
+export const OPZIONI_FIXTURE = Object.freeze({ accoglienzaFatta: true, riservaNuovaScheda: false, stratoDelMenu: null, argomentiInPiu: [], hostInPiu: [], inPausaAperte: true, envInPiu: {} });
 // Le stesse della fixture, nello stesso ordine: la sentinella le confronta col suo sorgente.
 export const REGOLE_HOST = Object.freeze(['MAP blocked.test 127.0.0.1', 'MAP 192.168.1.1 127.0.0.1:9', 'MAP sito-pubblico.test 127.0.0.1']);
 
@@ -27,7 +27,7 @@ export function lancio(userData, { accoglienzaFatta, riservaNuovaScheda, stratoD
       FILO_USER_DATA: userData,
       FILO_TEST_ACCOLTO: accoglienzaFatta ? '1' : '0',
       ...(riservaNuovaScheda ? { FILO_RISERVA_NUOVA_SCHEDA: '1' } : {}),
-      FILO_STRATO_MENU: stratoDelMenu ? '1' : '0',
+      FILO_STRATO_MENU: stratoDelMenu === true ? '1' : stratoDelMenu === false ? '0' : '',
       FILO_TEST_IN_PAUSA_APERTE: inPausaAperte ? '1' : '0',
       FILO_DOWNLOAD_DIR: join(userData, 'downloads'),
       NODE_ENV: 'test',

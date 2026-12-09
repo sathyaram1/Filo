@@ -92,6 +92,7 @@
         avvisoCreditiPercento: 'avvisoCrediti.percento',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
         feedbackRilettura: 'feedbackRilettura.enabled',
+        menuNelloStrato: 'menuNelloStrato.enabled',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
