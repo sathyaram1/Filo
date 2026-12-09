@@ -1295,6 +1295,7 @@ require('./dispositiviVicini').usaSonda(sondaDalLettore, { homeInVista: () => os
 
 module.exports = {
   ...api,
+  sondaCon,
   guardiaPeriodica,
   letturaRada,
   GUARDIA_PERIODICA_MS,
