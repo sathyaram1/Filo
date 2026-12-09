@@ -332,6 +332,11 @@
     toast_save_internal: 'Le pagine di Filo non si salvano per dopo: qui non c\'è niente da mettere da parte',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
+    toast_indirizzo_copiato: 'Indirizzo copiato negli appunti',
+    toast_copia_non_riuscita: 'Non sono riuscito a copiare negli appunti: riprova',
+    menu_help_senza_immagine: 'Chiedi a Filo senza l\'immagine',
+    menu_share_image_link: 'Condividi l\'indirizzo dell\'immagine',
+    menu_share_media: 'Condividi',
     // #437 — src di un'immagine o href di un link possono essere qualsiasi cosa: dirlo è meglio
     // che riempire gli appunti con una stringa che altrove non apre niente.
     toast_not_an_address: 'Questo non è un indirizzo: non c\'è niente da copiare',
