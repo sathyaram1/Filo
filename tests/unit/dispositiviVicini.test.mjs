@@ -186,6 +186,18 @@ test('la chat: «le altre i17» si trova dal nome mostrato, due nomi veri uguali
   assert.match(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'i17', rinomina: 'x'.repeat(C.NOME_DATO_MAX + 1) }).errore, new RegExp(String(C.NOME_DATO_MAX)));
 });
 
+test('Wi-Fi: la collegata in cima, poi la rete usata più spesso e di recente; una rete rivista dal lettore non conta due volte', async () => {
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({}) };
+  V._perProve.azzera();
+  for (let i = 0; i < 3; i += 1) { await V.reteLetta('Ufficio', ORA - (i + 1) * GIORNO); await V.reteLetta(null); }
+  await V.reteLetta('Albergo', ORA - 90 * GIORNO);
+  await V.reteLetta('Albergo', ORA - 90 * GIORNO + MIN);
+  assert.equal(V._perProve.archivio().reti.Albergo.volte, 1);
+  const reti = [{ nome: 'Albergo' }, { nome: 'Bar' }, { nome: 'Ufficio' }, { nome: 'Casa', attiva: true }];
+  assert.deepEqual((await V.ordinaReti(reti, ORA)).map((r) => r.nome), ['Casa', 'Ufficio', 'Albergo', 'Bar']);
+  V._perProve.azzera();
+});
+
 test('il ritmo: lento e normale dall\'impostazione, spento ferma, un valore ignoto vale quello di serie', () => {
   assert.equal(V.ritmo({ bluetoothSondaggio: 'lento' }), V.RITMI_MS.lento);
   assert.equal(V.ritmo({ bluetoothSondaggio: 'spento' }), null);
