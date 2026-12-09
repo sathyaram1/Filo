@@ -117,7 +117,7 @@ window.addEventListener('online', () => { motivoErrore = ''; rileggiStato(); });
 window.addEventListener('offline', avvisa);
 // Crediti o chiave cambiati altrove (la pagina Crediti, un'altra scheda): si rilegge.
 chrome.runtime.onMessage?.addListener?.((msg) => {
-    if (msg && (msg.type === MSG.CREDITS_CHANGED || msg.type === MSG.SETTINGS_CHANGED)) {
+    if (msg && (msg.type === MSG.CREDITS_CHANGED || msg.type === MSG.SETTINGS_UPDATED)) {
         motivoErrore = '';
         rileggiStato();
     }
