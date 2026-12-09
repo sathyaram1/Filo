@@ -102,7 +102,7 @@ functions. Qui sotto il perché dei passaggi, per attore.
 
 **Owner**: le sue righe sono le azioni di §4a, una per azione e nessuna in più (sentinella
 `tests/unit/ownerActionsTransizioni.test.mjs`). La tabella ammette all'owner gli stessi
-passaggi che Gestione e la pagina dei feedback offrono con un clic; `npm run feedback`
+passaggi che Gestione offre con un clic; `npm run feedback`
 (`scripts/owner-feedback.mjs`) la applica un passo alla volta, senza catene (una catena
 «archivia, poi ripristina» rimetterebbe in coda un lavoro in corso, che nessuna pagina
 offre; le catene valgono solo con `--come-routine`), e per regola non parte dai Ricevuti né
