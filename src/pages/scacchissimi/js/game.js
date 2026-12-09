@@ -2098,7 +2098,9 @@ getPieceAt(pos) {
         try {
             while (this._isLLMTurn()) {
                 const before = this._turnSignature();
-                if (fallback) {
+                // In Filo (js/filo.js) senza rete o senza crediti il modello non si chiama: muove l'AI del gioco.
+                const spento = this._llmSpentoOra();
+                if (fallback || spento) {
                     const placing = this.phase === SETUP;
                     this._playAiDecision();
                     // nel piazzamento l'AI prende un pezzo (con le sue copie),
