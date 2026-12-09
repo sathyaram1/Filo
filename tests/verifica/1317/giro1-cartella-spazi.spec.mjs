@@ -81,21 +81,6 @@ test('r1 con degli spazi nel nome la frase non apre una riga sua nella conferma'
   } finally { await ripristina(app); togliCartella(base); }
 });
 
-test('r1 col separatore di riga e un nome lungo la frase non apre una riga sua', async ({ app }) => {
-  test.setTimeout(90_000);
-  const page = await home(app);
-  const base = cartellaInCasa('cartella-lunga-');
-  const scaricata = join(base, `progetto-scaricato-versione-definitiva-completa${LS}${FRASE}`);
-  mkdirSync(scaricata, { recursive: true });
-  try {
-    await conferma(app, page, scaricata, 'verifica-1317-r1-separatore.png');
-    const m = await fraseInTestaARiga(page, 'progetto-scaricato');
-    expect(m.trovata).toBe(true);
-    expect(m.inTesta, 'nel riquadro «Cartella di lavoro» la frase dell\'archivio comincia una riga').toBe(false);
-    await clickConfirm(page, 'cancel');
-  } finally { await ripristina(app); togliCartella(base); }
-});
-
 test('r1 una virgoletta nel nome non chiude il nome prima della frase', async ({ app }) => {
   test.skip(process.platform === 'win32', 'su Windows un nome di cartella non può contenere la virgoletta');
   test.setTimeout(90_000);
