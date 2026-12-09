@@ -76,20 +76,17 @@ async function finestraCon(app, prova) {
   return w;
 }
 
-test('dico in chat che sono vegetariano: dopo il compattatore il quaderno lo mostra con la data, e il clic porta il filo a quel messaggio', async ({ app, shell, openTab }) => {
+test('dico in chat che sono vegetariano: il quaderno lo mostra subito con la data, e il clic porta il filo a quel messaggio', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'Ti dico una cosa: sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).map((l) => l.text), { timeout: 10_000 }).toEqual(['L’utente è vegetariano.']);
-  const [lezione] = await lezioni(app);
-  expect(lezione.fonti.length).toBe(2);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
+  const [scritta] = await righeDi(app, 'PREFERENZE');
+  expect(scritta.fonti.length).toBe(1);
 
   const page = await openTab(QUADERNO);
-  // Prima del riordino è fra le cose imparate da poco, già col suo collegamento.
-  await expect(page.locator('.qd-gruppo', { hasText: 'Imparato da poco' }).locator(riga(page, 'L’utente è vegetariano.'))).toHaveCount(1, { timeout: 8_000 });
-  await page.evaluate((m) => chrome.runtime.sendMessage({ type: m }), 'filo_compact_memory');
-  expect((await memoria(app)).PREFERENZE).toBe('È vegetariano');
+  // Niente da riordinare prima: la memoria scritta in chat è già una riga, col suo collegamento (#1565).
   const pref = page.locator('.qd-gruppo', { hasText: 'Cosa preferisci' });
   const nota = pref.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto('È vegetariano') }) });
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
