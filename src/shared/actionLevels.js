@@ -2147,7 +2147,8 @@
       const at = (ctx && ctx.impostazioni) || null;
       const built = prefBuilt(a, at);
       if (!built || built.rifiuto || !built.allenta) return null;
-      const percorso = Array.isArray(built.scrive) ? String(built.scrive[0] || '') : '';
+      const setter = global.SN_PREF.setterDellaChiave(a.chiave ?? a.key ?? a.nome ?? a.name ?? a.preferenza);
+      const percorso = setter && Array.isArray(setter.scrive) ? String(setter.scrive[0] || '') : '';
       if (percorso === 'monthlyLimitEur') return riq().tetto({ prima: at ? at.monthlyLimitEur : null, dopo: built.partial.monthlyLimitEur });
       if (percorso === 'autonomia.livello') {
         return riq().livello({ da: global.SN_AUTONOMIA.livelloAttivo(at && at.autonomia && at.autonomia.livello), a: built.partial.autonomia.livello });
