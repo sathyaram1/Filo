@@ -181,7 +181,6 @@ test('nel quaderno si rilegge la memoria e si toglie una riga alla volta', async
 
   const dopo = await app.evaluate(async () => ({
     mem: await globalThis.SN_FILO_MEMORY.getMemory(),
-    lezioni: (await globalThis.SN_FILO_MEMORY.getLessonsBuffer()).map((l) => l.text),
     nascoste: (await globalThis.SN_FILO_MEMORY.quaderno()).nascoste.map((n) => n.testo),
   }));
   expect(dopo.mem.PROFILO).toBe('Si chiama Marta');
