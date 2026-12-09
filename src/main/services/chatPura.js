@@ -262,7 +262,7 @@ async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PU
     }
     dalCatalogo.sort((a, b) => b.creato - a.creato);
   }
-  const partenza = modelloDiPartenza(eff);
+  const partenza = modelloDiPartenza(eff, action);
   const nomePartenza = (registro.find((m) => m.ref === partenza) || {}).nome || partenza;
   return { ok: true, registro, catalogo: dalCatalogo, partenza: partenza ? { ref: partenza, nome: nomePartenza } : null };
 }
