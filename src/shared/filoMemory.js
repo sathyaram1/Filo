@@ -114,6 +114,12 @@
     return { scritta: true, riga: { ts, text, ...(f.length ? { fonti: f } : {}), modulo } };
   }
 
+  // Dice la stessa cosa di una riga che l'utente ha tolto e che è ancora fra le nascoste (da qualunque tratto).
+  async function somigliaATolta(testo) {
+    if (!Q()) return false;
+    return (await getFonti()).nascoste.some((n) => typeof n.testo === 'string' && n.testo && Q().stessoSenso(testo, n.testo));
+  }
+
   // Le lezioni di prima della fase 6 (#1565) diventano righe delle preferenze, coi loro segni: nessuna si perde, una
   // uguale a una riga che c'è già le dà le sue fonti. Il buffer si svuota dopo, così un arresto a metà rifà la strada
   // e le righe già scritte non si doppiano. Torna quante righe nuove.
