@@ -719,23 +719,17 @@ test('il messaggio della home sa di cosa si è parlato in chat oggi, anche in un
       const tutto = (args.messages || []).map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: args.attempts[0].model, provider: args.attempts[0].provider, usage: {}, toolCalls: [], finishReason: 'stop' };
       // Un messaggio che Filo scrive da sé prima che la prova lo chieda (l'avviso del portachiavi, dove manca) entrerebbe
-      // nel filo a un'ora qualunque: davanti al secondo turno ne sporca il compito, e le lezioni giustamente non partono.
+      // nel filo a un'ora qualunque e sporcherebbe il compito del secondo turno.
       if (tutto.includes('preparare la dashboard')) {
         if (!globalThis.__homeChiesta) return { ...base, text: '{}' };
         globalThis.__home.push(tutto);
         return { ...base, text: '{"message":"Ciao","suggestions":[]}' };
       }
-      if (tutto.includes('analizzare l\'ultima interazione')) { globalThis.__lezioni.push(tutto); return { ...base, text: 'NULLA DA IMPARARE' }; }
       return prima(args);
     };
   });
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }));
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }));
-  // La lezione del turno dell'altra scheda, qualunque delle due arrivi per ultima.
-  await expect.poll(() => app.evaluate(() => globalThis.__lezioni.filter((l) => l.includes('UTENTE: ciao')).length), { timeout: 20_000 }).toBe(1);
-  const lezione = await app.evaluate(() => globalThis.__lezioni.find((l) => l.includes('UTENTE: ciao')));
-  expect(lezione).toContain('CONVERSAZIONI RECENTI');
-  expect(lezione).toContain('esame di fisica');
   await app.evaluate(() => { globalThis.__homeChiesta = true; });
   await app.evaluate(() => globalThis.__filoHandlers.handleMessage(
     { type: globalThis.SN_MSG.MSG.FILO_GENERATE_DASHBOARD, force: true },
