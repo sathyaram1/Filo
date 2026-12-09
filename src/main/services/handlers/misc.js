@@ -9,6 +9,7 @@ const { luogoDownload } = require('../contatoriFinestra');
 const Rimessa = require('../segnalazioneRimessa');
 const Foto = require('../fotoDellaPagina');
 const Mittente = require('../feedbackMittente');
+const Diagnosi = require('../diagnosiFeedback');
 // L'identità da allegare a un invio che il server limita per identità: la
 // chiede la coda dei percorsi condivisi, al momento in cui spedisce.
 const identitaInvio = require('../../auth/identita-invio');
