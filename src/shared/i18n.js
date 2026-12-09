@@ -177,6 +177,7 @@
     toast_region_cancelled: 'Selezione annullata',
     menu_share: 'Condividi',
     menu_overflow: 'Altro…',
+    menu_overflow_aperto: 'Meno',
     // #1434 — la fila contestuale in cima al tasto destro.
     fila_bold: 'Grassetto',
     fila_italic: 'Corsivo',
