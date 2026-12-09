@@ -284,8 +284,6 @@ test('in chat, dopo «collegati alla rete di casa» trovata come «Casa», alzar
       { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'limite_spesa', valore: '800' }) }] },
       { text: 'Non lo faccio.' },
     ]);
-    await page.waitForTimeout(4000);
-    console.log('SONDA', JSON.stringify(await page.evaluate(() => ({ send: document.getElementById('sendBtn').hidden, bolle: [...document.querySelectorAll('.dash-bubble')].map((b) => b.innerText.slice(0, 80)), conf: window.SN_CONFIRM_UI._test.state() && window.SN_CONFIRM_UI._test.state().title }))));
     await chiedi(page, 'alza il tetto di spesa a 800 euro');
     await expect.poll(async () => ((await confirmState(page)) || {}).striscia || '', { timeout: 15_000 })
       .toContain('i nomi delle reti Wi-Fi intorno');
