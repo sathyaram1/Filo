@@ -2712,43 +2712,6 @@
       `}\n` +
       `Suggestions può essere lista vuota se non c'è davvero nulla.`,
 
-    __VIA_INIZIO__
-      `- Il genere con cui l'utente parla di sé, quando in questa interazione lo mostra con una parola sua («sono stanca», «sono arrivato», «sono contenta») e le lezioni esistenti non lo dicono già: la lezione è «L'utente parla di sé al femminile: rivolgiti a lei al femminile.» (o al maschile, rivolgiti a lui). Non conta una parola che riporta frasi di altri o parla di un'altra persona, e il genere non si deduce da nomi, lavoro o interessi. Se una riga sul genere è fra quelle che l'utente ha tolto, non riscriverla per una parola detta di passaggio: solo se chiede lui di ricordarlo.\n` +
-      `- Attriti con Filo (turni extra per chiarire, preferenze di formato, incomprensioni).\n` +
-      `- Errori di Filo (guida sbagliata, assunzioni errate, info errate).\n` +
-      `- Contraddizioni con lezioni esistenti (segnala l'aggiornamento).\n\n` +
-      `OUTPUT (solo in questo formato, nessun altro testo):\n\n` +
-      `NULLA DA IMPARARE\n\n` +
-      `oppure una o più righe, ciascuna:\n` +
-      `LEZIONE: [contenuto]\n` +
-      `FEEDBACK: [contenuto — NO dati personali, solo attriti potenzialmente comuni]\n\n` +
-      `NULLA DA IMPARARE è l'output più probabile. Scrivi una lezione solo se aggiunge informazione nuova rispetto alle lezioni esistenti.`,
-
-    // Compattatore: integra le lezioni nei moduli.
-    filoCompact: ({ moduli, lezioni, tolte }) =>
-      `Fai parte di Filo, un assistente universale. Il tuo compito è integrare le nuove lezioni nella memoria a lungo termine.\n\n` +
-      `MODULI ATTUALI E NUOVE LEZIONI:\n${esterno().imbusta({ tipo: 'MEMORIA_FILO', testo: `MODULI ATTUALI:\n${moduli || '(vuoto)'}\n\nNUOVE LEZIONI:\n${lezioni || '(vuoto)'}`, conIntestazione: true, max: MEMORIA_MAX })}\n\n` +
-      (tolte ? `RIGHE CHE L'UTENTE HA TOLTO DALLA MEMORIA (non rimetterle, né con altre parole, a meno che una NUOVA LEZIONE le ridica):\n${esterno().imbusta({ tipo: 'MEMORIA_FILO', testo: tolte, conIntestazione: true, max: MEMORIA_MAX })}\n\n` : '') +
-      `Ogni riga dei moduli e ogni lezione ha un segno fra parentesi quadre ([R3], [L2]): l'utente legge da quali conversazioni è nata ogni riga, e il collegamento passa da questi segni.\n` +
-      `La memoria è organizzata in moduli:\n` +
-      `- PROFILO: informazioni sull'utente (chi è, cosa fa, cosa conosce). Sempre caricato.\n` +
-      `- PREFERENZE: come l'utente vuole interagire con Filo e errori da evitare. Sempre caricato.\n` +
-      `- [NOME_ESPANSIONE]: espansioni su argomenti specifici (progetti, articoli letti, persone). Caricate dinamicamente.\n\n` +
-      `Regole:\n` +
-      `1. Integra TUTTE le lezioni nei moduli appropriati. Non perdere informazioni.\n` +
-      `2. Se una lezione contraddice informazioni esistenti, aggiorna mantenendo coerenza.\n` +
-      `3. Se un argomento nel PROFILO è cresciuto molto (più di 3-4 frasi) scorporalo: lascia un accenno nel PROFILO e crea un'espansione dedicata.\n` +
-      `4. Quando crei una nuova espansione, aggiorna anche PROFILO.\n` +
-      `5. Sii completo ma conciso — fatti azionabili, non narrative.\n` +
-      `6. Puoi creare nuovi moduli quando un argomento lo merita. Usa SCREAMING_SNAKE_CASE per i nomi.\n` +
-      `7. Una riga segnata (scritta dall'utente) l'ha corretta l'utente: riportala identica, salvo che una nuova lezione la contraddica.\n` +
-      `8. Un fatto per riga. In fondo a ogni riga che scrivi metti fra parentesi i segni delle righe e delle lezioni da cui viene, così: (fonti: R2, L1). Non scrivere i segni all'inizio della riga.\n\n` +
-      `Output: SOLO i moduli che crei o modifichi (quelli non elencati restano invariati). Per ogni modulo, il contenuto completo aggiornato (non un diff). NIENTE markdown, NIENTE \`\`\`. Formato esatto:\n\n` +
-      `PROFILO:\n[una riga per fatto, ognuna con le sue fonti]\n\n` +
-      `PREFERENZE:\n[una riga per fatto, ognuna con le sue fonti]\n\n` +
-      `NOME_ESPANSIONE:\n[una riga per fatto, ognuna con le sue fonti]\n\n` +
-      `Se non c'è davvero nulla da modificare, scrivi solo: NESSUNA MODIFICA`,
-
     // Deck builder (§3-§4): la barra di ricerca È la chat. Il filtro di color identity NON va
     // qui: lo aggiunge il codice a valle, sempre. Parte immutabile prima (#422).
     decksChatStatic: () =>
