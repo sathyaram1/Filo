@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const PARTENZA = {
   batteria: { livello: 70, inCarica: false, collegata: false },
