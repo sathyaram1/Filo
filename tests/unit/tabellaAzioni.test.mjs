@@ -68,7 +68,7 @@ test('un modulo nuovo nella cartella delle azioni viene preparato ed eseguito, s
     assert.equal(await T.prepara(tabella, 'prepara', 'CONSTRUCTOR', {}, {}), null);
     assert.equal(await T.prepara(tabella, 'prepara', '__PROTO__', {}, {}), null);
     await assert.rejects(T.prepara(tabella, 'dopoIlGate', 'FINTA', {}, {}), /fase sconosciuta/);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { togliCartella(dir); }
 });
 
 test('due moduli con lo stesso tipo, o una preparazione senza esecuzione, fermano il caricamento', () => {
