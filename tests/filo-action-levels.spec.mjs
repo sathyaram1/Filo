@@ -163,7 +163,7 @@ test('#183: più impostazioni di livello 2 in una risposta → i popup si aprono
   await expect.poll(async () => (await getSettings(page)).security?.cookies?.mode).toBe('privacy');
 });
 
-test('livello 3: il bottone resta bloccato finché non si digita "conferma"', async ({ openTab }) => {
+test('livello 3: il bottone resta bloccato finché non si digitano le parole chieste, e «conferma» non basta', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
 
   await page.evaluate(() => {
