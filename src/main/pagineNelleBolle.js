@@ -153,6 +153,8 @@ class PagineNelleBolle {
     });
     wc.on('render-process-gone', () => this._ferma(v));
     wc.on('unresponsive', () => this._ferma(v));
+    // Una pagina che si chiude da sé (window.close) smette di funzionare come una caduta: la bolla offre di riprovare.
+    wc.once('destroyed', () => { if (v.wc === wc) this._ferma(v); });
     try { require('./shortcuts').collegaScorciatoie(wc, this.win); } catch (_) {}
     wc.ipc.on('pagina-bolla:battito', (e) => { if (e.sender === wc) v.battito = Date.now(); });
     wc.ipc.on('pagina-bolla:altezza', (e, h) => {
