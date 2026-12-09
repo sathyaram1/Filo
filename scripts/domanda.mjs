@@ -65,6 +65,10 @@ const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
 const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
 export const MAX_PAROLE_REGISTRO = 200;
+// I testi delle domande non fidate li stampa solo chi lo chiede (#2983); la seconda forma è per il registro, dove il
+// testo è anche il principio.
+const OPZIONE_TESTI = '--titoli-non-fidati';
+const OPZIONI_TESTI = Object.freeze([OPZIONE_TESTI, '--testi-non-fidati']);
 
 /** Le parole della riga di comando. PURA. @returns {{ cmd, … } | { errore }} */
 export function leggiArgomenti(argv) {
