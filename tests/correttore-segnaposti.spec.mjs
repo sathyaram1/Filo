@@ -697,15 +697,7 @@ test('il menu aperto sulle x della regola prima della rilettura mostra la ricerc
 });
 
 test('il menu aperto sulle x della regola prima della rilettura, con la ricerca fallita, offre «Cerca di nuovo» che trova il valore', async ({ app, openTab, testServer }) => {
-  await app.evaluate(() => {
-    globalThis.__reteGiu = true;
-    const F = globalThis.SN_FONTI_SEGNAPOSTO;
-    for (const k of ['web', 'wikipedia']) {
-      const f = F[k];
-      F[k] = async (...a) => { if (globalThis.__reteGiu) throw new Error('fetch failed: ENOTFOUND'); return f(...a); };
-    }
-  });
-  const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer);
+  const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { reteGiu: true });
   await expect(menu.locator('.sn-menu-segno')).toContainText('La ricerca non è riuscita', { timeout: 8000 });
   await expect(menu.voce('Cerca di nuovo')).toHaveCount(1);
   await app.evaluate(() => { globalThis.__reteGiu = false; });
