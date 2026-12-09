@@ -112,9 +112,8 @@
           // Fermo dentro il codice di Filo: si riparte da soli, la pausa non arriva agli strumenti.
           if (frames.length && !dellaPagina(frames[0])) {
             const id = prossimo++;
-            nostri.add(id);
+            nostri.add(chiave(s, id));
             fuori.aPagina.push(busta({ id, method: 'Debugger.resume', params: {} }, s));
-            if (s) richieste.set(chiave(s, id), { method: '#nostro' });
             return fuori;
           }
           p.callFrames = frames.filter(dellaPagina);
