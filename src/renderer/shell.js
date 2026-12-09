@@ -1259,8 +1259,11 @@
       // Quale voce si sceglie (#1470); le chiusure le conta la chiusura, e il paese scelto non esce.
       // Di una riga dei permessi si conta la voce, non quale permesso.
       const PERMESSO = 'tab-permesso-togli:';
+      // Il nome di una chat non esce nei contatori: si conta la voce.
+      const CHAT = 'tab-osserva-chat:';
       if (/^tab-/.test(action) && !/^tab-close/.test(action) && !action.startsWith('tab-proxy-go:')) {
-        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli' : action;
+        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli'
+          : action.startsWith(CHAT) ? (/^tab-osserva-chat:(aperta|tutte)$/.test(action) ? action : 'tab-osserva-chat:nome') : action;
         try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: voce })).catch(() => {}); } catch (_) {}
       }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
