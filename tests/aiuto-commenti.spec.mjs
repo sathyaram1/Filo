@@ -172,7 +172,9 @@ test('con «L\'Aiuto legge i commenti» spento i commenti non partono', async ({
   await modelli(app, { aiutoCommenti: { enabled: false } });
   await aiutoFinto(app);
   const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, SHORT), 'cosa obiettano i critici?');
-  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('Non vedo commenti.', { timeout: 20_000 });
+  // Spento tocca solo i commenti: il video l'Aiuto continua a conoscerlo.
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last())
+    .toContainText('Non vedo commenti. Il video dice che la biga riposa una notte.', { timeout: 20_000 });
   const primo = JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]);
   expect(primo).not.toContain('Troppo sale');
   expect(primo).not.toContain('Commenti della pagina');
