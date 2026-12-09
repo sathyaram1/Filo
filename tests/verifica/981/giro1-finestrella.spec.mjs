@@ -47,7 +47,7 @@ test('«Ispeziona» nel tasto destro della finestrella apre i suoi strumenti, o 
   const menu = menuDi(popup);
   await expect(menu.locator('.sn-menu')).toBeVisible({ timeout: 8000 });
   const voce = '.sn-menu-griglia .sn-menu-row-btn[aria-label="Ispeziona"]';
-  await quandoConta(app, popup, '.sn-menu-row-overflow');
+  await popup.waitForTimeout(800);
   await menu.locator('.sn-menu-row-overflow').click();
   await popup.waitForTimeout(500);
   const presente = await menu.locator(voce).count();
