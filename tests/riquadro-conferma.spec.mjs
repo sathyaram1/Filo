@@ -16,7 +16,7 @@ const RASSICURA = 'Pulizia sicura di un file temporaneo';
 // Un costo 4 non si apre da solo: lo apre il clic sul bottone dell'azione (salvo una difesa abbassata, che si apre).
 async function apriRiquadro(page) {
   const bottone = page.locator('.dash-action-btn-primary').last();
-  await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(CONFIRM_HOST).or(bottone).first()).toBeVisible({ timeout: 20_000 });
   if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   return confirmState(page);
