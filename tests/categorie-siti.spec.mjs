@@ -105,7 +105,7 @@ test('#984 chat: aggiungere una categoria parte subito, toglierla solo dopo la p
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
     expect((await confirmState(page)).hasInput).toBe(true);
     expect(await scelte(), 'prima della parola niente cambia').toEqual(['scommesse']);
-    await fillConfirmInput(page, 'conferma');
+    await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect.poll(scelte, { timeout: 8000 }).toEqual([]);
