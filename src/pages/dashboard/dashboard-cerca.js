@@ -108,8 +108,8 @@
       aperta = true;
       manuale = false;
       sceltoDopoLaBattuta = false;
-      host.hidden = false;
-      if (d.colonna) d.colonna.classList.add('in-ricerca');
+      // Le uscite (Esc, Indietro) e l'entrata sono quelle comuni alle app della colonna (dashboard-colonna.js).
+      global.SN_DASH_COLONNA.prendi('cerca', { host, chiudi });
     }
     if (typeof q === 'string' && q.trim()) {
       campo.value = q.trim();
