@@ -703,7 +703,7 @@
   // token rifiutato (401/403) → si riparte anonimi e il risultato lo dice (`authRefused`).
   // I nomi che valgono solo con la prova (gemello di RESERVED_SENDER_RE in feedbackThread.js).
   const NOME_RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId }, opts = {}) {
+  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
     const localOnly = (opts && opts.localOnly && typeof opts.localOnly === 'object') ? opts.localOnly : null;
