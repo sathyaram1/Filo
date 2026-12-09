@@ -82,7 +82,7 @@ test.describe('il menu nello strato', () => {
     });
     await page.mouse.click(200, 200, { button: 'right' });
     await apertoNelloStrato(app, page);
-    await expect(menuDi(page).voce('Aiuto')).toBeVisible();
+    await expect(menuDi(page).voce('Chiedi a Filo')).toBeVisible();
   });
 
   test('Incolla mette gli appunti dove stava il cursore, in un campo e in un editor ricco, col fuoco rimesso lì', async ({ app, openTab, testServer }) => {
