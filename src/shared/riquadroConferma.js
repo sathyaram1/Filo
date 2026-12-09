@@ -119,7 +119,7 @@
     if (c && m && c !== m) f.push(`Creato il ${c}, modificato il ${m}`);
     else if (c || m) f.push(`${c ? 'Creato' : 'Modificato'} il ${c || m}`);
     if (v.tipo === 'cartella') {
-      if (Number.isInteger(v.dentro)) f.push(v.oltre ? `Più di ${v.dentro} file dentro` : `${v.dentro} ${v.dentro === 1 ? 'file' : 'file'} dentro`);
+      if (Number.isInteger(v.dentro)) f.push(v.oltre ? `Più di ${v.dentro} file dentro` : `${v.dentro} file dentro`);
     }
     const dim = dimensione(v.byte);
     if (dim) f.push(dim);
