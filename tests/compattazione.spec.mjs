@@ -210,7 +210,7 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   await expect(menu.voce('Vai al punto del filo')).toBeVisible();
   await menu.voce('Non tenerla').click();
   await expect(gruppo).toHaveCount(0, { timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('x@y.z');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('x@y.z');
   expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length)).toBe(0);
 });
 
