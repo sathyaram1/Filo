@@ -186,6 +186,7 @@ const FUORI_DALLA_CHAT = {
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
   usdToEur: 'il cambio dollaro-euro serve ai conti e nessuna pagina lo scrive',
+  bluetoothNomi: 'i nomi dei dispositivi Bluetooth si danno dalla chat con l\'azione BLUETOOTH (rinomina), che trova l\'indirizzo vero dal nome detto (#2395)',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
   'security.safeBrowse.safeBrowsingKey': 'la chiave di Google Safe Browsing arriva con la configurazione di Filo e nessuna pagina la mostra',
   'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa una scelta quando entra nell\'elenco',
