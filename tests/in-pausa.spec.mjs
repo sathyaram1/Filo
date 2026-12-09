@@ -169,7 +169,11 @@ test('#1592 — chi non è owner, in pausa: niente Bacheca né Deck builder, le 
   await preparaMain(app);
   expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
 
-  expect(await vociDelMenuApp(app, shell)).toEqual(['Editor', 'Aperti per dopo', 'Download', 'Memorie', 'Le tue segnalazioni']);
+  // Le altre voci vanno e vengono con le app di Filo (i giochi): qui contano le due in pausa e le segnalazioni.
+  const vociUtente = await vociDelMenuApp(app, shell);
+  expect(vociUtente).toEqual(expect.arrayContaining(['Editor', 'Aperti per dopo', 'Download', 'Memorie', 'Le tue segnalazioni']));
+  expect(vociUtente).not.toContain('Deck builder MTG');
+  expect(vociUtente).not.toContain('Bacheca');
   // La voce porta alle segnalazioni, come la cella della home e il comando /feedback.
   await popupAperti(app)[0].locator('.item', { hasText: 'Le tue segnalazioni' }).click();
   await expect.poll(() => app.windows().some((w) => { try { return w.url() === 'filo://board/board.html#segnalazioni'; } catch (_) { return false; } }),
