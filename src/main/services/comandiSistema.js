@@ -1714,6 +1714,7 @@ function comanda(richiesta) {
       return fallito('sconosciuto', q);
     }
   };
+  if (q.cerca) return inLettura('bt-cerca', esegui);
   return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(q, r));
 }
 
