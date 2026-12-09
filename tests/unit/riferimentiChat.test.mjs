@@ -43,7 +43,7 @@ test('la forma: titolo su una riga, tetto dichiarato, niente di vuoto', () => {
 
 test('l\'Aiuto e la home usano la stessa forma: nessuno ne tiene una sua', () => {
   for (const p of ['src/content/sidebar.js', 'src/pages/dashboard/dashboard.js']) {
-    const s = readFileSync(join(RADICE, p), 'utf8');
+    const s = p.endsWith('dashboard.js') ? sorgenteHome() : readFileSync(join(RADICE, p), 'utf8');
     assert.match(s, /SN_RIFERIMENTI_CHAT/, p);
     assert.doesNotMatch(s, /trascinato dall'utente nella chat/, `${p} scrive il testo per il modello da sé`);
   }
