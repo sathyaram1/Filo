@@ -91,7 +91,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   };
 
   const signature = DashboardRefresh.computeSignature({
-    profilo, preferenze, espansioni, lezioni,
+    profilo, preferenze, espansioni,
     // La firma include id e riassunto di ogni file: la home si rigenera se uno cambia.
     noteIds: filesList.map((f) => `${f.id}:${f.summary}`),
     notificaIds: notiList.map((n) => n.id || n.text),
