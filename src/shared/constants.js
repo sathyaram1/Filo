@@ -272,6 +272,9 @@
     // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
     // quello di partenza di una conversazione nuova; vuoto, quello della chat.
     CHAT_PURA: 'chat_pura_ai',
+    // Scacchissimi (#1378): la mossa del modello sfidato, scelto nel gioco per la partita, e la chat d'aiuto. Il modello
+    // di questa funzione serve all'aiuto fuori da una sfida a un modello; vuoto, quello della chat.
+    SCACCHISSIMI: 'scacchissimi_ai',
     // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
