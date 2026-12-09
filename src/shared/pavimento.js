@@ -1503,7 +1503,7 @@
         ACCANTO_CON_LETTERE.lastIndex = i + v.length;
         let m;
         for (let n = 0; n < 40 && (m = ACCANTO_CON_LETTERE.exec(s)); n++) {
-          if (!visti.has(m[1])) { visti.add(m[1]); out.push({ valore: m[1], regola: 'codice' }); }
+          if (!visti.has(m[1])) { visti.add(m[1]); out.push(conCheApre({ valore: m[1], regola: 'codice' }, apreAnche)); }
         }
       }
     }
