@@ -53,7 +53,7 @@ test('«per prima», «la prima», «per ultima»: una carta è femminile, e il 
   }
   // A destra: la carta va davvero in cima o in fondo.
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'per prima' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'per ultima' }).layout), 'mazzi,suggerimenti,rapide,chatPura,editor');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'per ultima' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   // Nella griglia: «per prima» è il primo posto, «per ultima» l'ultimo, «prima» da sola un posto indietro.
   const p = conTutte();
   const id = p.griglia[4];
@@ -74,7 +74,7 @@ test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura,scacchissimi');
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,chatPura,editor');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
   // Il conto delle liste, lo stesso per le carte di sinistra: al bordo resta al bordo.
   assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'prima'), 0);
@@ -113,7 +113,7 @@ test('la parola di testa porta il verso qualunque sia il resto: «nella prima po
   for (const parole of ['nella prima posizione', 'prima delle altre', 'prima della pasta']) assert.equal(C.versoDi(C.versoDi(parole)), C.versoDi(parole));
   // Le carte di destra (Editor, Mazzi, Suggerimenti, Rapide) si spostano davvero.
   const ord = (verso, carta) => ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta, verso }).layout);
-  assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,chatPura,editor');
+  assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   assert.equal(ord('nella prima posizione', 'rapide'), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
   assert.equal(ord('prima delle altre', 'suggerimenti'), 'suggerimenti,editor,mazzi,rapide,chatPura,scacchissimi');
   assert.equal(ord('dopo le altre', 'mazzi'), 'editor,suggerimenti,rapide,chatPura,mazzi');
@@ -154,7 +154,7 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'suggerimenti', verso: 'su' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura,scacchissimi');
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'giu' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'cima' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'fondo' }).layout), 'mazzi,suggerimenti,rapide,chatPura,editor');
+  assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'fondo' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   const fermo = C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'su' });
   assert.equal(fermo.cambiato, false);
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'chatPura', verso: 'giu' }).cambiato, false);
