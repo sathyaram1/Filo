@@ -668,7 +668,7 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
-  let messages = await buildMessages(action, payload);
+  let messages = await buildMessages(action, payload, { settings });
   messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
   // Quando il prompt l'ha composto il main (chi chiama ha mandato il dato
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
