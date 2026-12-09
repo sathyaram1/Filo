@@ -558,8 +558,9 @@ function pareDueByte(buf) {
   const coincidenze = coppieCoincidenti(b, otto.codifica !== 'windows') * PESO_COINCIDENZA;
   for (const verso of ['le', 'be']) {
     const a = anomalieLettura(leggiDueByte(b, verso, false));
-    // Il binario letto a coppie è pieno di caratteri che non esistono: non è testo in nessuna delle due letture.
-    if (a.strani / (b.length / 2) >= QUOTA_NON_TESTO) continue;
+    // Il binario letto a coppie è pieno di caratteri che non esistono, o di lettere di dieci alfabeti: un testo vero ha
+    // una scrittura che vale almeno metà delle sue lettere.
+    if (a.strani / (b.length / 2) >= QUOTA_NON_TESTO || a.dominante * 2 < a.lettere) continue;
     const costo = a.strani + a.fuori + coincidenze;
     if (costo < costoMeglio) { meglio = verso; costoMeglio = costo; }
   }
