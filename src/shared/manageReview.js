@@ -2269,7 +2269,7 @@
     return fidata === true ? SEGNI_FIDUCIA_NOTA.fidata : SEGNI_FIDUCIA_NOTA.nonfidata;
   }
 
-  /** Il tasto «Frase» da chiuso, uguale in Gestione e nella pagina Feedback (#857): acceso se una
+  /** Il tasto «Frase» da chiuso (#857): acceso se una
    *  frase c'è già, che si legge intera nell'hover. Soli spazi = nessuna frase. PURA. */
   function tastoFrase(frase) {
     const testo = String(frase == null ? '' : frase).trim();
