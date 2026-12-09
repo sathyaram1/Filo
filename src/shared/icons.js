@@ -968,7 +968,8 @@
     credits:      (size) => wrap(credits, { size }),
     redteam:      (size) => wrap(redteam, { size }),
     decks:        (size) => wrap(decks, { size }),
-    note:         (size) => wrap(note, { size }),
+    scacchissimi: (size) => wrap(scacchissimi, { size }),
+    note:        (size) => wrap(note, { size }),
     search:       (size) => wrap(search, { size }),
     zoomPagina:   (size) => wrap(zoomPagina, { size }),
     // --- Azioni dell'agente (la tabella azione → icona è in actionIcons.js)
