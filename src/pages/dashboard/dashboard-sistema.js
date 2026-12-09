@@ -247,6 +247,8 @@
   }
   function tasto(e) {
     if (!box) return;
+    // Il campo di Rinomina usa da sé Esc, le frecce e Invio.
+    if (e.target && e.target.classList && e.target.classList.contains('dash-sis-rinomina')) return;
     if (e.key === 'Escape') { e.preventDefault(); const da = box.ancora; chiudiBox(); if (da && da.isConnected) da.focus(); return; }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     if (e.target && e.target.type === 'range') return;
