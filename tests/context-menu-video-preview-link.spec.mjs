@@ -31,7 +31,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
-const LINK_LABELS = ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link'];
+// L'indirizzo del collegamento si prende con Condividi (#3069.5), non più con «Copia URL».
+const LINK_LABELS = ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link'];
 const MEDIA_LABELS = ['Riproduci', 'Velocità', 'Salva video come'];
 
 // La scheda come la fanno i siti veri: copertina + link della scheda, e
