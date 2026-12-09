@@ -470,7 +470,6 @@ module.exports = {
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,
-  LETTURE_DI_UNA_NUOVA,
   decisioneAzionePagina,
   decisioneComandoAMano,
   fraseNo,
