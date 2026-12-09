@@ -30,8 +30,8 @@ const BRANDS = [
 
   // Enti e servizi italiani imitati nelle mail truffa
   { token: 'inps', unaLetteraAvvisa: true, display: 'INPS', domains: ['inps.it'] },
-  { token: 'agenziaentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it', 'agenziaentrateriscossione.gov.it'] },
-  { token: 'agenziadelleentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it', 'agenziaentrateriscossione.gov.it'] },
+  { token: 'agenziaentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it'] },
+  { token: 'agenziadelleentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it'] },
   // Le pagine d'accesso SPID stanno sui domini dei gestori (spid.register.it, loginspid.infocamere.it): #725.8.
   { token: 'spid', unaLetteraAvvisa: true, display: 'SPID', domains: ['spid.gov.it'],
     gestori: ['aruba.it', 'infocert.it', 'intesa.it', 'lepida.it', 'namirialtsp.com', 'poste.it', 'register.it', 'sieltecloud.it',
