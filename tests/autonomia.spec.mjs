@@ -461,10 +461,8 @@ test('una chiave che l\'utente non ha scritto, in un comando: il riquadro vuole 
       { text: 'Fine.' },
     ]);
     await chiedi(page, 'interroga le api di esempio');
-    await page.waitForTimeout(6000);
-    console.log('SONDA', JSON.stringify(await page.evaluate(() => ({ att: [...document.querySelectorAll('.dash-activity')].map((x) => x.innerText).join('|'), bt: [...document.querySelectorAll('button.dash-action-btn')].map((b) => b.innerText), bolle: [...document.querySelectorAll('.dash-bubble')].map((b) => b.innerText) }))));
     // Il riquadro si apre da sé o dal bottone del comando.
-    const bottone = page.locator('button.dash-action-btn', { hasText: 'api.esempio.test' });
+    const bottone = page.locator('button.dash-action-btn', { hasText: 'Authorization' });
     await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 15000 });
     if (await bottone.isVisible()) await bottone.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
