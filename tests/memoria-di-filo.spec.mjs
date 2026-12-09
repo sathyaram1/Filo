@@ -337,7 +337,7 @@ test('«dimentica per sempre»: righe arrivate mentre il popup è aperto restano
   // Cancellare per sempre è costo 4 (#1312): il bottone apre il riquadro con la parola, non si apre da solo.
   await page.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 10_000 });
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).text).toContain('L’utente non beve caffè.');
+  expect((await confirmState(page)).title).toContain('L’utente non beve caffè.');
   expect((await confirmState(page)).hasInput).toBe(true);
 
   const nuove = ['Al bar ordina un caffè d’orzo per la madre.', 'Il caffè in ufficio lo paga Luca.', 'Il martedì porta il caffè ai colleghi.'];
