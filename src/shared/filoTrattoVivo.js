@@ -474,8 +474,11 @@
         if (t == null || !testo) continue;
         // Una risposta nata da testo di altri resta sospetta come quando la si rilegge con filo(cerca) (#1508).
         const classe = typeof classeDelMessaggio === 'function' ? classeDelMessaggio(m, c.fonti) : 1;
-        const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},` : 'utente';
-        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina || m.osservata), classe });
+        const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},`
+          : m.dallaPagina === true ? 'una pagina' : 'utente';
+        const FC = global.SN_FILO_CONTESTO;
+        const fuori = FC ? !!FC.fonteDiFuori(m) : !!(m.esterno || m.daPagina || m.osservata || m.dallaPagina);
+        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori, classe });
       }
     }
     const conTesto = (ev) => daFuoriDi(ev).some((g) => g.testi.length);
