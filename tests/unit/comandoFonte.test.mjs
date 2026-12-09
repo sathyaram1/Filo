@@ -63,7 +63,7 @@ test('#2987 PowerShell, cmd e sh: il contenuto di un file è 4 con la chiave del
 test('#2987 PowerShell, cmd e sh: git grep, git log e un comando ignoto restano 4', () => ogniShell((nome, ctx) => {
   const progetto = nome === 'sh' ? '/home/mario/progetto' : `${CASA_WIN}\\progetto`;
   const g = fonte('git grep x', { ...ctx, cwd: progetto });
-  assert.deepEqual([g.classe, g.chiave], [4, `file:${progetto}`], `${nome}: la ricerca porta la chiave della cartella`);
+  assert.deepEqual([g.classe, g.chiave], [4, `file:${ctx.maiuscole ? progetto.toLowerCase() : progetto}`], `${nome}: la ricerca porta la chiave della cartella`);
   assert.equal(fonte('git grep x', ctx).classe, 5, `${nome}: dalla cartella personale l'albero comprende la cartella Download`);
   assert.deepEqual(fonte('git log', ctx), { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
   assert.equal(fonte('frobnicate --tutto', ctx).chiave, 'terminale:uscita', nome);
