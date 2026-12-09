@@ -252,12 +252,13 @@
     <div id="llm-menu" class="llm-menu" style="display: none;">
         <h2>Scegli l'AI</h2>
         <p class="llm-menu__subtitle">con quale modello vuoi giocare?</p>
+        <p id="llm-menu__spento" class="llm-menu__spento" role="status" hidden></p>
         <!-- I modelli LLM li aggiunge menu-llm.js da LLM_MODELS (constants.js) -->
         <div id="llm-menu__featured" class="llm-menu__grid">
             <button class="llm-menu__option" data-model="AI">
                 <span class="llm-menu__name">AI Locale</span>
                 <span class="llm-menu__provider">l'AI del gioco</span>
-                <span class="llm-menu__note">gira nel tuo browser, anche senza connessione</span>
+                <span class="llm-menu__note">gira sul tuo computer, anche senza rete</span>
             </button>
         </div>
         <details class="llm-menu__more">
