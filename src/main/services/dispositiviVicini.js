@@ -145,7 +145,7 @@ function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
     gruppi.get(k).push(d);
   }
   // Un nome dato dall'utente uguale a uno automatico fa distinguere quello automatico, non il suo.
-  const presi = new Set([...out.values()].filter((x) => x.daUtente).map((x) => piega(x.mostrato)));
+  const presi = new Set([...out.values()].filter((x) => x.daUtente).map((x) => chiaveNome(x.mostrato)));
   for (const [k, membri] of gruppi) {
     if (membri.length < 2 && !presi.has(k)) continue;
     const arrivo = (d) => t(voci[d.indirizzo] && voci[d.indirizzo].primaVista);
