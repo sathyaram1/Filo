@@ -2145,7 +2145,9 @@
     CANCELLA_PAGINE: (a) => riq().pagine({ conto: contoCancellazione(a._n, a._schede), periodo: periodoDetto(a), sito: String(a._sito || a.sito || '').trim() }),
     CANCELLA_MEMORIA: () => riq().memoria(),
     DIMENTICA: (a) => (perSempre(a) ? riq().righeMemoria({ righe: Array.isArray(a._righe) ? a._righe : [] }) : null),
-    TOGLI_CHAT: (a) => (perSempre(a) ? riq().conversazione({ titolo: a._titolo, messaggi: Number.isInteger(a._messaggi) ? a._messaggi : null, dal: a._dal, al: a._al }) : null),
+    TOGLI_CHAT: (a) => (perSempre(a) ? riq().conversazione({
+      titolo: a._titolo, messaggi: Number.isInteger(a._messaggi) ? a._messaggi : null, dal: a._dal, al: a._al, resta: perCancellare(a).resta,
+    }) : null),
     IMPOSTA_PREFERENZA: (a, ctx) => {
       const at = (ctx && ctx.impostazioni) || null;
       const built = prefBuilt(a, at);
