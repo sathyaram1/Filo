@@ -34,7 +34,7 @@ test('r1 F12 nella finestrella di accesso di un sito apre i suoi strumenti', asy
   await expect.poll(() => strumentiDellaFinestrella(app), { timeout: 8000 }).toBe(true);
 });
 
-test('«Ispeziona» nel tasto destro della finestrella apre i suoi strumenti, o non c\'è', async ({ app, openTab, testServer }) => {
+test('r1 «Ispeziona» nel tasto destro della finestrella apre i suoi strumenti', async ({ app, openTab, testServer }) => {
   await serviSiti(app, { 'login.sito-finto.it/login': FINTA_HTML }, { schemi: ['https'] });
   await app.evaluate(() => { globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null }); });
   await accendi(app, true);
