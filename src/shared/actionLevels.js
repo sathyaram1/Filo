@@ -433,6 +433,14 @@
     return t;
   }
 
+  // Il nome di una pagina letta per la striscia del riquadro (#1908): il sito, dall'indirizzo, mai dal titolo.
+  function nomeDellaPagina(a, out) {
+    const url = indirizzoDi(a) || String((out && (out.url || out.indirizzo)) || '');
+    let host = '';
+    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { host = ''; }
+    return host ? { nome: `la pagina ${host}` } : {};
+  }
+
   const perSempre = (a) => !!(a && a.per_sempre === true);
   // Nomi e cartelle vengono dal disco: stanno nei riquadri, una voce per elemento.
   function descriviEliminazione(a) {
