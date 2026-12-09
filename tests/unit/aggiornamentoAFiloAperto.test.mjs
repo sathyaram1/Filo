@@ -63,6 +63,12 @@ function aggiornatoreFinto(versione = '0.3.0') {
     downloadUpdate() {
       u.scaricamenti += 1;
       const v = u.feed.versione;
+      // 'muto': si rompe senza l'evento d'errore; 'evento': con l'evento, come l'installazione che su Mac si ferma.
+      if (u.scaricoRotto) {
+        const e = new Error('scaricamento non riuscito');
+        if (u.scaricoRotto === 'evento') u.emit('error', e);
+        return Promise.reject(e);
+      }
       u.emit('download-progress', { percent: 12 });
       return new Promise((ok) => {
         u.finisci = () => {
