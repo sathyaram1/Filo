@@ -354,6 +354,19 @@
 
   // Ritirate dal registro: restando nel salvato farebbero bottoni fantasma.
   const RITIRATE = Object.freeze(['openForLater']);
+  // Ritirate con un'erede (#3069): nella disposizione salvata l'erede prende il posto della ritirata, ovunque fosse.
+  const SOSTITUITE = Object.freeze({ 'media:copy': 'media:share', 'immagine:ask': 'immagine:help' });
+  function conLeEredi(salvato) {
+    const out = { ...salvato };
+    const zone = Object.keys(out).filter((z) => Array.isArray(out[z]));
+    for (const [vecchia, nuova] of Object.entries(SOSTITUITE)) {
+      const dove = zone.find((z) => out[z].includes(vecchia));
+      if (!dove) continue;
+      for (const z of zone) out[z] = out[z].filter((id) => id !== nuova);
+      out[dove] = out[dove].map((id) => (id === vecchia ? nuova : id));
+    }
+    return out;
+  }
 
   // Il default di prima dei sei posti: trovato identico, non era mai stato toccato.
   const DEFAULT_ANTICO = Object.freeze({
