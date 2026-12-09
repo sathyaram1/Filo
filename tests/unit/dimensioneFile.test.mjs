@@ -76,10 +76,9 @@ test('nessun file di codice nuovo sopra le 2.000 righe', () => {
 test('l’elenco dei file grandi può solo accorciarsi', () => {
   assert.equal(createHash('sha256').update(NATI_GRANDI.join('\n')).digest('hex'), IMPRONTA_NATI_GRANDI,
     'l’elenco di nascita non si cambia: un file nuovo sopra la soglia si divide, non si aggiunge');
-  const estranei = GRANDI.filter((p) => !NATI_GRANDI.includes(p));
-  assert.deepEqual(estranei, [], 'nell’elenco entra solo un file che c’era alla nascita della regola');
+  assert.deepEqual(SCESI.filter((p) => !NATI_GRANDI.includes(p)), [], 'fra gli scesi va solo un file dell’elenco di nascita');
   const scesi = GRANDI.filter((p) => !sopra.includes(p)).map((p) => `${p} (${tutti.includes(p) ? `${righe(p)} righe` : 'non c’è più'})`);
-  assert.deepEqual(scesi, [], 'sceso sotto le 2.000 righe, o tolto: si toglie anche dall’elenco, e non ci rientra');
+  assert.deepEqual(scesi, [], 'sceso sotto le 2.000 righe, o tolto: va fra gli SCESI, e da lì non torna sopra la soglia');
 });
 
 test('i file di dati hanno il loro motivo e ci sono ancora', () => {
