@@ -365,13 +365,11 @@
   // Chi scrive nella cartella di lavoro anche con soli indirizzi (#479: `wget URL` atterra lì), salvo un'opzione che
   // sceglie la cartella. Per curl solo con -O (il nome lo dà il server).
   const NELLA_CARTELLA = Object.freeze({
-    wget: /^(?:-P|--directory-prefix|-O|--output-document)$/, curl: /^(?:-o|--output|--output-dir)$/,
-    tar: /^(?:-C|--directory)$/, unzip: /^-d$/,
+    wget: /^(?:-P|--directory-prefix|-O|--output-document)$/, curl: /^(?:-o|--output|--output-dir)$/, unzip: /^-d$/,
   });
   function scriveNellaCartella(parole) {
     const prog = String(parole[0] || '').replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').toLowerCase();
-    if (prog === 'git') return parole[1] === 'clone' && parole.slice(2).filter((p) => !/^-/.test(p)).length < 2;
-    const dest = NELLA_CARTELLA[prog];
+    const dest = Object.prototype.hasOwnProperty.call(NELLA_CARTELLA, prog) ? NELLA_CARTELLA[prog] : null;
     if (!dest) return false;
     if (prog === 'curl' && !parole.some((p) => /^-[a-zA-Z]*O[a-zA-Z]*$|^--remote-name/.test(p))) return false;
     const i = parole.findIndex((p) => dest.test(p));
