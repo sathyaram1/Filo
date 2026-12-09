@@ -74,9 +74,10 @@ async function ricordaVenditore(sito) {
   } catch (_) {}
 }
 
-// Prima del cancello dei livelli (handlers.js): quanto costa il clic lo leggono le regole fisse sulla pagina, mai il
-// modello. Un campo di credenziali si ferma qui e mostra la scheda; un acquisto oltre il tetto pure. → esito o null.
-async function prepara(type, action, { sender, schedeViste, confirmed = false } = {}) {
+// Prima del cancello dei livelli (fase `prepara` di tabellaAzioni.js): quanto costa il clic lo leggono le regole fisse
+// sulla pagina, mai il modello; `_bersaglio` e `_scontrino` li scrive solo questo punto. Un campo di credenziali si
+// ferma qui e mostra la scheda; un acquisto oltre il tetto pure. → esito o null.
+async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed = false } = {}) {
   delete action._bersaglio;
   delete action._scontrino;
   if (type !== 'CLICCA' && type !== 'SCRIVI_NELLA_PAGINA') return null;
