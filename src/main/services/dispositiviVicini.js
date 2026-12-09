@@ -337,11 +337,14 @@ async function decoraElenco(dispositivi, { acceso = null, ora = Date.now() } = {
   return decora(dispositivi, { preferiti: preferitiDi(s), nomiUtente: nomiDi(s), voci: archivio.bt, ora, radioSpenta: acceso === false });
 }
 
-// Le reti conosciute: la collegata in cima, poi per probabilità; l'ordine del sistema a parità.
+// Le reti conosciute: la collegata in cima, poi per probabilità; l'ordine del sistema a parità. Quelle che la scansione
+// non vede (`inVista: false`) vanno in fondo, nei «lontani»; senza il dato nessuna lo è.
 async function ordinaReti(reti, ora = Date.now()) {
   await carica();
+  const lontana = (r) => r.inVista === false && !r.attiva;
   return (Array.isArray(reti) ? reti : []).map((r, i) => ({ r, i, p: (r.attiva ? 2 : 0) + probabilita(archivio.reti[r.nome], ora) }))
-    .sort((a, b) => (b.p - a.p) || (a.i - b.i)).map((x) => x.r);
+    .sort((a, b) => (lontana(a.r) - lontana(b.r)) || (b.p - a.p) || (a.i - b.i))
+    .map((x) => (lontana(x.r) ? { ...x.r, gruppo: 'lontani' } : x.r));
 }
 
 // L'elenco ridecorato senza rileggerlo, per la home aperta: un sondaggio o un nome nuovo cambia l'ordine o la riga.
