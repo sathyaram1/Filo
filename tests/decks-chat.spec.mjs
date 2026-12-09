@@ -1,4 +1,4 @@
-// Chat unificata del Builder (task 5, DECK-BUILDER-SPEC.md §3-§4): la barra di
+// Chat unificata del Builder (task 5, docs/DECK-BUILDER-SPEC.md §3-§4): la barra di
 // ricerca È la chat. Il provider LLM è MOCKATO nel main (niente rete: traduce
 // "haste" in una query Scryfall) e Scryfall pure (SN_SCRYFALL._setFetch), ma i
 // messaggi viaggiano sul cammino IPC reale della pagina. Si asserisce il
