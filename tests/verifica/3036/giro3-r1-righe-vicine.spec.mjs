@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
+import { ensureDriverElenchi } from '../../../scripts/lib/driver-elenchi.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 createRequire(import.meta.url)(join(REPO, 'src/shared/elenchiFusione.js'));
