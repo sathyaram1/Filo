@@ -136,7 +136,7 @@ function testoDelTurnoAutomatico(payload) {
 }
 
 // `sender`: la scheda per conto della quale si legge quello che serve al prompt (l'llms.txt dell'Aiuto).
-async function buildMessages(action, payload, { sender = null } = {}) {
+async function buildMessages(action, payload, { sender = null, settings = null } = {}) {
   if (payload && Array.isArray(payload.messages) && payload.messages.length) {
     return payload.messages;
   }
@@ -179,10 +179,17 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       siteKnowledge, knownPaths,
       valuta: payload.valuta === true ? await memoriaPerValuta() : null,
     }) };
+    const indirizzoScheda = (() => {
+      try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
+    })();
     const parts = [{ type: 'text', text: PROMPTS.helpPasso({
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
       adesso: Date.now(), documento: payload.documento || null, cambi,
+      // #3018 — spento in Preferenze, i commenti letti nella pagina non partono. Se è un video di YouTube lo dice
+      // l'indirizzo della scheda, con la regola della trascrizione (dirette comprese), non la pagina.
+      commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
+        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) }),
     }) }];
     // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
     const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
@@ -526,7 +533,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     if (e && e.code === 'NO_MODEL_FOR_ACTION') throw e;
   }
-  let messages = await buildMessages(action, { ...payload, modelName }, { sender });
+  let messages = await buildMessages(action, { ...payload, modelName }, { sender, settings });
   messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
 
   // `noCache` salta la LETTURA, non la scrittura: serve ai ritentativi sul JSON illeggibile,
@@ -665,7 +672,7 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
-  let messages = await buildMessages(action, payload);
+  let messages = await buildMessages(action, payload, { settings });
   messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
   // Quando il prompt l'ha composto il main (chi chiama ha mandato il dato
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del

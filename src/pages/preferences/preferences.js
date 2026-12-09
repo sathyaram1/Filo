@@ -978,6 +978,7 @@
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
+      case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
@@ -1105,6 +1106,7 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
+      case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
@@ -1373,6 +1375,7 @@
     }
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
+    if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
@@ -2288,6 +2291,7 @@
     $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
+    $('aiutoCommenti').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     {
       const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();

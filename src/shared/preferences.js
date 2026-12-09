@@ -3062,6 +3062,18 @@
         return { partial: { menuNelloStrato: { enabled: b } }, label: `Menu del tasto destro → ${b ? 'sopra la pagina' : 'dentro la pagina, come prima'}` };
       },
     },
+    {
+      scrive: ['aiutoCommenti.enabled'],
+      aiuto: 'true | false (su una pagina con dei commenti, come un video di YouTube, l\'Aiuto legge anche quelli già caricati, fuori schermo e risposte aperte comprese; spenta, vede solo la parte visibile e spende un po\' meno)',
+      costo: 1,
+      keys: ['commenti_aiuto', 'commenti nell\'aiuto', 'aiuto legge i commenti', 'leggi i commenti', 'commenti della pagina',
+        'aiutocommenti', 'aiutocommenti.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { aiutoCommenti: { enabled: b } }, label: `L'Aiuto legge i commenti della pagina → ${b ? 'sì' : 'no'}` };
+      },
+    },
     // D61 (#1290): «traduci tutto» o «traduci solo quando apro». Un sì (tradurle) vale «subito», un no «quando le apro»:
     // per questo nessuna chiave nomina una delle due scelte, che rovescerebbe il senso del sì.
     {

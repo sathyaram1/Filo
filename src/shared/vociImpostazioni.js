@@ -100,6 +100,7 @@
         descriviImmagini: 'descriviImmagini.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
+        aiutoCommenti: 'aiutoCommenti.enabled',
         strumentiSviluppo: 'strumentiSviluppo.enabled',
         correttoreAcceso: 'featureFlags.spellcheck',
         correttoreSuggerimenti: 'featureFlags.spellcheckContext',

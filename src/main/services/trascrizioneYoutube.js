@@ -5,8 +5,11 @@
 // Un video di tre ore (~30.000 parole, coi tempi ~200.000 caratteri) sta intero; oltre si tengono testa e coda.
 const TETTO_CARATTERI = 300000;
 const TEMPO_RICHIESTA_MS = 15000;
-// Al più tre richieste in fila (pagina, traccia, pannello): l'Aiuto non aspetta oltre per una pagina che non risponde.
+// Al più cinque richieste in fila (pagina, traccia, pannello, lettore per app, sua traccia): l'Aiuto non aspetta oltre
+// per una pagina che non risponde.
 const TEMPO_TOTALE_MS = 40000;
+// Il lettore per app di YouTube consegna tracce che non chiedono il gettone del lettore web (#3018).
+const CLIENTE_APP = Object.freeze({ clientName: 'ANDROID', clientVersion: '20.10.38' });
 const MAX_RISPOSTA = 30 * 1024 * 1024;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX = 30;
@@ -197,9 +200,10 @@ async function prendi(scarica, id) {
   const html = String(pagina.testo || '');
   const lettore = estraiJson(html, 'ytInitialPlayerResponse');
   const renderer = lettore && lettore.captions && lettore.captions.playerCaptionsTracklistRenderer;
-  const traccia = scegliTraccia(renderer);
+  let traccia = scegliTraccia(renderer);
   const m = /"getTranscriptEndpoint"\s*:\s*\{\s*"params"\s*:\s*"([^"]+)"/.exec(html);
   const parametri = m ? m[1] : '';
+  const chiave = (/"INNERTUBE_API_KEY"\s*:\s*"([A-Za-z0-9_-]+)"/.exec(html) || [])[1] || '';
   let segmenti = [];
   const u = traccia && urlDiYoutube(traccia.baseUrl);
   if (u) {
@@ -209,13 +213,27 @@ async function prendi(scarica, id) {
   }
   // YouTube a volte consegna la traccia vuota senza un gettone che solo il suo lettore sa fare: il pannello no.
   if (!righeDa(segmenti).length && parametri) {
-    const chiave = (/"INNERTUBE_API_KEY"\s*:\s*"([A-Za-z0-9_-]+)"/.exec(html) || [])[1] || '';
     const versione = (/"INNERTUBE_CLIENT_VERSION"\s*:\s*"([0-9.]+)"/.exec(html) || [])[1] || '2.20240101.00.00';
     const contesto = estraiJson(html, '"INNERTUBE_CONTEXT"') || { client: { clientName: 'WEB', clientVersion: versione } };
     const r = await scarica(`${ORIGINE}/youtubei/v1/get_transcript?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
       { metodo: 'POST', corpo: JSON.stringify({ context: contesto, params: parametri }) });
     if (r && r.ok) {
       try { segmenti = segmentiDaPannello(JSON.parse(r.testo)); } catch (_) { segmenti = []; }
+    }
+  }
+  // Gli Shorts non hanno il pannello, e i sottotitoli che il tasto CC promette arrivano vuoti senza quel gettone.
+  if (!righeDa(segmenti).length && traccia) {
+    const r = await scarica(`${ORIGINE}/youtubei/v1/player?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
+      { metodo: 'POST', anonima: true, corpo: JSON.stringify({ context: { client: CLIENTE_APP }, videoId: id }) });
+    let app = null;
+    try { app = r && r.ok ? JSON.parse(r.testo) : null; } catch (_) { app = null; }
+    const t2 = scegliTraccia(app && app.captions && app.captions.playerCaptionsTracklistRenderer);
+    const u2 = t2 && urlDiYoutube(t2.baseUrl);
+    if (u2) {
+      u2.searchParams.delete('fmt');
+      const r2 = await scarica(u2.href, { anonima: true });
+      const s2 = r2 && r2.ok ? segmentiDaTraccia(r2.testo) : [];
+      if (righeDa(s2).length) { segmenti = s2; traccia = t2; }
     }
   }
   const righe = righeDa(segmenti);
@@ -256,7 +274,8 @@ function conScadenza(promessa, ms) {
 function richiestaNellaPagina(o) {
   const ferma = new AbortController();
   const t = setTimeout(() => ferma.abort(), o.tempo);
-  const init = { method: o.metodo, credentials: 'same-origin', signal: ferma.signal };
+  // `anonima`: il lettore per app non è il sito, e gli accessi del sito non gli servono.
+  const init = { method: o.metodo, credentials: o.anonima ? 'omit' : 'same-origin', signal: ferma.signal };
   if (o.corpo) { init.body = o.corpo; init.headers = { 'content-type': 'application/json' }; }
   return fetch(o.percorso, init)
     .then((r) => r.text().then((testo) => (testo.length > o.max
@@ -274,10 +293,10 @@ function sullaPaginaDiYoutube(wc) {
 }
 
 function scaricaDallaPagina(wc) {
-  return async (url, { metodo = 'GET', corpo = '' } = {}) => {
+  return async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
     const u = urlDiYoutube(url);
     if (!u || !sullaPaginaDiYoutube(wc)) return { ok: false, stato: 0, testo: '' };
-    const o = { percorso: u.pathname + u.search, metodo, corpo, tempo: TEMPO_RICHIESTA_MS, max: MAX_RISPOSTA };
+    const o = { percorso: u.pathname + u.search, metodo, corpo, anonima: anonima === true, tempo: TEMPO_RICHIESTA_MS, max: MAX_RISPOSTA };
     const codice = `(${richiestaNellaPagina.toString()})(${JSON.stringify(o)})`;
     try {
       const r = await conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), TEMPO_RICHIESTA_MS + 2000);
@@ -294,14 +313,15 @@ function perScheda(wc, indirizzo, { scaricaRete = null } = {}) {
   return inCorso(id, () => prendi(scaricaDallaPagina(wc), id));
 }
 
-// Senza scheda, dal main: solo GET, senza gli accessi dell'utente. `scaricaGet(url)` → `{ ok, stato, testo }`.
+// Senza scheda, dal main e senza gli accessi dell'utente: GET, e il POST solo per le richieste che non li chiedono
+// (`anonima`, il lettore per app: #3018). `scaricaGet(url, { metodo, corpo })` → `{ ok, stato, testo }`.
 function dallaRete(indirizzo, scaricaGet) {
   const id = idVideo(indirizzo);
   if (!id || typeof scaricaGet !== 'function') return Promise.resolve(null);
-  return inCorso(id, () => prendi(async (url, { metodo = 'GET' } = {}) => {
+  return inCorso(id, () => prendi(async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
     const u = urlDiYoutube(url);
-    if (!u || metodo !== 'GET') return { ok: false, stato: 0, testo: '' };
-    try { return await scaricaGet(u.href); } catch (_) { return { ok: false, stato: 0, testo: '' }; }
+    if (!u || (metodo !== 'GET' && !(metodo === 'POST' && anonima === true))) return { ok: false, stato: 0, testo: '' };
+    try { return await scaricaGet(u.href, metodo === 'POST' ? { metodo, corpo } : {}); } catch (_) { return { ok: false, stato: 0, testo: '' }; }
   }, id));
 }
 
@@ -325,7 +345,7 @@ function frasiDelSalto(e) {
 
 // La nota di Filo accanto al testo, fuori dalla busta: la scrive Filo con dati suoi, mai con testo della pagina.
 // `conPagina`: il testo della pagina comincia con la trascrizione (lettura della chat); senza, è a parte (Aiuto).
-function notaPerModello(e, { conPagina = false, fino = 0 } = {}) {
+function notaPerModello(e, { conPagina = false, fino = 0, perChat = false } = {}) {
   if (!e) return '';
   if (e.stato === 'ok') {
     const dove = conPagina
@@ -335,19 +355,23 @@ function notaPerModello(e, { conPagina = false, fino = 0 } = {}) {
         + 'usa lei, non il titolo.';
     return `[È la pagina di un video di YouTube: ${dove}${frasiDelSalto(e)}]`;
   }
+  // #3018 — senza sottotitoli resta l'audio: Filo lo trascrive su richiesta, mai da sé (costa a minuto di parlato).
+  const ripiego = perChat
+    ? ' Se l\'utente vuole sapere cosa si dice, proponigli di trascriverne l\'audio (web(trascrivi) sull\'indirizzo del video).'
+    : ' Digli anche che Filo può trascriverne l\'audio: tasto destro sul video, «Trascrivi», oppure chiederlo alla chat di Filo.';
   if (e.stato === 'assente') {
     return '[È la pagina di un video di YouTube che non ha trascrizione (né sottotitoli caricati né generati da YouTube): del video '
       + 'hai solo titolo, descrizione e il resto della pagina. Se ti chiedono di cosa parla, di\' all\'utente che il video non '
-      + 'ha trascrizione e non rispondere come se l\'avessi ascoltato.]';
+      + `ha trascrizione e non rispondere come se l'avessi ascoltato.${ripiego}]`;
   }
   return `[È la pagina di un video di YouTube, ma Filo non è riuscito a leggerne la trascrizione (${e.motivo || 'motivo ignoto'}). `
-    + 'Se ti chiedono di cosa parla, dillo all\'utente e non rispondere come se l\'avessi letta.]';
+    + `Se ti chiedono di cosa parla, dillo all'utente e non rispondere come se l'avessi letta.${ripiego}]`;
 }
 
 // Per la lettura della pagina: il testo comincia con la trascrizione, così la prima porzione letta la contiene.
 function unisciAllaPagina(letto, e) {
   if (!letto || !e) return letto;
-  if (e.stato !== 'ok') return { ...letto, video: { stato: e.stato, nota: notaPerModello(e) } };
+  if (e.stato !== 'ok') return { ...letto, video: { stato: e.stato, nota: notaPerModello(e, { perChat: true }) } };
   const testa = `Trascrizione del video:\n${e.testo}\n\nResto della pagina:\n`;
   return {
     ...letto,
