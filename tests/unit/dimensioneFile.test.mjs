@@ -94,6 +94,10 @@ test('nessun file di codice nuovo sopra le 2.000 righe, e l’elenco dei grandi 
   assert.deepEqual(rilievi({ righe }), []);
 });
 
+test('la regola per chi scrive sta in CLAUDE.md, dove la legge ogni agente', () => {
+  assert.match(readFileSync(join(REPO, 'CLAUDE.md'), 'utf8'), /\*\*Dimensione dei file\*\*: un file di codice non supera le 1\.000 righe/);
+});
+
 test('un file finto di 2.001 righe è rosso, uno di 2.000 no', () => {
   assert.equal(righeDi(`${'// x\n'.repeat(2001)}`), 2001);
   assert.match(rilievi({ righe: { ...righe, 'src/shared/finto.js': 2001 } }).join('\n'), /src\/shared\/finto\.js: 2001 righe/);
