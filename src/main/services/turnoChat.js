@@ -797,7 +797,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { terminale = terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
     return TV.sezioniUtente({
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
-      profilo, preferenze, espansioni, lezioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,
+      profilo, preferenze, espansioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,
       terminale,
     });
   };
