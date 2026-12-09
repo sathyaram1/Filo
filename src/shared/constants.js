@@ -3471,6 +3471,8 @@
   function sondaggioBluetooth(v) {
     return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
   }
+  // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
+  const NOME_DISPOSITIVO_MAX = 60;
 
   // Sottoalberi che la traduzione della pagina non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo
   // romperebbe. SELECT non c'è perché si scende fino alle OPTION. Li legge anche la sonda dei componenti chiusi (#1290.2).
