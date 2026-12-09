@@ -149,6 +149,11 @@ test('contro un modello la mossa del Nero passa dal cancello di Filo col modello
   await gioco.click('#llm-challenge-btn');
   await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
   await expect(gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"]')).toBeEnabled();
+  // Con la propria chiave il costo è in dollari, dal listino; il tempo è un trattino finché non l'hai sfidato.
+  const stima = gioco.locator('#llm-menu [data-model="z-ai/glm-5.3-flash"] .llm-menu__stima');
+  await expect(stima).toContainText(/\$ e – s a mossa/);
+  await expect(stima).toHaveAttribute('title', /listino di OpenRouter/);
+  await gioco.waitForTimeout(2500); // il foglio finisce di scriversi
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-modelli.png') });
   await gioco.click('#llm-back-btn');
 
