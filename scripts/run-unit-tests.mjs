@@ -726,14 +726,17 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     const inCorso = fileInCorso(leggiRighe(avanzamento));
     fermo = inCorso.length ? inCorso : fileFermo.sospetti();
     chiudiAlbero(c);
-  }, controlloPer(finite ? Math.min(tetto, margine) : tetto));
+  }, controlloPer(Math.min(tetto, margine)));
   const fuoriDalFermo = (lista) => lista.filter((f) => !(fermo || []).includes(f));
   const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, lavori, margini, ...raccolto() }); };
   c.on('error', (error) => fine({ error }));
-  c.on('close', (status, signal) => fine({ status, signal, fermo }));
+  c.on('close', (status, signal) => fine({ status, signal, fermo, appeso }));
 });
 
 const lancia = (args, temp, { avanzamento = null, finite = null } = {}) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento, finite });
+
+/** L'avviso di una corsa chiusa: un file fermo, o node --test appeso lui (`appeso`, il margine dopo cui si è visto). PURA. */
+export const testoDelFermo = (r) => (r.appeso ? testoRunnerAppeso(r.fermo, r.appeso) : testoFermo(r.fermo, TETTO_FERMO_MS));
 
 const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, r.margini, REPO_ROOT, r.figli, { lavori: r.lavori }), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
   .filter(Boolean).join('\n');
