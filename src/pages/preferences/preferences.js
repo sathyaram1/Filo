@@ -2092,7 +2092,7 @@
       const Ui = window.SN_CONFIRM_UI;
       let ok = false;
       try {
-        ok = Ui ? await Ui.confirmTyped(Autonomia.confermaAlzata(nuovo)) : false;
+        ok = Ui ? await Ui.confirmTyped(Autonomia.confermaAlzata(nuovo, livelloSalvato)) : false;
       } finally { sceltaInCorso = false; }
       if (!ok) { mostraAutonomia(livelloSalvato); return; }
     }
