@@ -22,8 +22,9 @@ const getSettings = (page) =>
 // Il terminale è acceso di serie (#892): le prove che lo accendono partono da spento.
 const spegniTerminale = (page) =>
   page.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { terminal: { enabled: false } } }));
-// Un compito che ha letto una ricerca sul web: a Normale il costo 2 chiede e il 3 vuole «conferma».
+// Un compito che ha letto una ricerca sul web: a Normale i costi 2 e 3 chiedono un clic (D-122: le parole solo al 4).
 const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
+const COSTO_3 = 2;
 
 test('livello 1 esegue subito, senza chiedere nulla', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
