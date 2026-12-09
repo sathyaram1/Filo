@@ -413,7 +413,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
   // Chi ascolta i tasti deve passare il numero di schede, altrimenti su Mac
   // "l'ultima" resta bloccata alla nona.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
       `${rel} non dice quante schede ci sono: su Mac Cmd+9 non arriverebbe mai all'ultima`);
   }
   // La forma del main process (`before-input-event`) usa altri nomi di campo.
