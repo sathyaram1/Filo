@@ -600,7 +600,7 @@
     const inCorso = Object.prototype.hasOwnProperty.call(VOCE_IN_CORSO, voce) ? VOCE_IN_CORSO[voce] : '';
     if (pannello !== 'chiuso' && inCorso) return { icona: 'mic', etichetta: inCorso, ascolta: voce !== 'attesa' };
     if (pannello === 'aperto') return { icona: 'mic', etichetta: 'voce_parla', ascolta: false };
-    return { icona: 'help', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
+    return { icona: 'filoLogo', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
   }
 
   // La fila e l'«Altro…» di un contesto, con le sole icone che la persona vede (`vede(id)`: l'owner, l'Aiuto acceso…).
