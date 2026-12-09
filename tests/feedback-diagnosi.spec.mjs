@@ -16,6 +16,22 @@ async function reteFinta(app) {
   });
 }
 
+// Esegue `codice` nel mondo isolato dello strato, dove vivono i content script del riquadro (come nelRiquadro in
+// helpers/riquadri.mjs per i riquadri incorporati).
+async function nelMondoDelloStrato(strato, codice) {
+  const s = await strato.context().newCDPSession(strato);
+  const contesti = [];
+  s.on('Runtime.executionContextCreated', ({ context }) => contesti.push(context));
+  await s.send('Runtime.enable');
+  for (const c of contesti.filter((x) => x.auxData && x.auxData.type === 'isolated')) {
+    const { result } = await s.send('Runtime.evaluate', {
+      expression: `typeof SN_FEEDBACK_UI === 'object' ? (${codice}, true) : false`, contextId: c.id,
+    });
+    if (result && result.value === true) return;
+  }
+  throw new Error('nessun mondo di Filo nello strato');
+}
+
 const PAGINA = (errore) => `<!doctype html><html><head><meta charset="utf-8"><title>Pagina rotta</title></head><body>
   <h1>Una pagina con un errore</h1><script>console.error(${JSON.stringify(errore)});</script></body></html>`;
 
