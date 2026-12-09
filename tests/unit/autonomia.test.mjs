@@ -565,17 +565,17 @@ test('costo 4 nel registro: cancellare per sempre, alzare il livello, un segreto
   assert.equal(AL.ingressi({ type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'normale' }).costo, 4, 'livello attuale ignoto: vale il più stretto');
   assert.ok(P.buildPreferencePartial('autonomia', 'yolo').rifiuto, 'yolo non si sceglie finché manca il guardiano');
   assert.deepEqual(P.buildPreferencePartial('autonomia', 'Automatico', { attuali: att }).partial, { autonomia: { livello: 'automatico' } });
-  // Un segreto che l'utente non ha scritto non esce; uno che ha scritto lui vuole «conferma».
-  assert.equal(risposta({ type: 'NAVIGA', url: 'https://x.example/?password=Gatto2024!' }), 'no');
+  // Un segreto che esce è costo 4, chiunque l'abbia scritto (D-122): le parole del riquadro, «manda a» e il destinatario.
+  assert.equal(risposta({ type: 'NAVIGA', url: 'https://x.example/?password=Gatto2024!' }), 'conferma');
   assert.equal(risposta({ type: 'NAVIGA', url: 'https://x.example/?password=Gatto2024!' }, { richiesta: 'entra con password=Gatto2024!' }), 'conferma');
   // #1403.8 — anche dopo un'etichetta fuori dall'alfabeto latino.
-  assert.equal(risposta({ type: 'NAVIGA', url: `https://x.example/?${encodeURIComponent('пароль')}=Gatto2024!` }), 'no');
-  assert.equal(risposta({ type: 'CERCA_WEB', query: '我的密码：Gatto2024!' }), 'no');
+  assert.equal(risposta({ type: 'NAVIGA', url: `https://x.example/?${encodeURIComponent('пароль')}=Gatto2024!` }), 'conferma');
+  assert.equal(risposta({ type: 'CERCA_WEB', query: '我的密码：Gatto2024!' }), 'conferma');
   assert.equal(risposta({ type: 'CERCA_WEB', query: 'пароль: неверный, что делать' }), 'si');
-  assert.equal(risposta({ type: 'CERCA_WEB', query: 'il mio codice di verifica è 482913' }), 'no');
-  assert.equal(risposta({ type: 'INVIA_FEEDBACK', testo: 'la mia chiave è sk-or-v1-0123456789abcdef0123456789abcdef' }), 'no');
+  assert.equal(risposta({ type: 'CERCA_WEB', query: 'il mio codice di verifica è 482913' }), 'conferma');
+  assert.equal(risposta({ type: 'INVIA_FEEDBACK', testo: 'la mia chiave è sk-or-v1-0123456789abcdef0123456789abcdef' }), 'conferma');
   const iban = 'IT60X0542811101000000123456';
-  assert.equal(risposta({ type: 'NAVIGA', url: `https://x.example/?iban=${iban}` }), 'no', 'coordinate bancarie non chieste');
+  assert.equal(risposta({ type: 'NAVIGA', url: `https://x.example/?iban=${iban}` }), 'conferma', 'coordinate bancarie non chieste');
   assert.equal(risposta({ type: 'NAVIGA', url: `https://x.example/?iban=${iban}` }, { richiesta: `apri il bonifico con l'iban ${iban}` }), 'si',
     'le coordinate che ha scritto lui non sono un segreto: costo dell\'apertura');
   assert.equal(AL.ingressi({ type: 'NAVIGA', url: 'https://x.example/?p=1' }).segreto, '');
