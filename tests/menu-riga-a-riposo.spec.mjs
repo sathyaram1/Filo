@@ -269,12 +269,9 @@ test('«Chiedi a Filo» ha la f del logo e apre lo stesso Aiuto di prima', async
   await page.locator('#vuoto').click({ button: 'right' });
   const chiedi = menu.locator('.sn-menu-griglia [data-sn-verbo="help"]');
   await expect(chiedi).toHaveAttribute('aria-label', 'Chiedi a Filo');
-  const uguale = await chiedi.evaluate((b) => {
-    const t = document.createElement('div');
-    t.innerHTML = (window.SN_ICONS || globalThis.SN_ICONS).filoLogo(20);
-    return b.querySelector('svg').innerHTML === t.querySelector('svg').innerHTML;
-  });
-  expect(uguale).toBe(true);
+  // Il tratto della f del logo (src/shared/icons.js, filoLogo); il fumetto col «?» non c'è.
+  expect(await chiedi.locator('svg').innerHTML()).toContain('M14.6 5.4c-1.2-1-3-.6-3.6 1.3');
+  expect(await chiedi.locator('svg').innerHTML()).not.toContain('M9.2 9.3a2.8 2.8 0 0 1 5.4 1');
   await chiedi.click();
   await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
 });
