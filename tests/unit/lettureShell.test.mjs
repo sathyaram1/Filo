@@ -86,6 +86,18 @@ test('fileVisti: apici, cd, pipe, redirezioni, git show e PowerShell', () => {
   assert.deepEqual(visti('timeout 5 cat src/a.js; FOO=1 nl src/shared/patchNotes.js', s.progetto), ['src/a.js', 'src/shared/patchNotes.js']);
 });
 
+test('un gancio che non capisce lo stdin esce 0 in silenzio; senza sessione avvisa lo stesso, senza registro', () => {
+  const s = scena();
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: ROOT, TMPDIR: s.tmp };
+  const rotto = spawnSync('bash', [join(ROOT, '.claude', 'hooks', 'letture-shell.sh')], { cwd: ROOT, env, input: '{"tool_name":"Bash", rotto', encoding: 'utf8' });
+  assert.equal(rotto.status, 0);
+  assert.equal(rotto.stdout, '');
+  const senza = bash(`cd "${s.progetto}" && cat src/a.js`);
+  delete senza.session_id;
+  assert.match(lancia(s, senza), /src\/a\.js/);
+  assert.match(lancia(s, senza), /src\/a\.js/, 'senza registro non sa di aver già avvisato');
+});
+
 test('molti file in un comando: l\'avviso li conta tutti, anche quelli che non elenca', () => {
   const visti = Array.from({ length: MAX_FILE_NEL_MESSAGGIO + 3 }, (_, i) => ({ file: `/r/f${i}.js`, intervallo: null }));
   const testo = avviso(visti);
