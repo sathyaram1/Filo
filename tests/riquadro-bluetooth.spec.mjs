@@ -317,8 +317,6 @@ test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta
   ] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await page.waitForTimeout(4000);
-  console.log('DEBUG', JSON.stringify(await app.evaluate(() => [globalThis.__nomiChiesti, globalThis.SN_DISPOSITIVI_VICINI._perProve.archivio()])));
   await expect.poll(() => app.evaluate(() => globalThis.__nomiChiesti.length), { timeout: 10_000 }).toBe(2);
   await voce(page, 'bluetooth').click();
   const seconda = dispositivo(page, 'Cuffiette B');
