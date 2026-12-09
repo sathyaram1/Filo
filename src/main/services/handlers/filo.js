@@ -445,11 +445,13 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_STIMA_SOGLIA, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    // Con `budget` la frase accanto al budget del turno e al tetto di un esito, la stessa porta della soglia.
+    // Con `budget` la frase accanto al budget del turno e al tetto di un esito, con `memoria` quella accanto ai tetti
+    // delle memorie: la stessa porta della soglia.
     try {
-      const testo = msg && msg.budget !== undefined
-        ? await ctx.stimaBudgetDelTurno(msg.budget, msg.esito)
-        : await ctx.stimaSogliaCompattazione(msg && msg.soglia);
+      let testo;
+      if (msg && msg.budget !== undefined) testo = await ctx.stimaBudgetDelTurno(msg.budget, msg.esito);
+      else if (msg && msg.memoria !== undefined) testo = await ctx.stimaMemoriaDelContesto(msg.memoria, msg.indice);
+      else testo = await ctx.stimaSogliaCompattazione(msg && msg.soglia);
       return { ok: true, testo };
     } catch (e) { return { ok: false, error: e?.message || String(e) }; }
   });
