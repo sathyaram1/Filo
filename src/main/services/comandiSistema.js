@@ -1577,8 +1577,13 @@ async function segnaNome(d, nome) {
   await require('./handlers').applySettingsUpdate({ bluetoothNomi: dopo });
 }
 
+// Il computer e le regole di qui, per bluetoothNuovi.js: lui non richiede questo file, che lo richiede.
+const aiutiNuovi = () => ({ computer: computer(), fallito, annunciaCambio, rifinisci: rifinisciDispositivi, normalizzaIndirizzo, scegliDispositivo });
+
 async function bluetooth(q) {
   if (q.acceso != null) return radio(q);
+  if (q.cerca) return require('./bluetoothNuovi').cerca(q, aiutiNuovi());
+  if (q.abbina) return require('./bluetoothNuovi').abbina(q, aiutiNuovi());
   const letto = await computer().btElenco();
   if (!letto.ok) return fallito(letto.errore, { ...q, elenca: true });
   radioLetta('bluetooth', letto.acceso);
