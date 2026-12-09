@@ -375,9 +375,27 @@ async function negatoAllOsservatore(action, { chatId = null, fontiLette = null, 
 }
 
 function stato() {
-  return [...osservate.values()].map((s) => ({ id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice() }));
+  return [...osservate.values()].map((s) => ({
+    id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice(),
+    ...(s.app ? { app: s.app.nome, aperta: s.app.aperta, scelta: { ...s.app.scelta, chat: s.app.scelta.chat.slice() } } : {}),
+  }));
 }
 
-const api = { accendi, spegni, schedaChiusa, daOsservatore, negatoAllOsservatore, stato, GIRO_MS, STABILE_MS };
+// Per il tasto destro sulla linguetta (#2984): l'app di messaggi nella scheda, le chat che si vedono e quelle osservate.
+// null = non è un'app di messaggi che Filo riconosce.
+async function infoChat(id) {
+  const t = trova(id);
+  const wc = t && wcDi(t.tab);
+  if (!wc || O().nonOsservabile({ url: t.tab.url, incognito: !!t.tm.incognito, interna: !!t.tab.isInternal })) return null;
+  const st = osservate.get(id);
+  const s = (st && st.scatto) || await Chat.scatto(wc);
+  if (!s) return null;
+  return {
+    app: s.app, aperta: s.aperta, chat: s.elenco.map((r) => r.nome).slice(0, 40),
+    scelta: st && st.app ? { ...st.app.scelta, chat: st.app.scelta.chat.slice() } : null,
+  };
+}
+
+const api = { accendi, spegni, schedaChiusa, daOsservatore, negatoAllOsservatore, stato, infoChat, GIRO_MS, STABILE_MS };
 globalThis.SN_OSSERVA_MAIN = api;
 module.exports = api;
