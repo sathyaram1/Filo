@@ -154,7 +154,7 @@ const { getPrivateKey } = require('../chiaveFeedback');
 
 // Campi FENC1: i valori in chiaro passano invariati, senza chiave restano un placeholder.
 // `statusPublic` resta in chiaro; la revisione dell'owner viaggia cifrata (#476).
-const TEXT_FIELDS_TO_DECRYPT = ['text', 'url', 'name', 'title', 'notes', 'reviewComment', 'reviewDecision', 'reviewedAt', 'status', 'clientId'];
+const TEXT_FIELDS_TO_DECRYPT = ['text', 'url', 'name', 'title', 'notes', 'reviewComment', 'reviewDecision', 'reviewedAt', 'status', 'clientId', 'diagnosi'];
 const PLACEHOLDER_NO_KEY = '[cifrato — chiave privata non configurata]';
 // Il pool di thread di Node ha 4 posti di default: oltre non si guadagna.
 const DECRYPT_CONCURRENCY = 4;
