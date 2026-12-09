@@ -463,7 +463,7 @@ test('Ctrl+Tab e Ctrl+Shift+Tab: la scheda dopo e quella prima, in tondo, su Mac
   assert.match(T.chiLaPrende('Ctrl+Tab', 'win32'), /scheda usata prima/);
   assert.match(T.chiLaPrende('Ctrl+Shift+Tab', 'linux'), /recenti/);
   // Il main li prende da ogni vista con il fuoco, fila delle schede compresa (#2376): una porta sola.
-  const tabs = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /versoCtrlTab\(/, 'tabs.js non ascolta Ctrl+Tab: dalla pagina il tasto non cambia scheda');
   assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,800}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
   assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /indiceSchedaVicina\(/,
