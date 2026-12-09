@@ -103,10 +103,11 @@ test('profilo nuovo: la frase della prima volta, una cancellazione chiede «conf
   await btn.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
   const st = await confirmState(page);
-  const righe = st.text.split('\n');
-  expect(righe[0], 'il popup apre con cosa fa il comando, a parole').toBe('Cancello la cartella cartella-892-che-non-esiste');
-  expect(righe).toContain('rm -rf cartella-892-che-non-esiste');
-  expect(st.hasInput, 'una cancellazione chiede di scrivere «conferma»').toBe(true);
+  // Il riquadro dice cosa si perde con un modello fisso: la spiegazione del modello non c'è (#1908).
+  expect(st.title).toBe('Cancellare per sempre «cartella-892-che-non-esiste» con un comando?');
+  expect(st.text).not.toContain('Cancello la cartella');
+  expect(st.text.split('\n')).toContain('rm -rf cartella-892-che-non-esiste');
+  expect(st.hasInput, 'una cancellazione chiede di scrivere le parole del riquadro').toBe(true);
   expect(st.okDisabled).toBe(true);
   await clickConfirm(page, 'cancel');
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
