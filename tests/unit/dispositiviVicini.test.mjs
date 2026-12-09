@@ -198,6 +198,110 @@ test('Wi-Fi: la collegata in cima, poi la rete usata più spesso e di recente; u
   V._perProve.azzera();
 });
 
+// #2395 r2 — solo le reti in vista: quelle che la scansione non vede vanno chiuse sotto «Non in vista».
+test('Wi-Fi: le reti salvate che la scansione non vede vanno fra i lontani, su Windows e su Linux; senza il dato nessuna', async () => {
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({}) };
+  V._perProve.azzera();
+  const C = require('../../src/main/services/comandiSistema.js');
+  const win = C.elencoWifiWindows({ codice: 0, interfacce: 1, reti: ['Casa', 'Albergo Roma', 'Ufficio'], vicine: ['Casa', 'Ufficio'], attuale: 'Casa' });
+  const ordinate = await V.ordinaReti(win.reti, ORA);
+  assert.deepEqual(ordinate.map((r) => [r.nome, r.gruppo || 'primi']), [['Casa', 'primi'], ['Ufficio', 'primi'], ['Albergo Roma', 'lontani']]);
+  // Un lettore vecchio che non dice le vicine: nessuna è lontana.
+  const senza = C.elencoWifiWindows({ codice: 0, interfacce: 1, reti: ['Casa', 'Albergo Roma'], attuale: 'Casa' });
+  assert.ok((await V.ordinaReti(senza.reti, ORA)).every((r) => !r.gruppo));
+  // Linux: il nome della connessione può non essere l'SSID; vale l'SSID.
+  const testo = [
+    'FILO:acceso=1', 'FILO:blocco=reti',
+    '| 802-11-wireless:u-1:yes:Casa', '| 802-11-wireless:u-2:no:Albergo', '| 802-11-wireless:u-3:no:Lavoro 1',
+    'FILO:blocco=vicine', '| Casa', '| Ufficio\\:5G',
+    'FILO:blocco=ssid', '| u-1:Casa', '| u-2:Albergo Roma', '| u-3:Ufficio\\:5G',
+  ].join('\n');
+  const lin = C.interpretaWifiElenco(C.leggiUscita(testo), 'linux');
+  assert.deepEqual(lin.reti.map((r) => [r.nome, r.inVista]), [['Casa', true], ['Albergo', false], ['Lavoro 1', true]]);
+  // Senza scansione (nmcli che non la dà) o con la radio spenta non si sa.
+  const cieco = C.interpretaWifiElenco(C.leggiUscita(testo.split('\nFILO:blocco=vicine')[0]), 'linux');
+  assert.ok(cieco.reti.every((r) => r.inVista === undefined));
+  const spento = C.interpretaWifiElenco(C.leggiUscita(testo.replace('FILO:acceso=1', 'FILO:acceso=0')), 'linux');
+  assert.ok(spento.reti.every((r) => r.inVista === undefined));
+  V._perProve.azzera();
+});
+
+// #2395 r3 — si rallenta per l'audio, non per un mouse o una tastiera collegati.
+test('il passo lento vale con cuffie o casse collegate, non con un mouse', async () => {
+  const pause = [];
+  const vero = globalThis.setTimeout;
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({ bluetoothSondaggio: 'normale' }) };
+  try {
+    globalThis.setTimeout = (fn, ms) => { pause.push(ms); return { unref() {} }; };
+    for (const [collegato, atteso] of [[d('m', 'MX Master', { collegato: true, classe: 0x2580 }), V.RITMI_MS.normale], [d('t', 'TREVI XF 480 KB', { collegato: true, classe: 0x240418 }), V.RITMI_MS.lento]]) {
+      V._perProve.azzera();
+      V.usaSonda(async () => ({ presente: false }), { homeInVista: () => true });
+      await V.elencoLetto([collegato, d('a', 'Cuffie A')], { acceso: true, ora: ORA });
+      pause.length = 0;
+      await V._perProve.giroSonda();
+      assert.equal(pause.at(-1), atteso, collegato.nome);
+    }
+  } finally {
+    globalThis.setTimeout = vero;
+    V.usaSonda(null, { homeInVista: () => false });
+    V._perProve.azzera();
+  }
+});
+
+// #2395 r6 — il lettore dice solo i nomi dei collegati: due omonimi o un senza nome non si scambiano la storia.
+test('la storia: con due omonimi o un dispositivo senza nome il lettore non conta il dispositivo sbagliato', async () => {
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({}) };
+  V._perProve.azzera();
+  const lista = [d('11', 'i17'), d('22', 'i17', { collegato: true }), d('33', 'Dispositivo Bluetooth 33', { collegato: true, senzaNome: true })];
+  await V.elencoLetto(lista, { acceso: true, ora: ORA });
+  for (let i = 1; i <= 4; i += 1) await V.collegatiLetti(['i17'], ORA + i * MIN);
+  await V.elencoLetto(lista, { acceso: true, ora: ORA + 5 * MIN });
+  const a = V._perProve.archivio();
+  assert.equal(a.bt['22'].volte, 1, 'la seconda i17, collegata, conta una volta');
+  assert.equal((a.bt['11'] || {}).volte || 0, 0, 'la prima i17 non è mai stata collegata');
+  assert.equal(a.bt['33'].volte, 1, 'il senza nome resta collegato fra una lettura e l\'altra');
+  // Staccata davvero: il lettore non la dice più, e la volta dopo conta di nuovo.
+  await V.collegatiLetti([], ORA + 6 * MIN);
+  await V.elencoLetto(lista, { acceso: true, ora: ORA + 7 * MIN });
+  assert.equal(a.bt['22'].volte, 2);
+  V._perProve.azzera();
+});
+
+// #2395 r10 — omonimi con la stessa regola della chat: ogni alfabeto conta, i simboli soli non fanno omonimi.
+test('omonimi: nomi diversi in cirillico, cinese o di soli simboli restano diversi', () => {
+  const n = V.nomiMostrati([d('1', 'Наушники'), d('2', 'Колонка'), d('3', '耳机'), d('4', '音箱'), d('5', '★★'), d('6', '♪♪')], {});
+  assert.deepEqual([...n.values()].map((x) => x.mostrato), ['Наушники', 'Колонка', '耳机', '音箱', '★★', '♪♪']);
+  const C = require('../../src/main/services/comandiSistema.js');
+  assert.equal(C.piega, V.piega, 'una regola sola per la chat e per il riquadro');
+});
+
+// #2395 r11 — la serie fra cui il modello sceglie è la serie disegnata, e il tetto del nome dato è uno solo.
+test('le icone del modello sono quelle disegnate, e il tetto del nome dato sta in un posto', () => {
+  require('../../src/shared/icons.js');
+  const disegnate = Object.keys(globalThis.SN_ICONS).filter((k) => /^disp[A-Z]/.test(k)).map((k) => k[4].toLowerCase() + k.slice(5));
+  assert.deepEqual([...disegnate].sort(), [...V.ICONE].sort());
+  const C = require('../../src/main/services/comandiSistema.js');
+  assert.equal(C.NOME_DATO_MAX, globalThis.SN_CONST.NOME_DISPOSITIVO_MAX);
+  const pagina = fs.readFileSync(new URL('../../src/pages/dashboard/dashboard-sistema.js', import.meta.url), 'utf8');
+  assert.match(pagina, /maxLength = global\.SN_CONST\.NOME_DISPOSITIVO_MAX/);
+});
+
+// #2395 r5 — il filo dice quale dispositivo ha preso quale nome.
+test('il filo racconta un nome dato: quale dispositivo e come si chiama adesso', async () => {
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({}) };
+  V._perProve.azzera();
+  for (const m of ['contenutoEsterno', 'esitoAzione', 'cambi']) require(`../../src/shared/${m}.js`);
+  await V.elencoLetto([d('aa:bb', 'MX Master 3')], { acceso: true, ora: ORA });
+  const dato = globalThis.SN_CAMBI.fraseCambio({ chiave: 'bluetoothNomi.aa:bb', prima: undefined, dopo: 'Vecchio mouse' });
+  assert.match(String(dato), /Bluetooth/);
+  assert.match(String(dato), /MX Master 3/);
+  assert.match(String(dato), /Vecchio mouse/);
+  const tolto = globalThis.SN_CAMBI.fraseCambio({ chiave: 'bluetoothNomi.aa:bb', prima: 'Vecchio mouse', dopo: undefined });
+  assert.match(String(tolto), /nome scelto da Filo/);
+  assert.deepEqual(globalThis.SN_CAMBI.cambiImpostazioni({ bluetoothNomi: {} }, { bluetoothNomi: { 'aa:bb': 'Vecchio mouse' } }).map((c) => c.chiave), ['bluetoothNomi.aa:bb']);
+  V._perProve.azzera();
+});
+
 test('il ritmo si cambia anche a parole: «di rado», «spento», un sì vale «spesso»; il filo lo dice con le sue parole', () => {
   for (const m of ['contenutoEsterno', 'nomiSito', 'tasti', 'preferences', 'cambi']) require(`../../src/shared/${m}.js`);
   const s = globalThis.SN_PREF.setterDi('bluetoothSondaggio');
