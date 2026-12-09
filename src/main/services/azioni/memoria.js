@@ -297,10 +297,22 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
 
-// #1297 — quello che Filo impara su chi è l'utente nel benvenuto segue la regola dello stile (#592.2).
-async function preparaSalvaLezione(action, { accoglienza, confirmed, assistente, contesto }) {
+// #1297 — quello che Filo impara su chi è l'utente nel benvenuto segue la regola dello stile (#592.2). Fuori dal
+// benvenuto (#1565) una memoria parte da sola dove partivano le lezioni dell'agente di prima (#530: la stessa decisione,
+// a compito pulito), e la chat la dice con il suo Annulla; altrimenti il riquadro col testo esatto.
+async function preparaSalvaLezione(action, { accoglienza, confirmed, assistente, contesto, sender, fontiLette }) {
   delete action._accoglienza;
-  if (accoglienza && !confirmed && !assistente && !testoDiAltriNelleAzioni(contesto)) action._accoglienza = true;
+  delete action._daSola;
+  if (confirmed || assistente || testoDiAltriNelleAzioni(contesto)) return;
+  if (accoglienza) { action._accoglienza = true; return; }
+  try {
+    const ing = globalThis.SN_ACTION_LEVELS.ingressi({ type: 'SALVA_LEZIONE', testo: 'memoria' }, {});
+    if (!ing) return;
+    let impostazioni = {};
+    try { impostazioni = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+    const d = decisioneAutonomia(ing, { sender, contesto, fontiLette, impostazioni });
+    if (globalThis.SN_AUTONOMIA.parteSenzaChiedere(d, d.stato.stato)) action._daSola = true;
+  } catch (_) { /* senza decisione chiede, col riquadro */ }
 }
 
 // Le righe della memoria non arrivano a una pagina visitata: né nel popup che le mostra né lette dal modello.
