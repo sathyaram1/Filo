@@ -778,7 +778,7 @@ async function riordinaMemoria({ forza = false, rilancia = false } = {}) {
     });
     const mosse = M.leggiRiordino(r && r.text, rif);
     const fatto = mosse ? await FiloMem.applicaRiordino(mosse) : { spostate: 0, unite: 0 };
-    try { globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !mosse ? 'illeggibile' : (fatto.spostate || fatto.unite) ? 'applicata' : 'nessuna', nonRimesse: 0 }); } catch (_) {}
+    try { globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !mosse ? 'rimandata' : (fatto.spostate || fatto.unite) ? 'applicata' : 'nessuna', nonRimesse: 0 }); } catch (_) {}
     return fatto;
   } catch (e) {
     console.warn('[Filo] riordino della memoria non riuscito:', e?.message || e);
