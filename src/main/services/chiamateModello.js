@@ -313,7 +313,8 @@ async function conRipulitura({ settings, payload, origin, signal }, r) {
   if (p.interim || !q || !r || !r.text || (settings.dictation && settings.dictation.ripulisci === false)) return r;
   const Pulita = require('./dettaturaPulita');
   let nomi = [];
-  try { nomi = (await globalThis.chrome.storage.local.get(C.STORAGE_KEYS.PERSONAL_DICT))[C.STORAGE_KEYS.PERSONAL_DICT] || []; } catch (_) {}
+  const DIZ = SN_CONST.STORAGE_KEYS.PERSONAL_DICT;
+  try { nomi = (await globalThis.chrome.storage.local.get(DIZ))[DIZ] || []; } catch (_) {}
   let memoria = {};
   try { memoria = await memoriaPerModello(); } catch (_) {}
   const ctrl = new AbortController();
