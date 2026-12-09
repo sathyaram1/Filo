@@ -49,7 +49,7 @@ test('il tetto del main non sta sotto quello della pagina', () => {
 
 test('nessuno dei due tetti sta sotto la pila di riquadri che la suite prova', () => {
   for (const [file, nome] of [
-    ['src/main/tabs.js', 'ESC_RIVENDICAZIONI_MAX'],
+    ['src/main/tabs/cornice.js', 'ESC_RIVENDICAZIONI_MAX'],
     ['src/content/content.js', 'TETTO_PROVE_FORTI'],
   ]) {
     const tetto = numero(file, nome);
