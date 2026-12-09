@@ -81,14 +81,21 @@ export function leggiArgomenti(argv) {
   if (DEL_COMPITO.includes(cmd)) return argomentiDelCompito(cmd, a.slice(1));
   if (cmd === 'smista') return argomentiDelloSmistamento(a.slice(1));
   if (cmd === 'registro') {
-    const parole = a.slice(1).join(' ').trim();
+    const resto = a.slice(1);
+    const testiNonFidati = resto.some((x) => OPZIONI_TESTI.includes(x));
+    const parole = resto.filter((x) => !OPZIONI_TESTI.includes(x)).join(' ').trim();
     if (!parole) return { errore: `registro vuole le parole da cercare fra i principi (per esempio: registro crediti dichiarati).\n${USO}` };
     if (parole.length > MAX_PAROLE_REGISTRO) return { errore: `le parole da cercare sono ${parole.length} caratteri, il massimo è ${MAX_PAROLE_REGISTRO}: bastano poche parole chiave.` };
-    return { cmd, parole };
+    return { cmd, parole, testiNonFidati };
   }
   if (cmd === 'elenco') {
-    if (a.length === 1) return { cmd, tutte: false };
-    return a.length === 2 && a[1] === '--tutte' ? { cmd, tutte: true } : { errore: `"${a[1].slice(0, 40)}" non vale qui.\n${USO}` };
+    const out = { cmd, tutte: false, testiNonFidati: false };
+    for (const x of a.slice(1)) {
+      if (x === '--tutte') out.tutte = true;
+      else if (OPZIONI_TESTI.includes(x)) out.testiNonFidati = true;
+      else return { errore: `"${x.slice(0, 40)}" non vale qui.\n${USO}` };
+    }
+    return out;
   }
   if (cmd === 'rispondi') {
     if (!idOk(a[1])) return { errore: `rispondi vuole prima la domanda, nella forma D-12.\n${USO}` };
