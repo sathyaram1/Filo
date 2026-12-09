@@ -1686,7 +1686,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // `finishOnboarding`. Se invece l'intervista prosegue, il turno di Filo viene
   // messo da parte per la ripresa.
   let onboardingClosed = false;
-  let intervistaLetta = false;
   if (onbActive) {
     let after = await FiloMem.getOnboarding();
     if (textReply && textReply !== '(vuoto)') {
