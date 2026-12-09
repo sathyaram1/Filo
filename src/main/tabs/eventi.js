@@ -3,7 +3,7 @@
 
 const {
   CHIAVE_PAGINA_JS, chiavePagina, fermaInvitoNelRiquadro, fermaNavigazione, hostOf, indirizzoCanonico, isWebUnsafeNav,
-  origineDi, sullaPaginaNata
+  origineDi, segnaTastoDestro, sullaPaginaNata
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const path = require('node:path');
