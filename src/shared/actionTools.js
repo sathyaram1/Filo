@@ -386,12 +386,12 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'il Wi-Fi e le reti conosciute.',
+      description: 'Wi-Fi e reti conosciute.',
       properties: { acceso: B(), rete: S(), dimentica: B(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'il Bluetooth e i dispositivi già abbinati.',
+      description: 'Bluetooth e dispositivi abbinati.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), elenca: B() }, required: [],
     },
     ORDINA_DESKTOP: {
