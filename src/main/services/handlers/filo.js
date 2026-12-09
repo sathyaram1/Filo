@@ -428,7 +428,7 @@ module.exports = function register(on, ctx) {
     let inAttesa = [];
     try { inAttesa = await require('../compattazioneFilo').inAttesa(); } catch (_) {}
     return {
-      ok: true, moduli, lezioni: await Promise.all(q.lezioni.map(conFonti)),
+      ok: true, moduli,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
       inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
