@@ -793,6 +793,10 @@
     if (prog === 'grep') cerca = operandiGrep(testi);
     else if (prog === 'findstr') cerca = operandiFindstr(testi);
     else if (prog === 'select-string' || prog === 'sls') cerca = operandiSls(testi);
+    else if (prog === 'rg') cerca = operandiRg(testi, c);
+    else if (prog === 'find' && qualeFind(c) === 'windows') cerca = operandiFindstr(testi);
+    // L'elenco dei punti di partenza preso da un file: i suoi nomi finiscono stampati (#2986).
+    if (prog === 'find' && !cerca && testi.some((t) => t === '-files0-from')) return due(MOTIVI.ignoto);
     // Il testo cercato non si apre mai: `grep "//TODO" a.js` non contatta nessuno, `echo //nota` che nessuno usa neanche.
     const stampaSoltanto = c.stampaLibera && STAMPANO.has(prog);
     if (!stampaSoltanto && scriveRete(cerca ? cerca.file : prog === 'git' ? testiGit(testi) : testi, c)) return due(MOTIVI.rete);
