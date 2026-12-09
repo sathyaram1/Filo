@@ -2180,12 +2180,17 @@
         parole: 'rimetti cambio', ok: 'Rimetti com\'era', annulla: 'Lascia così',
       });
     },
-    PULSANTE_PREFERENZE: (a) => (pulsante(a) === 'ripristina_tutto' ? riq().generico({
-      titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?',
-      fatti: [...frasiRipristino(a).slice(0, 8), 'Restano le chiavi API, il registro dei modelli e l\'autonomia di Filo',
-        'Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio'],
-      parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
-    }) : null),
+    PULSANTE_PREFERENZE: (a) => {
+      if (pulsante(a) !== 'ripristina_tutto') return null;
+      const f = frasiRipristino(a);
+      return riq().generico({
+        titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?',
+        fatti: [...f.slice(0, 8), ...(f.length > 8 ? [`E altre ${f.length - 8} impostazioni`] : []),
+          'Restano le chiavi API, il registro dei modelli e l\'autonomia di Filo',
+          'Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio'],
+        parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
+      });
+    },
     ESEGUI_COMANDO: (a, ctx) => {
       const cmd = String(a.comando ?? a.command ?? a.cmd ?? '').trim();
       const R = riq();
