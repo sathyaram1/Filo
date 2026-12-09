@@ -59,3 +59,45 @@ test('la pagina di un sito delicato arriva al modello col solo nome del sito, se
   expect(testo(ultima.messages.at(-1))).toMatch(/sito-pubblico\.test: 1 pagina \(delicata: qui solo il sito\)/);
   expect(tutto).not.toContain('Zebrastrisce');
 });
+
+test('una pagina aperta in incognito non arriva al modello, né dalla chat normale né da quella in incognito', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await preparaModello(app, [{ text: 'Ciao!' }, { text: 'Fatto.' }, { text: 'Fatto incognito.' }]);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ security: { ...(await globalThis.SN_STORAGE.getSettings()).security, pagineDelicate: { siti: [] } } }));
+  const home = await openTab('filo://newtab/');
+  await expect(home.locator('#input')).toBeEditable({ timeout: 15_000 });
+  await scrivi(home, 'ciao', 'Ciao!');
+
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs)), { timeout: 10_000 }).toBe(true);
+  const segreta = testServer.html('<!doctype html><title>Gufo Incognito Marmellata</title><p>x</p>', { pubblico: true });
+  await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u), segreta);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine(null, { incognito: true })).map((p) => p.titolo)), { timeout: 20_000 })
+    .toContain('Gufo Incognito Marmellata');
+
+  await home.bringToFront();
+  await scrivi(home, 'cosa ho guardato?', 'Fatto.');
+  let chiamate = await app.evaluate(() => globalThis.__chiamate);
+  expect(chiamate[chiamate.length - 1].messages.map(testo).join('\n')).not.toContain('Gufo Incognito');
+
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs);
+    const t = w && w._filoTabs.tabs.find((tt) => tt.view.webContents.getURL().startsWith('filo://newtab'));
+    if (!t) { if (w) w._filoTabs.openTab('filo://newtab/'); return false; }
+    try { await t.view.webContents.executeJavaScript('window.__homeIncognito = 1'); return true; } catch (_) { return false; }
+  }), { timeout: 20_000 }).toBe(true);
+  let homeInc = null;
+  await expect.poll(async () => {
+    for (const w of app.windows()) {
+      try { if (await w.evaluate(() => window.__homeIncognito === 1)) { homeInc = w; return true; } } catch (_) {}
+    }
+    return false;
+  }, { timeout: 20_000 }).toBe(true);
+  await expect(homeInc.locator('#input')).toBeEditable({ timeout: 15_000 });
+  await scrivi(homeInc, 'cosa ho guardato in incognito?', 'Fatto incognito.');
+  chiamate = await app.evaluate(() => globalThis.__chiamate);
+  const ultima = chiamate[chiamate.length - 1].messages;
+  expect(testo(ultima.at(-1))).toContain('cosa ho guardato in incognito?');
+  expect(testo(ultima.at(-1))).not.toContain('Pagine aperte dal messaggio prima');
+  expect(testo(ultima.at(-1))).not.toContain('Gufo Incognito');
+});
