@@ -203,7 +203,7 @@ test('un guasto non anticipa l\'istanza di chi ci è caduto, e un compito che no
 // #1249.3: fermo su un guasto suo, ogni accensione automatica (battito, segnali, sveglia) cade sullo stesso guasto; e
 // un controllo sulle scritture nel taccuino non vede una sessione che scrive e poi cade. #1249.4: l'owner che ha
 // sistemato l'ambiente lo riaccende subito, dalla chat o rispondendo al controllo, senza aspettare il mattino.
-const manutentore = readFileSync(join(ROOT, 'SPEC-MANUTENTORE.md'), 'utf8').replace(/\r\n/g, '\n');
+const manutentore = readFileSync(join(ROOT, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\r\n/g, '\n');
 const paragrafo7 = manutentore.slice(manutentore.indexOf('\n## 7.'), manutentore.indexOf('\n## 8.'));
 
 test('fermo su un guasto suo il manutentore lo accendono il mattino e l\'owner, e il controllo conta le sessioni chiuse bene', () => {
@@ -236,7 +236,7 @@ test('la soglia del controllo sul manutentore è scritta in un posto solo', () =
   for (const f of ['SPEC-DOMANDE.md', 'FEEDBACK-STATES.md', join('routines', 'roles', 'smistamento.md'), join('routines', 'roles', 'manutentore.md')]) {
     assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8').replace(/\s+/g, ' '), soglia, f);
   }
-  const man = readFileSync(join(ROOT, 'SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
+  const man = readFileSync(join(ROOT, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
   assert.equal((man.match(/\b\d+ ore\b/g) || []).filter((x) => x !== '5 ore').length, 1, 'una sola soglia in ore nella spec del manutentore');
 });
 
