@@ -204,7 +204,7 @@
     // #2395 — i tre valori li dice constants.js.
     bluetoothSondaggio: {
       nome: 'controllo dei dispositivi Bluetooth vicini',
-      valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth({ bluetoothSondaggio: v })] || 'spesso'),
+      valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
       livello: 1,
     },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
