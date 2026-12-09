@@ -156,6 +156,35 @@ export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = f
   return { ok: true, novita: { sha: shaBlob(r.src), righe: r.aggiunte.length, data: oggi, conflitto: inConflitto } };
 }
 
+/**
+ * Nell'albero `dir` fermo sui file in conflitto `conflitto`, se oltre al registro ci sono solo elenchi condivisi: ogni
+ * elenco cambiato da main e dal ramo prende l'unione della regola (#3036), come fa il server su una fusione in conflitto.
+ * Lascia i file nell'indice; il commit lo fa l'unione del registro.
+ * → null (non tocca a lei) | { ok: true, elenchi: [{ file, unite }] } | { ok: false, motivo }
+ */
+export function uniscaElenchiNellAlbero({ git, dir, mainSha, punta, conflitto = [] }) {
+  const E = elenchiFusione();
+  const file = Array.isArray(conflitto) ? conflitto : [];
+  if (!file.some((f) => E.FILE.includes(f)) || !file.every((f) => f === FILE_NOVITA || E.FILE.includes(f))) return null;
+  const b = git(['merge-base', mainSha, punta]);
+  if (!b.ok) return { ok: false, motivo: `non trovo la base comune (${primaRiga(b.out)})` };
+  const blob = (ref, f) => {
+    try { return String(execFileSync('git', ['cat-file', 'blob', `${ref}:${f}`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })); } catch (_) { return null; }
+  };
+  const elenchi = [];
+  for (const f of E.FILE) {
+    const lati = { file: f, base: blob(b.out.trim(), f), main: blob(mainSha, f), ramo: blob(punta, f) };
+    if (!E.daUnire(lati)) continue;
+    const u = E.uniscaElenco(lati);
+    if (!u.ok) return { ok: false, motivo: u.motivo };
+    writeFileSync(join(dir, ...f.split('/')), u.src, 'utf8');
+    const add = git(['add', '--', f]);
+    if (!add.ok) return { ok: false, motivo: `non riesco a segnare ${f} come unito (${primaRiga(add.out)})` };
+    elenchi.push({ file: f, unite: u.unite });
+  }
+  return { ok: true, elenchi };
+}
+
 /** Quanto era profondo il clone, per il registro del server (#958). PURA. */
 function campoStoria(s) {
   if (!s || typeof s !== 'object') return {};
