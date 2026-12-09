@@ -293,10 +293,14 @@ async function elencoLetto(dispositivi, { acceso = null, ora = Date.now() } = {}
 async function collegatiLetti(nomi, ora = Date.now()) {
   if (!Array.isArray(nomi) || !ultimoElenco) return;
   await carica();
+  // Il lettore dice solo i nomi: un nome che vale per un dispositivo solo dice chi è; uno vuoto o di due omonimi non
+  // dice quale, e quei dispositivi restano come li ha lasciati l'ultima lettura per indirizzo (#2395 r6).
+  const detti = new Set(nomi);
   const indirizzi = [];
-  for (const n of nomi) {
-    const d = ultimoElenco.dispositivi.find((x) => x.nome === n);
-    if (d) indirizzi.push(d.indirizzo);
+  for (const d of ultimoElenco.dispositivi) {
+    const unico = !!d.nome && ultimoElenco.dispositivi.filter((x) => x.nome === d.nome).length === 1;
+    if (unico) { if (detti.has(d.nome)) indirizzi.push(d.indirizzo); continue; }
+    if (collegatiPrima && collegatiPrima.has(d.indirizzo) && (!d.nome || detti.has(d.nome))) indirizzi.push(d.indirizzo);
   }
   segnaCollegati(indirizzi, ora);
 }
