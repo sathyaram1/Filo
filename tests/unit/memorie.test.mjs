@@ -188,6 +188,20 @@ test('una lezione tolta prima dell’aggiornamento, rimessa, torna fra le prefer
   assert.equal(await M.lezioneRicordata({ ts: '2026-08-01T00:00:00.000Z', text: 'Ama il jazz' }), true, 'il «Rimetti» della chat la vede tornata');
 });
 
+test('i due tetti si cambiano in Preferenze, nei Modelli predefiniti e a parole, dentro i loro limiti', () => {
+  assert.equal(FC.campoDelTetto('memoria'), 'contestoMemoria');
+  assert.equal(FC.campoDelTetto('indice'), 'contestoIndice');
+  const t = FC.tetti({ memoria: 6000 }, { indice: 1000 });
+  assert.deepEqual([t.memoria, t.da.memoria, t.indice, t.da.indice], [6000, 'utente', 1000, 'predefiniti']);
+  assert.equal(FC.numeroDelTetto('indice', '10'), FC.LIMITI.indice[0]);
+  globalThis.self = globalThis;
+  for (const m of ['timeFormat', 'storage', 'themeTokens', 'tabColor', 'ttsVoices', 'preferences', 'cambi']) require(join(root, 'src', 'shared', `${m}.js`));
+  const P = globalThis.SN_PREF;
+  assert.deepEqual(P.buildPreferencePartial('tetto di chi sei e preferenze', '5 mila').partial, { contestoFilo: { memoria: 5000 } });
+  assert.deepEqual(P.buildPreferencePartial('indice delle memorie', '4000').partial, { contestoFilo: { indice: 4000 } });
+  assert.deepEqual(P.buildPreferencePartial('tetto_indice', 'predefinito').partial, { contestoFilo: { indice: null } });
+});
+
 test('accanto ai due tetti la stima dice token, costo al mese e attesa a cache fredda, e cresce con loro', () => {
   require(join(root, 'src', 'shared', 'filoCompattazione.js'));
   const LC = globalThis.SN_FILO_COMPATTAZIONE;
