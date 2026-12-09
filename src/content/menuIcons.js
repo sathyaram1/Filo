@@ -269,8 +269,10 @@
       const stessa = s.verbo && tutte.find((v) => v.verbo === s.verbo);
       if (!stessa) { restano.push(s); continue; }
       const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
+      // «Chiedi a Filo» su tutto l'elemento non ha un contorno: quello scritto dalla pagina sulla sua voce è più stretto.
+      const larga = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0) ? Infinity : area(stessa.bersaglio) * 1.05;
       if (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
-        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05)) {
+        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= larga)) {
         stessa.varianti = [...(stessa.varianti || []), scritta, ...(s.varianti || [])];
         continue;
       }
