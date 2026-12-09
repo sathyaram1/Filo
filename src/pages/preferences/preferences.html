@@ -825,6 +825,19 @@
         </label>
       </section>
 
+      <!-- #2395 — nessun modello: i tempi sono un giro su 8 dispositivi abbinati (pausa più una sonda, fino a 8 s). -->
+      <section id="sec-bluetooth">
+        <h2>Dispositivi Bluetooth</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Con la home aperta Filo chiama a turno i dispositivi abbinati per sapere quali sono vicini, così il riquadro Bluetooth mostra solo quelli. Con un dispositivo collegato va sempre al passo lento: chiamare mentre l'audio suona può farlo saltare su certi computer.">
+          <span>Chi è vicino</span>
+          <select id="bluetoothSondaggio" style="width:460px;max-width:100%;">
+            <option data-modo="NORMALE">Controlla spesso (nessun costo, elenco aggiornato in circa 2 minuti)</option>
+            <option data-modo="LENTO">Controlla di rado (nessun costo, elenco aggiornato in circa 8 minuti)</option>
+            <option data-modo="SPENTO">Non controllare (vale l'ultima volta che il computer li ha visti)</option>
+          </select>
+        </label>
+      </section>
+
       <!-- #2294 — stime nel caso peggiore (un sito che scarica senza sosta): 12.000 token in ingresso e 800 in uscita a
            messaggio, modello da 0,90 $ e 1,50 $ per milione (OpenRouter). Nell'uso normale il costo non cambia. -->
       <section id="sec-filo-parla">
