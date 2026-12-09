@@ -63,8 +63,9 @@ test('Preferenze, manifesto e riquadro dell\'impostazione mostrano le stesse fra
   const sicurezza = readFileSync(join(ROOT, 'transparency', 'security.md'), 'utf8');
   const terminale = sicurezza.slice(sicurezza.indexOf('**Il terminale.**')).split('\n')[0];
   assert.doesNotMatch(terminale, /qualunque comando che il codice non riconosce chiedono la parola/, 'trasparenza: la regola vecchia');
-  assert.match(terminale, /A Normale quelli che cambiano qualcosa chiedono un OK\. Dopo aver letto cose scritte da altri, o se il comando l'hai incollato nella home, quelli rischiosi/);
-  assert.match(terminale, /dopo una lettura Filo non lo lancia/);
+  assert.match(terminale, /A Normale quelli che cambiano qualcosa chiedono un OK, anche dopo una lettura o se il comando l'hai incollato nella home/);
+  assert.match(terminale, /Cancellare senza passare dal cestino vuole «elimina» e il nome di quello che cancella, a ogni livello/);
+  assert.doesNotMatch(terminale, /«conferma»/);
 
   for (const testo of [term.desc, globalThis.SN_CAPABILITIES.get('delete-files').doesNot, risk, terminale, ...Object.values(F)]) {
     assert.doesNotMatch(testo, /\{terminale:/, 'nessun segnaposto rimasto');
