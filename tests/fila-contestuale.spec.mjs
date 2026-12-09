@@ -514,7 +514,7 @@ test('Chiedi a Filo su un\'immagine scritta nella pagina (data:) la allega con u
     return u;
   });
   await page.locator('#foto').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:ask"]').click();
+  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:help"]').click();
   let allegati = [];
   await expect.poll(async () => {
     allegati = await neiRiquadri(app, page, () => globalThis.__filoSidebarTest?.allegati?.() || []);
