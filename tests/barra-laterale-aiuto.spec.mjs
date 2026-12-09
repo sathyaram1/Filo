@@ -116,7 +116,7 @@ test('in cima alla barra: un clic apre l\'Aiuto, il secondo detta nella sua case
   // Per partenza sta in cima, col punto di domanda.
   expect(await barra.locator('#nav .ico').first().getAttribute('data-id')).toBe('help');
   await expect(help).toHaveAttribute('data-icona', 'help');
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await expect(help).toHaveAttribute('aria-disabled', 'false');
   await barra.screenshot({ path: `${SHOTS}/barra-aiuto-chiuso.png` });
 
@@ -181,7 +181,7 @@ test('Aiuto ridotto mentre detta: l\'icona dice «Ferma» e il clic ferma, senza
   // Fermato, a pannello ridotto l'icona torna a dire che lo apre, e lo fa.
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await help.click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
 });
@@ -328,7 +328,7 @@ test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza 
   // Riacceso, si riaccende anche l'icona.
   await imposta(app, { featureFlags: { help: true } });
   await expect(help).toHaveAttribute('aria-disabled', 'false', { timeout: 8_000 });
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
 });
 
 test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro riapre l\'Aiuto ridotto', async ({ app, openTab, testServer }) => {
@@ -345,7 +345,7 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await expect(icona(barra)).toHaveCount(0);
   await barra.locator('#nav [data-altro]').click();
   const daParte = barra.locator('#nav .ico.riserva[data-id="help"]');
-  await expect(daParte).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(daParte).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await daParte.click();
   const aiuto = (await paginaDellAiuto(app, page)).locator('.sn-sidebar');
   await expect(aiuto).toBeVisible({ timeout: 8_000 });
