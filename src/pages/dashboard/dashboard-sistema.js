@@ -1,4 +1,5 @@
-// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781); dal loro riquadro si comandano (#874).
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781); dal loro riquadro, e il Bluetooth
+// anche dalla sua app della colonna (#2396, dashboard-bluetooth.js), si comandano (#874).
 // Non legge il computer e non lo comanda (lo fa il main, dalla stessa porta della chat), non sceglie le parole
 // (src/shared/sistema.js) e non decide il posto (dashboard-carte.js): disegna le voci e le aggiorna senza rifare i nodi.
 (function (global) {
