@@ -318,7 +318,7 @@
     const parole = unaRiga(testo).split(' ').filter((p) => /[\p{L}\p{N}]/u.test(p));
     if (!parole.length) return '';
     const inizio = parole.slice(0, quante).join(' ');
-    return `«${inizio}${parole.length > quante ? '…' : ''}» · ${parole.length === 1 ? '1 parola' : `${parole.length.toLocaleString('it-IT')} parole`}`;
+    return `«${inizio}${parole.length > quante ? '…' : ''}» · ${parole.length === 1 ? '1 parola' : `${parole.length.toLocaleString('it-IT', { useGrouping: true })} parole`}`;
   }
   function dettoARiposo(cosa = {}) {
     const c = cosa && typeof cosa === 'object' ? cosa : {};
