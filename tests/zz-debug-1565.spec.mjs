@@ -18,7 +18,8 @@ for (const rip of [1700]) {
       const vero = LC.motivo;
       LC.motivo = (o) => { const x = vero(o); globalThis.__motivi.push({ token: o.token, base: o.base, turno: o.turno, tokenTratto: o.tokenTratto, x }); return x; };
       globalThis.SN_COMPATTAZIONE._dip.chiama = async () => JSON.stringify({ ore: [{ testo: 'x' }], memorie: [] });
-      const CF = process.mainModule.require('./services/contestoFilo');
+      const cache = process.mainModule.constructor._cache;
+      const CF = cache[Object.keys(cache).find((k) => k.endsWith('/services/contestoFilo.js'))].exports;
       const veroC = CF.componi;
       globalThis.__componi = [];
       CF.componi = async (o) => {
