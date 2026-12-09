@@ -18,7 +18,7 @@
   // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
-    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, e il riquadro ti dice cosa fa il comando e cosa tocca. Se nella conversazione ha letto cose scritte da altri, il riquadro ti dice quali.',
+    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, anche dopo aver letto cose scritte da altri: in quel caso la domanda ti dice quali.',
     cancella: 'Un comando che cancella senza passare dal cestino ti fa scrivere «elimina» e il nome di quello che cancella, a ogni livello.',
     home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, e il riquadro te lo dice.',
   });
