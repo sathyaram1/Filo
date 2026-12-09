@@ -1708,8 +1708,7 @@ async function segnaPreferito(d, si) {
 // #2395 — i nomi dati dall'utente (bluetoothNomi, per indirizzo): un'impostazione come i preferiti, quindi un cambio
 // del filo con il suo Annulla. Vuoto toglie il nome dato, e torna quello scelto da Filo.
 async function segnaNome(d, nome) {
-  const s = await globalThis.SN_STORAGE.getSettings();
-  const prima = s && s.bluetoothNomi && typeof s.bluetoothNomi === 'object' && !Array.isArray(s.bluetoothNomi) ? s.bluetoothNomi : {};
+  const prima = nomiDi(await globalThis.SN_STORAGE.getSettings());
   const dopo = { ...prima };
   if (nome) dopo[d.indirizzo] = nome;
   else delete dopo[d.indirizzo];
