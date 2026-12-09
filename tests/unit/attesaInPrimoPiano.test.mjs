@@ -88,6 +88,9 @@ test('il gancio vero: rifiuta l\'attesa lunga con la risposta che Claude Code le
   const lunga = lanciaGancio({ session_id: 's', ...chiamata('Bash', { command: 'npm run finish:check', timeout: 2_700_000 }) });
   assert.equal(lunga.status, 0, lunga.stderr);
   assert.equal(JSON.parse(lunga.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  const dorme = lanciaGancio(chiamata('Bash', { command: 'until test -f fatto; do sleep 30; done' }));
+  assert.equal(dorme.status, 0, dorme.stderr);
+  assert.equal(JSON.parse(dorme.stdout).hookSpecificOutput.permissionDecision, 'deny');
 
   for (const input of [
     chiamata('Bash', { command: 'git status' }),
