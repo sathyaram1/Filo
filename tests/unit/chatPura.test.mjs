@@ -114,6 +114,16 @@ function wcFinto() {
 
 const finito = () => new Promise((r) => setTimeout(r, 30));
 
+// Su Windows un timer da 1 ms ne dura ~15: si aspetta che il magazzino abbia scritto, non un tempo fisso.
+async function finoA(cond, entro = 5000) {
+  const scade = Date.now() + entro;
+  while (!(await cond())) {
+    if (Date.now() > scade) throw new Error('attesa scaduta');
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+const salvate = (S, id) => async () => Object.values((await S.leggi(id)).turni[0].risposte).every((x) => x.stato === 'ok');
+
 test('una domanda parte verso ogni modello col suo modello scelto; le risposte arrivano a pezzi e si salvano', async () => {
   storageFinto();
   const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
