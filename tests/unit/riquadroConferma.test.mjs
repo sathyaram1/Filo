@@ -165,6 +165,20 @@ test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a co
   assert.equal(lp.nome, 'la pagina mtggoldfish.com');
 });
 
+test('un elenco di siti che allenta fa scrivere il sito; le protezioni accese di serie hanno la loro etichetta', () => {
+  const at = { security: { siteBlock: { enabled: true, blacklist: ['example.org'] }, adblock: { enabled: true }, safeBrowse: { llmJudge: true }, downloads: { trustedSites: [] } } };
+  const togli = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'togli example.org' }, { impostazioni: at });
+  assert.equal(togli.parole, 'togli example.org');
+  assert.equal(dato(togli), 'example.org');
+  const fidati = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_fidati_programmi', valore: 'aggiungi programmi.example' }, { impostazioni: at });
+  assert.equal(fidati.parole, 'aggiungi programmi.example');
+  const pubblicita = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'blocco_pubblicita', valore: false }, { impostazioni: at });
+  assert.equal(pubblicita.parole, 'spegni pubblicità');
+  assert.equal(titolo(pubblicita), 'Spegnere il blocco di pubblicità e tracker?');
+  const giudizio = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'giudizio_ai_siti', valore: 'off' }, { impostazioni: at });
+  assert.equal(giudizio.parole, 'spegni giudizio');
+});
+
 test('la privacy chiesta in chat ha le stesse parole della pagina Sicurezza', () => {
   const at = { security: { privacy: { livello: 'delicate', chiedi: ['sanita'], sitiAnticipo: [] } } };
   const LP = globalThis.SN_LIVELLI_PRIVACY;
