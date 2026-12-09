@@ -73,9 +73,9 @@ async function azioneSalvaLezione(action, { chatId, confirmed }) {
       console.warn('[Filo] salvataggio della memoria fallito', e?.message || e);
     }
   }
-  // Nel benvenuto la chat la dice in una riga col suo Annulla, che la riconosce da data e testo (#1297).
-  const ricordo = fissata && nuova && globalThis.SN_ACTION_LEVELS.lezioneDellAccoglienza(action);
-  if (ricordo) return { executed: true, kept: true, output: { ricordo: nuova } };
+  // La chat la dice in una riga col suo Annulla, che la riconosce da data e testo (#1297): dalla fase 6 ogni memoria che
+  // il modello scrive da sé, non più solo nel benvenuto, così nessuna entra senza che l'utente la veda (#592.5).
+  if (fissata && nuova) return { executed: true, kept: true, output: { ricordo: nuova, ...(titolo ? { argomento: titolo } : {}) } };
   return { executed: fissata, kept: false, ...(gia || titolo ? { output: { ...(gia ? { gia: true } : {}), ...(titolo ? { argomento: titolo } : {}) } } : {}) };
 }
 
