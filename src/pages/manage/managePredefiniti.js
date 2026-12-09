@@ -112,6 +112,8 @@
     $('l-contesto-soglia').textContent = I18n.t('admin_defaults_contesto_soglia');
     $('l-contesto-esito').textContent = I18n.t('admin_defaults_contesto_esito');
     $('l-contesto-budget').textContent = I18n.t('admin_defaults_contesto_budget');
+    $('l-contesto-memoria').textContent = I18n.t('admin_defaults_contesto_memoria');
+    $('l-contesto-indice').textContent = I18n.t('admin_defaults_contesto_indice');
     $('l-contesto-cache').textContent = I18n.t('admin_defaults_contesto_cache');
     $('contestoCache5m').textContent = I18n.t('admin_defaults_contesto_cache_5m');
     $('contestoCache1h').textContent = I18n.t('admin_defaults_contesto_cache_1h');
