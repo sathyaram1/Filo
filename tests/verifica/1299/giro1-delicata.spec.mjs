@@ -51,7 +51,6 @@ test('la pagina di un sito delicato arriva al modello col solo nome del sito, se
   const p = await testServer.openReady(openTab, `<!doctype html><title>${titolo}</title><p>saldo</p>`, { pubblico: true });
   await expect(p).toHaveTitle(titolo);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length), { timeout: 20_000 }).toBeGreaterThan(0);
-  await p.close();
   await home.bringToFront();
   await scrivi(home, 'cosa ho guardato?', 'Fatto.');
   const chiamate = await app.evaluate(() => globalThis.__chiamate);
