@@ -148,6 +148,12 @@ function cosaVivaNelleParti() {
       if (!mappa.has(m[1])) mappa.set(m[1], f);
     }
   }
+  // Le fette di dashboard.js (#3040): le loro funzioni stanno a colonna zero.
+  for (const f of readdirSync(DIR).filter((x) => /^dashboard\.[a-z-]+\.js$/.test(x))) {
+    for (const m of readFileSync(join(DIR, f), 'utf8').matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/gm)) {
+      if (!mappa.has(m[1])) mappa.set(m[1], f);
+    }
+  }
   return mappa;
 }
 
