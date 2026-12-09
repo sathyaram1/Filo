@@ -2310,7 +2310,7 @@
   // `tipo`: l'azione del pannello, perché i contatori sappiano cosa ha scelto la persona (#1461).
   async function chiediSecondoRegola(domanda, opts, perche = '', tipo = '') {
     if (domanda === 'si') return true;
-    if (perche) opts = { ...opts, text: `${opts.text}\n\n${perche}` };
+    if (perche && !opts.riquadro) opts = { ...opts, text: `${opts.text}\n\n${perche}` };
     const Ui = window.SN_CONFIRM_UI;
     const ok = Ui ? await (domanda === 'chiede' ? Ui.confirm(opts) : Ui.confirmTyped(opts)) : window.confirm(opts.text);
     if (tipo) Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'conferma', chiave: `pannello:${tipo}`, esito: ok ? 'approvata' : 'rifiutata' })).catch(() => {});
