@@ -435,12 +435,30 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
 }
 
 /**
- * Il segreto con cui la sessione scrive compiti e domande: '' senza biglietto, o col segno riservato rimasto solo in
- * locale, perché il server fa riservato quello che una sessione scrive senza biglietto (#2027.3). Mai un'eccezione.
+ * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, col segno riservato o
+ * con lo sporco rimasti solo in locale, perché il server fa non fidato e riservato quello che una sessione scrive senza
+ * biglietto (#2027.3, #2983): una scrittura non nasce fidata da una sessione che ha letto testo esterno. Mai un'eccezione.
+ * @returns {Promise<{ segreto: string, motivo: string }>}
  */
-export async function segretoPerScrivere(opts = {}) {
+export async function perScrivere(opts = {}) {
   const b = await trovaBiglietto(opts).catch(() => null);
-  return b && typeof b.ticket === 'string' && !b.riservatoInAttesa ? b.ticket : '';
+  if (!b || typeof b.ticket !== 'string') return { segreto: '', motivo: '' };
+  if (b.inAttesa) return { segreto: '', motivo: 'una lettura esterna di questa sessione è annotata solo in locale (il server non l’ha ancora ricevuta): scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  return { segreto: b.ticket, motivo: '' };
+}
+
+export async function segretoPerScrivere(opts = {}) {
+  return (await perScrivere(opts)).segreto;
+}
+
+/**
+ * Il segreto che accompagna una lettura: il server ci segna sporco e segno riservato prima che il testo esca, anche
+ * da un biglietto sporco o con qualcosa in attesa. Dal solo file, senza chiamare il server. '' senza biglietto.
+ */
+export function segretoPerLeggere({ env, cwd } = {}) {
+  const b = trovaBiglietti({ env, cwd })[0];
+  return b ? b.ticket : '';
 }
 
 /**
