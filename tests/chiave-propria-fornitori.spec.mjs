@@ -3,7 +3,7 @@
 // «solo pesi aperti» tutta la lista (#962.2); coi crediti di Filo (anche dopo il ripiego) la lista resta; si accende anche a parole.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, fillConfirmWords, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
 
 const OWN = 'sk-or-v1-own-key-962962';
 const PERSONAL = 'sk-or-v1-personal-962';
