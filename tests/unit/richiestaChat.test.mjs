@@ -82,9 +82,9 @@ const sezioniDi = ({ profilo = 'Si chiama Mario.', lezioni = '', schede = '1. Gm
 
 // Un turno come lo fa handlers.js (turnoFiloChat): la domanda entra nel filo, il tratto si compone, il CONTESTO si
 // fotografa, la domanda prende le sue note, la richiesta parte; la risposta entra nel filo col suo giro.
-async function turno({ chat = 'ab12', testo, minutiFa, sezioni = sezioniDi(), giro = null, onboarding = '' }) {
+async function turno({ chat = 'ab12', testo, minutiFa, sezioni = sezioniDi(), giro = null, onboarding = '', impostazioni = null }) {
   await Chats.append(chat, { role: 'user', text: testo, ts: fa(minutiFa) });
-  const componi = () => Contesto.componi({ chatId: chat, userMessage: testo, storia: [], tetti: TETTI, osserva: () => '', incognito: false });
+  const componi = () => Contesto.componi({ chatId: chat, userMessage: testo, storia: [], tetti: TETTI, osserva: () => '', incognito: false, impostazioni });
   let c = await componi();
   const foto = Contesto.fotografa({ incognito: false, sezioni, ancora: c.ancora, durata: '1h' });
   if (foto.epoca !== c.epoca) c = await componi();
@@ -403,6 +403,59 @@ test('le pagine aperte fra due messaggi arrivano davanti al messaggio dopo, per 
   assert.match(ultima, /treccani\.it: 1 pagina; «orca - Treccani»/);
   assert.doesNotMatch(ultima, /youtube\.com|TITOLO-ARRIVATO-DOPO/, 'le pagine del messaggio prima tornano nel messaggio dopo');
 }));
+
+// #1299 (D56): le righe delle pagine dei giorni che la chat ha davanti ci sono con l'interruttore acceso (anche di serie),
+// spento non ci sono, nemmeno nei messaggi già mandati; riacceso tornano.
+test('interruttore delle pagine visitate: acceso le righe dei giorni davanti ci sono, spento no, anche nei messaggi già mandati', () => conDelicate(async () => {
+  const f = azzera();
+  const acceso = { pagineAlModello: { enabled: true } };
+  const spento = { pagineAlModello: { enabled: false } };
+  await f.registraVisita({ url: 'https://www.vecchio-sito.example/pagina', titolo: 'PAGINA-DI-QUATTRO-GIORNI-FA', ts: fa(4 * 24 * 60) });
+  await turno({ testo: 'ciao', minutiFa: 2.5 * 24 * 60, impostazioni: acceso });
+  await f.registraVisita({ url: 'https://www.youtube.com/watch?v=1', titolo: 'Orche che cacciano le foche', ts: fa(2 * 24 * 60) });
+  await f.registraVisita({ url: 'https://mail.google.com/mail/u/0/#inbox', titolo: 'Posta - BOLLETTA-SEGRETA', ts: fa(2 * 24 * 60 - 1) });
+  const due = await turno({ testo: 'quanto vivono le orche?', minutiFa: 30, impostazioni: acceso });
+  const tuttoDue = due.messages.filter((m) => m.role !== 'system').map(testoDi).join('\n');
+  assert.match(tuttoDue, /youtube\.com: 1 pagina; «Orche che cacciano le foche»/, 'acceso: la pagina di due giorni fa non arriva');
+  assert.match(tuttoDue, /mail\.google\.com: 1 pagina \(delicata: qui solo il sito\)/);
+  assert.ok(!tuttoDue.includes('BOLLETTA-SEGRETA'), 'di una pagina delicata arriva più del sito');
+  assert.ok(!tuttoDue.includes('PAGINA-DI-QUATTRO-GIORNI-FA'), 'arriva una pagina più vecchia dei giorni davanti');
+  // Di serie (nessuna scelta salvata) vale acceso.
+  const diSerie = await Contesto.componi({ chatId: 'ab12', userMessage: null, storia: [], tetti: TETTI, osserva: () => '', incognito: false });
+  assert.match(diSerie.messaggi.map(testoDi).join('\n'), /Orche che cacciano le foche/, 'di serie le pagine non arrivano');
+  await f.registraVisita({ url: 'https://it.wikipedia.org/wiki/Orcinus_orca', titolo: 'Orcinus orca - Wikipedia', ts: fa(25) });
+  const tre = await turno({ testo: 'e cosa mangiano?', minutiFa: 20, impostazioni: spento });
+  const tuttoTre = tre.messages.filter((m) => m.role !== 'system').map(testoDi).join('\n');
+  for (const s of ['Orche che cacciano', 'youtube.com', 'mail.google.com', 'Orcinus orca', 'wikipedia', 'DATI_PAGINA']) {
+    assert.ok(!tuttoTre.includes(s), `spento: al modello arriva ancora «${s}»`);
+  }
+  assert.match(tuttoTre, /quanto vivono le orche\?[\s\S]*e cosa mangiano\?/, 'spento: la conversazione non c\'è più');
+  const quattro = await turno({ testo: 'grazie', minutiFa: 10, impostazioni: acceso });
+  const tuttoQuattro = quattro.messages.filter((m) => m.role !== 'system').map(testoDi).join('\n');
+  assert.match(tuttoQuattro, /Orche che cacciano le foche/, 'riacceso: le pagine non tornano');
+  assert.match(tuttoQuattro, /Orcinus orca - Wikipedia/);
+}));
+
+// #1299: le pagine aperte in una finestra in incognito non arrivano mai al modello, nemmeno con l'interruttore acceso.
+test('incognito: le pagine visitate non entrano mai nel contesto della chat', async () => {
+  const f = azzera();
+  const Storage = require('../../src/main/shim/storage.js');
+  try {
+    await Storage.runIncognito(async () => {
+      await Chats.append('in1', { role: 'user', text: 'ciao', ts: fa(30) });
+      await Chats.append('in1', { role: 'filo', text: 'ciao!', ts: fa(29.5) });
+      await f.registraVisita({ url: 'https://www.youtube.com/watch?v=9', titolo: 'VIDEO-IN-INCOGNITO', ts: fa(25) });
+      assert.equal((await f.pagine(null, { incognito: true })).length, 1, 'la visita in incognito non è nel filo in memoria');
+      await Chats.append('in1', { role: 'user', text: 'cosa guardavo?', ts: fa(20) });
+      for (const impostazioni of [null, { pagineAlModello: { enabled: true } }]) {
+        const c = await Contesto.componi({ chatId: 'in1', userMessage: 'cosa guardavo?', storia: [], tetti: TETTI, osserva: () => '', incognito: true, impostazioni });
+        const tutto = c.messaggi.map(testoDi).join('\n') + testoDi(c.domanda({ stato: '', epoca: c.epoca }));
+        assert.match(tutto, /cosa guardavo\?/, 'il tratto dell\'incognito è vuoto: la prova non prova niente');
+        assert.ok(!/VIDEO-IN-INCOGNITO|youtube/.test(tutto), 'in incognito la pagina arriva al modello');
+      }
+    });
+  } finally { Storage.resetIncognito(); }
+});
 
 test('le pagine cancellate escono dai messaggi già mandati, dal messaggio dopo', () => conDelicate(async () => {
   const f = azzera();

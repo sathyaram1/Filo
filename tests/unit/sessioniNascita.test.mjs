@@ -9,6 +9,7 @@ import Module, { createRequire } from 'node:module';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -344,7 +345,7 @@ test('ogni partizione di incognito nasce marcata, e solo il controllo profondo c
   // Col marchio va la finestra incognito a cui la sessione appartiene (#1805.2): chi la cerca la chiede a lui.
   assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), partition\)/);
   assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), finestra\)/);
-  assert.match(file('src/main/tabs.js'), /this\.incognito \? Sessioni\.diIncognito\(crea, this\.partition\)/, 'il proxy di una finestra incognito segue il profilo normale');
+  assert.match(sorgenteSchede(), /this\.incognito \? Sessioni\.diIncognito\(crea, this\.partition\)/, 'il proxy di una finestra incognito segue il profilo normale');
   const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
   assert.deepEqual(usano, ['src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
 });
@@ -354,7 +355,7 @@ test('il punto di nascita è installato prima di ogni sessione, e GPC non torna 
   const installa = main.indexOf("require('./services/sessioni').installa()");
   assert.ok(installa > 0, 'main.js non installa il punto di nascita');
   assert.ok(installa < main.indexOf('app.whenReady()'), 'il punto di nascita va installato prima di whenReady');
-  assert.doesNotMatch(file('src/main/tabs.js'), /globalPrivacyControl/, 'GPC al dom-ready arriva tardi e solo nel frame principale');
+  assert.doesNotMatch(sorgenteSchede(), /globalPrivacyControl/, 'GPC al dom-ready arriva tardi e solo nel frame principale');
   const preload = readFileSync(join(ROOT, 'src', 'preload', 'page-preload.js'), 'utf8');
   assert.match(preload, /buildGpcCorpo\(\)/, 'il preload non porta più GPC nel preambolo');
 });

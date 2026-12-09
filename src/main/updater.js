@@ -76,6 +76,10 @@ function nuovoStato() {
     gettone: null,        // il CancellationToken dello scaricamento in corso
     annullato: false,     // l'utente ha fermato lo scaricamento: il suo errore e gli ultimi progressi non contano
     errore: null,
+    ogniOre: R.oreScelte(null),
+    controllo: false,     // un controllo è partito e non ha ancora risposto: un suo errore non è uno scaricamento
+    ultimoRiuscito: null, // quando l'ultimo controllo ha avuto una risposta dal feed
+    bloccata: null,       // su Mac e Linux la versione che non si è installata da sola: i giri dopo non la riscaricano
     annuncia: () => {},
   };
 }
@@ -330,6 +334,11 @@ function rifiuta(info) {
 function seguiImpostazioni(settings) {
   const automatici = automaticiDa(settings);
   const modo = R.modoScelto(settings);
+  const ore = R.oreScelte(settings);
+  if (ore !== stato.ogniOre) {
+    stato.ogniOre = ore;
+    if (updater && giro) programmaGiro();
+  }
   if (automatici === stato.automatici && modo === stato.modo) return;
   const cambiaAutomatici = automatici !== stato.automatici;
   stato.automatici = automatici;
@@ -471,14 +480,23 @@ function soloTagDiRilascio(au) {
   au.getUpdateInfoAndProvider = cancello;
 }
 
-function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO } = {}) {
+function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
   updater = au;
+  clearTimeout(giro);
+  clearTimeout(attesaRisveglio);
+  giro = null;
+  giroInCorso = false;
   soloTagDiRilascio(au);
-  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo });
+  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, ogniOre });
   senzaInstallatore.clear();
   regola();
-  au.on('checking-for-update', () => { if (stato.fase !== 'pronto') stato.fase = 'controllo'; });
+  au.on('checking-for-update', () => {
+    stato.controllo = true;
+    if (stato.fase !== 'pronto') stato.fase = 'controllo';
+  });
   au.on('update-available', (info) => {
+    stato.controllo = false;
+    stato.ultimoRiuscito = Date.now();
     stato.info = info || null;
     // Per chi usa Filo la versione non c'è: niente carta, niente scaricamento.
     if (!R.releaseCoerente(info)) {
@@ -488,24 +506,38 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     stato.rifiutata = null;
+    // Ritrovata da un controllo a Filo aperto, una versione già pronta (o ferma su Mac e Linux) non si riscarica:
+    // rifarebbe l'avviso a ogni giro (#3013).
+    if (info?.version && (info.version === stato.pronta || info.version === stato.bloccata)) {
+      stato.versioneTrovata = info.version;
+      return;
+    }
     stato.versione = info?.version || null;
     stato.versioneTrovata = info?.version || null;
     contaAggiornamento('trovato', String(info?.version || '?'));
     console.log('[updater] update disponibile:', info?.version);
-    if (stato.chiesta && stato.chiesta !== stato.versioneTrovata) dimenticaRichiesta();
+    // L'«Installa» premuto in questa sessione vale anche per la versione più nuova che un controllo a Filo aperto
+    // trova dopo: la richiesta passa a lei, che si scarica e prende il posto di quella pronta (#3013).
+    if (stato.chiesta && stato.chiesta !== stato.versioneTrovata) {
+      if (stato.chiesto && !stato.automatici) ricordaRichiesta(stato.versioneTrovata);
+      else dimenticaRichiesta();
+    }
     // Un «Installa» di un avvio precedente, interrotto dalla chiusura, riprende da solo: l'utente l'aveva già chiesto.
     else if (stato.chiesta && !stato.automatici && !stato.chiesto) {
       stato.chiesto = true;
       regola();
-      Promise.resolve().then(scarica);
     }
-    if (stato.fase !== 'pronto' && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
+    const perLaRichiesta = !stato.automatici && stato.chiesto && piuNuovaDellaPronta(stato.versioneTrovata);
+    // Da acceso, o chiesta, anche sopra una versione pronta: la più nuova ne prende il posto.
+    if ((stato.fase !== 'pronto' || stato.automatici || perLaRichiesta) && siInstalla()) { stato.fase = 'scarica'; stato.percentuale = 0; }
     if (!stato.automatici) avvisaVersioneNuova(stato.versioneTrovata);
     else togliCarte((n) => n.action.versione !== stato.versioneTrovata);
+    if (perLaRichiesta) Promise.resolve().then(scarica);
     // Da acceso parte qui, come partiva da sé in electron-updater: a controllo finito.
     if (stato.automatici) {
       Promise.resolve().then(() => stato.automatici && scaricaVerificata(au)).catch((e) => {
         console.error('[updater] scaricamento fallito:', e?.message || e);
+        scaricamentoFallito();
       });
     }
   });
@@ -519,6 +551,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     if (!prima || prima.percento !== percento) stato.annuncia();
   });
   au.on('update-not-available', () => {
+    stato.controllo = false;
+    stato.ultimoRiuscito = Date.now();
     stato.rifiutata = null;
     if (stato.fase !== 'pronto') stato.fase = 'aggiornato';
     console.log('[updater] già aggiornato');
@@ -531,6 +565,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     console.error('[updater] errore', err ? (err.stack || err).toString() : 'sconosciuto');
     // Lo scaricamento fermato da «Annulla» non è un guasto: la carta è già tornata a «Installa».
     if (stato.annullato) { stato.annullato = false; return; }
+    const duranteIlControllo = stato.controllo;
+    stato.controllo = false;
     if (err && err.rifiutata) {
       contaAggiornamento('versione_rifiutata', String(err.rifiutata));
       stato.rifiutata = err.rifiutata;
@@ -538,8 +574,12 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     if (stato.fase !== 'pronto') stato.fase = 'errore';
+    // Un controllo non riuscito (rete assente, GitHub che non risponde) non tocca carte né scaricamenti, anche dopo
+    // che un controllo di prima ha trovato una versione: si riprova al giro dopo (#3013).
+    if (duranteIlControllo) return;
     // Dove l'installazione si ferma da sé l'avviso di Mac e Linux, che dice cosa fare, prende il posto della carta.
     if (AGGIORNAMENTO_BLOCCATO[dip.piattaforma()] && stato.versioneTrovata) {
+      stato.bloccata = stato.versioneTrovata;
       stato.scaricamento = null;
       dimenticaRichiesta();
       togliCarte(() => true);
@@ -556,11 +596,48 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
 // questo processo: un aggiornatore riavviato non scorda l'«Installa» dell'utente.
 function avviaAggiornatore(au, opzioni = {}) {
   collega(au, opzioni);
+  programmaGiro();
   // Non checkForUpdatesAndNotify: la sua notifica di sistema promette un'installazione alla chiusura.
   return Promise.resolve().then(() => au.checkForUpdates()).catch((e) => {
     console.error('[updater] controllo update fallito:', e?.message || e);
     avvisaSeAggiornamentoBloccato(stato.versioneTrovata);
-  });
+  }).finally(() => { stato.controllo = false; });
+}
+
+// ── A Filo aperto (#3013): lo stesso controllo dell'avvio, ogni `ogniOre` e al risveglio dalla sospensione ──
+
+let giro = null;
+let attesaRisveglio = null;
+let giroInCorso = false;
+
+function programmaGiro() {
+  clearTimeout(giro);
+  giro = null;
+  if (!updater) return;
+  giro = setTimeout(controlloDiGiro, R.attesaControllo(stato.ogniOre, Math.random()));
+  if (giro && typeof giro.unref === 'function') giro.unref();
+}
+
+// Gli eventi di collega decidono scaricamento e carte, come all'avvio. Uno scaricamento in corso o un riavvio già
+// partito saltano il giro: ne partirebbe un secondo.
+function controlloDiGiro() {
+  const u = updater;
+  programmaGiro();
+  if (!u || giroInCorso || stato.scaricamento || stato.fase === 'scarica' || riavvioInCorso) return Promise.resolve();
+  giroInCorso = true;
+  return Promise.resolve().then(() => u.checkForUpdates())
+    .catch((e) => console.error('[updater] controllo a Filo aperto non riuscito:', e?.message || e))
+    .finally(() => { giroInCorso = false; stato.controllo = false; });
+}
+
+function alRisveglio() {
+  if (!updater) return;
+  clearTimeout(attesaRisveglio);
+  attesaRisveglio = setTimeout(() => {
+    attesaRisveglio = null;
+    if (R.controllaAlRisveglio({ ultimoRiuscito: stato.ultimoRiuscito, ora: Date.now() })) controlloDiGiro();
+  }, R.ATTESA_RISVEGLIO_MS);
+  if (attesaRisveglio && typeof attesaRisveglio.unref === 'function') attesaRisveglio.unref();
 }
 
 function initAutoUpdater(impostazioni) {
@@ -576,9 +653,14 @@ function initAutoUpdater(impostazioni) {
     if (!settings) { try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {} }
     await togliAvvisiSuperati(versioneInUso());
     const chiesta = await richiestaValida(versioneInUso());
-    await avviaAggiornatore(autoUpdater, {
-      automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings),
+    const avviato = avviaAggiornatore(autoUpdater, {
+      automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings), ogniOre: R.oreScelte(settings),
     });
+    // Un computer che va solo in sospensione riaprirebbe Filo di rado: il risveglio vale un controllo (#3013).
+    try { require('electron').powerMonitor.on('resume', alRisveglio); } catch (e) {
+      console.error('[updater] risveglio non ascoltato:', e?.message || e);
+    }
+    await avviato;
   })().catch((e) => console.error('[updater] avvio fallito:', e?.message || e));
 }
 
@@ -675,9 +757,16 @@ async function trova() {
   return !!stato.versioneTrovata;
 }
 
+// Una versione pronta si riscarica solo se il feed ne offre una più nuova.
+function piuNuovaDellaPronta(v) {
+  if (!stato.pronta) return true;
+  const cmp = v ? R.confrontaVersioni(v, stato.pronta) : null;
+  return cmp != null && cmp > 0;
+}
+
 async function scarica() {
   const u = updater;
-  if (!u || stato.scaricamento || stato.pronta) return;
+  if (!u || stato.scaricamento || !piuNuovaDellaPronta(stato.versioneTrovata)) return;
   try {
     if (!stato.versioneTrovata) await u.checkForUpdates();
     if (!stato.versioneTrovata) {
@@ -726,10 +815,13 @@ async function richiestaValida(inUso) {
   return String(r.versione);
 }
 
+// L'unica uscita da uno scaricamento non riuscito, con o senza l'evento d'errore: rimasta su «scarica», i controlli a
+// Filo aperto salterebbero per tutta la sessione (#3013).
 function scaricamentoFallito() {
-  if (!stato.scaricamento && !stato.chiesto) return;
-  if (stato.pronta) return;
+  const visto = !!(stato.scaricamento || stato.chiesto);
   stato.scaricamento = null;
+  if (stato.fase === 'scarica') stato.fase = stato.pronta ? 'pronto' : 'errore';
+  if (!visto || stato.pronta) return;
   stato.errore = 'Lo scaricamento non è riuscito. Riprova fra poco.';
   stato.annuncia();
 }
@@ -1153,6 +1245,7 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
 module.exports = {
   initAutoUpdater,
   avviaAggiornatore,
+  alRisveglio,
   installaAllAvvioSeServe,
   seguiImpostazioni,
   installaAggiornamento,

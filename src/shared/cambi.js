@@ -112,6 +112,7 @@
     'aggiornamenti.installa': {
       nome: 'installazione degli aggiornamenti', valori: { avvio: 'all\'apertura, con la barra', chiusura: 'in silenzio alla chiusura' }, livello: 1,
     },
+    'aggiornamenti.ogniOre': { nome: 'controllo delle versioni nuove', valore: (v) => (Number(v) === 1 ? 'ogni ora' : `ogni ${numero(v)} ore`), livello: 1 },
     'terminal.shell': { nome: 'shell del terminale', valori: { powershell: 'PowerShell', cmd: 'Prompt dei comandi', bash: 'Bash' }, livello: 2 },
     'tts.voice': { nome: 'voce di riserva della lettura', valore: (v) => v || 'automatica', livello: 1 },
     'tts.rate': { nome: 'velocità di lettura', valore: (v) => `${numero(v)}×`, livello: 1 },
@@ -187,6 +188,7 @@
     'doppioCtrl.lettere': { nome: 'lettere del doppio Ctrl', valore: (l) => (global.SN_DOPPIO_CTRL ? global.SN_DOPPIO_CTRL.descrivi(l) : 'cambiate'), livello: 1 },
     'ricercaFilo.pausaMs': { nome: 'pausa prima che la ricerca nel filo porti al risultato', valore: millisecondi, livello: 1 },
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
+    'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {

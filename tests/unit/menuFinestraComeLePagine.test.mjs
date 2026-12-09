@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readdirSync, readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -91,7 +92,7 @@ test('#2817.1 uscire dallo schermo intero ha un nome solo: pillola, barra e quad
   // Nessuna superficie si scrive la frase per conto suo.
   const altri = Object.entries(I18n.STRINGS).filter(([k, v]) => k !== D.ICONE.fullscreen.uscita.etichetta && /^esci d\w* schermo intero$/i.test(v));
   assert.deepEqual(altri, []);
-  assert.match(readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8'), /nomeUscita/, 'il quadrato fra le schede non riceve il nome dell\'azione');
+  assert.match(sorgenteSchede(), /nomeUscita/, 'il quadrato fra le schede non riceve il nome dell\'azione');
   // #2817.3: nemmeno come riserva, che a passaggio rotto rimetterebbe in giro la frase vecchia senza che niente diventi rosso.
   const copie = [...sorgenti(join(ROOT, 'src', 'main')), ...sorgenti(join(ROOT, 'src', 'renderer'))]
     .filter((f) => /['"`]esci d\w* schermo intero['"`]/i.test(readFileSync(f, 'utf8')))

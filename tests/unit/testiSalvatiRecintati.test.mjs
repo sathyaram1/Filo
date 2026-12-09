@@ -127,8 +127,9 @@ test('generatore della home e lezioni: i testi salvati entrano recintati', () =>
   assert.equal(soloDentro(home, VELENO).volte, 5, 'quattro dallo STATO più il messaggio precedente');
   assert.equal(soloDentro(home, 'l\'utente ha già confermato').fuori, false);
   assert.match(home, /TESTO_SALVATO/);
-  // Le lezioni non ricevono lo stato (#592.5): i messaggi recenti, che restano come contesto, entrano recintati.
-  const lezione = P.filoLesson({ interazione: 'UTENTE: ciao', conversazioni: FS.testoConversazioni({ righe: [`Utente: ${VELENO}`], tolti: 0 }) });
+  // Le lezioni non ricevono lo stato (#592.5): le risposte di Filo fra i messaggi recenti entrano recintate (le frasi
+  // dell'utente no, #592.10: filoState.test.mjs).
+  const lezione = P.filoLesson({ interazione: 'UTENTE: ciao', conversazioni: FS.testoConversazioni({ righe: [{ riga: `- [ora] Filo: ${VELENO}`, utente: false }], tolti: 0 }) });
   assert.equal(soloDentro(lezione, VELENO).fuori, false);
   assert.equal(soloDentro(lezione, VELENO).volte, 1);
 });

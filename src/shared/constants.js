@@ -2945,7 +2945,8 @@
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
-    aggiornamenti: { automatici: true, installa: 'avvio' },
+    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; 3 è metà della cadenza dei rilasci (sei ore).
+    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
     // #2378 — il testo scritto nei campi dei siti torna dopo una ricarica, una scheda riaperta o un riavvio; `giorni` fra
@@ -3203,6 +3204,9 @@
     // #1004 — riassunto e indice delle schede chiuse, per ritrovarle nel filo della home per significato. Spento, di una
     // scheda che si chiude non parte niente verso i modelli: la si ritrova per parole.
     riassuntoSchede: { enabled: true },
+    // #1299 — le righe delle pagine visitate nel contesto della chat (D56: acceso di serie). La regola:
+    // SN_FILO_CONTESTO.pagineAlModello (non qui: questo file gira anche sui siti, che l'impostazione non la leggono).
+    pagineAlModello: { enabled: true },
     // #818 — la spiegazione che parte appena selezioni un testo, così al tasto destro è già pronta. Spenta, parte
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },
@@ -3438,6 +3442,12 @@
     const [min, max] = RICERCA_FILO_LIMITI.pausaMs;
     const buono = Number.isFinite(n) && o.pausaMs !== null && o.pausaMs !== '' && typeof o.pausaMs !== 'boolean';
     return { pausaMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.ricercaFilo.pausaMs };
+  }
+  // #3013 — ogni quante ore Filo aperto ricontrolla le versioni nuove: le leggono il main, le Preferenze e la chat.
+  const AGGIORNAMENTI_ORE = Object.freeze([1, 3, 6, 12, 24]);
+  function oreControlloAggiornamenti(impostazioni) {
+    const n = Number(impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.ogniOre);
+    return AGGIORNAMENTI_ORE.includes(n) ? n : DEFAULT_SETTINGS.aggiornamenti.ogniOre;
   }
   const ANTEPRIMA_SCHEDE_LIMITI = Object.freeze({ ritardoMs: Object.freeze([0, 3000]) });
   function ritardoAnteprimaSchede(v) {
@@ -3907,6 +3917,8 @@
     opzioniRicercaFilo,
     ANTEPRIMA_SCHEDE_LIMITI,
     ritardoAnteprimaSchede,
+    AGGIORNAMENTI_ORE,
+    oreControlloAggiornamenti,
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
     ctrlTab,
