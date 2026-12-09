@@ -1738,28 +1738,66 @@ async function segnaPreferito(d, si) {
   await require('./handlers').applySettingsUpdate({ bluetoothPreferiti: dopo });
 }
 
+// #2395 — i nomi dati dall'utente (bluetoothNomi, per indirizzo): un'impostazione come i preferiti, quindi un cambio
+// del filo con il suo Annulla. Vuoto toglie il nome dato, e torna quello scelto da Filo.
+async function segnaNome(d, nome) {
+  const s = await globalThis.SN_STORAGE.getSettings();
+  const prima = s && s.bluetoothNomi && typeof s.bluetoothNomi === 'object' && !Array.isArray(s.bluetoothNomi) ? s.bluetoothNomi : {};
+  const dopo = { ...prima };
+  if (nome) dopo[d.indirizzo] = nome;
+  else delete dopo[d.indirizzo];
+  if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
+  await require('./handlers').applySettingsUpdate({ bluetoothNomi: dopo });
+}
+
+// Il dispositivo detto a parole: prima fra i nomi che la home mostra (unici), poi fra i nomi veri; due con lo stesso
+// nome vero sono ambigui e tornano coi nomi mostrati, che li distinguono. { d } o { candidati }.
+function scegliDispositivo(chiesto, elenco) {
+  const mostrato = (x) => x.mostrato || x.nome;
+  const s = scegliNome(chiesto, elenco.map(mostrato));
+  if (s.scelto) return { d: elenco.find((x) => mostrato(x) === s.scelto) };
+  const v = scegliNome(chiesto, elenco.map((x) => x.nome));
+  if (v.scelto) {
+    const stessi = elenco.filter((x) => x.nome === v.scelto);
+    return stessi.length === 1 ? { d: stessi[0] } : { candidati: stessi.map(mostrato) };
+  }
+  return { candidati: s.candidati || (v.candidati ? elenco.filter((x) => v.candidati.includes(x.nome)).map(mostrato) : null) };
+}
+
 async function bluetooth(q) {
   if (q.acceso != null) return radio(q);
   const letto = await computer().btElenco();
   if (!letto.ok) return fallito(letto.errore, { ...q, elenca: true });
   radioLetta('bluetooth', letto.acceso);
-  const elenco = { ...letto, dispositivi: rifinisciDispositivi(letto.dispositivi) };
+  const grezzi = rifinisciDispositivi(letto.dispositivi);
+  // Ordine, gruppo, nome mostrato e icona (#2395): un guasto lì non toglie l'elenco.
+  let dispositivi = grezzi;
+  try {
+    const V = require('./dispositiviVicini');
+    await V.elencoLetto(grezzi, { acceso: letto.acceso });
+    dispositivi = await V.decoraElenco(grezzi, { acceso: letto.acceso });
+  } catch (e) { console.warn('[Filo] elenco Bluetooth senza ordine:', e && e.message ? e.message : e); }
+  const elenco = { ...letto, dispositivi };
   const parziale = elenco.parziale ? { parziale: true } : {};
   if (q.elenca) return { ok: true, cosa: 'bluetooth', elenco: elenco.dispositivi, acceso: elenco.acceso, ...parziale };
-  const nomi = elenco.dispositivi.map((d) => d.nome);
+  const nomi = elenco.dispositivi.map((d) => d.mostrato || d.nome);
   const stesso = (a, b) => a === b || (!!normalizzaIndirizzo(a) && normalizzaIndirizzo(a) === normalizzaIndirizzo(b));
   let d = q.indirizzo ? elenco.dispositivi.find((x) => stesso(x.indirizzo, q.indirizzo)) : null;
   if (!d) {
-    const s = q.nome ? scegliNome(q.nome, nomi) : {};
-    if (!s.scelto) {
+    const s = q.nome ? scegliDispositivo(q.nome, elenco.dispositivi) : {};
+    if (!s.d) {
       const errore = s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessun-dispositivo';
       return { ...fallito(errore, { ...q, nome: q.nome, nomi }), candidati: s.candidati || nomi, chiesto: q.nome || '' };
     }
-    d = elenco.dispositivi.find((x) => x.nome === s.scelto);
+    d = s.d;
   }
   if (q.preferito != null) {
     await segnaPreferito(d, q.preferito);
     return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, preferito: q.preferito };
+  }
+  if (q.rinomina != null) {
+    await segnaNome(d, q.rinomina);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, rinominato: q.rinomina, prima: d.mostrato || d.nome };
   }
   if (q.dimentica) {
     const r = await computer().btDimentica({ indirizzo: d.indirizzo });
