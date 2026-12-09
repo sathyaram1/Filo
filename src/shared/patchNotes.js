@@ -13,6 +13,7 @@
       features: [
         { testo: 'Quello che detti entra già pulito: senza «ehm» e ripetizioni, con la sola versione giusta quando ti correggi, coi nomi che Filo conosce scritti bene e corto nelle ricerche. Si spegne in Preferenze, nella sezione del microfono.', segnalazione: 1369 },
         { testo: 'Se sviluppi siti, accendi «Strumenti per sviluppatori sui siti» in Preferenze, nelle Impostazioni avanzate: F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti sui siti, mai sulle pagine di Filo.', segnalazione: 981 },
+        { testo: 'Sotto un video di YouTube o uno Short puoi chiedere all\'Aiuto cosa dicono i commenti o cosa obiettano i critici: legge anche quelli già caricati fuori schermo e le risposte aperte. Sugli Shorts coi sottotitoli sa anche cosa dice il video, e quando un video non ha trascrizione ti ricorda che «Trascrivi» dal tasto destro ne scrive l\'audio.', segnalazione: 3018 },
       ],
       fixes: [
         { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
