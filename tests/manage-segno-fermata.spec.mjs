@@ -1,10 +1,9 @@
 // #603 (D93): nei Ricevuti il motivo non vive più nel solo colore del bordo. Accanto al titolo c'è la forma del
 // livello che ha fermato la pratica (la stessa della fila nel dettaglio), col motivo in parole sotto il puntatore;
-// il segno di una domanda sparisce quando la risposta parte. Stessa regola nella pagina dei feedback.
+// il segno di una domanda sparisce quando la risposta parte.
 import { test, expect } from './fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 const giudici = (cls) => ({
   action: 'human_review', l1Category: 'clean',
