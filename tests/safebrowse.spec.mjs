@@ -895,8 +895,9 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
   let menu = await menuDellAvviso(app, avviso);
   // A icone come il resto del tasto destro (#2555.4), coi verbi e i tasti dell'elenco unico.
   const celle = await aspettaGriglia(app, ['Chiedi a Filo di questo sito']);
-  expect(celle.map((c) => c.detto)).toEqual(['Chiedi · a Filo di questo sito · K', 'Segnala · un falso allarme · J',
-    'Copia · l\'indirizzo · C', 'Torna · indietro · B']);
+  // «Chiedi a Filo» con la f del logo, l'indirizzo con l'aeroplanino (#3069).
+  expect(celle.map((c) => c.detto)).toEqual(['Chiedi a Filo · di questo sito · H', 'Segnala · un falso allarme · J',
+    'Copia l\'indirizzo · P', 'Torna · indietro · B']);
   await fotoDelMenu(app, 'tests/.shots/menu-avviso-sito.png');
   // Il menu è una finestra figlia, visibile, sopra la vista dell'avviso.
   expect(await app.evaluate(({ BrowserWindow }) => {
