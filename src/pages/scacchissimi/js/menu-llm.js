@@ -43,15 +43,15 @@ async function aggiornaStime(llmMenu) {
         const voce = stime[button.dataset.model];
         if (!voce) continue;
         const s = voce.stima;
-        const span = button.querySelector('.llm-menu__stima');
         button.hidden = Boolean(s && !s.ok && s.motivo === 'modello');
         button.dataset.nonPaga = s && !s.ok && s.motivo === 'crediti' ? s.testo : '';
         const costo = s && s.ok ? s.breve : '–';
         const tempo = voce.secondi != null ? `${voce.secondi} s` : '– s';
-        if (span) {
-            span.textContent = button.dataset.nonPaga ? s.breve : `${costo} e ${tempo} a mossa`;
-            span.title = s ? `${s.testo}${s.ok ? ` ${voce.secondi != null ? `Risponde in circa ${voce.secondi} secondi a mossa, nelle tue partite.` : 'Il tempo di risposta lo misura la prima partita.'}` : ''}` : '';
-        }
+        const quanto = voce.secondi != null
+            ? `Risponde in circa ${voce.secondi} secondi a mossa, nelle tue partite.`
+            : 'Il tempo di risposta lo misura la prima partita.';
+        scriviStima(button, button.dataset.nonPaga ? s.breve : `${costo} e ${tempo} a mossa`,
+            s ? `${s.testo}${s.ok ? ` ${quanto}` : ''}` : quanto);
     }
     aggiornaSpento(llmMenu);
 }
