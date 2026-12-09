@@ -73,6 +73,7 @@ async function apri(app, openTab, testServer, opz = {}) {
       if (sistema.includes('proponi SUGGERIMENTI')) {
         const nuovo = busta(t, 'TESTO DA RILEGGERE:\n');
         globalThis.__ragionate.push({ nuovo, prompt: `${sistema}\n${t}`, candidati: busta(t, 'Candidati del controllo automatico') });
+        if (globalThis.__trattieniRagionato) await new Promise((r) => globalThis.__inAttesaRagionato.push(r));
         const out = Object.entries(globalThis.__ragionato).filter(([p]) => nuovo.includes(p)).flatMap(([, righe]) => righe);
         return fine(out.join('\n') || '[][][][nessuno]');
       }
