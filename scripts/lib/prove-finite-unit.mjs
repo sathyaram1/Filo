@@ -55,15 +55,24 @@ if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CO
     ultimoPasso = ora;
     scrivi({ passo: file });
   };
+  const segna = (proto, metodo, voce) => {
+    const vero = proto[metodo];
+    proto[metodo] = function (...a) { if (!inCorso) this[AVVIATO_FUORI] = voce; return vero.apply(this, a); };
+  };
+  segna(ChildProcess.prototype, 'spawn', 'programma avviato fuori dalle prove');
+  segna(Socket.prototype, 'connect', 'connessione aperta fuori dalle prove');
+  segna(Server.prototype, 'listen', 'server in ascolto fuori dalle prove');
   const guarda = () => {
-    const lavoro = corpoFinito && codaVuota && prove > 0 && !inCorso ? lavoroInProgramma(process.getActiveResourcesInfo()) : null;
+    const finite = corpoFinito && codaVuota && prove > 0 && !inCorso;
+    let maniglie = [];
+    if (finite) try { maniglie = process._getActiveHandles(); } catch (_) { /* il rosso resta generico */ }
+    const lavoro = finite ? [...lavoroInProgramma(process.getActiveResourcesInfo()), ...attesaDelFile(maniglie)] : null;
     const ora = lavoro && lavoro.join(',');
     if (ora === dette) return;
     const prima = dette;
     dette = ora;
     if (ora === null) { if (prima !== null) scrivi({ riprende: file }); return; }
-    let figli = [];
-    try { figli = figliVivi(process._getActiveHandles()); } catch (_) { /* il rosso resta generico */ }
+    const figli = figliVivi(maniglie);
     scrivi({ finite: file, ...(figli.length ? { figli } : {}), ...(lavoro.length ? { lavoro } : {}) });
   };
   // Senza ref: non tiene acceso il file, e non conta fra le sue risorse.
