@@ -2,9 +2,8 @@
 // sono finite e quando ne riparte una dopo (#2842.2), e i suoi passi, che node mostra in diretta solo per il primo file
 // (#3004). Fuori da quel lancio non fa niente. Sentinella: tests/unit/unitRunner.test.mjs.
 import { after, afterEach, beforeEach } from 'node:test';
-import { ChildProcess } from 'node:child_process';
+import { createHook, executionAsyncResource } from 'node:async_hooks';
 import { appendFileSync, realpathSync } from 'node:fs';
-import { Server, Socket } from 'node:net';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
