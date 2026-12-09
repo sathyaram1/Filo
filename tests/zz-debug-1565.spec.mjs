@@ -31,6 +31,7 @@ for (const rip of [1700]) {
     await chiedi(page, 'ti ricordi di cosa parlava la mia tesi?');
     await page.waitForTimeout(5000);
     console.log('MOTIVI', rip, JSON.stringify(await app.evaluate(() => globalThis.__motivi)));
+    console.log('COMPONI', JSON.stringify(await app.evaluate(() => globalThis.__componi)));
     await ripristina(app);
   });
 }
