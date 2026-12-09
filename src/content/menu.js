@@ -1705,6 +1705,28 @@
     if (piu && !rare.length && !esterno) piu.hidden = true;
     const n = Math.max(1, [...row.children].filter((b) => !b.hidden).length);
     g.style.setProperty('--sn-colonne', String(Forma().colonneDelMenu(n, Number(g.__snColonne) || n)));
+    misuraDeiNomi(g, [...(it.items || []), ...rare]);
+  }
+
+  // Ogni nome che la riga può dire, invisibile e sovrapposto: il menu è largo quanto il più lungo (con un tetto) e non
+  // cambia larghezza passando da un'icona all'altra.
+  function misuraDeiNomi(g, voci) {
+    const misura = g.querySelector(':scope > .sn-menu-nome-misura');
+    if (!misura) return;
+    misura.textContent = '';
+    const nomi = voci.flatMap((s) => (s.kind === 'overflow' ? [{ t: s.label }, { t: s.labelAperto }] : [{ t: testoDelNome(s), nota: s.tasti }]));
+    for (const x of nomi) {
+      if (!x.t) continue;
+      const r = document.createElement('div');
+      r.textContent = x.t;
+      if (x.nota) {
+        const s = document.createElement('span');
+        s.className = 'sn-menu-nome-nota';
+        s.textContent = String(x.nota);
+        r.appendChild(s);
+      }
+      misura.appendChild(r);
+    }
   }
 
   // Ridisegna sul posto, senza chiudere il menu: chi riordina continua a riordinare.
