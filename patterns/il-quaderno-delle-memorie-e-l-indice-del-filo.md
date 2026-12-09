@@ -2,7 +2,7 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**La regola.** Ogni riga della memoria (profilo, preferenze, note per argomento, lezioni da riordinare) ricorda gli
+**La regola.** Ogni riga della memoria (chi è l'utente, preferenze con le lezioni, memorie per argomento) ricorda gli
 eventi del filo da cui è nata, e l'utente la legge, la corregge e la toglie in una pagina sola, il quaderno
 (`filo://quaderno/`), che lo porta con un clic al messaggio d'origine. Togliere una riga la nasconde: esce dal prompt
 dal messaggio dopo, resta fra le «Nascoste» e non torna dallo stesso tratto del filo. Cancellarla per sempre butta il
