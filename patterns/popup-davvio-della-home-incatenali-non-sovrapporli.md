@@ -16,5 +16,5 @@ ringraziamento feedback risolto C5). Mostrarli insieme li impila e confonde.
   ripaga. Attenzione nei test: l'`init` chiama l'handler in modo asincrono — se
   semini lo stato *durante* quel volo, premi prima del previsto. Lascia decantare
   l'init iniziale (es. `waitForTimeout`) prima di seminare, poi `reload`.
-- **Dove:** `dashboard.js` (`renderFeedbackRewards`, `maybeShowFeedbackRewards`).
+- **Dove:** `dashboard.avvio.js` (`renderFeedbackRewards`, `maybeShowFeedbackRewards`); la fila la avvia `dashboard.js`.
   Test `tests/feedback-resolved-reward.spec.mjs`.
