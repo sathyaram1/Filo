@@ -231,13 +231,13 @@ test('«cancellala per sempre» vuole la parola «conferma», e poi la chat non 
   await bottone.click();
   await expect(home.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const s = await confirmState(home);
-  expect(s.hasInput, 'cancellare per sempre vuole la parola, non un OK').toBe(true);
-  expect(s.text).toContain('I conti di casa');
-  expect(s.text).toMatch(/per sempre/i);
-  // Prima della parola non è successo niente.
+  expect(s.hasInput, 'cancellare per sempre vuole le parole, non un OK').toBe(true);
+  expect(s.title).toContain('I conti di casa');
+  expect(s.title).toMatch(/per sempre/i);
+  // Prima delle parole non è successo niente.
   expect((await tutte(app)).map((c) => c.id)).toContain('c-soldi');
 
-  await home.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  await fillConfirmWords(home);
   const premuto = await home.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
   expect(premuto).toBe(true);
   await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 20_000 }).not.toContain('c-soldi');
