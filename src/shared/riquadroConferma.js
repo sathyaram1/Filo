@@ -362,6 +362,21 @@
   // Un argomento che non comincia da una radice (/, ~, C:\, \\server, una variabile, un indirizzo) si legge nella
   // cartella di lavoro; un comando senza argomenti (ls, dir) lavora lì.
   const ASSOLUTO = /^(?:[/~]|[A-Za-z]:[\\/]|\\\\|\$|%|[a-z][a-z0-9+.-]*:\/\/)/i;
+  // Chi scrive nella cartella di lavoro anche con soli indirizzi (#479: `wget URL` atterra lì), salvo un'opzione che
+  // sceglie la cartella. Per curl solo con -O (il nome lo dà il server).
+  const NELLA_CARTELLA = Object.freeze({
+    wget: /^(?:-P|--directory-prefix|-O|--output-document)$/, curl: /^(?:-o|--output|--output-dir)$/,
+    tar: /^(?:-C|--directory)$/, unzip: /^-d$/,
+  });
+  function scriveNellaCartella(parole) {
+    const prog = String(parole[0] || '').replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').toLowerCase();
+    if (prog === 'git') return parole[1] === 'clone' && parole.slice(2).filter((p) => !/^-/.test(p)).length < 2;
+    const dest = NELLA_CARTELLA[prog];
+    if (!dest) return false;
+    if (prog === 'curl' && !parole.some((p) => /^-[a-zA-Z]*O[a-zA-Z]*$|^--remote-name/.test(p))) return false;
+    const i = parole.findIndex((p) => dest.test(p));
+    return i < 0 || !ASSOLUTO.test(String(parole[i + 1] || ''));
+  }
   function usaPercorsiRelativi(cmd) {
     for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
       const parole = (pezzo.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) => p.replace(/^["']|["']$/g, ''));
@@ -369,6 +384,7 @@
       const argomenti = parole.slice(1).filter((p) => p && !/^-/.test(p) && !/^\/[a-z?]$/i.test(p));
       if (!argomenti.length) return true;
       if (argomenti.some((p) => !ASSOLUTO.test(p))) return true;
+      if (scriveNellaCartella(parole)) return true;
     }
     return false;
   }
