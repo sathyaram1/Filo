@@ -56,7 +56,7 @@
 
   // I numeri dei tetti, uno per campo in Preferenze e nei Modelli predefiniti (`contestoGiorni`…): chi ne aggiunge uno
   // lo aggiunge qui, e calcolo, salvataggio e pagine lo seguono.
-  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia', 'esito', 'budget']);
+  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia', 'esito', 'budget', 'memoria', 'indice']);
   const campoDelTetto = (k) => `contesto${k[0].toUpperCase()}${k.slice(1)}`;
   // Dentro i limiti, intero tranne i giorni (mezza giornata ha senso, mezzo token no). null se non è un numero.
   function numeroDelTetto(k, v) {
