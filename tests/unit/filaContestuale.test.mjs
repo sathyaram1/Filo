@@ -26,8 +26,8 @@ test('di partenza: le azioni dell\'elemento nella fila, nessuna azione della pag
   const dellElemento = (ctx) => D.filaDi(l, ctx).fila.filter((id) => !D.COMUNI.fila.includes(D.AZIONI[id].azione));
   assert.deepEqual(dellElemento('scrivibile').slice(0, 5), ['scrivibile:bold', 'scrivibile:italic', 'scrivibile:underline', 'scrivibile:link', 'scrivibile:highlight']);
   assert.deepEqual(dellElemento('testo'), ['testo:copy', 'testo:translate', 'testo:search', 'testo:readAloud']);
-  assert.deepEqual(dellElemento('immagine'), ['immagine:redeemInvite', 'immagine:save', 'immagine:copy', 'immagine:openTab', 'immagine:ask', 'immagine:search']);
-  assert.deepEqual(dellElemento('link'), ['link:redeemInvite', 'link:openTab', 'link:copy', 'link:save', 'link:saveForLater', 'link:share']);
+  assert.deepEqual(dellElemento('immagine'), ['immagine:redeemInvite', 'immagine:save', 'immagine:copy', 'immagine:openTab', 'immagine:search']);
+  assert.deepEqual(dellElemento('link'), ['link:redeemInvite', 'link:openTab', 'link:save', 'link:saveForLater', 'link:share']);
   for (const ctx of Object.keys(D.CONTESTI)) {
     const { fila, altro } = D.filaDi(l, ctx);
     for (const id of [...fila, ...altro]) assert.equal(D.descrizione(id).tipo, 'contesto', `${id} nella fila di ${ctx}`);
