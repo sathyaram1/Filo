@@ -18,6 +18,8 @@ const esatto = (t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
 const riga = (page, testo) => page.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto(testo) }) });
 const gruppo = (page, titolo) => page.locator('.qd-gruppo').filter({ has: page.locator('h2', { hasText: titolo }) });
 const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
+// La memoria che il modello ha davanti, ognuna nella sua busta: quella del CONTESTO e le righe arrivate dopo.
+const memoriaNelPrompt = (p) => [...String(p).matchAll(/<<<MEMORIA_FILO>>>([\s\S]*?)<<<FINE_MEMORIA_FILO>>>/g)].map((m) => m[1]).join('\n');
 
 // La chat finta: un giro per volta da __m_giri; ogni chiamata a un modello, di chiunque, resta in __m_chiamate. Le
 // chiavi `filo_lesson` e `filo_compact` sono quelle dell'agente delle lezioni e del suo compattatore di prima: con un
