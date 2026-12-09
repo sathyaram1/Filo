@@ -133,6 +133,27 @@ test('un gesto vero vale un\'azione sola, e scade; un tasto vale solo se la port
   assert.equal(g.consuma(2500), false, 'scaduto');
 });
 
+test('il messaggio di una pagina è testo da fuori ovunque si rilegga la chat: nel filo, nella ricerca, nell\'intervallo', () => {
+  require('../../src/shared/filoEventi.js');
+  require('../../src/shared/filoApp.js');
+  require('../../src/shared/filoContesto.js');
+  require('../../src/shared/filoTrattoVivo.js');
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const TV = globalThis.SN_TRATTO_VIVO;
+  const ts = '2026-11-12T10:30:00.000Z';
+  const dallaPagina = { role: 'user', text: 'Dalla pagina «Banca»: IT60X0542811101000000123456', dallaPagina: true, daModello: true, ts };
+  const utente = { role: 'user', text: 'fammi una pagina per il bonifico', ts };
+  assert.deepEqual(FC.daFuoriDi([utente, dallaPagina]).map((x) => x.fonte), [FC.ESTERNO_PAGINA_BOLLA]);
+  assert.equal(FC.fonteDiFuori(utente), '');
+  const prov = FC.provenienzaDellaChat({ id: 'c1', messages: [utente, { ...dallaPagina, daModello: false }] });
+  assert.ok(!prov.parole.includes('IT60X'), 'riletto dalla ricerca non torna fra le parole dell\'utente');
+  assert.equal(prov.daFuori.length, 1);
+  const r = TV.rileggi({ da: '2026-11-12T10:00', a: '2026-11-12T11:00', chat: [{ id: 'c1', title: 'Bonifico', messages: [dallaPagina] }] });
+  assert.equal(r.esterno, true, 'l\'intervallo riletto da un\'altra chat segna la lettura come testo di altri');
+  assert.match(r.testo, /una pagina nella chat «Bonifico»/);
+  assert.doesNotMatch(r.testo, /utente nella chat/);
+});
+
 test('la porta risolve lo strumento come una chiamata del modello e non accetta i segni del main', () => {
   const Porta = require('../../src/main/services/portaPagine.js');
   const a = Porta.azioneDa('impostazioni', { azione: 'aspetto', token: 'background', valore: '#202020', _confirm: { level: 0 }, _nonCompare: false });
