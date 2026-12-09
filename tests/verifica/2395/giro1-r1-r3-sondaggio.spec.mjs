@@ -72,7 +72,7 @@ test('r1 con la home aperta da un po\', la cassa accesa adesso è già fra quell
   await avanza(3 * MIN);
   const out = await V.decoraElenco(lista, { acceso: true });
   const cassa = out.find((x) => x.indirizzo === 'c');
-  expect(cassa.gruppo, `sondati: ${sondati.length}, l'ultimo a ${sondati.length ? 'qualche minuto fa' : '-'}`).toBe('primi');
+  expect(cassa.gruppo, `sondaggi fatti in otto minuti: ${sondati.length}`).toBe('primi');
 });
 
 test('r3 con un mouse Bluetooth collegato, «Controlla spesso» rivede tutti gli abbinati entro i tre minuti', async () => {
