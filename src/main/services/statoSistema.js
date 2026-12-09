@@ -1168,6 +1168,15 @@ async function elencoDalLettore(cosa) {
   return w.chiedi(cosa);
 }
 
+// #2395 — un dispositivo abbinato è in vista? Lo chiede il giro di dispositiviVicini.js al PowerShell già acceso, mai
+// accendendolo per questo. { presente } o null (non si sa: lettore spento, risposta che non arriva o di un altro).
+async function sondaDalLettore(indirizzo, { le = false } = {}) {
+  const ind = String(indirizzo || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+  if (process.platform !== 'win32' || lettoreProve || ind.length !== 12 || !windows || !windows.attivo()) return null;
+  const e = await windows.chiedi('sonda', SONDA_MS, `sonda ${ind} ${le ? 1 : 0}`);
+  return e && e.indirizzo === ind && typeof e.presente === 'boolean' ? { presente: e.presente } : null;
+}
+
 // Chi deve dire «sei offline» (gli errori della chat) chiede qui: la risposta non aspetta un giro. Col lettore sveglio
 // vale anche la piattaforma (nessuna strada fuori); addormentato, il suo stato è vecchio e resta Chromium.
 function offline() {
