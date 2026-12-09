@@ -157,7 +157,7 @@ let richiesta = null;
 
 // Il cancello sta qui, nell'unica funzione che produce l'effetto: senza la parola scritta non parte niente.
 async function chiedi({ parola, ancheIdentita = false } = {}) {
-  if (String(parola ?? '').trim().toLowerCase() !== PAROLA) return { ok: false, error: 'parola' };
+  if (String(parola ?? '').trim().toLowerCase().replace(/\s+/g, ' ') !== PAROLA) return { ok: false, error: 'parola' };
   if (richiesta) return { ok: true, giaChiesto: true };
   richiesta = { ancheIdentita: ancheIdentita === true, at: new Date().toISOString() };
   try {
