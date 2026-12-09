@@ -159,9 +159,9 @@ test('l\'Aiuto su una pagina di Filo: le parole restano dell\'utente', async () 
   assert.deepEqual(FC.provenienzaDelFrammento(chat, CA.snippetFor(chat, 'zafferano')).daFuori, []);
 });
 
-// Il «no» consiglia una conversazione nuova solo se nascerebbe pulita: le risposte del tratto e gli esiti recenti del
-// filo li avrebbe davanti anche lei.
-test('il no del costo 4 per una risposta di un\'altra chat non consiglia una conversazione nuova, che nascerebbe uguale', async () => {
+// D-122 (#1908): il costo 4 dopo la risposta di un'altra chat fa scrivere le parole, e la striscia del riquadro la
+// nomina: le risposte del tratto e gli esiti recenti del filo li avrebbe davanti anche una conversazione nuova.
+test('il costo 4 con la risposta di un\'altra chat davanti chiede le parole e la nomina fra le letture', async () => {
   azzera();
   await Chats.append('pagina', [
     { role: 'user', text: 'cosa dice quella pagina?' },
