@@ -1405,21 +1405,20 @@
   const SISTEMI = {
     darwin: {
       nome: 'macOS (un Mac)',
-      shell: 'una shell POSIX (sh/zsh): comandi come `ls`, `cat`, `open`, `grep`',
       percorsi: 'percorsi in stile Unix, con le barre in avanti: `/Users/anna/Downloads/estratto-conto.pdf`, o `~/Downloads/...`',
       esempioPercorso: '/Users/anna/Downloads/estratto-conto.pdf',
       shellPref: '"sh" | "bash"',
     },
     win32: {
       nome: 'Windows',
-      shell: 'PowerShell (o cmd): comandi come `dir`, `Get-ChildItem`, `start`; un programma o uno script della cartella di lavoro si chiama con `.\\` davanti (`.\\gradlew build`), anche in cmd',
+      // Vale per PowerShell e cmd; in bash si scrive `./`.
+      chiamaQui: 'un programma o uno script della cartella di lavoro si chiama con `.\\` davanti (`.\\gradlew build`), anche in cmd',
       percorsi: 'percorsi in stile Windows, con la lettera di unità e le barre rovesciate: `C:\\Users\\anna\\Downloads\\estratto-conto.pdf`',
       esempioPercorso: 'C:\\\\Users\\\\anna\\\\Downloads\\\\estratto-conto.pdf',
       shellPref: '"powershell" | "cmd" | "bash"',
     },
     linux: {
       nome: 'Linux',
-      shell: 'una shell POSIX (sh/bash): comandi come `ls`, `cat`, `xdg-open`, `grep`',
       percorsi: 'percorsi in stile Unix, con le barre in avanti: `/home/anna/Downloads/estratto-conto.pdf`, o `~/Downloads/...`',
       esempioPercorso: '/home/anna/Downloads/estratto-conto.pdf',
       shellPref: '"sh" | "bash"',
@@ -1431,6 +1430,8 @@
   function descriviSistema(platform) {
     return SISTEMI[platform] || SISTEMI.win32;
   }
+  // La shell già risolta delle Preferenze (resolveShell), come la chiama chi scrive i comandi.
+  const NOMI_SHELL = { powershell: 'PowerShell', cmd: 'cmd, il Prompt dei comandi di Windows', bash: 'bash', sh: 'sh' };
 
   // Rende inerte come STRUTTURA un testo di terzi prima che entri in un prompt: una riga
   // sola, niente caratteri di controllo né segni invisibili, lunghezza massima (#584).
@@ -2546,9 +2547,16 @@
 
     // Le parti del CONTESTO della chat (blocco 3), una funzione per sezione: le mette in fila e le confronta
     // src/shared/filoTrattoVivo.js, che fotografa la parte dell'utente e ne manda i cambi nei messaggi.
-    filoChatComputer: (sistema) =>
-      `═══ IL COMPUTER DELL'UTENTE ═══\n` +
-      `Gira su ${descriviSistema(sistema).nome}. Quando lanci un comando da terminale usa ${descriviSistema(sistema).shell}. Quando indichi un file usa ${descriviSistema(sistema).percorsi}. Non proporre comandi né percorsi di un altro sistema: qui non funzionano. Le shell che la modalità terminale accetta qui: ${descriviSistema(sistema).shellPref}.`,
+    // `terminale` ({ shell, regole }) solo a modalità terminale accesa (#2986): spenta, shell e regole non servono.
+    filoChatComputer: (sistema, terminale = null) => {
+      const s = descriviSistema(sistema);
+      const sh = terminale && NOMI_SHELL[terminale.shell];
+      const qui = sh && s.chiamaQui && terminale.shell !== 'bash' ? `; ${s.chiamaQui}` : '';
+      return `═══ IL COMPUTER DELL'UTENTE ═══\n`
+        + `Gira su ${s.nome}. Quando indichi un file usa ${s.percorsi}. Non proporre percorsi di un altro sistema: qui non funzionano.`
+        + (sh ? ` I comandi da terminale li esegue ${sh}: scrivili per lei${qui}. Le shell che la modalità terminale accetta qui: ${s.shellPref}.` : '')
+        + (sh && terminale.regole ? `\n${String(terminale.regole).trim()}` : '');
+    },
     filoChatCapacita: (capacita) =>
       capacita
         ? `═══ COSA SA FARE FILO (capacità) ═══\n`

@@ -73,7 +73,23 @@
     'ps', 'free', 'lscpu', 'lsblk', 'lsusb', 'printenv', 'whereis', 'who',
     'w', 'vmstat', 'lsof', 'column', 'cut', 'uniq', 'nl', 'file',
     'md5sum', 'sha1sum', 'sha256sum', 'cksum',
+    // Cercano nel contenuto (rg) e nei nomi (find di sh; quello di Windows cerca testo): il perimetro misura dove (#2986).
+    'rg', 'find',
   ]);
+
+  // Letture che con certe opzioni lanciano altri programmi, cancellano o scrivono file: il motivo (chiave di MOTIVI) del
+  // loro 3, '' se leggono. `-z` di rg decomprime con programmi esterni; `--pre`, `--hostname-bin` li scrive chi manda.
+  const LEVEL1_ESEGUE = {
+    rg: (cmd) => (tokens(cmd).slice(1).map(unquote).some((t) => /^-[A-Za-z]*z/.test(t)
+      || [['pre', 3], ['pre-glob', 4], ['hostname-bin', 3], ['search-zip', 3]].some(([n, m]) => opzioneLunga(t, n, m) != null))
+      ? 'lancia' : ''),
+    find: (cmd) => {
+      const t = tokens(cmd).slice(1).map(unquote);
+      if (t.some((x) => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return 'lancia';
+      if (t.includes('-delete')) return 'cancella';
+      return t.some((x) => /^-(?:fprint0?|fprintf|fls)$/.test(x)) ? 'scriveFile' : '';
+    },
+  };
 
   // Alcuni LEVEL1 leggono finché non ricevono gli argomenti che ne cambiano il senso: `date`
   // legge, `date -s` IMPOSTA. Il predicato riceve il comando intero e torna true se MODIFICA.
@@ -227,7 +243,7 @@
     if (PS_READ.has(prog)) return true;
     // In pipeline vale come lettura anche ciò che è già livello 1: `cat file | grep errore`
     // non compie niente di più di `cat file`.
-    return inPipeline && classifyOneLetto(seg, c) === 1;
+    return inPipeline && classifyOneLetto(seg, c).level === 1;
   }
 
   // Pura pipeline (solo `|`), senza sequenze, background, redirezioni o sostituzioni:
@@ -324,6 +340,46 @@
     return tokens(cmd).map(unquote).join(' ');
   }
 
+  // Le stringhe chiuse e semplici che ogni lettura possibile della shell vede uguali (#2986, parte minima di #2401): un
+  // separatore lì dentro è un dato. `famiglia`: 'ps', 'posix', 'cmd' (solo `"`), 'tutte' (shell ignota: le regole di
+  // tutte insieme). null al primo dubbio (barra o virgoletta accanto, espansioni, stringa aperta): resta com'era.
+  const SEPARATORI = '|;&<>';
+  const SEGNI_SEPARATORI = '';
+  const VIETATI_IN_DOPPIE = { ps: /[$`]/, posix: /[$`]/, cmd: /[%^!]/, tutte: /[$`%^!]/ };
+  function stringheChiuse(s, famiglia) {
+    const virgolette = famiglia === 'ps' || famiglia === 'posix' ? '"\'' : '"';
+    if (famiglia !== 'posix' && famiglia !== 'cmd' && s.includes('--%')) return null; // stop-parsing di PowerShell
+    // cmd espande %…% e !…! prima di guardare le virgolette, e fuori da una stringa `^"` è un carattere: in tutta la riga.
+    const conCmd = famiglia === 'cmd' || famiglia === 'tutte';
+    if (conCmd && /[%!]/.test(s)) return null;
+    const spazi = [];
+    for (let k = 0; k < s.length; k++) {
+      const q = s[k];
+      if (!virgolette.includes(q)) continue;
+      if (s[k - 1] === '\\' || s[k - 1] === '`' || (conCmd && s[k - 1] === '^')) return null;
+      const j = s.indexOf(q, k + 1);
+      if (j < 0 || s[j - 1] === '\\' || s[j + 1] === q) return null;
+      const dentro = s.slice(k + 1, j);
+      if (/[\r\n]/.test(dentro) || (q === '"' && VIETATI_IN_DOPPIE[famiglia].test(dentro))) return null;
+      spazi.push([k, j]);
+      k = j;
+    }
+    return spazi;
+  }
+  // Il testo coi separatori delle stringhe chiuse sostituiti dai loro segni interni; com'è se non se ne riconosce nessuna.
+  function mascheraSeparatori(s, famiglia) {
+    const spazi = stringheChiuse(s, famiglia);
+    if (!spazi || !spazi.length) return s;
+    let out = '';
+    let da = 0;
+    for (const [k, j] of spazi) {
+      out += s.slice(da, k) + s.slice(k, j + 1).replace(/[|;&<>]/g, (x) => SEGNI_SEPARATORI[SEPARATORI.indexOf(x)]);
+      da = j + 1;
+    }
+    return out + s.slice(da);
+  }
+  const rimettiSeparatori = (s) => String(s).replace(/[-]/g, (x) => SEPARATORI[SEGNI_SEPARATORI.indexOf(x)]);
+
   function programOf(cmd) {
     const first = tokens(cmd)[0] || '';
     const bare = unquote(first);
@@ -355,10 +411,11 @@
   }
 
   Object.assign(P, {
-    CHAIN_RE, CANCELLANO, PROGRAMMI_RETE, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, LEVEL1, LEVEL1_MUTATES,
+    CHAIN_RE, CANCELLANO, PROGRAMMI_RETE, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, splitSafePipeline, splitSafeSequence, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
     CURL_OUTPUT_RE, CURL_DUMP_RE, CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer,
-    tokens, unquote, dequote, programOf, isBareName, subcommandOf,
+    tokens, unquote, dequote, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
+    rimettiSeparatori,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

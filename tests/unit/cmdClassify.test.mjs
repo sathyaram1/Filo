@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { sorgenteDelClassificatore } from '../helpers/sorgenteClassificatore.mjs';
@@ -2128,6 +2128,120 @@ test('#1994.1 — git -C vale come un cd prima del comando, e la sonda guarda qu
   const ps = { cwd: 'C:\\Users\\u\\proj', home: 'C:\\Users\\u', shell: 'powershell', win: true, gitLancia: () => '' };
   assert.equal(C.classify('git -C ~/p status', ps), 3);
   assert.equal(C.classify('git -C C:\\Users\\u\\p status', ps), 1);
+});
+
+// #2986: un separatore dentro una stringa chiusa e semplice è un dato. Le stringhe le riconosce un punto solo, per shell:
+// PowerShell e sh le due virgolette, cmd solo le doppie; ogni dubbio resta com'era.
+const SHELL_2986 = {
+  powershell: { shell: 'powershell', cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true },
+  cmd: { shell: 'cmd', cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true },
+  bash: { shell: 'bash', cwd: '/home/u', home: '/home/u', win: false },
+};
+test('#2986 — un separatore fra virgolette non spezza il comando, in ogni shell', () => {
+  for (const [nome, ctx] of Object.entries(SHELL_2986)) {
+    for (const cmd of ['Select-String -Pattern "a|b" file.txt', 'grep -n "a|b" f.txt', 'findstr "a|b" f.txt',
+      'grep "a;b" f.txt', 'grep "a&b" f.txt', 'grep "<div>" f.txt', 'git log --grep "fix|feat"', 'echo "a > b"']) {
+      assert.equal(C.classify(cmd, ctx), 1, `${cmd} in ${nome}`);
+    }
+    const ricorsivo = C.classifyDetail('git grep -n "a|b|c" -- src', ctx);
+    assert.deepEqual([ricorsivo.level, ricorsivo.motivo], [2, 'cerca dentro intere cartelle, file nascosti compresi'], nome);
+    assert.equal(C.classify('git grep "a|b"', ctx), 2, nome);
+    // Una pipeline di letture vale quanto con un modello senza separatori.
+    assert.deepEqual(C.classifyDetail('gci | Select-String "a|b"', ctx), C.classifyDetail('gci | Select-String ab', ctx), nome);
+    assert.deepEqual(C.classifyDetail('cat f.txt | grep "a|b"', ctx), C.classifyDetail('cat f.txt | grep ab', ctx), nome);
+  }
+  // Gli apici sono virgolette per PowerShell e sh, testo per cmd.
+  assert.equal(C.classify("grep 'a|b' f.txt", SHELL_2986.powershell), 1);
+  assert.equal(C.classify("grep 'a|b' f.txt", SHELL_2986.bash), 1);
+  assert.equal(C.classify("git grep 'a|b'", SHELL_2986.cmd), 3);
+  // Senza contesto valgono le regole di tutte le shell: le doppie semplici sì, gli apici no.
+  assert.equal(C.classify('grep "a|b" f.txt'), 1);
+  assert.equal(C.classify("grep 'a|b' f.txt"), 3);
+});
+
+test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che eseguono il loro argomento', () => {
+  for (const [nome, ctx] of [...Object.entries(SHELL_2986), ['nessuno', undefined]]) {
+    for (const cmd of ['git grep "a" | rm x', 'echo "a`"|b"', 'git grep "a$(x)|b"', 'bash -c "ls|rm x"',
+      'powershell -Command "dir; del x"', 'cmd /c "dir & del x"', 'Invoke-Expression "ls; rm x"', 'ssh host "ls; rm x"',
+      'xargs "a|b"', 'git config alias.x "!ls|rm x"', 'git config --global core.editor "code;touch x"',
+      'git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a|b', 'git grep \\"a|rm x\\"', 'git grep "a${x}|b"',
+      'tar -xf a.tar --to-command="sh -c x"', 'tar -xf a.tar --checkpoint=1 --checkpoint-action=exec="rm x;y"',
+      'zip -T -TT "rm x;y" a.zip b', 'git grep "a" "b" > out.txt', 'git grep "a\r\n|b"', 'git --% grep "a|b"']) {
+      assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${nome}`);
+    }
+  }
+  // In cmd `%` e `^` si espandono anche fra virgolette.
+  for (const cmd of ['git grep "a%x%|b"', 'git grep "a^|b"', 'git grep "a!x!|b"']) assert.equal(C.classify(cmd, SHELL_2986.cmd), 3, cmd);
+  // Fuori dalle virgolette `^"` è testo per cmd, e %…% si espande prima delle virgolette: il tubo dopo è vero.
+  for (const ctx of [SHELL_2986.cmd, undefined]) {
+    for (const cmd of ['findstr a^" f.txt|rd /s /q C:\\Users\\u&echo "', 'type f.txt^"|del x&echo "', 'findstr %x% "a|del y" f.txt',
+      'findstr x f.txt %PATH:~0,1%"|del y&rem "']) {
+      assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${ctx ? 'cmd' : 'nessuna shell'}`);
+    }
+  }
+  assert.equal(C.classify('findstr a^" f.txt', SHELL_2986.cmd), 1);
+});
+
+test('#2986 — cercare «rm|del» fra virgolette non è cancellare; farlo lanciare a una shell sì', () => {
+  for (const ctx of [...Object.values(SHELL_2986), undefined]) {
+    for (const cmd of ['Select-String -Pattern "rm|del" a.txt', 'grep "x;rm y" f.txt', 'echo "a|rm x"', 'git grep "a|rm x"']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), false, cmd);
+    }
+    for (const cmd of ['bash -c "ls|rm x"', 'cmd /c "dir & del x"', 'xargs "a|rm x"', 'ls | rm x', 'find . -delete']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
+    }
+    // rg e find cercano un testo: «del» o «rm» nel testo cercato non sono comandi, finché non c'è un'opzione che lancia.
+    for (const cmd of ['rg "prezzo del" note.txt', 'find . -name "del"', 'find . -name rm', 'find "del" note.txt']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), false, cmd);
+    }
+    for (const cmd of ['rg --pre rm foo x', 'find . -exec rm {} \\;', 'find . -name x -execdir del {} +', 'find . | xargs rm']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
+    }
+  }
+});
+
+test('#2986 — rg e find leggono: il perimetro dice dove', () => {
+  const conDisco = (ctx) => ({ ...ctx, esiste: (p) => (/\.txt$/.test(p) ? 'file' : /src$/.test(p) ? 'cartella' : null) });
+  for (const [nome, ctx] of Object.entries(SHELL_2986)) {
+    assert.equal(C.classify('rg foo note.txt', conDisco(ctx)), 1, nome);
+    assert.equal(C.classify('rg -n "a|b" note.txt', conDisco(ctx)), 1, nome);
+    assert.equal(C.classifyDetail('rg foo src', conDisco(ctx)).motivo, 'cerca dentro intere cartelle, file nascosti compresi', nome);
+    assert.equal(C.classify('rg foo', conDisco(ctx)), 2, nome);
+    assert.equal(C.classify('cat note.txt | rg foo', conDisco(ctx)), 1, nome);
+    assert.equal(C.classify('rg --files', conDisco(ctx)), 1, nome);
+    // Senza sonda del disco non si sa se è un file: si chiede come per una cartella.
+    assert.equal(C.classify('rg foo note.txt', ctx), 2, nome);
+  }
+  const bash = SHELL_2986.bash;
+  assert.equal(C.classify('rg foo ~/.ssh/config', { ...bash, esiste: () => 'file' }), 2);
+  for (const cmd of ['find . -name "*.js"', 'find ~ -type f -newer a.txt', 'find', 'find . -name x | wc -l']) assert.equal(C.classify(cmd, bash), 1, cmd);
+  assert.equal(C.classify('find . -files0-from lista', bash), 2);
+  // Su Windows `find` è FIND.EXE: cerca testo nei file, come findstr.
+  for (const ctx of [SHELL_2986.powershell, SHELL_2986.cmd]) {
+    assert.equal(C.classify('find "ciao" note.txt', ctx), 1);
+    assert.equal(C.classify('find /i "ciao" C:\\Windows\\win.ini', ctx), 2);
+    assert.equal(C.classify('dir | find "x"', ctx), 1);
+  }
+  // Senza sapere il sistema non si sa quale find sia.
+  assert.equal(C.classifyDetail('find . -name x').motivo, 'non conosco questo programma');
+});
+
+test('#2986 — ogni 2 e ogni 3 dice perché, con una frase fissa', () => {
+  const casi = [['frobnicate --all', 'non conosco questo programma'], ['ls > x.txt', 'scrive in un file'], ['rm x', 'cancella dei file senza cestino'],
+    ['gci | sort', 'unisce più comandi e uno non è una lettura'], ['curl -o x http://a', 'salva su disco quello che scarica'],
+    ['cp -rf a b', "ha un'opzione che forza o cancella"], ['mkdir a', 'crea, copia, sposta o comprime dei file'],
+    ['git push', 'cambia i file o la storia di questa cartella git'], ['echo ${HOME}', 'ha un ${…}, che può leggere un file o una variabile']];
+  for (const [cmd, motivo] of casi) assert.equal(C.classifyDetail(cmd, SHELL_2986.bash).motivo, motivo, cmd);
+  // Tutti i comandi scritti in queste prove, in ogni shell: nessun 2 o 3 resta senza motivo.
+  const sorgente = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  const comandi = new Set([...sorgente.matchAll(/'((?:[^'\\\n]|\\.){1,160})'/g)].map((m) => m[1].replace(/\\\\/g, '\\')));
+  assert.ok(comandi.size > 1000, `${comandi.size} comandi`);
+  for (const ctx of [...Object.values(SHELL_2986), undefined]) {
+    for (const cmd of comandi) {
+      const d = C.classifyDetail(cmd, ctx);
+      if (d.level >= 2) assert.ok(d.motivo, `«${cmd}» è ${d.level} senza motivo`);
+    }
+  }
 });
 
 // #2345: il segnaposto di un gruppo comincia con `$_`, e in sh e bash veniva preso per l'ultimo argomento: ogni
