@@ -94,7 +94,7 @@ test('A — «spegni il blocco della pubblicità»: conferma, interruttore spent
   await scrivi(chat, 'spegni il blocco della pubblicità');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
   // Il popup dice cosa cambia e cosa rischia; finché non c'è l'OK non cambia niente.
-  await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 5_000 }).toContain('Blocco di pubblicità e tracker → disattivato');
+  await expect.poll(async () => (await confirmState(chat))?.title || '', { timeout: 5_000 }).toBe('Spegnere il blocco di pubblicità e tracker?');
   expect((await confirmState(chat)).text).toMatch(/tracker/);
   expect((await impostazioni(app)).security.adblock.enabled).toBe(true);
   await chat.screenshot({ path: 'tests/.shots/impostazioni-chat-conferma-adblock.png' });
