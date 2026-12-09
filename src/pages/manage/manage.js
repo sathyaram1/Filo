@@ -8879,7 +8879,7 @@
   }
   window.addEventListener('hashchange', apriFeedbackDallIndirizzo);
 
-  // `#domanda=D-12`: arriva dal segno «aspetta D-12» della pagina dei feedback, che porta dove si risponde.
+  // `#domanda=D-12`: arriva da un segno «aspetta D-12», che porta dove si risponde.
   function apriDomandaDallIndirizzo() {
     const m = /^#domanda=(D-[1-9]\d{0,8})$/.exec(String(location.hash || ''));
     if (!m) return;
