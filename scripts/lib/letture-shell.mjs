@@ -115,7 +115,7 @@ export function fileVisti(comando, cwd, { powershell = false } = {}) {
       const sotto = argomenti.find((p, i) => !p.startsWith('-') && argomenti[i - 1] !== '-C');
       if (!GIT_VISTA.has(sotto)) continue;
       // `git show <rev>:<percorso>`: la copia di un'altra versione, ma l'Edit che segue cade sul file della cartella.
-      argomenti = argomenti.map((p) => (/^[^:/]+:[^:]/.test(p) && !/^[A-Za-z]:[\\/]/.test(p) ? p.slice(p.indexOf(':') + 1) : p));
+      argomenti = argomenti.map((p) => (/^(?![A-Za-z]:[\\/])[^:\s-][^:\s]*:./.test(p) ? p.slice(p.indexOf(':') + 1) : p));
     } else if (!VERBI_VISTA.has(verbo)) continue;
     if (verbo === 'sed' && argomenti.some((p) => /^-i|^--in-place/.test(p))) continue;
     const range = intervallo(verbo, argomenti);
