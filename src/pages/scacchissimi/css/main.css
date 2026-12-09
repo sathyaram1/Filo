@@ -2504,6 +2504,37 @@ body.dark-theme .main-menu .menu-tagline > span {
     margin: 0;
 }
 
+/* In Filo: costo e tempo di una mossa, a matita sotto la nota; e perché i modelli sono spenti. */
+.llm-menu__stima {
+    font-size: 0.85rem;
+    color: var(--pencil);
+}
+
+.llm-menu__option--compact .llm-menu__stima {
+    flex-basis: 100%;
+}
+
+.llm-menu__option[hidden] {
+    display: none;
+}
+
+.llm-menu__option:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.llm-menu__spento {
+    font-family: var(--font-hand);
+    font-size: 1.2rem;
+    color: var(--pen-red, var(--ink));
+    margin: 0;
+    text-align: center;
+}
+
+.llm-menu__spento[hidden] {
+    display: none;
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    ANIMAZIONI E TRANSIZIONI
    ══════════════════════════════════════════════════════════════════ */
