@@ -328,7 +328,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const menu = menuDi(q);
   await menu.voce('Tienila in memoria').click();
   await expect(q.locator('#esito')).toHaveText('Tenuta in memoria.', { timeout: 10000 });
-  const tenuta = q.locator('[data-gruppo="lezioni"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
+  const tenuta = q.locator('[data-gruppo="m:PREFERENZE"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await expect(tenuta).toHaveCount(1, { timeout: 10000 });
   await tenuta.locator('.qd-testo').click({ button: 'right' });
   await expect(menuDi(q).voce('Vai al punto del filo')).toBeVisible();
