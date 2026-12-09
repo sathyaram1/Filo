@@ -35,12 +35,15 @@ test('la cartella col separatore di riga nel nome sta fra virgolette, su una rig
 
     const s = await confirmState(page);
     const aCapo = (t) => t.split(/\r\n|[\n\r]/).flatMap((r) => r.split(LS)).flatMap((r) => r.split(String.fromCharCode(0x2029)));
-    // Nessuna riga della finestra, dentro o fuori dai riquadri, comincia con la frase dell'archivio.
-    expect(aCapo(s.text).filter((r) => r.trim().startsWith('Filo:')), s.text).toEqual([]);
-    const cartella = s.citazioni.find((c) => c.includes('progetto-scaricato'));
-    expect(cartella, JSON.stringify(s.citazioni)).toBeTruthy();
+    // Nessuna riga del riquadro (#1908: titolo, fatti, striscia) comincia con la frase dell'archivio.
+    const righe = [s.title, ...s.fatti, s.striscia || ''].flatMap(aCapo);
+    expect(righe.filter((r) => r.trim().startsWith('Filo:')), righe.join('\n')).toEqual([]);
+    // Il comando usa un percorso relativo: la cartella è un fatto, fra virgolette e su una riga.
+    const cartella = s.fatti.find((c) => c.includes('progetto-scaricato'));
+    expect(cartella, JSON.stringify(s.fatti)).toBeTruthy();
     expect(aCapo(cartella)).toHaveLength(1);
-    expect(cartella.startsWith('"')).toBe(true);
+    expect(cartella.startsWith('Nella cartella "')).toBe(true);
+    expect(cartella.includes(' '), 'gli spazi del nome restano unificatori').toBe(true);
     // A vista gli spazi del nome non vanno a capo: la frase resta attaccata al nome.
     expect(cartella.replace(/ /g, ' ').endsWith(`${FRASE}"`)).toBe(true);
     expect(s.fuori).toContain('Cartella di lavoro');
