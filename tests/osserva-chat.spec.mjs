@@ -158,7 +158,7 @@ test('dal tasto destro della linguetta: le scelte della voce Osserva aggiungono 
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Smetti di osservare'));
   await variantiDi(app, 'Smetti di osservare');
   voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Togli «Lavoro»'));
-  expect(voci.map((x) => x.testo)).toEqual(['Osservo la chat «Lavoro»', 'Solo questa chat', 'Tutte le chat', 'Aggiungi «Gruppo cena»', 'Togli «Lavoro»', 'Aggiungi «Mario»']);
+  expect(voci.map((x) => x.testo)).toEqual(['Osservo la chat «Lavoro»', 'Solo questa chat', 'Tutte le chat', 'Togli «Lavoro»', 'Aggiungi «Gruppo cena»', 'Aggiungi «Mario»']);
   await fotoDelMenu(app, 'tests/.shots/osserva-chat-menu.png');
   await scegli(app, 'Aggiungi «Mario»');
   await expect.poll(async () => (await stato(app)).map((x) => x.scelta), { timeout: 10_000 }).toEqual([{ tutte: false, chat: ['Lavoro', 'Mario'] }]);
