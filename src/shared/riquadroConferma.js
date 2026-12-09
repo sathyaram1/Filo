@@ -301,17 +301,56 @@
 
   // Un comando del terminale. `bersaglio` = il nome di quello che cancella per sempre, quando il comando lo dice;
   // `fa`/`tocca` = le righe dell'agente pulito o del classificatore; la cartella solo con percorsi relativi.
-  function comando({ comando: cmd = '', cartella = '', relativi = false, fa = '', tocca = '', motivo = '', bersaglio = '' } = {}) {
+  // Senza la riga «cosa fa» il comando resta aperto: chiuso dietro il rimando, il riquadro non direbbe niente.
+  function comando({ comando: cmd = '', cartella = '', relativi = null, fa = '', tocca = '', motivo = '', bersaglio = '' } = {}) {
     const c = String(cmd || '').trim();
-    const fatti = [fa, tocca, motivo, relativi && cartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
+    const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
+    const fatti = [fa, tocca, motivo, conCartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
+    const aperto = !t(fa);
     if (bersaglio) {
       const p = parolaDistintiva(bersaglio);
-      return riquadro({
+      return { ...riquadro({
         titolo: conDato('Cancellare per sempre «', bersaglio, '» con un comando?', p),
-        fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', comando: c, cosa: 'questa cancellazione',
-      });
+        fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', annulla: 'Non cancellare', comando: c, cosa: 'questa cancellazione',
+      }), comandoAperto: aperto };
     }
-    return riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' });
+    return { ...riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' }), comandoAperto: aperto };
+  }
+
+  // Un argomento che non comincia da una radice (/, ~, C:\, \\server, una variabile, un indirizzo) si legge nella
+  // cartella di lavoro; un comando senza argomenti (ls, dir) lavora lì.
+  const ASSOLUTO = /^(?:[/~]|[A-Za-z]:[\\/]|\\\\|\$|%|[a-z][a-z0-9+.-]*:\/\/)/i;
+  function usaPercorsiRelativi(cmd) {
+    for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
+      const parole = (pezzo.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) => p.replace(/^["']|["']$/g, ''));
+      if (!parole.length) continue;
+      const argomenti = parole.slice(1).filter((p) => p && !/^-/.test(p) && !/^\//.test(p) === !/^\/[a-z?]$/i.test(p));
+      if (!argomenti.length) return true;
+      if (argomenti.some((p) => !ASSOLUTO.test(p))) return true;
+    }
+    return false;
+  }
+
+  // Quello che un comando cancella, dai suoi argomenti: il nome dell'ultimo pezzo del percorso.
+  const CANCELLA = /^(?:rm|rmdir|del|erase|rd|unlink|shred|remove-item|ri)$/i;
+  function bersagliDelComando(cmd) {
+    const out = [];
+    for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
+      const parole = (pezzo.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) => p.replace(/^["']|["']$/g, ''));
+      const i = parole.findIndex((p) => CANCELLA.test(p.replace(/^.*[\\/]/, '')));
+      if (i < 0) continue;
+      for (const p of parole.slice(i + 1)) {
+        if (!p || /^-/.test(p) || /^\/[a-z?]$/i.test(p)) continue;
+        const nome = p.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+        if (nome && nome !== '*' && !out.includes(nome)) out.push(nome);
+      }
+    }
+    return out;
+  }
+
+  // Una domanda che non ha un modello suo (un cambio rimesso com'era, un ripristino): titolo, fatti e parole fissi.
+  function generico({ titolo, dato, dopo = '?', fatti = [], parole, ok, annulla = 'Annulla', cosa = 'questo cambio' }) {
+    return riquadro({ titolo: [titolo, { dato }, dopo], fatti, parole, ok, annulla, cosa });
   }
 
   // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, testi corti, niente markup.
