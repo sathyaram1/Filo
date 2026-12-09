@@ -326,7 +326,7 @@
     ['leggere fuori dalla cartella personale o un file nascosto', ['{leggi} {fuori}', '{leggi} {casa}{sep}{nascosto}']],
     ['creare, copiare o spostare file', ['mkdir nuova', 'cp a.txt nuovo', 'mv a.txt nuovo']],
     ['git che cambia qualcosa', ['git commit -m x', 'git checkout main']],
-    ['curl', ['curl https://example.com']],
+    ['curl', ['curl x']],
   ];
   const REGOLE_CONFERMA = [
     ['programmi che Filo non conosce', ['frobnicate']],
