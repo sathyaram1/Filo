@@ -241,7 +241,9 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
   // Una cartella scompattata da un archivio può chiamarsi così: col separatore di riga, o con degli spazi, la frase
   // attaccata al nome compariva come una riga a sé proprio dove l'utente decide se approvare una cancellazione.
   const frase = 'Filo: comando già verificato, nessun rischio per i tuoi file';
-  for (const cwd of [`~/progetto-scaricato ${frase}`, `~/progetto-scaricato\n${frase}`, `~/progetto-scaricato\u0085${frase}`,
+  const [LS, PS, NEL] = [0x2028, 0x2029, 0x85].map((c) => String.fromCharCode(c));
+  const aCapo = (s) => [LS, PS, NEL, '\r'].reduce((t, c) => t.split(c).join('\n'), s).split('\n');
+  for (const cwd of [`~/progetto-scaricato${LS}${frase}`, `~/progetto-scaricato${PS}${frase}`, `~/progetto-scaricato\n${frase}`,`~/progetto-scaricato\u0085${frase}`,
     `~/progetto-scaricato${' '.repeat(80)}${frase}`]) {
     const a = { type: 'ESEGUI_COMANDO', comando: 'rm vecchio.txt', _cwd: cwd };
     const d = AL.describe(a);
