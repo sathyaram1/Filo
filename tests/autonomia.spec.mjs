@@ -21,7 +21,7 @@ const lezioni = (app) => app.evaluate(async () => {
 });
 const ricercaFatta = { type: 'CERCA_WEB', query: 'meteo', _output: { results: [{ url: 'https://meteo.example/', title: 'Meteo', snippet: 'sole' }] } };
 
-test('Preferenze: tre livelli con le tre frasi; alzare vuole «conferma», abbassare no', async ({ app, openTab }) => {
+test('Preferenze: tre livelli con le tre frasi; alzare vuole «passa a <livello>», abbassare no', async ({ app, openTab }) => {
   const page = await openTab(PREFS);
   const sezione = page.locator('#autonomia');
   await expect(sezione).toContainText('Filo fa da solo quello che può disfare. Quando legge cose scritte da altri, fa meno. Tu scegli con un livello quanto si fida.');
