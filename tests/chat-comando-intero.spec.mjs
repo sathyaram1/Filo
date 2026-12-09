@@ -32,6 +32,21 @@ test('#2935 spiegazione e comando si leggono interi nel diario e sul bottone', a
     if (await testa.isVisible()) await testa.click();
     await page.waitForTimeout(800);
     await page.screenshot({ path: 'tests/.shots/comando-intero-2.png' });
+    await page.locator('.dash-activity-seg-head').first().click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: 'tests/.shots/comando-intero-3.png' });
+    await page.locator('.dash-activity-seg-head').nth(1).click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: 'tests/.shots/comando-intero-4.png' });
+    const id = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.find((c) => c.messages.some((m) => m.text === 'sistema i progetti')).id));
+    await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), id);
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(id)}`);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'tests/.shots/comando-intero-5.png' });
+    const t2 = page.locator('.dash-activity-head').last();
+    if (await t2.isVisible()) await t2.click();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: 'tests/.shots/comando-intero-6.png' });
   } finally {
     await ripristina(app);
     togliCartella(dir);
