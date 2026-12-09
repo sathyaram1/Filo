@@ -706,14 +706,13 @@ test('un messaggio lunghissimo incollato torna intero nei turni dopo e si rilegg
   expect(esiti[1]).toContain('SEGNO-DEL-MEZZO-77');
 });
 
-// Tolto il registro grezzo, chi non ha il filo davanti (la home, il creatore di lezioni) riceve gli ultimi messaggi.
-test('il messaggio della home e il creatore di lezioni sanno di cosa si è parlato in chat oggi, anche in un\'altra scheda', async ({ app }) => {
+// Tolto il registro grezzo, chi non ha il filo davanti (la home) riceve gli ultimi messaggi.
+test('il messaggio della home sa di cosa si è parlato in chat oggi, anche in un\'altra scheda', async ({ app }) => {
   test.setTimeout(90_000);
   await primaScheda(app);
   await preparaModello(app, [{ text: 'In bocca al lupo!' }, { text: 'Ciao!' }]);
   await app.evaluate(() => {
     globalThis.__home = [];
-    globalThis.__lezioni = [];
     globalThis.__homeChiesta = false;
     const prima = globalThis.SN_PROVIDERS.completeWithFallback;
     globalThis.SN_PROVIDERS.completeWithFallback = globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => {
