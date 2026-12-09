@@ -234,9 +234,20 @@
     if (incognito) return false;
     return !(settings && settings.pagineAlModello && settings.pagineAlModello.enabled === false);
   }
+  // Così il messaggio che una pagina nella chat manda alla conversazione (#2385): il suo codice si tratta come ostile.
+  const pagineBollaIl = (m) => !!m && m.role === 'user' && m.dallaPagina === true;
+  const ESTERNO_PAGINA_BOLLA = 'da una pagina nella chat, che può mostrare testo di altri';
+  // Da dove viene un messaggio che non è voce dell'utente né di Filo; '' se lo è. Il solo punto che li riconosce.
+  function fonteDiFuori(m) {
+    if (daFuoriIl(m)) return m.esterno;
+    if (daPaginaIl(m)) return ESTERNO_AIUTO;
+    if (osservataIl(m)) return ESTERNO_OSSERVA;
+    if (pagineBollaIl(m)) return ESTERNO_PAGINA_BOLLA;
+    return '';
+  }
   function daFuoriDi(messaggi) {
-    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m) || osservataIl(m))
-      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : osservataIl(m) ? ESTERNO_OSSERVA : m.esterno }))
+    return (Array.isArray(messaggi) ? messaggi : []).map((m) => ({ m, fonte: fonteDiFuori(m) })).filter((x) => x.fonte)
+      .map(({ m, fonte }) => ({ testo: String(m.text == null ? '' : m.text), fonte }))
       .filter((x) => x.testo.trim());
   }
 
