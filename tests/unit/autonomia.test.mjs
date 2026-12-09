@@ -534,10 +534,10 @@ test('a default, conversazione nuova: il costo 2 chiede un OK finché manca il g
   assert.equal(risposta({ type: 'LEGGI_DOCUMENTO', percorso: '/etc/ssh/sshd_config', _perimetro: perimetro }), 'chiede', 'configurazione fuori dalla cartella personale');
 });
 
-test('a default, dopo aver letto cose scritte da altri: il costo 2 chiede, il 3 vuole «conferma»', () => {
+test('a default, dopo aver letto cose scritte da altri: il costo 2 e il 3 chiedono un clic (D-122)', () => {
   const dopo = { azioni: [ricercaFatta] };
   assert.equal(risposta({ type: 'SALVA_LEZIONE', testo: 'L’utente preferisce il tu' }, dopo), 'chiede');
-  assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'node build.js' }, dopo), 'conferma');
+  assert.equal(risposta({ type: 'ESEGUI_COMANDO', comando: 'node build.js' }, dopo), 'chiede');
   assert.equal(risposta({ type: 'TIMER', seconds: 60 }, dopo), 'si');
   assert.equal(risposta({ type: 'CERCA_WEB', query: 'altro' }, dopo), 'si', 'leggere di più è sempre libero');
   assert.equal(risposta({ type: 'INVIA_FEEDBACK', testo: 'x' }, { paginaWeb: true }), 'chiede', 'l’assistente su una pagina web');
