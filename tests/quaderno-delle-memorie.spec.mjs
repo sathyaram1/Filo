@@ -52,10 +52,16 @@ async function configura(app) {
   });
 }
 
-const turno = (app, chatId, userMessage) => app.evaluate(
-  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
-  { chatId, userMessage },
-);
+// Il turno, e il sì dell'utente nel riquadro col testo esatto a ogni memoria che lascia da confermare.
+const turno = (app, chatId, userMessage) => app.evaluate(async (_e, a) => {
+  const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId });
+  for (const x of (r && r.actions) || []) {
+    if (x && x._confirm && x.type === 'SALVA_LEZIONE') {
+      await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: x, chatId: a.chatId }, { url: 'filo://newtab/' });
+    }
+  }
+  return r;
+}, { chatId, userMessage });
 const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
 // La memoria che il modello ha davanti: quella del CONTESTO e le righe arrivate dopo nei messaggi, ognuna nella sua
 // busta (#1562).
