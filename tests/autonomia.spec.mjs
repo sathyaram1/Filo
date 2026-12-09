@@ -596,12 +596,13 @@ test('riordinare le schede e svuotare l\'archivio chiedono come dice la regola, 
   expect(dopoLettura.executed).toBe(false);
   expect(dopoLettura.domanda).toBe('chiede');
   expect(dopoLettura.perche).toContain('ricerca sul web');
-  // Svuotare l'archivio è cancellare per sempre: la parola a ogni livello; dopo una lettura no (#1312, strada B).
+  // Svuotare l'archivio è cancellare per sempre: le parole a ogni livello, anche dopo una lettura (D-122).
   const richiesta = 'elimina dall\'archivio le schede sulle ricette';
   expect((await execAction(app, { type: 'CANCELLA_ARCHIVIO', query: 'ricette' }, { richiesta })).domanda).toBe('conferma');
   const letta = await execAction(app, { type: 'CANCELLA_ARCHIVIO', query: 'ricette' }, { contesto: [ricercaFatta], richiesta });
-  expect(letta.no).toBe(true);
+  expect(letta.no).toBeFalsy();
   expect(letta.executed).toBe(false);
+  expect(letta.domanda).toBe('conferma');
 });
 
 // Il costo 4 lo decide quello che il compito ha letto, non le parole (#1312, strada B): dopo una lettura un freno
