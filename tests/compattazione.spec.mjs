@@ -238,7 +238,7 @@ test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da 
   const r = await conversazioneTolta(app, { chat: 'gatti1', sospetta: false, oreFa: 5 });
   expect(r.fatto).toBe(true);
   expect(r.scritte, 'la compattazione non la riscrive').toBe(0);
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('Miso');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
 
   await conversazioneTolta(app, { chat: 'gatti2', sospetta: true, oreFa: 4 });
   const q = await openTab('filo://quaderno/quaderno.html');
