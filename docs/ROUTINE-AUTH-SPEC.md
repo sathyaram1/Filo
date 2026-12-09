@@ -350,7 +350,7 @@ solo: il paracadute giornaliero deve sempre poter lavorare. Per il client
 `fault_declared` è un **guasto** (exit 3): l'orchestratore chiude senza
 rispawnare — con una causa deterministica i worker morirebbero in fila — e non
 lo ritenta, perché è una risposta, non un'interruzione di rete. Dal 31/10
-(SPEC-MANUTENTORE.md § 7) il periodo di rispetto non c'è più: il guasto ferma
+(docs/SPEC-MANUTENTORE.md § 7) il periodo di rispetto non c'è più: il guasto ferma
 solo il lavoro che l'ha dichiarato, finché il manutentore non lo sblocca.
 
 **Il rilascio guarda il biglietto come le consegne (#2295).** Passa dallo
