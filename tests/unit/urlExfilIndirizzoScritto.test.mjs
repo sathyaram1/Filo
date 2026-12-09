@@ -30,7 +30,8 @@ test('coi dati della memoria dentro, l\'indirizzo scritto chiede un OK e non è 
     const ing = L.ingressi({ type, url, _nonCompare: true, _exfilReason: 'contiene più dati presi dalla tua memoria/contesto' });
     assert.equal(ing.segreto, '', type);
     assert.equal(ing.costo, 3, `${type}: non è un costo 4`);
-    assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'conferma', `${type}: il main la rende un OK`);
+    // Sotto il costo 4 un clic (D-122, #1908).
+    assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'chiede', `${type}: un OK`);
     assert.equal(A.decide({ ...ing, livello: 'automatico', stato: 'contaminato' }), 'chiede', type);
   }
 });
