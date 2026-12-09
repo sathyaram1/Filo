@@ -3465,10 +3465,10 @@
   }
 
   // Il ritmo con cui la home sonda i dispositivi Bluetooth abbinati (#2395): i tre valori di `bluetoothSondaggio`,
-  // scritti solo qui; ogni altro valore è il di serie. La pausa di ognuno sta in dispositiviVicini.js.
+  // scritti solo qui; ogni altro valore è il di serie. La pausa di ognuno sta in dispositiviVicini.js. Prende il valore,
+  // non le impostazioni: questo file gira anche nei siti, che non devono leggerla.
   const SONDAGGIO_BT = Object.freeze({ NORMALE: 'normale', LENTO: 'lento', SPENTO: 'spento' });
-  function sondaggioBluetooth(settings) {
-    const v = settings && settings.bluetoothSondaggio;
+  function sondaggioBluetooth(v) {
     return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
   }
 
