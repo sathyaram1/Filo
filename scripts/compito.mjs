@@ -120,15 +120,22 @@ async function leggiStdin() {
 /** Il comando intero, con l'I/O iniettabile per le prove. @returns {Promise<number>} 0 fatto, 1 rifiutato. */
 export async function esegui(argv, io = {}) {
   const {
-    chiama = chiamaOwner, bigliettoLocale = segretoLocale, sporca = sporcaSessione, stdin = leggiStdin,
+    chiama = chiamaOwner, bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione, stdin = leggiStdin,
     scrivi = (s) => console.log(s), errore = (s) => console.error(s),
   } = io;
   if (argv.some((x) => x === '--help' || x === '-h')) { scrivi(USO); return 0; }
   const a = leggiArgomenti(argv);
   if (a.errore) { errore(`RIFIUTATO: ${a.errore}`); return 1; }
   // Col token del proprietario il server non distingue una sessione dall'owner: la sessione lo dice, col suo biglietto.
-  const daSessione = async () => {
-    const s = await bigliettoLocale();
+  // Una scrittura lo prende da bigliettoLocale, che lo nega con sporco o segno rimasti in locale e dice perché (#2983).
+  const daSessione = async ({ lettura = false } = {}) => {
+    let s = '';
+    if (lettura) s = String((await bigliettoLettura()) || '');
+    else {
+      const p = await bigliettoLocale();
+      if (p && typeof p === 'object' && p.motivo) errore(`Attenzione: ${p.motivo}.`);
+      s = String((p && typeof p === 'object' ? p.segreto : p) || '');
+    }
     return s ? { sessione: true, biglietto: s } : { sessione: true };
   };
   try {
