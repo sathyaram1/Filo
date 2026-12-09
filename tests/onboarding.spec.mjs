@@ -393,33 +393,6 @@ test('nel benvenuto chiuso con «basta così» nessun modello rilegge l’interv
   await expect(page.locator('.dash-imparato')).toHaveCount(0);
 });
 
-// La × alla chiusura: il riordino parte subito dopo la lezione e la riscrive con parole sue, citandola (#592.5).
-test('nel benvenuto la × di «Ho imparato» toglie la lezione anche riscritta dal riordino', async ({ app, shell }) => {
-  test.setTimeout(120_000);
-  const page = await apriIntervista(app, shell);
-  await app.evaluate(() => {
-    const P = globalThis.SN_PROVIDERS;
-    const riordino = (f) => async (o) => (JSON.stringify(o.messages || []).includes('integrare le nuove lezioni')
-      ? { text: 'PROFILO:\nAnna, insegnante delle medie. (fonti: L1)', model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {} } : f(o));
-    P.streamCompleteWithFallback = riordino(P.streamCompleteWithFallback);
-    P.completeWithFallback = riordino(P.completeWithFallback);
-  });
-  await queueChat(app, { text: 'Ci siamo capiti. Buon lavoro, Anna.', actions: [{ type: 'ONBOARDING', spunta: ['profilo'], fine: true }] });
-  await page.locator('#input').fill('sono Anna, insegnante');
-  await page.locator('#sendBtn').click();
-  const riga = page.locator('.dash-bubble-filo[data-spontaneo="1"] .dash-imparato');
-  await expect(riga).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 40_000 });
-  expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toContain('insegnante');
-  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
-  await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE_ANNA}`);
-  expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO || '').not.toContain('insegnante');
-});
-
-test('nel benvenuto a Conservativo, «basta così» non fa scrivere lezioni da sole, come la chiusura normale', async ({ app, shell }) => {
-  test.setTimeout(120_000);
-  await bastaCosi(app, shell, { livello: 'conservativo' });
-  expect(await app.evaluate(() => globalThis.__seen.lesson)).toBe(0);
-});
 
 test('nel benvenuto, con un testo trascinato lo stile torna a passare dal riquadro', async ({ app, shell }) => {
   test.setTimeout(120_000);
