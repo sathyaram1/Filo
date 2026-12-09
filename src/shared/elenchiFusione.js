@@ -103,18 +103,6 @@
     return out;
   }
 
-  // Un sorgente che dopo l'unione non si compila resta un conflitto. Compilato, mai eseguito.
-  function compila(file, src) {
-    if (!/\.js$/.test(file)) return null;
-    try {
-      // eslint-disable-next-line no-new-func
-      Function(String(src));
-      return null;
-    } catch (e) {
-      return `l'unione non darebbe un sorgente valido (${String((e && e.message) || e).slice(0, 120)})`;
-    }
-  }
-
   const tocca = (x, y) => Math.max(x.da, y.da) <= Math.min(x.a, y.a);
   const uguali = (x, y) => x.da === y.da && x.a === y.a && x.righe.length === y.righe.length && x.righe.every((r, i) => r === y.righe[i]);
 
