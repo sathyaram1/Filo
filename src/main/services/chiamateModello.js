@@ -348,10 +348,7 @@ async function conRipulitura({ settings, payload, origin, signal }, r) {
   }
   const e = esito.errore;
   if (e && e.name !== 'AbortError') console.warn('[Filo] dettatura ripulita saltata:', e.message || e);
-  const daDire = e && (RIPULITURA_DA_DIRE.includes(e.code) || [401, 402, 403].includes(Number(e.status)));
-  const avviso = daDire
-    ? { code: e.code || '', error: RIPULITURA_DA_DIRE.includes(e.code) ? String(e.message || '') : globalThis.SN_CHAT_ERRORS.sentence(e) }
-    : null;
+  const avviso = e && RIPULITURA_DA_DIRE.includes(e.code) ? { code: e.code, error: String(e.message || '') } : null;
   return { ...r, text: esito.testo, grezzo: r.text, ripulita: esito.fonte === 'modello', ...(avviso ? { avvisoRipulitura: avviso } : {}) };
 }
 
