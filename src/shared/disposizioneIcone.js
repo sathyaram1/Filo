@@ -36,7 +36,7 @@
     strike: v('Barrato', 'strike', 'w', 'barrare', ['barra']),
     clear: v('Togli stile', 'eraser', 'y', 'togliere la formattazione'),
     save: v('Salva', 'download', 's', 'salvare', ['salva', 'scarica']),
-    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri la pagina', 'vai']),
+    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri la pagina', 'vai', 'gioca']),
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
     transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),

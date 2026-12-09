@@ -6,6 +6,7 @@ const { protocol, net } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
+const { cartellaDelGioco } = require('./giochi');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
@@ -123,6 +124,11 @@ async function filoHandler(request) {
       // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim
       // costruisce filo://src/..., che atterra qui.
       fsPath = path.join(SRC, rel);
+    } else if (cartellaDelGioco(host)) {
+      // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
+      const cartella = cartellaDelGioco(host);
+      fsPath = path.join(cartella, rel || `${host}.html`);
+      if (!dentro(cartella, path.resolve(fsPath))) return new Response('Forbidden', { status: 403 });
     } else {
       // filo://<page>/<file?> → src/pages/<page>/<file or page.html>
       fsPath = path.join(SRC, 'pages', host, rel || `${host}.html`);

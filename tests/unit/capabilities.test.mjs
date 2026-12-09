@@ -283,9 +283,11 @@ test('ogni pagina filo:// citata nel manifesto esiste davvero', () => {
     }
   }
   assert.ok(refs.size > 0, 'mi aspetto almeno una pagina filo:// citata');
+  const { cartellaDelGioco } = require(join(ROOT, 'src', 'main', 'giochi.js'));
   for (const ref of refs) {
     const [area, file] = ref.split('/');
-    const p = join(ROOT, 'src', 'pages', area, file);
+    // I giochi preinstallati (#1378) il protocollo li serve da giochi/<gioco>/.
+    const p = cartellaDelGioco(area) ? join(cartellaDelGioco(area), file) : join(ROOT, 'src', 'pages', area, file);
     assert.ok(existsSync(p), `il manifesto cita filo://${ref} ma ${p} non esiste`);
   }
 });

@@ -68,6 +68,7 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "giochi/**/*",
       "generato/**/*",
       "package.json"
     ],

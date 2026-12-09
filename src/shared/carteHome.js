@@ -26,6 +26,11 @@
       id: 'chatPura', titolo: 'Chat pura', icona: 'models', url: 'filo://chatpura/chatpura.html',
       nomi: ['chat pura', 'chat coi modelli', 'confronta modelli', 'modelli a confronto', 'parla coi modelli'],
     },
+    // Il gioco preinstallato (#1378), come il solitario: si gioca anche senza rete.
+    {
+      id: 'scacchissimi', titolo: 'Scacchissimi', icona: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html',
+      nomi: ['scacchissimi', 'scacchi', 'arthropod chess', 'gioco degli scacchi', 'giochi', 'gioco'],
+    },
   ];
 
   // Le app che una carta non ce l'hanno: in «altro» restano un tasto.
@@ -67,6 +72,7 @@
     suggerimenti: 'clic → fa il suggerimento',
     rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
     chatPura: 'voce → la sua pagina, carta → l\'app',
+    scacchissimi: 'carta → il gioco',
     cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',

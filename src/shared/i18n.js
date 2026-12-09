@@ -505,6 +505,7 @@
     options_action_filo_chat_triage: 'Home — titolo e tipo di una chat finita',
     options_action_decks_chat: 'Mazzi — chat di ricerca carte',
     options_action_chat_pura: 'Chat pura — modello di una conversazione nuova',
+    options_action_scacchissimi: 'Scacchissimi — modello del gioco',
     options_action_decks_opinion: 'Mazzi — parere su una carta',
     options_action_decks_autotag: 'Mazzi — etichette automatiche',
     options_action_decks_search_filter: 'Mazzi — filtro dei risultati di ricerca',

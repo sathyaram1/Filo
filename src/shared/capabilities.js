@@ -602,6 +602,12 @@
       doesNot: 'Non usa la memoria di Filo, le sue azioni, le pagine aperte o le altre conversazioni: quello che vuoi dare a un modello lo scrivi o lo incolli tu. Coi crediti di Filo propone solo i modelli ammessi dalla politica sui modelli; con la tua chiave OpenRouter il catalogo intero, con la lista dei fornitori esclusi come nel resto di Filo. Al massimo 8 modelli affiancati e 2.000 domande per conversazione; una domanda fino a 200.000 caratteri. Le conversazioni restano sul tuo computer.',
     },
     {
+      id: 'scacchissimi', title: 'Scacchissimi (il gioco)', category: 'pages',
+      desc: 'Un gioco preinstallato: scacchi su una scacchiera 10x8 con insetti e robot, una fase di scelta dei pezzi, sciami che si muovono insieme e pezzi che evolvono. Si gioca in due sullo stesso schermo, contro l’AI del gioco o contro le AI scritte dai modelli (senza rete anche queste), oppure contro un modello linguistico che passa dai crediti di Filo come il resto. La partita in corso resta salvata: chiudi la scheda e riaprendo il gioco la ritrovi. Dentro ci sono le regole, due video del tutorial, le impostazioni del foglio (quaderno o lavagna, volume, animazioni) e una chat d’aiuto sulla partita.',
+      invoke: 'La carta «Scacchissimi» fra le carte della home («Gioca»), Menu «App» → «Scacchissimi», oppure filo://scacchissimi/scacchissimi.html. Nel gioco, «Sfida l’AI direttamente» porta alla scelta dell’avversario: l’AI locale o uno dei modelli di Filo, ognuno col costo e il tempo di una mossa; per primo quello scelto per «Scacchissimi — modello del gioco» nei Modelli (vuoto, quello della chat).',
+      doesNot: 'Non ha accesso, profili né partite online: si gioca solo su questo computer. Contro un modello serve la rete e servono i crediti di Filo (o la tua chiave): senza, quella scelta si spegne col motivo e il resto del gioco resta giocabile. I modelli sfidabili sono quelli di Filo che partirebbero adesso, con la politica sui modelli come nella Chat pura; la chat d’aiuto usa il modello che stai sfidando, o quello di «Scacchissimi — modello del gioco».',
+    },
+    {
       id: 'filo-notes', title: 'Appunti di Filo', category: 'assistant',
       desc: 'Puoi chiedere a Filo di prendere nota di qualcosa ("prendi nota che…"): lo scrive direttamente in un file dell’editor. Continua sullo stesso file finché resti sull’argomento e ne apre uno nuovo quando l’argomento cambia (o se chiedi "apri un nuovo appunto"). Gli appunti diventano così testo vero, che puoi rileggere, modificare e riordinare insieme agli altri documenti. Ogni volta che Filo scrive crea un punto di ripristino, quindi la modifica è sempre annullabile.',
       invoke: 'Chiedi all’assistente di prendere nota di qualcosa; la conferma «Salvato» che compare in chat apre l’Editor con un click. Ci arrivi anche dall’icona con il foglio degli appunti (menu App, o «Altro…» della barra laterale): il file giusto lo scegli nel selettore documenti in alto a sinistra. Gli appunti presi prima che diventassero documenti si trovano nel file "Appunti", nello stesso elenco.',
@@ -1130,7 +1136,7 @@
     'aspetto-su-misura': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
     'credits-warning': 'impostazioni(imposta)', invites: 'scheda(apri)',
     // Dietro un cancello: valgono quando il cancello si apre.
-    'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)',
+    'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)', scacchissimi: 'scheda(apri)',
   });
 
   global.SN_CAPABILITIES = {
