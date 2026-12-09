@@ -10,5 +10,6 @@ test('r5 il manifesto delle capacità non descrive più l\'icona dell\'Aiuto col
   require('../../../src/shared/capabilities.js');
   const testo = JSON.stringify(globalThis.SN_CAPABILITIES || {});
   expect(testo.length).toBeGreaterThan(1000);
-  expect(testo).not.toMatch(/punto di domanda ad Aiuto chiuso/);
+  const frase = (/[^.]*punto di domanda ad Aiuto chiuso[^.]*/.exec(testo) || [''])[0];
+  expect(frase, 'la descrizione della barra laterale dice ancora il punto di domanda').toBe('');
 });
