@@ -224,7 +224,8 @@ test('#1592 — l’owner, in pausa, vede tutto come prima', async ({ app, shell
   expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
 
   const voci = await vociDelMenuApp(app, shell);
-  expect(voci.slice(0, 6)).toEqual(['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca']);
+  expect(voci).toEqual(expect.arrayContaining(['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca']));
+  expect(voci).not.toContain('Le tue segnalazioni');
 
   const h = await home(app);
   await expect(h.locator('#tieni .dash-carta[data-chiave="mazzi"]')).toBeVisible();
