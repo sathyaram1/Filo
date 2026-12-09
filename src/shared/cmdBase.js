@@ -324,6 +324,43 @@
     return tokens(cmd).map(unquote).join(' ');
   }
 
+  // Le stringhe chiuse e semplici che ogni lettura possibile della shell vede uguali (#2986, parte minima di #2401): un
+  // separatore lì dentro è un dato. `famiglia`: 'ps', 'posix', 'cmd' (solo `"`), 'tutte' (shell ignota: le regole di
+  // tutte insieme). null al primo dubbio (barra o virgoletta accanto, espansioni, stringa aperta): resta com'era.
+  const SEPARATORI = '|;&<>';
+  const SEGNI_SEPARATORI = '';
+  const VIETATI_IN_DOPPIE = { ps: /[$`]/, posix: /[$`]/, cmd: /[%^!]/, tutte: /[$`%^!]/ };
+  function stringheChiuse(s, famiglia) {
+    const virgolette = famiglia === 'ps' || famiglia === 'posix' ? '"\'' : '"';
+    if (famiglia !== 'posix' && famiglia !== 'cmd' && s.includes('--%')) return null; // stop-parsing di PowerShell
+    const spazi = [];
+    for (let k = 0; k < s.length; k++) {
+      const q = s[k];
+      if (!virgolette.includes(q)) continue;
+      if (s[k - 1] === '\\' || s[k - 1] === '`') return null;
+      const j = s.indexOf(q, k + 1);
+      if (j < 0 || s[j - 1] === '\\' || s[j + 1] === q) return null;
+      const dentro = s.slice(k + 1, j);
+      if (/[\r\n]/.test(dentro) || (q === '"' && VIETATI_IN_DOPPIE[famiglia].test(dentro))) return null;
+      spazi.push([k, j]);
+      k = j;
+    }
+    return spazi;
+  }
+  // Il testo coi separatori delle stringhe chiuse sostituiti dai loro segni interni; com'è se non se ne riconosce nessuna.
+  function mascheraSeparatori(s, famiglia) {
+    const spazi = stringheChiuse(s, famiglia);
+    if (!spazi || !spazi.length) return s;
+    let out = '';
+    let da = 0;
+    for (const [k, j] of spazi) {
+      out += s.slice(da, k) + s.slice(k, j + 1).replace(/[|;&<>]/g, (x) => SEGNI_SEPARATORI[SEPARATORI.indexOf(x)]);
+      da = j + 1;
+    }
+    return out + s.slice(da);
+  }
+  const rimettiSeparatori = (s) => String(s).replace(/[-]/g, (x) => SEPARATORI[SEGNI_SEPARATORI.indexOf(x)]);
+
   function programOf(cmd) {
     const first = tokens(cmd)[0] || '';
     const bare = unquote(first);
