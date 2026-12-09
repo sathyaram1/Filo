@@ -24,7 +24,7 @@ const PAGES = {
         ['.llm-menu__subtitle, .llm-menu__policy', 'pencil'],
         ['.llm-menu__option', null, { ink: 'entry', tilt: 1.2 }],
         ['.llm-menu__name', 'pen'],
-        ['.llm-menu__provider, .llm-menu__note', 'pencil'],
+        ['.llm-menu__provider, .llm-menu__note, .llm-menu__stima', 'pencil'],
         ['.llm-menu__more > summary', 'pen'],
         ['#llm-back-btn', 'pen', { ink: 'link' }],
     ],
