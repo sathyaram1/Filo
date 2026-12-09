@@ -239,3 +239,25 @@ test('UI livello 3: scritte le parole del riquadro il comando esegue e l’outpu
   // Successo: l'output del comando appena eseguito compare nella bolla.
   await expect(page.locator('#test-actions .dash-cmd-output')).toContainText('confermato');
 });
+
+// Una domanda da scrivere salvata da una versione di prima non ha il riquadro: vale no, e un avviso lo dice.
+test('UI livello 3 senza riquadro (da una versione di prima): un avviso dice di chiederlo di nuovo, e niente parte', async ({ openTab }) => {
+  const page = await openTab(NEWTAB);
+  await enableTerminal(page);
+  await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.id = 'test-vecchia';
+    document.body.appendChild(host);
+    window.__filoDashActions.renderActions(host, [{
+      type: 'ESEGUI_COMANDO', comando: 'echo vecchia', _confirm: { level: 3, text: 'Eseguire nel terminale:\necho vecchia' },
+    }]);
+  });
+  await page.locator('#test-vecchia .dash-action-btn').click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible();
+  const s = await confirmState(page);
+  expect(s.title).toBe('Da chiedere di nuovo');
+  expect(s.hasInput).toBe(false);
+  await clickConfirm(page, 'ok');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(page.locator('#test-vecchia .dash-cmd-output')).toHaveCount(0);
+});
