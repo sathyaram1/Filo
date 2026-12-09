@@ -117,6 +117,7 @@ test('#2987 nel dubbio la regola di sempre: tubi, gruppi, variabili, senza carte
   for (const cmd of ['ls | sort', 'ls $(pwd)', 'cat "$SEGRETO"', 'ls && rm x', 'git -C Downloads status', 'pushd Documenti']) {
     assert.equal(fonte(cmd, sh).chiave, 'terminale:uscita', cmd);
   }
+  assert.equal(fonte('ls', sh), null);
   assert.equal(fonte('ls', { ...sh, scaricati: '' }).classe, 4, 'senza la cartella Download non si può dire «tuoi»');
   assert.equal(AL.fonteDi({ type: 'ESEGUI_COMANDO', comando: 'ls', _output: { stdout: 'a' } }).chiave, 'terminale:uscita');
   assert.equal(fonte('ls', sh, { stdout: '', stderr: '' }), null, 'un\'uscita vuota non porta niente, come prima');
