@@ -458,7 +458,8 @@ async function cerca(q, aiuti) {
   const V = require('./dispositiviVicini');
   const letto = await computer.btCerca();
   if (!letto.ok) return { ...fallito(letto.errore, { ...q, cerca: true }), cerca: true };
-  if (letto.acceso === false) return { ok: true, cosa: 'bluetooth', nuovi: [], acceso: false };
+  // `spento`, non `acceso`: chi legge un esito con `acceso` lo prende per un cambio della radio.
+  if (letto.acceso === false) return { ok: true, cosa: 'bluetooth', nuovi: [], spento: true };
   // Gli abbinati restano fuori anche se il sistema li rivede (l'altra metà LE delle stesse cuffie).
   let conosciuti = [];
   try { const k = await computer.btElenco(); if (k && k.ok) conosciuti = k.dispositivi || []; } catch (_) {}
