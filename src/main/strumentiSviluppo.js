@@ -68,7 +68,7 @@ function apri(wc, punto = null) {
 }
 
 function alterna(wc) {
-  if (aperti.has(wc) && vivo(aperti.get(wc))) { chiudi(wc); return true; }
+  if (vivo(aperti.get(wc))) { chiudi(wc); return true; }
   return apri(wc);
 }
 
