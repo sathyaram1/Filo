@@ -196,25 +196,10 @@ async function riprova({ id, turno, ref, wc, handleAIRequest }) {
 
 // ── I modelli che si possono scegliere ──────────────────────────────────────
 
-// Il catalogo del router è pubblico: si legge senza chiave, una volta l'ora. Solo i modelli che scrivono testo.
-const CATALOGO_TTL_MS = 60 * 60 * 1000;
-let catalogo = null;
-let catalogoAt = 0;
-async function leggiCatalogo() {
-  const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  return (Array.isArray(data && data.data) ? data.data : []).filter((m) => m && typeof m.id === 'string');
-}
+// Il catalogo del router è lo stesso listino delle stime di costo, letto e tenuto da costoModelli.
+function leggiCatalogo() { return require('./costoModelli').catalogoTesto(); }
 async function catalogoInCache() {
-  if (catalogo && Date.now() - catalogoAt < CATALOGO_TTL_MS) return catalogo;
-  try {
-    catalogo = await svc.leggiCatalogo();
-    catalogoAt = Date.now();
-  } catch (e) {
-    console.warn('[Filo chat pura] catalogo dei modelli non letto:', (e && e.message) || e);
-  }
-  return catalogo || [];
+  try { return await svc.leggiCatalogo(); } catch (_) { return []; }
 }
 
 // Un modello con cui si conversa: legge e scrive testo, e non è fatto per disegnare, parlare o trascrivere.
