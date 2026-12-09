@@ -150,7 +150,7 @@
       const nomi = letti.slice(0, NOMI_NEL_MOTIVO).map((p) => `«${nomeDi(p)}»`).join(', ');
       const altri = letti.length > NOMI_NEL_MOTIVO ? ` e altri ${letti.length - NOMI_NEL_MOTIVO}` : '';
       fonti.push({
-        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveFile(letti),
+        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveDiFile(letti, perimetro),
         motivo: scaricato ? 'ho letto un file scaricato' : tuoi ? `ho letto ${nomi}${altri}` : 'ho letto un file fuori dalla tua cartella personale',
       });
     }
