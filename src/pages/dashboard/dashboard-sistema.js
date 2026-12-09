@@ -538,10 +538,14 @@
     return typeof f === 'function' ? f(18) : '';
   }
 
-  function disegnaGruppi(questo, lista, voci) {
+  // Bluetooth e Wi-Fi (#2395): i primi, poi «Altri» e «Non in vista» chiusi. Le reti hanno solo «Non in vista».
+  function disegnaGruppi(questo, lista, voci, cosa) {
     questo.aperti = questo.aperti || {};
+    const spiega = (g) => (g === 'lontani'
+      ? (cosa === 'wifi' ? 'Le reti salvate che il computer adesso non vede' : 'I dispositivi abbinati che Filo adesso non trova')
+      : 'Gli altri dispositivi in vista');
     // Senza gruppo (l'ordine non è arrivato) tutti sono «primi»: meglio un elenco lungo che uno nascosto.
-    for (const v of voci.filter((x) => !x.gruppo || x.gruppo === 'primi')) lista.appendChild(rigaDispositivo(questo, v));
+    for (const v of voci.filter((x) => !x.gruppo || x.gruppo === 'primi')) lista.appendChild(voceElenco(questo, cosa, v));
     for (const [g, etichetta] of GRUPPI) {
       const dentro = voci.filter((x) => x.gruppo === g);
       if (!dentro.length) continue;
@@ -551,11 +555,11 @@
         const ora = !!questo.aperti[g];
         testa.setAttribute('aria-expanded', String(ora));
         for (const r of righe) r.hidden = !ora;
-        testa.title = ora ? 'Chiudi' : (g === 'lontani' ? 'I dispositivi abbinati che Filo adesso non trova' : 'Gli altri dispositivi in vista');
+        testa.title = ora ? 'Chiudi' : spiega(g);
       }, 'dash-sis-gruppo');
       testa.dataset.gruppo = g;
       testa.setAttribute('aria-expanded', String(aperto));
-      testa.title = aperto ? 'Chiudi' : (g === 'lontani' ? 'I dispositivi abbinati che Filo adesso non trova' : 'Gli altri dispositivi in vista');
+      testa.title = aperto ? 'Chiudi' : spiega(g);
       const freccia = document.createElement('span');
       freccia.className = 'dash-sis-freccia';
       freccia.setAttribute('aria-hidden', 'true');
