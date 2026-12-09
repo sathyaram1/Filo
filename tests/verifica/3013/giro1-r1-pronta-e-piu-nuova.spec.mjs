@@ -66,6 +66,8 @@ test('r1 versione pronta dopo «Installa», un controllo a Filo aperto ne trova 
     await scorri(50);
     expect(prova.registro.controlli, 'il controllo a Filo aperto non è ripartito').toBeGreaterThanOrEqual(2);
 
+    // L'«Installa» dell'utente non si perde: senza, alla riapertura la 0.2.234 della carta pronta non si installa.
+    expect.soft(archivio.get('filo_aggiornamento_chiesto'), 'il controllo ha cancellato l\'«Installa» dell\'utente').toBeTruthy();
     expect.soft(carte().map((n) => `${n.action.tipo} ${n.action.versione}`), 'due carte, o la carta non parla della più nuova')
       .toEqual([expect.stringMatching(/ 0\.2\.235$/)]);
     // «Installa» sulla carta della più nuova (se non sta già scaricando da sé) deve scaricarla.
