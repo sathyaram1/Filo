@@ -158,6 +158,14 @@ test('la privacy chiesta in chat ha le stesse parole della pagina Sicurezza', ()
   assert.equal(siti.parole, 'manda su fascicolosanitario.gov.it');
 });
 
+test('un comando che cancella non ripete il titolo nei fatti', () => {
+  const r = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf "/tmp/x/da-cancellare-892"' });
+  assert.equal(titolo(r), 'Cancellare per sempre «da-cancellare-892» con un comando?');
+  assert.ok(!r.fatti.some((f) => /cancella per sempre/i.test(f)), testo(r));
+  const altro = R.comando({ comando: 'node x.js', motivo: 'lancia un programma' });
+  assert.ok(altro.fatti.includes('lancia un programma'), 'fuori dalle cancellazioni il motivo resta');
+});
+
 test('ogni fonte ha un nome che regge nella striscia: mai il verbo del motivo', () => {
   const cerca = AL.fonteDi({ type: 'CERCA_WEB', query: 'frigorifero', _output: { results: [{ url: 'https://frigo.test/' }] } });
   assert.deepEqual(R.letture([cerca]), ['i risultati della ricerca «frigorifero»']);
