@@ -1008,7 +1008,7 @@
     security_wipe_identity_label: 'Cancella anche l’identità dei crediti',
     security_wipe_identity_desc:
       'Se non la spunti resta, e con lei i crediti che hai sul server. Se la cancelli, quei crediti non si raggiungono più.',
-    security_wipe_word_label: 'Scrivi «conferma» per cancellare. Non si torna indietro.',
+    security_wipe_word_label: 'Scrivi «elimina tutto» per cancellare. Non si torna indietro.',
     security_wipe_cancel: 'Annulla',
     security_wipe_go: 'Cancella tutto e riavvia',
     security_wipe_go_spento: 'Scrivi «conferma» nel campo qui sopra',
