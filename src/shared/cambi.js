@@ -607,6 +607,13 @@
       if (auto) parti.push(`${mac ? '«Ordina per» del Finder' : '«Disponi automaticamente»'} ${c.dopo && c.dopo.auto ? 'acceso' : 'spento'}`);
       return [`icone del desktop: ${parti.join(', ')}`];
     }
+    // #2395 — il nome dato nella home a un dispositivo: quale (il nome vero, che è del produttore) e come si chiama adesso.
+    if (k.startsWith('bluetoothNomi.')) {
+      const V = global.SN_DISPOSITIVI_VICINI;
+      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothNomi.'.length)) : '';
+      const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
+    }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
     if (c.segreto) {
