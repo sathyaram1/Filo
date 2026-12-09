@@ -198,11 +198,12 @@
   // ── Cancella tutti i dati di Filo (#850) ────────────────────────────────
   // Il tasto apre sotto di sé la conferma: prima l'esportazione, poi cosa sparisce, e il sì solo con la parola scritta.
   // Il cancello vero sta nel main (cancellaTutto.js), che rifà lo stesso controllo sulla parola.
-  const PAROLA_CANCELLA = 'conferma';
+  // Le stesse parole di cancellaTutto.js (sentinella in tests/unit/riquadroConferma.test.mjs).
+  const PAROLA_CANCELLA = 'elimina tutto';
   const CONTROLLI_CANCELLA = ['sec-wipe-btn', 'sec-wipe-export', 'sec-wipe-export-keys', 'sec-wipe-identity', 'sec-wipe-word', 'sec-wipe-cancel'];
   let cancellazioneInCorso = false;
 
-  const parolaScritta = () => $('sec-wipe-word').value.trim().toLowerCase() === PAROLA_CANCELLA;
+  const parolaScritta = () => $('sec-wipe-word').value.trim().toLowerCase().replace(/\s+/g, ' ') === PAROLA_CANCELLA;
 
   function aggiornaTastoCancella() {
     const go = $('sec-wipe-go');
