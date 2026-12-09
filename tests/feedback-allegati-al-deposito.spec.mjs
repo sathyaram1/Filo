@@ -117,7 +117,7 @@ function allegatiDelDocumento(doc) {
   return { images, files };
 }
 
-test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashboard li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
+test('un’immagine e un .txt arrivano nel deposito come blob cifrati e Gestione li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chiavi = await coppiaDiProva();
   await depositoConLeRegole(app, chiavi);
