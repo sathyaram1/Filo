@@ -492,21 +492,24 @@ test('chat a Normale: «dimentica per sempre» vuole «elimina» e la parola del
       { toolCalls: [{ id: 'c1', name: 'CERCA_WEB', arguments: JSON.stringify({ query: 'meteo' }) }] },
       { text: 'Sole.' },
       { toolCalls: [{ id: 'f2', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'gatto', per_sempre: true }) }] },
-      { text: 'Non posso, dopo la ricerca.' },
+      { text: 'Ancora le parole.' },
     ]);
-    // Conversazione che non ha letto niente: la parola, e solo con quella la riga se ne va.
+    // Conversazione che non ha letto niente: le parole, e solo con quelle la riga se ne va.
     await chiedi(page, 'dimentica per sempre che vivo a Bologna');
     const btn = page.locator('button.dash-action-btn', { hasText: 'cancellare per sempre' });
     await expect(btn).toBeVisible({ timeout: 15000 });
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     await btn.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
-    expect((await confirmState(page)).hasInput, 'il «per sempre» vuole la parola, non un OK').toBe(true);
-    const testo = await confirmText(page);
-    expect(testo).toContain('Vive a Bologna.');
-    expect(testo).toContain('Non entrerà più nelle conversazioni, e il testo sparisce anche dal quaderno delle memorie.');
+    const s = await confirmState(page);
+    expect(s.hasInput, 'il «per sempre» vuole le parole, non un OK').toBe(true);
+    expect(s.title).toBe('Cancellare per sempre dalla memoria «Vive a Bologna.»?');
+    expect(s.etichetta).toBe('Scrivi elimina Vive per procedere');
+    expect(s.striscia).toBe('');
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     await fillConfirmInput(page, 'conferma');
+    expect((await confirmState(page)).okDisabled).toBe(true);
+    await fillConfirmWords(page);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect.poll(() => lezioni(app), { timeout: 8000 }).not.toContain('Bologna');
