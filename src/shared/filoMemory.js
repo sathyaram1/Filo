@@ -399,7 +399,6 @@
       }
       await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
       await setFonti(toccata(meta));
-      await togliLezioniSimili(via.riga, riga.fonti);
       return true;
     }
     return false;
