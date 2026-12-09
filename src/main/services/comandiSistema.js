@@ -1684,6 +1684,14 @@ function normalizzaRichiesta(r) {
         out.preferito = b;
         return out;
       }
+      // #2395 — il nome con cui la home lo mostra; vuoto ridà quello scelto da Filo.
+      if (cosa === 'bluetooth' && q.rinomina != null) {
+        const n = testo(q.rinomina).replace(/\s+/g, ' ');
+        if (n.length > NOME_DATO_MAX) return { errore: `rinomina troppo lungo: al più ${NOME_DATO_MAX} caratteri` };
+        if (/[\u0000-\u001f\u007f]/.test(n)) return { errore: 'rinomina non valido: niente caratteri di controllo' };
+        out.rinomina = n;
+        return out;
+      }
       if (cosa === 'bluetooth') {
         // «Spegni le cuffie» arriva come acceso:false col nome: vuol dire scollegarle, non collegarle.
         const c = q.collega == null || q.collega === '' ? booleano(q.acceso) !== false : booleano(q.collega);
