@@ -1803,6 +1803,11 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.elenca) return 'Leggere i dispositivi Bluetooth abbinati';
+        if (r.cerca) return 'Cercare i dispositivi Bluetooth nuovi in vista';
+        if (r.nome && r.abbina) {
+          const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
+          return ['Abbinare e collegare col Bluetooth ', cit(chi), '\n\nUn dispositivo abbinato si collega da solo quando è vicino: abbina solo quelli che riconosci.'];
+        }
         if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
           // Il nome della riga della home distingue due omonimi; il vero accanto (#2395 r4).
