@@ -108,7 +108,10 @@ test('la carta: foto, tasto destro, e la pagina del gioco', async ({ app }) => {
     const v = document.getElementById('tutorial-video');
     v.preload = 'auto';
     v.load();
-    await new Promise((ok) => { v.onloadedmetadata = ok; setTimeout(ok, 8000); });
+    await new Promise((ok) => { v.oncanplaythrough = ok; setTimeout(ok, 15000); });
+    await new Promise((ok) => setTimeout(ok, 3000));
+    const buf = v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0;
+    console.log('BUF', buf, v.readyState);
     const seekable = v.seekable.length ? v.seekable.end(0) : 0;
     v.currentTime = 60;
     await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 8000); });
