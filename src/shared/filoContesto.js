@@ -96,6 +96,14 @@
       chiedi: (budget) => chiedi({ budget, esito: valore(campoDelTetto('esito')) }),
     });
   }
+  // La stima accanto ai tetti di chi sei e preferenze e dell'indice delle memorie, uguale nelle due pagine.
+  function stimatoreMemoria({ trova, chiedi, attesaMs }) {
+    const valore = (id) => { const c = trova(id); return c ? c.value.trim() || c.placeholder : ''; };
+    return stimatoreSoglia({
+      campo: () => trova(campoDelTetto('memoria')), uscita: () => trova('contestoMemoriaStima'), attesaMs,
+      chiedi: (memoria) => chiedi({ memoria, indice: valore(campoDelTetto('indice')) }),
+    });
+  }
   // L'utente vince sull'owner, l'owner sul codice. Un valore vuoto vuol dire «come i predefiniti».
   function tetti(utente, owner) {
     const u = utente && typeof utente === 'object' ? utente : {};
