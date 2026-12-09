@@ -254,11 +254,8 @@
     FILO_CHAT: 'filo_chat',
     // Generatore dashboard (messaggio al centro + la carta «Filo ti suggerisce»).
     FILO_DASHBOARD: 'filo_dashboard',
-    // Creatore lezioni: dopo ogni scambio testuale valuta cosa ricordare.
-    FILO_LESSON: 'filo_lesson',
-    // Compattatore: integra le lezioni nei moduli di memoria.
-    FILO_COMPACT: 'filo_compact',
-    // La compattazione del filo (SPEC-CONTESTO fase 4): il tratto vivo più vecchio diventa righe delle ore.
+    // La compattazione del filo (SPEC-CONTESTO fase 4): il tratto vivo più vecchio diventa righe delle ore; lo stesso
+    // modello riordina le memorie oltre i loro tetti (fase 6).
     FILO_COMPATTAZIONE: 'filo_compattazione',
     // §2.1 — triage tab: l'LLM decide in batch su tutte le schede, non una per una.
     FILO_TAB_TRIAGE: 'filo_tab_triage',
