@@ -304,6 +304,7 @@ namespace FiloWlan {
     public int Codice;
     public int Interfacce;
     public List<string> Reti = new List<string>();
+    public List<string> Vicine;
     public string Attuale;
     public bool Confermato;
   }
