@@ -457,14 +457,51 @@ function quotaNonTesto(s) {
 // chiavetta staccata: file sani con qualche byte perso per strada.
 const RUMORE_TOLLERATO = 8;
 
-/** I caratteri che non sono testo, contati e tolti. PURA. → { text, persi } */
+/**
+ * I caratteri che non sono testo, contati e tolti. PURA. → { text, persi, nulli }
+ * I byte nulli si contano a parte: dove la lettura a 8 bit ha vinto il confronto sono il danno di un testo sano, non
+ * il segno di una tabella sbagliata (#1317).
+ */
 function senzaRumore(s) {
   let persi = 0;
-  const text = s.replace(/[\u0000-\u0008\u000B\u000E-\u001A\u001C-\u001F]/g, () => {
+  let nulli = 0;
+  const text = s.replace(/[\u0000-\u0008\u000B\u000E-\u001A\u001C-\u001F]/g, (c) => {
     persi++;
+    if (c === '\u0000') nulli++;
     return '';
   });
-  return { text, persi };
+  return { text, persi, nulli };
+}
+
+/** Una riga col ritorno indietro come la mostrava il terminale: il carattere dopo scrive sopra, non cancella. PURA. */
+function rigaRiscritta(riga) {
+  const fine = riga.endsWith('\r') ? '\r' : '';
+  const corpo = fine ? riga.slice(0, -1) : riga;
+  const out = [];
+  let cursore = 0;
+  for (const ch of corpo) {
+    if (ch === '\b') { cursore = Math.max(0, cursore - 1); continue; }
+    if (ch === '\r') { cursore = 0; continue; }
+    out[cursore++] = ch;
+  }
+  return out.join('') + fine;
+}
+
+/**
+ * I caratteri di servizio che sono CONTENUTO, sciolti nella forma che il modello legge. PURA. → { text, separatori }
+ * #1317: un registro con la barra di avanzamento e l'esportazione di un gestionale che separa i campi coi separatori
+ * di una volta erano file sani rifiutati dando la colpa alla codifica. La marca di fine file non è testo e non è un danno.
+ */
+function interpretaServizio(s) {
+  let t = String(s).replace(/\u001A+$/, '').replace(/\u000B/g, '\n');
+  if (t.includes('\b')) t = t.split('\n').map((r) => (r.includes('\b') ? rigaRiscritta(r) : r)).join('\n');
+  const separatori = /[\u001C-\u001F]/.test(t);
+  if (separatori) {
+    // Con le righe già divise da a capo sono separatori di campo; senza, quello di unità divide i campi e gli altri i record.
+    const aCapo = t.includes('\n');
+    t = t.replace(/[\u001C-\u001F]/g, (c) => (aCapo || c === '\u001F' ? '\t' : '\n'));
+  }
+  return { text: t, separatori };
 }
 
 /** Legge il buffer come testo a due byte nel verso dato. PURA. */
