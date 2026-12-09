@@ -287,7 +287,7 @@ test('un riquadro che si apre mentre scrivi lascia i tasti al tuo campo: avviso 
   const campo = page.locator('#input');
   for (const apri of [
     () => { window.__esito = undefined; window.SN_CONFIRM_UI.notify({ title: 'Crediti in regalo', text: 'Ti sono stati regalati 50 crediti!', okLabel: 'Evviva!' }).then((r) => { window.__esito = r; }); },
-    () => { window.__esito = undefined; window.SN_CONFIRM_UI.confirmTyped({ title: 'Eliminazione', text: 'Eliminare tutto.' }).then((r) => { window.__esito = r; }); },
+    () => { window.__esito = undefined; window.SN_CONFIRM_UI.confirmTyped({ title: 'Eliminazione', text: 'Eliminare tutto.', word: 'elimina tutto' }).then((r) => { window.__esito = r; }); },
   ]) {
     await campo.fill('');
     await campo.click();
