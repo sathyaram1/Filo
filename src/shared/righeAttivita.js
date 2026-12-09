@@ -831,7 +831,8 @@
     },
     ESEGUI_COMANDO: (a) => {
       const c = pulito(a.comando ?? a.command ?? a.cmd);
-      return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c.length > 80 ? `${c.slice(0, 79)}…` : c)] : [])]);
+      // Intero: la misura della riga d'archivio (SN_ESITO) lo accorcia, coi suoi pezzi, solo oltre una riga lunga (#2935).
+      return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c)] : [])]);
     },
     LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
