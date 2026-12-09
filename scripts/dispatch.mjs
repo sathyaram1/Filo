@@ -38,7 +38,7 @@
 //     spento). Un biglietto già emesso si porta a termine: il feedback in
 //     corso finisce e viene consegnato, mai troncato (SPEC §6).
 //
-// INTEGRITÀ DEL RAMO (2026-08-07, ROUTINE-BRANCH-INTEGRITY.md)
+// INTEGRITÀ DEL RAMO (2026-08-07, docs/ROUTINE-BRANCH-INTEGRITY.md)
 //   dispatch non si limita a DIRE su quale branch lavorare: ci mette lui
 //   l'istanza (prepareBranch), con nomi unici per tentativo, fail-closed, e
 //   ripristinando il branch all'ultimo punto fermo se l'istanza precedente è
@@ -62,7 +62,7 @@
 //   locale senza biglietto, mai davanti a un argomento storpiato.
 //
 //   Exit 0 → JSON su stdout (c'è lavoro). Exit 2 → niente da fare. Exit 1 → errore.
-//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi ROUTINE-BRANCH-INTEGRITY.md §E).
+//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi docs/ROUTINE-BRANCH-INTEGRITY.md §E).
 //   Exit 4 (--record-*) → RIFIUTATO dal server: leggere il motivo, non aggirare.
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
