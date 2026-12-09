@@ -571,8 +571,13 @@
   // Un percorso dentro una frase di Filo (la cartella nella conferma di un comando, la riga d'esito per il modello): il
   // nome di una cartella lo sceglie chiunque, anche chi l'ha messa in un archivio. Su una riga, e fra virgolette perché
   // una frase attaccata al nome si veda che è nome (#1317).
-  function percorsoInFrase(percorso) {
-    const p = perCanaleSistema(percorso);
+  // `aVista` è la forma per gli occhi dell'utente (la conferma), mai per il modello, che il percorso lo ricopia in un
+  // comando: una fila di spazi o di bianchi diventa uno spazio che non va a capo, e una virgoletta del nome non chiude il
+  // nome. Così una frase attaccata non comincia una riga sua (#1317 giro 1).
+  const BIANCHI = /[\s⠀ㅤᅟᅠﾠ]+/g;
+  function percorsoInFrase(percorso, { aVista = false } = {}) {
+    let p = perCanaleSistema(percorso);
+    if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
     return p ? `"${p}"` : '';
   }
 
