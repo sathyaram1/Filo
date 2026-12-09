@@ -82,6 +82,12 @@ async function listino({ forza = false } = {}) {
   return inVolo;
 }
 
+// I modelli di testo dell'ultimo listino, letto se serve: [] se OpenRouter non ha mai risposto.
+async function catalogoTesto() {
+  await listino();
+  return (ultimo && ultimo.testo) || [];
+}
+
 // I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
 // Filo (modelloParte.pagaFiloPer, lo stesso giudizio dell'avviso sotto la catena) paga l'utente a OpenRouter: dollari.
 async function moneta(pagaFilo) {
