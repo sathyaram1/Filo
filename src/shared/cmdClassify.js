@@ -253,9 +253,12 @@
     if (/^(foreach-object|foreach|%)$/.test(prog) && resto.filter((x) => !x.startsWith('-'))[0] === 'delete') return true;
     return (prog === 'powershell' || prog === 'pwsh') && resto.some((x) => PS_NASCOSTO.test(x));
   }
-  function cancellaPerSempre(cmd) {
+  function cancellaPerSempre(cmd, ctx) {
     if (typeof cmd !== 'string' || !cmd.trim()) return false;
-    const t = cmd.replace(/[‘-‟'"`^]/g, '').toLowerCase();
+    // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
+    // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
+    const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
+    const t = senzaSeparatori.replace(/[‘-‟'"`^]/g, '').toLowerCase();
     if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
     for (const pezzo of t.split(/[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/)) {
       // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
