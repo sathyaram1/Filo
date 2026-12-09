@@ -381,15 +381,19 @@ const DURATA_TOKEN_MS = 50 * 60 * 1000;
 let tokenDelProcesso = null;
 let tokenConiatoIl = 0;
 
-async function tokenOwner() {
-  if (!tokenDelProcesso || Date.now() - tokenConiatoIl > DURATA_TOKEN_MS) {
-    tokenConiatoIl = Date.now();
-    tokenDelProcesso = (async () => {
-      const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
-      const refresh = findAdminRefreshToken();
-      return refresh ? mintIdToken(refresh) : '';
-    })();
-    tokenDelProcesso.catch(() => { tokenDelProcesso = null; });
+async function coniaDalPc() {
+  const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
+  const refresh = findAdminRefreshToken();
+  return refresh ? mintIdToken(refresh) : '';
+}
+
+/** Il token dell'owner del processo; `conia` lo sostituiscono le prove. */
+export async function tokenOwner(conia = coniaDalPc, nowMs = Date.now()) {
+  if (!tokenDelProcesso || nowMs - tokenConiatoIl > DURATA_TOKEN_MS) {
+    tokenConiatoIl = nowMs;
+    const p = Promise.resolve().then(conia);
+    tokenDelProcesso = p;
+    p.catch(() => { if (tokenDelProcesso === p) tokenDelProcesso = null; });
   }
   return tokenDelProcesso;
 }
