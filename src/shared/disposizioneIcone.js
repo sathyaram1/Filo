@@ -335,7 +335,7 @@
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
     reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
     closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra', verbo: 'close' },
-    newTab: { icona: 'filoLogo', etichetta: 'menu_new_tab', tipo: 'finestra' },
+    newTab: { icona: 'plus', etichetta: 'menu_new_tab', tipo: 'finestra' },
     incognito: { icona: 'incognito', etichetta: 'menu_incognito', tipo: 'finestra' },
     openOptions: { icona: 'models', etichetta: 'menu_open_options', tipo: 'finestra' },
     home: { icona: 'home', etichetta: 'menu_open_home', tipo: 'finestra' },
