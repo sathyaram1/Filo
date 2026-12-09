@@ -91,8 +91,10 @@ function probabilita(voce, ora) {
   const quota = Math.min(1, (n(h) + 0.5 * (n(h - 1) + n(h + 1))) / Math.max(1, totale) * 3);
   const giorni = Math.max(0, (ora - t(voce.ultima)) / 86400000);
   const recenza = t(voce.ultima) ? Math.exp(-giorni / 7) : 0;
+  // L'abitudine di un'ora vale finché è un'abitudine di adesso: quella di mesi fa conta poco.
+  const abitudine = t(voce.ultima) ? quota * Math.exp(-giorni / 30) : 0;
   const frequenza = Math.min(1, Math.log1p(voce.volte) / Math.log1p(40));
-  return 0.45 * quota + 0.35 * recenza + 0.2 * frequenza;
+  return 0.5 * recenza + 0.3 * abitudine + 0.2 * frequenza;
 }
 
 // L'ordine e i gruppi: preferiti in cima (nel loro ordine), poi il collegato, poi per probabilità; i primi 5 in vista
