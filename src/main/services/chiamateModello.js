@@ -304,9 +304,10 @@ function handleTranscription(args) {
 // La dettatura ripulita (#1369): la frase definitiva passa dal modello piccolo prima di tornare al campo. Oltre questo
 // tempo la frase entra com'è trascritta: chi detta non aspetta un modello lento.
 const RIPULITURA_MAX_MS = 8000;
-// Questi non passano da soli: si dicono una volta per dettatura. Rete e tempo scaduto restano zitti, la frase è già
-// entrata; zitto anche il modello mancante, che finché l'owner non lo sceglie avviserebbe chiunque detti.
-const RIPULITURA_DA_DIRE = ['NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY', 'LIMIT_REACHED'];
+// Solo la configurazione del modello della ripulitura non passa da sé e non l'ha già detta la trascrizione (chiave
+// rifiutata e crediti finiti fermano prima lei): si dice una volta per dettatura. Rete e tempo scaduto restano zitti, la
+// frase è già entrata; zitto anche il modello mancante, che finché l'owner non lo sceglie avviserebbe chiunque detti.
+const RIPULITURA_DA_DIRE = ['NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY'];
 
 async function conRipulitura({ settings, payload, origin, signal }, r) {
   const p = payload || {};
