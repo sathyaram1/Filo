@@ -422,6 +422,9 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       ? inCorso.filter((f) => conPassi(f) && !chiusi.has(f) && ora - Math.max(partenza.get(f), passi.get(f) ?? -Infinity) >= tetto)
       : [];
     const chiudi = (file) => {
+      // Chiuso il primo, node ne scrive l'esito fra un attimo: fino ad allora la corsa non è ferma. Su Windows l'attimo
+      // supera uno sguardo, e chiuso senza tetto dai suoi passi lo sguardo dopo chiudeva la corsa intera (#3044).
+      if (file.includes(primo)) dal = ora;
       for (const f of file) chiusi.add(f);
       sospetti = chiusiSenzaFine ? [...sospetti, ...file] : file;
       chiusiSenzaFine = true;
