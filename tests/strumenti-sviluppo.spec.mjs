@@ -94,20 +94,42 @@ test('accesi: F12 li apre sul sito e li richiude, la scorciatoia dei browser anc
 
 test('dalla console non si raggiunge niente di Filo: né il suo mondo nella pagina né la finestra principale', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
+  // I mondi di Filo nella pagina esistono e si riconoscono: visti dal main, senza passare dagli strumenti.
+  const mondiDiFilo = await nellaScheda(app, page, async (wc, segno) => {
+    const d = wc.debugger;
+    const contesti = [];
+    const ascolta = (_e, metodo, p) => { if (metodo === 'Runtime.executionContextCreated') contesti.push(p.context.id); };
+    d.on('message', ascolta);
+    d.attach('1.3');
+    await d.sendCommand('Runtime.enable');
+    const filo = [];
+    for (const id of contesti) {
+      const r = await d.sendCommand('Runtime.evaluate', { contextId: id, expression: segno, returnByValue: true }).catch(() => null);
+      if (r && r.result && r.result.value === 'filo') filo.push(id);
+    }
+    d.removeListener('message', ascolta);
+    d.detach();
+    return filo;
+  }, SEGNO_DI_FILO);
+  expect(mondiDiFilo.length).toBeGreaterThan(0);
+
   await accendi(app, true);
   await premi(app, page, 'F12');
   await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
   await expect.poll(async () => (await dagliStrumenti(app, page, { id: 800010, method: 'Runtime.evaluate',
-    params: { expression: '1', returnByValue: true } }))?.result?.result?.value, { timeout: 10_000 }).toBe(1);
-  // Ogni contesto per numero, come farebbe chi conosce il protocollo: il canale di Filo non risponde in nessuno.
+    params: { expression: SEGNO_DI_FILO, returnByValue: true } }))?.result?.result?.value, { timeout: 10_000 }).toBe('pagina');
+  // Quei mondi, per numero come farebbe chi conosce il protocollo, e ogni altro contesto: Filo non risponde in nessuno.
   const visti = [];
-  for (let c = 1; c <= 12; c++) {
+  for (const c of [...new Set([...mondiDiFilo, ...Array.from({ length: 12 }, (_x, i) => i + 1)])]) {
     const r = await dagliStrumenti(app, page, { id: 800100 + c, method: 'Runtime.evaluate',
-      params: { contextId: c, expression: 'typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.sendMessage', returnByValue: true } });
+      params: { contextId: c, expression: SEGNO_DI_FILO, returnByValue: true } });
     visti.push(r?.result?.result?.value ?? (r?.error ? 'rifiutato' : 'niente'));
   }
-  expect(visti).not.toContain('function');
-  expect(visti).toContain('rifiutato');
+  expect(visti).not.toContain('filo');
+  for (const c of mondiDiFilo) {
+    const r = await dagliStrumenti(app, page, { id: 800300 + c, method: 'Runtime.evaluate', params: { contextId: c, expression: '1' } });
+    expect(r.error?.message || '').toMatch(/mondo della pagina/);
+  }
   // La finestra principale ha un suo bersaglio: agganciarsi da qui è rifiutato.
   const shell = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
