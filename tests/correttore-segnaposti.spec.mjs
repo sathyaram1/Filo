@@ -656,6 +656,54 @@ test('fonti che non rispondono: «La ricerca non è riuscita» e «Cerca di nuov
   expect(await voceOggi(app, 'anticipo_privacy', 'segnaposto'), 'una rete giù non è il costo della privacy').toBeNull();
 });
 
+// #3008 — il menu aperto sulle x della regola mentre la rilettura è in volo segue il segno: i puntini della ricerca, poi
+// il valore con la fonte e «Apri la fonte»; se la ricerca fallisce, «Cerca di nuovo». Senza riaprirlo.
+async function menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb = false } = {}) {
+  const page = await apri(app, openTab, testServer, P_E);
+  await app.evaluate((_e, w) => { globalThis.__trattieniRagionato = true; globalThis.__trattieniWeb = w; }, trattieniWeb);
+  await page.locator('#ta').click();
+  await page.keyboard.type('Google ha un p/e di soli xx, davvero basso. ');
+  await expect(ocra(page, 'xx')).toHaveCount(1, { timeout: 8000 });
+  await expect.poll(() => app.evaluate(() => globalThis.__inAttesaRagionato.length), { timeout: 8000 }).toBe(1);
+  const menu = await tastoDestroSu(page, ocra(page, 'xx'));
+  await expect(menu.locator('.sn-menu-segno')).toHaveText('Forse un dato da trovare.');
+  await expect(menu.voce('Apri la fonte')).toHaveCount(0);
+  await expect(menu.voce('Cerca di nuovo')).toHaveCount(0);
+  await app.evaluate(() => globalThis.__rilasciaRagionato());
+  return { page, menu };
+}
+
+test('il menu aperto sulle x della regola prima della rilettura mostra la ricerca, poi il valore e «Apri la fonte»', async ({ app, openTab, testServer }) => {
+  const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb: true });
+  await expect(menu.locator('.sn-menu-correction-loading')).toHaveText(/Cerco il dato/, { timeout: 8000 });
+  await app.evaluate(() => globalThis.__rilasciaWeb());
+  await expect(menu.primaCorrezione).toHaveText(/27/, { timeout: 8000 });
+  await expect(menu.locator('.sn-menu-segno')).toContainText('Fonte: borsa.example, 20 ottobre 2026');
+  await expect(menu.voce('Apri la fonte')).toBeVisible();
+  // Il valore di questo segno è la riga in cima: «Correggi tutti» non lo ripete.
+  await expect(menu.voce('Correggi tutti')).toHaveCount(0);
+  await page.screenshot({ path: 'tests/.shots/correttore-segnaposti-menu-segue.png' });
+  await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
+  await expect(page.locator('#ta')).toHaveValue('Google ha un p/e di soli 27, davvero basso. ');
+});
+
+test('il menu aperto sulle x della regola prima della rilettura, con la ricerca fallita, offre «Cerca di nuovo» che trova il valore', async ({ app, openTab, testServer }) => {
+  await app.evaluate(() => {
+    globalThis.__reteGiu = true;
+    const F = globalThis.SN_FONTI_SEGNAPOSTO;
+    for (const k of ['web', 'wikipedia']) {
+      const f = F[k];
+      F[k] = async (...a) => { if (globalThis.__reteGiu) throw new Error('fetch failed: ENOTFOUND'); return f(...a); };
+    }
+  });
+  const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer);
+  await expect(menu.locator('.sn-menu-segno')).toContainText('La ricerca non è riuscita', { timeout: 8000 });
+  await expect(menu.voce('Cerca di nuovo')).toHaveCount(1);
+  await app.evaluate(() => { globalThis.__reteGiu = false; });
+  await menu.scegli('Cerca di nuovo');
+  await expect(valore(page, '27')).toBeVisible({ timeout: 8000 });
+});
+
 test('col web spento un dato di adesso si cerca solo su Wikipedia, e se non c\'è lo dice', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { web: false, ragionato: { 'p/e di soli xx': ['[di soli xx][][Alphabet P/E ratio][cerca][web]'] } });
   await page.locator('#ta').click();
