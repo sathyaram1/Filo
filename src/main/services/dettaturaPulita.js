@@ -11,7 +11,7 @@ const PRIMA_MAX = 600;
 const NOMI_MAX = 300;
 const ETICHETTA_MAX = 200;
 
-// Riempitivi che non sono mai parole: «eh», «em», «mm» e «um» no («eh già», 5 mm, «em casa» e «um carro» in portoghese).
+// Riempitivi che non sono mai parole: «eh», «em» e «mm» no («eh già», 5 mm, «em casa» in portoghese).
 const ESITAZIONE = /^(?:e+h+m+h*|e+m{2,}h*|e+m+h+|e+h{2,}|ee+h+|u+h+m*h*|u+m{2,}h*|m{3,}h*|h+m+|erm+|euh+|ä+h+m*)$/i;
 
 function testo(v, max) {
