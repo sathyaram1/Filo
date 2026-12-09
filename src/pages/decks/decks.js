@@ -1,4 +1,4 @@
-// App deck builder Commander (spec: DECK-BUILDER-SPEC.md): libreria, builder a tre
+// App deck builder Commander (spec: docs/DECK-BUILDER-SPEC.md): libreria, builder a tre
 // colonne, partita stub. Routing su hash: #/ libreria, #/deck/<id> builder, #/game partita.
 
 (function () {
