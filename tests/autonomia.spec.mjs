@@ -982,7 +982,7 @@ test('chat: «mettiti ad Automatico» apre il riquadro con la parola, e scritta 
   }
 });
 
-test('chat: «cancella tutto quello che sai di me» vuole la parola «conferma» a ogni livello, e scritta la memoria si svuota', async ({ app }) => {
+test('chat: «cancella tutto quello che sai di me» vuole «elimina memoria» a ogni livello, e scritta la memoria si svuota', async ({ app }) => {
   const page = await home(app);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'automatico' } }));
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Vive a Bologna.', PREFERENZE: 'Ama il tè.' }));
