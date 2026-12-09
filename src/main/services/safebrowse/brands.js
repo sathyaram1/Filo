@@ -342,13 +342,21 @@ function isLegitBrandDomain(registrable) {
 // sotto com.be, che la Public Suffix List non elenca) si trova dall'host, ma mai sopra il dominio registrabile: lì
 // github.io coprirebbe chiunque ci pubblichi.
 function legitBrandOf(registrable, host = '') {
-  const b = LEGIT_DOMAINS.get(registrable);
-  if (b || !registrable) return b || null;
+  const d = dominioUfficiale(registrable, host);
+  return d ? LEGIT_DOMAINS.get(d) : null;
+}
+
+// L'indirizzo ufficiale per cui il sito è riconosciuto: l'eTLD+1, o l'host intero (amazon.com.be).
+function dominioUfficiale(registrable, host = '') {
+  if (!registrable) return null;
+  if (LEGIT_DOMAINS.has(registrable)) return registrable;
   for (let h = String(host); h.length > registrable.length && h.endsWith('.' + registrable); h = h.slice(h.indexOf('.') + 1)) {
-    const x = LEGIT_DOMAINS.get(h);
-    if (x) return x;
+    if (LEGIT_DOMAINS.has(h)) return h;
   }
   return null;
 }
 
-module.exports = { BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, MARCHI_PAROLA, nominaMarchio, restoDaTruffa, refusoDiMarchio };
+module.exports = {
+  BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, dominioUfficiale, MARCHI_PAROLA, nominaMarchio, restoDaTruffa,
+  refusoDiMarchio,
+};
