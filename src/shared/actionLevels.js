@@ -118,6 +118,58 @@
     return /\b[a-z][a-z0-9+-]+:\/\//i.test(c) || !re || re.test(c);
   }
 
+  // L'uscita di un comando prende la classe di ciò che ha letto (#2987), dall'analisi del classificatore, mai dal modello.
+  // Nel dubbio la regola di sempre, classe 4; «nessuna fonte» solo per una lettura nota nel perimetro (livello 1).
+  const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
+  const NOMI_NEL_MOTIVO = 3;
+  const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
+  // Più file in una chiave sola: uno spostamento scelto per un file non vale per gli altri letti insieme.
+  const chiaveFile = (percorsi) => `file:${percorsi.join('\u0000')}`;
+  function fonteDellUscita(cmd, perimetro) {
+    const C = global.SN_CMD_CLASSIFY;
+    let u = null;
+    try { u = C && C.uscitaDi ? C.uscitaDi(cmd, perimetro) : null; } catch (_) { u = null; }
+    if (!u) return { ...USCITA_DI_UN_COMANDO };
+    const fonti = [];
+    const file = u.filter((x) => x.tipo === 'file');
+    if (file.length) {
+      const trovati = file.filter((x) => x.trovato);
+      const letti = [...new Set((trovati.length ? trovati : file).map((x) => x.percorso))];
+      const scaricato = file.some((x) => x.scaricato);
+      // Il nome di un file lo dice solo se l'hai scelto tu: uno scaricato o uno fuori dalla tua cartella l'ha scelto altri.
+      const tuoi = !scaricato && file.every((x) => x.dentro);
+      const nomi = letti.slice(0, NOMI_NEL_MOTIVO).map((p) => `«${nomeDi(p)}»`).join(', ');
+      const altri = letti.length > NOMI_NEL_MOTIVO ? ` e altri ${letti.length - NOMI_NEL_MOTIVO}` : '';
+      fonti.push({
+        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveFile(letti),
+        motivo: scaricato ? 'ho letto un file scaricato' : tuoi ? `ho letto ${nomi}${altri}` : 'ho letto un file fuori dalla tua cartella personale',
+      });
+    }
+    const cartelle = u.filter((x) => x.tipo === 'cartella');
+    if (cartelle.length) {
+      const scaricato = cartelle.some((x) => x.scaricato);
+      fonti.push({
+        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveFile([...new Set(cartelle.map((x) => x.percorso))]),
+        motivo: scaricato ? 'ho guardato dentro una cartella che comprende i file scaricati' : 'ho guardato dentro intere cartelle',
+      });
+    }
+    const nomi = u.filter((x) => x.tipo === 'nomi');
+    if (nomi.some((x) => x.scaricato)) fonti.push({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
+    else if (nomi.some((x) => !x.dentro)) fonti.push({ ...USCITA_DI_UN_COMANDO });
+    if (fonti.length) return fonti.reduce((a, b) => (b.classe > a.classe ? b : a));
+    let livello = 3;
+    try { livello = C.classify(cmd, perimetro); } catch (_) { livello = 3; }
+    return livello === 1 ? null : { ...USCITA_DI_UN_COMANDO };
+  }
+  // Ciò che il main ha scritto all'esecuzione (`out.letto`): null o una fonte di classe 4 o 5, altrimenti la regola di sempre.
+  function lettoValido(l) {
+    if (l === null) return null;
+    if (l && typeof l === 'object' && (l.classe === 4 || l.classe === 5) && typeof l.chiave === 'string' && typeof l.motivo === 'string') {
+      return { classe: l.classe, campo: 'terminale', chiave: l.chiave, motivo: l.motivo };
+    }
+    return { ...USCITA_DI_UN_COMANDO };
+  }
+
   // Un comando esce dal computer se nomina un indirizzo che non è il computer stesso, o se usa un programma di rete
   // verso un posto che non sa dire. I nomi risolti dal DNS escono sempre, anche chiesti a un resolver locale.
   // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete.
