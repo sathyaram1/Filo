@@ -3,7 +3,8 @@
 // Il computer è finto nel main (lettore ed esecutore dei comandi); sopra c'è la strada vera, home, riquadro e main.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { home, ripristina } from './helpers/chatFinta.mjs';
+import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PARTENZA = {
   batteria: { livello: 70, inCarica: false, collegata: false },
