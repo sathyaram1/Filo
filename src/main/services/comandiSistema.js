@@ -1467,10 +1467,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
 
 // ── I nomi come li dice l'utente: maiuscole, accenti, spazi e qualche errore di battitura non contano ──
 
-function piega(s) {
-  return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-}
+const { piega } = require('./dispositiviVicini');
 
 function distanza(a, b) {
   if (a === b) return 0;
