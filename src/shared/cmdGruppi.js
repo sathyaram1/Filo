@@ -610,7 +610,8 @@
   // cmd toglie ogni `^` fuori dalle virgolette prima di passare il comando: `^.ssh` è `.ssh`, `^\^\host` è
   // `\\host`, `-^-force` è `--force` (#1072.1). null dove qui non si legge come cmd: un `^` in coda (si
   // prende la riga dopo), su un separatore (diventa testo), accanto alle espansioni `%` (fatte prima) e `!`.
-  function comeCmd(cmd) {
+  // `virgoletta`: cosa scrivere al posto di `^"`; il programma riceve un `"`, ma per cmd non è una virgoletta (#2986).
+  function comeCmd(cmd, virgoletta = '"') {
     let out = '';
     let virgolette = false;
     let tolti = false;
