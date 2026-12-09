@@ -201,7 +201,7 @@ test('con la scelta spuntata se ne va anche l\'identità dei crediti', async () 
     await expect(page.locator('#sec-wipe-identity-row')).toBeVisible();
     await expect(page.locator('#sec-wipe-identity-desc')).toContainText('chiede un posto nuovo');
     await page.locator('#sec-wipe-identity').check();
-    await page.locator('#sec-wipe-word').fill('conferma');
+    await page.locator('#sec-wipe-word').fill('elimina tutto');
     await page.locator('#sec-wipe-word').press('Enter');
     await aspettaUscita(app);
     ({ app, shell } = await avvia(userData));
