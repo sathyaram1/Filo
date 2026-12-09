@@ -106,6 +106,6 @@ test('Modelli predefiniti e Inviti e utenti non hanno ingressi fuori da Gestione
   const vecchi = /filo:\/\/admin-defaults\/|filo:\/\/credits\/owner\.html/;
   for (const file of [['src', 'renderer', 'shell.js'], ['src', 'main', 'menu.js'], ['src', 'main', 'barraLaterale.js'],
     ['src', 'pages', 'dashboard', 'dashboard.js'], ['src', 'shared', 'wallet.js'], ['src', 'pages', 'credits', 'credits.html']]) {
-    assert.ok(!vecchi.test(leggi(...file)), `${file.join('/')} porta ancora al vecchio indirizzo di una pagina dell'owner`);
+    assert.ok(!vecchi.test(file.at(-1) === 'dashboard.js' ? sorgenteHome() : leggi(...file)),`${file.join('/')} porta ancora al vecchio indirizzo di una pagina dell'owner`);
   }
 });
