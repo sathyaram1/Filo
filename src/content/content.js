@@ -1944,7 +1944,7 @@
     const testo = [];
     const azioni = [];
     for (const v of voci) {
-      if (v && (v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function') azioni.push(v);
+      if (v && (v.dinamica || ((v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function'))) azioni.push(v);
       else if (v) testo.push(v);
     }
     return { testo, azioni };
