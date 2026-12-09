@@ -43,7 +43,6 @@
     if (it.tipo === 'nascosta') return `n:${it.id}`;
     if (it.tipo === 'proposta') return `p:${it.id}`;
     if (it.tipo === 'sito') return `s:${it.host}`;
-    if (it.via && it.via.lezione) return `l:${it.via.lezione.ts}|${it.via.lezione.text}`;
     return `m:${it.via.modulo}|${it.via.riga}`;
   };
 
