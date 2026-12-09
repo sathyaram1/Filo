@@ -456,8 +456,12 @@ test('dall\'Aiuto: la segnalazione confermata con la parola per la password part
   await finti(app);
   await page.evaluate(() => window.SN_SIDEBAR.open());
   const azione = { type: 'INVIA_FEEDBACK', testo: TESTO, titolo: 'Accesso alla banca' };
-  // Una password che l'utente non ha scritto non esce: niente riquadro, la riga dice che si è fermata.
-  expect(await page.evaluate((a) => window.__filoSidebarTest.runFiloAction(a), azione)).toBe(false);
+  // Una password che l'utente non ha scritto esce solo con le parole, come la sua (D-122): annullato, non parte niente.
+  const prima = page.evaluate((a) => window.__filoSidebarTest.runFiloAction(a), azione);
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  expect((await confirmState(page)).etichetta).toBe('Scrivi manda password per procedere');
+  await clickConfirm(page, 'cancel');
+  expect(await prima).toBe(false);
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   expect(await invii(app)).toEqual([]);
 
