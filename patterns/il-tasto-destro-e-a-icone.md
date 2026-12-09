@@ -85,7 +85,8 @@ Gestione).
   chiama dice solo come disegna. Prove: `tests/tasto-destro-verbi-dichiarati.spec.mjs`,
   `tests/unit/menuFinestraComeLePagine.test.mjs`.
 - **Ciò che un'icona diventa in uno stato si dichiara nel catalogo** (#2555.6): a schermo intero l'icona della barra
-  fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì.
+  fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì. Il «+» aperto
+  si chiama «Meno» (#3069.4, `labelAperto`).
 
 ## Dove sta
 
