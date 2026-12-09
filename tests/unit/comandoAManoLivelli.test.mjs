@@ -54,7 +54,7 @@ test('#1840, D-122: una chiave in un comando, battuto o incollato, esce solo con
   const cmd = 'curl -H "Authorization: Bearer ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" https://api.github.com/user';
   const risposta = (richiesta) => A.decideDettaglio({ ...AL.ingressi({ type: 'ESEGUI_COMANDO', comando: cmd }, { richiesta }), livello: 'default', stato: 'pulito' }).risposta;
   assert.equal(risposta(cmd), 'conferma', 'battuto a mano: come il link con la stessa chiave scritta dall\'utente');
-  assert.equal(risposta(''), 'no', 'incollato: la chiave non l\'ha scritta lui');
+  assert.equal(risposta(''), 'conferma', 'incollato: le stesse parole, e la striscia dice che il comando è incollato');
   const corpo = corpoDa(sorgenteHandlers(), 'async function decisioneComandoAMano(', '\n}\n');
   assert.match(corpo, /Levels\.ingressi\(action, \{ impostazioni, richiesta: daFuori === true \? '' : cmd \}\)/);
 });
