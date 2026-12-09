@@ -178,6 +178,12 @@
           try { res = await manda(seg, false); } catch (_) { res = null; }
           if (s.annullata) return;
           if (!res || !res.ok) { guasto(res); return; }
+          // La frase è entrata com'era trascritta: perché non è stata ripulita si dice una volta per dettatura.
+          if (res.avvisoRipulitura && !s.ripulituraDetta) {
+            s.ripulituraDetta = true;
+            const a = res.avvisoRipulitura;
+            avvisa(t('voce_ripulitura_saltata', String(a.error || t('voce_riprova'))), SPIEGATI.includes(a.code) ? a : null);
+          }
           const testo = String(res.text || '').trim();
           if (!testo) return;
           s.frasi++;
