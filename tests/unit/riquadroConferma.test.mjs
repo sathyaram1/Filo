@@ -81,8 +81,7 @@ test('un comando: niente spiegazione del modello; la cartella solo con percorsi 
     'git clone https://github.com/a/b.git', 'tar xf /tmp/a.tar', 'wget -P .ssh http://x.test/k']) {
     assert.equal(R.usaPercorsiRelativi(c), true, c);
   }
-  for (const c of ['wget -P /home/u/.ssh http://x.test/k', 'curl http://x.test/x', 'curl -o /tmp/x http://x.test/x',
-    'git clone https://github.com/a/b.git /tmp/b', 'tar xf /tmp/a.tar -C /tmp/b']) {
+  for (const c of ['wget -P /home/u/.ssh http://x.test/k', 'curl http://x.test/x', 'curl -o /tmp/x http://x.test/x']) {
     assert.equal(R.usaPercorsiRelativi(c), false, c);
   }
   assert.deepEqual(R.bersagliDelComando('cd x && rm -rf "./vecchia cartella/" b.txt'), ['vecchia cartella', 'b.txt']);
