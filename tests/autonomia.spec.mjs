@@ -35,19 +35,23 @@ test('Preferenze: tre livelli con le tre frasi; alzare vuole «conferma», abbas
   mkdirSync(SHOTS, { recursive: true });
   await sezione.screenshot({ path: join(SHOTS, 'autonomia-preferenze.png') });
 
-  // Alzare: il box chiede la parola; annullando resta tutto com'era.
+  // Alzare: il riquadro chiede «passa a Automatico» (#1908); annullando resta tutto com'era.
   await page.locator('label:has(#autonomia-automatico)').click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  expect((await confirmState(page)).hasInput, 'alzare il livello vuole la parola digitata').toBe(true);
-  expect(await confirmText(page)).toContain('Così Filo si fida di più.');
+  const s = await confirmState(page);
+  expect(s.hasInput, 'alzare il livello vuole le parole digitate').toBe(true);
+  expect(s.title).toBe('Passare da Normale a Automatico?');
+  expect(s.etichetta).toBe('Scrivi passa a Automatico per procedere');
   await clickConfirm(page, 'cancel');
   await expect(page.locator('#autonomia-default')).toBeChecked();
   expect(await livello(app)).toBe('default');
 
-  // Alzare davvero: la parola sblocca il bottone e il livello si salva.
+  // Alzare davvero: «conferma» non basta, le parole sbloccano il bottone e il livello si salva.
   await page.locator('label:has(#autonomia-automatico)').click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
   await fillConfirmInput(page, 'conferma');
+  expect((await confirmState(page)).okDisabled).toBe(true);
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => livello(app)).toBe('automatico');
