@@ -303,7 +303,7 @@
     help_correzione_non_tolta: 'Il testo è cambiato: per togliere la correzione usa %s nel campo.',
     // L'icona Aiuto della barra laterale (#1432): la risposta da leggere, e perché è spenta.
     aiuto_leggi_risposta: 'Leggi la risposta',
-    aiuto_spento_barra: 'Aiuto spento in Preferenze',
+    aiuto_spento_barra: 'Chiedi a Filo è spento in Preferenze',
     aiuto_spento_sito: 'Filo è spento su questo sito',
     aiuto_spento_pagina: 'Qui l\'Aiuto non c\'è',
     azioni_spente_pagina: 'Su questa pagina Filo non può agire',
