@@ -13,8 +13,10 @@ const require = createRequire(import.meta.url);
 const finto = { get: (t, k) => (k in t ? t[k] : new Proxy(function () {}, finto)), apply: () => new Proxy(function () {}, finto), construct: () => new Proxy({}, finto) };
 const electron = new Proxy({ app: { getPath: () => tmpdir(), on() {}, isPackaged: false, getVersion: () => '0.0.0' } }, finto);
 const origLoad = Module._load;
+let sostituto = null;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return electron;
+  if (sostituto && request === sostituto.richiesta) return sostituto.esporta;
   return origLoad.call(this, request, parent, isMain);
 };
 const [entrata, ...parti] = fileDelleSchede();
