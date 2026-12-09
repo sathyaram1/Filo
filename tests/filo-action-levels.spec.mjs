@@ -244,7 +244,7 @@ test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup d
   const cd = await execAction(app, { type: 'ESEGUI_COMANDO', comando: 'cd ..' }, DOPO_UNA_RICERCA);
   expect(cd.needsConfirm).toBeFalsy();
   const dopo = await execAction(app, scarica, DOPO_UNA_RICERCA);
-  expect(dopo.needsConfirm).toBe(2);
+  expect(dopo.needsConfirm).toBe(COSTO_3);
   const cartella = (r) => (String(r.describe).match(/Cartella di lavoro:\s*(\S+)/) || [])[1];
   expect(cartella(prima)).toBeTruthy();
   expect(cartella(dopo)).toBeTruthy();
