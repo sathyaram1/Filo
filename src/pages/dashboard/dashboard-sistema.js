@@ -400,14 +400,10 @@
     if (!u || Date.now() - u.quando > ELENCO_FRESCO_MS) leggiElenco('bluetooth', { precarica: true }).catch(() => {});
   }
 
-  function rigaAttesa(testo) {
-    const attesa = document.createElement('div');
-    attesa.className = 'dash-sis-attesa';
-    const rot = document.createElement('span');
-    rot.className = 'dash-sis-rotella';
-    rot.setAttribute('aria-hidden', 'true');
-    attesa.append(rot, document.createTextNode(testo));
-    return attesa;
+  // #2396 — i nuovi dell'app Bluetooth (`inserto`, un nodo dell'app) stanno sotto i conosciuti in vista e sopra «Non in
+  // vista»: anche mentre l'elenco si legge o non arriva.
+  function conInserto(q) {
+    if (q.inserto && q.inserto.parentNode !== q.elenco) q.elenco.appendChild(q.inserto);
   }
 
   // Gli elenchi (dispositivi abbinati, reti conosciute) si chiedono all'apertura: il primo che l'utente cerca è lì.
