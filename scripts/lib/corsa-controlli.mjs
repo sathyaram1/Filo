@@ -175,9 +175,10 @@ function causaDellUccisione(memoria, prima, daMs, campione = null) {
     : 'nessun processo ucciso per memoria: fermato da chi l\'ha lanciato (a mano, o al tempo massimo del comando) o da un colpo da fuori dei comandi (la sessione, l\'harness o un riavvio del contenitore)';
 }
 
-function guasto(programma, titolo, { memoria = null, prima = null, daMs = NaN, coda = '' } = {}) {
+function guasto(programma, titolo, { memoria = null, prima = null, daMs = NaN, coda = '', campione = null } = {}) {
   const nome = String(programma || 'worker').toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'worker';
-  return pulito(`guasto: strumento ${nome}: ${titolo}: ${causaDellUccisione(memoria, prima, daMs)}; ${testoMemoria(memoria, prima)}.${coda ? ` ${coda}` : ''}`);
+  const visto = testoCampione(campione);
+  return pulito(`guasto: strumento ${nome}: ${titolo}: ${causaDellUccisione(memoria, prima, daMs, visto ? campione : null)}; ${testoMemoria(memoria, prima)}.${visto ? ` Prima, ${visto}.` : ''}${coda ? ` ${coda}` : ''}`);
 }
 
 /**
