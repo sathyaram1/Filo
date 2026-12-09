@@ -65,7 +65,7 @@ const COMPOSTI = [
   { file: 'src/shared/urlExfil.js', testo: '`http://${u.slice(s[0].length)}`', perche: 'la forma web di un indirizzo con un altro schema, per giudicarlo prima che parta (#2293)' },
   { file: 'src/shared/nomiSito.js', testo: '`http://${s}`).hostname', perche: 'ne estrae il nome del sito' },
   { file: 'src/shared/tabTriage.js', testo: 's = `https://${s}`', perche: 'ne estrae il nome del sito da tenere sempre aperto' },
-  { file: 'src/shared/linkSospetto.js', testo: "const come = 'https://' + nome[0]", perche: 'giudica il nome scritto prima della chiocciola di un link, senza aprirlo' },
+  { file: 'src/main/services/safebrowse/engine.js', testo: "const come = 'https://' + nome[0]", perche: 'giudica il nome scritto prima della chiocciola di un link, senza aprirlo' },
   { file: 'src/shared/urlExfil.js', testo: "new URL('https://' + url)", perche: 'analizza un indirizzo che potrebbe portare fuori dati' },
   { file: 'src/shared/urlExfil.js', testo: 'new URL(`https://${url}`)', perche: 'analizza un indirizzo che potrebbe portare fuori dati' },
   { file: 'src/shared/urlExfil.js', testo: 'l : `https://${l}`', perche: 'la chiave di confronto di un link scritto in chat' },
