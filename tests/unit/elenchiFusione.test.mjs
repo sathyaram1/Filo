@@ -89,11 +89,13 @@ test('nell’indice dei pattern la voce è il file del racconto', () => {
   assert.equal(E.uniscaElenco({ file: 'PATTERNS.md', base, main: idx(['a', 'b']), ramo: `${idx(['a'])}- **[Altro titolo](patterns/b.md)** — x.\n` }).ok, false);
 });
 
-test('un’unione che non si compila resta un conflitto', () => {
-  const base = messaggi(["A: 'a'"]);
-  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a'", "B: 'b'"]), ramo: messaggi(["A: 'a'", "C: 'c' +"]) });
+test('due lati troppo lontani dalla base restano un conflitto col motivo, non un conto senza fine', () => {
+  const righe = (pre) => Array.from({ length: E.TETTO_DIFFERENZE }, (_, i) => `    ${pre}${i}: '${pre}${i}',`);
+  const base = messaggi(righe('A').map((r) => r.trim().replace(/,$/, '')));
+  const lontano = messaggi(righe('B').map((r) => r.trim().replace(/,$/, '')));
+  const r = E.uniscaElenco({ file: MSG, base, main: lontano, ramo: messaggi(["A0: 'x'"]) });
   assert.equal(r.ok, false);
-  assert.match(r.motivo, /non darebbe un sorgente valido/);
+  assert.match(r.motivo, /troppo lontani/);
 });
 
 test('sugli elenchi veri: due righe aggiunte nello stesso punto di messages.js', () => {
