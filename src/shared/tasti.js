@@ -707,7 +707,8 @@
     const f = forma(testo);
     const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
-    const delBrowser = USATI_DAI_BROWSER.find(([x]) => forma(x) === f);
+    const delBrowser = [...USATI_DAI_BROWSER, [accelStrumentiSviluppo(esplicita), 'apre gli strumenti per sviluppatori']]
+      .find(([x]) => forma(x) === f);
     if (delBrowser) return { tipo: 'browser', nome, cosa: delBrowser[1] };
     // Dopo i tasti presi: la pressione che il nome descrive non è quella vera.
     const cambia = modificatoreCheCambiaSimbolo(testo, esplicita);
