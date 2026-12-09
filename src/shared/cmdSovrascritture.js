@@ -291,15 +291,15 @@
   // Le opzioni si cercano anche lì, e vale la lettura peggiore (#1994). Ciò che non si sa riprodurre (una variabile di
   // cmd tagliata) è ignoto e chiede (`nomiVariabili`). cmd toglie i suoi `^` prima, in `comeLaShell`.
   function classifyOneLetto(raw, c) {
-    const base = classifyOne(raw, c.shell);
-    if (base === 3 || c.shell === 'cmd' || !/[\\${,]/.test(raw)) return base;
+    const base = classifyOneDettaglio(raw, c.shell, c);
+    if (base.level === 3 || c.shell === 'cmd' || !/[\\${,]/.test(raw)) return base;
     const elenchi = forsePowerShell(c);
     let det = base;
     for (const vuote of [false, true]) {
       const parole = argomenti(raw, { ...c, vuote, elenchi }).map((a) => a.testo);
       const aperte = shellPosix(c) || c.sistemaIgnoto ? graffe(parole) : parole;
-      if (!aperte) return 3;
-      det = Math.max(det, classifyOne(aperte.join(' '), c.shell));
+      if (!aperte) return TRE;
+      det = peggiore(det, classifyOneDettaglio(aperte.join(' '), c.shell, c));
     }
     return det;
   }
