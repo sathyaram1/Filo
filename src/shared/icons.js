@@ -1030,6 +1030,8 @@
     bluetoothOff: (size) => wrap(bluetoothOff, { size }),
     volume:       (size) => wrap(volume, { size }),
     volumeMute:   (size) => wrap(volumeMute, { size }),
+    // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
+    ...Object.fromEntries(Object.entries(DISPOSITIVI).map(([k, svg]) => [`disp${k[0].toUpperCase()}${k.slice(1)}`, (size) => wrap(svg, { size })])),
     windowFrame:  (size) => wrap(windowFrame, { size }),
     desktopIcons: (size) => wrap(desktopIcons, { size }),
     brush:        (size) => wrap(brush, { size }),
