@@ -266,7 +266,7 @@ test('regola del freno: togliere un freno è costo 4, l\'avviso del riquadro lo 
     const d = A.decideDettaglio({ livello, stato: 'pulito', costo: 1, difesa: true, guardiano: true });
     assert.deepEqual([d.risposta, d.digita, d.regola], ['conferma', true, 'difesa'], livello);
     const letto = A.decideDettaglio({ livello, stato: 'contaminato', costo: 1, difesa: true, guardiano: true });
-    assert.deepEqual([letto.risposta, letto.regola], ['no', 'lettura'], `${livello}: dopo una lettura`);
+    assert.deepEqual([letto.risposta, letto.digita], ['conferma', true], `${livello}: dopo una lettura le parole, e il riquadro dice cosa ha letto`);
   }
   assert.equal(A.decide({ livello: 'yolo', stato: 'pulito', costo: 0, difesa: true, origine: 'automazione' }), 'no',
     'un\'automazione non toglie un freno');
