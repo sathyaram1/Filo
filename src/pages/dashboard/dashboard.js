@@ -258,6 +258,8 @@ const chatDellaRiga = () => (Accoglienza.isActive() ? null : ensureChatId());
 const inChatAperta = (chat) => !chat || chat === chatId;
 
 Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.value || '').trim() });
+// #2396 — il Bluetooth prende la colonna destra come la ricerca; chiuso, il fuoco torna nel campo della chat.
+self.SN_DASH_BLUETOOTH.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
