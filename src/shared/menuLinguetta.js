@@ -103,5 +103,30 @@
     return out;
   }
 
-  global.SN_MENU_LINGUETTA = Object.freeze({ PARTI, esito, rigaPermesso, voci });
+  // #2984 — il secondo livello di Osserva in un'app di messaggi: quali chat. `info` dal main: { aperta, chat: [nomi],
+  // scelta: { tutte, chat } | null (non osservata), descrizione }. Le chat si aggiungono e tolgono una per volta.
+  const NOME_VOCE = 60;
+  const corto = (n) => { const s = String(n || '').replace(/\s+/g, ' ').trim(); return s.length > NOME_VOCE ? `${s.slice(0, NOME_VOCE - 1)}…` : s; };
+  const stessa = (a, b) => String(a || '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase()
+    === String(b || '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+  function vociChat(info) {
+    if (!info) return [];
+    const s = info.scelta;
+    const out = [];
+    if (s && info.descrizione) out.push({ label: `Osservo ${info.descrizione}`, info: true, disabled: true });
+    const soloAperta = !!s && !s.tutte && s.chat.length === 1 && stessa(s.chat[0], info.aperta);
+    if (info.aperta && !soloAperta) out.push({ label: 'Solo questa chat', action: 'tab-osserva-chat:aperta' });
+    if (!s || !s.tutte) out.push({ label: 'Tutte le chat', action: 'tab-osserva-chat:tutte' });
+    if (s && s.tutte) return out;
+    for (const nome of Array.isArray(info.chat) ? info.chat : []) {
+      if (!nome || (!s && stessa(nome, info.aperta))) continue;
+      const dentro = !!s && s.chat.some((c) => stessa(c, nome));
+      out.push(dentro
+        ? { label: `Togli «${corto(nome)}»`, action: `tab-osserva-chat:-${nome}` }
+        : { label: `${s ? 'Aggiungi' : 'Osserva'} «${corto(nome)}»`, action: `tab-osserva-chat:+${nome}` });
+    }
+    return out;
+  }
+
+  global.SN_MENU_LINGUETTA = Object.freeze({ PARTI, esito, rigaPermesso, voci, vociChat });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
