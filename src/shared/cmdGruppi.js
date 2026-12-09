@@ -14,6 +14,8 @@
   // Le forme composte di PowerShell (#1314) valgono dove la shell è di sicuro PowerShell: in sh e in cmd `"a" + x`
   // lancia un programma, e senza contesto la shell non si sa.
   const psCerta = (c) => !c.sistemaIgnoto && forsePowerShell(c);
+  // Quali virgolette conta la shell (vedi `stringheChiuse`): senza contesto valgono le regole di tutte.
+  const famigliaDi = (c) => (c.sistemaIgnoto ? 'tutte' : c.shell === 'cmd' ? 'cmd' : shellPosix(c) ? 'posix' : 'ps');
 
   // ── Gruppi, sottoespressioni e `if` di PowerShell (#516) ─────────────────
   // `( )`, `@( )` e `$( )` ESEGUONO ciò che contengono, anche come argomento di
