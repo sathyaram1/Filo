@@ -1,12 +1,15 @@
 // Reporter di Playwright del controllo di fine lavoro: segna verde uno spec appena tutti i suoi test hanno l'esito
 // atteso, così un comando ucciso al tetto (anche senza preavviso) non perde quelli già passati (#2113).
-// File, chiave e radice dei nomi arrivano da FILO_SPEC_VERDI_FILE, _CHIAVE e _RADICE; senza file e chiave, niente.
+// File, chiave e radice da FILO_SPEC_VERDI_FILE, _CHIAVE e _RADICE; gli spec in corso in FILO_SPEC_IN_CORSO_FILE (#3048).
 
 import { relative, sep } from 'node:path';
+import { scriviJson } from './campione-memoria.mjs';
 import { segnaSpecVerdi, togliSpecVerdi } from './spec-verdi.mjs';
 
 export default class SpecVerdi {
   onBegin(_config, suite) {
+    this.fileInCorso = process.env.FILO_SPEC_IN_CORSO_FILE || '';
+    this.inCorso = new Map();
     this.file = process.env.FILO_SPEC_VERDI_FILE || '';
     this.chiave = process.env.FILO_SPEC_VERDI_CHIAVE || '';
     this.segnati = new Set();
