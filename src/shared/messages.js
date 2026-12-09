@@ -969,6 +969,7 @@
     ECCEZIONI_SITO_STATO: 'eccezioni_sito_stato', // { tabId? (solo da Filo) } → { web, sito, pubblicita, bloccato, bloccabile }
     RIQUADRO_NASCONDI: 'riquadro_nascondi', // (sito) { selettore, nota } | { incorporato: true } (da un riquadro incorporato) → { ok } il riquadro sotto il tasto destro, ricordato per il sito
     RIQUADRO_NEL_PUNTO: 'riquadro_nel_punto', // (main → pagina) { x, y } nasconde il riquadro incorporato in quel punto della pagina
+    STRUMENTI_ISPEZIONA: 'strumenti_ispeziona', // (sito) {} → { ok } apre gli strumenti per sviluppatori sull'elemento sotto il tasto destro (#981)
     RIQUADRI_PER_TESTO: 'riquadri_per_testo', // (pagina) {} → { regole: [{ selettore, nota }] }; (main → pagina) { regole } quando cambiano
 
     // === Account "Accedi con Google" (vedi src/main/auth/) ===

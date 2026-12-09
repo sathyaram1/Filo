@@ -56,6 +56,8 @@
     feedback: v('Feedback', 'feedback', 'j', 'mandare un feedback', ['segnala']),
     filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni filo', 'accendi filo']),
     redteam: v('Red-team', 'redteam', '7', 'inviare un attacco'),
+    // #981: solo sui siti e con gli strumenti per sviluppatori accesi in Preferenze.
+    inspect: v('Ispeziona', 'terminal', '9', 'ispezionare', ['ispeziona']),
     cookie: v('Cookie', 'cookie', '6', 'decidere i cookie'),
     // Le voci delle pagine di Filo e dei loro menu: si riconoscono dalla prima parola dell'etichetta.
     reply: v('Rispondi', 'reply', 'r', 'rispondere', ['rispondi']),
@@ -152,10 +154,10 @@
   // Dietro il «+» per scelta dell'owner: la dimensione della pagina, i controlli del filmato, il red-team.
   const COMUNI = Object.freeze({
     fila: Object.freeze(['siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
-    altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'filoOff', 'redteam']),
+    altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'inspect', 'filoOff', 'redteam']),
     oggetti: Object.freeze({ siteMenu: ['sito'], cookie: ['riquadro'], stopReading: ['lettura'], showOriginal: ['pagina'],
       help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'], hideBox: ['riquadro'],
-      ads: ['sito'] }),
+      ads: ['sito'], inspect: ['elemento'] }),
   });
 
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».

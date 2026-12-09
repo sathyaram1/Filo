@@ -98,6 +98,7 @@
         descriviImmagini: 'descriviImmagini.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
+        strumentiSviluppo: 'strumentiSviluppo.enabled',
         correttoreAcceso: 'featureFlags.spellcheck',
         correttoreSuggerimenti: 'featureFlags.spellcheckContext',
         correttoreModello: 'correttore.modelloErrori',
