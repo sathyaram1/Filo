@@ -405,7 +405,9 @@ test('#1592 — all’agente di chi non è owner, in pausa, non arrivano né la 
     // L'esito dice che la carta non c'è e descrive la home senza i Mazzi (l'utente li ha nominati, l'agente no).
     const dati = JSON.parse(esito.match(/\{"error"[^]*?\}/)[0]);
     expect(dati.error).toBe('carta sconosciuta');
-    expect(dati.destra).toEqual(['Editor', 'Filo ti suggerisce', 'Impostazioni rapide']);
+    // Le altre carte vanno e vengono con le app di Filo: qui conta che i Mazzi non ci siano.
+    expect(dati.destra).toContain('Editor');
+    expect(dati.destra.filter((c) => /mazz|deck/i.test(c))).toEqual([]);
     // Le app come le vede la home (#2593, #2781): la Bacheca in pausa è il tasto delle Segnalazioni, il Profilo sta nella griglia.
     expect(dati.griglia).toContain('Segnalazioni');
     expect(dati.griglia).toContain('Profilo');
