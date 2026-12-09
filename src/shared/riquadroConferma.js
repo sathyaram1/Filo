@@ -198,6 +198,10 @@
     const fatti = Number.isInteger(quante) ? [`${quante} ${quante === 1 ? 'scheda' : 'schede'}`] : [];
     if (tutto) return riquadro({ titolo: ['Svuotare per sempre l\'', { dato: 'archivio' }, ' delle schede chiuse?'], fatti, parole: 'elimina archivio', ok: 'Svuota per sempre', cosa: 'questa cancellazione' });
     const q = t(query, 120);
+    if (!q && Number.isInteger(quante)) {
+      const n = `${quante} ${quante === 1 ? 'scheda' : 'schede'}`;
+      return riquadro({ titolo: ['Cancellare per sempre ', { dato: n }, ' dall\'archivio?'], parole: `elimina ${n}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+    }
     const p = parolaDistintiva(q);
     return riquadro({ titolo: conDato('Cancellare per sempre dall\'archivio le schede su «', q, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
   }
