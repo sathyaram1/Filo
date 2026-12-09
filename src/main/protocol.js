@@ -6,14 +6,11 @@ const { protocol, net } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
+const { cartellaDelGioco } = require('./giochi');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
 const ASSETS = path.join(ROOT, 'assets');
-// I giochi preinstallati (#1378), filo://<gioco>/ → giochi/<gioco>/: copie dei loro repo con le loro regole di
-// codice, fuori da src/ (patterns/un-gioco-dell-owner-entra-come-pagina-con-un-ponte-al-posto-del-suo-server.md).
-const GIOCHI = path.join(ROOT, 'giochi');
-const GIOCHI_SERVITI = new Set(['scacchissimi']);
 
 // CSP applicata ai soli documenti HTML serviti via filo:// (vedi filoHandler).
 const FILO_PAGE_CSP = [
