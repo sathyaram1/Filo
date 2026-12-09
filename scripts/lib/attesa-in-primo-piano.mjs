@@ -1,5 +1,5 @@
-// Il gancio PreToolUse di Bash e PowerShell (#3055): rifiuta una chiamata in primo piano col timeout oltre il tetto,
-// che terrebbe il turno fermo oltre la vita della cache. Non blocca nient'altro e non esce mai diverso da 0.
+// Il gancio PreToolUse di Bash e PowerShell (#3055): rifiuta le due attese in primo piano che tengono il turno fermo
+// oltre la vita della cache, il timeout oltre il tetto e l'attesa scritta nella shell. Non esce mai diverso da 0.
 // Regole: tests/unit/attesaInPrimoPiano.test.mjs; il gancio è .claude/hooks/attesa-in-primo-piano.sh.
 
 import { readFileSync } from 'node:fs';
@@ -11,14 +11,41 @@ import { fileURLToPath } from 'node:url';
 export const ATTESA_BLOCCANTE_MAX_S = 270;
 export const STRUMENTI_SHELL = Object.freeze(['Bash', 'PowerShell']);
 
-/** Il perché del rifiuto, per chi ha chiamato: cosa fare al posto della chiamata. PURA. */
+const STRADA = 'Un comando lungo va in sottofondo (run_in_background: true, col timeout sulla sua durata vera): la fine '
+  + 'te la annuncia l\'harness. Se resta solo da aspettare, in una routine l\'attesa è il comando aspetta del canale col '
+  + 'tuo biglietto, che esce da sé entro il timeout predefinito; per aspettare una condizione c\'è Monitor.';
+
+/** Il perché del rifiuto di un timeout oltre il tetto. PURA. */
 export function motivoRifiuto(ms) {
   const tetto = ATTESA_BLOCCANTE_MAX_S * 1000;
   return `Chiamata rifiutata: in primo piano il timeout non va oltre ${tetto} (qui ${ms}). Un'attesa più lunga fa `
-    + 'scadere la cache, e il turno dopo riscrive il contesto intero (#2793, #3055). Un comando lungo va in sottofondo '
-    + '(run_in_background: true, col timeout sulla sua durata vera): la fine te la annuncia l\'harness. Se resta solo '
-    + 'da aspettare, in una routine l\'attesa è il comando aspetta del canale col tuo biglietto, che esce da sé entro il '
-    + `timeout predefinito. Un comando breve rilancialo senza timeout, o con uno entro ${tetto}.`;
+    + `scadere la cache, e il turno dopo riscrive il contesto intero (#2793, #3055). ${STRADA} Un comando breve `
+    + `rilancialo senza timeout, o con uno entro ${tetto}.`;
+}
+
+/** Il perché del rifiuto di un'attesa scritta nella shell. PURA. */
+export function motivoAttesaScritta(cosa) {
+  return `Chiamata rifiutata: ${cosa} in primo piano è un'attesa scritta nella shell. In cloud chiede un permesso che `
+    + `nessuno approva e il turno resta fermo in silenzio (#1685, #3055). ${STRADA}`;
+}
+
+// Le parti fra apici sono testo, non comandi: un `sleep` dentro un echo o un node -e non è un'attesa.
+const SENZA_APICI = (s) => s.replace(/'[^']*'/g, "''").replace(/"(?:[^"\\]|\\.)*"/g, '""');
+// Le parole che aprono un pezzo di comando senza esserne il programma.
+const APERTURE = new Set(['do', 'then', 'else', '{', '(', '!', 'time', 'exec', 'command', 'builtin', 'nohup']);
+
+/** L'attesa scritta nel comando, come la dice il rifiuto, o '' se non ce n'è. PURA. */
+export function attesaScritta(comando) {
+  const pezzi = SENZA_APICI(String(comando || '')).split(/&&|\|\||[;|\n&]/);
+  for (const pezzo of pezzi) {
+    const parole = pezzo.trim().split(/\s+/).filter(Boolean);
+    while (parole.length && APERTURE.has(parole[0])) parole.shift();
+    const primo = String(parole[0] || '').toLowerCase().replace(/^.*\//, '');
+    if (primo === 'sleep' || primo === 'start-sleep') return `«${parole[0]}»`;
+    if (primo === 'tail' && parole.some((p) => /^--pid(=|$)/.test(p))) return '«tail --pid»';
+    if (primo === 'timeout' && parole.slice(1).some((p) => /^(ba|z|da)?sh$/.test(p.replace(/^.*\//, '')))) return '«timeout … sh -c»';
+  }
+  return '';
 }
 
 /** La risposta del gancio a una chiamata, o null se passa. PURA. */
@@ -26,9 +53,11 @@ export function decidiAttesa(input) {
   if (!input || typeof input !== 'object' || !STRUMENTI_SHELL.includes(input.tool_name)) return null;
   const ti = input.tool_input && typeof input.tool_input === 'object' ? input.tool_input : {};
   if (ti.run_in_background === true || ti.run_in_background === 'true') return null;
+  const nega = (motivo) => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: motivo } });
   const ms = Number(ti.timeout);
-  if (!Number.isFinite(ms) || ms <= ATTESA_BLOCCANTE_MAX_S * 1000) return null;
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: motivoRifiuto(ms) } };
+  if (Number.isFinite(ms) && ms > ATTESA_BLOCCANTE_MAX_S * 1000) return nega(motivoRifiuto(ms));
+  const scritta = attesaScritta(ti.command);
+  return scritta ? nega(motivoAttesaScritta(scritta)) : null;
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
