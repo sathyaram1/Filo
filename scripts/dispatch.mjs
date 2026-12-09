@@ -2,7 +2,7 @@
 //
 // PERCHÉ ESISTE
 //   L'orchestratore decide solo SE continuare il loop, non QUALE lavoro fare:
-//   il "quale" lo sceglie il SERVER (canale autenticato, ROUTINE-AUTH-SPEC.md)
+//   il "quale" lo sceglie il SERVER (canale autenticato, docs/ROUTINE-AUTH-SPEC.md)
 //   e QUESTO script lo traduce in una consegna eseguibile, senza mai leggere
 //   testi liberi — così la scelta non è pilotabile via prompt-injection. Il
 //   worker (general-purpose) lancia `node scripts/dispatch.mjs --ticket <b>`,
@@ -2447,7 +2447,7 @@ export async function run() {
   // Senza biglietto non si sceglie niente: scegliere da qui vorrebbe dire
   // leggere la coda, e leggere la coda vuole la chiave che apre TUTTI i
   // feedback — chiave che non vive più su queste macchine
-  // (ROUTINE-AUTH-SPEC.md). Ci si ferma con un guasto DICHIARATO, non si
+  // (docs/ROUTINE-AUTH-SPEC.md). Ci si ferma con un guasto DICHIARATO, non si
   // ripiega su un altro lavoro: travestire un giro cieco da lavoro è già
   // costato un'ondata di lavoro fantasma.
   const ticket = readRoutineTicket(ROOT);
