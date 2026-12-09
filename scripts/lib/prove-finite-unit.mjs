@@ -25,6 +25,13 @@ export function figliVivi(maniglie) {
   return righe.length > 5 ? [...righe.slice(0, 5), `e altri ${righe.length - 5}`] : righe;
 }
 
+// Un programma, una connessione o un server avviati mentre nessuna prova gira sono lavoro del file, come una prova che
+// registrerà alla loro fine; quelli avviati da una prova e sopravvissuti sono avanzi suoi (#2997.2).
+export const AVVIATO_FUORI = Symbol.for('filo.unit.avviatoFuoriDalleProve');
+
+/** Le attese da fuori che il file ha avviato fuori dalle prove, fra le maniglie vive, una volta ciascuna. PURA. */
+export const attesaDelFile = (maniglie) => [...new Set(maniglie.map((h) => h?.[AVVIATO_FUORI]).filter(Boolean))].sort();
+
 // Un nipote che eredita ambiente e opzioni di node non è un file di prova della corsa.
 if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CONTEXT || '').startsWith('child')) {
   const scrivi = (riga) => { try { appendFileSync(destinazione, `${JSON.stringify(riga)}\n`); } catch (_) { /* resta il tetto lungo */ } };
