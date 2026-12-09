@@ -131,7 +131,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente; `sessioni` dà ogni sessione accesa in quel
   giro, con `creazione` (`id`, `senza_id`, `errore` col testo), `stato` letto alla dichiarazione (`mai_arrivata` = mai
   chiesto un biglietto, `biglietto_negato`/`biglietto_preso` con `risposta` e `richiestaDopoMin`, `mai_creata`…) e
-  `minuti` dall'accensione; la stessa riga sta in `stato`, sotto la pausa della voce), domanda di
+  `minuti` dall'accensione; la stessa riga sta in `stato`, sotto la pausa della voce, dove una `mai_arrivata` che ha
+  chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un avvio lento, non una
+  morta), domanda di
   processo di un worker, richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
