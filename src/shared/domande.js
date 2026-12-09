@@ -604,6 +604,24 @@
   }
 
   /**
+   * Una domanda non fidata senza il suo testo, per chi legge l'elenco e deve restare pulito (#2983): restano solo i
+   * dati scritti dal server o scelti in un vocabolario chiuso, con `senzaTesto`. Una fidata torna com'è. PURA.
+   */
+  function senzaTestoNonFidato(domanda) {
+    if (!isOggetto(domanda) || domanda.fiducia === 'fidato') return domanda;
+    const d = domanda;
+    const out = { id: ID_RE.test(String(d.id || '')) ? String(d.id) : '?', fiducia: 'non_fidato', senzaTesto: true };
+    if (Number.isInteger(d.numero)) out.numero = d.numero;
+    if (TIPI_DOMANDA.includes(d.tipo)) out.tipo = d.tipo;
+    if (PRIORITA.includes(d.priorita)) out.priorita = d.priorita;
+    if (STATI.includes(d.stato)) out.stato = d.stato;
+    if (d.smistamento === 'fallito') out.smistamento = 'fallito';
+    if (isOggetto(d.esito) && d.esito.automatica === true) out.esito = { automatica: true };
+    if (d.illeggibile === true) out.illeggibile = true;
+    return out;
+  }
+
+  /**
    * La domanda che ha assorbito questa (§3.6), '' se non è un'assorbita: il segno del server, e per le assorbite prima
    * del segno il motivo che scriveva. Una superata da una nata al suo posto non è un'assorbita. PURA.
    */
