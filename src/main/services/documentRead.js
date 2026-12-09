@@ -328,9 +328,11 @@ const gamboDi = (nome) => String(nome).replace(ESTENSIONE, '');
 async function candidatiPerGambo(dir, nome) {
   let voci;
   try { voci = await fsp.readdir(dir, { withFileTypes: true }); } catch (_) { return []; }
-  const gambo = gamboDi(nome);
-  return voci.filter((v) => v.isFile() && gamboDi(v.name) !== v.name && nomiCombaciano(gamboDi(v.name), gambo))
-    .map((v) => v.name);
+  const conEstensione = voci.filter((v) => v.isFile() && gamboDi(v.name) !== v.name);
+  const con = (gambo) => conEstensione.filter((v) => nomiCombaciano(gamboDi(v.name), gambo)).map((v) => v.name);
+  // Prima il nome chiesto intero: «Verbale 12.03.2025» o «Preventivo.txt» (sul disco .txt.txt) non hanno estensione (#1317 giro 1).
+  const interi = con(String(nome));
+  return interi.length ? interi : con(gamboDi(nome));
 }
 
 /**
