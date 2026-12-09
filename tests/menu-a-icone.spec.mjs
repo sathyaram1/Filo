@@ -67,17 +67,19 @@ test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quell
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-link.png') });
   await page.keyboard.press('Escape');
 
-  // Immagine: salva, copia (con l'indirizzo fra le varianti), cerca, trascrivi, chiedi.
+  // Immagine: salva, copia (solo l'immagine), cerca, trascrivi, chiedi; il suo indirizzo è Condividi (#3069.5).
   await page.locator('#foto').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   s = await statoMenu(menu);
   expect(s.testo).toEqual([]);
   expect(new Set(verbi(s)).size).toBe(verbi(s).length);
   for (const n of ['Salva immagine come…', 'Copia immagine', 'Cerca immagine', 'Trascrivi']) expect(nomi(s)).toContain(n);
-  expect(await variantiDi(page, menu, 'copy')).toEqual(['Copia URL immagine']);
+  expect(s.icone.find((i) => i.verbo === 'copy').varianti).toBe(false);
+  expect(s.icone.find((i) => i.verbo === 'share')).toMatchObject({ nome: 'Condividi l\'indirizzo dell\'immagine', rara: true });
   await page.keyboard.press('Escape');
 
-  // Immagine dentro un collegamento: apri apre il collegamento, salva l'immagine; il collegamento si copia dalle varianti.
+  // Immagine dentro un collegamento: apri apre il collegamento, salva l'immagine; Condividi prende il collegamento, e
+  // l'indirizzo dell'immagine sta fra le sue varianti.
   await page.locator('#copertina').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   s = await statoMenu(menu);
