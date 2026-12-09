@@ -545,7 +545,7 @@ test.describe('utente nuovo', () => {
     text: 'Piacere Anna. Come vuoi che ti scriva?',
     actions: [{ type: 'SALVA_LEZIONE', testo: ANNA }, { type: 'ONBOARDING', spunta: ['profilo'] }],
   };
-  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer().then((b) => b.map((l) => l.text)));
+  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => Object.values(m).join('\n').split('\n')));
 
   test('alla prima risposta niente popup: la riga corta dice cosa Filo ricorderà, e Annulla lo toglie', async ({ app, shell }) => {
     test.setTimeout(150_000);
