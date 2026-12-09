@@ -370,7 +370,7 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
   assert.deepEqual(chi(/ctx\.azioneDellAiuto\(/),
     ['src/main/services/handlers/ai.js', 'src/main/services/handlers/file.js', 'src/main/services/handlers/nav.js']);
   // Ogni strada che toglie una scheda la dice chiusa, una volta.
-  const tabs = tutti.find((s) => s.p === 'src/main/tabs.js').testo;
+  const tabs = sorgenteSchede();
   assert.equal((tabs.match(/_nelFilo\('schedaChiusa'/g) || []).length, (tabs.match(/_avvisaSorvegliante\(tab, 'chiusa'\)/g) || []).length);
   // I cambi li scrive il registro, e la migrazione del registro di prima.
   assert.deepEqual(chi(/eventoCambio\(|daCambiSalvati\(/).filter((p) => p !== 'src/shared/filoEventi.js'),
