@@ -121,8 +121,8 @@
 
   // Un indirizzo copiato si dice sempre, anche quando gli appunti dicono no (#3069.5).
   async function copiaIndirizzo(url) {
-    if (await scriviNegliAppunti(url)) { Popup.showToast(I18n.t('toast_indirizzo_copiato')); return true; }
-    Popup.toastErrore('toast_copia_non_riuscita');
+    if (await scriviNegliAppunti(url)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+    Popup.showToast(I18n.t('appunti_non_scritti'));
     return false;
   }
 
