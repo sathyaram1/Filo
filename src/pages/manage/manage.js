@@ -3798,10 +3798,8 @@
 
     renderThread(fb);
 
-    // Azioni di stato (owner-only). QUALI sono NON lo decide più questa pagina:
-    // le legge da MR.ownerActions, la stessa tabella che disegna i pulsanti
-    // della pagina dei feedback. Prima erano due insiemi costruiti a mano, e
-    // sulla stessa segnalazione offrivano cose diverse (#509, terzo giro).
+    // Azioni di stato (owner-only). QUALI sono NON lo decide questa pagina:
+    // le legge da MR.ownerActions, la tabella unica delle azioni (#509).
     //
     // Stato illeggibile: la tabella non offre niente e il blocco sparisce. I
     // pulsanti nascono dallo stato, e su una segnalazione cifrata la macchina
