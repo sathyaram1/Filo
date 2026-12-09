@@ -15,11 +15,13 @@ const MARCA = /nat[ao] da handlers\.js/i;
 export function fileDiHandlers() {
   const testo = readFileSync(ENTRATA, 'utf8');
   const visti = new Set([ENTRATA]);
-  const azioni = readdirSync(AZIONI).filter((f) => f.endsWith('.js')).sort().map((f) => join(AZIONI, f));
-  for (const p of [...[...testo.matchAll(/require\('(\.\/[^']+)'\)/g)].map((m) => join(SERVIZI, `${m[1]}.js`)), ...azioni]) {
+  for (const m of testo.matchAll(/require\('(\.\/[^']+)'\)/g)) {
+    const p = join(SERVIZI, `${m[1]}.js`);
     if (visti.has(p) || !existsSync(p)) continue;
     if (MARCA.test(readFileSync(p, 'utf8').split('\n').slice(0, 3).join('\n'))) visti.add(p);
   }
+  // Tutti, marcati o no: un modulo di azioni nuovo è eseguito anche se non si dichiara.
+  for (const f of readdirSync(AZIONI).filter((n) => n.endsWith('.js')).sort()) visti.add(join(AZIONI, f));
   return [...visti];
 }
 
