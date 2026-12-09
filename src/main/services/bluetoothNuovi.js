@@ -470,7 +470,7 @@ async function cerca(q, aiuti) {
     decorati = await V.decoraNuovi(nuovi);
   } catch (e) { console.warn('[Filo] dispositivi nuovi senza ordine:', e && e.message ? e.message : e); }
   ultimaRicerca = { quando: Date.now(), nuovi: decorati };
-  return { ok: true, cosa: 'bluetooth', nuovi: decorati, acceso: true, ...(letto.parziale ? { parziale: true } : {}) };
+  return { ok: true, cosa: 'bluetooth', nuovi: decorati, ...(letto.parziale ? { parziale: true } : {}) };
 }
 
 // Il dispositivo nuovo chiesto: per indirizzo (la riga dell'app) o per nome (la chat), fra quelli dell'ultima ricerca.
