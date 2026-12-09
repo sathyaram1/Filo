@@ -131,6 +131,8 @@ const CAMPI_WEB = Object.freeze({
   menuIcone: true,
   // L'Aiuto spento (#841) toglie la sua voce dal tasto destro anche sui siti.
   featureFlags: Object.freeze({ spellcheck: true, spellcheckContext: true, help: true }),
+  // «Ispeziona» nel tasto destro solo con gli strumenti per sviluppatori accesi (#981).
+  strumentiSviluppo: Object.freeze({ enabled: true }),
   // Il correttore (#1446): la parte del modello, le ripetizioni e i tempi dei due controlli; la correzione automatica e
   // quante volte serve per imparare (#1447); i segnaposti (#1448).
   correttore: Object.freeze({
