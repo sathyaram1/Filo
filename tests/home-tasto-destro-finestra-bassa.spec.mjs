@@ -39,7 +39,7 @@ test('#2914.4 — su una finestra bassa il tasto destro sui tasti della griglia 
     await page.keyboard.press('Escape');
     await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
     await page.mouse.click(p.x, p.y, { button: 'right' });
-    await expect(menu.locator('.sn-menu-item, .sn-menu-row-btn').first(), `il menu di ${p.id} non si apre`).toBeVisible();
+    await expect(menu.locator('.sn-menu-item, .sn-menu-row-btn, [role="menuitem"]').first(), `il menu di ${p.id} non si apre`).toBeVisible();
     // Il difetto si vedeva entro un terzo di secondo: si guarda per mezzo secondo intero.
     const serie = [];
     for (let i = 0; i < 10; i++) { serie.push(await posa(page)); await page.waitForTimeout(50); }
