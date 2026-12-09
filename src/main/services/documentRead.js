@@ -597,10 +597,10 @@ function anomalieLettura(s) {
 
 // Una coppia di byte che letta a 8 bit sono due caratteri buoni (lettere, cifre, spazi, sequenze UTF-8 scritte bene)
 // letta a due byte fa un carattere vero solo per coincidenza: in un testo davvero a due byte capita a un carattere su
-// cinque in cinese e fino a tre su quattro nel giapponese delle sillabe, in un testo a 8 bit a tutti. Pesa un quarto di
-// anomalia: il giapponese resta sotto, un promemoria a 8 bit con qualche byte guasto resta sopra (prove in
-// tests/unit/documentRead.test.mjs, anche a caso su un decimo e più di coppie guaste).
-const PESO_COINCIDENZA = Number(process.env.PESO_PROVA) || 0.25;
+// cinque in cinese e fino a tre su quattro nel giapponese delle sillabe, in un testo a 8 bit a tutti. Pesa mezza
+// anomalia: misurato, ogni peso fra un quinto e tre quinti separa i due casi fino a un terzo di coppie guaste, e mezzo sta
+// nel mezzo (la prova a caso è in tests/unit/documentRead.test.mjs).
+const PESO_COINCIDENZA = 0.5;
 function coppieCoincidenti(b, conUtf8) {
   const buono = new Uint8Array(b.length);
   let i = 0;
