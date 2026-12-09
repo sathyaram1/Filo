@@ -838,7 +838,7 @@ async function main() {
       const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l);
       if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       if (r.fermo) {
-        await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS));
+        await scrivi(testoDelFermo(r));
         process.exitCode = 1;
         return;
       }
