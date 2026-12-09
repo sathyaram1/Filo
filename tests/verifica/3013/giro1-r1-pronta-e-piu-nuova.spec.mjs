@@ -66,7 +66,7 @@ test('r1 versione pronta dopo «Installa», un controllo a Filo aperto ne trova 
     await scorri(50);
     expect(prova.registro.controlli, 'il controllo a Filo aperto non è ripartito').toBeGreaterThanOrEqual(2);
 
-    expect(carte().map((n) => `${n.action.tipo} ${n.action.versione}`), 'due carte, o la carta non parla della più nuova')
+    expect.soft(carte().map((n) => `${n.action.tipo} ${n.action.versione}`), 'due carte, o la carta non parla della più nuova')
       .toEqual([expect.stringMatching(/ 0\.2\.235$/)]);
     // «Installa» sulla carta della più nuova (se non sta già scaricando da sé) deve scaricarla.
     await U.installaAggiornamento();
