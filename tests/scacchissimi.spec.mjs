@@ -95,6 +95,43 @@ test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo
   expect(errori).toEqual([]);
 });
 
+test('dentro il pacchetto: i caratteri a mano, i video del tutorial e le AI scritte dai modelli, senza rete', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const gioco = await openTab(URL_GIOCO);
+  const errori = [];
+  gioco.on('pageerror', (e) => errori.push(String(e)));
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  await expect.poll(() => gioco.evaluate(async () => {
+    await document.fonts.ready;
+    return document.fonts.check('20px Caveat') && document.fonts.check('20px "Patrick Hand"')
+      && [...document.fonts].some((f) => f.family.includes('Caveat') && f.status === 'loaded');
+  })).toBe(true);
+
+  // Il tutorial: il video arriva dal pacchetto.
+  await gioco.locator('#home-settings .home-settings__tutorial').click();
+  await expect(gioco.locator('#tutorial-modal')).toBeVisible();
+  const video = await gioco.evaluate(async () => {
+    const v = document.getElementById('tutorial-video');
+    v.preload = 'metadata';
+    v.load();
+    await new Promise((ok) => { v.onloadedmetadata = ok; v.onerror = ok; setTimeout(ok, 8000); });
+    return { src: v.currentSrc, durata: v.duration, errore: v.error && v.error.code };
+  });
+  expect(video.src).toBe('filo://scacchissimi/tutorial/generale.mp4');
+  expect(video.errore).toBeNull();
+  expect(video.durata).toBeGreaterThan(60);
+  await gioco.keyboard.press('Escape');
+
+  // Un'AI scritta da un modello: il registro e il suo motore si caricano dal pacchetto.
+  await gioco.click('#arena-challenge-btn');
+  const avversari = gioco.locator('#arena-menu__grid .arena-menu__option');
+  await expect(avversari.first()).toBeVisible();
+  expect(await avversari.count()).toBeGreaterThanOrEqual(5);
+  await avversari.last().click();
+  await expect(gioco.locator('.family-picker__options button').first()).toBeVisible({ timeout: 15_000 });
+  expect(errori).toEqual([]);
+});
+
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
 async function fornitoreFinto(app, { crediti = false } = {}) {
