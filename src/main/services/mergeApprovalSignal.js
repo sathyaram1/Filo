@@ -1,5 +1,5 @@
 'use strict';
-// IL CAMPANELLO DELLE FUSIONI IN ATTESA (SPEC-RIDISEGNO-MAX.md §10).
+// IL CAMPANELLO DELLE FUSIONI IN ATTESA (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // IL GUASTO CHE CHIUDE
 //   Quando i controlli del server fermano una fusione, il terminale dice
