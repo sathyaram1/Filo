@@ -1223,9 +1223,14 @@ async function elencoDalLettore(cosa) {
 // #2395 — un dispositivo abbinato è in vista? Lo chiede il giro di dispositiviVicini.js al PowerShell già acceso, mai
 // accendendolo per questo. { presente } o null (non si sa: lettore spento, risposta che non arriva o di un altro).
 async function sondaDalLettore(indirizzo, { le = false } = {}) {
+  if (process.platform !== 'win32' || lettoreProve || !windows || !windows.attivo()) return null;
+  return sondaCon(windows, indirizzo, { le });
+}
+// La richiesta e la sua risposta, per un lettore qualunque: vale solo una risposta di quel dispositivo che dice sì o no.
+async function sondaCon(lettore, indirizzo, { le = false } = {}) {
   const ind = String(indirizzo || '').toLowerCase().replace(/[^0-9a-f]/g, '');
-  if (process.platform !== 'win32' || lettoreProve || ind.length !== 12 || !windows || !windows.attivo()) return null;
-  const e = await windows.chiedi('sonda', SONDA_MS, `sonda ${ind} ${le ? 1 : 0}`);
+  if (ind.length !== 12) return null;
+  const e = await lettore.chiedi('sonda', SONDA_MS, `sonda ${ind} ${le ? 1 : 0}`);
   return e && e.indirizzo === ind && typeof e.presente === 'boolean' ? { presente: e.presente } : null;
 }
 
