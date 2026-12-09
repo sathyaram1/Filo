@@ -56,9 +56,9 @@
   const ELENCHI = new Set([
     'ls', 'dir', 'tree', 'gci', 'get-childitem', 'get-item', 'gi', 'get-itemproperty', 'gp',
     'get-itempropertyvalue', 'stat', 'du', 'file', 'wc', 'test-path', 'resolve-path',
-    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash',
+    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find',
   ]);
-  const ELENCA_CARTELLA = new Set(['ls', 'dir', 'tree', 'gci', 'get-childitem']);
+  const ELENCA_CARTELLA = new Set(['ls', 'dir', 'tree', 'gci', 'get-childitem', 'find']);
   // In PowerShell `gci | gc` legge il CONTENUTO dei file elencati: quali, non si sa prima.
   const ELENCA_OGGETTI = new Set(['ls', 'dir', 'gci', 'get-childitem', 'get-item', 'gi']);
   const LETTI_DAL_TUBO = new Set(['cat', 'type', 'gc', 'get-content', 'select-string', 'sls']);
