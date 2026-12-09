@@ -48,6 +48,10 @@ test('dal riquadro sopra un sito partono versione ed errori del main e di quella
   await nelMondoDiFilo(app, page, () => globalThis.SN_FEEDBACK_UI.open());
   const strato = await paginaDelloStrato(app, page);
   await expect(strato.locator('.sn-fb-modal')).toBeVisible();
+  // Il riquadro appena aperto, lo stesso scatto su main e sul ramo (spec-su-main): gli oggetti in più si contano qui.
+  await strato.locator('.sn-fb-text').fill('Il pulsante non risponde');
+  await strato.waitForTimeout(3000);
+  await strato.screenshot({ path: 'tests/.shots/2117-riquadro.png' });
   const riga = strato.locator('.sn-fb-diagnosi');
   await expect(riga).toBeVisible();
   const visibile = Date.now() - t0;
