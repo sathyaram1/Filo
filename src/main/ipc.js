@@ -984,6 +984,25 @@ function registerIpcHandlers() {
     if (tab.osservata) return { ...(await Osserva.spegni(id)), acceso: false };
     return { ...(await Osserva.accendi(id)), acceso: true };
   });
+  // #2984 — in un'app di messaggi, quali chat: { modo: 'aperta' | 'tutte' } o { aggiungi | togli: nome }. Solo dalla
+  // shell; accende se la scheda non era osservata.
+  ipcMain.handle('tabs:osserva-chat', async (event, { id, op } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
+    if (!win._filoTabs.tabs.some((t) => t.id === id)) return { ok: false, motivo: 'La scheda non c\'è più.' };
+    const o = op && typeof op === 'object' ? op : {};
+    const nome = (k) => (typeof o[k] === 'string' ? o[k].slice(0, 200) : '');
+    const scelta = o.modo === 'tutte' || o.modo === 'aperta' ? { modo: o.modo }
+      : nome('aggiungi') ? { aggiungi: nome('aggiungi') } : nome('togli') ? { togli: nome('togli') } : null;
+    if (!scelta) return { ok: false, error: 'bad_args' };
+    const r = await require('./services/osservaScheda').accendi(id, { scelta });
+    return { ...r, acceso: !r.spenta };
+  });
+  ipcMain.handle('tabs:osserva-info', async (event, { id } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return null;
+    return require('./services/osservaScheda').infoChat(id);
+  });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.
   ipcMain.handle('tabs:cookie-banners', async (event, { id, show } = {}) => {
