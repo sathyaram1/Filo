@@ -603,9 +603,10 @@ function anomalieLettura(s) {
       continue;
     }
     inFila = false;
-    if (CIFRA.test(ch)) { dopo = dopo ? 2 : 0; continue; }
+    if (ch === '0') { dopo = dopo === 1 ? 2 : 0; continue; }
     if (!LETTERA.test(ch)) { dopo = 0; continue; }
-    // Cifre incollate fra due lettere («K0g0Y0»): è il giapponese a due byte letto a 8 bit, non una parola.
+    // Uno zero solo fra due lettere, una volta sì e una no («K0g0Y0»): è il byte alto delle sillabe giapponesi a due
+    // byte letto a 8 bit. Le altre cifre no: codici, chiavi esadecimali e numeri di serie le hanno fra le lettere.
     if (dopo === 2) incollate++;
     dopo = 1;
     lettere++;
