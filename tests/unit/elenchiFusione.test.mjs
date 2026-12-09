@@ -97,6 +97,16 @@ test('nei messaggi anche lo stesso valore con due nomi è una voce doppia', () =
   assert.match(r.motivo, /stesso/);
 });
 
+test('lo stesso nome dichiarato dai due lati nello stesso punto resta un conflitto: il file non si leggerebbe più', () => {
+  const costanti = (righe) => `(function (global) {\n${righe.map((r) => `  ${r}\n`).join('')}  global.SN_C = {};\n})(globalThis);\n`;
+  const base = costanti(['const A = 1;']);
+  const r = E.uniscaElenco({ file: 'src/shared/constants.js', base, main: costanti(['const A = 1;', 'const MS_DI = { s: 1000 };']), ramo: costanti(['const A = 1;', 'const MS_DI = { s: 1000, min: 60000 };']) });
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /«MS_DI»/);
+  const fn = E.uniscaElenco({ file: 'src/shared/constants.js', base, main: costanti(['const A = 1;', 'function leggi() {}']), ramo: costanti(['const A = 1;', 'function leggi(x) { return x; }']) });
+  assert.match(fn.motivo, /«leggi»/);
+});
+
 test('la stessa aggiunta identica dai due lati si tiene una volta', () => {
   const base = messaggi(["A: 'a'"]);
   const lato = messaggi(["A: 'a'", "NUOVO: 'nuovo'"]);
