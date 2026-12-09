@@ -546,15 +546,18 @@
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
   if (!window.SN_VOCI_PAGINA.includes(vociMenu)) window.SN_VOCI_PAGINA.push(vociMenu);
 
-  // Un modello lasciato su un altro prende il suo posto: le colonne si riordinano come le icone.
-  const TIPO_MODELLO = 'application/x-filo-chat-pura-modello';
+  // Un modello lasciato su un altro prende il suo posto: le colonne si riordinano come le icone. Quale si trascina lo
+  // sa la pagina, non i dati del trascinamento, che un sito potrebbe scrivere.
+  let trascinato = '';
+  document.addEventListener('dragend', () => { trascinato = ''; });
   document.addEventListener('dragover', (e) => {
     const su = e.target && e.target.closest && e.target.closest('.cp-modello[data-ref]');
-    if (su && e.dataTransfer && [...e.dataTransfer.types].includes(TIPO_MODELLO)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+    if (su && trascinato && e.dataTransfer) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
   });
   document.addEventListener('drop', (e) => {
     const su = e.target && e.target.closest && e.target.closest('.cp-modello[data-ref]');
-    const ref = su && e.dataTransfer ? e.dataTransfer.getData(TIPO_MODELLO) : '';
+    const ref = su ? trascinato : '';
+    trascinato = '';
     if (!ref || ref === su.dataset.ref) return;
     e.preventDefault();
     const ms = modelli().slice();
