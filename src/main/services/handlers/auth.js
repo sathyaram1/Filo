@@ -1723,7 +1723,7 @@ module.exports = function register(on, ctx) {
     }));
   }
 
-  // «Segna fidata» su una domanda chiusa (#2078), `fidata: false` per toglierla: come per i feedback la scrive solo il server.
+  // «Segna fidata» su una domanda aperta o chiusa (#2078, #2982), `fidata: false` per toglierla: la scrive solo il server.
   on(MSG.DOMANDA_FIDUCIA, ownerOnly(async (msg) => {
     const id = String(msg?.id || '').trim();
     if (!id) return { ok: false, error: 'Manca la domanda.' };
@@ -1731,6 +1731,21 @@ module.exports = function register(on, ctx) {
       'Il server non sa ancora dare fiducia a una domanda: arriva col prossimo aggiornamento del server.');
     if (!r.ok) return r;
     return { ok: true, fiducia: r.fiducia === 'fidato' ? 'fidato' : 'non_fidato', domanda: r.domanda || null };
+  }));
+
+  // Il rimedio di #2982: l'elenco lo prepara il server a secco, e le segna fidate solo questo gesto dell'owner.
+  on(MSG.DOMANDE_RIMEDIO, ownerOnly(async () => {
+    const r = await chiamaDomande({ op: 'rimedio_fiducia' }, 'Il server non conosce ancora questo rimedio.');
+    if (!r.ok) return r;
+    return { ok: true, voci: Array.isArray(r.voci) ? r.voci : [] };
+  }));
+
+  on(MSG.DOMANDE_RIMEDIO_SANA, ownerOnly(async (msg) => {
+    const ids = Array.isArray(msg?.ids) ? [...new Set(msg.ids.map((x) => String(x || '').trim()).filter(Boolean))] : [];
+    if (!ids.length) return { ok: false, error: 'Nessuna domanda da segnare.' };
+    const r = await chiamaDomande({ op: 'rimedio_fiducia_sana', ids }, 'Il server non conosce ancora questo rimedio.');
+    if (!r.ok) return r;
+    return { ok: true, sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
   }));
 
   // «Segna fidato» (#1148), e `fidato: false` per toglierla: la fiducia la scrive solo il server, mai la pagina né il main col token.
