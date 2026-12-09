@@ -1,9 +1,7 @@
 // Persistenza del sistema di memoria di Filo.
 //
-// Due livelli (vedi filo-architettura.md sezione 4; lo storico delle interazioni è il filo, #866):
-//   - lessons buffer: lezioni estratte dall'agente Creatore Lezioni, in attesa
-//     di compattazione (svuotato dal Compattatore quando supera 3000 char).
-//   - moduli: PROFILO, PREFERENZE, e N espansioni dinamiche. Sempre persistenti.
+// La memoria sono moduli (SPEC-CONTESTO § Le memorie): PROFILO (chi è l'utente), PREFERENZE (lezioni comprese) e una
+// memoria per argomento per ogni altro modulo; regole in src/shared/memorie.js. Lo storico delle interazioni è il filo.
 //
 // In aggiunta gestiamo qui anche due store legati alla dashboard:
 //   - timers: countdown attivi (azione TIMER).
