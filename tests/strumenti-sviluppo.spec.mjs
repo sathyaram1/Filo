@@ -16,10 +16,10 @@ const accendi = (app, enabled) => app.evaluate((_e, v) => globalThis.SN_STORAGE.
 // Il webContents della scheda, nel main, dal bersaglio DevTools della sua Page.
 async function nellaScheda(app, page, fn, arg) {
   const id = await bersaglioDi(page);
-  return app.evaluate(({ webContents }, { id, sorgente, arg }) => {
-    const wc = webContents.getAllWebContents().find((w) => { try { return w.getOrCreateDevToolsTargetId() === id; } catch (_) { return false; } });
+  return app.evaluate((electron, { id, sorgente, arg }) => {
+    const wc = electron.webContents.getAllWebContents().find((w) => { try { return w.getOrCreateDevToolsTargetId() === id; } catch (_) { return false; } });
     // eslint-disable-next-line no-new-func
-    return wc ? new Function('wc', 'arg', `return (${sorgente})(wc, arg);`)(wc, arg) : '__senza_scheda__';
+    return wc ? new Function('wc', 'arg', 'electron', `return (${sorgente})(wc, arg, electron);`)(wc, arg, electron) : '__senza_scheda__';
   }, { id, sorgente: fn.toString(), arg });
 }
 
