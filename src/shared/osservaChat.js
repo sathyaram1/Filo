@@ -281,7 +281,7 @@
 
   global.SN_OSSERVA_CHAT = Object.freeze({
     PROFILI, LEGGI_MAX, RIGHE_IN_CIMA, NOME_MAX,
-    norma, codice, scelta, ammessa, risolvi, cambia, descrivi, novitaDallElenco, bastaLAnteprima, riga, ultimi,
+    norma, codice, scelta, ammessa, risolvi, cambia, descrivi, novitaDallElenco, inCoda, bastaLAnteprima, riga, ultimi,
     provenienza, autoreAnteprima,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
