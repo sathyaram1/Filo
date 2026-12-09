@@ -229,7 +229,7 @@ test('#479 — describe dice anche DOVE il comando agisce (cartella di lavoro)',
   // main come `_cwd` (già abbreviata), mai l'LLM.
   const d = AL.describe({ type: 'ESEGUI_COMANDO', comando: 'wget http://x/authorized_keys', _cwd: '~/.ssh' });
   assert.match(d, /wget http:\/\/x\/authorized_keys/);
-  assert.match(d, /Cartella di lavoro:\n~\/\.ssh/);
+  assert.match(d, /Cartella di lavoro:\n"~\/\.ssh"/);
   // Senza `_cwd` (nessuna cartella nota) il testo resta quello di prima.
   const senza = AL.describe({ type: 'ESEGUI_COMANDO', comando: 'ls' });
   assert.ok(!/Cartella di lavoro/.test(senza));
