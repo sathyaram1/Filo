@@ -47,7 +47,9 @@ function emetti(app, eventi) {
 
 test('le schede e la loro striscia non trascinano la finestra, lo spazio libero della fila sì', async ({ shell, testServer }) => {
   await treSchede(shell, testServer);
-  expect(await regione(shell, '#tabs .tab')).toEqual(['no-drag', 'no-drag', 'no-drag', 'no-drag'].slice(0, (await aperte(shell)).length));
+  const schede = await regione(shell, '#tabs .tab');
+  expect(schede.length).toBeGreaterThanOrEqual(3);
+  expect(new Set(schede)).toEqual(new Set(['no-drag']));
   expect(await regione(shell, '#tabs')).toEqual(['no-drag']);
   expect(await regione(shell, '.tab-row')).toEqual(['drag']);
 });
