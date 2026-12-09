@@ -90,6 +90,7 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
       try { prossimo = new URL(loc, current); } catch (_) { throw new Error('bad-url'); }
       if (typeof redirectAmmesso === 'function' && !redirectAmmesso(partenza, prossimo)) throw new Error('blocked-redirect');
       current = prossimo.href; // rivalidato al giro dopo
+      metodo = 'GET';
       continue;
     }
     return res;
