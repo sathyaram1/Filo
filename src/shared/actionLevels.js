@@ -2115,6 +2115,78 @@
     try { return String(entry.motivo(action) || ''); } catch (_) { return ''; }
   }
 
+  // ── il riquadro di conferma per tipo (#1908, D-122) ──────────────────────
+  // Titolo, fatti e parole dai modelli fissi di SN_RIQUADRO coi campi che scrive il main (`_file`, `_righe`, `_titolo`,
+  // le impostazioni di adesso), mai coi testi del modello della conversazione (spiegazione, descrizione).
+  const riq = () => {
+    if (!global.SN_RIQUADRO && typeof require === 'function') { try { require('./riquadroConferma.js'); } catch (_) {} }
+    return global.SN_RIQUADRO;
+  };
+  const RIQUADRI = {
+    ELIMINA_FILE: (a) => {
+      const r = riq().file({ voci: Array.isArray(a._file) ? a._file : [], perSempre: perSempre(a) });
+      const saltati = Array.isArray(a._saltati) ? a._saltati : [];
+      if (saltati.length) r.fatti.push(`Restano dove sono: ${saltati.slice(0, 5).map((x) => `«${nomeLeggibile(x && x.nome)}» (${nomeLeggibile(x && x.perche)})`).join(', ')}`);
+      if (a._oltre > 0) r.fatti.push(`Ne restano altri ${Number(a._oltre)}: si cancellano dopo questi`);
+      return r;
+    },
+    CANCELLA_ARCHIVIO: (a) => riq().archivio({ tutto: a.tutto === true, query: a.query || a.testo || '', quante: Number.isInteger(a._n) ? a._n : null }),
+    CANCELLA_PAGINE: (a) => riq().pagine({ conto: contoCancellazione(a._n, a._schede), periodo: periodoDetto(a), sito: String(a._sito || a.sito || '').trim() }),
+    CANCELLA_MEMORIA: () => riq().memoria(),
+    DIMENTICA: (a) => (perSempre(a) ? riq().righeMemoria({ righe: Array.isArray(a._righe) ? a._righe : [] }) : null),
+    TOGLI_CHAT: (a) => (perSempre(a) ? riq().conversazione({ titolo: a._titolo, messaggi: Number.isInteger(a._messaggi) ? a._messaggi : null, dal: a._dal, al: a._al }) : null),
+    IMPOSTA_PREFERENZA: (a, ctx) => {
+      const at = (ctx && ctx.impostazioni) || null;
+      const built = prefBuilt(a, at);
+      if (!built || built.rifiuto || !built.allenta) return null;
+      const percorso = Array.isArray(built.scrive) ? String(built.scrive[0] || '') : '';
+      if (percorso === 'monthlyLimitEur') return riq().tetto({ prima: at ? at.monthlyLimitEur : null, dopo: built.partial.monthlyLimitEur });
+      if (percorso === 'autonomia.livello') {
+        return riq().livello({ da: global.SN_AUTONOMIA.livelloAttivo(at && at.autonomia && at.autonomia.livello), a: built.partial.autonomia.livello });
+      }
+      return riq().protezione({ percorso, etichetta: built.campo || built.label, rischio: built.risk, valore: built.valore ? '' : String(built.label || '').split('→').slice(1).join('→').trim() });
+    },
+    ANNULLA_CAMBIO: (a) => {
+      const f = fraseDelCambio(a);
+      return riq().generico({
+        titolo: 'Rimettere com\'era ', dato: 'il cambio', fatti: f ? [piatto(f)] : [],
+        parole: 'rimetti cambio', ok: 'Rimetti com\'era', annulla: 'Lascia così',
+      });
+    },
+    PULSANTE_PREFERENZE: (a) => (pulsante(a) === 'ripristina_tutto' ? riq().generico({
+      titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?', fatti: frasiRipristino(a).slice(0, 8),
+      parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
+    }) : null),
+    ESEGUI_COMANDO: (a, ctx) => {
+      const cmd = String(a.comando ?? a.command ?? a.cmd ?? '').trim();
+      const R = riq();
+      const via = cancellaColComando(a) ? R.bersagliDelComando(cmd) : [];
+      const cartella = String((ctx && ctx.cartella) || a._cwd || '').trim();
+      const motivo = REGISTRY.ESEGUI_COMANDO.motivo(a);
+      return R.comando({
+        comando: cmd, cartella, motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
+        bersaglio: via.length === 1 ? via[0] : via.length > 1 ? `${via[0]}» e altri ${via.length - 1} «` : '',
+      });
+    },
+  };
+  // Il destinatario di un segreto: il sito dell'indirizzo, o quello che un comando contatta.
+  function destinatario(action) {
+    const testo = indirizzoDi(action) || String((action && (action.comando ?? action.command ?? action.cmd)) || '');
+    const m = testo.match(/[a-z][a-z0-9+.-]*:\/\/([^/\s?#'"]+)/i) || testo.match(/^([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i);
+    return m ? m[1].replace(/^[^@]*@/, '').toLowerCase() : '';
+  }
+  // `ctx`: { impostazioni, segreto (il tipo che esce, da `ingressi`), cartella }. null = il tipo non ha un modello suo.
+  function riquadroFor(action, ctx = {}) {
+    if (!action || typeof action !== 'object' || !riq()) return null;
+    try {
+      if (ctx.segreto) return riq().segreto({ tipo: ctx.segreto, verso: destinatario(action) });
+      const f = RIQUADRI[String(action.type || '').toUpperCase()];
+      return f ? f(action, ctx) || null : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   // A fatto compiuto, per l'esito che torna al modello; senza voce propria vale `describe`.
   function describeDone(action) {
     return piatto(describeDoneParts(action));
