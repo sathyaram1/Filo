@@ -1392,9 +1392,10 @@
         const t = `${typeof out.stdout === 'string' ? out.stdout : ''}${typeof out.stderr === 'string' ? out.stderr : ''}`;
         if (!t.trim()) return null;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
-        return scaricaDallaRete(cmd)
-          ? { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' }
-          : { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' };
+        if (scaricaDallaRete(cmd)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
+        // Il perimetro c'è solo sull'azione viva; tornata dalla pagina vale ciò che il main ha scritto all'esecuzione.
+        if (a && a._perimetro) return fonteDellUscita(cmd, a._perimetro);
+        return Object.prototype.hasOwnProperty.call(out, 'letto') ? lettoValido(out.letto) : USCITA_DI_UN_COMANDO;
       },
       // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
       motivo: (a) => {
