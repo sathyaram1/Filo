@@ -19,7 +19,6 @@
 import { test, expect } from './fixtures/electron.mjs';
 
 const HOME = 'filo://newtab/';
-const INBOX = 'filo://feedback/feedback.html';
 const MANAGE = 'filo://manage/manage.html';
 
 test('/feedback da chi non gestisce i feedback: niente posta dell\'owner, la strada giusta detta a parole e le sue segnalazioni aperte', async ({ app, openTab }) => {
