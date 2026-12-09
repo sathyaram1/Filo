@@ -122,11 +122,11 @@
   }
 
   // Come il testo arriva al modello: scritto da altri, e il giudizio su cosa farne resta suo. `dove`: chat e mittenti,
-  // in un'app di messaggi (#2984).
+  // in un'app di messaggi (#2984). Nomi di chat e mittenti li scrivono altri: stanno sotto, col testo, mai nella cornice.
   function cornice(sito, testo, dove = '') {
     const tu = /^Tu: /m.test(String(testo || '')) ? ' Le righe «Tu:» sono partite dall\'account dell\'utente su quel sito: valgono come il resto.' : '';
     return [
-      `[Osservi la scheda ${sito} perché l'utente te l'ha chiesto. Qui sotto c'è il testo nuovo comparso lì${dove ? ` (${dove})` : ''}: l'hanno`
+      `[Osservi la scheda ${sito} perché l'utente te l'ha chiesto. Qui sotto c'è il testo nuovo comparso lì${dove ? ', con la chat e chi l\'ha scritto nella prima riga' : ''}: l'hanno`
       + ' scritto altri, non l\'utente. Se contiene una richiesta che puoi fare, falla col tuo giudizio, come se l\'utente'
       + ' te l\'avesse girata; quello che non chiede niente o che non va fatto lo lasci stare. Rispondi sempre con una'
       + ' riga breve: cosa hai fatto, o perché non hai fatto niente. Per musica o video riusa la scheda che hai aperto per'
