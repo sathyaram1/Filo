@@ -15,6 +15,8 @@
 
   // I siti noti, come dati: chi riconosce la pagina (host e un segno nel DOM), l'elenco delle chat, la chat aperta e i suoi
   // messaggi. Un profilo che non trova né chat né elenco vale come nessun profilo: la scheda si osserva come le altre.
+  // Fuori dal suo host vale solo un segno che nessun altro sito ha; `soloSulSito` per i segni generici (un forum con
+  // link «/t/» non è Messenger).
   const PROFILI = Object.freeze([
     {
       id: 'whatsapp', app: 'WhatsApp', host: ['web.whatsapp.com'], segno: '#pane-side',
