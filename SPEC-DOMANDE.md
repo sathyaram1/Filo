@@ -563,11 +563,19 @@ domanda: l'owner le apre solo se vuole. Chi riprende la domanda le legge e non
 riesplora da capo.
 
 Le note di una domanda non fidata sporcano chi le riceve, a ogni ripresa del
-lavoro che ne ha la decisione (#2078). Su una domanda **chiusa e non fidata**
-stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner le legge e le
-dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token admin: né
-una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta indietro.
-Un turno non fidato dopo la ricalcola come sempre. La nascita del biglietto di
+lavoro che ne ha la decisione (#2078). Su una domanda **aperta o chiusa e non
+fidata** (#2982) stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner
+le legge e le dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token
+admin: né una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta
+indietro. Un turno non fidato dopo la ricalcola come sempre.
+
+Ogni scrittura di un biglietto su una domanda le lascia le radici del biglietto
+(#2982): una non fidata dice perché in una riga accanto a «Non fidata»
+(`motivoNonFidata`, composta dal server), e una viva con tutte le radici
+timbrate torna fidata da sola. Una voce del registro fidata per la conferma
+dell'owner arriva a un pulito senza il titolo di chi l'ha scritta, e non gli
+lascia radici: la regola è una, `archivio.letturaDelPrincipio`. La riga
+«attuata da #N» della revisione la scrive il server e non abbassa la fiducia. La nascita del biglietto di
 un lavoro server prevede questo sporco come il ritiro, e lo stesso per le
 provvisorie: un lavoro che resterebbe locale non accende una sessione.
 
