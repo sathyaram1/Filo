@@ -183,6 +183,9 @@ async function buildMessages(action, payload, { sender = null, settings = null }
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
       adesso: Date.now(), documento: payload.documento || null, cambi,
+      // #3018 — spento in Preferenze, i commenti letti nella pagina non partono.
+      commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
+        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti),
     }) }];
     // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
     const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
