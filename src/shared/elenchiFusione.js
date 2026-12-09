@@ -1,7 +1,6 @@
-// Gli elenchi dove ogni lavoro aggiunge una riga, uniti nella fusione tenendo le righe dei due lati (#3036): la regola che
-// il driver del rebase, la prova degli unit sulla fusione e il server applicano uguale. Niente dipendenze né globali
-// dell'app: il server la incorpora (bake) e non esegue né compila i testi che unisce; le sentinelle degli elenchi le
-// corre la prova degli unit sull'unione. Sentinella: tests/unit/elenchiFusione.test.mjs.
+// Gli elenchi dove ogni lavoro aggiunge una riga, uniti tenendo le righe dei due lati (#3036): la stessa regola per driver
+// del rebase, prova degli unit e server, che la incorpora (bake). Nessuna dipendenza; i testi uniti non si eseguono né si
+// compilano: le loro sentinelle le corre la prova sull'unione. Sentinella: tests/unit/elenchiFusione.test.mjs.
 
 (function (global) {
   'use strict';
