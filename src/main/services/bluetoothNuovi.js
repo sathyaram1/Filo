@@ -445,7 +445,7 @@ function risposta(msg) {
   if (msg.si !== true) { a.fatto({ si: false }); return { ok: true }; }
   if (a.tipo === 'ProvidePin') {
     const pin = String(msg.pin == null ? '' : msg.pin).trim();
-    if (!/^[0-9A-Za-z]{1,16}$/.test(pin)) return { ok: false, errore: 'codice' };
+    if (!/^[0-9A-Za-z]{1,16}$/.test(pin)) return { ok: false, motivo: 'codice' };
     a.fatto({ si: true, pin });
     return { ok: true };
   }
