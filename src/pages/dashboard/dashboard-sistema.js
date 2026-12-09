@@ -460,11 +460,12 @@
     disegnaElenco(questo, cosa, r);
   }
 
-  // `aggiorno`: è l'elenco di prima, mostrato mentre arriva quello nuovo.
+  // `aggiorno`: è l'elenco di prima, mostrato mentre arriva quello nuovo. Un nome in corso di modifica non si perde: il
+  // disegno aspetta che finisca.
   function disegnaElenco(questo, cosa, r, { aggiorno = false } = {}) {
+    if (questo.rinominando) { questo.daRidisegnare = { cosa, r, aggiorno }; return; }
     const lista = questo.elenco;
-    let voci = Array.isArray(r.elenco) ? r.elenco : [];
-    if (cosa === 'bluetooth') voci = inCimaIPreferiti(voci);
+    const voci = Array.isArray(r.elenco) ? r.elenco : [];
     lista.replaceChildren();
     const titolo = document.createElement('div');
     titolo.className = 'dash-sis-titolo';
