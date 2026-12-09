@@ -1678,18 +1678,50 @@
       aria: (t) => `Togli ${t} dai preferiti`,
       togli: (ind) => salvaPreferitiBt((preferitiBtSalvati || []).filter((x) => x !== ind)),
     });
-    if (preferitiBtSalvati.length && !nomiBtLetti) {
-      nomiBtLetti = true;
-      chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
-        for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
-        if (nomiBt.size) disegnaPreferitiBt(preferitiBtSalvati);
-      }).catch(() => {});
-    }
+    if (preferitiBtSalvati.length) leggiNomiBt();
+  }
+  function leggiNomiBt() {
+    if (nomiBtLetti) return;
+    nomiBtLetti = true;
+    chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
+      for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
+      if (!nomiBt.size) return;
+      disegnaPreferitiBt(preferitiBtSalvati);
+      disegnaNomiDatiBt(nomiDatiBtSalvati);
+    }).catch(() => {});
   }
   async function salvaPreferitiBt(nuovo) {
     disegnaPreferitiBt(nuovo);
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothPreferiti: nuovo } });
     flashSaved('bluetoothPreferitiHint');
+  }
+
+  // ── I nomi dati ai dispositivi Bluetooth (#2395) ─────────────────────────────
+  // Si danno da «Rinomina…» nella home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo dimenticato, e
+  // si tolgono: torna il nome scelto da Filo.
+  let nomiDatiBtSalvati = null;
+  function disegnaNomiDatiBt(nomi) {
+    const box = $('bluetoothNomi');
+    if (!box) return;
+    nomiDatiBtSalvati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    const indirizzi = Object.keys(nomiDatiBtSalvati).filter((k) => typeof nomiDatiBtSalvati[k] === 'string' && nomiDatiBtSalvati[k].trim());
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. Li dai col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiDatiBtSalvati[ind]} · ${nomiBt.get(ind) || ind}`,
+      aria: (t) => `Togli il nome dato ${t}`,
+      togli: (ind) => {
+        const dopo = { ...nomiDatiBtSalvati };
+        delete dopo[ind];
+        salvaNomiDatiBt(dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
+  }
+  async function salvaNomiDatiBt(nuovo) {
+    disegnaNomiDatiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothNomi: nuovo } });
+    flashSaved('bluetoothNomiHint');
   }
 
   // ── Siti dove il tasto destro apre il loro menu (#975) ───────────────────
