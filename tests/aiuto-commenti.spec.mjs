@@ -226,3 +226,103 @@ test('su un sito qualunque l\'Aiuto legge i commenti scritti come tali (schema.o
   expect(primo).toContain('- Dario · ieri: @carla Troppo sale anche per me');
   expect(primo).toContain('↳ anonimo: Elena: concordo, meglio metà dose');
 });
+
+// Quello che l'Aiuto riceve per una pagina del mini server, coi commenti a 3000 pixel sotto lo schermo.
+async function primoPassoSu(app, shell, openTab, testServer, corpo) {
+  const url = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><title>Post</title></head><body>
+    <article><h1>Post</h1><p>Testo del post.</p></article><div style="height:3000px"></div>${corpo}</body></html>`);
+  const page = await openTab(url);
+  await modelli(app);
+  await aiutoFinto(app);
+  const id = await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return (tm.tabs.find((x) => x.url === u) || {}).id;
+  }, url);
+  const aiuto = await chiediAllAiuto(app, shell, page, id, 'cosa dicono nei commenti?');
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toBeVisible({ timeout: 20_000 });
+  return JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]);
+}
+
+// r1 — i siti che non marcano i commenti: la forma generica li trova dai nomi, con le risposte e senza il modulo.
+const SITI = {
+  'un blog WordPress, col tema di serie': {
+    corpo: `<div id="comments" class="comments-area"><h2 class="comments-title">2 commenti su “Post”</h2>
+      <ol class="comment-list">
+        <li id="comment-2" class="comment even thread-even depth-1"><article id="div-comment-2" class="comment-body">
+          <footer class="comment-meta"><div class="comment-author vcard"><b class="fn">Mario Rossi</b> <span class="says">ha detto:</span></div>
+          <div class="comment-metadata"><a href="#c2"><time>9 dicembre</time></a></div></footer>
+          <div class="comment-content"><p>La ricetta funziona anche senza burro</p></div>
+          <div class="reply"><a class="comment-reply-link" href="#r">Rispondi</a></div></article>
+          <ol class="children"><li id="comment-3" class="comment odd alt depth-2"><article id="div-comment-3" class="comment-body">
+            <footer class="comment-meta"><div class="comment-author vcard"><b class="fn">Lia</b> <span class="says">ha detto:</span></div></footer>
+            <div class="comment-content"><p>Confermo, con l'olio</p></div></article></li></ol></li>
+        <li id="comment-4" class="comment odd alt thread-odd depth-1"><article id="div-comment-4" class="comment-body">
+          <footer class="comment-meta"><div class="comment-author vcard"><b class="fn">Ugo</b> <span class="says">ha detto:</span></div></footer>
+          <div class="comment-content"><p>Troppo zucchero</p></div></article></li>
+      </ol>
+      <div id="respond" class="comment-respond"><h3 class="comment-reply-title">Lascia un commento</h3>
+        <form class="comment-form"><textarea name="comment"></textarea><input name="author"><button>Invia commento</button></form></div>
+    </div>`,
+    righe: ['- Mario Rossi ha detto: 9 dicembre La ricetta funziona anche senza burro Rispondi', '↳ Lia ha detto: Confermo, con l\'olio', '- Ugo ha detto: Troppo zucchero'],
+    conta: 3,
+  },
+  'Hacker News': {
+    corpo: `<table class="comment-tree"><tbody>
+      <tr class="athing comtr" id="1"><td><table><tbody><tr><td class="default"><span class="comhead"><a class="hnuser">pg</a></span>
+        <div class="comment"><div class="commtext c00">The benchmark ignores warm caches</div></div></td></tr></tbody></table></td></tr>
+      <tr class="athing comtr" id="2"><td><table><tbody><tr><td class="default"><span class="comhead"><a class="hnuser">dang</a></span>
+        <div class="comment"><div class="commtext c00">Please keep it civil</div></div></td></tr></tbody></table></td></tr>
+    </tbody></table>`,
+    righe: ['- The benchmark ignores warm caches', '- Please keep it civil'],
+    conta: 2,
+  },
+  'TikTok sul web': {
+    corpo: `<div class="css-7whb78-DivCommentListContainer">
+      <div class="css-1i7ohvi-DivCommentItemContainer"><div data-e2e="comment-level-1">
+        <span data-e2e="comment-username-1">giulia</span><p data-e2e="comment-level-1"><span>dove hai comprato la giacca?</span></p></div></div>
+    </div>`,
+    righe: ['- giulia dove hai comprato la giacca?'],
+    conta: 1,
+  },
+};
+
+for (const [sito, { corpo, righe, conta }] of Object.entries(SITI)) {
+  test(`su ${sito} l'Aiuto legge i commenti già caricati, anche fuori schermo`, async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const primo = await primoPassoSu(app, shell, openTab, testServer, corpo);
+    expect(primo).toContain(`Commenti della pagina: ${conta} (`);
+    for (const r of righe) expect(primo).toContain(r);
+    expect(primo, 'il modulo per scrivere non è un commento').not.toContain('Invia commento');
+    expect(primo, 'il titolo della sezione nemmeno').not.toContain('2 commenti su');
+    expect(primo, 'un autore che non si sa non si inventa').not.toContain('anonimo');
+  });
+}
+
+// r5 — la forma di Reddit: autore e voti dagli attributi, la risposta dalla profondità.
+test('su Reddit l\'Aiuto legge autore, voti e risposte dei commenti caricati', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const primo = await primoPassoSu(app, shell, openTab, testServer, `<shreddit-comment-tree>
+    <shreddit-comment author="spez" score="42" depth="0"><div slot="comment"><p>Il nuovo layout è più lento</p></div>
+      <shreddit-comment author="kn0thing" score="7" depth="1"><div slot="comment"><p>Da me no</p></div></shreddit-comment>
+    </shreddit-comment></shreddit-comment-tree>`);
+  expect(primo).toContain('Commenti della pagina: 2 (');
+  expect(primo).toContain('- spez · 42 mi piace: Il nuovo layout è più lento');
+  expect(primo).toContain('↳ kn0thing · 7 mi piace: Da me no');
+  expect(primo, 'il testo della risposta non finisce in quello del commento').not.toContain('più lento Da me no');
+});
+
+// r6 — oltre il tetto la pagina conta quelli che lascia fuori, e il modello lo sa: mai un taglio muto.
+test('una pagina con più commenti di quanti ne stanno: il modello sa quanti ne restano fuori', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const TANTI = 120;
+  const commenti = Array.from({ length: TANTI }, (_, i) => `<div role="comment">c${i} ${'parola '.repeat(70)}</div>`).join('');
+  const primo = await primoPassoSu(app, shell, openTab, testServer, commenti);
+  const m = /Commenti della pagina: (\d+) \(.*?Altri (\d+) commenti caricati non ci stanno: se te ne chiedono, di' che hai letto solo i primi (\d+)/.exec(primo);
+  expect(m, 'il conto di quelli fuori c\'è').toBeTruthy();
+  const [presi, fuori, primi] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  expect(presi).toBe(primi);
+  expect(presi + fuori).toBe(TANTI);
+  expect(fuori).toBeGreaterThan(0);
+  expect(primo).toContain(`c${presi - 1} parola`);
+  expect(primo).not.toContain(`c${presi} parola`);
+});
