@@ -694,8 +694,18 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
   // Un sito lento, in un processo che il file di prova non conosce: risponde dopo il doppio del margine.
   const sito = spawn(process.execPath, ['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
     + `${2 * margine})).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  // Un'eco UDP che risponde dopo il doppio del margine, e chi bussa al server del file quando lui dice la porta.
+  const eco = spawn(process.execPath, ['-e', "const s = require('node:dgram').createSocket('udp4');"
+    + `s.on('message', (m, r) => setTimeout(() => s.send(m, r.port, r.address), ${2 * margine}));`
+    + "s.bind(0, '127.0.0.1', () => console.log('PORTA=' + s.address().port));"], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let bussa = null;
   try {
     const porta = await new Promise((ok, no) => { sito.stdout.once('data', (d) => ok(Number(String(d).trim()))); sito.once('exit', no); });
+    const portaUdp = await new Promise((ok, no) => {
+      let buf = '';
+      eco.stdout.on('data', (d) => { buf += d; const m = /PORTA=(\d+)/.exec(buf); if (m) ok(Number(m[1])); });
+      eco.once('exit', no);
+    });
     const pidFiglio = join(dir, 'figlio.pid');
     writeFileSync(join(dir, 'a-figlio-vivo.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
       + "import { writeFileSync } from 'node:fs';\n"
