@@ -280,8 +280,8 @@ test('apri da un altro paese: sì, no, e la pagina che cambia senza risposta; ma
   assert.deepEqual((await dellOra(b)).proposta_sulla_pagina, {
     'apri_da_altro_paese:accettata': 1, 'apri_da_altro_paese:rifiutata': 1, 'apri_da_altro_paese:ignorata': 1,
   }, 'un sì senza proposta a schermo (dalla chat, dal menu) non è una risposta');
-  assert.match(leggi('src/main/tabs.js'), /wc\.on\('did-navigate', \(_e, url, httpResponseCode\) => \{\n\s+const urlPrima = tab\.url;\n[^\n]*\n\s+ContatoriHomePagina\.misura\('proposteVia', tab\._proposte\);/);
-  const t = leggi('src/main/tabs.js');
+  assert.match(leggi('src/main/tabs/eventi.js'), /wc\.on\('did-navigate', \(_e, url, httpResponseCode\) => \{\n\s+const urlPrima = tab\.url;\n[^\n]*\n\s+ContatoriHomePagina\.misura\('proposteVia', tab\._proposte\);/);
+  const t = sorgenteSchede();
   assert.equal((t.match(/ContatoriHomePagina\.misura\('proposteVia', tab\._proposte\);/g) || []).length, 3, 'la pagina che cambia e le due strade che tolgono una scheda');
   assert.ok(!JSON.stringify(await b.s.letto()).includes(SITO));
 });
