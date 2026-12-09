@@ -1,0 +1,280 @@
+// #3069 — il tasto destro a icone: largo quanto le icone, la riga del nome a riposo dice la cosa cliccata, la riga
+// «sempre» o «solo al passaggio» senza spostare le icone, il «+» aperto si chiama «Meno», Copia per la cosa e Condividi
+// per il suo indirizzo, niente pallino, «Chiedi a Filo» con la f del logo.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), '.shots');
+mkdirSync(SHOTS, { recursive: true });
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC', 'base64');
+// Un audio vero di 65 secondi (silenzio, 8 kHz, 8 bit): la durata la legge il lettore.
+function wav(secondi) {
+  const dati = 8000 * secondi;
+  const b = Buffer.alloc(44 + dati, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + dati, 4); b.write('WAVE', 8); b.write('fmt ', 12);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24);
+  b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(dati, 40);
+  return b;
+}
+const SITO = ({ img, audio, titolo = 'Come si fa il pane' }) => `<!doctype html><html><head><title>${titolo}</title></head>
+  <body style="margin:0;padding:40px;font:16px sans-serif;height:1600px">
+  <p id="testo">Un paragrafo di prova da selezionare col mouse.</p>
+  <p><a id="vai" href="https://www.esempio.it/blog/articolo">un collegamento</a></p>
+  <img id="foto" src="${img}" width="160" height="90" alt="Un gatto">
+  <p><a id="scheda" href="https://esempio.it/altra"><img id="copertina" src="${img}" width="160" height="90" alt=""></a></p>
+  <label for="cerca">Cerca nel sito</label> <input id="cerca">
+  <p><audio id="lezione" title="Lezione di pane" src="${audio}" controls preload="auto"></audio></p>
+  <video id="film" width="900" height="500" style="background:#222;display:block"></video>
+  <div id="vuoto" style="height:300px"></div>
+  </body></html>`;
+
+async function apri(openTab, testServer, opzioni = {}) {
+  const img = testServer.asset(PNG, 'image/png');
+  const audio = testServer.asset(wav(65), 'audio/wav');
+  const page = await testServer.openReady(openTab, SITO({ img, audio, ...opzioni }));
+  await page.waitForFunction(() => document.getElementById('lezione').readyState >= 1 && document.getElementById('foto').complete);
+  return page;
+}
+
+// La riga del nome com'è adesso: testo, titolo (l'intero all'hover), se si vede e se è tagliata.
+const riga = (menu) => menu.valuta(() => {
+  const r = document.querySelector('.sn-menu:not(.sn-menu-sub) .sn-menu-nome');
+  if (!r) return null;
+  return { testo: r.textContent, titolo: r.title, visibile: r.getClientRects().length > 0, tagliata: r.scrollWidth > r.clientWidth + 1 };
+});
+
+async function aRiposo(page, menu, sel, opzioni = {}) {
+  await page.locator(sel).click({ button: 'right', ...opzioni });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  // Il puntatore fuori dalle icone: la riga dice quello che dice a riposo.
+  const r = await riga(menu);
+  await page.keyboard.press('Escape');
+  await expect(menu.locator('.sn-menu-griglia')).toHaveCount(0);
+  return r;
+}
+
+test('a riposo la riga dice la cosa cliccata, in ogni contesto', async ({ openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  expect((await aRiposo(page, menu, '#lezione')).testo).toBe('Lezione di pane · 1:05');
+  expect((await aRiposo(page, menu, '#film')).testo).toBe('Come si fa il pane');
+  expect((await aRiposo(page, menu, '#vai')).testo).toBe('esempio.it/blog/articolo');
+  expect((await aRiposo(page, menu, '#foto')).testo).toBe('Un gatto · 2 × 2');
+  expect((await aRiposo(page, menu, '#copertina')).testo).toBe('2 × 2');
+  expect((await aRiposo(page, menu, '#cerca')).testo).toBe('Cerca nel sito');
+  expect((await aRiposo(page, menu, '#vuoto')).testo).toBe('Come si fa il pane');
+  await page.locator('#testo').selectText();
+  expect((await aRiposo(page, menu, '#testo')).testo).toBe('«Un paragrafo di prova da selezionare…» · 8 parole');
+  // Più tenue di un nome detto da un'icona.
+  await page.locator('#vai').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-nome.sn-menu-nome-riposo')).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
+test('un titolo lunghissimo si accorcia coi puntini, non allarga il menu, e si legge intero all\'hover', async ({ openTab, testServer }) => {
+  const lungo = `${'Un titolo davvero lunghissimo, '.repeat(12)}fine`;
+  const page = await apri(openTab, testServer, { titolo: lungo });
+  const menu = menuDi(page);
+  const largo = async () => {
+    await page.locator('#film').click({ button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    const w = await menu.valuta(() => document.querySelector('.sn-menu:not(.sn-menu-sub)').getBoundingClientRect().width);
+    const r = await riga(menu);
+    await page.keyboard.press('Escape');
+    return { w, r };
+  };
+  const conLungo = await largo();
+  expect(conLungo.r.tagliata).toBe(true);
+  expect(conLungo.r.titolo).toBe(lungo);
+  expect(conLungo.w).toBeLessThanOrEqual(340);
+  await page.evaluate(() => { document.title = 'Breve'; });
+  const conBreve = await largo();
+  expect(conBreve.r.testo).toBe('Breve');
+  expect(Math.abs(conLungo.w - conBreve.w)).toBeLessThan(1);
+});
+
+test('il menu a icone è largo quanto le sue icone: margine a destra uguale a quello a sinistra', async ({ openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  await page.locator('#film').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  const m = await menu.valuta(() => {
+    const root = document.querySelector('.sn-menu:not(.sn-menu-sub)');
+    const r = root.getBoundingClientRect();
+    const b = [...root.querySelectorAll('.sn-menu-row:not(.sn-menu-altro) > .sn-menu-row-btn')].filter((x) => x.getClientRects().length)
+      .map((x) => x.getBoundingClientRect());
+    return { sinistra: Math.min(...b.map((x) => x.left)) - r.left, destra: r.right - Math.max(...b.map((x) => x.right)), colonne: new Set(b.map((x) => x.left)).size };
+  });
+  expect(m.colonne).toBeGreaterThanOrEqual(5);
+  expect(Math.abs(m.sinistra - m.destra)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: resolve(SHOTS, 'menu-3069-filmato.png') });
+});
+
+// La prima icona prima e durante il passaggio, e quanto passa dal puntatore sull'icona al nome scritto.
+async function passaggio(page, menu, sel) {
+  await page.locator(sel).click({ button: 'right' });
+  const prima = menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-btn').first();
+  await expect(prima).toBeVisible();
+  await page.waitForTimeout(250);
+  const daPrima = await prima.boundingBox();
+  const rigaPrima = await riga(menu);
+  await menu.valuta(() => {
+    const nome = document.querySelector('.sn-menu:not(.sn-menu-sub) .sn-menu-nome');
+    window.__t3069 = { entra: 0, scritto: 0 };
+    document.addEventListener('mouseover', () => { if (!window.__t3069.entra) window.__t3069.entra = performance.now(); }, { capture: true, once: true });
+    new MutationObserver(() => { if (window.__t3069.entra && !window.__t3069.scritto) window.__t3069.scritto = performance.now(); })
+      .observe(nome, { childList: true, characterData: true, subtree: true, attributes: true });
+  });
+  const m = menu.mouse;
+  await m.move(daPrima.x + daPrima.width / 2, daPrima.y + daPrima.height / 2);
+  await expect(menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-nome:not(.sn-menu-nome-riposo)')).toBeVisible();
+  const daDurante = await prima.boundingBox();
+  const rigaDurante = await riga(menu);
+  const ms = await menu.valuta(() => window.__t3069.scritto - window.__t3069.entra);
+  // Fuori dalle icone, dentro la pagina.
+  await m.move(5, 5);
+  await page.waitForTimeout(300);
+  const daDopo = await prima.boundingBox();
+  const rigaDopo = await riga(menu);
+  await page.keyboard.press('Escape');
+  return { daPrima, daDurante, daDopo, rigaPrima, rigaDurante, rigaDopo, ms };
+}
+
+test('riga del nome sempre o solo al passaggio: le icone non si spostano, e il nome arriva subito', async ({ app, openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  const sempre = await passaggio(page, menu, '#film');
+  expect(sempre.rigaPrima.visibile).toBe(true);
+  expect(sempre.rigaDurante.testo).toMatch(/^Riproduci · il filmato · K/);
+  expect(sempre.daDurante).toEqual(sempre.daPrima);
+  expect(sempre.rigaDopo.testo).toBe('Come si fa il pane');
+  expect(sempre.ms).toBeLessThan(50);
+
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { nome: 'passaggio' } }));
+  await expect.poll(async () => {
+    await page.locator('#film').click({ button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    const r = await riga(menu);
+    await page.keyboard.press('Escape');
+    return r.visibile;
+  }).toBe(false);
+  const solo = await passaggio(page, menu, '#film');
+  expect(solo.rigaPrima.visibile).toBe(false);
+  expect(solo.rigaDurante.visibile).toBe(true);
+  expect(solo.rigaDurante.testo).toMatch(/^Riproduci · il filmato · K/);
+  expect(solo.daDurante).toEqual(solo.daPrima);
+  expect(solo.rigaDopo.visibile).toBe(false);
+  expect(solo.daDopo).toEqual(solo.daPrima);
+  expect(solo.ms).toBeLessThan(50);
+  test.info().annotations.push({ type: 'tempo', description: `dal puntatore al nome: sempre ${sempre.ms.toFixed(1)} ms, al passaggio ${solo.ms.toFixed(1)} ms` });
+
+  // In cima alla pagina, sopra non c'è posto per la riga: il menu nasce più in basso quanto basta.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.click(600, 2, { button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  const prima = menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-btn').first();
+  const b = await prima.boundingBox();
+  await menu.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-nome')).toBeVisible();
+  const top = await menu.valuta(() => document.querySelector('.sn-menu:not(.sn-menu-sub)').getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(await prima.boundingBox()).toEqual(b);
+  await page.screenshot({ path: resolve(SHOTS, 'menu-3069-al-passaggio.png') });
+  await page.keyboard.press('Escape');
+});
+
+test('Preferenze: la riga del nome si sceglie lì, e la scelta arriva alle impostazioni', async ({ openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html');
+  const scelta = pref.locator('#menuIconeNome');
+  await expect(scelta).toBeAttached();
+  await expect(scelta).toHaveValue('sempre');
+  await scelta.evaluate((el) => { el.closest('details')?.setAttribute('open', ''); el.scrollIntoView(); });
+  await scelta.selectOption('passaggio');
+  await expect.poll(() => pref.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_settings' })).settings?.menuIcone?.nome))
+    .toBe('passaggio');
+});
+
+test('il «+» aperto si chiama «Meno», e nessuna icona porta il pallino', async ({ openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  await page.locator('#copertina').click({ button: 'right' });
+  const piu = menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow');
+  await expect(piu).toHaveAttribute('aria-label', 'Altro…');
+  await piu.click();
+  await expect(piu).toHaveAttribute('aria-label', 'Meno');
+  await expect(menu.locator('.sn-menu-nome')).toHaveText('Meno');
+  const segni = await menu.valuta(() => [...document.querySelectorAll('.sn-menu-griglia .sn-menu-row-btn')]
+    .filter((b) => !['none', 'normal', ''].includes(getComputedStyle(b, '::after').content)).map((b) => b.getAttribute('aria-label')));
+  expect(segni).toEqual([]);
+  // Le altre azioni restano nel tasto destro dell'icona: sull'immagine in un collegamento, l'indirizzo dell'immagine.
+  await menu.locator('.sn-menu-griglia [data-sn-verbo="share"]').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Condividi l\'indirizzo dell\'immagine' })).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
+const verbiDi = (menu) => menu.valuta(() => [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn[data-sn-verbo]')]
+  .map((b) => b.dataset.snVerbo));
+
+test('Copia è la cosa stessa, Condividi il suo indirizzo: filmato, collegamento, immagine', async ({ app, openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  const appunti = () => app.evaluate(({ clipboard }) => clipboard.readText());
+  const avviso = (testo) => expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '', { timeout: 8000 }).toContain(testo);
+
+  // Filmato: l'aeroplanino nella fila, nessun foglio. Senza un file con un indirizzo, la pagina dove lo si guarda.
+  await page.locator('#film').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  let v = await verbiDi(menu);
+  expect(v).toContain('share');
+  expect(v).not.toContain('copy');
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="share"]').click();
+  await expect.poll(appunti, { timeout: 8000 }).toBe(page.url());
+  await avviso('Indirizzo copiato');
+
+  // Collegamento: solo l'aeroplanino.
+  await page.locator('#vai').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  v = await verbiDi(menu);
+  expect(v).toContain('share');
+  expect(v).not.toContain('copy');
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await menu.locator('.sn-menu-griglia [data-sn-verbo="share"]').click();
+  await expect.poll(appunti, { timeout: 8000 }).toBe('https://www.esempio.it/blog/articolo');
+
+  // Immagine: i due fogli copiano l'immagine; il suo indirizzo sta nell'aeroplanino.
+  await page.locator('#foto').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize().width), { timeout: 8000 }).toBe(2);
+  await page.locator('#foto').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await menu.locator('.sn-menu-altro [data-sn-verbo="share"]').click();
+  await expect.poll(appunti, { timeout: 8000 }).toMatch(/^http:\/\/.+/);
+  expect(await appunti()).toBe(await page.locator('#foto').evaluate((el) => el.currentSrc || el.src));
+});
+
+test('«Chiedi a Filo» ha la f del logo e apre lo stesso Aiuto di prima', async ({ app, openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  await page.locator('#vuoto').click({ button: 'right' });
+  const chiedi = menu.locator('.sn-menu-griglia [data-sn-verbo="help"]');
+  await expect(chiedi).toHaveAttribute('aria-label', 'Chiedi a Filo');
+  const uguale = await chiedi.evaluate((b) => {
+    const t = document.createElement('div');
+    t.innerHTML = (window.SN_ICONS || globalThis.SN_ICONS).filoLogo(20);
+    return b.querySelector('svg').innerHTML === t.querySelector('svg').innerHTML;
+  });
+  expect(uguale).toBe(true);
+  await chiedi.click();
+  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+});
