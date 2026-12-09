@@ -43,6 +43,10 @@ test('un collegamento al vecchio indirizzo, cliccato in una pagina di Filo, port
   // Chi non è owner trova il riquadro che lo dice e il collegamento alle sue segnalazioni, non una pagina bianca.
   await expect(page.locator('#mgBanner')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#mgMie')).toBeVisible();
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: `${SHOTS}/v1051-banner-chiaro.png` }).catch(() => {});
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: `${SHOTS}/v1051-banner-scuro.png` }).catch(() => {});
   await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.tab')].map((t) => t.textContent.trim()).join('|')),
     { timeout: 10_000 }).toMatch(/Gestione/);
   const nomi = await shell.evaluate(() => [...document.querySelectorAll('.tab')].map((t) => t.textContent.trim()));
