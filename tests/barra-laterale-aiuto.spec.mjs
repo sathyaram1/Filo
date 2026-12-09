@@ -357,7 +357,7 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await aiuto.locator('.sn-sidebar-collapse').click();
   await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
   await page.locator('h1').click({ button: 'right' });
-  await menuDi(page).voce('Aiuto').first().click();
+  await menuDi(page).voce('Chiedi a Filo').first().click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
 
   // Spento in Preferenze: in «Altro…» è spenta e dice perché, come nella barra.
