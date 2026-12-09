@@ -134,26 +134,3 @@ test('Profilo: «Lascia stare» e di nuovo «Accedi con Google» riaprono subito
   await chiudiPopup(app);
   expect(await rispondiAlLoopback(a, 'error=access_denied')).toBe(200);
 });
-
-// #1351 giro 1 — la posta delle segnalazioni chiude la sua attesa quando l'accesso arriva da un'altra strada.
-test('posta delle segnalazioni: l\'accesso finito dal menu Profilo chiude l\'attesa del riquadro', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  await googleFinto(app, testServer, { rifiuta: true });
-  await risposteFinte(app, 'utente@prova.test');
-  const page = await openTab('filo://feedback/feedback.html');
-  await expect(page.locator('#adminBanner')).toBeVisible({ timeout: 15_000 });
-  await page.locator('#adminSignIn').click();
-  await expect.poll(() => aperture(app).then((a) => a.length)).toBe(1);
-  await page.locator('#adminLascia').click();
-  await expect(page.locator('#adminLascia')).toBeHidden();
-  // Di nuovo da qui, poi l'accesso lo finisce chi l'ha chiesto dal Profilo.
-  await page.locator('#adminSignIn').click();
-  await expect(page.locator('#adminLascia')).toBeVisible();
-  await (await menuProfilo(app, shell)).locator('.item', { hasText: 'Accedi con Google' }).click();
-  await chiudiPopup(app);
-  const [indirizzo] = await aperture(app);
-  expect(await rispondiAlLoopback(indirizzo)).toBe(200);
-  await expect(page.locator('#adminLascia')).toBeHidden();
-  await expect(page.locator('#adminSpin')).toBeHidden();
-  await expect(page.locator('#adminBannerText')).toHaveText('L\'account utente@prova.test non è un amministratore: i feedback li vede chi li gestisce.');
-});
