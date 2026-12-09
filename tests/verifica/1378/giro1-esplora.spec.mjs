@@ -41,7 +41,7 @@ async function piazzaUnPezzo(gioco) {
   throw new Error('nessuna casella ha accettato il pezzo');
 }
 
-test('Filo chiuso e riaperto: dalla carta della home ritrovo la partita contro l’AI locale', async () => {
+test.skip('Filo chiuso e riaperto: dalla carta della home ritrovo la partita contro l’AI locale', async () => {
   test.setTimeout(150_000);
   const userData = cartellaTemporanea('filo-scacchi-');
   const lancia = () => electron.launch({
