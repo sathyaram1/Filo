@@ -610,7 +610,7 @@
   }
 
   // #984 — le categorie di siti bloccate a parole. Aggiungerne o riaccenderne una alza una difesa (costo 1); toglierla o
-  // spegnerla la abbassa (costo 4, la parola «conferma»): decisione dell'owner D48. Le forme: src/shared/categorieSiti.js.
+  // spegnerla la abbassa (costo 4, le parole del riquadro): decisione dell'owner D48. Le forme: src/shared/categorieSiti.js.
   const VERSI_CATEGORIE = Object.freeze({
     aggiungi: 'aggiungi', blocca: 'aggiungi', togli: 'togli', rimuovi: 'togli', sblocca: 'togli',
     spegni: 'spegni', disattiva: 'spegni', accendi: 'accendi', riaccendi: 'accendi', attiva: 'accendi',
