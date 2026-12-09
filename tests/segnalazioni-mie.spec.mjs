@@ -217,6 +217,7 @@ test('chi non gestisce i feedback, dall\'indirizzo della vecchia posta, arriva a
     { message: 'l\'indirizzo vecchio non è arrivato in Gestione', timeout: 15_000 }).toBe(true);
   const link = posta.locator('#mgMie');
   await expect(link).toBeVisible({ timeout: 15_000 });
+  await posta.screenshot({ path: 'tests/.shots/gestione-non-owner-segnalazioni.png' }).catch(() => {});
   await link.click();
   await expect.poll(() => posta.url()).toBe(`${BACHECA}#segnalazioni`);
   await expect(posta.locator('#bdMie')).toBeVisible();
