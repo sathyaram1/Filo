@@ -1783,7 +1783,7 @@
     else delete row.dataset.snVuota;
     row.hidden = !!vuota && !esterno;
     const nome = g.querySelector('.sn-menu-nome');
-    if (nome) nome.hidden = row.hidden;
+    if (nome && (row.hidden || !g.__snAlPassaggio)) nome.hidden = row.hidden;
     if (fuoco) {
       const b = g.querySelector(`[data-sn-icon-id="${CSS.escape(fuoco)}"]`);
       if (b) { try { b.focus({ preventScroll: true }); } catch (_) {} }
