@@ -84,7 +84,7 @@ test('il rimedio: l’elenco davanti, un gesto le segna fidate, e quelle che non
   const page = await apriDomande(app, openTab);
   const box = page.locator('#mgDomandeRimedio');
   await expect(box).toBeVisible();
-  await expect(box).toContainText('Queste 2 domande sono non fidate solo per un guasto già corretto');
+  await expect(box).toContainText('Queste 2 domande sono non fidate solo per un guasto della fiducia, già corretto:');
   await expect(box.locator('li').nth(0)).toHaveText('D-353Tengo la scelta su 2815?: aveva letto D-149; la sua risposta ha toccato #2815.1');
   await expect(box.locator('li').nth(1)).toHaveText('D-383Riallineo il ramo senza main?: riga «attuata» della revisione');
   const segna = box.locator('button[data-rimedio="si"]');
