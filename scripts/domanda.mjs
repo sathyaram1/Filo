@@ -559,7 +559,9 @@ export function formattaElenco(domande) {
       if (D.daFare(d)) segni.unshift('da fare');
       if (d.smistamento === 'fallito') segni.push('non riscritta');
       if (D.schedaDi(d) === 'risposte_automatiche') segni.push('automatica');
-      out.push(`${b.gruppo ? '    ' : '  '}${visibile(d.id || '?')}  ${visibile(d.titolo || '')}  [${segni.join(' · ')}]`);
+      // Una non fidata uscita senza testo (D.senzaTestoNonFidato) ha solo numero e segni.
+      const titolo = d.senzaTesto === true ? '' : `  ${visibile(d.titolo || '')}`;
+      out.push(`${b.gruppo ? '    ' : '  '}${visibile(d.id || '?')}${titolo}  [${segni.join(' · ')}]`);
     }
   }
   return out.join('\n');
