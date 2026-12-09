@@ -318,7 +318,7 @@
   // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali. `verbo`: l'azione
   // dell'elenco unico che l'icona fa, che le dà il tasto nel tasto destro (voceDellIcona).
   const ICONE = Object.freeze({
-    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
+    help: { icona: 'filoLogo', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
     translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
     // `inCorso`: disegno e nome mentre registra, quando lo stesso clic la ferma (#2373).
