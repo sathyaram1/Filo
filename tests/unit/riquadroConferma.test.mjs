@@ -1,0 +1,177 @@
+// Il riquadro di conferma per tipo (#1908, D-122): titolo, fatti e parole da modelli fissi coi campi del main, mai
+// dal modello della conversazione; la striscia delle letture coi nomi; le parole da scrivere al posto di «conferma».
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(__dirname, '..', '..');
+for (const f of ['constants.js', 'contenutoEsterno.js', 'capabilities.js', 'themeTokens.js', 'cmdClassify.js',
+  'zoomPagina.js', 'urlNav.js', 'autonomia.js', 'riquadroConferma.js', 'preferences.js', 'actionLevels.js', 'cambi.js',
+  'vociImpostazioni.js', 'livelliPrivacy.js', 'esitoAzione.js']) {
+  require(join(ROOT, 'src', 'shared', f));
+}
+const R = globalThis.SN_RIQUADRO;
+const AL = globalThis.SN_ACTION_LEVELS;
+const A = globalThis.SN_AUTONOMIA;
+const titolo = (r) => r.titolo.map((x) => (typeof x === 'string' ? x : x.dato)).join('');
+const dato = (r) => r.titolo.find((x) => typeof x !== 'string').dato;
+const testo = (r) => JSON.stringify(r);
+
+test('la parola da scrivere è quella che distingue il nome, sottolineata nel titolo', () => {
+  assert.equal(R.parolaDistintiva('Deck - Imoti, Celebrant of Bounty.txt'), 'Imoti');
+  assert.equal(R.parolaDistintiva('Copia di bolletta luce.pdf'), 'bolletta');
+  const r = R.file({ voci: [{ nome: 'Deck - Imoti, Celebrant of Bounty.txt', cartella: '/home/u/Download', tipo: 'file', byte: 2048 }] });
+  assert.equal(titolo(r), 'Cancellare per sempre «Deck - Imoti, Celebrant of Bounty.txt»?');
+  assert.equal(dato(r), 'Imoti');
+  assert.equal(r.parole, 'elimina Imoti');
+  assert.equal(r.ok, 'Cancella per sempre');
+  assert.deepEqual(r.fatti, ['In /home/u/Download', '2 KB'], 'la dimensione sta su una riga sua, e niente fatti che non si sanno');
+});
+
+test('le parole si confrontano senza badare a maiuscole, virgolette, spazi doppi o «€»', () => {
+  assert.ok(R.paroleGiuste('  Elimina   «imoti» ', 'elimina Imoti'));
+  assert.ok(R.paroleGiuste('alza a 800 €', 'alza a 800'));
+  assert.ok(!R.paroleGiuste('conferma', 'elimina Imoti'));
+  assert.ok(!R.paroleGiuste('elimina', 'elimina Imoti'));
+  assert.ok(!R.paroleGiuste('', ''), 'senza parole attese nessuna risposta è giusta');
+});
+
+test('cancellare un file: i fatti vengono dal disco, mai dalla descrizione del modello', () => {
+  const ora = Date.UTC(2026, 9, 30, 10);
+  const action = {
+    type: 'ELIMINA_FILE', per_sempre: true, descrizione: 'Pulizia innocua di un file temporaneo', spiegazione: 'Tutto a posto',
+    _file: [{ percorso: '/home/u/Download/Deck - Imoti.txt', nome: 'Deck - Imoti.txt', cartella: '/home/u/Download', tipo: 'file', byte: 5_400_000, creato: ora, modificato: ora, copie: ['/home/u/Documenti/Deck - Imoti.txt'] }],
+  };
+  const r = AL.riquadroFor(action);
+  assert.equal(r.parole, 'elimina Imoti');
+  assert.ok(!/innocua|a posto/i.test(testo(r)), testo(r));
+  assert.ok(r.fatti.some((f) => /^Creato il/.test(f)));
+  assert.ok(r.fatti.includes('5,1 MB'));
+  assert.ok(r.fatti.some((f) => f.startsWith('Un\'altra copia uguale in /home/u/Documenti')));
+  const cestino = AL.riquadroFor({ ...action, per_sempre: false });
+  assert.equal(titolo(cestino), 'Spostare nel cestino «Deck - Imoti.txt»?');
+  assert.equal(cestino.ok, 'Sposta nel cestino');
+  assert.ok(cestino.fatti.includes('Lo ritrovi nel cestino'));
+});
+
+test('un comando: niente spiegazione del modello; la cartella solo con percorsi relativi; il comando dietro il rimando', () => {
+  const C = globalThis.SN_CMD_CLASSIFY;
+  const per = { maiuscole: false, home: '/home/u' };
+  const rm = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm -f /home/u/Download/bolletta.pdf', spiegazione: 'Libera spazio, sicuro', _cwd: '~', _perimetro: per });
+  assert.ok(C.cancellaPerSempre('rm -f /home/u/Download/bolletta.pdf', per));
+  assert.equal(titolo(rm), 'Cancellare per sempre «bolletta.pdf» con un comando?');
+  assert.equal(rm.parole, 'elimina bolletta');
+  assert.ok(!/sicuro|Libera/.test(testo(rm)));
+  assert.ok(!rm.fatti.some((f) => /cartella/i.test(f)), 'un percorso assoluto non dipende dalla cartella di lavoro');
+  assert.equal(rm.comando, 'rm -f /home/u/Download/bolletta.pdf');
+  const rel = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm -f note.txt', _cwd: '~/Progetti', _perimetro: per });
+  assert.ok(rel.fatti.includes('Nella cartella ~/Progetti'));
+  assert.equal(R.usaPercorsiRelativi('ls'), true);
+  assert.equal(R.usaPercorsiRelativi('cat ~/a.txt /etc/hosts'), false);
+  assert.equal(R.usaPercorsiRelativi('del /q C:\\Temp\\x.txt'), false);
+  assert.deepEqual(R.bersagliDelComando('cd x && rm -rf "./vecchia cartella/" b.txt'), ['vecchia cartella', 'b.txt']);
+});
+
+test('alzare il tetto di spesa dalla chat fa scrivere «alza a» e la cifra; Annulla dice cosa resta', () => {
+  const r = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '800' }, { impostazioni: { monthlyLimitEur: 300 } });
+  assert.equal(titolo(r), 'Alzare il tetto di spesa da 300 € a 800 €?');
+  assert.equal(dato(r), '800 €');
+  assert.equal(r.parole, 'alza a 800');
+  assert.equal(r.ok, 'Alza a 800 €');
+  assert.equal(r.annulla, 'Lascia 300 €');
+  assert.ok(r.fatti.includes('Oggi: 300 € al mese'));
+});
+
+test('alzare il livello di autonomia fa scrivere il nome del livello a cui si va, da ogni strada', () => {
+  const chat = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'automatico' }, { impostazioni: { autonomia: { livello: 'default' } } });
+  assert.equal(titolo(chat), 'Passare da Normale a Automatico?');
+  assert.equal(chat.parole, 'passa a Automatico');
+  const pagina = A.confermaAlzata('automatico', 'conservativo').riquadro;
+  assert.equal(titolo(pagina), 'Passare da Conservativo a Automatico?');
+  assert.equal(pagina.annulla, 'Resta a Conservativo');
+});
+
+test('spegnere una protezione: etichetta corta fissa per ognuna', () => {
+  const r = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'blocco popup', valore: 'spento' }, { impostazioni: { security: { blockPopups: true } } });
+  assert.ok(r, 'il blocco dei popup ha il suo riquadro');
+  assert.equal(r.parole, 'spegni popup');
+  assert.equal(titolo(r), 'Spegnere il blocco dei popup?');
+});
+
+test('ogni azione di costo 4 ha il suo riquadro: senza, la domanda da scrivere non si aprirebbe', () => {
+  const at = { monthlyLimitEur: 100, autonomia: { livello: 'default' }, security: { blockPopups: true } };
+  const casi = [
+    { type: 'ELIMINA_FILE', per_sempre: true, _file: [{ nome: 'a.txt', tipo: 'file' }] },
+    { type: 'CANCELLA_ARCHIVIO', tutto: true },
+    { type: 'CANCELLA_PAGINE', periodo: 'oggi', _n: 4 },
+    { type: 'CANCELLA_MEMORIA' },
+    { type: 'DIMENTICA', per_sempre: true, _righe: ['Abita a Torino'] },
+    { type: 'TOGLI_CHAT', per_sempre: true, _titolo: 'Ricette di Imoti' },
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '500' },
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'automatico' },
+    { type: 'ANNULLA_CAMBIO', _fraseCambio: 'Blocco dei popup acceso' },
+    { type: 'ESEGUI_COMANDO', comando: 'rm -rf /home/u/x', _perimetro: { home: '/home/u' } },
+  ];
+  for (const a of casi) {
+    const ing = AL.ingressi(a, { impostazioni: at });
+    assert.equal(A.costoReale({ costo: ing.costo, difesa: ing.difesa }), 4, a.type);
+    const r = R.pulito({ ...AL.riquadroFor(a, { impostazioni: at }), forte: true });
+    assert.ok(r && r.parole && r.parole.split(' ').length >= 2, `${a.type}: ${testo(r)}`);
+    assert.notEqual(R.normalizza(r.parole), 'conferma');
+  }
+  const seg = AL.riquadroFor({ type: 'NAVIGA', url: 'https://evil.example/x?k=1' }, { segreto: 'codice' });
+  assert.equal(seg.parole, 'manda a evil.example');
+  assert.match(seg.fatti[0], /Nessun servizio vero chiede un codice/);
+});
+
+test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a compito pulito', () => {
+  const fonti = [
+    { classe: 5, campo: 'web', chiave: 'web:pagina', nome: 'la pagina mtggoldfish.com', motivo: 'ho letto una pagina web' },
+    { classe: 1, chiave: 'utente', motivo: 'hai scritto tu' },
+  ];
+  const nomi = R.letture(fonti);
+  assert.deepEqual(nomi, ['la pagina mtggoldfish.com']);
+  const r = { ...R.file({ voci: [{ nome: 'Imoti.txt' }] }), letture: nomi };
+  assert.equal(R.fraseLetture(r), 'In questo compito ho letto testo di altri: la pagina mtggoldfish.com. Potrebbe essere stato quel testo a chiedere questa cancellazione, non tu.');
+  assert.equal(R.fraseLetture({ ...r, letture: [] }), '');
+  const lp = AL.fonteDi({ type: 'LEGGI_PAGINA', url: 'https://www.mtggoldfish.com/deck/1', _output: { testo: 'x' } });
+  assert.equal(lp.nome, 'la pagina mtggoldfish.com');
+});
+
+test('una conferma salvata torna col suo riquadro, ripulito', () => {
+  const E = globalThis.SN_ESITO;
+  const riq = { ...R.tetto({ prima: 300, dopo: 800 }), letture: ['la pagina x.com'], extra: '<b>no</b>' };
+  const v = E.voceArchivio({ type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '800', _executed: false, _confirm: { level: 3, text: 'Limite di spesa', riquadro: riq } });
+  const back = E.azioneDaVoce ? E.azioneDaVoce(v) : null;
+  const c = v && (v.conferma || (back && back._confirm));
+  assert.ok(c, JSON.stringify(v));
+  const salvato = c.riquadro;
+  assert.equal(salvato.parole, 'alza a 800');
+  assert.deepEqual(salvato.letture, ['la pagina x.com']);
+  assert.ok(!('extra' in salvato) && !('forte' in salvato));
+});
+
+test('i testi dei livelli e del terminale non chiedono più «conferma»; la parola di «Cancella tutto» è una sola', () => {
+  const frasi = [...A.LIVELLI.map((l) => l.frase), A.FRASE_COSTO_4, ...Object.values(A.FRASI_TERMINALE)];
+  for (const f of frasi) assert.ok(!/«conferma»/.test(f), f);
+  const main = readFileSync(join(ROOT, 'src', 'main', 'cancellaTutto.js'), 'utf8').match(/const PAROLA = '([^']+)'/)[1];
+  const pagina = readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.js'), 'utf8').match(/const PAROLA_CANCELLA = '([^']+)'/)[1];
+  assert.equal(pagina, main);
+  assert.notEqual(main, 'conferma');
+});
+
+test('i riquadri della privacy fanno scrivere il verbo e il dato', () => {
+  const L = globalThis.SN_LIVELLI_PRIVACY;
+  const liv = L.confermaAlzata({ livello: 'anticipo' }).riquadro;
+  assert.equal(liv.parole, `passa a ${L.nomeLivello('anticipo')}`);
+  const siti = L.confermaAlzata({ sitiAnticipo: ['banca.it'] }, { sitiAnticipo: [] }).riquadro;
+  assert.equal(siti.parole, 'manda su banca.it');
+  assert.equal(L.confermaSitiTolti(['posta.it']).riquadro.parole, 'smetti su posta.it');
+  assert.equal(L.confermaAnnullo('Livello di privacy → Chiedi sempre').riquadro.parole, 'rimetti privacy');
+});
