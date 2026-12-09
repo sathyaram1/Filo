@@ -13,6 +13,8 @@ require(join(shared, 'themeTokens.js'));
 require(join(shared, 'cmdClassify.js'));
 require(join(shared, 'zoomPagina.js'));
 require(join(shared, 'actionLevels.js'));
+// Chi decide se un comando va in rete, come nell'app: senza, `ls ~/.ssh` sembrerebbe un ssh.
+require(join(shared, 'urlExfil.js'));
 
 const C = globalThis.SN_CMD_CLASSIFY;
 const AL = globalThis.SN_ACTION_LEVELS;
