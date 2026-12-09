@@ -11,10 +11,16 @@ import { pathToFileURL } from 'node:url';
 const destinazione = process.env.FILO_UNIT_FINITE;
 const file = process.argv[1] ? resolve(process.argv[1]) : '';
 
-// Le sole cose che tengono acceso un file senza che lui abbia altro in programma, se le ha avviate una prova: aspettano
-// un altro processo o la rete. Il resto (un timer, un'immediata, una lettura in corso) può essere lavoro del file, come
-// una prova registrata da un timer, o un intervallo dimenticato: il lanciatore gli dà un margine più lungo (#2997.1).
-export const ATTESE_DA_FUORI = new Set(['ProcessWrap', 'PipeWrap', 'TTYWrap', 'TCPWrap', 'TCPServerWrap', 'UDPWrap', 'SignalWrap', 'FSEventWrap', 'StatWatcher']);
+// Le attese da fuori (un altro processo, la rete, un segnale, un file sorvegliato): avanzi se le ha avviate una prova,
+// lavoro del file se partite fuori dalle prove (#2997.2). Il resto (un timer, una lettura in corso) è sempre lavoro suo,
+// con un margine più lungo (#2997.1). Elenco unico: un tipo nuovo si aggiunge qui, con la voce che il rosso dirà.
+export const ATTESE_DA_FUORI = new Map([
+  ['ProcessWrap', 'programma avviato fuori dalle prove'], ['PipeWrap', 'tubo aperto fuori dalle prove'],
+  ['TTYWrap', 'terminale aperto fuori dalle prove'], ['TCPWrap', 'connessione aperta fuori dalle prove'],
+  ['TCPServerWrap', 'server in ascolto fuori dalle prove'], ['UDPWrap', 'scambio UDP fuori dalle prove'],
+  ['SignalWrap', 'attesa di un segnale fuori dalle prove'], ['FSEventWrap', 'sorveglianza di un file fuori dalle prove'],
+  ['StatWatcher', 'sorveglianza di un file fuori dalle prove'],
+]);
 
 /** I tipi di lavoro in programma fra le risorse vive, una volta ciascuno. PURA. */
 export const lavoroInProgramma = (risorse) => [...new Set(risorse.filter((r) => !ATTESE_DA_FUORI.has(r)))].sort();
