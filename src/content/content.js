@@ -2177,12 +2177,13 @@
     // Su un suggerimento «Valuta» sta col suggerimento, e una volta sola nel menu.
     const valutaQui = suggerimento ? campoDaValutare(editableEl) : null;
     const sopra = [];
+    const vivo = { errore, suggerimento };
     if (errore) sopra.push(...vociErrore(editableEl, errore));
-    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui));
+    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui, vivo));
     const { testo, azioni } = separaLeAzioni(sopra);
-    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo.
+    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
-    const minimoCorreggi = 1 + [errore, suggerimento].filter(correggibile).length;
+    const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
     const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
