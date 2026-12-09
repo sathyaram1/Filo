@@ -103,23 +103,47 @@ async function contatore(st) {
   try { return Number(await Promise.race([wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: CONTA_JS }]), tace])); } catch (_) { return NaN; } finally { clearTimeout(timer); }
 }
 
-async function accendi(id, { chiesto = 'menu' } = {}) {
+// Il segno sulla linguetta: il sito e, in un'app di messaggi, quali chat.
+function segnaScheda(st) {
+  const t = trova(st.id);
+  if (!t) return;
+  t.tab.osservata = st.sito;
+  const chat = Chat.descrizione(st);
+  if (chat) t.tab.osservataChat = chat; else delete t.tab.osservataChat;
+  try { t.tm._broadcast(); } catch (_) {}
+}
+
+// `scelta` (#2984): in un'app di messaggi quali chat, { tutte } o { chat: [nomi] }; senza, la chat aperta. Su una scheda
+// già osservata cambia le chat e basta.
+async function accendi(id, { chiesto = 'menu', scelta = null } = {}) {
   const t = trova(id);
   if (!t) return { ok: false, motivo: 'La scheda non c\'è più.' };
   const no = O().nonOsservabile({ url: t.tab.url, incognito: !!t.tm.incognito, interna: !!t.tab.isInternal });
   if (no) return { ok: false, motivo: no };
-  if (osservate.has(t.tab.id)) return { ok: true, gia: true, sito: osservate.get(t.tab.id).sito };
+  const gia = osservate.get(t.tab.id);
+  if (gia && !scelta) return { ok: true, gia: true, sito: gia.sito, ...(gia.app ? { chatOsservate: Chat.descrizione(gia) } : {}) };
+  if (gia) {
+    Chat.cambiaScelta(gia, scelta);
+    segnaScheda(gia);
+    return { ok: true, cambiata: true, sito: gia.sito, ...(gia.app ? { chatOsservate: Chat.descrizione(gia) } : {}) };
+  }
   const sito = O().host(t.tab.url) || String(t.tab.url);
   const st = {
     id: t.tab.id, sito, chat: require('node:crypto').randomUUID(), chatAperta: false, chiesto,
     viste: null, ultima: null, n: null, nLetto: null, seguito: false, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [],
-    righe: 0, misure: [], timer: null,
+    righe: 0, misure: [], timer: null, app: null, scatto: null, sceltaChiesta: null, ultimoTasto: 0, tasti: null,
   };
+  if (scelta) Chat.cambiaScelta(st, scelta);
   osservate.set(st.id, st);
   chatDiOsservatore.add(st.chat);
   t.tab.osservata = sito;
+  const wc = wcDi(t.tab);
   // In secondo piano la pagina non deve dormire: i messaggi arrivano anche con la scheda dietro.
-  try { wcDi(t.tab)?.setBackgroundThrottling(false); } catch (_) {}
+  try { wc?.setBackgroundThrottling(false); } catch (_) {}
+  try {
+    st.tasti = () => { st.ultimoTasto = Date.now(); };
+    wc?.on('before-input-event', st.tasti);
+  } catch (_) {}
   try { t.tm._broadcast(); } catch (_) {}
   // La lettura di adesso fa da base: quello che c'è già non si esegue.
   st.occupata = true;
