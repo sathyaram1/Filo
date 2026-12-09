@@ -9,12 +9,9 @@
   const Storage = window.SN_STORAGE;
   const $ = (id) => document.getElementById(id);
 
+  // Il titolo di una memoria per argomento è quello che Filo le ha dato (SN_MEMORIE.titolo legge i nomi di prima).
   const NOMI = { PROFILO: 'Chi sei', PREFERENZE: 'Cosa preferisci' };
-  const nomeGruppo = (nome) => {
-    if (NOMI[nome]) return NOMI[nome];
-    const t = String(nome || '').replace(/_+/g, ' ').trim().toLowerCase();
-    return t ? t[0].toUpperCase() + t.slice(1) : 'Altro';
-  };
+  const nomeGruppo = (nome) => NOMI[nome] || window.SN_MEMORIE.titolo(nome) || 'Altro';
 
   function icona(nome, size = 15) {
     const I = window.SN_ICONS;
