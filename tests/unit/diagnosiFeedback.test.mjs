@@ -93,9 +93,11 @@ test('installa: console.error e le promesse rifiutate senza gestione finiscono n
   const scritti = [];
   console.error = (...a) => { scritti.push(a); };
   try {
+    const primaDi = process.listeners('unhandledRejection').length;
     D.installa();
     console.error('[Filo] qualcosa non va', 42);
-    process.emit('unhandledRejection', new Error('promessa persa'), Promise.resolve());
+    // L'ascoltatore si chiama a mano: l'evento vero lo prende anche il runner delle prove, come errore suo.
+    process.listeners('unhandledRejection').slice(primaDi).forEach((f) => f(new Error('promessa persa'), Promise.resolve()));
     const d = await D.componi();
     assert.match(d.testo, /\[Filo\] qualcosa non va 42/);
     assert.match(d.testo, /Promessa rifiutata senza gestione: Error: promessa persa/);
