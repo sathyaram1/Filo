@@ -100,7 +100,7 @@ test('A — «spegni il blocco della pubblicità»: conferma, interruttore spent
   await chat.screenshot({ path: 'tests/.shots/impostazioni-chat-conferma-adblock.png' });
   // Abbassa una difesa (#530): vuole la parola «conferma» a ogni livello.
   await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await fillConfirmInput(chat, 'conferma');
+  await fillConfirmWords(chat);
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'danger');
   await expect.poll(async () => (await impostazioni(app)).security.adblock.enabled, { timeout: 5_000 }).toBe(false);
@@ -202,7 +202,7 @@ test('C — il limite di spesa cambiato in chat compare nella pagina Modelli ape
   await scrivi(chat, 'metti il limite di spesa a 12 euro');
   // Abbassa una difesa (#530): vuole la parola «conferma» a ogni livello.
   await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await fillConfirmInput(chat, 'conferma');
+  await fillConfirmWords(chat);
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'danger');
   await expect.poll(async () => (await impostazioni(app)).monthlyLimitEur, { timeout: 5_000 }).toBe(12);
