@@ -63,6 +63,7 @@
         barraBloccata: 'barraLaterale.bloccata',
         menuIconeIcona: 'menuIcone.icona',
         menuIconeColonne: 'menuIcone.colonne',
+        menuIconeNome: 'menuIcone.nome',
         pannelloSpinta: 'pannelloDestro.spinta',
         pannelloStriscia: 'pannelloDestro.striscia',
         pannelloBloccato: 'pannelloDestro.bloccato',
