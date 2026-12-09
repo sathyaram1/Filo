@@ -1671,8 +1671,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
           .catch((e) => console.warn('[Filo] compattazione in anticipo:', e?.message || e));
       }
     }
-    const eidRisposta = risposta && risposta.role === 'filo' && dopo.eids ? dopo.eids[dopo.eids.length - 1] : '';
-    if (eidRisposta) fontiTurno.push(eidRisposta);
     // La chat può essere finita mentre Filo stava ancora rispondendo: l'utente
     // ha chiesto qualcosa ed è tornato alla home (o ha chiuso la scheda) prima
     // di leggere. La risposta si salva lo stesso, ma poi la chat va RICHIUSA,
