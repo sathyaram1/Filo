@@ -1,5 +1,5 @@
 // Regole d'azione su geo-block rilevato — livello decisionale (#151,
-// proxy-per-tab-spec.md §5). Qui si asserisce il COMPORTAMENTO dei due flussi
+// docs/proxy-per-tab-spec.md §5). Qui si asserisce il COMPORTAMENTO dei due flussi
 // principali del "criterio di fatto" del feedback:
 //
 //   (a) retry silenzioso con toast: sito non flaggato + nessun cookie di login
