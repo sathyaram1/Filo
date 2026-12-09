@@ -678,10 +678,13 @@
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
+    // Ogni passo che spezza o cerca separatori guarda il testo mascherato; i pezzi tornano col testo vero (#2986).
+    const mascherato = mascheraSeparatori(trimmed, famigliaDi(c));
+    const pezziVeri = (parti) => parti && parti.map(rimettiSeparatori);
 
     // Sequenza pura → livello massimo dei pezzi. Vale anche con UN solo pezzo: `git checkout .;`
     // va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
-    const seq = splitSafeSequence(trimmed);
+    const seq = pezziVeri(splitSafeSequence(mascherato));
     if (seq && seq.length) {
       let cands = [c];
       let det = UNO;
