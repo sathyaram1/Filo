@@ -74,12 +74,16 @@ test('la diagnosi la scrive il main: quella che arriva col messaggio della pagin
   await nelMondoDiFilo(app, page, () => globalThis.SN_FEEDBACK_UI.open());
   const strato = await paginaDelloStrato(app, page);
   await expect(strato.locator('.sn-fb-modal')).toBeVisible();
-  // Lo stesso messaggio del riquadro, con una diagnosi scritta da chi manda.
-  const r = await strato.evaluate(() => chrome.runtime.sendMessage({
-    type: globalThis.SN_MSG.MSG.SUBMIT_FEEDBACK,
-    payload: { text: 'scritto da un sito', diagnosi: 'Filo 99.0.0 inventata dal sito', submissionId: 'diagnosi-finta-dal-sito-0001' },
-  }));
-  expect(r).toMatchObject({ ok: true });
+  // Il messaggio d'invio del riquadro esce con una diagnosi scritta da chi manda; l'invio resta un clic vero.
+  await nelMondoDelloStrato(strato, `(() => {
+    const prima = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...resto) => {
+      if (m && m.type === SN_MSG.MSG.SUBMIT_FEEDBACK) m.payload.diagnosi = 'Filo 99.0.0 inventata dal sito';
+      return prima(m, ...resto);
+    };
+  })()`);
+  await strato.locator('.sn-fb-text').fill('scritto da un sito');
+  await strato.locator('.sn-fb-send').click();
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 15_000 }).toBe(1);
   const partito = await app.evaluate(() => globalThis.__rete.payload[0]);
   expect(partito.diagnosi).not.toContain('inventata dal sito');
