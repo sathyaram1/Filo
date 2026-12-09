@@ -187,7 +187,8 @@
   }
 
   // Dentro Filo: una conversazione, righe di memoria, tutta la memoria, l'archivio, le pagine visitate.
-  function conversazione({ titolo = '', messaggi = null, dal = null, al = null } = {}) {
+  // `resta`: la frase fissa di Editor e Mazzi, che tengono la loro copia (#1711.1): si cancella solo dal filo.
+  function conversazione({ titolo = '', messaggi = null, dal = null, al = null, resta = '' } = {}) {
     const nome = t(titolo, 120) || 'senza titolo';
     const p = parolaDistintiva(nome);
     const fatti = [];
@@ -196,7 +197,9 @@
       const d2 = data(al);
       fatti.push(`${messaggi} ${messaggi === 1 ? 'messaggio' : 'messaggi'}${d1 ? (d2 && d2 !== d1 ? `, dal ${d1} al ${d2}` : `, del ${d1}`) : ''}`);
     }
-    return riquadro({ titolo: conDato('Cancellare per sempre la conversazione «', nome, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+    if (t(resta)) fatti.push(t(resta));
+    const prima = t(resta) ? 'Cancellare dal filo per sempre la conversazione «' : 'Cancellare per sempre la conversazione «';
+    return riquadro({ titolo: conDato(prima, nome, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
   }
   function righeMemoria({ righe = [] } = {}) {
     const l = (Array.isArray(righe) ? righe : []).map((r) => t(r, 200)).filter(Boolean);
