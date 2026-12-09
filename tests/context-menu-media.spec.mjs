@@ -74,7 +74,7 @@ test('tasto destro su un video: il menu offre le azioni del video', async ({ ope
 
   // Prima del fix la zona contestuale su un video era VUOTA: solo Aiuto, Invia
   // feedback e Invia attacco.
-  for (const label of ['Riproduci', 'Disattiva audio', 'Velocità', 'Ripeti in continuo', 'Mostra i controlli', 'Copia URL video', 'Salva video come']) {
+  for (const label of ['Riproduci', 'Disattiva audio', 'Velocità', 'Ripeti in continuo', 'Mostra i controlli', 'Condividi', 'Salva video come']) {
     await expect(menu.voce(label).first(), label).toBeVisible();
   }
 });
