@@ -511,8 +511,6 @@
     options_action_decks_search_filter: 'Mazzi — filtro dei risultati di ricerca',
     options_action_edit_text: 'Riscrittura del testo selezionato',
     options_action_explain_link: 'Spiegazione di un link',
-    options_action_filo_lesson: 'Memoria di Filo — cosa ricordare',
-    options_action_filo_compact: 'Memoria di Filo — riordino dei ricordi',
     options_action_safebrowse_judge: 'Rilevamento siti pericolosi — giudizio',
     options_action_geoblock_classify: 'Riconoscimento dei blocchi geografici',
     options_action_categoria_siti: 'Categorie di siti bloccate — elenco della categoria scritta',
