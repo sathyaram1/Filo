@@ -144,8 +144,8 @@ testSenzaFixture('dopo l’aggiornamento le lezioni di prima sono memorie: fra l
   try {
     await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory()), { timeout: 20_000 })
       .toEqual({ PROFILO: 'Si chiama Anna', PREFERENZE: 'Ama il tè\nL’utente vuole risposte brevi.\nRivolgiti a lei al femminile.\nNon proporgli ricette con la carne.' });
-    const buffer = await app.evaluate(async () => (await chrome.storage.local.get('filo_lessons_buffer')).filo_lessons_buffer);
-    expect(buffer).toEqual([]);
+    await app.evaluate(() => globalThis.__filoStorage.whenSettled());
+    expect(JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).filo_lessons_buffer).toEqual([]);
 
     const shell = await primaFinestra(app);
     await shell.evaluate((u) => window.filoShell.tabs.open(u), QUADERNO);
