@@ -29,9 +29,7 @@ async function azioneEseguiComando(action, { sender }) {
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
   const AL = globalThis.SN_ACTION_LEVELS;
-  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}
-  console.log('DEBUG2987', JSON.stringify({ p: action._perimetro, letto: out.letto, u: globalThis.SN_CMD_CLASSIFY.uscitaDi(cmd, action._perimetro || {}) }));
-  return { executed: out.code === 0, kept: true, output: out };
+  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
 }
 
 async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
