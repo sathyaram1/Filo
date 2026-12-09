@@ -3,8 +3,9 @@
 // Download, vuole la parola e il riquadro dice cosa ha letto. Modello finto, comandi veri.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { join } from 'node:path';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { confirmText, clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
