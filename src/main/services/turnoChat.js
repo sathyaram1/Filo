@@ -515,7 +515,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const componiFilo = (tetti) => ContestoFilo.componi({
     chatId, inVista, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
     osserva: esitiNelTetto,
-    immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
+    immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi, impostazioni: settingsChat,
   });
   try {
     settingsChat = await getEffectiveSettings();
@@ -732,12 +732,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260):
   // le arrivano i tassi letti, perché la nota va solo ai conti che li usano (#1801.1).
   let cambiStimati = [];
+  // Come la conversazione scrive «1,879» (domande, risposte, letture): il conto che lo copia lo legge così (#1801.3).
+  let numeriScritti = [];
   // Quello che il giro in corso ha già mostrato: fermato a metà, resta nella bolla e quindi nell'archivio (#868.13).
   let scrittoNelGiro = '';
   const onText = canPush ? (payload) => {
     if (payload && payload.reset) scrittoNelGiro = '';
     else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
-    push('filo:answer', cambiStimati.length ? { ...payload, cambiStimati } : payload);
+    push('filo:answer', {
+      ...payload,
+      ...(cambiStimati.length ? { cambiStimati } : {}),
+      ...(numeriScritti.length ? { numeriScritti } : {}),
+    });
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
   const idChiamate = GiroAzioni.idDelleChiamate();
@@ -1178,7 +1184,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
   const archiviaGiaFatto = async ({ conIlGiro = false } = {}) => {
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
-    const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati }) : scrittoNelGiro).trim() : '';
+    const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
     const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(unisciTesti(aMeta ? [...risposta, aMeta] : risposta), renderedActions);
     const giaScritta = citate.text;
@@ -1216,6 +1222,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
       if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
       tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
+      if (Calc) {
+        const esempi = [SN_CONST.NUMERI_NEL_MARKER];
+        numeriScritti = [...Calc.numeriScrittiIn(paroleUtente, esempi), ...Calc.numeriLettiIn([...conversazioneScheda, ...threadMessages], esempi)];
+      }
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
       const giro = () => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
@@ -1272,7 +1282,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       }
       // I conti li fa Filo: il marker diventa il numero QUI, prima di archivio,
       // cronologia del modello e voce, che altrimenti leggerebbero «[[calc: …]]».
-      if (Calc) text = Calc.resolveCalcMarkers(text, { cambiStimati });
+      if (Calc) text = Calc.resolveCalcMarkers(text, { cambiStimati, numeriScritti });
       if (!actions.length) {
         // Muto, e l'ultima frase scritta precede un «non disponibile»: la risposta la riscrive il
         // modello sapendolo, una volta, perché quella frase poteva rispondere anche ad altro (#771).

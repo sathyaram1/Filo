@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -240,7 +241,7 @@ test('il campo ha un tetto largo, e oltre non cambia in silenzio quello che c\'Ã
 
 test('ogni scheda e ogni finestra di login passano i tasti dello zoom dal main', () => {
   const { readFileSync } = require('node:fs');
-  const tabs = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'tabs.js'), 'utf8');
+  const tabs = sorgenteSchede();
   const cablaggi = tabs.match(/installZoom\((wc|pwc)\)/g) || [];
   assert.deepEqual(cablaggi.sort(), ['installZoom(pwc)', 'installZoom(wc)'], 'schede e finestre di login');
   const zoom = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'tabs', 'tabZoom.js'), 'utf8');

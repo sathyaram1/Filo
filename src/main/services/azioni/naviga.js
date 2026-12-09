@@ -4,7 +4,10 @@
 const PageRead = require('../pageRead');
 const { daFilo, origineDi, paginaNonDiFilo } = require('../handlers/origine');
 const SempreAperte = require('../sempreAperte');
+const ChiudiSchede = require('../chiudiSchede');
 const FiloMem = globalThis.SN_FILO_MEMORY;
+const SavedPages = globalThis.SN_SAVED_PAGES;
+const { ricercaNelSito, bersagliMostrati } = require('../porteUscita');
 const { winOf, targetWebTab, nomeDellaScheda, schedeLeggibili, schedaDiFile } = require('../handlersComuni');
 const { chiediAllaPagina } = require('../domandaAllaPagina');
 const { getEffectiveSettings } = require('../impostazioniEffettive');
@@ -25,7 +28,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   const scritto = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!scritto) return { executed: false, kept: false };
   const U = globalThis.SN_URL_NAV;
-  // Un file del computer passa solo col giudizio scritto prima del gate (handlers.js, #1905): lì si apre com'è sul disco.
+  // Un file del computer passa solo col giudizio scritto prima del gate (preparaNaviga, #1905): lì si apre com'è sul disco.
   const file = U.fileDiQuestoComputer(scritto);
   let url;
   if (file) {
@@ -254,7 +257,7 @@ async function riapriUltima(tm) {
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
 async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
   // Un link scritto in chat (#845.1): come «Salva link per dopo» del menu del link, senza chiudere niente. L'indirizzo
-  // l'ha già completato e giudicato handlers.js, prima della porta delle uscite.
+  // l'ha già completato preparaSalvaPerDopo, e giudicato la porta delle uscite.
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (url) {
     if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { error: 'si salvano per dopo solo le pagine web (http o https)' } };
@@ -544,6 +547,176 @@ async function azioneOsservaScheda(action, { sender, schedeViste }) {
   return { executed: true, kept: true, output: { titolo, ...(r.sito ? { sito: r.sito } : {}), ...(r.gia ? { gia: true } : {}) } };
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+// #845 — una pagina salvata si apre con l'indirizzo che ha in elenco, mai con uno scritto dal modello: lo mette qui il
+// main, e la porta delle uscite lo guarda come quello di NAVIGA. Un id che non c'è non chiede niente.
+async function preparaApriSalvata(action) {
+  let voce = null;
+  try { voce = (await SavedPages.list()).find((p) => p && p.id === String(action.id ?? '').trim()) || null; } catch (_) {}
+  if (!voce) return { executed: false, kept: true, output: { aperta: false, trovata: false } };
+  action.url = voce.url;
+  action._titolo = voce.title || '';
+  // I modelli piccoli a volte mandano "true" come stringa.
+  action.tieni = action.tieni === true || /^(true|1|si|sì|yes)$/i.test(String(action.tieni ?? ''));
+}
+
+// #845.1 — il popup nomina la pagina che si toglie (o si rimette) col titolo che ha in elenco.
+async function preparaTogliSalvata(action) {
+  action.rimetti = action.rimetti === true || /^(true|1|si|sì|yes)$/i.test(String(action.rimetti ?? ''));
+  let voce = null;
+  try {
+    // Da rimettere vale anche quella già tornata in lista per un'altra strada: l'esito è «già in lista», non «non trovata».
+    const elenco = action.rimetti ? [...await SavedPages.listaTolte(), ...await SavedPages.list()] : await SavedPages.list();
+    voce = elenco.find((p) => p && p.id === String(action.id ?? '').trim()) || null;
+  } catch (_) {}
+  if (!voce) return { executed: false, kept: true, output: { [action.rimetti ? 'rimessa' : 'tolta']: false, trovata: false } };
+  action._titolo = voce.title || '';
+}
+
+// Un link salvato per dopo dalla chat (#845.1): «example.com» si completa come per NAVIGA, prima che la porta delle
+// uscite giudichi l'indirizzo che resterà in elenco. Senza link si salva una scheda, e il popup la nomina.
+async function preparaSalvaPerDopo(action, opzioni) {
+  const linkDaSalvare = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  if (!linkDaSalvare) return preparaTitoloDelleSchede(action, opzioni);
+  action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
+  action._titolo = String(action.titolo || '').trim() || action.url;
+}
+
+// #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
+// Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371).
+async function preparaRiapriScheda(action) {
+  if (!String(action.id ?? '').trim()) return;
+  const v = await voceChiusa(action.id);
+  if (!v.voce) return { executed: false, kept: true, output: { riaperta: false, trovata: false } };
+  action._titolo = v.perModello.titolo;
+}
+
+// #1397 — cosa farà ripartire «rimettimi la musica»: il popup lo nomina, e l'esecuzione rifà la stessa scelta.
+async function preparaRiprendiAudio(action, { sender, schedeViste }) {
+  const tm = winOf(sender)?._filoTabs;
+  const b = tm ? await bersaglioAudio(tm, action, schedeViste) : null;
+  if (b && (b.tab || b.chiusa)) action._titolo = (await nomeDellaScheda())(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
+}
+
+// Il popup nomina le schede su cui l'azione cadrà, scelte come le sceglierà l'esecuzione.
+async function preparaTitoloDelleSchede(action, { sender, schedeViste, type }) {
+  const tm = winOf(sender)?._filoTabs;
+  const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
+    : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
+    : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
+      : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: targetWebTab(sender).tab };
+  const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];
+  if (tabs.length) { const nome = await nomeDellaScheda(); action._titolo = tabs.map(nome).join(', '); }
+}
+
+// «Cerca X sul sito Y» (#553): l'indirizzo lo costruisce Filo, dall'elenco dei siti o dal modulo di ricerca della home.
+async function preparaRicercaNelSito(action, { provenienza, confirmed, soloConferma, contesto, parole, sender }) {
+  if (!provenienza || confirmed || soloConferma) return null;
+  return ricercaNelSito(action, { provenienza, contesto, parole, sender });
+}
+
+async function preparaNaviga(action, opzioni) {
+  const esito = await preparaRicercaNelSito(action, opzioni);
+  if (esito) return esito;
+  // Un file del computer (#1905): si sa prima del gate se si apre, e col percorso non scritto dall'utente chiede il
+  // suo OK. `_fileDelComputer`, `_fileRichiesto` e `_fileNonScritto` li scrive solo questo punto, mai l'LLM.
+  delete action._fileDelComputer;
+  delete action._fileRichiesto;
+  delete action._fileNonScritto;
+  const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
+  const FileDelComputer = require('../fileDelComputer');
+  // L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non
+  // tocca nemmeno il disco per guardare.
+  if (opzioni.assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: FileDelComputer.percorsoDi(indirizzo) || indirizzo } };
+  const g = await FileDelComputer.giudica(indirizzo);
+  if (!g.ok) {
+    const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};
+    return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso, ...altri } };
+  }
+  action._fileDelComputer = g.percorso;
+  if (g.richiesto) action._fileRichiesto = g.richiesto;
+  // Il nome quasi giusto l'ha scritto l'utente se ha scritto quello chiesto: il file preso è l'unico che gli somiglia.
+  if (!FileDelComputer.scrittoDallUtente(g.richiesto || g.percorso, opzioni.parole)) action._fileNonScritto = true;
+  return null;
+}
+
+// «Tieni sempre aperto X» (#823): il sito lo risolve il main (detto, o la scheda web davanti), così il popup e
+// l'esito dicono quello che si salva o si toglie davvero.
+async function preparaSempreAperta(action, { sender, type }) {
+  const detto = String(action.dominio ?? action.domain ?? action.sito ?? '').trim();
+  const davanti = detto ? '' : ((targetWebTab(sender).tab || {}).url || '');
+  try {
+    if (type === 'TIENI_APERTA') action._voce = SempreAperte.voceDa(detto || davanti, { daScheda: !detto });
+    else action._voci = await SempreAperte.daTogliere(detto || davanti);
+  } catch (_) {}
+  action._detto = detto || davanti;
+}
+
+// CHIUDI_SCHEDE (#413): le schede le sceglie il main dai numeri che il modello aveva davanti, prima del gate, così il
+// popup le nomina; all'OK si chiudono quelle mostrate (bersagliMostrati). La scheda della chat solo se nominata.
+async function preparaChiudiSchede(action, { sender, confirmed, schedeViste }) {
+  const tm = winOf(sender)?._filoTabs;
+  if (!tm) return { executed: false, kept: false, output: { error: 'nessuna finestra con schede' } };
+  const chat = sender?.tab?.id ?? null;
+  let scelta;
+  // Dopo l'OK restano quelle che il popup lasciava fuori: senza, il modello non sa della bloccata o della bozza lasciate.
+  let restanoMostrate = null;
+  if (confirmed) {
+    const visti = bersagliMostrati(sender, action);
+    const ids = visti && Array.isArray(visti.targetIds) ? visti.targetIds : [];
+    scelta = { chiudere: tm.tabs.filter((t) => ids.includes(t.id)), restano: [] };
+    restanoMostrate = (visti && Array.isArray(visti.restano) ? visti.restano : []).slice(0, 100)
+      .filter((x) => x && typeof x.perche === 'string')
+      .map((x) => ({ nome: String(x.nome || '').slice(0, 300), perche: x.perche.slice(0, 20) }));
+  } else {
+    const viste = await schedeNumerate(winOf(sender), schedeViste);
+    const motivo = await tm.motiviPerRestare();
+    // Un sito nominato si chiude anche se è tenuto sempre aperto: l'ha detto l'utente; il testo non inviato resta.
+    const resta = (tab, modo) => { const m = motivo(tab); return m === 'sempre' && modo !== 'tutte' ? '' : m; };
+    scelta = ChiudiSchede.risolvi(action, { schede: tm.tabs, viste, numerate: globalThis.SN_FILO_STATE.SCHEDE_NUMERATE_CHAT, chat, resta });
+    if (scelta.errore) return { executed: false, kept: false, output: { error: scelta.errore } };
+  }
+  const nome = await nomeDellaScheda();
+  action._targets = scelta.chiudere.map((t) => (t.id === chat ? 'questa scheda, con la conversazione' : nome(t)));
+  action._targetIds = scelta.chiudere.map((t) => t.id);
+  // Le bloccate qui ci sono solo se chieste per numero: alzano il costo (actionLevels) e la risposta lo dice (#2086).
+  action._bloccate = scelta.chiudere.filter((t) => t.bloccata).length;
+  action._restano = restanoMostrate || scelta.restano.map((x) => ({ nome: x.tab ? nome(x.tab) : `la numero ${x.numero}`, perche: x.perche }));
+  action._inIncognito = !!tm.incognito;
+  if (!scelta.chiudere.length) {
+    const nessuna = scelta.restano.length ? '' : (scelta.sito && !scelta.tutte ? 'sito' : 'niente');
+    return {
+      executed: false, kept: false,
+      output: { chiuse: 0, ...contoRestano(action._restano), ...(nessuna ? { nessuna } : {}) },
+    };
+  }
+  return null;
+}
+
+// Prima della porta delle uscite: queste scrivono l'indirizzo che la porta giudica, o lo nominano nel popup.
+const PRIMA_DELL_USCITA = {
+  APRI_SALVATA: preparaApriSalvata,
+  TOGLI_SALVATA: preparaTogliSalvata,
+  SALVA_PER_DOPO: preparaSalvaPerDopo,
+  RIAPRI_SCHEDA: preparaRiapriScheda,
+  RIPRENDI_AUDIO: preparaRiprendiAudio,
+  PAUSA_AUDIO: preparaTitoloDelleSchede,
+  MOSTRA_SCHEDA: preparaTitoloDelleSchede,
+  BLOCCA_SCHEDA: preparaTitoloDelleSchede,
+  SBLOCCA_SCHEDA: preparaTitoloDelleSchede,
+  OSSERVA_SCHEDA: preparaTitoloDelleSchede,
+  NAVIGA: preparaNaviga,
+  LEGGI_PAGINA: preparaRicercaNelSito,
+};
+
+const PREPARA = {
+  TIENI_APERTA: preparaSempreAperta,
+  NON_TENERE_APERTA: preparaSempreAperta,
+  CHIUDI_SCHEDE: preparaChiudiSchede,
+};
+
 module.exports = {
   NAVIGA: azioneNaviga,
   CERCA_WEB: azioneCercaWeb,
@@ -571,4 +744,6 @@ module.exports = {
   BLOCCA_SCHEDA: (action, ctx) => azioneBloccaScheda(action, ctx, true),
   SBLOCCA_SCHEDA: (action, ctx) => azioneBloccaScheda(action, ctx, false),
   OSSERVA_SCHEDA: azioneOsservaScheda,
+  primaDellUscita: PRIMA_DELL_USCITA,
+  prepara: PREPARA,
 };

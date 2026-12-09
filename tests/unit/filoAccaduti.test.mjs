@@ -10,6 +10,7 @@ import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
 import '../../src/shared/sitiComuni.js';
@@ -334,7 +335,9 @@ function sorgenti() {
 
 test('ogni accaduto ha un punto solo da cui nasce', () => {
   const tutti = sorgenti();
-  const chi = (re) => tutti.filter((s) => re.test(s.testo)).map((s) => s.p).sort();
+  // Il gestore delle schede è un punto solo anche diviso in più file.
+  const schede = new Set(percorsiDelleSchede());
+  const chi = (re) => [...new Set(tutti.filter((s) => re.test(s.testo)).map((s) => (schede.has(s.p) ? 'src/main/tabs.js' : s.p)))].sort();
   const PORTE = {
     azione: [/accaduti'\)\.azione\(/, ['src/main/services/autonomiaFonti.js']],
     // Volume, Wi-Fi e Bluetooth: dalla porta che chat e tasti della home condividono.
@@ -368,7 +371,7 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
   assert.deepEqual(chi(/ctx\.azioneDellAiuto\(/),
     ['src/main/services/handlers/ai.js', 'src/main/services/handlers/file.js', 'src/main/services/handlers/nav.js']);
   // Ogni strada che toglie una scheda la dice chiusa, una volta.
-  const tabs = tutti.find((s) => s.p === 'src/main/tabs.js').testo;
+  const tabs = sorgenteSchede();
   assert.equal((tabs.match(/_nelFilo\('schedaChiusa'/g) || []).length, (tabs.match(/_avvisaSorvegliante\(tab, 'chiusa'\)/g) || []).length);
   // I cambi li scrive il registro, e la migrazione del registro di prima.
   assert.deepEqual(chi(/eventoCambio\(|daCambiSalvati\(/).filter((p) => p !== 'src/shared/filoEventi.js'),
@@ -449,8 +452,8 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   }
   const testo = (p) => tutti.find((s) => s.p === p).testo;
   assert.match(testo('src/main/services/nomiFile.js'), /azioneDalPunto\('RINOMINA_FILE'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('PROXY_TAB'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('PROXY_TAB'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
   for (const g of ['file_apri', 'tabs:set-proxy', 'tabs:clear-proxy']) assert.ok(!(g in A.GESTI), `${g}: il segno nasce nel punto, non due volte`);
 });
 

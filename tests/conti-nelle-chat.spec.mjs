@@ -249,6 +249,75 @@ test('coi cambi di ieri il fiorino a 400 copiato nel conto è ancora una stima',
   await expect(bolla).toContainText('80000 fiorini sono 200,00 € (stima, cambio non aggiornato). Fine.');
 });
 
+// #1801.3 — il prezzo della benzina copiato dalla domanda e i fattori esatti hanno tre decimali, e davano un trattino:
+// come leggerli lo dice chi li ha scritti. La virgola dell'utente è un decimale, il suo punto le migliaia, e un
+// fattore che nessuno ha scritto è il punto decimale del prompt. Il testo è quello dei modelli veri (verifica #1801.2).
+const BENZINA = '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €; 12 miglia nautiche sono [[calc: 12*1.852]] km; '
+  + '250 kcal sono [[calc: 250*4.184]] kJ; 1.299 rupie sono [[calc: 1.299/92.41 | eur da INR]] €. Fine.';
+const BENZINA_FATTA = '40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km; 250 kcal sono 1046 kJ; '
+  + '1.299 rupie sono 14,06 € (stima, cambio non aggiornato). Fine.';
+
+test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno il risultato, non un trattino', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, BENZINA);
+  await page.locator('#input').fill('40 litri di benzina a 1,879 € al litro quanto fanno? 12 miglia nautiche e 250 kcal? e 1.299 rupie?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText(BENZINA_FATTA);
+});
+
+// #1801.3 — il dong non è fra i cambi: la chat lo converte col tasso trovato sul web, come le chiedono le istruzioni,
+// e quel conto non usa nessun cambio non aggiornato. Il dollaro, che è fra quelli di ieri, resta una stima.
+test('coi cambi di ieri il dong convertito col cambio trovato sul web non si dichiara stima', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, 'Al cambio di oggi trovato sul web 2.500.000 dong sono [[calc: 2500000/30500 | eur da VND]] €, '
+    + 'e 100 € sono [[calc: 100*1.0815 | valuta da EUR]] USD. Fine.');
+  await page.locator('#input').fill('quanto fanno 2.500.000 dong in euro? e 100 euro in dollari?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('2.500.000 dong sono 81,97 €, e 100 € sono 108,15 USD (stima, cambio non aggiornato). Fine.');
+});
+
+const BENZINA_NELL_AIUTO = JSON.stringify({
+  text: '40 litri a 1,879 € al litro fanno [[calc: 40*1.879 | eur]] €; 12 miglia nautiche sono [[calc: 12*1.852]] km.',
+  status: 'done',
+});
+
+test('nell\'Aiuto della pagina la benzina a 1,879 € dà il risultato, non un trattino', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, BENZINA_NELL_AIUTO);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Distributore</title><h1>Benzina</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', '40 litri di benzina a 1,879 € al litro quanto fanno? e 12 miglia nautiche?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
+});
+
+test('nella chat dell\'editor la benzina a 1,879 € dà il risultato, non un trattino', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, BENZINA_NELL_AIUTO);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, '40 litri di benzina a 1,879 € al litro quanto fanno? e 12 miglia nautiche?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
+});
+
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
@@ -427,4 +496,104 @@ test('«Approfondisci» coi cambi di riserva lo dice già mentre la risposta sco
   await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
   await expect(corpo).toContainText('32,61 € (stima, cambio non aggiornato) e il resto');
   await expect(corpo).not.toContainText('[[calc');
+});
+
+// #1801.3 — il riquadro di «Approfondisci» risolve i marker da sé mentre il testo scorre: sa anche lui che la
+// selezione scrive «1,879» con la virgola, e la cosa resta vera a risposta finita.
+test('«Approfondisci» sul prezzo della benzina a 1,879 € dà il conto, mentre scorre e alla fine', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-08', rates: { INR: 92 } });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['Un pieno da 40 litri costa ', '[[calc: 40*1.879 | eur]] €', ' e il resto ', 'della spiegazione.'];
+      for (const p of pezzi) { try { onDelta && onDelta(p); } catch (_) {} await new Promise((r) => setTimeout(r, 400)); }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(() => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: '1,879 €/l', sentence: 'Benzina self 1,879 €/l.' },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  });
+  const corpo = page.locator('.sn-popup-body');
+  await expect.poll(async () => (await corpo.innerText().catch(() => '')), { timeout: 15_000, intervals: [50] })
+    .toMatch(/costa 75,16 €(?![\s\S]*della spiegazione)/);
+  await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Un pieno da 40 litri costa 75,16 € e il resto della spiegazione.');
+});
+
+// #1801.3 giro 1 — le istruzioni dicono «non 1.609»: quell'esempio non decide come leggere il fattore del modello.
+const MIGLIA = JSON.stringify({ text: '5 miglia sono [[calc: 5*1.609]] km.', status: 'done' });
+
+test('nell\'Aiuto della pagina 5 miglia col fattore 1.609 danno 8,045 km, non 8045', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MIGLIA);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Corsa</title><h1>Percorso di 5 miglia</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'quanti km sono 5 miglia?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '5 miglia sono' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('5 miglia sono 8,045 km.');
+});
+
+test('nella chat dell\'editor 5 miglia col fattore 1.609 danno 8,045 km, non 8045', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, MIGLIA);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, 'quanti km sono 5 miglia?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: '5 miglia sono' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('5 miglia sono 8,045 km.');
+});
+
+// Una pagina americana scrive «$3.459»: copiato nel conto vale tre o tremila, e un numero sbagliato di mille volte non
+// si dà come sicuro.
+test('«Approfondisci» su $3.459 di una pagina in inglese non dà tremila euro', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-08', rates: { USD: 1.0815 } });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['$3.459 al gallone sono circa ', '[[calc: 3.459/1.0815 | eur da USD]] €', ' e il resto della spiegazione.'];
+      for (const p of pezzi) { try { onDelta && onDelta(p); } catch (_) {} await new Promise((r) => setTimeout(r, 200)); }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(() => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: '$3.459', sentence: 'Regular gas averages $3.459 per gallon this week.' },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  });
+  const corpo = page.locator('.sn-popup-body');
+  await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
+  await expect(corpo).toContainText('$3.459 al gallone sono circa — € e il resto della spiegazione.');
 });

@@ -26,7 +26,7 @@ test('i tre preload che portano i content script caricano il fumetto', () => {
 });
 
 test('le pagine filo:// nelle schede hanno il preload interno, lo strato del menu carica il modulo da sé', () => {
-  assert.match(leggi('src', 'main', 'tabs.js'), /preload: isInternal \? INTERNAL_PRELOAD :/);
+  assert.match(leggi('src', 'main', 'tabs', 'apertura.js'), /preload: isInternal \? INTERNAL_PRELOAD :/);
   assert.match(leggi('src', 'pages', 'menu', 'menu.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
   assert.match(leggi('src', 'pages', 'registra', 'registra.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
 });

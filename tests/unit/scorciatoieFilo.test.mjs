@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -265,7 +266,8 @@ test('il main ascolta i tasti delle quattro solo da SN_TASTI, e lo fa sapere a c
   assert.doesNotMatch(src, /'Alt\+[A-Z]':/, 'una tabella di tasti scritta a mano in shortcuts.js');
   // Mentre le Preferenze registrano, i tasti che il main prende prima della pagina devono arrivarle.
   for (const rel of [['src', 'main', 'tabs.js'], ['src', 'main', 'tabs', 'tabZoom.js'], ['src', 'main', 'shortcuts.js']]) {
-    assert.match(readFileSync(join(ROOT, ...rel), 'utf8'), /staRegistrandoTasti\(wc\)/, rel.join('/'));
+    const testo = rel.join('/') === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, ...rel), 'utf8');
+    assert.match(testo, /staRegistrandoTasti\(wc\)/, rel.join('/'));
   }
 });
 

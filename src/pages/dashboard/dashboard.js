@@ -1258,9 +1258,11 @@
       return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
     };
     // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
+    // E come la conversazione scrive «1,879», perché il conto che lo copia lo legga allo stesso modo (#1801.3).
     let cambiStimati = [];
+    let numeriScritti = [];
     const testoGrezzoDelGiro = () => (globalThis.SN_CALC
-      ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati })
+      ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati, numeriScritti })
       : streamedText);
     const testoDelGiro = () => senzaMarcatori(testoGrezzoDelGiro());
     const bollaDellaRisposta = () => {
@@ -1287,6 +1289,7 @@
           return;
         }
         if (Array.isArray(data.cambiStimati)) cambiStimati = data.cambiStimati;
+        if (Array.isArray(data.numeriScritti)) numeriScritti = data.numeriScritti;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
