@@ -296,7 +296,7 @@ test('C — un\'impostazione confermata entra nel diario e il modello lo sa al t
   // «conferma» digitato (#530). Si conferma.
   const host = page.locator(CONFIRM_HOST);
   await expect(host).toBeVisible({ timeout: 5_000 });
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect(host).toHaveCount(0, { timeout: 5_000 });
