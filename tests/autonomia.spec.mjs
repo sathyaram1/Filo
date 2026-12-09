@@ -724,7 +724,7 @@ test('l\'Aiuto su una pagina di Filo ricorda la sua ricerca sul web: dopo, il co
   await clickConfirm(page, 'cancel');
 });
 
-test('Conservativo dopo una ricerca: «cerca sul web» dall\'Aiuto chiede una volta sola, con la parola, e dice cosa cerca', async ({ app, openTab }) => {
+test('Conservativo dopo una ricerca: «cerca sul web» dall\'Aiuto chiede una volta sola, con un clic, e dice cosa cerca', async ({ app, openTab }) => {
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } });
     globalThis.SN_WEB_SEARCH.search = async () => ({ provider: 'finto', results: [
