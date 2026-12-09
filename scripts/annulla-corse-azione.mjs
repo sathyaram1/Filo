@@ -122,7 +122,7 @@ export async function annullaCorse(testo, deps) {
       esiti.push({ id, esito: 'non_annullata', motivo: String((e && e.message) || e).slice(0, 160) });
     }
   }
-  return { ok: esiti.every((e) => e.esito !== 'non_annullata'), esiti, scartati };
+  return { ok: esiti.every((e) => !RIMASTE.includes(e.esito)), esiti, scartati };
 }
 
 async function main() {
