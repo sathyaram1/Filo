@@ -784,6 +784,14 @@
             <span>Budget di un messaggio</span>
             <input type="number" id="contestoBudget" step="100000" style="width:160px;" />
           </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Chi sei e le tue preferenze vanno interi a ogni messaggio. Oltre questa misura in token Filo sposta i dettagli in memorie per argomento, che legge quando gli servono. Vuoto: il valore predefinito.">
+            <span>Chi sei e preferenze</span>
+            <input type="number" id="contestoMemoria" step="500" style="width:160px;" />
+          </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Delle memorie per argomento a ogni messaggio va solo l'indice: il titolo e una frase. Oltre questa misura in token restano i titoli, e Filo unisce gli argomenti simili. Vuoto: il valore predefinito.">
+            <span>Indice delle memorie</span>
+            <input type="number" id="contestoIndice" step="500" style="width:160px;" />
+          </label>
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto il modello tiene da parte le istruzioni fisse della chat, per rileggerle a prezzo basso. Un'ora costa il doppio a metterle da parte e regge le pause lunghe. Vale coi modelli Anthropic.">
             <span>Durata della cache</span>
             <select id="contestoCache" style="width:240px;">
