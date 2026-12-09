@@ -501,7 +501,7 @@ test('#2395 un ridisegno da solo non interrompe una rinomina né la riga di un c
   await expect(campo).toBeFocused();
   await page.keyboard.type('Telefono di Ale');
   await vicino(app, CASSA, false);
-  await expect.poll(async () => { await sondati(app, [CASSA]); return app.evaluate((c) => globalThis.SN_DISPOSITIVI_VICINI._perProve.archivio().bt[c].sonda.presente, CASSA); }, { timeout: 15_000 }).toBe(false);
+  await expect.poll(async () => { await sondati(app, [CASSA]); return presente(app, CASSA); }, { timeout: 15_000 }).toBe(false);
   await page.waitForTimeout(800);
   await expect(campo).toBeFocused();
   await expect(campo).toHaveValue(/Telefono di Ale$/);
