@@ -76,10 +76,13 @@
     const k = testi.findIndex((t) => !t.startsWith('-'));
     if (k !== 0) return null;
     const sub = testi[0].toLowerCase();
-    const resto = testi.slice(1).filter((t) => t && !t.startsWith('-'));
-    if (sub === 'status') return ['.', ...resto].map((op) => ({ tipo: 'nomi', op }));
-    // Un pathspec magico (`:/`) cerca dalla radice del repository, che qui non si conosce.
-    if (sub === 'grep') return testi.some((t) => t.startsWith(':')) ? null : ['.', ...resto].map((op) => ({ tipo: 'cartella', op }));
+    if (sub === 'status') return ['.', ...testi.slice(1).filter((t) => t && !t.startsWith('-'))].map((op) => ({ tipo: 'nomi', op }));
+    // Un pathspec magico (`:/`) cerca dalla radice del repository, che qui non si conosce; senza pathspec, la cartella.
+    if (sub === 'grep') {
+      if (testi.some((t) => t.startsWith(':'))) return null;
+      const dove = operandiGrep(testi.slice(1).filter((t) => t !== '--')).file;
+      return (dove.length ? dove : ['.']).map((op) => ({ tipo: 'cartella', op }));
+    }
     return null;
   }
 
