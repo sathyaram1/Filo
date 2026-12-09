@@ -285,8 +285,8 @@ test.describe('col menu nello strato sopra la scheda', () => {
       for (const win of BrowserWindow.getAllWindows()) {
         const tab = (win._filoTabs?.tabs || []).find((t) => { try { return t.view?.webContents?.getURL() === u; } catch (_) { return false; } });
         if (!tab) continue;
-        tab.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'c' });
-        tab.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'c' });
+        tab.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'p' });
+        tab.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'p' });
       }
     }, page.url());
     await expect(menu.pannelli).toHaveCount(0);
