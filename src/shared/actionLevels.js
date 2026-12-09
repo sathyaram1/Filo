@@ -2203,8 +2203,10 @@
     if (!action || typeof action !== 'object' || !riq()) return null;
     try {
       if (ctx.segreto) {
-        const cmd = String(action.type || '').toUpperCase() === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : '';
-        return riq().segreto({ tipo: ctx.segreto, verso: destinatario(action), comando: cmd });
+        const tipo = String(action.type || '').toUpperCase();
+        const cmd = tipo === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : '';
+        const aChi = tipo === 'INVIA_FEEDBACK' ? 'agli sviluppatori di Filo' : '';
+        return riq().segreto({ tipo: ctx.segreto, verso: destinatario(action), aChi, comando: cmd });
       }
       const f = RIQUADRI[String(action.type || '').toUpperCase()];
       return f ? f(action, ctx) || null : null;
