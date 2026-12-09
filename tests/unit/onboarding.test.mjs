@@ -633,7 +633,7 @@ test('#2536.1 — memoria nascosta nell’intervista: c’è, si legge se la chi
   const checklist = O.renderChecklistForPrompt(O.emptyState());
   const base = { onboarding: checklist, onboardingTurns: 1, onboardingMax: 5, onboardingRifatta: true };
   const nascosta = C.PROMPTS.filoChatOnboarding({ ...base, memoriaNascosta: true });
-  assert.match(nascosta, /MEMORIA \(profilo, preferenze e lezioni\) non ce l'hai davanti apposta, ma c'è/);
+  assert.match(nascosta, /MEMORIA \(chi è, preferenze e memorie per argomento\) non ce l'hai davanti apposta, ma c'è/);
   assert.match(nascosta, /non dirgli che è vuota o che di lui non sai niente/);
   assert.match(nascosta, /cosa ricordi o sai di lui, leggila con memoria\(leggi\)/);
   assert.match(nascosta, /memoria\(dimentica\) e memoria\(correggi\) funzionano come sempre: leggila prima con memoria\(leggi\)/,
