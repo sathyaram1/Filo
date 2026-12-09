@@ -645,10 +645,6 @@
   let preferiti = [];
   let pannelli = [];
   const preferito = (v) => !!v && preferiti.includes(v.indirizzo);
-  function inCimaIPreferiti(elenco) {
-    const posto = (v) => { const i = preferiti.indexOf(v.indirizzo); return i < 0 ? Infinity : i; };
-    return elenco.map((v, i) => [v, i]).sort((a, b) => (posto(a[0]) - posto(b[0])) || (a[1] - b[1])).map(([v]) => v);
-  }
   const iconaMenu = (nome) => (typeof ICONS[nome] === 'function' ? ICONS[nome](16) : '');
   const voceMenu = (label, nomeIcona, fai) => ({ type: 'item', icon: iconaMenu(nomeIcona), label, onClick: () => { Promise.resolve(fai()).catch(() => {}); } });
   const apriPannello = (pannello) => send({ type: MSG.SISTEMA_APRI_IMPOSTAZIONI, pannello }).catch(() => {});
