@@ -4,7 +4,10 @@
 const PageRead = require('../pageRead');
 const { daFilo, origineDi, paginaNonDiFilo } = require('../handlers/origine');
 const SempreAperte = require('../sempreAperte');
+const ChiudiSchede = require('../chiudiSchede');
 const FiloMem = globalThis.SN_FILO_MEMORY;
+const SavedPages = globalThis.SN_SAVED_PAGES;
+const { ricercaNelSito, bersagliMostrati } = require('../porteUscita');
 const { winOf, targetWebTab, nomeDellaScheda, schedeLeggibili, schedaDiFile } = require('../handlersComuni');
 const { chiediAllaPagina } = require('../domandaAllaPagina');
 const { getEffectiveSettings } = require('../impostazioniEffettive');
