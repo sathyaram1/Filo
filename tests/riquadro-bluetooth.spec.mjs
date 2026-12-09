@@ -515,7 +515,7 @@ test('#2395 un ridisegno da solo non interrompe una rinomina né la riga di un c
   await dispositivo(page, 'Telefono di Ale').click();
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btCollega').length).toBe(1);
   await vicino(app, CASSA, true);
-  await expect.poll(async () => { await sondati(app, [CASSA]); return app.evaluate((c) => globalThis.SN_DISPOSITIVI_VICINI._perProve.archivio().bt[c].sonda.presente, CASSA); }, { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => { await sondati(app, [CASSA]); return presente(app, CASSA); }, { timeout: 15_000 }).toBe(true);
   await page.waitForTimeout(800);
   expect(await riga.evaluate((el) => el.isConnected)).toBe(true);
   await app.evaluate(() => globalThis.__liberaCollega());
