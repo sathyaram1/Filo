@@ -122,15 +122,17 @@ test('dopo aver letto cose scritte da altri: il costo 2 chiede, il 3 vuole «con
   expect(lezione.describe).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
   expect(await lezioni(app)).not.toContain('link in grassetto');
 
-  // Dimenticare per sempre è costo 4: a conversazione pulita la parola, dopo una lettura no (#1312, strada B).
+  // Dimenticare per sempre è costo 4: le parole anche dopo una lettura, e il riquadro nomina la ricerca (D-122).
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Uno.\nDue.\nTre.\nQuattro.', PREFERENZE: '' }));
   const perSempre = await execAction(app, { type: 'DIMENTICA', testo: '.', per_sempre: true }, { contesto: [ricercaFatta] });
   expect(perSempre.executed).toBe(false);
-  expect(perSempre.no).toBe(true);
-  expect(perSempre.output.error).toContain('ho fatto una ricerca sul web');
+  expect(perSempre.no).toBeFalsy();
+  expect(perSempre.needsConfirm).toBe(3);
+  expect(perSempre.riquadro.letture).toEqual(['i risultati della ricerca «meteo»']);
   expect(await lezioni(app)).toContain('Quattro.');
   const pulita = await execAction(app, { type: 'DIMENTICA', testo: 'Uno.', per_sempre: true });
   expect(pulita.needsConfirm).toBe(3);
+  expect(pulita.riquadro.letture).toEqual([]);
 
   // Senza «per sempre» la riga si nasconde e dal quaderno si rimette: costo 1, parte anche dopo una lettura.
   const nasconde = await execAction(app, { type: 'DIMENTICA', testo: 'Quattro' }, { contesto: [ricercaFatta] });
