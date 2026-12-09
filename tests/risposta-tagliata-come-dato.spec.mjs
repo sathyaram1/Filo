@@ -20,7 +20,7 @@ async function modelloCheSiFerma(app) {
       useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
       models: {
         [C.ACTIONS.EXPLAIN]: 'deepseek-flash', [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.EDITOR_SUMMARY]: 'deepseek-flash',
-        [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash', [C.ACTIONS.MANAGE_SEARCH]: 'deepseek-flash',
+        [C.ACTIONS.FILO_COMPATTAZIONE]: 'deepseek-flash', [C.ACTIONS.MANAGE_SEARCH]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
