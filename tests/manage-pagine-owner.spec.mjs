@@ -95,7 +95,9 @@ test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner apro
   const page = await apriIndirizzo(app, shell, 'filo://feedback/feedback.html');
   await expect(page.locator('.mg-sezione--active[data-sezione="feedback"]')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => page.url()).toBe(GESTIONE);
-  await page.close();
+  await shell.evaluate(async (g) => {
+    for (const t of (await window.filoShell.tabs.snapshot()).tabs) if (String(t.url || '').startsWith(g)) await window.filoShell.tabs.close(t.id);
+  }, GESTIONE);
   await expect.poll(() => schedeSu(GESTIONE)).toBe(0);
 
   const prima = await schedeSu(GESTIONE);
