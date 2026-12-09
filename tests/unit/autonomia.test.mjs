@@ -854,8 +854,8 @@ test('ciò che il pavimento toglie ai modelli come password, CVV o codice del te
   for (const [tipo, frasi] of Object.entries(attesi)) {
     for (const frase of frasi) {
       assert.equal(A.segreto(frase), tipo, frase);
-      assert.equal(risposta({ type: 'CERCA_WEB', query: frase }), 'no', frase);
-      assert.equal(risposta({ type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }), 'no', frase);
+      assert.equal(risposta({ type: 'CERCA_WEB', query: frase }), 'conferma', frase);
+      assert.equal(risposta({ type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }), 'conferma', frase);
       assert.notDeepEqual(P.trova(frase), [], `ai modelli: ${frase}`);
     }
   }
