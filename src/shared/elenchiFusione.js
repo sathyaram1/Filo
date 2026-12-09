@@ -94,7 +94,10 @@
       const id = /\bid\s*:\s*(['"])([^'"\\]+)\1/.exec(r);
       if (id && /capabilities\.js$/.test(file)) out.push(`id ${id[2]}`);
       if (rientro(r) !== livello) continue;
-      const k = /^\s*(?:(['"])([^'"\\]+)\1|([A-Za-z_$][\w$]*))\s*:(?!:)\s*(.*)$/.exec(r);
+      // Lo stesso nome dichiarato due volte rompe il file: è una voce anche quella.
+      const d = /^\s*(?:export\s+)?(?:const|let|var|class|(?:async\s+)?function\*?)\s+([A-Za-z_$][\w$]*)/.exec(r);
+      if (d) { out.push(`nome ${d[1]}`); continue; }
+      const k =/^\s*(?:(['"])([^'"\\]+)\1|([A-Za-z_$][\w$]*))\s*:(?!:)\s*(.*)$/.exec(r);
       if (!k) continue;
       out.push(`chiave ${k[2] || k[3]}`);
       const valore = /^(['"])([^'"\\]*)\1/.exec(k[4]);
