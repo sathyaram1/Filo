@@ -383,51 +383,14 @@ async function bastaCosi(app, shell, { livello = null } = {}) {
   return page;
 }
 
-test('nel benvenuto pulito, chiuso con «basta così», Filo si scrive le lezioni da solo', async ({ app, shell }) => {
+// Dalla fase 6 (#1565) a fine intervista nessun agente rilegge lo scambio per scegliere lezioni: quello che Filo ha
+// imparato l'ha già scritto lui con memoria(scrivi), riga per riga col suo Annulla.
+test('nel benvenuto chiuso con «basta così» nessun modello rilegge l’intervista per scegliere cosa ricordare', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const page = await bastaCosi(app, shell);
-  await expect.poll(() => app.evaluate(() => globalThis.__seen.lesson), { timeout: 15_000 }).toBeGreaterThan(0);
-  // La riga sotto il primo messaggio della home che prende il posto della chat (#592.5); riaperta dalla cronologia, ha
-  // ancora la sua ×.
-  const imparato = page.locator('.dash-bubble-filo[data-spontaneo="1"] .dash-imparato');
-  await expect(imparato).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 10_000 });
-  await expect(imparato).toBeInViewport();
-  await riapertaConLaX(app, page);
-});
-
-// Ogni chat che porta una riga «Ho imparato», riaperta dalla cronologia: ogni riga ha ancora la sua ×.
-async function riapertaConLaX(app, page) {
-  const chats = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l
-    .filter((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))).map((c) => c.id)));
-  expect(chats.length).toBeGreaterThan(0);
-  for (const chat of chats) {
-    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
-    const righe = page.locator('.dash-imparato');
-    await expect(righe.first()).toBeVisible({ timeout: 15_000 });
-    await expect(righe.getByRole('button', { name: 'Non ricordarlo' })).toHaveCount(await righe.count());
-  }
-}
-
-// Senza il primo messaggio della home (il modello non l'ha scritto) la riga resta sotto il congedo, col suo turno: riaperta,
-// ha ancora la × (#592.5).
-test('nel benvenuto chiuso con «basta così» e senza home personale, la lezione resta sotto il congedo con la sua ×', async ({ app, shell }) => {
-  test.setTimeout(120_000);
-  const page = await apriIntervista(app, shell);
-  await app.evaluate(() => {
-    const P = globalThis.SN_PROVIDERS;
-    const vuota = (f) => async (o) => (JSON.stringify(o.messages || []).includes('preparare la dashboard')
-      ? { text: JSON.stringify({ message: '', suggestions: [] }), model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {} } : f(o));
-    P.streamCompleteWithFallback = vuota(P.streamCompleteWithFallback);
-    P.completeWithFallback = vuota(P.completeWithFallback);
-  });
-  await page.locator('#input').fill('sono Anna, insegno lettere alle medie');
-  await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Dimmi pure.' })).toBeVisible({ timeout: 20_000 });
-  await page.locator('#input').fill('basta così');
-  await page.locator('#sendBtn').click();
-  await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => m.PROFILO || '')), { timeout: 20_000 }).toContain('insegnante');
-  await riapertaConLaX(app, page);
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Va bene, chiudo qui.' }).locator('.dash-imparato')).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  expect(await app.evaluate(() => globalThis.__seen.lesson + globalThis.__seen.compact)).toBe(0);
+  await expect(page.locator('.dash-imparato')).toHaveCount(0);
 });
 
 // La × alla chiusura: il riordino parte subito dopo la lezione e la riscrive con parole sue, citandola (#592.5).
