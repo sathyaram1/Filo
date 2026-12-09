@@ -141,6 +141,8 @@ export function testoDaStampare(fb, segno, salva = null, { maiGiudicato = '' } =
   if (String(fb.name || '').trim()) righe.push(incornicia('Titolo', fb.name, segno));
   if (String(fb.url || '').trim()) righe.push(incornicia('Pagina', fb.url, segno));
   righe.push(incornicia('Testo', String(fb.text || '').trim() ? fb.text : '(vuoto)', segno));
+  // Versione ed errori che l'app allega da sé (#2117): gli errori di una pagina li scrive anche il sito.
+  if (String(fb.diagnosi || '').trim()) righe.push(incornicia('Versione ed errori recenti dell’app', fb.diagnosi, segno));
   const conversazione = String(fb.notes || '');
   if (conversazione.trim()) {
     const cornice = incornicia('Conversazione', conversazione, segno);
