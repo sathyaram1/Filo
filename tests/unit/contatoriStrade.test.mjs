@@ -138,7 +138,7 @@ test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', ()
     assert.ok(sorgenti.includes(`'${v}'`), `nessuno conta la strada «${v}»`);
   }
   for (const v of S.VOCI_NATIVO) assert.ok(sorgenti.includes(`'${v}'`), `nessuno conta «${v}»`);
-  const tabs = leggi('src/main/tabs.js');
+  const tabs = sorgenteSchede();
   const mappa = /const STRADA_DELLA_CHIUSURA = Object\.freeze\(\{([\s\S]*?)\}\);/.exec(tabs)[1];
   const VIE_CHIUSURA = globalThis.SN_CONTATORI_FINESTRA ? globalThis.SN_CONTATORI_FINESTRA.VIE_CHIUSURA : null;
   for (const [, chiusura, strada] of mappa.matchAll(/(\w+): '(\w+)'/g)) {
