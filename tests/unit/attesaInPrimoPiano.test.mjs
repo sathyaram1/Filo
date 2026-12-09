@@ -67,7 +67,7 @@ test('rifiuta l\'attesa scritta nella shell in primo piano: sleep, cicli che dor
   for (const c of [
     'npm run finish:check',
     'echo "poi sleep 3; fatto"',
-    "node -e 'setTimeout(()=>{}, 1000) // sleep'",
+    "node -e 'const sleep = 1; console.log(sleep)'",
     'grep -rn sleep scripts | head',
     'timeout 100 node scripts/manutentore.mjs rapporti',
     'git log --grep=sleep',
