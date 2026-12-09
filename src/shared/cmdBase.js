@@ -349,11 +349,14 @@
   function stringheChiuse(s, famiglia) {
     const virgolette = famiglia === 'ps' || famiglia === 'posix' ? '"\'' : '"';
     if (famiglia !== 'posix' && famiglia !== 'cmd' && s.includes('--%')) return null; // stop-parsing di PowerShell
+    // cmd espande %…% e !…! prima di guardare le virgolette, e fuori da una stringa `^"` è un carattere: in tutta la riga.
+    const conCmd = famiglia === 'cmd' || famiglia === 'tutte';
+    if (conCmd && /[%!]/.test(s)) return null;
     const spazi = [];
     for (let k = 0; k < s.length; k++) {
       const q = s[k];
       if (!virgolette.includes(q)) continue;
-      if (s[k - 1] === '\\' || s[k - 1] === '`') return null;
+      if (s[k - 1] === '\\' || s[k - 1] === '`' || (conCmd && s[k - 1] === '^')) return null;
       const j = s.indexOf(q, k + 1);
       if (j < 0 || s[j - 1] === '\\' || s[j + 1] === q) return null;
       const dentro = s.slice(k + 1, j);
