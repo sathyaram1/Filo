@@ -1062,7 +1062,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     const nav = corpo(src('main', 'services', 'handlers', 'nav.js'), 'on(MSG.OPEN_URL');
     prima(nav, 'apriDaFilo(', 'openTab(', 'OPEN_URL da una pagina di Filo apre prima della porta');
     assert.match(nav, /if \(isFilo\(origin\) && SCHEMI_USCITA\.test\(url\)\)/);
-    const tabs = src('main', 'tabs.js');
+    const tabs = sorgenteSchede();
     const finestre = tabs.slice(tabs.indexOf('wc.setWindowOpenHandler((details)'));
     prima(finestre, 'SN_USCITA_DA_FILO(', 'this.openTab(', 'una pagina di Filo apre una scheda prima della porta');
     prima(finestre, 'SN_USCITA_DA_FILO(', 'openExternalScheme(', 'una pagina di Filo passa la posta al sistema prima della porta');
