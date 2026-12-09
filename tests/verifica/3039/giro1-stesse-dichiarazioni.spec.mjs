@@ -96,7 +96,7 @@ test('ogni dichiarazione di primo livello e ogni metodo di TabManager è rimasto
 });
 
 test('nessun modulo usa un nome che non dichiara né importa, e ogni nome importato fra i moduli esiste', () => {
-  const dir = mkdtempSync(join(cartellaTemporanea(), 'tabs-vecchio-'));
+  const dir = cartellaTemporanea('tabs-vecchio-');
   try {
     writeFileSync(join(dir, 'tabs.js'), VECCHIO);
     const liberi = (files) => {
