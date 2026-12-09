@@ -128,7 +128,8 @@
       usati += riga.length + 1;
       presi++;
     }
-    const validi = lista.filter((c) => c && typeof c === 'object' && pulito(c.testo, 1)).length;
+    const altri = Number.isInteger(grezzi.altri) && grezzi.altri > 0 ? Math.min(grezzi.altri, 1e6) : 0;
+    const validi = lista.filter((c) => c && typeof c === 'object' && pulito(c.testo, 1)).length + altri;
     return {
       testo: righe.join('\n'),
       presi,
