@@ -574,7 +574,24 @@
     if (collegato) opt.classList.add('dash-sis-attuale');
     if (v.preferito === true || preferito(v)) opt.classList.add('dash-sis-preferito');
     opt._riga = { cosa: 'bluetooth', v, questo, collegato };
+    trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegato' : ''}`);
+    if (questo.decoraRiga) questo.decoraRiga(opt);
     return opt;
+  }
+
+  // #2396 — una riga di dispositivo trascinata in una chat porta il suo nome e lo stato, come la voce della griglia.
+  function trascinabile(opt, frase) {
+    opt.draggable = true;
+    opt.addEventListener('dragstart', (e) => {
+      if (!e.dataTransfer || opt.querySelector('.dash-sis-rinomina')) { e.preventDefault(); return; }
+      e.dataTransfer.setData('text/plain', frase());
+      e.dataTransfer.effectAllowed = 'copy';
+      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
+    });
+    opt.addEventListener('dragend', (e) => {
+      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
+      if (ev) contaGesto(ev);
+    });
   }
 
   // «Rinomina…» dal tasto destro: il nome diventa un campo nella riga. Invio o uscire dal campo salvano, Esc lascia com'era;
