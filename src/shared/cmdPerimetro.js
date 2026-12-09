@@ -852,6 +852,7 @@
     PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
     segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
-    assolutoDi, perimetroDi,
+    assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
+    operandiSls, operandiRg,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
