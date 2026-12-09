@@ -56,8 +56,7 @@ test('#2935 spiegazione e comando si leggono interi nel diario, sul bottone e ne
     const riga = diario.locator('.dash-activity-row', { hasText: 'Conferma chiesta' });
     await expect(riga).toBeVisible();
     expect(spazi(await riga.textContent())).toContain(SPIEGA_MKDIR);
-    const tagliata = await riga.evaluate((el) => [el, ...el.querySelectorAll('.dash-altrui')].map((x) => `${x.className}:${x.scrollWidth}/${x.clientWidth}`).join(' '));
-    console.log('RIGA', tagliata);
+    const tagliata = await riga.evaluate((el) => [el, ...el.querySelectorAll('.dash-altrui')].some((x) => x.scrollWidth > x.clientWidth + 1));
     expect(tagliata, 'la riga va a capo invece di tagliarsi').toBe(false);
     await page.screenshot({ path: 'tests/.shots/comando-intero-conferma.png' });
 
