@@ -1181,11 +1181,12 @@ async function dallaChat(home, valore) {
   // A Normale il costo 2 può partire da solo: la conferma si dà solo se compare.
   const fine = await Promise.race([corsa.then(() => 'fatto'), home.locator(CONFIRM_HOST).waitFor({ timeout: 10_000 }).then(() => 'conferma', () => 'fatto')]);
   if (fine === 'conferma') {
-    // Abbassare una difesa si conferma scrivendo «conferma»; OK si accende dopo aver letto il testo fino in fondo (#592).
+    // Abbassare una difesa si conferma scrivendo le parole del riquadro; OK si accende dopo aver letto il testo fino in fondo (#592).
     await expect.poll(() => home.evaluate(() => {
       const T = window.SN_CONFIRM_UI._test;
       T.scrollToEnd();
-      if (T.state() && T.state().hasInput) T.fill('conferma');
+      const parole = /^Scrivi (.+) per procedere$/.exec((T.state() && T.state().etichetta) || '');
+      if (T.state() && T.state().hasInput) T.fill(parole ? parole[1] : '');
       return T.click('ok') || T.click('danger');
     }), { timeout: 8_000 }).toBe(true);
   }
