@@ -370,7 +370,7 @@ function notaPerModello(e, { conPagina = false, fino = 0, perChat = false } = {}
 // Per la lettura della pagina: il testo comincia con la trascrizione, così la prima porzione letta la contiene.
 function unisciAllaPagina(letto, e) {
   if (!letto || !e) return letto;
-  if (e.stato !== 'ok') return { ...letto, video: { stato: e.stato, nota: notaPerModello(e) } };
+  if (e.stato !== 'ok') return { ...letto, video: { stato: e.stato, nota: notaPerModello(e, { perChat: true }) } };
   const testa = `Trascrizione del video:\n${e.testo}\n\nResto della pagina:\n`;
   return {
     ...letto,
