@@ -1,5 +1,5 @@
-// Gli elenchi dove ogni lavoro aggiunge una riga si uniscono da sé (#3036): due aggiunte nello stesso punto restano
-// tutte e due; la stessa riga cambiata dai due lati, o la stessa voce aggiunta due volte, restano un conflitto.
+// Gli elenchi dove ogni lavoro aggiunge una riga si uniscono da sé (#3036): due aggiunte nello stesso punto e righe
+// diverse anche attaccate restano tutte; la stessa riga cambiata dai due lati, o la stessa voce due volte, no.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
