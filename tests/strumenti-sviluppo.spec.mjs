@@ -1,0 +1,150 @@
+// Gli strumenti per sviluppatori sui siti (#981): spenti F12 non apre niente; accesi si aprono su una pagina del mini
+// server con F12, con la scorciatoia dei browser e con «Ispeziona»; mai su una pagina filo://; dalla console il mondo di
+// Filo e la finestra principale non si raggiungono. Il filtro, caso per caso: tests/unit/strumentiSviluppo.test.mjs.
+
+import { mkdirSync } from 'node:fs';
+import { test, expect } from './fixtures/electron.mjs';
+import { bersaglioDi } from './helpers/schede.mjs';
+import { menuDi, quandoConta } from './helpers/menuContestuale.mjs';
+
+const HTML = `<!doctype html><html><head><title>Sito di prova</title></head><body style="padding:40px;font:16px sans-serif">
+  <h1 id="titolo">Una pagina da ispezionare</h1><p id="p">Testo della pagina.</p>
+  <script>window.DELLA_PAGINA = 42; console.log('ciao dalla pagina');</script></body></html>`;
+
+const accendi = (app, enabled) => app.evaluate((_e, v) => globalThis.SN_STORAGE.updateSettings({ strumentiSviluppo: { enabled: v } }), enabled);
+
+// Il webContents della scheda, nel main, dal bersaglio DevTools della sua Page.
+async function nellaScheda(app, page, fn, arg) {
+  const id = await bersaglioDi(page);
+  return app.evaluate(({ webContents }, { id, sorgente, arg }) => {
+    const wc = webContents.getAllWebContents().find((w) => { try { return w.getOrCreateDevToolsTargetId() === id; } catch (_) { return false; } });
+    // eslint-disable-next-line no-new-func
+    return wc ? new Function('wc', 'arg', `return (${sorgente})(wc, arg);`)(wc, arg) : '__senza_scheda__';
+  }, { id, sorgente: fn.toString(), arg });
+}
+
+const aperti = (app, page) => nellaScheda(app, page, (wc) => wc.isDevToolsOpened());
+
+// Un tasto come lo manda il sistema: passa da before-input-event, prima della pagina.
+const premi = (app, page, keyCode, modifiers = []) => nellaScheda(app, page, (wc, a) => {
+  wc.sendInputEvent({ type: 'keyDown', keyCode: a.keyCode, modifiers: a.modifiers });
+  wc.sendInputEvent({ type: 'keyUp', keyCode: a.keyCode, modifiers: a.modifiers });
+  return true;
+}, { keyCode, modifiers });
+
+const scorciatoia = process.platform === 'darwin' ? ['I', ['meta', 'alt']] : ['I', ['control', 'shift']];
+
+// Un comando dalla finestra degli strumenti, per la stessa strada della console; torna la risposta che gli strumenti ricevono.
+async function dagliStrumenti(app, page, msg) {
+  return nellaScheda(app, page, async (wc, m) => {
+    const dt = wc.devToolsWebContents;
+    if (!dt) return { assenti: true };
+    return dt.executeJavaScript(`new Promise((ok) => {
+      const api = window.InspectorFrontendAPI;
+      const orig = api.dispatchMessage;
+      const fine = (x) => { api.dispatchMessage = orig; ok(x); };
+      api.dispatchMessage = function (s) {
+        try { const o = JSON.parse(s); if (o.id === ${m.id}) { fine(o); } } catch (_) {}
+        return orig.apply(this, arguments);
+      };
+      InspectorFrontendHost.sendMessageToBackend(${JSON.stringify(JSON.stringify(m))});
+      setTimeout(() => fine({ scaduto: true }), 4000);
+    })`);
+  }, msg);
+}
+
+test('spenti di serie: F12 e la scorciatoia non aprono niente', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, HTML);
+  await premi(app, page, 'F12');
+  await premi(app, page, ...scorciatoia);
+  await page.waitForTimeout(800);
+  expect(await aperti(app, page)).toBe(false);
+});
+
+test('accesi: F12 li apre sul sito e li richiude, la scorciatoia dei browser anche, spegnerli li chiude', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, HTML);
+  await accendi(app, true);
+  const t0 = Date.now();
+  await premi(app, page, 'F12');
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+  console.log(`[misura] F12 → strumenti aperti in ${Date.now() - t0} ms`);
+  // La finestra degli strumenti mostra la pagina: la console risponde nel suo mondo.
+  await expect.poll(async () => (await dagliStrumenti(app, page, { id: 800001, method: 'Runtime.evaluate',
+    params: { expression: 'document.title + "|" + window.DELLA_PAGINA', returnByValue: true } }))?.result?.result?.value,
+  { timeout: 10_000 }).toBe('Sito di prova|42');
+  mkdirSync('tests/.shots', { recursive: true });
+  const finestra = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => /^devtools:/.test(w.webContents.getURL())).length);
+  expect(finestra).toBe(1);
+  const devtools = app.windows().find((w) => w.url().startsWith('devtools:'));
+  if (devtools) await devtools.screenshot({ path: 'tests/.shots/strumenti-sviluppo-finestra.png' });
+
+  await premi(app, page, 'F12');
+  await expect.poll(() => aperti(app, page)).toBe(false);
+  await premi(app, page, ...scorciatoia);
+  await expect.poll(() => aperti(app, page)).toBe(true);
+  await accendi(app, false);
+  await expect.poll(() => aperti(app, page)).toBe(false);
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && /^devtools:/.test(w.webContents.getURL())).length)).toBe(0);
+});
+
+test('dalla console non si raggiunge niente di Filo: né il suo mondo nella pagina né la finestra principale', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, HTML);
+  await accendi(app, true);
+  await premi(app, page, 'F12');
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+  await expect.poll(async () => (await dagliStrumenti(app, page, { id: 800010, method: 'Runtime.evaluate',
+    params: { expression: '1', returnByValue: true } }))?.result?.result?.value, { timeout: 10_000 }).toBe(1);
+  // Ogni contesto per numero, come farebbe chi conosce il protocollo: il canale di Filo non risponde in nessuno.
+  const visti = [];
+  for (let c = 1; c <= 12; c++) {
+    const r = await dagliStrumenti(app, page, { id: 800100 + c, method: 'Runtime.evaluate',
+      params: { contextId: c, expression: 'typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.sendMessage', returnByValue: true } });
+    visti.push(r?.result?.result?.value ?? (r?.error ? 'rifiutato' : 'niente'));
+  }
+  expect(visti).not.toContain('function');
+  expect(visti).toContain('rifiutato');
+  // La finestra principale ha un suo bersaglio: agganciarsi da qui è rifiutato.
+  const shell = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    return w.webContents.getOrCreateDevToolsTargetId();
+  });
+  const aggancio = await dagliStrumenti(app, page, { id: 800200, method: 'Target.attachToTarget', params: { targetId: shell, flatten: true } });
+  expect(aggancio.error?.message || '').toMatch(/mondo della pagina/);
+  const elenco = await dagliStrumenti(app, page, { id: 800201, method: 'Target.getTargets', params: {} });
+  expect(elenco.error?.message || '').toMatch(/mondo della pagina/);
+});
+
+test('«Ispeziona» nel tasto destro c\'è solo con gli strumenti accesi e li apre sul sito', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, HTML);
+  const voce = '.sn-menu-griglia .sn-menu-row-btn[aria-label="Ispeziona"]';
+  await page.locator('#titolo').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(menuDi(page).locator(voce)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await accendi(app, true);
+  await page.locator('#titolo').click({ button: 'right' });
+  await expect(menuDi(page).locator(voce)).toHaveCount(1);
+  const cliccabile = await quandoConta(app, page, voce);
+  await cliccabile.click();
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+});
+
+test('mai su una pagina di Filo, e una scheda che va su filo:// li chiude', async ({ app, openTab, testServer }) => {
+  await accendi(app, true);
+  const interna = await openTab('filo://preferences/preferences.html');
+  await interna.waitForLoadState('domcontentloaded');
+  await premi(app, interna, 'F12');
+  await premi(app, interna, ...scorciatoia);
+  await interna.waitForTimeout(800);
+  expect(await aperti(app, interna)).toBe(false);
+  expect(await nellaScheda(app, interna, (wc) => require('./strumentiSviluppo').apri(wc))).toBe(false);
+
+  const page = await testServer.openReady(openTab, HTML);
+  await premi(app, page, 'F12');
+  await expect.poll(() => aperti(app, page), { timeout: 10_000 }).toBe(true);
+  const id = await bersaglioDi(page);
+  await page.evaluate(() => { location.href = 'filo://preferences/preferences.html'; });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .filter((w) => !w.isDestroyed() && /^devtools:/.test(w.webContents.getURL())).length), { timeout: 10_000 }).toBe(0);
+  expect(id).toBeTruthy();
+});
