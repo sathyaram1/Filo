@@ -219,7 +219,7 @@
     };
   }
 
-  // Una pagina che tiene solo i più recenti (la pagina Feedback) non fa entrare dal riallineamento i feedback
+  // Una pagina che tiene solo i più recenti non fa entrare dal riallineamento i feedback
   // più vecchi della sua finestra: un ricaricamento non li mostrerebbe. `soglia` = createdAt del più vecchio
   // caricato (ms), null = nessuna finestra. Una versione senza data entra: meglio una riga in più che una persa.
   function nellaFinestra(added, remote, soglia) {
