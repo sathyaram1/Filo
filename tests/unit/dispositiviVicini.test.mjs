@@ -207,6 +207,8 @@ test('il ritmo si cambia anche a parole: «di rado», «spento», un sì vale «
   assert.deepEqual(s.build('sì').partial, { bluetoothSondaggio: 'normale' });
   assert.equal(s.build('boh'), null);
   assert.equal(globalThis.SN_CONST.sondaggioBluetooth('qualcosa'), 'normale');
+  const frase = globalThis.SN_CAMBI.fraseCambio({ chiave: 'bluetoothSondaggio', prima: 'normale', dopo: 'lento' });
+  assert.match(String(frase), /di rado/);
 });
 
 test('il ritmo: lento e normale dall\'impostazione, spento ferma, un valore ignoto vale quello di serie', () => {
