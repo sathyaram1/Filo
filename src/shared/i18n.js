@@ -1011,7 +1011,7 @@
     security_wipe_word_label: 'Scrivi «elimina tutto» per cancellare. Non si torna indietro.',
     security_wipe_cancel: 'Annulla',
     security_wipe_go: 'Cancella tutto e riavvia',
-    security_wipe_go_spento: 'Scrivi «conferma» nel campo qui sopra',
+    security_wipe_go_spento: 'Scrivi «elimina tutto» nel campo qui sopra',
     security_wipe_in_corso: 'Cancello e riavvio Filo…',
     security_wipe_fail: 'Non sono riuscito a cominciare, e non ho cancellato niente. Riprova.',
 
