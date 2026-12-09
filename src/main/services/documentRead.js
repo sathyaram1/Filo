@@ -520,53 +520,12 @@ function leggiDueByte(buf, verso, conFirma) {
 }
 
 /**
- * Lo stesso file, ma SENZA la firma in testa. PURA. → 'le' | 'be' | ''
+ * Il file è scritto a due byte per carattere senza la firma in testa? PURA. → 'le' | 'be' | ''
  *
- * #551, quinto giro. La firma è una cortesia, non un obbligo: chi scrive un
- * file a due byte può ometterla, e allora letto come UTF-8 torna una fila di
- * caratteri nulli fra le lettere — e Filo dichiarava di averlo letto.
- *
- * #551, sesto giro. Prima il riconoscimento contava i byte NULLI e pretendeva
- * che fossero metà: vero finché le lettere sono latine, perché lì il byte alto
- * di ogni coppia è zero. In russo, in greco o in cinese quel byte non è zero,
- * il file non veniva riconosciuto, e Filo dichiarava di averlo letto
- * consegnando al modello una fila di caratteri nulli. La domanda giusta è in
- * due passi, e nessuno dei due ha soglie da tarare sulla lingua:
- *   • un testo a 8 bit non contiene MAI un byte nullo. Se c'è, o il file è a
- *     due byte per carattere o non è testo;
- *   • in un testo a due byte quei nulli stanno TUTTI dalla stessa parte delle
- *     coppie: sono il byte alto degli spazi, degli a capo e della
- *     punteggiatura, che ci sono in qualunque lingua. QUANTI siano dipende
- *     dall'alfabeto — metà in italiano, pochi in russo, pochissimi in cinese —
- *     ma a dire il verso è da che PARTE stanno, e quello non dipende dalla
- *     lingua. Era pretenderne una quota a far cadere gli alfabeti non latini;
- *   • e infine si controlla che quello che ne viene fuori sia davvero testo,
- *     così un file binario pieno di nulli non passa per un documento.
- *
- * #551, settimo giro. «Un testo a 8 bit non contiene MAI un byte nullo» è vero
- * di un testo INTATTO, e di un testo intatto soltanto. Un byte nullo dentro un
- * file di testo capita per davvero: il registro di un programma che si è chiuso
- * male, l'export di un gestionale vecchio, il file recuperato dalla chiavetta
- * staccata del quarto giro. E uno solo bastava: con un nullo soltanto il conto
- * «da che parte stanno» dà il cento per cento, il file veniva riletto due byte
- * alla volta, e quello che ne usciva erano ideogrammi. Ideogrammi che sono
- * caratteri STAMPABILI, quindi nemmeno la rete finale se ne accorgeva: Filo
- * dichiarava letto un estratto conto e rispondeva su una fila di segni cinesi.
- *
- * #551, ottavo giro. La cura del settimo giro chiedeva «questo file, byte per
- * byte, è già testo?» e rispondeva con una percentuale sul file intero: sopra
- * il due per cento di rumore il file tornava a passare per un testo a due byte.
- * Due file normalissimi stanno sopra quella soglia senza esserlo. Un file CORTO:
- * in un promemoria di quaranta caratteri un nullo solo vale il due e mezzo per
- * cento. E un file che contiene già qualche carattere di controllo suo: il
- * registro di un programma che disegna una barra di avanzamento torna indietro
- * di un carattere per volta per riscrivere la riga, e lì il conto sta sopra la
- * soglia da solo, a qualunque lunghezza.
- *
- * La domanda giusta non è quanto rumore c'è, ma se i nulli siano la STRUTTURA
- * del file o il suo DANNO, e si risponde guardando quanti sono rispetto alle
- * coppie. Una percentuale c'è ancora, ma non è più una soglia da tarare: fra i
- * due casi c'è un fattore mille, non un paio di punti.
+ * Si confrontano le letture (a 8 bit, e a due byte nei due versi) e vince quella che somiglia di più a un testo vero:
+ * meno anomalie (`anomalieLettura`), e per quella a due byte le coppie che sono testo anche a 8 bit pesano come
+ * coincidenze. Nessuna soglia sui byte nulli: dal settimo giro di #551 ogni soglia ha lasciato fuori o un testo a 8 bit
+ * con qualche byte guasto (riletto in ideogrammi) o un testo cinese senza firma (rifiutato); #1317.
  */
 function pareDueByte(buf) {
   if (!buf || buf.length < 8) return '';
