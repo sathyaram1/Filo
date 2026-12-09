@@ -168,6 +168,23 @@ test('il sondaggio: con la home in vista, uno alla volta, il meno recente prima;
   V._perProve.azzera();
 });
 
+test('la chat: «le altre i17» si trova dal nome mostrato, due nomi veri uguali sono ambigui coi nomi che li distinguono', () => {
+  const C = require('../../src/main/services/comandiSistema.js');
+  const elenco = [
+    { indirizzo: '11', nome: 'i17', mostrato: 'Cuffiette' },
+    { indirizzo: '22', nome: 'i17', mostrato: 'Cuffiette nuove' },
+    { indirizzo: '33', nome: 'TREVI XF 480 KB', mostrato: 'Cassa Trevi' },
+  ];
+  assert.equal(C.scegliDispositivo('cuffiette nuove', elenco).d.indirizzo, '22');
+  assert.equal(C.scegliDispositivo('trevi xf 480', elenco).d.indirizzo, '33');
+  assert.deepEqual(C.scegliDispositivo('i17', elenco).candidati, ['Cuffiette', 'Cuffiette nuove']);
+  // La richiesta di rinomina: vuoto ridà il nome di Filo, troppo lungo si rifiuta col numero.
+  assert.deepEqual(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'i17', rinomina: '  Cuffie di mamma ' }),
+    { cosa: 'bluetooth', nome: 'i17', rinomina: 'Cuffie di mamma' });
+  assert.equal(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'i17', rinomina: '' }).rinomina, '');
+  assert.match(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'i17', rinomina: 'x'.repeat(C.NOME_DATO_MAX + 1) }).errore, new RegExp(String(C.NOME_DATO_MAX)));
+});
+
 test('il ritmo: lento e normale dall\'impostazione, spento ferma, un valore ignoto vale quello di serie', () => {
   assert.equal(V.ritmo({ bluetoothSondaggio: 'lento' }), V.RITMI_MS.lento);
   assert.equal(V.ritmo({ bluetoothSondaggio: 'spento' }), null);
