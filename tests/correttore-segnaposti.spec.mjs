@@ -4,7 +4,7 @@
 // I contatori (#1586): ogni ricerca, il suo esito, il valore messo o ignorato, e il costo della pagina delicata.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi, stileDelSegno } from './helpers/segniDelCorrettore.mjs';
 import { voceOggi } from './helpers/riquadriOggi.mjs';
 import { livelloPrivacy } from './helpers/privacy.mjs';
