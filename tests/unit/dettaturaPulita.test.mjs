@@ -56,7 +56,7 @@ test('quello che il modello aggiunge dalla memoria o da un ordine della pagina n
   // Una traduzione non è una ripulitura: si scarta anche lei.
   const tradotta = await P.ripulisci({ dettato: 'Um, book the room for Wednesday.', campo: {}, chiama: finto('Prenota la stanza per mercoledì.') });
   assert.equal(tradotta.fonte, 'locale');
-  assert.equal(tradotta.testo, 'book the room for Wednesday.');
+  assert.equal(tradotta.testo, 'Book the room for Wednesday.');
 });
 
 test('un\'esitazione sparisce, col modello e anche senza', async () => {
