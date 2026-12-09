@@ -2279,7 +2279,7 @@
     };
   }
 
-  // «Rimanda in correzione» (#2575) ha la stessa forma in Gestione e nella pagina dei feedback: senza testo il primo
+  // «Rimanda in correzione» (#2575): senza testo il primo
   // gesto arma l'avviso, il secondo manda lo stesso. Prova: tests/manage-rimanda-correzione.spec.mjs.
   const CORREZIONE = Object.freeze({
     segnaposto: 'Cosa correggere: il testo arriva a chi corregge…',
