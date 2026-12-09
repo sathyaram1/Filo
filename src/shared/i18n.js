@@ -48,7 +48,7 @@
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
 
     // Menu — pagina
-    menu_help: 'Aiuto',
+    menu_help: 'Chiedi a Filo',
     menu_save_for_later: 'Salva per dopo',
     menu_open_for_later: 'Aperti per dopo',
     menu_fullscreen: 'Schermo intero',
