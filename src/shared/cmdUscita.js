@@ -57,7 +57,7 @@
     if (cerca) {
       if (cerca.ignoto) return null;
       if (cerca.nomi) return di('cartella', cerca.nomi.length ? cerca.nomi : ['.']);
-      if (cerca.ricorsivo) return di('cartella', cerca.file.length ? cerca.file.concat('.') : ['.']);
+      if (cerca.ricorsivo) return di('cartella', cerca.file.length ? cerca.file : ['.']);
       return di('file', cerca.file);
     }
     if (LETTORI.has(prog)) return di('file', operandiLettore(prog, testi).flatMap((t) => String(t).split(',')));
