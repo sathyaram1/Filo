@@ -861,8 +861,11 @@
     $('contestoSoglia').oninput = stimaSoglia;
     $('contestoBudget').oninput = stimaBudget;
     $('contestoEsito').oninput = stimaBudget;
+    $('contestoMemoria').oninput = stimaMemoria;
+    $('contestoIndice').oninput = stimaMemoria;
     stimaSoglia();
     stimaBudget();
+    stimaMemoria();
     const serie = diSerie && diSerie.cache === '5m' ? 'admin_defaults_contesto_cache_5m' : 'admin_defaults_contesto_cache_1h';
     $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_serie', I18n.t(serie));
   }
