@@ -76,6 +76,15 @@ export async function fillConfirmInput(page, value) {
   expect(filled, 'campo di testo del dialogo presente').toBe(true);
 }
 
+// Scrive le parole che il riquadro forte chiede (#1908), lette dalla sua etichetta; le torna.
+export async function fillConfirmWords(page) {
+  const s = await confirmState(page);
+  const m = /^Scrivi (.+) per procedere$/.exec((s && s.etichetta) || '');
+  expect(m, `etichetta delle parole nel riquadro: «${s && s.etichetta}»`).toBeTruthy();
+  await fillConfirmInput(page, m[1]);
+  return m[1];
+}
+
 function rgba(s) {
   const t = String(s || '');
   let m = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(t);
