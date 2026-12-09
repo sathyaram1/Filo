@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteHome } from '../helpers/home.mjs';
 import { homedir } from 'node:os';
 
 const require = createRequire(import.meta.url);
