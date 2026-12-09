@@ -47,10 +47,13 @@ test('ordine dei nuovi: chi dice il nome prima, poi il segnale più forte (il pi
   assert.deepEqual(out.map((x) => x.indirizzo), ['e', 'a', 'c', 'f', 'b']);
 });
 
+// Come Dice dello script: ogni carattere oltre l'ASCII, e la barra rovescia, esce come \uXXXX.
+const dice = (s) => s.replace(/[^ -~]|\\/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 test('la ricerca di Windows: una riga JSON per dispositivo, indirizzi validi, e una ricerca fermata a metà vale', () => {
   const testo = [
     'FILO:acceso=1',
-    `FILO:trovato=${JSON.stringify({ indirizzo: 'aabbccddeeff', nome: 'Cassa \\u00e8', le: false, segnale: -50, classe: 0x240404, collegabile: null })}`,
+    `FILO:trovato=${dice(JSON.stringify({ indirizzo: 'aabbccddeeff', nome: 'Cassa è "x"', le: false, segnale: -50, classe: 0x240404, collegabile: null }))}`,
     `FILO:trovato=${JSON.stringify({ indirizzo: 'zz', nome: 'Rotto' })}`,
     'FILO:trovato={non json',
     '| FILO:trovato={"indirizzo":"001122334455","nome":"finto"}',
