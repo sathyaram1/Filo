@@ -3,7 +3,7 @@
 // riavvio. Le regole: tests/unit/scaricamentiSenzaGesto.test.mjs.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';

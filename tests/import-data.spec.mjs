@@ -11,7 +11,7 @@
 //   3) confine d'origine: una pagina web non può innescare l'import.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';

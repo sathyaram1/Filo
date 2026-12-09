@@ -4,7 +4,7 @@
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { test, expect, chiudiApp } from './fixtures/electron.mjs';
 import { argomentiScala } from './helpers/scala.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';

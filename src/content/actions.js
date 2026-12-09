@@ -1925,7 +1925,7 @@
       }
       const copied = await immagineNegliAppunti(cap.dataUrl, () => dataUrlToPngBlob(cap.dataUrl));
       // Toast immediato: feedback istantaneo prima che il LLM generi il nome file
-      if (copied) Popup.showToast(I18n.t('toast_copied_saving'), { duration: 3000 });
+      if (copied) Popup.showToast(I18n.t('toast_copied_saving'));
       const desc = await descrizioneCoperta(cap.dataUrl, cap.perModello).catch(() => null);
       try {
         chrome.runtime.sendMessage({
@@ -2087,7 +2087,7 @@
       if (!region) { Popup.showToast(I18n.t('toast_region_cancelled')); return; }
       const { dataUrl, blob } = region;
       const copied = await immagineNegliAppunti(dataUrl, async () => blob);
-      if (copied) Popup.showToast(I18n.t('toast_copied_saving'), { duration: 3000 });
+      if (copied) Popup.showToast(I18n.t('toast_copied_saving'));
       const desc = await descrizioneCoperta(dataUrl, region.perModello, region.rect, region.vista).catch(() => null);
       try {
         chrome.runtime.sendMessage({
@@ -2203,7 +2203,7 @@
       if (!foto) { Popup.toastErrore('err_color_picker_failed', { duration: 3000 }); return; }
       const hex = await scegliColore(foto);
       if (!hex) return;
-      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex, { duration: 2500 });
+      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex);
       else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, hex);
     } finally {
       contagocceAperto = false;
@@ -2474,7 +2474,7 @@
         try { document.execCommand('copy'); } catch (_) {}
         ta.remove();
       }
-      Popup.showToast(I18n.t('qr_link_copied'), { duration: 1800 });
+      Popup.showToast(I18n.t('qr_link_copied'));
     });
 
     btnRow.appendChild(downloadBtn);

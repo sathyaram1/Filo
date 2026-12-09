@@ -3,7 +3,7 @@
 // cifrati, senza Filo dice, una volta sola, che restano in chiaro.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync, rmSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';

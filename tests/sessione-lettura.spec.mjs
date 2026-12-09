@@ -1,7 +1,7 @@
 // #349.1 — una pagina lasciata a metà resta a metà dopo un riavvio di Filo: la sessione salva fin dove era arrivata la
 // lettura (e il video o l'audio lungo), la pagina riaperta riparte da lì e il giudizio della riapertura lo riceve.
 
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

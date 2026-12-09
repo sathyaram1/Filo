@@ -3,7 +3,7 @@
 // più (#2087, sentinella in tests/unit/menuLinguetta.test.mjs). Interruttori in Preferenze; dati vecchi lo trovano acceso.
 
 import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

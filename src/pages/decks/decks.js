@@ -1629,7 +1629,7 @@
     void el.offsetWidth;
     el.classList.add('show');
     if (dkToastTempo) dkToastTempo.annulla();
-    dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400), () => hideToast(el));
+    dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text }), () => hideToast(el));
   }
 
   // Import/Export rigido (§11): il parser è DETERMINISTICO, mai LLM. L'import mostra sempre

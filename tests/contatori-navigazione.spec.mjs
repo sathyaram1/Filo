@@ -4,7 +4,7 @@
 // Forma, spedizione e regole: tests/unit/contatoriNavigazione.test.mjs e firestoreRulesContatori.test.mjs.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';

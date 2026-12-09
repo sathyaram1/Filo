@@ -366,11 +366,11 @@
     el.addEventListener('focusin', () => { if (tempo) { tempo.annulla(); tempo = null; } });
     el.addEventListener('focusout', (e) => {
       if (chiuso || el.contains(e.relatedTarget)) return;
-      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
+      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true, testo: testo.textContent, azioni: [{ label: btn.textContent }] });
     });
     P.mountToast(el, { sticky: true, chiudi });
     requestAnimationFrame(() => el.classList.add('sn-toast-visible'));
-    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
+    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true, testo: testo.textContent, azioni: [{ label: btn.textContent }] });
     if (daTastiera) {
       ritorno = document.activeElement;
       try { btn.focus(); } catch (_) {}

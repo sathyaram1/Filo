@@ -3,7 +3,7 @@
 // Le regole: src/main/services/segretiLetti.js; le prove di logica: tests/unit/usciteSegreti.test.mjs.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';

@@ -3,7 +3,7 @@
 // le asserzioni guardano se il sito riconosce l'utente, non solo l'elenco dei fidati.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { rmSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';

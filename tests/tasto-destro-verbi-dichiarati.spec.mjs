@@ -2,7 +2,7 @@
 // un avviso del main arriva all'angolo e alla carta volata nella home, le icone della barra tengono il loro nome, e la
 // cella ha la stessa misura del menu delle pagine anche dopo un riavvio con le Preferenze cambiate.
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';

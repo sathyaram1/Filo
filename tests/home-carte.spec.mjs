@@ -8,7 +8,7 @@
 // Le foto (chiara, scura, col menu, in conversazione, stretta) vanno in tests/.shots/; FILO_TEST_SCALE=1.25 per la scala.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { rmSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -435,6 +435,53 @@ test('«in prima posizione», «in ultima posizione», «prima» e «dopo»: le 
   const prima = await ordineDestra(page);
   await chiedi('sposta l’editor prima', 'Editor su di uno');
   await expect.poll(async () => (await ordineDestra(page)).indexOf('editor'), { timeout: 10_000 }).toBe(prima.indexOf('editor') - 1);
+});
+
+test('«nella prima posizione», «in fondo alla lista», «prima delle altre»: le carte si spostano; «prima della pasta» resta un posto preciso (#2914.3)', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  const sposta = (id, carta, verso, altro = {}) => ({ strumenti: [{ id, name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta, verso, ...altro }) }] });
+  await modelloFinto(app, [
+    sposta('c1', 'il timer del forno', 'nella prima posizione'), { testo: 'Forno nella prima posizione.' },
+    sposta('c2', 'il timer del forno', 'dopo le altre'), { testo: 'Forno dopo le altre.' },
+    sposta('c3', 'il timer del forno', 'prima delle altre'), { testo: 'Forno prima delle altre.' },
+    sposta('c4', 'il timer della pasta', 'prima del forno'), { testo: 'Non ci sono riuscito.' },
+    sposta('c5', 'il timer della pasta', 'prima del forno', { prima_di: 'il timer del forno' }), { testo: 'Pasta prima del forno.' },
+    sposta('c6', 'editor', 'in fondo alla lista'), { testo: 'Editor in fondo alla lista.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  const chiedi = async (frase, risposta) => {
+    const t0 = Date.now();
+    await page.locator('#input').fill(frase);
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
+    return t0;
+  };
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = await chiedi('metti il forno nella prima posizione', 'Forno nella prima posizione');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.3] «nella prima posizione» spostata in ${Date.now() - t0} ms, col modello finto`);
+  await chiedi('mettilo dopo le altre', 'Forno dopo le altre');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+  await chiedi('rimettilo prima delle altre', 'Forno prima delle altre');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  // «prima del forno» nomina un'altra carta: senza la carta di riferimento non diventa «in cima», con lei la pasta va lì.
+  await chiedi('metti la pasta prima del forno', 'Non ci sono riuscito');
+  await expect.poll(timer).toEqual(['Forno', 'Pasta']);
+  await chiedi('metti la pasta prima del forno, davvero', 'Pasta prima del forno');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+
+  expect((await ordineDestra(page))[0]).toBe('editor');
+  await chiedi('metti l’editor in fondo alla lista', 'Editor in fondo alla lista');
+  await expect.poll(async () => (await ordineDestra(page)).at(-1), { timeout: 10_000 }).toBe('editor');
 });
 
 test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì, e finito sparisce', async ({ app, shell }) => {

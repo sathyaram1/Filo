@@ -1,7 +1,8 @@
 // Lo schermo chiesto alla maniera vecchia da un riquadro vuoto che la pagina si crea e prende per indice (#1057): la
 // scheda non muore, la domanda è quella di Filo, e i permessi mai decisi si leggono «da chiedere» anche lì dentro.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve, dirname } from 'node:path';

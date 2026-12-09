@@ -630,6 +630,16 @@ test('contesto piccolo oltre il tetto: rifiutato col numero, non tagliato', () =
   assert.doesNotMatch(lungo.motivo, /Togli dall'ordine/);
 });
 
+// Misura del 08/12 (#2869.1): ruolo, stato e taccuino di un contesto piccolo letti in una sessione Opus, coi token
+// contati dall'uso della richiesta dopo. La stima a 4 caratteri per token ne vedeva meno della metà.
+const MISURA_PICCOLO = { caratteri: 39366, token: 18276 };
+
+test('la stima del contesto piccolo è quella della chat, e non sta sotto i token veri', () => {
+  assert.equal(M.stimaToken('x'.repeat(1001)), globalThis.SN_FILO_CONTESTO.stimaToken('x'.repeat(1001)));
+  const stimati = M.stimaToken('a'.repeat(MISURA_PICCOLO.caratteri));
+  assert.ok(stimati >= MISURA_PICCOLO.token, `stimati ${stimati}, veri ${MISURA_PICCOLO.token}`);
+});
+
 test('contesto intero: tutte le schede coi conti per priorità, la parte delle schede locali, taccuino, rami, registro', () => {
   const t = M.testoIntero({ ruolo: RUOLO, stato: STATO, taccuino: { testo: 'Indicazione dell\'owner (2026-10-31): grafica', versione: 2 },
     schede: ottocento(), locali: [scheda(40, { file_probabili: ['src/a.js'] })], rami: [], ferme: [] });
@@ -1108,6 +1118,16 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   // #3007: la corsa del finish sul PC non è di nessuno, e il server non la annulla.
   const delPc = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app', workflow: 'unit-fusione.yml', sha: '', id: 2, minuti: 30, feedback: '', pc: true }], errori: [] });
   assert.match(delPc[1], /la aspetta il finish sul PC dell'owner/);
+  // #3023: accanto alla corsa di nessuno, dove sta il suo annullamento.
+  const ORA = Date.parse('2026-12-08T13:34:09Z');
+  const ferma = (annullo) => M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app', workflow: 'unit-fusione.yml', sha: '101915449c16', id: 47900319795, minuti: 1233, feedback: '', annullo }], errori: [] })[1];
+  assert.match(ferma({ tentativi: 3, tetto: 3, inCorso: false, riprovaMs: ORA - 10 * 60000 + 86400000, ultimo: { ms: ORA, esito: 'failure', url: 'https://github.com/x/actions/runs/48071567401' } }),
+    /nessun feedback la aspetta; annullamento tentato 3 volte nelle ultime 24 ore, l'ultimo fallito il 2026-12-08 13:34 UTC https:\/\/github\.com\/x\/actions\/runs\/48071567401; al tetto di 3, si riprova dopo il 2026-12-09 13:24 UTC$/);
+  assert.match(ferma({ tentativi: 1, tetto: 3, inCorso: false, ultimo: { ms: ORA, esito: 'failure', url: '' } }), /tentato 1 volta .*; il server lo chiede al prossimo giro$/);
+  assert.match(ferma({ tentativi: 0, tetto: 3, inCorso: true, ultimo: null }), /annullamento non ancora tentato nelle ultime 24 ore; l'azione ci sta riprovando adesso$/);
+  assert.match(ferma({ nonDaQui: 'accesa da push: l\'annullamento automatico prende solo quelle accese dal server, va annullata a mano' }), /; non si annulla da sé: accesa da push/);
+  assert.match(ferma({ illeggibile: 'le corse dell\'annullamento non si leggono (github_502)' }), /; annullamento: le corse dell'annullamento non si leggono \(github_502\)$/);
+  assert.ok(!ferma({ nonDaQui: 'riga\n## Spesa' }).includes('\n'));
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 

@@ -99,6 +99,50 @@ test('le parole che il rifiuto suggerisce funzionano tutte, e quelle dello strum
   }
 });
 
+test('la parola di testa porta il verso qualunque sia il resto: «nella prima posizione», «in fondo alla lista», «prima delle altre» (#2914.3)', () => {
+  for (const [parole, verso] of [['nella prima posizione', 'cima'], ['nell’ultima posizione', 'fondo'], ['nel primo posto', 'cima'],
+    ['nell\'ultimo posto', 'fondo'], ['sulla prima riga', 'cima'], ['prima delle altre', 'cima'], ['dopo le altre', 'fondo'],
+    ['dopo gli altri', 'fondo'], ['prima di ogni altra', 'cima'], ['in cima alla lista', 'cima'], ['in fondo alla lista', 'fondo'],
+    ['in cima alla colonna', 'cima'], ['in fondo alla colonna di destra', 'fondo'], ['tutto in fondo', 'fondo'],
+    ['in cima alla mia lista', 'cima'], ['in fondo, sotto tutte', 'fondo'], ['il primo della fila', 'cima'], ['giù di un posto', 'giu'],
+    // Da sole restano il passo di un posto.
+    ['prima', 'prima'], ['dopo', 'dopo'], ['su', 'su'], ['a destra', 'destra']]) {
+    assert.equal(C.versoDi(parole), verso, String(parole));
+  }
+  // Ogni parola è letta una volta sola: il verso già letto si rilegge uguale (la chat lo legge, poi la mossa).
+  for (const parole of ['nella prima posizione', 'prima delle altre', 'prima della pasta']) assert.equal(C.versoDi(C.versoDi(parole)), C.versoDi(parole));
+  // Le carte di destra (Editor, Mazzi, Suggerimenti, Rapide) si spostano davvero.
+  const ord = (verso, carta) => ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta, verso }).layout);
+  assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,editor');
+  assert.equal(ord('nella prima posizione', 'rapide'), 'rapide,editor,mazzi,suggerimenti');
+  assert.equal(ord('prima delle altre', 'suggerimenti'), 'suggerimenti,editor,mazzi,rapide');
+  assert.equal(ord('dopo le altre', 'mazzi'), 'editor,suggerimenti,rapide,mazzi');
+  // E nella griglia delle app.
+  const p = conTutte();
+  const id = p.griglia[4];
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'nella prima posizione' }).layout.griglia[0], id);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'in fondo alla lista' }).layout.griglia[C.CELLE - 1], id);
+});
+
+test('quando il resto nomina un’altra carta il posto resta preciso: non diventa la cima, e il rifiuto dice come chiederlo (#2914.3)', () => {
+  for (const parole of ['prima della pasta', 'dopo il forno', 'prima dell’editor', 'in fondo dopo la pasta', 'la prima dopo il forno',
+    'sopra la pasta', 'prima della carta della pasta']) {
+    const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: parole });
+    assert.equal(r.cambiato, false, parole);
+    assert.match(r.errore, /nomina un'altra carta.*prima_di/, parole);
+    assert.match(C.rifiutoVerso(C.versoDi(parole)), /prima_di/, parole);
+  }
+  // Una parola qualunque resta il rifiuto con le parole buone.
+  assert.match(C.rifiutoVerso(C.versoDi('di traverso')), /su, giu, prima, dopo, cima o fondo/);
+  const p = conTutte();
+  assert.match(C.applica(p, { tipo: 'sposta', carta: p.griglia[4], verso: 'prima della pasta' }).errore, /prima_di/);
+  // Con la carta di riferimento il posto è quello, anche se il verso c'è: a destra come nella griglia e a sinistra.
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'prima dell\'editor', prima: 'editor' }).layout),
+    'rapide,editor,mazzi,suggerimenti');
+  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'prima', prima: 'mazzi' }).layout),
+    'editor,rapide,mazzi,suggerimenti');
+});
+
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
   const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
   assert.equal(r.cambiato, true);
