@@ -15,13 +15,22 @@ function buildModelButton(model, className) {
     const note = document.createElement('span');
     note.className = 'llm-menu__note';
     note.textContent = model.note;
-    // In Filo: costo e tempo di una mossa con questo modello (js/filo.js), scritti da aggiornaStime.
-    const stima = document.createElement('span');
-    stima.className = 'llm-menu__stima';
-    stima.textContent = '– a mossa';
 
-    button.append(name, maker, note, stima);
+    button.append(name, maker, note);
     return button;
+}
+
+// In Filo: costo e tempo di una mossa (js/filo.js). Una riga nuova a ogni cambio, non il testo cambiato: il foglio
+// (js/sheet-pages.js) scrive a mano solo gli elementi nuovi.
+function scriviStima(button, testo, spiegazione) {
+    const vecchia = button.querySelector('.llm-menu__stima');
+    if (vecchia && vecchia.dataset.testo === testo) return;
+    const riga = document.createElement('span');
+    riga.className = 'llm-menu__stima';
+    riga.dataset.testo = testo;
+    riga.textContent = testo;
+    riga.title = spiegazione;
+    if (vecchia) vecchia.replaceWith(riga); else button.append(riga);
 }
 
 // Il costo dal listino di Filo, il tempo dalle tue partite; un numero che non si conosce resta un trattino.
