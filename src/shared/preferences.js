@@ -1396,7 +1396,10 @@
       keys: ['menu_icone_nome', 'riga del nome', 'nome delle icone', 'nome sopra le icone', 'riga del nome del tasto destro'],
       build(v) {
         const t = String(v == null ? '' : v).trim().toLowerCase();
-        const nome = /passagg|hover|sopra un|solo quando/.test(t) ? 'passaggio' : /sempre|fissa|riposo/.test(t) ? 'sempre' : '';
+        // «riga del nome: no» vale solo al passaggio, «sì» sempre.
+        const si = parsePrefBool(v);
+        const nome = /passagg|hover|sopra un|solo quando/.test(t) ? 'passaggio' : /sempre|fissa|riposo/.test(t) ? 'sempre'
+          : si === null ? '' : si ? 'sempre' : 'passaggio';
         if (!nome) return null;
         return { partial: { menuIcone: { nome } }, label: `Riga del nome nel tasto destro → ${nome === 'sempre' ? 'sempre' : 'solo al passaggio'}` };
       },
