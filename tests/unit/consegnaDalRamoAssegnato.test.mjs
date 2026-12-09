@@ -1,4 +1,4 @@
-// Le consegne mandate direttamente dal canale partono solo dal ramo assegnato (#772, ROUTINE-BRANCH-INTEGRITY.md § C).
+// Le consegne mandate direttamente dal canale partono solo dal ramo assegnato (#772, docs/ROUTINE-BRANCH-INTEGRITY.md § C).
 // Rosso senza la modifica: dalla cartella sul ramo sbagliato la consegna arriva al server, col ramo dichiarato.
 // La guardia vive in lib/branch-integrity (guardiaConsegna); qui la strada intera della riga di comando.
 
