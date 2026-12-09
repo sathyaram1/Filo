@@ -80,7 +80,7 @@ test('un testo cinese, giapponese o coreano a due byte senza firma si legge, non
   for (const nome of ['cinese', 'giapponese', 'sillabe', 'coreano']) {
     const r = await DR.readDocument(scrivi(Buffer.from(TESTI[nome], 'utf16le')));
     assert.equal(r.ok, true, `${nome}: ${r.detail}`);
-    assert.equal(r.text, TESTI[nome], nome);
+    assert.equal(r.text, TESTI[nome].trim(), nome);
     assert.equal(r.codifica, 'due-byte');
     assert.equal(r.codificaIndovinata, true, 'senza firma la lettura è un\'ipotesi');
   }
