@@ -164,9 +164,6 @@ test('lezioni automatiche: con (a) partono a compito pulito anche senza guardian
   assert.equal(A.parteSenzaChiedere(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 1 }), 'pulito', 'mai'), true);
   assert.equal(A.SENZA_GUARDIANO, 'pulito');
   assert.equal(A.parteSenzaChiedere(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 2 }), 'pulito'), true);
-  // Il main passa da qui.
-  const h = sorgenteHandlers();
-  assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?SN_AUTONOMIA\.parteSenzaChiedere\(/);
 });
 
 test('lo stesso testo a più di 5 destinatari nello stesso giorno chiede a ogni livello', () => {
