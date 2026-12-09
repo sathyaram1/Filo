@@ -429,54 +429,22 @@
     await setFonti(toccata({ righe: {}, nascoste: [], versione }));
   }
 
-  // Quello che il compattatore deve sapere delle righe tolte: testo (se c'è ancora) e fonti.
-  async function righeTolte() {
-    return (await getFonti()).nascoste.map((n) => ({ testo: n.testo || '', fonti: n.fonti }));
-  }
-
-  // Dopo il compattatore: i moduli toccati prendono testo e righe del quaderno insieme, e dal buffer escono solo le
-  // lezioni che ha letto (quelle arrivate mentre lavorava aspettano il giro dopo). Se mentre il modello scriveva
-  // l'utente ha corretto, tolto o rimesso una riga (`versione` letta all'inizio), l'uscita non si applica: memoria e
-  // lezioni restano come le ha lasciate lui, e il giro dopo riparte da lì. Torna se l'ha applicata.
-  async function applicaCompattazione({ patch, righe, usate = [], versione }) {
+  // Le mosse del riordino (SN_MEMORIE.leggiRiordino) sulla memoria di adesso, non su quella che il modello ha letto: una
+  // memoria scritta o una riga corretta nel frattempo restano, e una mossa su una riga che non c'è più non fa niente.
+  // Torna { spostate, unite }.
+  async function applicaRiordino(mosse) {
+    if (!M() || !mosse) return { spostate: 0, unite: 0 };
+    const mem = await getMemory();
     const meta = await getFonti();
-    if (Number.isFinite(versione) && (meta.versione || 0) !== versione) return false;
-    if (patch && Object.keys(patch).length) {
-      const testi = {};
-      for (const [nome, testo] of Object.entries(patch)) {
-        const l = (righe && righe[nome]) || Q().righeDi(testo).map((t) => ({ testo: t, fonti: [], nata: null }));
-        testi[nome] = l.map((r) => r.testo).join('\n');
-        meta.righe[nome] = l;
-      }
-      await patchMemory(testi);
-      await setFonti(meta);
+    const r = M().applicaRiordino(mem, meta, mosse);
+    if (!r.spostate && !r.unite) return { spostate: 0, unite: 0 };
+    for (const [nome, lista] of Object.entries(r.righe)) {
+      if (lista.length || meta.righe[nome]) meta.righe[nome] = lista;
+      if (!lista.length && !(nome in r.memory)) delete meta.righe[nome];
     }
-    const via = new Set((Array.isArray(usate) ? usate : []).map((l) => `${l && l.ts}|${l && l.text}`));
-    const buf = await getLessonsBuffer();
-    const resta = buf.filter((l) => !via.has(`${l && l.ts}|${l && l.text}`));
-    if (resta.length !== buf.length) await setRaw(KEYS.FILO_LESSONS_BUFFER, resta);
-    return true;
-  }
-
-  async function lessonsBufferShouldCompact() {
-    const buf = await getLessonsBuffer();
-    const totalChars = buf.reduce((acc, l) => acc + (l.text?.length || 0), 0);
-    return totalChars >= LESSONS_BUFFER_TRIGGER_CHARS;
-  }
-
-  async function clearLessonsBuffer() {
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, []);
-  }
-
-  // Toglie UNA lezione, riconosciuta da data e testo: una pagina rimasta indietro
-  // non deve poter togliere la riga sbagliata. Torna se l'ha trovata (#592).
-  async function forgetLesson({ ts, text } = {}) {
-    const buf = await getLessonsBuffer();
-    const i = buf.findIndex((l) => l && l.ts === ts && l.text === text);
-    if (i < 0) return false;
-    buf.splice(i, 1);
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    return true;
+    await setMemory(r.memory);
+    await setFonti(meta);
+    return { spostate: r.spostate, unite: r.unite };
   }
 
   // ===== Moduli =====
