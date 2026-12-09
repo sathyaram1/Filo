@@ -164,7 +164,7 @@
         FILO_STIMA_SOGLIA: 'legge listino e modelli per stimare costo e attesa accanto alla soglia di compattazione, al budget di un messaggio e al tetto di un esito: non salva niente',
         STIMA_COSTO_FUNZIONE: 'legge costo e attesa del modello che crea le immagini, da mostrare accanto alla casella: non salva niente',
         FILO_RESTART_ONBOARDING: 'PULSANTE_PREFERENZE',
-        FILO_ONBOARDING_TOGLI: 'toglie per sempre un’intervista conservata: per una sola la chat non ha un’azione (tutte insieme vanno con memoria(cancella_tutto), che vuole «conferma»), e gli apre la pagina lì',
+        FILO_ONBOARDING_TOGLI: 'toglie per sempre un’intervista conservata: per una sola la chat non ha un’azione (tutte insieme vanno con memoria(cancella_tutto), che fa scrivere «elimina memoria»), e gli apre la pagina lì',
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
         TTS_SYNTH: 'PULSANTE_PREFERENZE',
         TTS_VOICES: 'legge le voci installate per riempire il menu: non salva niente',
