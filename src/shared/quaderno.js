@@ -1,5 +1,5 @@
-// Il quaderno delle memorie (#872): da quali tratti del filo nasce ogni riga della memoria, come il compattatore le
-// cita e quando una riga tolta dall'utente non deve tornare. Logica pura: il disco lo tocca src/shared/filoMemory.js.
+// Il quaderno delle memorie (#872): da quali tratti del filo nasce ogni riga della memoria e quando una riga tolta
+// dall'utente non deve tornare. Logica pura: il disco lo tocca src/shared/filoMemory.js.
 // Sentinella tests/unit/quaderno.test.mjs.
 
 (function (global) {
