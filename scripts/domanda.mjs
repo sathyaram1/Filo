@@ -835,7 +835,7 @@ export async function esegui(argv, io = {}) {
       const tolte = conTesti ? 0 : (Number(r.nonFidateTolte) || 0) + voci.length - stampate.length;
       scrivi(formattaRegistro(Object.assign({}, r, { voci: stampate, nonFidateTolte: tolte }), {
         titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole',
-        notaTolte: (n) => `${n} ${n === 1 ? 'principio di una domanda non fidata non stampato' : 'principi di domande non fidate non stampati'} (in tutto il registro, non solo per queste parole): ${OPZIONE_TESTI} li stampa, e sporca la sessione.`,
+        notaTolte: (n) => `${n} ${n === 1 ? 'principio di una domanda non fidata non stampato' : 'principi di domande non fidate non stampati'} (in tutto il registro, non solo per queste parole): con ${OPZIONE_TESTI} escono anche quelli, e la sessione si sporca.`,
       }));
       return 0;
     }
