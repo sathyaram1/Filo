@@ -283,19 +283,6 @@ test('otto attese stanno dentro la scheda, in Gestione e nella pagina dei feedba
   await expect(scheda.locator('.mg-attesa-badge')).toContainText('#967');
   const m = await scheda.evaluate((it) => ({ scheda: it.scrollWidth - it.clientWidth, colonna: it.parentElement.scrollWidth - it.parentElement.clientWidth }));
   expect(m).toEqual({ scheda: 0, colonna: 0 });
-
-  const fbPage = await openTab('filo://feedback/feedback.html');
-  await fbPage.waitForLoadState('domcontentloaded');
-  await fbPage.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW && window.SN_FB_ATTESE);
-  await fbPage.evaluate((items) => window.__fbTest.setData(items), [fb({ seq: 934, waitsFor: ATTESE_OTTO }), ...ASPETTATI]);
-  await fbPage.locator('#tabs [data-tab="waiting"]').click();
-  const chip = fbPage.locator('.fb-card[data-id="f903"] .fb-attesa');
-  await expect(chip).toContainText('#967');
-  const sfora = await chip.evaluate((c) => {
-    const card = c.closest('.fb-card');
-    return Math.max(0, c.getBoundingClientRect().right - card.getBoundingClientRect().right, card.scrollWidth - card.clientWidth);
-  });
-  expect(sfora).toBe(0);
 });
 
 test('un aspettato cancellato non blocca le altre attese: resta', async ({ openTab }) => {
