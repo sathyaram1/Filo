@@ -26,9 +26,14 @@ const t = (v) => {
   const n = typeof v === 'number' ? v : Date.parse(v || '');
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
-// Due nomi sono lo stesso nome con la regola della chat (comandiSistema.js), che tiene ogni alfabeto; un nome di soli
-// simboli resta sé stesso, non diventa uguale a ogni altro.
-const piega = (s) => require('./comandiSistema').piega(s) || String(s || '').trim();
+// Un nome come lo dice l'utente: maiuscole, accenti e spazi non contano, ogni alfabeto sì. La stessa regola trova un
+// dispositivo detto in chat (comandiSistema.js) e decide chi è omonimo nel riquadro.
+function piega(s) {
+  return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+// Un nome di soli simboli resta sé stesso: non diventa omonimo di ogni altro.
+const chiaveNome = (s) => piega(s) || String(s || '').trim();
 
 // ── Le regole, pure ──
 
