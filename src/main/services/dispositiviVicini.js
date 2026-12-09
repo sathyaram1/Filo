@@ -231,14 +231,15 @@ function descriviClasse(d) {
   return parti.join('; ') || 'non dichiarata';
 }
 
-function messaggi(d, { simili = [], voce = null, ora = Date.now() } = {}) {
+function messaggi(d, { simili = [], voce = null, ora = Date.now(), nuovo = false } = {}) {
   const E = globalThis.SN_ESTERNO;
-  const storia = voce && voce.volte > 0
-    ? `collegato ${voce.volte} volte, l'ultima ${Math.max(0, Math.round((ora - t(voce.ultima)) / 86400000))} giorni fa`
-    : 'mai collegato da quando Filo lo conosce';
+  const storia = nuovo ? 'mai abbinato: il computer lo vede pronto ad abbinarsi'
+    : voce && voce.volte > 0
+      ? `collegato ${voce.volte} volte, l'ultima ${Math.max(0, Math.round((ora - t(voce.ultima)) / 86400000))} giorni fa`
+      : 'mai collegato da quando Filo lo conosce';
   const campi = { 'Nome vero': d.nome, Classe: descriviClasse(d), Uso: storia };
   if (simili.length) campi['Altri dispositivi con nome simile'] = simili.map((s) => `${s.nome}${s.mostrato && s.mostrato !== s.nome ? ` (mostrato come ${s.mostrato})` : ''}`).join('; ');
-  const sistema = 'Scegli l\'icona e il nome con cui mostrare un dispositivo Bluetooth abbinato a un computer, così che una persona lo riconosca al volo. '
+  const sistema = `Scegli l'icona e il nome con cui mostrare un dispositivo Bluetooth ${nuovo ? 'che un computer vede e può abbinare' : 'abbinato a un computer'}, così che una persona lo riconosca al volo. `
     + `Rispondi SOLO con un JSON: {"icona": "...", "nome": "...", "nomeNuovo": "..."}.\n`
     + `- icona: una fra ${ICONE.join(', ')}. Conta cosa è davvero l'oggetto, che capisci dal nome del prodotto: la classe dichiarata sbaglia spesso (una cassa che si dichiara cuffie resta una cassa). `
     + 'inEar sono cuffiette senza archetto, cuffie quelle con l\'archetto, cassaPiccola una cassa portatile, cassaGrande una cassa grande o da festa, hifi un impianto, una soundbar o una TV, altro quando non si capisce.\n'
