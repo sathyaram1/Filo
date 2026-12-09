@@ -99,6 +99,55 @@ test('#3023: la corsa che GitHub non ha mai avviato rifiuta cancel e force-cance
   assert.ok(!g3.chiamate.some((c) => !c.startsWith('GET')), g3.chiamate.join('\n'));
 });
 
+test('#3081: GitHub rifiuta anche la cancellazione della corsa mai avviata: bloccata, col suo messaggio, e l\'azione esce rossa', async () => {
+  const g = finto({ 47899476311: viva() }, { cancel: 'rifiuta', force: 'rifiuta', lavori: 0, cancella: 'github' });
+  const r = await annullaCorse('47899476311', g);
+  assert.equal(r.ok, false);
+  const [e] = r.esiti;
+  assert.equal(e.esito, 'bloccata');
+  assert.match(e.motivo, /la toglie solo il supporto di GitHub; cancel: 409 «Cannot cancel», force-cancel: 409 «Cannot cancel», delete: 403 «Could not delete the workflow run»$/);
+  assert.equal(rigaDiEsito(e), `corsa 47899476311: bloccata (${e.motivo})`);
+  assert.equal(rigaDiErrore(e), `corsa 47899476311 bloccata da GitHub: ${e.motivo}`);
+  // Il permesso mancante resta un'altra cosa: non_annullata.
+  const g2 = finto({ 5: viva() }, { cancel: 'rifiuta', force: 'rifiuta', lavori: 0, cancella: 'rifiuta' });
+  assert.equal((await annullaUna('5', g2)).esito, 'non_annullata');
+  // Le righe restano una: un motivo con a capo o `::` non apre un altro comando del registro.
+  assert.equal(rigaDiErrore({ id: '7', esito: 'non_annullata', motivo: 'a\n::warning::b' }), 'corsa 7 non annullata: a : warning: b');
+  assert.equal(rigaDiEsito({ id: '7', esito: 'non_annullata', motivo: 'a\nb' }), 'corsa 7: non_annullata (a b)');
+});
+
+test('#3081: lo script vero, contro un GitHub finto, scrive la riga che il server legge e la riga ::error:: col messaggio', async () => {
+  const chiamate = [];
+  const server = createServer((req, res) => {
+    chiamate.push(`${req.method} ${req.url}`);
+    const m = /^\/repos\/o\/r\/actions\/runs\/(\d+)(?:\/(cancel|force-cancel|jobs))?$/.exec(req.url);
+    const manda = (status, json) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(json)); };
+    if (!m) return manda(404, { message: 'Not Found' });
+    if (m[2] === 'jobs') return manda(200, { total_count: 0, jobs: [] });
+    if (m[2]) return manda(409, { message: 'Cannot cancel a workflow run that has not been queued yet.' });
+    if (req.method === 'DELETE') return manda(403, { message: 'Could not delete the workflow run' });
+    return manda(200, viva());
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const { port } = server.address();
+    const script = fileURLToPath(new URL('../../scripts/annulla-corse-azione.mjs', import.meta.url));
+    const fatto = await new Promise((risolvi) => execFile(process.execPath, [script], {
+      env: { ...process.env, GH_TOKEN: 'finto', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: `http://127.0.0.1:${port}`, CORSE: '47899476311' },
+      timeout: 120000,
+    }, (err, stdout) => risolvi({ codice: err ? err.code : 0, stdout })));
+    assert.equal(fatto.codice, 1, 'rossa: la corsa resta');
+    const righe = fatto.stdout.trim().split('\n');
+    const atteso = 'mai avviata da GitHub, che non la lascia né annullare né cancellare: la toglie solo il supporto di GitHub; '
+      + 'cancel: 409 «Cannot cancel a workflow run that has not been queued yet.», force-cancel: 409 «Cannot cancel a workflow run that has not been queued yet.», '
+      + 'delete: 403 «Could not delete the workflow run»';
+    assert.deepEqual(righe, [`corsa 47899476311: bloccata (${atteso})`, `::error::corsa 47899476311 bloccata da GitHub: ${atteso}`]);
+    assert.ok(chiamate.includes('DELETE /repos/o/r/actions/runs/47899476311'), chiamate.join('\n'));
+  } finally {
+    server.close();
+  }
+});
+
 test('una corsa già finita, di un altro workflow o illeggibile non riceve un annullamento', async () => {
   const g = finto({ 1: viva({ status: 'completed', conclusion: 'success' }), 2: viva({ path: '.github/workflows/release.yml' }) });
   const r = await annullaCorse('1 2 3', g);
