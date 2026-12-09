@@ -981,13 +981,6 @@
     return !!(fb && fb._proiezione);
   }
 
-  // Il caricamento ha toccato il tetto? Allora ogni numero che ne deriva è un
-  // "almeno N", non un totale.
-  function listHitCap(loaded, pageSize) {
-    const cap = Number(pageSize) > 0 ? Number(pageSize) : LIST_PAGE_SIZE;
-    return Array.isArray(loaded) && loaded.length >= cap;
-  }
-
   // Il «+» dice che è un minimo: un numero che afferma un totale che non conosce
   // sembra una risposta ed è peggio di nessun numero.
   function countLabel(n, truncated) {
