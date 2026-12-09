@@ -77,7 +77,7 @@
     const aiuto = Disp.aspettoAiuto({ ...stato, risposta: !!stato.nonLetta });
     const spento = !deps.aiutoAcceso();
     const reg = {
-      help: { id: 'help', icon: I(spento ? 'help' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
+      help: { id: 'help', icon: I(spento ? 'filoLogo' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
     };
     // Un'icona che il main non ha descritto (del solo owner, o lui non ha risposto) non si disegna.
     for (const [id, f] of Object.entries(finestra)) {
