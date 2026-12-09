@@ -10,9 +10,10 @@ import ts from 'typescript';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const DIR = 'src/pages/dashboard';
 
+// Il main da cui il ramo parte: dopo un riallineamento è il main nuovo, con le modifiche degli altri alla home.
 function riferimentoMain() {
   for (const r of ['origin/main', 'main']) {
-    try { execFileSync('git', ['rev-parse', '--verify', r], { cwd: ROOT, stdio: 'ignore' }); return r; } catch { /* prova il prossimo */ }
+    try { return execFileSync('git', ['merge-base', 'HEAD', r], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { /* prova il prossimo */ }
   }
   throw new Error('main non trovato');
 }
