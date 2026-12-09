@@ -301,6 +301,7 @@
       icon: global.SN_ICONS.plus(16),
       label: I18n.t('menu_overflow'),
       nome: I18n.t('menu_overflow'),
+      labelAperto: I18n.t('menu_overflow_aperto'),
     }];
     return { items, inAltro, vuota: !griglia.length && !inAltro.length };
   }
