@@ -33,7 +33,7 @@
 
   // I codici e la gravità: `grave` solo per i casi sicuri (D17, #725.3), cioè ciò che l'apertura bloccherebbe, le
   // lettere di un altro alfabeto e il nome di un sito vero prima della «@». Il resto è un dubbio, e lo dice in giallo.
-  function esame(rawUrl, rinvii = 0) {
+  function esame(rawUrl, dentroUnRinvio = false) {
     const flags = [];
     let grave = false;
     let u;
@@ -45,16 +45,15 @@
     const conta = (r) => { if (r) { aggiungi(r.codice); grave = grave || r.grave; } };
     // #725.2 — il nome come lo vede chi legge (unicode), non come viaggia (punycode).
     const host = daPunycode(u.hostname.toLowerCase().replace(/\.$/, ''));
-    const arrivo = sitoNominato ? sitoNominato(u.href) : null;
-    conta(codiceImitazione(u.href));
-    for (const prima of [u.username, u.password]) conta(nomePrimaDellaChiocciola(decodifica(prima), arrivo, arrivo ? arrivo.dove : host));
+    conta(codiceImitazione(imitazione ? imitazione(u.href) : null));
+    conta(codiceChiocciola(u.href));
     if (!flags.some(imita) && alfabetoIngannevole(host)) { flags.push('alfabeto_ingannevole'); grave = true; }
 
     // Un rinvio porta dove dice l'indirizzo che si porta dentro: si giudica anche quello, come fa l'apertura
-    // sull'indirizzo d'arrivo (#725.8).
-    if (rinvii < 2) {
+    // sull'indirizzo d'arrivo (#725.8). I rinvii annidati li apre già `destinazioni`, la stessa lettura del clic.
+    if (!dentroUnRinvio) {
       for (const dentro of destinazioni(u.href)) {
-        const r = esame(dentro, rinvii + 1);
+        const r = esame(dentro, true);
         for (const c of r.codici) if (c !== 'url_invalido') aggiungi(c);
         grave = grave || r.grave;
       }
