@@ -28,7 +28,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   const scritto = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!scritto) return { executed: false, kept: false };
   const U = globalThis.SN_URL_NAV;
-  // Un file del computer passa solo col giudizio scritto prima del gate (handlers.js, #1905): lì si apre com'è sul disco.
+  // Un file del computer passa solo col giudizio scritto prima del gate (preparaNaviga, #1905): lì si apre com'è sul disco.
   const file = U.fileDiQuestoComputer(scritto);
   let url;
   if (file) {
