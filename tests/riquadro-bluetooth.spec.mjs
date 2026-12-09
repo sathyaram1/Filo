@@ -100,7 +100,7 @@ test('Bluetooth spento, il lettore dorme, lo si accende da fuori: riaperta la ho
     new MutationObserver(() => { if (el.dataset.stato !== ultimo) window.__visti.push((ultimo = el.dataset.stato)); })
       .observe(el, { attributes: true, attributeFilter: ['data-stato'] });
   });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(riquadro(page).locator('.dash-sis-info')).toHaveText('Leggo lo stato del Bluetooth…');
   // Finché non si sa, nessun interruttore che direbbe il contrario del vero.
   await expect(riquadro(page).locator('.dash-sis-comandi > .sn-select-option')).toBeHidden();
@@ -123,7 +123,7 @@ test('un dispositivo che Windows lascia senza nome ha il nome di Windows, si col
   await computerFinto(app, { dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: '', collegato: false, le: true }] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso', { timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const riga = dispositivo(page, 'Dispositivo Bluetooth LE 00:11:22:33:44:55', false);
   await expect(riga).toBeVisible({ timeout: 8_000 });
   await expect(riquadro(page).locator('.sn-select-option', { hasText: /^Collega\s*$/ })).toHaveCount(0);
@@ -156,7 +156,7 @@ test('un elenco che il sistema non finisce in tempo dice cosa è successo; uno a
   await computerFinto(app, { elenco: { ok: false, errore: 'tempo-comando' } });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const errore = riquadro(page).locator('.dash-sis-elenco .dash-sis-errore');
   await expect(errore).toContainText('Il sistema non ha finito di leggere i dispositivi abbinati in tempo.', { timeout: 8_000 });
   await expect(errore).not.toContainText('Il sistema non ha eseguito il comando.');
@@ -169,7 +169,7 @@ test('un elenco che il sistema non finisce in tempo dice cosa è successo; uno a
   await page.keyboard.press('Escape');
 
   await computerFinto(app, { elenco: { ok: true, acceso: true, parziale: true, dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] } });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(dispositivo(page, 'Cuffie', false)).toBeVisible({ timeout: 8_000 });
   await expect(riquadro(page).locator('.dash-sis-parziale')).toHaveText(/ne può mancare qualcuno/);
   await riquadro(page).screenshot({ path: 'tests/.shots/2394-bluetooth-parziale.png' }).catch(() => {});
@@ -187,7 +187,7 @@ test('l\'elenco si legge quando la home si apre: al clic sul riquadro i disposit
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btElenco').length, { timeout: 8_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(RITARDO + 300);
   const t0 = Date.now();
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(dispositivo(page, 'Cuffie', false)).toBeVisible();
   const dalClic = Date.now() - t0;
   console.log(`[#2394] clic → elenco: ${dalClic} ms (la lettura del sistema finto ne prende ${RITARDO})`);
@@ -251,7 +251,7 @@ test('#2395 i lontani stanno chiusi sotto «Non in vista», oltre i primi 5 c\'�
   // I nomi arrivano col precarico della home, prima del clic.
   await expect.poll(() => app.evaluate(() => globalThis.__nomiChiesti.length), { timeout: 10_000 }).toBe(8);
   const t0 = Date.now();
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const cassa = dispositivo(page, 'Cassa Trevi', false);
   await expect(cassa).toBeVisible({ timeout: 8_000 });
   console.log(`[#2395] clic → righe coi nomi: ${Date.now() - t0} ms`);
@@ -284,7 +284,7 @@ test('#2395 i lontani stanno chiusi sotto «Non in vista», oltre i primi 5 c\'�
   await riquadro(page).screenshot({ path: 'tests/.shots/2395-bluetooth-aperto.png' });
   // Il nome del modello si chiede una volta per indirizzo: riaperto il riquadro, nessuna chiamata in più.
   await page.keyboard.press('Escape');
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(dispositivo(page, 'Cassa Trevi')).toBeVisible({ timeout: 8_000 });
   await page.waitForTimeout(500);
   expect((await app.evaluate(() => globalThis.__nomiChiesti)).length).toBe(8);
@@ -298,7 +298,7 @@ test('#2395 il clic sulla riga collega e scollega; l\'hover dice cosa fa; il col
   ] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const cassa = dispositivo(page, 'Cassa Trevi', false);
   await expect(cassa).toBeVisible({ timeout: 8_000 });
   await expect(cassa).toHaveAttribute('title', /^Collega «Cassa Trevi»\nTREVI XF 480 KB$/);
@@ -329,7 +329,7 @@ test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => app.evaluate(() => globalThis.__nomiChiesti.length), { timeout: 10_000 }).toBe(2);
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const seconda = dispositivo(page, 'Cuffiette B');
   await expect(seconda).toBeVisible({ timeout: 8_000 });
   const nomiDati = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothNomi);
@@ -369,7 +369,7 @@ test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta
   // Riaperta la home il nome resta.
   await page.reload();
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(dispositivo(page, 'Cuffie di mamma')).toBeVisible({ timeout: 8_000 });
 
   // «Togli il nome dato» toglie il nome dato.
@@ -386,7 +386,7 @@ test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta
   ]);
   await chiedi(page, 'chiama le altre i17 cuffie di papà');
   await expect.poll(nomiDati, { timeout: 20_000 }).toEqual({ [indirizzo]: 'Cuffie di papà' });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(dispositivo(page, 'Cuffie di papà')).toBeVisible({ timeout: 8_000 });
 });
 
@@ -398,7 +398,7 @@ test('#2395 la conferma di Dimentica nomina il dispositivo come la riga: con due
   ] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const seconda = dispositivo(page, 'Cuffiette B');
   await expect(seconda).toBeVisible({ timeout: 10_000 });
   await seconda.click({ button: 'right' });
@@ -464,7 +464,7 @@ test('#2395 il riquadro aperto si ridisegna da sé: il nome scelto dal modello e
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => sondati(app, [CASSA, '00:11:22:33:55:02']), { timeout: 20_000 }).toBe(true);
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   // Lontana e senza il nome del modello: il nome vero, sotto «Non in vista».
   await expect(dispositivo(page, 'TREVI XF 480 KB 2')).toHaveCount(1, { timeout: 8_000 });
   await expect(dispositivo(page, 'TREVI XF 480 KB 2')).toBeHidden();
@@ -490,7 +490,7 @@ test('#2395 un ridisegno da solo non interrompe una rinomina né la riga di un c
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => sondati(app, [CASSA, TELEFONO]), { timeout: 20_000 }).toBe(true);
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   const telefono = dispositivo(page, 'Pixel 6');
   await expect(telefono).toBeVisible({ timeout: 8_000 });
   await expect(dispositivo(page, 'Cassa Trevi')).toBeVisible({ timeout: 10_000 });
