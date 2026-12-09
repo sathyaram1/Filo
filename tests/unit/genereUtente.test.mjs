@@ -57,11 +57,13 @@ test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat de
   assert.ok(home.includes(C.GENERE_UTENTE), 'il messaggio della home non riceve la regola');
 });
 
-test('il creatore di lezioni sa imparare il genere da «sono stanca», e non riscrive la riga tolta', () => {
-  const p = P.filoLesson({ profilo: '', preferenze: '', lezioni: '', interazione: 'UTENTE: sono stanca\nFILO: Riposati.', conversazioni: '', tolte: '' });
-  assert.match(p, /genere con cui l'utente parla di sé/);
-  assert.match(p, /L'utente parla di sé al femminile: rivolgiti a lei al femminile\./);
-  assert.match(p, /fra quelle che l'utente ha tolto, non riscriverla/);
+// #1565: non c'è più un creatore di lezioni dopo il turno; il genere lo scrive la chat con memoria(scrivi), e la
+// compattazione fa da rete. Che una riga tolta non torni da sola lo tiene il codice (azioni/memoria.js, somigliaATolta).
+test('chi scrive la memoria sa imparare il genere da una parola dell\'utente, e una riga tolta non la riscrive da solo', () => {
+  assert.match(P.filoChatRicorda(), /il genere quando parla di sé con una parola che lo mostra[^\n]*memoria\(scrivi\)/);
+  assert.match(globalThis.SN_FILO_COMPATTAZIONE.ISTRUZIONI, /il genere con cui parla di sé quando lo mostra con una parola sua/);
+  const azioni = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'memoria.js'), 'utf8');
+  assert.match(azioni, /!confirmed && !accoglienza && await FiloMem\.somigliaATolta\(l\.testo\)/);
 });
 
 test('i testi fissi di benvenuto non danno un genere all\'utente', () => {
