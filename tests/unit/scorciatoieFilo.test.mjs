@@ -265,7 +265,8 @@ test('il main ascolta i tasti delle quattro solo da SN_TASTI, e lo fa sapere a c
   assert.doesNotMatch(src, /'Alt\+[A-Z]':/, 'una tabella di tasti scritta a mano in shortcuts.js');
   // Mentre le Preferenze registrano, i tasti che il main prende prima della pagina devono arrivarle.
   for (const rel of [['src', 'main', 'tabs.js'], ['src', 'main', 'tabs', 'tabZoom.js'], ['src', 'main', 'shortcuts.js']]) {
-    assert.match(readFileSync(join(ROOT, ...rel), 'utf8'), /staRegistrandoTasti\(wc\)/, rel.join('/'));
+    const testo = rel.join('/') === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, ...rel), 'utf8');
+    assert.match(testo, /staRegistrandoTasti\(wc\)/, rel.join('/'));
   }
 });
 
