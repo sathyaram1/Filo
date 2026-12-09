@@ -132,4 +132,3 @@ chrome.runtime.onMessage?.addListener?.((msg) => {
         rileggiStato();
     }
 });
-rileggiStato();
