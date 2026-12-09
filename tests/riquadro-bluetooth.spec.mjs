@@ -310,7 +310,7 @@ test('#2395 il clic sulla riga collega e scollega; l\'hover dice cosa fa; il col
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btCollega').map((c) => c[1].collega)).toEqual([true, false, true]);
 });
 
-test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta sotto; Esc lascia com\'era, «Ridai il nome di Filo» lo toglie; lo stesso dalla chat', async ({ app }) => {
+test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta sotto; Esc lascia com\'era, «Togli il nome dato» lo toglie; lo stesso dalla chat', async ({ app }) => {
   test.setTimeout(90_000);
   await modelloDeiDispositivi(app, RISPOSTE);
   await computerFinto(app, { dispositivi: [
@@ -363,9 +363,9 @@ test('#2395 Rinomina dal tasto destro: il nome dell\'utente vince, il vero resta
   await voce(page, 'bluetooth').click();
   await expect(dispositivo(page, 'Cuffie di mamma')).toBeVisible({ timeout: 8_000 });
 
-  // «Ridai il nome di Filo» toglie il nome dato.
+  // «Togli il nome dato» toglie il nome dato.
   await dispositivo(page, 'Cuffie di mamma').click({ button: 'right' });
-  await menuDi(page).voce('Ridai il nome di Filo').first().click();
+  await menuDi(page).voce('Togli il nome dato').first().click();
   await expect(dispositivo(page, 'Cuffiette B')).toBeVisible({ timeout: 8_000 });
   expect(await nomiDati()).toEqual({});
   await page.keyboard.press('Escape');

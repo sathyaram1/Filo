@@ -134,7 +134,11 @@
   function elencoArrivato(msg) {
     if (!msg || msg.cosa !== 'bluetooth' || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
     ultimiElenchi.bluetooth = { r: msg.r, quando: Date.now() };
-    if (box && box.voce === 'bluetooth' && box.elenco && box.elencoMostrato) disegnaElenco(box, 'bluetooth', msg.r, { aggiorno: !!box.leggendo });
+    // Le righe si rifanno solo se il dato è cambiato, e mai sotto un comando in corso: un clic non attraversa la
+    // sostituzione della sua riga (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
+    if (!box || box.voce !== 'bluetooth' || !box.elenco || !box.elencoMostrato) return;
+    if (box.firmaElenco === JSON.stringify(msg.r.elenco) || box.elenco.querySelector('.dash-sis-occupato')) return;
+    disegnaElenco(box, 'bluetooth', msg.r, { aggiorno: !!box.leggendo });
   }
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
@@ -700,7 +704,7 @@
       out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin',
         () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
       out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
-      if (v.nomeDato) out.push(voceMenu('Ridai il nome di Filo', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
+      if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
       out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
       out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
       if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
