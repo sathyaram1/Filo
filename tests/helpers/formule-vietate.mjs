@@ -117,6 +117,8 @@ const FORME = [
   /\bcorrezion\w*[^.\n]{0,40}\b(?:compres\w*|inclus\w*|parte) (?:nella|della) verifica\b/i,
   /\bverific(?:a|he)\b e (?:la |le )?correzion\w*[^.\n]{0,40}\b(?:un (?:compito|lavoro|agente) sol\w*|(?:lo )?stess[oa] (?:compito|lavoro|agente|sessione))/i,
   /\b(?:agente|sessione|worker) della verifica\b[^.\n]{0,40}\bcorrezion/i,
+  // Una correzione interrotta che fa rifare la verifica dice dove sta la correzione (feedback #794.4).
+  /\bcorrezion\w*[^.\n]{0,60}\b(?:rifare|rifà|rifa\w*|ripetere|ricominciare) (?:la |l'intera |tutta la )?verifica\b/i,
 ];
 
 const FINE_FRASE = /[.;!?](?=\s|$)|\n/;
