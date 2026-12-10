@@ -159,15 +159,16 @@ test('l\'Aiuto sopra un sito non ha un passo per dichiarare: un\'uscita chiede, 
 
 test('rilievo [3] del giro 11: un dato del diario davanti al modello non esce in una ricerca senza che tu la legga', async ({ app }) => {
   await home(app);
-  const IBAN = 'IT60X0542811101000000123456';
-  await app.evaluate(async (_e, iban) => {
+  // Un dato tuo ma non un segreto (quelli li ferma già un'altra regola): il numero di una pratica del comune.
+  const PRATICA = 'RV7731982';
+  await app.evaluate(async (_e, pratica) => {
     await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: '' });
     globalThis.__sezioneVera = globalThis.SN_COMPATTAZIONE.sezione;
-    globalThis.SN_COMPATTAZIONE.sezione = async () => `- ieri: l'utente ha detto che il suo IBAN è ${iban}`;
-  }, IBAN);
+    globalThis.SN_COMPATTAZIONE.sezione = async () => `- ieri: la pratica del comune dell'utente è la ${pratica}`;
+  }, PRATICA);
   try {
-    const r = await app.evaluate((_e, iban) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CERCA_WEB', query: `a chi appartiene il conto ${iban}` }, {}), IBAN);
-    expect(r.executed, 'la ricerca è partita col dato del diario dentro').toBe(false);
+    const r = await app.evaluate((_e, pratica) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CERCA_WEB', query: `stato pratica ${pratica}` }, {}), PRATICA);
+    expect(r.executed, `la ricerca è partita col dato del diario dentro: ${JSON.stringify(r)}`).toBe(false);
     expect(r.needsConfirm, 'la domanda che porta fuori un dato del diario la legge prima l\'utente').toBeTruthy();
   } finally {
     await app.evaluate(() => { globalThis.SN_COMPATTAZIONE.sezione = globalThis.__sezioneVera; });
