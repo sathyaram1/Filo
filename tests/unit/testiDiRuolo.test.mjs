@@ -20,6 +20,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { PULIZIA_E_CORREZIONI, SPIE_DEL_RUOLO, CHI_CORREGGE_DETTO } from '../helpers/formule-vietate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUOLI = join(ROOT, 'routines', 'roles');
