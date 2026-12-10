@@ -64,6 +64,8 @@ async function serverDelleProve() {
 }
 
 const chiamata = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
+// #533 — usare la pagina dopo averla letta è un'uscita: la richiesta la dichiara prima della prima lettura.
+const dichiaraSchede = chiamata('d', 'filo_su_di_se', { azione: 'dichiara', uscite: ['scheda'] });
 // Quello che il modello ha letto come esito delle sue azioni, chiamata per chiamata.
 const esitiLetti = async (app) => (await chiamateAlModello(app)).map((m) => m.filter((x) => x.role === 'tool').map((x) => String(x.content)).join('\n'));
 const schedaSu = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
