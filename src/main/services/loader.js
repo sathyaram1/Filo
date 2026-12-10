@@ -120,6 +120,7 @@ require(path.join(SHARED, 'mittenti.js')); // #1162 — classe del mittente, sol
 require(path.join(SHARED, 'feedbackAndamento.js')); // #3115 — forma delle fotografie del giorno, che il main filtra
 require(path.join(SHARED, 'feedbackStatus.js')); // prima di manageReview: vocabolario stati (consuma i dati qui sopra)
 require(path.join(SHARED, 'feedbackAttese.js')); // #903 — «aspetta #N»: prima di manageReview, che ne fa una sezione
+require(path.join(SHARED, 'filaQuanto.js')); // #3034 — quanto manca in fila: la risposta del server ripulita per Gestione
 require(path.join(SHARED, 'manageReview.js'));
 require(path.join(SHARED, 'manageSearch.js')); // #1118 — la ricerca fra i feedback: il classificatore gira nel main
 require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPublicView: l'impronta della scheda (#583)
