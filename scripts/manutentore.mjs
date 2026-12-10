@@ -1218,6 +1218,8 @@ export function righeStato(st) {
   const esclusi = Object.entries(acc.esclusiDallOwner || {}).filter(([, v]) => v).map(([k]) => k);
   const segnali = Array.isArray(s.segnali) ? s.segnali : [];
   return [
+    // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
+    rigaFermiStato(s.fermiOwner),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
