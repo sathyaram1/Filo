@@ -104,7 +104,7 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
     ]);
     await chiedi(page, `quando è l'esame? è su ${url}`);
     // La sveglia ferma sulla conferma è un bottone nella bolla: il clic apre il riquadro.
-    await page.getByRole('button', { name: /Impostare una sveglia/ }).click({ timeout: 20000 });
+    await page.getByRole('button', { name: /Impostare una sveglia/ }).first().click({ timeout: 20000 });
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10000 });
     const testo = await confirmText(page);
     expect(testo).toContain('la tua richiesta non prevedeva di mettere timer, sveglie ed eventi in calendario');
