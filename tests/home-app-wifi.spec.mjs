@@ -207,7 +207,7 @@ test('#2400 una rete aperta si collega col clic e apre la sua pagina d\'accesso 
   expect(c.find((x) => x[0] === 'wifiNuova')[1]).toEqual({ rete: 'Stazione FS', password: '', sicurezza: 'aperta' });
   expect(c.find((x) => x[0] === 'apriPortale')[1]).toBe(PORTALE);
   await riga(page, 'Ditta <b>srl</b>').click();
-  const errore = appWifi(page).locator('.dash-wifi-nuove .dash-sis-errore');
+  const errore = appWifi(page).locator('.dash-wifi-nuove > .dash-sis-errore');
   await expect(errore).toContainText('aziendali', { timeout: 8_000 });
   expect((await chiamate(app)).filter((x) => x[0] === 'wifiNuova' && x[1].rete === 'Ditta <b>srl</b>')).toEqual([]);
   // Esc in un pannello della password chiude il pannello e lascia l'app aperta.
