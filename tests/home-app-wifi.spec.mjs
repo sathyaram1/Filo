@@ -270,8 +270,14 @@ test('#2400 trascinata in chat, una rete porta il suo nome; a parole si rinomina
   const nome = await esegui({ type: 'WIFI', rete: 'la rete di casa', rinomina: 'Casa dei nonni' });
   expect(nome.executed).toBe(true);
   await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-nome')).toHaveText('Casa dei nonni', { timeout: 8_000 });
-  // Una rete nuova si trova anche a parole; la password non passa dalla chat: la si scrive nell'app.
-  const fatta = await esegui({ type: 'WIFI', rete: 'bar sole', password: 'giusta123' }, { confirmed: true });
-  expect(fatta.output).toMatchObject({ ok: false, errore: 'serve-password', rete: 'Bar Sole' });
+  // Una rete nuova si trova anche a parole, e la conferma la nomina; la password non passa dalla chat: la si scrive
+  // nell'app.
+  await livelloAutonomia(app, 'conservativo');
+  const azione = { type: 'WIFI', rete: 'bar sole', password: 'giusta123' };
+  const chiesta = await esegui(azione);
+  expect(chiesta.executed).toBe(false);
+  expect(chiesta.describe).toContain('Bar Sole');
+  const fatta = await esegui(azione, { confirmed: true });
+  expect(fatta.output, JSON.stringify(fatta)).toMatchObject({ ok: false, errore: 'serve-password', rete: 'Bar Sole' });
   expect((await chiamate(app)).filter((c) => c[0] === 'wifiNuova')).toEqual([]);
 });
