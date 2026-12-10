@@ -120,7 +120,7 @@
     SCACCHISSIMI_CHIEDI: 'scacchissimi_chiedi', // { tipo, modello?, sistema, utente } → { ok, testo, ms } | { ok:false, codice, errore }
     SCACCHISSIMI_STATO: 'scacchissimi_stato',   // {} → { ok, motivo: ''|'chiave'|'modelli', modelli: [{ ref, nome, modello, fornitore }], partenza }
     // La partita da riprendere per la carta della home (#1378.1): la manda il gioco, la legge la home, la annuncia il main.
-    SCACCHISSIMI_PARTITA: 'scacchissimi_partita',                  // { partita: { avversario, turni, aggiornata|null } | null } → { ok }
+    SCACCHISSIMI_PARTITA: 'scacchissimi_partita',                  // { partita: { avversario, turni } | null } → { ok }
     SCACCHISSIMI_PARTITA_GET: 'scacchissimi_partita_get',          // {} → { ok, partita: { avversario, turni, aggiornata } | null }
     SCACCHISSIMI_PARTITA_CAMBIATA: 'scacchissimi_partita_cambiata', // broadcast { partita }
     // Parere LLM carta-vs-mazzo (§6). { deckId, cardIds, compute?, refresh? } →
