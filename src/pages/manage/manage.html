@@ -1119,6 +1119,9 @@
     }
     .mg-priority .mg-dot:hover { border-color: var(--sn-accent); }
     .mg-priority .mg-dot--on { background: var(--sn-accent); border-color: var(--sn-accent); }
+    .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
+    .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
+    .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
 
     /* Card "in lavorazione", pinnata in cima a In coda: la riga normale sopra, lo stato dell'iter sotto
        (implementazione, controllo funzionalità, controllo sicurezza, più l'istanza attiva o in attesa). */
