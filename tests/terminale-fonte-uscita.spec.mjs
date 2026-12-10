@@ -34,7 +34,7 @@ async function dopoIlComando(app, cmd, spiegazione) {
   await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
   const stato = await page.evaluate(() => window.SN_CONFIRM_UI._test.state());
-  return { page, testo: await confirmText(page), parola: stato.hasInput };
+  return { page, testo: await confirmText(page), parola: stato.hasInput, striscia: stato.striscia };
 }
 
 // La cartella Download vera sta nella cartella personale, dove leggere parte da sé: la prova la mette lì.
