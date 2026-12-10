@@ -167,6 +167,14 @@
     return opt;
   }
 
+  function menuDi(opt) {
+    const M = global.SN_MENU;
+    const items = S().vociRiga(opt);
+    if (!M || !items.length) return;
+    const r = opt.getBoundingClientRect();
+    M.open({ x: r.left + 24, y: r.bottom, items });
+  }
+
   // ── Collegarsi ──
 
   const chiedePassword = (v) => v.sicurezza === 'personale' || v.sicurezza === 'wpa3';
