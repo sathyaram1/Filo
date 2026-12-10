@@ -88,6 +88,10 @@ export async function copione(app, passi) {
   }, JSON.stringify(passi));
 }
 
+export async function lascia(app, nome) {
+  await app.evaluate((_, n) => globalThis.__cancello(n).apri(), nome);
+}
+
 export async function ripristina(app) {
   await app.evaluate(() => {
     if (globalThis.__origStream) globalThis.SN_PROVIDERS.streamCompleteWithFallback = globalThis.__origStream;
