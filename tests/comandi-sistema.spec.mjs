@@ -81,6 +81,8 @@ const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 // #2395 — la riga è il dispositivo: collegato o no lo dice il suo aspetto (data-collegato), non un verbo.
 const dispositivo = (page, nome, collegato) => riquadro(page).locator(`.dash-sis-disp[data-collegato="${collegato ? 1 : 0}"]`, { hasText: nome });
+// #2400 — anche la riga di una rete è la rete: la collegata si riconosce dall'aspetto (dash-sis-attuale).
+const reteRiga = (page, nome) => riquadro(page).locator(`.dash-wifi-rete[data-rete="${nome}"]`);
 
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
