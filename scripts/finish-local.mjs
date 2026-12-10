@@ -756,7 +756,7 @@ export function memoriaSpecVerdi(root, sha) {
 function readKnownRed(root) {
   try {
     const j = JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8'));
-    return Array.isArray(j.specs) ? j.specs : [];
+    return specDellElenco(j.specs);
   } catch (_) { return []; }
 }
 
