@@ -1,0 +1,95 @@
+// Le righe dei comandi `fermi`, `costi` e `interventi` del manutentore (#3116): numeri del server, mai testi d'altri.
+// Funzioni pure; un numero che il server non sa (null) si scrive col trattino, mai come zero.
+
+const TRATTINO = '–';
+const ore = (h) => (h === null || h === undefined || !Number.isFinite(Number(h)) ? TRATTINO : `${Math.round(Number(h))} h`);
+const soldi = (v, valuta = '$') => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO
+  : `${Number(v).toFixed(2)} ${valuta === 'USD' ? '$' : valuta === 'EUR' ? '€' : valuta || '$'}`);
+const pulito = (s) => String(s ?? '').replace(/[\r\n\t]+/g, ' ').slice(0, 120);
+
+const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione', altro: 'altro' });
+const NOMI_SOTTO = Object.freeze({ da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita' });
+// Cosa dice ogni motivo di un numero mancante: il motivo vero, e cosa serve.
+const MOTIVI = Object.freeze({
+  chiave_assente: 'il server non ha la chiave di gestione di OpenRouter',
+  esportazione_assente: 'nessuna esportazione della fatturazione in BigQuery nel progetto: un «da fare» per l\'owner',
+  credenziale_assente: 'il server non ha la sua credenziale Google',
+  query_non_finita: 'la lettura in BigQuery non è finita in tempo',
+  risposta_senza_elenco: 'OpenRouter ha risposto senza l\'elenco',
+  mai_raccolti: 'la raccolta del giorno non è ancora mai girata',
+  errore: 'la lettura è fallita',
+});
+
+/** La riga di testa dello stato: quella che il server scrive anche in cima al recap. PURA. */
+export function rigaFermiStato(f) {
+  if (!f) return `Fermi sull'owner: ${TRATTINO} (il server non li dice ancora).`;
+  return f.nonLetti ? `${pulito(f.riga)} (${pulito(f.nonLetti)})` : pulito(f.riga);
+}
+
+/** `fermi`: il conto per tipo, poi ogni cosa ferma dalla più vecchia. PURA. */
+export function righeFermi(r) {
+  const x = r || {};
+  const righe = [pulito(x.riga || `Fermi sull'owner: ${TRATTINO}`)];
+  const p = (x.conto && x.conto.perTipo) || {};
+  for (const [t, nome] of Object.entries(NOMI_TIPO)) {
+    const v = p[t];
+    if (v && v.n) righe.push(`- ${nome}: ${v.n}, il più vecchio da ${ore(v.oreMax)}, in media ${ore(v.oreMedia)}`);
+  }
+  if (Array.isArray(x.cose) && x.cose.length) {
+    righe.push('', 'Una per una (dalla più vecchia):');
+    for (const c of x.cose) {
+      const tipo = NOMI_TIPO[c.tipo] || 'altro';
+      const sotto = c.sotto ? ` (${NOMI_SOTTO[c.sotto] || pulito(c.sotto)})` : '';
+      righe.push(`- ${c.numero ? `#${pulito(c.numero)}` : TRATTINO} ${tipo}${sotto}, da ${ore(c.ore)} [${pulito(c.id)}]`);
+    }
+  }
+  if (x.oltre) righe.push(`(letture al tetto di ${x.oltre} per tipo: il conto può essere più alto)`);
+  return righe;
+}
+
+/** `costi`: per fonte ieri, le due settimane e i servizi più cari; il tetto; il costo misurato di un risveglio. PURA. */
+export function righeCosti(r) {
+  const x = r || {};
+  const righe = [`Spesa a consumo di ieri (${pulito(x.ieri || TRATTINO)}), raccolta ${x.raccoltiMs ? new Date(x.raccoltiMs).toISOString() : TRATTINO}:`];
+  const nomi = { openrouter: 'OpenRouter', gcp: 'Google Cloud' };
+  for (const [k, nome] of Object.entries(nomi)) {
+    const f = (x.fonti || {})[k] || {};
+    const valuta = k === 'gcp' ? (f.valuta || '') : '$';
+    const u = f.ultimi7;
+    righe.push(`- ${nome}: ieri ${soldi(f.ieri, valuta)}; ultimi 7 giorni ${soldi(u ? u.totale : null, valuta)}, i 7 prima ${soldi(f.prima7, valuta)}${f.motivo ? ` (manca: ${MOTIVI[f.motivo] || pulito(f.motivo)})` : ''}`);
+    for (const s of (u && u.perServizio) || []) righe.push(`    ${pulito(s.servizio)}: ${soldi(s.importo, valuta)} in 7 giorni`);
+  }
+  righe.push(`Tetto dell'owner al giorno: ${x.tetto ? soldi(x.tetto) : 'nessuno (vale solo l\'allarme sulla crescita)'}.`);
+  const rs = Array.isArray(x.risveglio) ? x.risveglio : null;
+  if (!rs) righe.push(`Costo di un risveglio: ${TRATTINO} (i biglietti della settimana non si sono letti).`);
+  else if (!rs.length) righe.push(`Costo di un risveglio: ${TRATTINO} (nessun biglietto del manutentore negli ultimi 7 giorni).`);
+  else {
+    righe.push('Costo di un risveglio, ultimi 7 giorni, per motivo:');
+    for (const v of rs) righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+  }
+  return righe;
+}
+
+/** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
+export function righeInterventi(r) {
+  const x = r || {};
+  const risposte = Array.isArray(x.risposte) ? x.risposte : [];
+  const appr = Array.isArray(x.approvazioni) ? x.approvazioni : [];
+  const fb = Array.isArray(x.feedback) ? x.feedback : [];
+  const giorno = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toISOString().slice(0, 10) : TRATTINO);
+  const righe = [`Interventi dell'owner negli ultimi ${x.giorni ?? TRATTINO} giorni: ${risposte.length} risposte, ${appr.length} approvazioni di fusione, ${fb.length} feedback suoi.`];
+  if (risposte.length) {
+    righe.push('Risposte a domande e «da fare» (per ognuna: potevo farlo io? cosa mi mancava?):');
+    for (const d of risposte) righe.push(`- ${pulito(d.id)} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${pulito(d.numero)}` : TRATTINO}, azione ${pulito(d.azione) || TRATTINO}, da ${pulito(d.da)}, il ${giorno(d.il)}`);
+  }
+  if (appr.length) righe.push(`Approvazioni di fusione date da lui: ${appr.map((a) => `#${pulito(a.numero)} (${giorno(a.il)})`).join(', ')}`);
+  if (fb.length) righe.push(`Feedback scritti da lui: ${fb.map((n) => `#${pulito(n)}`).join(', ')} (leggi <N> per il testo)`);
+  if (x.oltre) righe.push(`(letture al tetto di ${x.oltre}: stringi la finestra)`);
+  return righe;
+}
+
+/** `--giorni` di interventi: un intero da 1 a 31, o null se manca; un valore storto è un errore. PURA. */
+export function giorniInterventi(v) {
+  if (v === undefined) return { ok: true, giorni: null };
+  return /^\d{1,2}$/.test(String(v)) && Number(v) >= 1 && Number(v) <= 31 ? { ok: true, giorni: Number(v) } : { ok: false, motivo: `--giorni: «${String(v).slice(0, 20)}» non è un intero da 1 a 31` };
+}
