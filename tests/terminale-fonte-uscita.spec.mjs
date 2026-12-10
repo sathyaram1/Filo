@@ -80,9 +80,9 @@ test('#2987 dopo aver elencato la cartella Download la striscia lo dice: i nomi 
   const dl = await cartellaDownload(app);
   try {
     writeFileSync(join(dl, 'fattura-2987.pdf'), '%PDF-1.4\n');
-    const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'dir' : 'ls -la'} ${virgolette(dl)}`, 'Guardo la cartella Download');
-    expect(parola).toBe(true);
-    expect(testo).toContain('Te lo chiedo perché in questo compito ho letto i nomi dei file scaricati.');
+    const { page, parola, striscia } = await dopoIlComando(app, `${WIN ? 'dir' : 'ls -la'} ${virgolette(dl)}`, 'Guardo la cartella Download');
+    expect(parola).toBe(false);
+    expect(striscia).toContain('In questo compito ho letto testo di altri: i nomi dei file scaricati.');
     await clickConfirm(page, 'cancel');
   } finally {
     togliDownload(dl);
