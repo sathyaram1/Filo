@@ -1451,7 +1451,9 @@
     riga.classList.remove('sn-menu-nome-riposo');
     const forme = Forma().formeDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
     const prove = forme.flatMap((f) => (it.tasti ? [[f, true], [f, false]] : [[f, false]]));
-    for (const [k, [testo, nota]] of prove.entries()) {
+    let k = 0;
+    for (; k < prove.length; k++) {
+      const [testo, nota] = prove[k];
       riga.textContent = testo;
       if (nota) {
         const n = document.createElement('span');
@@ -1461,8 +1463,8 @@
       }
       if (k === prove.length - 1 || riga.scrollWidth <= riga.clientWidth + 0.5) break;
     }
-    const intera = forme[0] + (it.tasti ? `  ${it.tasti}` : '');
-    riga.title = riga.textContent === intera.replace('  ', '') ? '' : intera;
+    const accorciata = k > 0 || riga.scrollWidth > riga.clientWidth + 0.5;
+    riga.title = accorciata ? [forme[0], it.tasti].filter(Boolean).join('  ') : '';
   }
   // A riposo «titolo · durata»: si accorcia il titolo, mai la coda (#3069.2). Il testo arriva dalla pagina: solo testo.
   function scriviARiposo(riga, testo) {
