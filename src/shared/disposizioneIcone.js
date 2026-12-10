@@ -282,6 +282,16 @@
   }
   const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
     [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
+  // Il menu è largo quanto le icone, al più quanto il nome nudo più lungo (#3069.1): una riga che non ci sta perde prima
+  // l'oggetto, poi il tasto; l'ultima forma si accorcia coi puntini e si legge intera al passaggio.
+  const formeDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
+    [...new Set([rigaDelNome({ nome, oggetto, tasto }), rigaDelNome({ nome, tasto }), rigaDelNome({ nome })])];
+  // La riga a riposo «titolo · durata»: si accorcia il titolo, la coda (durata, dimensioni, quante parole) resta (#3069.2).
+  function partiDelRiposo(testo) {
+    const t = String(testo || '');
+    const i = t.lastIndexOf(' · ');
+    return i > 0 ? { testa: t.slice(0, i), coda: t.slice(i) } : { testa: t, coda: '' };
+  }
 
   // La riga del nome a riposo dice la cosa cliccata (#3069.2): chi chiama legge la pagina, qui solo la forma. Il testo
   // arriva dalla pagina: chi lo mostra lo scrive come testo. '' se non c'è niente da dire (vale la frase dell'oggetto).
