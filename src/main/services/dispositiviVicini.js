@@ -295,7 +295,11 @@ function segnaCollegati(indirizzi, ora) {
   let cambiato = false;
   for (const ind of adesso) {
     const v = voceBt(ind);
-    if (!collegatiPrima || !collegatiPrima.has(ind)) { contaCollegamento(v, ora); cambiato = true; }
+    if (!collegatiPrima || !collegatiPrima.has(ind)) {
+      contaCollegamento(v, ora);
+      cambiato = true;
+      try { require('./bluetoothAccesi').collegatoDaSolo(ind); } catch (_) {}
+    }
     if (cambiato || ora - t(v.ultima) >= ULTIMA_OGNI_MS) { v.ultima = ora; cambiato = true; }
   }
   collegatiPrima = adesso;
