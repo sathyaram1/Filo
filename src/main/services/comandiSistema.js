@@ -1241,53 +1241,18 @@ async function bluetooth(q) {
   return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso };
 }
 
-async function wifi(q) {
-  if (q.acceso != null) return radio(q);
-  const elenco = await computer().wifiElenco();
-  if (!elenco.ok) return fallito(elenco.errore, { ...q, elenca: true });
-  radioLetta('wifi', elenco.acceso);
-  if (q.elenca) {
-    // #2395 — la collegata in cima, poi le reti per probabilità che l'utente le voglia adesso.
-    let reti = elenco.reti;
-    try { reti = await require('./dispositiviVicini').ordinaReti(elenco.reti); } catch (_) {}
-    return { ok: true, cosa: 'wifi', elenco: reti, acceso: elenco.acceso, attuale: elenco.attuale, ...(elenco.parziale ? { parziale: true } : {}) };
-  }
-  const nomi = elenco.reti.map((x) => x.nome);
-  const s = scegliNome(q.nome, nomi);
-  if (!s.scelto) {
-    const f = fallito(s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi });
-    return { ...f, candidati: s.candidati || nomi, chiesto: q.nome || '' };
-  }
-  const rete = elenco.reti.find((x) => x.nome === s.scelto);
-  if (q.dimentica) {
-    const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
-    if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome };
-    return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
-  }
-  if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
-  let acceso = false;
-  // Windows non dice la radio nell'elenco delle reti: la sa il lettore della home.
-  const letta = sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null;
-  const radioSpenta = elenco.acceso === false || (elenco.acceso == null && !!letta && !!letta.wifi && letta.wifi.acceso === false);
-  if (radioSpenta) {
-    const on = await computer().radio({ radio: 'wifi', acceso: true });
-    if (!on.ok) return fallito(on.errore, q);
-    annunciaCambio({ wifi: { acceso: true } });
-    acceso = true;
-  }
-  let r = await computer().wifiCollega({ rete: rete.nome, uuid: rete.id });
-  // Windows dice «radio spenta» solo provando: si accende e si riprova una volta.
-  if (!r.ok && r.errore === 'radio-spenta' && !acceso) {
-    const on = await computer().radio({ radio: 'wifi', acceso: true });
-    if (!on.ok) return fallito(on.errore, q);
-    annunciaCambio({ wifi: { acceso: true } });
-    acceso = true;
-    r = await computer().wifiCollega({ rete: rete.nome, uuid: rete.id });
-  }
-  if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome, accesoPrima: acceso };
-  annunciaCambio({ wifi: { acceso: true } });
-  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso };
+// #2400 — il nome dato a una rete nella home (wifiNomi, per nome vero): come per i dispositivi, un cambio del filo.
+async function segnaNomeRete(rete, nome) {
+  const prima = require('./retiWifi').nomiDi(await globalThis.SN_STORAGE.getSettings());
+  const dopo = { ...prima };
+  if (nome) dopo[rete] = nome;
+  else delete dopo[rete];
+  if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
+  await require('./handlers').applySettingsUpdate({ wifiNomi: dopo });
 }
+
+const statoLetto = () => (sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null);
+const wifi = (q) => Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome: segnaNomeRete });
 
 // La porta unica dei due cammini (chat e tasti): stessa richiesta, stesso risultato.
 // Ogni comando (non le letture degli elenchi) entra nel filo da qui, da qualunque strada arrivi (#1561).
