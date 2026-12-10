@@ -1310,20 +1310,18 @@ async function risolviNome(richiesta) {
   }
   const r = await comanda({ cosa: q.cosa, elenca: true });
   if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
-  const nomi = r.elenco.map((x) => x.mostrato || x.nome);
-  let s;
-  if (q.cosa === 'bluetooth') s = scegliDispositivo(q.nome, r.elenco);
-  else {
-    const w = scegliNome(q.nome, nomi);
-    s = { d: w.scelto ? r.elenco.find((v) => v.nome === w.scelto) : null, candidati: w.candidati };
-  }
+  // #2400 — una rete nuova in vista si nomina anche lei, per collegarsi o per darle un nome; dimenticare no.
+  const nuove = q.cosa === 'wifi' && !q.dimentica && Array.isArray(r.nuove) ? r.nuove : [];
+  const nomi = [...r.elenco, ...nuove].map((x) => x.mostrato || x.nome);
+  let s = scegliDispositivo(q.nome, r.elenco);
+  if (!s.d && !s.candidati && nuove.length) s = scegliDispositivo(q.nome, nuove);
   if (s.d) {
     const x = s.d;
     // Dimenticare non è mai «già fatto»: quello che si legge nell'elenco è ancora abbinato o conosciuto.
-    const gia = q.dimentica ? false
+    const gia = q.dimentica || q.rinomina != null ? false
       : q.cosa === 'wifi' ? x.attiva === true : typeof x.collegato === 'boolean' && x.collegato === q.collega;
     // Il nome della riga della home accanto al vero: due omonimi si distinguono anche nella conferma (#2395 r4).
-    const mostrato = q.cosa === 'bluetooth' && x.mostrato && x.mostrato !== x.nome ? { mostrato: x.mostrato } : {};
+    const mostrato = x.mostrato && x.mostrato !== x.nome ? { mostrato: x.mostrato } : {};
     return { nome: x.nome, gia, ...mostrato, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
