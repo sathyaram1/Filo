@@ -410,13 +410,44 @@
     if (r.stato === 'ok' && (r.modello || r.servitoDa)) {
       c.append(el('div', 'cp-servita', [r.modello, r.servitoDa ? `servita da ${r.servitoDa}` : ''].filter(Boolean).join(' · ')));
     }
+    const tutti = r.stato === 'attesa' ? [] : L.tentativiDi(r);
+    if (tutti.length > 1) c.append(frecceTentativi(turno.id, m.ref, r, tutti));
     return c;
+  }
+
+  // Le risposte dello stesso modello alla stessa domanda: quella mostrata è quella che il modello rilegge dopo.
+  function frecceTentativi(turno, ref, r, tutti) {
+    const i = tutti.findIndex((x) => x.tentativo === r.tentativo && x.nato === r.nato);
+    const box = el('div', 'cp-tentativi');
+    const freccia = (passo, nome, titolo) => {
+      const b = el('button', 'cp-icona');
+      b.type = 'button';
+      b.innerHTML = icona(nome, 14);
+      b.title = titolo;
+      b.setAttribute('aria-label', titolo);
+      const altro = tutti[i + passo];
+      b.disabled = !altro;
+      if (altro) b.addEventListener('click', () => scegliTentativo(turno, ref, altro.tentativo));
+      return b;
+    };
+    box.append(freccia(-1, 'back', 'Risposta di prima'), el('span', '', `${i + 1} di ${tutti.length}`), freccia(1, 'forward', 'Risposta dopo'));
+    return box;
+  }
+
+  async function scegliTentativo(turno, ref, tentativo) {
+    if (!corrente) return;
+    const id = corrente.id;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'tentativo', turno, modello: ref, tentativo });
+    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
+    aggiornaSeAperta(id, r.conversazione);
   }
 
   function turnoHtml(t) {
     const a = el('article', `cp-turno${t.fuori ? ' cp-fuori' : ''}`);
     a.dataset.turno = t.id;
-    const q = el('div', 'cp-domanda', t.domanda);
+    const parti = Rif ? Rif.separa(t.domanda) : { testo: t.domanda, riferimenti: [] };
+    const q = el('div', 'cp-domanda', parti.testo.trim());
+    if (parti.riferimenti.length) q.append(...parti.riferimenti.map((x) => gettone(x)));
     q.draggable = true;
     if (t.fuori) q.append(el('span', 'cp-fuori-nota', 'Fuori dal contesto: i modelli non la vedono più.'));
     const ms = modelli();
