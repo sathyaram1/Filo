@@ -372,8 +372,16 @@ async function aiutoColModelloDellaChat(app, openTab, delGioco) {
     expect((await chiamate(app)).map((x) => x.modello)).toEqual(['deepseek/deepseek-v4-pro']);
     // L'aiuto riuscito non spegne la sfida ai modelli.
     expect(await gioco.evaluate(() => window.filoScacchissimi.motivoSpento())).toBe('');
-  });
+  }
 }
+test('in una partita fra due persone la chat d’aiuto risponde col modello della chat, col campo vuoto', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoColModelloDellaChat(app, openTab, '');
+});
+test('in una partita fra due persone la chat d’aiuto risponde col modello della chat, con un modello impostato che non può partire', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoColModelloDellaChat(app, openTab, 'tolto-da-filo');
+});
 
 test('il cancello del gioco: solo dalla sua pagina, e il modello scelto passa dalle regole di Filo', async ({ app, openTab }) => {
   await fornitoreFinto(app);
