@@ -760,6 +760,8 @@
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
     MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno } | null } | { ok:false, error }
+    // La chat Telegram col manutentore (#3117): stato e registro, collegamento col codice, scollegamento, tetto del giorno.
+    MANUTENTORE_TELEGRAM: 'manutentore_telegram', // { azione: 'leggi'|'collega'|'scollega'|'tetto', tettoGiorno? } → { ok, stato, registro, collegamento? } | { ok:false, error }
     ROUTINE_CREDITI_GET: 'routine_crediti_get', // → { ok, numeri, accounts: { A, B }, freni } | { ok:false, error }
     ROUTINE_CREDITI_SET: 'routine_crediti_set', // { riservaA?, tettoB?, usdPer100?, rinnovoA?, rinnovoB? } → { ok, numeri, accounts?, freni? } | { ok:false, error }
     // Le pause in corso di A, B, delle routine server e di quelle riservati, col motivo del rifiuto (#996), e
