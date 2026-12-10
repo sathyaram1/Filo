@@ -38,6 +38,7 @@ segnalazione era indistinguibile da una archiviata qualsiasi (#509, terzo giro).
   `stateBadge`, `valueUnreadable` in `src/shared/manageReview.js`; consumate da
   `renderActions()`/`applyAction()`/`renderDetailState()` in
   `src/pages/manage/manage.js`. Test:
-  `tests/feedback-sezioni-gemelle.spec.mjs` (confronta gli elenchi di pulsanti
-  delle due pagine, segnalazione per segnalazione) e
+  `tests/feedback-sezioni-gemelle.spec.mjs` (in Gestione, l'elenco dei pulsanti
+  di ogni segnalazione contro quello atteso, e un attacco confermato che non si
+  riscrive ad archiviato; la pagina gemella è tolta, #1051) e
   `tests/unit/manageReview.test.mjs`.
