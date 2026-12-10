@@ -603,7 +603,6 @@ function usaSonda(fn, { homeInVista, fuori: f } = {}) {
     }, 60 * 1000);
     if (primoElenco.unref) primoElenco.unref();
   }
-  if (ultimoElenco) riprendiGiro();
 }
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
 
