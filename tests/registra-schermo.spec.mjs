@@ -208,7 +208,8 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
   try {
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
-    await expect(p.locator('#tracce-scelta .traccia.manca[data-traccia="microfono"]')).toHaveCount(1);
+    // La scelta arriva con l'elenco: nel contenitore circa dieci secondi, come in registraTreSecondi.
+    await expect(p.locator('#tracce-scelta .traccia.manca[data-traccia="microfono"]')).toHaveCount(1, { timeout: 15_000 });
     await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
     await registraTreSecondi(app, p, {
       ferma: async () => {
