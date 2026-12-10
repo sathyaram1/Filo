@@ -1,0 +1,102 @@
+// Preferenze: i dispositivi Bluetooth preferiti e i nomi dati a dispositivi e reti Wi-Fi nella home (#2096, #2395,
+// #2400). Si danno dalla home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo dimenticato o di una
+// rete lontana, e si tolgono. Gli aiuti della pagina (crocette, «Salvato») li passa preferences.js.
+(function () {
+  'use strict';
+
+  let $ = null;
+  let MSG = null;
+  let righeConCrocetta = null;
+  let flashSaved = null;
+
+  // Il nome vero di un indirizzo lo dice l'elenco degli abbinati, letto solo se serve; senza, resta l'indirizzo.
+  const nomiBt = new Map();
+  let nomiBtLetti = false;
+  let preferitiBt = null;
+  const nomiDati = { bluetoothNomi: null, wifiNomi: null };
+
+  function disegnaPreferitiBt(elenco) {
+    const box = $('bluetoothPreferiti');
+    if (!box) return;
+    preferitiBt = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x) : [];
+    righeConCrocetta(box, preferitiBt, {
+      vuoto: 'Nessuno. Li metti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => (nomiBt.has(ind) ? `${nomiBt.get(ind)} · ${ind}` : ind),
+      aria: (t) => `Togli ${t} dai preferiti`,
+      togli: (ind) => salva('bluetoothPreferiti', (preferitiBt || []).filter((x) => x !== ind)),
+    });
+    if (preferitiBt.length) leggiNomiBt();
+  }
+
+  function leggiNomiBt() {
+    if (nomiBtLetti) return;
+    nomiBtLetti = true;
+    chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
+      for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
+      if (!nomiBt.size) return;
+      disegnaPreferitiBt(preferitiBt);
+      disegnaNomi('bluetoothNomi', nomiDati.bluetoothNomi);
+    }).catch(() => {});
+  }
+
+  // I nomi dati: dei dispositivi per indirizzo (accanto il nome vero, se letto), delle reti per nome vero della rete.
+  // Tolto un nome, torna quello scelto da Filo.
+  const NOMI = {
+    bluetoothNomi: {
+      vuoto: 'Nessuno. Li dai col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      vero: (k) => nomiBt.get(k) || k,
+    },
+    wifiNomi: {
+      vuoto: 'Nessuno. Li dai col tasto destro su una rete, dal Wi-Fi della home, o chiedendolo a Filo.',
+      chiave: 'rete',
+      vero: (k) => k,
+    },
+  };
+  function disegnaNomi(chi, nomi) {
+    const box = $(chi);
+    if (!box) return;
+    const dati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    nomiDati[chi] = dati;
+    const chiavi = Object.keys(dati).filter((k) => typeof dati[k] === 'string' && dati[k].trim());
+    righeConCrocetta(box, chiavi, {
+      vuoto: NOMI[chi].vuoto,
+      chiave: NOMI[chi].chiave,
+      testo: (k) => `${dati[k]} · ${NOMI[chi].vero(k)}`,
+      aria: (t) => `Togli il nome dato ${t}`,
+      togli: (k) => {
+        const dopo = { ...nomiDati[chi] };
+        delete dopo[k];
+        salva(chi, dopo);
+      },
+    });
+    if (chi === 'bluetoothNomi' && chiavi.length) leggiNomiBt();
+  }
+
+  const DISEGNA = {
+    bluetoothPreferiti: disegnaPreferitiBt,
+    bluetoothNomi: (v) => disegnaNomi('bluetoothNomi', v),
+    wifiNomi: (v) => disegnaNomi('wifiNomi', v),
+  };
+  async function salva(chi, nuovo) {
+    DISEGNA[chi](nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { [chi]: nuovo } });
+    flashSaved(`${chi}Hint`);
+  }
+
+  const salvati = { bluetoothPreferiti: () => preferitiBt || [], bluetoothNomi: () => nomiDati.bluetoothNomi || {}, wifiNomi: () => nomiDati.wifiNomi || {} };
+  // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
+  function aggiorna(settings, { tutto = false } = {}) {
+    for (const chi of Object.keys(DISEGNA)) {
+      const v = settings[chi] || (chi === 'bluetoothPreferiti' ? [] : {});
+      if (tutto || JSON.stringify(v) !== JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
+    }
+  }
+
+  window.SN_PREF_DISPOSITIVI = {
+    init(deps) { ({ $, MSG, righeConCrocetta, flashSaved } = deps); },
+    disegna: (settings) => aggiorna(settings, { tutto: true }),
+    aggiorna,
+  };
+})();
