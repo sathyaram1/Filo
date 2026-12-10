@@ -1,5 +1,5 @@
-// #1403.132 — il PIN che il pavimento toglie ai modelli non esce nemmeno da un'azione di Filo senza chiedere: in
-// polacco col «to», coi nomi senza «pin» («numero segreto», «Geheimzahl», «Pincode»), anche nel secondo dell'elenco.
+// #1403.132 — il PIN che il pavimento toglie ai modelli non esce da un'azione di Filo senza le parole del riquadro
+// (D-122): in polacco col «to», coi nomi senza «pin» («numero segreto», «Geheimzahl», «Pincode»), anche nel secondo.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
