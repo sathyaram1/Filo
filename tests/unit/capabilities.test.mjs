@@ -617,8 +617,8 @@ test('il manifesto non promette di non cancellare mai per sempre: dice che vuole
   assert.ok(!tutto.includes('cancellare dati in modo definitivo'), 'nessuna voce promette di non cancellare mai per sempre');
   const promesse = testi.filter((t) => /non le fa (mai|a nessun livello)/.test(t) && /per sempre/.test(t));
   assert.deepEqual(promesse.map((t) => t.slice(0, 120)), [], 'nessuna voce promette che una cancellazione per sempre non si fa mai');
-  const conLaParola = testi.filter((t) => /cancellare per sempre[^.]*"conferma"/.test(t));
-  assert.ok(conLaParola.length >= 2, 'le voci dell’assistente e dei livelli dicono che cancellare per sempre vuole «conferma»');
+  const conLeParole = testi.filter((t) => /cancellare per sempre[^.]*(le parole del riquadro|due o tre parole)/.test(t));
+  assert.ok(conLeParole.length >= 2, 'le voci dell’assistente e dei livelli dicono che cancellare per sempre vuole le parole del riquadro');
 });
 
 // #1909.3: i file per richiesta che si cancellano e si rinominano hanno un numero solo, quello che usa il main; il
