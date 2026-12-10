@@ -776,7 +776,7 @@ test('nome non trovato: la frase per il modello dice il nome chiesto e resta ver
     // «collegati alla rete del bar»: la chat risolve il nome prima della conferma.
     const bar = (await C.risolviNome({ cosa: 'wifi', rete: 'rete del bar' })).esito;
     const tBar = C.perModello(bar);
-    assert.match(tBar, /Nessuna rete conosciuta si chiama «rete del bar»/);
+    assert.match(tBar, /Nessuna rete conosciuta o in vista si chiama «rete del bar»/);
     assert.doesNotMatch(tBar.split('\n')[0], /il computer non conosce/i);
     // «collega la tastiera»: col Bluetooth il collegamento parte senza conferma, dal comando.
     const tastiera = await C.comanda({ cosa: 'bluetooth', dispositivo: 'tastiera', collega: true });
