@@ -21,7 +21,8 @@ async function prova(nome, fn) {
 const ADMIN = 'owner@esempio.it';
 await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(ctx.firestore(), `admins/${ADMIN}`), { ok: true });
-  // Com'era prima del controllo: nato malformato, poi nessun aggiornamento dell'owner passa.
+  // Nato malformato (com'era prima del controllo alla nascita, o scritto dal server): le forme si controllano solo
+  // sui campi che la scrittura tocca (#3093), quindi i gesti dell'owner passano e una scrittura malformata no.
   await setDoc(doc(ctx.firestore(), 'feedback/malformato'), { text: 'x', clientId: 'owner:abc', status: 'todo', localMerges: { app: 'ieri' } });
 });
 const admin = env.authenticatedContext('owner', { email: ADMIN, email_verified: true }).firestore();
