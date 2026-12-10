@@ -87,19 +87,17 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   expect(stile.fs).toBeLessThan(12);
   // La sezione la stringe sul suo ultimo pezzo: cresce in coda, non si riaccorcia.
   await page.screenshot({ path: 'tests/.shots/filo-attesa-pensa.png' });
+  await lascia(app, 'pensa');
 
   // Gli strumenti partono: la riga dice cosa sta facendo, il filo si annoda UNA volta per i due timer.
   const testa = blocco.locator('.dash-activity-seg-head').first();
+  await expect(testa).toHaveText('Avvio un timer…', { timeout: 10_000 });
+  await expect(blocco).toHaveAttribute('data-phase', 'act');
+  await expect(blocco.locator('.dash-activity-nodo')).toHaveCount(1);
   await page.screenshot({ path: 'tests/.shots/filo-attesa-agisce.png' });
+  await lascia(app, 'strumenti');
   // L'esito: il titolo definitivo, calcolato dal verbo e dal conto.
-  await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 12_000 });
-  // Prima dell'esito c'è stata la riga di chi agisce, già sul suo unico nodo.
-  const teste = await page.evaluate(() => window.__testeDelNodo);
-  const agisce = teste.findIndex((t) => t.testo === 'Avvio un timer…');
-  expect(agisce, JSON.stringify(teste)).toBeGreaterThanOrEqual(0);
-  expect(teste.findIndex((t) => t.testo.startsWith('Avviati due timer'))).toBeGreaterThan(agisce);
-  expect(teste.filter((t) => t.testo === 'Avvio un timer…' && t.fase === 'act' && t.nodi === 1).length,
-    JSON.stringify(teste)).toBeGreaterThan(0);
+  await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 10_000 });
   await expect.poll(async () => Number(await blocco.locator('.dash-activity-nodo').getAttribute('r')), { timeout: 3_000 })
     .toBeGreaterThan(2.5);
 
