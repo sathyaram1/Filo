@@ -293,7 +293,7 @@ test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete torna
   await expect(spento).toContainText('servono i crediti di Filo');
   await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
 
-  await fornitoreFinto(app);
+  await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });
   await expect(spento).toBeHidden();
   const primo = gioco.locator('#llm-menu__featured [data-model="deepseek-flash"]');
   await expect(primo).toBeEnabled();
