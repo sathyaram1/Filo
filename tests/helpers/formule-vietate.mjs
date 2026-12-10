@@ -84,7 +84,8 @@ export function stampatiDelFile(testo) {
     else if (OLTRE_TRE.has(nome)) scelti = args.slice(1);
     for (const a of scelti) {
       const lett = a && letterale(t.slice(a[0], a[1]));
-      if (lett != null) stampati.push({ riga: t.slice(0, a[0]).split('\n').length, testo: lett, titolo });
+      const inizio = a && a[0] + t.slice(a[0], a[1]).search(/\S/);
+      if (lett != null) stampati.push({ riga: t.slice(0, inizio).split('\n').length, testo: lett, titolo });
     }
   }
   return stampati;
