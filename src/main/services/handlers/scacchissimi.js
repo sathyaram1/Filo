@@ -45,7 +45,7 @@ module.exports = function register(on, ctx) {
         origin,
         sender,
         intera: true,
-        ...(modello ? { modelloScelto: modello } : proprio ? {} : { modelloDi: A().FILO_CHAT }),
+        ...(modello ? { modelloScelto: modello } : di === A().SCACCHISSIMI ? {} : { modelloDi: di }),
       });
       return { ok: true, testo: String((r && r.text) || ''), modello: (r && r.model) || modello, ms: Date.now() - partenza };
     } catch (e) {
