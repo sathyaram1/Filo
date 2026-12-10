@@ -2230,6 +2230,7 @@ export function controlliLocali(cmd, argv) {
     }
     case 'domanda-fine': return /^[a-z][a-z0-9-]{1,40}$/.test(String(a)) ? '' : 'domanda-fine vuole il ruolo (per esempio verifier), poi - e il testo da stdin, o --togli';
     case 'novita': return a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : '';
+    case 'interventi': { const g = giorniInterventi(opzione(argv, '--giorni')); return g.ok ? '' : g.motivo; }
     default: return '';
   }
 }
