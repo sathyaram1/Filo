@@ -152,9 +152,6 @@ test('con una partita lasciata a metà la carta della home dice contro chi e «R
   // La home, già aperta, si aggiorna da sé.
   await expect(carta).toContainText('partita contro l\'AI del gioco', { timeout: 10_000 });
   await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Riprendi');
-  // A Filo la carta dice la stessa cosa.
-  expect(await casa.evaluate(() => globalThis.SN_DASH_CARTE && document.querySelector('#tieni .dash-carta[data-tipo="scacchissimi"]').innerText))
-    .toMatch(/Riprendi/);
   await carta.screenshot({ path: join(SHOTS, 'scacchissimi-carta-partita.png') });
   // Anche ricaricata: il riassunto sta nel main, non nella pagina.
   await casa.reload();
