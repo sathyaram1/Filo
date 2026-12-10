@@ -163,23 +163,26 @@ test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTa
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
 // I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash
-// (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli). Con `da` le impostazioni le scrive
-// quella pagina, come le Preferenze in un'altra scheda, e il main lo annuncia alle schede aperte.
+// (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli). Con `da` le impostazioni le manda
+// quella pagina per la strada delle Preferenze, e il main le annuncia alle schede aperte.
 async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash', da = null } = {}) {
   const registro = await app.evaluate(() => globalThis.SN_TEST_MODELS.registry);
-  // Nel main l'argomento arriva secondo (il primo è il modulo electron), in una pagina primo.
-  const scrivi = async (a, b) => {
-    const { proprio, registro: reg } = b || a;
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio },
-      modelRegistry: reg,
-    });
-  };
-  const dati = { proprio: delGioco, registro };
-  await (da || app).evaluate(scrivi, dati);
+  const impostazioni = { useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: registro, delGioco };
+  if (da) {
+    const r = await da.evaluate((s) => {
+      const C = globalThis.SN_CONST;
+      const { delGioco: proprio, ...resto } = s;
+      const settings = { ...resto, models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio } };
+      return chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings });
+    }, impostazioni);
+    expect(r).toMatchObject({ ok: true });
+  } else {
+    await app.evaluate(async (_e, s) => {
+      const C = globalThis.SN_CONST;
+      const { delGioco: proprio, ...resto } = s;
+      await globalThis.SN_STORAGE.updateSettings({ ...resto, models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio } });
+    }, impostazioni);
+  }
   await app.evaluate((_e, finiti) => {
     globalThis.__scacchi_chiamate = [];
     const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
