@@ -188,3 +188,130 @@ test('spenta in Preferenze (con la stima accanto) o chiedendolo a Filo, la frase
   const P = await app.evaluate(() => globalThis.SN_PREF.buildPreferencePartial('ripulisci_dettatura', 'sì').partial);
   expect(P).toEqual({ dictation: { ripulisci: true } });
 });
+
+// #1369.1 — i nomi che la trascrizione scrive con un altro suono, e una frase fatta solo di riempitivi.
+test('un nome del dizionario detto con un altro suono entra scritto giusto; una frase di soli riempitivi non scrive niente', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await preparaFinti(app);
+  await app.evaluate(() => globalThis.chrome.storage.local.set({ sn_personal_dict: [...Array.from({ length: 400 }, (_, i) => `voce${i}`), 'Siobhan'] }));
+  await imposta(app, 'domani chiamo shivon', 'Domani chiamo Siobhan.');
+  const page = await pagina(app);
+  expect(await detta(page, '#campoTesto')).toBe('Domani chiamo Siobhan. ');
+  expect((await ripulite(app))[0].messaggi[1].content, 'il nome aggiunto per ultimo arriva al modello').toContain('Siobhan');
+
+  await imposta(app, 'Ehm, cioè, tipo.', '');
+  await page.locator('#campoCommento').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.SN_TTS.startDictation());
+  await page.evaluate(() => { window.__fakeMic.gain.gain.value = 0.4; });
+  await expect(page.locator('.sn-dictate-pill')).toBeVisible({ timeout: 5_000 });
+  await page.waitForTimeout(1800);
+  await page.evaluate(() => { window.__fakeMic.gain.gain.value = 0; });
+  await expect.poll(async () => (await ripulite(app)).length, { timeout: 10_000 }).toBe(2);
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => window.SN_TTS.stopDictation());
+  expect(await page.locator('#campoCommento').inputValue()).toBe('');
+});
+
+test('in un campo che ha già del testo al modello arriva quello prima del cursore, e la frase lo continua', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await preparaFinti(app);
+  await imposta(app, 'gli ho detto di sì', 'gli ho detto di sì.');
+  const page = await pagina(app);
+  await page.locator('#campoTesto').fill('Ho visto Marco e ');
+  expect(await detta(page, '#campoTesto')).toBe('Ho visto Marco e gli ho detto di sì. ');
+  expect((await ripulite(app))[0].messaggi[1].content).toMatch(/TESTO GIÀ NEL CAMPO, PRIMA DEL CURSORE:[\s\S]*Ho visto Marco e/);
+});
+
+test('un modello che non risponde non ferma la frase: dopo otto secondi entra com\'è trascritta', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await preparaFinti(app);
+  await imposta(app, 'Ehm, ci vediamo domani.', 'Ci vediamo domani.');
+  await app.evaluate(() => { globalThis.__lento = true; });
+  const page = await pagina(app);
+  expect(await detta(page, '#campoTesto', { attesa: 20_000 })).toBe('Ci vediamo domani. ');
+  const attesa = await app.evaluate(() => Date.now() - globalThis.__ripulite[0].t);
+  console.log(`[misura] frase entrata ${attesa} ms dopo la chiamata al modello che non risponde`);
+  expect(attesa).toBeGreaterThanOrEqual(7_500);
+  expect(attesa).toBeLessThan(14_000);
+});
+
+test('se un campo è una ricerca lo decide la regola della pulizia delle schede', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await preparaFinti(app);
+  const page = await pagina(app);
+  // Nella zona di ricerca della pagina, anche senza la parola «cerca»: niente punto finale.
+  await imposta(app, 'ricette di pasta.', 'Ricette di pasta.');
+  expect(await detta(page, '#campoZona')).toBe('Ricette di pasta ');
+  expect((await ripulite(app))[0].messaggi[1].content).toContain('CAMPO: campo di ricerca');
+  // Un'area di commento con «Cerca» nell'etichetta resta un testo.
+  await imposta(app, 'grazie a tutti.', 'Grazie a tutti.');
+  expect(await detta(page, '#campoCommento')).toBe('Grazie a tutti. ');
+  expect((await ripulite(app))[1].messaggi[1].content).not.toContain('campo di ricerca');
+});
+
+// Sui siti si ascolta nella cornice: il microfono finto sta lì, e Detta si accende dal mondo dei content script.
+async function micNellaCornice(shell) {
+  await shell.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ac = new AudioContext();
+      const osc = ac.createOscillator();
+      osc.frequency.value = 220;
+      const gain = ac.createGain();
+      gain.gain.value = 0.4;
+      const dest = ac.createMediaStreamDestination();
+      osc.connect(gain); gain.connect(dest); osc.start();
+      try { await ac.resume(); } catch (_) {}
+      window.__micFinto = { gain };
+      return dest.stream;
+    };
+  });
+}
+
+async function dettaSulSito(app, shell, page, selettore) {
+  const giaScritto = await page.locator(selettore).inputValue();
+  await shell.evaluate(() => { window.__micFinto = null; });
+  await page.locator(selettore).click({ button: 'right' });
+  await page.keyboard.press('Escape');
+  await nelMondoDiFilo(app, page, () => globalThis.SN_TTS.startDictation());
+  await expect.poll(() => shell.evaluate(() => Boolean(window.__micFinto)), { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(1800);
+  await shell.evaluate(() => { window.__micFinto.gain.gain.value = 0; });
+  await expect.poll(() => page.locator(selettore).inputValue(), { timeout: 15_000 }).not.toBe(giaScritto);
+  await nelMondoDiFilo(app, page, () => globalThis.SN_TTS.stopDictation());
+  return page.locator(selettore).inputValue();
+}
+
+test('in un campo password la frase non passa dal modello', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await preparaFinti(app);
+  await micNellaCornice(shell);
+  await imposta(app, 'cavallo batteria graffetta', 'Cavallo, batteria, graffetta.');
+  const page = await testServer.openReady(openTab,
+    '<!doctype html><title>Accesso</title><input id="pw" type="password" style="width:300px">', { pubblico: true });
+  expect(await dettaSulSito(app, shell, page, '#pw')).toBe('cavallo batteria graffetta ');
+  expect(await ripulite(app), 'il modello della ripulitura non riceve niente').toHaveLength(0);
+});
+
+test('dove Filo chiede prima di mandare, al modello arrivano solo la frase e il tipo di campo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await preparaFinti(app);
+  await livelloPrivacy(app, 'delicate');
+  await micNellaCornice(shell);
+  await imposta(app, 'ti mando i dati domani', 'Ti mando i dati domani.');
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Estratto conto riservato</title>'
+    + '<textarea id="nota" aria-label="Nota per il consulente" placeholder="Scrivi al consulente" style="width:400px;height:80px">Il mio conto IT60X0542811101000000123456 e </textarea>',
+  { pubblico: true });
+  await app.evaluate(async (_e, u) => { await globalThis.SN_DELICATE.segnaCampi(u); }, page.url());
+  expect(await dettaSulSito(app, shell, page, '#nota')).toBe('Il mio conto IT60X0542811101000000123456 e Ti mando i dati domani. ');
+  const [chiamata] = await ripulite(app);
+  const utente = chiamata.messaggi[1].content;
+  expect(utente).toContain('<dettato>\nti mando i dati domani\n</dettato>');
+  expect(utente).toContain('CAMPO: ');
+  for (const segreto of ['Estratto conto', 'consulente', 'IT60X', 'sito-pubblico', 'TESTO GIÀ NEL CAMPO']) expect(utente).not.toContain(segreto);
+});
