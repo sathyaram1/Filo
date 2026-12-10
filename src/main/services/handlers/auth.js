@@ -809,6 +809,30 @@ module.exports = function register(on, ctx) {
     return { ok: true, recap: fogli, stato: s ? { parallelismo: intero(s.parallelismo), parallelismoEffettivo: intero(s.parallelismoEffettivo), freno: intero(s.freno) } : null };
   }));
 
+  // La chat Telegram col manutentore (#3117): ogni azione passa da ownerManutentore e torna con lo stato riletto.
+  on(MSG.MANUTENTORE_TELEGRAM, ownerOnly(async (msg) => {
+    const OP = { leggi: 'telegram', collega: 'telegram.collega', scollega: 'telegram.scollega', tetto: 'telegram.tetto' };
+    const op = OP[msg?.azione || 'leggi'];
+    if (!op) return { ok: false, error: 'Azione sconosciuta.' };
+    const errore = (e) => {
+      // Un server di prima risponde all'operazione nuova con l'elenco di quelle che conosce.
+      if (/^op: /.test(String(e?.detail || e?.message || ''))) return 'La chat Telegram non è ancora pubblicata sul server: arriva col prossimo aggiornamento.';
+      return erroreDomande(e);
+    };
+    let collegamento = null;
+    try {
+      if (op !== 'telegram') {
+        const r = await callSecurityFunction('ownerManutentore', { op, ...(op === 'telegram.tetto' ? { tettoGiorno: Number(msg.tettoGiorno) } : {}) });
+        if (op === 'telegram.collega') collegamento = { bot: String(r?.bot || ''), codice: String(r?.codice || ''), link: String(r?.link || ''), scadeMs: Number(r?.scadeMs) || null };
+      }
+      const r = await callSecurityFunction('ownerManutentore', { op: 'telegram', limite: 200 });
+      const { registro, ok: _ok, ...stato } = r || {};
+      return { ok: true, stato, registro: Array.isArray(registro) ? registro : [], ...(collegamento ? { collegamento } : {}) };
+    } catch (e) {
+      return { ok: false, error: errore(e) };
+    }
+  }));
+
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
   // controlli della pagina (SN_ROUTINE_CREDITI). Si scrive solo il campo toccato; `numeri` torna sempre intero
   // dalla scrittura, lo stato per account solo se la rilettura riesce.
