@@ -3156,10 +3156,9 @@
     // #2398 — lo stesso controllo con la home chiusa: serve ad accorgersi dei dispositivi accesi.
     {
       scrive: ['bluetoothSondaggioFuori'],
-      aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (con la home chiusa, finché l\'utente usa il computer, Filo chiama i dispositivi Bluetooth abbinati per accorgersi di quelli accesi; solo Windows; nessun costo)',
+      aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (a home chiusa, per accorgersi dei dispositivi accesi)',
       costo: 1,
-      keys: ['sondaggio_bluetooth_fuori', 'controllo dei dispositivi bluetooth con la home chiusa', 'dispositivi bluetooth accesi con la home chiusa',
-        'bluetoothsondaggiofuori'],
+      keys: ['sondaggio_bluetooth_fuori', 'dispositivi bluetooth con la home chiusa', 'bluetoothsondaggiofuori'],
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
         const { NORMALE, LENTO, SPENTO } = global.SN_CONST.SONDAGGIO_BT;
