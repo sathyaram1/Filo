@@ -1,0 +1,190 @@
+// Il perimetro delle uscite (#533): un compito dichiara PRIMA di leggere testo di altri cosa cambierà, e da lì il motore
+// lascia partire senza chiedere solo quello. Logica pura e serializzabile; la applica eseguiAzioneFilo, la decisione fuori
+// perimetro è SN_AUTONOMIA. Regole: tests/unit/perimetroUscite.test.mjs; racconto in patterns/un-potere-che-legge-testo-di-altri-si-dichiara-prima.md.
+
+(function (global) {
+  'use strict';
+
+  // Si dichiarano i gruppi degli strumenti della chat, non le singole azioni: un'azione nuova entra nella famiglia del suo
+  // strumento senza toccare questo file. La frase la legge l'utente nel riquadro e nella pagina Sicurezza.
+  const FAMIGLIE = Object.freeze({
+    impostazioni: 'cambiare impostazioni, aspetto e account di Filo',
+    scheda: 'aprire, chiudere o usare schede e pagine',
+    home: 'cambiare la home e la barra laterale',
+    promemoria: 'mettere timer, sveglie ed eventi in calendario',
+    file: 'mostrare, rinominare o eliminare file e scrivere appunti',
+    computer: 'usare il computer: comandi, volume, rete, schermo',
+    web: 'disegnare immagini',
+    memoria: 'scrivere o correggere quello che Filo ricorda di te',
+    filo: 'togliere o cancellare chat, pagine e cambi di Filo',
+    filo_su_di_se: 'mandare segnalazioni a chi sviluppa Filo',
+  });
+  const DICHIARABILI = Object.freeze(Object.keys(FAMIGLIE));
+  const DICHIARA = 'DICHIARA_USCITE';
+  // Contabilità del motore e dell'intervista: non cambiano niente dell'utente, e non si dichiarano.
+  const DEL_MOTORE = Object.freeze([DICHIARA, 'ONBOARDING']);
+  // Leggono senza stare fra le letture che il giro lancia insieme (SN_ACTION_LEVELS.LETTURE): guardare una pagina.
+  const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA']);
+
+  const tipoDi = (t) => String(t || '').trim().toUpperCase();
+
+  // ingresso (leggere resta libero), motore, o uscita con la sua famiglia. Un'uscita fuori dagli strumenti della chat ha
+  // una famiglia che nessuno dichiara: un potere nuovo non entra nel perimetro per dimenticanza.
+  function classeDi(type) {
+    const t = tipoDi(type);
+    const L = global.SN_ACTION_LEVELS;
+    if (DEL_MOTORE.includes(t)) return { classe: 'motore' };
+    if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(t))) return { classe: 'ingresso' };
+    const T = global.SN_ACTION_TOOLS;
+    const via = T && T.TOOLS && T.TOOLS[t] && T.TOOLS[t].via;
+    const famiglia = via && Object.prototype.hasOwnProperty.call(FAMIGLIE, via[0]) ? via[0] : `altro:${t || '?'}`;
+    return { classe: 'uscita', famiglia };
+  }
+
+  function etichetta(famiglia) {
+    return Object.prototype.hasOwnProperty.call(FAMIGLIE, famiglia) ? FAMIGLIE[famiglia] : 'un\'azione che Filo non sa descrivere';
+  }
+
+  // La richiesta su una riga, per riconoscerla fra le altre nella pagina Sicurezza; intera nell'hover.
+  const MAX_RICHIESTA = 160;
+  function rigaRichiesta(testo) {
+    return String(testo == null ? '' : testo).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Un compito lungo tiene tutte le sue righe; oltre il tetto resta scritto quante ne mancano.
+  const MAX_RIGHE = 400;
+  function scrivi(c, riga) {
+    if (!Array.isArray(c.registro)) c.registro = [];
+    if (c.registro.length >= MAX_RIGHE) { c.omesse = (c.omesse || 0) + 1; return; }
+    c.registro.push({ ts: Date.now(), ...riga });
+  }
+
+  // `perimetro` null = non dichiarato. `sempre` = quello che la superficie concede per nascita, non la richiesta.
+  function nuovo({ id = '', chatId = '', origine = 'chat', superficie = 'chat', richiesta = '', sempre = null } = {}) {
+    return {
+      id: String(id || `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`),
+      ts: Date.now(),
+      chatId: String(chatId || ''),
+      origine: origine === 'automazione' ? 'automazione' : 'chat',
+      superficie: String(superficie || 'chat'),
+      richiesta: rigaRichiesta(richiesta).slice(0, 4000),
+      perimetro: null,
+      sempre: (Array.isArray(sempre) ? sempre : []).filter((f) => DICHIARABILI.includes(f)),
+      contaminato: false,
+      letto: [],
+      allargamenti: [],
+      ereditato: false,
+      registro: [],
+      omesse: 0,
+    };
+  }
+
+  // Il compito del messaggio dopo nella stessa conversazione: se quello prima aveva letto, il testo letto è ancora davanti
+  // al modello. Eredita il perimetro DICHIARATO, non i sì dati nel riquadro: quelli valevano per quella richiesta.
+  function erede(prec, opzioni = {}) {
+    const c = nuovo({ ...opzioni, chatId: opzioni.chatId || (prec && prec.chatId) || '' });
+    if (!prec || !prec.contaminato) return c;
+    c.contaminato = true;
+    c.perimetro = Array.isArray(prec.perimetro) ? prec.perimetro.filter((f) => DICHIARABILI.includes(f)) : [];
+    c.letto = Array.isArray(prec.letto) ? prec.letto.slice(0, 20) : [];
+    c.ereditato = true;
+    scrivi(c, { tipo: 'eredita', da: String(prec.id || ''), uscite: c.perimetro.slice() });
+    return c;
+  }
+
+  // Dopo la prima lettura non si dichiara più: l'elenco potrebbe suggerirlo chi ha scritto quello che è stato letto.
+  function dichiara(c, uscite) {
+    if (!c) return { ok: false, motivo: 'nessun-compito' };
+    const chieste = (Array.isArray(uscite) ? uscite : [uscite]).map((u) => String(u == null ? '' : u).trim().toLowerCase()).filter(Boolean);
+    if (c.contaminato) {
+      scrivi(c, { tipo: 'dichiarazione-tardiva', uscite: chieste });
+      return { ok: false, motivo: 'tardiva', perimetro: (c.perimetro || []).slice() };
+    }
+    const buone = [...new Set(chieste.filter((u) => DICHIARABILI.includes(u)))];
+    const ignorate = chieste.filter((u) => !DICHIARABILI.includes(u));
+    // Prima di leggere la si può ripetere: l'ultima vale, ed è ancora l'utente l'unico che ha parlato.
+    c.perimetro = buone;
+    scrivi(c, { tipo: 'dichiarazione', uscite: buone, ignorate });
+    return { ok: true, perimetro: buone.slice(), ignorate };
+  }
+
+  // La prima lettura di testo di altri fissa il perimetro: chi non ha dichiarato resta con la sola chat.
+  function contamina(c, fonte = null) {
+    if (!c) return;
+    const motivo = fonte && fonte.motivo ? String(fonte.motivo) : '';
+    if (!c.contaminato) {
+      c.contaminato = true;
+      if (!Array.isArray(c.perimetro)) c.perimetro = [];
+      scrivi(c, { tipo: 'perimetro-fissato', uscite: c.perimetro.slice(), motivo });
+    }
+    if (motivo && !c.letto.includes(motivo) && c.letto.length < 50) c.letto.push(motivo);
+  }
+
+  function lettura(c, fonte) {
+    if (!c || !fonte) return;
+    const motivo = String(fonte.motivo || fonte.chiave || '');
+    scrivi(c, { tipo: 'lettura', chiave: String(fonte.chiave || ''), classe: fonte.classe, motivo });
+  }
+
+  // Il sì nel riquadro: UNA famiglia, per QUESTO compito. Non tocca il perimetro dichiarato che il messaggio dopo eredita.
+  function allarga(c, famiglia) {
+    if (!c) return { ok: false, motivo: 'nessun-compito' };
+    if (!DICHIARABILI.includes(famiglia)) return { ok: false, motivo: 'sconosciuta' };
+    if (!c.allargamenti.includes(famiglia)) c.allargamenti.push(famiglia);
+    scrivi(c, { tipo: 'allargamento', uscita: famiglia });
+    return { ok: true };
+  }
+
+  function usciteVive(c) {
+    if (!c) return [];
+    return [...new Set([...(c.perimetro || []), ...(c.sempre || []), ...(c.allargamenti || [])])];
+  }
+
+  // Il verdetto del perimetro su un'azione. Finché il compito non ha letto testo di altri l'unica autorità è l'utente:
+  // il perimetro non morde ancora. Le letture restano sempre libere.
+  function verdetto(c, type) {
+    const k = classeDi(type);
+    if (k.classe !== 'uscita') return { dentro: true, classe: k.classe };
+    if (!c || !c.contaminato) return { dentro: true, classe: 'uscita', famiglia: k.famiglia };
+    return { dentro: usciteVive(c).includes(k.famiglia), classe: 'uscita', famiglia: k.famiglia };
+  }
+
+  // La frase del riquadro quando a chiedere è il perimetro: quale uscita in più e perché.
+  function frasePerche(c, famiglia) {
+    const letto = c && c.letto && c.letto.length ? c.letto[c.letto.length - 1] : 'ho letto cose scritte da altri';
+    return `Te lo chiedo perché la tua richiesta non prevedeva di ${etichetta(famiglia)}, e in questo compito ${letto}. `
+      + 'Se dici sì, vale per questa richiesta e basta.';
+  }
+
+  function azione(c, { type, famiglia = '', esito = '' } = {}) {
+    if (!c) return;
+    scrivi(c, { tipo: 'azione', azione: tipoDi(type), uscita: String(famiglia || ''), esito: String(esito || '') });
+  }
+
+  // Quello che va su disco e nella pagina Sicurezza: cosa il compito poteva fare, cosa ha letto, cosa ha chiesto o fermato.
+  function riassunto(c) {
+    if (!c) return null;
+    const reg = Array.isArray(c.registro) ? c.registro : [];
+    const fuori = reg.filter((r) => r.tipo === 'azione' && r.esito && r.esito !== 'fatta');
+    return {
+      id: c.id, ts: c.ts, chatId: c.chatId, origine: c.origine, superficie: c.superficie, richiesta: c.richiesta.slice(0, MAX_RICHIESTA * 4),
+      dichiarato: Array.isArray(c.perimetro) && reg.some((r) => r.tipo === 'dichiarazione'),
+      perimetro: Array.isArray(c.perimetro) ? c.perimetro.slice() : null,
+      sempre: (c.sempre || []).slice(),
+      contaminato: !!c.contaminato,
+      ereditato: !!c.ereditato,
+      letto: (c.letto || []).slice(),
+      allargamenti: (c.allargamenti || []).slice(),
+      chieste: [...new Set(fuori.filter((r) => r.esito === 'chiesta').map((r) => r.uscita).filter(Boolean))],
+      fermate: [...new Set(fuori.filter((r) => r.esito === 'no').map((r) => r.uscita).filter(Boolean))],
+      fatte: reg.filter((r) => r.tipo === 'azione' && r.esito === 'fatta').length,
+      omesse: c.omesse || 0,
+    };
+  }
+
+  global.SN_PERIMETRO = Object.freeze({
+    FAMIGLIE, DICHIARABILI, DICHIARA, MAX_RICHIESTA, MAX_RIGHE,
+    classeDi, etichetta, rigaRichiesta, nuovo, erede, dichiara, contamina, lettura, allarga, usciteVive, verdetto,
+    frasePerche, azione, riassunto,
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
