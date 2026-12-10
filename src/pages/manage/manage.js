@@ -3972,7 +3972,9 @@
       ora.fiduciaDa = { by: 'owner', at: Date.now() };
       // Chi aspettava la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358).
       if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-      if (selectedId === id) { if (r.rimessoInCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
+      // Un allineato fuori dalla coda solo per la fiducia ci entra con lei, come un fidato dalla nascita (#2617).
+      if (r.inCoda) ora.status = 'todo';
+      if (selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
       renderList();
       updateTabCounts();
       // Il server può dire di no anche al sì dell'owner: una radice che nessun timbro toglie la tiene non fidata.
@@ -3981,7 +3983,8 @@
         return;
       }
       setManageMsg(valore
-        ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito In coda come lavoro server.` : `Da ora${chi} è fidato.`)
+        ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito In coda come lavoro server.`
+          : r.inCoda ? `Da ora${chi} è fidato, ed è In coda.` : `Da ora${chi} è fidato.`)
         : `Da ora${chi} non è più fidato: quello che nasce da qui passa dai giudici, e la fusione chiede il tuo sì.`, 'ok');
     } catch (e) {
       setManageMsg(`${valore ? 'Non segnato fidato' : 'Fiducia non tolta'}${chi}: ${e.message || 'Errore'}`, 'err');
