@@ -239,7 +239,8 @@ test('«quella pagina sulle orche che ho chiuso ieri»: la ricerca la trova nel 
   const url = testServer.html('<!doctype html><title>Orche - Wikipedia</title><h1>Orche</h1>');
   await semina(app, { pagine: [{ url, titolo: 'Orche - Wikipedia', oreFa: 20 }, { url: testServer.html('<title>Meteo</title>'), titolo: 'Meteo', oreFa: 19 }] });
   await preparaModello(app, [
-    { text: '', tools: [{ name: 'CERCA_CHAT', args: { query: 'orche' } }] },
+    // #533 — riaprire viene dopo la ricerca nel filo, che legge titoli scritti dai siti: la richiesta lo dichiara prima.
+    { text: '', tools: [{ name: 'filo_su_di_se', args: { azione: 'dichiara', uscite: ['scheda'] } }, { name: 'CERCA_CHAT', args: { query: 'orche' } }] },
     { text: '', tools: [{ name: 'NAVIGA', args: { url } }] },
     { text: 'Riaperta.' },
   ]);
