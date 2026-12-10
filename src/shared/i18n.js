@@ -930,7 +930,7 @@
       'Filo, pagine visitate, pagine salvate, cronologia, immagini e impostazioni, ' +
       'unendoli a quello che hai. Prima di importare Filo ti dice cosa entra e cosa cambia.',
     security_compiti_title: 'Cosa poteva fare Filo',
-    security_compiti_desc: 'Dopo aver letto cose scritte da altri, Filo fa da solo solo quello che la tua richiesta prevedeva prima di leggere: il resto te lo chiede.',
+    security_compiti_desc: 'Dopo aver letto cose scritte da altri, Filo fa da sé soltanto quello che la tua richiesta prevedeva prima di leggere: il resto te lo chiede.',
     security_compiti_vuoto: 'Nessuna richiesta ha ancora letto cose scritte da altri.',
     security_compiti_letto: 'In questa richiesta',
     security_compiti_poteva: 'Poteva',
