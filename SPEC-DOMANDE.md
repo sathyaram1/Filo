@@ -1589,11 +1589,10 @@ sicurezza (diventa una domanda), la segnalazione (va alla gestione del lavoro, Â
 ### 6.2 Le fasi di un cambio di codice
 
 - **Primo lavoro.**
-- **Verifica:** un compito solo per giro.
-- **Correzione**, come ripresa: dopo una risposta dell'owner, o dopo un
-  conflitto con main (riallineamento). Da valutare: riprendere da qui anche
-  quando un lavoro si interrompe a metÃ  correzione, invece di rifare la
-  verifica.
+- **Verifica.**
+- **Correzione:** dopo una risposta dell'owner, o dopo un conflitto con main
+  (riallineamento). Da valutare: riprendere una correzione interrotta da dove
+  era arrivata, invece di ricominciarla.
 - **Controllo cieco.**
 
 ### 6.3 Urgenza
