@@ -105,7 +105,7 @@ test('collegato: il registro si legge come una chat, come testo, con latenze, az
 });
 
 test('non collegato: Collega dà il link e il codice per il telefono, e registrato l’account il codice sparisce', async ({ openTab }) => {
-  const page = await apri(openTab, { stato: { token: true, collegato: false, bot: '', tettoGiorno: 20 } });
+  const page = await apri(openTab, { stato: { token: true, collegato: false, bot: '', tettoGiorno: 20 }, registro: [] });
   await expect(page.locator('#mgTgStato')).toHaveText('Non collegato');
   await expect(page.locator('#mgTgConti')).toBeHidden();
   const t0 = Date.now();
