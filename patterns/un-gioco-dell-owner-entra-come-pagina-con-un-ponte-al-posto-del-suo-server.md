@@ -33,8 +33,9 @@ un modello scritto nel codice non lo cambierebbe né l'utente né l'owner.
   `game.js` e `ui.js` restano quasi identici a quelli del gioco.
 - Il menu dei modelli del gioco mostra il registro di Filo (`MSG.SCACCHISSIMI_STATO`, con le regole della Chat pura
   giudicate per la funzione «Scacchissimi»): per primo quello di partenza, cioè il modello della funzione, o della
-  chat se è vuota. Il modello scelto passa dagli stessi cancelli della Chat pura (`modelloScelto` in
-  `chiamateModello.js`). Il main accetta solo la pagina del gioco.
+  chat se è vuota o non può partire (`funzioneDiPartenza` in `chatPura.js`, la stessa regola per la chat d'aiuto).
+  Il modello scelto passa dagli stessi cancelli della Chat pura (`modelloScelto` in `chiamateModello.js`). Il main
+  accetta solo la pagina del gioco.
 - Senza rete, senza crediti o dopo un errore che non passa da solo (402, nessuna chiave) la sfida ai modelli si
   spegne col motivo: nel menu una riga lo dice (con la via per i Crediti o i Modelli quando serve), in partita il
   Nero lo muove l'AI del gioco e la chat lo dice una volta. Un modello tolto da Filo a partita iniziata spegne lui
