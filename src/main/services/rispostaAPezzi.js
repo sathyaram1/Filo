@@ -36,7 +36,8 @@ function intervallo(testa, dimensione) {
 async function risposta(request, file) {
   const tipo = tipoMedia(file);
   if (!tipo) return null;
-  const { size } = await fs.promises.stat(file);
+  let size;
+  try { ({ size } = await fs.promises.stat(file)); } catch (_) { return null; }
   const testa = request && request.headers && typeof request.headers.get === 'function' ? request.headers.get('range') : null;
   const base = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes' };
   const pezzo = testa ? intervallo(testa, size) : null;
