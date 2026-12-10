@@ -55,6 +55,12 @@ test('chi non dichiara e poi legge resta con la sola chat; leggere resta libero'
   for (const tipo of ['CERCA_WEB', 'LEGGI_PAGINA', 'LEGGI_DOCUMENTO', 'ELEMENTI_PAGINA', 'LEGGI_MEMORIA']) {
     assert.equal(P.verdetto(c, tipo).dentro, true, `${tipo} è una lettura`);
   }
+  // Proporre resta nel perimetro: conta il costo di QUESTA azione, che il registro dà, non lo strumento.
+  const L = globalThis.SN_ACTION_LEVELS;
+  assert.equal(P.verdetto(c, 'APRI_FILE', { costo: L.costoFor({ type: 'APRI_FILE', percorso: '/x.pdf' }) }).dentro, true);
+  assert.equal(P.verdetto(c, 'CLICCA', { costo: L.costoFor({ type: 'CLICCA', _bersaglio: { costo: 3 } }) }).dentro, false);
+  assert.equal(P.verdetto(c, 'SCRIVI_NELLA_PAGINA', { costo: L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', testo: 'x', _exfil: true }) }).dentro, false,
+    'un testo con un tuo dato dentro non è una proposta');
 });
 
 test('prima della prima lettura il perimetro non morde: l\'unica autorità è l\'utente', () => {
