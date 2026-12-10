@@ -155,7 +155,9 @@ namespace FiloWlan {
       } finally { WlanCloseHandle(h, IntPtr.Zero); }
       return e;
     }
+`;
 
+const CS_WLAN_COMANDI = String.raw`
     static bool Aspetta(IntPtr h, Guid scelta, string profilo, int attesaMs, EsitoWlan e) {
       DateTime fine = DateTime.Now.AddMilliseconds(attesaMs);
       while (DateTime.Now < fine) {
