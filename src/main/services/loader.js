@@ -14,7 +14,7 @@ require(path.join(SHARED, 'constants.js'));
 require(path.join(SHARED, 'prompts.js'));
 // #593 — la porta unica da cui passa il contenuto esterno (pagina, ricerca
 // web, percorsi di altri) prima di entrare in un prompt. Va PRIMA di chi la
-// usa: pathsSafety in lettura, i prompt di constants.js a ogni chiamata.
+// usa: pathsSafety in lettura, i prompt di prompts.js a ogni chiamata.
 require(path.join(SHARED, 'contenutoEsterno.js'));
 // Il marchio della UI di Filo dentro le pagine web: serve ai content script,
 // ma sta fra i moduli condivisi e segue l'ordine di tutti gli altri.
