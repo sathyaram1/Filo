@@ -102,7 +102,7 @@ async function recenti(max = 50) {
     out.push(r);
     if (out.length >= max) break;
   }
-  return { compiti: out, totale: visti.size + Math.max(0, tutti.filter((r) => r && !visti.has(r.id)).length) };
+  return { compiti: out, totale: new Set(tutti.filter(Boolean).map((r) => r.id)).size };
 }
 
 // Togliere il registro lo vuole l'utente: i compiti in corso restano a decidere le azioni, ma escono dall'elenco
