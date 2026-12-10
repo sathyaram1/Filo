@@ -118,9 +118,9 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
     await input.fill('/help');
     await input.press('Enter');
     return page.locator('#bubbles .dash-bubble').last().innerText();
-  }, { timeout: 8_000 }).toContain('posta delle segnalazioni');
+  }, { timeout: 8_000 }).toContain('apri la Gestione');
 
-  // Adesso il comando apre davvero la posta invece di spiegare.
+  // Adesso il comando apre davvero Gestione invece di spiegare (la posta è tolta, #1051).
   await input.fill('/feedback');
   await input.press('Enter');
   await expect.poll(async () => app.evaluate(({ webContents }) => webContents
