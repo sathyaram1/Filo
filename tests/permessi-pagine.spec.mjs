@@ -715,8 +715,8 @@ test('le finestre tornate vuote alla prima richiesta si richiedono: la cornice o
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('domcontentloaded');
   await pagina.locator('#b').click();
-  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: 10_000 });
-  await expect(barra().locator('.permesso-fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: ELENCO_SCHERMO });
+  await expect(barra().locator('.permesso-fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible();
   await expect(barra().locator('.permesso-fonte[data-tipo="schermo"]')).toHaveCount(1);
   expect(await app.evaluate(() => globalThis.__finestreChieste)).toBe(2);
   await shell.screenshot({ path: 'tests/.shots/778-4-sito-finestre-richieste.png' });
