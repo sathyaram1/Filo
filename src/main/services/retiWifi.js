@@ -337,7 +337,7 @@ async function nomina({ ora = Date.now() } = {}) {
         const volte = (storia[r.nome] && storia[r.nome].volte) || 0;
         return !r.nuova && volte >= RINOMINA_DOPO_VOLTE && !((v.modello.volte || 0) >= RINOMINA_DOPO_VOLTE);
       };
-      const r = [...note.map((x) => ({ ...x, ...(ultimo.scansione || []).filter((s) => s.ssid === (x.ssid || x.nome)).map((s) => ({ sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) }))[0] })), ...nuove].find(daFare);
+      const r = [...note, ...nuove].find(daFare);
       if (!r) break;
       const v = voce(r.nome);
       v.provatoModello = Date.now();
