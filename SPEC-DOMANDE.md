@@ -1547,8 +1547,8 @@ Due oggetti, decisi dall'owner il 12/10:
 
 **Dalle fasi di un feedback.** Quale compito serve a un feedback lo dice una
 funzione sola e pura, dallo stato del feedback: è la scelta del ruolo che il
-server fa già oggi. Le fasi sono primo lavoro, verifica, correzione come ripresa
-e controllo cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
+server fa già oggi. Le fasi sono primo lavoro, verifica, correzione e controllo
+cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
 altro feedback o del server, domanda che lo blocca, fermo per un guasto o una
 domanda di processo col manutentore acceso, unione aperta che lo aspetta) non
 ha compito: la funzione chiede alla coda la stessa regola, non ne tiene una
