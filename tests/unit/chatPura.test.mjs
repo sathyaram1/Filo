@@ -288,6 +288,32 @@ test('una conversazione trascinata porta le domande nel contesto con le risposte
   assert.equal(L.riepilogo(solo).primaDomanda, '«Tempo»');
 });
 
+test('una conversazione più lunga del tetto si trascina con le ultime domande intere, e dice quante mancano', () => {
+  require(join(ROOT, 'src', 'shared', 'riferimentiChat.js'));
+  const Rif = globalThis.SN_RIFERIMENTI_CHAT;
+  let c = L.nuova({ id: 'cl', modelli: [A], ora: 1 });
+  const n = 6;
+  const lunga = Math.ceil(Rif.MAX / 4);
+  for (let i = 0; i < n; i += 1) {
+    c = L.aggiungiTurno(c, { id: `t${i}`, domanda: `Domanda ${i}`, ora: 2 + i }).conv;
+    c = L.scriviRisposta(c, `t${i}`, A.ref, { stato: 'ok', testo: `${'x'.repeat(lunga)} fine ${i}` }, 3 + i).conv;
+  }
+  const r = L.riferimentoDi(c);
+  assert.ok(r.testo.length <= Rif.MAX, `${r.testo.length} oltre ${Rif.MAX}`);
+  assert.match(r.testo, /fine 5$/);
+  assert.match(r.testo, /^\[Le prime 3 domande di questa conversazione non ci stanno: qui ci sono le ultime 3\.\]/);
+  assert.doesNotMatch(r.testo, /Domanda 2\n/);
+  assert.equal(Rif.forma(r).testo, r.testo, 'chi lo riceve non lo taglia di nuovo');
+  // Una corta resta intera, senza la riga di testa.
+  assert.doesNotMatch(L.riferimentoDi(conDueTurni()).testo, /non ci st/);
+});
+
+test('una conversazione nuova nasce con la memoria solo se l\'utente gliel\'ha data prima della prima domanda', () => {
+  assert.equal(L.nuova({ id: 'm1', modelli: [A], ora: 1 }).memoria, false);
+  assert.equal(L.nuova({ id: 'm2', modelli: [A], ora: 1, memoria: true }).memoria, true);
+  assert.equal(L.nuova({ id: 'm3', modelli: [A], ora: 1, memoria: 'sì' }).memoria, false);
+});
+
 test('la memoria di Filo arriva a un modello solo nella conversazione a cui è stata data', async () => {
   storageFinto();
   const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
