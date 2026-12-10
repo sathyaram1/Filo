@@ -513,6 +513,12 @@
     const chiusa = Boolean(corrente && corrente.eliminata);
     $('domanda').disabled = chiusa;
     $('invia').disabled = chiusa;
+    const m = $('memoria');
+    const accesa = memoriaAccesa();
+    m.disabled = chiusa;
+    m.setAttribute('aria-pressed', String(accesa));
+    m.title = accesa ? 'Memoria di Filo: accesa' : 'Memoria di Filo: spenta';
+    m.setAttribute('aria-label', 'Memoria di Filo');
   }
 
   // ── Domande, Riprova, Ferma ─────────────────────────────────────────────
