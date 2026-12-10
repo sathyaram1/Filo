@@ -144,7 +144,8 @@ test('una domanda parte verso ogni modello col suo modello scelto; le risposte a
   assert.ok(chiamate.every((c) => c.action === globalThis.SN_CONST.ACTIONS.CHAT_PURA));
   assert.ok(chiamate.every((c) => c.messages.length === 1 && c.messages[0].role === 'user'));
   const letta = await S.leggi(conv.id);
-  assert.deepEqual(letta.turni[0].risposte[B.ref], { stato: 'ok', testo: `Risposta di ${B.ref}`, at: letta.turni[0].risposte[B.ref].at, servitoDa: 'Host', modello: `vero/${B.ref}` });
+  const rb = letta.turni[0].risposte[B.ref];
+  assert.deepEqual(rb, { stato: 'ok', testo: `Risposta di ${B.ref}`, at: rb.at, nato: rb.nato, tentativo: rb.tentativo, servitoDa: 'Host', modello: `vero/${B.ref}` });
   assert.ok(wc.pezzi.some((p) => p.canale === 'filo:answer' && p.reqId === `${conv.id}|${r.turno}|${A.ref}` && p.delta === `Risposta di ${A.ref}`));
   assert.ok(annunci.includes(conv.id));
 
