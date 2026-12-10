@@ -122,7 +122,10 @@ const percorsiImmagini = new Map();
 //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
 //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia (#1803, #2711)
 //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
-//   SN_DASH_TASTIERA    un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
+//   SN_DASH_SIS_PEZZI   l'opzione, l'attesa e l'errore del riquadro di sistema e dell'app Bluetooth
+//   SN_DASH_COLONNA     la colonna destra presa da un'app: entrata e uscite comuni (#2396)
+//   SN_DASH_BLUETOOTH   l'app Bluetooth della colonna: abbinati, nuovi, gestione (#2396)
+//   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
 // possiede — la cartella del terminale al terminale, "sto inviando" a questo
