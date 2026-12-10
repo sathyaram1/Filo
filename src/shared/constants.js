@@ -496,9 +496,8 @@
     // Vuoto: quello della chat (handlers.js, Compattazione.imposta).
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
-    // Vuoto: quello della chat (services/chatPura.js, modelloDiPartenza).
+    // Vuoti: quello della chat (services/chatPura.js, funzioneDiPartenza).
     [ACTIONS.CHAT_PURA]: '',
-    // Vuoto: quello della chat (handlers/scacchissimi.js).
     [ACTIONS.SCACCHISSIMI]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
