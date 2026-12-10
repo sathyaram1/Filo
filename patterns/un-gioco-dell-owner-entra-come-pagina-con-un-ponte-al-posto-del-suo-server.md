@@ -43,12 +43,15 @@ un modello scritto nel codice non lo cambierebbe né l'utente né l'owner.
 - Accanto a ogni modello: il costo di una mossa dal listino di Filo (`SN_STIMA_COSTO`, funzione «mossa») e il tempo
   medio misurato sulle partite di chi gioca, un trattino finché non c'è.
 - Il gioco tiene la sua partita in `localStorage` dell'origine `filo://scacchissimi`: chiusa la scheda, riaprendo
-  il gioco la riprende.
+  il gioco la riprende. La home quel `localStorage` non lo vede: il ponte segue la chiave del salvataggio e manda al
+  main un riassunto (`MSG.SCACCHISSIMI_PARTITA`: contro chi, quanti turni), che la carta mostra con «Riprendi».
+  L'incognito non lascia traccia.
 
 ## Per il prossimo gioco
 
-Stessa forma: cartella in `giochi/` e il suo nome in `GIOCHI_SERVITI`, ponte al posto del server, una carta in
-`CARTE` (`src/shared/carteHome.js`) col costruttore in `dashboard-carte.js`, una voce nel menu App
+Stessa forma: cartella in `giochi/` e il suo nome in `SERVITI` (`src/main/giochi.js`), ponte al posto del server, una
+carta in `CARTE` (`src/shared/carteHome.js`) col costruttore in `dashboard-carte.js` che dice la partita da riprendere,
+una voce nel menu App
 (`src/renderer/shell.js`, icona in `src/shared/icons.js` e nella copia di `src/main/popup-menu.js`), la capacità
 con il suo strumento, e lo spec che apre il gioco dalla home e lo gioca (`tests/scacchissimi.spec.mjs`). Se il gioco
 chiama modelli, una funzione sua nel registro (`modelUsage.js`) e i modelli di Filo, mai un elenco scritto nel codice.
