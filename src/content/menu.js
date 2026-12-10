@@ -1731,8 +1731,7 @@
     const nome = document.createElement('div');
     nome.className = 'sn-menu-nome sn-menu-nome-riposo';
     nome.setAttribute('aria-live', 'polite');
-    nome.textContent = g.__snRiposo;
-    nome.title = g.__snRiposo;
+    scriviARiposo(nome, g.__snRiposo);
     if (it.vuota || g.__snAlPassaggio) nome.hidden = true;
     g.appendChild(nome);
     const row = document.createElement('div');
