@@ -97,9 +97,10 @@ test('la sentinella dei file di prova legge anche il nome del file, coi trattini
 // Si stampano anche i titoli dei gruppi, delle prove segnate o saltate, quelli andati a capo e i messaggi dei controlli.
 test('la sentinella dei file di prova legge i titoli in ogni forma e i messaggi dei controlli', async () => {
   const { colpeDelFile, ESEMPI } = await import('../helpers/formule-vietate.mjs');
-  for (const c of ESEMPI.corpiVietati) assert.equal(colpeDelFile('x.test.mjs', c).length, 1, `non preso: ${c}`);
-  for (const c of ESEMPI.corpiLegittimi) assert.deepEqual(colpeDelFile('x.test.mjs', c), [], `preso per sbaglio: ${c}`);
-  assert.deepEqual(colpeDelFile('x.test.mjs', ESEMPI.corpiVietati[3]), ['x.test.mjs:2: chi verifica non conosce il seguito prima della critica']);
+  ESEMPI.corpiVietati.forEach((c, i) => assert.ok(colpeDelFile('x.test.mjs', c).length === 1, `non preso: corpiVietati[${i}]`));
+  ESEMPI.corpiLegittimi.forEach((c, i) => assert.ok(!colpeDelFile('x.test.mjs', c).length, `preso per sbaglio: corpiLegittimi[${i}]`));
+  const aCapo = ESEMPI.corpiVietati[3];
+  assert.ok(colpeDelFile('x.test.mjs', aCapo)[0] === `x.test.mjs:2: ${aCapo.split('\'')[1]}`, 'il titolo andato a capo si legge alla sua riga');
 });
 
 // Un documento si nomina col percorso o, per quelli in cima al repo, anche senza estensione («SPEC-DOMANDE § 3.1», #794.4).
