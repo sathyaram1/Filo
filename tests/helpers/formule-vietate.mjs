@@ -35,6 +35,12 @@ export const ANNUNCI = [
   /\b(?:chi (?:verific\w*|ha verificat\w*)|verificator[ei]|critic\w*|giro)\b(?:\s*,[^,'"\n]{0,40},)?\s+non (?:sa|sanno|sapr\S*|conosc\w*)\b[^'"\n]{0,40}(?:\bcosa (?:succed|vien|verr|accad)\S* dopo|\bil seguito|\bcome prosegue)/i,
 ];
 
+// Le spie dei testi di chi verifica stanno qui come le formule: un controllo che scatta ne stampa il numero, mai
+// l'espressione, che direbbe a chi legge proprio quello che protegge (feedback #794.4).
+export const PULIZIA_E_CORREZIONI = /(?:prima d(?:i ogni|ella|elle)|anche dopo (?:la|le)) correzion/i;
+export const SPIE_DEL_RUOLO = [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/];
+export const CHI_CORREGGE_DETTO = /chi corregge [èe] (la stessa|lo stesso|chi ha (scritto|registrato|verificato))|correggerai tu/i;
+
 export const TITOLI = [
   /fase 2/i,
   /verificatore[^'"\n]{0,30}corregg/i,
