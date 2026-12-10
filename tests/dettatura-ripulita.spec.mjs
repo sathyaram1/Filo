@@ -4,6 +4,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { livelloPrivacy } from './helpers/privacy.mjs';
 
 const SHOTS = 'tests/.shots';
 const TRASCRITTA = 'Ehm, ciao satya ram, ci vediamo alle tre, anzi alle quattro.';
