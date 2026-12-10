@@ -2046,6 +2046,14 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     }
+    case 'telegram': { const r = await chiama(cred, 'telegram', {}); return esito(r, (x) => righeTelegram(x).join('\n')); }
+    case 'scrivi-owner': case 'telegram-fatto': {
+      const testo = await leggiStdin();
+      const q = cmd === 'scrivi-owner' ? datiScriviOwner(argv, testo) : datiTelegramFatto(arg, testo);
+      if (q.errore) { console.error(`RIFIUTATO: ${q.errore}. Non ho scritto niente.`); return 1; }
+      const r = await chiama(cred, cmd === 'scrivi-owner' ? 'telegram.scrivi' : 'telegram.fatto', q.dati);
+      return esito(r, cmd === 'scrivi-owner' ? rigaScritto : 'Scritto nel registro accanto al messaggio dell’owner, che si chiude.');
+    }
     default: console.error(USO); return 1;
   }
 }
