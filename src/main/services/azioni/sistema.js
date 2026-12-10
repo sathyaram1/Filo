@@ -242,7 +242,7 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
       if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
-      if (type === 'BLUETOOTH' && trovato.mostrato) action._nomeMostrato = trovato.mostrato;
+      if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;
       else delete action._nomeMostrato;
       gia = trovato.gia === true;
     }
