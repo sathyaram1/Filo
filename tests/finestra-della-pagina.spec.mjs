@@ -528,11 +528,13 @@ async function riepilogoCheSmista(app, openTab, testServer) {
     <script>var w=null;document.getElementById('riepilogo').addEventListener('click',function(e){if(!e.target.closest('#a'))return;if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');});</script>`));
 }
 
-for (const [cosa, dove] of [['sul totale', '#totale'], ['sul margine', { selettore: '#riepilogo', position: { x: 3, y: 3 } }]]) {
-  test(`col clic ascoltato dal riepilogo, dopo il pagamento aperto da «paga» un clic ${cosa} del riepilogo lo lascia dietro`, async ({ app, openTab, testServer }) => {
-    await restaDietro(app, await riepilogoCheSmista(app, openTab, testServer), bordo, dove);
-  });
-}
+test('col clic ascoltato dal riepilogo, dopo il pagamento aperto da «paga» un clic sul totale del riepilogo lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await restaDietro(app, await riepilogoCheSmista(app, openTab, testServer), bordo, '#totale');
+});
+
+test('col clic ascoltato dal riepilogo, dopo il pagamento aperto da «paga» un clic sul margine del riepilogo lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await restaDietro(app, await riepilogoCheSmista(app, openTab, testServer), bordo, { selettore: '#riepilogo', position: { x: 3, y: 3 } });
+});
 
 test('col clic ascoltato dal riepilogo, «paga» premuto prima sul bordo e poi sull\'etichetta riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
   await dueVolte(app, await riepilogoCheSmista(app, openTab, testServer), 'PAGAMENTO', { primo: bordo, secondo: '#s' });
