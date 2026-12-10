@@ -854,7 +854,7 @@ test('i segni sulla scheda di una videochiamata non si mangiano il titolo: con p
   }
   await pagina.locator('#b').click();
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
-  await expect(fonte).toBeEnabled({ timeout: 10_000 });
+  await expect(fonte).toBeEnabled({ timeout: ELENCO_SCHERMO });
   await fonte.click();
   await expect.poll(() => esiti.includes('schermo:ok'), { timeout: 10_000 }).toBe(true);
   const scheda = shell.locator('.tab', { has: shell.locator('.tab-permessi .segno') });
