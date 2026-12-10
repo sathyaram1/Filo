@@ -1474,12 +1474,8 @@
     a.className = 'sn-menu-nome-testa';
     a.textContent = testa;
     riga.appendChild(a);
-    if (coda) {
-      const b = document.createElement('span');
-      b.className = 'sn-menu-nome-coda';
-      b.textContent = coda;
-      riga.appendChild(b);
-    }
+    // La coda è testo nudo dopo la testa: nella riga flessibile non si stringe sotto la sua larghezza.
+    if (coda) riga.appendChild(document.createTextNode(coda));
     riga.title = t;
     riga.classList.add('sn-menu-nome-riposo');
   }
