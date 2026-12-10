@@ -827,10 +827,14 @@
   function rileggiPresto(id) {
     clearTimeout(rilettura);
     rilettura = setTimeout(async () => {
+      if (id) riferimentiPronti.delete(id);
       await caricaElenco();
       if (!corrente || (id && corrente.id !== id)) return;
-      const r = await send({ type: MSG.CHAT_PURA_LEGGI, id: corrente.id });
-      if (!r || !r.ok) return;
+      const v = vista;
+      const aperta = corrente.id;
+      const r = await send({ type: MSG.CHAT_PURA_LEGGI, id: aperta });
+      // Intanto l'utente può aver aperto un'altra conversazione: questa rilettura non lo riporta indietro.
+      if (!r || !r.ok || v !== vista || !corrente || corrente.id !== aperta) return;
       corrente = r.conversazione;
       // Una risposta finita non ha più bisogno dei pezzi tenuti qui.
       for (const k of [...vive.keys()]) {
