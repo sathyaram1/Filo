@@ -338,8 +338,8 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await expect(righe(page).first()).not.toHaveClass(/dash-sis-preferito/);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'rete').click();
-  await opzione(page, 'Collegati a Albergo').click({ button: 'right' });
+  await voce(page, 'rete').click({ button: 'right' });
+  await riquadro(page).locator('.dash-wifi-rete[data-rete="Albergo"]').click({ button: 'right' });
   await menuDi(page).voce('Collegati').first().click();
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiCollega').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');
