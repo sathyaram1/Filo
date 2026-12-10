@@ -317,6 +317,9 @@
     IMAGE_GEN: 'image_gen',
   };
 
+  const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
+  const { PROVIDER_SORTS, DEFAULT_PROVIDER, DEFAULT_EXCLUDED_PROVIDERS } = MODELLI;
+
   // I tempi del microfono delle chat (settings.dictation), dentro limiti che lo lasciano usabile: sotto un
   // secondo di pausa ogni respiro chiude la frase, oltre otto (dieci per annullare) sembra rotto. PURA.
   const DICTATION_LIMITS = Object.freeze({ silenceSec: [1, 8, 2], cancelSec: [0, 10, 2.5] });
