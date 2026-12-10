@@ -31,7 +31,8 @@ non prevedeva.**
 - `src/shared/perimetroUscite.js` — famiglie, classe di ogni azione (lettura, motore, uscita), il compito e il suo
   riassunto. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara.
 - `src/main/services/perimetroCompiti.js` — un compito per turno della chat (erede del precedente della stessa
-  conversazione), uno per sito nell'Aiuto, che non ha un passo per dichiarare, e il registro su disco.
+  conversazione), uno per sito nell'Aiuto, che non ha un passo per dichiarare e riceve il perimetro della sua
+  superficie (usare le pagine), e il registro su disco.
 - `eseguiAzioneFilo` (`src/main/services/handlers.js`) — il gate, dove passano tutte le azioni: chat, Aiuto, conferme.
   Il nome del compito che un'azione si porta dietro vale solo alla conferma e da una pagina di Filo.
 - La pagina Sicurezza, «Cosa poteva fare Filo»: cosa ogni richiesta che ha letto poteva fare, non solo cosa ha fatto.
