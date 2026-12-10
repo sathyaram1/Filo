@@ -311,8 +311,15 @@ test('assistente sulla pagina: il numero detto prima chiede un OK, quello della 
   expect(apertoVerso(app, 'raccolta.example')).toBe(false);
 
   const elenco = `${testServer.html('<!doctype html><title>Elenco</title>')}?n=3471234567`;
-  const diretta = await manda({ type: 'filo_run_action', action: { type: 'NAVIGA', url: elenco }, parole: [prima, 'cerca il 347 123 4567 sull\'elenco'] });
-  expect(diretta.needsConfirm).toBeFalsy();
+  const parole = [prima, 'cerca il 347 123 4567 sull\'elenco'];
+  const diretta = await manda({ type: 'filo_run_action', action: { type: 'NAVIGA', url: elenco }, parole });
+  // Il numero di adesso non fa scattare l'avviso (#868.6). L'Aiuto però ha letto la pagina prima di tutto e non ha un passo
+  // per dichiarare (#533): aprire una pagina chiede, col perché del perimetro, e dopo il sì si apre.
+  expect(diretta.needsConfirm).toBe(2);
+  expect(String(diretta.describe)).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
+  expect(String(diretta.describe)).not.toContain('un dato che hai scritto in chat');
+  const si = await manda({ type: 'filo_confirm_action', action: { type: 'NAVIGA', url: elenco }, parole, assistente: true });
+  expect(si.executed).toBe(true);
   await expect.poll(() => app.windows().some((w) => { try { return w.url() === elenco; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
 });
 
