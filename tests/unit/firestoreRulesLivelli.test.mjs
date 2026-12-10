@@ -52,7 +52,11 @@ test('livelli: la forma è una mappa con al più l3/l4, ognuna con esito/at e un
   assert.notEqual(j, -1);
   // Fino alla graffa che chiude la funzione: quella di `{40}` nell'espressione dello sha non conta.
   const voce = RULES.slice(j, RULES.indexOf('\n    }', j));
-  assert.match(voce, /hasOnly\(\['esito', 'at', 'ruolo', 'by', 'testo', 'sha'\]\)/);
+  assert.match(voce, /hasOnly\(\['esito', 'at', 'ruolo', 'by', 'testo', 'sha', 'fiducia', 'valeSu'\]\)/);
+  // #3093: le due chiavi che il server scrive su l4 (#2338, #2627). Fuori dall'hasOnly, ogni gesto dell'owner su un
+  // feedback controllato veniva rifiutato; dentro, con la loro forma e niente di più.
+  assert.match(voce, /get\('fiducia', 'fidato'\) in \['fidato', 'non_fidato'\]/);
+  assert.match(voce, /get\('valeSu', ''\)\.matches\('\^\[0-9a-f\]\{40\}\$'\)/);
   // Il commit del verdetto di sicurezza (#1502): vuoto o uno sha intero, mai testo libero.
   assert.match(voce, /get\('sha', ''\)\.matches\('\^\[0-9a-f\]\{40\}\$'\)/);
   assert.match(voce, /get\('esito', ''\)\.size\(\) > 0/, 'esito è obbligatorio');
