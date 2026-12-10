@@ -203,6 +203,7 @@ const _perProve = {
   // Le prove senza Electron sentono i toast e danno i comandi qui.
   usaAvviso(fn, fnRitira) { avvisa = typeof fn === 'function' ? fn : null; ritira = typeof fnRitira === 'function' ? fnRitira : null; },
   usaComanda(fn) { comandaFinto = typeof fn === 'function' ? fn : null; },
+  usaScrivi(fn) { scriviFinto = typeof fn === 'function' ? fn : null; },
   proposte: () => [...proposte.entries()].map(([id, p]) => ({ id, indirizzo: p.d.indirizzo, fatto: p.fatto, altri: p.altri.map((x) => x.indirizzo) })),
 };
 
