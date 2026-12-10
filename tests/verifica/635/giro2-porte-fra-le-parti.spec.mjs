@@ -141,7 +141,7 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
   await input.fill('/help');
   await input.press('Enter');
   await expect(page.locator('#bubbles .dash-bubble').last())
-    .not.toContainText('posta delle segnalazioni');
+    .not.toContainText('apri la Gestione');
 });
 
 test('finita l’accoglienza la home si riempie: il messaggio in mezzo e i suggerimenti', async ({ app, openTab }) => {
