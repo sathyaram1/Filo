@@ -142,9 +142,9 @@ async function salvaRisposta(id, turno, ref, risposta, tentativo) {
 // domanda così vale quella di adesso.
 async function memoriaPer(conv) {
   if (!conv || conv.memoria !== true) return [];
-  const CM = require('./chiamateModello');
-  return [{ role: 'system', content: globalThis.SN_CONST.memoriaImbustata(await CM.memoriaPerModello()) }];
+  return [{ role: 'system', content: globalThis.SN_CONST.memoriaImbustata(await svc.leggiMemoria()) }];
 }
+function leggiMemoria() { return require('./chiamateModello').memoriaPerModello(); }
 
 // Una risposta di un modello: i pezzi vanno alla pagina che ha chiesto (`filo:answer`, reqId = chiave del volo), la
 // risposta finita nel magazzino, anche se la pagina intanto è stata chiusa.
