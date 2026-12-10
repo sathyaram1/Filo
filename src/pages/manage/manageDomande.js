@@ -1237,10 +1237,18 @@
         box.appendChild(elenco(esito.saltate.map((s) => ({ id: s.id, testo: s.perche }))));
       }
     } else {
-      box.appendChild(el('p', '', n === 1
-        ? 'Questa domanda è non fidata solo per un guasto della fiducia, già corretto:'
-        : `Queste ${n} domande sono non fidate solo per un guasto della fiducia, già corretto:`));
-      box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') }))));
+      if (n) {
+        box.appendChild(el('p', '', n === 1
+          ? 'Questa domanda è non fidata solo per un guasto della fiducia, già corretto:'
+          : `Queste ${n} domande sono non fidate solo per un guasto della fiducia, già corretto:`));
+        box.appendChild(elenco(guasto.map(riga)));
+      }
+      if (altre.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', altre.length === 1
+          ? 'Questa ha letto anche principi che non hai confermato: aprila e decidi tu.'
+          : `Queste ${altre.length} hanno letto anche principi che non hai confermato: aprile e decidi tu.`));
+        box.appendChild(elenco(altre.map(riga)));
+      }
     }
     if (errore) box.appendChild(el('p', 'mg-dom-conferma-err', errore));
     const tasti = el('div', 'mg-dq-tasti');
