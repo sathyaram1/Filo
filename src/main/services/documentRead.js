@@ -403,13 +403,6 @@ function kindFromExtension(filePath) {
 const Codifica = require('./codificaTesto');
 const { looksLikeText, testoDiUnFile } = Codifica;
 
-// Le anomalie di una lettura: caratteri che in un testo non stanno (controlli, nulli, formati invisibili, punti di
-// codice vuoti o privati, rombi; una fila conta una volta, come un punto guasto) e lettere fuori dalla scrittura che
-// domina (ideogrammi con una lettera latina in mezzo, coreano dentro il cinese). PURA. → { strani, fuori, lettere, dominante }
-const STRANO = /[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}�]/u;
-// Formati invisibili che un testo vero porta davvero: trattino morbido, spazio a larghezza zero e unione delle emoji,
-// marche del verso di lettura dell'arabo e dell'ebraico, la firma.
-const INVISIBILI_VERI = /[­​-‏‪-‮⁠⁦-⁩﻿]/;
 const LETTERA = /\p{L}/u;
 const SCRITTURE = [
   ['cjk', /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Bopomofo}]/u],
