@@ -694,6 +694,31 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video', 'schermo:NotAllowedError']);
 });
 
+// #778.4: il sistema che alla prima richiesta delle finestre risponde a vuoto e alla seconda le dà. L'elenco del sito le
+// richiede, come Filo che guarda, e la finestra dell'altra app si offre.
+test('le finestre tornate vuote alla prima richiesta si richiedono: la cornice offre al sito quella dell\'altra app', async () => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ desktopCapturer }) => {
+    const vera = desktopCapturer.getSources;
+    globalThis.__finestreChieste = 0;
+    desktopCapturer.getSources = async (o) => {
+      if (!o.types.includes('window')) return vera.call(desktopCapturer, o);
+      globalThis.__finestreChieste += 1;
+      return globalThis.__finestreChieste === 1 ? [] : [{ id: 'window:4242:0', name: 'Errore - Programma di prova' }];
+    };
+  });
+  await apri('/schermo');
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const pagina = paginaDi(origine);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: 10_000 });
+  await expect(barra().locator('.permesso-fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible({ timeout: 10_000 });
+  await expect(barra().locator('.permesso-fonte[data-tipo="schermo"]')).toHaveCount(1);
+  expect(await app.evaluate(() => globalThis.__finestreChieste)).toBe(2);
+  await shell.screenshot({ path: 'tests/.shots/778-4-sito-finestre-richieste.png' });
+});
+
 // #2968: su Wayland le finestre delle altre app non si elencano e ogni richiesta apre il selettore del sistema.
 test('su Wayland la cornice offre il selettore del sistema accanto alle schede, lo apre una volta sola al clic e la scelta arriva al sito', async () => {
   test.setTimeout(60_000);
