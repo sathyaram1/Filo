@@ -136,7 +136,8 @@
     const nome = S().nomeDi(v);
     // Col Wi-Fi spento nessuna rete è collegata, anche se la lettura è arrivata un attimo prima.
     const collegato = v.attiva === true && !(questo && questo.ultimo && questo.ultimo.wifi === false);
-    const opt = P().creaOpzione('', (o) => collega(o, questo, v), `dash-sis-disp dash-wifi-rete${v.nuova ? ' dash-wifi-nuova' : ''}`);
+    // Il clic sulla collegata non ha niente da collegare: apre i comandi della rete, come il suo tasto destro.
+    const opt = P().creaOpzione('', (o) => (collegato ? menuDi(o) : collega(o, questo, v)), `dash-sis-disp dash-wifi-rete${v.nuova ? ' dash-wifi-nuova' : ''}`);
     const ico = el('span', 'dash-sis-disp-icona');
     ico.innerHTML = iconaRete(v);
     const testo = el('span', 'dash-sis-disp-testo');
