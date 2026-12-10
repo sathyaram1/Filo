@@ -436,7 +436,8 @@ test('#2395 Wi-Fi: le reti salvate che il computer non vede stanno chiuse sotto 
   const page = await home(app);
   const rete = page.locator('#altro .dash-sis-voce[data-voce="rete"], #altro .dash-sis-voce[data-voce="wifi"]').first();
   await expect(rete).toBeVisible({ timeout: 8_000 });
-  await rete.click();
+  // #2400 — il clic apre l'app Wi-Fi: il riquadro rapido è al tasto destro.
+  await rete.click({ button: 'right' });
   await expect(opzione(page, 'Ufficio')).toBeVisible({ timeout: 8_000 });
   const lontane = riquadro(page).locator('.dash-sis-gruppo[data-gruppo="lontani"]');
   await expect(lontane).toContainText('Non in vista');
