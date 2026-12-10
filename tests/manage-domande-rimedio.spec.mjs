@@ -108,6 +108,35 @@ test('il rimedio: l’elenco davanti, un gesto le segna fidate, e quelle che non
   await expect(box).toBeHidden();
 });
 
+test('il rimedio tiene a parte chi ha letto principi non confermati: fuori dal gesto in blocco, col perché', async ({ app, openTab }) => {
+  const LETTA = { id: 'D-390', numero: 390, stato: 'aperta', titolo: 'Spengo il riassunto?', cause: ['principio'], principi: ['D-149', 'D-151'], nonConfermati: ['D-151'], lavori: [] };
+  await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [APERTA, FIDATA] });
+  await serverFinto(app, { voci: [VOCI[1], LETTA] });
+  const page = await apriDomande(app, openTab);
+  const box = page.locator('#mgDomandeRimedio');
+  await expect(box.locator('p').nth(0)).toHaveText('Questa domanda è non fidata solo per un guasto della fiducia, già corretto:');
+  await expect(box.locator('ul').nth(0).locator('li')).toHaveText(['D-383Riallineo il ramo senza main?: riga «attuata» della revisione']);
+  await expect(box.locator('p').nth(1)).toHaveText('Questa ha letto anche principi che non hai confermato: aprila e decidi tu.');
+  await expect(box.locator('ul').nth(1).locator('li')).toHaveText(['D-390Spengo il riassunto?: aveva letto D-149; e D-151, che non hai confermato']);
+  await box.screenshot({ path: 'tests/.shots/manage-domande-rimedio-non-confermati.png' });
+  const segna = box.locator('button[data-rimedio="si"]');
+  await expect(segna).toHaveText('Segna fidata');
+  await segna.click();
+  await expect(box).toContainText('Segnata fidata una domanda.');
+  expect(await app.evaluate(() => globalThis.__mandati.filter((m) => m.type === 'domande_rimedio_sana'))).toEqual([{ type: 'domande_rimedio_sana', ids: ['D-383'] }]);
+});
+
+test('solo domande con principi non confermati: niente gesto in blocco, solo «Non ora»', async ({ app, openTab }) => {
+  await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [APERTA] });
+  await serverFinto(app, { voci: [{ id: 'D-390', numero: 390, stato: 'aperta', titolo: 'Spengo il riassunto?', cause: ['principio'], principi: ['D-151'], nonConfermati: ['D-151'], lavori: [] }] });
+  const page = await apriDomande(app, openTab);
+  const box = page.locator('#mgDomandeRimedio');
+  await expect(box).toContainText('Questa ha letto anche principi che non hai confermato');
+  await expect(box).not.toContainText('solo per un guasto');
+  await expect(box.locator('button[data-rimedio="si"]')).toHaveCount(0);
+  await expect(box.locator('button[data-rimedio="no"]')).toHaveText('Non ora');
+});
+
 test('il rimedio si rimanda con «Non ora», e un elenco vuoto non mostra niente', async ({ app, openTab }) => {
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [APERTA] });
   await serverFinto(app, { voci: [VOCI[1]] });
