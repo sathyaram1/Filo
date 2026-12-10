@@ -181,6 +181,11 @@ export const ESEMPI = {
     'il verificatore ha poi da correggere i rilievi',
     'verificatore e correttore sono lo stesso agente',
     'verificatore e correttore coincidono',
+    '**Verifica:** un compito solo, compresa la correzione dei rilievi trovati nel giro.',
+    'la verifica comprende anche la correzione dei rilievi',
+    'la correzione dei rilievi è compresa nella verifica',
+    'verifica e correzione: un compito solo',
+    'quando l\'agente della verifica muore a metà correzione',
   ],
   legittimi: [
     'critica del verificatore senza rilievi INTERNI da correggere',
