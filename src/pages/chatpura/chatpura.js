@@ -210,12 +210,21 @@
   }
 
   // ── La conversazione aperta ──────────────────────────────────────────────
+  // La domanda non ancora mandata, coi riferimenti lasciati nel campo, resta per conversazione anche a pagina chiusa.
   function bozzaDi(id) { try { return localStorage.getItem(`chatPura:bozza:${id || 'nuova'}`) || ''; } catch (_) { return ''; } }
+  function riferimentiDi(id) {
+    try {
+      const v = JSON.parse(localStorage.getItem(`chatPura:rif:${id || 'nuova'}`) || '[]');
+      return Array.isArray(v) ? v.map((x) => Rif && Rif.forma(x)).filter(Boolean) : [];
+    } catch (_) { return []; }
+  }
   function salvaBozza() {
     try {
-      const k = `chatPura:bozza:${corrente ? corrente.id : 'nuova'}`;
+      const id = corrente ? corrente.id : 'nuova';
       const v = $('domanda').value;
-      if (v) localStorage.setItem(k, v); else localStorage.removeItem(k);
+      if (v) localStorage.setItem(`chatPura:bozza:${id}`, v); else localStorage.removeItem(`chatPura:bozza:${id}`);
+      if (riferimenti.length) localStorage.setItem(`chatPura:rif:${id}`, JSON.stringify(riferimenti));
+      else localStorage.removeItem(`chatPura:rif:${id}`);
     } catch (_) {}
   }
 
