@@ -149,10 +149,10 @@
 }
 .sn-menu-nome-misura > * { grid-area: 1 / 1; white-space: nowrap; }
 .sn-menu-griglia-con-seguito { padding-bottom: 6px; border-bottom: 1px solid var(--sn-border); }
-.sn-menu-nome.sn-menu-nome-riposo { color: var(--sn-muted); display: flex; }
-/* A riposo si accorcia il titolo, non la durata o le dimensioni in coda (#3069.2). */
+/* A riposo si accorcia il titolo, non la durata o le dimensioni in coda (#3069.2): la coda è testo nudo, che nella
+   riga flessibile non scende sotto la sua larghezza; `pre` tiene lo spazio davanti al punto. */
+.sn-menu-nome.sn-menu-nome-riposo { color: var(--sn-muted); display: flex; white-space: pre; }
 .sn-menu-nome-testa { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sn-menu-nome-coda { flex: none; white-space: pre; }
 /* La combinazione di tasti a menu chiuso, accanto al nome come le scorciatoie delle voci scritte. */
 .sn-menu-nome-nota {
   margin-left: 10px;
