@@ -314,6 +314,14 @@
     };
   }
 
+  // Una domanda fatta coi soli riferimenti trascinati si legge coi loro titoli, non col testo che il modello riceve.
+  function senzaRiferimenti(domanda) {
+    const Rif = global.SN_RIFERIMENTI_CHAT;
+    if (!Rif) return domanda;
+    const p = Rif.separa(domanda);
+    return p.testo.trim() || p.riferimenti.map((x) => `«${x.titolo}»`).join(', ') || domanda;
+  }
+
   function titoloDi(r) {
     return (r && (r.titolo || r.primaDomanda)) || '';
   }
