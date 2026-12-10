@@ -41,11 +41,10 @@ function nomeSchermo(i, quanti) { return quanti > 1 ? `Schermo ${i + 1}` : 'Sche
 const immagine = (t) => { try { return t && !t.isEmpty() ? t.toDataURL() : ''; } catch (_) { return ''; } };
 
 // `proprie`: gli id delle finestre di Filo da non offrire. → { schermi, finestre }: [{ id, tipo, nome, anteprima, sorgente }]
-// Le finestre una volta sola: l'elenco lo aspetta chi sceglie.
 async function elenca({ anteprima, proprie = new Set(), capturer = null } = {}) {
   const prendi = richiesta(capturer || require('electron').desktopCapturer, anteprima);
   const sicura = (tipi) => Promise.resolve().then(() => prendi(tipi)).catch(() => []);
-  const [schermi, lista] = await Promise.all([perTipo('screen', sicura), perTipo('window', sicura, { volte: 1 })]);
+  const [schermi, lista] = await Promise.all([perTipo('screen', sicura), perTipo('window', sicura)]);
   return {
     schermi: schermi.map((f, i) => ({ id: f.id, tipo: 'schermo', nome: nomeSchermo(i, schermi.length), anteprima: immagine(f.thumbnail), sorgente: f })),
     finestre: lista.filter((f) => !proprie.has(f.id) && String(f.name || '').trim())
