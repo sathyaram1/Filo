@@ -800,6 +800,22 @@
   });
 
   // ── Campo ───────────────────────────────────────────────────────────────
+  // Un riferimento lasciato sul campo (una conversazione, una carta della home) diventa un gettone; uno che il main
+  // non conosce l'ha scritto altri, ed entra il suo testo, a vista.
+  function lasciatoNelCampo(e) {
+    const dt = e.dataTransfer;
+    if (!Trascino || !dt || !Trascino.porta(dt, 'riferimento')) return;
+    e.preventDefault();
+    const { aVista, dati } = Trascino.arriva(dt, 'riferimento');
+    dati.then((v) => {
+      if (aggiungiRiferimento(v)) return;
+      const c = $('domanda');
+      c.setRangeText(aVista, c.selectionStart, c.selectionEnd, 'end');
+      adatta();
+      salvaBozza();
+    });
+  }
+
   function adatta() {
     const c = $('domanda');
     c.style.height = 'auto';
