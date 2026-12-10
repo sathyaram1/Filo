@@ -180,7 +180,8 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await expect.poll(aperti).toEqual([attesi[0]]);
       await page.keyboard.press('Escape');
 
-      await voce(page, 'rete').click();
+      // #2400 — il clic sulla rete apre la sua app: il riquadro rapido è al tasto destro.
+      await voce(page, 'rete').click({ button: 'right' });
       await opzione(page, 'Ufficio').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Wi-Fi del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[1]]);
