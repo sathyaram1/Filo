@@ -611,11 +611,15 @@ const _perProve = {
     archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null; ultimiNuovi = [];
     if (timerSonda) clearTimeout(timerSonda);
     timerSonda = null;
+    ultimoGiroFuori = 0;
   },
   // La sonda e la home in vista vere, dopo una prova che le ha finte.
   ripristina() {
-    if (sondaVera) { sonda = sondaVera.fn; inVista = sondaVera.homeInVista || (() => false); }
+    if (sondaVera) { sonda = sondaVera.fn; inVista = sondaVera.homeInVista || (() => false); fuori = sondaVera.fuori || null; }
+    ultimoGiroFuori = 0;
   },
+  // Il giro a home chiusa riparte subito, senza aspettare il suo ritmo.
+  giroFuoriSubito() { ultimoGiroFuori = 0; },
   archivio: () => archivio,
   giroSonda: () => giroSonda(),
   nomina: () => nomina(),
