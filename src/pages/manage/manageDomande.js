@@ -1273,7 +1273,7 @@
     rimedio.inviando = true;
     rimedio.errore = '';
     disegnaRimedio();
-    const r = await chiedi({ type: T.rimedioSana, ids: rimedio.voci.map((v) => v.id) });
+    const r = await chiedi({ type: T.rimedioSana, ids: rimedio.voci.filter(soloGuasto).map((v) => v.id) });
     rimedio.inviando = false;
     if (r && r.ok) rimedio.esito = { sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
     else rimedio.errore = `Non riuscito: ${(r && r.error) || 'nessuna risposta'}. Riprova.`;
