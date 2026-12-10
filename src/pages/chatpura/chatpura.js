@@ -724,8 +724,8 @@
   // Spenta di partenza: la memoria di Filo arriva ai modelli solo se l'utente la dà a questa conversazione.
   function voceMemoria(id, accesa) {
     return accesa
-      ? { type: 'item', icon: icona('memory', 16), label: 'Togli la memoria di Filo', onClick: () => { memoria(id, false); } }
-      : { type: 'item', icon: icona('memory', 16), label: 'Dai la memoria di Filo', onClick: () => { memoria(id, true); } };
+      ? { type: 'item', icon: icona('memory', 16), label: 'Spegni la memoria di Filo', onClick: () => { memoria(id, false); } }
+      : { type: 'item', icon: icona('memory', 16), label: 'Accendi la memoria di Filo', onClick: () => { memoria(id, true); } };
   }
   function correggi(t) {
     const parti = Rif ? Rif.separa(t.domanda) : { testo: t.domanda, riferimenti: [] };
