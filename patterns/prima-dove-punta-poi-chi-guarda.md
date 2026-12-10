@@ -75,8 +75,8 @@ lavoro finisce quando ogni chiamante lo legge — non quando il primo lo legge.
 - **Cambiare la frase.** Ammorbidirla («l'allegato potrebbe essere stato
   consegnato») la rende solo più vaga per tutti, compreso il mittente vero a cui
   serviva esatta. Il difetto non è la frase: è che veniva detta senza guardare.
-- **Controllare l'indirizzo nella pagina.** Le pagine che mostrano un allegato
-  sono due (il riquadro dei feedback e la Gestione) e diventerebbero due strade
+- **Controllare l'indirizzo nella pagina.** Le pagine che mostravano un allegato
+  erano due (il riquadro dei feedback e la Gestione) e diventavano due strade
   per la stessa cosa: è esattamente la forma del difetto del giro 2, dove una
   delle due non guardava niente. Il controllo sta nel canale, che è uno.
 - **Confrontare l'host con una regex.** Vedi
