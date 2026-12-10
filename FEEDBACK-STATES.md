@@ -342,7 +342,8 @@ all'owner, il freno.
   `firestore.rules` li vieta ai client (`CAMPI_FILA`). Le 3 stanno davanti, fra loro per ingresso; poi le 2.
 - **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
   aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
-  Prenotati: i file di ogni 3 non partita e del **primo** lavoro della fila fermo solo per i file. I file di un lavoro:
+  Prenotati: i file di ogni 3 non partita che non aspetta un altro lavoro (chi aspetta non prenota, o l'aspettato si
+  fermerebbe sui suoi file per sempre), e del **primo** lavoro della fila fermo solo per i file. I file di un lavoro:
   la stima (testo, perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file
   esclusi dal confronto stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di
   #2680) e prenotano finché non partono.
