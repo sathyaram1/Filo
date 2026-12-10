@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { righeFila } from '../../scripts/lib/fila-stato.mjs';
+import { righeFila, righeQuanto } from '../../scripts/lib/fila-stato.mjs';
 import { righeStato, main } from '../../scripts/manutentore.mjs';
 
 const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..') };
