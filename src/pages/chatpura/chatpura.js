@@ -250,6 +250,8 @@
     disegnaElenco();
     disegnaColonne();
     disegnaTurni();
+    disegnaRiferimenti();
+    allinea();
     aggiornaTasti();
     if (corrente && corrente.eliminata) mostraErrore(fraseRifiuto({ errore: 'eliminata' }), { etichetta: 'Rimetti fra le conversazioni', fai: () => ripristina(corrente.id) });
     if (inFondo) { const t = $('turni'); t.scrollTop = t.scrollHeight; }
