@@ -529,7 +529,7 @@
     try {
       let id = corrente && corrente.id;
       if (!id) {
-        const n = await send({ type: MSG.CHAT_PURA_NUOVA, modelli: bozza.modelli });
+        const n = await send({ type: MSG.CHAT_PURA_NUOVA, modelli: bozza.modelli, memoria: bozza.memoria === true });
         if (!n || !n.ok) { if (v === vista) mostraErrore(fraseRifiuto(n)); return; }
         id = n.conversazione.id;
         try { localStorage.removeItem('chatPura:bozza:nuova'); localStorage.removeItem('chatPura:rif:nuova'); } catch (_) {}
