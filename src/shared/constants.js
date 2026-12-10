@@ -4021,6 +4021,8 @@
     campiSegreti,
     haSegreti,
     canServeAction,
+    CON_RIPIEGO_CHAT,
+    funzioneDelModello,
     whyCannotServe,
     DEFAULT_SETTINGS,
     AGENT_STYLE_MAX,
