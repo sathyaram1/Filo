@@ -59,7 +59,7 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     for await (const c of r.corpo) {
       n += c.length;
       // SHA2-256SUMS e la sua firma pesano pochi KB: oltre il mega è un'altra cosa.
-      if (n > 1024 * 1024) throw errore('programma', `risposta troppo grande da ${url}`);
+      if (n > 1024 * 1024) throw errore('programma_sito', `risposta troppo grande da ${url}`);
       parti.push(Buffer.from(c));
     }
     return Buffer.concat(parti);
