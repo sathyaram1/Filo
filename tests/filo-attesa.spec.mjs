@@ -63,6 +63,20 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
     },
   ]);
 
+  // Lo stato intermedio dura quanto i timer a partire, cioè quanto vuole la macchina: si registra mentre passa,
+  // invece di sperare di arrivare a leggerlo in tempo (#1678).
+  await page.evaluate(() => {
+    const visti = window.__testeDelNodo = [];
+    new MutationObserver(() => {
+      const testa = document.querySelector('.dash-activity .dash-activity-seg-head');
+      const fase = document.querySelector('.dash-activity')?.dataset.phase || '';
+      const nodi = document.querySelectorAll('.dash-activity .dash-activity-nodo').length;
+      const ultimo = visti[visti.length - 1];
+      if (testa && (!ultimo || ultimo.testo !== testa.textContent || ultimo.fase !== fase || ultimo.nodi !== nodi)) {
+        visti.push({ testo: testa.textContent, fase, nodi });
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-phase'] });
+  });
   await page.locator('#input').fill('timer per la pasta e per l\'uovo');
   await page.locator('#sendBtn').click();
 
