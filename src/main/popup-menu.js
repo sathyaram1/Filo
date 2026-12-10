@@ -727,10 +727,10 @@ const alPassaggio = () => misure().nome === 'passaggio';
 const NOME_H = RIGA_NOME_H - 6;
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  // Larga quanto le icone o il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa (#3069.1):
-  // la riga a riposo non allarga, si accorcia. Una cella porta con sé i 2 px di spazio fra le celle (#2555.3).
+  // Larga quanto le icone, al più quanto il nome nudo più lungo o la riga che informa (#3069.1): oggetto, tasto e riga a
+  // riposo si accorciano (formeDelNome). Una cella porta con sé i 2 px di spazio fra le celle (#2555.3).
   const larghezza = Math.max(p.colonne * (p.m.cella + 2) + 24,
-    ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
+    ...p.voci.map((v) => 28 + Math.ceil(String(v.nome || '').length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
   const larga = Math.min(MENU_MAX_W, larghezza);
