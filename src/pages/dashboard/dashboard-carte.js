@@ -1757,7 +1757,7 @@
         disegna();
       }
     });
-    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaImpostazioni(), caricaLavori(),
+    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
       caricaAperte(true), caricaCornice()]).catch(() => {});
   }
 
