@@ -452,7 +452,7 @@ test('«paga» col prezzo su fondo bianco, ridisegnato dal sito dopo il clic sul
 
 // #737.16 — dov'è «paga» lo dice l'elemento a cui il sito lega il clic, non come impagina l'etichetta o il pulsante.
 // `ritardo`: il negozio apre il pagamento un attimo dopo il clic, prima registra l'ordine (#737.17).
-async function legatoAlPulsante(app, openTab, testServer, { pulsante, barra = false, ridisegna = false, ritardo = 0 }) {
+async function legatoAlPulsante(app, openTab, testServer, { pulsante, barra = false, ridisegna = false, ritardo = 0, poi = '' }) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
   const box = barra ? '<div id="barra" style="width:400px;padding:30px;background:#f3ece4;text-align:center"><div id="box"></div></div>' : '<div id="box"></div>';
   const apri = `w=window.open(${JSON.stringify(dest)},'pagamento')`;
