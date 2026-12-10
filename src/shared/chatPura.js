@@ -200,14 +200,18 @@
     if (i < 0) return rifiuto('turno_non_trovato');
     if (!c.modelli.some((m) => m.ref === ref)) return rifiuto('modello_assente');
     let precedenti = [];
+    let primaDi = '';
     if (r) {
-      const { precedenti: prima, ...vecchio } = r;
+      const { precedenti: prima, primaDi: _p, ...vecchio } = r;
       const stato = vecchio.stato === 'attesa' ? 'interrotta' : vecchio.stato;
-      precedenti = [...(prima || []), ...(vecchio.testo.trim() ? [{ ...vecchio, stato, tentativo: vecchio.tentativo || `${vecchio.nato}-v` }] : [])];
+      const tiene = Boolean(vecchio.testo.trim());
+      if (tiene) primaDi = vecchio.tentativo || `${vecchio.nato}-v`;
+      precedenti = [...(prima || []), ...(tiene ? [{ ...vecchio, stato, tentativo: primaDi }] : [])];
     }
     if (precedenti.length >= MAX_TENTATIVI) return rifiuto('troppi_tentativi', { max: MAX_TENTATIVI });
     const tentativo = `${ora}-${precedenti.length}`;
-    const nuovo = { stato: 'attesa', testo: '', at: ora, nato: ora, tentativo, ...(precedenti.length ? { precedenti } : {}) };
+    // `primaDi`: il tentativo che era mostrato, quello che l'Annulla rimette.
+    const nuovo = { stato: 'attesa', testo: '', at: ora, nato: ora, tentativo, ...(primaDi ? { primaDi } : {}), ...(precedenti.length ? { precedenti } : {}) };
     return { ok: true, tentativo, conv: { ...c, turni: conRisposta(c, i, ref, nuovo), aggiornata: ora } };
   }
 
