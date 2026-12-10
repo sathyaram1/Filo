@@ -393,6 +393,8 @@ function flyCreditsToAccount(amount) {
       pointerEvents: 'none', overflow: 'hidden',
     });
     document.body.appendChild(layer);
+    // Bersaglio e partenza sono punti della finestra; col testo ingrandito i px delle monete valgono z volte tanto.
+    const z = Number(layer.currentCSSZoom) > 0 ? Number(layer.currentCSSZoom) : 1;
 
     const coinSvg = (self.SN_ICONS?.credits?.(22)) || '●';
     const count = Math.min(9, Math.max(5, Math.round(n / 40) + 4));
@@ -415,9 +417,9 @@ function flyCreditsToAccount(amount) {
       maxEnd = Math.max(maxEnd, delay + dur);
       try {
         c.animate([
-          { transform: `translate(${sx}px,${sy}px) scale(.6)`, opacity: 0 },
-          { transform: `translate(${mx}px,${my}px) scale(1.05)`, opacity: 1, offset: 0.5 },
-          { transform: `translate(${tx}px,${ty}px) scale(.45)`, opacity: 0 },
+          { transform: `translate(${sx / z}px,${sy / z}px) scale(.6)`, opacity: 0 },
+          { transform: `translate(${mx / z}px,${my / z}px) scale(1.05)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(${tx / z}px,${ty / z}px) scale(.45)`, opacity: 0 },
         ], { duration: dur, delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
       } catch (_) {}
     }
