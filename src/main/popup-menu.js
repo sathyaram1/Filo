@@ -511,6 +511,14 @@ const SCRIPT_MENU = `(() => {
     riga.textContent = detto || riga.dataset.riposo || '';
     riga.classList.toggle('riposo', !detto);
     riga.title = detto ? '' : (riga.dataset.riposo || '');
+    // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
+    let forme = [];
+    try { forme = detto ? JSON.parse(el.dataset.forme || '[]') : []; } catch (_) {}
+    for (const f of forme) {
+      if (riga.scrollWidth <= riga.clientWidth + 0.5) break;
+      riga.textContent = f;
+    }
+    if (detto && riga.textContent !== detto) riga.title = detto;
   };
   const segna = (n) => {
     const v = voci();
