@@ -112,6 +112,37 @@ test('contro un modello di Filo la carta dice il nome del modello, non la sua si
   await expect(carta).toContainText('Gemma');
 });
 
+test('tolta la chiave a partita iniziata contro un modello, la carta tiene il nome del modello', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const registro = await app.evaluate(() => globalThis.SN_TEST_MODELS.registry);
+  await app.evaluate(async (_e, reg) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: reg, models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: 'deepseek-flash' } });
+    let n = 0;
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      const domanda = String(messages.at(-1).content);
+      const pezzo = ((domanda.match(/AVAILABLE: ([^(,\n]+)/) || [])[1] || 'Torre').trim();
+      const c = ['a10', 'b10', 'c10', 'd10'][n++ % 4];
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: `<move>${pezzo} ${c}</move>`, finishReason: 'stop' };
+    };
+  }, registro);
+  const casa = await home(app);
+  const gioco = await openTab(URL_GIOCO);
+  await iniziaPartita(gioco, 'gemma');
+  await piazzaUnPezzo(gioco);
+  const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
+  await expect(carta).toContainText('Gemma', { timeout: 15_000 });
+  const opt = await openTab('filo://options/options.html');
+  const r = await opt.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { apiKeys: {} } }));
+  expect(r).toMatchObject({ ok: true });
+  await expect.poll(() => gioco.evaluate(() => window.filoScacchissimi.motivoSpento('gemma')), { timeout: 10_000 }).not.toBe('');
+  await expect.poll(async () => (await mosse(gioco)).split('\n').filter((x) => x.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  await gioco.reload();
+  await gioco.waitForTimeout(3000);
+  await carta.screenshot({ path: join(SHOTS, 'verifica-1378-carta-senza-chiave.png') });
+  await expect(carta).toContainText('Gemma');
+});
+
 test('partita fra due persone: la carta lo dice', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const casa = await home(app);
