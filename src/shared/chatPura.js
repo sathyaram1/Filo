@@ -64,6 +64,7 @@
     const stato = STATI.includes(o.stato) ? o.stato : 'interrotta';
     const out = { stato, testo: str(o.testo).slice(0, MAX_RISPOSTA), at: num(o.at), nato: num(o.nato, num(o.at)) };
     if (o.tentativo) out.tentativo = str(o.tentativo).slice(0, 40);
+    if (o.primaDi) out.primaDi = str(o.primaDi).slice(0, 40);
     if (o.errore) out.errore = str(o.errore).slice(0, 2000);
     if (o.codice) out.codice = str(o.codice).slice(0, 80);
     if (o.servitoDa) out.servitoDa = str(o.servitoDa).slice(0, 200);
