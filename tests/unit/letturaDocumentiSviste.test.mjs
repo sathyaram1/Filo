@@ -289,7 +289,9 @@ test('i puntini di sospensione si perdonano come il trattino lungo', async () =>
 test('un percorso in grassetto o come indirizzo file:// apre il file, come fra virgolette', async () => {
   const p = scrivi('Il contenuto vero', 'cartella con spazi.txt');
   const url = pathToFileURL(p).href;
-  for (const scritto of [`**${p}**`, `**\`${p}\`**`, `\`**${p}**\``, url, `**${url}**`, `«${url}»`]) {
+  // #1317 giro 2: il grassetto coi trattini bassi e il corsivo, in tutte le forme del Markdown.
+  const markdown = [`__${p}__`, `*${p}*`, `_${p}_`, `***${p}***`, `___${p}___`, `*${p}*.`];
+  for (const scritto of [`**${p}**`, `**\`${p}\`**`, `\`**${p}**\``, url, `**${url}**`, `«${url}»`, ...markdown]) {
     const r = await DR.readDocument(scritto);
     assert.equal(r.ok, true, `${scritto}: ${r.detail}`);
     assert.equal(r.text, 'Il contenuto vero');
