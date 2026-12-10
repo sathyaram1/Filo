@@ -55,7 +55,8 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   chiuse, e la riga di changelog prometteva all'utente una cosa che su
   «Gestione» non era vera (#509, secondo giro). Adesso il predicato
   (`statusUnreadable`), la soglia (`sectionsReliable`) e le parole
-  (`publicStateLabel`) sono in `manageReview.js` e le due pagine le chiamano.
+  (`publicStateLabel`) sono in `manageReview.js`, e Gestione le chiama: la
+  vecchia pagina dei feedback, che le chiamava anche lei, è tolta (#1051).
 - **Non è "nascondi la barra": è tutto ciò che parte dallo stato.** Chiusa la
   barra, restano aperte le altre porte, e ognuna costa un giro di verifica: il
   nome della sezione in cima alla colonna, il bordo colorato della scheda
