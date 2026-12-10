@@ -57,7 +57,7 @@ test('l\'icona «Gestione» della barra laterale, e della fila del tasto destro,
   const fila = leggi('src', 'content', 'menuIcons.js');
   assert.doesNotMatch(fila, /feedbackApp|isAdmin|AUTH_STATUS/, 'la fila non decide da sé chi vede «Gestione»');
   assert.match(barra, /esegui\(id[^\n]*\{\n[\s\S]{0,400}?if \(d\.soloOwner && !this\._owner\(\)\) return;/,
-    'né eseguirla: un clic arrivato lo stesso non apre la posta delle segnalazioni');
+    'né eseguirla: un clic arrivato lo stesso non apre Gestione');
   assert.match(barra, /_owner\(\) \{\s*try \{ return !!require\('\.\/auth\/google-auth'\)\.isAdmin\(\); \} catch \(_\) \{ return false; \}/,
     'lo stato di owner lo dice l\'accesso, e nel dubbio è «non owner»');
 });
