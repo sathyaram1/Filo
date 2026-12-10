@@ -21,13 +21,27 @@ function errore(motivo, messaggio) {
   return e;
 }
 
+// Un errore senza motivo prende quello della sua causa vera (#3076): «controlla la connessione» a chi ha la rete buona
+// e l'antivirus che blocca il file non lo aiuta.
+const daErrore = (e) => (e && e.motivo ? e : Object.assign(errore(Y.motivoProgramma(e), e && e.message), { code: e && e.code }));
+
+// Un file appena scritto su Windows lo tiene aperto l'antivirus per qualche secondo: la rinomina si ritenta.
+async function rinomina(da, a, { tentativi = 20, pausa = 250 } = {}) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(da, a); return; } catch (e) {
+      if (i >= tentativi || !/^(EPERM|EBUSY|EACCES)$/.test(String(e && e.code))) throw e;
+      await new Promise((ok) => setTimeout(ok, pausa));
+    }
+  }
+}
+
 // `scarica(url)` → { totale, corpo: AsyncIterable<Uint8Array> }; in Electron la dà netFetch qui sotto.
 // `verificaFirma` e `hashFfmpeg` si cambiano solo nelle prove, che non hanno la chiave privata degli autori.
+// `pausaRiprova`: quanto aspettare prima di riprovare uno scaricamento che la rete ha interrotto.
 function crea({ cartella, scarica, platform = process.platform, arch = process.arch, ora = Date.now,
-  verificaFirma = Firma.verifica, hashFfmpeg = Y.FFMPEG_SHA256 }) {
+  verificaFirma = Firma.verifica, hashFfmpeg = Y.FFMPEG_SHA256, pausaRiprova = 2000 }) {
   const fileStato = path.join(cartella, 'stato.json');
   const exe = platform === 'win32' ? '.exe' : '';
-  let inCorso = null;
 
   const leggiStato = () => { try { return JSON.parse(fs.readFileSync(fileStato, 'utf8')) || {}; } catch (_) { return {}; } };
   const scriviStato = (s) => {
