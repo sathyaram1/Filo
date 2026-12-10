@@ -11,6 +11,7 @@
   const MAX_TURNI = 2000;
   const MAX_TITOLO = 200;
   const MAX_RISPOSTA = 2000000;
+  const MAX_TENTATIVI = 50;
 
   const STATI = ['attesa', 'ok', 'errore', 'fermata', 'interrotta'];
 
