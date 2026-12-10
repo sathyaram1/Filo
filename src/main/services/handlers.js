@@ -152,10 +152,11 @@ async function eseguiAzioneFilo(action, {
     && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
-  const perimetroDentro = dentroPerimetro && ing.dentroPerimetro;
+  const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
   const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
   if (decisione.risposta === 'no') {
     if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
+    if (!soloConferma) segnaNelCompito('no');
     const no = fraseNo(ing, decisione, sender);
     return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
   }
