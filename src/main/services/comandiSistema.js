@@ -639,6 +639,7 @@ const AMBIENTE = {
   'wifi-collega': ['RETE', 'UUID'],
   'bt-dimentica': ['INDIRIZZO'],
   'wifi-dimentica': ['RETE', 'UUID'],
+  'wifi-nuova': ['RETE', 'PAROLA', 'SICUREZZA'],
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
 };
