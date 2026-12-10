@@ -260,9 +260,12 @@ const chatDellaRiga = () => (Accoglienza.isActive() ? null : ensureChatId());
 // basta: mostrarla riporterebbe l'utente dentro una chat che aveva chiuso.
 const inChatAperta = (chat) => !chat || chat === chatId;
 
+const PezziSistema = self.SN_DASH_SIS_PEZZI;
+PezziSistema.init({ send, MSG });
 Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.value || '').trim() });
 // #2396 — il Bluetooth prende la colonna destra come la ricerca; chiuso, il fuoco torna nel campo della chat.
-self.SN_DASH_BLUETOOTH.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
+const Bluetooth = self.SN_DASH_BLUETOOTH;
+Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
