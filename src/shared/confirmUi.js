@@ -735,6 +735,13 @@
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
         text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
         citazioni: quote.map(voci),
+        // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e cosa dice all'hover (#1317).
+        vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
+          const r = global.document.createRange();
+          r.selectNodeContents(c);
+          const cime = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+          return { testo: c.textContent, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, hover: c.title || '' };
+        }),
         fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
         riquadro: primo ? {
           bg: primo.backgroundColor,
