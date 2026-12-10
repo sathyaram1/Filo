@@ -23,42 +23,33 @@
 // SOLA LETTURA
 //   Questo modulo apre file e basta: non scrive, non sposta, non esegue nulla.
 //
-// CONFINAMENTO DEI PERCORSI: nessuno, di proposito.
-//   Il terminale di Filo oggi non confina i percorsi (un `type` legge qualunque
-//   file leggibile dall'utente), e i documenti veri stanno spesso fuori dal
-//   profilo: un disco esterno, una chiavetta, la cartella condivisa del NAS.
-//   Un confine sul profilo utente qui bloccherebbe casi legittimi senza togliere
-//   nulla a un attaccante, che il terminale ce l'ha comunque: sarebbe una
-//   sicurezza finta, e una sicurezza finta è peggio di nessuna perché si smette
-//   di cercare quella vera. Il confine reale è un altro: il testo estratto entra
-//   SOLO nel contesto del modello, e il testo di un documento è trattato come
-//   DATO non fidato (vedi il formattatore in handlers.js), mai come istruzioni.
+// CONFINAMENTO DEI PERCORSI: non qui. Il gate dei livelli applica lo stesso
+//   perimetro del terminale (#587, `fuoriPerimetro` in src/shared/cmdClassify.js):
+//   fuori dalla cartella personale, o in un file nascosto, si legge dopo un OK.
+//   Il testo estratto resta comunque un DATO non fidato (formattatore in handlers.js).
 
 'use strict';
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+require('../../shared/urlNav.js');
 
-// Tetto sul TESTO restituito. Allineato al documento di trasparenza (16k):
-// abbastanza per un estratto conto o un contratto intero, poco abbastanza da non
-// far esplodere il prompt. Oltre il tetto si tronca e lo si DICHIARA.
-const MAX_TEXT_CHARS = 16000;
+if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
+// Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
+// modello (#2885). Oltre, il seguito si chiede con `da`, e lo dice Filo sotto la risposta.
+const MAX_TEXT_CHARS = globalThis.SN_EDITOR_SUMMARY.TESTO_AL_MODELLO_MAX;
 
-// Tetto sul FILE, prima ancora di aprirlo: un PDF da mezzo giga bloccherebbe il
-// processo main per minuti. 25 MB coprono qualunque bolletta o contratto reale.
+// Tetto sul FILE prima di aprirlo: un PDF da mezzo giga bloccherebbe il main per minuti.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-// Estensioni di testo semplice: si leggono così come sono. Ci sono anche i
-// formati "di dati" (csv, json, xml…) perché è esattamente ciò che l'utente si
-// scarica dalla banca quando non prende il PDF.
+// Anche i formati di dati (csv, json, xml): è ciò che si scarica dalla banca senza il PDF.
 const TEXT_EXT = new Set([
   '.txt', '.md', '.markdown', '.csv', '.tsv', '.log', '.json', '.xml',
   '.yml', '.yaml', '.ini', '.cfg', '.conf', '.env', '.srt', '.vtt', '.tex',
 ]);
 
-// Formati che NON sappiamo leggere, con la spiegazione da dare all'utente:
-// meglio dire "è un'immagine" che "formato non supportato".
+// Con la spiegazione per l'utente: meglio «è un'immagine» che «formato non supportato».
 const KNOWN_BINARY = {
   '.jpg': 'è un\'immagine', '.jpeg': 'è un\'immagine', '.png': 'è un\'immagine',
   '.gif': 'è un\'immagine', '.bmp': 'è un\'immagine', '.webp': 'è un\'immagine',
@@ -70,103 +61,357 @@ const KNOWN_BINARY = {
   '.tar': 'è un archivio compresso',
   '.exe': 'è un programma eseguibile', '.dll': 'è una libreria di programma',
   '.msi': 'è un installatore', '.bin': 'è un file binario', '.iso': 'è un\'immagine disco',
-  '.doc': 'è un documento Word', '.docx': 'è un documento Word',
+  '.doc': 'è un documento Word nel formato vecchio (.doc), che Filo non sa ancora leggere: aperto in Word e salvato come .docx si legge',
   '.xls': 'è un foglio di calcolo Excel', '.xlsx': 'è un foglio di calcolo Excel',
   '.ppt': 'è una presentazione PowerPoint', '.pptx': 'è una presentazione PowerPoint',
-  '.odt': 'è un documento OpenDocument', '.ods': 'è un foglio OpenDocument',
+  '.ods': 'è un foglio OpenDocument', '.odp': 'è una presentazione OpenDocument',
   '.epub': 'è un ebook', '.mobi': 'è un ebook',
   '.db': 'è un database', '.sqlite': 'è un database',
 };
 
 /**
- * Normalizza il percorso che arriva dall'LLM: toglie virgolette e spazi, espande
+ * Normalizza il percorso che arriva dall'LLM: toglie incarti e spazi, espande
  * `~` nella home dell'utente, e restituisce un assoluto. PURA.
+ *
+ * `base` è la cartella in cui Filo sta guardando col terminale, e serve ai nomi
+ * SENZA percorso. Un elenco stampa i nomi, non i percorsi: è in quella forma che
+ * il nome arriva al passo dopo. Senza `base` un nome nudo finiva risolto contro
+ * la cartella del PROGRAMMA Filo — il file dell'utente non si trovava, e da
+ * quando un nome quasi giusto viene perdonato poteva perfino aprirsi un file di
+ * Filo e finire nella risposta al posto del documento chiesto (#551, terzo giro
+ * di verifica). Senza cartella nota si ripiega sulla home, che è da dove il
+ * terminale parte, mai sulla cartella del programma.
  */
-function normalizePath(input) {
-  let p = String(input == null ? '' : input).trim();
+function normalizePath(input, base, { path: P = path, casa = os.homedir() } = {}) {
+  // La pulizia del perimetro, che scioglie anche gli incarti come la barra (#1318): chi misura e chi legge vedono un file.
+  let p = classificatore().pulisciPercorso(input);
   if (!p) return '';
-  // Gli LLM incartano volentieri i percorsi tra virgolette o apici.
-  if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith('\'') && p.endsWith('\''))) {
-    p = p.slice(1, -1).trim();
-  }
-  if (p === '~') p = os.homedir();
-  else if (p.startsWith('~/') || p.startsWith('~\\')) p = path.join(os.homedir(), p.slice(2));
+  if (p === '~') p = casa;
+  else if (p.startsWith('~/') || p.startsWith('~\\')) p = P.join(casa, p.slice(2));
   if (!p) return '';
-  return path.resolve(p);
+  if (P.isAbsolute(p)) return P.resolve(p);
+  const dove = String(base || '').trim();
+  return P.resolve(P.isAbsolute(dove) ? dove : casa, p);
+}
+
+function classificatore() {
+  return globalThis.SN_CMD_CLASSIFY || (require('../../shared/cmdClassify.js'), globalThis.SN_CMD_CLASSIFY);
+}
+
+// Il percorso porta a un altro computer della rete: anche un solo stat fa presentare Windows a quel computer con
+// l'identità dell'utente, quindi chi tocca il disco lo chiede PRIMA, per il percorso scritto e per quello risolto (#1499).
+function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = null } = {}) {
+  const C = classificatore();
+  const p = C.pulisciPercorso(percorso);
+  if (!p) return false;
+  const lettere = reti ? reti(p) : require('./shell').unitaDiRete(p, { win });
+  return C.diRete(p, { win, reti: lettere });
 }
 
 /**
- * Un percorso di RETE (\\server\condivisione, o //server/condivisione). Su
- * Windows aprirlo fa partire una connessione verso quel nome e manda le
- * credenziali dell'utente all'altro capo, e il nome lo sceglie il modello: è la
- * via d'uscita di una richiesta che ha letto, senza che nessuno clicchi niente
- * (#533, settimo giro di verifica). Regola unica per tutto ciò che apre un file
- * dell'utente. Vale su ogni sistema: un percorso vero non comincia mai con due
- * barre, quindi rifiutarle non toglie casi legittimi. PURA.
+ * Il file di un bottone dei documenti o di un'azione sul file: assoluto o con ~, risolto. '' se non è un percorso di
+ * questo tipo, null se porta a un altro computer fuori da `elenco` (nessun accesso al disco).
+ * È la regola unica di ricerca, bottone e apertura (#1499.1): un computer di rete si tocca solo dentro una cartella che
+ * l'utente ha messo fra quelle dei documenti (`elenco`, già risolte). Si guarda il risolto: un «..» che esce resta fuori.
  */
-function percorsoDiRete(raw) {
-  const s = String(raw == null ? '' : raw)
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .trim()
-    .replace(/^["']|["']$/g, '')
-    .trim();
-  return /^[\\/]{2}[^\\/]/.test(s);
+function percorsoDelFile(v, { win = process.platform === 'win32', casa = os.homedir(), reti = null, elenco = [] } = {}) {
+  const P = win ? path.win32 : path.posix;
+  const p = classificatore().pulisciPercorso(typeof v === 'string' ? v : '');
+  if (!p || (!P.isAbsolute(p) && !/^~([\\/]|$)/.test(p))) return '';
+  const full = normalizePath(p, '', { path: P, casa });
+  if (!full) return '';
+  if (!percorsoDiRete(p, { win, reti }) && !percorsoDiRete(full, { win, reti })) return full;
+  const sotto = (c) => typeof c === 'string' && P.isAbsolute(c) && require('./dentroCartella').dentro(c, full, { path: P });
+  return (Array.isArray(elenco) ? elenco : []).some(sotto) ? full : null;
 }
+
+// ── Quando il nome è QUASI giusto ────────────────────────────────────────────
+//
+// #551. Un percorso può arrivare qui leggermente sbagliato senza che sia colpa
+// di nessuno: il terminale di Windows scriveva i nomi nella tabella OEM, e il
+// modello ricopiava «SPECIFICHE SEO E METADATI - singolarita.txt» al posto di
+// «… — singolarita.txt» (trattino lungo) o «Singolarit<27>.txt» al posto di
+// «Singolarità.txt». Quel guasto è chiuso a monte (terminal.js), ma la stessa
+// svista la può fare un utente che il nome lo scrive a mano, o un PDF il cui
+// nome gli è stato dettato al telefono. La filosofia di Filo è esplicita: «un
+// typo ogni tre parole non deve essere un problema». Quindi, prima di
+// arrendersi, si guarda se nella cartella c'è UN SOLO file che combacia a meno
+// di maiuscole, accenti, tipo di trattino e spazi doppi. Uno solo: se sono due
+// non si indovina, si dice che sono due.
+
+// Trattini di ogni foggia (breve, unicode, cifre, medio, lungo, barra, meno
+// matematico, le forme larghe/compatte del giapponese) → tutti «-».
+const TRATTINI = /[‐‑‒–—―−⁃﹘﹣－]/g;
+// I due modi in cui un carattere arriva qui PERSO. Nel confronto valgono come
+// jolly, perché sotto ci stava un carattere vero che nessuno può ricostruire:
+//   • il rombo di sostituzione, al posto di un byte che in UTF-8 non vuol dire
+//     niente (la «à» scritta nella tabella OEM);
+//   • il punto interrogativo, che è quello che Windows mette da sé quando nella
+//     tabella di codici un carattere non ha proprio dove andare (il simbolo
+//     dell'euro, un alfabeto non latino). Su Windows un nome di file non può
+//     contenerlo, quindi un «?» arrivato fin qui è sempre un carattere perso.
+//     Altrove il file col «?» nel nome esiste per davvero, e allora il percorso
+//     c'è e a questa strada non ci si arriva nemmeno.
+const IGNOTI = /[�?]/;
+const IGNOTI_RUN = /[�?]+/g;
+
+/**
+ * Il nome VERO che resta sotto i caratteri persi, senza l'estensione. PURA.
+ * L'estensione va tolta prima di contare: «.txt» da sola sono già quattro
+ * caratteri, e basterebbe a far passare per nome un nome che non c'è più.
+ */
+function parteRiconosciuta(chiave) {
+  const punto = chiave.lastIndexOf('.');
+  const gambo = punto > 0 ? chiave.slice(0, punto) : chiave;
+  return gambo.replace(IGNOTI_RUN, '').trim();
+}
+
+/**
+ * Gli invisibili di formattazione, tolti come li toglie la busta con cui ogni
+ * contenuto esterno entra nel prompt. Un nome di file in arabo o in ebraico si
+ * porta dietro le marche che dicono da che parte si legge la riga: la busta le
+ * toglie (servono anche a nascondere le marcature del prompt dentro una
+ * parola), quindi al modello quel nome arriva senza, e riscrivendolo com'è
+ * scritto non riapriva più niente (#551, quarto giro). La lista la tiene la
+ * busta: qui la si chiede, non la si ricopia.
+ */
+function senzaInvisibili(s) {
+  try {
+    if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
+    const E = globalThis.SN_ESTERNO;
+    if (E && typeof E.invisibiliTolti === 'function') return E.invisibiliTolti(s);
+  } catch (_) {}
+  return s;
+}
+
+/**
+ * Chiave con cui due nomi di file si confrontano «a meno delle sviste». PURA.
+ * Minuscole, accenti tolti, trattini e apostrofi normalizzati, spazi collassati,
+ * invisibili di formattazione tolti.
+ */
+function chiaveTollerante(nome) {
+  let s = senzaInvisibili(String(nome == null ? '' : nome));
+  s = s.replace(TRATTINI, '-');
+  // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
+  s = s.replace(/…/g, '...');
+  // Apici e virgolette tipografiche → forma dritta (l'altra metà dei segni che
+  // un programma di scrittura sostituisce da solo mentre si dà il nome).
+  s = s.replace(/[‘’ʼ′´]/g, '\'').replace(/[“”″]/g, '"');
+  // Accenti: si scompone e si buttano i segni diacritici. «à» → «a».
+  s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // Spazi di ogni tipo (compreso quello unificatore), collassati.
+  s = s.replace(/[\s ]+/g, ' ').trim();
+  return s.toLowerCase();
+}
+
+/**
+ * Il nome con i caratteri persi, sezionato: i pezzi di nome VERO e, fra un
+ * pezzo e l'altro, quanti caratteri può aver mangiato il buco. PURA.
+ * → { pezzi: [stringhe], buchi: [{ min, max }] } con pezzi.length = buchi.length + 1
+ */
+function sezionaConJolly(conJolly) {
+  const pezzi = [];
+  const buchi = [];
+  const run = new RegExp(IGNOTI_RUN.source, 'g');
+  let da = 0;
+  let m;
+  while ((m = run.exec(conJolly)) !== null) {
+    pezzi.push(conJolly.slice(da, m.index));
+    // Ogni carattere perso vale UN carattere vero, non un pezzo di nome lungo a
+    // piacere: con «uno o più» bastava perdere la «o» di «Bilancio» per aprire
+    // «Bilancio 2019 definitivo riservato». Il carattere in più che si concede
+    // copre le tabelle a due byte, dove un carattere solo può averne persi due.
+    buchi.push({ min: 1, max: m[0].length + 1 });
+    da = m.index + m[0].length;
+  }
+  pezzi.push(conJolly.slice(da));
+  return { pezzi, buchi };
+}
+
+/**
+ * Il nome sezionato combacia con quello vero? PURA.
+ *
+ * #551, quinto giro di verifica. Prima questa domanda si faceva costruendo
+ * un'espressione regolare con un jolly per ogni buco e provandola sul nome
+ * vero. Funzionava, ma il tempo di quella prova RADDOPPIA a ogni buco in più:
+ * con ventidue caratteri persi un decimo di secondo, con ventotto otto secondi,
+ * con trenta trentaquattro — e sono i secondi per UN file, che la cartella
+ * moltiplica. Il conto gira nel processo principale, che è uno solo: mentre
+ * gira, Filo non risponde a nient'altro (misurato dentro l'app: una richiesta
+ * che non c'entrava niente ha aspettato undici secondi e mezzo). E il nome su
+ * cui gira non lo sceglie l'utente — lo ricopia il modello da quello che il
+ * terminale gli ha stampato o da un documento, cioè da fuori.
+ *
+ * Qui si avanza invece per POSIZIONI: dopo ogni pezzo di nome vero si tiene
+ * l'insieme dei punti in cui si può essere arrivati, e le posizioni sono al
+ * massimo quante sono le lettere del nome. Nessun ritorno sui propri passi,
+ * quindi il costo cresce con la LUNGHEZZA del nome e non con i buchi: un nome
+ * di duecento caratteri tutto a buchi si risolve in meno di un millisecondo.
+ * La regola che decide resta identica a prima, e le prove dei giri passati lo
+ * verificano.
+ */
+function combaciaSezionato({ pezzi, buchi }, altro) {
+  if (!altro.startsWith(pezzi[0])) return false;
+  let posizioni = [pezzi[0].length];
+  for (let i = 0; i < buchi.length; i++) {
+    const { min, max } = buchi[i];
+    const atteso = pezzi[i + 1];
+    const viste = new Set();
+    const prossime = [];
+    for (const p of posizioni) {
+      for (let salto = min; salto <= max; salto++) {
+        const q = p + salto;
+        if (q + atteso.length > altro.length) break;
+        // Mai un separatore di percorso dentro un buco: qui si confronta un
+        // singolo nome, non un pezzo di percorso.
+        const mangiato = altro.charAt(q - 1);
+        if (mangiato === '/' || mangiato === '\\') break;
+        if (!altro.startsWith(atteso, q)) continue;
+        const fine = q + atteso.length;
+        if (!viste.has(fine)) { viste.add(fine); prossime.push(fine); }
+      }
+    }
+    if (!prossime.length) return false;
+    posizioni = prossime;
+  }
+  return posizioni.includes(altro.length);
+}
+
+/**
+ * Due nomi di file sono lo stesso nome, a meno delle sviste? PURA.
+ * Un carattere perso vale come jolly su POCHI caratteri veri: è l'unico modo di
+ * ritrovare «Singolarità.txt» partendo da «Singolarit<27>.txt».
+ */
+function nomiCombaciano(a, b) {
+  const ka = chiaveTollerante(a);
+  const kb = chiaveTollerante(b);
+  if (!ka || !kb) return false;
+  if (ka === kb) return true;
+  const conJolly = IGNOTI.test(ka) ? ka : (IGNOTI.test(kb) ? kb : '');
+  if (!conJolly) return false;
+  const altro = conJolly === ka ? kb : ka;
+  // Un nome fatto (quasi) di soli caratteri persi non è un nome: combacerebbe
+  // con qualunque cosa, e in una cartella con un file solo aprirebbe quello
+  // senza che nessuno abbia riconosciuto niente. Serve del nome VERO sotto, e
+  // l'estensione non conta come nome.
+  if (parteRiconosciuta(conJolly).length < 3) return false;
+  return combaciaSezionato(sezionaConJolly(conJolly), altro);
+}
+
+/** Il percorso esiste? (file o cartella, non importa). */
+async function esiste(p) {
+  try { await fsp.stat(p); return true; } catch (_) { return false; }
+}
+
+/** I nomi nella cartella che combaciano col segmento chiesto. */
+async function candidatiNellaCartella(dir, nome, soloCartelle) {
+  let voci;
+  try { voci = await fsp.readdir(dir, { withFileTypes: true }); } catch (_) { return []; }
+  const out = [];
+  for (const v of voci) {
+    // Un segmento intermedio DEVE essere una cartella: senza questo filtro un
+    // file omonimo a metà percorso farebbe fallire la risoluzione più avanti.
+    if (soloCartelle && !v.isDirectory()) continue;
+    if (nomiCombaciano(v.name, nome)) out.push(v.name);
+  }
+  return out;
+}
+
+// L'estensione di un nome di file: un punto e poche lettere o cifre in fondo («Bilancio 2025» non ne ha).
+const ESTENSIONE = /\.[\p{L}\p{N}]{1,10}$/u;
+const gamboDi = (nome) => String(nome).replace(ESTENSIONE, '');
+
+/**
+ * I file della cartella che si chiamano così a meno dell'estensione. #1317: Windows nasconde le estensioni note, quindi
+ * l'utente chiede «Bilancio 2025» e il modello tira a indovinare «Appunti riunione.txt» quando c'è il .md.
+ */
+async function candidatiPerGambo(dir, nome) {
+  let voci;
+  try { voci = await fsp.readdir(dir, { withFileTypes: true }); } catch (_) { return []; }
+  const conEstensione = voci.filter((v) => v.isFile() && gamboDi(v.name) !== v.name);
+  const con = (gambo) => conEstensione.filter((v) => nomiCombaciano(gamboDi(v.name), gambo)).map((v) => v.name);
+  // Prima il nome chiesto intero: «Verbale 12.03.2025» o «Preventivo.txt» (sul disco .txt.txt) non hanno estensione (#1317 giro 1).
+  const interi = con(String(nome));
+  return interi.length ? interi : con(gamboDi(nome));
+}
+
+/**
+ * Risolve un percorso che NON esiste così com'è scritto, segmento per segmento:
+ * ogni pezzo che non c'è viene cercato tollerante nella cartella che lo
+ * contiene. La storpiatura del terminale colpisce anche i nomi delle CARTELLE,
+ * quindi fermarsi all'ultimo pezzo lascerebbe fuori metà dei casi.
+ * → { path: '' se non si è capito quale, ambigui: [nomi] se erano più d'uno }
+ */
+async function risolviTollerante(full) {
+  const root = path.parse(String(full || '')).root;
+  if (!root) return { path: '', ambigui: [] };
+  const segs = String(full).slice(root.length).split(/[\\/]+/).filter(Boolean);
+  if (!segs.length) return { path: '', ambigui: [] };
+  let cur = root;
+  for (let i = 0; i < segs.length; i++) {
+    const ultimo = i === segs.length - 1;
+    const diretto = path.join(cur, segs[i]);
+    if (await esiste(diretto)) { cur = diretto; continue; }
+    let cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    if (ultimo && !cand.length) cand = await candidatiPerGambo(cur, segs[i]);
+    // Zero: non c'è niente di simile. Due o più: non si tira a indovinare su un
+    // file dell'utente — si dice che sono più d'uno e li si elenca. Vale anche
+    // a METÀ percorso: a storpiarsi può essere il nome di una cartella, e
+    // tacere lì lasciava l'utente senza il modo di scegliere, mentre sul nome
+    // del file gliene si dava l'elenco (#551, secondo giro di verifica).
+    if (cand.length !== 1) return { path: '', ambigui: cand, tipo: ultimo ? 'file' : 'cartella' };
+    cur = path.join(cur, cand[0]);
+  }
+  return { path: cur, ambigui: [], tipo: 'file' };
+}
+
+/** Il motivo da dare a chi legge quando il file non si trova. PURA. */
+function dettaglioNonTrovato(ambigui, tipo) {
+  if (!Array.isArray(ambigui) || ambigui.length < 2) {
+    return 'a quel percorso non c\'è nessun file';
+  }
+  const mostrati = ambigui.slice(0, 5).map((n) => `"${n}"`).join(', ');
+  const resto = ambigui.length > 5 ? ` e altri ${ambigui.length - 5}` : '';
+  if (tipo === 'cartella') {
+    return `a quel percorso non c'è nessun file, e di cartelle col nome quasi uguale a una `
+      + `di quelle scritte nel percorso ce ne sono ${ambigui.length} (${mostrati}${resto}): `
+      + 'serve sapere quale';
+  }
+  return `a quel percorso non c'è nessun file, e nella cartella ce ne sono ${ambigui.length} `
+    + `con un nome quasi uguale (${mostrati}${resto}): serve sapere quale`;
+}
+
+// I documenti di testo di Word e LibreOffice (#947): la ricerca nei documenti li trova, e chi li trova deve poterli
+// leggere. Fogli e presentazioni no: dei fogli si leggerebbero le scritte senza i numeri, delle presentazioni le prime
+// diapositive, e un testo a metà che sembra intero è peggio di un rifiuto spiegato.
+const OFFICE_EXT = new Set(['.docx', '.odt']);
 
 /**
  * Che tipo di file è, dalla sola estensione. PURA.
- * → 'pdf' | 'text' | { binary: 'spiegazione' } | 'unknown'
+ * → 'pdf' | 'office' | 'text' | { binary: 'spiegazione' } | 'unknown'
  */
 function kindFromExtension(filePath) {
   const ext = path.extname(String(filePath || '')).toLowerCase();
   if (ext === '.pdf') return 'pdf';
+  if (OFFICE_EXT.has(ext)) return 'office';
   if (TEXT_EXT.has(ext)) return 'text';
   if (KNOWN_BINARY[ext]) return { binary: KNOWN_BINARY[ext] };
   return 'unknown';
 }
 
-/**
- * Un buffer contiene testo o è roba binaria? Serve per i file senza estensione
- * nota (un `.eml`, un `.bak`, un file di configurazione senza estensione): invece
- * di rifiutarli in blocco guardiamo cosa c'è dentro. PURA.
- * Criterio: nessun byte NUL e pochissimi byte di controllo nel primo tratto.
- */
-function looksLikeText(buf) {
-  if (!buf || !buf.length) return true; // un file vuoto è testo vuoto, non binario
-  const n = Math.min(buf.length, 8192);
-  let controls = 0;
-  for (let i = 0; i < n; i++) {
-    const b = buf[i];
-    if (b === 0) return false;
-    // Controlli non stampabili, esclusi tab (9), LF (10), CR (13), FF (12), ESC (27).
-    if (b < 32 && b !== 9 && b !== 10 && b !== 13 && b !== 12 && b !== 27) controls++;
-  }
-  return controls / n < 0.02;
+// La codifica di un file di testo e la sua lettura come testo stanno in un modulo loro, riesportate qui sotto.
+const Codifica = require('./codificaTesto');
+const { looksLikeText, testoDiUnFile } = Codifica;
+
+// Il pezzo da `da` con la regola dei file dell'Editor (anche la cura delle emoji tagliate a metà). `truncated`: il
+// testo restituito non è il documento intero.
+function capText(text, da = 0) {
+  const p = globalThis.SN_EDITOR_SUMMARY.pezzoAlModello(text, da);
+  return { text: p.testo, truncated: p.da > 0 || p.fino < p.totale, da: p.da, fino: p.fino, totale: p.totale };
 }
 
-/**
- * Decodifica un buffer di testo. UTF-8 (BOM tolto); se il risultato è pieno di
- * caratteri di sostituzione ripiega su latin1 — il caso tipico degli export CSV
- * italiani, scritti in windows-1252, dove altrimenti spariscono tutti gli accenti.
- * PURA.
- */
-function decodeText(buf) {
-  let b = buf;
-  if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) b = b.subarray(3);
-  const utf8 = b.toString('utf8');
-  const bad = (utf8.match(/�/g) || []).length;
-  if (bad > 0 && bad / Math.max(utf8.length, 1) > 0.001) return b.toString('latin1');
-  return utf8;
-}
-
-/** Taglia al tetto dichiarando il troncamento. PURA. */
-function capText(text, max = MAX_TEXT_CHARS) {
-  const s = String(text == null ? '' : text);
-  if (s.length <= max) return { text: s, truncated: false };
-  return { text: s.slice(0, max), truncated: true };
-}
-
-/** Estrae il testo da un PDF con unpdf (pdf.js). Ritorna { text, pages }. */
+// unpdf è pdf.js senza visualizzatore, canvas e font: stessa qualità su encoding strani e
+// font CID, a 2,4 MB invece di 34 e senza dipendenze transitive.
 async function extractPdf(buf) {
   const { getDocumentProxy, extractText } = require('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(buf));
@@ -181,15 +426,29 @@ async function extractPdf(buf) {
  * Esito sempre nella stessa forma, anche in caso di rifiuto: chi formatta
  * l'osservazione per il modello non deve indovinare niente.
  */
-async function readDocument(input) {
+async function readDocument(input, { cwd, da = 0 } = {}) {
   const base = {
     ok: false, path: '', name: '', kind: '', text: '', truncated: false,
+    // Quale pezzo del testo è `text`: dal carattere `da` a `fino`, su `totale` (#2885).
+    da: 0, fino: 0, totale: 0,
     pages: 0, empty: false, bytes: 0, error: null, detail: '',
+    // Valorizzato SOLO quando il percorso chiesto non esisteva e si è aperto un
+    // file dal nome quasi uguale: chi legge deve sapere che ha in mano un altro
+    // file, e l'utente deve vederselo dire (#551).
+    requested: '',
+    // Con quale tabella il testo è stato letto, e quanti byte il file aveva
+    // rotti. Servono a DIRLO: un testo letto tirando a indovinare la tabella,
+    // o bucato in qualche punto, non deve arrivare al modello come se fosse
+    // intero (#551, sesto giro).
+    codifica: '',
+    bytesPersi: 0,
+    // La tabella è il vincitore di un confronto, non una dichiarazione del file; i caratteri non-testo tolti (non i
+    // rombi, che restano); i separatori di campo di una volta resi come tabulazioni (#1317).
+    codificaIndovinata: false,
+    caratteriTolti: 0,
+    separatori: false,
   };
-  if (percorsoDiRete(input)) {
-    return { ...base, error: 'rete', detail: 'quello è un computer in rete, non un file di questo computer' };
-  }
-  const full = normalizePath(input);
+  let full = normalizePath(input, cwd);
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
   base.path = full;
   base.name = path.basename(full);
@@ -198,7 +457,17 @@ async function readDocument(input) {
   try {
     st = await fsp.stat(full);
   } catch (_) {
-    return { ...base, error: 'not_found', detail: 'a quel percorso non c\'è nessun file' };
+    // Il percorso non c'è così com'è scritto. Prima di arrendersi: c'è UN SOLO
+    // file che combacia a meno di accenti, trattini e maiuscole? (#551)
+    const alt = await risolviTollerante(full);
+    if (alt.path) {
+      try { st = await fsp.stat(alt.path); } catch (_) { st = null; }
+    }
+    if (!st) return { ...base, error: 'not_found', detail: dettaglioNonTrovato(alt.ambigui, alt.tipo) };
+    base.requested = full;
+    full = alt.path;
+    base.path = full;
+    base.name = path.basename(full);
   }
   if (st.isDirectory()) {
     return { ...base, error: 'is_directory', detail: 'quello è il percorso di una cartella, non di un file' };
@@ -218,6 +487,29 @@ async function readDocument(input) {
     return { ...base, error: 'unsupported', detail: kind.binary };
   }
 
+  if (kind === 'office') {
+    base.kind = 'office';
+    let t = '';
+    try {
+      t = String(await require('./nomiFile').testoDocumento(full) || '').trim();
+    } catch (e) {
+      const permesso = e && (e.code === 'EACCES' || e.code === 'EPERM' || e.code === 'EBUSY');
+      return {
+        ...base,
+        error: permesso ? 'unreadable' : 'office_failed',
+        detail: permesso ? 'il file non si riesce ad aprire (permessi o file in uso)' : 'il documento è danneggiato o protetto da password',
+      };
+    }
+    if (!t) {
+      // Un archivio vero e vuoto è un documento senza testo; un file che non è nemmeno un archivio è rotto.
+      let firma = '';
+      try { const fh = await fsp.open(full, 'r'); try { const b = Buffer.alloc(2); await fh.read(b, 0, 2, 0); firma = b.toString('latin1'); } finally { await fh.close(); } } catch (_) {}
+      if (firma !== 'PK') return { ...base, error: 'office_failed', detail: 'il documento è danneggiato o protetto da password' };
+      return { ...base, ok: true, empty: true, text: '' };
+    }
+    return { ...base, ok: true, ...capText(t, da) };
+  }
+
   let buf;
   try {
     buf = await fsp.readFile(full);
@@ -235,37 +527,46 @@ async function readDocument(input) {
     }
     base.pages = out.pages;
     const text = String(out.text || '').trim();
-    // `trim()` toglie anche gli spazi unificatori: un PDF di sole immagini
-    // restituisce spesso spazi e a capo, e se non resta nulla testo estraibile non ce n'è.
+    // Un PDF di sole immagini restituisce spazi e a capo: dopo il trim non resta niente.
     if (!text) {
-      // PDF senza testo estraibile: è una scansione o una foto. Risposta onesta,
-      // niente OCR (per ora) e soprattutto niente contenuto inventato.
+      // PDF scansionato: risposta onesta, niente OCR e soprattutto niente contenuto inventato.
       return { ...base, ok: true, kind: 'pdf', empty: true, text: '' };
     }
-    const capped = capText(text);
-    return { ...base, ok: true, kind: 'pdf', text: capped.text, truncated: capped.truncated };
+    return { ...base, ok: true, kind: 'pdf', ...capText(text, da) };
   }
 
-  // Testo semplice. Estensione non nota → decidiamo dal contenuto invece di
-  // rifiutare in blocco: un `.eml`, un `.bak` o un file senza estensione sono
-  // spesso testo perfettamente leggibile.
+  // Estensione non nota: decide il contenuto, non il rifiuto in blocco (vedi looksLikeText).
   if (kind === 'unknown' && !looksLikeText(buf)) {
     return { ...base, error: 'unsupported', detail: 'è un file binario, non testo' };
   }
   base.kind = 'text';
-  const capped = capText(decodeText(buf));
-  return { ...base, ok: true, kind: 'text', text: capped.text, truncated: capped.truncated };
+  const t = testoDiUnFile(buf);
+  if (!t.ok) {
+    return {
+      ...base,
+      error: 'unreadable',
+      detail: 'è scritto in una codifica che Filo non riconosce: il testo che ne viene fuori '
+        + 'non vuol dire niente. Riaprilo e risalvalo in UTF-8',
+    };
+  }
+  const { text, ok, ...dettagli } = t;
+  return { ...base, ok: true, kind: 'text', ...capText(text, da), ...dettagli };
 }
 
 module.exports = {
   readDocument,
   // esportati per gli unit test e per chi formatta l'osservazione
-  percorsoDiRete,
   normalizePath,
+  percorsoDiRete,
+  percorsoDelFile,
+  chiaveTollerante,
+  nomiCombaciano,
+  risolviTollerante,
+  dettaglioNonTrovato,
   kindFromExtension,
-  looksLikeText,
-  decodeText,
+  ...Codifica,
   capText,
+  extractPdf,
   MAX_TEXT_CHARS,
   MAX_FILE_BYTES,
 };

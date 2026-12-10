@@ -1,22 +1,27 @@
 {
   "name": "filo",
-  "version": "0.2.228",
+  "version": "0.3.6",
   "private": true,
   "license": "Apache-2.0",
+  "author": {
+    "name": "Filo"
+  },
   "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
   "main": "src/main/main.js",
   "scripts": {
     "prestart": "node scripts/prestart.mjs",
-    "start": "electron .",
-    "predev": "git -c user.email=claude@local -c user.name=claude-local pull --rebase --autostash origin main || git rebase --abort || echo \"[predev] git pull saltato\"",
-    "dev": "electron . --enable-logging",
+    "start": "node scripts/avvia-electron.mjs",
+    "predev": "node scripts/prestart.mjs",
+    "dev": "node scripts/avvia-electron.mjs --enable-logging",
     "test:smoke": "node tests/smoke.mjs",
     "test:unit": "node scripts/run-unit-tests.mjs",
+    "test:importanti": "node scripts/test-importanti.mjs",
     "transparency": "node scripts/build-transparency.mjs",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "test:explore": "node tests/agent/explore.mjs",
+    "test:prova": "node tests/agent/prova.mjs",
     "test:daily": "node tests/agent/daily.mjs",
     "test:shoot": "node tests/agent/shoot.mjs",
     "finish": "node scripts/finish-local.mjs",
@@ -25,18 +30,32 @@
     "feedback:auto-archive": "node scripts/auto-archive.mjs",
     "feedback:vista-pubblica": "node scripts/publish-public-view.mjs",
     "feedback:login": "node scripts/admin-login.mjs",
-    "deploy:regole": "firebase deploy --only firestore:rules,firestore:indexes",
+    "regole:pubblica": "node scripts/regole-pubblica.mjs",
+    "server:fondi": "node scripts/server-fondi-pratica.mjs",
+    "orchestra": "node scripts/orchestratore-locale.mjs",
+    "pulisci:disco": "node scripts/pulisci-disco.mjs",
     "purga:percorsi-vecchi": "firebase firestore:delete paths --shallow",
     "build": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always",
     "build:mac": "electron-builder --mac --publish never",
     "release:mac": "electron-builder --mac --publish always",
+    "build:linux": "electron-builder --linux --publish never",
+    "release:linux": "electron-builder --linux --publish always",
     "feedback": "node scripts/owner-feedback.mjs",
-    "feedback:apri": "node scripts/claude-feedback.mjs"
+    "feedback:apri": "node scripts/claude-feedback.mjs",
+    "feedback:leggi": "node scripts/leggi-feedback.mjs",
+    "feedback:schede": "node scripts/schede.mjs",
+    "manutentore": "node scripts/manutentore.mjs",
+    "fiducia:migra": "node scripts/fiducia-migra.mjs",
+    "fiducia:sana": "node scripts/fiducia-sana.mjs",
+    "radici:migra": "node scripts/radici-migra.mjs",
+    "domande:migra": "node scripts/domande-migra.mjs",
+    "mittenti:migra": "node scripts/mittenti-migra.mjs",
+    "db:conta": "node scripts/conta-documenti.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
-    "electron": "^33.2.0",
+    "electron": "^44.10.2",
     "electron-builder": "^25.1.8",
     "typescript": "^5.9.3"
   },
@@ -49,6 +68,8 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "giochi/**/*",
+      "generato/**/*",
       "package.json"
     ],
     "protocols": [
@@ -92,6 +113,15 @@
       "category": "public.app-category.productivity",
       "identity": null,
       "darkModeSupport": true,
+      "extendInfo": {
+        "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
+        "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
+        "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
+        "NSDownloadsFolderUsageDescription": "Filo legge i documenti scaricati per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
+        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine.",
+        "NSMicrophoneUsageDescription": "Filo usa il microfono quando lo concedi a un sito, quando detti e quando registri lo schermo. La registrazione resta sul tuo computer.",
+        "NSCameraUsageDescription": "Filo usa la telecamera quando la concedi a un sito e quando registri lo schermo. La registrazione resta sul tuo computer."
+      },
       "publish": [
         {
           "provider": "github",
@@ -127,8 +157,23 @@
       ]
     },
     "linux": {
-      "target": "AppImage",
-      "icon": "assets/icons/icon-256.png"
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "Filo-Linux.${ext}",
+      "icon": "assets/icons/icon-1024.png",
+      "category": "Network",
+      "desktop": {
+        "StartupWMClass": "Filo"
+      },
+      "publish": [
+        {
+          "provider": "github",
+          "owner": "sathyaram1",
+          "repo": "Filo",
+          "releaseType": "release"
+        }
+      ]
     },
     "publish": [
       {
@@ -137,10 +182,16 @@
         "repo": "Filo"
       }
     ],
-    "afterPack": "scripts/after-pack-mac.js"
+    "beforePack": "src/main/preloadPacchetto.js",
+    "afterPack": "scripts/after-pack.js"
   },
   "dependencies": {
+    "dictionary-en": "4.0.0",
+    "dictionary-en-gb": "3.0.0",
     "electron-updater": "^6.8.3",
+    "hash-wasm": "4.12.0",
+    "hunspell-wasm": "0.3.0",
+    "jpeg-js": "^0.4.4",
     "unpdf": "^1.8.1"
   }
 }

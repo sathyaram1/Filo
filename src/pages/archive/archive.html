@@ -2,90 +2,11 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <title>Filo — Cronologia</title>
+  <!-- La Cronologia è diventata il quaderno delle memorie (#872): chi arriva dal vecchio indirizzo (una scheda
+       ripristinata, un collegamento salvato) finisce lì. Le chat e le schede chiuse stanno nel filo della home. -->
+  <meta http-equiv="refresh" content="0; url=filo://quaderno/quaderno.html" />
+  <title>Filo — Quaderno delle memorie</title>
   <link rel="icon" href="filo://asset/icons/icon-32.png" />
-  <link rel="stylesheet" href="filo://style/theme.css" />
-  <link rel="stylesheet" href="filo://style/pages.css" />
-  <script src="filo://shared/themeTokens.js"></script>
-  <script src="filo://shared/pageBootstrap.js"></script>
-  <script src="filo://shared/constants.js"></script>
-  <script src="filo://shared/contenutoEsterno.js"></script>
-  <script src="filo://shared/messages.js"></script>
-  <script src="filo://shared/i18n.js"></script>
-  <script src="filo://shared/storage.js"></script>
-  <script src="filo://shared/confirmUi.js"></script>
-  <style>
-    /* La cronologia è un diario visivo: UN giorno per RIGA, mai a capo, con le schede rese come le tab in alto.
-       Le azioni stanno nel menu del tasto destro, non in bottoni sempre visibili. */
-    .arc-day { margin: 22px 0 8px; }
-    .arc-day-label {
-      font-size: 13px; font-weight: 600; color: var(--sn-muted);
-      text-transform: capitalize; padding-bottom: 6px;
-      border-bottom: 1px solid var(--sn-border);
-    }
-    /* Le chip crescono per riempire la riga e, quando sono troppe, la riga scorre in orizzontale come la barra
-       delle tab. La scrollbar però resta visibile: questa è una pagina che si consulta, non chrome. */
-    .arc-tabs {
-      display: flex; flex-wrap: nowrap; gap: 3px; margin-top: 10px;
-      overflow-x: auto; overflow-y: hidden;
-      padding-bottom: 2px;
-    }
-    .arc-tab {
-      display: inline-flex; align-items: center; gap: 7px;
-      /* Nessun max-width: poche schede si allargano a riempire la riga. Il min-width tiene la chip LEGGIBILE quando
-         sono tante — sotto quella soglia il titolo si riduceva a una lettera — e oltre la riga scorre. */
-      flex: 1 1 0; min-width: 132px;
-      padding: 7px 12px; border-radius: var(--sn-radius);
-      border: 1px solid color-mix(in srgb, var(--arc-color, var(--sn-border)) 40%, var(--sn-border));
-      /* Sfondo: tinta identità del sito, attenuata e mescolata al neutro come le tab in alto. Le schede senza
-         colore ricadono sul solo neutro. */
-      background: color-mix(in srgb, var(--arc-tint, var(--sn-hover)) 55%, var(--sn-hover));
-      color: var(--sn-fg);
-      cursor: pointer;
-      transition: background 0.1s ease;
-    }
-    .arc-tab:hover, .arc-tab:focus-visible {
-      background: color-mix(in srgb, var(--arc-tint, var(--sn-hover)) 55%, var(--sn-bg));
-    }
-    .arc-tab:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
-    /* I risultati della ricerca sono una lista piatta per pertinenza: chip compatte che vanno a capo, non una
-       riga infinita da scorrere. */
-    .arc-results { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .arc-results .arc-tab { flex: 0 0 auto; max-width: 320px; }
-    .arc-fav {
-      width: 14px; height: 14px; flex: 0 0 14px; border-radius: 3px;
-      background-size: cover; background-position: center;
-      background-color: var(--arc-color, var(--sn-border));
-    }
-    .arc-title {
-      font-size: 13px; color: var(--sn-fg);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .arc-score {
-      font-size: 10px; color: var(--sn-muted); flex: 0 0 auto;
-    }
-    /* Stesse classi .sn-select-pop del resto di Filo, ma fixed alle coordinate del click e non ancorato a un host
-       relative: da qui il reset di right/top, che il JS imposta esplicitamente. */
-    .arc-ctxmenu { position: fixed; right: auto; top: auto; min-width: 140px; }
-  </style>
 </head>
-<body>
-  <main class="sn-page">
-    <h1>Cronologia</h1>
-
-    <div class="sn-toolbar">
-      <input type="search" id="search" placeholder="Cerca… (Invio = cerca nei contenuti)" />
-      <button class="sn-btn" id="semantic">🔎 Cerca nei contenuti</button>
-      <button class="sn-btn sn-btn-secondary" id="clear">Svuota archivio</button>
-      <button class="sn-btn sn-btn-secondary" id="openHistory">Cronologia AI</button>
-      <button class="sn-btn sn-btn-secondary" id="openHome">Aperti per dopo</button>
-    </div>
-    <p id="searchNote" class="sn-muted" style="margin:-6px 0 12px;" hidden></p>
-
-    <div id="list"></div>
-    <div id="empty" class="sn-empty" hidden>Nessuna tab archiviata, per ora.</div>
-  </main>
-
-  <script src="archive.js"></script>
-</body>
+<body></body>
 </html>

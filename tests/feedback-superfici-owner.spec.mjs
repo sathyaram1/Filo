@@ -1,6 +1,6 @@
 // Le superfici dell'owner non mandano gli altri in un vicolo cieco (#583).
 //
-// La posta delle segnalazioni la legge solo chi le gestisce. Per tutti gli
+// La posta delle segnalazioni (Gestione) la legge solo chi le gestisce. Per tutti gli
 // altri era comunque annunciata in tre posti — il menu App della home, l'icona
 // del menu del tasto destro, il comando /feedback in chat — e portava a una
 // pagina con quattro schede vuote, una ricerca, un «Riprova» che non poteva
@@ -19,10 +19,9 @@
 import { test, expect } from './fixtures/electron.mjs';
 
 const HOME = 'filo://newtab/';
-const INBOX = 'filo://feedback/feedback.html';
 const MANAGE = 'filo://manage/manage.html';
 
-test('/feedback da chi non gestisce i feedback: nessuna scheda nuova, e la strada giusta detta a parole', async ({ app, openTab }) => {
+test('/feedback da chi non gestisce i feedback: niente posta dell\'owner, la strada giusta detta a parole e le sue segnalazioni aperte', async ({ app, openTab }) => {
   const page = await openTab(HOME);
   await page.waitForLoadState('domcontentloaded');
 
@@ -49,22 +48,13 @@ test('/feedback da chi non gestisce i feedback: nessuna scheda nuova, e la strad
     }
     return urls;
   });
-  expect(dopo.filter((u) => u.includes('feedback/feedback.html'))).toHaveLength(0);
-  expect(dopo.length).toBe(primaSchede);
+  expect(dopo.filter((u) => u.includes('manage/manage.html'))).toHaveLength(0);
+  // #986 — l'unica scheda nuova sono le segnalazioni mandate da chi scrive, in Bacheca.
+  expect(dopo.length).toBe(primaSchede + 1);
+  expect(dopo.filter((u) => u.startsWith('filo://board/board.html#segnalazioni'))).toHaveLength(1);
 });
 
-test('arrivandoci per indirizzo, la posta spiega invece di dare un errore', async ({ openTab }) => {
-  const page = await openTab(INBOX);
-  await page.waitForLoadState('domcontentloaded');
-  const riquadro = page.locator('#empty');
-  await expect(riquadro).toBeVisible({ timeout: 15_000 });
-  const testo = (await riquadro.innerText()).toLowerCase();
-  expect(testo).toContain('gestisce');
-  expect(testo).not.toContain('connessione');
-  expect(testo).not.toContain('errore');
-});
-
-test('anche Gestione dice che è un permesso che manca, non un guasto', async ({ openTab }) => {
+test('arrivandoci per indirizzo, Gestione dice che è un permesso che manca, non un guasto', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#mgListEmpty')).toBeVisible({ timeout: 20_000 });

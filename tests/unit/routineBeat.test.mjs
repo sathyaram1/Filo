@@ -14,16 +14,18 @@
 //   difetto è esistito, perché quella funzione non si era mai rotta: mancava
 //   chi la chiamava.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { beatIsLive, readBeat, startBeat, stopBeat, beatFile } from '../../scripts/lib/routine-beat.mjs';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { aspettaChe } from '../helpers/attese.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -76,14 +78,13 @@ test('due invocazioni con lo stesso biglietto accendono UN battito solo', () => 
     assert.equal(secondo.why, 'already_live');
     assert.equal(avvii, 1, 'due processi che battono lo stesso biglietto sono solo rumore');
   } finally {
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
-test('biglietto nuovo: il battito si riaccende, e il vecchio non resta orfano', () => {
-  // Il marcatore sta per essere sovrascritto: se il battito del biglietto
-  // precedente non lo si spegne adesso, resta vivo e IRRAGGIUNGIBILE — nessuno
-  // sa più che processo sia — a tenere in piedi un semaforo che non serve.
+test('biglietto nuovo col battito vivo di un altro qui: rifiuta, non uccide e non sovrascrive (#1480)', () => {
+  // Il battito vivo di un altro biglietto nella stessa cartella è un worker che lavora ancora (D-90): spegnerlo gli
+  // toglieva il semaforo, e il marcatore sovrascritto lo rendeva irraggiungibile.
   const casa = casaFinta();
   const uccisi = [];
   const killVero = process.kill.bind(process);
@@ -93,12 +94,31 @@ test('biglietto nuovo: il battito si riaccende, e il vecchio non resta orfano', 
     const finto = () => { avvii += 1; return { pid: 4242 + avvii, unref() {} }; };
     startBeat(casa, 'b-1', { spawnImpl: finto, alive: () => true });
     const r = startBeat(casa, 'b-2', { spawnImpl: finto, alive: () => true });
-    assert.equal(r.started, true);
-    assert.equal(avvii, 2);
-    assert.deepEqual(uccisi, [4243], 'il battito del biglietto vecchio va spento prima di perderne le tracce');
+    assert.equal(r.started, false);
+    assert.equal(r.why, 'altro_vivo');
+    assert.equal(r.pid, 4243);
+    assert.equal(avvii, 1);
+    assert.deepEqual(uccisi, [], 'il battito di chi lavora ancora non si spegne');
+    assert.equal(readBeat(casa).ticket, 'b-1', 'il marcatore resta di chi lavora');
   } finally {
     process.kill = killVero;
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
+  }
+});
+
+test('biglietto nuovo dopo un battito spento: si riaccende sul nuovo', () => {
+  const casa = casaFinta();
+  try {
+    let avvii = 0;
+    const finto = () => { avvii += 1; return { pid: 4242 + avvii, unref() {} }; };
+    let vivo = true;
+    startBeat(casa, 'b-1', { spawnImpl: finto, alive: () => vivo });
+    vivo = false;
+    const r = startBeat(casa, 'b-2', { spawnImpl: finto, alive: () => vivo });
+    assert.equal(r.started, true);
+    assert.equal(readBeat(casa).ticket, 'b-2');
+  } finally {
+    togliCartella(casa);
   }
 });
 
@@ -119,7 +139,37 @@ test('un marcatore vecchio di giorni non fa ammazzare un estraneo', () => {
     assert.deepEqual(uccisi, [], 'un numero di processo vecchio di giorni non dice più di chi è');
   } finally {
     process.kill = killVero;
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
+  }
+});
+
+test('worker in parallelo (#1157): il battito nominato da un marcatore di un\'ALTRA cartella non si spegne', () => {
+  // Due clone, due biglietti. Il marcatore finito nel clone B nomina il battito
+  // vivo di A (un clone fatto per copia se lo porta dietro): accendere quello di
+  // B non deve spegnere quello di A.
+  const a = casaFinta();
+  const b = casaFinta();
+  const uccisi = [];
+  const killVero = process.kill.bind(process);
+  process.kill = (pid, sig) => { uccisi.push(pid); if (sig === 0) return killVero(pid, sig); };
+  try {
+    startBeat(a, 'b-a', { spawnImpl: () => ({ pid: 6001, unref() {} }), alive: () => true });
+    assert.equal(readBeat(a).root, resolve(a), 'il marcatore dice di quale cartella è');
+    scriviMarcatore(b, readBeat(a));
+    const r = startBeat(b, 'b-b', { spawnImpl: () => ({ pid: 6002, unref() {} }), alive: () => true });
+    assert.equal(r.started, true);
+    assert.deepEqual(uccisi, [], 'il battito di A resta acceso');
+    assert.equal(readBeat(a).pid, 6001);
+    assert.equal(readBeat(b).pid, 6002);
+
+    // Nella stessa cartella un biglietto nuovo davanti a un battito vivo si ferma, senza spegnerlo (#1480).
+    const r2 = startBeat(b, 'b-b2', { spawnImpl: () => ({ pid: 6003, unref() {} }), alive: () => true });
+    assert.equal(r2.why, 'altro_vivo');
+    assert.deepEqual(uccisi, []);
+  } finally {
+    process.kill = killVero;
+    togliCartella(a);
+    togliCartella(b);
   }
 });
 
@@ -142,7 +192,7 @@ test('rilasciare un biglietto NON spegne il battito di un altro lavoro', () => {
     assert.equal(readBeat(casa).ticket, 'b-vivo', 'e il marcatore resta quello di chi lavora');
   } finally {
     process.kill = killVero;
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -159,7 +209,7 @@ test('rilasciare il PROPRIO biglietto spegne il battito', () => {
     assert.equal(readBeat(casa), null);
   } finally {
     process.kill = killVero;
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -171,7 +221,7 @@ test('senza biglietto non si accende niente', () => {
     assert.equal(r.started, false);
     assert.equal(avvii, 0);
   } finally {
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -189,7 +239,7 @@ test('un marcatore rimasto da una sessione morta non blocca il battito nuovo', (
     assert.equal(r.started, true);
     assert.equal(avvii, 1);
   } finally {
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -234,7 +284,7 @@ test('un rilascio RIFIUTATO dal server lascia vivo il battito', async () => {
     assert.ok(readBeat(casa), 'il battito non va toccato quando il rilascio non è andato a buon fine');
   } finally {
     srv.close();
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -261,7 +311,7 @@ test('rilasciare il biglietto di un ALTRO giro non tocca il battito, dal comando
       'il battito di chi sta ancora lavorando deve sopravvivere al rilascio di un altro');
   } finally {
     srv.close();
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -285,7 +335,7 @@ test('un rilascio ACCETTATO spegne il battito', async () => {
     assert.equal(readBeat(casa), null, 'col biglietto muore anche il battito');
   } finally {
     srv.close();
-    rmSync(casa, { recursive: true, force: true, maxRetries: 5 });
+    togliCartella(casa);
   }
 });
 
@@ -325,19 +375,24 @@ test('il giro col biglietto fa arrivare un battito al server, senza che nessuno 
       p.on('close', fine);
     });
 
-    // Il battito è staccato: vive oltre dispatch, quindi lo si aspetta.
-    const scadenza = Date.now() + 15000;
-    while (Date.now() < scadenza && !arrivati.some((u) => u.includes('routineHeartbeat'))) {
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    assert.ok(arrivati.some((u) => u.includes('routineHeartbeat')),
-      `nessun battito è arrivato al server (chiamate viste: ${arrivati.join(', ') || 'nessuna'})`);
+    // Il battito è staccato: vive oltre dispatch, quindi lo si aspetta finché arriva (#1063).
+    await aspettaChe(() => arrivati.some((u) => u.includes('routineHeartbeat')), {
+      ogniMs: 200, cosa: () => `nessun battito è arrivato al server (chiamate viste: ${arrivati.join(', ') || 'nessuna'})`,
+    });
   } finally {
     // Il processo è staccato apposta: se non lo si ferma resta a battere.
     const m = readBeat(casa);
-    if (m && m.pid) { try { process.kill(Number(m.pid)); } catch (_) { /* già morto */ } }
+    if (m && m.pid) {
+      const pid = Number(m.pid);
+      try { process.kill(pid); } catch (_) { /* già morto */ }
+      // Su Windows il processo ucciso tiene la cartella finché non è uscito davvero: sotto carico rmSync dava EBUSY.
+      for (const fine = Date.now() + 30000; Date.now() < fine;) {
+        try { process.kill(pid, 0); } catch (_) { break; }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
     srv.close();
     await new Promise((r) => setTimeout(r, 200));
-    rmSync(casa, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    togliCartella(casa, { tentativi: 10 });
   }
 });

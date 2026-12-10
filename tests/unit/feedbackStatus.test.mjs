@@ -65,12 +65,13 @@ test('tabFor su legacy/sconosciuto → null (serve normalizzare prima)', () => {
 
 // ── Transizioni (spec §3): legali, attori, illegali ────────────────────────
 
-test('solo la pipeline fa uscire da unlabeled', () => {
+test('da unlabeled il giudizio è della pipeline; l\'owner solo in coda o archiviato', () => {
   for (const to of ['attack', 'spam', 'design', 'todo', 'aligned', 'suspicious_file']) {
     assert.ok(FS.canTransition('unlabeled', to, 'pipeline'), to);
-    assert.ok(!FS.canTransition('unlabeled', to, 'owner'), `owner non può → ${to}`);
     assert.ok(!FS.canTransition('unlabeled', to, 'routine'), `routine non può → ${to}`);
   }
+  // Le decisioni dei Ricevuti (ownerActions): «→ In coda» e «Archivia», nessun verdetto al posto dei giudici.
+  assert.deepEqual(FS.transitionsFrom('unlabeled', 'owner').sort(), ['archived', 'todo']);
 });
 
 test('solo l\'owner fa uscire dagli stati di revisione umana', () => {
@@ -110,12 +111,19 @@ test('l\'iter di lavorazione è delle routine', () => {
   assert.ok(!FS.canTransition('revision_security', 'done', 'owner'));
 });
 
-test('il passo diretto todo/working→done è ritirato (era del pianificatore)', () => {
+test('il passo diretto todo→done di una routine è ritirato (era del pianificatore)', () => {
   // Il pianificatore che spezzava le spec in sotto-feedback non esiste più
-  // (SPEC-RIDISEGNO-MAX.md §1): nessun singolo passo porta da todo a done.
+  // (SPEC-RIDISEGNO-MAX.md §1): nessuna routine va da todo a done in un passo.
   assert.ok(!FS.canTransition('todo', 'done', 'routine'));
-  assert.ok(!FS.canTransition('working', 'done', 'routine'));
   assert.ok(!FS.canTransition('todo', 'done', 'owner'));
+  // La porta del ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md §3): la
+  // segnalazione unita a un pacchetto la chiude il server alla fusione del
+  // pacchetto. `working → done` della routine è il «già risolto su main», che
+  // il server accetta solo con la fusione provata; l'owner resta fuori.
+  assert.ok(FS.canTransition('todo', 'done', 'pipeline'));
+  assert.ok(FS.canTransition('working', 'done', 'routine'));
+  assert.ok(!FS.canTransition('working', 'done', 'owner'));
+  assert.ok(!FS.canTransition('working', 'done', 'pipeline'));
   // Ma la chiusura manuale di una pratica (npm run feedback --come-routine)
   // resta legale come CATENA: attraversa l'iter, non lo salta. Se questo
   // diventa rosso, lo strumento dell'owner smette di poter chiudere i fix.
@@ -139,14 +147,19 @@ test('canReach: accetta le CATENE di passi dello stesso attore (coda collassata)
   assert.ok(FS.canReach('todo', 'revision_security', 'routine'));
   assert.ok(FS.canReach('todo', 'done', 'routine'));
   assert.ok(FS.canReach('working', 'done', 'routine'));
-  // Ma NON mischia attori né inventa salti: la routine non arriva ad archived,
-  // né agli stati owner-only; l'owner non attraversa l'iter delle routine.
-  assert.ok(!FS.canReach('todo', 'archived', 'routine'));
+  // Ma NON mischia attori né inventa salti: la routine arriva ad archived solo da
+  // un lavoro in coda (riordino e unione, #1153; chi lo fa lo decide l'ambito),
+  // mai dagli stati owner-only; l'owner non attraversa l'iter delle routine.
+  assert.ok(FS.canReach('todo', 'archived', 'routine'));
+  assert.ok(!FS.canReach('done', 'archived', 'routine'));
+  assert.ok(!FS.canReach('aligned', 'archived', 'routine'));
   assert.ok(!FS.canReach('aligned', 'todo', 'routine'));
   assert.ok(!FS.canReach('todo', 'revision_capability', 'owner'));
   assert.ok(!FS.canReach('attack', 'done', 'owner'));
-  // L'owner però raggiunge todo→…→? no: da todo l'owner non ha uscite.
-  assert.deepEqual(FS.transitionsFrom('todo', 'owner'), []);
+  // Da todo l'owner ha una sola uscita, l'archivio: l'iter resta delle routine.
+  assert.deepEqual(FS.transitionsFrom('todo', 'owner'), ['archived']);
+  assert.ok(!FS.canReach('todo', 'working', 'owner'));
+  assert.ok(!FS.canReach('todo', 'done', 'owner'));
 });
 
 test('transitionsFrom elenca le destinazioni per attore', () => {
@@ -229,4 +242,14 @@ test('#476 — retrocompat: feedback storici senza enum grossolano', () => {
   assert.equal(FS.isResolvedForUser({ status: 'FENC1:abcdef' }), false);
   assert.equal(FS.isResolvedForUser({}), false);
   assert.equal(FS.isResolvedForUser(null), false);
+});
+
+// #2469: il server specchia il battito al più ogni mezz'ora, e fra due specchi passano fino a 40 minuti.
+test('un lavoro col battito specchiato 40 minuti fa resta attivo; dopo un battito perso in più no', () => {
+  const now = Date.parse('2026-11-14T10:00:00Z');
+  const fa = (min) => new Date(now - min * 60 * 1000).toISOString();
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(40) }, now), true);
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(49) }, now), true);
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(51) }, now), false);
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(60), workingSince: fa(5) }, now), true, 'vale l’ultimo segno di vita');
 });

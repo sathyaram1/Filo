@@ -1,0 +1,218 @@
+// Come partono le sessioni delle routine (doc config/routines): quante insieme, da quale account per prima, quali
+// account sono esclusi, la routine riservati (#2069), e le pause in corso a parole.
+// Logica pura: la pagina di gestione e il main rifiutano gli stessi valori.
+
+(function (global) {
+  'use strict';
+
+  // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
+  // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
+  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows']);
+  // Vuoto = si alternano, che è il comportamento senza il campo.
+  const ACCOUNT = Object.freeze(['', 'A', 'B']);
+  // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
+  const UNIT_WINDOWS = Object.freeze(['toccati', 'tutti', 'spento']);
+
+  function limiti() {
+    const A = (global.SN_CONST && global.SN_CONST.AUTOMATION) || {};
+    return {
+      min: Number.isFinite(A.MAX_SESSIONS_MIN) ? A.MAX_SESSIONS_MIN : 1,
+      max: Number.isFinite(A.MAX_SESSIONS_MAX) ? A.MAX_SESSIONS_MAX : 20,
+      predefinito: Number.isFinite(A.MAX_SESSIONS_DEFAULT) ? A.MAX_SESSIONS_DEFAULT : 20,
+    };
+  }
+
+  /** Il documento come lo legge il server: campo assente = comportamento di oggi. */
+  function leggiDoc(doc) {
+    const d = doc && typeof doc === 'object' ? doc : {};
+    const { min, max, predefinito } = limiti();
+    const n = Math.round(Number(d.maxSessions));
+    return {
+      maxSessions: Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : predefinito,
+      priorityAccount: ACCOUNT.includes(d.priorityAccount) ? d.priorityAccount : '',
+      accountAOff: d.accountAOff === true,
+      accountBOff: d.accountBOff === true,
+      manutentoreAcceso: d.manutentoreAcceso === true,
+      riservatiOff: d.riservatiOff === true,
+      riservatiTetto: tettoDi(d.riservatiTetto, max),
+      unitWindows: UNIT_WINDOWS.includes(d.unitWindows) ? d.unitWindows : UNIT_WINDOWS[0],
+    };
+  }
+
+  // La routine riservati senza un tetto scritto ha solo quello comune, come il server (policy.tettoRiservatiOf).
+  function tettoDi(raw, max) {
+    const n = Math.floor(Number(raw));
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : max;
+  }
+
+  /**
+   * I soli campi ricevuti, controllati. Un valore storto NON si aggiusta in
+   * silenzio: si rifiuta dicendo l'intervallo, perché chi scrive sappia cosa
+   * è rimasto sul server.
+   * @returns {{ok:true, valori:Object}|{ok:false, testo:string}}
+   */
+  function valida(patch) {
+    const p = patch && typeof patch === 'object' ? patch : {};
+    const valori = {};
+    if (p.maxSessions != null) {
+      const { min, max } = limiti();
+      const scritto = String(p.maxSessions).trim().replace(',', '.');
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isInteger(n) || n < min || n > max) {
+        return { ok: false, testo: `Freno d'emergenza: ci vuole un numero intero da ${min} a ${max}. Non salvato.` };
+      }
+      valori.maxSessions = n;
+    }
+    if (p.riservatiTetto != null) {
+      const { max } = limiti();
+      const scritto = String(p.riservatiTetto).trim().replace(',', '.');
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isInteger(n) || n < 1 || n > max) {
+        return { ok: false, testo: `Sessioni della routine riservati: ci vuole un numero intero da 1 a ${max}. Non salvato.` };
+      }
+      valori.riservatiTetto = n;
+    }
+    if (p.priorityAccount != null) {
+      if (!ACCOUNT.includes(p.priorityAccount)) {
+        return { ok: false, testo: 'Account prioritario: vale «A», «B», oppure niente (si alternano). Non salvato.' };
+      }
+      valori.priorityAccount = p.priorityAccount;
+    }
+    if (p.unitWindows != null) {
+      if (!UNIT_WINDOWS.includes(p.unitWindows)) {
+        return { ok: false, testo: `Unit su Windows: vale ${UNIT_WINDOWS.map((m) => `«${m}»`).join(', ')}. Non salvato.` };
+      }
+      valori.unitWindows = p.unitWindows;
+    }
+    for (const chiave of ['accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff']) {
+      if (p[chiave] == null) continue;
+      if (typeof p[chiave] !== 'boolean') {
+        return { ok: false, testo: `${chiave}: ci vuole vero o falso. Non salvato.` };
+      }
+      valori[chiave] = p[chiave];
+    }
+    return { ok: true, valori };
+  }
+
+  /** Esclusi tutti e due: nessuna sessione può partire. Non è un errore, ma va detto. */
+  function nessunAccount(stato) {
+    const s = stato && typeof stato === 'object' ? stato : {};
+    return s.accountAOff === true && s.accountBOff === true;
+  }
+
+  /**
+   * Il prioritario è stato escluso: la priorità scelta non vale più e si lavora
+   * sull'altro. Due controlli che dicono il contrario vanno spiegati, o chi
+   * guarda non sa più quale account sta consumando.
+   * @returns {''|'A'|'B'} l'account che resta, vuoto se la priorità vale ancora.
+   */
+  function prioritarioIgnorato(stato) {
+    const s = leggiDoc(stato);
+    if (!s.priorityAccount || nessunAccount(s)) return '';
+    const escluso = s.priorityAccount === 'A' ? s.accountAOff : s.accountBOff;
+    return escluso ? (s.priorityAccount === 'A' ? 'B' : 'A') : '';
+  }
+
+  // L'esito che ha messo in pausa un'accensione, a parole (#996); il codice resta accanto, fra parentesi.
+  const MOTIVI_PAUSA = Object.freeze({
+    http_429: 'troppe accensioni per claude.ai',
+    http_402: 'crediti finiti',
+    http_401: 'claude.ai rifiuta il token di accensione',
+    http_403: 'claude.ai rifiuta il token di accensione',
+    http_404: 'claude.ai non trova la routine',
+    network: 'claude.ai non raggiungibile',
+    dead_round: 'accesa, ma la sessione non è partita',
+    quota_account: 'settimana dell\'account finita',
+  });
+
+  // La voce morta a settimana finita che ha fermato le altre dello stesso account (pauseDa del server, `da`, #2807).
+  function routineDi(da) {
+    const d = typeof da === 'string' ? da : '';
+    if (d.startsWith('server')) return 'la routine server';
+    if (d.startsWith('riservati')) return 'la routine riservati';
+    if (d === 'reteAperta') return 'la routine a rete aperta';
+    return d === 'A' || d === 'B' ? 'la routine normale' : 'un\'altra sua routine';
+  }
+
+  function motivoPausa(perche) {
+    const p = typeof perche === 'string' ? perche : '';
+    if (MOTIVI_PAUSA[p]) return p.startsWith('http_') ? `${MOTIVI_PAUSA[p]} (HTTP ${p.slice(5)})` : MOTIVI_PAUSA[p];
+    const http = /^http_(\d{3})$/.exec(p);
+    if (http) return Number(http[1]) >= 500 ? `claude.ai in errore (HTTP ${http[1]})` : `claude.ai ha rifiutato l'accensione (HTTP ${http[1]})`;
+    return 'accensione non riuscita';
+  }
+
+  /**
+   * Una pausa in corso (pauseDa del server) in parole: `testo` per la riga, `dettaglio` per il suo hover. Null se la
+   * voce non è una pausa leggibile o è già scaduta a `nowMs`. `contoDi: 'routine'` per una voce che conta le sue
+   * accensioni, non quelle del suo account (la riservati).
+   * @param {string} chi «Account A», «La routine server»…
+   */
+  function pausaInParole(chi, voce, nowMs, { contoDi = 'account' } = {}) {
+    const v = voce && typeof voce === 'object' ? voce : null;
+    const fino = v ? Number(v.finoMs) : NaN;
+    if (!Number.isFinite(fino) || fino <= nowMs) return null;
+    const ora = new Date(fino).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const stessoGiorno = new Date(fino).toDateString() === new Date(nowMs).toDateString();
+    const domani = new Date(nowMs);
+    domani.setDate(domani.getDate() + 1);
+    const quando = stessoGiorno ? `alle ${ora}`
+      : new Date(fino).toDateString() === domani.toDateString() ? `a domani alle ${ora}`
+        : `al ${new Date(fino).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${ora}`;
+    const msg = typeof v.dettaglio === 'string' ? v.dettaglio.trim() : '';
+    const testo = `${chi} in pausa fino ${quando}: ${motivoPausa(v.perche)}.${msg ? ` «${msg}»` : ''}`;
+    const strikes = Math.max(1, Math.floor(Number(v.strikes) || 1));
+    const oggi = Math.max(0, Math.floor(Number(v.oggi) || 0));
+    // Un giro nato morto non è un rifiuto di claude.ai: l'accensione era passata.
+    const [tanti, uno] = v.perche === 'dead_round' ? ['accensioni di fila senza sessione', 'fallimento'] : ['rifiuti di fila', 'rifiuto'];
+    const righe = [
+      v.perche === 'quota_account'
+        ? `Si è accesa ${routineDi(v.da)} dello stesso account e la sessione non è partita: senza crediti della settimana si fermano tutte fino allo stesso momento.`
+        : strikes > 1 ? `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`
+          : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`,
+    ];
+    // La routine server senza un account noto non ha un conto del giorno da dire.
+    if (contoDi === 'routine') righe.push(`Accensioni di oggi di questa routine: ${oggi}.`);
+    else if (v.account === undefined || v.account === 'A' || v.account === 'B') righe.push(`Accensioni di oggi su quell'account: ${oggi}.`);
+    return { testo, dettaglio: righe.join(' ') };
+  }
+
+  // Perché la routine riservati non parte per i compiti, dall'ultima decisione del pacemaker (pacemaker.decideRiservati).
+  const STATI_RISERVATI = Object.freeze({
+    riservati_work: 'accesa',
+    off: 'ferma: routine spente',
+    off_manutentore: 'ferma: routine spente dal manutentore',
+    riservati_off: 'spenta: si usa la routine normale',
+    riservati_no_routine_id: 'ferma: manca l’id della routine su claude.ai',
+    riservati_no_token: 'ferma: manca il token di accensione',
+    riservati_account_off: 'ferma: i suoi account sono esclusi',
+    riservati_crediti_riserva: 'ferma: i suoi account hanno i crediti in riserva',
+    riservati_paused: 'in pausa',
+    riservati_voci_ferme: 'ferma: nessun account pronto',
+    riservati_tetto: 'al suo tetto di sessioni',
+    sessions_full: 'ferma: sessioni in parallelo al completo',
+    parallelismo_pieno: 'ferma: il parallelismo del manutentore è al completo',
+    posti_alla_sequenza: 'ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine',
+    riservati_awaiting_probe: 'sta partendo',
+    no_riservati_work: 'nessun compito per lei',
+  });
+
+  /**
+   * Lo stato della routine riservati in una riga (vociDa del server): cosa ha deciso il pacemaker sui compiti all'ultimo
+   * giro e quante volte l'ha accesa oggi, manutentore compreso. '' se il pacemaker non ne ha ancora scritto niente.
+   */
+  function statoRiservati(voce) {
+    const v = voce && typeof voce === 'object' ? voce : {};
+    const perche = typeof v.perche === 'string' ? v.perche : '';
+    if (!perche) return '';
+    const stato = STATI_RISERVATI[perche] || 'ferma: stato non leggibile';
+    const oggi = Math.max(0, Math.floor(Number(v.oggi) || 0));
+    const accese = oggi === 0 ? 'mai accesa oggi' : oggi === 1 ? 'accesa una volta oggi' : `accesa ${oggi} volte oggi`;
+    return perche === 'riservati_work' ? `${accese[0].toUpperCase()}${accese.slice(1)}.` : `${stato[0].toUpperCase()}${stato.slice(1)}; ${accese}.`;
+  }
+
+  global.SN_ROUTINE_SESSIONI = {
+    CHIAVI, ACCOUNT, UNIT_WINDOWS, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
+    pausaInParole, statoRiservati,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

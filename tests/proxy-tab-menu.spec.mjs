@@ -91,7 +91,7 @@ async function readMenuOnce(app, needle) {
   for (const w of app.windows()) {
     try {
       const t = await w.evaluate((n) =>
-        (document.body && document.body.innerText.includes(n)) ? document.body.innerText : null, needle);
+        (document.body && document.body.textContent.includes(n)) ? document.body.textContent : null, needle);
       if (t != null) return t;
     } catch (_) {}
   }
@@ -125,7 +125,7 @@ async function tryClick(app, needle, sel, labelRe) {
   for (const w of app.windows()) {
     try {
       const r = await w.evaluate(({ n, s, l }) => {
-        if (!document.body || !document.body.innerText.includes(n)) return 'no';
+        if (!document.body || !document.body.textContent.includes(n)) return 'no';
         const nodes = [...document.querySelectorAll(s)];
         const btn = l ? nodes.find((b) => new RegExp(l).test(b.textContent)) : nodes[0];
         if (!btn) return 'no';
@@ -226,7 +226,21 @@ test('la freccia apre la lista paesi e "Francia" proxa da fr', async ({ app, she
     // è ripetuta finché il picker compare (il menu di primo livello può chiudersi).
     const openPicker = async () => {
       await rightClickTab(shell);
-      for (let i = 0; i < 15; i++) { if (await tryClick(app, 'Apri da un altro paese', 'button.subarrow')) break; await sleep(40); }
+      // Il menu della linguetta è a icone (#2555): l'elenco dei paesi è il tasto destro dell'icona.
+      const destroSullIcona = async () => {
+        for (const w of app.windows()) {
+          try {
+            if (await w.evaluate(() => {
+              const c = document.body && document.body.textContent.includes('Apri da un altro paese') && document.querySelector('[data-sub]');
+              if (!c) return false;
+              c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+              return true;
+            })) return true;
+          } catch (_) {}
+        }
+        return false;
+      };
+      for (let i = 0; i < 15; i++) { if (await destroSullIcona()) break; await sleep(40); }
       await sleep(80);
     };
     const text = await openAndRead(app, openPicker, 'Stati Uniti');

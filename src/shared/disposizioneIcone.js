@@ -1,0 +1,601 @@
+// Dove sta ogni icona: nella barra laterale e nel suo «Altro…» (#871, #1246), nella fila contestuale del tasto destro e
+// nel suo «Altro…», una per contesto (#1434). Solo dati e funzioni pure: la scrive il main (una porta sola).
+// Regole: patterns/globale-nella-barra-contestuale-nel-tasto-destro.md
+
+(function (global) {
+  'use strict';
+
+  // Le zone della barra. `primary` (la riga del tasto destro di prima) vive solo nei salvati vecchi: migra() la versa
+  // nella barra.
+  const ZONE = Object.freeze(['bar', 'secondary']);
+
+  // ── L'elenco unico delle azioni del tasto destro (#2555) ────────────────────────────────────────────────────────────
+  // Ogni azione è un verbo: nome breve (quello della riga del nome), icona, il verbo per le frasi, il tasto singolo a
+  // menu aperto e le parole con cui un'etichetta scritta lo nomina (le voci date come testo dalle pagine di Filo).
+  // Ogni menu si costruisce da qui. Un verbo nuovo del tasto destro entra qui con la sua icona: la sentinella
+  // (tests/unit/azioniDelMenu.test.mjs) vuole icona e nome, icone diverse e tasti diversi nello stesso menu.
+  const v = (nome, icona, tasto, verbo, parole = []) => Object.freeze({ nome, icona, tasto, verbo, parole: Object.freeze(parole) });
+  const VERBI = Object.freeze({
+    copy: v('Copia', 'copy', 'c', 'copiare', ['copia']),
+    cut: v('Taglia', 'cut', 'x', 'tagliare', ['taglia']),
+    paste: v('Incolla', 'clipboard', 'v', 'incollare', ['incolla']),
+    search: v('Cerca', 'search', 'f', 'cercare', ['cerca']),
+    translate: v('Traduci', 'translate', 't', 'tradurre', ['traduci']),
+    readAloud: v('Leggi', 'readAloud', 'l', 'leggere ad alta voce', ['leggi', 'ascolta']),
+    dictate: v('Detta', 'mic', 'd', 'dettare', ['detta', 'parla']),
+    edit: v('Modifica', 'pencil', 'e', 'modificare', ['modifica', 'correggi', 'cambia', 'scrivi']),
+    valuta: v('Valuta', 'checklist', 'r', 'valutare', ['valuta']),
+    correggiTutti: v('Correggi tutto', 'checkAll', 'a', 'correggere', []),
+    controlla: v('Controlla', 'readDocument', 't', 'controllare', ['controlla']),
+    annullaCorrezione: v('Annulla', 'undoCorrection', 'z', 'annullare la correzione'),
+    bold: v('Grassetto', 'bold', 'b', 'mettere in grassetto'),
+    italic: v('Corsivo', 'italic', 'i', 'mettere in corsivo'),
+    underline: v('Sottolinea', 'underline', 'u', 'sottolineare', ['sottolinea']),
+    link: v('Collega', 'link', 'k', 'collegare', ['collega']),
+    highlight: v('Evidenzia', 'highlight', 'g', 'evidenziare', ['evidenzia']),
+    strike: v('Barrato', 'strike', 'w', 'barrare', ['barra']),
+    clear: v('Togli stile', 'eraser', 'y', 'togliere la formattazione'),
+    save: v('Salva', 'download', 's', 'salvare', ['salva', 'scarica']),
+    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri la pagina', 'vai', 'gioca']),
+    ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
+    transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
+    saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
+    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
+    redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
+    playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
+    mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
+    speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
+    loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
+    pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
+    controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
+    help: v('Aiuto', 'help', 'h', 'chiedere aiuto', ['aiuto']),
+    stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
+    showOriginal: v('Originale', 'showOriginal', 'o', 'tornare al testo originale'),
+    zoom: v('Dimensione', 'zoomPagina', '0', 'cambiare la dimensione'),
+    siteMenu: v('Menu del sito', 'list', 'n', 'aprire il menu del sito'),
+    feedback: v('Feedback', 'feedback', 'j', 'mandare un feedback', ['segnala']),
+    filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni filo', 'accendi filo']),
+    redteam: v('Red-team', 'redteam', '7', 'inviare un attacco'),
+    // #981: solo sui siti e con gli strumenti per sviluppatori accesi in Preferenze.
+    inspect: v('Ispeziona', 'terminal', '9', 'ispezionare', ['ispeziona']),
+    cookie: v('Cookie', 'cookie', '6', 'decidere i cookie'),
+    // Le voci delle pagine di Filo e dei loro menu: si riconoscono dalla prima parola dell'etichetta.
+    reply: v('Rispondi', 'reply', 'r', 'rispondere', ['rispondi']),
+    quote: v('Cita', 'quote', 'q', 'citare', ['cita']),
+    undo: v('Annulla', 'undo', 'z', 'annullare', ['annulla']),
+    redo: v('Rifai', 'redo', 'y', 'rifare', ['rifai']),
+    hide: v('Nascondi', 'eyeOff', 'h', 'nascondere', ['nascondi', 'ripiega', 'chiudi lo', 'chiudi le']),
+    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'guarda', 'vedi']),
+    remove: v('Togli', 'remove', 't', 'togliere', ['togli', 'rimuovi', 'non tenerla', 'non tenerlo', 'scollega', 'non scaricare',
+      'non rispondere']),
+    delete: v('Elimina', 'trash', 'x', 'eliminare', ['elimina', 'cancella', 'dimentica', 'svuota']),
+    putBack: v('Rimetti', 'putBack', 'b', 'rimettere', ['rimetti', 'riavvolgi']),
+    rename: v('Rinomina', 'rename', 'n', 'rinominare', ['rinomina', 'dai un nome']),
+    duplicate: v('Duplica', 'duplicate', 'u', 'duplicare', ['duplica']),
+    move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»']),
+    export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
+    stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
+    run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia']),
+    reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
+    keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila']),
+    add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
+    // Verbi che una prima parola condivisa portava altrove («Riprendi» non è «Riproduci», «Regala» non è «Invito»):
+    // la sentinella tiene la tabella di quale verbo vuole ogni etichetta scritta.
+    resume: v('Riprendi', 'resume', 'p', 'riprendere', ['riprendi']),
+    retry: v('Riprova', 'retry', 'r', 'riprovare', ['riprova']),
+    redownload: v('Riscarica', 'redownload', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
+    topUp: v('Ricarica conto', 'credits', 'c', 'ricaricare il conto', ['ricarica il conto']),
+    setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
+    put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
+    apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
+    archive: v('Archivia', 'broom', 'v', 'archiviare', ['archivia']),
+    trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
+    narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi', 'riduci']),
+    back: v('Torna', 'back', 'b', 'tornare', ['torna']),
+    wait: v('Aspetta', 'hourglass', 'w', 'aspettare', ['aspetta']),
+    discuss: v('Discuti', 'discuss', 'd', 'discutere', ['discutiamone', 'discuti']),
+    close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta', 'sblocca e chiudi']),
+    folder: v('Cartella', 'folder', 'f', 'aprire la cartella', ['mostra nella cartella', 'apri cartella', 'apri la cartella',
+      'cartella']),
+    settings: v('Regola', 'options', 'j', 'regolare', ['regola', 'impostazioni', 'impostazione', 'preferenze',
+      'apri la voce in preferenze']),
+    lock: v('Blocca', 'lock', 'k', 'tenere aperto', ['tieni aperto', 'blocca', 'sblocca']),
+    sendIt: v('Invia', 'mailSend', 'i', 'inviare da solo', ['✓ invia', 'invia da solo']),
+    leaveText: v('Lascia', 'typeText', 'l', 'lasciare il testo', ['lascia']),
+    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo']),
+    gift: v('Regala', 'gift', 'g', 'regalare', ['regala']),
+    ignore: v('Ignora', 'blocked', 'i', 'ignorare', ['ignora']),
+    history: v('Storico', 'history', 'v', 'vedere le versioni', ['storico']),
+    bin: v('Cestino', 'binOpen', 'k', 'aprire il cestino', ['cestino']),
+    // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
+    // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
+    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa']),
+    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
+    reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
+    switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
+    switchOff: v('Spegni', 'toggleOff', 's', 'spegnere', ['spegni']),
+    install: v('Installa', 'install', 'i', 'installare', ['installa', 'riavvia e aggiorna']),
+    decide: v('Decidi', 'question', 'd', 'decidere', ['decidi']),
+    shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
+      'cambia la scorciatoia']),
+    country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
+    // #2876: Filo fa da solo quello che arriva nella scheda.
+    observe: v('Osserva', 'osserva', 'o', 'osservare la scheda', ['osserva questa scheda', 'smetti di osservare']),
+    stayLogged: v('Accesso', 'key', 'r', 'tenere l\'accesso', ['tieni l\'accesso', 'non tenere l\'accesso', 'resta connesso',
+      'non restare connesso']),
+    openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),
+    closeAll: v('Chiudi tutti', 'closeAll', 'w', 'chiudere tutto', ['chiudi tutti', 'chiudi tutte', 'chiudi tutto']),
+    // #2555.3: le voci con una parte variabile («Solo ${nome}», «Sostituisci con "${tag}"») e «Sblocca e chiudi» (chiude).
+    only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
+    replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
+    insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
+    hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
+    ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
+    blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
+    allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
+  });
+
+  // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
+  const AMBIGUE = Object.freeze(['annulla']);
+
+  // Come si dice l'oggetto su cui agisce un'azione, nella riga del nome («Copia · il collegamento · C»).
+  const OGGETTI = Object.freeze({
+    selezione: 'la selezione', campo: 'il campo', immagine: 'l\'immagine', indirizzoImmagine: 'l\'indirizzo dell\'immagine',
+    link: 'il collegamento', file: 'il file del collegamento', media: 'il filmato', indirizzoMedia: 'l\'indirizzo del filmato',
+    pagina: 'la pagina', sito: 'il sito', lettura: 'la lettura', riquadro: 'il riquadro', elemento: 'l\'elemento',
+    // Di cosa parlano i menu a icone della finestra, nella riga del nome a riposo (#2555.7).
+    scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
+    avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
+    scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito',
+  });
+
+  // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
+  // Dietro il «+» per scelta dell'owner: la dimensione della pagina, i controlli del filmato, il red-team.
+  const COMUNI = Object.freeze({
+    fila: Object.freeze(['siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
+    altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'inspect', 'filoOff', 'redteam']),
+    oggetti: Object.freeze({ siteMenu: ['sito'], cookie: ['riquadro'], stopReading: ['lettura'], showOriginal: ['pagina'],
+      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'], hideBox: ['riquadro'],
+      ads: ['sito'], inspect: ['elemento'] }),
+  });
+
+  // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».
+  // `oggetti`: per verbo, su cosa agisce in ordine di probabilità; il primo è il clic, gli altri le varianti nel menu
+  // dell'icona (quando l'elemento le ha). Un'azione di un contesto resta nel suo contesto; un'icona della barra va ovunque,
+  // in un posto solo. `su`: come lo dice una frase. L'ordine è fisso (quello dall'uso è il pacchetto 2).
+  const contesto = (su, fila, altro, oggetti) => Object.freeze({
+    su, fila: Object.freeze([...fila, ...COMUNI.fila]), altro: Object.freeze([...altro, ...COMUNI.altro]),
+    oggetti: Object.freeze({ ...COMUNI.oggetti, ...oggetti }),
+  });
+  const SEL = ['selezione'];
+  const SCRITTURA = { cut: SEL, copy: SEL, paste: ['campo'], search: SEL, readAloud: SEL, dictate: ['campo'], edit: SEL,
+    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'] };
+  const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
+  const CONTESTI = Object.freeze({
+    scrivibile: contesto('sul testo selezionato mentre scrivi',
+      ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],
+      ['strike', 'clear', 'search', 'readAloud', 'dictate', 'edit', 'valuta', 'controlla'],
+      { ...SCRITTURA, bold: SEL, italic: SEL, underline: SEL, link: SEL, highlight: SEL, strike: SEL, clear: SEL }),
+    campo: contesto('sul testo selezionato in una casella',
+      ['cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
+      ['search', 'readAloud', 'valuta', 'controlla'], SCRITTURA),
+    testo: contesto('sul testo selezionato', ['copy', 'translate', 'search', 'readAloud'], [],
+      { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
+    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'ask', 'search'], ['transcribe', 'saveForLater', 'share'],
+      { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine', 'indirizzoImmagine', 'link'], openTab: ['link'], ask: ['immagine'],
+        search: ['immagine'], transcribe: ['immagine'] }),
+    link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'copy', 'save', 'saveForLater', 'share'], [],
+      { ...DEL_LINK, openTab: ['link'], copy: ['link'], save: ['file'] }),
+    media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'copy'],
+      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater', 'share'],
+      { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
+        save: ['media', 'file'], openTab: ['link'], copy: ['indirizzoMedia', 'link'], transcribe: ['media'] }),
+    cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
+      SCRITTURA),
+    pagina: contesto('sulla pagina', [], [], {}),
+  });
+
+  // Le azioni di contesto per id `<contesto>:<azione>`: fuori da ICONE, che è il catalogo della barra (e dei contatori).
+  const AZIONI = Object.freeze(Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [...c.fila, ...c.altro]
+    .map((azione) => [`${ctx}:${azione}`, Object.freeze({ icona: VERBI[azione].icona, nome: VERBI[azione].nome, etichetta: VERBI[azione].nome,
+      tipo: 'contesto', contesto: ctx, azione, oggetti: Object.freeze([...(c.oggetti[azione] || ['elemento'])]) })]))));
+
+  // Una voce scritta (le pagine di Filo danno etichette, non verbi): il verbo dalla sua prima parola, o dalle prime
+  // parole se il verbo ne ha più d'una; il resto è l'oggetto. `null` se nessun verbo la riconosce.
+  const PAROLE = Object.freeze(Object.entries(VERBI).flatMap(([id, d]) => d.parole.map((p) => [p, id]))
+    .sort((a, b) => b[0].length - a[0].length));
+  const pulita = (s) => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  function verboDellEtichetta(etichetta) {
+    // Un segno davanti («⏳ Aspetta», «🤝 Segna fidato») non è il verbo; «✓ Invia» sì, ed è nell'elenco.
+    const t = pulita(etichetta).replace(/^[^\p{L}\p{N}✓]+/u, '');
+    const basso = t.toLowerCase();
+    for (const [p, id] of PAROLE) {
+      if (!basso.startsWith(p)) continue;
+      const dopo = basso.charAt(p.length);
+      // «Copia» sì, «Copiature» no; un verbo di più parole («tieni aperto») vale intero.
+      if (dopo && /[a-zà-ù]/i.test(dopo)) continue;
+      const resto = t.slice(p.length).replace(/^[\s·:,–—-]+/, '').trim();
+      return { verbo: id, oggetto: resto };
+    }
+    return null;
+  }
+
+  // La voce scritta pronta per il menu: verbo, icona, tasto, e per la riga del nome le parole che la voce stessa usa
+  // («Pausa», non il nome di un altro verbo), poi l'oggetto. `verbo` dichiarato da chi scrive vince sull'etichetta.
+  // `null` se nessun verbo la riconosce.
+  function voceScritta({ label, verbo = '', oggetto = '' } = {}) {
+    const t = pulita(label).replace(/^[^\p{L}\p{N}✓]+/u, '');
+    const r = verboDellEtichetta(t);
+    const id = verbo && VERBI[verbo] ? verbo : r ? r.verbo : '';
+    if (!id) return null;
+    let nome = t;
+    let resto = '';
+    if (r && r.verbo === id) {
+      resto = /[\p{L}\p{N}]/u.test(r.oggetto) ? r.oggetto : '';
+      nome = (resto ? t.slice(0, t.length - r.oggetto.length) : t).replace(/[\s·:,–—…-]+$/u, '');
+    }
+    return { verbo: id, nome, oggetto: pulita(oggetto) || resto, icona: VERBI[id].icona, tasto: VERBI[id].tasto };
+  }
+
+  // Un'icona della barra nel tasto destro (#2555.3): il suo nome intero, mai spezzato in verbo e oggetto («Salva per dopo»
+  // non è Salva), e il tasto del verbo che fa; senza verbo, il tasto lo sceglie tastiUnici dal nome.
+  function voceDellIcona(id, etichetta) {
+    const d = noto(id) ? ICONE[id] : null;
+    const verbo = d && d.verbo && tiene(VERBI, d.verbo) ? d.verbo : '';
+    return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
+  }
+
+  // Un disegno, un'icona (#2555.3), la stessa regola per le pagine e per la finestra (#2555.5): le voci che si
+  // disegnerebbero uguali, spente comprese, sono un'icona sola; le altre stanno nel menu dell'icona. Il clic va a una
+  // accesa, poi all'oggetto più stretto (`area`; senza misura dopo), poi alla prima. Il disegno generico non raccoglie:
+  // lì vale l'etichetta. `disegno(x)`: il nome dell'icona che chi chiama le darebbe. Torna i gruppi: [{ prima, altre }].
+  function unDisegnoUnIcona(voci, { disegno, area = null } = {}) {
+    const gruppi = new Map();
+    for (const x of Array.isArray(voci) ? voci : []) {
+      if (!x || typeof x !== 'object') continue;
+      const d = String((typeof disegno === 'function' && disegno(x)) || '');
+      const k = d && d !== 'list' ? `disegno:${d}` : `scritta:${pulita(x.label)}`;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push(x);
+    }
+    const largo = (x) => (area && Number(area(x))) || Infinity;
+    return [...gruppi.values()].map((g) => {
+      const [prima, ...altre] = [...g].sort((p, q) => (!!p.disabled - !!q.disabled) || (largo(p) - largo(q)) || 0);
+      return { prima, altre };
+    });
+  }
+
+  // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
+  // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
+  const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
+  function colonneDelMenu(n, massimo) {
+    const quante = Math.max(1, Math.round(Number(n)) || 1);
+    const max = Math.max(1, Math.round(Number(massimo)) || quante);
+    return Math.min(max, Math.ceil(quante / Math.ceil(quante / max)));
+  }
+  const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
+    [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
+
+  // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
+  function tastiUnici(voci) {
+    const presi = new Set();
+    for (const v of voci) {
+      if (!v || v.kind === 'overflow') continue;
+      if (v.disabled) { v.tasto = ''; continue; }
+      const vuole = String(v.tasto || '').toLowerCase();
+      let t = vuole && !presi.has(vuole) ? vuole : '';
+      if (!t) {
+        const lettere = String(v.nome || v.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        t = [...lettere].find((c) => !presi.has(c)) || '';
+      }
+      v.tasto = t;
+      if (t) presi.add(t);
+    }
+    return voci;
+  }
+
+  const zonaFila = (ctx) => `fila:${ctx}`;
+  const zonaAltro = (ctx) => `altro:${ctx}`;
+  const ZONE_FILA = Object.freeze(Object.keys(CONTESTI).flatMap((ctx) => [zonaFila(ctx), zonaAltro(ctx)]));
+  const TUTTE = Object.freeze([...ZONE, ...ZONE_FILA]);
+  // Il contesto di una zona della fila, o '' per quelle della barra.
+  function contestoDiZona(z) {
+    const m = /^(fila|altro):([a-z]+)$/.exec(String(z || ''));
+    return m && Object.prototype.hasOwnProperty.call(CONTESTI, m[2]) ? m[2] : '';
+  }
+
+  // Della finestra e del sistema, non dell'elemento: stanno nella barra, non in «Altro…».
+  const GLOBALI = Object.freeze(['back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab']);
+
+  // `tipo`: chi esegue. 'finestra' la fa il main, 'pagina' il content script della scheda, 'aiuto' il pannello
+  // Aiuto della scheda, con l'aspetto che dice cosa farà il clic (aspettoAiuto).
+  // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali. `verbo`: l'azione
+  // dell'elenco unico che l'icona fa, che le dà il tasto nel tasto destro (voceDellIcona).
+  const ICONE = Object.freeze({
+    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
+    translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
+    screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
+    // `inCorso`: disegno e nome mentre registra, quando lo stesso clic la ferma (#2373).
+    registra: { icona: 'record', etichetta: 'menu_record_screen', tipo: 'finestra', inCorso: Object.freeze({ icona: 'stop', etichetta: 'menu_record_stop' }) },
+    screenshotCrop: { icona: 'screenshotCrop', etichetta: 'menu_screenshot_crop', tipo: 'pagina' },
+    transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina', verbo: 'transcribe' },
+    share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina', verbo: 'share' },
+    saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina', verbo: 'saveForLater' },
+    qrCode: { icona: 'qrCode', etichetta: 'menu_qr_code', tipo: 'pagina' },
+    colorPicker: { icona: 'colorPicker', etichetta: 'menu_color_picker', tipo: 'pagina' },
+    // `uscita`: quello che diventa a schermo intero, nella barra e nel tasto destro della pillola (#2555.6).
+    fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra', uscita: Object.freeze({ verbo: 'narrow', etichetta: 'menu_exit_fullscreen' }) },
+    back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra', verbo: 'back' },
+    forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
+    reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
+    closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra', verbo: 'close' },
+    newTab: { icona: 'filoLogo', etichetta: 'menu_new_tab', tipo: 'finestra' },
+    incognito: { icona: 'incognito', etichetta: 'menu_incognito', tipo: 'finestra' },
+    openOptions: { icona: 'models', etichetta: 'menu_open_options', tipo: 'finestra' },
+    home: { icona: 'home', etichetta: 'menu_open_home', tipo: 'finestra' },
+    editorApp: { icona: 'editor', etichetta: 'menu_open_editor', tipo: 'finestra' },
+    feedbackApp: { icona: 'feedback', etichetta: 'menu_open_feedback', tipo: 'finestra', soloOwner: true },
+  });
+
+  // Le azioni sulla pagina (quelle che stavano nella riga del tasto destro) vengono dopo quelle della finestra; nella
+  // fila di partenza ci sono solo le azioni dell'elemento (#1434).
+  const DEFAULT = Object.freeze({
+    bar: Object.freeze(['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
+      'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']),
+    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']),
+    ...Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [
+      [zonaFila(ctx), Object.freeze(c.fila.map((a) => `${ctx}:${a}`))],
+      [zonaAltro(ctx), Object.freeze(c.altro.map((a) => `${ctx}:${a}`))],
+    ])),
+  });
+
+  // Ritirate dal registro: restando nel salvato farebbero bottoni fantasma.
+  const RITIRATE = Object.freeze(['openForLater']);
+
+  // Il default di prima dei sei posti: trovato identico, non era mai stato toccato.
+  const DEFAULT_ANTICO = Object.freeze({
+    primary: ['translate', 'screenshot', 'share', 'saveForLater'],
+    secondary: ['openForLater', 'fullscreen', 'back', 'forward', 'reload'],
+  });
+
+  // Nate dopo che qualcuno si era già salvato la disposizione: senza, non le vedrebbe mai.
+  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help', 'registra']);
+  // Fra le aggiunte, quelle che arrivano in cima alla barra invece che in fondo.
+  const IN_CIMA = Object.freeze(['help']);
+  // Fra le aggiunte, quelle che arrivano accanto a una sorella, dovunque l'utente l'abbia messa.
+  const ACCANTO = Object.freeze({ registra: 'screenshot' });
+
+  const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
+  const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+  const tiene = (o, id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id);
+  // `noto`: un'icona della barra. `esiste`: anche un'azione di contesto della fila.
+  const noto = (id) => tiene(ICONE, id);
+  const esiste = (id) => noto(id) || tiene(AZIONI, id);
+  const descrizione = (id) => (noto(id) ? ICONE[id] : tiene(AZIONI, id) ? AZIONI[id] : null);
+
+  // Dove può stare un'icona: quella della barra ovunque, quella di un contesto solo nella fila e nell'«Altro…» suoi.
+  function ammessa(id, zona) {
+    if (!TUTTE.includes(zona)) return false;
+    if (noto(id)) return true;
+    return tiene(AZIONI, id) && contestoDiZona(zona) === AZIONI[id].contesto;
+  }
+
+  // Le zone come le dice chi parla con Filo (SPOSTA_ICONA): la barra e il suo «Altro…», la fila del tasto destro e il
+  // suo «Altro…», queste due con il contesto (zonaDaDove). «menu» detto per la fila vale, ma non si propone al modello.
+  const DOVE = Object.freeze({ barra: 'bar', altro: 'secondary', fila: 'fila', altro_fila: 'altro' });
+  const SINONIMI_DOVE = Object.freeze({ menu: 'fila' });
+  function parolaDove(dove) {
+    const d = String(dove || '').trim().toLowerCase();
+    return tiene(SINONIMI_DOVE, d) ? SINONIMI_DOVE[d] : d;
+  }
+  function zonaDaDove(dove, contesto = '') {
+    const d = parolaDove(dove);
+    if (!tiene(DOVE, d)) return '';
+    if (d === 'barra' || d === 'altro') return DOVE[d];
+    const ctx = String(contesto || '').trim().toLowerCase();
+    return tiene(CONTESTI, ctx) ? `${DOVE[d]}:${ctx}` : '';
+  }
+
+  // La zona di un'azione SPOSTA_ICONA: senza contesto vale quello dell'azione stessa. Una porta sola per chi la esegue,
+  // per la frase di conferma e per la riga nelle attività (#1434.2).
+  function zonaDellAzione(a) {
+    const id = String((a && (a.icona ?? a.id)) || '').trim();
+    const ctx = String((a && a.contesto) || '').trim().toLowerCase() || (tiene(AZIONI, id) ? AZIONI[id].contesto : '');
+    return zonaDaDove(a && a.dove, ctx);
+  }
+
+  // Il verso opposto: la zona come la scrive il filo, `{ dove, contesto? }`.
+  function doveDaZona(z) {
+    if (z === 'bar') return { dove: 'barra' };
+    if (z === 'secondary') return { dove: 'altro' };
+    const ctx = contestoDiZona(z);
+    if (!ctx) return { dove: '' };
+    return { dove: String(z).startsWith('fila:') ? 'fila' : 'altro_fila', contesto: ctx };
+  }
+
+  // Il nome che l'utente legge nel menu, per la chat.
+  function nome(id) {
+    const d = descrizione(id);
+    if (!d) return String(id || '');
+    if (d.nome) return d.nome;
+    const I = global.SN_I18N;
+    const t = I && typeof I.t === 'function' ? I.t(d.etichetta) : '';
+    return t && t !== d.etichetta ? t : id;
+  }
+
+  // L'icona detta col nome del menu («Screenshot», «Chiudi pagina») o col suo id: il modello gli id non li vede (tetto
+  // degli strumenti, SPEC-CONTESTO). Un nome di più azioni del tasto destro vale con il contesto; ambiguo, nessuna.
+  function risolvi(detta, contesto = '') {
+    const t = String(detta ?? '').trim();
+    if (esiste(t)) return t;
+    const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+    const q = norm(t);
+    if (!q) return '';
+    const ctx = String(contesto || '').trim().toLowerCase();
+    const uguali = [...Object.keys(ICONE), ...Object.keys(AZIONI)].filter((id) => norm(nome(id)) === q || norm(id) === q);
+    const delContesto = ctx ? uguali.filter((id) => tiene(AZIONI, id) && AZIONI[id].contesto === ctx) : [];
+    if (delContesto.length === 1) return delContesto[0];
+    const dellaBarra = uguali.filter((id) => !tiene(AZIONI, id));
+    if (!ctx && dellaBarra.length === 1) return dellaBarra[0];
+    return uguali.length === 1 ? uguali[0] : '';
+  }
+
+  // Come una frase dice una zona: «nella barra laterale», «nella fila del tasto destro sul testo selezionato».
+  function nomeZona(z) {
+    if (z === 'bar') return { nome: 'barra laterale', in: 'nella' };
+    if (z === 'secondary') return { nome: '«Altro…» della barra laterale', in: 'in' };
+    const ctx = contestoDiZona(z);
+    if (!ctx) return { nome: String(z || '?'), in: 'in' };
+    const fila = `fila del tasto destro ${CONTESTI[ctx].su}`;
+    return z.startsWith('fila:') ? { nome: fila, in: 'nella' } : { nome: `«Altro…» della ${fila}`, in: 'in' };
+  }
+
+  function valida(v) {
+    return !!(v && typeof v === 'object' && Array.isArray(v.secondary) && (Array.isArray(v.bar) || Array.isArray(v.primary)));
+  }
+
+  // Disposizione salvata → disposizione da usare, e se va riscritta. La riga del tasto destro di prima finisce in
+  // fondo alla barra, nel suo ordine (#1246): chi l'aveva disposta ritrova le stesse icone, una sotto l'altra.
+  function migra(salvato) {
+    if (!valida(salvato)) return { layout: copia(DEFAULT), scrivi: false };
+    if (uguali(salvato.primary, DEFAULT_ANTICO.primary) && uguali(salvato.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(salvato.bar)) {
+      return { layout: copia(DEFAULT), scrivi: true };
+    }
+    const visti = new Set();
+    const pulisci = (arr, zona) => (Array.isArray(arr) ? arr : []).filter((id) => {
+      if (!esiste(id) || RITIRATE.includes(id) || visti.has(id) || !ammessa(id, zona)) return false;
+      visti.add(id);
+      return true;
+    });
+    // Prima la barra: chi l'ha già se l'è disposta, e una doppia vince sul posto scelto per ultimo.
+    const bar = Array.isArray(salvato.bar) ? pulisci(salvato.bar, 'bar') : null;
+    const file = Object.fromEntries(ZONE_FILA.map((z) => [z, pulisci(salvato[z], z)]));
+    const primary = pulisci(salvato.primary, 'bar');
+    let secondary = pulisci(salvato.secondary, 'secondary');
+    let barra = bar;
+    if (!barra) {
+      // Prima volta con la barra: le globali rimaste in «Altro…» ci vanno.
+      barra = [...IN_CIMA, ...GLOBALI].filter((id) => secondary.includes(id));
+      secondary = secondary.filter((id) => !barra.includes(id));
+    }
+    barra.push(...primary);
+    for (const id of AGGIUNTE) {
+      if (visti.has(id)) continue;
+      visti.add(id);
+      const sorella = ACCANTO[id];
+      const zonaSorella = sorella && [barra, secondary].find((z) => z.includes(sorella));
+      if (zonaSorella) zonaSorella.splice(zonaSorella.indexOf(sorella) + 1, 0, id);
+      else if (IN_CIMA.includes(id)) barra.unshift(id);
+      else if (GLOBALI.includes(id)) barra.push(id);
+      else secondary.unshift(id);
+    }
+    // Le azioni di contesto che il salvato non ha (nate dopo, o prima volta con la fila) vanno al loro posto di partenza.
+    for (const z of ZONE_FILA) {
+      for (const id of DEFAULT[z]) {
+        if (visti.has(id)) continue;
+        visti.add(id);
+        file[z].push(id);
+      }
+    }
+    const layout = { bar: barra, secondary, ...file };
+    const cambiata = Array.isArray(salvato.primary) || TUTTE.some((z) => !uguali(layout[z], salvato[z]));
+    return { layout, scrivi: cambiata };
+  }
+
+  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`.
+  function applicaPosa(layout, { id, target, beforeId = null } = {}) {
+    if (!esiste(id) || !ammessa(id, target)) return null;
+    const out = migra(layout).layout;
+    // Davanti a sé stessa, nella zona dove già sta: resta dov'è.
+    if (beforeId === id && out[target].includes(id)) return out;
+    for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
+    const zona = out[target];
+    const i = beforeId ? zona.indexOf(beforeId) : -1;
+    if (i >= 0) zona.splice(i, 0, id);
+    else zona.push(id);
+    return out;
+  }
+
+  // ── per il registro dei cambi (#867.1): chi si è spostato, e come rimetterlo ──
+  // Dove sta un'icona: la zona, l'icona che le sta dietro nella stessa zona (null: è l'ultima) e il posto, da 1.
+  function posizione(layout, id) {
+    for (const z of TUTTE) {
+      const arr = layout && Array.isArray(layout[z]) ? layout[z] : [];
+      const i = arr.indexOf(id);
+      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1 };
+    }
+    return null;
+  }
+
+  function sottosequenza(a, b) {
+    const m = a.map(() => b.map(() => 0));
+    const v = (i, j) => (i >= 0 && j >= 0 ? m[i][j] : 0);
+    a.forEach((x, i) => b.forEach((y, j) => { m[i][j] = x === y ? v(i - 1, j - 1) + 1 : Math.max(v(i - 1, j), v(i, j - 1)); }));
+    const ferme = new Set();
+    for (let i = a.length - 1, j = b.length - 1; i >= 0 && j >= 0;) {
+      if (a[i] === b[j]) { ferme.add(a[i]); i--; j--; } else if (v(i - 1, j) >= v(i, j - 1)) i--; else j--;
+    }
+    return ferme;
+  }
+
+  // Le icone che una scrittura ha spostato. `mossa` è quella che chi scrive dice di aver mosso: se basta lei a spiegare
+  // il cambio è lei, perché fra due vicine scambiate il confronto da solo non sa quale sia partita.
+  function spostate(prima, dopo, { mossa = null } = {}) {
+    const a = migra(prima).layout;
+    const b = migra(dopo).layout;
+    const senza = (l, id) => TUTTE.map((z) => l[z].filter((x) => x !== id).join('|')).join('/');
+    const cambiata = (id) => {
+      const pa = posizione(a, id);
+      const pb = posizione(b, id);
+      return !!(pa && pb) && (pa.zona !== pb.zona || pa.posto !== pb.posto || pa.davanti !== pb.davanti);
+    };
+    if (esiste(mossa) && senza(a, mossa) === senza(b, mossa)) return cambiata(mossa) ? [mossa] : [];
+    const out = [];
+    for (const z of TUTTE) {
+      const comuni = (l) => l[z].filter((id) => posizione(a, id)?.zona === z && posizione(b, id)?.zona === z);
+      const ferme = sottosequenza(comuni(a), comuni(b));
+      for (const id of b[z]) {
+        const pa = posizione(a, id);
+        if (pa && (pa.zona !== z || !ferme.has(id))) out.push(id);
+      }
+    }
+    return out;
+  }
+
+  // La posa che rimette `id` nella posizione `p` sulla disposizione di adesso: davanti alla stessa icona se sta
+  // ancora in quella zona, se no allo stesso posto.
+  function posaPer(layout, id, p) {
+    if (!esiste(id) || !p || !ammessa(id, p.zona)) return null;
+    const zona = migra(layout).layout[p.zona].filter((x) => x !== id);
+    let beforeId = p.davanti && zona.includes(p.davanti) ? p.davanti : null;
+    if (!beforeId && p.davanti && Number.isFinite(p.posto)) beforeId = zona[Math.max(0, p.posto - 1)] || null;
+    return { id, target: p.zona, beforeId };
+  }
+
+  // L'icona Aiuto dice cosa farà il clic (#1432): chiuso o ridotto apre, aperto detta, mentre detta ferma (anche
+  // ridotto). Il clic lo decide la stessa funzione (Sidebar.passo). Le etichette sono chiavi i18n.
+  const VOCE_IN_CORSO = Object.freeze({ avvio: 'voce_ferma', ascolta: 'voce_ferma', trascrive: 'voce_trascrivo', attesa: 'voce_annulla_invio' });
+  function aspettoAiuto({ pannello = 'chiuso', voce = 'pronto', risposta = false } = {}) {
+    const inCorso = Object.prototype.hasOwnProperty.call(VOCE_IN_CORSO, voce) ? VOCE_IN_CORSO[voce] : '';
+    if (pannello !== 'chiuso' && inCorso) return { icona: 'mic', etichetta: inCorso, ascolta: voce !== 'attesa' };
+    if (pannello === 'aperto') return { icona: 'mic', etichetta: 'voce_parla', ascolta: false };
+    return { icona: 'help', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
+  }
+
+  // La fila e l'«Altro…» di un contesto, con le sole icone che la persona vede (`vede(id)`: l'owner, l'Aiuto acceso…).
+  function filaDi(layout, ctx, vede = () => true) {
+    if (!tiene(CONTESTI, ctx)) return { fila: [], altro: [] };
+    const l = migra(layout).layout;
+    const ok = (id) => esiste(id) && vede(id);
+    return { fila: l[zonaFila(ctx)].filter(ok), altro: l[zonaAltro(ctx)].filter(ok) };
+  }
+
+  global.SN_DISPOSIZIONE_ICONE = {
+    ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
+    AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome,
+    noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
+    valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : self);

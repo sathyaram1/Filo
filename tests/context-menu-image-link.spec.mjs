@@ -10,6 +10,7 @@
 // quello dell'immagine). Senza il fix la voce non esiste → il click fallisce → rosso.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Un PNG 1×1 come sorgente dell'immagine (data URI: nessuna rete).
 const PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -24,7 +25,7 @@ function pageHtml(linkHref) {
 
 async function openMenuOn(page, selector) {
   await page.locator(selector).click({ button: 'right', position: { x: 8, y: 8 } });
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -34,24 +35,28 @@ test('tasto destro su una miniatura-link: compaiono sia le azioni immagine sia q
   const menu = await openMenuOn(page, '#thumb');
   await page.screenshot({ path: 'tests/.shots/context-menu-image-link.png' }).catch(() => {});
 
+  // A icone (#2555): ogni azione è un'icona, dietro il «+», o una variante nel menu dell'icona dello stesso verbo.
+  await expect(menu).toBeVisible();
+  const m = menuDi(page);
   // Famiglia immagine (era già presente).
   for (const label of ['Copia immagine', 'Salva immagine come', 'Copia URL immagine', 'Cerca immagine']) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    expect(await m.haVoce(label), label).toBe(true);
   }
   // Famiglia link (prima del fix spariva del tutto).
   for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    expect(await m.haVoce(label), label).toBe(true);
   }
 });
 
 test('"Copia URL" su una miniatura-link copia l\'href del COLLEGAMENTO, non quello dell\'immagine', async ({ app, openTab, testServer }) => {
   const linkHref = 'https://example.com/articolo-di-prova';
   const page = await testServer.openReady(openTab, pageHtml(linkHref));
-  const menu = await openMenuOn(page, '#thumb');
+  await openMenuOn(page, '#thumb');
 
   // Prima del fix questa voce non esisteva sul menu di un'immagine-link → il click
-  // non troverebbe nulla e il test fallirebbe.
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' }).first().click();
+  // non troverebbe nulla e il test fallirebbe. A icone (#2555) è una variante dell'icona Copia, che copia l'immagine.
+  const m = menuDi(page);
+  await m.variante(m.icona('copy').first(), /^\s*Copia URL\s*$/);
 
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })

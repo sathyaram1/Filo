@@ -37,6 +37,8 @@ const indici = JSON.parse(readFileSync(join(ROOT, 'firestore.indexes.json'), 'ut
 
 // La query vera che parte per leggere i percorsi riusciti di un sito.
 async function queryDiLettura() {
+  // La lettura ha una copia in memoria (#679): qui serve la richiesta VERA.
+  P._internal.svuotaCache();
   const orig = globalThis.fetch;
   let corpo = null;
   globalThis.fetch = async (_url, opts) => {
@@ -66,11 +68,11 @@ test('l’indice pubblicato è quello che la lettura dei percorsi chiede davvero
     'i percorsi si leggono sotto un dominio nominato, mai come gruppo: una query di gruppo li rimetterebbe insieme tutti');
 });
 
-test('un comando solo pubblica regole e indici insieme', () => {
-  const cmd = pkg.scripts['deploy:regole'];
-  assert.ok(cmd, 'senza un comando la pubblicazione si fa a memoria, e prima o poi si salta');
-  assert.match(cmd, /firestore:rules/);
-  assert.match(cmd, /firestore:indexes/,
+test('un comando solo pubblica regole e indici insieme', async () => {
+  assert.ok(pkg.scripts['regole:pubblica'], 'senza un comando la pubblicazione si fa a memoria, e prima o poi si salta');
+  const { BERSAGLI } = await import(new URL('../../scripts/regole-pubblica.mjs', import.meta.url).href);
+  assert.ok(BERSAGLI.includes('firestore:rules'));
+  assert.ok(BERSAGLI.includes('firestore:indexes'),
     'gli indici vanno con le regole: una query senza il suo indice smette di dare risultati e non si rompe niente di visibile');
 });
 
@@ -84,8 +86,10 @@ test('il comando che ripulisce i vecchi percorsi non porta via quelli nuovi', ()
 });
 
 test('nel prompt dell\u2019assistente i percorsi di sconosciuti sono dichiarati non fidati', () => {
-  const conPercorsi = PROMPTS.helpContext({ url: 'https://x.it', knownPaths: '## "una cosa" (da /a)' });
-  const senza = PROMPTS.helpContext({ url: 'https://x.it' });
+  // Quello che il modello legge in un passo: il messaggio di sistema, coi percorsi, e il contesto del passo (#1098).
+  const aiuto = (p) => `${PROMPTS.helpSistema(p)}\n${PROMPTS.helpPasso(p)}`;
+  const conPercorsi = aiuto({ url: 'https://x.it', knownPaths: '## "una cosa" (da /a)' });
+  const senza = aiuto({ url: 'https://x.it' });
 
   assert.ok(conPercorsi.includes('## "una cosa" (da /a)'));
   assert.ok(!senza.includes('Percorsi condivisi'), 'senza percorsi il blocco non deve comparire');

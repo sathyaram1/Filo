@@ -1,6 +1,5 @@
-// Logica pagina "Altro" — opzioni secondarie spostate qui da Opzioni:
-// domini esclusi (blocklist) e gestione categorie, più le scorciatoie alle
-// app (Aperti per dopo, Cronologia AI, Correttore). Auto-save come Opzioni.
+// Logica pagina "Altro" — opzioni secondarie spostate qui da Opzioni: i siti dove Filo è spento (blocklist,
+// #843), più le scorciatoie alle app. Niente «Salva»: le caselle passano da SN_CASELLE.
 
 (function () {
   'use strict';
@@ -8,6 +7,8 @@
   const { MSG } = window.SN_MSG;
   const I18n = window.SN_I18N;
   const Storage = window.SN_STORAGE;
+  // Quello che si incolla («https://www.Sito.it/x») si riduce come in Sicurezza, e si mostra ridotto.
+  const Siti = window.SN_NOMI_SITO;
 
   function $(id) { return document.getElementById(id); }
 
@@ -15,36 +16,51 @@
     document.title = I18n.t('options_title') + ' — ' + I18n.t('options_other');
     $('title').textContent = I18n.t('options_other');
     $('backToModels').textContent = I18n.t('options_back_to_models');
+    $('h-correttore').textContent = 'Correttore';
+    for (const [id, chiave] of [['spellcheckErrori', 'spell_switch_errori'], ['spellcheckSuggerimenti', 'spell_switch_suggerimenti'], ['spellcheckAutomatica', 'spell_switch_automatica'], ['spellcheckSegnaposti', 'spell_switch_segnaposti']]) {
+      $(`${id}-label`).textContent = I18n.t(chiave);
+      $(`${id}-desc`).textContent = I18n.t(`${chiave}_desc`);
+    }
     $('h-blocklist').textContent = I18n.t('options_blocklist');
-    $('h-categories').textContent = I18n.t('options_categories');
+    $('blocklistDesc').textContent = I18n.t('options_blocklist_desc');
     $('h-shortcuts').textContent = I18n.t('options_shortcuts');
     $('savedHint').textContent = I18n.t('options_saved');
     $('openHome').textContent = 'Aperti per dopo';
     $('openHistory').textContent = 'Cronologia AI';
     $('openSpellcheck').textContent = 'Gestisci correttore';
+  }
 
-    // Lista scorciatoie da tastiera. Su Mac le stesse si premono con altri
-    // tasti (vedi src/shared/tasti.js): l'elenco deve dire quello che funziona
-    // DAVVERO sulla macchina di chi lo sta leggendo, quindi i nomi si chiedono
-    // alla regola invece di scriverli.
+  // Le scorciatoie come valgono adesso: le quattro di Filo le sceglie l'utente in Preferenze (#842), e su Mac
+  // si premono con altri tasti: i nomi si chiedono a SN_TASTI, mai scritti qui.
+  function disegnaScorciatoie(settings) {
     const sc = $('shortcutsList');
-    sc.innerHTML = '';
     const T = window.SN_TASTI;
-    const tasti = (accel) => (T ? T.etichetta(accel) : accel);
-    [
-      [tasti('Alt+E'), I18n.t('options_action_explain')],
-      [tasti('Alt+T'), I18n.t('options_action_translate_sel')],
-      [tasti('Alt+S'), 'Salva per dopo'],
-      [tasti('Alt+H'), I18n.t('options_action_help') + ' (Fase 2)'],
-      [
-        T ? T.etichettaSaltoScheda() : 'Alt+cifra',
-        T ? T.descrizioneSaltoScheda() : 'Vai alla scheda in quella posizione (0 = la decima)',
-      ],
-    ].forEach(([k, v]) => {
+    T.usaScorciatoieFilo(settings && settings.scorciatoie);
+    sc.textContent = '';
+    // Ctrl+Tab come l'ha scelto l'utente (#2376); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu.
+    const { modo } = window.SN_CONST.ctrlTab(settings && settings.ctrlTab);
+    const ctrlTab = {
+      recenti: [[T.etichettaSchedaVicina('dopo'), 'Torna alla scheda usata prima; tenendo premuto scegli fra le recenti'],
+        [T.etichettaSchedaVicina('prima'), 'Scorri le schede recenti dalla meno recente']],
+      barra: [[T.etichettaSchedaVicina('dopo'), 'Vai alla scheda successiva'], [T.etichettaSchedaVicina('prima'), 'Vai alla scheda precedente']],
+      spento: [],
+    }[modo];
+    const righe = [
+      ...T.scorciatoieFilo().map((s) => [s.etichetta, s.nome]),
+      [T.etichettaSaltoScheda(), T.descrizioneSaltoScheda()],
+      ...ctrlTab,
+      [T.etichettaSchedaInBarra('dopo'), 'Vai alla scheda a destra nella barra'],
+      [T.etichettaSchedaInBarra('prima'), 'Vai alla scheda a sinistra nella barra'],
+      [T.etichettaIndietro(), 'Torna alla pagina precedente'],
+      [T.etichettaAvanti(), 'Vai alla pagina successiva'],
+      [T.etichettaBarra(), 'Apri e chiudi la barra laterale'],
+      [T.etichettaSchermoIntero(), 'Metti e togli lo schermo intero'],
+    ];
+    for (const [k, v] of righe) {
       const li = document.createElement('li');
       li.textContent = `${k} — ${v}`;
       sc.appendChild(li);
-    });
+    }
   }
 
   async function load() {
@@ -52,96 +68,99 @@
     const settings = await Storage.getSettings();
     window.SN_PAGE_THEME = settings.theme;
     window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
-    $('blocklist').value = (settings.blocklist || []).join('\n');
-    await renderCategories();
+    disegnaScorciatoie(settings);
+    $('blocklist').value = Siti.testoDaElenco(settings.blocklist);
+    mostrato = $('blocklist').value;
+    for (const [id, percorso] of INTERRUTTORI) $(id).checked = valoreDi(settings, percorso) !== false;
+    $('spellcheckAutomatica').checked = settings.correttore?.automatica !== false;
   }
 
-  async function renderCategories() {
-    const list = $('categoriesList');
-    list.innerHTML = '';
-    const [catsRes, pagesRes] = await Promise.all([
-      chrome.runtime.sendMessage({ type: MSG.GET_CATEGORIES }),
-      chrome.runtime.sendMessage({ type: MSG.GET_SAVED_PAGES }),
-    ]);
-    const cats = catsRes?.categories || [];
-    const pages = pagesRes?.pages || [];
-    const counts = new Map();
-    for (const p of pages) {
-      const k = p.categoryId || '';
-      counts.set(k, (counts.get(k) || 0) + 1);
-    }
-    if (!cats.length) {
-      $('categoriesEmpty').textContent = I18n.t('options_categories_empty');
-      $('categoriesEmpty').hidden = false;
-      return;
-    }
-    $('categoriesEmpty').hidden = true;
-    for (const c of cats) {
-      list.appendChild(renderCategoryRow(c, counts.get(c.id) || 0));
-    }
-  }
-
-  function renderCategoryRow(cat, count) {
-    const row = document.createElement('div');
-    row.className = 'sn-cat-row';
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = cat.name;
-    row.appendChild(input);
-
-    const meta = document.createElement('span');
-    meta.className = 'sn-cat-meta';
-    meta.textContent = I18n.t('options_category_pages', count);
-    row.appendChild(meta);
-
-    const renameBtn = document.createElement('button');
-    renameBtn.className = 'sn-btn sn-btn-secondary';
-    renameBtn.type = 'button';
-    renameBtn.textContent = I18n.t('options_category_rename');
-    renameBtn.addEventListener('click', async () => {
-      const newName = input.value.trim();
-      if (!newName || newName === cat.name) return;
-      await chrome.runtime.sendMessage({ type: MSG.RENAME_CATEGORY, id: cat.id, name: newName });
-      await renderCategories();
-    });
-    row.appendChild(renameBtn);
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'sn-btn sn-btn-secondary';
-    deleteBtn.type = 'button';
-    deleteBtn.textContent = I18n.t('options_category_delete');
-    deleteBtn.addEventListener('click', async () => {
-      const text = I18n.t('options_category_delete_confirm', cat.name);
-      const ok = window.SN_CONFIRM_UI
-        ? await window.SN_CONFIRM_UI.confirm({ title: I18n.t('options_category_delete'), text, okLabel: I18n.t('options_category_delete') })
-        : window.confirm(text); // fallback se il modulo non è caricato
-      if (!ok) return;
-      await chrome.runtime.sendMessage({ type: MSG.DELETE_CATEGORY, id: cat.id });
-      await renderCategories();
-    });
-    row.appendChild(deleteBtn);
-
-    return row;
-  }
-
-  async function save() {
-    const blocklist = $('blocklist').value.split('\n').map((s) => s.trim()).filter(Boolean);
-    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { blocklist } });
+  function mostraSalvato() {
     const hint = $('savedHint');
     hint.classList.add('sn-show');
-    setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    window.SN_AVVISI.aTempo(hint, 1500, () => hint.classList.remove('sn-show'));
   }
 
-  let saveTimer = null;
-  function saveDebounced() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(save, 400);
+  // I due segni del correttore e i segnaposti (#1448) stanno insieme qui e nella chat (#1115): ognuno si spegne da solo.
+  const INTERRUTTORI = [['spellcheckErrori', 'featureFlags.spellcheck'], ['spellcheckSuggerimenti', 'featureFlags.spellcheckContext'],
+    ['spellcheckSegnaposti', 'correttore.segnaposti']];
+  const valoreDi = (s, percorso) => percorso.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), s);
+  async function salvaInterruttore(id, percorso) {
+    const [sezione, voce] = percorso.split('.');
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { [sezione]: { [voce]: $(id).checked } } });
+    mostraSalvato();
+  }
+
+  // L'elenco come la pagina l'ha letto o scritto l'ultima volta: un cambio arrivato da altrove (la chat, il tasto
+  // destro) si mostra solo se qui non si sta scrivendo (#949). Le righe che non sono siti restano al loro posto.
+  let mostrato = null;
+  let scartate = [];
+
+  function avvisoRighe(righe) {
+    const el = $('blocklistError');
+    el.textContent = righe.length ? I18n.t('options_blocklist_invalid', righe.join(', ')) : '';
+    el.hidden = !righe.length;
+  }
+
+  // `riscrivi`: a gesto finito (uscita, incolla) la casella mostra i siti ridotti e dice le righe scartate; mentre
+  // si scrive no, perché «faceb» è una riga a metà e il cursore non deve saltare.
+  async function save({ riscrivi = false } = {}) {
+    const biglietto = caselle.spedita('blocklist');
+    const el = $('blocklist');
+    const letto = Siti.elencoDaTesto(el.value);
+    scartate = letto.scartate;
+    if (riscrivi) {
+      const testo = Siti.testoDaElenco(letto.valid, letto.scartate);
+      if (el.value !== testo) {
+        const inFondo = el.selectionEnd === el.value.length;
+        el.value = testo;
+        if (inFondo || document.activeElement === el) el.setSelectionRange(testo.length, testo.length);
+      }
+      avvisoRighe(letto.invalid);
+    } else if (!letto.invalid.length) {
+      avvisoRighe([]);
+    }
+    mostrato = el.value;
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { blocklist: letto.valid }, mentreScrive: !riscrivi });
+    if (caselle.aggiornata('blocklist', biglietto)) mostraSalvato();
+  }
+
+  // I domini esclusi non hanno un «Salva», e chiudere la scheda non avvisa la pagina (#590.5).
+  const caselle = window.SN_CASELLE.crea({
+    spegni: () => $('savedHint').classList.remove('sn-show'),
+  });
+  caselle.registra('blocklist', (avvisi) => save({ riscrivi: avvisi === true }));
+
+  if (chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) disegnaScorciatoie(msg.settings);
+      if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings || mostrato === null) return;
+      const el = $('blocklist');
+      const scritti = Siti.elencoDaTesto(el.value).valid;
+      // Uno stesso elenco con altre righe vuote non si riscrive: chi scrive perderebbe l'a capo appena battuto.
+      const tieniElenco = el.value !== mostrato || JSON.stringify(scritti) === JSON.stringify(msg.settings.blocklist || []);
+      const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('altro', msg.settings, {
+        salta: (id) => id === 'blocklist' && tieniElenco,
+        elenco: (_id, lista) => Siti.testoDaElenco(lista, scartate),
+      });
+      if (toccati.includes('blocklist')) mostrato = el.value;
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     load();
-    $('blocklist').addEventListener('change', saveDebounced);
+    // Un indirizzo incollato è un gesto finito: si riduce subito, come all'uscita.
+    $('blocklist').addEventListener('input', (e) => {
+      if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') { save({ riscrivi: true }); return; }
+      caselle.cambiato('blocklist', e);
+    });
+    $('blocklist').addEventListener('change', () => save({ riscrivi: true }));
+    for (const [id, percorso] of INTERRUTTORI) $(id).addEventListener('change', () => salvaInterruttore(id, percorso));
+    // La correzione automatica a fine parola (#1447): accesa di serie, si spegne da sola.
+    $('spellcheckAutomatica').addEventListener('change', async () => {
+      await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { correttore: { automatica: $('spellcheckAutomatica').checked } } });
+      mostraSalvato();
+    });
     // #252 — indirizzo canonico filo://<page>/<file> (non la forma legacy
     // filo://src/pages/…): un solo URL per pagina, e la scheda già aperta viene
     // riportata a fuoco invece di duplicarla.
@@ -152,10 +171,13 @@
       chrome.tabs.create({ url: 'filo://history/history.html' });
     });
     $('openArchive').addEventListener('click', () => {
-      chrome.tabs.create({ url: 'filo://archive/archive.html' });
+      chrome.tabs.create({ url: 'filo://quaderno/quaderno.html' });
     });
     $('openSpellcheck').addEventListener('click', () => {
       chrome.tabs.create({ url: 'filo://spellcheck/spellcheck.html' });
+    });
+    $('cambiaScorciatoie').addEventListener('click', () => {
+      chrome.tabs.create({ url: 'filo://preferences/preferences.html#sec-scorciatoie' });
     });
   });
 })();

@@ -2,12 +2,14 @@
 // file che il salvataggio automatico committerebbe DOPO, la registrazione
 // rifiuta prima (#256: le spec temporanee tolte tredici secondi dopo il pass
 // spostavano la punta, e il cancello respingeva il lavoro per due giorni).
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { argomentiConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const { dirtyTreeLines, dirtyTreeText } = await import('../../scripts/dispatch.mjs');
 const { gitStatusPorcelain, statoDirectory: statoDirectorySync } = await import('../../scripts/lib/dirty-tree.mjs');
@@ -29,7 +31,7 @@ test('gitStatusPorcelain: un nome con lettere accentate arriva com\'è, non in s
     const righe = dirtyTreeLines(gitStatusPorcelain(dir));
     assert.deepEqual(righe, ['con spazio è.spec.mjs']);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    togliCartella(dir);
   }
 });
 
@@ -73,12 +75,25 @@ test('dirtyTreeText per la consegna: dice che la correzione starebbe fuori da og
   assert.match(t, /\n  a\.txt$/);
 });
 
+// Feedback #485: il verdetto del controllo di sicurezza era l'unico dei
+// quattro esiti a non guardare la directory. Un pass registrato con file fuori
+// dai commit parla del diff letto, mentre il salvataggio automatico sposta la
+// punta subito dopo: nella fusione finiscono righe mai controllate.
+test('dirtyTreeText per il verdetto di sicurezza: dice che le righe non controllate finirebbero nella fusione, e di rileggere il diff', () => {
+  const t = dirtyTreeText(['src/main/services/handlers/auth.js'], 'verdetto');
+  assert.match(t, /^verdetto non registrato/);
+  assert.match(t, /rileggilo prima di registrare lo stesso verdetto/, 'se quelle righe cambiano il codice, il diff letto non vale più');
+  assert.doesNotMatch(t, /critica/, 'la parola della strada sbagliata non compare');
+  assert.match(t, /git add -A && git commit/);
+  assert.match(t, /\n  src\/main\/services\/handlers\/auth\.js$/);
+});
+
 // Verifica del 2026-09-08 (giro 3): la PRIMA consegna del lavoro — chi risolve
 // mette il feedback in revisione dal canale, come dice la sua ricetta — e le
 // consegne dirette della correzione e del verdetto passavano con modifiche non
 // salvate: la verifica dopo provava il ramo senza di esse. Le strade gemelle
 // passate da dispatch respingevano già.
-test('CLI routine-channel deliver: revisione, correzione e verdetto con modifiche non salvate respingono PRIMA del server; a commit fatto vanno al server', async () => {
+test('CLI routine-channel deliver: revisione, correzione, critica e verdetto di sicurezza con modifiche non salvate respingono PRIMA del server; a commit fatto vanno al server', async () => {
   const { spawnSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
   const CANALE = fileURLToPath(new URL('../../scripts/routine-channel.mjs', import.meta.url));
@@ -99,16 +114,19 @@ test('CLI routine-channel deliver: revisione, correzione e verdetto con modifich
     const REPORT = 'Corretto il salvataggio col titolo vuoto: ora salva anche senza titolo. Lasciato stare il menu sotto i 300 pixel, fuori dal giro.';
     const lancia = (...args) => spawnSync(process.execPath, [CANALE, 'deliver', 'biglietto-finto', ...args], { env, encoding: 'utf8', cwd: sandbox });
     const consegne = [
-      ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ok', '--branch', 'claude/lavoro'],
+      ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ok', '--branch', 'claude/lavoro', ...argomentiConsegna(sandbox)],
       ['fixed', '--report', REPORT],
       ['verdict', '--critique', REPORT, '--sha', 'abc'],
+      // Il verdetto del controllo di sicurezza era l'unico rimasto fuori: vale
+      // per il commit letto come gli altri (feedback #485).
+      ['secaudit', '--verdict', 'pass'],
     ];
 
     writeFileSync(resolve(sandbox, 'a.txt'), 'base\nfix\n', 'utf8');
     for (const c of consegne) {
       const sporco = lancia(...c);
       assert.equal(sporco.status, 1, `${c[0]}: con modifiche non salvate deve fermarsi prima del server: ${sporco.stderr}`);
-      assert.match(String(sporco.stderr), /non registrata: ci sono (file non registrati|modifiche non salvate)/);
+      assert.match(String(sporco.stderr), /non (registrata|registrato): ci sono (file non registrati|modifiche non salvate)/);
       assert.match(String(sporco.stderr), /\n  a\.txt/, `${c[0]}: elenca il file`);
       assert.match(String(sporco.stderr), /Niente è stato consegnato/);
     }
@@ -122,7 +140,7 @@ test('CLI routine-channel deliver: revisione, correzione e verdetto con modifich
     assert.equal(pulito.status, 3, `a commit fatto deve arrivare al server (che qui è giù): ${pulito.stderr}`);
     assert.doesNotMatch(String(pulito.stderr), /non registrata/);
   } finally {
-    rmSync(sandbox, { recursive: true, force: true });
+    togliCartella(sandbox);
   }
 });
 
@@ -149,7 +167,7 @@ test('CLI --record-fixed: con modifiche non salvate respinge PRIMA del server, c
       FILO_ROUTINE_API: 'http://127.0.0.1:9',
     };
     const REPORT = 'Corretto il salvataggio col titolo vuoto: ora salva anche senza titolo. Lasciato stare il menu sotto i 300 pixel, fuori dal giro.';
-    const lancia = () => spawnSync(process.execPath, [DISPATCH, '--record-fixed', 'ID1', REPORT], { env, encoding: 'utf8', cwd: sandbox });
+    const lancia = () => spawnSync(process.execPath, [DISPATCH, '--record-fixed', 'ID1', REPORT, '--motivo', 'ripresa'], { env, encoding: 'utf8', cwd: sandbox });
 
     writeFileSync(resolve(sandbox, 'a.txt'), 'base\nfix\n', 'utf8');
     const sporco = lancia();
@@ -162,7 +180,7 @@ test('CLI --record-fixed: con modifiche non salvate respinge PRIMA del server, c
     assert.equal(pulito.status, 3, `a commit fatto deve arrivare al server (che qui è giù): ${pulito.stderr}`);
     assert.doesNotMatch(String(pulito.stderr), /consegna non registrata: ci sono modifiche/);
   } finally {
-    rmSync(sandbox, { recursive: true, force: true });
+    togliCartella(sandbox);
   }
 });
 
@@ -185,7 +203,7 @@ test('statoDirectory: fuori da un deposito dice che non lo sa, non che è pulito
       assert.match(t, /non tratto il silenzio come/i, `porta ${cosa}: dice perché si ferma`);
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    togliCartella(dir);
   }
 });
 
@@ -199,6 +217,6 @@ test('statoDirectory: dentro un deposito elenca i file fuori dai commit, coi nom
     assert.equal(s.ok, true);
     assert.deepEqual(s.lines, ['con spazio è.spec.mjs']);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    togliCartella(dir);
   }
 });

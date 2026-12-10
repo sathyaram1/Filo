@@ -1,0 +1,109 @@
+// Il tetto di durata di un lancio di finish:check (#2777): sotto Claude Code un comando in sottofondo muore a due ore,
+// e un ramo largo ne chiede tre. I controlli si fermano da sé fra un lotto e l'altro e il rilancio riprende dai verdi.
+// Regole: tests/unit/tettoControlli.test.mjs.
+
+// Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
+export const SECONDI_PER_SPEC = [20, 30];
+export const MINUTI_UNIT = [4, 8];
+
+// run_in_background regge al più 7.200.000 ms; i 20 minuti di scarto coprono uno spec lento oltre la media.
+export const TETTO_COMANDO_MIN = 120;
+export const TETTO_LANCIO_MIN = 100;
+// Dopo l'ultimo lotto girano ancora le prove importanti (tetto di 4 minuti, più l'avvio).
+export const MINUTI_DOPO_GLI_SPEC = 8;
+// Un lotto a tempo dura al più una decina di minuti: è il passo con cui il lancio decide se fermarsi.
+export const SPEC_PER_LOTTO = 20;
+export const USCITA_A_META = 40;
+export const VAR_TETTO = 'FILO_TETTO_CONTROLLI_MIN';
+
+/**
+ * Il tetto del lancio in minuti, o 0 se non ce n'è: `FILO_TETTO_CONTROLLI_MIN` se c'è (0 lo spegne), altrimenti
+ * TETTO_LANCIO_MIN dentro Claude Code (CLAUDECODE=1) e nessuno in un terminale. PURA.
+ */
+export function minutiDelTetto(env = {}) {
+  const scritto = env && env[VAR_TETTO] !== undefined ? String(env[VAR_TETTO]).trim() : '';
+  if (scritto) {
+    const n = Number(scritto);
+    if (!Number.isFinite(n) || n < 0) return { minuti: 0, errore: `${VAR_TETTO}=${scritto} non è un numero di minuti (0 toglie il tetto): non ho fatto niente.` };
+    return { minuti: n };
+  }
+  return { minuti: env && env.CLAUDECODE === '1' ? TETTO_LANCIO_MIN : 0 };
+}
+
+/** I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi. PURA. */
+export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
+  const passi = [];
+  for (let i = 0; i < lista.length; i += perLotto) passi.push(lista.slice(i, i + perLotto));
+  return passi;
+}
+
+/**
+ * Quanti lanci servono, al caso peggiore, per i gruppi di spec (un numero, o uno per gruppo: aree toccate, rossi
+ * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
+ * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota. PURA.
+ */
+export function lanciPrevisti(gruppi, minuti) {
+  const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
+  if (!(minuti > 0) || !resti.some(Boolean)) return 1;
+  let lanci = 0;
+  while (resti.some(Boolean)) {
+    lanci += 1;
+    // Gli unit girano a ogni lancio, al loro tetto.
+    let min = MINUTI_UNIT[1];
+    const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
+    resti.forEach((n, g) => {
+      for (const lotto of aLotti(new Array(n).fill(g), tetto.specPerLotto)) {
+        if (!tetto.corre(lotto)) continue;
+        min += (lotto.length * SECONDI_PER_SPEC[1]) / 60;
+        resti[g] -= lotto.length;
+      }
+    });
+  }
+  return lanci;
+}
+
+/**
+ * Il tetto di questo lancio: `corre(lotto)` dice se il lotto parte, e se no lo mette fra i `rimasti` insieme a tutti
+ * quelli dopo. `cePosto(n)`: un lotto di n spec finisce in tempo (il primo parte sempre, se no un lancio lento non
+ * andrebbe mai avanti).
+ */
+export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() } = {}) {
+  if (!(minuti > 0)) return null;
+  let lotti = 0;
+  return {
+    minuti,
+    specPerLotto: SPEC_PER_LOTTO,
+    rimasti: [],
+    trascorsiMin: () => (ora() - inizio) / 60000,
+    cePosto(nSpec) {
+      if (!lotti) return true;
+      return this.trascorsiMin() + (nSpec * SECONDI_PER_SPEC[1]) / 60 + MINUTI_DOPO_GLI_SPEC <= minuti;
+    },
+    lottoCorso() { lotti += 1; },
+    corre(lotto) {
+      if (this.rimasti.length || !this.cePosto(lotto.length)) { this.rimasti.push(...lotto); return false; }
+      this.lottoCorso();
+      return true;
+    },
+  };
+}
+
+/** Il messaggio di un lancio fermato dal suo tetto, con i verdi già in memoria. PURA. */
+export function testoAMeta({ minuti, rimasti, verdi = 0 }) {
+  const n = (rimasti || []).length;
+  return `⏸ Controlli a metà, non ancora passati: questo lancio ha un tetto di ${minuti} minuti (un comando in sottofondo di Claude Code muore a ${TETTO_COMANDO_MIN}) e restano ${n} spec da correre${verdi ? `, ${verdi} sono già verdi su questo contenuto` : ''}.\n`
+    + '  Rilancia lo stesso comando, in sottofondo e senza cambiare il ramo: riprende dagli spec non ancora verdi. Non è un guasto.';
+}
+
+/**
+ * Come esce un lancio fermato dal tetto. Con i controlli di logica già rossi l'esito finale è rosso comunque: rilanciare
+ * uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di sistemare. PURA.
+ */
+export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false }) {
+  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi }) };
+  const n = (rimasti || []).length;
+  return {
+    codice: 1,
+    testo: `✗ Controlli di logica rossi, più sopra: non pubblico. Sistema e rilancia.\n  Al tetto del lancio (${minuti} minuti) restavano ancora ${n} spec da correre: non rilancio uguale, l'esito sarebbe rosso comunque.`,
+  };
+}

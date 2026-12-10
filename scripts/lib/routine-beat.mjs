@@ -6,7 +6,7 @@
 //   intero: venti commit spinti sul ramo, consegna rifiutata (`dead_ticket`),
 //   esito e report mai registrati da nessuna parte. Non è un caso isolato:
 //   capita a ogni lavorazione che supera l'ora (dal 2026-09-15 la suite
-//   completa gira solo in GitHub Actions nel lavoro di release, mai nelle
+//   completa gira solo in GitHub Actions a ogni fusione su main, mai nelle
 //   routine; finish:check più le prove del giro possono superarla lo stesso).
 //
 //   Il comando che tiene vivo il semaforo esisteva già (`routine-channel.mjs
@@ -46,6 +46,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 // Un marcatore più vecchio del tetto duro del semaforo (8 ore lato server) non
 // descrive più niente di vivo: si riparte, non si eredita.
 export const MAX_AGE_MS = 9 * 60 * 60 * 1000;
+
+/** Due percorsi sono la stessa cartella? Su Windows le maiuscole non contano. PURA. */
+export function stessaCartella(a, b, platform = process.platform) {
+  const n = (p) => { const r = resolve(String(p || '')); return platform === 'win32' ? r.toLowerCase() : r; };
+  return n(a) === n(b);
+}
 
 export function beatFile(root) {
   return resolve(root, '.claude', 'routine-beat.json');
@@ -116,20 +122,13 @@ export function startBeat(root, ticket, { now = Date.now(), spawnImpl = spawn, a
 
   const vecchio = readBeat(root);
   if (beatIsLive(vecchio, t, { now, alive })) return { started: false, why: 'already_live' };
-  // Un battito rimasto acceso su un ALTRO biglietto va spento ADESSO: fra una
-  // riga il marcatore viene sovrascritto, e da quel momento nessuno saprebbe
-  // più come raggiungerlo mentre lui continua a tenere vivo un semaforo che non
-  // serve a nessuno. (I lavoratori sono uno alla volta per costruzione: un
-  // biglietto nuovo in questa cartella vuol dire che il precedente ha finito.)
-  //
-  // Ma solo se il marcatore è ancora CREDIBILE. Un marcatore vecchio di giorni
-  // nomina un numero di processo che il sistema ha già riassegnato a qualcun
-  // altro, e ammazzeremmo un estraneo: riprodotto dal vivo con un marcatore di
-  // tre giorni prima. Il controllo d'età è lo stesso di `beatIsLive`, che è il
-  // punto: due strade che decidono la stessa cosa non devono usare due criteri.
-  if (vecchio && String(vecchio.ticket || '') !== t
+  // Il battito vivo di un ALTRO biglietto in questa cartella è un worker che lavora ancora: non si spegne e il suo
+  // marcatore non si sovrascrive (#1480, D-90). Un biglietto finito il battito lo spegne col rilascio. Un marcatore
+  // arrivato da un'altra cartella (un clone per copia, #1157) non descrive questa; l'età la giudica `beatIsLive`.
+  const diQui = !vecchio || !vecchio.root || stessaCartella(vecchio.root, root);
+  if (vecchio && diQui && String(vecchio.ticket || '') !== t
       && beatIsLive(vecchio, vecchio.ticket, { now, alive })) {
-    try { process.kill(Number(vecchio.pid)); } catch (_) { /* già morto */ }
+    return { started: false, why: 'altro_vivo', pid: Number(vecchio.pid), altro: String(vecchio.ticket || '').slice(0, 8) };
   }
 
   try {
@@ -145,7 +144,7 @@ export function startBeat(root, ticket, { now = Date.now(), spawnImpl = spawn, a
     child.unref();
     mkdirSync(resolve(root, '.claude'), { recursive: true });
     writeFileSync(beatFile(root),
-      JSON.stringify({ pid: child.pid, ticket: t, since: new Date(now).toISOString() }, null, 2) + '\n',
+      JSON.stringify({ pid: child.pid, ticket: t, since: new Date(now).toISOString(), root: resolve(root) }, null, 2) + '\n',
       'utf8');
     return { started: true, why: 'started', pid: child.pid };
   } catch (e) {

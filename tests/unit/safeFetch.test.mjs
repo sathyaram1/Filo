@@ -39,12 +39,34 @@ test('assertPublicHost blocca localhost e IP privati letterali', async () => {
   await assert.rejects(() => assertPublicHost('printer.local'));
   await assert.rejects(() => assertPublicHost('127.0.0.1'));
   await assert.rejects(() => assertPublicHost('169.254.169.254'));
+  // URL.hostname di un IPv6 ha le quadre: è un indirizzo da classificare, non un nome da chiedere al DNS.
+  await assert.rejects(() => assertPublicHost(new URL('http://[::1]/').hostname), /blocked-private-address/);
+  await assert.rejects(() => assertPublicHost('[fd00::1]'), /blocked-private-address/);
 });
 
 test('safeFetch rifiuta schemi non http/https', async () => {
   await assert.rejects(() => safeFetch('file:///etc/passwd'), /blocked-scheme/);
   await assert.rejects(() => safeFetch('ftp://example.com/x'), /blocked-scheme/);
   await assert.rejects(() => safeFetch('not a url'), /bad-url/);
+});
+
+test('safeFetch in POST manda il corpo, e dopo un redirect prosegue in GET senza (#3018)', async () => {
+  const vere = globalThis.fetch;
+  const viste = [];
+  globalThis.fetch = async (url, o) => {
+    viste.push({ url, method: o.method, body: o.body });
+    return viste.length === 1
+      ? new Response(null, { status: 302, headers: { location: '/dopo' } })
+      : new Response('ok', { status: 200 });
+  };
+  try {
+    const res = await safeFetch('http://93.184.216.34/prima', { method: 'POST', body: '{"a":1}' });
+    assert.equal(res.status, 200);
+  } finally { globalThis.fetch = vere; }
+  assert.deepEqual(viste, [
+    { url: 'http://93.184.216.34/prima', method: 'POST', body: '{"a":1}' },
+    { url: 'http://93.184.216.34/dopo', method: 'GET', body: undefined },
+  ]);
 });
 
 test('safeFetch rifiuta destinazioni private prima di connettersi', async () => {

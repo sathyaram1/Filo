@@ -19,6 +19,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -88,6 +90,7 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
   // "Expected all non-binary files to have identical SHAs". Senza questa
   // guardia il pacchetto per Mac non si costruisce affatto.
   const { default: afterPack } = require(join(ROOT, pkg.build.afterPack));
+  const { default: firma } = require(join(ROOT, 'scripts', 'after-pack-mac.js'));
 
   const contesto = (appOutDir) => ({
     electronPlatformName: 'darwin',
@@ -100,11 +103,13 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
   return Promise.all([
     afterPack(contesto('/tmp/filo-non-esiste/mac-universal--x64-temp')),
     afterPack(contesto('/tmp/filo-non-esiste/mac-universal--arm64-temp')),
-    // Un sistema che non è Mac non passa mai di qui.
-    afterPack({ ...contesto('/tmp/filo-non-esiste/win-unpacked'), electronPlatformName: 'win32' }),
+    // Un sistema che non è Mac non passa mai dalla firma. Questa e la prossima
+    // chiamano il passo della firma da solo: dallo smistatore, su una cartella
+    // che non c'è, si fermerebbe prima il fusibile (lib/fusibili-electron.js).
+    firma({ ...contesto('/tmp/filo-non-esiste/win-unpacked'), electronPlatformName: 'win32' }),
     // Il pacchetto finale invece la firma la prova davvero: qui fallisce (non
     // c'è né codesign né l'app), ed è proprio la prova che ci ha provato.
-    assert.rejects(() => afterPack(contesto('/tmp/filo-non-esiste/mac-universal')),
+    assert.rejects(() => firma(contesto('/tmp/filo-non-esiste/mac-universal')),
       'il pacchetto finale deve essere firmato'),
   ]);
 });
@@ -112,6 +117,9 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
 // ── La pubblicazione automatica ─────────────────────────────────────────────
 
 const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+// I file che devono stare nella release vivono in un posto solo dal #733:
+// il controllo del workflow li chiede a questo script invece di nominarli.
+const { PIATTAFORME } = await import('../../scripts/release-platform-alarm.mjs');
 
 test('la pubblicazione automatica costruisce anche la versione per Mac', () => {
   assert.match(WORKFLOW, /^\s{2}release-mac:/m, 'il lavoro che costruisce la versione Mac è sparito dalla pubblicazione automatica');
@@ -140,15 +148,27 @@ test('il pacchetto Mac viene allegato alla release, non solo costruito', () => {
   const macJob = WORKFLOW.slice(WORKFLOW.search(/^\s{2}release-mac:/m));
   assert.match(macJob, /gh release view/,
     'manca il controllo finale: senza, un mancato allegato passa inosservato');
+  // Dal #733 i nomi non stanno più nel workflow: il controllo li chiede allo
+  // script dell'allarme, così il feedback che si apre nomina gli stessi file.
+  assert.match(macJob, /release-platform-alarm\.mjs"? --attesi Mac/,
+    'il controllo finale non chiede l\'elenco dei file attesi: senza elenco non guarda niente e resta verde');
   for (const file of ['Filo-Mac.dmg', 'Filo-Mac.zip', 'latest-mac.yml']) {
-    assert.ok(macJob.includes(file), `il controllo finale non cerca ${file}`);
+    assert.ok(PIATTAFORME.Mac.attesi.includes(file), `il controllo finale non cerca ${file}`);
   }
 });
 
 test('la versione Mac si costruisce dallo stesso codice di quella Windows', () => {
   const macJob = WORKFLOW.slice(WORKFLOW.search(/^\s{2}release-mac:/m));
-  assert.match(macJob, /ref:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
+  // Dal #733 il codice da costruire lo sceglie un passo, perché ci si arriva
+  // anche a mano per riattaccare i file a una versione già uscita. Sulla strada
+  // automatica deve restare il COMMIT costruito per Windows: il tag nasce alla
+  // pubblicazione e punta a dove sta main in quel momento.
+  assert.match(macJob, /ref:\s*\$\{\{\s*steps\.bersaglio\.outputs\.codice\s*\}\}/,
+    'il lavoro Mac non prende più il codice dal passo che lo sceglie');
+  assert.match(macJob, /COMMIT_APPENA_USCITO:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
     'il lavoro Mac non parte dal commit costruito per Windows: due file con lo stesso numero di versione e dentro codice diverso');
+  assert.match(macJob, /CODICE="\$CHIESTA"/,
+    'riattaccando a mano si deve costruire il codice DI QUELLA versione, non main');
 });
 
 // ── Sentinella sul codice: le scorciatoie devono valere anche su Mac ────────
@@ -203,28 +223,33 @@ test('nessuna scorciatoia guarda solo il tasto di Windows', () => {
     'queste righe reagiscono a Ctrl ma non a Cmd: su Mac la scorciatoia non risponde.\n' + colpevoli.join('\n'));
 });
 
-test('le scorciatoie globali non rubano il tasto degli accenti su Mac', () => {
-  // Alt+E/T/S/H sono scorciatoie di SISTEMA: valgono ovunque, non solo dentro
-  // Filo. Su Mac Alt è il tasto Opzione, che serve a comporre gli accenti
-  // (Opzione+E → é): registrarlo così toglierebbe l'accento acuto a chi scrive
-  // in italiano, in qualunque programma, finché Filo è acceso.
-  const src = stripComments(readFileSync(join(ROOT, 'src', 'main', 'shortcuts.js'), 'utf8'));
-  assert.match(src, /darwin/,
-    'shortcuts.js non distingue più il Mac: le scorciatoie globali tornerebbero a essere Opzione+lettera');
-  const { acceleratorePerPiattaforma, COMMANDS } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
-  const vero = process.platform;
+test('le scorciatoie di Filo non rubano il tasto degli accenti su Mac', () => {
+  // Le quattro valgono con Filo davanti (#838) e sui tasti scelti (#842). Su Mac Alt è il tasto Opzione,
+  // che compone gli accenti (Opzione+E → é) anche dentro le pagine di Filo: una scelta senza Ctrl si preme
+  // con Control+Opzione, e l'etichetta lo dice. Il tasto e il suo nome li decide SN_TASTI.
+  const { comandoDaTasto, COMMANDS } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+  const T = globalThis.SN_TASTI;
+  const premi = (lettera, mods) => ({ type: 'keyDown', key: lettera, code: `Key${lettera.toUpperCase()}`,
+    alt: false, control: false, meta: false, shift: false, ...mods });
+  const prova = () => {
+    for (const a of T.AZIONI_FILO) {
+      const accel = T.scorciatoiaFilo(a.id);
+      if (!/^Alt\+[A-Z]$/.test(accel)) continue;
+      const l = accel.slice(-1).toLowerCase();
+      assert.equal(comandoDaTasto(premi(l, { alt: true }), 'darwin'), null, `su Mac ${accel} resta Opzione+lettera: mangia gli accenti`);
+      assert.equal(comandoDaTasto(premi(l, { alt: true, control: true }), 'darwin'), a.id);
+      assert.equal(T.etichettaFilo(accel, 'darwin'), `Ctrl+${accel}`);
+      assert.equal(comandoDaTasto(premi(l, { alt: true }), 'win32'), a.id, `su Windows ${accel} non deve cambiare`);
+    }
+  };
+  assert.equal(Object.keys(COMMANDS).length, 4);
   try {
-    Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true });
-    for (const accel of Object.keys(COMMANDS)) {
-      assert.notEqual(acceleratorePerPiattaforma(accel), accel,
-        `su Mac ${accel} resta Opzione+lettera: mangia gli accenti in tutto il sistema`);
-    }
-    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
-    for (const accel of Object.keys(COMMANDS)) {
-      assert.equal(acceleratorePerPiattaforma(accel), accel, `su Windows ${accel} non deve cambiare`);
-    }
+    prova();
+    T.usaScorciatoieFilo({ 'translate-selection': 'Alt+K' });
+    assert.equal(T.scorciatoiaFilo('translate-selection'), 'Alt+K');
+    prova();
   } finally {
-    Object.defineProperty(process, 'platform', { value: vero, configurable: true });
+    T.usaScorciatoieFilo({});
   }
 });
 
@@ -285,6 +310,8 @@ const SORGENTI_DEI_NOMI = {
     'manifesto unico letto su tutti i sistemi: cita entrambe le forme, e il test qui sotto lo verifica voce per voce',
   'src/shared/patchNotes.js':
     'diario delle versioni già uscite: si scrive una volta e non si riscrive',
+  'src/shared/voceChat.js':
+    'il tasto del microfono delle chat in forma canonica, come la tabella di shortcuts.js: lo riconosce e lo nomina SN_TASTI',
 };
 
 // Le forme con cui si chiede il nome giusto invece di inventarlo.
@@ -340,8 +367,8 @@ test('la regola dà il nome giusto su ogni sistema', () => {
   assert.equal(T.etichetta('Ctrl+\\', 'darwin'), 'Cmd+\\');
   assert.equal(T.etichetta('Ctrl+Shift+1', 'darwin'), 'Cmd+Shift+1');
   assert.equal(T.etichetta('Ctrl', 'darwin'), 'Cmd');
-  // …le scorciatoie globali prendono il Control del Mac davanti (Opzione da
-  // sola è il tasto degli accenti: vedi shortcuts.js)…
+  // …Spiega, Traduci, Salva e Aiuto prendono il Control del Mac davanti
+  // (Opzione da sola è il tasto degli accenti: vedi shortcuts.js)…
   assert.equal(T.etichetta('Alt+E', 'darwin'), 'Ctrl+Alt+E');
   assert.equal(T.etichetta('Alt+H', 'darwin'), 'Ctrl+Alt+H');
   // …e il salto di scheda passa a Cmd, perché Opzione+cifra su Mac SCRIVE.
@@ -387,7 +414,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
   // Chi ascolta i tasti deve passare il numero di schede, altrimenti su Mac
   // "l'ultima" resta bloccata alla nona.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
       `${rel} non dice quante schede ci sono: su Mac Cmd+9 non arriverebbe mai all'ultima`);
   }
   // La forma del main process (`before-input-event`) usa altri nomi di campo.
@@ -399,8 +426,73 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
 
   // E chi ascolta i tasti deve passare di qui, non rifarsi la regola in casa.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
       `${rel} decide da sé quale tasto salta di scheda: su Mac tornerà a rubare Opzione+cifra`);
+  }
+});
+
+test('Ctrl+Tab e Ctrl+Shift+Tab: la scheda dopo e quella prima, in tondo, su Mac col Control vero (#590.14)', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  const tab = (mods) => ({ key: 'Tab', code: 'Tab', ...mods });
+
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true }), 0, 3), 1);
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true }), 2, 3), 0, 'dall\'ultima si torna alla prima');
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true, shiftKey: true }), 0, 3), 2, 'dalla prima all\'ultima');
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true, shiftKey: true }), 2, 3), 1);
+  // La forma del main process (`before-input-event`).
+  assert.equal(T.indiceSchedaVicina({ key: 'Tab', control: true }, 1, 3), 2);
+  assert.equal(T.indiceSchedaVicina({ key: 'Tab', control: true, shift: true }, 1, 3), 0);
+  // Cmd+Tab è il cambio di app del Mac, Win+Tab la vista attività di Windows, Ctrl+Alt+Tab il cambio finestra:
+  // nessuno dei tre è di Filo. Tab da solo resta alla pagina.
+  assert.equal(T.indiceSchedaVicina(tab({ metaKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true, metaKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true, altKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaVicina(tab({}), 0, 3), null);
+  assert.equal(T.indiceSchedaVicina({ key: 'a', code: 'KeyA', ctrlKey: true }, 0, 3), null);
+  // Una scheda sola: resta lei. Nessuna scheda: niente.
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true }), 0, 1), 0);
+  assert.equal(T.indiceSchedaVicina(tab({ ctrlKey: true }), -1, 0), null);
+
+  // Su Mac «Ctrl» nelle etichette è il tasto Control: riscriverlo in Cmd+Tab nominerebbe il cambio di app.
+  assert.equal(T.etichettaSchedaVicina('dopo'), 'Ctrl+Tab');
+  assert.equal(T.etichettaSchedaVicina('prima'), 'Ctrl+Shift+Tab');
+  // Chi sceglie una scorciatoia se lo vede rifiutare: Filo lo prende prima della pagina.
+  for (const p of ['win32', 'darwin', 'linux']) {
+    assert.ok(T.riservato('Ctrl+Tab', p) || T.delSistema('Ctrl+Tab', p), `Ctrl+Tab resta libero da scegliere su ${p}`);
+  }
+  assert.match(T.chiLaPrende('Ctrl+Tab', 'win32'), /scheda usata prima/);
+  assert.match(T.chiLaPrende('Ctrl+Shift+Tab', 'linux'), /recenti/);
+  // Il main li prende da ogni vista con il fuoco, fila delle schede compresa (#2376): una porta sola.
+  const tabs = sorgenteSchede();
+  assert.match(tabs, /versoCtrlTab\(/, 'tabs.js non ascolta Ctrl+Tab: dalla pagina il tasto non cambia scheda');
+  assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,800}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /indiceSchedaVicina\(/,
+    'la shell decide Ctrl+Tab da sé: sarebbe una seconda regola, che non sa delle recenti');
+  assert.match(readFileSync(join(ROOT, 'src', 'pages', 'options', 'altro.js'), 'utf8'), /etichettaSchedaVicina\(/,
+    'l\'elenco delle scorciatoie non mostra Ctrl+Tab');
+});
+
+test('Ctrl+PagGiù e Ctrl+PagSu: l\'ordine della barra, come negli altri browser, anche su Mac col Control (#2376)', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  const pag = (code, mods) => ({ key: code, code, ...mods });
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true }), 0, 3), 1);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true }), 2, 3), 0, 'dall\'ultima si torna alla prima');
+  assert.equal(T.indiceSchedaInBarra(pag('PageUp', { ctrlKey: true }), 0, 3), 2);
+  assert.equal(T.indiceSchedaInBarra({ key: 'PageUp', control: true }, 1, 3), 0);
+  // Ctrl+Maiusc+PagGiù in Chrome sposta la scheda: non è questo. Cmd e Alt nemmeno; PagGiù da solo scorre la pagina.
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true, shiftKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { metaKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true, altKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', {}), 0, 3), null);
+  assert.equal(T.versoCtrlTab({ key: 'Tab', control: true }), 'dopo');
+  assert.equal(T.versoCtrlTab({ key: 'Tab', control: true, shift: true }), 'prima');
+  assert.equal(T.versoCtrlTab({ key: 'Tab', meta: true }), null);
+  assert.equal(T.etichettaSchedaInBarra('dopo'), 'Ctrl+PagGiù');
+  assert.equal(T.etichettaSchedaInBarra('prima'), 'Ctrl+PagSu');
+  for (const p of ['win32', 'darwin', 'linux']) {
+    assert.match(T.chiLaPrende('Ctrl+PagGiù', p), /a destra nella barra/, `Ctrl+PagGiù su ${p}`);
   }
 });
 
@@ -496,8 +588,9 @@ test('l\'assistente sa su che computer sta girando', () => {
   require(join(ROOT, 'src', 'shared', 'constants.js'));
   const C = globalThis.SN_CONST;
 
-  const mac = C.PROMPTS.filoChatStatic({ capacita: '', sistema: 'darwin' });
-  const win = C.PROMPTS.filoChatStatic({ capacita: '', sistema: 'win32' });
+  // Il sistema sta nel CONTESTO dell'utente: la parte fissa è uguale per tutti (SPEC-CONTESTO § La richiesta).
+  const mac = C.PROMPTS.filoChatComputer('darwin');
+  const win = C.PROMPTS.filoChatComputer('win32');
 
   assert.ok(mac.includes('macOS'), 'su Mac il prompt non dice che sistema è');
   assert.ok(!mac.includes('C:\\'), 'su Mac il prompt mostra ancora un percorso di Windows come esempio');
@@ -508,15 +601,17 @@ test('l\'assistente sa su che computer sta girando', () => {
   assert.ok(win.includes('C:\\'), 'su Windows l\'esempio di percorso è sparito');
 
   // Un `platform` sconosciuto non deve lasciare il modello senza istruzioni.
-  const ignoto = C.PROMPTS.filoChatStatic({ capacita: '', sistema: 'plan9' });
+  const ignoto = C.PROMPTS.filoChatComputer('plan9');
   assert.ok(ignoto.includes("IL COMPUTER DELL'UTENTE"), 'un sistema sconosciuto lascia il prompt monco');
+  // E la parte fissa non ne dice niente: due utenti su sistemi diversi la condividono byte per byte.
+  assert.ok(!C.PROMPTS.filoChatStatic().includes("IL COMPUTER DELL'UTENTE"));
 });
 
 test('il sistema arriva al prompt dal main process', () => {
   // Il valore lo sa solo il main (`process.platform`): la pagina che manda il
   // payload non ha `process`. Se questo passaggio salta, il prompt ricade sul
   // ripiego Windows e su un Mac l\'assistente torna a proporre `C:\\`.
-  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers.js'), 'utf8');
+  const src = sorgenteHandlers();
   assert.match(src, /sistema:\s*process\.platform/,
     'handlers.js non passa più il sistema al prompt della chat');
 });
@@ -540,21 +635,42 @@ test('il sistema arriva al prompt dal main process', () => {
 // il difetto. Perciò qui non ci può essere un role, ci deve essere un click.
 const TASTI_DI_FILO = {
   'CommandOrControl+T': 'nuova scheda',
+  'CommandOrControl+Shift+T': 'riapri l\'ultima scheda chiusa (#1476)',
   'CommandOrControl+W': 'chiudi la SCHEDA (il role "close" chiuderebbe la finestra con dentro tutte le altre)',
   'CommandOrControl+R': 'ricarica la pagina (il role "reload" ricaricherebbe la fila delle schede)',
   'CommandOrControl+L': 'vai a scrivere un indirizzo',
+  // Indietro e avanti stanno su combinazioni DIVERSE fra i due sistemi: su Mac
+  // Opzione+freccia muove il cursore di una parola, e la convenzione dei
+  // browser lì è Cmd+[ / Cmd+] (src/shared/tasti.js).
+  'Alt+Left': 'torna alla pagina precedente',
+  'Alt+Right': 'vai alla pagina successiva',
+  'Cmd+[': 'torna alla pagina precedente (la forma del Mac)',
+  'Cmd+]': 'vai alla pagina successiva (la forma del Mac)',
   'CommandOrControl+Z': 'torna alla pagina precedente, o annulla se si sta scrivendo',
   'CommandOrControl+Shift+Z': 'ripeti, mentre si scrive',
   'CommandOrControl+Plus': 'ingrandisci la PAGINA (il role "zoomIn" ingrandirebbe la fila delle schede)',
   'CommandOrControl+=': 'ingrandisci la PAGINA, col tasto con cui il "+" si preme davvero',
   'CommandOrControl+-': 'rimpicciolisci la PAGINA',
   'CommandOrControl+0': 'riporta la PAGINA al 100%',
+  'CommandOrControl+Shift+B': 'apre e chiude la barra laterale',
+  'Ctrl+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (#1431)',
+  'Cmd+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (la forma del Mac)',
+  // Il pannello degli strumenti delle app (#1433): lo ascolta la scheda (src/main/bordoDestro.js), e la barra lo scrive
+  // senza prenderselo, così sui siti il tasto resta loro.
+  'Ctrl+\\': 'apre e chiude il pannello degli strumenti delle app di Filo',
+  'Cmd+\\': 'apre e chiude il pannello degli strumenti delle app di Filo (la forma del Mac)',
+  // Lo schermo intero ha il tasto abituale di ogni sistema (src/shared/tasti.js), e Filo lo ascolta ovunque.
+  F11: 'mette e toglie lo schermo intero',
+  'Ctrl+Cmd+F': 'mette e toglie lo schermo intero (la forma del Mac: F11 lì è del sistema)',
 };
 
 // I `role` che, su Mac, farebbero la cosa sbagliata al posto di Filo.
 const RUOLI_VIETATI = ['undo', 'redo', 'close', 'reload', 'forcereload', 'zoomin', 'zoomout', 'resetzoom', 'toggledevtools'];
 
-function vociDellaBarra() {
+// La barra si costruisce per una piattaforma a scelta: senza, da Windows o
+// Linux si leggerebbe una barra che su Mac non esiste — e su Mac è l'unico
+// posto dove quella barra si vede davvero.
+function vociDellaBarra(piattaforma) {
   const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
   const piatte = [];
   const scendi = (voci) => {
@@ -563,7 +679,7 @@ function vociDellaBarra() {
       if (v.submenu) scendi(v.submenu);
     }
   };
-  scendi(template());
+  scendi(template(piattaforma));
   return piatte;
 }
 
@@ -576,7 +692,7 @@ test('la barra dei menu non si prende le scorciatoie che Filo gestisce da sé', 
 });
 
 test('ogni scorciatoia di Filo che sta nella barra la esegue Filo', () => {
-  const voci = vociDellaBarra();
+  const voci = [...vociDellaBarra('win32'), ...vociDellaBarra('darwin')];
   const guasti = [];
   for (const v of voci) {
     if (!v.accelerator || !TASTI_DI_FILO[v.accelerator]) continue;
@@ -585,18 +701,19 @@ test('ogni scorciatoia di Filo che sta nella barra la esegue Filo', () => {
   }
   assert.deepEqual(guasti, [], guasti.join('\n'));
 
-  // E le quattro che l'utente Mac si è vista portare via devono esserci: se una
-  // sparisce dalla barra, su Mac torna a prendersela Electron.
-  const presenti = new Set(voci.map((v) => v.accelerator).filter(Boolean));
-  for (const accel of ['CommandOrControl+W', 'CommandOrControl+R', 'CommandOrControl+Z', 'CommandOrControl+0']) {
+  // E quelle che l'utente Mac si è vista portare via devono esserci: se una
+  // sparisce dalla barra, su Mac torna a prendersela Electron. Indietro e
+  // avanti si chiamano diversamente sui due sistemi, ed è il punto: la barra
+  // del Mac deve promettere il tasto che su Mac funziona davvero.
+  const presenti = new Set(vociDellaBarra('darwin').map((v) => v.accelerator).filter(Boolean));
+  for (const accel of ['CommandOrControl+W', 'CommandOrControl+R', 'CommandOrControl+Z', 'CommandOrControl+0', 'Cmd+[', 'Cmd+]']) {
     assert.ok(presenti.has(accel),
       `${accel} non è più nella barra: su Mac la barra di serie se lo riprende (${TASTI_DI_FILO[accel]})`);
   }
 });
 
 test('su Windows e Linux la barra non toglie i tasti alle pagine', () => {
-  if (process.platform === 'darwin') return; // là il tasto se lo prende la barra, ed è il punto
-  const restati = vociDellaBarra()
+  const restati = vociDellaBarra('win32')
     .filter((v) => v.accelerator && TASTI_DI_FILO[v.accelerator] && v.registerAccelerator !== false)
     .map((v) => v.accelerator);
   assert.deepEqual(restati, [],
@@ -668,6 +785,10 @@ test('la regola risponde uguale da entrambe le strade', () => {
   assert.equal(CT.campoDiTesto(el('div', { dentroContenteditable: true })), true);
   assert.equal(CT.campoDiTesto(el('div')), false);
   assert.equal(CT.campoDiTesto(null), false);
+  // #1071 — il fuoco dentro un riquadro chiuso di Filo: da fuori si vede l'host, e Cmd+Z deve annullare, non tornare indietro.
+  const host = (fuoco) => ({ ...el('div'), matches: (sel) => fuoco && sel === '[data-sn-riquadro]:focus-within' });
+  assert.equal(CT.campoDiTesto(host(true)), true, 'col fuoco dentro il riquadro di Filo si sta scrivendo');
+  assert.equal(CT.campoDiTesto(host(false)), false);
 
   // La forma che il processo principale spedisce nella pagina deve essere
   // autosufficiente: se si porta dietro un riferimento a questo file, dentro la
@@ -686,7 +807,7 @@ test('la barra dei menu non inventa scorciatoie che valgono solo su Mac', () => 
   // no sarebbe di nuovo una promessa vera su un sistema e falsa sull'altro:
   // esattamente l'asimmetria da cui nasce tutto questo. Qui dentro ci vanno
   // SOLO tasti che Filo fa già ovunque.
-  const inventati = vociDellaBarra()
+  const inventati = [...vociDellaBarra('win32'), ...vociDellaBarra('darwin')]
     .map((v) => v.accelerator)
     .filter((a) => a && !TASTI_DI_FILO[a]);
   assert.deepEqual(inventati, [],
@@ -707,8 +828,23 @@ test('la lista dei tasti già presi non si stacca dalla barra dei menu', () => {
   require(join(ROOT, 'src', 'shared', 'tasti.js'));
   const T = globalThis.SN_TASTI;
 
-  const scoperti = vociDellaBarra()
-    .map((v) => v.accelerator)
+  // Un role senza acceleratore scritto si porta quello di Electron (menu-item-roles), e su Mac
+  // il menu Aiuto si apre con Cmd+?: senza questa tabella quei tasti erano invisibili (#545).
+  const TASTO_DEL_ROLE_SU_MAC = {
+    cut: 'Ctrl+X', copy: 'Ctrl+C', paste: 'Ctrl+V', pasteandmatchstyle: 'Ctrl+Alt+Shift+V',
+    selectall: 'Ctrl+A', undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z', minimize: 'Ctrl+M', close: 'Ctrl+W',
+    quit: 'Ctrl+Q', hide: 'Ctrl+H', hideothers: 'Ctrl+Alt+H', help: 'Ctrl+?',
+    about: '', services: '', unhide: '', zoom: '', front: '', window: '',
+  };
+  const ignoti = vociDellaBarra('darwin')
+    .filter((v) => v.role && !v.accelerator && !(String(v.role).toLowerCase() in TASTO_DEL_ROLE_SU_MAC))
+    .map((v) => v.role);
+  assert.deepEqual(ignoti, [], 'role nuovo nella barra: scrivi qui sopra il tasto che Electron gli dà su Mac');
+
+  // Una voce che scrive il tasto senza registrarlo (registerAccelerator: false) non se lo prende.
+  const scoperti = vociDellaBarra('darwin')
+    .filter((v) => v.registerAccelerator !== false)
+    .map((v) => v.accelerator || (v.role && TASTO_DEL_ROLE_SU_MAC[String(v.role).toLowerCase()]))
     .filter(Boolean)
     // "CommandOrControl" è come lo scrive Electron; la regola parla in Ctrl.
     .map((a) => a.replace(/CommandOrControl/g, 'Ctrl'))
@@ -735,7 +871,7 @@ test('nessuno può assegnarsi un tasto che Filo si prende prima', () => {
   assert.equal(T.riservato('Cmd+Shift+Z', 'darwin'), true);
   // Su Windows lo zoom NON passa dalla barra: quel tasto arriva alla pagina.
   assert.equal(T.riservato('Ctrl+0', 'win32'), false);
-  // Le scorciatoie globali sono registrate a livello di sistema.
+  // Spiega, Traduci, Salva e Aiuto: Filo se li prende prima della pagina.
   assert.equal(T.riservato('Alt+E', 'win32'), true);
   assert.equal(T.riservato('Ctrl+Alt+E', 'darwin'), true);
   // E una combinazione libera resta libera, altrimenti non se ne può usare più
@@ -747,8 +883,58 @@ test('nessuno può assegnarsi un tasto che Filo si prende prima', () => {
 
   // E l'Editor, che è l'unico posto dove l'utente si assegna una scorciatoia,
   // deve chiedere qui invece di accettarla e non farla partire mai.
-  assert.match(readFileSync(join(ROOT, 'src', 'pages', 'editor', 'editor.js'), 'utf8'), /\.riservato\(/,
+  assert.match(readFileSync(join(ROOT, 'src', 'pages', 'editor', 'editor.js'), 'utf8'), /\.rifiutoScritta\(/,
     'l\'Editor salva ancora scorciatoie che non arriveranno mai al modulo');
+});
+
+test('lo schermo intero ha il tasto di ogni sistema, e chi sceglie una scorciatoia lo trova preso (#858)', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  // F11 su Windows, Control+Cmd+F su Mac: due tasti diversi, non una riscrittura.
+  assert.equal(T.etichettaSchermoIntero('win32'), 'F11');
+  assert.equal(T.etichettaSchermoIntero('darwin'), 'Ctrl+Cmd+F');
+  assert.equal(T.riservato('F11', 'win32'), true, 'F11 lo prende Filo: un modulo dell\'Editor non partirebbe mai');
+  for (const scritta of ['Ctrl+Cmd+F', 'Control+Command+F', 'Cmd+Ctrl+F', 'ctrl + cmd + f']) {
+    assert.equal(T.riservato(scritta, 'darwin'), true, `${scritta} su Mac è lo schermo intero`);
+  }
+  assert.equal(T.rifiutoScritta('Ctrl+Cmd+F', 'darwin')?.cosa, 'mette e toglie lo schermo intero');
+  // Cmd tratta come Ctrl non deve inghiottire il Control: Cmd+F resta libero, e su Mac F11 è del sistema.
+  for (const libera of ['Cmd+F', 'Ctrl+F', 'F11']) {
+    assert.equal(T.riservato(libera, 'darwin'), false, `${libera} su Mac non è lo schermo intero`);
+  }
+  assert.equal(T.riservato('Ctrl+Cmd+F', 'win32'), false);
+  // Il nome scritto su Mac tiene i due tasti, invece di diventare «Cmd+F».
+  assert.equal(T.etichetta('Ctrl+Cmd+F', 'darwin'), 'Ctrl+Cmd+F');
+  assert.equal(T.etichettaScritta('Control+Command+F', 'darwin'), 'Ctrl+Cmd+F');
+
+  // Il tasto che parte è quello che si legge, nelle due forme dell'evento (DOM e before-input-event).
+  const premi = (mods, code, key) => ({ type: 'keyDown', code, key, ...mods });
+  assert.equal(T.comandoSchermoIntero(premi({ control: true, meta: true }, 'KeyF', 'f'), 'darwin'), true);
+  assert.equal(T.comandoSchermoIntero(premi({ ctrlKey: true, metaKey: true }, 'KeyF', 'f'), 'darwin'), true);
+  assert.equal(T.comandoSchermoIntero(premi({ meta: true }, 'KeyF', 'f'), 'darwin'), false, 'Cmd+F è la ricerca');
+  assert.equal(T.comandoSchermoIntero(premi({ control: true }, 'KeyF', 'f'), 'darwin'), false);
+  assert.equal(T.comandoSchermoIntero(premi({}, 'F11', 'F11'), 'darwin'), false);
+  assert.equal(T.comandoSchermoIntero(premi({}, 'F11', 'F11'), 'win32'), true);
+  assert.equal(T.comandoSchermoIntero(premi({ control: true, meta: true }, 'KeyF', 'f'), 'win32'), false);
+
+  // Una scorciatoia di un modulo con Control e Cmd insieme parte con tutti e due, non con Cmd soltanto.
+  assert.equal(T.combacia({ ctrlKey: true, metaKey: true, code: 'KeyG', key: 'g' }, 'Ctrl+Cmd+G'), true);
+  assert.equal(T.combacia({ metaKey: true, code: 'KeyG', key: 'g' }, 'Ctrl+Cmd+G'), false);
+  assert.equal(T.combacia({ ctrlKey: true, metaKey: true, code: 'KeyG', key: 'g' }, 'Cmd+G'), false);
+  assert.equal(T.combacia({ metaKey: true, code: 'KeyG', key: 'g' }, 'Cmd+G'), true);
+
+  // La barra dei menu mostra il tasto del sistema su cui gira.
+  const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const voce = (p) => template(p).flatMap((m) => m.submenu || []).find((v) => v.label === 'Schermo intero');
+  assert.equal(voce('darwin').accelerator, 'Ctrl+Cmd+F');
+  assert.equal(voce('win32').accelerator, 'F11');
+  assert.equal(voce('win32').registerAccelerator, false, 'su Windows il tasto lo ascolta Filo, non la barra invisibile');
+
+  // E lo dicono, con il tasto di ogni sistema, il manifesto e l'elenco delle scorciatoie di Opzioni → Altro.
+  require(join(ROOT, 'src', 'shared', 'capabilities.js'));
+  const testo = globalThis.SN_CAPABILITIES.get('fullscreen').invoke;
+  for (const forma of ['F11', 'Ctrl+Cmd+F']) assert.ok(testo.includes(forma), `il manifesto non dice ${forma}`);
+  assert.match(readFileSync(join(ROOT, 'src', 'pages', 'options', 'altro.js'), 'utf8'), /etichettaSchermoIntero\(\)/);
 });
 
 test('quello che si legge sul salto di scheda è quello che succede', () => {
@@ -823,4 +1009,104 @@ test('un filo:// che arriva da fuori si legge cercando il prefisso, mai per posi
   // Registrato come gestore, il sistema consegna QUALUNQUE filo://: una
   // pagina interna messa in un link da un sito qualsiasi non deve aprirsi.
   assert.equal(W.inviteCodeFromDeepLink('filo://credits/credits.html'), null);
+});
+
+// ── Batteria, rete e Bluetooth (#873) ────────────────────────────────────────
+
+test('su Mac batteria, rete e Bluetooth si leggono senza chiedere permessi', async () => {
+  const L = require(join(ROOT, 'src', 'main', 'services', 'statoSistema.js'));
+  const sorgente = readFileSync(join(ROOT, 'src', 'main', 'services', 'statoSistema.js'), 'utf8');
+  const mac = sorgente.slice(sorgente.indexOf('async function leggiMac'), sorgente.indexOf('// ── Windows'));
+  // system_profiler e CoreBluetooth toccano il Bluetooth, che su macOS chiede il permesso a chi li lancia.
+  assert.ok(!/system_profiler|blueutil|CoreBluetooth|airport\b/.test(mac));
+  const chiesti = [];
+  await L.leggiMac(async (file) => { chiesti.push(file); return null; });
+  assert.deepEqual(chiesti.filter((f) => /powershell|cmd|bash|sh$/i.test(f)), [], 'su Mac non si lancia una shell');
+  // Il volume da osascript e la radio del Wi-Fi da networksetup (#874): leggono e basta, senza permessi.
+  assert.deepEqual(new Set(chiesti), new Set(['pmset', 'route', 'defaults', 'osascript', 'networksetup']));
+  assert.ok(!/set volume|-setairport/.test(mac), 'il lettore non cambia niente');
+});
+
+// ── Volume, Bluetooth e Wi-Fi a comando (#874) ───────────────────────────────
+
+test('su Mac il volume va con osascript, il Wi-Fi con networksetup, il Bluetooth con blueutil anche fuori dal PATH', () => {
+  const C = require(join(ROOT, 'src', 'main', 'services', 'comandiSistema.js'));
+  for (const [comando, script] of Object.entries(C.SCRIPT.darwin)) {
+    assert.ok(!/\bsudo\b|powershell|nmcli|bluetoothctl|wpctl|pactl/i.test(script), `darwin/${comando}: programma di un altro sistema o con privilegi`);
+  }
+  assert.match(C.SCRIPT.darwin.volume, /osascript <<'FINE_APPLESCRIPT'/, 'l\'AppleScript non passa dalla shell: niente espansioni');
+  assert.match(C.SCRIPT.darwin.volume, /system attribute "FILO_SIS_LIVELLO"/, 'il livello lo legge AppleScript dall\'ambiente');
+  // Un'app aperta dal Finder ha il PATH di sistema: Homebrew non c'è, e blueutil si cerca dove lo mette lui.
+  for (const c of ['radio', 'bt-elenco', 'bt-collega']) {
+    assert.match(C.SCRIPT.darwin[c], /\/opt\/homebrew\/bin\/blueutil/);
+    assert.match(C.SCRIPT.darwin[c], /\/usr\/local\/bin\/blueutil/);
+  }
+  assert.match(C.SCRIPT.darwin.radio, /networksetup -listallhardwareports/, 'il Wi-Fi non è sempre en0');
+});
+
+test('su Mac Filo dice perché usa il Bluetooth: senza la frase, macOS chiude blueutil al primo comando', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const frase = pkg.build && pkg.build.mac && pkg.build.mac.extendInfo && pkg.build.mac.extendInfo.NSBluetoothAlwaysUsageDescription;
+  assert.ok(typeof frase === 'string' && /Bluetooth/.test(frase), 'manca NSBluetoothAlwaysUsageDescription in build.mac.extendInfo');
+});
+
+// La ricerca nei documenti (#947) elenca Documenti, Scrivania e Download: macOS chiede il permesso per ognuna, e senza
+// la frase la richiesta non dice perché (e si nega più spesso). Un rifiuto lo gestisce la ricerca, che lo dice.
+test('su Mac Filo dice perché legge Documenti, Scrivania e Download', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const info = (pkg.build && pkg.build.mac && pkg.build.mac.extendInfo) || {};
+  for (const k of ['NSDocumentsFolderUsageDescription', 'NSDesktopFolderUsageDescription', 'NSDownloadsFolderUsageDescription']) {
+    assert.ok(typeof info[k] === 'string' && /documenti/i.test(info[k]), `manca ${k} in build.mac.extendInfo`);
+  }
+});
+
+// Le icone della Scrivania (#1617) le sposta il Finder, comandato da osascript: senza la frase macOS nega gli Apple
+// Events senza chiedere, e l'utente non trova Filo da accendere in Privacy → Automazione.
+test('su Mac Filo dice perché comanda il Finder', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const info = (pkg.build && pkg.build.mac && pkg.build.mac.extendInfo) || {};
+  assert.ok(typeof info.NSAppleEventsUsageDescription === 'string' && /Finder/.test(info.NSAppleEventsUsageDescription),
+    'manca NSAppleEventsUsageDescription in build.mac.extendInfo');
+});
+
+// Su Mac chiudere l'ultima finestra NON spegne Filo: resta nel Dock. Suono e
+// pulsante che ferma vivono in una finestra, quindi senza garantirne una il
+// timer scade vivo e muto e la notifica non porta da nessuna parte. È il caso
+// che una macchina Windows non vede mai (lì l'ultima finestra chiusa spegne).
+test('una scadenza che suona si fa garantire una finestra che la vede', () => {
+  const watcher = stripComments(readFileSync(join(ROOT, 'src', 'main', 'services', 'alarmWatcher.js'), 'utf8'));
+  assert.match(
+    watcher, /assicuraFinestraNormale/,
+    'il watcher delle scadenze deve garantire una finestra normale mentre qualcosa suona',
+  );
+  assert.doesNotMatch(
+    watcher, /getAllWindows\(\)\.find\(\(w\) => !w\.isDestroyed\(\)\)/,
+    'la finestra da mostrare non si pesca a caso: una incognito quella scadenza non la vede',
+  );
+  const window = stripComments(readFileSync(join(ROOT, 'src', 'main', 'window.js'), 'utf8'));
+  assert.match(
+    window, /function assicuraFinestraNormale/,
+    'la garanzia vive in un posto solo, accanto a chi le finestre le crea',
+  );
+});
+
+// #778 — guardare le finestre delle altre app vuole il permesso «Registrazione schermo»: senza, macOS dà immagini nere.
+// Filo lo dice e apre il pannello giusto, e le sue finestre le fotografa da sé, senza permesso.
+test('su Mac guardare lo schermo senza permesso apre il pannello giusto invece di dare un\'immagine nera', async () => {
+  const Schermo = require(join(ROOT, 'src', 'main', 'services', 'schermo.js'));
+  const C = require(join(ROOT, 'src', 'main', 'services', 'comandiSistema.js'));
+  assert.match(C.uriImpostazioni(Schermo.PANNELLO_MAC), /^x-apple\.systempreferences:com\.apple\.preference\.security\?Privacy_ScreenCapture$/);
+  const conti = { fonti: 0, pannello: 0 };
+  const S = Schermo.crea({
+    sistema: {
+      piattaforma: () => 'darwin', wayland: () => false, permessoMac: () => 'denied',
+      chiediPermessoMac: async () => {}, apriPannello: async () => { conti.pannello += 1; },
+      fonti: async () => { conti.fonti += 1; return []; },
+      finestreFilo: () => [], maniglieFilo: () => [], schermi: () => ({}), delicata: async () => '',
+    },
+  });
+  const r = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Word' }, { settings: { schermo: { guarda: true } }, chiave: 't' });
+  assert.equal(r.esito.output.permesso, 'mac');
+  assert.equal(conti.pannello, 1);
+  assert.equal(conti.fonti, 0, 'senza permesso non si chiede la cattura al sistema');
 });

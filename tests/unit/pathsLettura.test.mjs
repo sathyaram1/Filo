@@ -16,7 +16,7 @@
 // `where domain == …`, e il corpo della create portava `clientId` e
 // `userAgent`.
 
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +67,10 @@ function fsDoc(id, { initialUrl, intent, steps, success, createdAt }) {
     },
   };
 }
+
+// La lettura tiene una copia in memoria per dominio (#679): qui si guarda cosa
+// va sul filo, quindi ogni test parte senza copie di quello prima.
+beforeEach(() => { P._internal.svuotaCache(); });
 
 // fetch finta: registra le chiamate e risponde con quanto passato.
 function withFetch(respond, fn) {
@@ -205,9 +209,11 @@ test('un errore di Firestore in lettura si vede: non torna una lista vuota', asy
 // prompt: un percorso enorme si taglia dicendolo, e gli altri di quel dominio
 // arrivano lo stesso al modello.
 test('un percorso gonfiato apposta non si mangia il posto degli altri', async () => {
+  // Oltre il suo tetto un elemento si taglia: quattro volte il tetto pesa nel prompt quanto trentamila caratteri, senza
+  // pagare a ogni corsa la pulizia sull'elemento intero, che costa col quadrato della lunghezza (#1063).
   const gonfio = fsDoc('gonfio', {
     initialUrl: '/x', intent: 'cosa enorme', success: true,
-    steps: Array.from({ length: 30 }, () => ({ selector: 'a'.repeat(30000), action: 'click' })),
+    steps: Array.from({ length: 30 }, () => ({ selector: 'a'.repeat(Safety.LIMITI.MAX_SELECTOR_LEN * 4), action: 'click' })),
   });
   const buono = fsDoc('buono', {
     initialUrl: '/ordini', intent: 'vedere gli ordini', success: true,

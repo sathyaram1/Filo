@@ -1,12 +1,11 @@
-// Logica pagina Preferenze: tema, dimensione del testo, commento home e stile
-// dell'agente. Niente pulsante "Salva": ogni modifica viene applicata e
-// persistita subito (con un breve "Salvato" come conferma).
+// Preferenze: tema, dimensione del testo, commento home, stile dell'agente. Niente pulsante
+// «Salva»: ogni modifica si applica e si persiste subito, con un breve «Salvato».
 
 (function () {
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, SONDAGGIO_BT, sondaggioBluetooth, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
@@ -15,39 +14,40 @@
   const CUSTOM_KEY = '__custom__';
 
   function $(id) { return document.getElementById(id); }
+  // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
+  const cifre = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
 
-  let saveTimer = null;
+  // Nessuna casella della pagina ha un «Salva», e chiudere o cambiare scheda non avvisa la pagina (#590.5): ognuna
+  // parte da qui, dopo una pausa o al primo segno di uscita. Uscendo, i numeri fuori scala tornano al valore in uso.
+  const caselle = window.SN_CASELLE.crea({
+    uscita() {
+      if (!caricato) return;
+      canonAutoArchiveIdle();
+      canonNotifDuration();
+    },
+    spegni(nome) {
+      const hint = $({ token: 'tokenSavedHint', tabColor: 'tabColorSavedHint' }[nome] || 'savedHint');
+      if (hint) hint.classList.remove('sn-show');
+    },
+  });
+  caselle.registra('pref', () => persist());
+  caselle.registra('token', () => persistTokens());
+  caselle.registra('tabColor', () => persistTabColor());
 
-  // Indicatore "Salvato": può lampeggiare su più ancore (quella globale a fondo
-  // pagina e quella locale della sezione token), così la conferma è visibile
-  // vicino al controllo toccato.
-  const _savedTimers = {};
+  // L'indicatore «Salvato» lampeggia sull'ancora più vicina al controllo toccato.
   function flashSaved(id = 'savedHint') {
     const hint = $(id);
     if (!hint) return;
     hint.classList.add('sn-show');
-    clearTimeout(_savedTimers[id]);
-    _savedTimers[id] = setTimeout(() => hint.classList.remove('sn-show'), 1200);
+    window.SN_AVVISI.aTempo(hint, 1200, () => hint.classList.remove('sn-show'));
   }
 
-  // ── Sezione "token estetici" (#146.3) ────────────────────────────────────
-  // Mostra TUTTI i token del registro (themeTokens.js) coi valori predefiniti,
-  // in forma di config testuale "a codice". Modificare un valore applica
-  // l'override live e lo persiste; i valori personalizzati sono evidenziati e
-  // hanno un ↺ per tornare al predefinito; in fondo un reset globale. Un valore
-  // non valido viene rifiutato con un errore puntuale, senza toccare gli altri.
-  //
-  // Modello: gli override vivono in una mappa piatta { token: valore }
-  // (settings.themeTokens, REPLACE in storage). Un token è "personalizzato"
-  // SOLO se ha un override diretto valido; i token che ereditano da una
-  // categoria sovrascritta mostrano il valore ereditato (effectiveValue) ma non
-  // risultano personalizzati finché non li si tocca direttamente.
+  // Gli override dei token estetici vivono in una mappa piatta (REPLACE in storage): un token
+  // è «personalizzato» SOLO con un override diretto, non se eredita da una categoria.
 
   let currentOverrides = {};
-  let tokensSaveTimer = null;
 
-  // Tema risolto (light/dark) com'è applicato ora su <html>: i default di alcuni
-  // token differiscono fra chiaro e scuro.
+  // I default di alcuni token cambiano fra chiaro e scuro: serve il tema risolto su <html>.
   function resolvedTheme() {
     return document.documentElement.dataset.snTheme === 'dark' ? 'dark' : 'light';
   }
@@ -57,20 +57,10 @@
     return !!t && t.type === 'color';
   }
 
-  // Messaggio d'errore puntuale per tipo di token.
   function tokenErrorMsg(name) {
-    const t = Tokens && Tokens.get(name);
-    switch (t && t.type) {
-      case 'color': return 'Colore non valido: usa #rrggbb (o #rgb) oppure rgb(…)/rgba(…).';
-      case 'size': return 'Misura non valida: usa un numero con unità, es. 6px, 0.5rem, 50%.';
-      case 'opacity': return 'Opacità non valida: un numero fra 0 e 1, es. 0.3.';
-      case 'font': return 'Font non valido: solo nomi di famiglie separati da virgola.';
-      default: return 'Valore non valido.';
-    }
+    return Tokens ? Tokens.errorMessage(name) : 'Valore non valido.';
   }
 
-  // (Ri)disegna una singola riga dal modello: valore effettivo, stato
-  // "personalizzato", anteprima colore. Cancella eventuali errori.
   function renderTokenRow(name) {
     const input = $(`tok-${name}`);
     if (!input || !Tokens) return;
@@ -118,18 +108,19 @@
       input.spellcheck = false;
       input.autocomplete = 'off';
       input.setAttribute('aria-label', t.label || name);
-      input.addEventListener('input', () => onTokenInput(name));
+      input.addEventListener('input', (e) => onTokenInput(name, e));
       input.addEventListener('blur', () => {
         const v = input.value.trim();
         if (v !== '' && !Tokens.validate(name, v)) {
-          // Lasciato un valore non valido: errore puntuale, gli altri token
-          // restano intatti. Teniamo il testo così l'utente può correggerlo.
+          // Valore non valido: errore puntuale, gli altri token intatti, il testo resta
+          // correggibile.
           const errEl = row.querySelector('.sn-token-error');
           errEl.hidden = false;
           errEl.textContent = tokenErrorMsg(name);
           row.classList.add('sn-token-invalid');
           return;
         }
+        if (!tokenDaSalvare.has(name)) tokenInCorso.delete(name);
         renderTokenRow(name); // canonicalizza al valore effettivo
       });
       row.appendChild(input);
@@ -158,59 +149,109 @@
     Bootstrap.applyThemeTokens(currentOverrides);
   }
 
-  function persistTokens() {
-    chrome.runtime.sendMessage({
-      type: MSG.UPDATE_SETTINGS,
-      settings: { themeTokens: currentOverrides },
-    });
-    flashSaved('tokenSavedHint');
+  // Si mandano solo i token toccati qui e il main li posa sulla mappa salvata: un colore chiesto a Filo con la pagina
+  // aperta resta al primo ritocco (#592), e il salvataggio parte subito, prima che la scheda si chiuda (#1343.1).
+  const tokenDaSalvare = new Set();
+  const tokenInCorso = new Set();
+  let tokenAzzeraTutti = false;
+  // Un token spedito resta di questa pagina finché il main non risponde: l'eco di un cambio partito prima (il tema
+  // toccato subito dopo, la chat) lo riporterebbe indietro nel campo.
+  const tokenInViaggio = new Map();
+  let giriToken = 0;
+
+  async function persistTokens() {
+    const biglietto = caselle.spedita('token');
+    const tutti = tokenAzzeraTutti;
+    const nomi = tutti && Tokens ? Tokens.names() : [...tokenDaSalvare];
+    tokenDaSalvare.clear();
+    tokenAzzeraTutti = false;
+    if (!nomi.length) return;
+    const giro = ++giriToken;
+    const modifica = {};
+    for (const name of nomi) {
+      tokenInViaggio.set(name, giro);
+      modifica[name] = Object.prototype.hasOwnProperty.call(currentOverrides, name) ? currentOverrides[name] : null;
+      const input = $(`tok-${name}`);
+      const v = input ? input.value.trim() : '';
+      if (v === '' || !Tokens || Tokens.validate(name, v)) tokenInCorso.delete(name);
+    }
+    // «Ripristina tutti» sostituisce la mappa: se ne vanno anche i token che questa pagina non conosce.
+    const msg = tutti
+      ? { type: MSG.UPDATE_SETTINGS, settings: { themeTokens: {} } }
+      : { type: MSG.UPDATE_SETTINGS, settings: { themeTokens: modifica }, tokenModifica: true };
+    let r = null;
+    try { r = await chrome.runtime.sendMessage(msg); } catch (_) {}
+    for (const name of nomi) if (tokenInViaggio.get(name) === giro) tokenInViaggio.delete(name);
+    if (r && r.ok && r.settings) riallineaToken(r.settings.themeTokens);
+    if (caselle.aggiornata('token', biglietto)) flashSaved('tokenSavedHint');
   }
 
-  function persistTokensDebounced() {
-    clearTimeout(tokensSaveTimer);
-    tokensSaveTimer = setTimeout(persistTokens, 400);
+  // Un aggiornamento arrivato da altrove: si ridisegnano i token che l'utente
+  // non sta scrivendo qui, gli altri restano come li ha lasciati.
+  function riallineaToken(mappa) {
+    if (!Tokens) return;
+    const salvati = mappa || {};
+    const nomi = new Set([...Object.keys(currentOverrides), ...Object.keys(salvati)]);
+    const mio = (name) => tokenInCorso.has(name) || tokenDaSalvare.has(name) || tokenInViaggio.has(name);
+    for (const name of nomi) {
+      if (mio(name)) continue;
+      if (Object.prototype.hasOwnProperty.call(salvati, name)) currentOverrides[name] = salvati[name];
+      else delete currentOverrides[name];
+    }
+    for (const name of Tokens.names()) {
+      if (!mio(name)) renderTokenRow(name);
+    }
   }
 
-  // Ridisegna tutte le righe TRANNE quella in `exceptName` (che l'utente sta
-  // editando): serve quando si cambia un token-categoria, così i token che ne
-  // ereditano (es. link.color da accent) mostrano subito il valore ereditato.
+  // Ridisegna tutte le righe TRANNE quella in `exceptName`, che l'utente sta editando: serve
+  // quando cambia un token-categoria e chi eredita da lui deve mostrare subito il nuovo valore.
   function renderOtherTokenRows(exceptName) {
     if (!Tokens) return;
-    for (const name of Tokens.names()) if (name !== exceptName) renderTokenRow(name);
+    for (const name of Tokens.names()) if (name !== exceptName && !tokenInCorso.has(name)) renderTokenRow(name);
   }
 
-  function onTokenInput(name) {
+  function onTokenInput(name, e) {
     const input = $(`tok-${name}`);
     const row = input.closest('.sn-token-row');
     const err = row.querySelector('.sn-token-error');
     const v = input.value.trim();
+    tokenInCorso.add(name);
 
-    // Mentre si digita NON mostriamo l'errore (eviterebbe di lampeggiare "non
-    // valido" a ogni carattere di un colore scritto a mano): l'errore puntuale
-    // compare al blur. Finché il valore non è valido, non applichiamo nulla.
+    // L'errore compare al blur, non mentre si digita: altrimenti lampeggerebbe «non valido» a
+    // ogni carattere di un colore scritto a mano. Finché non è valido non si applica nulla.
     err.hidden = true;
     err.textContent = '';
     row.classList.remove('sn-token-invalid');
     if (v !== '' && !Tokens.validate(name, v)) return;
 
-    if (v === '' || v === Tokens.defaultValue(name, resolvedTheme())) {
+    const canonico = v === '' ? '' : Tokens.normalize(name, v);
+    if (canonico === '' || canonico === Tokens.defaultValue(name, resolvedTheme())) {
       // Vuoto o uguale al predefinito del tema corrente: nessun override.
       delete currentOverrides[name];
     } else {
-      currentOverrides[name] = v;
+      currentOverrides[name] = canonico;
     }
     row.classList.toggle('sn-token-modified', !!Tokens.validate(name, currentOverrides[name]));
     if (isColorToken(name)) {
       const sw = row.querySelector('.sn-token-swatch');
       if (sw) sw.style.background = Tokens.effectiveValue(name, currentOverrides, resolvedTheme()) || '';
     }
+    tokenDaSalvare.add(name);
     renderOtherTokenRows(name);
     applyTokensLive();
-    persistTokensDebounced();
+    caselle.cambiato('token', e);
+  }
+
+  // Chi torna indietro dalla personalizzazione (#1471): cosa rimette di serie, per nome dell'elenco, mai il valore.
+  function contaRipristino(campi) {
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_EVENTO, misura: 'gesto', gesto: 'ripristino', ...campi })).catch(() => {}); } catch (_) {}
   }
 
   function resetToken(name) {
+    contaRipristino({ cosa: 'token', token: name });
     delete currentOverrides[name];
+    tokenInCorso.delete(name);
+    tokenDaSalvare.add(name);
     renderTokenRow(name);
     renderOtherTokenRows(name); // se era una categoria, aggiorna chi ereditava
     applyTokensLive();
@@ -218,47 +259,69 @@
   }
 
   function resetAllTokens() {
+    contaRipristino({ cosa: 'tutti_token' });
     currentOverrides = {};
+    tokenInCorso.clear();
+    tokenAzzeraTutti = true;
     if (Tokens) for (const name of Tokens.names()) renderTokenRow(name);
     applyTokensLive();
     persistTokens();
   }
 
-  // ── Ripristino completo (#184) ───────────────────────────────────────────
-  // Un solo bottone riporta TUTTE le impostazioni ai predefiniti: non solo i
-  // token estetici o il colore delle tab (che hanno il loro reset locale), ma
-  // anche tema, dimensione del testo, gestione schede, notifiche, ecc. Risolve
-  // il caso in cui una personalizzazione fatta a voce ("colore della barra")
-  // resta appiccicata e i reset parziali non bastano a toglierla. Le chiavi API
-  // si preservano (lo fa il main): un reset estetico non deve sloggare l'utente.
+  // La sezione delle impostazioni avanzate arrivata sotto gli occhi, una volta per apertura della pagina (#1471).
+  let avanzateGuardate = false;
+  function guardaLeAvanzate() {
+    const sezione = document.getElementById('sec-advanced');
+    if (avanzateGuardate || !sezione || typeof IntersectionObserver !== 'function') return;
+    avanzateGuardate = true;
+    const io = new IntersectionObserver((voci) => {
+      if (!voci.some((v) => v.isIntersecting)) return;
+      io.disconnect();
+      contaRipristino({ cosa: 'avanzate_viste' });
+    });
+    io.observe(sezione);
+  }
+
+  // Chi ha chiesto i predefiniti non rivede il valore scritto un attimo prima: dal pulsante o dalla chat (#1343.8).
+  function scartaInSospeso() {
+    caselle.scarta();
+    toccati.clear();
+    tokenDaSalvare.clear();
+    tokenInCorso.clear();
+    tokenAzzeraTutti = false;
+    tabColDaSalvare.clear();
+    tabColInCorso.clear();
+  }
+
+  // Un solo bottone riporta TUTTE le impostazioni ai predefiniti: una personalizzazione
+  // fatta a voce resta appiccicata e i reset parziali non bastano. Le chiavi API restano.
   async function resetAllSettings() {
     const Ui = window.SN_CONFIRM_UI;
     const text = 'Riporta TUTTE le impostazioni di Filo ai valori predefiniti: '
       + 'tema, colori e aspetto, colore delle schede, dimensione del testo, '
       + 'notifiche, gestione delle schede e ogni altra preferenza. '
-      + 'Le tue chiavi API restano salvate. L’operazione non si può annullare.';
+      + 'Le tue chiavi API e l’autonomia di Filo restano come sono. Si rimette com’era con «annulla» sulla riga del cambio nella home, o chiedendolo a Filo.';
     const ok = Ui
       ? await Ui.confirm({ title: 'Ripristina tutte le impostazioni', text, okLabel: 'Ripristina tutto' })
       : window.confirm(`${text} Procedo?`);
+    contaRipristino({ cosa: 'tutte_impostazioni', esito: ok ? 'confermato' : 'annullato' });
     if (!ok) return;
+    scartaInSospeso();
     await chrome.runtime.sendMessage({ type: MSG.RESET_SETTINGS });
-    // Ricarica la pagina: si ri-bootstrappa dai valori ora predefiniti (tema,
-    // token, colore tab applicati da zero), evitando qualunque stato residuo.
+    // Ricarica la pagina: si ri-bootstrappa dai predefiniti, senza stato residuo.
     flashSaved('resetAllSavedHint');
     setTimeout(() => { try { location.reload(); } catch (_) {} }, 350);
   }
 
-  // ── Rilancio dell'intervista di benvenuto (#524) ─────────────────────────
-  // Azzera spunte e conversazione e riporta l'utente dove l'intervista vive:
-  // una scheda nuova. Non tocca né la memoria né le impostazioni già applicate
-  // — rifarla non è disfare quello che Filo ha imparato — e nemmeno la
-  // conversazione di prima: quella finisce nell'archivio qui sotto.
+  // Rilancio dell'intervista (#524): azzera spunte e conversazione, ma non tocca memoria né
+  // impostazioni già applicate — rifarla non è disfare quello che Filo ha imparato.
   async function restartOnboarding() {
     const r = await chrome.runtime.sendMessage({ type: MSG.FILO_RESTART_ONBOARDING });
     if (!r || !r.ok) return;
     flashSaved('onboardingHint');
     renderOnboardingArchive(r.onboarding);
-    chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: 'filo://newtab/' });
+    // Il segno lega l'intervista a questa scheda: le altre home restano il filo (#1297).
+    chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: 'filo://newtab/?accoglienza=1' });
   }
 
   function onboardingWhen(conv) {
@@ -271,10 +334,8 @@
     } catch (_) { return 'Intervista di benvenuto'; }
   }
 
-  // Le interviste conservate, rileggibili. La prima conversazione con Filo è la
-  // prima cosa che l'utente gli ha raccontato di sé: rifarne una non la deve
-  // cancellare, e senza un posto dove rileggerla "conservata" non vuol dire
-  // niente. (Portarle anche nella cronologia delle chat è un feedback a parte.)
+  // «Conservata» senza un posto dove rileggerla non vuol dire niente: la prima intervista è
+  // la prima cosa che l'utente ha raccontato di sé.
   function renderOnboardingArchive(state) {
     const box = $('onboardingArchive');
     if (!box) return;
@@ -295,9 +356,24 @@
       const scambi = conv.thread.filter((m) => m.role === 'user').length;
       meta.textContent = conv.current && !state.done
         ? 'in corso'
-        : `${scambi} ${scambi === 1 ? 'risposta tua' : 'tue risposte'}`;
+        : `${cifre(scambi)} ${scambi === 1 ? 'risposta tua' : 'tue risposte'}`;
       sum.appendChild(when);
       sum.appendChild(meta);
+      // Quello che Filo conserva si toglie da qui, una per una (#1297); quella ancora aperta si chiude dalla home.
+      if (!(conv.current && !state.done)) {
+        const via = document.createElement('button');
+        via.type = 'button';
+        via.className = 'mem-via onb-via';
+        via.textContent = '×';
+        via.title = 'Togli';
+        via.setAttribute('aria-label', `Togli l’intervista del ${onboardingWhen(conv)}`);
+        via.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          togliIntervista(via, O.chiaveConversazione(conv));
+        });
+        sum.appendChild(via);
+      }
       det.appendChild(sum);
       const lines = document.createElement('div');
       lines.className = 'onb-lines';
@@ -320,6 +396,14 @@
     });
   }
 
+  async function togliIntervista(btn, chiave) {
+    btn.disabled = true;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.FILO_ONBOARDING_TOGLI, chiave }); } catch (_) { r = null; }
+    if (r && r.ok && r.onboarding) renderOnboardingArchive(r.onboarding);
+    else btn.disabled = false;
+  }
+
   async function loadOnboardingArchive() {
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.FILO_GET_ONBOARDING, peek: true });
@@ -327,14 +411,9 @@
     } catch (_) {}
   }
 
-  // ── Sezione "colore identità delle tab" (Preferenze avanzate) ────────────
-  // Stessa estetica "a codice" dei token: una riga per ognuno dei sei parametri
-  // di src/shared/tabColor.js, con nome, valore numerico editabile, intervallo
-  // ammesso e commento. Modificare un valore lo clampa al range, lo persiste e
-  // (via SETTINGS_UPDATED) aggiorna live il colore delle tab. ↺ riporta il
-  // singolo parametro al predefinito; il bottone in fondo li azzera tutti.
+  // Colore identità delle tab: una riga per ognuno dei sei parametri di shared/tabColor.js,
+  // clampata al range e applicata live; ↺ per uno, il bottone in fondo per tutti.
   let currentTabColor = {};
-  let tabColorSaveTimer = null;
 
   function buildTabColorSection() {
     const box = $('tabColorCode');
@@ -367,27 +446,29 @@
       input.step = String(m.step);
       input.spellcheck = false;
       input.autocomplete = 'off';
-      input.setAttribute('aria-label', `${m.label} (${m.min}–${m.max})`);
-      input.addEventListener('input', () => onTabColorInput(m.key));
-      input.addEventListener('blur', () => renderTabColorRow(m.key));
+      input.setAttribute('aria-label', `${m.label} (${cifre(m.min)}–${cifre(m.max)})`);
+      input.addEventListener('input', (e) => onTabColorInput(m.key, e));
+      input.addEventListener('blur', () => {
+        if (!tabColDaSalvare.has(m.key)) tabColInCorso.delete(m.key);
+        renderTabColorRow(m.key);
+      });
       row.appendChild(input);
 
       const reset = document.createElement('button');
       reset.type = 'button';
       reset.className = 'sn-token-reset';
       reset.textContent = '↺';
-      reset.title = `Ripristina il predefinito (${m.def})`;
+      reset.title = `Ripristina il predefinito (${cifre(m.def)})`;
       reset.setAttribute('aria-label', `Ripristina ${m.key}`);
       reset.addEventListener('click', () => resetTabColorParam(m.key));
       row.appendChild(reset);
 
-      // Intervallo + commento, su una riga dedicata sotto al controllo.
       const help = document.createElement('span');
       help.className = 'sn-token-error';
       help.hidden = false;
       help.style.color = 'var(--sn-muted, #888)';
       help.style.gridColumn = '2 / -1';
-      help.textContent = `intervallo ${m.min}–${m.max} · ${m.comment}`;
+      help.textContent = `intervallo ${cifre(m.min)}–${cifre(m.max)} · ${m.comment}`;
       row.appendChild(help);
 
       box.appendChild(row);
@@ -410,73 +491,123 @@
     if (row) row.classList.toggle('sn-token-modified', val !== m.def);
   }
 
-  function onTabColorInput(key) {
+  // Come per i token: si mandano solo i parametri toccati qui, e quelli che
+  // l'utente sta scrivendo non si riscrivono da sotto (#592).
+  const tabColDaSalvare = new Set();
+  const tabColInCorso = new Set();
+
+  function onTabColorInput(key, e) {
     const input = $(`tabcol-${key}`);
     const m = tabColorMeta(key);
     if (!input || !m) return;
+    tabColInCorso.add(key);
     let n = parseFloat(String(input.value).replace(',', '.'));
     if (!Number.isFinite(n)) return; // campo intermedio (vuoto/"-"): non salvare ora
     n = Math.max(m.min, Math.min(m.max, n));
     if (m.step >= 1) n = Math.round(n);
     currentTabColor[key] = n;
+    tabColDaSalvare.add(key);
     const row = input.closest('.sn-token-row');
     if (row) row.classList.toggle('sn-token-modified', n !== m.def);
-    persistTabColorDebounced();
+    caselle.cambiato('tabColor', e);
   }
 
   function resetTabColorParam(key) {
     const m = tabColorMeta(key);
     if (!m) return;
+    contaRipristino({ cosa: 'colore_schede', parametro: key });
     currentTabColor[key] = m.def;
+    tabColInCorso.delete(key);
+    tabColDaSalvare.add(key);
     renderTabColorRow(key);
     persistTabColor();
   }
 
   function resetAllTabColor() {
+    contaRipristino({ cosa: 'tutto_colore_schede' });
     currentTabColor = TabColor ? TabColor.defaultParams() : {};
+    tabColInCorso.clear();
     if (TabColor && Array.isArray(TabColor.IDENTITY_PARAM_META)) {
-      for (const m of TabColor.IDENTITY_PARAM_META) renderTabColorRow(m.key);
+      for (const m of TabColor.IDENTITY_PARAM_META) {
+        tabColDaSalvare.add(m.key);
+        renderTabColorRow(m.key);
+      }
     }
     persistTabColor();
   }
 
   function persistTabColor() {
+    caselle.spedita('tabColor');
     const clamped = TabColor ? TabColor.clampParams(currentTabColor) : currentTabColor;
     currentTabColor = clamped;
+    const parte = {};
+    for (const key of tabColDaSalvare) {
+      if (Object.prototype.hasOwnProperty.call(clamped, key)) parte[key] = clamped[key];
+      const n = parseFloat(String(($(`tabcol-${key}`) || {}).value || '').replace(',', '.'));
+      if (Number.isFinite(n)) tabColInCorso.delete(key);
+    }
+    tabColDaSalvare.clear();
+    if (!Object.keys(parte).length) return;
     chrome.runtime.sendMessage({
       type: MSG.UPDATE_SETTINGS,
-      settings: { tabColor: clamped },
+      settings: { tabColor: parte },
     });
     flashSaved('tabColorSavedHint');
   }
 
-  function persistTabColorDebounced() {
-    clearTimeout(tabColorSaveTimer);
-    tabColorSaveTimer = setTimeout(persistTabColor, 400);
+  function riallineaTabColor(salvati) {
+    if (!TabColor || !Array.isArray(TabColor.IDENTITY_PARAM_META)) return;
+    const fresh = TabColor.clampParams(salvati || {});
+    for (const m of TabColor.IDENTITY_PARAM_META) {
+      if (tabColInCorso.has(m.key) || tabColDaSalvare.has(m.key)) continue;
+      currentTabColor[m.key] = fresh[m.key];
+      renderTabColorRow(m.key);
+    }
   }
 
-  // Restituisce lo stile testuale corrente dal textarea.
+  // Lo stile come si salva e come arriva al modello: quello che si legge nel
+  // riquadro (#592).
   function currentStyleText() {
-    return $('agentStyleText').value;
+    return testoLeggibile($('agentStyleText').value);
   }
 
-  // Allinea la select dei preset al testo corrente: se combacia con un preset
-  // noto seleziona quello, altrimenti "Personalizzato".
+  // Il conto compare solo vicino al tetto; oltre, il testo resta nel campo ma
+  // non si salva finché non lo si accorcia. Torna se il testo è salvabile.
+  function syncStyleNote() {
+    const n = agentStyleLength(currentStyleText());
+    const over = n > AGENT_STYLE_MAX;
+    const note = $('agentStyleNote');
+    note.hidden = !over && n < AGENT_STYLE_MAX * 0.8;
+    note.classList.toggle('agent-style-over', over);
+    $('agentStyleText').classList.toggle('agent-style-over', over);
+    note.textContent = over
+      ? `Troppo lungo: ${cifre(n)} caratteri, il massimo è ${cifre(AGENT_STYLE_MAX)}. Non lo salvo finché non lo accorci.`
+      : `${cifre(n)} / ${cifre(AGENT_STYLE_MAX)}`;
+    mostraTuttoLoStile();
+    return !over;
+  }
+
+  // Lo stile entra in ogni conversazione: il riquadro cresce col testo, così
+  // niente resta sotto il bordo, nemmeno dopo righe che a schermo sono bianche (#592).
+  function mostraTuttoLoStile() {
+    const el = $('agentStyleText');
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }
+
   function syncPresetSelect() {
     const text = currentStyleText().trim();
     const match = AGENT_STYLE_PRESETS.find((p) => p.text.trim() === text);
     $('agentStylePreset').value = match ? match.key : CUSTOM_KEY;
   }
 
-  // ── Lettura ad alta voce (text-to-speech) ────────────────────────────────
   function ttsSupported() {
     return typeof window.speechSynthesis !== 'undefined'
       && typeof window.SpeechSynthesisUtterance === 'function';
   }
 
-  // Popola la select delle voci dalle voci del sistema. getVoices() può tornare
-  // [] al primo giro e popolarsi più tardi (evento voiceschanged), quindi la
-  // richiamiamo anche da lì. Mantiene la scelta corrente se ancora disponibile.
+  // getVoices() può tornare [] al primo giro e popolarsi dopo (voiceschanged): si richiama
+  // anche da lì, mantenendo la scelta corrente se ancora disponibile.
   function populateVoices(selected) {
     const sel = $('ttsVoice');
     if (!sel || !ttsSupported()) return;
@@ -492,13 +623,8 @@
     if (want && [...sel.options].some((o) => o.value === want)) sel.value = want;
   }
 
-  // Tendina della voce NATURALE (del modello): una voce per riga, raggruppate
-  // per lingua; la prima scelta è "automatica" (segue la lingua del testo).
-  // Le voci sono quelle del MODELLO di lettura in uso (le dice il main: ogni
-  // modello ha i suoi nomi). L'ultima riga, «Altra voce», apre un campo di
-  // testo: è la strada per un modello che Filo non conosce, o per una voce
-  // che non è nell'elenco. Una voce salvata che non è fra le opzioni finisce
-  // lì dentro, così non sparisce.
+  // Le voci sono quelle del MODELLO di lettura in uso. «Altra voce» apre un campo libero, e
+  // una voce salvata fuori elenco finisce lì invece di sparire.
   const CUSTOM_VOICE = '__custom__';
   function currentModelVoice() {
     const sel = $('ttsModelVoice');
@@ -554,9 +680,8 @@
       sel.value = want;
       if (input) input.value = '';
     } else if (want && V && V.catalogOfVoice(want)) {
-      // Voce di un ALTRO modello, rimasta da prima che il modello cambiasse:
-      // la lettura la ignora e va con la lingua del testo, quindi la pagina
-      // dice la stessa cosa (mostrarla come «altra voce» sarebbe una bugia).
+      // Voce di un ALTRO modello, rimasta da prima: la lettura la ignora e va con la lingua del
+      // testo, quindi la pagina dice lo stesso (mostrarla come «altra voce» sarebbe una bugia).
       sel.value = '';
       if (input) input.value = '';
     } else if (want) {
@@ -569,13 +694,7 @@
     syncCustomVoiceField();
   }
 
-  const MODEL_VOICE_SAMPLES = {
-    it: 'Ciao, sono Filo. Questa è la voce naturale scelta per la lettura ad alta voce.',
-    en: 'Hi, I am Filo. This is the natural voice chosen for reading aloud.',
-    es: 'Hola, soy Filo. Esta es la voz natural elegida para la lectura en voz alta.',
-    fr: 'Bonjour, je suis Filo. Voici la voix naturelle choisie pour la lecture à voix haute.',
-    pt: 'Olá, eu sou o Filo. Esta é a voz natural escolhida para a leitura em voz alta.',
-  };
+  const MODEL_VOICE_SAMPLES = window.SN_TTS_VOICES.FRASI_DI_PROVA;
 
   // PCM 16 bit mono → WAV in un blob URL (stesso incapsulamento del content script).
   function pcmBase64ToWavUrl(base64, sampleRate) {
@@ -596,8 +715,16 @@
   }
 
   let modelPreviewAudio = null;
-  // Ascolta la voce naturale scelta: una frase nella sua lingua, sintetizzata
-  // dal modello (passa dal main come una lettura vera).
+  // Il tasto della pagina che la frase nomina (Crediti, Opzioni); `pagina` null lo toglie.
+  function mostraRimedioVoce(pagina) {
+    const btn = $('ttsModelPreviewRimedio');
+    if (!btn) return;
+    btn.hidden = !pagina;
+    if (!pagina) return;
+    btn.textContent = pagina.label;
+    btn.title = pagina.title || '';
+    btn.onclick = () => chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url });
+  }
   async function previewModelVoice() {
     const btn = $('ttsModelPreview');
     const status = $('ttsModelPreviewStatus');
@@ -608,10 +735,15 @@
     if (modelPreviewAudio) { try { modelPreviewAudio.pause(); } catch (_) {} modelPreviewAudio = null; }
     btn.disabled = true;
     status.textContent = '…';
+    mostraRimedioVoce(null);
     try {
       const res = await chrome.runtime.sendMessage({ type: MSG.TTS_SYNTH, text, lang, voice });
       if (!res || !res.ok) {
-        status.textContent = (res && res.error) || 'Voce naturale non disponibile in questo momento';
+        // La frase e il tasto di «Leggi» (#1344.2): mai il motivo grezzo del servizio.
+        const CE = window.SN_CHAT_ERRORS;
+        const { frase, rimedio } = CE && res ? CE.sintesiNonRiuscita(res) : { frase: '', rimedio: null };
+        status.textContent = frase || 'Voce naturale non disponibile in questo momento';
+        mostraRimedioVoce(rimedio && CE ? CE.rimedioPagina(rimedio) : null);
         return;
       }
       const m = /rate=(\d+)/.exec(String(res.mimeType || ''));
@@ -632,7 +764,7 @@
     if (!ttsSupported()) return;
     const synth = window.speechSynthesis;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance('Ciao, sono Filo. Questa è la voce scelta per la lettura ad alta voce.');
+    const u = new SpeechSynthesisUtterance(window.SN_TTS_VOICES.FRASE_DI_PROVA_SISTEMA);
     u.rate = parseFloat($('ttsRate').value) || 1;
     u.pitch = parseFloat($('ttsPitch').value) || 1;
     const voiceId = $('ttsVoice').value;
@@ -643,50 +775,104 @@
     synth.speak(u);
   }
 
-  // ── Suoneria timer (anteprima tramite WebAudio API) ─────────────────────
-  // Stesso catalogo della dashboard (RINGTONES): riproduce una sequenza di
-  // beep senza file audio. Usato dal pulsante "Prova" in questa pagina.
-  // I toni (sequenze di note + player AudioContext) vivono nel modulo condiviso
-  // SN_SOUNDS, riusato anche dalla shell per il suono delle notifiche (#170.1).
+  // I motivi stanno in SN_SOUNDS e basta: l'anteprima qui, le notifiche della
+  // shell e la suoneria di timer e sveglie devono suonare gli stessi.
   const Sounds = window.SN_SOUNDS;
 
-  // Riempie il <select> dei suoni notifica con le stesse voci della suoneria.
+  // Le due tendine (avvisi e suoneria) prendono gli stessi motivi da SN_SOUNDS: non devono divergere.
   function populateNotifSounds() {
-    const sel = $('notifSound');
-    if (!sel || sel.options.length) return;
     const labels = (Sounds && Sounds.TONE_LABELS) || { default: 'Standard' };
     const ids = (Sounds && Sounds.TONE_IDS) || ['default'];
-    for (const id of ids) {
-      const o = document.createElement('option');
-      o.value = id;
-      o.textContent = labels[id] || id;
-      sel.appendChild(o);
+    for (const sel of [$('notifSound'), $('timerRingtone')]) {
+      if (!sel || sel.options.length) continue;
+      for (const id of ids) {
+        const o = document.createElement('option');
+        o.value = id;
+        o.textContent = labels[id] || id;
+        sel.appendChild(o);
+      }
     }
   }
+  const SUONERIA_DI_SERIE = window.SN_CONST.DEFAULT_SETTINGS.timerRingtone;
+  const SuoneriaTempi = window.SN_SUONERIA_TEMPI;
+  const secondiScritti = (ms) => `${cifre(Math.round(ms / 100) / 10)} s`;
+  const minutiScritti = (n) => (n === 60 ? 'un\'ora' : n === 1 ? 'un minuto' : `${cifre(n)} minuti`);
 
+  // Il campo della durata dice quanto restano davvero «Copiato» e un avviso con «Annulla» (#1289).
+  function mostraEsempiAvvisi(notif) {
+    const el = $('notifDurataEsempi');
+    if (!el) return;
+    const e = window.SN_AVVISI.esempi(notif);
+    el.textContent = e.breve === 0 && e.pulsante === 0
+      ? 'Vale anche per le conferme brevi e per gli avvisi con un pulsante.'
+      : `Le conferme brevi restano meno, gli avvisi con un pulsante di più: «Copiato» ${e.breve ? secondiScritti(e.breve) : 'resta'}, un avviso con «Annulla» ${e.pulsante ? secondiScritti(e.pulsante) : 'resta'}.`;
+    $('notifBreviSec').placeholder = String(Math.round(e.inProporzione.breve / 100) / 10).replace('.', ',');
+    $('notifPulsanteSec').placeholder = String(Math.round(e.inProporzione.pulsante / 100) / 10).replace('.', ',');
+  }
+  function mostraDurataSuoneria(s) {
+    const el = $('suoneriaDurataTesto');
+    if (!el) return;
+    const d = SuoneriaTempi.durate(s);
+    const poi = d.bipMinuti ? `, poi un bip al minuto per ${minutiScritti(d.bipMinuti)}` : '';
+    el.textContent = `Alla scadenza di timer e sveglie suona per ${minutiScritti(d.minuti)}${poi}, finché non premi «Ferma».`;
+  }
+  // Mentre si scrive, il testo segue i campi; salvato, segue la memoria.
+  function esempiDaiCampi() {
+    mostraEsempiAvvisi({
+      durationSec: clampNotifDurationSec(parseInt($('notifDuration').value, 10)),
+      breviSec: window.SN_AVVISI.secondiPropri($('notifBreviSec').value),
+      pulsanteSec: window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value),
+    });
+  }
+
+  // Il volume si giudica a orecchio: l'anteprima usa quello scelto adesso, o
+  // la manopola si regolerebbe alla cieca.
+  function volumeDa(id) {
+    const n = parseInt($(id).value, 10);
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 100;
+  }
+  // A volume zero «Prova» non resta muto senza dirlo (#1267): dice perché non si sente.
+  function prova(tono, volumeId, hintId) {
+    if (!Sounds) return;
+    if (volumeDa(volumeId) > 0) { Sounds.play(tono, volumeDa(volumeId)); return; }
+    const hint = $(hintId);
+    if (!hint) return;
+    hint.textContent = 'Il volume è a zero: alzalo per sentirlo';
+    hint.classList.add('sn-show');
+    window.SN_AVVISI.aTempo(hint, 4000, () => hint.classList.remove('sn-show'));
+  }
   function previewRingtone() {
-    if (Sounds) Sounds.play($('timerRingtone').value);
+    prova($('timerRingtone').value, 'timerRingtoneVolume', 'timerRingtonePreviewHint');
   }
   function previewNotifSound() {
-    if (Sounds) Sounds.play($('notifSound').value);
+    prova($('notifSound').value, 'notifSoundVolume', 'notifSoundPreviewHint');
+  }
+  function mostraVolume(id) {
+    const eco = $(id + 'Val');
+    if (eco) eco.textContent = `${volumeDa(id)}%`;
+  }
+  // Un valore assente o storto vale «pieno»: il silenzio si sceglie.
+  function volumeSalvato(salvato) {
+    const n = Number(salvato);
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 100;
+  }
+  function caricaVolume(id, salvato) {
+    $(id).value = String(volumeSalvato(salvato));
+    mostraVolume(id);
   }
 
-  // Clamp dei due campi numerici "liberi" (li usano sia il salvataggio sia il
-  // riallineamento visivo al blur, così ciò che si vede è sempre ciò che è
-  // salvato). idleHours: 1..168 (0/negativo/vuoto → 6 predefinito).
+  // Clamp dei due campi numerici liberi, usato sia dal salvataggio sia dal riallineamento al
+  // blur, così ciò che si vede è sempre ciò che è salvato. idleHours: 1..168 (default 6).
   function clampIdleHours(raw) {
     return Number.isFinite(raw) && raw > 0 ? Math.min(168, raw) : 6;
   }
-  // durata notifica in secondi: 0..120 (0 = resta finché non la chiudi;
-  // negativo/vuoto → 5 predefinito).
+  // durata notifica 0..120 s (0 = resta finché non la chiudi; vuoto o negativo → 5).
   function clampNotifDurationSec(raw) {
     return Number.isFinite(raw) && raw >= 0 ? Math.min(120, raw) : 5;
   }
 
-  // Riallinea un campo numerico al valore realmente salvato (clampato al
-  // range), come fa renderTabColorRow per i parametri del colore delle tab:
-  // appena si lascia il campo, sparisce il numero fuori scala digitato e
-  // compare il valore in uso.
+  // Riallinea il campo al valore realmente salvato e clampato: appena si lascia il campo
+  // sparisce il numero fuori scala digitato e compare quello in uso.
   function canonAutoArchiveIdle() {
     const input = $('autoArchiveIdleHours');
     if (!input) return;
@@ -698,48 +884,354 @@
     input.value = String(clampNotifDurationSec(parseInt(input.value, 10)));
   }
 
-  async function persist() {
-    const theme = $('theme').value;
-    const textScale = parseFloat($('textScale').value) || 1;
-    const showHomeMessage = $('showHomeMessage').checked;
-    const agentStyle = currentStyleText().trim();
-    const timerRingtone = $('timerRingtone').value || 'default';
-    const terminal = {
-      enabled: $('terminalEnabled').checked,
-      shell: $('terminalShell').value,
-    };
-    const tts = {
-      voice: $('ttsVoice').value || '',
-      rate: parseFloat($('ttsRate').value) || 1,
-      pitch: parseFloat($('ttsPitch').value) || 1,
-      modelVoice: currentModelVoice(),
-    };
-    const autoArchive = {
-      enabled: $('autoArchiveEnabled').checked,
-      onIdle: true,
-      idleHours: clampIdleHours(parseInt($('autoArchiveIdleHours').value, 10)),
-      onClose: $('autoArchiveOnClose').checked,
-    };
-    const notifications = {
-      durationSec: clampNotifDurationSec(parseInt($('notifDuration').value, 10)),
-      soundEnabled: $('notifSoundEnabled').checked,
-      sound: $('notifSound').value || 'default',
-    };
+  // Campi toccati qui e non ancora partiti: persist() manda solo questi, e un
+  // cambio arrivato da altrove (la chat, un'altra scheda) non li riscrive. Il
+  // resto della pagina segue la memoria (#592).
+  const toccati = new Set();
+  // Quale campo scrive quale impostazione: lo dice la fonte unica delle voci, la stessa da cui la chat
+  // legge e cambia ogni preferenza (#949).
+  const CAMPO_DI = window.SN_VOCI_IMPOSTAZIONI.campi('preferences');
 
-    await chrome.runtime.sendMessage({
-      type: MSG.UPDATE_SETTINGS,
-      settings: { theme, textScale, showHomeMessage, agentStyle, timerRingtone, terminal, tts, autoArchive, notifications },
-    });
-
-    window.SN_PAGE_THEME = theme;
-    Bootstrap.applyTheme(theme);
-    Bootstrap.applyTextScale(textScale);
-    flashSaved();
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'theme': return $('theme').value;
+      case 'textScale': return parseFloat($('textScale').value) || 1;
+      case 'showHomeMessage': return $('showHomeMessage').checked;
+      case 'homeSistema.ora': return $('homeSisOra').checked;
+      case 'homeSistema.batteria': return $('homeSisBatteria').checked;
+      case 'homeSistema.rete': return $('homeSisRete').checked;
+      case 'homeSistema.bluetooth': return $('homeSisBluetooth').checked;
+      case 'homeSistema.volume': return $('homeSisVolume').checked;
+      case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
+      case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede({ ritardoMs: $('tabPreviewRitardo').value });
+      case 'ctrlTab.modo': return window.SN_CONST.ctrlTab({ modo: $('ctrlTabModo').value }).modo;
+      case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab({ elencoMs: $('ctrlTabElenco').value }).elencoMs;
+      case 'agentStyle': return currentStyleText();
+      case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
+      case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate({ suoneriaDurata: { minuti: $('suoneriaMinuti').value } }).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate({ suoneriaDurata: { bipMinuti: $('suoneriaBipMinuti').value } }).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri($('notifBreviSec').value);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value);
+      case 'terminal.enabled': return $('terminalEnabled').checked;
+      case 'schermo.guarda': return $('schermoGuarda').checked;
+      case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
+      case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
+      case 'propostaEmail.attiva': return $('propostaEmailAttiva').checked;
+      case 'propostaEmail.incognito': return $('propostaEmailIncognito').checked;
+      case 'testoDeiCampi.attivo': return $('testoCampiAttivo').checked;
+      case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni({ testoDeiCampi: { giorni: Number($('testoCampiGiorni').value) } }).giorni;
+      case 'terminal.shell': return $('terminalShell').value;
+      case 'aggiornamenti.installa': return $('aggiornamentiInstalla').value === 'chiusura' ? 'chiusura' : 'avvio';
+      case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti({ aggiornamenti: { ogniOre: Number($('aggiornamentiOgniOre').value) } });
+      case 'tts.voice': return $('ttsVoice').value || '';
+      case 'tts.rate': return parseFloat($('ttsRate').value) || 1;
+      case 'tts.pitch': return parseFloat($('ttsPitch').value) || 1;
+      case 'tts.modelVoice': return currentModelVoice();
+      case 'autoArchive.enabled': return $('autoArchiveEnabled').checked;
+      case 'autoArchive.idleHours': return clampIdleHours(parseInt($('autoArchiveIdleHours').value, 10));
+      case 'autoArchive.onClose': return $('autoArchiveOnClose').checked;
+      case 'riassuntoSchede.enabled': return $('riassuntoSchede').checked;
+      case 'pagineAlModello.enabled': return $('pagineAlModello').checked;
+      case 'notifications.durationSec': return clampNotifDurationSec(parseInt($('notifDuration').value, 10));
+      case 'notifications.soundEnabled': return $('notifSoundEnabled').checked;
+      case 'notifications.sound': return $('notifSound').value || 'default';
+      case 'barraLaterale.spinta': return $('barraSpinta').checked;
+      case 'barraLaterale.striscia': return $('barraStriscia').checked;
+      case 'barraLaterale.schede': return $('barraSchede').checked;
+      case 'barraLaterale.bloccata': return $('barraBloccata').checked;
+      case 'barraLaterale.attesaMs': return opzioniBarraLaterale({ attesaMs: $('barraAttesa').value }).attesaMs;
+      case 'barraLaterale.uscitaMs': return opzioniBarraLaterale({ uscitaMs: $('barraUscita').value }).uscitaMs;
+      case 'menuIcone.icona': return opzioniMenuIcone({ icona: $('menuIconeIcona').value }).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone({ colonne: $('menuIconeColonne').value }).colonne;
+      case 'pannelloDestro.spinta': return $('pannelloSpinta').checked;
+      case 'pannelloDestro.striscia': return $('pannelloStriscia').checked;
+      case 'pannelloDestro.bloccato': return $('pannelloBloccato').checked;
+      case 'pannelloDestro.attesaMs': return opzioniPannelloDestro({ attesaMs: $('pannelloAttesa').value }).attesaMs;
+      case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro({ uscitaMs: $('pannelloUscita').value }).uscitaMs;
+      case 'avvisoSchermoPieno.durataMs': return opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs;
+      case 'zoomPagina.riquadroMs': return opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs;
+      case 'osserva.attesaMs': return opzioniOsserva({ attesaMs: $('osservaAttesa').value }).attesaMs;
+      case 'osserva.turniOra': return opzioniOsserva({ turniOra: $('osservaTurniOra').value }).turniOra;
+      case 'doppioTocco.sogliaMs': return window.SN_DOPPIO_TOCCO.sogliaMs($('doppioToccoSoglia').value);
+      case 'doppioCtrl.acceso': return $('doppioCtrlAcceso').checked;
+      case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.sogliaMs($('doppioCtrlSoglia').value);
+      case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
+      case 'notifications.soundVolume': return volumeDa('notifSoundVolume');
+      case 'dictation.autoSend': return $('dictationAutoSend').value !== 'no';
+      case 'dictation.silenceSec': return dictationTimes({ silenceSec: $('dictationSilence').value }).silenceSec;
+      case 'dictation.cancelSec': return dictationTimes({ cancelSec: $('dictationCancel').value }).cancelSec;
+      case 'dictation.ripulisci': return $('dictationRipulisci').checked;
+      case 'contestoFilo.giorni': return tettoContesto('giorni', $('contestoGiorni').value);
+      case 'contestoFilo.token': return tettoContesto('token', $('contestoToken').value);
+      case 'contestoFilo.soglia': return tettoContesto('soglia', $('contestoSoglia').value);
+      case 'contestoFilo.esito': return tettoContesto('esito', $('contestoEsito').value);
+      case 'contestoFilo.budget': return tettoContesto('budget', $('contestoBudget').value);
+      case 'contestoFilo.memoria': return tettoContesto('memoria', $('contestoMemoria').value);
+      case 'contestoFilo.indice': return tettoContesto('indice', $('contestoIndice').value);
+      case 'contestoFilo.cache': return window.SN_FILO_CONTESTO.durataIn($('contestoCache').value);
+      case 'lunghezzaRisposte.conversazioni': return tettoRisposte($('lunghezzaConversazioni').value);
+      case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
+      case 'lunghezzaRisposte.brevi': return tettoRisposte($('lunghezzaBrevi').value);
+      case 'avvisoCrediti.attivo': return $('avvisoCreditiAttivo').checked;
+      case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', $('avvisoCreditiGiorni').value);
+      case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
+      case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
+      case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
+      case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
+      case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
+      case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
+      case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
+      case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
+      case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
+      case 'descriviImmagini.enabled': return $('descriviImmagini').checked;
+      case 'contatori.attivi': return $('contatoriAttivi').checked;
+      case 'featureFlags.help': return $('aiutoAcceso').checked;
+      case 'strumentiSviluppo.enabled': return $('strumentiSviluppo').checked;
+      case 'featureFlags.spellcheck': return $('correttoreAcceso').checked;
+      case 'featureFlags.spellcheckContext': return $('correttoreSuggerimenti').checked;
+      case 'correttore.modelloErrori': return $('correttoreModello').checked;
+      case 'correttore.ripetizioni': return $('correttoreRipetizioni').checked;
+      case 'correttore.segnaposti': return $('correttoreSegnaposti').checked;
+      case 'correttore.segnapostiWeb': return $('correttoreSegnapostiWeb').checked;
+      case 'correttore.pausaRapidoMs': return tempoCorrettoreDelCampo('pausaRapidoMs');
+      case 'correttore.ogniRapidoMs': return tempoCorrettoreDelCampo('ogniRapidoMs');
+      case 'correttore.pausaRagionatoMs': return tempoCorrettoreDelCampo('pausaRagionatoMs');
+      case 'correttore.automatica': return $('correttoreAutomatica').checked;
+      case 'correttore.accettiPerImparare': return sogliaCorrettoreDelCampo('accettiPerImparare');
+      case 'correttore.annulliPerImparare': return sogliaCorrettoreDelCampo('annulliPerImparare');
+      case 'correttore.riscrittePerImparare': return sogliaCorrettoreDelCampo('riscrittePerImparare');
+      default: return undefined;
+    }
   }
 
-  function persistDebounced() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(persist, 400);
+  // Gli interruttori di funzione con il loro valore di serie: acceso finché non è `false`, o spento finché non è `true`.
+  const INTERRUTTORI = [['help', 'aiutoAcceso', true], ['spellcheck', 'correttoreAcceso', true], ['spellcheckContext', 'correttoreSuggerimenti', true]];
+  // I tempi del correttore (#1446): campo per chiave; limiti e predefiniti in SN_CONST.CORRETTORE_TEMPI.
+  const CAMPI_TEMPI_CORRETTORE = { pausaRapidoMs: 'correttorePausaRapido', ogniRapidoMs: 'correttoreOgniRapido', pausaRagionatoMs: 'correttorePausaRagionato' };
+  const tempoCorrettoreDelCampo = (campo) => tempiCorrettore({ correttore: { [campo]: $(CAMPI_TEMPI_CORRETTORE[campo]).value } })[campo];
+  // Quante volte serve per imparare (#1447): limiti e predefiniti in SN_CONST.CORRETTORE_SOGLIE.
+  const CAMPI_SOGLIE_CORRETTORE = { accettiPerImparare: 'correttoreAccetti', annulliPerImparare: 'correttoreAnnulli', riscrittePerImparare: 'correttoreRiscritte' };
+  const sogliaCorrettoreDelCampo = (campo) => soglieCorrettore({ correttore: { [campo]: $(CAMPI_SOGLIE_CORRETTORE[campo]).value } })[campo];
+  const interruttore = (s, nome, diSerie) => {
+    const v = s.featureFlags && s.featureFlags[nome];
+    return diSerie ? v !== false : v === true;
+  };
+
+  // Lo stesso valore letto dalla memoria, con le stesse regole di riempi().
+  function valoreSalvato(s, k) {
+    const aa = s.autoArchive || {};
+    const tts = s.tts || {};
+    const notif = s.notifications || {};
+    const dur = Number(notif.durationSec);
+    switch (k) {
+      case 'theme': return s.theme || 'system';
+      case 'textScale': return Number(s.textScale ?? 1);
+      case 'showHomeMessage': return s.showHomeMessage !== false;
+      case 'homeSistema.ora': return !(s.homeSistema && s.homeSistema.ora === false);
+      case 'homeSistema.batteria': return !(s.homeSistema && s.homeSistema.batteria === false);
+      case 'homeSistema.rete': return !(s.homeSistema && s.homeSistema.rete === false);
+      case 'homeSistema.bluetooth': return !(s.homeSistema && s.homeSistema.bluetooth === false);
+      case 'homeSistema.volume': return !(s.homeSistema && s.homeSistema.volume === false);
+      case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
+      case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
+      case 'ctrlTab.modo': return window.SN_CONST.ctrlTab(s.ctrlTab).modo;
+      case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab(s.ctrlTab).elencoMs;
+      case 'agentStyle': return String(s.agentStyle || '').trim();
+      case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
+      case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate(s).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate(s).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri(notif.breviSec);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri(notif.pulsanteSec);
+      case 'terminal.enabled': return !!(s.terminal && s.terminal.enabled === true);
+      case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
+      case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
+      case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
+      case 'propostaEmail.attiva': return !(s.propostaEmail && s.propostaEmail.attiva === false);
+      case 'propostaEmail.incognito': return !!(s.propostaEmail && s.propostaEmail.incognito === true);
+      case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
+      case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
+      case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
+      case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'terminal.shell': return (s.terminal && s.terminal.shell) || '';
+      case 'tts.voice': return tts.voice || '';
+      case 'tts.rate': return Number(tts.rate) || 1;
+      case 'tts.pitch': return Number(tts.pitch) || 1;
+      case 'tts.modelVoice': return tts.modelVoice || '';
+      case 'autoArchive.enabled': return aa.enabled !== false;
+      case 'autoArchive.idleHours': return clampIdleHours(Number(aa.idleHours) > 0 ? Number(aa.idleHours) : 6);
+      case 'autoArchive.onClose': return aa.onClose !== false;
+      case 'riassuntoSchede.enabled': return !(s.riassuntoSchede && s.riassuntoSchede.enabled === false);
+      case 'pagineAlModello.enabled': return window.SN_FILO_CONTESTO.pagineAlModello(s);
+      case 'notifications.durationSec': return clampNotifDurationSec(Number.isFinite(dur) && dur >= 0 ? dur : 5);
+      case 'notifications.soundEnabled': return notif.soundEnabled === true;
+      case 'notifications.sound': return notif.sound || 'default';
+      case 'barraLaterale.spinta': return opzioniBarraLaterale(s.barraLaterale).spinta;
+      case 'barraLaterale.striscia': return opzioniBarraLaterale(s.barraLaterale).striscia;
+      case 'barraLaterale.schede': return opzioniBarraLaterale(s.barraLaterale).schede;
+      case 'barraLaterale.bloccata': return opzioniBarraLaterale(s.barraLaterale).bloccata;
+      case 'barraLaterale.attesaMs': return opzioniBarraLaterale(s.barraLaterale).attesaMs;
+      case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
+      case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
+      case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
+      case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
+      case 'pannelloDestro.bloccato': return opzioniPannelloDestro(s.pannelloDestro).bloccato;
+      case 'pannelloDestro.attesaMs': return opzioniPannelloDestro(s.pannelloDestro).attesaMs;
+      case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro(s.pannelloDestro).uscitaMs;
+      case 'avvisoSchermoPieno.durataMs': return opzioniAvvisoSchermoPieno(s.avvisoSchermoPieno).durataMs;
+      case 'zoomPagina.riquadroMs': return opzioniZoomPagina(s.zoomPagina).riquadroMs;
+      case 'osserva.attesaMs': return opzioniOsserva(s.osserva).attesaMs;
+      case 'osserva.turniOra': return opzioniOsserva(s.osserva).turniOra;
+      case 'doppioTocco.sogliaMs': return window.SN_DOPPIO_TOCCO.normalizza(s.doppioTocco).sogliaMs;
+      case 'doppioCtrl.acceso': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).acceso;
+      case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).sogliaMs;
+      case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
+      case 'notifications.soundVolume': return volumeSalvato(notif.soundVolume);
+      case 'dictation.autoSend': return !(s.dictation && s.dictation.autoSend === false);
+      case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
+      case 'dictation.cancelSec': return dictationTimes(s.dictation).cancelSec;
+      case 'dictation.ripulisci': return !(s.dictation && s.dictation.ripulisci === false);
+      case 'contestoFilo.giorni': return tettoContesto('giorni', s.contestoFilo && s.contestoFilo.giorni);
+      case 'contestoFilo.token': return tettoContesto('token', s.contestoFilo && s.contestoFilo.token);
+      case 'contestoFilo.soglia': return tettoContesto('soglia', s.contestoFilo && s.contestoFilo.soglia);
+      case 'contestoFilo.esito': return tettoContesto('esito', s.contestoFilo && s.contestoFilo.esito);
+      case 'contestoFilo.budget': return tettoContesto('budget', s.contestoFilo && s.contestoFilo.budget);
+      case 'contestoFilo.memoria': return tettoContesto('memoria', s.contestoFilo && s.contestoFilo.memoria);
+      case 'contestoFilo.indice': return tettoContesto('indice', s.contestoFilo && s.contestoFilo.indice);
+      case 'contestoFilo.cache': return window.SN_FILO_CONTESTO.durataIn(s.contestoFilo && s.contestoFilo.cache);
+      case 'lunghezzaRisposte.conversazioni':
+      case 'lunghezzaRisposte.testi':
+      case 'lunghezzaRisposte.brevi': return tettoRisposte(s.lunghezzaRisposte && s.lunghezzaRisposte[k.split('.')[1]]);
+      case 'avvisoCrediti.attivo': return !(s.avvisoCrediti && s.avvisoCrediti.attivo === false);
+      case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', s.avvisoCrediti && s.avvisoCrediti.giorni);
+      case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
+      case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
+      case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
+      case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
+      case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
+      case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
+      case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
+      case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
+      case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
+      case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
+      case 'descriviImmagini.enabled': return !(s.descriviImmagini && s.descriviImmagini.enabled === false);
+      case 'contatori.attivi': return !(s.contatori && s.contatori.attivi === false);
+      case 'correttore.modelloErrori': return !(s.correttore && s.correttore.modelloErrori === false);
+      case 'correttore.ripetizioni': return !(s.correttore && s.correttore.ripetizioni === false);
+      case 'correttore.segnaposti': return !(s.correttore && s.correttore.segnaposti === false);
+      case 'correttore.segnapostiWeb': return !(s.correttore && s.correttore.segnapostiWeb === false);
+      case 'correttore.pausaRapidoMs':
+      case 'correttore.ogniRapidoMs':
+      case 'correttore.pausaRagionatoMs': return tempiCorrettore(s)[k.split('.')[1]];
+      case 'correttore.automatica': return !(s.correttore && s.correttore.automatica === false);
+      case 'correttore.accettiPerImparare':
+      case 'correttore.annulliPerImparare':
+      case 'correttore.riscrittePerImparare': return soglieCorrettore(s)[k.split('.')[1]];
+      case 'featureFlags.help':
+      case 'featureFlags.spellcheck':
+      case 'featureFlags.spellcheckContext': {
+        const [nome, , diSerie] = INTERRUTTORI.find(([n]) => k === `featureFlags.${n}`);
+        return interruttore(s, nome, diSerie);
+      }
+      default: return undefined;
+    }
+  }
+
+  // Le soglie dell'avviso dei crediti (#818): vuoto = il predefinito, fuori scala torna dentro come nella chat.
+  const sogliaCrediti = (k, v) => window.SN_CREDITI_AVVISO.numeroSoglia(k, v);
+  const CAMPI_CREDITI = [['giorni', 'avvisoCreditiGiorni'], ['percento', 'avvisoCreditiPercento']];
+  function canonCrediti() {
+    for (const [k, id] of CAMPI_CREDITI) $(id).value = String(sogliaCrediti(k, $(id).value));
+  }
+
+  // Quanto ricorda la chat (#868): vuoto = come i predefiniti; fuori scala si riporta dentro come fa il main.
+  const tettoContesto = (k, v) => window.SN_FILO_CONTESTO.numeroDelTetto(k, v);
+  function canonContesto() {
+    const FC = window.SN_FILO_CONTESTO;
+    for (const k of FC.NUMERI_DEI_TETTI) {
+      const id = FC.campoDelTetto(k);
+      const v = tettoContesto(k, $(id).value);
+      $(id).value = v == null ? '' : String(v);
+    }
+  }
+  // Quanto può essere lunga una risposta (#1097.3): vuoto = come i predefiniti; fuori scala torna dentro come nel main.
+  const CAMPI_LUNGHEZZA = [['conversazioni', 'lunghezzaConversazioni'], ['testi', 'lunghezzaTesti'], ['brevi', 'lunghezzaBrevi']];
+  const tettoRisposte = (v) => window.SN_LUNGHEZZA_RISPOSTE.numeroIn(v);
+  function canonLunghezza() {
+    for (const [, id] of CAMPI_LUNGHEZZA) {
+      const v = tettoRisposte($(id).value);
+      $(id).value = v == null ? '' : String(v);
+    }
+  }
+
+  // Accanto alla soglia di compattazione, la sua stima: costo al mese e attesa, coi prezzi di adesso (filo_design.txt).
+  const stimaSoglia = window.SN_FILO_CONTESTO.stimatoreSoglia({
+    campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
+    chiedi: (soglia) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, soglia }),
+  });
+  const stimaBudget = window.SN_FILO_CONTESTO.stimatoreBudget({
+    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
+  });
+  const stimaMemoria = window.SN_FILO_CONTESTO.stimatoreMemoria({
+    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
+  });
+  window.SN_FILO_CONTESTO.limitiAiCampi($);
+
+  // I segnaposto dicono il valore che vale quando il campo è vuoto: quello dei Modelli predefiniti, o del codice.
+  async function segnapostiContesto() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
+      const d = { ...((r && r.contestoFiloDiSerie) || {}), ...((r && r.contestoFilo) || {}) };
+      const FC = window.SN_FILO_CONTESTO;
+      for (const k of FC.NUMERI_DEI_TETTI) if (d[k] != null) $(FC.campoDelTetto(k)).placeholder = String(d[k]);
+      stimaSoglia();
+      stimaBudget();
+      stimaMemoria();
+      if (d.cache) $('contestoCachePredefinita').textContent = `Come i predefiniti (${d.cache === '1h' ? 'un\'ora' : '5 minuti'})`;
+      const l = { ...((r && r.lunghezzaRisposteDiSerie) || {}), ...((r && r.lunghezzaRisposte) || {}) };
+      for (const [f, id] of CAMPI_LUNGHEZZA) if (l[f] != null) $(id).placeholder = String(l[f]);
+    } catch (_) {}
+  }
+
+  function scriviTempiVoce() {
+    const sec = (n) => `${String(n).replace('.', ',')} s`;
+    $('dictationSilenceVal').textContent = sec(parseFloat($('dictationSilence').value) || 0);
+    $('dictationCancelVal').textContent = sec(parseFloat($('dictationCancel').value) || 0);
+  }
+
+  function misuraAnteprima(v) {
+    return ['piccola', 'media', 'grande'].includes(v) ? v : 'media';
+  }
+
+  async function persist() {
+    const biglietto = caselle.spedita('pref');
+    const styleOk = syncStyleNote();
+    const settings = {};
+    const partiti = [];
+    for (const k of toccati) {
+      // Oltre il tetto lo stile resta nel campo e in sospeso: non parte.
+      if (k === 'agentStyle' && !styleOk) continue;
+      // Un percorso a più livelli (security.cookies.x) scrive solo la sua foglia: il resto del ramo resta com'è.
+      const parti = k.split('.');
+      let ramo = settings;
+      for (const p of parti.slice(0, -1)) ramo = ramo[p] = ramo[p] && typeof ramo[p] === 'object' ? ramo[p] : {};
+      ramo[parti[parti.length - 1]] = valoreDelCampo(k);
+      partiti.push(k);
+    }
+    for (const k of partiti) toccati.delete(k);
+
+    const theme = $('theme').value;
+    window.SN_PAGE_THEME = theme;
+    Bootstrap.applyTheme(theme);
+    Bootstrap.applyTextScale(parseFloat($('textScale').value) || 1);
+    if (!partiti.length) return;
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings });
+    // Una modifica arrivata mentre questa viaggiava: «Salvato» lo dice il salvataggio che la porta.
+    if (caselle.aggiornata('pref', biglietto)) flashSaved();
   }
 
   function buildPresetOptions() {
@@ -757,71 +1249,926 @@
     sel.appendChild(custom);
   }
 
-  async function load() {
-    const settings = await Storage.getSettings();
-    $('theme').value = settings.theme || 'system';
-    const scale = String(settings.textScale ?? 1);
-    const opt = [...$('textScale').options].find((o) => o.value === scale);
-    $('textScale').value = opt ? scale : '1';
-    $('showHomeMessage').checked = settings.showHomeMessage !== false;
+  // Scrive nei campi i valori di `settings`; `vuole(k)` dice quali campi
+  // toccare (al caricamento tutti, a un cambio arrivato da altrove solo quelli
+  // che l'utente non sta cambiando qui).
+  function riempi(settings, vuole = () => true) {
+    if (vuole('theme')) $('theme').value = settings.theme || 'system';
+    if (vuole('textScale')) {
+      const scale = String(settings.textScale ?? 1);
+      const opt = [...$('textScale').options].find((o) => o.value === scale);
+      $('textScale').value = opt ? scale : '1';
+    }
+    if (vuole('showHomeMessage')) $('showHomeMessage').checked = settings.showHomeMessage !== false;
+    const sis = settings.homeSistema || {};
+    if (vuole('homeSistema.ora')) $('homeSisOra').checked = sis.ora !== false;
+    if (vuole('homeSistema.batteria')) $('homeSisBatteria').checked = sis.batteria !== false;
+    if (vuole('homeSistema.rete')) $('homeSisRete').checked = sis.rete !== false;
+    if (vuole('homeSistema.bluetooth')) $('homeSisBluetooth').checked = sis.bluetooth !== false;
+    if (vuole('homeSistema.volume')) $('homeSisVolume').checked = sis.volume !== false;
+    const tp = settings.tabPreview || {};
+    if (vuole('tabPreview.enabled')) $('tabPreviewEnabled').checked = tp.enabled !== false;
+    if (vuole('tabPreview.size')) $('tabPreviewSize').value = misuraAnteprima(tp.size);
+    if (vuole('tabPreview.ritardoMs')) $('tabPreviewRitardo').value = String(window.SN_CONST.ritardoAnteprimaSchede(tp));
+    $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
+    const ct = window.SN_CONST.ctrlTab(settings.ctrlTab);
+    if (vuole('ctrlTab.modo')) $('ctrlTabModo').value = ct.modo;
+    if (vuole('ctrlTab.elencoMs')) $('ctrlTabElenco').value = String(ct.elencoMs);
 
-    buildPresetOptions();
-    $('agentStyleText').value = settings.agentStyle || '';
-    syncPresetSelect();
+    if (vuole('agentStyle')) {
+      $('agentStyleText').value = settings.agentStyle || '';
+      syncPresetSelect();
+      syncStyleNote();
+    }
 
     const aa = settings.autoArchive || {};
-    $('autoArchiveEnabled').checked = aa.enabled !== false;
-    $('autoArchiveOnClose').checked = aa.onClose !== false;
-    $('autoArchiveIdleHours').value = String(Number(aa.idleHours) > 0 ? Number(aa.idleHours) : 6);
+    if (vuole('autoArchive.enabled')) $('autoArchiveEnabled').checked = aa.enabled !== false;
+    if (vuole('autoArchive.onClose')) $('autoArchiveOnClose').checked = aa.onClose !== false;
+    if (vuole('autoArchive.idleHours')) $('autoArchiveIdleHours').value = String(Number(aa.idleHours) > 0 ? Number(aa.idleHours) : 6);
+    if (vuole('riassuntoSchede.enabled')) $('riassuntoSchede').checked = !(settings.riassuntoSchede && settings.riassuntoSchede.enabled === false);
+    if (vuole('pagineAlModello.enabled')) $('pagineAlModello').checked = window.SN_FILO_CONTESTO.pagineAlModello(settings);
+
+    const barra = opzioniBarraLaterale(settings.barraLaterale);
+    if (vuole('barraLaterale.spinta')) $('barraSpinta').checked = barra.spinta;
+    if (vuole('barraLaterale.striscia')) $('barraStriscia').checked = barra.striscia;
+    if (vuole('barraLaterale.schede')) $('barraSchede').checked = barra.schede;
+    if (vuole('barraLaterale.bloccata')) $('barraBloccata').checked = barra.bloccata;
+    if (vuole('barraLaterale.attesaMs')) $('barraAttesa').value = String(barra.attesaMs);
+    if (vuole('barraLaterale.uscitaMs')) $('barraUscita').value = String(barra.uscitaMs);
+    const menuIcone = opzioniMenuIcone(settings.menuIcone);
+    if (vuole('menuIcone.icona')) $('menuIconeIcona').value = String(menuIcone.icona);
+    if (vuole('menuIcone.colonne')) $('menuIconeColonne').value = String(menuIcone.colonne);
+    const pannello = opzioniPannelloDestro(settings.pannelloDestro);
+    if (vuole('pannelloDestro.spinta')) $('pannelloSpinta').checked = pannello.spinta;
+    if (vuole('pannelloDestro.striscia')) $('pannelloStriscia').checked = pannello.striscia;
+    if (vuole('pannelloDestro.bloccato')) $('pannelloBloccato').checked = pannello.bloccato;
+    if (vuole('pannelloDestro.attesaMs')) $('pannelloAttesa').value = String(pannello.attesaMs);
+    if (vuole('pannelloDestro.uscitaMs')) $('pannelloUscita').value = String(pannello.uscitaMs);
+    if (vuole('avvisoSchermoPieno.durataMs')) $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno(settings.avvisoSchermoPieno).durataMs);
+    if (vuole('zoomPagina.riquadroMs')) $('zoomRiquadroDurata').value = String(opzioniZoomPagina(settings.zoomPagina).riquadroMs);
+    if (vuole('osserva.attesaMs')) $('osservaAttesa').value = String(opzioniOsserva(settings.osserva).attesaMs);
+    if (vuole('osserva.turniOra')) $('osservaTurniOra').value = String(opzioniOsserva(settings.osserva).turniOra);
+    if (vuole('doppioTocco.sogliaMs')) $('doppioToccoSoglia').value = String(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).sogliaMs);
+    if (vuole('doppioCtrl.acceso')) $('doppioCtrlAcceso').checked = window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).acceso;
+    if (vuole('doppioCtrl.sogliaMs')) $('doppioCtrlSoglia').value = String(window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).sogliaMs);
+    if (vuole('ricercaFilo.pausaMs')) $('ricercaFiloPausa').value = String(window.SN_CONST.opzioniRicercaFilo(settings.ricercaFilo).pausaMs);
 
     const terminal = settings.terminal || {};
-    $('terminalEnabled').checked = terminal.enabled === true;
-    // PowerShell e cmd esistono solo su Windows. Fuori da lì il comando parte
-    // comunque (il main ricade su /bin/sh — vedi src/main/services/terminal.js),
-    // ma offrire tre shell di Windows a chi sta su un Mac è un menu che mente:
-    // qui si mostrano quelle vere. Il valore salvato di una macchina Windows
-    // (es. "powershell") si legge come "la shell di sistema".
-    const suWindows = (() => { try { return (window.filo?.sistema || 'win32') === 'win32'; } catch (_) { return true; } })();
-    const sel = $('terminalShell');
-    if (!suWindows) {
-      sel.innerHTML = '';
-      for (const [value, label] of [['sh', 'Shell di sistema (sh)'], ['bash', 'Bash']]) {
-        const o = document.createElement('option');
-        o.value = value; o.textContent = label;
-        sel.appendChild(o);
-      }
+    if (vuole('terminal.enabled')) $('terminalEnabled').checked = terminal.enabled === true;
+    if (vuole('schermo.guarda')) $('schermoGuarda').checked = !!(settings.schermo && settings.schermo.guarda === true);
+    if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
+    if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
+    if (vuole('propostaEmail.attiva')) $('propostaEmailAttiva').checked = !(settings.propostaEmail && settings.propostaEmail.attiva === false);
+    if (vuole('propostaEmail.incognito')) $('propostaEmailIncognito').checked = !!(settings.propostaEmail && settings.propostaEmail.incognito === true);
+    $('propostaEmailIncognito').disabled = !$('propostaEmailAttiva').checked;
+    const testoCampi = window.SN_TESTO_CAMPI.opzioni(settings);
+    if (vuole('testoDeiCampi.attivo')) $('testoCampiAttivo').checked = testoCampi.attivo;
+    if (vuole('testoDeiCampi.giorni')) $('testoCampiGiorni').value = String(testoCampi.giorni);
+    $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
+    caricaStatoTestoCampi();
+    if (vuole('aggiornamenti.installa')) {
+      $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
-    const salvata = terminal.shell || (suWindows ? 'powershell' : 'sh');
-    const predefinita = suWindows ? 'powershell' : 'sh';
-    const shellOpt = [...sel.options].find((o) => o.value === salvata);
-    sel.value = shellOpt ? salvata : predefinita;
+    if (vuole('aggiornamenti.ogniOre')) $('aggiornamentiOgniOre').value = String(window.SN_CONST.oreControlloAggiornamenti(settings));
+    if (vuole('terminal.shell')) {
+      const sel = $('terminalShell');
+      const suWindows = shellDiWindows();
+      const salvata = terminal.shell || (suWindows ? 'powershell' : 'sh');
+      const predefinita = suWindows ? 'powershell' : 'sh';
+      const shellOpt = [...sel.options].find((o) => o.value === salvata);
+      sel.value = shellOpt ? salvata : predefinita;
+    }
 
-    // Notifiche (durata + suono)
-    populateNotifSounds();
     const notif = settings.notifications || {};
-    const dur = Number(notif.durationSec);
-    $('notifDuration').value = String(Number.isFinite(dur) && dur >= 0 ? dur : 5);
-    $('notifSoundEnabled').checked = notif.soundEnabled === true;
-    const notifSound = notif.sound || 'default';
-    const nsOpt = [...$('notifSound').options].find((o) => o.value === notifSound);
-    $('notifSound').value = nsOpt ? notifSound : 'default';
+    if (vuole('notifications.durationSec')) {
+      const dur = Number(notif.durationSec);
+      $('notifDuration').value = String(Number.isFinite(dur) && dur >= 0 ? dur : 5);
+    }
+    if (vuole('notifications.soundEnabled')) $('notifSoundEnabled').checked = notif.soundEnabled === true;
+    if (vuole('notifications.sound')) {
+      const notifSound = notif.sound || 'default';
+      const nsOpt = [...$('notifSound').options].find((o) => o.value === notifSound);
+      $('notifSound').value = nsOpt ? notifSound : 'default';
+    }
+    if (vuole('notifications.soundVolume')) caricaVolume('notifSoundVolume', notif.soundVolume);
+    for (const [k, id] of [['breviSec', 'notifBreviSec'], ['pulsanteSec', 'notifPulsanteSec']]) {
+      if (!vuole(`notifications.${k}`)) continue;
+      const v = window.SN_AVVISI.secondiPropri(notif[k]);
+      $(id).value = v === null ? '' : String(v);
+    }
+    mostraEsempiAvvisi(notif);
 
-    // Suoneria timer
-    const ringtone = settings.timerRingtone || 'default';
-    const ringOpt = [...$('timerRingtone').options].find((o) => o.value === ringtone);
-    $('timerRingtone').value = ringOpt ? ringtone : 'default';
+    if (vuole('dictation.autoSend')) {
+      $('dictationAutoSend').value = settings.dictation && settings.dictation.autoSend === false ? 'no' : 'si';
+    }
+    const tempiVoce = dictationTimes(settings.dictation);
+    if (vuole('dictation.silenceSec')) $('dictationSilence').value = String(tempiVoce.silenceSec);
+    if (vuole('dictation.cancelSec')) $('dictationCancel').value = String(tempiVoce.cancelSec);
+    if (vuole('dictation.ripulisci')) $('dictationRipulisci').checked = !(settings.dictation && settings.dictation.ripulisci === false);
+    scriviTempiVoce();
+
+    const cf = settings.contestoFilo || {};
+    if (vuole('contestoFilo.giorni')) $('contestoGiorni').value = cf.giorni == null ? '' : String(cf.giorni);
+    if (vuole('contestoFilo.token')) $('contestoToken').value = cf.token == null ? '' : String(cf.token);
+    if (vuole('contestoFilo.soglia')) $('contestoSoglia').value = cf.soglia == null ? '' : String(cf.soglia);
+    if (vuole('contestoFilo.esito')) $('contestoEsito').value = cf.esito == null ? '' : String(cf.esito);
+    if (vuole('contestoFilo.budget')) $('contestoBudget').value = cf.budget == null ? '' : String(cf.budget);
+    if (vuole('contestoFilo.memoria')) $('contestoMemoria').value = cf.memoria == null ? '' : String(cf.memoria);
+    if (vuole('contestoFilo.indice')) $('contestoIndice').value = cf.indice == null ? '' : String(cf.indice);
+    if (vuole('contestoFilo.cache')) $('contestoCache').value = window.SN_FILO_CONTESTO.durataIn(cf.cache) || '';
+    const lr = settings.lunghezzaRisposte || {};
+    for (const [f, id] of CAMPI_LUNGHEZZA) {
+      if (vuole(`lunghezzaRisposte.${f}`)) $(id).value = lr[f] == null ? '' : String(lr[f]);
+    }
+    const ac = settings.avvisoCrediti || {};
+    if (vuole('avvisoCrediti.attivo')) $('avvisoCreditiAttivo').checked = ac.attivo !== false;
+    for (const [k, id] of CAMPI_CREDITI) {
+      if (vuole(`avvisoCrediti.${k}`)) $(id).value = String(sogliaCrediti(k, ac[k]));
+    }
+    if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
+    if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
+    if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
+    if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
+    if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
+    if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
+    if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
+    if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
+    if (vuole('security.cookies.dimenticaDopoMin')) $('dimenticaSitoDopo').value = String(minutiPrimaDiDimenticare(settings.security && settings.security.cookies));
+    if (vuole('descriviImmagini.enabled')) $('descriviImmagini').checked = !(settings.descriviImmagini && settings.descriviImmagini.enabled === false);
+    if (vuole('contatori.attivi')) $('contatoriAttivi').checked = !(settings.contatori && settings.contatori.attivi === false);
+    for (const [nome, id, diSerie] of INTERRUTTORI) {
+      if (vuole(`featureFlags.${nome}`)) $(id).checked = interruttore(settings, nome, diSerie);
+    }
+    const corr = settings.correttore || {};
+    if (vuole('correttore.modelloErrori')) $('correttoreModello').checked = corr.modelloErrori !== false;
+    if (vuole('correttore.ripetizioni')) $('correttoreRipetizioni').checked = corr.ripetizioni !== false;
+    if (vuole('correttore.segnaposti')) $('correttoreSegnaposti').checked = corr.segnaposti !== false;
+    if (vuole('correttore.segnapostiWeb')) $('correttoreSegnapostiWeb').checked = corr.segnapostiWeb !== false;
+    const tempiCorr = tempiCorrettore(settings);
+    for (const [campo, id] of Object.entries(CAMPI_TEMPI_CORRETTORE)) {
+      if (vuole(`correttore.${campo}`)) $(id).value = String(tempiCorr[campo]);
+    }
+    if (vuole('correttore.automatica')) $('correttoreAutomatica').checked = corr.automatica !== false;
+    const soglieCorr = soglieCorrettore(settings);
+    for (const [campo, id] of Object.entries(CAMPI_SOGLIE_CORRETTORE)) {
+      if (vuole(`correttore.${campo}`)) $(id).value = String(soglieCorr[campo]);
+    }
+
+    if (vuole('timerRingtone')) {
+      const ringtone = settings.timerRingtone || SUONERIA_DI_SERIE;
+      const ringOpt = [...$('timerRingtone').options].find((o) => o.value === ringtone);
+      $('timerRingtone').value = ringOpt ? ringtone : SUONERIA_DI_SERIE;
+    }
+    if (vuole('timerRingtoneVolume')) caricaVolume('timerRingtoneVolume', settings.timerRingtoneVolume);
+    const durSuoneria = SuoneriaTempi.durate(settings);
+    if (vuole('suoneriaDurata.minuti')) $('suoneriaMinuti').value = String(durSuoneria.minuti);
+    if (vuole('suoneriaDurata.bipMinuti')) $('suoneriaBipMinuti').value = String(durSuoneria.bipMinuti);
+    mostraDurataSuoneria(settings);
 
     const tts = settings.tts || {};
-    populateModelVoices(tts.modelVoice || '');
+    if (vuole('tts.modelVoice')) populateModelVoices(tts.modelVoice || '');
     if (ttsSupported()) {
-      const rate = Number(tts.rate) || 1;
-      const pitch = Number(tts.pitch) || 1;
-      $('ttsRate').value = String(rate);
-      $('ttsRateVal').textContent = rate.toFixed(1) + '×';
-      $('ttsPitch').value = String(pitch);
-      $('ttsPitchVal').textContent = pitch.toFixed(1);
-      populateVoices(tts.voice || '');
+      if (vuole('tts.rate')) {
+        const rate = Number(tts.rate) || 1;
+        $('ttsRate').value = String(rate);
+        $('ttsRateVal').textContent = rate.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+      }
+      if (vuole('tts.pitch')) {
+        const pitch = Number(tts.pitch) || 1;
+        $('ttsPitch').value = String(pitch);
+        $('ttsPitchVal').textContent = pitch.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      }
+      if (vuole('tts.voice')) populateVoices(tts.voice || '');
+    }
+  }
+
+  function shellDiWindows() {
+    try { return (window.filo?.sistema || 'win32') === 'win32'; } catch (_) { return true; }
+  }
+
+  // PowerShell e cmd esistono solo su Windows. Fuori da lì il comando parte
+  // comunque (il main ricade su /bin/sh — vedi src/main/services/terminal.js),
+  // ma offrire tre shell di Windows a chi sta su un Mac è un menu che mente:
+  // qui si mostrano quelle vere. Il valore salvato di una macchina Windows
+  // (es. "powershell") si legge come "la shell di sistema".
+  function preparaShell() {
+    if (shellDiWindows()) return;
+    const sel = $('terminalShell');
+    sel.innerHTML = '';
+    for (const [value, label] of [['sh', 'Shell di sistema (sh)'], ['bash', 'Bash']]) {
+      const o = document.createElement('option');
+      o.value = value; o.textContent = label;
+      sel.appendChild(o);
+    }
+  }
+
+  // ── Memoria di Filo: si legge e si corregge nel quaderno delle memorie (#872) ─────────
+  function apriQuaderno() {
+    try { chrome.tabs.create({ url: 'filo://quaderno/quaderno.html' }); } catch (_) {}
+  }
+  function apriNovita() {
+    try { chrome.tabs.create({ url: 'filo://novita/novita.html' }); } catch (_) {}
+  }
+
+  // ── Ricerca nei documenti (#947) ─────────────────────────────────────────
+  // L'elenco delle cartelle si salva a ogni gesto, fuori dai campi in sospeso. Le tre di sistema tolte restano
+  // sbiadite con «Rimetti»: quello che si toglie si deve poter rimettere da qui.
+  const CARTELLE_DI_SERIE = { documenti: 'Documenti', download: 'Download', scrivania: 'Scrivania' };
+  let cartelleSalvate = null;
+  let statoDocumenti = null;
+  let giroStato = null;
+
+  function rigaCartella(voce, { tolta = false } = {}) {
+    const row = document.createElement('div');
+    row.className = `mem-riga${tolta ? ' doc-tolta' : ''}`;
+    row.dataset.cartella = voce;
+    const t = document.createElement('span');
+    t.className = 'mem-testo';
+    const nome = CARTELLE_DI_SERIE[voce] || voce.split(/[\\/]/).filter(Boolean).pop() || voce;
+    t.textContent = nome;
+    const info = statoDocumenti && Array.isArray(statoDocumenti.cartelle)
+      ? statoDocumenti.cartelle.find((c) => c.voce === voce) : null;
+    const dove = document.createElement('span');
+    dove.className = 'doc-dove';
+    dove.textContent = tolta ? 'tolta: Filo non ci cerca'
+      : (info && !info.esiste ? `${info.percorso ? `${info.percorso} · ` : ''}non c'è su questo computer`
+        : (info && info.negata ? `il sistema non lascia leggere questa cartella a Filo · ${statoDocumenti.comePermesso || 'dagli il permesso nelle impostazioni del sistema'}`
+          : ((info && info.percorso) || (CARTELLE_DI_SERIE[voce] ? '' : voce))));
+    if (info && info.negata && !tolta) { dove.classList.add('doc-negata'); dove.title = info.percorso || ''; }
+    if (dove.textContent) t.appendChild(dove);
+    row.appendChild(t);
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (tolta) {
+      b.className = 'doc-rimetti';
+      b.textContent = 'Rimetti';
+      b.title = `Cerca di nuovo in ${nome}`;
+      b.addEventListener('click', () => salvaCartelle([...(cartelleSalvate || []), voce]));
     } else {
+      b.className = 'mem-via';
+      b.textContent = '×';
+      b.title = 'Togli';
+      b.setAttribute('aria-label', `Togli la cartella ${nome}`);
+      b.addEventListener('click', () => salvaCartelle((cartelleSalvate || []).filter((x) => x !== voce)));
+    }
+    row.appendChild(b);
+    return row;
+  }
+
+  function disegnaCartelle(elenco) {
+    const box = $('documentiCartelle');
+    if (!box) return;
+    cartelleSalvate = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x.trim()) : [];
+    box.textContent = '';
+    if (!cartelleSalvate.length) {
+      const p = document.createElement('p');
+      p.className = 'sn-muted';
+      p.textContent = 'Nessuna cartella: Filo non cerca fra i tuoi documenti.';
+      box.appendChild(p);
+    }
+    for (const v of cartelleSalvate) box.appendChild(rigaCartella(v));
+    for (const v of Object.keys(CARTELLE_DI_SERIE)) {
+      if (!cartelleSalvate.includes(v)) box.appendChild(rigaCartella(v, { tolta: true }));
+    }
+    const cercate = $('documentiCercate');
+    if (cercate) {
+      const occasionali = statoDocumenti && Array.isArray(statoDocumenti.occasionali) ? statoDocumenti.occasionali : [];
+      cercate.textContent = '';
+      for (const o of occasionali) cercate.appendChild(rigaOccasionale(o));
+      cercate.hidden = !occasionali.length;
+    }
+  }
+
+  // #947.3 — una cartella fuori elenco in cui l'utente ha chiesto di cercare: Filo tiene quello che ne ha già letto,
+  // e qui lo si vede e lo si dimentica.
+  function rigaOccasionale(o) {
+    const row = document.createElement('div');
+    row.className = 'mem-riga doc-occasionale';
+    row.dataset.occasionale = o.percorso;
+    const t = document.createElement('span');
+    t.className = 'mem-testo';
+    t.textContent = o.nome || o.percorso;
+    const dove = document.createElement('span');
+    dove.className = 'doc-dove';
+    const n = Number(o.documenti) || 0;
+    const quanti = n === 1 ? 'un documento già letto' : `${cifre(n)} documenti già letti`;
+    dove.textContent = `${o.percorso} · ci hai cercato tu · ${quanti}${o.esiste ? '' : ' · ora non c\'è'}`;
+    t.appendChild(dove);
+    row.appendChild(t);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mem-via';
+    b.textContent = '×';
+    b.title = 'Dimentica';
+    b.setAttribute('aria-label', `Dimentica i documenti letti in ${o.nome || o.percorso}`);
+    b.addEventListener('click', () => dimenticaCartella(b, o.percorso));
+    row.appendChild(b);
+    return row;
+  }
+
+  async function dimenticaCartella(b, percorso) {
+    b.disabled = true;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.DOCUMENTI_DIMENTICA, percorso }); } catch (_) { r = null; }
+    const hint = $('documentiHint');
+    if (hint) hint.textContent = r && r.ok && r.tolta ? 'Dimenticata' : 'Non c\'era più: ecco com\'è adesso';
+    flashSaved('documentiHint');
+    await caricaStatoDocumenti();
+  }
+
+  function scriviStatoDocumenti() {
+    const el = $('documentiStato');
+    if (!el || !statoDocumenti) return;
+    const s = statoDocumenti;
+    const n = Number(s.documenti) || 0;
+    let t = n === 1 ? 'Un documento' : `${cifre(n)} documenti`;
+    if (s.scansioni) t += `, di cui ${cifre(s.scansioni)} ${s.scansioni === 1 ? 'scansione' : 'scansioni'} senza testo`;
+    if (s.inCorso && s.inCorso.totali) t += ` · ne sto leggendo ${cifre(Math.min(s.inCorso.fatti + 1, s.inCorso.totali))} di ${cifre(s.inCorso.totali)}`;
+    el.textContent = cartelleSalvate && cartelleSalvate.length ? t : '';
+  }
+
+  async function caricaStatoDocumenti() {
+    if (!$('documentiCartelle')) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.DOCUMENTI_STATO }); } catch (_) { r = null; }
+    if (!r || !r.ok) return;
+    statoDocumenti = r;
+    if (cartelleSalvate) disegnaCartelle(cartelleSalvate);
+    scriviStatoDocumenti();
+    // Mentre legge, il conto si muove: la pagina lo chiede finché il giro non finisce.
+    clearTimeout(giroStato);
+    if (r.inCorso && !document.hidden) giroStato = setTimeout(caricaStatoDocumenti, 1500);
+  }
+
+  // ── Il testo dei campi dei siti (#2378) ────────────────────────────────────
+  function opzioniTestoCampi() {
+    const sel = $('testoCampiGiorni');
+    sel.textContent = '';
+    for (const g of window.SN_TESTO_CAMPI.GIORNI) {
+      const o = document.createElement('option');
+      o.value = String(g);
+      o.textContent = g === 1 ? '1 giorno' : `${g} giorni`;
+      sel.appendChild(o);
+    }
+  }
+
+  function opzioniOreAggiornamenti() {
+    const sel = $('aggiornamentiOgniOre');
+    sel.textContent = '';
+    for (const h of window.SN_CONST.AGGIORNAMENTI_ORE) {
+      const o = document.createElement('option');
+      o.value = String(h);
+      o.textContent = h === 1 ? 'Ogni ora' : `Ogni ${h} ore`;
+      sel.appendChild(o);
+    }
+  }
+
+  function scriviStatoTestoCampi(r) {
+    const n = Number(r && r.campi) || 0;
+    $('testoCampiStato').textContent = !n ? 'Nessun testo conservato'
+      : `${n === 1 ? 'Un campo' : `${cifre(n)} campi`} in ${r.pagine === 1 ? 'una pagina' : `${cifre(r.pagine)} pagine`}`;
+    $('testoCampiCancella').disabled = !n;
+  }
+
+  async function caricaStatoTestoCampi() {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.TESTO_CAMPI_STATO }); } catch (_) { r = null; }
+    if (r && r.ok) scriviStatoTestoCampi(r);
+  }
+
+  async function cancellaTestoCampi() {
+    const Ui = window.SN_CONFIRM_UI;
+    const text = 'Il testo scritto nei campi dei siti e non ancora inviato non ricomparirà più. Quello che hai nelle schede aperte resta dov\'è.';
+    const ok = Ui
+      ? await Ui.confirm({ title: 'Cancella i testi conservati', text, okLabel: 'Cancella' })
+      : window.confirm(text);
+    if (!ok) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.TESTO_CAMPI_CANCELLA }); } catch (_) { r = null; }
+    if (r && r.ok) scriviStatoTestoCampi(r);
+  }
+
+  async function salvaCartelle(nuovo) {
+    const elenco = Array.from(new Set(nuovo));
+    disegnaCartelle(elenco);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { documenti: { cartelle: elenco } } });
+    const hint = $('documentiHint');
+    if (hint) hint.textContent = 'Salvato';
+    flashSaved('documentiHint');
+    setTimeout(caricaStatoDocumenti, 400);
+  }
+
+  async function aggiungiCartella() {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.DOCUMENTI_SCEGLI_CARTELLA }); } catch (_) { r = null; }
+    if (!r || !r.ok || !r.percorso) return;
+    if ((cartelleSalvate || []).includes(r.percorso)) {
+      const hint = $('documentiHint');
+      if (hint) hint.textContent = 'Salvato';
+      flashSaved('documentiHint');
+      return;
+    }
+    await salvaCartelle([...(cartelleSalvate || []), r.percorso]);
+  }
+
+  // ── Dispositivi Bluetooth preferiti (#2096) ────────────────────────────────
+  // Si mettono dal tasto destro sul dispositivo nella home o chiedendolo a Filo; qui si vedono tutti e si tolgono. Il
+  // nome lo dice l'elenco dei dispositivi abbinati, letto solo se ce n'è almeno uno; senza, resta l'indirizzo.
+  let preferitiBtSalvati = null;
+  const nomiBt = new Map();
+  let nomiBtLetti = false;
+  function disegnaPreferitiBt(elenco) {
+    const box = $('bluetoothPreferiti');
+    if (!box) return;
+    preferitiBtSalvati = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x) : [];
+    righeConCrocetta(box, preferitiBtSalvati, {
+      vuoto: 'Nessuno. Li metti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => (nomiBt.has(ind) ? `${nomiBt.get(ind)} · ${ind}` : ind),
+      aria: (t) => `Togli ${t} dai preferiti`,
+      togli: (ind) => salvaPreferitiBt((preferitiBtSalvati || []).filter((x) => x !== ind)),
+    });
+    if (preferitiBtSalvati.length) leggiNomiBt();
+  }
+  function leggiNomiBt() {
+    if (nomiBtLetti) return;
+    nomiBtLetti = true;
+    chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
+      for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
+      if (!nomiBt.size) return;
+      disegnaPreferitiBt(preferitiBtSalvati);
+      disegnaNomiDatiBt(nomiDatiBtSalvati);
+    }).catch(() => {});
+  }
+  async function salvaPreferitiBt(nuovo) {
+    disegnaPreferitiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothPreferiti: nuovo } });
+    flashSaved('bluetoothPreferitiHint');
+  }
+
+  // ── I nomi dati ai dispositivi Bluetooth (#2395) ─────────────────────────────
+  // Si danno da «Rinomina…» nella home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo dimenticato, e
+  // si tolgono: torna il nome scelto da Filo.
+  let nomiDatiBtSalvati = null;
+  function disegnaNomiDatiBt(nomi) {
+    const box = $('bluetoothNomi');
+    if (!box) return;
+    nomiDatiBtSalvati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    const indirizzi = Object.keys(nomiDatiBtSalvati).filter((k) => typeof nomiDatiBtSalvati[k] === 'string' && nomiDatiBtSalvati[k].trim());
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. Li dai col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiDatiBtSalvati[ind]} · ${nomiBt.get(ind) || ind}`,
+      aria: (t) => `Togli il nome dato ${t}`,
+      togli: (ind) => {
+        const dopo = { ...nomiDatiBtSalvati };
+        delete dopo[ind];
+        salvaNomiDatiBt(dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
+  }
+  async function salvaNomiDatiBt(nuovo) {
+    disegnaNomiDatiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothNomi: nuovo } });
+    flashSaved('bluetoothNomiHint');
+  }
+
+  // ── Siti dove il tasto destro apre il loro menu (#975) ───────────────────
+  // Si aggiungono dal tasto destro sul sito o chiedendolo a Filo; qui si vedono tutti e si tolgono.
+  let sitiMenuSalvati = null;
+
+  function disegnaSitiMenu(elenco) {
+    const box = $('menuDelSitoSiti');
+    if (!box) return;
+    sitiMenuSalvati = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x.trim()) : [];
+    const tasto = $('menuDelSitoTasto');
+    if (tasto) tasto.textContent = window.SN_TASTI ? window.SN_TASTI.etichetta('Shift') : 'Shift';
+    righeConCrocetta(box, sitiMenuSalvati, {
+      vuoto: 'Nessun sito. Lo aggiungi da «Menu di …» in cima al menu di Filo, o chiedendolo a Filo.',
+      chiave: 'sito',
+      testo: (sito) => (window.SN_NOMI_SITO && window.SN_NOMI_SITO.leggibile(sito)) || sito,
+      titolo: 'Torna al menu di Filo',
+      aria: (t) => `Su ${t} torna al menu di Filo`,
+      togli: (sito) => salvaSitiMenu((sitiMenuSalvati || []).filter((x) => x !== sito)),
+    });
+  }
+
+  // Un elenco salvato che qui si vede tutto e si toglie voce per voce con la crocetta.
+  function righeConCrocetta(box, voci, o) {
+    box.textContent = '';
+    if (!voci.length) {
+      const p = document.createElement('p');
+      p.className = 'sn-muted';
+      p.textContent = o.vuoto;
+      box.appendChild(p);
+      return;
+    }
+    for (const v of voci) {
+      const row = document.createElement('div');
+      row.className = 'mem-riga';
+      row.dataset[o.chiave] = v;
+      const t = document.createElement('span');
+      t.className = 'mem-testo';
+      t.textContent = o.testo(v);
+      row.appendChild(t);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mem-via';
+      b.textContent = '×';
+      if (o.titolo) b.title = o.titolo;
+      b.setAttribute('aria-label', o.aria(t.textContent));
+      b.addEventListener('click', () => o.togli(v));
+      row.appendChild(b);
+      box.appendChild(row);
+    }
+  }
+
+  // ── Le lettere del doppio tocco nella home (#2372) ───────────────────────
+  // Si danno dal tasto destro di un tasto della home, chiedendolo a Filo o da qui; qui si vedono tutte e si tolgono.
+  let lettereSalvate = [];
+  function disegnaLettere(cfg) {
+    const D = window.SN_DOPPIO_TOCCO;
+    const box = $('doppioToccoLettere');
+    if (!box || !D) return;
+    lettereSalvate = D.normalizza(cfg).lettere;
+    righeConCrocetta(box, lettereSalvate.map((v) => v.lettera), {
+      vuoto: 'Nessuna lettera: di serie il doppio tocco non fa niente.',
+      chiave: 'lettera',
+      testo: (l) => D.etichetta(lettereSalvate.find((v) => v.lettera === l)),
+      titolo: 'Togli la lettera',
+      aria: (t) => `Togli ${t}`,
+      togli: (l) => salvaLettere(D.togli({ lettere: lettereSalvate }, l).lettere),
+    });
+    const lista = $('doppioToccoTasti');
+    if (lista && !lista.childElementCount && window.SN_CARTE_HOME) {
+      const H = window.SN_CARTE_HOME;
+      for (const t of H.conLettera()) {
+        const o = document.createElement('option');
+        o.value = t.titolo;
+        lista.appendChild(o);
+      }
+    }
+  }
+  async function salvaLettere(lettere) {
+    disegnaLettere({ lettere });
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { doppioTocco: { lettere } } });
+    flashSaved('doppioToccoHint');
+  }
+  // Un titolo dell'elenco («Cerca nel filo») vale come il nome del tasto; il resto è un indirizzo.
+  async function aggiungiLettera() {
+    const D = window.SN_DOPPIO_TOCCO;
+    const l = D.lettera($('doppioToccoNuova').value);
+    const dove = $('doppioToccoDove').value.trim();
+    const H = window.SN_CARTE_HOME;
+    const perTitolo = H && H.conLettera().find((t) => t.titolo.toLowerCase() === dove.toLowerCase());
+    const r = l && dove ? (perTitolo ? D.assegna({ lettere: lettereSalvate }, l, { tasto: perTitolo.id }) : D.daTesto(`${l} ${dove}`, { doppioTocco: { lettere: lettereSalvate } })) : null;
+    if (!r || r.rifiuto) {
+      avvisoLettere(!l ? 'Serve una lettera' : !dove ? 'Scrivi cosa apre' : (r && r.rifiuto) || 'Non ho capito cosa apre', 2400);
+      return;
+    }
+    $('doppioToccoNuova').value = '';
+    $('doppioToccoDove').value = '';
+    await salvaLettere(r.lettere);
+    // Ridata a un'altra cosa, la lettera dice cosa apriva: la riga di prima è sparita dall'elenco.
+    avvisoLettere(D.conPrima('Salvato', r), r.sostituita ? 6000 : 1200);
+  }
+  function avvisoLettere(testo, ms) {
+    const hint = $('doppioToccoHint');
+    if (!hint) return;
+    hint.textContent = testo;
+    hint.classList.add('sn-show');
+    window.SN_AVVISI.aTempo(hint, ms, () => { hint.classList.remove('sn-show'); hint.textContent = 'Salvato'; });
+  }
+
+  async function salvaSitiMenu(nuovo) {
+    const elenco = Array.from(new Set(nuovo));
+    disegnaSitiMenu(elenco);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { menuDelSito: { siti: elenco } } });
+    flashSaved('menuDelSitoHint');
+  }
+
+  // ── Scorciatoie di Spiega, Traduci, Salva per dopo e Aiuto (#842) ────────
+  // Si cambiano premendo i tasti nuovi; lettura e controlli stanno in SN_TASTI, gli stessi della chat. Mentre si
+  // registra, il main lascia arrivare qui anche i tasti che prende prima della pagina: Ctrl+T si rifiuta col perché.
+  let scorciatoieSalvate = {};
+  let registrando = null;
+
+  // Gli elementi dei pannelli delle app tengono le loro combinazioni (#1433): una delle quattro sopra le spegnerebbe.
+  const PANNELLI = 'sn_pannelli_app';
+  async function caricaModuliEditor() {
+    try {
+      const r = await chrome.storage.local.get(PANNELLI);
+      window.SN_TASTI?.usaScorciatoiePannelli(r && r[PANNELLI]);
+    } catch (_) {}
+  }
+
+  function rigaScorciatoia(id) {
+    return document.querySelector(`#scorciatoieFilo .sc-riga[data-azione="${id}"]`);
+  }
+
+  // I tasti di una combinazione come tasti veri, uno per pezzo.
+  function mostraTasti(el, etichetta) {
+    el.textContent = '';
+    String(etichetta).split('+').forEach((pezzo, i) => {
+      if (i) {
+        const piu = document.createElement('span');
+        piu.className = 'sc-piu';
+        piu.textContent = '+';
+        el.appendChild(piu);
+      }
+      const k = document.createElement('kbd');
+      k.className = 'sc-kbd';
+      k.textContent = pezzo;
+      el.appendChild(k);
+    });
+  }
+
+  function mostraErroreScorciatoia(id, testo) {
+    const riga = rigaScorciatoia(id);
+    const err = riga && riga.querySelector('.sc-errore');
+    if (!err) return;
+    err.textContent = testo || '';
+    err.hidden = !testo;
+  }
+
+  function disegnaScorciatoie(mappa) {
+    const box = $('scorciatoieFilo');
+    const T = window.SN_TASTI;
+    if (!box || !T) return;
+    scorciatoieSalvate = { ...((mappa && typeof mappa === 'object') ? mappa : {}) };
+    T.usaScorciatoieFilo(scorciatoieSalvate);
+    // Le righe nascono una volta e si aggiornano sul posto: ricreate sotto il mouse, il clic che chiudeva l'ascolto
+    // di un'altra riga andava perso (#1265). La riga in ascolto la ridisegna chi chiude l'ascolto.
+    for (const s of T.scorciatoieFilo()) {
+      if (registrando && registrando.id === s.id) continue;
+      const riga = rigaScorciatoia(s.id) || creaRigaScorciatoia(box, s);
+      riga.classList.toggle('sc-cambiata', !s.diSerie);
+      riga.classList.remove('sc-registra');
+      const tasti = riga.querySelector('.sc-tasti');
+      tasti.setAttribute('aria-label', `${s.nome}: ${s.etichetta}. Premi per cambiarla`);
+      // Anche i tasti disegnati restano quelli: il clic può essere cominciato su uno di loro.
+      if (tasti.dataset.etichetta !== s.etichetta) { mostraTasti(tasti, s.etichetta); tasti.dataset.etichetta = s.etichetta; }
+      const serie = T.etichettaFilo(s.serie);
+      const rip = riga.querySelector('.sc-ripristina');
+      rip.title = `Rimetti ${serie}`;
+      rip.setAttribute('aria-label', `Rimetti ${serie} per ${s.nome}`);
+      rip.hidden = s.diSerie;
+      mostraErroreScorciatoia(s.id, '');
+    }
+    // La colonna dei tasti è larga almeno quanto l'attesa più larga (#1265.1), «Premi i tasti…» o tutti i modificatori
+    // tenuti: una riga che ascolta non la allarga, e i ↺ non scivolano via da sotto il puntatore.
+    let misura = box.querySelector('.sc-misura');
+    if (!misura) {
+      misura = document.createElement('span');
+      misura.className = 'sc-tasti sc-misura';
+      misura.setAttribute('aria-hidden', 'true');
+      const tuttiTenuti = document.createElement('span');
+      mostraTasti(tuttiTenuti, [...modificatoriPremuti({ metaKey: true, ctrlKey: true, altKey: true, shiftKey: true }), '…'].join('+'));
+      misura.append(creaAttesa(document.createElement('span')), tuttiTenuti);
+    }
+    box.appendChild(misura);
+  }
+
+  function creaAttesa(el) {
+    el.textContent = '';
+    const s = document.createElement('span');
+    s.className = 'sc-attesa';
+    s.textContent = 'Premi i tasti…';
+    el.appendChild(s);
+    return el;
+  }
+
+  function creaRigaScorciatoia(box, s) {
+    const riga = document.createElement('div');
+    riga.className = 'sc-riga';
+    riga.dataset.azione = s.id;
+
+    const nome = document.createElement('span');
+    nome.className = 'sc-nome';
+    nome.textContent = s.nome;
+
+    const tasti = document.createElement('button');
+    tasti.type = 'button';
+    tasti.className = 'sc-tasti';
+    tasti.title = 'Cambia';
+    tasti.addEventListener('click', () => avviaRegistrazione(s.id));
+    tasti.addEventListener('blur', () => { if (registrando && registrando.id === s.id) fermaRegistrazione(); });
+
+    const rip = document.createElement('button');
+    rip.type = 'button';
+    rip.className = 'sc-ripristina';
+    rip.textContent = '↺';
+    rip.addEventListener('click', () => salvaScorciatoia(s.id, s.serie));
+
+    const err = document.createElement('span');
+    err.className = 'sc-errore';
+    err.setAttribute('role', 'alert');
+    err.hidden = true;
+
+    riga.append(nome, tasti, rip, err);
+    box.appendChild(riga);
+    return riga;
+  }
+
+  // Il main tiene l'ascolto al più un minuto: finché la riga ascolta lo si rinnova.
+  function chiediTasti(attivo) {
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.REGISTRA_TASTI, attivo })).catch(() => {}); } catch (_) {}
+  }
+
+  function avviaRegistrazione(id) {
+    if (registrando && registrando.id === id) return;
+    fermaRegistrazione();
+    const riga = rigaScorciatoia(id);
+    if (!riga) return;
+    const tasti = riga.querySelector('.sc-tasti');
+    registrando = { id, tasti, ctrlZ: document.documentElement.dataset.filoCtrlZ, rinnovo: setInterval(() => chiediTasti(true), 20000) };
+    // Ctrl+Z qui è un tasto da registrare, non «torna alla pagina di prima».
+    document.documentElement.dataset.filoCtrlZ = 'pagina';
+    chiediTasti(true);
+    caricaModuliEditor();
+    // Ascoltando la riga non si stringe (#1265.1): la colonna resterebbe senza la sua combinazione lunga, e il ↺ scivolerebbe
+    // via da sotto il puntatore, al primo clic come alla fine dell'ascolto.
+    tasti.style.minWidth = `${tasti.getBoundingClientRect().width}px`;
+    riga.classList.add('sc-registra');
+    mostraErroreScorciatoia(id, '');
+    attesaTasti();
+    tasti.focus();
+  }
+
+  function attesaTasti(mods) {
+    if (!registrando) return;
+    const el = registrando.tasti;
+    delete el.dataset.etichetta;
+    if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
+    creaAttesa(el);
+  }
+
+  function fermaRegistrazione() {
+    if (!registrando) return;
+    const r = registrando;
+    registrando = null;
+    clearInterval(r.rinnovo);
+    if (r.ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
+    else document.documentElement.dataset.filoCtrlZ = r.ctrlZ;
+    chiediTasti(false);
+    r.tasti.style.minWidth = '';
+    const tornaIlFuoco = document.activeElement === r.tasti;
+    disegnaScorciatoie(scorciatoieSalvate);
+    if (tornaIlFuoco) { const t = rigaScorciatoia(r.id)?.querySelector('.sc-tasti'); if (t) t.focus(); }
+  }
+
+  // I modificatori tenuti premuti, coi nomi di questa tastiera.
+  function modificatoriPremuti(e) {
+    const mac = window.SN_TASTI.suMac();
+    const [meta, ctrl] = [e.metaKey, e.ctrlKey];
+    const out = [];
+    if (meta) out.push(mac ? 'Cmd' : 'Win');
+    if (ctrl) out.push('Ctrl');
+    if (e.altKey) out.push(mac ? 'Opzione' : 'Alt');
+    if (e.shiftKey) out.push('Shift');
+    return out;
+  }
+
+  function tastoRegistrato(e) {
+    if (!registrando) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.isComposing || e.repeat) return;
+    const T = window.SN_TASTI;
+    const libero = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
+    if (libero && (e.key === 'Escape' || e.key === 'Tab')) { fermaRegistrazione(); return; }
+    const r = T.scorciatoiaDaEvento(e);
+    if (!r) return;
+    if (r.attesa) { attesaTasti(modificatoriPremuti(e)); return; }
+    const no = r.rifiuto || T.rifiutoScorciatoiaFilo(registrando.id, r.accel);
+    if (no) {
+      attesaTasti();
+      mostraErroreScorciatoia(registrando.id, T.testoRifiutoFilo(no));
+      return;
+    }
+    salvaScorciatoia(registrando.id, r.accel);
+  }
+
+  async function salvaScorciatoia(id, accel) {
+    await salvaMappaScorciatoie({ [id]: window.SN_TASTI.valoreDaSalvare(id, accel) }, id);
+  }
+
+  async function salvaMappaScorciatoie(richiesto, id) {
+    const T = window.SN_TASTI;
+    await caricaModuliEditor();
+    // «Ripristina» ne tocca quattro: quella che non può tornare di serie resta com'è, col perché sulla sua riga.
+    const esito = T.applicaScorciatoieFilo(richiesto);
+    const cambio = esito.valori;
+    const rifiutate = esito.rifiutate.map(([x, no]) => [x, T.testoRifiutoFilo(no)]);
+    const mostraRifiutate = () => { for (const [x, testo] of rifiutate) mostraErroreScorciatoia(x, testo); };
+    // «Salvato» solo se qualcosa cambia davvero: rimettere di serie chi lo è già non è un salvataggio.
+    if (!Object.keys(cambio).some((x) => (scorciatoieSalvate[x] || '') !== cambio[x])) {
+      if (registrando) fermaRegistrazione();
+      mostraRifiutate();
+      return;
+    }
+    scorciatoieSalvate = { ...scorciatoieSalvate, ...cambio };
+    if (registrando) fermaRegistrazione();
+    else disegnaScorciatoie(scorciatoieSalvate);
+    const r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { scorciatoie: cambio } })).catch(() => null);
+    if (r && r.ok) {
+      flashSaved('scorciatoieHint');
+      disegnaScorciatoie(r.settings && r.settings.scorciatoie);
+      mostraRifiutate();
+    } else if (id) {
+      mostraErroreScorciatoia(id, 'Non sono riuscito a salvarla: riprova.');
+    }
+  }
+
+  function vociScorciatoia(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const riga = el && el.closest ? el.closest('#scorciatoieFilo .sc-riga') : null;
+    const T = window.SN_TASTI;
+    const s = riga && T ? T.scorciatoieFilo().find((x) => x.id === riga.dataset.azione) : null;
+    if (!s) return [];
+    const voci = [{ type: 'item', label: `Cambia la scorciatoia di «${s.nome}»`, onClick: () => avviaRegistrazione(s.id) }];
+    if (!s.diSerie) voci.push({ type: 'item', label: `Rimetti ${T.etichettaFilo(s.serie)}`, onClick: () => salvaScorciatoia(s.id, s.serie) });
+    return voci;
+  }
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  if (!window.SN_VOCI_PAGINA.includes(vociScorciatoia)) window.SN_VOCI_PAGINA.push(vociScorciatoia);
+
+  let caricato = false;
+
+  // ── Autonomia di Filo (#530) ─────────────────────────────────────────────
+  // Alzare il livello vuole «conferma», abbassarlo no: lo dice SN_AUTONOMIA, non questa pagina.
+  // La scelta parte subito e da sola, fuori dai campi in sospeso: un livello mezzo confermato non esiste.
+  const Autonomia = window.SN_AUTONOMIA;
+  let livelloSalvato = Autonomia ? Autonomia.LIVELLO_PREDEFINITO : 'default';
+  let sceltaInCorso = false;
+
+  function disegnaAutonomia() {
+    const box = $('autonomiaLivelli');
+    if (!box || !Autonomia) return;
+    box.textContent = '';
+    for (const l of Autonomia.livelliSelezionabili()) {
+      const label = document.createElement('label');
+      label.className = 'sn-cookie-mode';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'autonomia';
+      input.value = l.id;
+      input.id = `autonomia-${l.id}`;
+      input.addEventListener('change', () => { if (input.checked) scegliAutonomia(l.id); });
+      const testo = document.createElement('span');
+      const nome = document.createElement('span');
+      nome.className = 'sn-cookie-mode-label';
+      nome.textContent = l.nome;
+      const frase = document.createElement('span');
+      frase.className = 'sn-muted sn-cookie-mode-desc';
+      frase.textContent = l.frase;
+      testo.append(nome, frase);
+      label.append(input, testo);
+      box.appendChild(label);
+    }
+    const sempre = $('autonomiaSempre');
+    if (sempre) sempre.textContent = Autonomia.FRASE_COSTO_4 || '';
+    const frasiTerminale = Autonomia.FRASI_TERMINALE || {};
+    for (const el of document.querySelectorAll('[data-frase-terminale]')) el.textContent = frasiTerminale[el.dataset.fraseTerminale] || '';
+  }
+
+  function mostraAutonomia(livello) {
+    if (!Autonomia) return;
+    livelloSalvato = Autonomia.livelloAttivo(livello);
+    const r = $(`autonomia-${livelloSalvato}`);
+    if (r) r.checked = true;
+  }
+
+  async function scegliAutonomia(nuovo) {
+    if (sceltaInCorso || nuovo === livelloSalvato) return;
+    const serve = Autonomia.richiestaCambioLivello(livelloSalvato, nuovo);
+    if (serve === 'no') { mostraAutonomia(livelloSalvato); return; }
+    if (serve === 'conferma') {
+      sceltaInCorso = true;
+      const Ui = window.SN_CONFIRM_UI;
+      let ok = false;
+      try {
+        ok = Ui ? await Ui.confirmTyped(Autonomia.confermaAlzata(nuovo)) : false;
+      } finally { sceltaInCorso = false; }
+      if (!ok) { mostraAutonomia(livelloSalvato); return; }
+    }
+    mostraAutonomia(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { autonomia: { livello: nuovo } } });
+    flashSaved('autonomiaHint');
+  }
+
+  async function load() {
+    const settings = await Storage.getSettings();
+    disegnaAutonomia();
+    mostraAutonomia(settings.autonomia && settings.autonomia.livello);
+    buildPresetOptions();
+    opzioniTestoCampi();
+    opzioniOreAggiornamenti();
+    preparaShell();
+    $('aggiornamentiQuando').hidden = !shellDiWindows();
+    populateNotifSounds();
+    if (!ttsSupported()) {
       const u = $('ttsUnsupported');
       if (u) u.hidden = false;
       ['ttsVoice', 'ttsRate', 'ttsPitch', 'ttsPreview'].forEach((id) => {
@@ -829,32 +2176,96 @@
         if (el) el.disabled = true;
       });
     }
+    riempi(settings);
+    disegnaCartelle(settings.documenti && settings.documenti.cartelle);
+    caricaStatoDocumenti();
+    disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
+    disegnaLettere(settings.doppioTocco);
+    disegnaPreferitiBt(settings.bluetoothPreferiti);
+    disegnaNomiDatiBt(settings.bluetoothNomi);
+    disegnaScorciatoie(settings.scorciatoie);
 
     Bootstrap.applyTheme(settings.theme);
     Bootstrap.applyTextScale(settings.textScale);
 
-    // Token estetici: il tema è già applicato su <html>, quindi i default
-    // mostrati riflettono il tema risolto corrente.
     currentOverrides = { ...(settings.themeTokens || {}) };
     buildTokenSection();
 
-    // Colore identità delle tab: parti dai valori salvati (clampati ai range),
-    // o dai default se mancano.
     currentTabColor = TabColor
       ? TabColor.clampParams(settings.tabColor || {})
       : { ...(settings.tabColor || {}) };
     buildTabColorSection();
+    caricato = true;
+    guardaLeAvanzate();
+    // La sezione chiesta dall'indirizzo (la carta dell'aggiornamento manda a #sec-aggiornamenti) si raggiunge solo
+    // adesso: le sezioni costruite qui sopra l'hanno spostata in giù dopo lo scorrimento del browser.
+    try {
+      const sezione = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (sezione) sezione.scrollIntoView();
+    } catch (_) {}
+  }
+
+  // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
+  // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
+  function riallinea(settings) {
+    if (!caricato || !settings) return;
+    if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
+    riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
+    riallineaToken(settings.themeTokens);
+    riallineaTabColor(settings.tabColor);
+    const cartelle = settings.documenti && settings.documenti.cartelle;
+    if (JSON.stringify(cartelle || []) !== JSON.stringify(cartelleSalvate || [])) {
+      disegnaCartelle(cartelle);
+      setTimeout(caricaStatoDocumenti, 400);
+    }
+    const sitiMenu = settings.menuDelSito && settings.menuDelSito.siti;
+    if (JSON.stringify(sitiMenu || []) !== JSON.stringify(sitiMenuSalvati || [])) disegnaSitiMenu(sitiMenu);
+    if (JSON.stringify(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).lettere) !== JSON.stringify(lettereSalvate)) disegnaLettere(settings.doppioTocco);
+    if (JSON.stringify(settings.bluetoothPreferiti || []) !== JSON.stringify(preferitiBtSalvati || [])) disegnaPreferitiBt(settings.bluetoothPreferiti);
+    if (JSON.stringify(settings.bluetoothNomi || {}) !== JSON.stringify(nomiDatiBtSalvati || {})) disegnaNomiDatiBt(settings.bluetoothNomi);
+    if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
+    for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
+    for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
+    // Prima di ogni altro ascoltatore: quando parte persist() il campo è già segnato.
+    for (const [id, k] of Object.entries(CAMPO_DI)) {
+      const el = $(id);
+      if (!el) continue;
+      el.addEventListener('input', () => toccati.add(k));
+      el.addEventListener('change', () => toccati.add(k));
+    }
+    try {
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) { if (msg.ripristino) scartaInSospeso(); riallinea(msg.settings); }
+        // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
+        if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
+        // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
+        // arriva con le impostazioni, e riallinea lo ridisegna (tests/import-data-pagine-aperte.spec.mjs).
+      });
+    } catch (_) {}
     load();
+    $('apriQuaderno').addEventListener('click', apriQuaderno);
+    $('apriNovita').addEventListener('click', apriNovita);
+    $('documentiAggiungi').addEventListener('click', aggiungiCartella);
+    window.addEventListener('keydown', tastoRegistrato, true);
+    window.addEventListener('keyup', (e) => {
+      if (!registrando) return;
+      e.preventDefault();
+      attesaTasti(modificatoriPremuti(e));
+    }, true);
+    window.addEventListener('blur', fermaRegistrazione);
+    $('scorciatoieRipristina').addEventListener('click', () => {
+      salvaMappaScorciatoie(Object.fromEntries(window.SN_TASTI.AZIONI_FILO.map((a) => [a.id, ''])));
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) caricaStatoDocumenti(); });
 
-    // Tema e dimensione testo: anteprima immediata + salvataggio.
     $('theme').addEventListener('change', () => {
       Bootstrap.applyTheme($('theme').value);
-      // I default di alcuni token cambiano fra chiaro e scuro: ridisegna le
-      // righe così i valori predefiniti mostrati seguono il nuovo tema (gli
-      // override diretti sono indipendenti dal tema e restano).
+      // I default di alcuni token cambiano col tema: ridisegna le righe. Gli override diretti sono
+      // indipendenti dal tema e restano.
       if (Tokens) for (const name of Tokens.names()) renderTokenRow(name);
       persist();
     });
@@ -863,27 +2274,171 @@
       persist();
     });
     $('showHomeMessage').addEventListener('change', persist);
+    $('doppioCtrlAcceso').addEventListener('change', persist);
+    for (const n of document.querySelectorAll('.tasto-ctrl')) n.textContent = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl') : 'Ctrl';
+    for (const id of ['homeSisOra', 'homeSisBatteria', 'homeSisRete', 'homeSisBluetooth', 'homeSisVolume']) $(id).addEventListener('change', persist);
+    $('tabPreviewEnabled').addEventListener('change', () => {
+      $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
+      persist();
+    });
+    $('tabPreviewSize').addEventListener('change', persist);
+    // #2376 — il nome del tasto lo dà SN_TASTI: su Mac resta Control, perché Cmd+Tab lì cambia applicazione.
+    {
+      const T = window.SN_TASTI;
+      const tab = T.etichettaSchedaVicina('dopo');
+      for (const n of document.querySelectorAll('.titolo-ctrl-tab')) n.textContent = tab;
+      const scritte = {
+        recenti: 'Torna alla scheda usata prima; tenendo premuto scegli fra le recenti',
+        barra: `Passa alla scheda dopo nella barra, come ${T.etichettaSchedaInBarra('dopo')}`,
+        spento: 'Non fa niente: il tasto resta ai siti e alle pagine',
+      };
+      for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
+    }
+    $('ctrlTabModo').addEventListener('change', persist);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
     $('autoArchiveIdleHours').addEventListener('change', persist);
+    $('autoArchiveIdleHours').addEventListener('input', (e) => caselle.cambiato('pref', e));
     // Al blur riallinea il campo al valore realmente salvato (clampato), così
     // un numero fuori scala non resta a schermo a mentire sul valore in uso.
     $('autoArchiveIdleHours').addEventListener('blur', canonAutoArchiveIdle);
+    $('riassuntoSchede').addEventListener('change', persist);
+    $('pagineAlModello').addEventListener('change', persist);
     $('terminalEnabled').addEventListener('change', persist);
+    $('schermoGuarda').addEventListener('change', persist);
+    $('nomiSensatiScaricamenti').addEventListener('change', persist);
+    $('aggiornamentiAutomatici').addEventListener('change', persist);
+    // Spenta la proposta, «anche in incognito» non ha niente da aggiungere.
+    $('propostaEmailAttiva').addEventListener('change', () => {
+      $('propostaEmailIncognito').disabled = !$('propostaEmailAttiva').checked;
+      persist();
+    });
+    $('propostaEmailIncognito').addEventListener('change', persist);
+    // Spento, quello già tenuto se ne va (lo cancella il main): il conto accanto al tasto lo deve dire.
+    for (const id of ['testoCampiAttivo', 'testoCampiGiorni']) {
+      $(id).addEventListener('change', async () => {
+        $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
+        await persist();
+        setTimeout(caricaStatoTestoCampi, 300);
+      });
+    }
+    $('testoCampiCancella').addEventListener('click', cancellaTestoCampi);
+    $('contestoSoglia').addEventListener('input', stimaSoglia);
+    for (const id of ['contestoBudget', 'contestoEsito']) $(id).addEventListener('input', stimaBudget);
+    for (const id of ['contestoMemoria', 'contestoIndice']) $(id).addEventListener('input', stimaMemoria);
+    for (const id of window.SN_FILO_CONTESTO.NUMERI_DEI_TETTI.map(window.SN_FILO_CONTESTO.campoDelTetto)) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonContesto);
+    }
+    $('contestoCache').addEventListener('change', persist);
+    for (const [, id] of CAMPI_LUNGHEZZA) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonLunghezza);
+    }
+    $('avvisoCreditiAttivo').addEventListener('change', persist);
+    $('spiegaAnticipata').addEventListener('change', persist);
+    $('feedbackRilettura').addEventListener('change', persist);
+    $('aiutoCommenti').addEventListener('change', persist);
+    $('strumentiSviluppo').addEventListener('change', persist);
+    {
+      const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
+      $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
+        + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
+    }
+    $('menuNelloStrato').addEventListener('change', persist);
+    $('traduzioneNascoste').addEventListener('change', persist);
+    $('bluetoothSondaggio').addEventListener('change', persist);
+    $('filoParlaDownload').addEventListener('change', persist);
+    $('dimenticaSitoDopo').addEventListener('change', persist);
+    $('descriviImmagini').addEventListener('change', persist);
+    $('contatoriAttivi').addEventListener('change', persist);
+    for (const [, id] of INTERRUTTORI) $(id).addEventListener('change', persist);
+    $('correttoreModello').addEventListener('change', persist);
+    $('correttoreRipetizioni').addEventListener('change', persist);
+    $('correttoreSegnaposti').addEventListener('change', persist);
+    $('correttoreSegnapostiWeb').addEventListener('change', persist);
+    for (const [campo, id] of Object.entries(CAMPI_TEMPI_CORRETTORE)) {
+      $(id).addEventListener('change', persist);
+      // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
+      $(id).addEventListener('blur', () => { $(id).value = String(tempiCorrettore({ correttore: { [campo]: $(id).value } })[campo]); });
+    }
+    $('correttoreAutomatica').addEventListener('change', persist);
+    for (const [campo, id] of Object.entries(CAMPI_SOGLIE_CORRETTORE)) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(soglieCorrettore({ correttore: { [campo]: $(id).value } })[campo]); });
+    }
+    for (const [, id] of CAMPI_CREDITI) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonCrediti);
+    }
+    segnapostiContesto();
     $('terminalShell').addEventListener('change', persist);
+    $('barraSpinta').addEventListener('change', persist);
+    $('barraStriscia').addEventListener('change', persist);
+    $('barraSchede').addEventListener('change', persist);
+    $('barraBloccata').addEventListener('change', persist);
+    for (const [id, campo] of [['barraAttesa', 'attesaMs'], ['barraUscita', 'uscitaMs']]) {
+      $(id).addEventListener('change', persist);
+      // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
+    }
+    // I limiti del campo e della sua etichetta sono quelli che l'app rispetta: si leggono, non si riscrivono. La frase
+    // sta nella pagina, qui si mettono solo i numeri (#2876.3).
+    const limitiDelCampo = (id, [min, max]) => {
+      $(id).min = String(min);
+      $(id).max = String(max);
+      for (const el of document.querySelectorAll(`label[for="${id}"] [data-limite]`)) el.textContent = cifre(el.dataset.limite === 'max' ? max : min);
+    };
+    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne']]) {
+      limitiDelCampo(id, window.SN_CONST.MENU_ICONE_LIMITI[campo]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
+    }
+    for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
+    for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniPannelloDestro({ [campo]: $(id).value })[campo]); });
+    }
+    $('avvisoSchermoPienoDurata').addEventListener('change', persist);
+    $('avvisoSchermoPienoDurata').addEventListener('blur', () => {
+      $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs);
+    });
+    limitiDelCampo('zoomRiquadroDurata', window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs);
+    $('zoomRiquadroDurata').addEventListener('change', persist);
+    $('zoomRiquadroDurata').addEventListener('blur', () => {
+      $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
+    });
+    for (const [id, chiave] of [['osservaAttesa', 'attesaMs'], ['osservaTurniOra', 'turniOra']]) {
+      limitiDelCampo(id, window.SN_CONST.OSSERVA_LIMITI[chiave]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
+    }
+    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco']) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });
+    }
+    $('doppioToccoAggiungi').addEventListener('click', () => { aggiungiLettera().catch(() => {}); });
+    for (const id of ['doppioToccoNuova', 'doppioToccoDove']) {
+      $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiLettera().catch(() => {}); } });
+    }
+    $('aggiornamentiInstalla').addEventListener('change', persist);
+    $('aggiornamentiOgniOre').addEventListener('change', persist);
 
     // Lettura ad alta voce: la lista voci può popolarsi in ritardo.
     if (ttsSupported() && typeof window.speechSynthesis.addEventListener === 'function') {
       window.speechSynthesis.addEventListener('voiceschanged', () => populateVoices());
     }
     $('ttsVoice').addEventListener('change', persist);
-    $('ttsRate').addEventListener('input', () => {
-      $('ttsRateVal').textContent = (parseFloat($('ttsRate').value) || 1).toFixed(1) + '×';
-      persistDebounced();
+    $('ttsRate').addEventListener('input', (e) => {
+      $('ttsRateVal').textContent = (parseFloat($('ttsRate').value) || 1).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+      caselle.cambiato('pref', e);
     });
-    $('ttsPitch').addEventListener('input', () => {
-      $('ttsPitchVal').textContent = (parseFloat($('ttsPitch').value) || 1).toFixed(1);
-      persistDebounced();
+    $('ttsPitch').addEventListener('input', (e) => {
+      $('ttsPitchVal').textContent = (parseFloat($('ttsPitch').value) || 1).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      caselle.cambiato('pref', e);
     });
     $('ttsPreview').addEventListener('click', previewTts);
     $('ttsModelPreview').addEventListener('click', previewModelVoice);
@@ -892,41 +2447,75 @@
       if ($('ttsModelVoice').value === CUSTOM_VOICE) $('ttsModelVoiceCustom').focus();
       else persist();
     });
-    $('ttsModelVoiceCustom').addEventListener('input', persistDebounced);
+    $('ttsModelVoiceCustom').addEventListener('input', (e) => caselle.cambiato('pref', e));
+    $('ttsModelVoiceCustom').addEventListener('change', persist);
 
-    // Notifiche: durata + suono.
     $('notifDuration').addEventListener('change', persist);
+    $('notifDuration').addEventListener('input', (e) => caselle.cambiato('pref', e));
     $('notifDuration').addEventListener('blur', canonNotifDuration);
     $('notifSoundEnabled').addEventListener('change', persist);
     $('notifSound').addEventListener('change', persist);
+    $('notifSoundVolume').addEventListener('input', () => mostraVolume('notifSoundVolume'));
+    $('notifSoundVolume').addEventListener('change', persist);
+    $('dictationAutoSend').addEventListener('change', persist);
+    $('dictationRipulisci').addEventListener('change', persist);
+    for (const id of ['dictationSilence', 'dictationCancel']) {
+      $(id).addEventListener('input', (e) => { scriviTempiVoce(); caselle.cambiato('pref', e); });
+    }
     $('notifSoundPreview').addEventListener('click', previewNotifSound);
 
-    // Suoneria timer: salva al cambio + anteprima.
     $('timerRingtone').addEventListener('change', persist);
+    $('timerRingtoneVolume').addEventListener('input', () => mostraVolume('timerRingtoneVolume'));
+    $('timerRingtoneVolume').addEventListener('change', persist);
     $('timerRingtonePreview').addEventListener('click', previewRingtone);
+    // #1289, #1267 — le durate di Avanzate: vuoto vale «in proporzione», fuori scala torna al limite all'uscita.
+    for (const id of ['notifBreviSec', 'notifPulsanteSec']) {
+      $(id).addEventListener('input', (e) => { esempiDaiCampi(); caselle.cambiato('pref', e); });
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        const v = window.SN_AVVISI.secondiPropri($(id).value);
+        $(id).value = v === null ? '' : String(v);
+      });
+    }
+    $('notifDuration').addEventListener('input', esempiDaiCampi);
+    for (const [id, campo] of [['suoneriaMinuti', 'minuti'], ['suoneriaBipMinuti', 'bipMinuti']]) {
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        $(id).value = String(SuoneriaTempi.durate({ suoneriaDurata: { [campo]: $(id).value } })[campo]);
+      });
+    }
 
-    // Stile agente: scegliere un preset riempie il textarea; scrivere a mano
-    // riallinea la select su "Personalizzato".
+    // Scrivere a mano riallinea la select su «Personalizzato».
     $('agentStylePreset').addEventListener('change', () => {
       const key = $('agentStylePreset').value;
       if (key !== CUSTOM_KEY) {
         const preset = AGENT_STYLE_PRESETS.find((p) => p.key === key);
         $('agentStyleText').value = preset ? preset.text : '';
+        syncStyleNote();
       } else {
         $('agentStyleText').focus();
       }
       persist();
     });
-    $('agentStyleText').addEventListener('input', () => { syncPresetSelect(); persistDebounced(); });
+    $('agentStyleText').addEventListener('input', (e) => {
+      syncPresetSelect();
+      if (syncStyleNote()) caselle.cambiato('pref', e);
+    });
+    // Uscendo dal campo si vede quello che è stato salvato, non un testo con
+    // dentro caratteri invisibili o righe vuote in più (gli spazi ai bordi no).
+    $('agentStyleText').addEventListener('change', () => {
+      const leggibile = currentStyleText();
+      if ($('agentStyleText').value.trim() !== leggibile) $('agentStyleText').value = leggibile;
+      mostraTuttoLoStile();
+    });
+    window.addEventListener('resize', mostraTuttoLoStile);
 
-    // Token estetici: reset globale ai predefiniti.
     $('resetAllTokens').addEventListener('click', resetAllTokens);
 
-    // Colore identità delle tab: reset globale ai predefiniti.
     const resetTabColorBtn = $('resetAllTabColor');
     if (resetTabColorBtn) resetTabColorBtn.addEventListener('click', resetAllTabColor);
 
-    // Ripristino completo di TUTTE le impostazioni ai predefiniti (#184).
     const resetAllBtn = $('resetAllSettings');
     if (resetAllBtn) resetAllBtn.addEventListener('click', resetAllSettings);
 
@@ -934,8 +2523,8 @@
     if (onbBtn) onbBtn.addEventListener('click', restartOnboarding);
     loadOnboardingArchive();
 
-    // Con tema "Come il sistema", il tema risolto può cambiare quando l'OS passa
-    // chiaro↔scuro: ridisegna le righe così i default mostrati restano corretti.
+    // Con tema «Come il sistema» il tema risolto cambia quando l'OS passa chiaro↔scuro:
+    // ridisegna le righe, o i default mostrati mentirebbero.
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
         if ((window.SN_PAGE_THEME || 'system') !== 'system' || !Tokens) return;

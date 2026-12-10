@@ -13,25 +13,25 @@ Il pattern stabilito qui (chat come colonna che produce oggetti manipolabili acc
 | Schermata | Stato alpha | Contenuto |
 |-----------|-------------|-----------|
 | **Mazzi** | Completa | Libreria: entry point, griglia dei mazzi |
-| **Builder** | Completa | Editing di un mazzo (layout a 3 colonne, §2) |
+| **Builder** | Completa | Editing di un mazzo (due colonne più il pannello di destra, §2) |
 | **Partita** | **Stub** | Placeholder + routing predisposto (direzione in §12) |
 
 Navigazione: Mazzi è la home dell'app; click su un mazzo → Builder. Il routing a tre schermate va predisposto subito anche se Partita è vuota.
 
 ---
 
-## 2. Builder — Layout a tre colonne fisse
+## 2. Builder — Due colonne e il pannello di destra
 
-**Nessun ridimensionamento automatico** (né su hover né su click): il resize automatico crea bersagli mobili. Tre colonne a larghezza fissa:
+**Nessun ridimensionamento automatico** (né su hover né su click): il resize automatico crea bersagli mobili. Due colonne a larghezza fissa, e a destra il pannello dell'app (§5):
 
 | Colonna | Larghezza | Contenuto |
 |---------|-----------|-----------|
 | Sinistra — **Chat / Risultati** | Media (più stretta di una chat standard: qui scorrono liste, non prosa lunga) | Chat unificata con l'agente + risultati ricerca |
 | Centro — **Mazzo** | La più stretta (~300px: nome troncato + costo mana) | Elenco carte con gruppi collassabili |
-| Destra — **Detail / Statistiche** | Il resto | Tre stati: statistiche / preview / carosello (§5) |
+| Destra — **Pannello di destra** | Quella del pannello delle app | Gli elementi del Deck builder: statistiche, preview, carosello, moduli del detail (§5) |
 
-- **Divisori trascinabili a mano**, posizione persistita. È l'unico resize ammesso: deliberato, mai automatico.
-- La carta Magic è portrait (~63:88): si renderizza nella larghezza corrente del pannello destro, qualunque essa sia. Il pinning (carosello) cambia il contenuto, mai la geometria.
+- **Divisori trascinabili a mano** fra Chat e Mazzo, posizione persistita. È l'unico resize ammesso: deliberato, mai automatico.
+- La carta Magic è portrait (~63:88): si renderizza nella larghezza del pannello. Il pinning (carosello) cambia il contenuto, mai la geometria.
 
 ---
 
@@ -51,18 +51,24 @@ I messaggi non sono testo: sono **contenuto tipizzato**. Una bolla può contener
 ### 3.3 Gestione dello scroll
 
 - **Ultima bolla**: `CardList` mostra ~10 righe con scroll interno.
-- **Bolle precedenti**: elenchi carte **sempre collassati** a una riga di sintesi ("12 risultati per 'payoff self-mill'"), riespandibili al click. La cronologia resta scorrevole rapidamente.
+- **Bolle precedenti**: elenchi carte **collassati** a ogni domanda nuova, a una riga di sintesi riespandibile al click. La cronologia resta scorrevole rapidamente.
+- **Riga di sintesi** (#788): numero più titolo in italiano che il modello scrive nella stessa risposta ("12 carte che danno rapidità"); senza titolo "12 risultati", mai la query. Il triangolino apre e chiude ogni lista, anche l'ultima. Tasto destro: ricerca esatta copiabile, ordinamento della lista (CMC default, nome, prezzo; salvato con la lista), stessa ricerca su Scryfall.
 
 ### 3.4 Righe carta (in `CardList`)
 
 - Nome (tronca con ellissi) + **costo di mana** destro-allineato, renderizzato con i simboli SVG ufficiali di Scryfall (`{2}{U}{R}` → glifi; minuscoli, cacheati per sempre).
 - Spunta/toggle "aggiungi al mazzo" per riga.
+- Tasto destro (anche sui nomi in prosa, §3.5): aggiungi/rimuovi dal mazzo · imposta come commander · apri su Scryfall; sul commander del mazzo: rimuovi commander.
 - Ordinamento default per CMC.
 - **Nessuna immagine caricata** finché non c'è hover.
 
 ### 3.5 Nomi carta in prosa
 
 L'agente è istruito a marcare **sempre** i nomi carta con la sintassi `[[Nome Carta]]` (standard delle community MTG, nativa per i modelli). Il renderer trasforma i marcatori in span hoverable, risolti via Scryfall (`/cards/named?fuzzy=`). Niente riconoscimento a posteriori del testo (fragile, fallisce su nomi parziali e in italiano). Dictionary-matching di fallback: solo se serve, dopo.
+
+### 3.6 Attesa e «Ferma»
+
+Mentre Filo prepara una risposta il campo di scrittura mostra da quanto si aspetta e il tasto **Ferma** (anche Esc nel campo). Fermare annulla davvero la richiesta al modello e libera subito la chat; la bolla resta «Risposta fermata.» con Riprova. Per il modello non c'è un taglio automatico: un ragionamento lungo può durare minuti, e a decidere è l'utente. Le modifiche al mazzo chieste nel turno (commander, budget, tag) si scrivono solo a risposta arrivata.
 
 ---
 
@@ -73,16 +79,37 @@ L'agente è istruito a marcare **sempre** i nomi carta con la sintassi `[[Nome C
 - **Filtro color identity automatico**: ogni ricerca è vincolata all'identità del commander (`id<=WUBRG-subset`). "Modi per dare haste" in un mazzo Izzet non deve mai proporre carte verdi.
 - **Query cross-mazzo** ("il ramp di mazzo X"): non è una feature di layout, è scope della query. L'agente risolve il riferimento leggendo l'altro mazzo (carte + tag) e produce una `CardList` normale, aggiungibile al mazzo corrente.
 - Query ibride (semantica + sintassi Scryfall esplicita) passano invariate dove l'utente usa sintassi nativa.
+- **Filtro semantico (§4.1)**: una ricerca a parole usa una query larga apposta (sinonimi in OR) e segue le pagine di Scryfall fino a un tetto largo (sei pagine); ogni carta che torna passa da un giudice LLM economico, a lotti di 50, al più 8 insieme, con cache per carta, criterio e istruzioni del giudice. Si mostra solo quello che il giudice tiene, e mentre lavora la bolla mostra fase e conteggio. Salta il giudice solo un messaggio scritto tutto in sintassi Scryfall (che resta alla prima pagina). Se le scarta tutte, la chat lo dice; se non riesce a giudicare, mostra la ricerca grezza e lo dice, e se non ne giudica solo una parte segna quelle con un «?». Una risposta del giudice con una voce che non indica una carta della lista è illeggibile, mai «nessuna tiene». Il giudice vede ciò che la richiesta dà per scontato: il commander del mazzo, le carte del mazzo quando il criterio lo richiama, prezzo e forza/costituzione di ogni carta, e le ultime richieste dell'utente quando il modello non ha scritto il criterio; un vincolo che dalla riga della carta non si vede l'ha già applicato la query, e non è un motivo per scartare. I giudizi salvati valgono per istruzioni, modello e contesto, con un tetto (i più vecchi escono); le chiamate del giudice non entrano nella cronologia AI né nella cache delle risposte, che hanno un tetto condiviso col resto di Filo. Carte trovate oltre quelle mostrate o giudicate: la chat dice quante. Una pagina di Scryfall che non risponde si riprova; se ancora non risponde la chat lo dice come guasto, non come tetto, e tiene Riprova. Una ricerca senza risultati lo dice anche dopo la frase del modello. Mai un ripiego o un taglio silenzioso sui risultati larghi (#382).
 
 ---
 
-## 5. Pannello destro — tre stati
+## 5. Pannello destro — il pannello dell'app
 
-Le statistiche sono lo **stato di riposo**; il pannello non si ridimensiona mai, cambia solo contenuto.
+Il pannello destro del Builder è il **pannello di destra delle app di Filo** (#1433), lo stesso dell'Editor: regole e
+trappole in `patterns/globale-nella-barra-contestuale-nel-tasto-destro.md` (sezione «A destra, il pannello dell'app»),
+codice in `src/shared/pannelloDestro.js` (pagina), `src/main/bordoDestro.js` (bordo) e `src/shared/pannelliApp.js`
+(catalogo). Cosa ne segue per il Builder:
+
+- **Si apre come ogni pannello delle app**: sosta sul bordo destro (fuori dalla fila delle schede), clic sulla striscia
+  accanto alla barra di scorrimento, Ctrl+\ (Cmd+\ su Mac), a parole. Si chiude uscendo, con Esc, con un clic fuori.
+- **Il lucchetto** è quello di tutte le app: bloccato resta aperto e le due colonne si stringono (`--pd-spinta`);
+  sbloccato si apre sopra le colonne senza spostarle. Chi costruisce mazzi lavorerà quasi sempre col pannello bloccato:
+  è la terza colonna di prima, con in più la possibilità di chiuderla.
+- **Il Builder dichiara il suo catalogo** in `src/shared/pannelliApp.js` (`CATALOGHI.mazzi`), con gli elementi di
+  partenza; dal «+» l'utente aggiunge, toglie e riordina gli altri, anche col tasto destro e a parole (azione
+  `PANNELLO_APP`). Elementi di partenza: **Statistiche** (§9) e **Detail** (preview e carosello, §5.1–5.3). Nel
+  catalogo: i moduli del detail (§5.2) come elementi a sé, il budget (§9.2), il calcolatore di probabilità (§9.3).
+- **La preview apre il pannello**: hover su una riga carta, se il pannello è chiuso e sbloccato, lo apre sopra le
+  colonne (motivo dell'app, non sosta) e lo richiude dopo il linger; bloccato aggiorna il Detail sul posto.
+- **Il Parere di Filo** (§6) arrivato a pannello chiuso accende la striscia e passa al main con la fonte `app`
+  (`MSG.RISPOSTA_IN_ATTESA`), come l'Aiuto.
+
+Dentro l'elemento Detail le statistiche restano lo **stato di riposo**; il Detail non si ridimensiona mai, cambia solo
+contenuto.
 
 | Stato | Trigger | Contenuto |
 |-------|---------|-----------|
-| **Statistiche** | Default; ritorno automatico | §8 |
+| **Statistiche** | Default; ritorno automatico | §9 |
 | **Preview** | Hover su una riga carta (ovunque) | Carta + contesto (§5.2) |
 | **Carosello** | Click su una riga carta | Pinnato: flusso di triage (§5.3) |
 
@@ -101,7 +128,7 @@ Immagini: caricate solo all'hover; cache locale delle immagini Scryfall; nel car
 
 Sopra: immagine della carta. Sotto, riga di contesto: **prezzo** (Cardmarket EUR via Scryfall), tag già assegnati, indicatore "già nel mazzo".
 
-Poi un **box modulare** (slot): tasto destro sul box → "modifica" → scelta del modulo, secondo il sistema moduli esistente di Filo. Moduli alpha (2-3 + default):
+Poi gli **elementi del detail**, che sono elementi del pannello (§5): dal «+» se ne aggiungono, tolgono e riordinano, anche col tasto destro e a parole. Elementi alpha (2-3 + default):
 
 1. **Mini mana curve** con evidenziato dove cadrebbe la carta ("mi fixa la curva?" ha risposta visiva senza uscire dal detail).
 2. **Prezzo + dati** (prezzo, ristampe, legalità).
@@ -184,7 +211,9 @@ Nome del mazzo + **commander** (sempre visibile). Click sul nome → **switcher*
 
 - La sua **color identity filtra ogni ricerca** automaticamente (§4).
 - Statistiche su 100 singleton; check duplicati, identity per carta, banned list (`legalities.commander` di Scryfall) come riga del pannello stats.
-- Mostrato nell'header e come art crop nella libreria (§10).
+- Mostrato nell'header e come art crop nella libreria (§10). Il nome nell'header è un consumatore della preview (§5.1): hover = anteprima, click = carosello.
+- Una regola sola per cambiarlo (tasto destro, chat, rimozione): il nuovo esce dall'elenco, quello di prima ci rientra come carta normale e una riga lo dice (#302, #789). Il commander non entra anche fra le carte.
+- In chat un commander già impostato cambia solo col segnale esplicito di sostituzione del modello (`replaceCommander`); una menzione o un paragone non lo toccano.
 
 ---
 
@@ -268,7 +297,7 @@ Storage interamente locale (come l'archivio tab: JSON o SQLite). Sync cloud fuor
 | Immagini | `image_uris` (normal per detail, `art_crop` per libreria) — cache locale |
 | Dati carta bulk | Bulk data download opzionale per lookup locale veloce/offline |
 
-Rispettare i rate limit di cortesia (~10 req/s); tutte le risorse statiche cacheate localmente.
+Rispettare i rate limit di cortesia (~10 req/s) distanziando le partenze, non le risposte: una richiesta che non risponde non tiene in coda le altre, e dopo 30 secondi si chiude con una frase per l'utente (di norma Scryfall risponde in meno di un secondo). Tutte le risorse statiche cacheate localmente.
 
 ### 13.3 Cache riassunto
 
@@ -278,6 +307,7 @@ Rispettare i rate limit di cortesia (~10 req/s); tutte le risorse statiche cache
 | Prezzi | scryfall_id | TTL (ore) |
 | Tag context-free | (carta, tag) | Permanente, cross-mazzo |
 | Pareri | (carta, versione mazzo) | Fino a refresh; stantio marcato dopo edit |
+| Chat del banco (bolle come dati, §3.2) | mazzo | Fino a «Svuota la chat» o all'eliminazione del mazzo |
 
 ---
 

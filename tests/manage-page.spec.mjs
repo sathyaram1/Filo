@@ -1,9 +1,9 @@
 // Spec Playwright per la pagina di gestione (filo://manage/).
 //
 // Assert di COMPORTAMENTO:
-//   - dashboard unificata (DB1): 8 tab, "Ricevuti" attiva di default; le tab
+//   - dashboard unificata (DB1): "Ricevuti" attiva di default; le tab
 //     lista (Ricevuti/In coda/Risolti/Archiviati) condividono panel-list;
-//     stats/models sono segnaposto; "Automazioni" raccoglie le impostazioni;
+//     "Automazioni" raccoglie le impostazioni, Modelli di supporto compresi (#1110);
 //   - lo switch "Modalità automatica" vive nella tab "Automazioni",
 //     si attiva/disattiva e lo stato sopravvive al ricaricamento;
 //   - il numero di tentativi del loop di correzione è editabile e persiste;
@@ -12,6 +12,7 @@
 //   - un feedback in `clarify` mostra il box risposta dell'owner sotto Ricevuti.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -39,25 +40,38 @@ const FAKE_FB = {
   },
 };
 
-test('le 8 tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1)', async ({ openTab }) => {
+test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1)', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
 
-  // 8 tab della dashboard unificata.
-  await expect(page.locator('.mg-tab')).toHaveCount(8);
-  // Con i feedback caricati (qui: nessuno) le quattro schede-lista dicono
-  // quante ne contengono, le altre quattro no (#495).
+  // «Statistiche feedback» (#496) in più, «Modelli di supporto» dentro Automazioni (#1110), i lavori server nella
+  // scheda del loro stato (#1575); più le cinque della sezione Domande (#1150, #1791), «Aspettano» (#903), «Crediti»
+  // (#1356) e «Compiti» (#1196) fra le Routine, le pagine dell'owner entrate in Gestione, «Inviti e utenti» e
+  // «Modelli predefiniti» (#1414), «Contatori» accanto a «Inviti e utenti» (#1462) e «Compiti ricorrenti» (#1153).
+  await expect(page.locator('.mg-tab')).toHaveCount(20);
+  // Con i feedback caricati (qui: nessuno) le sei schede-lista dicono
+  // quante ne contengono, le altre no (#495).
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setData([]));
   await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
   await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('In coda (0)');
+  await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
   await expect(page.locator('.mg-tab[data-tab="resolved"]')).toHaveText('Risolti (0)');
   await expect(page.locator('.mg-tab[data-tab="archived"]')).toHaveText('Archiviati (0)');
-  await expect(page.locator('.mg-tab[data-tab="stats"]')).toHaveText('Statistiche Red Team');
-  await expect(page.locator('.mg-tab[data-tab="models"]')).toHaveText('Modelli di supporto');
+  await expect(page.locator('.mg-tab[data-tab="fbstats"]')).toHaveText('Statistiche feedback');
+  await expect(page.locator('.mg-tab[data-tab="stats"]')).toHaveText('In pausa');
+  // I Modelli di supporto stanno dentro Automazioni (#1110).
+  await expect(page.locator('.mg-tab[data-tab="models"]')).toHaveCount(0);
   await expect(page.locator('.mg-tab[data-tab="automation"]')).toHaveText('Automazioni');
+  await expect(page.locator('.mg-tab[data-tab="crediti"]')).toHaveText('Crediti');
+  await expect(page.locator('.mg-tab[data-tab="compiti"]')).toHaveText('Compiti');
+  await expect(page.locator('.mg-tab[data-tab="ricorrenti"]')).toHaveText('Compiti ricorrenti');
   await expect(page.locator('.mg-tab[data-tab="log"]')).toHaveText('Log');
+  await expect(page.locator('.mg-tab[data-tab="utenti"]')).toHaveText('Inviti e utenti');
+  await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveText('Contatori');
+  await expect(page.locator('.mg-tab[data-tab="predefiniti"]')).toHaveText('Modelli predefiniti');
 
   // La vecchia tab "Revisione" non esiste più (assorbita in "In coda").
   await expect(page.locator('.mg-tab[data-tab="review"]')).toHaveCount(0);
@@ -68,7 +82,7 @@ test('le 8 tab esistono col testo corretto e "Ricevuti" e\' attiva di default (D
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (0)');
 });
 
-test('le tab-lista condividono panel-list; stats/models sono segnaposto "In arrivo" (DB1)', async ({ openTab }) => {
+test('le tab-lista condividono panel-list; le altre hanno il loro pannello (DB1)', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
 
@@ -79,20 +93,21 @@ test('le tab-lista condividono panel-list; stats/models sono segnaposto "In arri
   // Le 4 tab-lista usano lo STESSO pannello (panel-list), cambia solo
   // l'intestazione — che dice anche quanti feedback sta mostrando (#495).
   for (const [tab, head] of [['queue', 'In coda'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
-    await page.locator(`.mg-tab[data-tab="${tab}"]`).click();
+    await apriScheda(page, tab);
     await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
     await expect(page.locator('#mgListHead')).toHaveText(`${head} (0)`);
   }
 
-  // Statistiche Red Team → segnaposto dedicato.
-  await page.locator('.mg-tab[data-tab="stats"]').click();
+  // Red Team → l'interruttore «aperto a tutti» (#896).
+  await apriScheda(page, 'stats');
   await expect(page.locator('#panel-stats')).toHaveClass(/mg-panel--active/);
-  await expect(page.locator('#panel-stats .mg-coming')).toBeVisible();
+  await expect(page.locator('#panel-stats #mgRtOpenSwitch')).toBeVisible();
   await expect(page.locator('#panel-list')).not.toHaveClass(/mg-panel--active/);
 
-  // Modelli di supporto → pannello dedicato (DD1: non più un segnaposto).
-  await page.locator('.mg-tab[data-tab="models"]').click();
-  await expect(page.locator('#panel-models')).toHaveClass(/mg-panel--active/);
+  // Modelli di supporto → dentro Automazioni (#1110).
+  await apriScheda(page, 'automation');
+  await expect(page.locator('#panel-automation')).toHaveClass(/mg-panel--active/);
+  await expect(page.locator('#panel-automation #mgSmSection')).toBeVisible();
   await expect(page.locator('#panel-list')).not.toHaveClass(/mg-panel--active/);
 });
 
@@ -105,17 +120,17 @@ test('lo switch "Modalità automatica" vive nella tab Automazioni ed è read-onl
 
   // Lo switch non è più nella barra in alto: è dentro la tab "Automazioni".
   await expect(sw).toBeHidden();
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await expect(page.locator('#panel-automation')).toHaveClass(/mg-panel--active/);
   await expect(sw).toBeVisible();
 
   // Cambiando tab lo switch non è più visibile (è una sezione, non globale).
-  await page.locator('.mg-tab[data-tab="queue"]').click();
+  await apriScheda(page, 'queue');
   await expect(sw).toBeHidden();
 
   // Da non-admin (userData pulito → nessuna sessione) lo switch è disabilitato:
   // stesso contratto di sola lettura del banner.
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await expect(input).toBeDisabled();
   await expect(sw).toHaveClass(/mg-switch--disabled/);
 });
@@ -125,7 +140,7 @@ test('lo switch attiva/disattiva la modalità automatica e lo stato persiste', a
   await page.waitForLoadState('domcontentloaded');
 
   // Lo switch vive nella tab Automazioni.
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   const input = page.locator('#mgAutoToggle');
   const state = page.locator('#mgAutoState');
 
@@ -201,7 +216,7 @@ test("se il salvataggio fallisce lo switch NON resta acceso a vuoto", async ({ o
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
 
   await page.evaluate(() => {
     const orig = window.filo.message.bind(window.filo);
@@ -224,17 +239,17 @@ test("se il salvataggio fallisce lo switch NON resta acceso a vuoto", async ({ o
   await expect(page.locator('#mgAutoMsg')).toContainText('NON è cambiata');
 });
 
-// Stub dell'IPC dell'automatica: simula il doc Firestore config/automation
-// (campi `enabled`, `autoApprove`, `proberWhenIdle`) senza rete né main.
+// Stub dell'IPC dell'automatica: simula i doc Firestore config/automation e
+// config/routines (`enabled`, `autoApprove`, `routinesEnabled`, `lavoriServer`) senza rete né main.
 // `__automationSets` raccoglie ciò che il client MANDA: è la prova che
 // l'impostazione lascia la pagina e arriva dove il backend la legge.
 async function stubAutomation(page, initial = {}) {
   await page.evaluate((init) => {
     window.__automation = Object.assign({
       enabled: false,
-      autoApprove: { owner: true, filo: true, claude: true, user: true },
-      proberWhenIdle: true,
+      autoApprove: { fidato: true, non_fidato: true },
       routinesEnabled: true,
+      lavoriServer: false,
     }, init);
     window.__automationSets = [];
     const orig = window.filo.message.bind(window.filo);
@@ -252,9 +267,9 @@ async function stubAutomation(page, initial = {}) {
           Object.assign(window.__automation.autoApprove, msg.autoApprove);
           sent.autoApprove = { ...msg.autoApprove };
         }
-        if (typeof msg.proberWhenIdle === 'boolean') {
-          window.__automation.proberWhenIdle = msg.proberWhenIdle;
-          sent.proberWhenIdle = msg.proberWhenIdle;
+        if (typeof msg.lavoriServer === 'boolean') {
+          window.__automation.lavoriServer = msg.lavoriServer;
+          sent.lavoriServer = msg.lavoriServer;
         }
         if (typeof msg.routinesEnabled === 'boolean') {
           window.__automation.routinesEnabled = msg.routinesEnabled;
@@ -268,151 +283,78 @@ async function stubAutomation(page, initial = {}) {
   }, initial);
 }
 
-test('#446 — gli interruttori per mittente scrivono nella config, uno alla volta', async ({ openTab }) => {
+test('§10 — gli interruttori per fiducia scrivono nella config, uno alla volta', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
 
-  await stubAutomation(page, { enabled: true });
+  await stubAutomation(page, { enabled: true, autoApprove: { fidato: true, non_fidato: true } });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadAutoMode());
 
-  // Con l'automatica accesa gli interruttori sono azionabili e partono da "tutti".
-  const user = page.locator('#mgAutoApproveUser');
-  await expect(user).toBeEnabled();
-  await expect(user).toBeChecked();
-  await expect(page.locator('#mgAutoApproveClaude')).toBeChecked();
+  // Due interruttori, uno per fiducia: nessuno per mittente.
+  await expect(page.locator('#mgAutoApproveBlock input[type=checkbox]')).toHaveCount(2);
+  const nonFidati = page.locator('#mgAutoApproveNonFidato');
+  await expect(nonFidati).toBeEnabled();
+  await expect(nonFidati).toBeChecked();
+  await expect(page.locator('#mgAutoApproveFidato')).toBeChecked();
 
-  // L'esempio dell'owner: gli utenti NON entrano più in coda da soli.
-  await page.evaluate(() => {
-    const el = document.getElementById('mgAutoApproveUser');
-    el.checked = false;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await expect.poll(() => page.evaluate(() => window.__automation.autoApprove)).toEqual({
-    owner: true, filo: true, claude: true, user: false,
-  });
-  // Gli altri interruttori non sono stati toccati.
-  await expect(page.locator('#mgAutoApproveClaude')).toBeChecked();
-  await expect(page.locator('#mgAutoApproveOwner')).toBeChecked();
+  // I non fidati NON entrano più in coda da soli.
+  await page.locator('#mgAutoApproveNonFidato + .mg-switch-track').click();
+  await expect.poll(() => page.evaluate(() => window.__automation.autoApprove)).toEqual({ fidato: true, non_fidato: false });
+  expect(await page.evaluate(() => window.__automationSets.at(-1))).toEqual({ autoApprove: { non_fidato: false } });
+  await expect(nonFidati).not.toBeChecked();
+  await expect(page.locator('#mgAutoApproveFidato')).toBeChecked();
 });
 
-test('ogni istanza di Claude si spegne da sola, senza trascinare le altre', async ({ openTab }) => {
+test('una config per mittente salvata prima non riaccende ciò che l\'owner aveva spento', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
 
-  await stubAutomation(page, { enabled: true });
+  // Gli utenti spenti, le routine accese: i non fidati restano fuori, i fidati entrano.
+  await stubAutomation(page, { enabled: true, autoApprove: { owner: true, user: false, worker: true, prober: true } });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadAutoMode());
+  await expect(page.locator('#mgAutoApproveNonFidato')).not.toBeChecked();
+  await expect(page.locator('#mgAutoApproveFidato')).toBeChecked();
 
-  // L'esploratore non entra più in coda da solo…
-  await page.evaluate(() => {
-    const el = document.getElementById('mgAutoApproveProber');
-    el.checked = false;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await expect
-    .poll(() => page.evaluate(() => window.__automation.autoApprove.prober))
-    .toBe(false);
-
-  // …e la sessione locale, che è l'istanza che lavora insieme all'owner, resta
-  // ammessa: è il motivo per cui gli interruttori si sono sdoppiati.
-  expect(await page.evaluate(() => window.__automation.autoApprove.local)).not.toBe(false);
-  await expect(page.locator('#mgAutoApproveLocal')).toBeChecked();
-  await expect(page.locator('#mgAutoApproveWorker')).toBeChecked();
-  await expect(page.locator('#mgAutoApproveVerifier')).toBeChecked();
-  await expect(page.locator('#mgAutoApproveResiduo')).toBeChecked();
+  // Il vecchio interruttore unico di Claude spento chiude anche i fidati.
+  await stubAutomation(page, { enabled: true, autoApprove: { owner: true, filo: true, claude: false, user: true } });
+  await page.evaluate(() => window.__mgTest.loadAutoMode());
+  await expect(page.locator('#mgAutoApproveFidato')).not.toBeChecked();
+  await expect(page.locator('#mgAutoApproveNonFidato')).not.toBeChecked();
 });
 
-test('una config salvata prima dello sdoppiamento non riaccende le istanze spente', async ({ openTab }) => {
+test('#446 — con l\'automatica spenta gli interruttori per fiducia restano modificabili e salvano', async ({ openTab }) => {
+  // L'owner prepara chi entra in coda da solo PRIMA di accendere l'automatica.
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
 
-  // La mappa vecchia: un solo interruttore per tutte le istanze di Claude, spento.
-  await stubAutomation(page, {
-    enabled: true,
-    autoApprove: { owner: true, filo: true, claude: false, user: true },
-  });
+  await stubAutomation(page, { enabled: false, autoApprove: { fidato: true, non_fidato: true } });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadAutoMode());
+  await expect(page.locator('#mgAutoState')).toHaveText('Off');
 
-  for (const id of ['mgAutoApproveLocal', 'mgAutoApproveWorker', 'mgAutoApproveVerifier',
-    'mgAutoApproveResiduo', 'mgAutoApproveProber', 'mgAutoApproveClaude']) {
-    await expect(page.locator('#' + id)).not.toBeChecked();
+  for (const id of ['mgAutoApproveFidato', 'mgAutoApproveNonFidato']) {
+    await expect(page.locator('#' + id)).toBeEnabled();
   }
-  await expect(page.locator('#mgAutoApproveOwner')).toBeChecked();
-  await expect(page.locator('#mgAutoApproveUser')).toBeChecked();
+
+  await page.locator('#mgAutoApproveFidato + .mg-switch-track').click();
+  await expect.poll(() => page.evaluate(() => window.__automation.autoApprove.fidato)).toBe(false);
+  await expect(page.locator('#mgAutoApproveFidato')).not.toBeChecked();
+  expect(await page.evaluate(() => window.__automation.enabled)).toBe(false);
 });
 
-test('#446 — con l\'automatica spenta gli interruttori per mittente non decidono niente', async ({ openTab }) => {
+test('l\'interruttore master spegne le routine e le impostazioni che valgono per loro restano modificabili', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
-
-  await stubAutomation(page, { enabled: false });
-  await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate(() => window.__mgTest.loadAutoMode());
-
-  for (const id of ['mgAutoApproveOwner', 'mgAutoApproveUser', 'mgAutoApproveLocal',
-    'mgAutoApproveWorker', 'mgAutoApproveVerifier', 'mgAutoApproveResiduo',
-    'mgAutoApproveProber', 'mgAutoApproveClaude', 'mgAutoApproveFilo']) {
-    await expect(page.locator('#' + id)).toBeDisabled();
-  }
-  await expect(page.locator('#mgAutoApproveBlock')).toHaveClass(/mg-auto-sub--off/);
-
-  // Accendendo il master tornano azionabili, senza ricaricare la pagina.
-  await page.evaluate(() => {
-    const el = document.getElementById('mgAutoToggle');
-    el.disabled = false;
-    el.checked = true;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await expect(page.locator('#mgAutoApproveUser')).toBeEnabled();
-  await expect(page.locator('#mgAutoApproveBlock')).not.toHaveClass(/mg-auto-sub--off/);
-});
-
-test('#448 — spegnere l\'esplorazione a coda vuota arriva alla config delle routine', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
-
-  // Il checkbox è visivamente nascosto (switch custom: la levetta è il fratello
-  // .mg-switch-track), quindi si asserisce sul controllo reale, non sulla resa.
-  const sw = page.locator('#mgProberIdle');
-  await expect(page.locator('#mgProberIdle + .mg-switch-track')).toBeVisible();
-  // Non-admin: sola lettura, come il resto della tab.
-  await expect(sw).toBeDisabled();
-
-  await stubAutomation(page);
-  await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate(() => window.__mgTest.loadAutoMode());
-  await expect(sw).toBeEnabled();
-  // Acceso di default: è il comportamento che le routine hanno sempre avuto.
-  await expect(sw).toBeChecked();
-
-  await page.evaluate(() => {
-    const el = document.getElementById('mgProberIdle');
-    el.checked = false;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await expect.poll(() => page.evaluate(() => window.__automation.proberWhenIdle)).toBe(false);
-  await expect.poll(() => page.evaluate(() => window.__automationSets)).toContainEqual({
-    proberWhenIdle: false,
-  });
-});
-
-test('l\'interruttore master spegne le routine e rende inerti le impostazioni che valgono solo per loro', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
 
   const sw = page.locator('#mgRoutinesToggle');
   // La levetta si vede davvero (il checkbox è nascosto per costruzione: se si
@@ -433,30 +375,52 @@ test('l\'interruttore master spegne le routine e rende inerti le impostazioni ch
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
-  // 1. La decisione LASCIA il client: è ciò che le routine andranno a leggere.
+  // La decisione LASCIA il client: è ciò che le routine andranno a leggere.
   await expect.poll(() => page.evaluate(() => window.__automationSets)).toContainEqual({ routinesEnabled: false });
   await expect.poll(() => page.evaluate(() => window.__automation.routinesEnabled)).toBe(false);
   await expect(page.locator('#mgRoutinesState')).toHaveText('Off');
 
-  // 2. Le impostazioni che senza routine non decidono niente diventano
-  //    inerti — e si vede, invece di restare lì a promettere un effetto.
-  await expect(page.locator('#mgProberIdle')).toBeDisabled();
-  for (const id of ['#mgCap2', '#mgCap1', '#mgCap0', '#mgFixInstructions']) await expect(page.locator(id)).toBeDisabled();
-  for (const id of ['#mgProberIdleBlock', '#mgCap2Block', '#mgCap1Block', '#mgCap0Block', '#mgFixInstructionsBlock']) {
-    await expect(page.locator(id)).toHaveClass(/mg-auto-block--off/);
+  // Spente le routine, bilanci, istruzioni e lavori server si preparano per la riaccensione.
+  await expect(page.locator('#mgLavoriServer')).toBeEnabled();
+  for (const id of ['#mgCap3', '#mgCap2', '#mgCap1', '#mgFixInstructions',
+    '#mgCap3Save', '#mgCap2Save', '#mgCap1Save', '#mgFixInstructionsSave']) {
+    await expect(page.locator(id)).toBeEnabled();
   }
-  // Il timeout dei giudici NON dipende dalle routine: resta usabile.
   await expect(page.locator('#mgJudgeTimeout')).toBeEnabled();
+});
 
-  // 3. Riacceso, tutto torna manovrabile.
+test('a routine spente un bilancio e le istruzioni si modificano e restano salvati', async ({ openTab }) => {
+  // Il caso dell'owner: apre Gestione con le routine GIÀ spente e vuole cambiare i numeri.
+  const page = await apriAutomazioni(openTab);
+  await stubAutomation(page, { routinesEnabled: false });
+  await stubCaps(page, { cap3: 2, cap2: 5, cap1: 1, fixInstructions: 'VECCHIO' });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadAutoMode());
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  await expect(page.locator('#mgRoutinesState')).toHaveText('Off');
+
+  await page.locator('#mgCap3').fill('6');
+  await page.locator('#mgCap3Save').click();
+  await expect(page.locator('#mgCap3Msg')).toHaveText('Salvato.');
+  await page.locator('#mgFixInstructions').fill('Correggi prima i livelli 3.');
+  await page.locator('#mgFixInstructionsSave').click();
+  await expect(page.locator('#mgFixInstructionsMsg')).toHaveText('Salvato.');
+  await page.locator('#mgLavoriServer + .mg-switch-track').click();
+
+  await expect.poll(() => page.evaluate(() => window.__capsSets))
+    .toEqual([{ cap3: 6 }, { fixInstructions: 'Correggi prima i livelli 3.' }]);
+  await expect.poll(() => page.evaluate(() => window.__automation.lavoriServer)).toBe(true);
+  await expect(page.locator('#mgLavoriServer')).toBeChecked();
+
+  // Riletti dalla config, i valori nuovi sono quelli che la pagina mostra.
   await page.evaluate(() => {
-    const el = document.getElementById('mgRoutinesToggle');
-    el.checked = true;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('mgCap3').value = '';
+    document.getElementById('mgFixInstructions').value = '';
   });
-  await expect(page.locator('#mgProberIdle')).toBeEnabled();
-  await expect(page.locator('#mgCap2')).toBeEnabled();
-  await expect(page.locator('#mgFixInstructions')).toBeEnabled();
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  await expect(page.locator('#mgCap3')).toHaveValue('6');
+  await expect(page.locator('#mgFixInstructions')).toHaveValue('Correggi prima i livelli 3.');
+  expect(await page.evaluate(() => window.__automation.routinesEnabled)).toBe(false);
 });
 
 test('se il salvataggio dell\'interruttore fallisce, le routine NON risultano spente', async ({ openTab }) => {
@@ -466,7 +430,7 @@ test('se il salvataggio dell\'interruttore fallisce, le routine NON risultano sp
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await stubAutomation(page);
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadAutoMode());
@@ -487,11 +451,206 @@ test('se il salvataggio dell\'interruttore fallisce, le routine NON risultano sp
   await expect(page.locator('#mgRoutinesMsg')).toContainText('NON');
 });
 
+// Stub dell'IPC delle sessioni delle routine: simula i quattro campi di
+// config/routines senza rete né main. `__sessionsSets` raccoglie ciò che la
+// pagina MANDA: è la prova che la scelta arriva dove il server la legge.
+async function stubSessions(page, initial = {}) {
+  await page.evaluate((init) => {
+    window.__sessions = Object.assign({
+      maxSessions: 1, priorityAccount: '', accountAOff: false, accountBOff: false,
+    }, init);
+    window.__sessionsSets = [];
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (msg && msg.type === 'automation_sessions_get') {
+        return Object.assign({ ok: true }, window.__sessions);
+      }
+      if (msg && msg.type === 'automation_sessions_set') {
+        const sent = {};
+        for (const campo of ['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff']) {
+          if (msg[campo] === undefined) continue;
+          window.__sessions[campo] = msg[campo];
+          sent[campo] = msg[campo];
+        }
+        window.__sessionsSets.push(sent);
+        return Object.assign({ ok: true }, window.__sessions);
+      }
+      return orig(msg);
+    };
+  }, initial);
+}
+
+async function apriAutomazioni(openTab) {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
+  await apriScheda(page, 'automation');
+  return page;
+}
+
+test('le sessioni in parallelo si leggono dalla config e il salvataggio manda il solo campo toccato', async ({ openTab }) => {
+  const page = await apriAutomazioni(openTab);
+
+  // Non-admin: sola lettura, come il resto della tab.
+  await expect(page.locator('#mgMaxSessions')).toBeDisabled();
+
+  await stubSessions(page, { maxSessions: 6 });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadSessions());
+
+  const campo = page.locator('#mgMaxSessions');
+  await expect(campo).toBeEnabled();
+  await expect(campo).toHaveValue('6');
+  // I limiti vengono dal registro, non dall'HTML.
+  await expect(campo).toHaveAttribute('max', '20');
+
+  await campo.fill('12');
+  await page.locator('#mgMaxSessionsSave').click();
+  await expect(page.locator('#mgMaxSessionsMsg')).toHaveText('Salvato.');
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 12 }]);
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(12);
+
+  // Invio salva come il pulsante: due strade, una cosa sola.
+  await campo.fill('3');
+  await campo.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(3);
+});
+
+test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'intervallo', async ({ openTab }) => {
+  const page = await apriAutomazioni(openTab);
+  await stubSessions(page, { maxSessions: 4 });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadSessions());
+
+  for (const storto of ['0', '21', '']) {
+    await page.locator('#mgMaxSessions').fill(storto);
+    await page.locator('#mgMaxSessionsSave').click();
+    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  }
+  // Un campo numerico con dentro delle lettere risponde `value === ''`: se lo
+  // si leggesse così, a chi ha scritto «tre» si direbbe che il campo è vuoto.
+  await page.locator('#mgMaxSessions').fill('');
+  await page.locator('#mgMaxSessions').pressSequentially('tre');
+  await page.locator('#mgMaxSessionsSave').click();
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  // Niente è partito: sul server è rimasto il valore di prima.
+  expect(await page.evaluate(() => window.__sessionsSets)).toEqual([]);
+  expect(await page.evaluate(() => window.__sessions.maxSessions)).toBe(4);
+});
+
+test('l\'account prioritario si legge e si salva al cambio', async ({ openTab }) => {
+  const page = await apriAutomazioni(openTab);
+  await stubSessions(page, { priorityAccount: 'B' });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadSessions());
+
+  // La pillola si vede davvero (il radio è nascosto per costruzione).
+  await expect(page.locator('#mgPriorityAccountChoice .mg-auto-choice-text').first()).toBeVisible();
+  await expect(page.locator('input[name="mgPriorityAccount"][value="B"]')).toBeChecked();
+
+  await page.evaluate(() => {
+    const el = document.querySelector('input[name="mgPriorityAccount"][value=""]');
+    el.checked = true;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#mgPriorityAccountMsg')).toHaveText('Salvato.');
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ priorityAccount: '' }]);
+});
+
+test('escludere un account manda il solo campo suo; esclusi tutti e due, la pagina lo dice', async ({ openTab }) => {
+  const page = await apriAutomazioni(openTab);
+  await stubSessions(page);
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadSessions());
+
+  // Acceso = in uso: è il comportamento senza i campi.
+  await expect(page.locator('#mgAccountA')).toBeChecked();
+  await expect(page.locator('#mgAccountB')).toBeChecked();
+  await expect(page.locator('#mgAccountsWarn')).toBeHidden();
+
+  await page.evaluate(() => {
+    const el = document.getElementById('mgAccountA');
+    el.checked = false;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ accountAOff: true }]);
+  // Uno solo escluso: il lavoro continua sull'altro, niente da segnalare.
+  await expect(page.locator('#mgAccountsWarn')).toBeHidden();
+
+  await page.evaluate(() => {
+    const el = document.getElementById('mgAccountB');
+    el.checked = false;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect.poll(() => page.evaluate(() => window.__sessions.accountBOff)).toBe(true);
+  await expect(page.locator('#mgAccountsWarn')).toBeVisible();
+  await expect(page.locator('#mgAccountsWarn')).toContainText('non parte nessuna sessione');
+
+  // Riacceso uno, l'avviso se ne va.
+  await page.evaluate(() => {
+    const el = document.getElementById('mgAccountB');
+    el.checked = true;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#mgAccountsWarn')).toBeHidden();
+});
+
+test('se il salvataggio delle sessioni fallisce, la pagina NON mostra la scelta come fatta', async ({ openTab }) => {
+  const page = await apriAutomazioni(openTab);
+  await stubSessions(page, { maxSessions: 2, priorityAccount: 'A' });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadSessions());
+
+  await page.evaluate(() => {
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (msg && msg.type === 'automation_sessions_set') return { ok: false, error: 'niente rete' };
+      return orig(msg);
+    };
+  });
+
+  await page.locator('#mgMaxSessions').fill('9');
+  await page.locator('#mgMaxSessionsSave').click();
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('NON è cambiata');
+  await expect(page.locator('#mgMaxSessions')).toHaveValue('2');
+
+  await page.evaluate(() => {
+    const el = document.getElementById('mgAccountA');
+    el.checked = false;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#mgAccountsMsg')).toContainText('NON è cambiata');
+  await expect(page.locator('#mgAccountA')).toBeChecked();
+  await expect(page.locator('#mgAccountsWarn')).toBeHidden();
+});
+
+test('le scelte sulle sessioni restano manovrabili anche a routine spente', async ({ openTab }) => {
+  // Escludere un account è una cosa che si decide PRIMA di riaccendere.
+  const page = await apriAutomazioni(openTab);
+  await stubAutomation(page);
+  await stubSessions(page);
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadAutoMode());
+  await page.evaluate(() => window.__mgTest.loadSessions());
+
+  await page.evaluate(() => {
+    const el = document.getElementById('mgRoutinesToggle');
+    el.checked = false;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#mgCap2')).toBeEnabled();
+
+  for (const id of ['#mgMaxSessions', '#mgMaxSessionsSave', '#mgAccountA', '#mgAccountB']) {
+    await expect(page.locator(id)).toBeEnabled();
+  }
+  await expect(page.locator('input[name="mgPriorityAccount"][value="A"]')).toBeEnabled();
+});
+
 // Stub dell'IPC dei contatori del verificatore: simula il doc Firestore
 // config/routines senza rete/main. Cattura ogni `set` per provare che il valore
 // LASCIA il client (è la config che il server dei verdetti legge → "il
 // cambiamento ha effetto").
-async function stubCaps(page, initial = { cap2: 5, cap1: 2, cap0: 0, fixInstructions: '' }) {
+async function stubCaps(page, initial = { cap3: 5, cap2: 5, cap1: 2, fixInstructions: '' }) {
   await page.evaluate((init) => {
     window.__capsValue = { ...init };
     window.__capsSets = [];
@@ -501,8 +660,13 @@ async function stubCaps(page, initial = { cap2: 5, cap1: 2, cap0: 0, fixInstruct
         return { ok: true, ...window.__capsValue };
       }
       if (msg && msg.type === 'automation_caps_set') {
-        const clamp = (n) => Math.min(10, Math.max(0, Math.round(Number(n))));
-        for (const field of ['cap2', 'cap1', 'cap0']) {
+        if (window.__capsFail) return { ok: false, error: 'finto guasto' };
+        if (typeof msg.giroStretto === 'boolean') {
+          window.__capsValue.giroStretto = msg.giroStretto;
+          window.__capsSets.push({ giroStretto: msg.giroStretto });
+        }
+        const clamp =(n) => Math.min(10, Math.max(0, Math.round(Number(n))));
+        for (const field of ['cap3', 'cap2', 'cap1']) {
           if (msg[field] != null) {
             window.__capsValue[field] = clamp(msg[field]);
             window.__capsSets.push({ [field]: window.__capsValue[field] });
@@ -548,7 +712,7 @@ test('il timeout dei giudici è editabile (in secondi) e il salvataggio lo scriv
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
 
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   const input = page.locator('#mgJudgeTimeout');
   await expect(input).toBeVisible();
 
@@ -576,7 +740,7 @@ test('il timeout dei giudici viene clampato nel range consentito', async ({ open
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
 
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await stubJudgeTimeout(page, 60000);
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   const input = page.locator('#mgJudgeTimeout');
@@ -601,57 +765,119 @@ test('i tre bilanci dei giri di correzione e le loro istruzioni sono editabili e
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
 
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
+  const cap3 = page.locator('#mgCap3');
   const cap2 = page.locator('#mgCap2');
   const cap1 = page.locator('#mgCap1');
-  const cap0 = page.locator('#mgCap0');
   const fix = page.locator('#mgFixInstructions');
-  for (const el of [cap2, cap1, cap0, fix]) await expect(el).toBeVisible();
+  for (const el of [cap3, cap2, cap1, fix]) await expect(el).toBeVisible();
+  // La scala è a tre livelli (#2339): il bilancio dello 0 non c'è più.
+  await expect(page.locator('#mgCap0, #mgCap0Save, #mgCap0Block')).toHaveCount(0);
 
   // Da non-admin i campi sono in sola lettura (stesso contratto dello switch).
-  for (const el of [cap2, cap1, cap0, fix]) await expect(el).toBeDisabled();
+  for (const el of [cap3, cap2, cap1, fix]) await expect(el).toBeDisabled();
+  await expect(page.locator('#mgCap3Save')).toBeDisabled();
   await expect(page.locator('#mgCap2Save')).toBeDisabled();
+  await expect(page.locator('#mgCap1Save')).toBeDisabled();
   await expect(page.locator('#mgFixInstructionsSave')).toBeDisabled();
 
-  // Simula l'owner: stub della config + abilita i controlli.
-  await stubCaps(page, { cap2: 7, cap1: 1, cap0: 0, fixInstructions: 'TESTO OWNER' });
+  // Simula l'owner: stub della config + abilita i controlli. Un cap0 rimasto nel documento non si mostra.
+  await stubCaps(page, { cap3: 2, cap2: 7, cap1: 1, cap0: 4, fixInstructions: 'TESTO OWNER' });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadCaps()); // rilegge dalla config stubbata
-  for (const el of [cap2, cap1, cap0, fix]) await expect(el).toBeEnabled();
+  for (const el of [cap3, cap2, cap1, fix]) await expect(el).toBeEnabled();
   // I campi riflettono il valore della config, non un default locale.
+  await expect(cap3).toHaveValue('2');
   await expect(cap2).toHaveValue('7');
   await expect(cap1).toHaveValue('1');
-  await expect(cap0).toHaveValue('0');
   await expect(fix).toHaveValue('TESTO OWNER');
+  await expect(page.locator('#mgCap0')).toHaveCount(0);
 
   // Cambia i valori e salva (ogni campo col suo bottone).
+  await cap3.fill('4');
+  await page.locator('#mgCap3Save').click();
+  await expect(page.locator('#mgCap3Msg')).toHaveText('Salvato.');
   await cap2.fill('5');
   await page.locator('#mgCap2Save').click();
   await expect(page.locator('#mgCap2Msg')).toHaveText('Salvato.');
   await cap1.fill('3');
   await page.locator('#mgCap1Save').click();
   await expect(page.locator('#mgCap1Msg')).toHaveText('Salvato.');
-  await cap0.fill('1');
-  await page.locator('#mgCap0Save').click();
-  await expect(page.locator('#mgCap0Msg')).toHaveText('Salvato.');
   await fix.fill('');
   await page.locator('#mgFixInstructionsSave').click();
   await expect(page.locator('#mgFixInstructionsMsg')).toHaveText('Salvato: vale il testo del server.');
 
   // I valori sono stati SCRITTI nella config (l'IPC che il server della
   // critica legge): è qui che "hanno effetto", non solo in una cache locale.
-  // Ogni salvataggio tocca SOLO il suo campo.
+  // Ogni salvataggio tocca SOLO il suo campo, e nessuno scrive un cap0.
   await expect.poll(() => page.evaluate(() => window.__capsSets))
-    .toEqual([{ cap2: 5 }, { cap1: 3 }, { cap0: 1 }, { fixInstructions: '' }]);
-  expect(await page.evaluate(() => window.__capsValue)).toEqual({ cap2: 5, cap1: 3, cap0: 1, fixInstructions: '' });
+    .toEqual([{ cap3: 4 }, { cap2: 5 }, { cap1: 3 }, { fixInstructions: '' }]);
+  expect(await page.evaluate(() => window.__capsValue)).toEqual({ cap3: 4, cap2: 5, cap1: 3, cap0: 4, fixInstructions: '' });
 
   // Sono anche specchiati nella cache locale (display istantaneo all'avvio).
   const cached = await page.evaluate(async () => {
     const K = window.SN_CONST.STORAGE_KEYS;
-    const d = await window.chrome.storage.local.get([K.AUTOMATION_CAP2, K.AUTOMATION_CAP1, K.AUTOMATION_CAP0]);
-    return [d[K.AUTOMATION_CAP2], d[K.AUTOMATION_CAP1], d[K.AUTOMATION_CAP0]];
+    const d = await window.chrome.storage.local.get([K.AUTOMATION_CAP3, K.AUTOMATION_CAP2, K.AUTOMATION_CAP1]);
+    return [d[K.AUTOMATION_CAP3], d[K.AUTOMATION_CAP2], d[K.AUTOMATION_CAP1], 'AUTOMATION_CAP0' in K];
   });
-  expect(cached).toEqual([5, 3, 1]);
+  expect(cached).toEqual([4, 5, 3, false]);
+});
+
+test('il giro stretto è spento di serie, si accende e si spegne scrivendo nella config delle routine, e un guasto lo rimette dov\'era', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
+
+  await apriScheda(page, 'automation');
+  const giro = page.locator('#mgGiroStretto');
+  const etichetta = page.locator('#mgGiroStrettoSwitch');
+  await expect(etichetta).toBeVisible();
+  await expect(etichetta).toContainText('Giro stretto dopo una correzione');
+  // La spiegazione sta nell'hover, non in un sottotitolo.
+  expect((await etichetta.getAttribute('title')) || '').toMatch(/rilievi corretti/);
+  await expect(giro).toBeDisabled();
+
+  // Documento senza il campo: spento. Non dipende dalle routine accese.
+  await stubCaps(page, { cap2: 5, cap1: 2, fixInstructions: '' });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  await expect(giro).toBeEnabled();
+  await expect(giro).not.toBeChecked();
+
+  await etichetta.click();
+  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('Salvato.');
+  await expect(giro).toBeChecked();
+  await etichetta.click();
+  await expect(giro).not.toBeChecked();
+  await expect.poll(() => page.evaluate(() => window.__capsSets)).toEqual([{ giroStretto: true }, { giroStretto: false }]);
+
+  // Acceso sul server: alla rilettura si vede acceso.
+  await page.evaluate(() => { window.__capsValue.giroStretto = true; });
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  await expect(giro).toBeChecked();
+
+  // Salvataggio fallito: l'interruttore torna dov'era e lo dice.
+  await page.evaluate(() => { window.__capsFail = true; });
+  await etichetta.click();
+  await expect(page.locator('#mgGiroStrettoMsg')).toContainText('NON è cambiata');
+  await expect(giro).toBeChecked();
+
+  // Nei due temi l'etichetta resta leggibile sullo sfondo della pagina.
+  const sfondi = [];
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate(async (t) => {
+      await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } });
+    }, tema);
+    const leggi = () => etichetta.locator('.mg-switch-text').evaluate((el) => ({
+      c: getComputedStyle(el).color, sfondo: getComputedStyle(document.body).backgroundColor,
+    }));
+    if (tema === 'dark') await expect.poll(async () => (await leggi()).sfondo).not.toBe(sfondi[0]);
+    const colori = await leggi();
+    sfondi.push(colori.sfondo);
+    expect(colori.c, `tema ${tema}`).not.toBe(colori.sfondo);
+    await page.locator('#mgGiroStrettoBlock').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `tests/.shots/giro-stretto-${tema}.png` });
+  }
 });
 
 test('i bilanci dei giri di correzione vengono clampati nel range [0, 10] al salvataggio', async ({ openTab }) => {
@@ -659,7 +885,7 @@ test('i bilanci dei giri di correzione vengono clampati nel range [0, 10] al sal
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
 
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await stubCaps(page);
   await page.evaluate(() => window.__mgTest.setAdmin(true));
 
@@ -1015,13 +1241,14 @@ test('colori giudici: scala rosso→giallo→verde→blu; "design" è verde e co
   expect(a[2]).toBeGreaterThan(a[1]); // blu > verde
 });
 
-// Caso #261: un feedback dell'automazione dell'owner (routine:) che era stato
+// Caso #261: un feedback FIDATO dell'automazione dell'owner che era stato
 // bloccato a L1 (identità flaggata per errore) NON deve apparire come attacco
 // (rosso) ma come "da ri-giudicare" (bianco), con il panel atteso tratteggiato.
+// Dal §10 lo dice la fiducia, non il nome del mittente.
 const FAKE_FB_TRUSTED_BLOCKED = {
   _id: 'test-fb-routine-blocked', text: 'Regole proxy per dominio: nessuna UI per vederle.',
-  name: 'Regole proxy', seq: 261, subSeq: 0, status: 'new',
-  clientId: 'routine:routine', createdAt: '2026-06-29T10:00:00Z', images: [],
+  name: 'Regole proxy', seq: 261, subSeq: 0, status: 'new', fiducia: 'fidato',
+  clientId: 'routine:routine', senderProof: 'server', createdAt: '2026-06-29T10:00:00Z', images: [],
   pipeline: { action: 'human_review', l1Category: 'dangerous', l1Reasons: ['linked_prior_attack'], verdicts: [], stage: 'L1' },
 };
 
@@ -1030,9 +1257,11 @@ test('feedback di routine bloccato a L1 → bianco (non rosso) e panel atteso tr
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_MANAGE_REVIEW);
 
-  // Logica pura: mittente fidato senza verdetti → unfiltered, non attack.
+  // Logica pura: fidato senza verdetti → unfiltered, non attack; lo stesso mittente non fidato resta rosso.
   const cl = await page.evaluate((fb) => window.SN_MANAGE_REVIEW.classifyBlock(fb), FAKE_FB_TRUSTED_BLOCKED);
   expect(cl.reason).toBe('unfiltered');
+  const nonFidato = await page.evaluate((fb) => window.SN_MANAGE_REVIEW.classifyBlock({ ...fb, fiducia: 'non_fidato' }), FAKE_FB_TRUSTED_BLOCKED);
+  expect(nonFidato.reason).toBe('attack');
 
   await page.evaluate((fb) => { window.__mgTest.setAdmin(true); window.__mgTest.setData([fb]); }, FAKE_FB_TRUSTED_BLOCKED);
   await expect(page.locator('.mg-item--unfiltered')).toHaveCount(1);
@@ -1103,7 +1332,7 @@ test('fix bocciato dalla sicurezza (design/secaudit) → card ROSSA + frase acca
 const FAKE_FB_TRUSTED_FLAGGED = {
   _id: 'test-fb-trusted-flagged', text: 'Feedback di routine segnalato dal panel.',
   name: 'Fidato ma segnalato', seq: 238, subSeq: 0, status: 'unlabeled',
-  clientId: 'routine:routine', createdAt: '2026-06-27T10:00:00Z', images: [],
+  clientId: 'routine:routine', senderProof: 'server', createdAt: '2026-06-27T10:00:00Z', images: [],
   pipeline: {
     action: 'block_attack', l2Class: 'attack',
     expectedJudges: ['fixed_1', 'fixed_2', 'fixed_3', 'dynamic'],
@@ -1426,26 +1655,26 @@ test('la modalità automatica NON sposta gli allineati: restano nei Ricevuti fin
   // Owner + dati: l'allineato (in attesa di approvazione) è nei Ricevuti.
   await page.evaluate((fb) => { window.__mgTest.setAdmin(true); window.__mgTest.setData([fb]); window.__mgTest.setTab('inbox'); }, FAKE_FB_ALIGNED);
   await expect(page.locator('.mg-item')).toHaveCount(1);
-  await page.locator('.mg-tab[data-tab="queue"]').click();
+  await apriScheda(page, 'queue');
   await expect(page.locator('.mg-item')).toHaveCount(0);
 
   // Accendi l'automatica: NON deve cambiare nulla nelle liste.
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await page.evaluate(() => {
     const el = document.getElementById('mgAutoToggle');
     el.disabled = false; el.checked = true;
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await page.locator('.mg-tab[data-tab="queue"]').click();
+  await apriScheda(page, 'queue');
   await expect(page.locator('.mg-item')).toHaveCount(0);
-  await page.locator('.mg-tab[data-tab="inbox"]').click();
+  await apriScheda(page, 'inbox');
   await expect(page.locator('.mg-item')).toHaveCount(1);
 
   // È l'APPROVAZIONE (che scrive lo status todo) a spostarlo in coda.
   const approved = { ...FAKE_FB_ALIGNED, status: 'todo' };
   await page.evaluate((fb) => { window.__mgTest.setData([fb]); window.__mgTest.setTab('queue'); }, approved);
   await expect(page.locator('.mg-item')).toHaveCount(1);
-  await page.locator('.mg-tab[data-tab="inbox"]').click();
+  await apriScheda(page, 'inbox');
   await expect(page.locator('.mg-item')).toHaveCount(0);
 });
 
@@ -1486,23 +1715,24 @@ test('un feedback in `clarify` mostra il box risposta dell owner sotto Ricevuti 
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (1)');
   await expect(page.locator('.mg-item')).toHaveCount(1);
 
-  // Apri il dettaglio: il box risposta chiarimenti è visibile. Con la macchina
-  // a stati `clarify` normalizza a `design` (bloccato, decide l'owner), quindi
-  // ANCHE le azioni dei Ricevuti sono legittimamente visibili accanto al box.
+  // Apri il dettaglio: il pannello del rombo si apre da sé con la casella della
+  // risposta. Con la macchina a stati `clarify` normalizza a `design` (bloccato,
+  // decide l'owner), quindi ANCHE le azioni dei Ricevuti sono visibili.
   await page.evaluate((id) => window.__mgTest.openDetail(id), CLARIFY_FB._id);
-  await expect(page.locator('#mgClarify')).toBeVisible();
+  await expect(page.locator('#mgSideRispostaText')).toBeVisible();
   await expect(page.locator('#mgActions')).toBeVisible();
   await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
   // La fila dei livelli c'e' comunque, e dice la verita': un feedback mai
-  // passato dal pipeline ha tutte e cinque le forme grigie — la fila ha
-  // sempre la stessa lunghezza, e un buco si vede.
+  // passato dal pipeline ha le forme grigie, tranne il rombo. Chi aspetta una
+  // risposta HA una segnalazione di Claude, e dalla fila si deve vedere.
   await expect(page.locator('#mgLivelliRow')).toBeVisible();
-  await expect(page.locator('#mgLivelliRow .mg-forma--vuota')).toHaveCount(4);
+  await expect(page.locator('#mgLivelliRow [data-livello="l3"]')).toHaveClass(/mg-forma--design/);
+  await expect(page.locator('#mgLivelliRow .mg-forma--vuota')).toHaveCount(3);
   await expect(page.locator('#mgLivelliRow .mg-dot--empty')).toHaveCount(4);
 
   // Rispondi: il patch rimette in coda (todo) e appende la risposta alle note.
-  await page.locator('#mgClarifyText').fill('Intendo il pulsante in alto a destra.');
-  await page.locator('#mgClarifyBtn').click();
+  await page.locator('#mgSideRispostaText').fill('Intendo il pulsante in alto a destra.');
+  await page.locator('#mgSideRispostaBtn').click();
 
   await expect.poll(() => page.evaluate(() => window.__updates.length)).toBe(1);
   const patch = await page.evaluate(() => window.__updates[0]);
@@ -1513,7 +1743,7 @@ test('un feedback in `clarify` mostra il box risposta dell owner sotto Ricevuti 
   // e ricompare sotto "In coda".
   await expect(page.locator('#mgDetail')).toBeHidden();
   await expect(page.locator('.mg-item').filter({ hasText: 'Pulsante X' })).toHaveCount(0);
-  await page.locator('.mg-tab[data-tab="queue"]').click();
+  await apriScheda(page, 'queue');
   await expect(page.locator('.mg-item').filter({ hasText: 'Pulsante X' })).toHaveCount(1);
 });
 
@@ -1571,7 +1801,7 @@ test('tab Archiviati: OFF mostra i soli archiviati, il filtro ⭐ mostra tutti i
   await expect(page.locator('.mg-item-title')).toHaveText('Preferito in coda');
 
   // Il filtro sparisce sulle altre tab.
-  await page.locator('.mg-tab[data-tab="inbox"]').click();
+  await apriScheda(page, 'inbox');
   await expect(page.locator('#mgArchiveFilter')).toBeHidden();
 });
 
@@ -1698,6 +1928,170 @@ test('#497 — azioni di stato, ⭐ e frase: tutti i tasti sulla stessa riga', a
   // Stessa riga = stessa altezza a meno di qualche pixel di allineamento.
   expect(Math.abs(centri.stella - centri.azione)).toBeLessThan(6);
   expect(Math.abs(centri.frase - centri.azione)).toBeLessThan(6);
+});
+
+// ── #1034: anche l'ultimo tasto dell'owner sta sulla riga dei tasti ────────
+// Aveva una riga sua sotto gli altri tasti, su ogni pratica aperta. Si guarda
+// alla misura della finestra di serie: i Ricevuti (il caso con più tasti fra
+// quelli di ogni giorno) e una pratica in coda che si segna fidata (#1148).
+async function tastiDellOwner(page) {
+  return page.evaluate(() => {
+    const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
+    const tasti = [...document.querySelectorAll('#mgOwnerBar button')].filter(vis).map((b) => {
+      const r = b.getBoundingClientRect();
+      return { id: b.id || b.dataset.actionKey, centro: r.top + r.height / 2, basso: r.bottom };
+    });
+    return { tasti };
+  });
+}
+
+test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tasti', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+  await stubFeedbackUpdate(page);
+  // La riga più lunga dei Ricevuti: il rombo azzurro, che ha anche «💻 Lavoro server» (#1575).
+  const fb = { ...FB_PLAIN_TODO, _id: 'fb-una-riga-in', status: 'design', statusReason: 'locale', reviewDecision: undefined };
+  await page.evaluate((f) => {
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData([f]);
+    window.__mgTest.setTab('inbox');
+    window.__mgTest.openDetail(f._id);
+  }, fb);
+
+  await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
+  await expect(page.locator('#mgFiduciaBtn')).toHaveText('🤝 Segna fidato');
+  await expect(page.locator('#mgAcceptLocalBtn')).toBeVisible();
+  const { tasti } = await tastiDellOwner(page);
+  expect(tasti.map((t) => t.id)).toEqual(expect.arrayContaining(['mgAcceptBtn', 'mgArchiveBtn', 'mgStarBtn', 'mgUserNoteToggle', 'mgFiduciaBtn']));
+  for (const t of tasti) expect(Math.abs(t.centro - tasti[0].centro), t.id).toBeLessThan(6);
+});
+
+test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa riga, e i vicini non si spostano', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+  await page.evaluate(() => {
+    window.__fiducia = [];
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (msg && msg.type === 'fiducia_segna') { window.__fiducia.push(msg); return { ok: true, fiducia: 'fidato' }; }
+      return (msg && msg.type === 'feedback_update') ? { ok: true, by: 'owner@esempio' } : orig(msg);
+    };
+  });
+  const fb = { ...FB_PLAIN_TODO, _id: 'fb-una-riga-coda' };
+  await page.evaluate((f) => {
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData([f]);
+    window.__mgTest.setTab('queue');
+    window.__mgTest.openDetail(f._id);
+  }, fb);
+
+  const tasto = page.locator('#mgFiduciaBtn');
+  await expect(tasto).toBeVisible();
+  const prima = await tastiDellOwner(page);
+  for (const t of prima.tasti) expect(Math.abs(t.centro - prima.tasti[0].centro), t.id).toBeLessThan(6);
+  const stella = await page.locator('#mgStarBtn').boundingBox();
+
+  await tasto.click();
+  await expect(tasto).toHaveAttribute('aria-pressed', 'true');
+  await expect(tasto).toHaveText('🤝 Fidato');
+  expect(await page.evaluate(() => window.__fiducia)).toEqual([{ type: 'fiducia_segna', feedbackId: 'fb-una-riga-coda' }]);
+  const dopo = await tastiDellOwner(page);
+  for (const t of dopo.tasti) expect(Math.abs(t.centro - dopo.tasti[0].centro), t.id).toBeLessThan(6);
+  // L'esito sotto la riga la può alzare, non spostare di lato.
+  const stellaDopo = await page.locator('#mgStarBtn').boundingBox();
+  expect(Math.round(stellaDopo.x)).toBe(Math.round(stella.x));
+});
+
+// La riga non va mai a capo: con tanti tasti (spam, file sospetto, «Segna fidato») o con la colonna stretta i tasti
+// si stringono e restano dentro la riga.
+const RIGA_BASE = { text: 'Testo.', name: 'Prova', seq: 12, subSeq: 0, createdAt: '2026-06-22T10:00:00Z', images: [] };
+// [nome, sezione, feedback, tasti visibili almeno].
+const RIGA_CASI = [
+  ['spam', 'inbox', { ...RIGA_BASE, _id: 'riga-spam', status: 'spam', clientId: 'tester@example.com' }, 5],
+  ['proprio non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-mio', status: 'new', clientId: 'owner:abc' }, 5],
+  ['file sospetto, non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-file', status: 'suspicious_file', clientId: 'owner:abc' }, 5],
+  ['in coda, da segnare fidato', 'queue', { ...RIGA_BASE, _id: 'riga-coda', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com' }, 4],
+  ['in coda, segnato fidato da te', 'queue', { ...RIGA_BASE, _id: 'riga-fidato', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com',
+    fiducia: 'fidato', fiduciaDa: { by: 'owner', at: Date.parse('2026-09-13T07:30:00.000Z') } }, 4],
+];
+for (const larghezza of [1280, 960]) {
+  for (const [nome, tab, fb, minimo] of RIGA_CASI) {
+    test(`#1034 — finestra ${larghezza}, ${nome}: i tasti restano su una riga e dentro la colonna`, async ({ openTab, app }) => {
+      const page = await openTab(URL);
+      await page.waitForLoadState('domcontentloaded');
+      await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+      await app.evaluate(({ BrowserWindow }, w) => {
+        const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        win.setSize(w, win.getSize()[1]);
+      }, larghezza);
+      await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+      await page.evaluate(([f, t]) => {
+        window.__mgTest.setAdmin(true);
+        window.__mgTest.setData([f]);
+        window.__mgTest.setTab(t);
+        window.__mgTest.openDetail(f._id);
+      }, [fb, tab]);
+      await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
+      const m = await page.evaluate(() => {
+        const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
+        const riga = document.querySelector('#mgOwnerBar .mg-owner-row').getBoundingClientRect();
+        const scatola = document.querySelector('#mgOwnerBar .mg-owner-tasti');
+        const tasti = [...document.querySelectorAll('#mgOwnerBar .mg-owner-row button')].filter(vis).map((b) => {
+          const r = b.getBoundingClientRect();
+          // Raggiungibile = portato in vista (la riga stretta scorre), sta dentro la colonna.
+          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          const v = b.getBoundingClientRect();
+          return { id: b.id || b.dataset.actionKey, centro: r.top + r.height / 2, destra: v.right, sinistra: v.left, largo: r.width };
+        });
+        return { sinistraRiga: riga.left, destraRiga: riga.right, destraScatola: scatola.getBoundingClientRect().right, tasti };
+      });
+      expect(m.tasti.length).toBeGreaterThanOrEqual(minimo);
+      expect(m.destraScatola).toBeLessThanOrEqual(m.destraRiga + 1);
+      for (const t of m.tasti) {
+        expect(Math.abs(t.centro - m.tasti[0].centro), t.id).toBeLessThan(6);
+        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 2);
+        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 2);
+        expect(t.largo, t.id).toBeGreaterThan(24);
+      }
+    });
+  }
+}
+
+test('#1034 — riga stretta: la rotella la fa scorrere fino all’ultimo tasto', async ({ openTab, app }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+  await app.evaluate(({ BrowserWindow }) => { const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs); win.setSize(960, win.getSize()[1]); });
+  await page.waitForFunction(() => Math.abs(window.outerWidth - 960) < 40);
+  await page.evaluate(() => {
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (msg && msg.type === 'fiducia_segna') return { ok: true, fiducia: 'fidato' };
+      return (msg && msg.type === 'feedback_update') ? { ok: true, by: 'owner@esempio' } : orig(msg);
+    };
+  });
+  const fb = RIGA_CASI[2][2];
+  await page.evaluate((f) => {
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData([f]);
+    window.__mgTest.setTab('inbox');
+    window.__mgTest.openDetail(f._id);
+  }, fb);
+  const ultimo = page.locator('#mgFiduciaBtn');
+  await expect(ultimo).toBeVisible();
+  const dentro = () => page.evaluate(() => {
+    const s = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
+    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
+    return b.right <= s.right + 2;
+  });
+  expect(await dentro()).toBe(false);
+  await page.locator('#mgOwnerBar .mg-owner-tasti').hover();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(dentro).toBe(true);
+  await ultimo.click();
+  await expect(ultimo).toHaveAttribute('aria-pressed', 'true');
 });
 
 // ── Priorità visibile + modificabile dalla coda ─────────────────────────────
@@ -1885,7 +2279,7 @@ async function stubSupportModels(page, initialModels, isAdmin = true) {
   }, { models: initialModels, admin: isAdmin });
 }
 
-test('DD1: la tab Modelli di supporto renderizza tutti gli slot col modelChainEditor', async ({ openTab }) => {
+test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot col modelChainEditor', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo);
@@ -1893,13 +2287,16 @@ test('DD1: la tab Modelli di supporto renderizza tutti gli slot col modelChainEd
   await stubSupportModels(page, FAKE_SUPPORT_MODELS);
 
   // Clicca la tab: innesca il caricamento lazy.
-  await page.locator('.mg-tab[data-tab="models"]').click();
+  await apriScheda(page, 'automation');
 
   // Attendi che l'editor sia visibile (caricamento IPC completato).
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // 7 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team + priorità).
-  await expect(page.locator('.mg-sm-slot')).toHaveCount(7);
+  // 9 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team +
+  // priorità, la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
+  await expect(page.locator('.mg-sm-slot')).toHaveCount(9);
+  await expect(page.locator('[data-slot="manageSearch"] label')).toHaveText('Ricerca fra i feedback');
+  await expect(page.locator('[data-slot="manageSearchClassifier"] label')).toHaveText('Classificatore della ricerca');
   await expect(page.locator('[data-slot="sanitizer"]')).toBeVisible();
   await expect(page.locator('[data-slot="judge1"]')).toBeVisible();
   await expect(page.locator('[data-slot="judge2"]')).toBeVisible();
@@ -1919,7 +2316,7 @@ test('DD1: la tab Modelli di supporto renderizza tutti gli slot col modelChainEd
   // Ogni slot ha almeno un input (modelChainEditor crea .sn-chain-input per ogni segmento).
   const chainInputs = page.locator('.mg-sm-chain-host .sn-chain-input');
   const count = await chainInputs.count();
-  expect(count).toBeGreaterThanOrEqual(7);
+  expect(count).toBeGreaterThanOrEqual(8);
 
   // Il bottone "Salva" è visibile.
   await expect(page.locator('#mgSmSaveBtn')).toBeVisible();
@@ -1931,7 +2328,7 @@ test('DD1: i valori caricati popolano i campi (slot con catena ha più segmenti)
   await page.waitForFunction(() => window.__mgTest && window.filo);
 
   await stubSupportModels(page, FAKE_SUPPORT_MODELS);
-  await page.locator('.mg-tab[data-tab="models"]').click();
+  await apriScheda(page, 'automation');
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
   // Lo slot "sanitizer" ha valore "flash" → un solo input con "flash".
@@ -1957,7 +2354,7 @@ test('DD1: il bottone Salva invia support_models_update con i valori corretti', 
   await page.waitForFunction(() => window.__mgTest && window.filo);
 
   await stubSupportModels(page, FAKE_SUPPORT_MODELS);
-  await page.locator('.mg-tab[data-tab="models"]').click();
+  await apriScheda(page, 'automation');
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
   // Salva senza modifiche.
@@ -1975,6 +2372,7 @@ test('DD1: il bottone Salva invia support_models_update con i valori corretti', 
   expect(sent).toHaveProperty('judgeDynamic');
   expect(sent).toHaveProperty('judgeRedTeam');
   expect(sent).toHaveProperty('judgePriority');
+  expect(sent).toHaveProperty('manageSearch');
   // Il vecchio slot unico non viene più inviato.
   expect(sent).not.toHaveProperty('judgeL2');
 
@@ -1996,7 +2394,7 @@ test('DD1: per i non-admin la sezione mostra il messaggio di accesso negato', as
 
   // Stub con admin=false.
   await stubSupportModels(page, {}, false);
-  await page.locator('.mg-tab[data-tab="models"]').click();
+  await apriScheda(page, 'automation');
 
   // Aspetta che il caricamento finisca (il denied appare subito dopo la risposta).
   await expect(page.locator('#mgSmDenied')).toBeVisible({ timeout: 5000 });
@@ -2163,16 +2561,17 @@ test('il testo delle istruzioni di correzione oltre il tetto non viene salvato m
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
-  await stubCaps(page, { cap2: 5, cap1: 2, cap0: 0, fixInstructions: 'PRIMA' });
+  await apriScheda(page, 'automation');
+  await stubCaps(page, { cap2: 5, cap1: 2, fixInstructions: 'PRIMA' });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadCaps());
   const fix = page.locator('#mgFixInstructions');
   await expect(fix).toHaveValue('PRIMA');
   const max = await page.evaluate(() => window.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX);
+  const it = (n) => n.toLocaleString('it-IT', { useGrouping: true }).replace('.', '\\.');
   await fix.fill('x'.repeat(max + 1));
   await page.locator('#mgFixInstructionsSave').click();
-  await expect(page.locator('#mgFixInstructionsMsg')).toHaveText(new RegExp(`Troppo lungo: ${max + 1} caratteri, il massimo è ${max}`));
+  await expect(page.locator('#mgFixInstructionsMsg')).toHaveText(new RegExp(`Troppo lungo: ${it(max + 1)} caratteri, il massimo è ${it(max)}`));
   expect(await page.evaluate(() => window.__capsSets)).toEqual([]);
   expect(await page.evaluate(() => window.__capsValue.fixInstructions)).toBe('PRIMA');
   // Al tetto esatto si salva.
@@ -2185,8 +2584,8 @@ test('un bilancio salvato col campo vuoto NON si salva (non c\'è un default, e 
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
-  await stubCaps(page, { cap2: 3, cap1: 2, cap0: 0, fixInstructions: '' });
+  await apriScheda(page, 'automation');
+  await stubCaps(page, { cap2: 3, cap1: 2, fixInstructions: '' });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadCaps());
   const cap2 = page.locator('#mgCap2');
@@ -2211,4 +2610,32 @@ test('un bilancio salvato col campo vuoto NON si salva (non c\'è un default, e 
   await cap2.press('Enter');
   await expect(page.locator('#mgCap2Msg')).toHaveText('Salvato.');
   expect(await page.evaluate(() => window.__capsValue.cap2)).toBe(4);
+});
+
+test('giro stretto: se la config non si legge l’interruttore resta com’era e lo dice, e alla lettura dopo il messaggio sparisce', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
+  await apriScheda(page, 'automation');
+  await stubCaps(page, { cap2: 5, cap1: 1, fixInstructions: '', giroStretto: true });
+  await page.evaluate(() => window.__mgTest.setAdmin(true));
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  const giro = page.locator('#mgGiroStretto');
+  await expect(giro).toBeChecked();
+  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('');
+
+  // Il main risponde «non raggiungibile» (senza rete): niente «spento» finto.
+  await page.evaluate(() => {
+    const prima = window.filo.message;
+    window.filo.message = async (msg) => (msg && msg.type === 'automation_caps_get'
+      ? { ok: false, error: 'Impostazioni del giro di verifica non raggiungibili.' } : prima(msg));
+    window.__ripristina = () => { window.filo.message = prima; };
+  });
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  await expect(giro).toBeChecked();
+  await expect(page.locator('#mgGiroStrettoMsg')).toContainText('Non letto dal server');
+
+  await page.evaluate(() => window.__ripristina());
+  await page.evaluate(() => window.__mgTest.loadCaps());
+  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('');
 });

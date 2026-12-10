@@ -31,6 +31,28 @@
         ]
       }
     ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-end.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/attesa-in-primo-piano.sh\""
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|NotebookEdit",
@@ -42,11 +64,40 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell|Read|Edit|MultiEdit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/letture-shell.sh\""
+          }
+        ]
+      },
+      {
         "matcher": "*",
         "hooks": [
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/branch-guard.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "^(?!(?:Bash|PowerShell|BashOutput|KillShell|Monitor|Glob|LS|Edit|MultiEdit|Write|NotebookEdit|TodoWrite|TaskCreate|TaskGet|TaskList|TaskUpdate|TaskStop|CronCreate|CronDelete|CronList|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|AskUserQuestion|PushNotification|SendUserFile|SubagentHandback)$).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/letture-esterne.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^(?!(?:Bash|PowerShell|BashOutput|KillShell|Monitor|Glob|LS|Edit|MultiEdit|Write|NotebookEdit|TodoWrite|TaskCreate|TaskGet|TaskList|TaskUpdate|TaskStop|CronCreate|CronDelete|CronList|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|AskUserQuestion|PushNotification|SendUserFile|SubagentHandback)$).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/letture-esterne.sh\""
           }
         ]
       }
@@ -62,5 +113,10 @@
         ]
       }
     ]
+  },
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
+    "CLAUDE_CODE_FORK_SUBAGENT": "0",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   }
 }

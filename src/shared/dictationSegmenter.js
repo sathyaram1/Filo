@@ -12,15 +12,14 @@
 // campioni, stessi eventi — così è verificabile in un unit test.
 //
 // Qui c'è solo logica pura: niente microfono, niente rete. La cattura audio
-// sta nel content script (src/content/tts.js), la trascrizione nel main.
+// sta in src/shared/ascolto.js, la trascrizione nel main.
 //
 // Convenzione IIFE su globalThis come gli altri moduli shared/*.
 
 (function (global) {
   'use strict';
 
-  // Ricampiona un buffer float32 mono da `fromRate` a `toRate` facendo la
-  // media dei campioni coperti: per la voce a 16 kHz è più che sufficiente.
+  // Media dei campioni coperti: per la voce a 16 kHz è più che sufficiente.
   function downsample(samples, fromRate, toRate) {
     if (!samples || !samples.length) return new Float32Array(0);
     if (!fromRate || !toRate || fromRate === toRate) return Float32Array.from(samples);
@@ -46,7 +45,7 @@
     return out;
   }
 
-  // WAV PCM 16-bit mono. Ritorna un Uint8Array (intestazione + campioni).
+  // WAV PCM 16-bit mono: intestazione più campioni, in un Uint8Array.
   function pcm16ToWav(int16, sampleRate) {
     const n = int16.length * 2;
     const buffer = new ArrayBuffer(44 + n);
@@ -63,7 +62,7 @@
     return new Uint8Array(buffer);
   }
 
-  // Base64 di un Uint8Array, in pagina (btoa) o in Node (Buffer).
+  // Base64 in pagina (btoa) o in Node (Buffer).
   function bytesToBase64(bytes) {
     if (typeof Buffer !== 'undefined' && typeof Buffer.from === 'function') {
       return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
@@ -90,15 +89,8 @@
     return out;
   }
 
-  // Segmentatore. Opzioni (tutte in millisecondi salvo sampleRate):
-  //   sampleRate      frequenza dei campioni che riceve push()
-  //   frameMs         granularità dell'analisi (energia calcolata per blocco)
-  //   interimEveryMs  ogni quanto parlato mandare una trascrizione provvisoria
-  //   silenceMs       pausa che chiude uno spezzone
-  //   minSpeechMs     sotto questa quantità di voce lo spezzone si butta
-  //   maxSegmentMs    oltre questa durata lo spezzone si chiude comunque
-  //   leadMs          silenzio tenuto PRIMA della prima parola (attacco pulito)
-  //   onInterim/onFinal({ samples, sampleRate, ms, speechMs })
+  // Le opzioni sono in millisecondi, salvo `sampleRate`.
+  // `leadMs` è il silenzio tenuto prima della prima parola, per un attacco pulito.
   function createSegmenter(opts) {
     const o = Object.assign({
       sampleRate: 16000, frameMs: 50, interimEveryMs: 1200, silenceMs: 700,
@@ -115,11 +107,15 @@
     let silenceRun = 0;
     let sinceInterim = 0;
     let interimDirty = false;            // voce nuova dopo l'ultima provvisoria
-    // Rumore di fondo: media mobile dell'energia dei blocchi senza voce. Parte
-    // bassa (una stanza silenziosa) e si adatta; la soglia sta sopra di un
-    // margine fisso, così un ventilatore non diventa "parlato".
+    // Rumore di fondo: media mobile dei blocchi senza voce, parte bassa e si adatta.
+    // La soglia sta sopra di un margine fisso: un ventilatore non deve diventare «parlato».
     let noise = 0.004;
     const emitted = { interim: 0, final: 0 };
+    // Su tutta la registrazione, non sullo spezzone: dicono quando chi parla ha finito.
+    let heardMs = 0;
+    let quietMs = 0;
+    let elapsedMs = 0;
+    let lastEnergy = 0;
 
     function threshold() { return Math.max(0.012, noise * 3.5); }
 
@@ -153,8 +149,7 @@
       if (o.onInterim) o.onInterim(seg);
     }
 
-    // Tiene solo la coda dello spezzone (gli ultimi `ms`), quando finora è
-    // stato solo silenzio: non serve mandare al modello secondi di niente.
+    // Dopo solo silenzio si tiene la sola coda: al modello non servono secondi di niente.
     function trimToTail(ms) {
       const keep = Math.round(o.sampleRate * ms / 1000);
       if (total <= keep) return;
@@ -167,15 +162,20 @@
     function analyze(frame) {
       const e = rms(frame);
       const speech = e > threshold();
+      lastEnergy = e;
+      elapsedMs += o.frameMs;
       chunks.push(frame);
       total += frame.length;
       if (speech) {
+        heardMs += o.frameMs;
+        quietMs = 0;
         hadSpeech = true;
         speechMs += o.frameMs;
         silenceRun = 0;
         sinceInterim += o.frameMs;
         interimDirty = true;
       } else {
+        quietMs += o.frameMs;
         // Il rumore di fondo si aggiorna solo fuori dal parlato.
         noise = noise * 0.95 + e * 0.05;
         silenceRun += o.frameMs;
@@ -187,7 +187,7 @@
       if (hadSpeech && interimDirty && sinceInterim >= o.interimEveryMs) emitInterim();
     }
 
-    // Riceve campioni float32 mono a `sampleRate`.
+    // Campioni float32 mono a `sampleRate`.
     function push(samples) {
       if (!samples || !samples.length) return;
       const merged = new Float32Array(pending.length + samples.length);
@@ -207,14 +207,27 @@
       emitFinal();
     }
 
+    // `level` va da 0 (rumore di fondo) a 1 (voce piena): basta a un'animazione che segue chi parla.
     function state() {
-      return { hadSpeech, speechMs, silenceRun, segmentMs: Math.round(total / o.sampleRate * 1000), noise, emitted: { ...emitted } };
+      return {
+        hadSpeech, speechMs, silenceRun, segmentMs: Math.round(total / o.sampleRate * 1000), noise, emitted: { ...emitted },
+        heardMs, quietMs, elapsedMs, level: Math.max(0, Math.min(1, (lastEnergy - noise) / (threshold() * 4))),
+      };
     }
 
     return { push, flush, state, options: o };
   }
 
+  // Chi ha parlato e poi tace da `silenceMs` ha finito ('done'); chi in `waitMs` non ha detto niente
+  // non parlerà ('nothing'); altrimenti ''. Sotto `minSpeechMs` di voce (un colpo di tosse) non ha parlato. PURA.
+  function endOfSpeech(st, opts) {
+    const o = Object.assign({ silenceMs: 2000, waitMs: 8000, minSpeechMs: 400 }, opts || {});
+    if (!st) return '';
+    if (st.heardMs >= o.minSpeechMs) return st.quietMs >= o.silenceMs ? 'done' : '';
+    return st.elapsedMs >= o.waitMs ? 'nothing' : '';
+  }
+
   global.SN_DICTATION_SEGMENTER = {
-    createSegmenter, downsample, floatToInt16, pcm16ToWav, bytesToBase64, rms,
+    createSegmenter, endOfSpeech, downsample, floatToInt16, pcm16ToWav, bytesToBase64, rms,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

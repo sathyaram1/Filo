@@ -22,31 +22,40 @@ const AF = globalThis.SN_AUTO_FEEDBACK;
 // un elenco finto costruito attorno al test.
 const CAPS = globalThis.SN_CAPABILITIES.all();
 
-const CHIESTO = 'metti Filo a schermo intero';
+// Una voce che nessuno strumento della chat comanda (capabilities.js, STRUMENTO: SOLO_A_MANO).
+const CHIESTO = 'apri una finestra in incognito';
 const SPIEGAZIONE_MANUALE =
-  'Per andare a schermo intero clicca l\'icona con le due frecce in alto a destra '
-  + 'nella barra di Filo, oppure premi F11: la finestra occupa tutto lo schermo e la '
-  + 'barra si riduce.';
+  'Per aprire una finestra in incognito premi Ctrl+Shift+N oppure clicca l\'icona Nuova finestra '
+  + 'incognito nella barra laterale: lì quello che visiti non resta.';
 
 test('spiegazione manuale di una capacità esistente = buco muto riconosciuto', () => {
   const a = AF.analyzeReply(SPIEGAZIONE_MANUALE, [], CHIESTO, CAPS);
   assert.equal(a.kind, 'capability-uncommandable');
-  assert.equal(a.capabilityId, 'fullscreen');
+  assert.equal(a.capabilityId, 'incognito');
+  assert.equal(a.capabilityTitle, 'Finestra in incognito');
+});
+
+// #2371: le voci che hanno uno strumento non sono «non sa azionare» (lì è il modello che doveva usarlo).
+test('una voce con lo strumento della chat non diventa mai «non sa azionare»', () => {
+  const casi = [
+    ['metti Filo a schermo intero', 'Per andare a schermo intero clicca l\'icona con le due frecce in alto a destra '
+      + 'nella barra di Filo, oppure premi F11: la finestra occupa tutto lo schermo e la barra si riduce.'],
+    ['ingrandisci la pagina', 'Per tradurre la pagina premi Ctrl e + sulla tastiera, oppure tieni premuto Ctrl '
+      + 'e usa la rotella del mouse: la pagina si ingrandisce di un passo alla volta.'],
+    // #504: la traduzione della pagina ha scheda(traduci).
+    ['traduci questa pagina in italiano', 'Per tradurre la pagina apri il menu del tasto destro e scegli "Traduci pagina": '
+      + 'la traduzione prende il posto del testo originale e puoi tornare indietro quando vuoi.'],
+  ];
+  for (const [u, r] of casi) assert.equal(AF.analyzeReply(r, [], u, CAPS).kind, null, u);
 });
 
 test('vale anche per altre capacità del manifesto', () => {
   const casi = [
     {
-      user: 'traduci questa pagina in italiano',
-      reply: 'Per tradurre la pagina apri il menu del tasto destro e scegli "Traduci pagina": '
-        + 'la traduzione prende il posto del testo originale e puoi tornare indietro quando vuoi.',
-      cap: 'translate-page',
-    },
-    {
-      user: 'salva questa pagina per dopo',
-      reply: 'Puoi salvare la pagina per dopo dal menu del tasto destro, alla voce "Salva per dopo": '
-        + 'la ritrovi poi nell\'elenco delle pagine salvate quando ti serve.',
-      cap: 'save-for-later',
+      user: 'mostrami il qr code della pagina',
+      reply: 'Il QR code della pagina lo trovi nella barra laterale: clicca l\'icona "QR code" '
+        + 'e compare il codice da inquadrare col telefono per aprire la stessa pagina.',
+      cap: 'qr-code',
     },
   ];
   for (const c of casi) {
@@ -63,13 +72,58 @@ test('se nel turno l\'assistente ha AGITO non c\'è nessun buco', () => {
 
 test('a chi chiede istruzioni le istruzioni si danno: nessuna segnalazione', () => {
   const domande = [
-    'come faccio a mettere Filo a schermo intero?',
-    'dove si trova il pulsante per andare a schermo intero?',
-    'si può mettere Filo a schermo intero?',
+    'come faccio ad aprire una finestra in incognito?',
+    'dove si trova il pulsante per aprire una finestra in incognito?',
+    'si può aprire una finestra in incognito?',
     'cosa sai fare?',
   ];
   for (const q of domande) {
     assert.equal(AF.analyzeReply(SPIEGAZIONE_MANUALE, [], q, CAPS).kind, null, q);
+  }
+});
+
+// #474 — sulla risposta vera (una funzione spiegata a parole) la proposta c'è solo se l'utente voleva che la cosa si
+// facesse, non se chiedeva. Lo zoom e la traduzione di allora oggi hanno il loro strumento: il caso usa il QR code.
+const QR_A_PAROLE = 'Il QR code della pagina lo trovi nella barra laterale: clicca l\'icona "QR code" '
+  + 'e compare il codice da inquadrare col telefono per aprire la stessa pagina.';
+
+test('#474: le domande comuni, con ogni grafia, non fanno partire la proposta', () => {
+  const domande = [
+    'è possibile vedere il qr code della pagina?',
+    'c\'è un modo per vedere il qr code della pagina?',
+    'qual è il modo per vedere il qr code della pagina?',
+    'sai vedere il qr code della pagina?',
+    'puoi dirmi come vedere il qr code della pagina?',
+    'dimmi come vedere il qr code della pagina',
+    // le tre già riconosciute e la variante con l'apostrofo
+    'come faccio a vedere il qr code della pagina?',
+    'dove si trova il qr code della pagina?',
+    'cosa sai fare?',
+    'e\' possibile vedere il qr code della pagina?',
+    // grafie equivalenti: apostrofo tipografico, maiuscole, «qual'è», accento acuto
+    'C’è un modo per vedere il qr code della pagina?',
+    'E’ POSSIBILE vedere il qr code della pagina?',
+    'qual\'è il modo per vedere il qr code della pagina?',
+    'é possibile vedere il qr code della pagina?',
+    'c\'e\' un modo per vedere il qr code della pagina?',
+  ];
+  for (const q of domande) {
+    assert.equal(AF.analyzeReply(QR_A_PAROLE, [], q, CAPS).kind, null, q);
+  }
+});
+
+test('#474: chi vuole la cosa fatta, anche dicendo che non ci riesce, riceve ancora la proposta', () => {
+  const guasti = [
+    'non riesco a vedere il qr code della pagina',
+    'non è possibile vedere il qr code della pagina',
+    'non si può vedere il qr code della pagina',
+    'non sai vedere il qr code della pagina',
+    'mostrami il qr code della pagina',
+  ];
+  for (const u of guasti) {
+    const a = AF.analyzeReply(QR_A_PAROLE, [], u, CAPS);
+    assert.equal(a.kind, 'capability-uncommandable', u);
+    assert.equal(a.capabilityId, 'qr-code', u);
   }
 });
 
@@ -86,9 +140,9 @@ test('una risposta senza indicazioni manuali non diventa un buco', () => {
 });
 
 test('l\'ammissione esplicita resta il caso di prima (non viene scavalcata)', () => {
-  const reply = 'Non sono in grado di mettere Filo a schermo intero da qui: puoi farlo tu '
-    + 'cliccando l\'icona in alto a destra nella barra.';
-  assert.equal(AF.analyzeReply(reply, [], CHIESTO, CAPS).kind, 'capability-gap');
+  const reply = 'Non sono in grado di esportare le schede in un file da qui: puoi copiarle tu '
+    + 'cliccando una per una.';
+  assert.equal(AF.analyzeReply(reply, [], 'esporta le schede in un file', CAPS).kind, 'capability-gap');
 });
 
 test('composeProposal → segnalazione già scritta che dice "esiste ma non l\'ha fatta"', () => {
@@ -97,9 +151,9 @@ test('composeProposal → segnalazione già scritta che dice "esiste ma non l\'h
   assert.ok(p, 'nessuna proposta composta');
   assert.equal(p.type, 'INVIA_FEEDBACK');
   // Cita la richiesta dell'utente: senza, la segnalazione non è azionabile.
-  assert.match(p.testo, /schermo intero/i);
-  // Dice il punto: la funzione c'è, è l'assistente che non la sa azionare.
-  assert.match(p.testo, /sa fare questa cosa/i);
+  assert.match(p.testo, /apri una finestra in incognito/i);
+  // Dice il punto, per nome (#2348): la funzione c'è, è l'assistente che non la sa azionare.
+  assert.match(p.testo, /sa fare «Finestra in incognito», ma l'assistente non ha uno strumento/);
   assert.ok(p.titolo && p.titolo.length <= 60, `titolo strano: ${p.titolo}`);
 });
 
@@ -108,9 +162,11 @@ test('la segnalazione anonima resta generica e distinta dai buchi "non esiste"',
   const auto = AF.compose(a);
   assert.ok(auto, 'nessun auto-feedback composto');
   // Nessun testo dell'utente nella segnalazione che parte senza chiedere.
-  assert.doesNotMatch(auto.text, /metti Filo/i);
-  assert.match(auto.clientId, /^auto:capability-gap:uncommandable-fullscreen$/);
-  assert.equal(auto.capabilityGapId, 'uncommandable-fullscreen');
+  assert.doesNotMatch(auto.text, /apri una finestra/i);
+  assert.match(auto.clientId, /^auto:capability-gap:uncommandable-incognito$/);
+  assert.equal(auto.capabilityGapId, 'uncommandable-incognito');
+  // #2371: il titolo e la categoria della voce dal manifesto, così chi la legge capisce di cosa parla.
+  assert.match(auto.text, /«Finestra in incognito» \(incognito, Navigazione e schede\)/);
 });
 
 test('una parola sola in comune non basta a dire "è questa capacità"', () => {

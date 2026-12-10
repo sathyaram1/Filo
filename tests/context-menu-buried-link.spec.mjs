@@ -17,12 +17,13 @@
 // sopra, velo, componenti) devono CONTINUARE ad adottare il loro collegamento.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const LINK_LABELS = ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link'];
 
 async function openMenuOn(page, selector, position) {
   await page.locator(selector).click({ button: 'right', ...(position ? { position } : {}) });
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -161,11 +162,10 @@ test('controprova: scheda a strati con velo sfumato in cima — il menu resta co
       <span id="scrim" style="position:absolute;inset:0;${SCRIM};color:#fff;display:flex;align-items:flex-end">Il titolo</span>
     </div>
   </body></html>`);
-  const menu = await openMenuOn(page, '#scrim');
-  await expect(menu.getByText('Riproduci', { exact: false }).first()).toBeVisible();
-  for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
-  }
+  await openMenuOn(page, '#scrim');
+  // A icone (#2555): un'icona della griglia, dietro il «+» o variante nel menu di un'icona.
+  const m = menuDi(page);
+  for (const label of ['Riproduci', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
 });
 
 test('controprova: velo sfumato dentro il collegamento, copertina ferma — le voci dell\'immagine restano', async ({ openTab, testServer }) => {
@@ -175,11 +175,9 @@ test('controprova: velo sfumato dentro il collegamento, copertina ferma — le v
       <span id="scrim" style="position:absolute;inset:0;${SCRIM};color:#fff;display:flex;align-items:flex-end">Il titolo</span>
     </a>
   </body></html>`);
-  const menu = await openMenuOn(page, '#scrim');
-  await expect(menu.getByText('Salva immagine come', { exact: false }).first()).toBeVisible();
-  for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
-  }
+  await openMenuOn(page, '#scrim');
+  const m = menuDi(page);
+  for (const label of ['Salva immagine come', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
 });
 
 test('controprova: la sfumatura INTERAMENTE coprente invece nasconde (tutti i colori pieni)', async ({ openTab, testServer }) => {

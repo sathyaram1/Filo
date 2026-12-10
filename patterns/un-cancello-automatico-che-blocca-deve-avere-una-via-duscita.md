@@ -10,17 +10,28 @@ chiavi; il lavoro locale dell'owner ci cade dentro quasi sempre, perché in
 locale si lavora proprio su quelle cose (§10 di `SPEC-RIDISEGNO-MAX.md`).
 
 La forma giusta non è indebolire il controllo né aggiungere un permesso a chi
-chiede, ma **spostare la decisione su una superficie diversa da quella da cui
-è partita la richiesta**:
+chiede, ma **far decidere l'owner su ciò che non viene da lui**:
 
 - **Il blocco apre una RICHIESTA IN ATTESA, non un rifiuto secco.** Chi ha
   chiesto riceve "l'ho messa in attesa, ecco dove approvarla" — mai un "decidi
-  tu cosa farne" che non nomina nessuna mossa possibile.
-- **Approvare richiede un gesto umano su un'altra superficie.** Il terminale
-  (dove gira un LLM che legge testo di sconosciuti) può chiedere quanto vuole:
-  resta in attesa. Il click nella finestra dell'app non lo può dare una
-  sessione catturata. È questo — non la fiducia in chi chiede — a rendere
-  l'eccezione accettabile.
+  tu cosa farne" che non nomina nessuna mossa possibile. «In attesa» si dice
+  solo se il deposito la mostra in attesa: una richiesta già decisa (approvata
+  o scartata) non si riapre, ma il server ne restituisce il nome lo stesso, e
+  chi chiede deve dire com'era finita e come riproporla (#486).
+- **Il sì lo dà l'owner, in Gestione: è una REGOLA del server, non un muro.**
+  Vale per il lavoro che non è fidato (routine, feedback d'utente, sessioni
+  col biglietto sporco). Una sessione locale ha i poteri dell'owner, approvazione
+  compresa: per regola non approva né segna fidato, e i suoi script non lo
+  fanno. Scriverlo come impossibilità tecnica fa progettare guardie contro un
+  muro che non c'è.
+- **Il lavoro fidato non aspetta (#908, #1148).** L5 serve contro gli attacchi,
+  e il lavoro fidato non lo è: feedback fidato (lo segna l'owner in Gestione,
+  o nasce tale da un biglietto pulito) e ramo scritto solo da biglietti puliti,
+  con lo sha fuso uguale all'ultimo registrato. Il server fa girare L5 solo per
+  registrare, fonde, scrive i blocchi in una traccia («Fuse senza chiedere» in
+  Automazioni) e chiude la pratica. Né il prefisso `local:` né la prova del
+  mittente bastano: senza fiducia si torna alla richiesta in attesa, col motivo.
+  Le pratiche migrate seguono le regole di prima finché il ramo non ha registro.
 - **Due invarianti non negoziabili, e una scadenza che non è una di loro.**
   Reggono l'eccezione: si applica solo a ciò che è stato ESAMINATO (si registra
   lo `sha`, e si fonde quello, non "il ramo"; se il ramo si muove la richiesta
@@ -45,10 +56,25 @@ chiede, ma **spostare la decisione su una superficie diversa da quella da cui
   stampa — si dice cosa significa).
 - **Un'eccezione lascia traccia** dove l'owner la può guardare (chi, cosa,
   quando, quali blocchi scavalcati), non solo nei log del server.
+- **Un blocco dice dove** (#1404): l'elenco intero, ogni riga col suo file e
+  numero che apre il diff su GitHub, tre righe di contesto a richiesta, e le
+  guardie toccate separate dalle capacità nuove. Un tetto di righe o di
+  caratteri sull'elenco che si approva fa dire sì a quello che non si è letto;
+  dove il documento non basta, quante mancano si dice.
+- **Il sì copre solo quello che si è visto** (#1502): oltre le prime voci un
+  blocco si apre col suo tasto, e finché resta chiuso «Approva e fondi» è
+  spento e dice perché. I caratteri di controllo e di formato si scrivono per
+  esteso (⟨U+202E⟩) e ogni voce è un paragrafo di direzione a sé: un testo
+  invisibile o rigirato non cambia quello che si approva. Stessa resa nelle
+  domande non fidate.
 - **Dove:** decisione pura + I/O in `filo-security/functions/src/routine/
-  mergeApprovals.js`; avviso condiviso in `src/shared/mergeApprovals.js` +
+  mergeApprovals.js`; lavoro locale in `functions/src/routine/ownerMerge.js` e
+  `functions/src/localWork.js`, lato sessione `scripts/lib/owner-merge.mjs`;
+  avviso condiviso in `src/shared/mergeApprovals.js` +
   `src/styles/mergeApprovals.css`; campanello in
   `src/main/services/mergeApprovalSignal.js`. Test:
   `functions/test/routine-merge-approvals.test.js`,
+  `functions/test/lavori-locali-908.test.js`, `tests/unit/ownerMerge.test.mjs`,
   `tests/unit/mergeApprovals.test.mjs`,
-  `tests/unit/mergeApprovalSignal.test.mjs`, `tests/merge-approvals.spec.mjs`.
+  `tests/unit/mergeApprovalSignal.test.mjs`, `tests/merge-approvals.spec.mjs`,
+  `tests/merge-approvals-voci.spec.mjs`.

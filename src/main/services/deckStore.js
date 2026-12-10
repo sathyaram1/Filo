@@ -1,9 +1,5 @@
-// Persistenza dei mazzi Commander (DECK-BUILDER-SPEC.md §13.1): storage
-// interamente locale, come l'archivio tab — chrome.storage.local (storage.json
-// in %APPDATA%/Filo, o $FILO_USER_DATA nei test). Sync cloud fuori scope alpha.
-//
-// La logica di modello (creazione, invarianti, versione) è in SN_DECKS
-// (src/shared/decks.js): qui SOLO lettura/scrittura della lista.
+// Persistenza dei mazzi Commander (DECK-BUILDER-SPEC.md §13.1), storage solo locale.
+// Qui SOLO lettura/scrittura: creazione, invarianti e versione in src/shared/decks.js.
 
 (function (global) {
   'use strict';
@@ -35,16 +31,21 @@
     return deck;
   }
 
-  // Sostituisce il mazzo con lo stesso id (il chiamante ha già applicato le
-  // funzioni di modello, versione compresa). Ritorna il mazzo salvato o null.
+  // Il chiamante ha già applicato le funzioni di modello, versione compresa.
   async function put(deck) {
     const clean = Decks.sanitizeDeck(deck);
     if (!clean) return null;
     const decks = await list();
     const i = decks.findIndex((d) => d.id === clean.id);
     if (i < 0) return null;
+    const prima = decks[i].nome;
     decks[i] = clean;
     await saveAll(decks);
+    // Rinominato (a mano o dal commander): la riga della sua chat nel filo dice il nome nuovo (#974).
+    if (clean.nome !== prima) {
+      try { await global.SN_CONVERSAZIONI_APP?.rinomina({ app: 'mazzi', rif: clean.id, soggetto: clean.nome }); }
+      catch (e) { console.warn('[Filo] nome del mazzo nel filo:', e?.message || e); }
+    }
     return clean;
   }
 

@@ -3,6 +3,14 @@
 // configura solo timeout/retries/output paths.
 
 import { defineConfig } from '@playwright/test';
+import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
+import { senzaFirma } from './scripts/lib/git-senza-firma.cjs';
+
+// Con `--workers` > 1 nel contenitore ogni lavoratore apre Electron sullo schermo virtuale suo (#2133).
+usaSchermoDelLavoratore();
+
+// I depositi git delle prove non firmano: lo dice scripts/lib/git-senza-firma.cjs.
+Object.assign(process.env, senzaFirma(process.env));
 
 // Finestre invisibili per TUTTA la suite (vedi src/main/test-window-mode.js).
 // Sta qui e non nella fixture perché una cinquantina di spec lancia Electron per
@@ -26,6 +34,17 @@ if (process.argv.some((a) => a === '--headed' || a === '--ui' || a === '--debug'
   process.env.FILO_TEST_VISIBLE = '1';
 }
 if (process.env.FILO_TEST_VISIBLE !== '1') process.env.FILO_HIDE_WINDOW = '1';
+// Ogni Filo aperto da una prova parte già accolto (src/main/shim/storage.js); chi prova l'accoglienza passa '0'.
+process.env.FILO_TEST_ACCOLTO = '1';
+// Bacheca e Deck builder (#1592) nelle prove sono aperti a tutti, anche dove Filo si lancia senza la fixture; chi prova
+// la pausa li chiude con l'opzione `inPausaAperte` della fixture.
+process.env.FILO_TEST_IN_PAUSA_APERTE = '1';
+// La home nascosta pronta per la scheda nuova (#1128) è una pagina in più che conta come home: le prove che contano o
+// cercano le viste partono senza; tests/riserva-nuova-scheda.spec.mjs la riaccende. `=1` la tiene accesa ovunque.
+if (process.env.FILO_RISERVA_NUOVA_SCHEDA !== '1') process.env.FILO_RISERVA_NUOVA_SCHEDA = '0';
+// Lo stesso per la voce del menu Impostazioni preparata a menu aperto (#1129): tests/riserva-menu-impostazioni.spec.mjs
+// la riaccende con `envInPiu`.
+if (process.env.FILO_PREPARA_IMPOSTAZIONI !== '1') process.env.FILO_PREPARA_IMPOSTAZIONI = '0';
 
 export default defineConfig({
   testDir: './tests',
@@ -33,20 +52,24 @@ export default defineConfig({
   // Le prove dei giri di verifica (tests/verifica/<numero>/) restano nel ramo
   // ma NON entrano nella suite completa: quelle di un solo feedback costano
   // otto minuti e mezzo (misurato il 9/09/2026 su #495), e la suite completa
-  // dal 2026-09-15 gira SOLO in GitHub Actions, nel lavoro di release, ogni
-  // sei ore prima di pubblicare: nessun ruolo e nessuna sessione la lancia.
+  // dal 2026-09-15 gira SOLO in GitHub Actions, a ogni fusione su main
+  // (suite.yml): nessun ruolo e nessuna sessione la lancia.
   // Si lanciano per numero (`npx playwright test tests/verifica/<numero>`:
   // il filtro si spegne da solo quando la cartella è nominata sulla riga di
   // comando), oppure tutte con FILO_TEST_VERIFICA=1.
   testIgnore: (process.env.FILO_TEST_VERIFICA === '1' || process.argv.some((a) => /tests[\\/]verifica/.test(a)))
     ? []
     : [/[\\/]tests[\\/]verifica[\\/]/],
+  // In GitHub (CI=true) una prova lasciata «a fuoco» fa girare solo sé stessa: la suite risulterebbe verde e il
+  // commit si pubblicherebbe senza essere provato. Lì si rifiuta; in locale resta lo strumento di chi prova.
+  forbidOnly: !!process.env.CI,
+  globalSetup: './tests/fixtures/prima-della-corsa.mjs',
   timeout: 60_000,
   expect: { timeout: 5_000 },
   fullyParallel: false, // 1 worker: Electron + globalShortcut non amano la concorrenza
   workers: 1,
-  // La suite lancia+chiude Electron centinaia di volte in serie (~1.600 casi in
-  // ~390 spec: più di mezz'ora in cloud, quasi sette ore sulla macchina di chi
+  // La suite lancia+chiude Electron centinaia di volte in serie (misura in
+  // CLAUDE.md, § Run / test: più di mezz'ora in cloud, quasi sette ore sulla macchina di chi
   // sviluppa Filo, con un solo worker). Sotto questo
   // carico prolungato, una manciata di spec sensibili al timing falliscono in
   // modo NON deterministico (stile computato non ancora applicato, page chiusa

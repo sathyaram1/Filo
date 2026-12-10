@@ -1,0 +1,72 @@
+/* L'elenco delle schede recenti di Ctrl+Tab (#2376): gli stessi colori e la stessa riga evidenziata del menu del
+   tasto destro, perché è una scelta fra voci come quella. */
+
+:root {
+  --bg: rgba(248, 246, 240, 0.98);
+  --fg: #1a1918;
+  --muted: #6e6b63;
+  --border: #e0dcd4;
+  --scelta: rgba(196, 90, 59, 0.14);
+  --sn-ombra: calc(var(--sn-shadow-opacity, 0.18) / 0.18);
+}
+:root.scuro {
+  --bg: rgba(30, 29, 27, 0.98);
+  --fg: #e5e3dc;
+  --muted: #8a8780;
+  --border: #3a3835;
+  --scelta: rgba(196, 90, 59, 0.24);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: transparent; overflow: hidden; height: 100%; user-select: none; }
+
+#elenco {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 6px 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, calc(0.20 * var(--sn-ombra, 1)));
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: var(--fg);
+  animation: compare calc(90ms * var(--sn-motion, 1)) ease-out;
+}
+#elenco[hidden] { display: none; }
+@keyframes compare { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+
+.riga {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition: background-color calc(80ms * var(--sn-motion, 1));
+}
+.riga:hover { background: rgba(196, 90, 59, 0.08); }
+.riga.scelta { background: var(--scelta); }
+
+.icona {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+.icona.lettera {
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--muted);
+}
+
+.testi { min-width: 0; flex: 1; }
+.titolo, .indirizzo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titolo { font-size: 13px; line-height: 1.3; }
+.riga.scelta .titolo { font-weight: 600; }
+.indirizzo { font-size: 11.5px; color: var(--muted); }
+.indirizzo:empty { display: none; }

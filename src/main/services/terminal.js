@@ -1,43 +1,182 @@
-// Esecuzione di comandi shell per Filo (#146.6).
-//
-// Il main process esegue il comando EFFETTIVO deciso dall'utente, con:
-//   • la shell scelta nelle preferenze (powershell | cmd | bash);
-//   • un timeout, oltre il quale il processo viene ucciso;
-//   • cattura di stdout/stderr, troncati se enormi (la chat non deve esplodere).
-//
-// La classificazione di sicurezza NON avviene qui: la fa il gate dei livelli
-// (src/shared/cmdClassify.js + actionLevels.js) PRIMA di chiamare runCommand.
-// Qui ci limitiamo a eseguire ciò che è già stato autorizzato.
+// Esecuzione di comandi shell (#146.6): shell dalle preferenze, timeout che uccide il
+// processo, stdout/stderr troncati se enormi perché la chat non esploda.
+// La classificazione di sicurezza la fa prima il gate dei livelli, non questo file.
 
-const { spawn, execFile } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 
-// Uccide l'INTERO albero del processo. Su Windows `child.kill()` non termina i
-// figli (es. una shell che ne lancia un'altra): le pipe restano aperte e la
-// `close` non scatta → il timeout non libererebbe mai. taskkill /T /F chiude
-// l'albero. Su POSIX SIGKILL sul processo basta nei casi comuni.
+const { fermaAlbero } = require('./alberoProcessi');
+
+// Senza l'albero intero le pipe dei figli restano aperte, `close` non scatta e il timeout non libererebbe mai.
 function killTree(child) {
   if (!child || child.killed) return;
-  if (process.platform === 'win32') {
-    try { execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {}); return; } catch (_) {}
-  }
-  try { child.kill('SIGKILL'); } catch (_) {}
+  fermaAlbero(child, { segnale: 'SIGKILL' });
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_CHARS = 12_000;
 
-// Shell di default per piattaforma quando la preferenza non è impostata.
-function defaultShell() {
-  return process.platform === 'win32' ? 'powershell' : 'bash';
+// Le variabili segrete di Filo (chiave dei feedback, chiavi di fabbrica) non arrivano ai comandi: un `env` le
+// stamperebbe davanti al modello (#1507). Restano quelle che i comandi di sistema leggono (FILO_SIS_*) e quelle dell'utente.
+const VARIABILE_SEGRETA = /^FILO_(?!SIS_)\w*(?:KEY|SECRET|TOKEN|PASSWORD)/i;
+function ambienteComandi(base = process.env) {
+  const out = {};
+  for (const [k, v] of Object.entries(base || {})) if (!VARIABILE_SEGRETA.test(k)) out[k] = v;
+  return out;
 }
 
-// Risolve la shell RICHIESTA in quella EFFETTIVAMENTE disponibile sulla
-// piattaforma. Fuori da Windows, 'powershell'/'cmd' non esistono (pwsh è
-// raramente installato) → ricadiamo su /bin/sh, ESATTAMENTE come fa la shell
-// persistente della modalità terminale (src/main/services/shell.js, che fuori
-// da Windows usa sempre /bin/sh). Così i comandi dell'assistente girano davvero
-// anche su Linux/macOS invece di fallire con ENOENT, e le due shell restano
-// coerenti. 'bash' resta bash se esplicitamente preferito.
+// cmd cerca un programma prima nella cartella di lavoro: dopo un `cd` in un archivio estratto, il `whoami` o il
+// `where git` del modello avvierebbero quelli dell'archivio (#2312). Questa variabile toglie la cartella dalla ricerca,
+// come in PowerShell: lì un programma della cartella si chiama con `.\`. Fuori da Windows la cartella non c'è già.
+const SENZA_CARTELLA_NELLA_RICERCA = 'NoDefaultCurrentDirectoryInExePath';
+function ambienteDelModello(base) {
+  const out = ambienteComandi(base || undefined);
+  if (process.platform !== 'win32') return out;
+  // Su Windows i nomi delle variabili non distinguono le maiuscole: una seconda copia potrebbe vincere su questa.
+  for (const k of Object.keys(out)) if (k.toLowerCase() === SENZA_CARTELLA_NELLA_RICERCA.toLowerCase()) delete out[k];
+  out[SENZA_CARTELLA_NELLA_RICERCA] = '1';
+  return out;
+}
+
+// Oltre questi sottomoduli la sonda non li guarda uno per uno: risponde 'ignoto', e il comando chiede.
+const GIT_SOTTOMODULI_MAX = 200;
+
+// Gli hook che git fa partire a una LETTURA, non a una scrittura: post-index-change lo lanciano git status e
+// git diff a ogni rinfresco dell'indice. Gli hook di scrittura (pre-commit, pre-push…) non partono a una lettura,
+// e sono comuni nei repository dell'utente: chiedere per loro sarebbe solo attrito (#2292).
+const HOOK_DI_LETTURA = ['post-index-change'];
+// I file che git prova per un hook: git per Windows, se manca il nome nudo, prova il nome con .exe.
+function fileDiHook(dirHooks, nome) {
+  const path = require('node:path');
+  const p = path.join(dirHooks, nome);
+  return process.platform === 'win32' ? [p, `${p}.exe`] : [p];
+}
+// 'si' se nella cartella degli hook c'è un programma d'avvio che una lettura farebbe partire. Su Windows git
+// esegue l'hook se il file c'è; su POSIX serve il bit d'esecuzione.
+function hookDiLetturaAttivo(dirHooks) {
+  const fs = require('node:fs');
+  for (const nome of HOOK_DI_LETTURA) {
+    for (const p of fileDiHook(dirHooks, nome)) {
+      try {
+        const st = fs.statSync(p);
+        if (st.isFile() && (process.platform === 'win32' || (st.mode & 0o111))) return true;
+      } catch (_) {}
+    }
+  }
+  return false;
+}
+
+// Un esito '' resta buono finché nessuno dei file da cui dipende cambia: la sonda lancia git più volte per ogni
+// sottomodulo, a processo fermo, e rifarla a ogni comando bloccava Filo per secondi nei repository grandi.
+const GIT_RICORDATI_MAX = 500;
+const gitRicordati = new Map();
+// Di un `.git` conta solo che ci sia e quale sia: la sua data cambia a ogni lettura (il lucchetto dell'indice).
+function firmaFile(p) {
+  try {
+    const s = require('node:fs').statSync(p);
+    if (s.isDirectory() && require('node:path').basename(p) === '.git') return `d:${s.ino}`;
+    return `${s.mtimeMs}:${s.size}:${s.mode}:${s.ino}`;
+  } catch (_) { return '-'; }
+}
+function ricordoValido(dir) {
+  const r = gitRicordati.get(dir);
+  return !!r && r.firme.every(([p, f]) => firmaFile(p) === f);
+}
+
+// 'si' se il repository di `dir`, o un suo sottomodulo, ha impostazioni che avviano programmi (#2292), '' se no,
+// 'ignoto' se git non risponde. Le impostazioni di un sottomodulo si guardano prima di lanciarci dentro altro.
+function gitLanciaIn(dir, visti) {
+  if (visti) return sondaGit(dir, visti);
+  if (ricordoValido(dir)) return '';
+  const nuovi = { n: 0, file: [] };
+  const esito = sondaGit(dir, nuovi);
+  gitRicordati.delete(dir);
+  if (esito === '' && nuovi.dentro) {
+    if (gitRicordati.size >= GIT_RICORDATI_MAX) gitRicordati.delete(gitRicordati.keys().next().value);
+    gitRicordati.set(dir, { firme: nuovi.file.map((p) => [p, firmaFile(p)]) });
+  }
+  return esito;
+}
+
+function sondaGit(dir, visti) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  // Una cartella che qui non c'è vuol dire che la shell entra altrove (`cd Downloads/*/`, gli spazi di cmd): non si sa.
+  let cartella = false;
+  try { cartella = fs.statSync(dir).isDirectory(); } catch (_) {}
+  if (!cartella) return 'ignoto';
+  // Senza git nel PATH non lo trova nemmeno la shell dei comandi.
+  const programma = require('./programmaIntero').programmaIntero('git');
+  if (!programma) return '';
+  const git = (args, cwd) => execFileSync(programma, args, {
+    cwd, env: ambienteComandi(), encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  let out = '';
+  try {
+    out = git(['config', '--list', '--show-scope', '--includes', '-z'], dir);
+  } catch (e) {
+    // Senza git installato il comando git non parte nemmeno: non c'è niente da avviare.
+    return e && e.code === 'ENOENT' ? '' : 'ignoto';
+  }
+  const C = globalThis.SN_CMD_CLASSIFY;
+  if (!C || typeof C.gitConfigLancia !== 'function') return 'ignoto';
+  if (C.gitConfigLancia(out)) return 'si';
+  // git status e git diff entrano in ogni sottomodulo presente con le sue impostazioni, anche senza .gitmodules.
+  // Oltre alle impostazioni, git fa partire a una lettura anche un programma d'avvio (hook) che il repository
+  // si porta dietro: lo cerca nella cartella degli hook EFFETTIVA (--git-path la sposta con core.hooksPath).
+  let righe = [];
+  try {
+    righe = git(['rev-parse', '--show-toplevel', '--git-path', 'hooks', '--git-path', 'index', '--git-dir', '--git-common-dir'], dir)
+      .split(/\r?\n/).map((r) => r.trim());
+  } catch (e) {
+    // 128: fuori da un repository o senza cartella di lavoro, dove nessuna lettura entra in un sottomodulo.
+    return e && e.status === 128 ? '' : 'ignoto';
+  }
+  const [radice, hooksRel, indice, gitDir, comune] = righe;
+  if (!radice) return '';
+  const hooks = hooksRel ? path.resolve(dir, hooksRel) : '';
+  if (hooks && hookDiLetturaAttivo(hooks)) return 'si';
+  // Da cosa dipende l'esito: impostazioni, hook, indice, e ogni .git fra la cartella e la radice (uno nuovo la sposta).
+  visti.dentro = true;
+  for (let a = path.resolve(dir); ; a = path.dirname(a)) {
+    visti.file.push(path.join(a, '.git'));
+    if (a === path.resolve(radice) || path.dirname(a) === a) break;
+  }
+  for (const d of [gitDir, comune].filter(Boolean).map((x) => path.resolve(dir, x))) {
+    visti.file.push(path.join(d, 'config'), path.join(d, 'config.worktree'));
+  }
+  if (hooks) visti.file.push(hooks, ...HOOK_DI_LETTURA.flatMap((n) => fileDiHook(hooks, n)));
+  if (indice) visti.file.push(path.resolve(dir, indice));
+  let voci = '';
+  try { voci = git(['ls-files', '--stage', '-z'], radice); } catch (_) { return 'ignoto'; }
+  for (const voce of voci.split('\u0000')) {
+    if (!voce.startsWith('160000 ')) continue;
+    const sotto = path.join(radice, voce.slice(voce.indexOf('\t') + 1));
+    // Un sottomodulo popolato dopo (senza toccare l'indice di sopra) cambia l'esito: anche la sua assenza conta.
+    visti.file.push(path.join(sotto, '.git'));
+    if (!fs.existsSync(path.join(sotto, '.git'))) continue;
+    visti.n += 1;
+    if (visti.n > GIT_SOTTOMODULI_MAX) return 'ignoto';
+    const r = gitLanciaIn(sotto, visti);
+    if (r) return r;
+  }
+  return '';
+}
+
+// Shell di default per piattaforma quando la preferenza non è impostata.
+//
+// Fuori da Windows è la shell di SISTEMA, non bash: dev'essere lo stesso
+// ripiego di resolveShell() qui sotto, che è quello su cui cade la sessione
+// persistente della modalità terminale. Quando erano diversi, i comandi
+// dell'assistente partivano da bash e il terminale da /bin/sh: due strade
+// equivalenti che rispondevano con due shell diverse, e lo stesso comando
+// poteva comportarsi in modo diverso a seconda di dove lo scrivevi.
+function defaultShell() {
+  return process.platform === 'win32' ? 'powershell' : 'sh';
+}
+
+// Fuori da Windows 'powershell'/'cmd' non esistono: si ricade su /bin/sh, o i comandi
+// dell'assistente fallirebbero con ENOENT. 'bash' resta bash se preferito apposta.
 function resolveShell(shell) {
   const s = String(shell || '').toLowerCase();
   if (process.platform === 'win32') {
@@ -48,12 +187,18 @@ function resolveShell(shell) {
   return s === 'bash' ? 'bash' : 'sh';
 }
 
+// cmd non si lancia con `/c`: lì gira solo la PRIMA riga della stringa, e il preludio UTF-8 prendeva il posto
+// del comando, che risultava riuscito senza essere partito (#719). Va per righe sullo stdin, come il terminale.
+function viaSessione(shell) {
+  return resolveShell(shell) === 'cmd';
+}
+
 // (programma, argv) per lanciare la shell EFFETTIVA con un'unica stringa di
 // comando. `shell` qui è già risolto da resolveShell().
 function shellInvocation(shell, command) {
   switch (resolveShell(shell)) {
     case 'cmd':
-      return { file: 'cmd.exe', args: ['/d', '/s', '/c', command] };
+      throw new Error('cmd non parte con /c: passa da eseguiInSessione');
     case 'bash':
       return { file: 'bash', args: ['-c', command] };
     case 'sh':
@@ -64,60 +209,261 @@ function shellInvocation(shell, command) {
   }
 }
 
-function truncate(text) {
-  const s = String(text || '');
-  if (s.length <= MAX_OUTPUT_CHARS) return { text: s, truncated: false };
-  return { text: s.slice(0, MAX_OUTPUT_CHARS), truncated: true };
+// Con la cartella tracciata PowerShell legge da stdin, come la dashboard: con `-Command <testo>` un throw
+// salterebbe la sonda, a meno di un try che però cambia gli errori (righePowerShell). Il resto va in argv.
+// `preludio: false` solo per chi scrive già tutto in ASCII (gli script di comandiSistema.js): chcp costa un secondo.
+function invocazione(shell, command, { trackCwd = false, mark = '', preludio = true } = {}) {
+  if (trackCwd && resolveShell(shell) === 'powershell') {
+    return {
+      file: 'powershell.exe',
+      args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '-'],
+      stdin: PREPARA_STDIN_POWERSHELL + PRELUDI_CODIFICA.powershell + withCwdProbe(shell, command, mark),
+    };
+  }
+  const testo = (preludio || trackCwd ? encodingPrelude(shell) : '') + (trackCwd ? withCwdProbe(shell, command, mark) : command);
+  return { ...shellInvocation(shell, testo), stdin: null };
 }
 
-// Marcatore (improbabile in output reale) con cui un comando one-shot riporta
-// l'exit code e la cwd RISULTANTE. Serve a far PERSISTERE la cwd tra i comandi
-// dell'assistente: ogni comando parte da una shell nuova, quindi senza questo un
-// `cd` non avrebbe effetto sul comando successivo. La cwd catturata viene
-// ripassata come `cwd` al comando seguente (vedi handlers.js).
-const CWD_MARK = '__FILO_ONESHOT_CWD_8b9cb__';
+function truncate(text, max = MAX_OUTPUT_CHARS) {
+  const s = String(text || '');
+  if (s.length <= max) return { text: s, truncated: false };
+  // Il taglio cade dove capita, e un'emoji occupa DUE unità di testo: tagliando
+  // per numero di unità si può restare con la prima metà, che da sola non è
+  // nessun carattere e si mostra come un rombo. Se in fondo resta una metà di
+  // coppia, la si lascia fuori: un carattere in meno, nessun carattere rotto.
+  let n = max;
+  const ultimo = s.charCodeAt(n - 1);
+  if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
+  return { text: s.slice(0, n), truncated: true };
+}
 
-// Appende al comando una "sonda" che stampa CWD_MARK:<exitcode>:<cwd>. La sonda
-// gira SEMPRE (anche se il comando fallisce) e cattura l'exit code reale del
-// comando, non quello della sonda. Specifica per shell.
-function withCwdProbe(shell, command) {
-  const sh = resolveShell(shell);
-  if (sh === 'cmd') {
-    // echo gira comunque; %errorlevel% = esito del comando, %cd% = directory.
-    return `${command}\r\necho ${CWD_MARK}:%errorlevel%:%cd%`;
+// ── La shell deve PARLARE UTF-8 ───────────────────────────────────────────────
+//
+// #551. Su Windows la console non scrive in UTF-8: scrive nella tabella OEM del
+// sistema (cp850 dalle nostre parti). Lì dentro il trattino lungo «—» non
+// esiste e diventa «-», e la «à» diventa un byte che in UTF-8 non vuol dire
+// niente e arriva qui come «<27>». Noi leggiamo lo stdout come UTF-8 — ed è
+// giusto così — quindi il modello vedeva nomi di file SBAGLIATI, li ricopiava
+// nel comando dopo (o nel percorso da leggere), e ogni passo successivo
+// falliva in modo onesto su un nome che non è mai esistito. Visto dal vivo:
+// «SPECIFICHE SEO E METADATI — singolarita.txt» elencato come «… - singolarita»
+// e poi non più ritrovato. Riguarda qualunque nome con accenti o segni
+// tipografici, cioè moltissimi file di un utente italiano.
+//
+// La cura sta a monte: si chiede alla shell di scrivere in UTF-8 prima ancora
+// che il comando dell'utente parta. Non è cosmetico e non è filtrabile a valle:
+// una volta che «à» è diventata un byte invalido, l'informazione è persa.
+//
+// Il preludio è SEMPRE anteposto (non solo con la sonda della cartella): un
+// comando senza sonda ha lo stesso identico problema.
+// I preludi, per shell EFFETTIVA. Vivono qui e basta: la shell persistente
+// della modalità terminale (shell.js) li prende da qui invece di tenerne una
+// copia, così non possono divergere — e ognuno finisce già con l'a-capo,
+// perché va anteposto sia a una riga di comando sia a uno stdin.
+const PRELUDI_CODIFICA = {
+  // 65001 = UTF-8. `>nul` perché `chcp` stampa una riga ("Tabella codici
+  // attiva: 65001") che finirebbe in testa all'output del comando.
+  cmd: 'chcp 65001>nul\r\n',
+  // `chcp` PRIMA delle due righe .NET, e per due motivi distinti:
+  //   • cambia la tabella della CONSOLE, quella che i programmi esterni usano
+  //     sia per scrivere sia per LEGGERE. Senza, dire a PowerShell «i programmi
+  //     esterni parlano UTF-8» (la riga dopo) è una bugia quando il programma
+  //     scrive ancora in OEM;
+  //   • è anche l'unica cura per il verso opposto: quello che l'utente digita
+  //     nella casella di risposta a un programma in corso arriva a quel
+  //     programma come byte grezzi, e con la tabella vecchia una parola
+  //     accentata gli arrivava diversa (#551, terzo giro di verifica). Con
+  //     `cmd` questo non succedeva perché lì `chcp` c'era già.
+  // In try/catch e con l'uscita buttata via: se non c'è una console vera
+  // attaccata `chcp` fallisce, e deve fallire in silenzio senza fermare niente.
+  // Due codifiche, due lavori diversi, servono entrambe:
+  //   [Console]::OutputEncoding → con cosa la console scrive su stdout (è
+  //     questa che rovinava i nomi);
+  //   $OutputEncoding           → con cosa PowerShell scrive quando passa
+  //     testo in pipe a un programma esterno.
+  // UTF8Encoding($false) = senza BOM: il BOM comparirebbe come «ï»¿» in testa
+  // alla prima riga. Tutte e due in try/catch: il setter di [Console] può
+  // rifiutare quando non c'è una console vera attaccata, e `New-Object` è
+  // vietato dove PowerShell gira in modalità ristretta. In quei casi il
+  // comando dell'utente deve girare lo stesso — con i nomi storpiati, come
+  // prima — non morire sul preludio né sporcare stderr con un errore suo.
+  powershell: 'try { chcp 65001 > $null } catch {}\n'
+    + 'try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}\n'
+    + 'try { $OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}\n',
+  // bash / sh: nessun preludio. Su Linux e macOS lo stdout è già UTF-8 e
+  // forzare una locale che sulla macchina può non esistere farebbe solo danno.
+  bash: '',
+  sh: '',
+};
+
+function encodingPrelude(shell) {
+  return PRELUDI_CODIFICA[resolveShell(shell)] || '';
+}
+
+// ── La riga di servizio non si fa scrivere da fuori ───────────────────────────
+//
+// Marcatore con cui un comando one-shot riporta l'exit code e la cwd
+// RISULTANTE. Serve a far PERSISTERE la cwd tra i comandi dell'assistente: ogni
+// comando parte da una shell nuova, quindi senza questo un `cd` non avrebbe
+// effetto sul comando successivo. La cwd catturata viene ripassata come `cwd`
+// al comando seguente (vedi handlers.js).
+//
+// #551, ottavo giro di verifica. Quella riga la scrive Filo, ma arriva
+// MESCOLATA a quello che il comando ha stampato — e quello che un comando
+// stampa lo scrive chi ha scritto il file letto, la pagina scaricata, la
+// risposta del servizio. Finché il segno che la distingue era una costante
+// scritta nel programma, uguale a ogni avvio e su ogni macchina, chiunque
+// poteva scriversela: bastava che il file letto la contenesse e che l'uscita
+// del comando fosse abbastanza lunga da far cadere quella vera. Da lì in poi
+// Filo credeva di essere in una cartella scelta da un estraneo, ci faceva
+// girare il comando dopo, e la annunciava nel popup di conferma come se fosse
+// la sua; e un comando fallito risultava riuscito.
+//
+// Adesso il marcatore porta dentro un numero a caso, diverso a OGNI comando:
+// è la stessa difesa che la shell persistente del terminale della dashboard ha
+// da sempre (shell.js, `randSid`), e che infatti non ha mai avuto questo
+// guasto. Il prefisso resta fisso perché le guardie che controllano che il
+// marcatore non finisca sotto gli occhi dell'utente lo cercano per nome.
+const CWD_MARK_PREFIX = '__FILO_ONESHOT_CWD_';
+
+function nuovoMarcatore() {
+  return CWD_MARK_PREFIX
+    + Math.random().toString(36).slice(2, 10)
+    + Date.now().toString(36).slice(-5);
+}
+
+// L'esito di un comando PowerShell (#718, scelta dell'owner): un programma esterno uscito con errore in un punto
+// qualunque lo fa fallito col suo codice ($__filo_x), anche se dopo c'è un comando riuscito. Altrimenti decide il
+// $? dell'ultimo ($__filo_ok): $LASTEXITCODE lo scrivono solo i programmi, un cmdlet fallito lo lascia a 0 (#714).
+const ESITO_POWERSHELL = 'if ($__filo_x) { $__filo_x } elseif ($__filo_ok) { 0 } elseif ($LASTEXITCODE) { $LASTEXITCODE } '
+  // $__filo_ok ancora $null = il comando è uscito prima della riga che lo scrive. A dire come basta il $? della riga
+  // che lo ha eseguito ($__filo_riga): falso dopo un errore che ferma, vero dopo un return o un break, anche se prima
+  // un errore era stato zittito o gestito (in $Error ci finiscono pure quelli, quindi da lì non si può dedurre).
+  + 'elseif ($null -eq $__filo_ok) { if ($__filo_riga) { 0 } else { 1 } } '
+  + 'elseif (-not ($Error.Count -and -not [object]::ReferenceEquals($Error[0], $__filo_e))) { 1 } '
+  // Con lo stderr rediretto (2>&1, 2>$null) ogni riga di un programma riuscito diventa un errore e spegne $?:
+  // se l'ultimo errore nuovo viene da lì, decide il codice del programma.
+  + "elseif ($Error[0].FullyQualifiedErrorId -like 'NativeCommandError*') { 0 } else { 1 }";
+// Da mettere prima del comando: l'errore più recente che c'era già, perché uno vecchio non decida l'esito.
+const ERRORE_DI_PRIMA_POWERSHELL = '$__filo_e=if ($Error.Count) { $Error[0] } else { $null }';
+
+// PSReadLine su una pipe non può leggere e lascia un errore in $Error a ogni riga, che falserebbe l'esito.
+const PREPARA_STDIN_POWERSHELL = 'Remove-Module PSReadLine -ErrorAction Ignore\n';
+
+// Il testo come espressione PowerShell di sole stringhe fra apici e [char]: sul filo solo ASCII (lo stdin lo
+// decodifica nella tabella OEM, #551), su una riga sola, e senza chiamate a metodi, vietate in modalità ristretta.
+function testoPowerShell(testo) {
+  const s = String(testo);
+  const pezzi = [];
+  let tratto = '';
+  for (let i = 0; i < s.length; i++) {
+    const n = s.charCodeAt(i);
+    if (n >= 0x20 && n < 0x7f) { tratto += n === 0x27 ? "''" : s[i]; continue; }
+    if (tratto) pezzi.push(`'${tratto}'`);
+    tratto = '';
+    pezzi.push(`[char]${n}`);
   }
+  if (tratto || !pezzi.length) pezzi.push(`'${tratto}'`);
+  return `(-join @(${pezzi.join(',')}))`;
+}
+
+// Dopo ogni istruzione di primo livello: il primo codice d'errore di un programma resta in $__filo_x, perché quello
+// riuscito dopo lo azzera. Poi $? torna com'era (Write-Error ignorato lo spegne senza lasciare traccia).
+const SONDA_ISTRUZIONE_POWERSHELL = '$__filo_p=$?;if($global:LASTEXITCODE -and -not $__filo_x)'
+  + '{$__filo_x=$global:LASTEXITCODE};if(-not $__filo_p){Write-Error -Message x -ErrorAction Ignore}';
+
+// Le sonde entrano nell'albero del comando, non nel testo: così un errore mostra la riga e il testo che l'utente ha
+// scritto. Il costruttore a cinque argomenti (using, param, istruzioni) c'è anche nella 5.1, e con la lista degli using
+// tipizzata non ha gemelli con cui confondere $null (#718.1). Gli using si ricostruiscono a mano: il loro Copy() riusa
+// il nome, già figlio dell'originale, e lancia «AstIsReused». Con begin, process o dynamicparam la sonda va in fondo.
+const AST_POWERSHELL = 'Management.Automation.Language';
+function bloccoConSonde(conCoda, coda) {
+  const istruzioni = (testo) => `[${AST_POWERSHELL}.Parser]::ParseInput('${testo}', [ref]$null, [ref]$null).EndBlock.Statements`;
+  const copia = (da, verso) => `foreach ($__filo_z in @(${da})) { if ($__filo_z) { ${verso}.Add($__filo_z.Copy()) } }; `;
+  return '$__filo_b=$null; if ($__filo_a -and $__filo_a.EndBlock -and -not ($__filo_a.BeginBlock '
+    + '-or $__filo_a.ProcessBlock -or $__filo_a.DynamicParamBlock)) { try { '
+    + `$__filo_q=@(${istruzioni(SONDA_ISTRUZIONE_POWERSHELL)}); `
+    + `$__filo_l=[Collections.Generic.List[${AST_POWERSHELL}.StatementAst]]::new(); `
+    + 'foreach ($__filo_s in $__filo_a.EndBlock.Statements) { $__filo_l.Add($__filo_s.Copy()); '
+    + 'foreach ($__filo_z in $__filo_q) { $__filo_l.Add($__filo_z.Copy()) } }; '
+    + (coda ? copia(istruzioni(coda), '$__filo_l') : '')
+    + `$__filo_r=[Collections.Generic.List[${AST_POWERSHELL}.TrapStatementAst]]::new(); `
+    + copia('$__filo_a.EndBlock.Traps', '$__filo_r')
+    + `$__filo_u=[Collections.Generic.List[${AST_POWERSHELL}.UsingStatementAst]]::new(); `
+    + 'foreach ($__filo_z in @($__filo_a.UsingStatements)) { if ($__filo_z.Alias) { throw "alias" }; '
+    + `$__filo_u.Add($(if ($__filo_z.ModuleSpecification) { [${AST_POWERSHELL}.UsingStatementAst]::new($__filo_z.Extent, `
+    + '$__filo_z.ModuleSpecification.Copy()) } else { '
+    + `[${AST_POWERSHELL}.UsingStatementAst]::new($__filo_z.Extent, $__filo_z.UsingStatementKind, $__filo_z.Name.Copy()) })) }; `
+    + '$__filo_pb=$null; if ($__filo_a.ParamBlock) { $__filo_pb=$__filo_a.ParamBlock.Copy() }; '
+    + `$__filo_b=[${AST_POWERSHELL}.ScriptBlockAst]::new($__filo_a.Extent, $__filo_u, $__filo_pb, `
+    + `[${AST_POWERSHELL}.StatementBlockAst]::new($__filo_a.EndBlock.Extent, $__filo_l, $__filo_r), $false).GetScriptBlock() `
+    + '} catch { $__filo_b=$null } }; '
+    + `if (-not $__filo_b) { $__filo_b=[ScriptBlock]::Create($__filo_t + [char]10 + '${SONDA_ISTRUZIONE_POWERSHELL}'${conCoda}) }; `;
+}
+
+// Si esegue con `. scriptblock`, nello scope di chi chiama: con Invoke-Expression gli errori che fermano (e quelli
+// di sintassi) mostravano questa riga invece del comando. La sintassi si controlla prima, sul solo testo; `coda`
+// gira dopo ma resta fuori. In modalità ristretta (PC aziendali bloccati) quei metodi sono vietati: resta
+// Invoke-Expression, l'unica strada che lì il comando lo esegue, senza le sonde (#718): lì decide l'ultimo comando.
+function invocaCodificato(testo, coda = '') {
+  const conCoda = coda ? ` + [char]10 + '${coda}'` : '';
+  return `$__filo_t=${testoPowerShell(testo)}; $__filo_pe=$null; `
+    + `if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { Invoke-Expression ($__filo_t${conCoda}) } else { `
+    + 'try { $__filo_a=[Management.Automation.Language.Parser]::ParseInput($__filo_t, [ref]$null, [ref]$__filo_pe) } catch { $__filo_a=$null }; '
+    + 'if ($__filo_pe) { [Console]::Error.WriteLine((New-Object Management.Automation.ParseException (,$__filo_pe)).Message); $__filo_ok=$false } '
+    + `else { ${bloccoConSonde(conCoda, coda)}. $__filo_b } }`;
+}
+
+const SEGNA_ESITO = '$__filo_ok=$?';
+
+// Le righe che una PowerShell letta da stdin esegue per un comando, chiuse da `<segno>:<esito>:<cartella>`; le
+// usano dashboard e assistente. Niente try attorno al comando: dentro un try un comando sconosciuto ferma tutto il
+// resto (#722). La riga del segno è una pipeline a parte: gira anche dopo un throw, non dopo un `exit`.
+function righePowerShell(command, segno, codifica = invocaCodificato) {
+  return `$global:LASTEXITCODE=0\n$__filo_x=0\n$__filo_ok=$null\n${ERRORE_DI_PRIMA_POWERSHELL}\n`
+    + `${codifica(command, SEGNA_ESITO)}\n$__filo_riga=$?\n`
+    + `"${segno}:$(${ESITO_POWERSHELL}):$((Get-Location).Path)"\n`;
+}
+
+// Appende al comando una "sonda" che stampa <marcatore>:<exitcode>:<cwd>. La
+// sonda gira SEMPRE (anche se il comando fallisce) e cattura l'exit code reale
+// del comando, non quello della sonda. Specifica per shell.
+function withCwdProbe(shell, command, mark = nuovoMarcatore()) {
+  const sh = resolveShell(shell);
   if (sh === 'powershell') {
-    // try/finally: il marcatore esce anche su errore terminante. Azzeriamo
-    // $LASTEXITCODE prima così i cmdlet (che non lo toccano) riportano 0.
-    return `$global:LASTEXITCODE=0\ntry { ${command} } finally { Write-Output "${CWD_MARK}:$($LASTEXITCODE):$((Get-Location).Path)" }`;
+    // Si legge da stdin (vedi invocazione). Il comando codificato è UNA pipeline: un throw o un
+    // -ErrorAction Stop fermano il resto del comando come in uno script, non solo la riga in cui stanno.
+    return righePowerShell(command, mark);
   }
   // bash / sh (incluse le routine cloud Linux): cattura $? subito dopo il
   // comando, poi stampa il marcatore (sempre eseguito, su riga propria).
-  return `${command}\n__filo_c=$?\nprintf '%s:%s:%s\\n' '${CWD_MARK}' "$__filo_c" "$PWD"`;
+  return `${command}\n__filo_c=$?\nprintf '%s:%s:%s\\n' '${mark}' "$__filo_c" "$PWD"`;
 }
 
-// Estrae dal grezzo stdout il marcatore CWD_MARK (se presente), ritornando
-// l'output ripulito + { code, cwd } dal marcatore. Va chiamato PRIMA del
-// troncamento, così non si perde il marcatore in coda quando l'output è enorme.
-function extractCwdMark(rawStdout) {
-  const i = rawStdout.lastIndexOf(CWD_MARK + ':');
-  if (i === -1) return { stdout: rawStdout, code: null, cwd: undefined };
-  const m = rawStdout.slice(i + CWD_MARK.length + 1).match(/^(-?\d+):([^\r\n]*)/);
+// Estrae dal grezzo stdout il marcatore (se presente), ritornando l'output
+// ripulito + { code, cwd } dal marcatore. Va chiamato PRIMA del troncamento,
+// così non si perde il marcatore in coda quando l'output è enorme.
+function extractCwdMark(rawStdout, mark) {
+  const i = rawStdout.lastIndexOf(mark + ':');
+  if (i === -1) return { stdout: rawStdout, trovato: false, code: null, cwd: undefined };
+  const m = rawStdout.slice(i + mark.length + 1).match(/^(-?\d*):([^\r\n]*)/);
   let cut = i;
   if (rawStdout[cut - 1] === '\n') cut--;
   if (rawStdout[cut - 1] === '\r') cut--;
   return {
     stdout: rawStdout.slice(0, cut),
-    code: m ? (parseInt(m[1], 10) || 0) : null,
+    trovato: !!m,
+    // Un esito illeggibile non diventa un successo: resta quello del processo.
+    code: m && m[1] !== '' ? (parseInt(m[1], 10) || 0) : null,
     cwd: m ? (m[2].trim() || undefined) : undefined,
   };
 }
 
-// Esegue `command` e risolve con { command, stdout, stderr, code, signal,
-// truncated, timedOut, durationMs }. Non rigetta mai: gli errori di spawn
-// finiscono in stderr/code così il chiamante può sempre mostrare un esito.
-function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, trackCwd = false } = {}) {
+// Non rigetta mai: gli errori di spawn finiscono in stderr/code, così il chiamante ha sempre un
+// esito da mostrare. `tettoUscita`: chi legge l'uscita col codice (un elenco intero) non ha il tetto del modello.
+function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true } = {}) {
   const cmd = String(command || '').trim();
+  const env = ambienteDelModello(chiesto);
   const startedAt = Date.now();
   const usedShell = shell || defaultShell();
   return new Promise((resolve) => {
@@ -125,18 +471,46 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
       resolve({ command: cmd, stdout: '', stderr: 'Comando vuoto.', code: 1, signal: null, cwd: cwd || undefined, truncated: false, timedOut: false, durationMs: 0 });
       return;
     }
+    // La cartella può non esistere più: rinominata, cancellata, su una
+    // chiavetta staccata (#551, quarto giro). Lì dentro non fallisce il
+    // comando, fallisce la shell prima di leggerlo, e la cartella appuntata
+    // resta quella morta: ogni comando dopo cade allo stesso modo, compreso
+    // quello per andarsene. Si ripiega sulla home e lo si DICE, perché il
+    // modello possa riferirlo invece di raccontare che manca PowerShell.
+    // Il controllo vive in shell.js, accanto a quello che la shell persistente
+    // del terminale usa da sempre: una copia qui divergerebbe.
+    let cartella = cwd || undefined;
+    let cartellaPersa = false;
+    if (cwd) {
+      try {
+        const scelta = require('./shell').cartellaPerComando(cwd);
+        cartella = scelta.cwd;
+        cartellaPersa = scelta.persa;
+      } catch (_) {}
+    }
+    if (viaSessione(usedShell)) {
+      eseguiInSessione(cmd, { shell: usedShell, cwd: cartella, env, timeoutMs, trackCwd }).then((r) => resolve({
+        command: cmd, ...r, cwdPersa: cartellaPersa || undefined, durationMs: Date.now() - startedAt,
+      }));
+      return;
+    }
     // Con trackCwd appendiamo la sonda che riporta exit code + cwd risultante,
-    // così un `cd` persiste tra i comandi dell'assistente.
-    const toRun = trackCwd ? withCwdProbe(usedShell, cmd) : cmd;
-    const { file, args } = shellInvocation(usedShell, toRun);
+    // così un `cd` persiste tra i comandi dell'assistente. Davanti a tutto il
+    // preludio che mette la shell in UTF-8 (#551), altrimenti i nomi con
+    // accenti e trattini lunghi tornano storpiati.
+    const mark = trackCwd ? nuovoMarcatore() : '';
+    const { file, args, stdin } = invocazione(usedShell, cmd, { trackCwd, mark, preludio });
     let stdout = '';
+    let codaOut = ''; // ultimi caratteri dello stdout, anche oltre il tetto
     let stderr = '';
     let timedOut = false;
     let child;
     try {
-      child = spawn(file, args, {
-        cwd: cwd || undefined,
-        env: env || process.env,
+      const programma = require('./programmaIntero').programmaIntero(file);
+      if (!programma) throw new Error(`${file} non è nel PATH`);
+      child = spawn(programma, args, {
+        cwd: cartella,
+        env,
         windowsHide: true,
         shell: false,
       });
@@ -144,16 +518,45 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
       resolve({ command: cmd, stdout: '', stderr: `Impossibile avviare la shell: ${e && e.message ? e.message : e}`, code: 127, signal: null, truncated: false, timedOut: false, durationMs: Date.now() - startedAt });
       return;
     }
+    if (stdin != null && child.stdin) {
+      // Se la shell muore prima di leggere, la scrittura fallisce: l'esito lo racconta già 'close'.
+      child.stdin.on('error', () => {});
+      child.stdin.end(stdin);
+    }
 
     const timer = setTimeout(() => {
       timedOut = true;
       killTree(child);
     }, Math.max(1000, timeoutMs));
 
+    // L'output NON arriva in un pezzo solo: arriva man mano, e ogni pezzo
+    // finisce dove capita. Una «à» occupa due byte, un'emoji quattro: se la
+    // lettura cade in mezzo e si trasforma in testo un pezzo per volta, quei
+    // byte non vogliono dire niente né di qua né di là e diventano rombi. Il
+    // nome torna storpiato come prima del preludio UTF-8, su Windows come su
+    // Linux, perché qui la shell non c'entra: c'entra dove cade la lettura
+    // (#551, secondo giro di verifica). `setEncoding` mette davanti allo
+    // stream il decodificatore che tiene da parte i byte di un carattere
+    // ancora incompleto e li riattacca al pezzo dopo. È lo stesso che fa la
+    // shell persistente del terminale della dashboard, che infatti non ha mai
+    // avuto questo guasto: le due strade adesso leggono allo stesso modo.
+    if (child.stdout) child.stdout.setEncoding('utf8');
+    if (child.stderr) child.stderr.setEncoding('utf8');
+    // Oltre il tetto non si accumula più — ma la CODA va tenuta comunque: lì
+    // c'è il marcatore con cui la shell riporta la cartella in cui è finita e
+    // com'è andato il comando. Senza, proprio i comandi che stampano tanto (una
+    // ricerca dentro una cartella grande, cioè quello che Filo fa quando non sa
+    // ancora dove sta il file) perdevano il loro `cd` e risultavano riusciti
+    // anche quando erano falliti (#551, terzo giro di verifica). Il marcatore
+    // più un percorso lungo stanno in poche centinaia di caratteri: la finestra
+    // è larga con abbondanza, e costa quanto una riga di testo.
+    const CODA_CHARS = 8192;
     const cap = (chunk, which) => {
-      const s = chunk.toString();
-      if (which === 'out') { if (stdout.length < MAX_OUTPUT_CHARS * 2) stdout += s; }
-      else if (stderr.length < MAX_OUTPUT_CHARS * 2) stderr += s;
+      const s = String(chunk);
+      if (which === 'out') {
+        codaOut = codaOut.length + s.length > CODA_CHARS ? (codaOut + s).slice(-CODA_CHARS) : codaOut + s;
+        if (stdout.length < tettoUscita * 2) stdout += s;
+      } else if (stderr.length < MAX_OUTPUT_CHARS * 2) stderr += s;
     };
     if (child.stdout) child.stdout.on('data', (c) => cap(c, 'out'));
     if (child.stderr) child.stderr.on('data', (c) => cap(c, 'err'));
@@ -165,16 +568,23 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
       clearTimeout(timer);
       let rawOut = stdout;
       let realCode = typeof code === 'number' ? code : (timedOut ? 124 : 1);
-      let resultCwd = trackCwd ? (cwd || undefined) : undefined;
+      let resultCwd = trackCwd ? (cartella || undefined) : undefined;
       if (trackCwd) {
         // La sonda è l'ULTIMO comando eseguito: l'exit code del processo è il
-        // suo (0), non quello del comando. Prendiamo entrambi dal marcatore.
-        const parsed = extractCwdMark(rawOut);
+        // suo (0), non quello del comando. Cartella ed esito si leggono dalla
+        // CODA, che è l'unico pezzo di uscita tenuto per intero fino alla fine:
+        // `rawOut` smette di accumulare al tetto, quindi proprio sui comandi che
+        // stampano tanto la riga vera lì non c'è più. Prima si guardava `rawOut`
+        // per primo, e bastava che dentro l'uscita ce ne fosse un'altra perché
+        // vincesse quella (#551, ottavo giro di verifica).
+        const inCoda = extractCwdMark(codaOut, mark);
+        const parsed = extractCwdMark(rawOut, mark);
         rawOut = parsed.stdout;
-        if (parsed.code !== null) realCode = parsed.code;
-        if (parsed.cwd) resultCwd = parsed.cwd;
+        const letto = inCoda.trovato ? inCoda : parsed;
+        if (letto.code !== null) realCode = letto.code;
+        if (letto.cwd) resultCwd = letto.cwd;
       }
-      const out = truncate(rawOut);
+      const out = truncate(rawOut, tettoUscita);
       const err = truncate(stderr);
       resolve({
         command: cmd,
@@ -183,6 +593,10 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
         code: realCode,
         signal: signal || null,
         cwd: resultCwd,
+        // La cartella chiesta non c'era più e il comando è girato nella home.
+        // Chi formatta l'esito per il modello lo riporta, così l'utente sente
+        // la causa vera invece di un guasto inventato (#551, quarto giro).
+        cwdPersa: cartellaPersa || undefined,
         truncated: out.truncated || err.truncated,
         timedOut,
         durationMs: Date.now() - startedAt,
@@ -191,4 +605,87 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
   });
 }
 
-module.exports = { runCommand, shellInvocation, defaultShell, MAX_OUTPUT_CHARS, DEFAULT_TIMEOUT_MS };
+// Un comando nella sessione del terminale (shell.js), che porta già preludio UTF-8, marcatore a caso, esito e
+// cartella: stessa forma di runCommand. Dopo il marcatore la shell esce chiudendo lo stdin, senza uccidere
+// l'albero: un `start notepad` deve sopravvivere al comando che l'ha aperto.
+function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS, trackCwd = false } = {}) {
+  return new Promise((resolve) => {
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    let finito = false;
+    let timer = null;
+    const fine = (code, cwdFinale) => {
+      if (finito) return;
+      finito = true;
+      clearTimeout(timer);
+      const out = truncate(stdout);
+      const err = truncate(stderr);
+      resolve({
+        stdout: out.text,
+        stderr: err.text,
+        code: timedOut ? 124 : code,
+        signal: null,
+        cwd: trackCwd ? (cwdFinale || cwd || undefined) : undefined,
+        truncated: out.truncated || err.truncated,
+        timedOut,
+      });
+    };
+    const aggiungiErr = (testo) => {
+      if (stderr.length < MAX_OUTPUT_CHARS * 2) stderr += String(testo).replace(/\r\n/g, '\n');
+    };
+    let sessione;
+    try {
+      sessione = require('./shell').createSession({ shell, cwd, env, autoRun: false });
+    } catch (e) {
+      aggiungiErr(`Impossibile avviare la shell: ${e && e.message ? e.message : e}`);
+      fine(127);
+      return;
+    }
+    // Lo stderr si legge dal processo e non dalla sessione: quella lo gira solo fino al marcatore, e un messaggio
+    // d'errore che arriva un attimo dopo (due tubi, nessun ordine fra loro) andava perso.
+    const proc = sessione.proc;
+    if (proc && proc.stderr) proc.stderr.on('data', aggiungiErr);
+    timer = setTimeout(() => {
+      timedOut = true;
+      try { sessione.kill(); } catch (_) {}
+      // Se la chiusura non arriva, l'esito c'è comunque: il tempo è scaduto.
+      setTimeout(() => fine(124), 5000);
+    }, Math.max(1000, timeoutMs));
+    sessione.exec(cmd, {
+      onData: ({ chunk, stream }) => {
+        if (stream !== 'stderr' && stdout.length < MAX_OUTPUT_CHARS * 2) stdout += chunk;
+      },
+      onExit: ({ code, cwd: dove, chiusa, uscita }) => {
+        // Chiusa senza marcatore (un `exit 3`): dove sia finita non si sa, l'esito lo dà il processo.
+        if (chiusa) { fine(typeof uscita === 'number' ? uscita : 1); return; }
+        try { sessione.chiudi(); } catch (_) {}
+        // Si aspetta la chiusura per gli ultimi byte di stderr; un programma avviato che tiene aperti i tubi
+        // non deve però tenere fermo l'esito.
+        if (!proc || sessione.dead) { fine(code, dove); return; }
+        const attesa = setTimeout(() => fine(code, dove), 1000);
+        proc.once('close', () => { clearTimeout(attesa); fine(code, dove); });
+      },
+      onError: ({ message }) => {
+        aggiungiErr(`${stderr ? '\n' : ''}Impossibile avviare la shell: ${message}`);
+        fine(127);
+      },
+    });
+  });
+}
+
+module.exports = {
+  runCommand, shellInvocation, resolveShell, defaultShell, MAX_OUTPUT_CHARS, DEFAULT_TIMEOUT_MS, ambienteComandi, ambienteDelModello,
+  gitLanciaIn,
+  // esportati per gli unit test (il preludio UTF-8 e la sonda sono la parte
+  // che si può verificare senza avviare una shell su ogni piattaforma).
+  encodingPrelude, withCwdProbe, invocazione, PRELUDI_CODIFICA,
+  // le righe PowerShell da stdin: le usa anche il terminale della dashboard (shell.js), così non divergono.
+  righePowerShell, invocaCodificato, PREPARA_STDIN_POWERSHELL,
+  // la strada di cmd (#719): su Linux la sessione gira con sh, e la si prova da lì.
+  viaSessione, eseguiInSessione,
+  // il marcatore della sonda: il prefisso è fisso, il resto è a caso a ogni
+  // comando, ed è quello che impedisce all'uscita di scriverselo (#551, ottavo
+  // giro di verifica).
+  CWD_MARK_PREFIX, nuovoMarcatore, extractCwdMark,
+};

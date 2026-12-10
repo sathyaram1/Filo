@@ -1,17 +1,10 @@
-// #514 — a tutto schermo l'Esc chiude prima il riquadro di Filo che è aperto,
-// e solo l'Esc dopo esce dallo schermo intero.
-//
-// Il tasto si inietta con `wc.sendInputEvent`: è lo stesso cammino del tasto
-// vero, che passa dal before-input-event del main. È lì che stava il difetto,
-// perché il main si prendeva l'Esc prima che la pagina lo vedesse e chiudeva
-// lo schermo intero lasciando il riquadro aperto.
-//
-// I riquadri qui sotto sono di cinque famiglie diverse — disegnati dai content
-// script, disegnati da una pagina di Filo, aperti da una voce di menu — e
-// nessuno di loro si iscrive da nessuna parte: è la prova che la regola vale
-// per tutti e non per un elenco (giro 4).
+// #514 — a tutto schermo l'Esc chiude prima il riquadro di Filo aperto, e solo il secondo esce dallo schermo intero. Il
+// tasto passa da `wc.sendInputEvent`, il cammino del tasto vero dal before-input-event del main, dove stava il difetto. I
+// riquadri sono di famiglie diverse (content script, pagine di Filo, icone della barra) e nessuno si iscrive a niente.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PAGINA = '<html><body style="margin:0;height:1200px"><p id="t">parola dentro una frase</p></body></html>';
 
@@ -77,10 +70,10 @@ test('menu del tasto destro aperto: il primo Esc chiude il menu, il secondo esce
   await entra(app);
 
   await page.locator('#t').click({ button: 'right' });
-  await expect(page.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
 
   await esc(app);
-  expect(await page.locator('.sn-menu').count(), 'il menu doveva chiudersi col primo Esc').toBe(0);
+  expect(await menuDi(page).locator('.sn-menu').count(), 'il menu doveva chiudersi col primo Esc').toBe(0);
   expect((await stato(app)).cf, 'il primo Esc non doveva togliere lo schermo intero').toBe(true);
 
   await esc(app);
@@ -139,27 +132,21 @@ test('nessun riquadro aperto: l\'Esc esce dallo schermo intero al primo colpo', 
   void page;
 });
 
-test('il menu aperto mentre lo schermo intero si spegne da un\'altra strada cambia nome', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, PAGINA);
+test('la barra aperta mentre lo schermo intero si spegne da un\'altra strada: l\'icona cambia nome', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, PAGINA);
   await entra(app);
-  await page.locator('#t').click({ button: 'right' });
-  await expect(page.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
-  const voce = page.locator('[data-sn-icon-id="fullscreen"]');
-  if (await voce.count() === 0) {
-    await page.locator('.sn-menu-row-overflow').first().click();
-    await expect(voce.first()).toBeVisible({ timeout: 8000 });
-  }
-  await expect.poll(async () => voce.first().getAttribute('aria-label'), { timeout: 8000 })
-    .toMatch(/esci da schermo intero/i);
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  const icona = barra.locator('#nav .ico[data-id="fullscreen"]');
+  await expect(icona).toHaveAttribute('aria-label', /esci da schermo intero/i, { timeout: 8000 });
 
-  // Lo schermo intero si spegne senza toccare il menu (l'assistente, un gesto
-  // di sistema, un'altra scheda): la voce non deve continuare a promettere
-  // un'uscita che non esiste più.
+  // Lo schermo intero si spegne senza toccare la barra (l'assistente, un gesto di sistema, un'altra scheda): l'icona
+  // non deve continuare a promettere un'uscita che non esiste più.
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.setContentFullscreen(false);
   });
-  await expect.poll(async () => voce.first().getAttribute('aria-label'), { timeout: 8000 })
-    .toMatch(/^schermo intero$/i);
+  await expect(icona).toHaveAttribute('aria-label', /^schermo intero$/i, { timeout: 8000 });
 });
 
 test('home: l\'immagine ingrandita si chiude col primo Esc, lo schermo intero resta', async ({ app }) => {
@@ -210,43 +197,11 @@ test('home: la domanda di conferma si annulla col primo Esc, lo schermo intero r
   await expect.poll(async () => (await stato(app)).cf, { timeout: 8000 }).toBe(false);
 });
 
-test('pagina dei feedback: l\'immagine ingrandita si chiude col primo Esc', async ({ app, openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
-  await page.waitForSelector('#lightbox', { state: 'attached', timeout: 8000 });
-  await entra(app);
-  // Lo stato in cui mette la pagina il clic su un'immagine allegata.
-  await page.evaluate(() => {
-    document.getElementById('lightboxImg').src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    document.getElementById('lightbox').classList.add('open');
-  });
-  await expect(page.locator('#lightbox.open')).toBeVisible({ timeout: 4000 });
-  await new Promise((r) => setTimeout(r, 400));
-
-  await esc(app);
-  await expect(page.locator('#lightbox.open')).toHaveCount(0);
-  expect((await stato(app)).cf, 'il primo Esc non doveva togliere lo schermo intero').toBe(true);
-
-  await esc(app);
-  await expect.poll(async () => (await stato(app)).cf, { timeout: 8000 }).toBe(false);
-});
-
-// Le due voci del menu del tasto destro che aprono un riquadro loro: nessuna
-// delle due sa niente dello schermo intero, e funzionano lo stesso.
-async function voceDelMenu(page, id) {
-  const voce = page.locator(`[data-sn-icon-id="${id}"]`);
-  if (await voce.count() === 0) {
-    const overflow = page.locator('.sn-menu-row-overflow').first();
-    if (await overflow.count() > 0) await overflow.click();
-  }
-  return voce.first();
-}
-
+// Le due icone della barra che aprono un riquadro loro sulla pagina: nessuna delle due sa niente dello schermo intero.
 test('QR code della pagina: il primo Esc chiude il QR, il secondo esce', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await entra(app);
-  await page.locator('#t').click({ button: 'right' });
-  await expect(page.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
-  await (await voceDelMenu(page, 'qrCode')).click();
+  await premiNellaBarra(app, 'qrCode');
   await expect(page.locator('.sn-qr-overlay')).toBeVisible({ timeout: 8000 });
   await new Promise((r) => setTimeout(r, 400));
 
@@ -261,9 +216,7 @@ test('QR code della pagina: il primo Esc chiude il QR, il secondo esce', async (
 test('cattura di una parte: il primo Esc annulla la selezione, il secondo esce', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await entra(app);
-  await page.locator('#t').click({ button: 'right' });
-  await expect(page.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
-  await (await voceDelMenu(page, 'screenshotCrop')).click();
+  await premiNellaBarra(app, 'screenshotCrop');
   await expect(page.locator('.sn-region-overlay')).toBeVisible({ timeout: 8000 });
   await new Promise((r) => setTimeout(r, 400));
 
@@ -292,4 +245,42 @@ test('una pagina di Filo che si prende OGNI Esc non chiude dentro: il secondo es
   await esc(app);
   await expect.poll(async () => (await stato(app)).cf, { timeout: 8000 }).toBe(false);
   await page.evaluate(() => document.removeEventListener('keydown', window.__mangiaEsc, true));
+});
+
+// Arrivato al tetto delle rivendicazioni Filo smette di credere alla pagina ed
+// esce. Smettere di crederle però non è autorizzazione a scavalcarla: se si
+// riprendesse l'Esc, il riquadro in cima resterebbe aperto sopra una pagina che
+// nessuno aveva chiesto di lasciare, cioè il danno di #514 rifatto da noi nel
+// punto in cui ci difendiamo (#648). Una pila più alta del tetto è l'unico modo
+// di arrivarci senza una pagina ostile.
+test('al tetto Filo esce ma non si prende l\'Esc: non resta nessun riquadro aperto', async ({ app }) => {
+  test.setTimeout(180_000);
+  const ALTA = 12;
+  const page = await nuovaSchedaInPrimoPiano(app);
+  await preparaProvider(app);
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 15_000 });
+  await entra(app);
+  await page.evaluate((n) => {
+    for (let i = 1; i <= n; i += 1) {
+      window.SN_POPUP.openStreaming({
+        action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+        payload: { selection: 'r' + i, sentence: 'una frase con r' + i + ' dentro' },
+        anchor: { x: 120, y: 300 },
+        title: 'r' + i,
+      });
+    }
+  }, ALTA);
+  await expect.poll(() => page.locator('.sn-popup').count(), { timeout: 10_000 }).toBe(ALTA);
+  await new Promise((r) => setTimeout(r, 400));
+
+  let uscita = 0;
+  for (let i = 1; i <= ALTA && !uscita; i += 1) {
+    await esc(app);
+    if (!(await stato(app)).cf) uscita = i;
+  }
+  expect(uscita, `dopo ${ALTA} Esc la modalità non si è mai spenta`).toBeGreaterThan(0);
+  expect(
+    await page.locator('.sn-popup').count(),
+    `all'Esc numero ${uscita} la modalità se n'è andata scavalcando i riquadri ancora aperti`,
+  ).toBeLessThanOrEqual(ALTA - uscita);
 });

@@ -1,15 +1,16 @@
 // #146.5 — "Filo deve poter modificare QUALSIASI impostazione".
 //
 // Ogni impostazione della pagina Opzioni è esposta come azione IMPOSTA_PREFERENZA
-// col proprio livello di sicurezza, più l'azione INVIA_FEEDBACK (livello 2) e
-// l'azione CANCELLA_MEMORIA (livello 3). Qui esercitiamo, nel processo reale
-// dell'app, un caso PER LIVELLO end-to-end:
-//   • livello 1: l'impostazione cambia SUBITO (verificato leggendo lo storage);
-//   • livello 2: NON cambia finché l'utente non conferma; alla conferma cambia
-//     davvero e i campi vicini restano intatti (deepMerge);
-//   • livello 3 (CANCELLA_MEMORIA): non parte senza conferma; dopo confirmed:true
-//     la memoria è davvero azzerata (verificata leggendo lo storage);
-//   • INVIA_FEEDBACK: è gated a livello 2 (non parte senza conferma).
+// col proprio costo, più INVIA_FEEDBACK e CANCELLA_MEMORIA. Se partono, chiedono
+// o si fermano lo decide SN_AUTONOMIA (#530, tabella del 30/09 con #1312): qui, nel
+// processo reale, al livello Normale:
+//   • costo 1, e stringere un freno: l'impostazione cambia SUBITO;
+//   • costo 2: NON cambia finché l'utente non conferma (manca il guardiano); alla
+//     conferma cambia davvero e i campi vicini restano (deepMerge);
+//   • togliere un freno (cookie meno stretti, provider, limite più alto): costo 4,
+//     «conferma» digitato a ogni livello;
+//   • CANCELLA_MEMORIA: cancellare per sempre, costo 4: «conferma» digitato;
+//   • INVIA_FEEDBACK: non parte senza conferma.
 // Gli assert verificano il SUCCESSO (lo stato diventa quello richiesto), non
 // l'assenza di un errore.
 
@@ -25,6 +26,8 @@ const getSettings = (page) =>
   page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_settings' })).settings);
 
 const setPref = (chiave, valore, extra = {}) => ({ type: 'IMPOSTA_PREFERENZA', chiave, valore, ...extra });
+// Un compito che ha letto una ricerca sul web: testo scritto da altri nel contesto.
+const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
 
 test('livello 1: un\'impostazione semplice cambia subito, senza conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
@@ -37,41 +40,58 @@ test('livello 1: un\'impostazione semplice cambia subito, senza conferma', async
   await expect.poll(async () => (await getSettings(page)).featureFlags?.spellcheck).toBe(false);
 });
 
-test('livello 2: impostazione di sicurezza — non cambia senza conferma, cambia con la conferma', async ({ app, openTab }) => {
+test('costo 2: chiede anche a compito pulito finché manca il guardiano; dopo una ricerca dice perché, e cambia con la conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const before = await getSettings(page);
-  expect(before.security?.cookies?.mode).toBe('default');
 
-  // Senza conferma: NON applica, torna livello + spiegazione per il popup.
-  const action = setPref('gestione_cookie', 'privacy');
-  const r = await execAction(app, action);
+  const pulito = await execAction(app, setPref('ordine_host', 'prezzo'));
+  expect(pulito.executed).toBe(false);
+  expect(pulito.needsConfirm).toBe(2);
+  expect(pulito.describe).not.toContain('Te lo chiedo perché in questo compito');
+
+  // Dopo aver letto altro: NON applica, torna la spiegazione per il popup col perché.
+  const action = setPref('ordine_host', 'latenza');
+  const r = await execAction(app, action, DOPO_UNA_RICERCA);
   expect(r.executed).toBe(false);
   expect(r.needsConfirm).toBe(2);
-  expect(r.describe).toMatch(/cookie/i);
-  expect((await getSettings(page)).security?.cookies?.mode).toBe('default');
+  expect(r.describe).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
+  expect((await getSettings(page)).ordineHost || '').not.toBe('latency');
 
-  // Con la conferma (MSG.FILO_CONFIRM_ACTION): applica davvero.
+  // Con la conferma (MSG.FILO_CONFIRM_ACTION): applica davvero, e i campi vicini restano.
   const c = await page.evaluate(async (a) =>
     chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a }), action);
   expect(c.executed).toBe(true);
   const after = await getSettings(page);
-  expect(after.security?.cookies?.mode).toBe('privacy');
-  // deepMerge: i campi vicini in security NON sono stati azzerati.
+  expect(after.ordineHost).toBe('latency');
   expect(after.security?.blockPopups).toBe(before.security?.blockPopups);
   expect(after.security?.fingerprint?.mode).toBe(before.security?.fingerprint?.mode);
-  expect(Array.isArray(after.security?.cookies?.trustedSites)).toBe(true);
+
+  // Stringere una protezione è costo 1: si fa da solo, anche dopo una lettura.
+  const subito = await execAction(app, setPref('fingerprint', 'privacy'), DOPO_UNA_RICERCA);
+  expect(subito.executed).toBe(true);
+  expect(subito.needsConfirm).toBeUndefined();
+  await expect.poll(async () => (await getSettings(page)).security?.fingerprint?.mode).toBe('privacy');
+  const cookie = await execAction(app, setPref('gestione_cookie', 'privacy'));
+  expect(cookie.executed).toBe(true);
+  await expect.poll(async () => (await getSettings(page)).security?.cookies?.mode).toBe('privacy');
+  expect(Array.isArray((await getSettings(page)).security?.cookies?.trustedSites)).toBe(true);
 });
 
-test('livello 2: cambio provider — confermato, persiste sullo storage', async ({ app, openTab }) => {
+test('togliere un freno vuole «conferma» anche a compito pulito: provider, cookie meno stretti', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const action = setPref('provider', 'openrouter');
-
-  const r = await execAction(app, action);
-  expect(r.needsConfirm).toBe(2);
+  const r = await execAction(app, action, { richiesta: 'usa openrouter come provider' });
+  expect(r.needsConfirm).toBe(3);
+  expect(r.avviso).toBe('Abbassa una difesa di Filo.');
   const c = await page.evaluate(async (a) =>
-    chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a }), action);
+    chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: ['usa openrouter come provider'] }), action);
   expect(c.executed).toBe(true);
   expect((await getSettings(page)).provider).toBe('openrouter');
+
+  const cookie = await execAction(app, setPref('gestione_cookie', 'manuale'), { richiesta: 'i cookie li gestisco io, manuale' });
+  expect(cookie.executed).toBe(false);
+  expect(cookie.needsConfirm).toBe(3);
+  expect((await getSettings(page)).security?.cookies?.mode).toBe('default');
 });
 
 test('INVIA_FEEDBACK è gated a livello 2: senza conferma non invia nulla', async ({ app, openTab }) => {
@@ -84,41 +104,33 @@ test('INVIA_FEEDBACK è gated a livello 2: senza conferma non invia nulla', asyn
   expect(r.describe).toContain('La ricerca nella sidebar è troppo lenta');
 });
 
-test('le impostazioni sensibili NON sono auto-applicate da un giro di chat (restano in attesa di conferma)', async ({ app, openTab }) => {
-  // Simula ciò che fa handleFiloChat: esegue l'azione senza `confirmed`. Una
-  // preferenza di livello 2 deve tornare `kept` con needsConfirm, MAI eseguita.
+test('le impostazioni che abbassano una difesa NON sono auto-applicate da un giro di chat', async ({ app, openTab }) => {
+  // Simula ciò che fa handleFiloChat: esegue l'azione senza `confirmed`. Alzare il
+  // limite di spesa deve tornare `kept` con la «conferma» da digitare, MAI eseguita.
   const page = await openTab(NEWTAB);
-  const r = await execAction(app, setPref('limite_spesa', '99'));
+  const r = await execAction(app, setPref('limite_spesa', '99'), { richiesta: 'alza il limite di spesa a 99' });
   expect(r.executed).toBe(false);
   expect(r.kept).toBe(true);
-  expect(r.needsConfirm).toBe(2);
+  expect(r.needsConfirm).toBe(3);
   // Il limite di default resta invariato.
   expect((await getSettings(page)).monthlyLimitEur).not.toBe(99);
 });
 
-test('livello 3: CANCELLA_MEMORIA — non parte senza conferma; dopo confirmed:true la memoria è azzerata', async ({ app, openTab }) => {
+test('CANCELLA_MEMORIA: cancellare per sempre vuole «conferma», e confermata svuota la memoria', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const action = { type: 'CANCELLA_MEMORIA' };
-
-  // Prima: scrivi qualcosa in memoria così abbiamo qualcosa da cancellare.
   await app.evaluate(() =>
     globalThis.SN_FILO_MEMORY.patchMemory({ PROFILO: 'utente di prova', PREFERENZE: 'preferisce il dark' }));
-  const memBefore = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
-  expect(memBefore.PROFILO).toBeTruthy();
 
-  // Senza conferma: NON esegue, richiede livello 3.
-  const r = await execAction(app, action);
+  const r = await execAction(app, action, { richiesta: 'cancella la tua memoria' });
   expect(r.executed).toBe(false);
   expect(r.needsConfirm).toBe(3);
-  expect(r.describe).toMatch(/memoria/i);
-  // La memoria è ancora intatta.
-  const memStill = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
-  expect(memStill.PROFILO).toBeTruthy();
+  expect(r.no).toBeFalsy();
+  expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toBe('utente di prova');
 
-  // Con confirmed:true (l'utente ha digitato "conferma"): la memoria sparisce davvero.
-  const c = await execAction(app, action, { confirmed: true });
+  const c = await page.evaluate(async (a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: ['cancella la tua memoria'] }), action);
   expect(c.executed).toBe(true);
-  const memAfter = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
-  expect(memAfter.PROFILO || '').toBe('');
-  expect(memAfter.PREFERENZE || '').toBe('');
+  const mem = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
+  expect(mem.PROFILO).toBe('');
+  expect(mem.PREFERENZE).toBe('');
 });

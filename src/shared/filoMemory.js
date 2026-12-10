@@ -1,15 +1,11 @@
 // Persistenza del sistema di memoria di Filo.
 //
-// Tre livelli (vedi filo-architettura.md sezione 4):
-//   - raw_log: storico completo di interazioni utente/Filo. Volume previsto
-//     ~1MB/anno → niente retention policy stringente, basta un cap difensivo.
-//   - lessons buffer: lezioni estratte dall'agente Creatore Lezioni, in attesa
-//     di compattazione (svuotato dal Compattatore quando supera 3000 char).
-//   - moduli: PROFILO, PREFERENZE, e N espansioni dinamiche. Sempre persistenti.
+// La memoria sono moduli (SPEC-CONTESTO § Le memorie): PROFILO (chi è l'utente), PREFERENZE (lezioni comprese) e una
+// memoria per argomento per ogni altro modulo; regole in src/shared/memorie.js. Lo storico delle interazioni è il filo.
 //
 // In aggiunta gestiamo qui anche due store legati alla dashboard:
 //   - timers: countdown attivi (azione TIMER).
-//   - notifications: voci della colonna destra.
+//   - notifications: avvisi, carte della colonna sinistra della home.
 //
 // Gli appunti NON stanno più qui: l'azione SALVA_APPUNTO li scrive nei file
 // dell'editor (src/main/services/editorFiles.js), che è anche l'unico posto che
@@ -23,16 +19,6 @@
 
   const KEYS = global.SN_CONST.STORAGE_KEYS;
 
-  // Limite difensivo sul raw log per non saturare chrome.storage (~10MB totali).
-  // 5000 entry ≈ pochi MB con messaggi corti.
-  const RAW_LOG_CAP = 5000;
-  // #533 — quante richieste restano nel registro dei perimetri. Un riassunto
-  // pesa poche centinaia di byte (niente registro riga per riga), quindi il
-  // tetto può stare largo: sono settimane d'uso normale.
-  const COMPITI_CAP = 300;
-  // Quando il buffer di lezioni supera questa soglia in caratteri, il
-  // Compattatore va eseguito (vedi spec sezione 4.2).
-  const LESSONS_BUFFER_TRIGGER_CHARS = 3000;
   // Cap difensivo per le notifiche.
   const NOTIFICATIONS_CAP = 100;
 
@@ -45,11 +31,8 @@
     });
   }
 
-  // Tronca a `max` unità visibili senza spezzare un carattere a metà.
-  // `String.slice` conta unità UTF-16: tagliare in mezzo a un'emoji (coppia
-  // surrogata) lascerebbe un surrogato solitario, mostrato come glifo rotto in
-  // un'etichetta di timer/sveglia. Contiamo per grafema (Intl.Segmenter, quando
-  // c'è, tiene insieme anche emoji composte) con ripiego a code point.
+  // Tronca senza spezzare un carattere: `slice` conta unità UTF-16 e taglierebbe un'emoji
+  // a metà, cioè un glifo rotto nell'etichetta di un timer. Ripiego a code point.
   function truncateSafe(str, max) {
     const s = String(str == null ? '' : str);
     let units;
@@ -73,79 +56,401 @@
   }
   async function setRaw(key, value) {
     await chrome.storage.local.set({ [key]: value });
-  }
-
-  // ===== Raw log =====
-
-  async function appendRaw(entry) {
-    const list = await getRaw(KEYS.FILO_RAW_LOG, []);
-    list.unshift({
-      ts: entry.ts || new Date().toISOString(),
-      type: entry.type || 'unknown', // 'chat_user', 'chat_filo', 'dismiss', 'click', ...
-      summary: entry.summary || '',
-      extra: entry.extra || null,
-      // #533 (terzo giro di verifica) — vero se in quel testo può esserci roba
-      // scritta da altri: la risposta di un turno in cui Filo aveva letto una
-      // pagina riporta quasi sempre le parole della pagina. Serve a chi
-      // rimette questa riga davanti al modello, che quel testo non ce lo deve
-      // rimettere.
-      ...(entry.esterno ? { esterno: true } : {}),
-    });
-    if (list.length > RAW_LOG_CAP) list.length = RAW_LOG_CAP;
-    await setRaw(KEYS.FILO_RAW_LOG, list);
-    return list[0];
-  }
-
-  async function listRaw({ since, limit = 100 } = {}) {
-    const list = await getRaw(KEYS.FILO_RAW_LOG, []);
-    let out = list;
-    if (since) {
-      const cutoff = new Date(since).getTime();
-      out = out.filter((e) => new Date(e.ts).getTime() >= cutoff);
+    if ((key === KEYS.FILO_MEMORY || key === KEYS.FILO_LESSONS_BUFFER || key === KEYS.FILO_KEEP_OPEN || key === KEYS.FILO_MEMORY_FONTI) && onMemoriaCambiata) {
+      try { onMemoriaCambiata(); } catch (_) {}
     }
-    return out.slice(0, limit);
   }
 
-  // ===== Registro dei perimetri (#533) =====
-  // Un compito per riga, il più recente in testa. Riscrivere lo stesso id lo
-  // aggiorna e lo riporta in cima: un compito cresce mentre lavora (legge,
-  // gli viene concesso qualcosa) e in elenco deve restare uno solo.
-  async function saveCompito(riassunto) {
-    if (!riassunto || !riassunto.id) return null;
-    const list = await getRaw(KEYS.FILO_COMPITI, []);
-    const riga = { ts: riassunto.ts || Date.now(), ...riassunto };
-    delete riga.registro;
-    const out = [riga, ...list.filter((c) => c && c.id !== riga.id)];
-    if (out.length > COMPITI_CAP) out.length = COMPITI_CAP;
-    await setRaw(KEYS.FILO_COMPITI, out);
-    return riga;
-  }
-  async function listCompiti({ limit = 30 } = {}) {
-    const list = await getRaw(KEYS.FILO_COMPITI, []);
-    return (Array.isArray(list) ? list : []).slice(0, limit);
-  }
+  // Il main avvisa da qui le pagine che mostrano la memoria (Preferenze, #592).
+  let onMemoriaCambiata = null;
+  function setOnMemoryChange(fn) { onMemoriaCambiata = typeof fn === 'function' ? fn : null; }
 
-  // ===== Lessons buffer =====
-
+  // Il buffer delle lezioni di prima della fase 6 (#1565): si legge solo per portarlo nelle preferenze (migraLezioni).
   async function getLessonsBuffer() {
-    return getRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    const b = await getRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    return Array.isArray(b) ? b : [];
   }
 
-  async function appendLesson(lesson) {
+  const Q = () => global.SN_QUADERNO;
+  const M = () => global.SN_MEMORIE;
+
+  // Lezioni, righe e fonti si rileggono e riscrivono intere: le scritture vanno in fila, o la lezione arrivata mentre
+  // l'utente toglie una riga se la mangia (patterns/chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md).
+  let codaMemoria = Promise.resolve();
+  function inCodaMemoria(fn) {
+    const r = codaMemoria.then(fn, fn);
+    codaMemoria = r.then(() => {}, () => {});
+    return r;
+  }
+  const inFila = (fn) => (...a) => inCodaMemoria(() => fn(...a));
+
+  // La strada di ogni memoria che Filo scrive (memoria(scrivi), compattazione): tetto e caratteri, poi subito una riga
+  // nel suo modulo (`argomento`: SN_MEMORIE.moduloDi) col segno di chi l'ha scritta, che la × di «Ho imparato» usa per
+  // ritrovarla (#592.5). `fonti`: gli eventi del filo da cui nasce (#872). Una memoria che ridice una riga tolta
+  // dall'utente, dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che la dicono, quando `fonti` porta
+  // anche il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo.
+  // → { scritta, rifiuto, gia, riga: { ts, text, fonti, modulo } }; `scritta` false senza rifiuto = tolta o già detta.
+  async function scriviLezione(testo, { fonti = [], origine, argomento = '' } = {}) {
+    const P = global.SN_PREF;
+    const l = P ? P.lezioneDaAzione({ testo }) : { testo: String(testo || '').trim() };
+    if (l.rifiuto) return { scritta: false, rifiuto: l.rifiuto, riga: null };
+    const text = String(l.testo || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+    if (!text) return { scritta: false, vuota: true, riga: null };
+    const f = Q() ? Q().unisci(fonti) : [];
+    const o = origine === undefined ? f : (Q() ? Q().unisci(origine) : []);
+    const meta = await getFonti();
+    if ((o.length || origine !== undefined) && Q() && Q().tornaDaTolta(text, o, meta.nascoste)) return { scritta: false, riga: null };
+    const mem = await getMemory();
+    const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
+    const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
+    if (Q() && righe.some((r) => Q().norma(r) === Q().norma(text))) return { scritta: false, gia: true, riga: null };
+    const ts = new Date().toISOString();
+    const chiave = Q() ? Q().chiaveLezione({ ts, text }) : null;
+    await setMemory({ ...mem, [modulo]: [...righe, text].join('\n') });
+    meta.righe[modulo] = [...(meta.righe[modulo] || []), {
+      testo: text, fonti: f, nata: ts, ...(chiave ? { lezioni: [chiave], pezzi: { [chiave]: { testo: text, nata: ts } } } : {}),
+    }];
+    await setFonti(meta);
+    return { scritta: true, riga: { ts, text, ...(f.length ? { fonti: f } : {}), modulo } };
+  }
+
+  // Dice la stessa cosa di una riga che l'utente ha tolto e che è ancora fra le nascoste (da qualunque tratto).
+  async function somigliaATolta(testo) {
+    if (!Q()) return false;
+    return (await getFonti()).nascoste.some((n) => typeof n.testo === 'string' && n.testo && Q().stessoSenso(testo, n.testo));
+  }
+
+  // Le lezioni di prima della fase 6 (#1565) diventano righe delle preferenze, coi loro segni: nessuna si perde, una
+  // uguale a una riga che c'è già le dà le sue fonti. Il buffer si svuota dopo, così un arresto a metà rifà la strada
+  // e le righe già scritte non si doppiano. Torna quante righe nuove.
+  async function migraLezioni() {
     const buf = await getLessonsBuffer();
-    buf.push({ ts: new Date().toISOString(), text: String(lesson || '').trim() });
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    return buf;
-  }
-
-  async function lessonsBufferShouldCompact() {
-    const buf = await getLessonsBuffer();
-    const totalChars = buf.reduce((acc, l) => acc + (l.text?.length || 0), 0);
-    return totalChars >= LESSONS_BUFFER_TRIGGER_CHARS;
-  }
-
-  async function clearLessonsBuffer() {
+    if (!buf.length) return 0;
+    const nuove = M() ? M().lezioniInRighe(buf) : [];
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const righe = Q().righeDi(mem.PREFERENZE);
+    const lista = (meta.righe.PREFERENZE || []).slice();
+    let n = 0;
+    for (const r of nuove) {
+      if (!righe.some((x) => Q().norma(x) === Q().norma(r.testo))) {
+        righe.push(r.testo);
+        lista.push(r);
+        n++;
+        continue;
+      }
+      const m = lista.find((x) => Q().norma(x.testo) === Q().norma(r.testo));
+      if (!m) { lista.push(r); continue; }
+      m.fonti = Q().unisci(m.fonti, r.fonti);
+      if (r.lezioni) {
+        m.lezioni = Q().unisci(m.lezioni, r.lezioni);
+        m.pezzi = { ...(m.pezzi || {}), ...r.pezzi };
+      }
+    }
+    if (nuove.length) {
+      meta.righe.PREFERENZE = lista;
+      await setMemory({ ...mem, PREFERENZE: righe.join('\n') });
+      await setFonti(meta);
+    }
     await setRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    return n;
+  }
+
+  // ===== Quaderno delle memorie (#872) =====
+
+  async function getFonti() {
+    const m = await getRaw(KEYS.FILO_MEMORY_FONTI, null);
+    return Q() ? Q().normaMeta(m) : { righe: {}, nascoste: [] };
+  }
+
+  async function setFonti(meta) {
+    await setRaw(KEYS.FILO_MEMORY_FONTI, meta);
+  }
+
+  // Ogni cambio dell'utente (correggere, togliere, rimettere, svuotare) sale di versione: lo legge chi ha mostrato il
+  // quaderno prima, e i contatori.
+  function toccata(meta) {
+    meta.versione = (Number.isFinite(meta.versione) ? meta.versione : 0) + 1;
+    return meta;
+  }
+
+  // Toglie una riga dalla memoria senza buttarla: finisce fra le nascoste del quaderno, con le sue fonti, e da lì si
+  // rimette o si cancella per sempre. Il prompt non la vede più dal messaggio dopo. Torna l'id della nascosta, o null.
+  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il riordino la spostava.
+  async function hideLine(via, { fonti = [] } = {}) {
+    const ora = new Date().toISOString();
+    if (via && via.lezione && typeof via.lezione === 'object') return (await hideLesson(via.lezione, { fonti }))[0] || null;
+    if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const mem = await getMemory();
+      const testo = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
+      if (!via.riga.trim()) return null;
+      const righe = testo == null ? [] : testo.split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
+      if (i < 0) {
+        const e = await erede(via.riga, fonti);
+        return e ? hideLine(e) : null;
+      }
+      const [tolta] = righe.splice(i, 1);
+      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      const meta = await getFonti();
+      const m = Q() ? Q().metaDi(meta, via.modulo, tolta) : null;
+      if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
+      const n = {
+        id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
+        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}), ...(m && m.pezzi ? { pezzi: m.pezzi } : {}),
+      };
+      meta.nascoste.push(n);
+      await setFonti(toccata(meta));
+      return n.id;
+    }
+    return null;
+  }
+
+  // Che riga è e quando è nata, per i contatori (#1467): il modulo e la data, mai il testo.
+  async function descriviRiga(via) {
+    if (via && via.lezione && typeof via.lezione === 'object') return { modulo: '', lezione: true, nata: via.lezione.ts || null };
+    if (!via || typeof via.modulo !== 'string' || typeof via.riga !== 'string') return null;
+    const m = Q() ? Q().metaDi(await getFonti(), via.modulo, via.riga) : null;
+    return { modulo: via.modulo, lezione: false, nata: (m && m.nata) || null };
+  }
+  async function descriviNascosta(id) {
+    const n = (await getFonti()).nascoste.find((x) => x.id === id);
+    return n ? { modulo: n.modulo || 'PREFERENZE', lezione: !!n.lezione, nata: n.nata || null } : null;
+  }
+
+  // Una nascosta torna dov'era, nel suo modulo. Una lezione tolta prima della fase 6 torna fra le preferenze, col suo
+  // segno: la × e il «Rimetti» della chat la ritrovano (#1565).
+  async function restoreHidden(id) {
+    const meta = await getFonti();
+    const n = meta.nascoste.find((x) => x.id === id);
+    if (!n || !n.testo) return false;
+    meta.nascoste = meta.nascoste.filter((x) => x !== n);
+    const nome = n.modulo || 'PREFERENZE';
+    const mem = await getMemory();
+    const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
+    await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
+    const segno = n.lezione && Q() ? Q().chiaveLezione({ ts: n.nata, text: n.testo }) : null;
+    const lezioni = segno ? Q().unisci(n.lezioni, [segno]) : n.lezioni;
+    const pezzi = segno ? { ...(n.pezzi || {}), [segno]: { testo: n.testo, nata: n.nata || null } } : n.pezzi;
+    meta.righe[nome] = [...(meta.righe[nome] || []), {
+      testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(lezioni && lezioni.length ? { lezioni } : {}), ...(pezzi ? { pezzi } : {}),
+    }];
+    await setFonti(toccata(meta));
+    return true;
+  }
+
+  // Per sempre: il testo se ne va dal disco. Restano solo gli id del tratto da cui era nata, perché da lì non ritorni.
+  async function forgetHiddenForever(id) {
+    const meta = await getFonti();
+    const n = meta.nascoste.find((x) => x.id === id);
+    if (!n) return false;
+    // Il segno delle lezioni (un'impronta, non il testo) resta: la × di «Ho imparato» sa che non c'è più (#592.5).
+    const lezioni = [...(n.lezioni || []), ...(n.lezione && Q() ? [Q().chiaveLezione({ ts: n.nata, text: n.testo })] : [])];
+    meta.nascoste = n.fonti.length || lezioni.length
+      ? meta.nascoste.map((x) => (x === n ? { id: n.id, fonti: n.fonti, tolta: n.tolta, perSempre: true, ...(lezioni.length ? { lezioni } : {}) } : x))
+      : meta.nascoste.filter((x) => x !== n);
+    await setFonti(meta);
+    return true;
+  }
+
+  // La riga che il compattatore ha appena fatto da una lezione o da una riga sotto un campo ancora aperto: stesse fonti
+  // e stesso senso, e una sola. Senza fonti non si indovina.
+  async function erede(vecchio, fonti) {
+    const f = Q() ? Q().unisci(fonti) : [];
+    if (!f.length || !vecchio) return null;
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const trovate = [];
+    for (const [nome, v] of Object.entries(mem || {})) {
+      if (typeof v !== 'string') continue;
+      for (const riga of Q().righeDi(v)) {
+        const m = Q().metaDi(meta, nome, riga);
+        if (m && Q().contenute(f, m.fonti) && Q().stessoSenso(riga, vecchio)) trovate.push({ modulo: nome, riga });
+      }
+    }
+    return trovate.length === 1 ? trovate[0] : null;
+  }
+
+  // Le righe che il compattatore ha scritto dalla lezione, anche con parole sue o unendola ad altro: `sola` se viene
+  // solo da lei (#592.5).
+  async function righeDellaLezione(lezione) {
+    if (!Q() || !lezione) return [];
+    const chiave = Q().chiaveLezione(lezione);
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const sue = [];
+    for (const [nome, v] of Object.entries(mem || {})) {
+      if (typeof v !== 'string') continue;
+      for (const riga of Q().righeDi(v)) {
+        const m = Q().metaDi(meta, nome, riga);
+        if (m && Array.isArray(m.lezioni) && m.lezioni.includes(chiave)) sue.push({ modulo: nome, riga, sola: m.lezioni.length === 1 });
+      }
+    }
+    return sue;
+  }
+
+  // La × di una lezione dalla chat la toglie da ogni riga fatta da lei, anche insieme dopo un «Rimetti» (#1835.2). La
+  // riga che l'ha unita ad altro torna a dire il resto (#1835.1); se una non sa cosa ci ha unito (di prima dei pezzi)
+  // non si tocca niente. Torna gli id delle nascoste.
+  async function hideLesson(lezione, { fonti = [] } = {}) {
+    if (!lezione || typeof lezione.text !== 'string') return [];
+    const { sue, erede: e } = await postiDellaLezione(lezione, fonti);
+    if (!sue.length) {
+      const id = e ? await hideLine(e) : null;
+      return id ? [id] : [];
+    }
+    const chiave = Q().chiaveLezione(lezione);
+    const meta0 = await getFonti();
+    const unite = sue.filter((r) => !r.sola).map((r) => ({ ...r, m: Q().metaDi(meta0, r.modulo, r.riga) }));
+    for (const u of unite) u.resto = Q().restoSenza(u.m, chiave, lezione.text);
+    if (unite.some((u) => !u.resto)) return [];
+    const ids = [];
+    for (const r of sue.filter((x) => x.sola)) {
+      const id = await hideLine(r);
+      if (id) ids.push(id);
+    }
+    if (!unite.length) return ids;
+    const ora = new Date().toISOString();
+    const lf = Q().unisci(fonti);
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const toccati = {};
+    for (const u of unite) {
+      const righe = String(toccati[u.modulo] ?? (typeof mem[u.modulo] === 'string' ? mem[u.modulo] : '')).split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === u.riga.trim());
+      if (i < 0) continue;
+      const m = Q().metaDi(meta, u.modulo, u.riga);
+      const resto = u.resto.filter((p) => !righe.some((r, j) => j !== i && Q().norma(r) === Q().norma(p.testo)));
+      righe.splice(i, 1, ...resto.map((p) => p.testo));
+      toccati[u.modulo] = righe.join('\n').trim();
+      const restoFonti = m ? m.fonti.filter((f) => !lf.includes(f)) : [];
+      meta.righe[u.modulo] = [
+        ...(meta.righe[u.modulo] || []).filter((x) => x !== m),
+        ...resto.map((p) => ({
+          testo: p.testo, fonti: restoFonti.length ? restoFonti : (m ? m.fonti : []), nata: p.nata || (m ? m.nata : null),
+          lezioni: [p.chiave], pezzi: { [p.chiave]: { testo: p.testo, nata: p.nata || null } },
+        })),
+      ];
+    }
+    await setMemory({ ...mem, ...toccati });
+    const n = { id: uuid(), testo: lezione.text, lezione: true, fonti: lf, nata: lezione.ts || null, tolta: ora, modulo: unite[0].modulo };
+    meta.nascoste.push(n);
+    await setFonti(toccata(meta));
+    ids.push(n.id);
+    return ids;
+  }
+
+  // Dove vive la lezione in memoria: nelle righe fatte da lei o (riga di prima dei segni) nella riga ritrovata dalle
+  // fonti. La × toglie da qui, e il «Rimetti» della chat chiede qui se è tornata.
+  async function postiDellaLezione(lezione, fonti = []) {
+    const sue = await righeDellaLezione(lezione);
+    const e = !sue.length ? await erede(lezione.text, fonti) : null;
+    return { sue, erede: e };
+  }
+
+  // Il modello la vede ancora dal messaggio dopo (#1835.3): la riga in chat dice questo, non da quali nascoste è passata.
+  async function lezioneRicordata(lezione, { fonti = [] } = {}) {
+    if (!lezione || typeof lezione.text !== 'string') return false;
+    const p = await postiDellaLezione(lezione, fonti);
+    return !!(p.sue.length || p.erede);
+  }
+
+  // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
+  async function lezioneGiaTolta(lezione) {
+    if (!Q() || !lezione) return false;
+    const chiave = Q().chiaveLezione(lezione);
+    return (await getFonti()).nascoste.some((n) => (n.lezione && n.nata === lezione.ts && n.testo === lezione.text)
+      || (Array.isArray(n.lezioni) && n.lezioni.includes(chiave)));
+  }
+
+  // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il riordino
+  // la sposta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
+  // `fonti`: gli eventi che il quaderno mostrava per la riga, per ritrovarla se nel frattempo è stata riordinata.
+  async function editLine(via, testo, { fonti = [] } = {}) {
+    const nuovo = String(testo || '').trim();
+    if (!nuovo || /[\r\n]/.test(nuovo)) return false;
+    const ora = new Date().toISOString();
+    if (via && via.lezione && typeof via.lezione === 'object') {
+      const { sue, erede: e } = await postiDellaLezione(via.lezione, fonti);
+      const dove = sue.length === 1 ? sue[0] : (sue.length ? null : e);
+      return dove ? editLine({ modulo: dove.modulo, riga: dove.riga }, nuovo) : false;
+    }
+    if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const mem = await getMemory();
+      const testoMod = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
+      if (testoMod == null) return false;
+      const righe = testoMod.split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
+      if (i < 0) {
+        const e = await erede(via.riga, fonti);
+        return e ? editLine(e, nuovo) : false;
+      }
+      const meta = await getFonti();
+      const m = Q() ? Q().metaDi(meta, via.modulo, via.riga) : null;
+      const lista = (meta.righe[via.modulo] || []).filter((x) => x !== m);
+      // Corretta in una riga che c'è già: ne resta una, con le fonti di tutte e due (due righe uguali il quaderno non
+      // le sa distinguere).
+      const doppia = righe.findIndex((r, j) => j !== i && Q().norma(r) && Q().norma(r) === Q().norma(nuovo));
+      let riga;
+      if (doppia >= 0) {
+        const altra = Q().metaDi(meta, via.modulo, righe[doppia]);
+        const nate = [altra && altra.nata, m && m.nata].filter(Boolean).sort();
+        riga = { testo: righe[doppia].trim(), fonti: Q().unisci(altra ? altra.fonti : [], m ? m.fonti : []), nata: nate[0] || null, corretta: ora };
+        righe.splice(i, 1);
+        meta.righe[via.modulo] = [...lista.filter((x) => x !== altra), riga];
+      } else {
+        righe[i] = nuovo;
+        riga = { testo: nuovo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: ora };
+        meta.righe[via.modulo] = [...lista, riga];
+      }
+      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      await setFonti(toccata(meta));
+      return true;
+    }
+    return false;
+  }
+
+  // Il quaderno come lo legge l'utente: ogni riga col suo `via`, la data in cui è nata e gli eventi del filo da cui
+  // viene; le nascoste a parte (quelle cancellate per sempre non hanno più niente da mostrare).
+  async function quaderno() {
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const moduli = Object.entries(mem || {}).filter(([, v]) => typeof v === 'string').map(([nome, v]) => ({
+      nome,
+      righe: v.split(/\r?\n/).map((r) => r.trim()).filter(Boolean).map((riga) => {
+        const m = Q() ? Q().metaDi(meta, nome, riga) : null;
+        return { testo: riga, via: { modulo: nome, riga }, nata: m ? m.nata : null, fonti: m ? m.fonti : [], corretta: (m && m.corretta) || null };
+      }),
+    }));
+    const keep = await listKeepOpen();
+    const sempreAperte = Object.keys(keep).sort().map((host) => ({ host, ts: keep[host] && keep[host].ts ? keep[host].ts : null }));
+    const nascoste = meta.nascoste.filter((n) => n.testo).map((n) => ({
+      id: n.id, testo: n.testo, modulo: n.modulo || null, lezione: !!n.lezione, nata: n.nata || null, tolta: n.tolta || null, fonti: n.fonti,
+    }));
+    return { moduli, sempreAperte, nascoste };
+  }
+
+  async function svuotaQuaderno() {
+    const { versione } = await getFonti();
+    await setFonti(toccata({ righe: {}, nascoste: [], versione }));
+  }
+
+  // Le mosse del riordino (SN_MEMORIE.leggiRiordino) sulla memoria di adesso, non su quella che il modello ha letto: una
+  // memoria scritta o una riga corretta nel frattempo restano, e una mossa su una riga che non c'è più non fa niente.
+  // Torna { spostate, unite }.
+  async function applicaRiordino(mosse) {
+    if (!M() || !mosse) return { spostate: 0, unite: 0 };
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const r = M().applicaRiordino(mem, meta, mosse);
+    if (!r.spostate && !r.unite) return { spostate: 0, unite: 0 };
+    for (const [nome, lista] of Object.entries(r.righe)) {
+      if (lista.length || meta.righe[nome]) meta.righe[nome] = lista;
+      if (!lista.length && !(nome in r.memory)) delete meta.righe[nome];
+    }
+    await setMemory(r.memory);
+    await setFonti(meta);
+    return { spostate: r.spostate, unite: r.unite };
   }
 
   // ===== Moduli =====
@@ -157,11 +462,85 @@
     return { PROFILO: '', PREFERENZE: '' };
   }
 
-  async function setMemory(memory) {
-    await setRaw(KEYS.FILO_MEMORY, memory);
+  // Una riga detta due volte nello stesso modulo è una riga sola: il quaderno riconosce le righe dal testo.
+  function senzaDoppie(testo) {
+    const viste = new Set();
+    return testo.split(/\r?\n/).filter((r) => {
+      const k = Q() ? Q().norma(r) : r.trim();
+      if (!k) return true;
+      if (viste.has(k)) return false;
+      viste.add(k);
+      return true;
+    }).join('\n');
   }
 
-  // Aggiorna alcuni moduli senza toccare gli altri (semantica patch).
+  async function setMemory(memory) {
+    const pulita = memory && typeof memory === 'object'
+      ? Object.fromEntries(Object.entries(memory).map(([k, v]) => [k, typeof v === 'string' ? senzaDoppie(v) : v]))
+      : memory;
+    await setRaw(KEYS.FILO_MEMORY, pulita);
+  }
+
+  // Toglie UNA riga da un modulo, riconosciuta dal testo esatto. Torna se c'era.
+  async function forgetModuleLine(nome, riga) {
+    const mem = await getMemory();
+    const testo = mem && typeof mem[nome] === 'string' ? mem[nome] : null;
+    if (testo == null || typeof riga !== 'string' || !riga.trim()) return false;
+    const righe = testo.split(/\r?\n/);
+    const i = righe.findIndex((r) => r.trim() === riga.trim());
+    if (i < 0) return false;
+    righe.splice(i, 1);
+    await setMemory({ ...mem, [nome]: righe.join('\n').trim() });
+    return true;
+  }
+
+  // La memoria come la rilegge l'utente nelle Preferenze (#592): i moduli in righe e i siti da tenere aperti (#823).
+  async function viewForUser() {
+    const mem = await getMemory();
+    const moduli = Object.entries(mem || {})
+      .filter(([, v]) => typeof v === 'string')
+      .map(([nome, v]) => ({ nome, righe: v.split(/\r?\n/).map((r) => r.trim()).filter(Boolean) }));
+    const sempreAperte = Object.keys(await listKeepOpen()).sort();
+    return { moduli, sempreAperte };
+  }
+
+  const fraseSempreAperta = (host) => `Tieni sempre aperto ${host}`;
+
+  // Le righe che una frase detta a voce indica (#592): quelle uguali, se ce ne
+  // sono, altrimenti quelle che la contengono. Ognuna porta il `via` di
+  // FILO_MEMORY_FORGET, così la voce toglie esattamente quello che toglie la ×.
+  async function tutteLeRighe() {
+    const { moduli, sempreAperte } = await viewForUser();
+    return [
+      ...moduli.flatMap((m) => m.righe.map((riga) => ({ testo: riga, via: { modulo: m.nome, riga } }))),
+      ...sempreAperte.map((host) => ({ testo: fraseSempreAperta(host), via: { sempreAperta: host } })),
+    ];
+  }
+
+  async function findLines(frase) {
+    const norma = (s) => String(s == null ? '' : s).replace(/^\s*[-•*]\s+/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const cerca = norma(frase);
+    if (!cerca) return [];
+    const tutte = await tutteLeRighe();
+    const uguali = tutte.filter((r) => norma(r.testo) === cerca);
+    return uguali.length ? uguali : tutte.filter((r) => norma(r.testo).includes(cerca));
+  }
+
+  // Le righe che ci sono ancora fra quelle che un popup ha mostrato, per testo.
+  async function linesWithText(testi) {
+    const visti = new Set((Array.isArray(testi) ? testi : []).filter((t) => typeof t === 'string'));
+    if (!visti.size) return [];
+    return (await tutteLeRighe()).filter((r) => visti.has(r.testo));
+  }
+
+  // Dimenticare una riga la nasconde (decisione dell'owner, #872): esce dal prompt e resta nel quaderno, da dove si
+  // rimette o si cancella per sempre. Un sito tenuto aperto è una regola, non un ricordo: si toglie e basta.
+  async function forgetLine(via) {
+    if (via && typeof via.sempreAperta === 'string') return (await removeKeepOpen(via.sempreAperta)).length > 0;
+    return !!(await hideLine(via));
+  }
+
+  // Semantica patch: aggiorna alcuni moduli senza toccare gli altri.
   async function patchMemory(patch) {
     const cur = await getMemory();
     const next = { ...cur, ...patch };
@@ -169,38 +548,7 @@
     return next;
   }
 
-  // Parsing dell'output del Compattatore: blocchi "NOME:\ncontenuto multilinea"
-  // separati da una riga vuota. Tollerante: il primo elemento prima del primo
-  // header viene scartato.
-  function parseCompactorOutput(text) {
-    if (!text) return {};
-    const trimmed = String(text).trim();
-    if (trimmed === 'NESSUNA MODIFICA') return {};
-    const lines = trimmed.split(/\r?\n/);
-    const out = {};
-    let currentName = null;
-    let buffer = [];
-    const flush = () => {
-      if (currentName) {
-        out[currentName] = buffer.join('\n').trim();
-      }
-      buffer = [];
-    };
-    const headerRe = /^([A-Z][A-Z0-9_]{1,40}):\s*$/;
-    for (const line of lines) {
-      const m = line.match(headerRe);
-      if (m) {
-        flush();
-        currentName = m[1];
-        continue;
-      }
-      if (currentName) buffer.push(line);
-    }
-    flush();
-    return out;
-  }
-
-  // Rendering dei moduli memoria per inserirli nei prompt.
+  // La memoria intera, memorie per argomento comprese: per chi non ha lo strumento per leggerle (home, uscite, «Valuta»).
   function renderMemoryForPrompt(memory) {
     if (!memory || typeof memory !== 'object') return { profilo: '', preferenze: '', espansioni: '' };
     const profilo = memory.PROFILO || '';
@@ -210,27 +558,20 @@
       .filter(([_, v]) => v && String(v).trim().length);
     let espansioni = '';
     if (others.length) {
-      espansioni = 'ESPANSIONI:\n' + others.map(([k, v]) => `${k}:\n${v}`).join('\n\n');
+      espansioni = 'MEMORIE PER ARGOMENTO:\n' + others.map(([k, v]) => `${M() ? M().titolo(k) : k}:\n${v}`).join('\n\n');
     }
     return { profilo, preferenze, espansioni };
   }
 
-  // ===== Onboarding (#524) =====
-  //
-  // Lo stato della micro-intervista di benvenuto sta in UNA chiave e passa
-  // sempre da `SN_ONBOARDING.normalize`: qualunque cosa ci sia in storage
-  // (assente, vecchia, manomessa) torna una forma usabile, perché queste
-  // letture stanno sul cammino di apertura della home.
+  // Onboarding (#524): lo stato sta in UNA chiave e passa sempre da `SN_ONBOARDING.normalize`,
+  // perché queste letture stanno sul cammino di apertura della home.
 
   function Onb() {
     return global.SN_ONBOARDING;
   }
 
-  // Il segno "già accolto" è UNO: `done` qui dentro, scritto quando
-  // l'intervista FINISCE. La vecchia chiave FILO_WELCOMED sopravvive solo come
-  // segnale di migrazione — chi era già stato accolto dalla versione precedente
-  // non si ritrova l'intervista addosso a un aggiornamento — e non viene più
-  // scritta da nessuno: appena esiste lo stato qui, comanda lui.
+  // Il segno «già accolto» è UNO: `done`, scritto quando l'intervista FINISCE.
+  // FILO_WELCOMED resta solo come segnale di migrazione: chi era accolto non la rivede.
   async function getOnboarding() {
     const raw = await getRaw(KEYS.FILO_ONBOARDING, null);
     const O = Onb();
@@ -248,20 +589,14 @@
     return next;
   }
 
-  // ===== Notes / appunti =====
-  //
-  // Non esistono più qui: gli appunti sono file dell'editor (ci scrive Filo
-  // stesso), non un elenco a parte. Il vecchio archivio è già stato svuotato
-  // dalla migrazione una-tantum in src/main/services/editorFiles.js — l'unico
-  // punto rimasto che conosce quella chiave.
-
-  // ===== Timer =====
-
   async function listTimers() {
     return getRaw(KEYS.FILO_TIMERS, []);
   }
 
-  async function addTimer({ label, seconds, esterno = false }) {
+  // `chat`: la conversazione che l'ha chiesto, se c'è; la carta nella home ci riporta lì (#870).
+  const chatValida = (c) => (typeof c === 'string' && c.length > 0 && c.length <= 200 ? c : null);
+
+  async function addTimer({ label, seconds, chat }) {
     // Una durata non interpretabile o non positiva (0, negativa, NaN) NON crea un
     // timer: torniamo null e i chiamanti non lo trasmettono né lo segnano eseguito
     // (`if (t) broadcastLiveUpdate()`, `executed: !!entry`). Stessa filosofia di
@@ -277,11 +612,8 @@
       startedAt: new Date().toISOString(),
       endsAt: new Date(Date.now() + sec * 1000).toISOString(),
       paused: false,
-      // #533 (terzo giro) — l'etichetta l'ha scritta Filo dopo aver letto una
-      // pagina: è testo di altri, e nel contesto di una richiesta nuova non ci
-      // torna.
-      ...(esterno ? { esterno: true } : {}),
     };
+    if (chatValida(chat)) entry.chat = chat;
     list.unshift(entry);
     await setRaw(KEYS.FILO_TIMERS, list);
     return entry;
@@ -294,12 +626,8 @@
     return filtered;
   }
 
-  // Mette in pausa un countdown: congela il tempo rimanente in `remainingMs` e
-  // marca `paused: true`. Da quel momento `endsAt` non è più affidabile per il
-  // rendering (il "now" avanza mentre il timer è fermo) — chi mostra un timer in
-  // pausa DEVE usare `remainingMs`. Le sveglie (kind:'alarm') hanno un orario
-  // assoluto: metterle in pausa non ha senso, quindi le ignoriamo. Un timer che
-  // sta già suonando (`ringing`) o già in pausa resta invariato.
+  // In pausa il tempo si congela in `remainingMs` e `endsAt` non è più affidabile:
+  // chi mostra un timer in pausa DEVE usare `remainingMs`. Le sveglie non si mettono in pausa.
   async function pauseTimer(id) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
@@ -313,9 +641,7 @@
     return list;
   }
 
-  // Riprende un timer in pausa: ricalcola `endsAt = adesso + remainingMs` così il
-  // conto alla rovescia riparte esattamente da dove era stato fermato, e rimuove
-  // il campo temporaneo. No-op su un timer non in pausa.
+  // Riprende da `adesso + remainingMs`: il conto riparte da dov'era. No-op se non in pausa.
   async function resumeTimer(id) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
@@ -333,21 +659,11 @@
     return list;
   }
 
-  // ===== Sveglie (#322) =====
-  //
-  // Una sveglia è un timer con scadenza ASSOLUTA: vive nella STESSA lista dei
-  // timer (kind: 'alarm') così eredita gratis tutto il flusso già rodato —
-  // gcTimers → ringing → suoneria + card "Ferma" nella dashboard. Prima
-  // l'azione SVEGLIA creava solo una notifica statica che non suonava mai.
+  // Una sveglia (#322) è un timer con scadenza ASSOLUTA e vive nella STESSA lista,
+  // così eredita gratis il flusso già rodato: gcTimers → ringing → suoneria.
 
-  // Converte l'orario richiesto in un timestamp assoluto (ms). Regole:
-  //   - "HH:MM" / "H:MM" / "H" (anche col punto: "7.30"): la PROSSIMA
-  //     occorrenza — oggi se ancora futura, altrimenti domani (chi chiede
-  //     "sveglia alle 7" alle 23 intende domattina).
-  //   - stringa ISO / data completa: quel momento esatto; se è già passato
-  //     → null (non ha senso una sveglia nel passato).
-  // Ritorna null se non interpretabile: meglio "non ho capito l'orario" che
-  // fingere di aver programmato qualcosa.
+  // «HH:MM» o «H»: la PROSSIMA occorrenza, oggi se futura, altrimenti domani.
+  // Null se non interpretabile: meglio «non ho capito» che fingere di aver programmato.
   function resolveAlarmTime(raw, nowMs = Date.now()) {
     const s = String(raw ?? '').trim();
     if (!s) return null;
@@ -367,22 +683,15 @@
     return null;
   }
 
-  // ===== Ricorrenza settimanale delle sveglie =====
-  //
-  // Una sveglia può ripetersi nei giorni della settimana ("il lunedì e il
-  // mercoledì"). Il dato canonico è un array di token brevi in `repeat`
-  // (['lun','mer']) più l'orario in `atTime` ("07:55"): `endsAt` resta la
-  // PROSSIMA occorrenza — così tutto il flusso esistente (gcTimers → ringing →
-  // suoneria + notifica) continua a funzionare senza saperne nulla. Al suono la
-  // sveglia NON si consuma: si ricalcola l'occorrenza successiva.
+  // Il dato canonico è `repeat` più `atTime`; `endsAt` resta la PROSSIMA occorrenza,
+  // così il flusso esistente funziona senza saperne nulla. Al suono non si consuma.
 
   const DOW_TOKENS = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab']; // indice = Date#getDay()
   const DOW_ORDER = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];  // ordine di lettura
   const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven'];
   const WEEKEND = ['sab', 'dom'];
 
-  // Chiave di confronto: minuscolo, senza accenti, senza spazi/punteggiatura.
-  // "fine settimana" → "finesettimana", "lunedì" → "lunedi".
+  // Chiave di confronto: minuscolo, senza accenti, spazi e punteggiatura.
   function normKey(s) {
     return String(s == null ? '' : s)
       .toLowerCase()
@@ -411,11 +720,8 @@
     tuttiigg: DOW_ORDER,
   };
 
-  // Interpreta la ricorrenza chiesta e la riduce ai token canonici, ordinati da
-  // lunedì a domenica. Accetta un array (['lun','mercoledì']), una stringa con
-  // separatori ("lun, mer", "lunedì e mercoledì") o una scorciatoia ("feriali",
-  // "weekend", "ogni giorno"). Quello che non si riconosce viene ignorato:
-  // ritorna [] = sveglia a occorrenza singola (il comportamento di sempre).
+  // Accetta array, stringa con separatori o scorciatoie («feriali», «weekend»).
+  // Quello che non si riconosce si ignora: [] = occorrenza singola, come sempre.
   function normalizeRepeat(raw) {
     const found = new Set();
     const eat = (value) => {
@@ -438,9 +744,7 @@
     return DOW_ORDER.filter((d) => found.has(d));
   }
 
-  // Orario "puro" (ore/minuti locali) da "HH:MM", "H", "7.30" o da una data-ora
-  // ISO. Serve per una sveglia ricorrente: il giorno lo decide la ricorrenza,
-  // dell'input ci interessa solo l'ora.
+  // Per una sveglia ricorrente il giorno lo decide la ricorrenza: dell'input serve solo l'ora.
   function parseClock(raw) {
     const s = String(raw ?? '').trim();
     if (!s) return null;
@@ -462,10 +766,8 @@
     return `${String(clock.h).padStart(2, '0')}:${String(clock.m).padStart(2, '0')}`;
   }
 
-  // Prossima occorrenza STRETTAMENTE futura di `clock` in uno dei `days`.
-  // Guarda da oggi (i=0) a fra sette giorni compresi: così una sveglia del solo
-  // lunedì chiesta lunedì dopo l'orario finisce al lunedì successivo, e una
-  // chiesta prima dell'orario suona oggi.
+  // Occorrenza STRETTAMENTE futura, da oggi a fra sette giorni compresi:
+  // la sveglia del solo lunedì, chiesta lunedì dopo l'orario, va al lunedì dopo.
   function nextRecurrence(clock, days, nowMs = Date.now()) {
     const wanted = normalizeRepeat(days);
     if (!clock || !wanted.length) return null;
@@ -494,7 +796,7 @@
 
   // Dicitura leggibile della ricorrenza: "ogni giorno", "feriali", "weekend"
   // oppure l'elenco dei giorni ("lun+mer"). Unica per stato dell'agente e
-  // colonna destra: se cambia, cambia in un posto solo.
+  // carte della home: se cambia, cambia in un posto solo.
   function formatRepeat(days) {
     const d = normalizeRepeat(days);
     if (!d.length) return '';
@@ -504,7 +806,7 @@
     return d.join('+');
   }
 
-  async function addAlarm({ label, time, repeat, nowMs, esterno = false }) {
+  async function addAlarm({ label, time, repeat, nowMs, chat }) {
     const now = Number.isFinite(nowMs) ? nowMs : Date.now();
     const days = normalizeRepeat(repeat);
     const clock = days.length ? parseClock(time) : null;
@@ -518,25 +820,19 @@
       startedAt: new Date(now).toISOString(),
       endsAt: new Date(at).toISOString(),
       paused: false,
-      // Come per il timer: etichetta scritta dopo una lettura = testo di altri.
-      ...(esterno ? { esterno: true } : {}),
     };
     if (days.length) {
       entry.repeat = days;
       entry.atTime = fmtClock(clock);
     }
+    if (chatValida(chat)) entry.chat = chat;
     list.unshift(entry);
     await setRaw(KEYS.FILO_TIMERS, list);
     return entry;
   }
 
-  // ===== Trovare "quale sveglia intende" =====
-  //
-  // L'utente non dice mai un id: dice "la sveglia della palestra", "quella
-  // delle 7", "tutte le sveglie". Questa è la parte pura che, data la lista e
-  // il riferimento, decide su quali entry agire. Ritorna sempre un array (vuoto
-  // = non ho capito a cosa ti riferisci): chi la chiama non cancella nulla
-  // quando è vuoto, invece di indovinare.
+  // L'utente non dice mai un id: dice «la sveglia della palestra», «quella delle 7», «tutte».
+  // Array vuoto = «non ho capito»: chi chiama non cancella niente invece di indovinare.
 
   function normText(s) {
     return String(s == null ? '' : s)
@@ -552,12 +848,10 @@
     return clock ? fmtClock(clock) : '';
   }
 
-  // `ref`: { id?, label?, all?, kind? }. `kind` filtra 'alarm' (sveglie) o
-  // 'timer' (countdown); assente = entrambi.
+  // `kind` filtra 'alarm' o 'timer'; assente = entrambi.
   function resolveTimerRefs(list, ref = {}) {
     const all = Array.isArray(list) ? list : [];
-    // Riferimento già risolto altrove (il main lo risolve prima del popup di
-    // conferma e poi agisce su QUESTI, non su una nuova ricerca).
+    // Riferimento già risolto altrove: il main lo risolve prima del popup di conferma.
     if (Array.isArray(ref.ids)) {
       const set = new Set(ref.ids);
       return all.filter((t) => set.has(t.id));
@@ -589,9 +883,7 @@
       });
       if (byWord.length) return byWord;
     }
-    // 4) riferimento all'ORARIO ("quella delle 7", "la sveglia delle 07:30").
-    // Sul testo GREZZO: la normalizzazione toglie i due punti e "06:30"
-    // diventerebbe "06 30", cioè le 6 in punto.
+    // Sul testo GREZZO: normalizzando, «06:30» diventerebbe «06 30», cioè le 6 in punto.
     const hm = /(\d{1,2})(?:[:.](\d{2}))?/.exec(String(ref.label || ''));
     if (hm) {
       const want = fmtClock({ h: Number(hm[1]), m: Number(hm[2] || 0) });
@@ -614,10 +906,8 @@
     return { removed: targets, list: kept };
   }
 
-  // Sposta una sveglia (nuovo orario e/o nuova ricorrenza) o rimette in moto un
-  // countdown con una durata nuova. Ritorna { updated, list }: `updated` vuoto
-  // significa "non ho capito quale, o il nuovo orario non è interpretabile" —
-  // e allora non si tocca niente.
+  // `updated` vuoto = non ho capito quale, o l'orario non è interpretabile:
+  // in quel caso non si tocca niente.
   async function updateTimersByRef(ref = {}, { time, repeat, seconds, nowMs } = {}) {
     const now = Number.isFinite(nowMs) ? nowMs : Date.now();
     const list = await listTimers();
@@ -628,8 +918,7 @@
     const next = list.map((t) => {
       if (!ids.has(t.id)) return t;
       if (t.kind === 'alarm') {
-        // Ricorrenza: quella chiesta ora, se assente quella che la sveglia ha
-        // già (spostare l'orario non deve far perdere "il lunedì e il mercoledì").
+        // Spostare l'orario non deve far perdere «il lunedì e il mercoledì».
         const asked = normalizeRepeat(repeat);
         const days = asked.length ? asked : normalizeRepeat(t.repeat);
         const clock = parseClock(time) || parseClock(t.atTime) || parseClock(t.endsAt);
@@ -637,6 +926,7 @@
         if (!at) return t;
         const e = { ...t, endsAt: new Date(at).toISOString(), paused: false };
         delete e.ringing;
+        delete e.suonaDa;
         delete e.remainingMs;
         if (days.length) { e.repeat = days; e.atTime = fmtClock(clock); }
         else { delete e.repeat; delete e.atTime; }
@@ -647,6 +937,7 @@
       if (sec <= 0) return t;
       const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false };
       delete e.ringing;
+      delete e.suonaDa;
       delete e.remainingMs;
       updated.push(e);
       return e;
@@ -657,12 +948,8 @@
     return { updated, list: next };
   }
 
-  // Pulizia: i timer scaduti (endsAt <= now) e non in pausa vengono marcati
-  // `ringing: true` invece di essere eliminati, così la UI può far suonare la
-  // suoneria e mostrare un controllo "Ferma". I timer in stato `ringing` restano
-  // finché l'utente li ferma esplicitamente (via stopTimerAlarm) oppure fino
-  // alla prossima apertura di Filo (in quel caso vengono rimossi silenziosamente
-  // perché la suoneria non avrebbe senso senza la UI aperta).
+  // I timer scaduti si marcano `ringing` invece di sparire, così la UI suona e mostra «Ferma».
+  // Alla prossima apertura si tolgono in silenzio: senza UI la suoneria non avrebbe senso.
   async function gcTimers() {
     const list = await listTimers();
     const now = Date.now();
@@ -670,41 +957,44 @@
     const result = [];
     for (const t of list) {
       if (t.paused) { result.push(t); continue; }
+      // Suonava già prima che `suonaDa` esistesse: una sveglia che si ripete ha `endsAt` sulla volta dopo, quindi
+      // il suo inizio si fissa adesso, una volta sola, o la suoneria non si calmerebbe mai (#1877.6).
+      if (t.ringing && !t.suonaDa) {
+        result.push({ ...t, suonaDa: isRecurring(t) ? new Date(now).toISOString() : t.endsAt });
+        changed = true;
+        continue;
+      }
       const expired = new Date(t.endsAt).getTime() <= now;
       if (!expired) { result.push(t); continue; }
-      if (t.ringing) {
-        // Già marcato ringing: teniamolo in lista (l'utente non ha ancora
-        // premuto Ferma). Non invalidiamo la cache ogni secondo.
+      // `suonaDa`: quando ha cominciato a suonare. Da lì la suoneria si calma (src/shared/suoneriaTempi.js), e una
+      // sveglia che si ripete ha già `endsAt` sulla volta dopo.
+      if (t.ringing && !(isRecurring(t) && t.suonaDa)) {
+        // Già ringing: resta in lista, e la cache non si invalida ogni secondo.
         result.push(t);
       } else if (isRecurring(t)) {
-        // Sveglia RICORRENTE: suona, ma non si consuma. Insieme a `ringing`
-        // spostiamo già `endsAt` sull'occorrenza successiva, così il tick dopo
-        // non la vede più scaduta e la settimana prossima suona di nuovo. Se
-        // per qualche motivo la prossima non è calcolabile, si comporta come
-        // una sveglia normale (suona una volta e la si ferma).
+        // Sveglia RICORRENTE: suona e non si consuma, `endsAt` va già all'occorrenza dopo. Non fermata ieri, oggi
+        // ricomincia da capo. Se non è calcolabile si comporta come una sveglia normale.
         const next = nextAlarmOccurrence(t, now);
-        result.push(next ? { ...t, ringing: true, endsAt: new Date(next).toISOString() } : { ...t, ringing: true });
+        if (!next && t.ringing) { result.push(t); continue; }
+        const suonaDa = t.endsAt;
+        result.push(next ? { ...t, ringing: true, suonaDa, endsAt: new Date(next).toISOString() } : { ...t, ringing: true, suonaDa });
         changed = true;
       } else {
         // Prima volta che scade: passa a ringing e invalida la cache.
-        result.push({ ...t, ringing: true });
+        result.push({ ...t, ringing: true, suonaDa: t.endsAt });
         changed = true;
       }
     }
     if (changed) {
       await setRaw(KEYS.FILO_TIMERS, result);
-      // Invalida la cache della dashboard affinché eventuali suggerimenti
-      // "il timer sta per suonare" vengano rigenerati.
+      // I suggerimenti «il timer sta per suonare» vanno rigenerati.
       await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
     }
     return result;
   }
 
-  // Silenzia un timer in stato ringing rimuovendolo dalla lista.
-  // ECCEZIONE: una sveglia RICORRENTE non si cancella premendo "Ferma" — fermare
-  // la sveglia di stamattina non vuol dire disdire quella di mercoledì. Resta in
-  // lista, muta, già puntata sull'occorrenza successiva. Per toglierla davvero
-  // c'è la × (deleteTimer), come per tutte le altre.
+  // ECCEZIONE: una sveglia RICORRENTE non si cancella con «Ferma» — fermare quella di
+  // stamattina non disdice quella di mercoledì. Per toglierla davvero c'è la ×.
   async function stopTimerAlarm(id) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
@@ -715,6 +1005,7 @@
       if (next) {
         const kept = list.slice();
         kept[idx] = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
+        delete kept[idx].suonaDa;
         await setRaw(KEYS.FILO_TIMERS, kept);
         await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
         return kept;
@@ -725,8 +1016,6 @@
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
     return filtered;
   }
-
-  // ===== Notifications =====
 
   async function listNotifications({ includeDismissed = false } = {}) {
     const list = await getRaw(KEYS.FILO_NOTIFICATIONS, []);
@@ -747,7 +1036,20 @@
     list.unshift(entry);
     if (list.length > NOTIFICATIONS_CAP) list.length = NOTIFICATIONS_CAP;
     await setRaw(KEYS.FILO_NOTIFICATIONS, list);
+    // Nel main un avviso nuovo è una cosa successa: Filo lo scrive nel filo (#869), e c'è come evento suo (#1561).
+    try { global.SN_FILO_PARLA?.segnala({ tipo: 'avviso', testo: entry.text }); } catch (_) {}
+    try { global.SN_ACCADUTI?.notifica(entry); } catch (_) {}
     return entry;
+  }
+
+  // Un avviso che descrive uno stato si riscrive quando lo stato cambia, invece di restare con una frase non più vera.
+  async function setNotificationText(id, text) {
+    const list = await getRaw(KEYS.FILO_NOTIFICATIONS, []);
+    const n = list.find((x) => x.id === id);
+    if (!n || n.dismissed || n.text === String(text || '')) return false;
+    n.text = String(text || '');
+    await setRaw(KEYS.FILO_NOTIFICATIONS, list);
+    return true;
   }
 
   async function dismissNotification(id, { acted = false } = {}) {
@@ -762,8 +1064,6 @@
     return list;
   }
 
-  // ===== Dashboard cache =====
-
   async function getDashboardCache() {
     return getRaw(KEYS.FILO_DASHBOARD_CACHE, null);
   }
@@ -773,20 +1073,15 @@
       ts: new Date().toISOString(),
       message: payload?.message || '',
       suggestions: Array.isArray(payload?.suggestions) ? payload.suggestions : [],
-      // #155 — firma degli input con cui è stato generato questo messaggio:
-      // serve a capire se la home andrebbe ricalcolata (input cambiati).
+      // Firma degli input del messaggio: dice se la home va ricalcolata (#155).
       signature: payload?.signature || '',
+      // Scritto senza chiave: manda a riscattare l'invito, e con la chiave non va più servito.
+      senzaChiave: payload?.senzaChiave === true,
     });
   }
 
-  // ===== Proxy: regole persistenti per dominio (#152) =====
-  //
-  // "questo sito sempre dagli USA" → la regola vive qui (memoria a lungo
-  // termine di Filo, stessa persistenza di profilo/preferenze: storage.local
-  // → storage.json), quindi SOPRAVVIVE al riavvio. Alla navigazione verso il
-  // dominio la tab nasce già instradata (TabManager._maybeApplyDomainRule).
-  // La chiave è il dominio registrabile (eTLD+1) calcolato dal chiamante (che
-  // ha l'estrazione PSL); qui solo una normalizzazione difensiva.
+  // Le regole proxy per dominio (#152) vivono nella memoria a lungo termine, così la tab
+  // nasce già instradata. La chiave è l'eTLD+1 calcolato dal chiamante, che ha la PSL.
   function normProxyDomain(domain) {
     return String(domain || '').trim().toLowerCase().replace(/^www\./, '');
   }
@@ -821,6 +1116,46 @@
     return rules[normProxyDomain(domain)] || null;
   }
 
+  // ===== Siti sempre aperti (#823) =====
+  // La pulizia delle schede li legge senza passare dal modello. La voce (host) la calcola il main.
+
+  async function listKeepOpen() {
+    const r = await getRaw(KEYS.FILO_KEEP_OPEN, {});
+    return r && typeof r === 'object' && !Array.isArray(r) ? r : {};
+  }
+
+  // Rilegge e riscrive la chiave intera: le scritture in fila, o due insieme si mangiano a vicenda
+  // (patterns/chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md).
+  let codaKeepOpen = Promise.resolve();
+  function inCodaKeepOpen(fn) {
+    const r = codaKeepOpen.then(fn, fn);
+    codaKeepOpen = r.then(() => {}, () => {});
+    return r;
+  }
+
+  function addKeepOpen(host) {
+    const h = normProxyDomain(host);
+    if (!h) return Promise.resolve(null);
+    return inCodaKeepOpen(async () => {
+      const voci = await listKeepOpen();
+      voci[h] = { ts: (voci[h] && voci[h].ts) || new Date().toISOString() };
+      await setRaw(KEYS.FILO_KEEP_OPEN, voci);
+      return h;
+    });
+  }
+
+  // Torna le voci tolte davvero.
+  function removeKeepOpen(hosts) {
+    return inCodaKeepOpen(async () => {
+      const voci = await listKeepOpen();
+      const tolte = (Array.isArray(hosts) ? hosts : [hosts]).map(normProxyDomain).filter((h) => h && h in voci);
+      if (!tolte.length) return [];
+      for (const h of tolte) delete voci[h];
+      await setRaw(KEYS.FILO_KEEP_OPEN, voci);
+      return tolte;
+    });
+  }
+
   // ===== Session =====
 
   async function getSession() {
@@ -833,8 +1168,7 @@
     await setRaw(KEYS.FILO_SESSION, session);
   }
 
-  // Aggiorna la sessione registrando una nuova interazione. Reset dopo 30 min
-  // di inattività (vedi spec sezione 5.1).
+  // Reset dopo 30 minuti di inattività (spec §5.1).
   async function touchSession() {
     const s = await getSession();
     const now = new Date();
@@ -852,26 +1186,27 @@
 
   global.SN_FILO_MEMORY = {
     // raw log
-    appendRaw, listRaw,
-    saveCompito, listCompiti, COMPITI_CAP,
     // lessons
-    getLessonsBuffer, appendLesson, lessonsBufferShouldCompact, clearLessonsBuffer,
-    LESSONS_BUFFER_TRIGGER_CHARS,
+    scriviLezione: inFila(scriviLezione), migraLezioni: inFila(migraLezioni), somigliaATolta,
     // moduli
-    getMemory, setMemory, patchMemory, parseCompactorOutput, renderMemoryForPrompt,
+    getMemory, setMemory, patchMemory, renderMemoryForPrompt, forgetModuleLine,
+    setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
+    // quaderno delle memorie (#872)
+    getFonti, quaderno, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
+    descriviRiga, descriviNascosta, lezioneGiaTolta, lezioneRicordata,
+    forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaRiordino: inFila(applicaRiordino),
     // onboarding (#524)
     getOnboarding, setOnboarding,
-    // timer + sveglie (#322)
     listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
-    // ricorrenza + gestione dalla chat
     normalizeRepeat, parseClock, nextRecurrence, nextAlarmOccurrence, formatRepeat, isRecurring,
     resolveTimerRefs, removeTimersByRef, updateTimersByRef,
     // notifications
-    listNotifications, addNotification, dismissNotification,
+    listNotifications, addNotification, dismissNotification, setNotificationText,
     // dashboard cache
     getDashboardCache, setDashboardCache,
-    // proxy: regole persistenti per dominio (#152)
     listProxyRules, setProxyRule, removeProxyRule, getProxyRule,
+    // siti sempre aperti (#823)
+    listKeepOpen, addKeepOpen, removeKeepOpen, fraseSempreAperta,
     // session
     getSession, setSession, touchSession,
   };

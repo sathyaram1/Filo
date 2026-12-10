@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <!-- Prima di tutto il resto: la home parte da un foglio bianco (js/home-sheet.js). -->
+    <script src="js/foglio-bianco.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scacchissimi</title>
+    <link rel="icon" href="scacchissimi.svg">
+    <link rel="stylesheet" href="css/font.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/fx.css">
+    <link rel="stylesheet" href="css/pieces.css">
+    <link rel="stylesheet" href="css/title-ghosts.css">
+</head>
+<body>
+    <!-- Layout Mobile -->
+    <div class="mobile-layout" style="display: none;">
+        <!-- Barra superiore fissa -->
+        <div class="mobile-top-bar">
+            <!-- A sinistra la casa e "indietro" (icone), poi turno e fase;
+                 Patta e Abbandona stanno nel menu "⋯", Vittoria compare
+                 solo quando si può chiedere. -->
+            <div class="mobile-controls">
+                <button id="mobile-back-to-menu-btn" class="mobile-icon-btn" title="Torna al Menu" aria-label="Torna al Menu">
+                    <svg class="icon-home" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.6 7.3M6 9.6v9.6h4.4v-5.4h3.4v5.4H18V9.4"/></svg>
+                </button>
+                <button id="mobile-undo-btn" class="mobile-icon-btn" title="Indietro" aria-label="Indietro">
+                    <svg class="icon-line" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5.2 4.4 9.8l4.9 4.5M4.8 9.9c5-.4 9.8-.2 12.3 2.4 2.6 2.7 1.4 6.6-2.4 7.4"/></svg>
+                </button>
+            </div>
+            <div class="mobile-info">
+                <span id="mobile-phase-text">Piazzamento</span>
+            </div>
+            <div class="mobile-scores">
+                <span class="score-token white" aria-label="Punti Bianco"></span>
+                <span id="mobile-white-points">40</span>
+                <span class="score-token black" aria-label="Punti Nero"></span>
+                <span id="mobile-black-points">40</span>
+            </div>
+            <button id="mobile-claim-win-btn" title="L'avversario non risponde: vittoria per abbandono" style="display: none;">Vittoria</button>
+            <button id="mobile-more-btn" class="mobile-icon-btn" title="Altre azioni" aria-label="Altre azioni" aria-haspopup="menu" aria-expanded="false" aria-controls="mobile-game-menu">
+                <svg class="icon-line icon-line--dots" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 12.2h.2M11.9 11.8h.2M19.2 12.1h.2"/></svg>
+            </button>
+        </div>
+        <!-- Il menu "⋯": un foglietto sotto la barra -->
+        <div id="mobile-game-menu" class="mobile-game-menu" role="menu" aria-label="Altre azioni" hidden>
+            <button id="mobile-draw-btn" role="menuitem">Patta</button>
+            <button id="mobile-resign-btn" role="menuitem">Abbandona</button>
+        </div>
+                <!-- PROMPT MOBILE -->
+        <div class="mobile-prompts-container">
+            <!-- Prompt Richiesta Annullamento Mobile -->
+            <div id="mobile-undo-prompt" class="mobile-prompt" style="display: none;">
+                <p><span id="mobile-undo-requester">L'avversario</span> chiede di annullare l'ultima mossa.</p>
+                <div class="mobile-prompt-buttons">
+                    <button id="mobile-undo-accept-btn" class="accept-btn">Accetta</button>
+                    <button id="mobile-undo-reject-btn" class="reject-btn">Rifiuta</button>
+                </div>
+            </div>
+
+            <!-- Prompt Proposta Patta Mobile -->
+            <div id="mobile-draw-prompt" class="mobile-prompt" style="display: none;">
+                <p><span id="mobile-draw-requester">L'avversario</span> propone la patta.</p>
+                <div class="mobile-prompt-buttons">
+                    <button id="mobile-draw-accept-btn" class="accept-btn">Accetta</button>
+                    <button id="mobile-draw-reject-btn" class="reject-btn">Rifiuta</button>
+                </div>
+            </div>
+
+            <!-- Indicatori Richiesta Inviata Mobile -->
+            <div id="mobile-request-sent-indicator" class="mobile-indicator" style="display: none;">
+                Richiesta inviata...
+            </div>
+        </div>
+
+        <!-- Contenuto scrollabile -->
+        <div class="mobile-content">
+            <!-- Scacchiera -->
+            <div class="mobile-chessboard-container">
+                <div class="chessboard" id="mobile-chessboard">
+                    <!-- Scacchiera generata da JS -->
+                </div>
+            </div>
+            
+            <!-- Galleria pezzi -->
+            <div class="mobile-piece-gallery" id="mobile-piece-gallery" style="display: none;">
+                <h3>Pezzi Disponibili</h3>
+                <div class="pieces-grid" id="mobile-pieces-grid">
+                    <!-- Pezzi generati da JS -->
+                </div>
+            </div>
+            
+            <!-- Pannello informazioni -->
+            <div class="mobile-info-panel" id="mobile-info-panel" style="display: none;">
+                <h3 id="mobile-info-title">Informazioni Pezzo</h3>
+                <div class="info-content" id="mobile-info-content">
+                    <!-- Contenuto generato da JS -->
+                </div>
+            </div>
+            
+            <!-- Storia mosse -->
+            <div class="mobile-move-history" id="mobile-move-history" style="display: none;">
+                <h3>Cronologia Mosse</h3>
+                <div id="mobile-moves-list"></div>
+            </div>
+        </div>
+
+        <!-- Chat: un cassetto in fondo allo schermo, chiuso all'inizio (non
+             copre la scacchiera); si apre toccando l'intestazione. -->
+        <div id="support-chat-mobile" class="support-chat support-chat--mobile collapsed">
+            <div class="support-chat__header" id="support-chat-mobile-header">
+                <h4>Chat</h4>
+                <span id="support-chat-mobile-badge" class="support-chat__badge" hidden></span>
+                <button type="button" id="support-chat-mobile-toggle" class="support-chat__toggle" aria-expanded="false" aria-controls="support-chat-mobile-body" title="Apri la chat">+</button>
+            </div>
+            <div id="support-chat-mobile-body" class="support-chat__body">
+                <ul id="support-chat-mobile-messages" class="support-chat__messages"></ul>
+            </div>
+            <form id="support-chat-mobile-form" class="support-chat__form" autocomplete="off">
+                <input type="text" id="support-chat-mobile-input" class="support-chat__input" placeholder="Chiedi sulle regole o sul sito..." maxlength="240">
+                <button type="submit" class="support-chat__send" aria-label="Invia messaggio">&#10148;</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-menu" class="main-menu">
+        <header class="menu-header">
+            <!-- I nomi scartati: scritti con la penna cancellabile e cancellati,
+                 il nome buono ricalcato sopra (js/home-sheet.js li sparpaglia) -->
+            <div class="menu-title-ghosts" aria-hidden="true">
+                <span data-hand="pen">Arthropod Chess</span>
+                <span data-hand="pen">scacchi 2</span>
+                <span data-hand="pen">più scacchi</span>
+                <span data-hand="pen">scriblecess</span>
+                <span data-hand="pen">Artropodi Scacchistici</span>
+            </div>
+            <h1 class="menu-title" data-ink="under2" data-hand="pen" data-hand-press="2.1">Scacchissimi</h1>
+            <!-- Scritto a matita, ogni parola più piccola (js/home-sheet.js) -->
+            <p class="menu-tagline">scacchi con insetti, robot, una fase di draft, sciami che si muovono insieme, pezzi che evolvono, robot che si caricano, una mantide che rianima i morti, una scolopendra che scappa dentro la sua vecchia muta, una scacchiera 10x8 perché 8x8 stava stretta, e volendo anche i pezzi normali (gli onischi e la scolopendra non sono insetti, lo sappiamo)</p>
+        </header>
+        <nav class="menu-buttons" aria-label="Menu principale">
+            <section class="menu-card menu-card--people">
+                <h2 class="menu-card__title" data-ink="under" data-ink-pencil data-hand="pen">Contro una persona</h2>
+                <button id="local-game-btn" class="menu-btn" data-ink="entry">
+                    <span class="menu-btn__label" data-hand="pen">Partita locale</span>
+                    <small class="menu-btn__hint" data-hand="pencil">due giocatori, stesso schermo</small>
+                </button>
+            </section>
+            <section class="menu-card menu-card--machines">
+                <h2 class="menu-card__title" data-ink="under" data-ink-pencil data-hand="pen">Contro il computer</h2>
+                <button id="arena-challenge-btn" class="menu-btn" data-ink="entry">
+                    <span class="menu-btn__label" data-hand="pen">Sfida un'AI fatta da un'AI</span>
+                    <small class="menu-btn__hint" data-hand="pencil">ogni modello ha avuto solo 24 ore* per costruirti un avversario</small>
+                </button>
+                <button id="llm-challenge-btn" class="menu-btn" data-ink="entry">
+                    <span class="menu-btn__label" data-hand="pen">Sfida l'AI direttamente</span>
+                    <small class="menu-btn__hint" data-hand="pencil">pi&ugrave; lenta: a ogni mossa rilegge tutte le regole da capo (vorrei vedere te)</small>
+                </button>
+            </section>
+            <!-- Le impostazioni stanno sulla pagina, piccole, a destra (js/home-settings.js):
+                 comandano gli stessi controlli della pagina Impostazioni, che resta per la partita -->
+            <section id="home-settings" class="home-settings" aria-label="Impostazioni">
+                <h2 class="home-settings__title" data-hand="pencil" data-ink="under" data-ink-pencil>impostazioni</h2>
+                <div class="home-settings__row" role="radiogroup" aria-label="Foglio">
+                    <span class="home-settings__key" data-hand="pencil">foglio:</span>
+                    <button type="button" class="home-settings__choice" data-theme="quaderno" data-ink="choice" data-hand="pen" role="radio">quaderno</button>
+                    <button type="button" class="home-settings__choice" data-theme="lavagna" data-ink="choice" data-hand="pen" role="radio">lavagna</button>
+                </div>
+                <label class="home-settings__row home-settings__volume">
+                    <span class="home-settings__key" data-hand="pencil">volume:</span>
+                    <span class="home-range" data-ink="range">
+                        <input type="range" min="0" max="1" step="0.01" aria-label="Volume">
+                        <span class="home-range__dot" aria-hidden="true"></span>
+                    </span>
+                </label>
+                <button type="button" class="home-settings__check" data-toggle="settings-animations" data-ink="check" data-hand="pen" role="switch">pezzi che si muovono</button>
+                <button type="button" class="home-settings__check" data-toggle="settings-fullscreen" data-ink="check" data-hand="pen" role="switch">schermo intero</button>
+                <button type="button" class="home-settings__link home-settings__tutorial" data-ink="link" data-hand="pen">rivedi il tutorial</button>
+            </section>
+            <div class="menu-footer">
+                <button id="results-btn" class="menu-link menu-footnote" data-ink="link" data-hand="pen">* com'&egrave; andata la gara: i benchmark</button>
+                <button id="settings-btn" class="menu-link" data-hand="pen" hidden>Impostazioni</button>
+            </div>
+        </nav>
+
+    </div>
+
+    <div id="settings-page" class="settings-page" style="display: none;">
+        <div class="settings-page__card">
+            <div class="settings-page__header">
+                <h2 data-hand="pen" data-hand-press="1.6" data-ink="under" data-ink-pencil>Impostazioni</h2>
+                <button id="settings-back-btn" class="secondary-button settings-page__back" data-ink="link" data-hand="pen">indietro</button>
+            </div>
+            <!-- Le stesse impostazioni della home, scritte a mano (js/home-settings.js);
+                 i controlli qui sotto restano, nascosti: sono quelli che salvano -->
+            <section class="home-settings home-settings--page" aria-label="Impostazioni">
+                <div class="home-settings__row" role="radiogroup" aria-label="Foglio">
+                    <span class="home-settings__key" data-hand="pencil">foglio:</span>
+                    <button type="button" class="home-settings__choice" data-theme="quaderno" data-ink="choice" data-hand="pen" role="radio">quaderno</button>
+                    <button type="button" class="home-settings__choice" data-theme="lavagna" data-ink="choice" data-hand="pen" role="radio">lavagna</button>
+                </div>
+                <label class="home-settings__row home-settings__volume">
+                    <span class="home-settings__key" data-hand="pencil">volume:</span>
+                    <span class="home-range" data-ink="range">
+                        <input type="range" min="0" max="1" step="0.01" aria-label="Volume">
+                        <span class="home-range__dot" aria-hidden="true"></span>
+                    </span>
+                </label>
+                <button type="button" class="home-settings__check" data-toggle="settings-animations" data-ink="check" data-hand="pen" role="switch">pezzi che si muovono</button>
+                <button type="button" class="home-settings__check" data-toggle="settings-fullscreen" data-ink="check" data-hand="pen" role="switch">schermo intero</button>
+                <button type="button" class="home-settings__link home-settings__tutorial" data-ink="link" data-hand="pen">rivedi il tutorial</button>
+            </section>
+              <div class="settings-group">
+                  <label for="settings-volume">
+                      Volume generale
+                      <span id="settings-volume-value" class="settings-value">50%</span>
+                  </label>
+                  <input type="range" id="settings-volume" min="0" max="1" step="0.01">
+              </div>
+              <div class="settings-group" id="settings-fullscreen-group">
+                  <label class="settings-toggle">
+                      <input type="checkbox" id="settings-fullscreen">
+                      <span>Modalità schermo intero</span>
+                  </label>
+              </div>
+            <div class="settings-group">
+                <span class="settings-label">Foglio</span>
+                <div class="theme-choices" role="radiogroup" aria-label="Foglio">
+                    <label class="theme-choice theme-choice--quaderno">
+                        <input type="radio" name="settings-theme" value="quaderno" id="settings-theme-quaderno">
+                        <b>Quaderno</b>
+                        <small>penna su carta a quadretti</small>
+                    </label>
+                    <label class="theme-choice theme-choice--lavagna">
+                        <input type="radio" name="settings-theme" value="lavagna" id="settings-theme-lavagna">
+                        <b>Lavagna</b>
+                        <small>gesso sull'ardesia</small>
+                    </label>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label class="settings-toggle">
+                    <input type="checkbox" id="settings-animations" checked>
+                    <span>Animazioni dei pezzi e dello sfondo</span>
+                </label>
+            </div>
+            <div class="settings-group">
+                <button id="settings-start-tutorial" class="secondary-button">Avvia tutorial</button>
+            </div>
+        </div>
+    </div>
+    <div id="llm-menu" class="llm-menu" style="display: none;">
+        <h2>Scegli l'AI</h2>
+        <p class="llm-menu__subtitle">con quale modello vuoi giocare?</p>
+        <p id="llm-menu__spento" class="llm-menu__spento" role="status" hidden></p>
+        <!-- I modelli li aggiunge menu-llm.js: in Filo sono quelli del registro di Filo (js/filo.js) -->
+        <div id="llm-menu__featured" class="llm-menu__grid">
+            <button class="llm-menu__option" data-model="AI">
+                <span class="llm-menu__name">AI Locale</span>
+                <span class="llm-menu__provider">l'AI del gioco</span>
+                <span class="llm-menu__note">gira sul tuo computer, anche senza rete</span>
+            </button>
+        </div>
+        <details class="llm-menu__more">
+            <summary>Altri modelli</summary>
+            <div id="llm-menu__others" class="llm-menu__list"></div>
+        </details>
+        <button id="llm-back-btn" class="llm-menu__back">Indietro</button>
+    </div>
+
+    <!-- Sfida le AI generate dai modelli -->
+    <div id="arena-menu" class="llm-menu arena-menu" style="display: none;">
+        <h2>Sfida le AI</h2>
+        <p class="llm-menu__subtitle">Ogni avversario è un motore scritto da un modello. La difficoltà non è tarata a mano: è misurata in partite.</p>
+        <p id="arena-menu__status" class="arena-menu__status"></p>
+        <div id="arena-menu__grid" class="llm-menu__grid arena-menu__grid"></div>
+        <button id="arena-back-btn" class="llm-menu__back">Indietro</button>
+    </div>
+
+    <!-- Risultati del benchmark -->
+    <div id="results-menu" class="llm-menu results-menu" style="display: none;">
+        <h2>Benchmark</h2>
+        <p class="llm-menu__subtitle">Quanto è forte l'AI che ogni modello riesce a scrivere, e quanto in fretta migliora.</p>
+        <p id="results-menu__meta" class="arena-menu__status"></p>
+
+        <h3 class="results-menu__heading">Classifica</h3>
+        <div class="results-table__wrap">
+            <table class="results-table">
+                <thead>
+                    <tr><th>#</th><th>Modello</th><th>Versione</th><th>ELO</th><th>Costo</th></tr>
+                </thead>
+                <tbody id="results-leaderboard"></tbody>
+            </table>
+        </div>
+
+        <h3 class="results-menu__heading">Curve di crescita</h3>
+        <label class="results-menu__axis">
+            <span class="results-menu__axis-name">asse orizzontale:</span>
+            <select id="results-axis">
+                <option value="hours" selected>Ore (giorno di gara)</option>
+                <option value="episode">Sessioni</option>
+                <option value="tokens">Token cumulativi</option>
+                <option value="cost">Costo cumulativo (listino)</option>
+            </select>
+        </label>
+        <div id="results-chart" class="results-chart"></div>
+
+        <button id="results-back-btn" class="llm-menu__back">Indietro</button>
+    </div>
+
+
+
+
+
+    <div class="container" style="display: none;"> <!-- Contenitore del gioco, nascosto inizialmente -->
+
+        <main>
+            <div class="game-layout"> <!-- Nuovo contenitore per il layout a 3 colonne -->
+
+                <!-- Unico Contenitore per Top Bar Mobile -->
+                <div class="mobile-top-bar" style="display: none;">
+                    <div class="game-controls-mobile">
+                        <!-- I bottoni Home, Indietro, Patta verranno spostati/clonati qui da JS o stilizzati da .game-controls -->
+                    </div>
+                    <div id="mobile-game-and-score-info">
+                        <!-- Contenuto: "Giocatore: Fase [IconaBianca]PuntiB [IconaNera]PuntiN" generato da JS -->
+                    </div>
+                </div>
+
+                <!-- Colonna Sinistra (Setup Phase) - Elementi originali per desktop -->
+                <div class="left-column" id="left-column">
+                    <div class="left-panel-top-controls">
+                        <button id="back-to-menu-btn" title="Torna al Menu" aria-label="Torna al menu"><svg class="icon-home" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.6 7.3M6 9.6v9.6h4.4v-5.4h3.4v5.4H18V9.4"/></svg></button>
+                        <button id="open-settings-btn" title="Apri le impostazioni">Impostazioni</button>
+                        <!-- Bottone Esporta Partita rimosso temporaneamente come da schizzo -->
+                    </div>
+                    <div class="game-info-container"> <!-- Contenitore per info gioco e punteggi -->
+                        <div class="turn-phase-status"> <!-- Testo "Giocatore: Fase" -->
+                            <span id="desktop-turn-phase-text">Bianco: Posizionamento</span>
+                        </div>
+                        <div class="player-scores" id="player-scores"> <!-- Punteggi affiancati -->
+                            <div id="player-white-score">
+                                <span class="score-token white" aria-label="Punti Bianco"></span>
+                                <span class="score" id="white-points">0</span>
+                            </div>
+                            <div id="player-black-score">
+                                <span class="score-token black" aria-label="Punti Nero"></span>
+                                <span class="score" id="black-points">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="piece-gallery" id="piece-gallery"> <!-- Galleria per desktop -->
+                        <h3>Pezzi Disponibili</h3>
+                    </div>
+                    <div id="post-setup-panel" class="post-setup-panel hidden">
+                        <div class="move-history" id="move-history">
+                            <h3>Cronologia Mosse</h3>
+                            <div id="moves-list"></div>
+                        </div>
+                        <div id="captured-pieces-panel" class="captured-pieces-panel">
+                            <h3>Pezzi Catturati</h3>
+                            <div class="captured-row">
+                                <span class="captured-label">Bianco ha catturato:</span>
+                                <div id="white-captured-display" class="captured-list"></div>
+                            </div>
+                            <div class="captured-row">
+                                <span class="captured-label">Nero ha catturato:</span>
+                                <div id="black-captured-display" class="captured-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Elemento game-controls originale rimosso/sostituito da left-panel-top-controls -->
+                    <!-- Elementi phase-indicator e turn-indicator originali rimossi/sostituiti da desktop-turn-phase-text -->
+
+                </div>
+
+                <!-- Area Centrale -->
+                <div class="center-column">
+                    <!-- game-controls spostato nella left-column -->
+                    <div class="board-container" id="board-container">
+                        <div class="chessboard" id="chessboard">
+                            <!-- Scacchiera generata da JS -->
+                        </div>
+                    </div>
+                </div>
+                <!-- Colonna Destra (Pannello Informativo) -->
+                <div class="right-column" id="info-panel">
+                    <!-- Card AI Stats -->
+                    <div id="ai-stats-card" class="ai-stats-card" style="display:none;">
+                        <div class="ai-stats-card__header">
+                            <span id="ai-stats-indicator" class="ai-stats-card__indicator"></span>
+                            <span class="ai-stats-card__title">AI Engine</span>
+                        </div>
+                        <div class="ai-stats-card__body">
+                            <div class="ai-stats-card__row">
+                                <span>Posizioni</span>
+                                <span id="ai-stats-positions">0</span>
+                            </div>
+                            <div class="ai-stats-card__row">
+                                <span>Profondita</span>
+                                <span id="ai-stats-depth">0</span>
+                            </div>
+                            <div class="ai-stats-card__row">
+                                <span>Ultimo tempo</span>
+                                <span id="ai-stats-time">—</span>
+                            </div>
+                            <div class="ai-stats-card__slider">
+                                <label for="ai-time-slider">Tempo max: <span id="ai-time-label">4.0s</span></label>
+                                <input type="range" id="ai-time-slider" min="500" max="15000" step="500" value="4000">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="support-chat" class="support-chat">
+                        <div class="support-chat__header">
+                            <h4>Chat</h4>
+                            <button type="button" id="support-chat-toggle" class="support-chat__toggle" aria-expanded="true" title="Comprimi la chat">-</button>
+                        </div>
+                        <div id="support-chat-body" class="support-chat__body">
+                            <ul id="support-chat-messages" class="support-chat__messages"></ul>
+                        </div>
+                        <div class="support-chat__actions" id="support-chat-actions">
+                            <button id="undo-btn" class="support-chat__action-button">Indietro</button>
+                            <button id="draw-btn" class="support-chat__action-button">Patta</button>
+                            <button id="resign-btn" class="support-chat__action-button">Abbandona</button>
+                            <button id="claim-win-btn" class="support-chat__action-button" title="L'avversario non risponde: vittoria per abbandono" style="display: none;">Vittoria per abbandono</button>
+                        </div>
+                        <div id="support-chat-requests" class="support-chat__requests" style="display: none;">
+                            <div id="undo-prompt" class="support-chat__prompt" style="display: none;">
+                                <p><span id="undo-requester">L'avversario</span> chiede di annullare l'ultima mossa.</p>
+                                <div class="support-chat__prompt-buttons">
+                                    <button id="undo-accept-btn">Accetta</button>
+                                    <button id="undo-reject-btn">Rifiuta</button>
+                                </div>
+                            </div>
+                            <div id="draw-prompt" class="support-chat__prompt" style="display: none;">
+                                <p><span id="draw-requester">L'avversario</span> propone la patta.</p>
+                                <div class="support-chat__prompt-buttons">
+                                    <button id="draw-accept-btn">Accetta</button>
+                                    <button id="draw-reject-btn">Rifiuta</button>
+                                </div>
+                            </div>
+                            <div id="undo-turn-prompt" class="support-chat__prompt" style="display: none;">
+                                <p><span id="undo-turn-requester">L'avversario</span> chiede di annullare l'intero turno.</p>
+                                <div class="support-chat__prompt-buttons">
+                                    <button id="undo-turn-accept-btn">Accetta</button>
+                                    <button id="undo-turn-reject-btn">Rifiuta</button>
+                                </div>
+                            </div>
+                            <div id="request-sent-indicator" class="support-chat__indicator" style="display: none;">
+                                Richiesta inviata...
+                            </div>
+                            <div id="undo-turn-request-sent-indicator" class="support-chat__indicator" style="display: none;">
+                                Richiesta annullamento turno inviata...
+                            </div>
+                        </div>
+                        <form id="support-chat-form" class="support-chat__form" autocomplete="off">
+                            <input type="text" id="support-chat-input" class="support-chat__input" placeholder="Fai una domanda sulle regole..." maxlength="240">
+                            <button type="submit" class="support-chat__send" aria-label="Invia messaggio">&#10148;</button>
+                        </form>
+                    </div>
+                    <div id="piece-info-content" class="piece-info-panel">
+
+                        <div class="piece-info-header">
+
+                            <h3 id="info-panel-title" class="piece-title-styled"></h3> <!-- Il nome del pezzo verrà inserito qui da JS -->
+
+                            <button type="button" id="info-panel-toggle" class="piece-info-toggle" aria-expanded="true" title="Comprimi le informazioni">-</button>
+
+                        </div>
+
+                        <div id="piece-info-body" class="piece-info-body">
+
+                            <div class="mini-board-container">
+
+                                <!-- Mini-scacchiera 5x5 generata da JS -->
+
+                                <div id="mini-chessboard" class="mini-chessboard"></div>
+
+                            </div>
+
+                            <div class="piece-details">
+
+                                <div id="piece-cost-info"></div> <!-- Il costo del pezzo verrà inserito qui da JS -->
+
+                                <div id="piece-swarm-info"></div> <!-- Info su sciame/max istanze -->
+
+
+
+                                <!-- Sezione Movimento -->
+
+                                <div class="info-section movement-section">
+
+                                    <h4>Movimento:</h4>
+
+                                    <div id="movement-description"></div> <!-- Descrizione solo movimento -->
+
+                                </div>
+
+
+
+                                <!-- Sezione Abilità -->
+
+                                <div class="info-section abilities-section">
+
+                                     <h4>Abilità Speciali:</h4>
+
+                                     <div id="ability-details"></div> <!-- Dettagli abilità (Sciame, Evoluzioni, Altro) -->
+
+                                     <div id="ability-buttons">
+
+                                         <!-- Pulsanti abilità verranno inseriti qui da JS -->
+
+                                     </div>
+
+                                </div>
+
+                                <div class="action-buttons" id="action-buttons">
+
+                                       <!-- Altri pulsanti di azione se necessari -->
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Contenitore per la Galleria Pezzi su Mobile (nascosto di default) -->
+                <div class="piece-gallery-mobile-container" style="display: none;">
+                    <div class="piece-gallery" id="piece-gallery-mobile">
+                        <!-- Titolo e pezzi verranno popolati da JS, come da stile CSS -->
+                         <h3>Pezzi Disponibili</h3>
+                    </div>
+                </div>
+
+            </div> <!-- Fine game-layout -->
+        </main>
+
+    </div> <!-- Fine container -->
+
+    <!-- Le finestre stanno fuori da .container: sul telefono la partita è in
+         .mobile-layout e .container è nascosto (con lui sparirebbero anche loro). -->
+    <!-- Modal per le regole -->
+    <div id="rules-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Regole del Gioco</h2>
+            <div id="rules-content">
+                <!-- Il contenuto delle regole sarà caricato dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Il tutorial: video registrati dal gioco vero (tools/video-tutorial,
+         copiati in public/tutorial/; js/tutorial.js li mette nel lettore) -->
+    <div id="tutorial-modal" class="modal">
+        <div class="modal-content tutorial-video">
+            <span class="close-modal">&times;</span>
+            <h2>Tutorial</h2>
+            <div class="tutorial-video__choices" role="radiogroup" aria-label="Video del tutorial">
+                <button type="button" class="tutorial-video__choice" data-video="generale" data-ink="choice" data-hand="pen" role="radio" aria-checked="true">come si gioca</button>
+                <button type="button" class="tutorial-video__choice" data-video="insetti" data-ink="choice" data-hand="pen" role="radio" aria-checked="false">i pezzi degli insetti</button>
+            </div>
+            <video id="tutorial-video" class="tutorial-video__player" controls preload="none" playsinline></video>
+        </div>
+    </div>
+
+    <div id="home-confirm-modal" class="game-dialog" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="home-confirm-title">
+        <div class="game-dialog__card">
+            <h2 id="home-confirm-title">Tornare al menu?</h2>
+            <p id="home-confirm-message">La partita in corso andrà persa: non potrai più riprenderla.</p>
+            <div class="game-dialog__actions">
+                <button id="home-confirm-cancel" class="secondary-button">Annulla</button>
+                <button id="home-confirm-confirm" class="primary-button">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promozione del pedone: la scelta si fa prima della mossa (ui.js) -->
+    <div id="promotion-modal" class="game-dialog" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="promotion-title" aria-hidden="true">
+        <div class="game-dialog__card">
+            <h2 id="promotion-title">Promozione</h2>
+            <p id="promotion-message">In cosa si trasforma il pedone?</p>
+            <div id="promotion-choices" class="promotion-choices"></div>
+            <div class="game-dialog__actions">
+                <button id="promotion-cancel" class="secondary-button">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden div for rules content -->
+    <div id="hidden-rules" style="display: none;">
+        Struttura del Gioco
+        Si gioca su una scacchiera 10X8 (8 colonne e 10 righe: più alta che larga).
+        Il Bianco sta in basso (righe 1-3), il Nero in alto (righe 8-10); le righe 4-7 sono neutre.
+        I pezzi sono divisi in tre fazioni: Insetti, Classici e Robot. Ogni fazione ha il suo re: la Sgusciopendra per gli Insetti, il Re per i Classici, la CROWN per i Robot.
+
+        Scelta delle Fazioni
+        A inizio partita, prima di piazzare qualsiasi pezzo, ogni giocatore sceglie al massimo 2 fazioni (una o due) fra Insetti, Classici e Robot.
+        Per tutta la partita può comprare solo pezzi delle fazioni scelte, re compreso.
+        La scelta di ciascun giocatore è visibile all'avversario.
+        Contro il computer si può scegliere solo fra le fazioni che quel computer conosce: l'AI del gioco e gli LLM conoscono Insetti e Classici.
+
+        Fase di Posizionamento dei Pezzi
+
+        Punti a disposizione: Ogni giocatore inizia con 40 punti.
+        Procedura:
+        Il Bianco parte posizionando il suo re (Sgusciopendra, Re o CROWN, fra quelli delle sue fazioni), collocandolo in una delle prime 3 righe della sua metà della scacchiera. Il costo del pezzo viene sottratto dai 40 punti, poi il Nero fa lo stesso. Ogni giocatore ha un solo re.
+        A questo punto, il giocatore che ha ancora più punti residui posiziona un pezzo (anche lui nella propria zona) pagando il relativo costo.
+        Se i punti residui sono uguali, tocca al giocatore che ha messo un pezzo per ultimo.
+        Il processo continua finché entrambi i giocatori esauriscono i loro 40 punti.
+        Righe neutre: solo lo Sguscio può essere piazzato anche nelle righe 4-7.
+        Sciame: comprando un pezzo con sciame paghi una volta sola e piazzi subito tutte le copie, una casella alla volta; se non c'è più spazio, le copie rimaste si perdono.
+        Regina: se ne può schierare al massimo una (altre possono arrivare dalla promozione del Pedone).
+        Regola dello spazio esaurito: se durante il piazzamento un giocatore non ha
+        nessuna casella valida dove piazzare, perde i punti residui e smette di
+        piazzare; il piazzamento prosegue per l'avversario.
+
+        Fase di Svolgimento della Partita
+
+        Inizio: Finito il piazzamento, il Bianco esegue sempre la prima mossa.
+        Turnazioni: I giocatori si alternano nel muovere i pezzi.
+        Movimento e Cattura: Ogni pezzo ha un proprio pattern di movimento e di cattura, come descritto di seguito.
+        Sgusci: di norma un pezzo può atterrare su un proprio Sguscio, distruggendolo (le eccezioni sono nelle regole dei singoli pezzi).
+        Obiettivo: La partita termina quando un giocatore riesce a “mangiare” (catturare) il re avversario (Sgusciopendra, Re o CROWN).
+        Scacco: non puoi mai fare una mossa che lascia il tuo re dove l'avversario potrebbe mangiarlo (le mosse vietate non vengono proposte).
+        Scambio dei re: mangiare il re avversario è sempre permesso, anche se nella stessa mossa perdi il tuo (es. per la reazione di una Forbicissima): la partita finisce patta. Per lo stesso motivo non puoi lasciare all'avversario una mossa così: conta come scacco.
+        Mosse obbligatorie: un giocatore che nel proprio turno non ha nessuna mossa legale perde la partita (vale anche senza scacco: restare bloccati significa perdere).
+        Evoluzione: alcuni pezzi cambiano quando arrivano sull'ultima fila (quella di partenza dell'avversario), come descritto di seguito.
+
+        Pezzi degli Insetti
+
+        Sguscio (1 punto) – Sciame 3 (sciame: al posto di piazzare una sola truppa ne posizioni 3)
+        Movimento: Non si muove.
+        Posizionamento: Si può piazzare anche nelle righe neutre 4-7.
+        Di norma i tuoi pezzi possono atterrare su un tuo Sguscio, distruggendolo.
+
+        Cervoceronte (6 punti)
+        Movimento: Si muove (e cattura) di 1 casella in orizzontale,
+        oppure avanza “in avanti” (verso la parte opposta della scacchiera) in linea retta. Non può fermarsi a metà strada: con la colonna libera arriva in fondo.
+        Cattura: Se il primo ostacolo davanti è un pezzo nemico o uno Sguscio (anche tuo), il Cervoceronte lo distrugge e si ferma 2 caselle prima di lui. Se l'ostacolo è adiacente, dopo averlo distrutto arretra di 1 casella (catturando un nemico o distruggendo un tuo Sguscio che trova lì); se dietro di lui c'è un altro tuo pezzo o il bordo della scacchiera, resta fermo. Se l'ostacolo è un altro tuo pezzo (non Sguscio), si ferma subito prima.
+        Evoluzione: Raggiunta l’ultima fila, si promuove in Cervorollante.
+
+        Cervorollante (10 punti)
+        Movimento: Si muove in orizzontale, verticale e diagonale per qualsiasi distanza (simile a una regina), ma non può fermarsi a metà: arriva al bordo, oppure si ferma davanti a un suo pezzo.
+        Cattura: Se l’ostacolo è un pezzo nemico, lo cattura occupando la sua casella.
+        Inoltre, mentre si muove, distrugge senza fermarsi gli Zompini, i Termitici e i Termicidiali nemici che trova lungo il percorso, e qualsiasi Sguscio (anche i propri).
+        Un pezzo distrutto lungo il percorso può far reagire una Forbicissima, ma solo a corsa finita, col Cervorollante già sulla casella d'arrivo: la corsa non si interrompe mai, e la Forbicissima lo cattura solo se si è fermato accanto a lei.
+
+        Oniscoglio (1 punto)
+        Movimento: Può avanzare di 1 casella in avanti; cattura solo il pezzo che ha davanti.
+        Scudo: All'inizio del turno dell'avversario, se la casella direttamente davanti all'Oniscoglio è libera, ci compare un tuo Sguscio temporaneo, che resta per tutto il turno dell'avversario e sparisce all'inizio del tuo.
+        Evoluzione: Raggiunta l’ultima fila, si trasforma in Oniscontro.
+
+        Oniscontro (6 punti)
+        Movimento: Si muove di 1 casella in qualsiasi direzione (orizzontale, verticale o diagonale).
+        Scudo: Come l'Oniscoglio, ma su tutte le 8 caselle intorno all'Oniscontro che sono libere.
+        Gli Sgusci temporanei di Oniscoglio e Oniscontro non servono alla Sgusciopendra: spariscono prima del tuo turno.
+
+        Forbicissima (5 punti)
+        Movimento: Può spostarsi di 1 o 2 caselle in diagonale; nella mossa a 2 caselle può scavalcare qualsiasi pezzo.
+        Effetto reattivo: Se viene catturato uno dei tuoi pezzi adiacenti a Forbicissima, chiunque l'abbia catturato (anche un tuo pezzo, es. la tua Sgusciopendra che prende un tuo Sguscio), questa reagisce catturando immediatamente tutti i pezzi nemici nelle 8 caselle intorno a lei.
+        La cattura di un pezzo nemico vicino a lei non la fa reagire.
+        Il Cervorollante che le passa accanto non viene colpito; se però distrugge un tuo pezzo vicino a lei, lei reagisce quando la corsa è finita, e lo cattura se si è fermato accanto a lei.
+
+        Necromantide (6 punti)
+        Movimento: Si muove (e cattura) come il cavallo (movimento a “L”).
+        Alternativa di cattura: Invece di muoversi, resta ferma e cattura contemporaneamente tutti i pezzi nemici nelle 3 caselle davanti a lei (la casella frontale e le due diagonali in avanti).
+        Effetto speciale: Per ogni pezzo nemico catturato in questo modo, viene generato uno Zompino al suo posto, che passa sotto il tuo controllo.
+
+        Zompino (1 punto) – Sciame 2
+        Movimento: Si muove e cattura di 1 casella in diagonale, anche all'indietro.
+
+        Cicaciara (2 punti)
+        Movimento: Si sposta di esattamente 2 caselle in orizzontale, verticale o diagonale (saltando la casella in mezzo), oppure si muove come il cavallo. Atterra solo su caselle vuote o su un tuo Sguscio.
+        Cattura: Non può catturare pezzi nemici.
+        Effetto speciale: Lascia uno Sguscio nella casella da cui si è spostata. Se durante il turno dell'avversario ti è stato catturato un pezzo, all'inizio del tuo turno la Cicaciara fa una mossa extra obbligatoria, poi giochi il turno normale.
+
+        Termitici (9 punti) – Sciame 6
+        Movimento: Un singolo Termitico si sposta di 1 casella di lato, indietro o in diagonale indietro, solo su caselle vuote o su uno Sguscio, anche nemico (non cattura altri pezzi).
+        Movimento coordinato: Quando fai avanzare un Termitico, avanzano di 1 casella tutti i tuoi Termitici: è obbligatorio, ognuno che può avanzare lo fa.
+        Cattura: Nell'avanzata di gruppo ogni Termitico cattura il pezzo nemico che ha davanti.
+        Evoluzione: Basta che un Termitico raggiunga l’ultima fila: tutti i Termitici di quel giocatore si trasformano in Termicidiali (anche quelli che gli nasceranno dopo).
+
+        Termicidiali (15 punti) – Sciame 4
+        Movimento: Si muovono di 1 casella in qualsiasi direzione.
+        Movimento coordinato: Quando muovi un Termicidiale, anche gli altri devono muovere una volta ciascuno: il turno finisce quando ha mosso ogni Termicidiale che può muovere (chi non ha mosse o viene catturato nel frattempo si salta).
+
+        Regina Terrormite (9 punti)
+        Movimento: Si sposta di esattamente 2 caselle in orizzontale, verticale o diagonale (saltando la casella in mezzo), oppure si muove come il cavallo, anche catturando.
+        Effetto speciale: Se cattura un pezzo nemico, sulla casella da cui è partita nasce un tuo Termitico.
+
+        Sgusciopendra (3 punti)
+        Ruolo: È il re degli Insetti, il pezzo centrale che devi proteggere.
+        Movimento: Si sposta e cattura di 1 casella in tutte le direzioni, oppure salta su un qualsiasi tuo Sguscio della scacchiera, a qualsiasi distanza, distruggendolo (utile anche per uscire dallo scacco).
+
+        Pezzi Classici
+
+        Pedone (1 punto)
+        Movimento: Avanza di 1 casella. Se parte da una delle tue prime 3 righe può avanzare di 2, purché le due caselle siano libere o abbiano un tuo Sguscio (quello in mezzo viene scavalcato, quello d'arrivo distrutto).
+        Cattura: Solo in diagonale in avanti. Non esiste la presa al varco.
+        Promozione: Se raggiunge l'ultima fila con la sua mossa, giocata da una persona, diventa a scelta Regina, Torre, Alfiere o Cavallo. Se ci arriva in un altro modo (spostato da SLIDE, KICK o dallo scambio del BLAST, anche un Pedone avversario) o lo muove il computer, diventa sempre Regina.
+
+        Torre (5 punti)
+        Movimento: In orizzontale e verticale per qualsiasi distanza, senza scavalcare pezzi.
+
+        Cavallo (3 punti)
+        Movimento: A L (2 caselle in una direzione e 1 di lato), scavalcando i pezzi.
+
+        Alfiere (3 punti)
+        Movimento: In diagonale per qualsiasi distanza, senza scavalcare pezzi.
+
+        Regina (9 punti) – al massimo una nel piazzamento
+        Movimento: In orizzontale, verticale e diagonale per qualsiasi distanza, senza scavalcare pezzi. Altre Regine possono arrivare solo dalla promozione.
+
+        Re (1 punto)
+        Ruolo: È il re dei Classici.
+        Movimento: Si sposta e cattura di 1 casella in tutte le direzioni. Non esiste l'arrocco.
+
+        Pezzi dei Robot
+
+        Carica: Alcuni robot caricano delle caselle (vedi sotto). Un robot può usare un'abilità (le righe «Abilità» qui sotto) solo se si trova su una casella carica; gli «Effetti» invece valgono sempre. Quando usa un'abilità, tutti i robot che caricano quella casella si scaricano: non caricano più nulla e tornano carichi all'inizio del tuo terzo turno successivo. BEACON e WARD non si scaricano mai.
+
+        CROWN (7 punti)
+        Ruolo: È il re dei Robot.
+        Movimento: Come una Torre, per qualsiasi distanza.
+        Cattura amica: Finché hai la CROWN in gioco, i tuoi pezzi possono catturare anche i tuoi pezzi (non il BEACON). Non lo fanno mai: il passo della Sgusciopendra e del Re, la corsa in avanti del Cervoceronte, il Cervorollante, i Termitici, la Cicaciara, il COURIER, il passo in avanti del Pedone, la zombificazione della Necromantide e la reazione della Forbicissima.
+        Evocazione: Ogni cattura amica evoca il robot più costoso (CROWN esclusa) che costa meno, per pezzo, di quello catturato; a parità di costo vince il primo nell'ordine SPARK, BEAM, JET, BEACON, SLIDE, DRIFT, BLAST, LEAP, SEED, WARD, KICK, LANCE, SEND, COURIER (quindi a 2 punti SPARK, a 5 BEACON, a 7 BLAST, a 8 BEAM). Con una cattura normale nasce sulla casella lasciata da chi ha catturato, se è libera; altrimenti, e per le catture della catena della DRIFT o del fuoco del BLAST, sulla prima casella libera delle tue prime 3 righe, o se sono piene su una casella libera qualsiasi. Catturare un tuo pezzo da 1 punto o meno (per pezzo) non evoca nulla.
+
+        SPARK (2 punti)
+        Movimento: Avanza (e cattura) di 1 casella.
+        Abilità: Da casella carica può avanzare di 2, se la casella in mezzo è libera.
+        Carica: Le due caselle in diagonale davanti a sé.
+
+        BEAM (8 punti)
+        Movimento: Si muove (e cattura) di 1 casella in orizzontale o verticale.
+        Abilità: Da casella carica può muovere di 2, se la casella in mezzo è libera.
+        Carica: Tutte le caselle del colore su cui si trova.
+
+        JET (2 punti)
+        Movimento: Avanza (e cattura) di 1 casella.
+        Abilità: Da casella carica può balzare di 2 in avanti, scavalcando il pezzo in mezzo.
+        Carica: Tutta la riga dietro di sé.
+        Evoluzione: Raggiunta l'ultima fila diventa un BEACON.
+
+        BEACON (5 punti)
+        Movimento: Non si muove.
+        Carica: La casella subito dietro di sé. Non si scarica mai.
+        Cattura: Le catture normali non possono prenderlo, nemmeno quelle dei tuoi pezzi. Fanno eccezione e lo prendono: il passo della Sgusciopendra e del Re, la carica del Cervoceronte, la corsa del Cervorollante, l'avanzata dei Termitici, la zombificazione della Necromantide, la reazione della Forbicissima e il fuoco del BLAST (che può distruggere anche un tuo BEACON dietro di sé).
+
+        SLIDE (5 punti)
+        Movimento: Come un Alfiere.
+        Abilità: Da casella carica, invece di muoversi, fa scivolare un tuo pezzo che sta sulla sua stessa riga o colonna lungo quella linea, fino a una casella libera e senza scavalcare pezzi.
+
+        DRIFT (6 punti)
+        Movimento: Si muove (e cattura) di 1 o 2 caselle in diagonale (di 2 solo se la casella in mezzo è libera).
+        Carica: I tuoi robot sulla sua stessa riga, lui compreso.
+        Abilità: Da casella carica può concatenare fino a 7 salti di fila, catturando lungo la strada: dopo ogni salto prosegue solo se è atterrata su una casella carica (l'ultima casella d'arrivo può non esserlo). Alla fine si scaricano i robot che caricavano ogni casella da cui è ripartita, compresa quella di partenza; la DRIFT stessa no, perché carica solo la casella dove sta.
+
+        BLAST (7 punti)
+        Movimento: Si muove (e cattura) di 1 casella in orizzontale o verticale, oppure scambia posto con il primo pezzo della sua riga o colonna, se è tuo.
+        Abilità: Da casella carica, se il primo pezzo dietro di sé è tuo e davanti c'è un pezzo, senza muoversi distrugge quello dietro e cattura il primo pezzo davanti, di chiunque sia.
+
+        LEAP (8 punti)
+        Movimento: Come il Cavallo.
+        Carica: Tutte le caselle entro 2 passi da sé.
+        Effetto: Quando cattura un pezzo nemico torna subito carico.
+
+        SEED (4 punti) – Sciame 3
+        Movimento: Non si muove.
+        Effetto: Quando viene catturato ricarica subito chi l'ha preso (anche un nemico) e i tuoi pezzi accanto a lui.
+
+        WARD (7 punti)
+        Movimento: Si muove (e cattura) di 1 casella in qualsiasi direzione.
+        Carica: Le 8 caselle intorno a sé. Non si scarica mai.
+
+        KICK (5 punti)
+        Movimento: Come il Cavallo.
+        Abilità: Da casella carica, invece di muoversi, spinge un pezzo accanto a sé (anche nemico) in linea retta, lontano da sé, fino all'ultima casella libera; un tuo pezzo spinto torna carico.
+
+        LANCE (4 punti)
+        Movimento: Salta (e cattura) a L allungata: 3 caselle in una direzione e 1 di lato.
+        Carica: Le 8 caselle d'arrivo della sua L, anche se occupate.
+
+        SEND (7 punti)
+        Movimento: Si muove (e cattura) di 1 casella in diagonale.
+        Abilità: Da casella carica, invece di muoversi, crea un COURIER su una casella libera qualsiasi, tranne l'ultima fila (quella di partenza dell'avversario).
+
+        COURIER (1 punto)
+        Movimento: Si muove solo da casella carica: avanza di 1 su una casella libera, senza catturare, e subito dopo giochi un'altra mossa.
+        Carica: La casella subito dietro di sé.
+        Evoluzione: Se raggiunge l'ultima fila con la sua mossa fa nascere uno SPARK nelle tue prime 3 righe (spinto lì da KICK, SLIDE o BLAST no).
+    </div>
+
+    <div id="victory-modal" class="modal" style="display: none;">
+        <div class="modal-content victory-modal">
+            <h2 id="victory-modal-title">Partita terminata</h2>
+            <p id="victory-modal-message" class="victory-modal__message">La partita si è conclusa.</p>
+            <p id="victory-modal-helper" class="victory-modal__helper">Scegli se iniziare una rivincita o tornare al menu principale.</p>
+            <div class="modal-actions victory-modal__actions">
+                <button id="victory-rematch-btn">Rivincita</button>
+                <button id="victory-menu-btn" class="secondary-button">Torna al menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- I pezzi di Filo che il gioco usa (js/filo.js): messaggi, funzioni, stime, elenco dei modelli. -->
+    <script src="filo://shared/politicaModelli.js"></script>
+    <script src="filo://shared/constants.js"></script>
+    <script src="filo://shared/messages.js"></script>
+    <script src="filo://shared/stimaCosto.js"></script>
+    <script src="filo://shared/scacchissimi.js"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
+

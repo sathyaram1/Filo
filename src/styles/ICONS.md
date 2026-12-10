@@ -28,7 +28,7 @@ Tutte le icone funzionali condividono questi parametri.
 Dimensioni di render correnti (impostate da chi consuma l'icona):
 
 - 16px → cronologia incolla, badge inline
-- 18px → riga primaria del menu contestuale e griglia overflow
+- 18px → fila del menu contestuale e griglia «Altro…»
 - 20px → default della libreria, per quando non viene specificato
 
 ## API della libreria
@@ -110,7 +110,19 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `globe` | Globo con equatore e meridiano: scheda da un altro paese |
 | `globeOff` | Globo barrato: connessione diretta |
 | `globePinned` | Globo con segnalibro nell'angolo: regola "sempre da un altro paese" |
+| `battery` | Pila con il polo a destra; con un livello (0-100) la carica è una barra dentro il corpo |
+| `batteryCharging` | La stessa pila con un fulmine dentro: in carica |
+| `batteryPlugged` | La stessa pila con una spina dentro: alla corrente ma ferma (piena o al limite di carica) |
+| `wifi` | Tre archi e un punto: collegato al Wi-Fi |
+| `wifiOff` | Gli stessi archi barrati: nessuna rete |
+| `ethernet` | Presa di rete vista di fronte, coi contatti: collegato via cavo |
+| `bluetooth` | La runa del Bluetooth: acceso |
+| `bluetoothOff` | La runa barrata: Bluetooth spento |
+| `volume` | Altoparlante a cono con due onde: il volume del computer |
+| `volumeMute` | Lo stesso altoparlante con una croce al posto delle onde: muto |
+| `dispInEar`, `dispCuffie`, `dispCassaPiccola`, `dispCassaGrande`, `dispHifi`, `dispTelefono`, `dispTablet`, `dispComputer`, `dispAuto`, `dispOrologio`, `dispTastiera`, `dispMouse`, `dispController`, `dispAltro` | La serie dei dispositivi Bluetooth nel riquadro della home (#2395): cuffiette, cuffie, cassa piccola e grande, impianto, telefono, tablet, portatile, auto, orologio, tastiera, mouse, controller; «altro» è la runa |
 | `windowFrame` | Cornice con barra del titolo e due pallini: comando della finestra |
+| `desktopIcons` | Schermo col piede e piccole icone in fila: le icone del desktop messe in ordine |
 | `brush` | Pennello: stile della pagina |
 | `undo` | Freccia che torna indietro: ripristina |
 | `mailOpen` | Busta aperta: posta letta (prevista) |
@@ -125,6 +137,16 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `mic` | Microfono: ascolta (prevista) |
 | `memory` | Cervello a due lobi: la memoria di Filo (prevista) |
 | `copy` | Due fogli sovrapposti: copia (prevista) |
+| `bold` | La «B» a due pance: grassetto (fila del tasto destro) |
+| `italic` | La «I» inclinata fra due traversine: corsivo |
+| `underline` | La «U» sopra una riga: sottolineato |
+| `strike` | La «S» tagliata da una riga: barrato |
+| `link` | Due anelli di catena: collegamento |
+| `highlight` | Evidenziatore inclinato col segno che lascia: evidenzia |
+| `cut` | Forbici aperte: taglia |
+| `play` | Triangolo che punta a destra: riproduci (fila su un filmato) |
+| `pause` | Due sbarre verticali: pausa |
+| `pip` | Schermo con la finestrella nell'angolo: finestra mobile |
 | `bell` | Campanella: promemoria/notifica (prevista) |
 | `repeat` | Due frecce a ciclo: automazione ricorrente (prevista) |
 | `question` | Cerchio con "?": Filo chiede all'utente (prevista) |
@@ -136,6 +158,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `check` | Spunta: fatto (stato) |
 | `warning` | Triangolo con "!": avviso (stato) |
 | `blocked` | Cerchio barrato: bloccato (stato) |
+| `osserva` | Occhio con tre raggi sopra: Filo di guardia su una scheda, che fa da solo quello che ci arriva |
 
 ### Icone delle azioni dell'agente
 
@@ -149,7 +172,7 @@ ancora: quando l'azione nasce, si sposta da `PREVISTE` ad `AZIONI` col nome vero
 ## Note operative
 
 - L'overflow del menu (`▸`) e gli arrow di sotto-menu (`▾`, `▸`) sono volutamente lasciati come glifi unicode: sono indicatori di affordance UI, non icone semantiche. Cambiarli in SVG appesantirebbe senza beneficio.
-- Le 4 icone PNG dell'estensione (`icons/icon-{16,32,48,128}.png`) sono indipendenti da questa libreria: vengono caricate da Chrome per la toolbar/store. Quando si ridisegna il logo Filo, vanno rigenerate a parte mantenendo la stessa identità visiva di `SN_ICONS.filoLogo`.
+- Le icone dell'app (`assets/icons/icon-*.png` e `icon.ico`: finestra, barra di sistema, installatore, linguette delle pagine interne) sono indipendenti da questa libreria: sono il logo a colori, la f cucita su un bottone, e nascono dai due SVG `assets/icons/filo-logo.svg` e `filo-logo-piccolo.svg` con `node scripts/rigenera-icone.mjs`. `SN_ICONS.filoLogo` resta la f di linea, monocroma: il bottone a colori nell'interfaccia non regge, e il suo rosso non è un colore dell'interfaccia.
 - Il file `src/shared/icons.js` è caricato dal manifest sia nei content script sia (se ne avranno bisogno) nelle pagine interne: aggiungere `<script src="../../shared/icons.js"></script>` nell'HTML prima del bootstrap.
 
 ## Quando un'icona NON va aggiunta alla libreria

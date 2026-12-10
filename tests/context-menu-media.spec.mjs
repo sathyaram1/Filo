@@ -11,6 +11,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { readdirSync, existsSync } from 'node:fs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // MP4 minimo (non riproducibile, ma serve solo come "file" da scaricare/linkare).
 const MP4 = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ==', 'base64');
@@ -56,10 +57,11 @@ function pageHtml(videoSrc) {
   </body></html>`;
 }
 
+// Il menu aperto sull'elemento: le icone si cercano per nome (aria-label), le rare dietro il «+» (#2555).
 async function openMenuOn(page, selector) {
   await page.locator(selector).click({ button: 'right', position: { x: 20, y: 20 } });
-  const menu = page.locator('.sn-menu');
-  await expect(menu).toBeVisible();
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
   return menu;
 }
 
@@ -67,12 +69,13 @@ test('tasto destro su un video: il menu offre le azioni del video', async ({ ope
   const page = await testServer.openReady(openTab, pageHtml('/nonexistent.mp4'));
 
   const menu = await openMenuOn(page, '#v');
+  await menu.piu.click();
   await page.screenshot({ path: 'tests/.shots/context-menu-media.png' }).catch(() => {});
 
   // Prima del fix la zona contestuale su un video era VUOTA: solo Aiuto, Invia
   // feedback e Invia attacco.
   for (const label of ['Riproduci', 'Disattiva audio', 'Velocità', 'Ripeti in continuo', 'Mostra i controlli', 'Copia URL video', 'Salva video come']) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await expect(menu.voce(label).first(), label).toBeVisible();
   }
 });
 
@@ -90,34 +93,37 @@ test('Pausa e Riproduci agiscono davvero sulla riproduzione', async ({ openTab, 
     await expect.poll(() => page.evaluate(() => document.getElementById('a').paused)).toBe(false);
 
     let menu = await openMenuOn(page, '#a');
-    await menu.locator('button', { hasText: 'Pausa' }).first().click();
+    await menu.scegli('Pausa');
     await expect.poll(() => page.evaluate(() => document.getElementById('a').paused)).toBe(true);
 
     // Invariante: la stessa voce ora propone (e fa) l'azione opposta.
     menu = await openMenuOn(page, '#a');
-    await menu.locator('button', { hasText: 'Riproduci' }).first().click();
+    await menu.scegli('Riproduci');
     await expect.poll(() => page.evaluate(() => document.getElementById('a').paused)).toBe(false);
   } finally {
     await media.close();
   }
 });
 
-test('la velocità si cambia davvero (clic accelera, il sotto-menu sceglie il valore esatto)', async ({ openTab, testServer }) => {
+test('la velocità si cambia davvero (la rotella accelera, il clic sceglie il valore esatto)', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pageHtml('/nonexistent.mp4'));
 
-  // Un clic sul corpo della voce accelera di uno scatto: 1× → 1,25×.
+  // La rotella in su sull'icona accelera di uno scatto: 1× → 1,25× (#2555: il clic apre i valori).
   let menu = await openMenuOn(page, '#v');
-  await expect(menu.getByText('Velocità 1×')).toBeVisible();
-  await menu.locator('button', { hasText: 'Velocità' }).first().click();
+  const velocita = menu.icona('speed');
+  await expect(velocita).toHaveAttribute('aria-label', 'Velocità 1×');
+  await velocita.hover();
+  await menuDi(page).mouse.wheel(0, -100);
   await expect.poll(() => page.evaluate(() => document.getElementById('v').playbackRate)).toBe(1.25);
+  await page.keyboard.press('Escape');
 
-  // La freccetta apre l'elenco completo, rallentamenti inclusi: 0,5× si applica.
+  // Il clic apre l'elenco completo, rallentamenti inclusi: 0,5× si applica.
   menu = await openMenuOn(page, '#v');
-  await expect(menu.getByText('Velocità 1,25×')).toBeVisible();
-  await menu.locator('.sn-menu-split-arrow').first().hover();
-  const sub = page.locator('.sn-menu-sub');
+  await expect(velocita).toHaveAttribute('aria-label', 'Velocità 1,25×');
+  await velocita.click();
+  const sub = menuDi(page).locator('.sn-menu-sub');
   await expect(sub).toBeVisible();
-  await sub.locator('button', { hasText: '0,5×' }).first().click();
+  await sub.locator('.sn-menu-item', { hasText: '0,5×' }).first().click();
   await expect.poll(() => page.evaluate(() => document.getElementById('v').playbackRate)).toBe(0.5);
 });
 
@@ -125,30 +131,30 @@ test('ripetizione e controlli si attivano davvero, e la voce racconta lo stato',
   const page = await testServer.openReady(openTab, pageHtml('/nonexistent.mp4'));
 
   let menu = await openMenuOn(page, '#v');
-  await menu.locator('button', { hasText: 'Ripeti in continuo' }).first().click();
+  await menu.scegli('Ripeti in continuo');
   await expect.poll(() => page.evaluate(() => document.getElementById('v').loop)).toBe(true);
 
   // Invariante UX: se si può attivare, si deve poter disattivare — la voce ora
   // propone l'azione opposta.
   menu = await openMenuOn(page, '#v');
-  await menu.locator('button', { hasText: 'Non ripetere' }).first().click();
+  await menu.scegli('Non ripetere');
   await expect.poll(() => page.evaluate(() => document.getElementById('v').loop)).toBe(false);
 
   menu = await openMenuOn(page, '#v');
-  await menu.locator('button', { hasText: 'Mostra i controlli' }).first().click();
+  await menu.scegli('Mostra i controlli');
   await expect.poll(() => page.evaluate(() => document.getElementById('v').controls)).toBe(true);
   menu = await openMenuOn(page, '#v');
-  await menu.locator('button', { hasText: 'Nascondi i controlli' }).first().click();
+  await menu.scegli('Nascondi i controlli');
   await expect.poll(() => page.evaluate(() => document.getElementById('v').controls)).toBe(false);
 });
 
 test('tasto destro su un audio: le voci parlano di audio, non di video', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pageHtml('/nonexistent.mp4'));
   const menu = await openMenuOn(page, '#a');
-  await expect(menu.getByText('Copia URL audio')).toBeVisible();
-  await expect(menu.getByText('Salva audio come…')).toBeVisible();
+  await expect(menu.voce('Copia URL audio')).toBeVisible();
+  await expect(menu.voce('Salva audio come…')).toBeVisible();
   // La finestra mobile è roba da video: sull'audio non deve comparire.
-  await expect(menu.getByText('Apri in finestra mobile')).toHaveCount(0);
+  await expect(menu.voce('Apri in finestra mobile')).toHaveCount(0);
 });
 
 test('il video coperto dai comandi del player resta raggiungibile col tasto destro', async ({ openTab, testServer }) => {
@@ -162,8 +168,8 @@ test('il video coperto dai comandi del player resta raggiungibile col tasto dest
   </body></html>`);
 
   const menu = await openMenuOn(page, '#overlay');
-  await expect(menu.getByText('Velocità 1×')).toBeVisible();
-  await menu.locator('button', { hasText: 'Ripeti in continuo' }).first().click();
+  await expect(menu.icona('speed')).toHaveAttribute('aria-label', 'Velocità 1×');
+  await menu.scegli('Ripeti in continuo');
   await expect.poll(() => page.evaluate(() => document.getElementById('v').loop)).toBe(true);
 });
 
@@ -184,7 +190,7 @@ test('un video di sfondo non ruba il menu al testo selezionato sopra di lui', as
   // Vince il contesto "testo selezionato": la spiegazione inline c'è…
   await expect(menu.locator('.sn-menu-inline')).toBeVisible();
   // …e le azioni del video non compaiono.
-  await expect(menu.getByText('Velocità', { exact: false })).toHaveCount(0);
+  await expect(menu.voce('Velocità')).toHaveCount(0);
 });
 
 test('"Salva video come…" scarica davvero il file, anche da un altro dominio', async ({ app, openTab, testServer }) => {

@@ -2,6 +2,7 @@ nel file filo_filosofia.txt è descritta la filosofia generale di filo, qui è s
 
 INTERATTIVITA
 per ogni nuovo elemento (un elemento può essere un titolo, una voce, un'icona, un elemento cliccabile...) che crei chiediti cosa l'utente ci potrebbe voler fare. pensa espressamente ad ogni tipo di azione, ovviamente non sempre serviranno tutte le azioni.
+per ogni lavoro si elencano gli elementi nuovi, e per ognuno si dice cosa fanno clic, tasto destro, trascinamento e hover, o perché non servono.
 
 tasto destro:
 sarà la più comune, molto probabilmente ci sarà qualcosa di specifico che l'utente vorrebbe fare con quell'elemento. pensaci accuratamente e crea un box personalizzato per quel tipo di componente, il box può contenere sia informazioni (possono essere statiche o dinamiche (generate ad un LLM in base a delle info) come ad esempio la spiegazione di una voce delle impostazioni, o la traduzione/conversione di una parola o unità di misura straniera quando selezionata) o voci (con azioni puntuali o che aprono un altro box per azioni più complesse se necessario).
@@ -15,19 +16,24 @@ trascinado un icona/modulo su un'altra icona/modulo analoghi devo spostarli.
 
 hover:
 metti un hover con una o due parole su ogni icona cliccabile. usa hover anche più corposi dove serve. evita di usare hover su componenti grosse e usate frequentemente. in generale su un pagina visitata sporadicamente (es un menu) un hover è quasi sempre una buona idea se serve comunicare altre informazioni mentre in una pagina visitata spesso o di uso (editor di testo) un hover può risultare fastidioso e va usato solo se il contenuto è dinamico, o sia l'elemento che l'hover sono piccoli (es hover di una parola su un icona).
+un'icona isolata ha il nome vicino al puntatore; un gruppo di icone dentro un riquadro (il menu del tasto destro) ha il nome in una riga fissa del riquadro, che compare senza ritardo: un'etichetta vicino al puntatore coprirebbe le icone accanto.
+corsivo con spiegazione: una parola che merita una spiegazione si scrive in corsivo, e passandoci sopra compare un riquadro che la dà. vale nelle risposte di filo, nelle impostazioni (si spiega ogni voce senza fare del menu un saggio) e negli errori.
 
 
 L'ATTESA è ATTRITO
 minimizza l'attesa il più possibile: pre calcola/carica tutto ciò che puoi: se degli elementi hanno delle immagini o testo di un LLM (o qualunque altra cosa richieda tempo) come hover/click appena gli elementi sono visibili filo deve iniziare a caricarli iniziando da quello che più probabilmente l'utente cliccherà (in una lista scrollabile l'utente vorrà presumibilmente vedere prima il primo elemento). 
 mostra il caricamento: se ci sono dati di progresso mostrabili mostrali il più fedelmente possibile (es percentuale e barra per un download). se ci sono progressi mostrabili di una task aperta mostrali (es: il reasoning di un modello in una sezione compressa espandibile, le azioni di un agente). se il caricamento è molto rapito o è impossibile stimare il tempo e vedere dei progressi usa una rotella di caricamento.
+l'attesa si misura: le prove di un lavoro misurano il tempo di risposta delle azioni toccate, anche quando chiamano un modello.
 
 GESTIONE DEI MODELLI
 ogni modello deve essere modificabile sia dall'utente finale che dal owner nella schermata modelli predefiniti. 
 usa chiamate parallele quando possibile. se una chiamata fallisce gestisci i vari casi e se ha senso riprova dopo un delay (riducendo ad esempio il grado di parallelismo se l'errore è di troppe richieste). in caso di errore irrisolvibile (crediti finiti, modello inesistente...) notifica all'utente con una notifica toast.
-non assumere che il prezzo sia un problema prima di fare i calcoli. un buon modello con capacità agentiche minime e reasoning discreto come deepseekV4PRO (1.6T parametri totali) costa 0.4$ (0.04$ cache)/0.8$ (impu/output per milione di token), un modello più piccolo (come deep seek 4 flash) costa significativamente di meno. un modello con imput visivo e buone capacità costa poco più del doppio (kimi k2.6).
-usa questi modelli come default (semplicemente come modello impostato quando crei la feature che lo usa non come default in caso il modello impostato non come ripiego, cioè questo default che scegli non ha nulla di diverso da una scelta dell'owner nei modelli predefiniti, è solo la prima scelta fatta).
-er stimare i costi: stima di numero di utilizzi mensili della funzionalità* numero di chiamate per utilizzo* costo chiamata (contesto (usando cache se possibile)+output). non c'è budget rigido (puoi usare il tuo giudizio in base alla feature) ma solitamente mendo di un dollaro al mese vale quasi sempre la pena.
-le il costo lo ritieni potenzialmente non giustificato puoi provare a ridurlo (ad esempio non facendo partire subito tutte le chiamate parallele) o decidere di renderlo una feature non di default. in impostazioni/preferenze fai in modo che sia possibili attivare tutte le feature che migliorano l'esperienza ma potenzialmente aumentando il costo (es in una feature il pre calcolo automatico potrebbe essere disattivato per evitare costi in chiamate mai lette come default ma attivabile per gli utenti che preferiscono pagare di più per eliminare l'attesa).
+non assumere che il prezzo sia un problema prima di fare i calcoli. i prezzi si leggono su OpenRouter al momento del lavoro, per ogni modello candidato (ingresso, uscita e cache, per milione di token): non si scrivono nei documenti, invecchiano.
+il modello che imposti quando crei la feature è solo la prima scelta fatta: non ha nulla di diverso da una scelta dell'owner nei modelli predefiniti, e non è un ripiego per quando il modello impostato fallisce.
+per stimare i costi: numero di utilizzi mensili della funzionalità * numero di chiamate per utilizzo * costo di una chiamata (contesto, in cache se possibile, + output). non c'è budget rigido (puoi usare il tuo giudizio in base alla feature) ma solitamente meno di un dollaro al mese vale quasi sempre la pena.
+se il costo lo ritieni potenzialmente non giustificato puoi provare a ridurlo (ad esempio non facendo partire subito tutte le chiamate parallele) o decidere di renderlo una feature non di default. in impostazioni/preferenze fai in modo che sia possibile attivare tutte le feature che migliorano l'esperienza ma potenzialmente aumentando il costo (es in una feature il pre calcolo automatico potrebbe essere disattivato per evitare costi in chiamate mai lette come default ma attivabile per gli utenti che preferiscono pagare di più per eliminare l'attesa).
+costo contro velocità e costo contro qualità li decide chi crea la feature, con questa stima, senza chiedere all'owner. ogni alternativa confrontata (due modelli, il pre calcolo acceso o spento, più o meno chiamate parallele...) diventa un'impostazione, non un commento nel codice: l'utente la cambia nelle preferenze (in "avanzate" se è un'opzione tecnica), l'owner nei modelli predefiniti o nella sua schermata. chi crea la feature sceglie l'opzione di partenza.
+ogni opzione porta accanto a sé la sua stima, costo mensile all'uso stimato e tempo di risposta (es "circa 0,30 $ al mese, risposte in 2 s" contro "circa 1,20 $ al mese, in 0,5 s"): la legge chi la cambia, nel punto in cui decide, e il tasto destro sulla voce spiega la scelta. nessuna soglia di costo fa scattare una domanda all'owner.
  
 
 PERSONALIZZAZIONE
@@ -36,10 +42,28 @@ in un'app normale questo sarebbe inutile in quanto l'utente non può scartabella
 
 
 ESTETICA
-l'obiettivo principale è la chiarezza e l'intuitività. quindi la cosa migliore è uno stile minimale con meno elementi superflui possibili. non mettere sottotitoli o spiegazioni dell'ui dell' UI stessa.
+l'obiettivo principale è la chiarezza e l'intuitività. quindi la cosa migliore è uno stile minimale con meno elementi superflui possibili. non mettere sottotitoli o spiegazioni dell'ui dell' UI stessa. ogni elemento nuovo (titolo, sottotitolo, bottone, riquadro) ha un motivo: senza motivo si toglie.
+ogni schermata ha il minimo di oggetti possibile, e soprattutto di tipi diversi (titolo, testo, riquadro, tasto pieno, tasto vuoto, icona, link…). prima di aggiungere un oggetto chiediti cosa perde l'utente senza: se non sai dirlo, non lo metti. un tipo in più si tiene solo se dice qualcosa che l'utente altrimenti non saprebbe. la stessa cosa ha la stessa forma in tutto filo. una funzione che serve di rado non diventa un oggetto: sta nel tasto destro o si chiede a filo.
 Ogni azione dell'utente deve ricevere feedback, quando clicco o faccio hover su un elemento se è possibile deve succedere qualcosa (nulla di fastidioso o appariscente ma l'utente deve avere conferma che il sistema risponde).
-una sempre tutto lo spazio a disposizione, non mettere il contenuto della pagina in un box, non usare tutta la riga in alto per 2 icone sulla destra… 
-puoi essere creativo e coraggioso nel fare design non convenzionali pur rimanendo coerente con i principi di filo. 
-personalizzazione: ogni scelta che fai deve essere modificabile dall'utente: la tonalità, l'opacità, il colore del bordo, il font, i suoni, i tempi di animazione…
-in un'app normale questo sarebbe inutile in quanto l'utente non può scartabellarsi 20 pagine di menu ma in filo dove può semplicemente chiedere "uno stile più retrò" ha senso che sia possibile. tutto deve essere modificabile sia in preferenze (nella sezione apposita "avanzate") che da filo stesso su richiesta.
+usa sempre tutto lo spazio a disposizione, non mettere il contenuto della pagina in un box, non usare tutta la riga in alto per 2 icone sulla destra…
+puoi essere creativo e coraggioso nel fare design non convenzionali pur rimanendo coerente con i principi di filo.
+
+
+REGOLE PER OGNI LAVORO SULL'INTERFACCIA
+- un numero che non si conosce si scrive come trattino, non come zero.
+- un errore è una frase che un utente normale capisce, anche se generica, più un modo di riprovare. niente numeri di errore né parole come "fornitore" o "chiave API" senza spiegazione (in corsivo, con l'hover). dove si può si dice la causa vera in parole sue ("hai finito i crediti"). un rifiuto non è mai muto.
+- ogni azione si annulla in fretta (filo tiene il registro delle azioni). una cosa cancellata si ritrova, salvo quando è l'utente a volere che non esista più. un giudizio automatico nasconde, non cancella.
+- se l'utente può dire no, la cosa non è già successa quando glielo chiedi.
+- nessuna azione dell'utente si perde per cause esterne: ciò che scrive si salva da solo, senza rete filo la fa appena può, se manca la corrente era già salvato. rimediare non tocca all'utente.
+- niente movimenti inutili: un pulsante, una tendina, una lista non si spostano e non si ridisegnano se non serve. una lista cambia sotto gli occhi solo quando cambia il dato. il secondo clic di una conferma cade nello stesso punto.
+- sembra cliccabile solo ciò che fa qualcosa.
+- ciò che un filtro o una sezione chiusa nasconde o si mostra o si esclude: mai toccato di nascosto.
+- davanti a una richiesta ambigua filo fa una scelta annullabile e offre il modo di correggerla, invece di chiedere.
+- ciò che esce da filo deve poter rientrare. prima di importare si mostra cosa verrà scritto, e si aggiunge senza cancellare.
+- una pagina aperta si aggiorna se la stessa cosa cambia altrove, e salva solo ciò che l'utente ha toccato.
+- una promessa scritta nell'interfaccia la mantiene l'app, non la memoria del modello: il modello decide cosa fare, il codice garantisce ciò che è stato promesso (limiti, conferme).
+- un'azione del tasto destro su dati conservati ha anche un posto fisso in una pagina.
+- una scelta ricordata si ricorda intera.
+- una voce che non può funzionare non compare. le eccezioni (un passaggio lasciato grigio al suo posto) si scrivono col motivo.
+- un testo che arriva da fuori si può accorciare se si vede che è tagliato e l'intero si legge all'hover: mai un taglio silenzioso.
 

@@ -14,7 +14,7 @@
   box-shadow: var(--sn-shadow);
   padding: 4px 0;
   user-select: none;
-  animation: sn-fade-in 100ms ease-out;
+  animation: sn-fade-in calc(100ms * var(--sn-motion, 1)) ease-out;
   backdrop-filter: blur(4px);
 }
 
@@ -38,8 +38,14 @@
   line-height: 1.2;
 }
 
-.sn-menu-item:hover:not(.sn-disabled) {
+.sn-menu-item:hover:not(.sn-disabled),
+.sn-menu-item:focus-visible:not(.sn-disabled) {
   background: rgba(var(--sn-accent-rgb), 0.35);
+}
+/* Da tastiera (#1295) si vede dove si è: le voci piene come all'hover, gli altri tasti del menu con l'anello. */
+.sn-menu button:not(.sn-menu-item):focus-visible {
+  outline: 2px solid rgba(var(--sn-accent-rgb), 0.7);
+  outline-offset: -2px;
 }
 
 .sn-menu-item.sn-disabled {
@@ -51,6 +57,12 @@
   flex: 1;
 }
 
+/* Voci della cronologia incolla: contenuto generato, mai un nodo di testo che la ricerca del sito legga
+   (#589.8, patterns/un-pezzo-di-filo-in-un-sito-ubbidisce-solo-all-utente.md). */
+.sn-menu-gentesto::before {
+  content: var(--sn-gentesto, "");
+}
+
 .sn-menu-item-icon {
   flex: 0 0 auto;
   display: inline-flex;
@@ -60,7 +72,8 @@
   height: 18px;
   color: var(--sn-muted);
 }
-.sn-menu-item:hover:not(.sn-disabled) .sn-menu-item-icon { color: var(--sn-fg); }
+.sn-menu-item:hover:not(.sn-disabled) .sn-menu-item-icon,
+.sn-menu-item:focus-visible:not(.sn-disabled) .sn-menu-item-icon { color: var(--sn-fg); }
 .sn-menu-item-icon svg { display: block; }
 
 .sn-menu-shortcut {
@@ -85,46 +98,175 @@
   background: var(--sn-border);
   margin: 4px 0;
 }
+.sn-menu-sep.sn-menu-sep-a-vuoto { display: none !important; }
 
+/* Il menu a icone (#2555): griglia, «+» che apre le rare sotto e riga del nome. Icona e colonne dalle Preferenze; la
+   cella (--sn-cella) dalla forma unica in disposizioneIcone.js, come nella finestra (34px: l'icona di serie). */
+.sn-menu-griglia {
+  padding: 2px 6px 0;
+  margin-bottom: 4px;
+}
+.sn-menu-griglia:last-child { margin-bottom: 0; }
+.sn-menu:has(> .sn-menu-griglia) { max-width: none; }
 .sn-menu-row {
-  display: flex;
-  gap: 4px;
-  padding: 4px 8px;
+  display: grid;
+  grid-template-columns: repeat(var(--sn-colonne, 6), var(--sn-cella, 34px));
+  gap: 2px;
+  justify-content: start;
+}
+.sn-menu-row[hidden] { display: none; }
+/* Le rare dietro il «+»: dopo una riga sottile, stessa griglia, stesse icone. */
+.sn-menu-altro {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--sn-border);
+}
+/* «Copia · il collegamento · C» sopra le icone (#2782): fissa, una riga, senza ritardo; a riposo dice di cosa parla il
+   menu, più tenue. Un nome lungo allarga il menu invece di andare a capo: le icone restano dove sono. */
+.sn-menu-nome {
+  height: 1.3em;
+  padding: 3px 2px 5px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--sn-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sn-menu-griglia-con-seguito { padding-bottom: 6px; border-bottom: 1px solid var(--sn-border); }
+.sn-menu-nome.sn-menu-nome-riposo { color: var(--sn-muted); }
+/* La combinazione di tasti a menu chiuso, accanto al nome come le scorciatoie delle voci scritte. */
+.sn-menu-nome-nota {
+  margin-left: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--sn-muted);
+}
+.sn-menu-nome[hidden] { display: none; }
+/* L'avvertimento di una voce, a capo e intero, attaccato sotto il menu: fuori dal flusso, non sposta le icone. */
+.sn-menu-frase {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -1px;
+  width: max(calc(100% + 2px), 300px);
+  box-sizing: border-box;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sn-fg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--sn-overlay-bg);
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius);
+  box-shadow: var(--sn-shadow);
+  pointer-events: none;
+}
+.sn-menu-frase.sn-menu-frase-sopra { top: auto; bottom: calc(100% + 4px); }
+.sn-menu-frase.sn-menu-frase-destra { left: auto; right: -1px; }
+.sn-menu-frase[hidden] { display: none; }
+.sn-menu-label-nascosta {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .sn-menu-row-btn {
   all: unset;
-  flex: 1;
+  position: relative;
+  box-sizing: border-box;
+  width: var(--sn-cella, 34px);
+  height: var(--sn-cella, 34px);
   display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 6px 0;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   color: var(--sn-fg);
   font-family: var(--sn-font);
   font-size: 14px;
-  min-height: 28px;
+  transition: background calc(80ms * var(--sn-motion, 1)) ease-out, transform calc(80ms * var(--sn-motion, 1)) ease-out;
+}
+.sn-menu-row-btn[hidden] { display: none; }
+/* Un'icona è anche una .sn-menu-item (e nei menu delle pagine la loro voce): qui vale la cella, non la riga. */
+.sn-menu .sn-menu-griglia .sn-menu-row-btn {
+  width: var(--sn-cella, 34px);
+  min-width: 0;
+  height: var(--sn-cella, 34px);
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sn-menu .sn-menu-griglia .sn-menu-row-btn[hidden] { display: none; }
+.sn-menu-row-btn svg { width: var(--sn-icona, 20px); height: var(--sn-icona, 20px); }
+/* Il segno piccolo di chi ha varianti nel suo tasto destro. */
+.sn-menu-row-btn[data-sn-varianti="1"]::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+/* Il valore è l'icona: 1×, 119%. */
+.sn-menu-valore {
+  font-size: calc(var(--sn-icona, 20px) * 0.62);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.sn-menu-icona-img {
+  width: var(--sn-icona, 20px);
+  height: var(--sn-icona, 20px);
+  border-radius: 4px;
+  object-fit: contain;
+}
+/* Il contorno, sulla pagina, dell'oggetto su cui agirebbe l'icona sotto il puntatore. */
+.sn-menu-bersaglio {
+  position: fixed;
+  z-index: 2147483645;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid rgba(var(--sn-accent-rgb), 0.85);
+  border-radius: 6px;
+  background: rgba(var(--sn-accent-rgb), 0.08);
+  animation: sn-fade-in calc(80ms * var(--sn-motion, 1)) ease-out;
 }
 .sn-menu-row-btn svg,
-.sn-menu-icon-btn svg,
 .sn-menu-split-icon svg,
 .sn-menu-history-icon svg {
   display: block;
   flex: 0 0 auto;
 }
 
-.sn-menu-row-btn:hover:not(:disabled):not(.sn-menu-btn-disabled) {
+.sn-menu-row-btn:hover:not(.sn-menu-btn-disabled) {
   background: rgba(var(--sn-accent-rgb), 0.35);
 }
-
-.sn-menu-row-btn:disabled,
+/* Uno stato acceso (Grassetto sulla selezione, l'audio): un fondo più leggero dell'hover, che resta visibile sopra. */
+.sn-menu-row-btn.sn-menu-btn-acceso {
+  background: rgba(var(--sn-accent-rgb), 0.18);
+  color: var(--sn-accent, var(--sn-fg));
+}
+.sn-menu-row-btn:active:not(.sn-menu-btn-disabled) { transform: scale(0.92); }
 .sn-menu-row-btn.sn-menu-btn-disabled {
   color: var(--sn-muted);
   opacity: 0.4;
 }
-.sn-menu-row-btn:disabled { cursor: not-allowed; }
+/* Il «+» non è un'azione: più tenue delle icone. */
+.sn-menu-row-btn.sn-menu-row-overflow {
+  color: var(--sn-muted);
+}
+.sn-menu-row-btn.sn-menu-row-overflow:hover { color: var(--sn-fg); }
 
 .sn-menu-inline {
   padding: 8px 12px;
@@ -142,9 +284,12 @@
   gap: 6px;
   padding-right: 4px;
 }
+/* Il corpo è HTML di SN_MARKDOWN (a capo già in <br> e <p>): con pre-wrap
+   gli a capo fra un blocco e l'altro diventerebbero righe vuote. */
 .sn-menu-inline-body {
   flex: 1;
   min-width: 0;
+  white-space: normal;
 }
 .sn-menu-inline-arrow {
   all: unset;
@@ -165,58 +310,65 @@
   color: var(--sn-fg);
 }
 
+/* Dove il livello di privacy chiede prima (#1589) la risposta aspetta un clic: il tasto prende il posto del testo,
+   con l'accento del menu al passaggio come le voci. */
+.sn-menu-inline-chiedi-tasto {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--sn-fg);
+  cursor: pointer;
+  transition: background-color calc(120ms * var(--sn-motion, 1)) ease, border-color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-menu-inline-chiedi-tasto:hover,
+.sn-menu-inline-chiedi-tasto:focus-visible {
+  background: rgba(var(--sn-accent-rgb), 0.35);
+  border-color: rgba(var(--sn-accent-rgb), 0.6);
+}
+
+/* Riga d'origine dell'immagine: sta in cima al riquadro e non prende il rosso dell'errore di chi le sta sotto. */
+.sn-menu-origine {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--sn-fg);
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--sn-border);
+}
+/* Una dichiarazione senza firma pesa meno di una firmata, e si vede. */
+.sn-menu-origine.sn-menu-origine-debole {
+  font-weight: 500;
+  color: var(--sn-muted);
+}
+.sn-menu-origine[hidden] { display: none; }
+
+
 .sn-menu-inline.sn-menu-inline-loading,
 .sn-menu-inline.sn-menu-inline-muted {
   color: var(--sn-muted);
-  font-style: italic;
 }
 .sn-menu-inline.sn-menu-inline-error {
   color: var(--sn-error);
 }
+/* La risposta l'hanno pagata i crediti di Filo (chiave dell'utente rifiutata): non è un errore,
+   la risposta c'è, quindi in tono con la riga del modello. Menu, riquadro della risposta, modifica. */
+.sn-key-fallback {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  color: var(--sn-muted);
+}
 
-.sn-menu-paste {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-}
-.sn-menu-paste-main {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  padding: 8px 8px 8px 12px;
-  cursor: pointer;
-  color: var(--sn-fg);
-  font-family: var(--sn-font);
-  font-size: 13px;
-  line-height: 1.2;
-}
-.sn-menu-paste-main:hover:not(:disabled) {
-  background: rgba(var(--sn-accent-rgb), 0.35);
-}
-.sn-menu-paste-main:disabled {
-  color: var(--sn-muted);
-  cursor: not-allowed;
-}
-.sn-menu-paste-arrow {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  cursor: pointer;
-  color: var(--sn-muted);
-  border-left: 1px solid var(--sn-border);
-  border-radius: 0 6px 6px 0;
-  font-size: 11px;
-}
-.sn-menu-paste-arrow:hover {
-  background: rgba(var(--sn-accent-rgb), 0.35);
-  color: var(--sn-fg);
-}
 
 /* Item "split" generico: main più freccetta che apre i subItems (Spiega ▸ approfondisci, Detta ▸ modello). */
 .sn-menu-split {
@@ -269,16 +421,6 @@
   color: var(--sn-fg);
 }
 
-.sn-menu-row-btn.sn-menu-row-overflow {
-  border-left: 1px solid var(--sn-border);
-  color: var(--sn-muted);
-}
-.sn-menu-row-btn.sn-menu-row-empty {
-  opacity: 0.25;
-  cursor: default;
-  pointer-events: none;
-}
-
 .sn-menu-correction {
   display: flex;
   align-items: stretch;
@@ -305,7 +447,6 @@
 .sn-menu-correction-main:disabled {
   cursor: default;
   font-weight: 400;
-  font-style: italic;
   color: var(--sn-muted);
 }
 .sn-menu-correction-arrow {
@@ -327,9 +468,35 @@
 }
 .sn-menu-correction-loading .sn-menu-correction-main {
   font-weight: 400;
-  font-style: italic;
   color: var(--sn-muted);
 }
+/* La proposta e il suo perché sono una voce sola (#2782): il perché sotto, più tenue; il bordo ha il colore del segno,
+   la citazione è la prova di un suggerimento. I letterali sono i predefiniti dei token correttore.* (themeTokens.js). */
+.sn-menu-correction-errore,
+.sn-menu-correction-suggerimento {
+  border-left: 3px solid var(--sn-spell-suggerimento, #b07a14);
+}
+.sn-menu[data-sn-theme="dark"] .sn-menu-correction-suggerimento { border-left-color: var(--sn-spell-suggerimento, #e2ad4d); }
+.sn-menu-correction-errore { border-left-color: var(--sn-spell-errore, #b4472c); }
+.sn-menu[data-sn-theme="dark"] .sn-menu-correction-errore { border-left-color: var(--sn-spell-errore, #ea8a6b); }
+.sn-menu-correction-main.sn-menu-correction-con-motivo {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding-left: 10px;
+}
+.sn-menu-correction-con-motivo .sn-menu-label { flex: none; }
+.sn-menu-correction .sn-menu-segno {
+  max-width: 300px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--sn-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.sn-menu-correction .sn-menu-segno-solo { padding: 8px 12px 8px 10px; }
+.sn-menu-segno-citazione { margin-top: 4px; }
 
 .sn-menu-sub {
   min-width: 200px;
@@ -400,9 +567,32 @@
   font-size: 16px;
   line-height: 1;
 }
-.sn-menu-history-remove:hover {
+.sn-menu-history-remove:hover:not(:disabled) {
   color: var(--sn-fg);
   background: rgba(var(--sn-accent-rgb), 0.35);
+}
+/* Voce già tolta: resta al suo posto barrata finché il sotto-menu è aperto,
+   così le righe sotto non salgono di una posizione sotto la mano. */
+.sn-menu-history-gone {
+  opacity: 0.45;
+}
+.sn-menu-history-gone .sn-menu-label {
+  text-decoration: line-through;
+}
+.sn-menu-history-gone .sn-menu-history-paste,
+.sn-menu-history-gone .sn-menu-history-remove {
+  cursor: default;
+  pointer-events: none;
+}
+/* Miniatura di un'immagine copiata: due schermate copiate in fila si
+   distinguono guardandole, non leggendo due volte "Immagine". */
+.sn-menu-history-thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid var(--sn-border);
 }
 .sn-menu-history-clear {
   flex: 0 0 auto;
@@ -418,16 +608,14 @@
 .sn-menu-empty {
   padding: 8px 12px;
   color: var(--sn-muted);
-  font-style: italic;
   font-size: 12px;
 }
-/* Una riga informativa non è un'azione: il corsivo la distingue dalle voci cliccabili del menu. */
+/* Una riga informativa non è un'azione: il grigio la distingue dalle voci (il corsivo è delle spiegazioni, #2388). */
 .sn-menu-info {
   padding: 8px 12px;
   font-size: 12px;
   line-height: 1.4;
-  color: var(--sn-fg);
-  font-style: italic;
+  color: var(--sn-muted);
   white-space: pre-wrap;
   word-break: break-word;
   max-width: 280px;
@@ -437,6 +625,21 @@
   color: var(--sn-error, #b94a48);
   font-weight: 600;
   font-size: 11px;
+  /* è una frase, non un'etichetta: deve andare a capo senza allargare il menu */
+  line-height: 1.35;
+  word-break: break-word;
+  margin-bottom: 4px;
+}
+/* Un dubbio, non un caso sicuro: il tono dell'avviso «sospetto» all'apertura (D17). */
+.sn-menu-link-warn[data-tono="dubbio"] {
+  color: var(--sn-warn, #9a3412);
+}
+/* La notizia del sito in lista sopra la descrizione di un'immagine-link: un fatto, non un pericolo. */
+.sn-menu-link-nota {
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.35;
+  word-break: break-word;
   margin-bottom: 4px;
 }
 .sn-menu-link-body {
@@ -453,7 +656,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: sn-fade-in 120ms ease-out;
+  animation: sn-fade-in calc(120ms * var(--sn-motion, 1)) ease-out;
 }
 .sn-editbox {
   background: var(--sn-overlay-bg);
@@ -542,7 +745,10 @@
 }
 .sn-editbox-proposed.sn-editbox-empty {
   color: var(--sn-muted);
-  font-style: italic;
+}
+/* Il motivo per cui la proposta non è arrivata: col colore dell'errore, mai con quello dell'attesa (#663). */
+.sn-editbox-proposed.sn-editbox-errore {
+  color: var(--sn-error);
 }
 .sn-editbox-footer {
   display: flex;
@@ -594,46 +800,42 @@
   text-align: center;
 }
 
-.sn-menu-icon-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--sn-icon-cols, 4), 36px);
+/* Il collegamento sul testo selezionato: un campo e la spunta, accanto all'icona. */
+.sn-menu-link {
+  display: flex;
+  align-items: center;
   gap: 4px;
   padding: 6px;
   min-width: 0;
-  max-width: none;
 }
-.sn-menu-icon-btn {
-  all: unset;
+.sn-menu-link-campo {
   box-sizing: border-box;
+  width: 240px;
+  padding: 6px 8px;
+  border: 1px solid var(--sn-border);
+  border-radius: 6px;
+  background: var(--sn-bg);
+  color: var(--sn-fg);
+  font: 13px var(--sn-font);
+  outline: none;
+}
+.sn-menu-link-campo:focus { border-color: var(--sn-accent); }
+.sn-menu-link-ok {
+  all: unset;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 6px;
   cursor: pointer;
   color: var(--sn-fg);
-  font-size: 16px;
-  font-family: var(--sn-font);
+  transition: background calc(80ms * var(--sn-motion, 1)) ease-out;
 }
-.sn-menu-icon-btn:hover:not(:disabled):not(.sn-menu-btn-disabled) {
-  background: rgba(var(--sn-accent-rgb), 0.35);
-}
-.sn-menu-icon-btn:disabled,
-.sn-menu-icon-btn.sn-menu-btn-disabled {
-  color: var(--sn-muted);
-  opacity: 0.4;
-}
-.sn-menu-icon-btn:disabled { cursor: not-allowed; }
+.sn-menu-link-ok:hover { background: rgba(var(--sn-accent-rgb), 0.35); }
 
-.sn-menu-row-btn[data-sn-draggable="1"],
-.sn-menu-icon-btn[data-sn-draggable="1"] {
-  cursor: grab;
+.sn-menu-row-btn[data-sn-draggable="1"] {
   touch-action: none;
-}
-.sn-menu-row-btn[data-sn-draggable="1"]:active,
-.sn-menu-icon-btn[data-sn-draggable="1"]:active {
-  cursor: grabbing;
 }
 .sn-dragging { opacity: 0.3; }
 .sn-drop-hover {
@@ -641,10 +843,13 @@
   outline-offset: -2px;
   border-radius: 6px;
 }
+/* La fila vuota aperta per un'icona portata dalla barra: un posto dove lasciarla. */
+.sn-menu-row[data-sn-vuota="1"] { min-height: 30px; }
+/* Stesso piano del menu e montata dopo: sopra i pannelli, sotto le sonde che vedono i veli del sito (#589.11). */
 .sn-drag-preview {
   position: fixed;
   pointer-events: none;
-  z-index: 2147483647;
+  z-index: 2147483646;
   opacity: 0.92;
   background: var(--sn-bg);
   color: var(--sn-fg);
@@ -657,26 +862,6 @@
   font-family: var(--sn-font);
   font-size: 18px;
   transform: scale(1.08);
-  transition: transform 80ms ease-out;
-}
-
-.sn-tooltip {
-  position: fixed;
-  z-index: 2147483647;
-  pointer-events: none;
-  background: var(--sn-overlay-bg);
-  color: var(--sn-fg);
-  border: 1px solid var(--sn-border);
-  border-radius: 6px;
-  box-shadow: var(--sn-shadow);
-  font-family: var(--sn-font);
-  font-size: 12px;
-  line-height: 1.2;
-  padding: 4px 8px;
-  white-space: nowrap;
-  max-width: 240px;
-  backdrop-filter: blur(4px);
-  animation: sn-fade-in 80ms ease-out;
 }
 
 .sn-editbox-original,

@@ -1,0 +1,136 @@
+// Il travestimento «sembra nativa» di ciò che Filo mette nel mondo della pagina (#799): un sostituto non ha prototype
+// né new, ha la lunghezza e il prototipo dell'originale, il testo nativo anche da Function.prototype.toString.call, e i suoi errori
+// non portano righe di Filo (#1616.1). Prove: tests/pagina-come-chrome.spec.mjs, tests/unit/sembraNativa.test.mjs.
+'use strict';
+
+// Il nome che ogni sorgente di Filo nel mondo della pagina dichiara (firmato): così pulisci riconosce i suoi passi
+// nello stack. A caso a ogni caricamento, e non dice niente di Filo se mai si vedesse.
+const MARCA = 'v' + Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+function firmato(src) { return `${src}\n//# sourceURL=${MARCA}`; }
+
+// `pulisci(e)`: l'errore che attraversa un sostituto, con lo stack come l'avrebbe dato il nativo (i passi nativi in
+// cima, poi chi ha chiamato); lo prepara come farebbe V8, anche con l'Error.prepareStackTrace della pagina.
+const PULISCI = `var pulisci = (function () {
+    var R = Reflect.apply, D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, protoDi = Object.getPrototypeOf;
+    var E = Error, CST = Error.captureStackTrace, aTesto = Error.prototype.toString, isArr = Array.isArray;
+    var proprio = Object.prototype.hasOwnProperty;
+    function valore(d) { return d && R(proprio, d, ['value']) ? d.value : undefined; }
+    var MARCA = ${JSON.stringify(MARCA)};
+    // Lo prepara l'Error del regno in cui l'errore è nato (un riquadro ha il suo).
+    function erroreDi(e) {
+      for (var p = protoDi(e), i = 0; p && i < 16; p = protoDi(p), i++) {
+        var c = valore(D(p, 'constructor'));
+        if (typeof c === 'function' && D(c, 'captureStackTrace')) return c;
+      }
+      return null;
+    }
+    // I passi grezzi di uno stack non ancora preparato; null se l'ha già preparato qualcuno (la pagina, o un altro
+    // sostituto di Filo che l'errore ha attraversato prima): si prepara una volta sola, come in V8.
+    function grezzi(Err, leggi) {
+      var prima = D(Err, 'prepareStackTrace'), letti = false;
+      if (prima && !prima.configurable) return null;
+      try { def(Err, 'prepareStackTrace', { __proto__: null, value: function (_, s) { letti = true; return s; }, writable: true, configurable: true }); } catch (x) { return null; }
+      try { var r = leggi(); return letti ? r : null; } finally { rimetti(Err, 'prepareStackTrace', prima); }
+    }
+    // Il descrittore di prima, senza leggere niente da Object.prototype (una pagina ci mette dei getter, #798).
+    function rimetti(O, k, d) {
+      try {
+        if (!d) { delete O[k]; return; }
+        var c = { __proto__: null, configurable: d.configurable, enumerable: d.enumerable };
+        if (R(proprio, d, ['value'])) { c.value = d.value; c.writable = d.writable; } else { c.get = d.get; c.set = d.set; }
+        def(O, k, c);
+      } catch (x) {}
+    }
+    // I metodi dei passi presi adesso, prima della pagina; niente metodi degli array che la pagina può riscrivere (#798).
+    var nomeDi = null, comeTesto = null;
+    try {
+      var o0 = {}, s0 = grezzi(E, function () { CST(o0); return o0.stack; });
+      var P0 = isArr(s0) && s0[0] && protoDi(s0[0]);
+      nomeDi = P0 && P0.getScriptNameOrSourceURL;
+      comeTesto = P0 && P0.toString;
+    } catch (x) {}
+    function chiama(f, s, nome) {
+      try { if (typeof f === 'function') return R(f, s, []); } catch (x) {}
+      return s[nome]();
+    }
+    function nostro(s) { try { return chiama(nomeDi, s, 'getScriptNameOrSourceURL') === MARCA; } catch (x) { return false; } }
+    function testo(e, siti) {
+      var t = R(aTesto, e, []);
+      for (var i = 0; i < siti.length; i++) t += '\\n    at ' + chiama(comeTesto, siti[i], 'toString');
+      return t;
+    }
+    function limita(Err, d) {
+      var l = valore(D(Err, 'stackTraceLimit'));
+      return typeof l === 'number' ? l : d;
+    }
+    return function pulisci(e) {
+      if (!e || typeof e !== 'object') return e;
+      var Err = null, siti = null;
+      try { Err = erroreDi(e); if (Err) siti = grezzi(Err, function () { return e.stack; }); } catch (x) {}
+      if (!isArr(siti)) return e;
+      var v;
+      try {
+        var finali = siti, k = -1;
+        for (var i = 0; i < siti.length && k < 0; i++) if (nostro(siti[i])) k = i;
+        if (k >= 0) {
+          // Sopra il primo passo di Filo restano i nativi (e la pagina, se un nativo l'ha richiamata); sotto, chi ha
+          // chiamato, ripreso da qui con margine: lo stack del lancio può essere finito tutto dentro Filo.
+          var lim = limita(Err, siti.length);
+          var o = {}, freschi = grezzi(E, function () {
+            var l0 = D(E, 'stackTraceLimit');
+            try {
+              def(E, 'stackTraceLimit', { __proto__: null, value: lim + 256, writable: true, enumerable: true, configurable: true });
+              CST(o, pulisci);
+            } finally {
+              rimetti(E, 'stackTraceLimit', l0);
+            }
+            return o.stack;
+          });
+          finali = [];
+          for (var a = 0; a < k; a++) finali[finali.length] = siti[a];
+          if (isArr(freschi)) for (var j = 0; j < freschi.length; j++) if (!nostro(freschi[j])) finali[finali.length] = freschi[j];
+          if (finali.length > lim) finali.length = lim > 0 ? lim : 0;
+        }
+        var prep = valore(D(Err, 'prepareStackTrace'));
+        v = typeof prep === 'function' ? R(prep, Err, [e, finali]) : testo(e, finali);
+      } catch (x) {
+        try { v = testo(e, siti); } catch (y) { v = undefined; }
+      }
+      try { e.stack = v; } catch (x) {}
+      return e;
+    };
+  })();`;
+
+// `travesti(m, orig)`: a `m` la lunghezza di `orig` e il suo prototipo, anche quando `orig` è di un'altra finestra: un
+// sostituto nato qui e messo in un riquadro, chiesto al riquadro, sarebbe una funzione d'altri (#798.7).
+const TRAVESTI = `var travesti = (function () {
+    var def = Object.defineProperty, sp = Object.setPrototypeOf, protoDi = Object.getPrototypeOf;
+    return function travesti(m, orig) {
+      try { def(m, 'length', { __proto__: null, value: orig.length, configurable: true }); } catch (e) {}
+      try { if (typeof orig === 'function') sp(m, protoDi(orig)); } catch (e) {}
+      return m;
+    };
+  })();`;
+
+// Dà alla sonda `maschera(fn, orig, nome)`, `mascheraToString()` (da chiamare dopo aver mascherato le sue funzioni) e
+// `pulisci`. La sonda va iniettata firmata.
+const SORGENTE = `${PULISCI}
+  ${TRAVESTI}
+  var mascherate = new WeakMap();
+  function maschera(fn, orig, name) {
+    var m = fn;
+    try {
+      m = ({ [name]() { try { return fn.apply(this, arguments); } catch (e) { throw pulisci(e); } } })[name];
+      travesti(m, orig);
+      mascherate.set(m, 'function ' + name + '() { [native code] }');
+    } catch (e) {}
+    return m;
+  }
+  function mascheraToString() {
+    var FP = Function.prototype, oStr = FP.toString;
+    FP.toString = maschera(function toString() {
+      return (typeof this === 'function' && mascherate.get(this)) || oStr.apply(this, arguments);
+    }, oStr, 'toString');
+  }`;
+
+module.exports = { SORGENTE, PULISCI, TRAVESTI, MARCA, firmato };

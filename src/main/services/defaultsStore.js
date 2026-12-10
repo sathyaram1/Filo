@@ -1,37 +1,19 @@
-// Store della configurazione "predefinita" condivisa di Filo.
-//
-// Cosa contiene la config predefinita:
-//   - provider, models (modello per azione), modelRegistry
-//     → NON sono segreti (sono solo nomi di modelli): vivono nel doc Firestore
-//       `config/models`, leggibile da TUTTI (anche utenti non loggati), così la
-//       modifica fatta dall'admin si propaga a ogni installazione.
-//   - apiKeys (openrouter/tavily) e chiave Google Safe Browsing → SONO segreti.
-//     L'UNICA fonte per un'installazione normale sono le chiavi di build
-//     (default-keys.js, incastonate dalla CI a ogni release e consegnate
-//     dall'auto-update). L'admin le ruota scrivendo il doc Firestore
-//     `config/secrets`, che il bake rilegge al build successivo.
-//
-// #581 — perché l'app non legge più `config/secrets` a runtime. Quel documento
-// era leggibile da "qualunque utente loggato con email verificata". Ma il login
-// è aperto a qualsiasi account Google e la chiave web di Firebase sta in un repo
-// pubblico: chiunque, senza installare Filo, si autenticava e con una GET REST
-// si portava via le chiavi che pagano le chiamate di tutti. La regola ora è
-// admin-only (come `config/judgeSecrets`), e qui il documento si legge SOLO se
-// chi usa Filo è admin — cioè per la pagina "Modelli predefiniti", che lo scrive
-// e mostra "configurata / non configurata". Per tutti gli altri la rotazione
-// arriva dal build, che è la strada che serviva già chi non faceva login.
-//
-// Catena di precedenza (per le chiavi):  config/secrets (solo admin)  >  build.
-// Per la config modelli:                 Firestore config/models       >  costanti.
-//
-// L'admin scrive tramite l'handler DEFAULTS_UPDATE (main, con Firebase ID token
-// come Bearer): le regole Firestore accettano la PATCH solo se è un admin.
+// Configurazione predefinita condivisa: provider, modelli e registro nel doc pubblico
+// config/models; le chiavi segrete da config/secrets, leggibile SOLO dagli admin (#581).
+// Precedenza: secrets > build per le chiavi, config/models > costanti per i modelli.
 
 const auth = require('../auth/google-auth');
 const { getBuildKeys, getBuildSafeBrowsingKey } = require('../config/default-keys');
-// Registra SN_FEEDBACK_THREAD su globalThis: da lì viene l'elenco dei gruppi di
-// mittente dell'auto-approvazione, che deve restare uno solo (#446).
+// L'elenco dei gruppi di mittente dell'auto-approvazione deve restare uno solo (#446).
 require('../../shared/feedbackThread.js');
+// Registra SN_ROUTINE_SESSIONI: le regole su quante sessioni e da quale
+// account, le stesse che applica la pagina di gestione.
+require('../../shared/routineSessioni.js');
+// Registra SN_ROUTINE_MODELLI: modello e sforzo per fase, stesse regole della pagina.
+require('../../shared/routineModelli.js');
+// Registra SN_SPESA_GIUDICI (#1515), che legge i numeri con SN_CAMPO_NUMERO: stesse regole della pagina.
+require('../../shared/campoNumero.js');
+require('../../shared/spesaGiudici.js');
 
 const PROJECT_ID = 'filo-8b9cb';
 const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY'; // pubblica per design
@@ -40,21 +22,32 @@ const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_I
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
 const AUTOMATION_DOC = 'config/automation';
-// Le impostazioni che le ROUTINE leggono, in un documento a lettura pubblica:
-// le loro macchine non hanno credenziali (vedi getRoutinesEnabled).
+// Documento a lettura pubblica: le macchine delle routine non hanno credenziali.
 const ROUTINES_DOC = 'config/routines';
 // Le manopole dei crediti (#652). Il documento lo legge il server dei crediti a
 // ogni riscatto, quota e premio; da qui lo scrive l'owner dalla sua pagina.
 const CREDITS_DOC = 'config/credits';
+// Gli interruttori delle funzioni in pausa per chi non è owner (#896 Red Team, #1592 Bacheca e Mazzi):
+// un documento ciascuno, lettura pubblica, scrittura dell'owner.
+const DOC_IN_PAUSA = Object.freeze({ redteam: 'config/redteam', bacheca: 'config/bacheca', mazzi: 'config/mazzi' });
 
 // Cache degli override remoti dall'ultimo refresh.
+// Campi del doc modelli lasciati dal fornitore ritirato: il salvataggio li toglie.
+const CAMPI_RITIRATI = ['geminiDirect'];
+
+function fornitoreNoto(p) {
+  const C = globalThis.SN_CONST || {};
+  return typeof p === 'string' && (C.PROVIDER_ORDER || ['openrouter']).includes(p);
+}
+
 let remoteModels = null;  // { provider?, models?, modelRegistry? }
-// Popolato SOLO quando chi usa Filo è admin (#581): per tutti gli altri resta
-// null e le chiavi effettive sono quelle del build.
+// Popolato solo per gli admin (#581): per gli altri resta null, valgono le chiavi di build.
 let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingKey? }
 let lastFetchTs = 0;
+let adesso = () => Date.now();
+const TIMEOUT_LETTURA_MS = 8000;
+let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
-// ── Firestore Value <-> JS ───────────────────────────────────────────────────
 function toFsValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
   if (typeof v === 'string') return { stringValue: v };
@@ -93,26 +86,48 @@ function fsDocToObject(doc) {
   return out;
 }
 
-// Legge un documento Firestore. Ritorna l'oggetto, {} se 404 (non esiste
-// ancora), oppure null se la lettura non è consentita/è fallita (403/altro).
-async function fetchDoc(docPath, idToken) {
-  const url = `${FIRESTORE_BASE}/${docPath}?key=${API_KEY}`;
+// Legge un documento DICENDO com'è andata, non solo cosa ha portato (#679).
+// «Non esiste» e «non ti riguarda» sono risposte definitive del server; «non
+// ho potuto chiedere» no, e chi tiene una copia in memoria deve distinguerle:
+// contare un tentativo fallito come una lettura fatta lascia Filo con la
+// configurazione che non ha fino alla scadenza lunga.
+// `tokenMancato`: chi usa Filo è dentro ma la sessione non ha dato il token, e
+// il «non ti riguarda» detto a un anonimo non parla di lui (#679.2).
+// `campi`: solo questi percorsi del documento (la maschera di Firestore), per non scaricare il resto a ogni giro.
+async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null } = {}) {
+  const maschera = Array.isArray(campi) ? campi.map((c) => `&mask.fieldPaths=${encodeURIComponent(c)}`).join('') : '';
+  const url = `${FIRESTORE_BASE}/${docPath}?key=${API_KEY}${maschera}`;
   const headers = {};
   if (idToken) headers.Authorization = `Bearer ${idToken}`;
   let res;
+  // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let tetto = null;
   try {
-    res = await fetch(url, { headers });
+    res = await Promise.race([
+      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
+      new Promise((_, rifiuta) => {
+        tetto = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} rifiuta(new Error('timeout')); }, timeoutLetturaMs);
+      }),
+    ]);
   } catch (_) {
-    return null; // offline o rete giù → usa i fallback
+    return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
+  } finally {
+    if (tetto) clearTimeout(tetto);
   }
-  if (res.status === 404) return {};
-  if (!res.ok) return null;
+  if (res.status === 404) return { risposto: true, doc: {} };
+  if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
+  if (!res.ok) return { risposto: false, doc: null };
   try {
     const json = await res.json();
-    return fsDocToObject(json);
+    return { risposto: true, doc: fsDocToObject(json) };
   } catch (_) {
-    return null;
+    return { risposto: false, doc: null };
   }
+}
+
+async function fetchDoc(docPath, idToken) {
+  return (await leggiDoc(docPath, idToken)).doc;
 }
 
 // ── API ──────────────────────────────────────────────────────────────────────
@@ -125,44 +140,107 @@ function isAdminUser() {
   try { return Boolean(auth.isAdmin()); } catch (_) { return false; }
 }
 
-// Aggiorna la cache leggendo da Firestore. `config/models` è pubblico;
-// `config/secrets` si legge SOLO da admin (#581): per tutti gli altri le chiavi
-// sono quelle incastonate dal build, e questo documento non si tocca affatto.
+// config/models è pubblico; config/secrets si legge SOLO da admin (#581).
 async function refresh() {
+  // Letto PRIMA del token: un rinnovo che fallisce chiude la sessione, e dopo
+  // l'owner sembrerebbe uno qualunque.
+  const admin = isAdminUser();
+  let dentro = false;
+  try { dentro = Boolean(auth.isSignedIn()); } catch (_) {}
+  let prima = null;
+  try { prima = JSON.stringify(get()); } catch (_) { prima = null; }
   let idToken = null;
   try { idToken = await auth.getIdToken(); } catch (_) {}
+  const tokenMancato = (admin || dentro) && !idToken;
 
-  const models = await fetchDoc(MODELS_DOC, idToken);
-  if (models) remoteModels = models;
+  const models = await leggiDoc(MODELS_DOC, idToken, { tokenMancato });
+  if (models.doc) remoteModels = models.doc;
+  let risposto = models.risposto;
 
-  if (idToken && isAdminUser()) {
-    const secrets = await fetchDoc(SECRETS_DOC, idToken);
-    if (secrets) remoteSecrets = secrets;
+  if (admin && !idToken) {
+    // Owner senza token: le sue chiavi non si sono potute chiedere. Si tiene
+    // l'ultima copia (la serve `get()` solo se admin c'è) e si riprova presto:
+    // spegnerla faceva pagare la chiave del build per mezz'ora (#679.2).
+    risposto = false;
+  } else if (admin) {
+    const secrets = await leggiDoc(SECRETS_DOC, idToken);
+    // Il «non ti riguarda» detto a un token vero è definitivo, e spegne la copia.
+    if (secrets.risposto) remoteSecrets = secrets.doc;
+    risposto = risposto && secrets.risposto;
   } else {
-    // Chi non è admin non ha override: azzerare invece di lasciare la cache
-    // com'era tiene onesta la precedenza anche dopo un logout dell'owner sulla
-    // stessa installazione (altrimenti le chiavi lette da admin resterebbero in
-    // uso per un account che non può più leggerle).
+    // Chi non è admin non ha override; il cancello che conta sta in `get()`,
+    // qui si libera solo la copia in memoria.
     remoteSecrets = null;
   }
-  lastFetchTs = Date.now();
-  return get();
+  // Solo una lettura a cui il server HA risposto rimanda la prossima (#679).
+  // Se Filo si apre mentre la rete non c'è ancora, la configurazione non
+  // arriva e nessuna funzione ha un modello da usare: segnare quel tentativo
+  // come fatto teneva l'app senza modelli fino alla scadenza lunga, anche se
+  // la rete tornava un istante dopo. Riprovare subito non è un ciclo: qui ci
+  // si passa solo all'avvio, all'accesso e quando una pagina chiede la config.
+  if (risposto) lastFetchTs = adesso();
+  const dopo = get();
+  // La configurazione condivisa arriva dalla RETE, e la prima home è già a
+  // schermo quando arriva: chi decide se Filo può rispondere deve poterlo
+  // rifare adesso, invece di lasciare l'utente sul cartello «non posso
+  // rispondere» finché non ricarica (#663).
+  let dopoJson = null;
+  try { dopoJson = JSON.stringify(dopo); } catch (_) { dopoJson = null; }
+  if (prima !== dopoJson) {
+    for (const fn of ascoltatori) { try { fn(dopo); } catch (_) {} }
+  }
+  return dopo;
 }
 
-// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`.
-async function refreshIfStale(maxAgeMs = 5 * 60 * 1000) {
-  if (Date.now() - lastFetchTs < maxAgeMs) return get();
-  return refresh();
+// Chi vuole sapere che la configurazione condivisa è cambiata davvero.
+const ascoltatori = [];
+function onChanged(fn) {
+  if (typeof fn === 'function') ascoltatori.push(fn);
 }
 
-// Config predefinita effettiva = costanti/build  <  override remoti.
-// Registro e catene "di build": nell'app sono VUOTI (nessun modello scritto
-// nel codice); nei test è il registro di prova, così i test hanno una
-// configurazione nota senza che l'app ne abbia una.
+// Ogni quanto la config remota si rilegge da sola. Cinque minuti erano
+// trecento letture di Firestore al giorno PER UTENTE, per un documento che
+// cambia quando l'owner lo tocca (#679). Mezz'ora perché la rilettura
+// periodica serve solo alle installazioni ALTRUI: su quella di chi salva il
+// documento la config torna aggiornata subito, perché `update()` chiude
+// chiamando `refresh()`.
+const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
+
+// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
+let rinfrescoInVolo = null;
+async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
+  return rinfrescoInVolo;
+}
+
+// Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
+// rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
+async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  if (remoteModels) {
+    refreshIfStale(maxAgeMs).catch(() => {});
+    return get();
+  }
+  return refreshIfStale(maxAgeMs);
+}
+
+// Registro e catene di build sono VUOTI: nessun modello scritto nel codice dell'app.
+// Nei test valgono quelli di prova, così i test hanno una configurazione nota.
 function buildModels() {
   const C = globalThis.SN_CONST || {};
   const T = globalThis.SN_TEST_MODELS; // presente solo nei test (loader.js)
   return T ? { registry: T.registry, models: T.models } : { registry: C.DEFAULT_MODEL_REGISTRY || {}, models: C.DEFAULT_MODELS || {} };
+}
+
+// Il fornitore del documento remoto vale solo se Filo lo sa chiamare e la politica lo ammette: il
+// documento è rimasto su 'gemini' dopo l'uscita di Google, e nessuna chiave lo trovava più.
+function fornitoreUsabile(nome, C = globalThis.SN_CONST || {}) {
+  if (typeof nome !== 'string' || !nome) return false;
+  if ((C.PRODUCER_DIRECT_PROVIDERS || []).includes(nome)) return false;
+  if (nome === (C.DEFAULT_PROVIDER || 'openrouter')) return true;
+  const Gate = globalThis.SN_MODEL_GATE;
+  return Boolean(Gate && Gate.hasProvider(nome));
 }
 
 function get() {
@@ -171,55 +249,51 @@ function get() {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
     models: { ...buildModels().models },
     modelRegistry: { ...buildModels().registry },
-    // Politica sui fornitori (#421): lista di esclusione (forme base dei
-    // produttori di modelli) e ordinamento fra gli host ammessi. Curabili senza
-    // codice dal doc Firestore config/models: la lista remota SOSTITUISCE quella
-    // di build (l'owner deve poterla svuotare o riscrivere per intero).
+    // Politica sui fornitori: regola in constants.js (DEFAULT_EXCLUDED_PROVIDERS).
+    // La lista remota SOSTITUISCE quella di build: l'owner deve poterla svuotare per intero.
     excludedProviders: [ ...(C.DEFAULT_EXCLUDED_PROVIDERS || []) ],
     providerSort: '',
     apiKeys: getBuildKeys(),
-    // Chiave Google Safe Browsing condivisa (rilevamento siti pericolosi).
-    // Viaggia col build come le altre (#581): prima l'unica fonte era l'override
-    // Firestore, che però imponeva di tenere aperto a chiunque avesse un account
-    // Google il documento con dentro TUTTE le chiavi. Ora il documento è
-    // admin-only e la chiave arriva incastonata nell'installer, quindi la
-    // protezione si accende anche per chi non fa login — prima restava spenta.
+    // Chiave Safe Browsing incastonata nel build (#581): così la protezione si accende anche
+    // per chi non fa login, senza tenere aperto a tutti il documento delle chiavi.
     safeBrowsingKey: getBuildSafeBrowsingKey(),
   };
 
+  let remoteReasons = [];
   if (remoteModels) {
-    if (typeof remoteModels.provider === 'string' && remoteModels.provider) out.provider = remoteModels.provider;
+    if (fornitoreUsabile(remoteModels.provider, C)) out.provider = remoteModels.provider;
     if (remoteModels.models && typeof remoteModels.models === 'object') {
       out.models = { ...out.models, ...remoteModels.models };
     }
     if (remoteModels.modelRegistry && typeof remoteModels.modelRegistry === 'object') {
-      // Il registry remoto si SOVRAPPONE a quello di build invece di
-      // sostituirlo: i nickname integrati (flash, flash-or, tts, …) devono
-      // restare risolvibili anche se il doc remoto non li elenca, perché le
-      // azioni assenti dal doc remoto ricadono sulle catene di default che li
-      // citano. Un nickname irrisolvibile finirebbe GREZZO al provider
-      // (OpenRouter 400 "flash is not a valid model ID").
+      // Il registry remoto si SOVRAPPONE a quello di build, non lo sostituisce: i nickname
+      // integrati devono restare risolvibili, o finirebbero grezzi al provider (400 sul modello).
       out.modelRegistry = { ...out.modelRegistry, ...remoteModels.modelRegistry };
     }
-    // Tombstone: nickname integrati che l'admin ha ESPLICITAMENTE rimosso
-    // dall'editor. Senza questo, il merge qui sopra (build sotto, remoto sopra)
-    // ri-inietterebbe ogni modello integrato cancellato: l'admin lo elimina,
-    // salva, ma alla riapertura riappare (non poteva mai davvero eliminarne uno
-    // di build). La cancellazione di un nickname NON di build funzionava già,
-    // perché non c'era nulla a re-iniettarlo. Distinguiamo "mai elencato dal
-    // doc remoto" (→ resta, invariante flash) da "cancellato apposta" (→ sparisce):
-    // solo il secondo caso finisce nella lista tombstone, quindi l'invariante
-    // dei nickname integrati non toccati resta intatta. Un nickname ridefinito
-    // dal doc remoto vince comunque (auto-guarigione se l'admin lo ri-aggiunge).
-    // Politica sui fornitori: la lista remota (se presente) sostituisce quella di
-    // build — così l'owner può aggiungere/togliere un produttore senza deploy.
+    // Tombstone: i nickname di build che l'admin ha rimosso apposta. Senza, il merge qui sopra
+    // li ri-inietterebbe; uno ridefinito dal remoto vince, quindi ri-aggiungerlo guarisce.
     if (Array.isArray(remoteModels.excludedProviders)) {
       out.excludedProviders = remoteModels.excludedProviders
         .filter((x) => typeof x === 'string' && x.trim())
         .map((x) => x.trim());
     }
+    if (Array.isArray(remoteModels.excludedProviderReasons)) {
+      remoteReasons = remoteModels.excludedProviderReasons;
+    }
     if (typeof remoteModels.providerSort === 'string') {
       out.providerSort = remoteModels.providerSort.trim();
+    }
+    // #1004 — gli elenchi delle pagine delicate (posta, banche, sanità, pa): ogni categoria remota sostituisce la sua.
+    if (remoteModels.sitiDelicati && typeof remoteModels.sitiDelicati === 'object') {
+      out.sitiDelicati = remoteModels.sitiDelicati;
+    }
+    // #868 — i due tetti di quanto filo la chat ha davanti: valgono per chi non li ha cambiati in Preferenze.
+    if (remoteModels.contestoFilo && typeof remoteModels.contestoFilo === 'object') {
+      out.contestoFilo = tettiContesto(remoteModels.contestoFilo);
+    }
+    // #1097.3 — il tetto delle risposte per famiglia di funzioni: vale per chi non l'ha cambiato in Preferenze.
+    if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
+      out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
@@ -230,7 +304,16 @@ function get() {
     }
   }
 
-  if (remoteSecrets) {
+  // Il perché di ogni esclusione: sta in un campo a parte, così i client che
+  // leggono solo `excludedProviders` (array di nomi) restano compatibili.
+  out.excludedProviderReasons = typeof C.excludedProviderReasons === 'function'
+    ? C.excludedProviderReasons(out.excludedProviders, remoteReasons, C.DEFAULT_EXCLUDED_PROVIDER_REASONS)
+    : [];
+
+  // Le chiavi lette da admin valgono solo finché admin c'è ADESSO, non fino alla
+  // prossima rilettura: un logout non rilegge niente, e la copia restava in uso
+  // a chi usava il computer dopo, fino a mezz'ora (#679.1).
+  if (remoteSecrets && isAdminUser()) {
     if (remoteSecrets.apiKeys && typeof remoteSecrets.apiKeys === 'object') {
       // Solo i valori non vuoti sovrascrivono le chiavi di build.
       for (const k of ['openrouter', 'tavily']) {
@@ -245,9 +328,8 @@ function get() {
   return out;
 }
 
-// Versione "pubblica" della config predefinita per l'editor admin: NON espone
-// le chiavi vere, solo se ciascuna è configurata (così la pagina può mostrare
-// uno stato senza far trapelare il segreto nel renderer).
+// Per l'editor admin: NON espone le chiavi vere, solo se ciascuna è configurata, così nel
+// renderer non trapela nessun segreto.
 function getPublicForAdmin() {
   const eff = get();
   return {
@@ -255,13 +337,52 @@ function getPublicForAdmin() {
     models: eff.models,
     modelRegistry: eff.modelRegistry,
     excludedProviders: eff.excludedProviders,
+    excludedProviderReasons: eff.excludedProviderReasons,
     providerSort: eff.providerSort,
     apiKeysPresent: {
       openrouter: Boolean(eff.apiKeys.openrouter),
       tavily: Boolean(eff.apiKeys.tavily),
     },
     safeBrowsingKeyPresent: Boolean(eff.safeBrowsingKey),
+    // #1004 — gli elenchi delle pagine delicate in vigore, e quelli del codice: l'editor salva solo le categorie che
+    // se ne discostano, così una banca aggiunta con un rilascio arriva anche dove l'owner non ha toccato niente.
+    sitiDelicati: PD() ? PD().elenco(eff.sitiDelicati) : (eff.sitiDelicati || {}),
+    sitiDelicatiDiSerie: PD() ? PD().elenco(null) : {},
+    contestoFilo: eff.contestoFilo || {},
+    contestoFiloDiSerie: contestoDiSerie(),
+    lunghezzaRisposte: eff.lunghezzaRisposte || {},
+    lunghezzaRisposteDiSerie: risposteDiSerie(),
   };
+}
+const PD = () => globalThis.SN_PAGINE_DELICATE || null;
+
+// Solo numeri dentro i limiti: un valore assente vuol dire «quello del codice».
+function tettiContesto(o) {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const out = {};
+  for (const k of FC ? FC.NUMERI_DEI_TETTI : []) {
+    const v = FC.numeroDelTetto(k, o && o[k]);
+    if (v != null) out[k] = v;
+  }
+  const cache = FC ? FC.durataIn(o && o.cache) : null;
+  if (cache) out.cache = cache;
+  return out;
+}
+function contestoDiSerie() {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  return FC ? { ...FC.TETTI_DI_SERIE } : {};
+}
+
+// Solo le famiglie note, coi numeri nei limiti: un valore assente vuol dire «quello del codice».
+function tettiRisposte(o) {
+  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
+  if (!LR) return {};
+  const pulito = LR.pulisci(o);
+  return Object.fromEntries(Object.entries(pulito).filter(([, v]) => v != null));
+}
+function risposteDiSerie() {
+  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
+  return LR ? { ...LR.DI_SERIE } : {};
 }
 
 async function patchDoc(docPath, fields, mask, idToken) {
@@ -278,13 +399,8 @@ async function patchDoc(docPath, fields, mask, idToken) {
   }
 }
 
-// Scrive la config predefinita su Firestore. `partial` può contenere:
-//   provider, models, modelRegistry  → doc config/models
-//   apiKeys: { openrouter?, tavily? }, safeBrowsingKey → doc config/secrets
-// Richiede un Firebase ID token admin (le regole rifiutano i non-admin).
-// Le chiavi con valore '' o assenti NON vengono scritte (così "non toccare" è
-// diverso da "azzera": per azzerare passare esplicitamente null... ma per
-// semplicità l'editor admin invia solo le chiavi che l'admin ha digitato).
+// Le chiavi con valore '' o assenti NON si scrivono: «non toccare» è diverso da «azzera»,
+// e l'editor invia solo quelle digitate. Serve un ID token admin, o le regole rifiutano.
 async function update(partial, idToken) {
   if (!idToken) throw new Error('Serve un ID token admin per modificare i default.');
   partial = partial || {};
@@ -292,26 +408,25 @@ async function update(partial, idToken) {
   // Doc modelli (non segreto).
   const modelFields = {};
   const modelMask = [];
-  if (typeof partial.provider === 'string') { modelFields.provider = toFsValue(partial.provider); modelMask.push('provider'); }
+  // Il fornitore dichiarato si riscrive a ogni salvataggio dei modelli, anche se
+  // l'editor non lo mostra: un valore ritirato restava lì per sempre (#663).
+  if (typeof partial.provider === 'string' || partial.models || partial.modelRegistry) {
+    const C = globalThis.SN_CONST || {};
+    modelFields.provider = toFsValue(fornitoreNoto(partial.provider) ? partial.provider : (C.DEFAULT_PROVIDER || 'openrouter'));
+    modelMask.push('provider');
+  }
   if (partial.models && typeof partial.models === 'object') { modelFields.models = toFsValue(partial.models); modelMask.push('models'); }
   if (partial.modelRegistry && typeof partial.modelRegistry === 'object') {
     modelFields.modelRegistry = toFsValue(partial.modelRegistry);
     modelMask.push('modelRegistry');
-    // Tombstone dei nickname integrati che l'admin ha rimosso: i nickname di
-    // build ASSENTI dal registry inviato. Serve perché get() rifonde sempre il
-    // registry di build sotto il remoto: senza la lista dei cancellati, un
-    // modello integrato eliminato riapparirebbe alla riapertura. La lista è
-    // ricalcolata a ogni salvataggio dallo stato completo dell'editor (che
-    // mostra build+remoto fusi), quindi ri-aggiungere un modello lo toglie dai
-    // tombstone → auto-guarigione. Solo i nickname di BUILD possono finire qui:
-    // quelli custom, se rimossi, sono già assenti dal doc e non serve marcarli.
+    // Tombstone dei nickname di build assenti dal registry inviato: senza questa lista un
+    // modello integrato eliminato riapparirebbe. Solo i nickname di BUILD finiscono qui.
     const buildReg = buildModels().registry;
     const deleted = Object.keys(buildReg).filter((k) => !(k in partial.modelRegistry));
     modelFields.modelRegistryDeleted = toFsValue(deleted);
     modelMask.push('modelRegistryDeleted');
   }
-  // Politica sui fornitori (#421): stesso doc non-segreto. La lista inviata
-  // sostituisce quella remota per intero (l'array è la fonte di verità completa).
+  // La lista inviata sostituisce quella remota per intero: l'array è la fonte di verità.
   if (Array.isArray(partial.excludedProviders)) {
     const clean = partial.excludedProviders
       .filter((x) => typeof x === 'string' && x.trim())
@@ -319,21 +434,54 @@ async function update(partial, idToken) {
     modelFields.excludedProviders = toFsValue(clean);
     modelMask.push('excludedProviders');
   }
+  if (Array.isArray(partial.excludedProviderReasons)) {
+    const C = globalThis.SN_CONST || {};
+    const kinds = C.EXCLUDED_PROVIDER_KINDS || [];
+    const clean = partial.excludedProviderReasons
+      .filter((r) => r && typeof r.name === 'string' && r.name.trim())
+      .map((r) => ({
+        name: r.name.trim(),
+        kind: kinds.includes(r.kind) ? r.kind : '',
+        note: typeof r.note === 'string' ? r.note.trim() : '',
+      }));
+    modelFields.excludedProviderReasons = toFsValue(clean);
+    modelMask.push('excludedProviderReasons');
+  }
   if (typeof partial.providerSort === 'string') {
     modelFields.providerSort = toFsValue(partial.providerSort.trim());
     modelMask.push('providerSort');
   }
-  if (modelMask.length) await patchDoc(MODELS_DOC, modelFields, modelMask, idToken);
+  // #1004 — le categorie delle pagine delicate: l'oggetto inviato sostituisce quello remoto per intero.
+  if (partial.sitiDelicati && typeof partial.sitiDelicati === 'object' && !Array.isArray(partial.sitiDelicati)) {
+    const clean = {};
+    for (const [k, v] of Object.entries(partial.sitiDelicati)) {
+      if (!/^[a-z0-9_-]{1,40}$/i.test(k) || !Array.isArray(v)) continue;
+      clean[k] = [...new Set(v.filter((x) => typeof x === 'string').map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    }
+    modelFields.sitiDelicati = toFsValue(clean);
+    modelMask.push('sitiDelicati');
+  }
+  // #868 — l'oggetto inviato sostituisce quello remoto: un tetto tolto torna al valore del codice.
+  if (partial.contestoFilo && typeof partial.contestoFilo === 'object' && !Array.isArray(partial.contestoFilo)) {
+    modelFields.contestoFilo = toFsValue(tettiContesto(partial.contestoFilo));
+    modelMask.push('contestoFilo');
+  }
+  if (partial.lunghezzaRisposte && typeof partial.lunghezzaRisposte === 'object' && !Array.isArray(partial.lunghezzaRisposte)) {
+    modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
+    modelMask.push('lunghezzaRisposte');
+  }
+  // Nella maschera ma non nel corpo: Firestore li cancella.
+  if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
+  if (modelMask.length) {
+    await patchDoc(MODELS_DOC, modelFields, modelMask, idToken);
+    // Il salvato entra subito nella copia: se la rilettura qui sotto non arriva,
+    // la schermata non deve tornare ai valori di prima (#679.2).
+    remoteModels = { ...(remoteModels || {}) };
+    for (const k of modelMask) remoteModels[k] = fromFsValue(modelFields[k]);
+  }
 
-  // Doc segreti (chiavi). Scriviamo solo i campi presenti come stringa.
-  //
-  // IMPORTANTE — merge, non replace: la maschera DEVE puntare ai singoli leaf
-  // (`apiKeys.tavily`, `apiKeys.openrouter`, …) e NON al map intero `apiKeys`.
-  // Con `updateMask=apiKeys` Firestore SOSTITUISCE l'intera mappa col valore
-  // inviato: salvando solo la chiave Tavily cancellavi l'override OpenRouter già
-  // presente, che poi risultava «non configurata» (feedback alpha). Con la
-  // maschera per-leaf Firestore fonde: tocca solo le chiavi digitate e lascia
-  // intatte le altre.
+  // Merge, non replace: la maschera deve puntare ai leaf (apiKeys.tavily, apiKeys.openrouter).
+  // Con updateMask=apiKeys Firestore sostituisce la mappa intera e cancella l'altra chiave.
   const secretFields = {};
   const secretMask = [];
   const akFields = {};
@@ -353,22 +501,26 @@ async function update(partial, idToken) {
     secretFields.safeBrowsingKey = toFsValue(partial.safeBrowsingKey.trim());
     secretMask.push('safeBrowsingKey');
   }
-  if (secretMask.length) await patchDoc(SECRETS_DOC, secretFields, secretMask, idToken);
+  if (secretMask.length) {
+    await patchDoc(SECRETS_DOC, secretFields, secretMask, idToken);
+    const prima = remoteSecrets || {};
+    remoteSecrets = { ...prima, apiKeys: { ...(prima.apiKeys || {}), ...fromFsValue(secretFields.apiKeys || { mapValue: {} }) } };
+    if ('safeBrowsingKey' in secretFields) remoteSecrets.safeBrowsingKey = fromFsValue(secretFields.safeBrowsingKey);
+  }
 
+  // La rilettura qui NON è un lusso: è ciò che rende immediata la modifica
+  // sulla macchina di chi salva. La rilettura periodica è lenta apposta
+  // (DEFAULT_MAX_AGE_MS), e senza questa riga l'owner cambierebbe un modello e
+  // continuerebbe a usare il vecchio per mezz'ora.
   await refresh();
   return getPublicForAdmin();
 }
 
-// ── Interruttore master dell'auto-miglioramento (config/automation) ──────────
-// Campo `enabled` (bool). Doc o campo assente ⇒ false = autonomia OFF (stato
-// sicuro di default: ogni feedback passa da revisione umana). Letto dalla
-// dashboard owner (qui) e, in futuro, dal backend di sicurezza (via admin SDK,
-// che bypassa le regole). Scrittura riservata agli admin: le regole Firestore
-// rifiutano i non-admin.
+// Interruttore master dell'auto-miglioramento: doc o campo assente ⇒ false, autonomia OFF,
+// lo stato sicuro dove ogni feedback passa da revisione umana. Scrive solo un admin.
 async function getAutomationGate(idToken) {
   const doc = await fetchDoc(AUTOMATION_DOC, idToken);
-  // doc === {} → 404 (mai scritto) ⇒ default OFF. null → lettura negata/fallita
-  // ⇒ default OFF prudente (non si attiva l'autonomia per un errore di rete).
+  // 404 o lettura fallita ⇒ OFF: l'autonomia non deve accendersi per un errore di rete.
   if (!doc || typeof doc.enabled !== 'boolean') return false;
   return doc.enabled;
 }
@@ -379,20 +531,14 @@ async function setAutomationGate(enabled, idToken) {
   return Boolean(enabled);
 }
 
-// Auto-approvazione per mittente (config/automation, campo `autoApprove`): quali
-// categorie di mittente possono entrare in coda da sole quando l'interruttore
-// master è acceso. La decisione vera la prende il backend di sicurezza; qui c'è
-// solo la lettura/scrittura per la dashboard. Campo assente ⇒ tutti ammessi, che
-// è ciò che l'automatica faceva prima che questi sottointerruttori esistessero.
+// L'automatica per fiducia (config/automation, campo `autoApprove`, SPEC-DOMANDE.md §10): quali livelli di fiducia
+// entrano in coda da soli col master acceso. Decide il backend di sicurezza; qui lettura e scrittura per la dashboard.
+// Campo assente ⇒ tutti ammessi; una mappa per mittente salvata prima la traduce resolveAutoApprove (modulo condiviso).
 function autoApproveGroups() {
   const T = globalThis.SN_FEEDBACK_THREAD;
-  return (T && T.AUTO_APPROVE_GROUPS) || ['owner', 'filo', 'claude', 'user'];
+  return (T && T.AUTO_APPROVE_GROUPS) || ['fidato', 'non_fidato'];
 }
 
-// Un documento salvato prima che gli interruttori si sdoppiassero ha il solo
-// `claude` per tutte le istanze: il ripiego che fa ereditare quel valore vive
-// nel modulo condiviso (resolveAutoApprove), così la dashboard e il backend di
-// sicurezza leggono la stessa mappa dallo stesso documento.
 function normalizeAutoApprove(raw) {
   const T = globalThis.SN_FEEDBACK_THREAD;
   if (T && T.resolveAutoApprove) {
@@ -413,8 +559,7 @@ async function getAutomationAutoApprove(idToken) {
 
 async function setAutomationAutoApprove(partial, idToken) {
   if (!idToken) throw new Error('Serve un ID token admin per cambiare l\'auto-approvazione.');
-  // Merge sul valore corrente: la dashboard manda un solo interruttore per volta
-  // e il documento tiene una mappa sola.
+  // Merge sul corrente: la dashboard manda un interruttore per volta, il doc tiene una mappa.
   const current = await getAutomationAutoApprove(idToken);
   const next = { ...current };
   if (partial && typeof partial === 'object') {
@@ -429,10 +574,10 @@ async function setAutomationAutoApprove(partial, idToken) {
 }
 
 // ── Ciò che le routine devono sapere (config/routines) ──────────────────────
-// Interruttore master, esplorazione a coda vuota e tentativi del loop vivono in
-// un documento SEPARATO da config/automation, e leggibile senza credenziali.
+// Interruttore master e tentativi del loop vivono in un documento SEPARATO da
+// config/automation, e leggibile senza credenziali.
 //
-// Perché separato: chi legge queste tre cose sono le macchine delle routine, che
+// Perché separato: chi legge queste cose sono le macchine delle routine, che
 // non hanno nessuna credenziale. Finché stavano nel documento admin-only la
 // lettura falliva sempre, in silenzio, e si ricadeva sui default: in dashboard
 // sembravano attive, ma nessuna routine le ha mai viste (stessa radice del
@@ -444,10 +589,8 @@ async function setAutomationAutoApprove(partial, idToken) {
 // occhi. Il primo salvataggio li porta di là.
 async function getRoutinesEnabled(idToken) {
   const doc = await fetchDoc(ROUTINES_DOC, idToken);
-  // 404/campo assente ⇒ acceso: è il comportamento che c'è sempre stato, e
-  // spegnere dev'essere una scelta scritta, non l'effetto di un documento mai
-  // creato. (Il fail-closed sta dalla parte di chi legge — le routine si
-  // fermano se non riescono a leggere: qui siamo in dashboard.)
+  // 404 o campo assente ⇒ acceso: spegnere dev'essere una scelta scritta, non l'effetto di un
+  // documento mai creato. Il fail-closed sta da chi legge, le routine; qui è la dashboard.
   if (!doc || typeof doc.enabled !== 'boolean') return true;
   return doc.enabled;
 }
@@ -458,38 +601,44 @@ async function setRoutinesEnabled(on, idToken) {
   return Boolean(on);
 }
 
-// Esplorazione automatica a coda vuota (campo `proberWhenIdle`): quando non c'è
-// più niente da lavorare, le routine vanno a cercare problemi che nessuno ha
-// segnalato. Campo assente ⇒ true (il comportamento che c'è sempre stato): solo
-// un `false` scritto apposta ferma l'esplorazione.
-async function getAutomationProberIdle(idToken) {
-  // SOLO config/routines: è il documento che il server legge davvero. Il
-  // ripiego sul documento vecchio (config/automation) mostrava all'owner un
-  // valore che il server ignorava — la manopola girava, le ruote no. È già
-  // successo: la migrazione ha seminato i default nel documento nuovo e le
-  // scelte fatte prima (esplorazione spenta, tetto a 5) sono rimaste in
-  // ombra nel vecchio, mai più lette da nessuno.
+// I lavori server alle routine (#1159): solo un `true` scritto apposta li accende, come legge il server.
+async function getLavoriServer(idToken) {
   const doc = await fetchDoc(ROUTINES_DOC, idToken);
-  if (doc && typeof doc.proberWhenIdle === 'boolean') return doc.proberWhenIdle;
-  return true;
+  return !!doc && doc.lavoriServer === true;
 }
 
-async function setAutomationProberIdle(on, idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per cambiare l\'esplorazione automatica.');
-  await patchDoc(ROUTINES_DOC, { proberWhenIdle: toFsValue(Boolean(on)) }, ['proberWhenIdle'], idToken);
+async function setLavoriServer(on, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare i lavori server.');
+  await patchDoc(ROUTINES_DOC, { lavoriServer: toFsValue(Boolean(on)) }, ['lavoriServer'], idToken);
   return Boolean(on);
 }
 
-// I tre bilanci dei giri di correzione (config/routines, campi `cap2`,
-// `cap1`, `cap0` — feedback #561) e il testo della fase 2 (`fixInstructions`).
+// I bilanci dei giri di correzione, uno per livello (config/routines, campi in
+// VERIFIER_CAP_KEYS — feedback #561) e il testo della fase 2 (`fixInstructions`).
 // Li applica il SERVER quando registra la critica; qui la dashboard li legge e
 // li scrive. Non c'è un default: i numeri stanno SOLO nel documento (decisione
 // dell'owner del 2026-09-16 — un default nel codice faceva ragionare la
 // verifica locale con 5/2/0 mentre la dashboard diceva 10/1/0). Un campo che
 // nel documento non c'è torna `null`, e la dashboard lo mostra vuoto. Il range
 // da SN_CONST.AUTOMATION; clamp prudente sia in lettura sia in scrittura. Lo 0
-// è un valore valido per tutti e tre.
-const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap2', 'cap1', 'cap0'];
+// è un valore valido per tutti.
+const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
+/** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
+function capsVuoti() {
+  const out = { fixInstructions: '', giroStretto: false, tettoVerifiche: null };
+  for (const k of CAP_KEYS) out[k] = null;
+  return out;
+}
+
+/** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
+function clampTetto(n) {
+  // L'intervallo è quello che il server incorpora (verifierRound.js): un posto solo.
+  if (!globalThis.SN_VERIFIER_ROUND) require('../../shared/verifierRound.js');
+  const { TETTO_MIN: min, TETTO_MAX: max } = globalThis.SN_VERIFIER_ROUND;
+  const v = Math.round(Number(n));
+  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
+  return Math.min(max, Math.max(min, v));
+}
 const FIX_INSTRUCTIONS_MAX = Number(globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION && globalThis.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
 
 function automationRange() {
@@ -500,7 +649,6 @@ function automationRange() {
   };
 }
 
-/** Il bilancio nel range, o `null` se non è un numero. */
 function clampCap(n) {
   const { min, max } = automationRange();
   const v = Math.round(Number(n));
@@ -509,14 +657,19 @@ function clampCap(n) {
 }
 
 async function getRoutineCaps(idToken) {
-  // SOLO config/routines: è il documento che il server legge davvero, e
-  // mostrare un valore pescato altrove significa mostrare una regola che
-  // nessuno applica (vedi il commento in getAutomationProberIdle).
+  // SOLO config/routines: è il documento che il server legge davvero. Un
+  // ripiego sul vecchio config/automation mostrava valori che il server
+  // ignorava: la manopola girava, le ruote no.
   const doc = await fetchDoc(ROUTINES_DOC, idToken);
-  const out = { cap2: null, cap1: null, cap0: null, fixInstructions: '' };
+  // `null` = non ho potuto leggere: dirlo, o «spento» e «non impostato» sembrano parole del server.
+  if (doc === null) throw new Error('Impostazioni del giro di verifica non raggiungibili.');
+  const out = capsVuoti();
   for (const k of CAP_KEYS) {
     if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
   }
+  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
+  // Spento di serie: solo un true esplicito nel documento lo accende.
+  out.giroStretto = !!doc && doc.giroStretto === true;
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -535,17 +688,138 @@ async function setRoutineCaps(patch, idToken) {
     fields[k] = toFsValue(v);
     mask.push(k);
   }
+  if (p.tettoVerifiche != null) {
+    const v = clampTetto(p.tettoVerifiche);
+    if (v === null) throw new Error(`tettoVerifiche: serve un numero, non «${String(p.tettoVerifiche)}».`);
+    fields.tettoVerifiche = toFsValue(v);
+    mask.push('tettoVerifiche');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
   }
+  if (typeof p.giroStretto === 'boolean') {
+    fields.giroStretto = toFsValue(p.giroStretto);
+    mask.push('giroStretto');
+  }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
-  return getRoutineCaps(idToken);
+  try {
+    return await getRoutineCaps(idToken);
+  } catch (e) {
+    // Scritto ma non riletto: un salvataggio riuscito non deve sembrare fallito. Tornano i soli campi scritti.
+    if (!mask.length) throw e;
+    const scritto = capsVuoti();
+    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : k === 'tettoVerifiche' ? clampTetto(p[k]) : clampCap(p[k]));
+    return scritto;
+  }
 }
 
 
+// Come partono le sessioni delle routine (config/routines): quante insieme,
+// da quale account per prima, quali account sono esclusi. Le regole stanno in
+// SN_ROUTINE_SESSIONI (stesse per pagina e main); qui si legge il documento e
+// si scrivono i SOLI campi ricevuti.
+// `null` = non ho potuto leggere, ed è diverso da «documento senza quei campi»
+// (che invece vale come «i valori di partenza»). Confonderli faceva mostrare
+// alla pagina «una sessione, tutti e due gli account in uso» come se venisse
+// dal server, proprio a chi la apre per controllare di non bruciare crediti.
+async function getRoutineSessions(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Impostazioni delle sessioni non raggiungibili.');
+  return globalThis.SN_ROUTINE_SESSIONI.leggiDoc(doc);
+}
+
+async function setRoutineSessions(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le sessioni delle routine.');
+  const esito = globalThis.SN_ROUTINE_SESSIONI.valida(patch);
+  // Un valore fuori intervallo non si aggiusta di nascosto: chi ha scritto
+  // deve sapere che sul server è rimasto quello di prima.
+  if (!esito.ok) throw new Error(esito.testo);
+  const fields = {};
+  const mask = [];
+  for (const [k, v] of Object.entries(esito.valori)) {
+    fields[k] = toFsValue(v);
+    mask.push(k);
+  }
+  if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
+  // La scrittura è andata: se la rilettura che la segue non riesce, dirlo è
+  // l'unica risposta vera. Fingere un fallimento cancellerebbe una scrittura
+  // avvenuta, e fingere una lettura rimetterebbe i valori di partenza.
+  try {
+    return Object.assign({ letto: true }, await getRoutineSessions(idToken));
+  } catch (_) {
+    return Object.assign({ letto: false }, esito.valori);
+  }
+}
+
+// I lavori server che restano locali (#2036), dall'indice che il server scrive fuori dalle schede (#2826).
+// → { lavori } ; `lavori` null se l'indice non c'è ancora. Throw se non si è potuto leggere.
+async function getRestaLocale(idToken) {
+  const r = await leggiDoc('routine-locali/indice', idToken);
+  if (!r.risposto || !r.doc) throw new Error('indice dei lavori locali non letto');
+  const lavori = r.doc.lavori;
+  return { lavori: lavori && typeof lavori === 'object' ? lavori : null };
+}
+
+// Modello e sforzo del worker per fase (config/routines, campo `roleModels`): li legge il server quando
+// consegna un biglietto. Regole in SN_ROUTINE_MODELLI; `null` dalla lettura è «non letto», come sopra.
+async function getRoutineRoleModels(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Modelli delle fasi non raggiungibili.');
+  return globalThis.SN_ROUTINE_MODELLI.leggiDoc(doc);
+}
+
+// Si scrive il SOLO campo scelto (maschera sulla foglia): il modello di una fase non riscrive il suo sforzo né
+// le altre fasi. Vuoto = la foglia esce dalla maschera senza valore, e Firestore la toglie.
+async function setRoutineRoleModel(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare i modelli delle fasi.');
+  const RM = globalThis.SN_ROUTINE_MODELLI;
+  const esito = RM.valida(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const { ruolo, campo, valore } = esito;
+  const fields = valore
+    ? { [RM.CAMPO]: toFsValue({ [ruolo]: { [campo]: valore } }) }
+    : {};
+  await patchDoc(ROUTINES_DOC, fields, [RM.percorso(ruolo, campo)], idToken);
+  const scritto = { ruolo, campo, valore };
+  try {
+    return { letto: true, scritto, roleModels: await getRoutineRoleModels(idToken) };
+  } catch (_) {
+    return { letto: false, scritto };
+  }
+}
+
+
+// ── Aperto a tutti: Red Team (#896), Bacheca e Mazzi (#1592) ────────────────
+// `aperto` è vero solo per un `openToAll: true` scritto: documento assente o
+// illeggibile vale «in pausa», come sul server. `risposto` distingue la rete giù
+// dal no del server, perché chi tiene una copia in memoria possa riprovare.
+function docInPausa(nome) {
+  const doc = Object.prototype.hasOwnProperty.call(DOC_IN_PAUSA, nome) ? DOC_IN_PAUSA[nome] : null;
+  if (!doc) throw new Error(`Interruttore sconosciuto: ${nome}`);
+  return doc;
+}
+
+async function getApertoATutti(nome) {
+  const r = await leggiDoc(docInPausa(nome), null);
+  return { risposto: r.risposto, aperto: !!(r.doc && r.doc.openToAll === true) };
+}
+
+async function setApertoATutti(nome, on, idToken) {
+  const doc = docInPausa(nome);
+  if (!idToken) throw new Error('Serve un ID token admin per aprire o mettere in pausa una funzione.');
+  await patchDoc(doc, {
+    openToAll: toFsValue(Boolean(on)),
+    updatedAt: { timestampValue: new Date(adesso()).toISOString() },
+  }, ['openToAll', 'updatedAt'], idToken);
+  return Boolean(on);
+}
+
+const getRedteamOpen = () => getApertoATutti('redteam');
+const setRedteamOpen = (on, idToken) => setApertoATutti('redteam', on, idToken);
+
 // ── Manopole dei crediti (#652) ──────────────────────────────────────────────
-// Le sette impostazioni di `config/credits` che l'owner cambia dalla sua
+// Le impostazioni di `config/credits` che l'owner cambia dalla sua
 // pagina. La tabella di cosa sono e quanto possono valere sta in
 // src/shared/wallet.js: qui si applica, non si ridichiara.
 //
@@ -593,14 +867,56 @@ async function setCreditsKnobs(patch, idToken) {
   return getCreditsKnobs(idToken);
 }
 
+// Il tetto di spesa dei giudici per i non fidati e la lunghezza che ricevono (#1515): campi di config/automation,
+// regole in SN_SPESA_GIUDICI. La spesa di oggi la scrive solo il server; `spesa: null` = non letta, non zero.
+async function getJudgeBudget(idToken) {
+  const SG = globalThis.SN_SPESA_GIUDICI;
+  const cfg = await leggiDoc(AUTOMATION_DOC, idToken);
+  if (!cfg.risposto || !cfg.doc) throw new Error('Impostazioni dei giudici non raggiungibili.');
+  const conto = await leggiDoc(SG.DOC_SPESA, idToken);
+  const oraMs = adesso();
+  return {
+    ...SG.leggiImpostazioni(cfg.doc),
+    spesa: conto.risposto && conto.doc ? SG.spesaDiOggi(conto.doc, oraMs) : null,
+    oraMs,
+  };
+}
+
+async function setJudgeBudget(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare il tetto dei giudici.');
+  const SG = globalThis.SN_SPESA_GIUDICI;
+  const esito = SG.valida(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const mask = Object.keys(esito.valori);
+  if (!mask.length) throw new Error('Non c’è niente da salvare.');
+  const fields = {};
+  for (const k of mask) fields[k] = toFsValue(esito.valori[k]);
+  await patchDoc(AUTOMATION_DOC, fields, mask, idToken);
+  try {
+    return await getJudgeBudget(idToken);
+  } catch (_) {
+    // Scritto ma non riletto: tornano i soli campi scritti, gli altri restano ignoti.
+    const scritto = SG.leggiImpostazioni(esito.valori);
+    const out = { spesa: null, oraMs: adesso(), letto: false };
+    if (SG.CAMPI.tetto in esito.valori) out.tettoUsd = scritto.tettoUsd;
+    if (SG.CAMPI.caratteri in esito.valori) out.maxCaratteri = scritto.maxCaratteri;
+    return out;
+  }
+}
+
 // Log dei worker delle routine (config/automation, campo `workerLog`): elenco
 // delle ultime esecuzioni di scripts/dispatch.mjs, ciascuna { role, startedAt,
 // num }. Lo scrive dispatch a ogni worker spawnato; qui lo LEGGIAMO soltanto
 // (owner-gated) per la tab "Log" della dashboard. Ritorna le voci più recenti
 // PRIMA (ordine decrescente per istante d'avvio), già normalizzate. Documento o
 // campo assente / lettura fallita ⇒ lista vuota (mai un errore per un log).
-async function getWorkerLog(idToken) {
-  const doc = await fetchDoc(AUTOMATION_DOC, idToken);
+// `severo`: una lettura fallita lancia invece di valere «registro vuoto» (il giro
+// della Gestione deve distinguere «non lo so» da «niente di nuovo», #676.1).
+async function getWorkerLog(idToken, { severo = false } = {}) {
+  // Il giro della Gestione lo chiede ogni minuto: il resto del documento (bilanci, manopole) non serve (#2470).
+  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi: ['workerLog'] });
+  if (severo && (!letto.risposto || !letto.doc)) throw new Error('registro dei worker non letto');
+  const doc = letto.doc;
   const raw = doc && Array.isArray(doc.workerLog) ? doc.workerLog : [];
   const entries = raw
     .filter((e) => e && typeof e === 'object')
@@ -614,23 +930,54 @@ async function getWorkerLog(idToken) {
   return entries;
 }
 
+// Lo stato dei giudici fermi (#906) che il server scrive in config/automation: { risposto, raw }. Il campo assente con
+// la lettura riuscita vuol dire «giudici a posto»; una lettura non riuscita non dice niente (services/giudiciFermi.js).
+async function getGiudiciFermi(idToken) {
+  const campi = ['causa', 'da', 'ultimoErrore', 'inAttesa'].map((c) => `giudiciFermi.${c}`);
+  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi });
+  return { risposto: letto.risposto && !!letto.doc, raw: (letto.doc && letto.doc.giudiciFermi) || null };
+}
+
 module.exports = {
+  tettiContesto,
+  tettiRisposte,
   get,
+  fornitoreUsabile,
   getPublicForAdmin,
+  onChanged,
   refresh,
   refreshIfStale,
+  getSubito,
+  DEFAULT_MAX_AGE_MS,
+  TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
+  // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
+  // aspettandola davvero non è una prova che si possa correre.
+  _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
   update,
   getAutomationGate,
   setAutomationGate,
   getAutomationAutoApprove,
   setAutomationAutoApprove,
-  getAutomationProberIdle,
-  setAutomationProberIdle,
+  getLavoriServer,
+  setLavoriServer,
   getRoutinesEnabled,
   setRoutinesEnabled,
   getRoutineCaps,
   setRoutineCaps,
+  getRoutineSessions,
+  setRoutineSessions,
+  getRoutineRoleModels,
+  setRoutineRoleModel,
+  getRestaLocale,
+  getJudgeBudget,
+  setJudgeBudget,
   getCreditsKnobs,
   setCreditsKnobs,
+  getRedteamOpen,
+  setRedteamOpen,
+  getApertoATutti,
+  setApertoATutti,
   getWorkerLog,
+  getGiudiciFermi,
 };

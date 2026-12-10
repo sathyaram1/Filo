@@ -8,22 +8,56 @@
   <link rel="stylesheet" href="filo://style/pages.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/storage.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <style>
+    /* Il menu della scheda quando quello a icone non c'è: le classi .sn-select-pop del resto di Filo, fisso alle
+       coordinate del clic come quello della Cronologia. */
+    .home-ctxmenu { position: fixed; right: auto; top: auto; min-width: 180px; max-width: min(320px, calc(100vw - 8px)); }
+    .home-ctxmenu:focus { outline: none; }
+    /* .sn-btn fissa display, che vincerebbe sull'attributo hidden. */
+    #openTolte[hidden] { display: none; }
+    .home-ctxmenu .sn-select-option:hover,
+    .home-ctxmenu .sn-select-option:focus {
+      background-color: rgba(var(--sn-accent-rgb), 0.18);
+      outline: none;
+    }
+
+    /* L'avviso con «Annulla»: un toast di Filo con il comando in colore d'accento, come «Apri la lista» dopo
+       «Salva per dopo». */
+    .sn-toast.home-annulla { display: flex; align-items: center; gap: 12px; }
+    .home-annulla-testo { min-width: 0; }
+    .home-annulla-btn {
+      all: unset;
+      flex: none;
+      cursor: pointer;
+      color: var(--sn-accent);
+      font-weight: 600;
+      padding: 2px 6px;
+      margin: -2px -6px -2px 0;
+      border-radius: 4px;
+      transition: background-color calc(120ms * var(--sn-motion, 1)) ease;
+    }
+    .home-annulla-btn:hover,
+    .home-annulla-btn:focus-visible { background-color: rgba(var(--sn-accent-rgb), 0.18); }
+  </style>
 </head>
 <body>
   <main class="sn-page">
     <h1 id="title"></h1>
 
-    <button class="sn-back-btn" id="back" hidden>← Tutte le categorie</button>
+    <button class="sn-back-btn" id="back" hidden></button>
 
     <div class="sn-toolbar">
       <input type="search" id="search" />
+      <button class="sn-btn sn-btn-secondary" id="openTolte" hidden></button>
       <button class="sn-btn sn-btn-secondary" id="openHistory">Cronologia AI</button>
-      <button class="sn-btn sn-btn-secondary" id="openArchive">Cronologia</button>
+      <button class="sn-btn sn-btn-secondary" id="openArchive">Memorie</button>
       <button class="sn-btn sn-btn-secondary" id="openOptions">Opzioni</button>
     </div>
 

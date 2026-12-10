@@ -3,6 +3,7 @@
 
   "pesi aperti": "I numeri che costituiscono un modello, pubblicati da chi lo ha addestrato: chiunque può scaricarli ed eseguirli, quindi usarli non paga il laboratorio che li ha prodotti.",
   "fornitori indipendenti": "Aziende che si limitano a far girare modelli altrui sui propri computer: pagarle non finanzia chi il modello lo ha addestrato.",
+  "modelli stretti": "Modelli che sanno fare una cosa sola, come riconoscere a quale categoria appartiene un testo, trascrivere una voce o leggere ad alta voce: non conversano e non ragionano.",
   "system card": "Il documento che un laboratorio pubblica insieme a un nuovo modello, con le prove di sicurezza fatte prima di metterlo in commercio.",
   "welfare dei modelli": "La domanda se un modello possa avere un'esperienza propria e, in caso, se stia bene o male: nessuno oggi sa rispondere.",
   "Responsible Scaling Policy": "L'impegno pubblico di Anthropic a fermare lo sviluppo se un modello supera certe soglie di pericolosità, verificate anche da revisori esterni.",
@@ -10,5 +11,22 @@
   "LLM": "Large Language Model: il tipo di modello che sta dietro agli assistenti come Claude o ChatGPT.",
   "super PAC": "Negli Stati Uniti, un fondo che può raccogliere donazioni illimitate per sostenere un candidato senza limiti di spesa.",
   "open source": "Il codice di Filo è pubblico: chiunque può leggerlo, modificarlo e distribuirne una propria versione.",
-  "rischi esistenziali": "I modi in cui questa tecnologia potrebbe danneggiare l'umanità intera, non un singolo utente."
+  "rischi esistenziali": "I modi in cui questa tecnologia potrebbe danneggiare l'umanità intera, non un singolo utente.",
+  "Safe Browsing": "La lista di siti pericolosi mantenuta da Google e usata da quasi tutti i browser per avvisarti prima di aprire una pagina truffa.",
+  "ritenzione zero": "L'impegno di chi fa girare un modello a non conservare né la richiesta né la risposta, una volta risposto.",
+  "pseudonimo": "Un codice che tiene insieme i dati della stessa installazione senza dire di chi sono.",
+  "impronta": "Un numero calcolato da un dato con una formula a senso unico: dallo stesso dato esce sempre lo stesso numero, ma dal numero non si risale al dato, se non provando tutti i dati possibili: per un PIN o una password comune bastano pochi secondi, a meno che l'impronta non sia mescolata con un segreto che chi prova non ha.",
+  "Firebase": "Il servizio di Google su cui gira il server di Filo: database, accesso e funzioni.",
+  "red team": "Chi attacca un sistema apposta, con permesso, per trovarne i punti deboli prima che li trovi qualcun altro.",
+  "modelli di intelligenza artificiale": "Programmi che leggono un testo o un'immagine e scrivono una risposta. Sono quelli che fanno funzionare la chat, le traduzioni, le spiegazioni.",
+  "alpha": "La prima fase di prova: Filo lo usano poche persone, e molte cose sono ancora da sistemare.",
+  "server": "Un computer sempre acceso, in rete, che conserva i dati condivisi di Filo. Il tuo Filo ci parla quando serve.",
+  "fornitori dei modelli": "Le aziende che fanno girare i modelli sui loro computer e rispondono alle richieste, per esempio Anthropic o Together. Molte stanno negli Stati Uniti.",
+  "cifrati": "Trasformati in modo che senza la chiave giusta siano illeggibili. La chiave per i feedback ce l'abbiamo solo io e il server di Filo.",
+  "crediti di Filo": "Il saldo che ti regalo per usare i modelli senza pagare un tuo abbonamento.",
+  "memorie": "Le cose che Filo si ricorda di te, come le tue preferenze, per non dovertele chiedere ogni volta. Le vedi e le cancelli nelle impostazioni.",
+  "Aiuto": "La funzione di Filo che fa le cose al posto tuo su un sito, come compilare un modulo o trovare una pagina.",
+  "incognito": "Le finestre in cui Filo non salva sul tuo computer le pagine che visiti né le chat.",
+  "Tavily": "Un motore di ricerca fatto per i programmi: Filo ci cerca quando deve trovare qualcosa sul web per te.",
+  "link accorciato": "Un indirizzo breve, come bit.ly/abc, che rimanda a un altro sito senza dire quale."
 }

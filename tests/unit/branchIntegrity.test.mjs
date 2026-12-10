@@ -12,10 +12,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { rmSync, writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 import {
   attemptStamp, newWorkBranch, identityVerdict,
@@ -26,7 +26,7 @@ import {
   readBranchState, writeBranchState,
   writeExpectation, readExpectation, clearExpectation, expectationFile,
   ensureSessionExcludes, SESSION_MARKERS,
-  sealCurrentWork, findStateIdByBranch,
+  sealCurrentWork, findStateIdByBranch, rigaDiErrore,
 } from '../../scripts/lib/branch-integrity.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -60,7 +60,7 @@ function makeRepo() {
 }
 
 test.after(() => {
-  for (const d of made) { try { rmSync(d, { recursive: true, force: true }); } catch (_) {} }
+  for (const d of made) { try { togliCartella(d); } catch (_) {} }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -80,12 +80,14 @@ describe('A — nomi di branch unici per tentativo', () => {
     assert.ok(t2 > t1, 'i nomi devono ordinarsi come il tempo, per l’archeologia');
   });
 
-  test('un lavoro nuovo nasce sempre dalla linea principale (niente basi feature/N)', () => {
+  test('un lavoro nuovo nasce dalla linea principale, dal suo tentativo precedente o dal ramo legato (niente basi feature/N)', () => {
     // I sotto-feedback e il Modello B sono aboliti (SPEC-RIDISEGNO-MAX.md §1):
     // se preferredBase o le basi feature/* riappaiono, questo diventa rosso.
     const src = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
     assert.ok(!src.includes('preferredBase'), 'dispatch non deve più calcolare basi dal numero del feedback');
-    assert.match(src, /base: '',/, 'la base del branch di un lavoro nuovo è la linea principale');
+    assert.match(src, /const sorgente = precedenti\.scelto \|\| \(legato\.stato === 'presente' \? \{ ramo: legato\.ramo, propri: legato\.propri \} : null\);/,
+      'la base di un lavoro nuovo è il tentativo precedente dello stesso feedback (#2152), se no il ramo legato (#2516)');
+    assert.match(src, /base: sorgente \? sorgente\.ramo : '',/, 'e senza nessuno dei due la linea principale');
   });
 });
 
@@ -140,6 +142,59 @@ describe('A — posizionarsi sul branch (prepareBranch)', () => {
     git(work, ['branch', 'worker/gia-usato']);
     const r = prepareBranch({ root: work, branch: 'worker/gia-usato', create: true });
     assert.equal(r.ok, false, 'riusare un nome riporterebbe il guasto che il nome unico elimina');
+  });
+
+  // Il ramo del biglietto (#1632): il nome è già deciso, si riprende se c'è e nasce solo se non c'è da nessuna parte.
+  test('ramo del biglietto solo in locale: si riprende, non si rifà da main', () => {
+    const { work } = makeRepo();
+    git(work, ['checkout', '-q', '-b', 'worker/del-biglietto']);
+    const sha = commit(work, 'locale.txt', 'non spinto\n');
+    git(work, ['checkout', '-q', 'main']);
+    const r = prepareBranch({ root: work, branch: 'worker/del-biglietto', createIfMissing: true, checkpoint: sha });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.ripreso, true);
+    assert.equal(currentBranch(work), 'worker/del-biglietto');
+    assert.equal(r.head, sha);
+  });
+
+  test('ramo del biglietto con origin che non risponde: guasto temporaneo, niente ramo nato da main', () => {
+    const { work, base } = makeRepo();
+    git(work, ['remote', 'set-url', 'origin', resolve(base, 'non-esiste.git')]);
+    const r = prepareBranch({ root: work, branch: 'worker/del-biglietto', createIfMissing: true });
+    assert.equal(r.ok, false);
+    assert.equal(r.kind, 'transient', 'con la rete giù non si sa se il ramo c\'è: si riprova, non si rifà');
+    assert.equal(currentBranch(work), 'main');
+    assert.equal(git(work, ['branch', '--list', 'worker/*']), '');
+  });
+
+  // Con origin muto la base sarebbe la linea principale dell'ultimo scaricamento, magari di giorni prima (#1779.1).
+  test('lavoro nuovo con origin che non risponde: guasto temporaneo, niente ramo nato da una main vecchia', () => {
+    const { work, base } = makeRepo();
+    git(work, ['remote', 'set-url', 'origin', resolve(base, 'non-esiste.git')]);
+    const branch = newWorkBranch('feed-muto');
+    const r = prepareBranch({ root: work, branch, create: true });
+    assert.equal(r.ok, false);
+    assert.equal(r.kind, 'transient');
+    assert.match(r.message, /main/);
+    assert.equal(currentBranch(work), 'main');
+    assert.equal(git(work, ['branch', '--list', 'worker/*']), '');
+  });
+
+  test('rigaDiErrore: la riga del motivo, senza credenziali, ricopiabile dentro --guasto "…"', () => {
+    const stderr = 'warning: redirecting\nfatal: unable to access \'https://x-access-token:segreto@github.com/o/r.git/\': Could not resolve host: github.com\n';
+    const riga = rigaDiErrore(stderr);
+    assert.match(riga, /^fatal: unable to access/);
+    assert.ok(!riga.includes('segreto'), riga);
+    assert.equal(rigaDiErrore('fatal: \'C:\\Users\\agenti AI\\o.git\' "x" `y` $z'), 'fatal: \'C:/Users/agenti AI/o.git\' \'x\' \'y\' \'z');
+    assert.equal(rigaDiErrore('\n\n', 'fetch fallito'), 'fetch fallito');
+  });
+
+  test('lavoro nuovo da una base che su origin non c\'è: si ripiega sulla linea principale come prima', () => {
+    const { work } = makeRepo();
+    const branch = newWorkBranch('feed-base');
+    const r = prepareBranch({ root: work, branch, create: true, base: 'feature/sparita' });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.base, 'origin/main');
   });
 
   // Gli endpoint di fusione del server rifiutano già `main`; qui il controllo
@@ -342,12 +397,11 @@ describe('D — l’interruzione torna all’ultimo punto fermo', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('D — il sigillo di fine giro (#507): la consegna non è un moncone', () => {
   // Lo scenario dell'incidente, per intero: new-work si posiziona (punto fermo
-  // = base), lavora, l'hook pusha, consegna via canale. Se la consegna NON
-  // sigilla, il posizionamento successivo nello stesso clone riporta il ramo
-  // alla base e parcheggia il lavoro su discarded/ — è quello che è successo a
-  // #502 (8 commit, 828 righe) e a #495.
+  // = base), lavora, l'hook pusha, consegna via canale. Un punto fermo rimasto
+  // alla base riportava il ramo lì e parcheggiava il lavoro su discarded/
+  // (#502: 8 commit, 828 righe; #495).
   function scenaConsegna() {
-    const { work } = makeRepo();
+    const { work, origin } = makeRepo();
     const id = 'feed507';
     const branch = 'worker/feed507-x';
     // Come nel repo vero: i marcatori di sessione sono esclusi da git (senza,
@@ -361,16 +415,16 @@ describe('D — il sigillo di fine giro (#507): la consegna non è un moncone', 
     // Il lavoro: commit + push (l'hook di salvataggio pusha sempre).
     const consegna = commit(work, 'lavoro.txt', 'fatto\n');
     git(work, ['push', '-q', 'origin', branch]);
-    return { work, id, branch, base, consegna };
+    return { work, origin, id, branch, base, consegna };
   }
 
-  test('senza sigillo il posizionamento successivo SCARTA la consegna (il guasto)', () => {
+  test('anche senza sigillo la consegna spedita resta: un punto fermo più vecchio della punta è di un giro passato (D-207)', () => {
     const { work, id, branch, base, consegna } = scenaConsegna();
     const r = prepareBranch({ root: work, branch, checkpoint: lastCheckpoint(readBranchState(work, id)) });
     assert.equal(r.ok, true, r.message);
-    assert.equal(r.head, base, 'questo è il guasto documentato dal #507: la consegna sparisce');
-    assert.notEqual(r.head, consegna);
-    assert.ok(r.discarded, 'la consegna finisce parcheggiata su discarded/');
+    assert.equal(r.head, consegna, 'la punta pubblicata è l’ultima consegna: il guasto del #507 non torna');
+    assert.equal(r.superato, base, 'il punto fermo lasciato si dice');
+    assert.equal(r.discarded, null);
   });
 
   test('con il sigillo alla consegna il lavoro RESTA (la cura)', () => {
@@ -421,6 +475,86 @@ describe('D — il sigillo di fine giro (#507): la consegna non è un moncone', 
     assert.equal(r.head, pulizia, 'la pulizia del verificatore non è un moncone da scartare');
     assert.equal(r.discarded, null);
   });
+
+  test('un punto fermo antenato della punta pubblicata non riporta indietro né il ramo né origin', () => {
+    const { work, origin, branch, base, consegna } = scenaConsegna();
+    const r = prepareBranch({ root: work, branch, checkpoint: base });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.rewritten, null, 'una punta più avanti non è una riscrittura');
+    assert.equal(r.head, consegna);
+    assert.equal(git(origin, ['rev-parse', `refs/heads/${branch}`]), consegna, 'origin resta sull’ultima consegna');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+describe('D — il ramo riscritto altrove (#1486): si riparte dalla punta pubblicata', () => {
+  // Un riallineamento rifà il ramo su main e lo spinge forzando: il punto fermo di questa macchina è della storia
+  // di prima. Ripartire da lì toglieva il riallineamento e i giri dopo, e la critica non si registrava più.
+  function scenaRiscritta() {
+    const { work, origin } = makeRepo();
+    const branch = 'worker/riscritto';
+    git(work, ['checkout', '-q', '-b', branch]);
+    const vecchio = commit(work, 'lavoro.txt', 'giro 0\n');
+    git(work, ['push', '-q', 'origin', branch]);
+    const altrove = resolve(dirname(work), 'altrove');
+    mkdirSync(altrove);
+    git(altrove, ['clone', '-q', origin, '.']);
+    commit(altrove, 'main-avanti.txt', 'main è andata avanti\n');
+    git(altrove, ['push', '-q', 'origin', 'main']);
+    git(altrove, ['checkout', '-q', '-b', branch, `origin/${branch}`]);
+    git(altrove, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'rebase', '-q', 'main']);
+    const nuovo = commit(altrove, 'giro1.txt', 'correzioni del giro 1\n');
+    git(altrove, ['push', '-q', '--force', 'origin', branch]);
+    assert.throws(() => git(work, ['merge-base', '--is-ancestor', vecchio, nuovo]), 'la scena deve essere una riscrittura');
+    return { work, origin, branch, vecchio, nuovo };
+  }
+
+  test('ramo locale ancora sulla storia vecchia: si atterra sulla punta pubblicata', () => {
+    const { work, origin, branch, vecchio, nuovo } = scenaRiscritta();
+    const r = prepareBranch({ root: work, branch, checkpoint: vecchio });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.head, nuovo, 'il punto fermo locale è della storia di prima del riallineamento');
+    assert.equal(r.rewritten, vecchio, 'la riscrittura si dice, con lo sha lasciato');
+    assert.equal(existsSync(resolve(work, 'giro1.txt')), true, 'i commit dopo il riallineamento ci sono');
+    assert.equal(existsSync(resolve(work, 'main-avanti.txt')), true, 'e c’è la base nuova');
+    assert.equal(git(origin, ['rev-parse', `refs/heads/${branch}`]), nuovo, 'origin resta dov’era');
+  });
+
+  test('senza ramo locale (resta solo l’oggetto vecchio): origin NON viene riportato indietro', () => {
+    const { work, origin, branch, vecchio, nuovo } = scenaRiscritta();
+    git(work, ['checkout', '-q', 'main']);
+    git(work, ['branch', '-q', '-D', branch]);
+    assert.equal(git(work, ['cat-file', '-t', vecchio]), 'commit', 'l’oggetto vecchio deve esserci ancora');
+    const r = prepareBranch({ root: work, branch, checkpoint: vecchio });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.head, nuovo);
+    assert.equal(git(work, ['ls-remote', 'origin', `refs/heads/${branch}`]).split(/\s+/)[0], nuovo,
+      'forzare origin al commit di prima del riallineamento annulla il lavoro di chi ha riallineato');
+  });
+
+  test('i commit locali sopra il punto vecchio non si perdono: restano parcheggiati', () => {
+    const { work, branch, vecchio, nuovo } = scenaRiscritta();
+    const monco = commit(work, 'meta.txt', 'lavoro a metà sulla storia vecchia\n');
+    const r = prepareBranch({ root: work, branch, checkpoint: vecchio });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.head, nuovo);
+    assert.ok(r.discarded, 'parcheggiati, non cancellati');
+    assert.equal(git(work, ['rev-parse', r.discarded]), monco);
+  });
+
+  test('un punto fermo PIÙ AVANTI della punta pubblicata (spedizione fallita) resta il bersaglio', () => {
+    const { work } = makeRepo();
+    const branch = 'worker/non-spedito';
+    git(work, ['checkout', '-q', '-b', branch]);
+    commit(work, 'a.txt', 'spedito\n');
+    git(work, ['push', '-q', 'origin', branch]);
+    const sigillato = commit(work, 'b.txt', 'sigillato ma non spedito\n');
+    const r = prepareBranch({ root: work, branch, checkpoint: sigillato });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.head, sigillato, 'origin indietro non è una riscrittura: il lavoro sigillato non si scarta');
+    assert.equal(r.rewritten, null);
+    assert.equal(r.discarded, null);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -432,7 +566,7 @@ describe('B — l’identità attesa esposta alla guardia', () => {
     assert.equal(readExpectation(work).branch, 'worker/atteso');
     clearExpectation(work);
     assert.equal(readExpectation(work), null,
-      'dopo la consegna il merge-gate DEVE poter cambiare branch: l’attesa va tolta');
+      'dopo la consegna cambiare branch è legittimo: l’attesa va tolta');
   });
 
   test('la guardia ferma l’istanza sul branch sbagliato e la lascia passare su quello giusto', () => {
@@ -459,6 +593,135 @@ describe('B — l’identità attesa esposta alla guardia', () => {
     const bad = run();
     assert.equal(bad.code, 2, 'exit 2 = blocca e riporta il messaggio all’istanza');
     assert.match(bad.err, /worker\/atteso/, 'il messaggio deve dire dove tornare');
+  });
+
+  // Il ruolo che riallinea chiede il rebase, e durante un rebase la cartella è staccata per forza:
+  // la guardia deve dire di finirlo, non intimare l'alt; registrare resta rifiutato fino alla fine.
+  function rebaseInterrotto(ramo, { worktree = false } = {}) {
+    const repo = makeRepo();
+    git(repo.work, ['checkout', '-q', '-b', ramo]);
+    commit(repo.work, 'c.txt', 'dal ramo\n');
+    git(repo.work, ['checkout', '-q', 'main']);
+    commit(repo.work, 'c.txt', 'da main\n');
+    let work = repo.work;
+    if (worktree) {
+      // In un worktree `.git` è un file: la cartella del rebase la sa solo git.
+      work = resolve(repo.base, 'wt');
+      git(repo.work, ['worktree', 'add', '-q', work, ramo]);
+    } else {
+      git(work, ['checkout', '-q', ramo]);
+    }
+    try {
+      execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'rebase', 'main'], {
+        cwd: work, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_EDITOR: 'true' },
+      });
+      assert.fail('premessa: il rebase doveva fermarsi sul conflitto');
+    } catch (e) { if (e.code === 'ERR_ASSERTION') throw e; }
+    assert.equal(currentBranch(work), '', 'premessa: durante il rebase la cartella è staccata');
+    return work;
+  }
+  const guardia = (work) => {
+    try {
+      const out = execFileSync('bash', [resolve(ROOT, '.claude', 'hooks', 'branch-guard.sh')], {
+        cwd: work, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: work }, stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      return { code: 0, out, err: '' };
+    } catch (e) { return { code: e.status, out: `${e.stdout || ''}`, err: `${e.stderr || ''}` }; }
+  };
+
+  test('rebase in corso del ramo assegnato: la guardia dice di finirlo, non di fermarsi', () => {
+    const work = rebaseInterrotto('worker/atteso');
+    writeExpectation(work, { branch: 'worker/atteso', id: 'f9' });
+    const r = guardia(work);
+    assert.equal(r.code, 0, `non è una deriva: ${r.err}`);
+    assert.doesNotMatch(r.err + r.out, /FERMATI/);
+    const ctx = JSON.parse(r.out).hookSpecificOutput;
+    assert.equal(ctx.hookEventName, 'PostToolUse');
+    assert.match(ctx.additionalContext, /Rebase del ramo 'worker\/atteso' in corso/);
+    assert.match(ctx.additionalContext, /git rebase --continue/);
+    assert.match(ctx.additionalContext, /PRIMA di registrare/);
+
+    const v = checkDelivery(work, 'worker/atteso');
+    assert.equal(v.ok, false, 'registrare durante il rebase resta vietato');
+    assert.match(v.reason, /rebase in corso del ramo "worker\/atteso"/);
+    assert.match(v.reason, /git rebase --continue/);
+  });
+
+  test('rebase in corso in un worktree: la guardia lo riconosce lo stesso', () => {
+    const work = rebaseInterrotto('worker/atteso', { worktree: true });
+    writeExpectation(work, { branch: 'worker/atteso', id: 'f9' });
+    const r = guardia(work);
+    assert.equal(r.code, 0, r.err);
+    assert.match(JSON.parse(r.out).hookSpecificOutput.additionalContext, /in corso/);
+    assert.match(checkDelivery(work, 'worker/atteso').reason, /rebase in corso/);
+  });
+
+  test('rebase in corso di un ALTRO ramo: resta una deriva, la guardia ferma', () => {
+    const work = rebaseInterrotto('worker/altro');
+    writeExpectation(work, { branch: 'worker/atteso', id: 'f9' });
+    const r = guardia(work);
+    assert.equal(r.code, 2);
+    assert.match(r.err, /FERMATI/);
+  });
+
+  const conStato = (work, fn) => {
+    const prev = process.env.FILO_DISPATCH_STATE_DIR;
+    process.env.FILO_DISPATCH_STATE_DIR = resolve(work, '..', 'stato-rebase');
+    try { return fn(process.env.FILO_DISPATCH_STATE_DIR); } finally {
+      if (prev === undefined) delete process.env.FILO_DISPATCH_STATE_DIR;
+      else process.env.FILO_DISPATCH_STATE_DIR = prev;
+    }
+  };
+
+  test('registrare durante il rebase del ramo assegnato: rifiutato senza contarlo come deriva', () => {
+    const work = rebaseInterrotto('worker/atteso');
+    conStato(work, () => {
+      writeBranchState(work, { id: 'f10', branch: 'worker/atteso' });
+      let escalated = 0;
+      for (let i = 0; i < IDENTITY_REJECT_LIMIT + 1; i++) {
+        const g = guardTransition(work, 'f10', { escalate: () => { escalated++; } });
+        assert.equal(g.ok, false, 'registrare durante il rebase resta vietato');
+        assert.equal(g.rebase, true);
+        assert.match(g.message, /git rebase --continue/);
+      }
+      assert.equal(escalated, 0, 'finire il rebase non è una deriva: il lavoro non va sospeso');
+      assert.equal(readBranchState(work, 'f10').identityRejects, undefined);
+    });
+  });
+
+  test('registrare durante il rebase di un ALTRO ramo: deriva, contata come le altre', () => {
+    const work = rebaseInterrotto('worker/altro');
+    conStato(work, () => {
+      writeBranchState(work, { id: 'f11', branch: 'worker/atteso' });
+      const g = guardTransition(work, 'f11');
+      assert.equal(g.ok, false);
+      assert.notEqual(g.rebase, true);
+      assert.match(g.message, /un altro ramo \("worker\/altro"\)/);
+      assert.equal(readBranchState(work, 'f11').identityRejects, 1);
+    });
+  });
+
+  test('la riga di comando, durante il rebase del ramo assegnato, dà un invito solo: finisci e rilancia', () => {
+    const work = rebaseInterrotto('worker/atteso');
+    conStato(work, (stato) => {
+      writeBranchState(work, { id: 'f12', branch: 'worker/atteso' });
+      const env = { ...process.env, FILO_REPO_ROOT: work, FILO_DISPATCH_STATE_DIR: stato, FILO_NO_BEAT: '1' };
+      delete env.FILO_ROUTINE_TICKET;
+      let r;
+      try {
+        execFileSync(process.execPath, [resolve(ROOT, 'scripts', 'dispatch.mjs'), '--record-fixed', 'f12',
+          'Riallineato il ramo sopra main, risolto il conflitto nel file c, nessun altro cambiamento in questo giro.', '--motivo', 'conflitto: c'],
+        { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
+        assert.fail('durante il rebase la consegna deve essere rifiutata');
+      } catch (e) {
+        if (e.code === 'ERR_ASSERTION') throw e;
+        r = { code: e.status, err: `${e.stderr || ''}` };
+      }
+      assert.equal(r.code, 1, 'non è il codice del canale giù (3) né del rifiuto del server (4)');
+      assert.match(r.err, /rebase in corso del ramo "worker\/atteso"/);
+      assert.match(r.err, /rilancia lo stesso comando/);
+      assert.doesNotMatch(r.err, /fermati|non corrisponde al branch|guasto identit/i);
+    });
   });
 
   test('l’attesa scritta per un’altra directory non blocca questa', () => {

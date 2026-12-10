@@ -43,7 +43,8 @@ test('ogni lancio di Electron sotto tests/ passa il fattore di scala', () => {
   const senza = [];
   for (const p of fileDiTest()) {
     const src = readFileSync(p, 'utf8');
-    if (!/electron\.launch\s*\(/.test(src)) continue;
+    // `_electron.launch` sta solo nella porta (helpers/electronAlTurno.mjs), che passa gli argomenti di chi la chiama.
+    if (!/(?<![\w$])electron\.launch\s*\(/.test(src)) continue;
     if (!src.includes('argomentiScala')) senza.push(relative(TESTS, p));
   }
   assert.deepEqual(senza, [],

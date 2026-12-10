@@ -15,6 +15,7 @@
 // comparsa/assenza del popup: falliscono se la feature non fa la cosa giusta.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARDS = {
   'c-solring': {
@@ -109,10 +110,10 @@ test('vista tag, ambiguità reale → popup aggiungi/sostituisci; "sostituisci" 
   // Sol Ring ha già il tag "ramp" e viene rilasciata su "terre": add e replace
   // divergono → deve comparire il popup con ENTRAMBE le opzioni.
   await dragCardOnto(page, 'c-solring', 'terre');
-  await expect(page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Aggiungi tag' })).toHaveCount(1);
-  await expect(page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Sostituisci con' })).toHaveCount(1);
+  await expect(menuDi(page).voce('Aggiungi tag')).toHaveCount(1);
+  await expect(menuDi(page).voce('Sostituisci con')).toHaveCount(1);
 
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Sostituisci con' }).click();
+  await menuDi(page).scegli('Sostituisci con');
   await expect.poll(() => tagsOf(page, deckId, 'c-solring')).toEqual(['terre']);
 });
 
@@ -123,7 +124,7 @@ test('vista tag, "aggiungi" accoda il tag senza toccare gli altri', async ({ app
   const deckId = await seedTagDeck(page);
 
   await dragCardOnto(page, 'c-solring', 'terre');
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Aggiungi tag' }).click();
+  await menuDi(page).scegli('Aggiungi tag');
   await expect.poll(() => tagsOf(page, deckId, 'c-solring')).toEqual(['ramp', 'terre']);
 });
 
@@ -136,7 +137,7 @@ test('vista tag, carta senza tag → nessun popup, il tag si aggiunge subito', a
   // Goblin Guide non ha tag: aggiungi e sostituisci coincidono → niente popup.
   await dragCardOnto(page, 'c-goblin', 'ramp');
   await expect.poll(() => tagsOf(page, deckId, 'c-goblin')).toEqual(['ramp']);
-  await expect(page.locator('.dk-ctxmenu')).toHaveCount(0);
+  await expect(menuDi(page).pannelli).toHaveCount(0);
 });
 
 test('vista tag, rilascio su "Senza tag" rimuove tutti i tag', async ({ app, openTab }) => {
@@ -147,7 +148,7 @@ test('vista tag, rilascio su "Senza tag" rimuove tutti i tag', async ({ app, ope
 
   await dragCardOnto(page, 'c-solring', 'Senza tag');
   await expect.poll(() => tagsOf(page, deckId, 'c-solring')).toEqual([]);
-  await expect(page.locator('.dk-ctxmenu')).toHaveCount(0);
+  await expect(menuDi(page).pannelli).toHaveCount(0);
 });
 
 test('vista per tipo, trascinare forza il gruppo (parità con "Sposta in gruppo")', async ({ app, openTab }) => {
@@ -165,7 +166,7 @@ test('vista per tipo, trascinare forza il gruppo (parità con "Sposta in gruppo"
   // Trascina Sol Ring dagli Artefatti alle Terre: nessun popup (non è vista tag),
   // l'override forza il gruppo e i tag NON cambiano.
   await dragCardOnto(page, 'c-solring', 'Terre');
-  await expect(page.locator('.dk-ctxmenu')).toHaveCount(0);
+  await expect(menuDi(page).pannelli).toHaveCount(0);
   await expect(page.locator('.dk-group[data-group="Terre"] .dk-row', { hasText: 'Sol Ring' })).toHaveCount(1);
   await expect.poll(() => tagsOf(page, deckId, 'c-solring')).toEqual(['ramp']);
 });

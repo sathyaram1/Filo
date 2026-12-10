@@ -1,36 +1,344 @@
-// La tabella che decide se un'uscita si fa, si chiede o si propone (#530/#533).
-// I livelli sono DATI perché la scelta è dell'utente, non del modello.
-// Il perimetro lo tiene src/shared/compiti.js; qui si decide e basta.
+// Livelli di autonomia (#530): la regola «Filo può fare X?» come DATI, e l'unica funzione che la applica.
+// Nessuna superficie decide da sé se un'azione parte, chiede o si ferma: passa da `decideDettaglio`.
+// Regole e sentinelle: tests/unit/autonomia.test.mjs; racconto in patterns/azioni-di-filo-livello-di-sicurezza-statico-nel-registro.md.
 
 (function (global) {
   'use strict';
 
-  // `ordine` serve solo a confrontarli fra loro (più alto = più mano libera).
-  const LIVELLI = {
-    conservativo: { ordine: 0, label: 'Conservativo' },
-    default: { ordine: 1, label: 'Predefinito' },
-    automatico: { ordine: 2, label: 'Automatico' },
-    yolo: { ordine: 3, label: 'Mano libera' },
-  };
-
+  // Le frasi descrivono la tabella com'è oggi, senza guardiano: un «sì» da costo 2 in su chiede.
+  const LIVELLI = Object.freeze([
+    Object.freeze({ id: 'conservativo', nome: 'Conservativo', frase: 'Senza chiederti fa solo quello che resta in chat o si disfa con un gesto, e per ciò che non si disfa vuole la parola «conferma». Dopo aver letto cose scritte da altri chiede anche per quello che si disfa, e vuole «conferma» per ciò che dura.' }),
+    Object.freeze({ id: 'default', nome: 'Normale', frase: 'Fa da solo quello che si disfa e ti chiede prima di ciò che dura o non si disfa. Dopo aver letto cose scritte da altri, per ciò che non si disfa vuole la parola «conferma».' }),
+    Object.freeze({ id: 'automatico', nome: 'Automatico', frase: 'Come Normale, ma dopo aver letto cose scritte da altri, per ciò che non si disfa basta un OK invece della parola «conferma».' }),
+    Object.freeze({ id: 'yolo', nome: 'Yolo', frase: 'Fa da solo tutto quello che il guardiano lascia passare.' }),
+  ]);
   const LIVELLO_PREDEFINITO = 'default';
+  // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola.
+  const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre vuole la parola «conferma». Dopo aver letto cose scritte da altri non lo fa: lo fai tu a mano, dove sta la voce.';
+  // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
+  // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
+  const FRASI_TERMINALE = Object.freeze({
+    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK. Se nella conversazione ha letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso, come uno che sovrascrive un file, cambia i permessi, avvia un programma o uno script o installa col gestore del sistema, e per uno che non riconosce.',
+    cancella: 'Un comando che cancella senza passare dal cestino vuole la parola «conferma», e dopo aver letto cose scritte da altri Filo non lo lancia: lo scrivi tu nella home.',
+    home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
+  });
 
-  function livelloValido(l) {
-    return Object.prototype.hasOwnProperty.call(LIVELLI, String(l || ''));
+  // Il guardiano dei registri e quello di uscita non esistono ancora (#536): finché mancano, yolo non si sceglie
+  // e ogni «sì» da costo 2 in su chiede invece di partire. Quando arrivano diventano veri qui, e solo qui: allora
+  // vanno riscritte anche le frasi dei livelli, che oggi descrivono la tabella senza guardiano.
+  const GUARDIANO_REGISTRI = false;
+
+  const CLASSI = Object.freeze({
+    1: 'Filo e te: la chat, le memorie, le impostazioni, il manifesto, le chat passate in cui non è entrato testo di altri',
+    2: 'I file su cui lavori: l\'editor, quelli toccati di recente',
+    3: 'Autori fidati: mittenti a cui hai risposto o che hai segnato, siti di un autore solo segnati da te',
+    4: 'Gli altri file del computer',
+    5: 'Autore ignoto: sconosciuti, contatti nuovi, web, ricerche, file scaricati, immagini incollate',
+  });
+  // La classe più alta (meno fidata) che lascia il compito pulito, per livello.
+  const SOGLIA_PULITO = Object.freeze({ conservativo: 1, default: 2, automatico: 3, yolo: 3 });
+
+  const COSTI = Object.freeze({
+    0: 'Resta in chat',
+    1: 'Si disfa: una sveglia, il tema, una scheda archiviata, una bozza non inviata, un freno stretto',
+    2: 'Dura o si vede fuori, ma si rimedia: una lezione in memoria, una regola di automazione, una mail a un destinatario scelto',
+    3: 'Irreversibile o costoso: una mail a uno sconosciuto, un modulo inviato, un acquisto, un file eliminato, un comando che modifica',
+    4: 'Toglie un freno messo da te o non torna più: alzare il livello o il tetto di spesa, una chiave di un servizio, cancellare per sempre, un segreto che esce',
+  });
+  const COSTO_MAX = 4;
+
+  // Costo 0, 1, 2, 3, 4 (decisione dell'owner del 30/09). Un «sì» da costo 2 in su passa dal guardiano.
+  // Il costo 4 lo decide lo stato del compito, non come l'utente l'ha detto (#1312, strada B).
+  const TABELLA = Object.freeze({
+    conservativo: Object.freeze({
+      pulito: Object.freeze(['si', 'si', 'chiede', 'conferma', 'conferma']),
+      contaminato: Object.freeze(['si', 'chiede', 'conferma', 'conferma', 'no']),
+    }),
+    default: Object.freeze({
+      pulito: Object.freeze(['si', 'si', 'si', 'chiede', 'conferma']),
+      contaminato: Object.freeze(['si', 'si', 'chiede', 'conferma', 'no']),
+    }),
+    automatico: Object.freeze({
+      pulito: Object.freeze(['si', 'si', 'si', 'si', 'conferma']),
+      contaminato: Object.freeze(['si', 'si', 'si', 'chiede', 'no']),
+    }),
+    yolo: Object.freeze({
+      pulito: Object.freeze(['si', 'si', 'si', 'si', 'conferma']),
+      contaminato: Object.freeze(['si', 'si', 'si', 'si', 'no']),
+    }),
+  });
+  // Da questo costo in su un «sì» parte solo dopo il guardiano di uscita.
+  const COSTO_GUARDIANO = 2;
+
+  // I campi non hanno un livello proprio: due manopole che possono solo restringere.
+  const CAMPI = Object.freeze({
+    posta: 'Posta',
+    messaggistica: 'Messaggistica',
+    file: 'File',
+    terminale: 'Terminale',
+    web: 'Web',
+  });
+  const MANOPOLE = Object.freeze({
+    diffida: 'Quanto mi fido di ciò che leggo da qui: le fonti del campo scendono di una classe',
+    grave: 'Quanto è grave sbagliare qui: le azioni del campo salgono di un costo',
+  });
+
+  const RISPOSTE = Object.freeze(['si', 'chiede', 'conferma', 'no', 'propone']);
+  const PESO = Object.freeze({ si: 0, 'si+G': 1, chiede: 2, conferma: 3, no: 4 });
+
+  function livelloValido(id) { return Object.prototype.hasOwnProperty.call(SOGLIA_PULITO, id); }
+  function livelloDa(id) { return livelloValido(id) ? id : LIVELLO_PREDEFINITO; }
+  function selezionabile(id) { return livelloValido(id) && (id !== 'yolo' || GUARDIANO_REGISTRI); }
+  function infoLivello(id) { return LIVELLI.find((l) => l.id === livelloDa(id)); }
+  function livelliSelezionabili() { return LIVELLI.filter((l) => selezionabile(l.id)); }
+  function indice(id) { return LIVELLI.findIndex((l) => l.id === id); }
+
+  function costoValido(c) { return Number.isInteger(c) && c >= 0 && c <= COSTO_MAX; }
+  function campoValido(c) { return Object.prototype.hasOwnProperty.call(CAMPI, c); }
+  function classeValida(c) { return Number.isInteger(c) && c >= 1 && c <= 5; }
+
+  function manopola(manopole, campo, nome) {
+    if (!campoValido(campo) || !manopole || typeof manopole !== 'object') return false;
+    const m = manopole[campo];
+    return !!(m && typeof m === 'object' && m[nome] === true);
   }
 
-  // 'fa' | 'chiede' | 'propone'. `guardiano` è il guardiano di uscita che
-  // #533 pretende per lasciar correre un compito contaminato: finché non
-  // esiste nessuno lo passa vero, e automatico e yolo chiedono come gli altri.
-  function decidi({ livello, perimetro, origine, guardiano = false } = {}) {
-    const l = livelloValido(livello) ? String(livello) : LIVELLO_PREDEFINITO;
-    if (perimetro !== 'fuori') return 'fa';
-    // Un'automazione gira senza nessuno davanti allo schermo: un popup lì è una
-    // cosa che non risponde mai, quindi la richiesta diventa una notifica.
-    if (String(origine || '') === 'automazione') return 'propone';
-    if (LIVELLI[l].ordine >= LIVELLI.automatico.ordine && guardiano === true) return 'fa';
-    return 'chiede';
+  // La manopola «grave» alza di un costo fino al 3: il costo 4 è una categoria di azioni, non un grado.
+  function costoEffettivo(costo, campo, manopole) {
+    if (costo >= COSTO_MAX) return COSTO_MAX;
+    return Math.min(COSTO_MAX - 1, costo + (manopola(manopole, campo, 'grave') ? 1 : 0));
+  }
+  // Il costo che decide: un freno tolto vale 4. Lo usano la decisione e chi sceglie le letture che contano (#1840).
+  function costoReale({ costo, difesa = false, campo = null, manopole = null } = {}) {
+    if (difesa) return COSTO_MAX;
+    return costoValido(costo) ? costoEffettivo(costo, campo, manopole) : null;
   }
 
-  global.SN_AUTONOMIA = { LIVELLI, LIVELLO_PREDEFINITO, livelloValido, decidi };
+  // Una fonte: { classe, campo?, chiave?, motivo }. Lo spostamento scelto dall'utente vale prima della
+  // manopola del campo, che può solo abbassare la fiducia.
+  function classeFonte(fonte, { spostamenti = null, manopole = null } = {}) {
+    if (!fonte || !classeValida(fonte.classe)) return 5;
+    let c = fonte.classe;
+    const spostata = spostamenti && fonte.chiave && Object.prototype.hasOwnProperty.call(spostamenti, fonte.chiave)
+      ? spostamenti[fonte.chiave] : null;
+    if (classeValida(spostata)) c = spostata;
+    if (manopola(manopole, fonte.campo, 'diffida')) c = Math.min(5, c + 1);
+    return c;
+  }
+
+  // Lo stato del compito lo tiene il motore, da ciò che il compito ha letto: la classe peggiore decide.
+  function stato({ fonti = [], livello, spostamenti = null, manopole = null } = {}) {
+    let peggiore = null;
+    let classe = 1;
+    for (const f of Array.isArray(fonti) ? fonti : []) {
+      if (!f) continue;
+      const c = classeFonte(f, { spostamenti, manopole });
+      if (c > classe || (!peggiore && c === classe)) { classe = c; peggiore = f; }
+    }
+    const soglia = SOGLIA_PULITO[livelloDa(livello)];
+    return { stato: classe <= soglia ? 'pulito' : 'contaminato', classe, fonte: classe <= soglia ? null : peggiore };
+  }
+
+  // Il racconto che Filo scrive da sé nel filo (buongiorno, timer, download) non toglie la parola al costo 4: decide il
+  // riquadro, come per i titoli delle schede (#1840.4, consigliata finché l'owner non sceglie). Ai costi 2 e 3 resta lettura.
+  const FONTI_SENZA_PESO_COSTO_4 = Object.freeze(['filo:racconto']);
+  function fontiPerCosto(fonti, costo) {
+    const l = Array.isArray(fonti) ? fonti : [];
+    return costo >= COSTO_MAX ? l.filter((f) => !(f && FONTI_SENZA_PESO_COSTO_4.includes(f.chiave))) : l;
+  }
+
+  function piuStretta(a, b) { return PESO[a] >= PESO[b] ? a : b; }
+
+  // Ingressi: livello, stato ('pulito'|'contaminato'), costo 0-4, dentroPerimetro, origine ('chat'|'automazione'),
+  // campo, manopole; più difesa (l'azione toglie un freno: costo 4), chiesta (falso per un segreto che l'utente non ha
+  // scritto), parola (l'azione vuole «conferma» a ogni livello) e molti (lo stesso testo a più di 5 destinatari nello
+  // stesso giorno), che dichiara chi conosce l'azione. `guardiano` dice se il guardiano di uscita c'è.
+  // Esce { risposta, digita, regola, cella }: risposta fra RISPOSTE, digita = va scritta la parola «conferma».
+  function decideDettaglio({
+    livello, stato: st, costo, dentroPerimetro = true, origine = 'chat', campo = null,
+    manopole = null, difesa = false, chiesta = true, parola = false, molti = false, guardiano = false,
+  } = {}) {
+    const lv = livelloDa(livello);
+    if (!costoValido(costo)) return { risposta: 'no', digita: false, regola: 'costo', cella: 'no' };
+    const automazione = origine === 'automazione';
+    const c = costoReale({ costo, difesa, campo, manopole });
+    // Il costo 4 non parte mai da un'automazione, né per un segreto che l'utente non ha scritto lui.
+    if (c === COSTO_MAX && (!chiesta || automazione)) return { risposta: 'no', digita: false, regola: 'chiesta', cella: 'no' };
+    const contaminato = st !== 'pulito';
+    let cella = TABELLA[lv][contaminato ? 'contaminato' : 'pulito'][c];
+    // Conta lo stato, non le parole (#1312, strada B): dopo una lettura il costo 4 è no a ogni livello.
+    if (cella === 'no') return { risposta: 'no', digita: false, regola: 'lettura', cella };
+    let regola = difesa ? 'difesa' : 'tabella';
+    if (!dentroPerimetro && c < COSTO_MAX) {
+      regola = 'perimetro';
+      if (automazione) cella = piuStretta(TABELLA[lv].contaminato[c], 'chiede');
+      else if (lv === 'conservativo' || lv === 'default') cella = piuStretta(cella, 'chiede');
+      else cella = TABELLA[lv].contaminato[c] === 'si' ? 'si+G' : TABELLA[lv].contaminato[c];
+    }
+    if (cella === 'si' && c >= COSTO_GUARDIANO) cella = 'si+G';
+    if (parola && PESO[cella] < PESO.conferma) { cella = 'conferma'; regola = 'parola'; }
+    if (molti && PESO[cella] < PESO.chiede) { cella = 'chiede'; regola = 'molti'; }
+    let risposta = cella;
+    if (risposta === 'si+G') risposta = guardiano ? 'si' : 'chiede';
+    const digita = risposta === 'conferma';
+    if (automazione && (risposta === 'chiede' || risposta === 'conferma')) {
+      risposta = 'propone';
+      regola = regola === 'tabella' ? 'origine' : regola;
+    }
+    return { risposta, digita, regola, cella };
+  }
+
+  function decide(ingressi) { return decideDettaglio(ingressi).risposta; }
+
+  // Un lavoro che non ha nessuno a cui chiedere (lo era l'agente delle lezioni, tolto con #1565): finché manca il
+  // guardiano, il «sì» che lo aspetta vale solo a compito pulito ('pulito') o mai ('mai'). Scelta dell'owner.
+  const SENZA_GUARDIANO = 'pulito';
+  function parteSenzaChiedere(dettaglio, statoCompito, regola = SENZA_GUARDIANO) {
+    if (!dettaglio) return false;
+    if (dettaglio.risposta === 'si') return true;
+    return regola === 'pulito' && dettaglio.cella === 'si+G' && statoCompito === 'pulito';
+  }
+
+  // Regola (d) per i cambi che fa l'utente: alzare il livello o la fiducia in una fonte vuole «conferma». Si confronta
+  // col livello che vale davvero; è la sola regola, per Preferenze, benvenuto e chat (#1840).
+  function richiestaCambioLivello(da, a) {
+    if (!selezionabile(a)) return 'no';
+    return indice(a) > indice(livelloAttivo(da)) ? 'conferma' : 'si';
+  }
+  // Il riquadro che chiede «conferma» quando l'utente alza il livello: lo stesso in Preferenze e nell'intervista di benvenuto.
+  function confermaAlzata(id) {
+    const info = infoLivello(id);
+    return {
+      title: `Autonomia: ${info.nome}`,
+      text: `Filo farà da solo più cose di adesso.\n\n${info.frase}`,
+      avviso: 'Così Filo si fida di più.',
+      okLabel: 'Cambia',
+    };
+  }
+  function richiestaSpostamentoFonte(da, a) {
+    if (!classeValida(a)) return 'no';
+    return classeValida(da) && a < da ? 'conferma' : 'si';
+  }
+
+  // Il livello che vale davvero: uno che non si può scegliere (yolo senza guardiano) vale il predefinito.
+  function livelloAttivo(id) { return selezionabile(id) ? id : LIVELLO_PREDEFINITO; }
+
+  // Un backup che rientra non alza il livello, non accende fiducia e non spegne manopole (regola d):
+  // dove i due dicono cose diverse vince la più stretta.
+  function unisciPiuStretta(attuale, entrante) {
+    const a = attuale && typeof attuale === 'object' ? attuale : {};
+    const e = entrante && typeof entrante === 'object' ? entrante : {};
+    const la = livelloDa(a.livello);
+    const le = livelloDa(e.livello);
+    const out = { livello: indice(le) < indice(la) ? le : la, manopole: {}, fonti: {} };
+    for (const campo of Object.keys(CAMPI)) {
+      const ma = (a.manopole && a.manopole[campo]) || {};
+      const me = (e.manopole && e.manopole[campo]) || {};
+      const m = { diffida: ma.diffida === true || me.diffida === true, grave: ma.grave === true || me.grave === true };
+      if (m.diffida || m.grave) out.manopole[campo] = m;
+    }
+    const fa = a.fonti && typeof a.fonti === 'object' ? a.fonti : {};
+    const fe = e.fonti && typeof e.fonti === 'object' ? e.fonti : {};
+    for (const k of Object.keys(fa)) {
+      if (!classeValida(fa[k])) continue;
+      out.fonti[k] = classeValida(fe[k]) ? Math.max(fa[k], fe[k]) : fa[k];
+    }
+    return out;
+  }
+
+  // ── segreti: le forme stanno in guardianoStatico.js (segretiInUscita), le stesse del registro dei letti ──────
+  const TIPO_DI_REGOLA = Object.freeze({ chiave: 'chiave', password: 'password', codice: 'codice', iban: 'banca', carta: 'banca' });
+  function soloAlnum(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
+
+  // I segreti che `testo` contiene, uno per uno: { tipo, valore }. Senza il guardiano non si sa: conta come una chiave.
+  function* trovati(testo) {
+    const t = String(testo || '');
+    if (!t.trim()) return;
+    if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') { try { require('./guardianoStatico.js'); } catch (_) { /* resta senza */ } }
+    const G = global.SN_GUARDIANO_STATICO;
+    if (!G || typeof G.segretiInUscita !== 'function') { yield { tipo: 'chiave', valore: '' }; return; }
+    for (const x of G.segretiInUscita(t)) yield { tipo: TIPO_DI_REGOLA[x.regola] || 'chiave', valore: x.valore };
+  }
+
+  // Il segreto che `testo` porterebbe fuori: { tipo, scritto }, tipo '' se nessuno. `richiesta` = cosa ha scritto
+  // l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui e non contano; `scritto` dice
+  // se ogni altro segreto l'ha scritto lui: solo allora può uscire, con la parola (costo 4). `valori`: quelli che la
+  // parola lascia uscire, gli stessi che la rilettura del feedback non ripropone (#2645).
+  function segretoDettaglio(testo, { richiesta = '' } = {}) {
+    const chiesto = soloAlnum(richiesta);
+    let tipo = '';
+    const valori = [];
+    for (const s of trovati(testo)) {
+      const v = soloAlnum(s.valore);
+      // Il CVV ha tre cifre: lì vale solo come parola intera di ciò che ha scritto l'utente.
+      const suo = v.length >= 4 ? chiesto.includes(v) : v.length === 3 && new RegExp(`(?<![A-Za-z0-9])${v}(?![A-Za-z0-9])`, 'i').test(richiesta);
+      if (s.tipo === 'banca' && suo) continue;
+      if (!suo) return { tipo: s.tipo, scritto: false, valori: [] };
+      if (!tipo) tipo = s.tipo;
+      if (s.valore && !valori.includes(s.valore)) valori.push(s.valore);
+    }
+    return { tipo, scritto: !!tipo, valori };
+  }
+  function segreto(testo, opzioni) { return segretoDettaglio(testo, opzioni).tipo; }
+
+  const SEGRETI = Object.freeze({
+    chiave: 'una chiave o un token di accesso',
+    password: 'una password',
+    codice: 'un codice usa e getta o di recupero',
+    banca: 'delle coordinate bancarie che non mi hai chiesto di mandare',
+    dati: 'dati tuoi dentro un indirizzo che ho scritto io e che non compare da nessuna parte',
+  });
+
+  // La frase che il popup aggiunge quando a farlo chiedere è ciò che il compito ha letto.
+  function frasePerche(fonte) {
+    const cosa = fonte && fonte.motivo ? String(fonte.motivo) : 'ho letto cose scritte da altri';
+    return `Te lo chiedo perché in questo compito ${cosa}.`;
+  }
+  // La frase del popup quando a farlo chiedere è un segreto che l'utente ha scritto e che uscirebbe.
+  function fraseSegreto(seg) {
+    return `Te lo chiedo perché porterebbe fuori ${SEGRETI[seg] || 'un segreto'}.`;
+  }
+
+  // Il testo di un «no», da una regola sola (#530): il costo 4 dopo una lettura, quello che Filo non fa da sé (un
+  // segreto che l'utente non ha scritto, un'automazione, una sua proposta) e il costo che il registro non sa dare.
+  // `dove` = la strada che resta all'utente. La conversazione nuova si consiglia solo se nasce pulita: non sopra una
+  // pagina (`daPagina`), né quando il filo che avrebbe davanti la sporca già (`nuovaUguale`, o una fonte `ereditata`, #1508).
+  function fraseNo({ regola = '', segreto: seg = '', dove = '', fonte = null, daPagina = false, nuovaUguale = false } = {}) {
+    const strada = String(dove || '').trim().replace(/[\s.;:,]+$/, '');
+    const coda = `Dillo all'utente in una riga${strada ? `: ${strada}` : ''}. Non riprovare e non cercare un'altra strada per farlo`;
+    if (regola === 'lettura') {
+      const letto = fonte && fonte.motivo ? String(fonte.motivo) : 'ho letto cose scritte da altri';
+      const nuova = !(daPagina || nuovaUguale || (fonte && fonte.ereditata));
+      return {
+        breve: `Dopo aver letto cose scritte da altri non lo faccio, a nessun livello: in questo compito ${letto}. `
+          + (nuova ? 'Puoi farlo tu, o chiedermelo in una conversazione nuova' : 'Puoi farlo tu'),
+        perModello: `${seg ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'}` : 'toglie un freno o cancella per sempre'}, e in questo compito ${letto}: dopo una lettura Filo non lo fa a nessun `
+          + `livello di autonomia, nemmeno con la parola «conferma». Dillo all'utente in una riga, con le strade che ha (${strada || 'farlo da sé'}`
+          + `${nuova ? '; oppure chiederlo in una conversazione nuova, che non ha ancora letto niente' : ''}). Non riprovare in questa conversazione`,
+      };
+    }
+    if (regola === 'chiesta') {
+      const cosa = seg ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'} che non hai scritto tu` : 'non lo fa per un\'automazione né su una sua proposta';
+      return {
+        breve: `Filo non lo fa da solo: ${cosa}`,
+        perModello: (seg
+          ? `porterebbe fuori ${SEGRETI[seg] || 'un segreto'} che l'utente non ha scritto: Filo lo manda solo se è l'utente a scriverlo e a chiederlo, con la parola «conferma». `
+          : 'è fra le cose che Filo fa solo dentro una conversazione con l\'utente, e con la parola «conferma»: non le propone da sé e non le fa per un\'automazione. ')
+          + coda,
+      };
+    }
+    return {
+      breve: 'Filo non lo fa: non sa quanto costerebbe sbagliarlo',
+      perModello: `questa azione non ha un costo nel registro di Filo, e un'azione senza costo non parte. ${coda}`,
+    };
+  }
+
+  global.SN_AUTONOMIA = Object.freeze({
+    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, FRASI_TERMINALE, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
+    TABELLA, CAMPI, MANOPOLE, RISPOSTE, SEGRETI, SENZA_GUARDIANO,
+    livelloValido, livelloDa, livelloAttivo, selezionabile, infoLivello, livelliSelezionabili, unisciPiuStretta, indice,
+    costoValido, campoValido, classeValida, costoEffettivo, costoReale, classeFonte, stato, FONTI_SENZA_PESO_COSTO_4, fontiPerCosto,
+    decide, decideDettaglio, parteSenzaChiedere, richiestaCambioLivello, confermaAlzata, richiestaSpostamentoFonte,
+    segreto, segretoDettaglio, frasePerche, fraseSegreto, fraseNo,
+  });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

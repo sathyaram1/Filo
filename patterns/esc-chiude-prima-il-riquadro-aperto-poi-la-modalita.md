@@ -72,6 +72,18 @@ un elemento invisibile e se lo toglieva a ogni Esc si teneva l'utente dentro
 allo schermo intero a tempo indeterminato. L'elenco vive nel mondo isolato dei
 content script e la pagina non può scriverci: da lì passa la decisione.
 
+La stessa regola è tornata sullo zoom (#686, primo giro di verifica), e vale la
+pena rileggerla lì perché la forma era diversa. Il menu del tasto destro
+chiedeva «a quanto sta lo zoom?» e «riportalo al 100%» con due eventi sul
+documento, e la pagina dell'editor si tirava fuori dallo zoom della finestra con
+un attributo. Nessuna delle due cose è un attributo di stile: sono un canale e
+una dichiarazione di competenza, cioè proprio le domande a cui il documento non
+può rispondere. Un sito rimetteva la pagina alla dimensione reale quando voleva,
+o si dichiarava padrone del proprio zoom e si rendeva impossibile da ingrandire,
+con Filo che rispondeva «fatto» a una pagina ferma. La cura è la stessa di qui:
+il canale è una funzione nel mondo isolato, dove il menu già vive, e
+l'attributo lo si guarda solo sulle pagine di Filo.
+
 **Non si resta mai chiusi dentro.** È la parte che conta più della regola, e
 nessuna prova vale all'infinito. Se la pagina non risponde affatto (nessun
 content script, renderer bloccato) il main esce da solo allo scadere
@@ -88,9 +100,13 @@ ingrandita della home). Il taglio giusto è quello che si è visto succedere:
 
 - **prova forte** — qualcosa è sparito davvero: un pezzo nostro staccato dal
   documento, o (solo su una pagina di Filo) la pagina che si è alleggerita.
-  Tetto **tre**: tre riquadri impilati chiusi uno per Esc sono già più di
-  quanti ne esistano, e il tetto serve solo a non lasciare scritto «per
-  sempre» da nessuna parte.
+  Tetto **dieci**, e il numero ha una storia: era tre, «più di quanti riquadri
+  se ne possano impilare». Non era vero — una risposta ne apre un'altra, e
+  sopra ci sta ancora un menu del tasto destro — e il quarto Esc di quattro
+  riquadri impilati portava via la modalità (#648). Il tetto è la rete contro
+  una pagina che mente, non il budget di chi usa Filo: dimensionarlo sulla pila
+  vera, con margine, costa solo qualche Esc in più a chi resta chiuso dentro da
+  un sito ostile, e quello è il verso giusto dell'errore.
 - **prova debole** — nessuno si è visto sparire, ma su una pagina di Filo
   qualcuno il tasto se l'è preso. Tetto **uno**: chi si prendesse ogni Esc
   senza chiudere niente si ferma al secondo.
@@ -110,13 +126,28 @@ tasto fosse servito a chiudere qualcosa di nostro, e intanto azzerava il conto
 con un `mousedown` finto fabbricato dal documento. Sei Esc, dentro. Per questo
 lo stesso tetto (`ESC_RIVENDICAZIONI_MAX` in `src/main/tabs.js`) è contato
 anche dal main, che conta le rivendicazioni arrivate mentre un'uscita era in
-attesa e, superate tre di fila, smette di credere alla pagina ed esce. Riparte
+attesa e, superato il tetto, smette di credere alla pagina ed esce. Riparte
 da zero solo su cose che la pagina non può fabbricare: l'input vero
 (`input-event` della WebContents, tutto tranne l'Esc stesso) e il cambio di
 modalità. **Regola generale: un limite contro l'abuso di una pagina non può
 essere contato dentro quella pagina**, per isolato che sia il mondo in cui
-gira. La prova sta in `tests/verify-514-g6.spec.mjs` («sito ladro»), con la
+gira. La prova sta in `tests/verifica/514/verify-514-g6.spec.mjs` («sito ladro»), con la
 controprova della stessa pagina senza gli eventi finti.
+
+**Al tetto si esce, ma il tasto non si ruba.** Arrivato al tetto il main faceva
+`preventDefault`, cioè si riprendeva l'Esc prima che il documento lo vedesse: il
+riquadro in cima restava aperto **e** la modalità se ne andava. È esattamente il
+danno che questo pattern esiste per evitare, fatto da noi nel punto in cui
+smettiamo di credere alla pagina (#648). Non crederle vuol dire uscire lo
+stesso, non scavalcarla: l'uscita parte subito e il tasto prosegue verso il
+documento, così il riquadro si chiude comunque. La regola generale: **un limite
+dice quando smetti di aspettare, non ti autorizza a prenderti quello che stavi
+aspettando.** La prova sta in `tests/esc-riquadri-schermo-intero.spec.mjs` (una
+pila più alta del tetto: quando la modalità si spegne, sullo schermo non resta
+un riquadro in più di quelli che l'utente non ha ancora chiuso). Che i due
+tetti non si scollino — quello del main sotto quello della pagina rifà il danno
+da solo, perché il main esce mentre la pagina rivendica ancora — lo tiene
+`tests/unit/escTetti.test.mjs`.
 
 **Un tasto che serve a USCIRE non vale come gesto per ENTRARE.** Dal momento in
 cui l'Esc arriva al documento — e ci deve arrivare, è il tasto che chiude i
@@ -136,8 +167,8 @@ Rifiutare **lì** e non a cose fatte è l'unico posto che funziona: quando arriv
 della finestra arriva prima) e la modalità è già stata adottata. Lo stato
 «l'ultimo tasto era l'Esc» si scrive in `before-input-event`, che arriva prima che
 il documento veda il tasto, e si cancella al primo input che Esc non è — un
-clic, un'altra lettera. La prova sta in `tests/verify-514-g7.spec.mjs` e
-`tests/verify-514-g7b.spec.mjs`, con la controprova della stessa pagina senza
+clic, un'altra lettera. La prova sta in `tests/verifica/514/verify-514-g7.spec.mjs` e
+`tests/verifica/514/verify-514-g7b.spec.mjs`, con la controprova della stessa pagina senza
 quella riga.
 
 **«Sparito» vuol dire anche dentro una nostra radice, non solo la radice.** Il
@@ -154,7 +185,7 @@ lo stesso perché quel sottoalbero l'abbiamo disegnato noi. Il prezzo è un fals
 positivo possibile: un pezzo dentro una nostra radice che sparisce da solo nel
 millisecondo dell'Esc (un avviso che scade nel contenitore degli avvisi) fa
 credere che il tasto fosse suo. Costa un Esc in più, ed è la direzione giusta
-dell'errore. La prova sta in `tests/verify-514-g8.spec.mjs`, con la controprova
+dell'errore. La prova sta in `tests/verifica/514/verify-514-g8.spec.mjs`, con la controprova
 dello stesso box sulla home di Filo.
 
 **Chi apre un riquadro nuovo non deve fare niente.** Un riquadro disegnato sopra
@@ -163,7 +194,7 @@ traduce la pagina; uno disegnato da una pagina di Filo non deve nemmeno quello,
 gli basta chiudersi. Un riquadro aperto dentro un altro riquadro nostro non
 deve marcarsi: basta che sparisca. Le prove stanno in
 `tests/esc-riquadri-schermo-intero.spec.mjs` (cinque famiglie di riquadri sopra
-i siti) e in `tests/verify-514-g5.spec.mjs` (quattro riquadri delle pagine di
+i siti) e in `tests/verifica/514/verify-514-g5.spec.mjs` (quattro riquadri delle pagine di
 Filo, più il sito che si traveste da riquadro nostro).
 
 **Chi disegna la UI di Filo sono TUTTI i frame, quindi l'annuncio va a tutti.**
@@ -180,7 +211,7 @@ quel frame credeva di non essere a schermo intero e non rivendicava niente. Ora
 **uno stato che ogni frame usa per decidere va annunciato a ogni frame**; il
 frame nato dopo se lo chiede da solo (`MSG.FULLSCREEN_STATE`), ma quello nato
 prima può saperlo solo se glielo si dice. La prova sta in
-`tests/verify-514-g9.spec.mjs`, con la controprova del riquadro incorporato nato
+`tests/verifica/514/verify-514-g9.spec.mjs`, con la controprova del riquadro incorporato nato
 mentre la modalità era già accesa.
 
 **Un tasto che il browser si prende va CHIESTO, non aspettato.** Il giro 10 ha
@@ -207,9 +238,39 @@ c'è ordine di intercettazione che tenga, si chiede.
 La stessa famiglia porta con sé il nome della voce: quello guarda anche lo
 schermo pieno della PAGINA, quindi si ridisegna anche sul `fullscreenchange`
 del documento e non solo sull'annuncio del main, che arriva mentre il documento
-sta ancora uscendo. Le prove stanno in `tests/verify-514-g10.spec.mjs`, con le
+sta ancora uscendo. Le prove stanno in `tests/verifica/514/verify-514-g10.spec.mjs`, con le
 controprove della stessa pagina senza niente aperto sopra e della modalità di
 Filo.
+
+**Aspettare di vedere chi ha usato il tasto vale solo se i nostri lo vedono
+per primi.** La regola guarda il tasto a giro finito, e
+presuppone che i riquadri di Filo l'abbiano ricevuto. Un sito che ascolta l'Esc
+in cattura sulla FINESTRA (molti lo fanno per chiudere le proprie finestre) e lo
+ferma arriva prima di ogni riquadro, che ascolta sul documento: il menu restava
+aperto, non spariva niente, e la modalità se ne andava (#859). È lo stesso danno
+di #514 da una porta che nessuna attesa può chiudere, perché il tasto ai nostri
+non arriva proprio. Il primo ascolto della pagina è nostro (il ponte di
+`src/preload/page-preload.js`, a document_start, prima di qualunque script del
+sito), e da lì l'Esc va subito a TUTTI gli ascolti in cattura che Filo tiene su
+finestra e documento, nell'ordine in cui li vedrebbe (`anticipa` in
+`src/preload/riscrittura.js`, che quegli ascolti se li segna già): vedono una
+copia con le regole della propagazione, e il giro vero li salta. Se uno lo
+ferma — il menu, la risposta, il QR, la conferma, e per costruzione ogni altro —
+il sito il tasto non lo vede; se nessuno lo ferma, il tasto prosegue verso il
+sito com'era. Nessuno si iscrive e nessuno deve sapere niente: la decisione
+resta quella di sempre, a giro finito, e i tetti non cambiano. Vale anche fuori
+dallo schermo intero (lì il menu non si chiudeva affatto) e per l'Esc che il
+main consegna sopra lo schermo pieno del sito, che `consegnaEsc` marca come
+nostro con `SN_FILO_UI.nostro()`; uno fabbricato dal sito fa il giro di sempre.
+Un Esc chiude UN piano: con un riquadro di Filo aperto sopra una finestra del
+sito, il primo chiude il nostro e il secondo arriva al sito. La regola generale:
+**prima di aspettare di vedere chi ha usato un tasto, assicurati che i tuoi lo
+ricevano.** Prove in `tests/esc-sito-che-si-tiene-il-tasto.spec.mjs`, col
+sito che ferma l'Esc con `stopPropagation` e con `stopImmediatePropagation`; le
+regole della copia in `tests/unit/escAnticipato.test.mjs`. Resta fuori l'ascolto di un riquadro su un suo elemento (non su finestra o
+documento): non viene anticipato. Oggi chiude l'Esc solo così il pannello del
+canale red-team, che ascolta sulla sua radice; chi scrive un riquadro nuovo
+ascolti l'Esc in cattura sul documento, come tutti gli altri.
 
 **L'attesa non è una scadenza per chi risponde.** Una pagina che ha i pezzi di
 Filo dentro risponde sempre, in tutti e due i versi: se il tasto era suo lo

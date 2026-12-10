@@ -18,8 +18,9 @@
 //   from      da dove viene il modello:
 //               'user'  → impostazione di chi usa Filo (Opzioni → Modelli)
 //               'owner' → impostazione di chi gestisce Filo (Gestione → Modelli
-//                         di supporto): sono i punti che girano sui server di
-//                         Filo, non sul computer di chi lo usa
+//                         di supporto): i punti che girano sui server di Filo,
+//                         e con `action` le funzioni che solo lui usa, sul suo
+//                         computer (fuori da Opzioni e Modelli predefiniti, #465)
 //               'none'  → questo punto NON usa nessun modello (è scritto qui
 //                         apposta: sono i punti che sembrano usarne uno e non
 //                         lo fanno, così non si continua a cercarlo)
@@ -27,6 +28,7 @@
 //                         cambiarlo. DEVE restare vuoto: è la condizione che il
 //                         test `modelUsage.test.mjs` verifica.
 //   ref       per 'user' il nome interno della funzione; per 'owner' lo slot
+//   action    solo 'owner' che gira nell'app: la funzione che prende lo slot
 //   where     dove si imposta, in parole (per l'utente)
 //   note      dettaglio opzionale
 //
@@ -40,79 +42,105 @@
 
   const A = (global.SN_CONST && global.SN_CONST.ACTIONS) || {};
 
-  // Dove si imposta, in parole. Testo per l'utente: niente percorsi di file.
+  // Testo per l'utente: niente percorsi di file.
   const WHERE_USER = 'Opzioni → Modelli';
-  const WHERE_OWNER = 'Gestione → Modelli di supporto (riservato a chi gestisce Filo)';
+  const WHERE_OWNER = 'Gestione → Automazioni → Modelli di supporto (riservato a chi gestisce Filo)';
 
   function user(id, label, area, action, note) {
     return { id, label, area, from: 'user', ref: action, where: WHERE_USER, note: note || '' };
   }
-  function owner(id, label, area, slot, note) {
-    return { id, label, area, from: 'owner', ref: slot, where: WHERE_OWNER, note: note || '' };
+  function owner(id, label, area, slot, note, action) {
+    const e = { id, label, area, from: 'owner', ref: slot, where: WHERE_OWNER, note: note || '' };
+    if (action) e.action = action;
+    return e;
   }
   function none(id, label, area, note) {
     return { id, label, area, from: 'none', ref: '', where: '', note: note || '' };
   }
 
-  // ── L'elenco ────────────────────────────────────────────────────────────────
   // Ordinato per area, così si legge come un indice.
   const ENTRIES = [
-    // Testo selezionato e pagine web
     user('explain', 'Spiega la selezione', 'Pagine web', A.EXPLAIN),
     user('explain-deep', 'Approfondisci la selezione', 'Pagine web', A.EXPLAIN_DEEP),
     user('explain-link', 'Spiega un link', 'Pagine web', A.EXPLAIN_LINK),
     user('translate-selection', 'Traduci la selezione', 'Pagine web', A.TRANSLATE_SELECTION),
     user('translate-page', 'Traduci la pagina', 'Pagine web', A.TRANSLATE_PAGE),
     user('edit-text', 'Riscrivi il testo selezionato', 'Pagine web', A.EDIT_TEXT),
-    user('categorize', 'Categorizza una pagina', 'Pagine web', A.CATEGORIZE),
-    user('describe-image', 'Descrivi un\'immagine', 'Pagine web', A.DESCRIBE_IMAGE),
+    user('describe-image', 'Descrivi un\'immagine', 'Pagine web', A.DESCRIBE_IMAGE,
+      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat.'),
     user('transcribe-image', 'Leggi il testo di un\'immagine', 'Pagine web', A.TRANSCRIBE_IMAGE),
-    user('spellcheck-word', 'Correttore ortografico — parola', 'Scrittura', A.SPELLCHECK_WORD),
-    user('spellcheck-semantic', 'Correttore ortografico — frase', 'Scrittura', A.SPELLCHECK_SEMANTIC),
+    user('spellcheck-semantic', 'Errori del correttore (controllo rapido)', 'Scrittura', A.SPELLCHECK_SEMANTIC),
+    user('spellcheck-context', 'Suggerimenti del correttore (controllo ragionato)', 'Scrittura', A.SPELLCHECK_CONTEXT),
     user('transcribe-audio', 'Dettatura dal microfono', 'Scrittura', A.TRANSCRIBE_AUDIO),
+    user('dictation-cleanup', 'Dettatura ripulita (esitazioni, nomi, forma del campo)', 'Scrittura', A.DICTATION_CLEANUP,
+      'Si spegne in Preferenze → Microfono delle chat; spenta, il testo entra com\'è trascritto.'),
     user('tts', 'Lettura ad alta voce', 'Scrittura', A.TTS),
 
-    // Aiuto
     user('help', 'Sidebar Aiuto', 'Aiuto', A.HELP),
     user('help-intent-guess', 'Aiuto — sintesi dell\'intento', 'Aiuto', A.HELP_INTENT_GUESS),
     user('help-intent-judge', 'Aiuto — controllo dell\'intento', 'Aiuto', A.HELP_INTENT_JUDGE),
 
-    // Home e memoria
     user('filo-chat', 'Chat con Filo', 'Home', A.FILO_CHAT),
     user('filo-dashboard', 'Generazione della home', 'Home', A.FILO_DASHBOARD),
-    user('filo-lesson', 'Cosa vale la pena ricordare dopo una conversazione', 'Memoria', A.FILO_LESSON),
-    user('filo-compact', 'Riordino dei ricordi', 'Memoria', A.FILO_COMPACT),
+    user('filo-compattazione', 'Compattazione della chat', 'Home', A.FILO_COMPATTAZIONE,
+      'Quando la chat ha davanti troppo (70.000 token di serie), riassume il pezzo più vecchio in righe con l\'ora, così le richieste restano sotto la soglia oltre la quale il modello costa cinque volte tanto. Riordina anche la memoria quando chi sei e le preferenze passano il loro tetto. Vuoto: il modello della chat.'),
+    user('filo-chat-triage', 'Titolo e tipo di una chat finita', 'Home', A.FILO_CHAT_TRIAGE,
+      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni.'),
 
-    // Schede
     user('tab-triage', 'Riordino automatico delle schede', 'Schede', A.FILO_TAB_TRIAGE),
     user('tab-summary', 'Riassunto di una scheda alla chiusura', 'Schede', A.FILO_TAB_SUMMARY),
     user('archive-embed', 'Indicizzazione delle schede archiviate', 'Schede', A.ARCHIVE_EMBED,
       'Modello di indicizzazione (produce vettori, non parole): senza, la ricerca fra le schede archiviate resta quella per parole.'),
     user('tab-search', 'Ricerca fra le schede archiviate', 'Schede', A.FILO_TAB_SEARCH),
 
-    // Editor
     user('editor-title', 'Editor — titolo del documento', 'Editor', A.EDITOR_TITLE),
     user('editor-summary', 'Editor — riassunto del documento', 'Editor', A.EDITOR_SUMMARY),
-    user('editor-chat', 'Editor — chat col documento', 'Editor', A.EDITOR_CHAT),
 
-    // Mazzi
-    user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT),
-    user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION),
-    user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG),
-    user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER),
+    // File dell'utente
+    user('file-name', 'Nome sensato a un file', 'File', A.FILE_NAME,
+      'Legge l\'inizio del testo o una miniatura del file e propone un nome che dice cosa contiene. Serve un modello che veda le immagini.'),
 
-    // Sicurezza e navigazione
+    // Il computer
+    user('bluetooth-device', 'Icona e nome dei dispositivi Bluetooth', 'Home', A.BT_DISPOSITIVO,
+      'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
+
+    user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
+      'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
+
+    user('chat-pura', 'Chat pura — modello di una conversazione nuova', 'Chat pura', A.CHAT_PURA,
+      'Il modello con cui parte una conversazione nuova della Chat pura; nella conversazione lo cambi o ne affianchi altri. Vuoto: il modello della chat.'),
+
+    user('scacchissimi', 'Scacchissimi — modello del gioco', 'Scacchissimi', A.SCACCHISSIMI,
+      'Il primo modello proposto quando sfidi un modello nel gioco (lì ne scegli anche un altro), e quello che risponde nella chat del gioco quando giochi contro una persona o contro il computer. Vuoto: il modello della chat.'),
+
+    // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
+    { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },
+    { ...user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION), cancello: 'mazzi' },
+    { ...user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG), cancello: 'mazzi' },
+    { ...user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER), cancello: 'mazzi' },
+
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
+    user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
+      'Quando scrivi una categoria da bloccare che Filo non riconosce dalle parole, dice a quale elenco di siti noto corrisponde.'),
+    user('categoria-pagina', 'Categorie di siti bloccate: riconoscimento delle pagine', 'Sicurezza', A.CATEGORIA_PAGINA,
+      'Con una categoria bloccata accesa, guarda indirizzo e inizio di una pagina che nessun elenco conosce e dice se è di quella categoria. Una volta per sito.'),
+    user('embed-cookie-check', 'Contenuti incorporati rotti dai cookie', 'Sicurezza', A.EMBED_COOKIE_CHECK,
+      'Guarda l\'immagine di un riquadro di un altro sito che resta vuoto o chiede di entrare, solo quando le regole non lo riconoscono, e dice se è rotto per i cookie. Serve un modello che veda le immagini.'),
 
-    // Feedback
     user('feedback-title', 'Titolo automatico di un feedback', 'Feedback', A.FEEDBACK_TITLE),
-    user('manage-search', 'Ricerca fra i feedback', 'Feedback', A.MANAGE_SEARCH),
+    user('feedback-l0', 'Rilettura del feedback prima dell\'invio: testo', 'Feedback', A.FEEDBACK_L0,
+      'Cerca nel testo dati sensibili, pezzi incollati per sbaglio e tentativi di ingannare chi esamina i feedback. Parte già mentre scrivi; se non risponde entro 8 secondi il feedback parte lo stesso.'),
+    user('feedback-l0-immagini', 'Rilettura del feedback prima dell\'invio: immagini', 'Feedback', A.FEEDBACK_L0_IMMAGINI,
+      'Guarda le immagini allegate e lo screenshot in cerca di dati sensibili o di altre schede aperte. Serve un modello che veda le immagini: senza, le immagini non si rileggono.'),
+    owner('manage-search', 'Ricerca fra i feedback', 'Feedback', 'manageSearch',
+      'Gira sul computer di chi gestisce Filo, con la chiave che usa nel resto di Filo.', A.MANAGE_SEARCH),
+    owner('manage-search-classify', 'Classificatore della ricerca fra i feedback', 'Feedback', 'manageSearchClassifier',
+      'Legge i feedback in parallelo e dice quali corrispondono alla ricerca; se manca o non risponde, li ordina il modello della ricerca.',
+      A.MANAGE_SEARCH_CLASSIFY),
 
-    // Diagnostica
     user('provider-test', 'Prova di un fornitore («Prova» accanto alla chiave)', 'Diagnostica', A.PROVIDER_TEST),
 
-    // ── Punti che girano sui server di Filo (li imposta chi gestisce Filo) ────
     owner('sanitizer', 'Sanificatore dei feedback', 'Feedback (server)', 'sanitizer'),
     owner('judge1', 'Giudice 1 dei feedback', 'Feedback (server)', 'judge1'),
     owner('judge2', 'Giudice 2 dei feedback', 'Feedback (server)', 'judge2'),
@@ -121,9 +149,8 @@
     owner('judge-redteam', 'Giudice degli attacchi (red-team)', 'Feedback (server)', 'judgeRedTeam'),
     owner('judge-priority', 'Giudice della priorità dei feedback', 'Feedback (server)', 'judgePriority'),
 
-    // ── Punti che sembrano usare un modello e non lo usano ───────────────────
-    // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si
-    // imposta un modello che non c'è.
+    // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si imposta un modello
+    // che non c'è.
     none('cmd-classify', 'Livello di sicurezza di un comando da terminale', 'Sicurezza',
       'Deciso da regole fisse, mai da un modello: un modello convinto a sbagliare eseguirebbe comandi pericolosi.'),
     none('tab-duplicates', 'Riconoscimento delle schede doppie', 'Schede',
@@ -136,22 +163,41 @@
       'È un motore di ricerca, non un modello; i risultati vengono poi letti dal modello dell\'Aiuto.'),
   ];
 
-  // ── Interrogazioni ──────────────────────────────────────────────────────────
-
   function list() {
     return ENTRIES.map((e) => ({ ...e }));
   }
 
-  // Le funzioni impostabili da chi usa Filo, nell'ordine dell'elenco. È la lista
-  // che genera la griglia di Opzioni → Modelli: elenco e griglia non possono
+  // È la lista che genera la griglia di Opzioni → Modelli: elenco e griglia non possono
   // divergere perché sono la stessa cosa.
   function userActions() {
     return ENTRIES.filter((e) => e.from === 'user' && e.ref).map((e) => e.ref);
   }
 
-  // Gli slot impostabili da chi gestisce Filo.
+  // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … }; senza, vale SN_APP_APERTE, che
+  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Nasconde solo un `false` detto.
+  function funzioniNascoste(aperte) {
+    let a = aperte;
+    if (a === undefined) {
+      try { a = typeof global.SN_APP_APERTE === 'function' ? global.SN_APP_APERTE() : global.SN_APP_APERTE; } catch (_) { a = null; }
+    }
+    a = a && typeof a === 'object' ? a : {};
+    return new Set(ENTRIES.filter((e) => e.from === 'user' && e.ref && e.cancello && a[e.cancello] === false).map((e) => e.ref));
+  }
+
   function ownerSlots() {
     return ENTRIES.filter((e) => e.from === 'owner' && e.ref).map((e) => e.ref);
+  }
+
+  // Le funzioni dell'app che prendono il modello da uno slot di chi gestisce
+  // Filo: [{ action, slot }].
+  function ownerActions() {
+    return ENTRIES.filter((e) => e.from === 'owner' && e.ref && e.action)
+      .map((e) => ({ action: e.action, slot: e.ref }));
+  }
+
+  function ownerSlotForAction(action) {
+    const hit = ownerActions().find((p) => p.action === action);
+    return hit ? hit.slot : '';
   }
 
   // I punti che prendono il modello da un valore deciso nel codice. Deve essere
@@ -160,7 +206,6 @@
     return ENTRIES.filter((e) => e.from === 'code').map((e) => e.id);
   }
 
-  // L'elenco raggruppato per area, nell'ordine di prima apparizione.
   function byArea() {
     const out = [];
     const index = new Map();
@@ -186,7 +231,10 @@
     byArea,
     byId,
     userActions,
+    funzioniNascoste,
     ownerSlots,
+    ownerActions,
+    ownerSlotForAction,
     hardcoded,
     WHERE_USER,
     WHERE_OWNER,

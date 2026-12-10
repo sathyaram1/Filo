@@ -2,19 +2,29 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <title>Filo — Scaricamenti</title>
+  <title>Filo — Download</title>
   <link rel="icon" href="filo://asset/icons/icon-32.png" />
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
   <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
+  <script src="filo://shared/chatErrors.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/nomiSito.js"></script>
+  <script src="filo://shared/eseguibili.js"></script>
+  <script src="filo://shared/scaricamentiAvanzamento.js"></script>
+  <script src="filo://shared/righeVive.js"></script>
+  <script src="filo://shared/nomiFile.js"></script>
+  <script src="filo://shared/rinominaUi.js"></script>
+  <script src="filo://shared/azioniScaricamento.js"></script>
   <style>
     /* Un file per RIGA, dal più recente. Clic sinistro = azione primaria (apri, se completato), tasto destro =
        tutte le azioni, com'è centrale in Filo. Gli scaricamenti in corso mostrano barra e percentuale live. */
@@ -30,7 +40,7 @@
       border-radius: var(--sn-radius);
       padding: 11px 13px;
       background: var(--sn-bg);
-      transition: background 0.1s ease, border-color 0.1s ease;
+      transition: background calc(0.1s * var(--sn-motion, 1)) ease, border-color calc(0.1s * var(--sn-motion, 1)) ease;
     }
     .dl-item:hover { background: var(--sn-hover); }
     .dl-item:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
@@ -55,6 +65,24 @@
     .dl-item[data-missing="1"] .dl-icon { color: var(--sn-muted); }
     .dl-item[data-missing="1"] .dl-path { text-decoration: line-through; }
 
+    /* #588 — marca "è un programma": si legge PRIMA del nome, che è testo scelto dal sito.
+       Colore d'accento, non allarme: l'avviso vero è la conferma, questo è un promemoria. */
+    .dl-tag {
+      display: inline-block;
+      margin-right: 7px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.03em;
+      color: var(--sn-accent);
+      background: color-mix(in srgb, var(--sn-accent) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--sn-accent) 38%, transparent);
+      vertical-align: 1px;
+    }
+    /* In attesa di conferma: il file non è ancora in cartella, quindi niente azione primaria al clic. */
+    .dl-item[data-state="pending"] { cursor: default; }
+    .dl-item[data-state="pending"] .dl-icon { color: var(--sn-accent); }
+
     .dl-name {
       grid-column: 2; grid-row: 1;
       font-size: 14px; color: var(--sn-fg);
@@ -65,6 +93,8 @@
       font-size: 11px; color: var(--sn-muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    /* Il perché di un salvataggio non riuscito si legge intero: troncato perderebbe la parte che spiega. */
+    .dl-meta.dl-perche { white-space: normal; }
     .dl-path {
       grid-column: 2 / span 2; grid-row: 3;
       font-size: 11px; color: var(--sn-muted);
@@ -80,10 +110,10 @@
     }
     .dl-fill {
       height: 100%; background: var(--sn-accent);
-      width: 0%; transition: width 0.2s ease;
+      width: 0%; transition: width calc(0.2s * var(--sn-motion, 1)) ease;
     }
     .dl-bar.indeterminate .dl-fill {
-      width: 40%; animation: dl-indet 1.1s ease-in-out infinite;
+      width: 40%; animation: dl-indet calc(1.1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes dl-indet {
       0% { margin-left: -40%; } 100% { margin-left: 100%; }
@@ -102,7 +132,7 @@
       padding: 4px 9px;
       border-radius: var(--sn-radius);
       white-space: nowrap;
-      transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+      transition: color calc(0.12s * var(--sn-motion, 1)) ease, background calc(0.12s * var(--sn-motion, 1)) ease, border-color calc(0.12s * var(--sn-motion, 1)) ease;
     }
     .dl-btn:hover { color: var(--sn-fg); background: var(--sn-bg); border-color: var(--sn-accent); }
     .dl-btn:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
@@ -115,10 +145,10 @@
 </head>
 <body>
   <main class="sn-page">
-    <h1>Scaricamenti</h1>
+    <h1>Download</h1>
 
     <div class="sn-toolbar">
-      <input type="search" id="search" placeholder="Cerca tra gli scaricamenti…" />
+      <input type="search" id="search" placeholder="Cerca tra i download…" />
       <button class="sn-btn sn-btn-secondary" id="clear">Svuota elenco</button>
       <span id="count" class="dl-count"></span>
     </div>

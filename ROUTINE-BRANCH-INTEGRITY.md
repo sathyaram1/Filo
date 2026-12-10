@@ -59,6 +59,9 @@ lavorare: ce la mette.
 - Per `new-work` **crea** il branch e ci si posiziona.
 - **Fail closed**: se il checkout/creazione non riesce, non consegna il lavoro
   (vedi E per l'esito). Meglio un giro a vuoto che un giro sull'albero sbagliato.
+  Vale anche per lo scaricamento: un fetch che fallisce senza che origin dica
+  «il ramo non c'è» è un guasto passeggero, perché la punta che la cartella
+  ricorda è quella dell'ultimo scaricamento, magari di un giro passato (#1779.1).
 - Registra nello stato del branch l'**identità attesa del contenuto** (il commit
   SHA risultante). È il valore che C e D confronteranno.
 
@@ -73,6 +76,38 @@ stesso nome).
 nome viene creato una volta sola e mai riusato: la classe di guasto sparisce
 invece di essere gestita. Il nome vero vive già nello stato e nel campo `branch`
 del feedback, quindi non serve poterlo ricalcolare.
+
+Il tentativo è il **biglietto**, non il lancio di dispatch: il server lega il
+biglietto al primo ramo dichiarato e rifiuta ogni altro. Un lavoro nuovo
+ripartito sullo stesso biglietto (una sessione ripresa) riceve quel ramo nella
+busta e lo riprende, o lo crea con quel nome se non c'è; una presa in carico
+rifiutata per il ramo ferma dispatch prima del lavoratore (#1632).
+
+Un biglietto nuovo dopo un tentativo morto prima di consegnare non porta ramo
+(il server lega il ramo al feedback solo alla consegna): il nome nuovo nasce
+dalla punta dell'ultimo tentativo `worker/<id>-*` rimasto su origin con commit
+fuori da main, e la busta lo dice al lavoratore (`payload.ripartenza`). Il ramo
+superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
+Il ramo ripartito porta dentro subito il main di adesso, se si fonde senza
+conflitti; se no la busta elenca i file in conflitto
+(`ripartenza.conflittiConMain`) e chi lavora li risolve per primi (#2152.1).
+Un tentativo più vecchio dell'ultimo lavoro dello stesso feedback arrivato su
+main è superato anche se nessuno l'ha fuso (un feedback riaperto): non si
+riprende. Arrivato è un tentativo fuso con commit suoi (uno nato da main e mai
+scritto ha la punta sulla linea principale e non conta) o una fusione letta su
+main (`fusioniSuMain` in `scripts/lib/su-main.mjs`), che regge anche dopo la
+potatura del ramo fuso: `finish: worker/<id>-<stampo>` nomina il tentativo,
+`merge-gate: #N` solo il numero, che si traduce in id dove lo si conosce (il
+feedback che riparte; nell'elenco del manutentore, l'indice dei feedback aperti).
+Dispatch non toglie i superati da origin: dalla cloud la cancellazione prende
+403 dal proxy della sessione (#2518). Li toglie la potatura del lunedì sul
+server (SPEC-DOMANDE § 4.7), che ha la credenziale e la stessa regola: la
+fusione segnata alla chiusura o, per le chiusure di prima del segno, il fratello
+fuso con commit suoi, confrontato prima che il giro lo tolga.
+La regola è una sola (`scripts/lib/tentativi.mjs`), con la scelta del
+tentativo vivo: l'elenco dei rami in corso del manutentore mostra quello che la
+ripresa sceglierebbe. Se origin non risponde, guasto temporaneo: non si rifà da
+main.
 
 ### Niente worktree separati nelle routine
 
@@ -117,6 +152,10 @@ una correzione, verdetto del verifier, verdetto del secaudit.
   (`routine-channel.mjs`).
 - Ogni transizione **accettata** lascia un **punto fermo**: l'identità del
   contenuto in quel momento, salvata nello stato del branch.
+- Conta dove sta il lavoro, non da dove parte il comando: commit nati dopo
+  l'inizio del lavoro in un altro worktree dello stesso deposito, e assenti dal
+  branch assegnato, fermano la consegna (#772.1; sentinella in
+  `tests/unit/consegnaDalRamoAssegnato.test.mjs`).
 
 **Perché su tutte e non solo sui verdetti**: se una consegna può essere registrata
 con l'albero sbagliato, il punto fermo che registra è fasullo — e D tornerebbe a
@@ -139,7 +178,21 @@ Esempio richiesto dall'owner: A lavora → B verifica e trova un problema → C
 inizia a correggere e viene interrotto → **D riparte dal branch come l'aveva
 lasciato A, più la critica di B**, non da zero.
 
-- Il ripristino riporta il branch all'**ultimo punto fermo registrato** (C).
+- Il ripristino parte dalla **punta pubblicata** del ramo: è l'ultima consegna,
+  da qualunque cartella sia partita. Il punto fermo locale (C) vince solo se è
+  quella punta o sta più avanti (lavoro sigillato e non ancora spedito).
+- **Giro passato altrove** (D-207): una cartella riusata può avere i punti fermi
+  di un giro di ore prima, mentre i giri dopo hanno consegnato da altre
+  cartelle. Un punto fermo più vecchio della punta si lascia, e con lui tutto lo
+  stato locale (punti fermi, esiti, pulizie). Quindi un moncone già spinto dal
+  salvataggio automatico resta sul ramo e lo giudica chi viene dopo; uno mai
+  spedito va di lato. Per scartare anche quello spinto servirebbe nel biglietto
+  l'ultima consegna registrata dal server.
+- **Ramo riscritto altrove** (#1486): se il punto fermo non sta sulla linea
+  della punta pubblicata (né suo antenato né suo discendente), il ramo è stato
+  rifatto da un riallineamento e si riparte dalla punta pubblicata; i punti
+  fermi della storia di prima si azzerano, e origin non si forza mai su un
+  commit fuori dalla sua linea.
 - Il caso "lavoro nuovo interrotto subito" non è un'eccezione: è quello senza
   punti fermi, quindi si torna alla linea principale = da zero. **Una regola
   sola.**
@@ -215,9 +268,10 @@ Tutto testabile **senza Electron**, con unit test (`npm run test:unit`,
   qualunque sia il comando che l'ha causato.
 - C: una transizione con identità non corrispondente viene **rifiutata**; una
   corretta viene accettata e **lascia il punto fermo**.
-- D: dato un branch con punto fermo di A e commit sparsi di C, il ripristino
-  riporta esattamente al punto fermo, la directory resta pulita, e i commit di C
-  **restano raggiungibili**.
+- D: dato un branch con punto fermo di A e commit sparsi di C mai spediti, il
+  ripristino riporta esattamente al punto fermo, la directory resta pulita, e i
+  commit di C **restano raggiungibili**; con una punta pubblicata più avanti del
+  punto fermo si parte da lei (`tests/unit/branchIntegrityGiroPassato.test.mjs`).
 - E: coda illeggibile → guasto, non "niente da fare"; branch inesistente → il
   feedback finisce in `design`.
 
@@ -232,7 +286,7 @@ gli assert.
   macchina; una modifica parziale al dispatcher romperebbe il ciclo in volo. Il
   merge lo decide l'owner, a lavoro completo.
 - Niente voce nei patch notes: è infrastruttura interna, invisibile all'utente
-  (vedi `CLAUDE.md` § Patch notes).
+  (vedi `CLAUDE.md` § Consegna, punto 3).
 - Il report finale lo scrivi tu, minimo, secondo `CLAUDE.md` § "Tono dei report".
 
 ---
@@ -341,7 +395,8 @@ tempo in più sembrava accettabile) ed è **tornata** il 2026-09-10: la suite è
 cresciuta a ~390 spec e ~1.600 casi, e sulla macchina di chi sviluppa Filo dura
 quasi sette ore con un solo worker. Dal 2026-09-15 vale **ovunque**: la suite
 intera non la lancia più nessuno, né i ruoli delle routine né le sessioni
-locali. Si lancia `npm run finish:check` (unit test più gli spec delle aree
-toccate dal ramo) più le prove del giro; la suite intera gira in GitHub, nel
-lavoro di release, ogni sei ore prima di pubblicare, e un suo rosso nuovo ferma
-la patch e diventa un feedback.
+locali. Si lancia `npm run finish:check` (unit test, prove importanti e gli
+spec delle aree toccate dal ramo) più le prove del giro. Dal 2026-11-14 (#2501)
+si pubblica il commit più nuovo con le prove importanti e gli unit verdi; la
+suite intera gira in GitHub a ogni fusione su main senza aprire feedback, e un
+compito settimanale la riporta verde.

@@ -13,6 +13,7 @@
 // quello del filmato). Senza il fix la voce non esiste → il click fallisce → rosso.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Pagina-tipo: la scheda di un video in una lista (il <video> è dentro l'<a>).
 function cardHtml(linkHref) {
@@ -38,46 +39,49 @@ function overlayCardHtml(linkHref) {
 
 async function openMenuOn(page, selector, position = { x: 20, y: 20 }) {
   await page.locator(selector).click({ button: 'right', position });
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   return menu;
 }
 
 const LINK_LABELS = ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link'];
 
+// A icone (#2555): «Copia URL» del collegamento è l'icona Copia, o una sua variante se il clic copia il filmato.
+async function copiaUrlDelLink(page) {
+  const m = menuDi(page);
+  const icona = m.icona('copy').first();
+  if (/^Copia URL$/.test(String(await icona.getAttribute('aria-label')).trim())) return m.scegli(icona);
+  return m.variante(icona, /^\s*Copia URL\s*$/);
+}
+
 test('tasto destro su un video dentro un link: compaiono sia le azioni del video sia quelle del link', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, cardHtml('https://example.com/articolo'));
-  const menu = await openMenuOn(page, '#clip');
+  await openMenuOn(page, '#clip');
   await page.screenshot({ path: 'tests/.shots/context-menu-media-link.png' }).catch(() => {});
 
-  // Famiglia media (era già presente).
-  for (const label of ['Riproduci', 'Velocità', 'Ripeti in continuo', 'Copia URL video', 'Salva video come']) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
-  }
-  // Famiglia link (prima del fix spariva del tutto).
-  for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+  // A icone (#2555): un'icona della griglia, dietro il «+» o variante nel menu di un'icona.
+  const m = menuDi(page);
+  // Famiglia media (era già presente), poi quella del link (prima del fix spariva del tutto).
+  for (const label of ['Riproduci', 'Velocità', 'Ripeti in continuo', 'Copia URL video', 'Salva video come', ...LINK_LABELS]) {
+    expect(await m.haVoce(label), label).toBe(true);
   }
 });
 
 test('tasto destro su un audio dentro un link: le azioni del collegamento restano raggiungibili', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, cardHtml('https://example.com/serie'));
-  const menu = await openMenuOn(page, '#pod');
-
-  await expect(menu.getByText('Copia URL audio', { exact: false }).first()).toBeVisible();
-  for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
-  }
+  await openMenuOn(page, '#pod');
+  const m = menuDi(page);
+  for (const label of ['Copia URL audio', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
 });
 
 test('"Copia URL" su un video-link copia l\'href del COLLEGAMENTO, non quello del filmato', async ({ app, openTab, testServer }) => {
   const linkHref = 'https://example.com/video-di-prova';
   const page = await testServer.openReady(openTab, cardHtml(linkHref));
-  const menu = await openMenuOn(page, '#clip');
+  await openMenuOn(page, '#clip');
 
   // Prima del fix questa voce non esisteva sul menu di un video-link → il click
   // non troverebbe nulla e il test fallirebbe.
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink(page);
 
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
@@ -86,25 +90,23 @@ test('"Copia URL" su un video-link copia l\'href del COLLEGAMENTO, non quello de
 
 test('le azioni del video funzionano ancora: "Ripeti in continuo" agisce davvero sul filmato', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, cardHtml('https://example.com/articolo'));
-  const menu = await openMenuOn(page, '#clip');
+  await openMenuOn(page, '#clip');
 
   expect(await page.locator('#clip').evaluate((v) => v.loop)).toBe(false);
-  await menu.locator('button', { hasText: 'Ripeti in continuo' }).first().click();
+  await menuDi(page).scegli('Ripeti in continuo');
   await expect.poll(() => page.locator('#clip').evaluate((v) => v.loop)).toBe(true);
 });
 
 test('player con overlay: il video sotto e il link intorno convivono nello stesso menu', async ({ app, openTab, testServer }) => {
   const linkHref = 'https://example.com/video-con-overlay';
   const page = await testServer.openReady(openTab, overlayCardHtml(linkHref));
-  const menu = await openMenuOn(page, '#overlay');
+  await openMenuOn(page, '#overlay');
 
   // Il filmato è coperto dall'overlay: prima del fix il ramo link vinceva e le
   // azioni sul video sparivano.
-  for (const label of ['Riproduci', 'Velocità', 'Salva video come']) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
-  }
+  for (const label of ['Riproduci', 'Velocità', 'Salva video come']) expect(await menuDi(page).haVoce(label), label).toBe(true);
   // E le azioni del collegamento restano.
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink(page);
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -115,11 +117,9 @@ test('un video di sfondo NON si intrufola nel menu di un link che non lo contien
     <video id="bg" src="/bg.mp4" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:#222"></video>
     <a id="plain" href="https://example.com/pagina" style="position:relative;z-index:1;display:inline-block;margin:40px">Un collegamento qualsiasi</a>
   </body></html>`);
-  const menu = await openMenuOn(page, '#plain', { x: 20, y: 8 });
-
-  for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
-  }
-  await expect(menu.getByText('Salva video come', { exact: false })).toHaveCount(0);
-  await expect(menu.getByText('Ripeti in continuo', { exact: false })).toHaveCount(0);
+  await openMenuOn(page, '#plain', { x: 20, y: 8 });
+  const m = menuDi(page);
+  for (const label of LINK_LABELS) expect(await m.haVoce(label), label).toBe(true);
+  expect(await m.haVoce('Salva video come')).toBe(false);
+  expect(await m.haVoce('Ripeti in continuo')).toBe(false);
 });

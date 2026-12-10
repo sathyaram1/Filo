@@ -123,6 +123,19 @@
       "outputs": [
         "text"
       ]
+    },
+    "pittore": {
+      "label": "Qwen Image (pesi aperti, disegna)",
+      "provider": "openrouter",
+      "model": "qwen/qwen-image",
+      "weights": "open",
+      "inputs": [
+        "text"
+      ],
+      "outputs": [
+        "image",
+        "text"
+      ]
     }
   };
 
@@ -132,37 +145,50 @@
     [A.TRANSLATE_SELECTION]: 'deepseek-flash, gemma-lite',
     [A.TRANSLATE_PAGE]: 'deepseek-flash, gemma-lite',
     [A.HELP]: 'deepseek, gemma',
-    [A.CATEGORIZE]: 'deepseek-flash, gemma-lite',
     [A.DESCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_AUDIO]: 'whisper, nemotron-asr',
+    [A.DICTATION_CLEANUP]: 'deepseek-flash, gemma-lite',
     [A.SPELLCHECK_SEMANTIC]: 'deepseek-flash, gemma-lite',
-    [A.SPELLCHECK_WORD]: 'deepseek-flash, gemma-lite',
+    [A.SPELLCHECK_CONTEXT]: 'deepseek-flash, gemma-lite',
     [A.EDIT_TEXT]: 'claude, deepseek',
     [A.EXPLAIN_LINK]: 'deepseek-flash, gemma-lite',
     [A.HELP_INTENT_GUESS]: 'deepseek-flash, gemma-lite',
     [A.HELP_INTENT_JUDGE]: 'deepseek-flash, gemma-lite',
     [A.FILO_CHAT]: 'deepseek, gemma',
+    // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
+    [A.FILO_COMPATTAZIONE]: 'deepseek, gemma',
     [A.FILO_DASHBOARD]: 'deepseek, gemma',
-    [A.FILO_LESSON]: 'deepseek-flash, gemma-lite',
-    [A.FILO_COMPACT]: 'deepseek, gemma',
     [A.DECKS_CHAT]: 'deepseek, gemma',
+    // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
+    [A.CHAT_PURA]: 'deepseek, gemma',
+    [A.SCACCHISSIMI]: 'deepseek-flash, gemma',
     [A.DECKS_OPINION]: 'deepseek, gemma',
     [A.DECKS_AUTOTAG]: 'deepseek-flash, gemma-lite',
     [A.DECKS_SEARCH_FILTER]: 'deepseek-flash, gemma-lite',
     [A.FILO_TAB_TRIAGE]: 'deepseek-flash, gemma-lite',
     [A.FILO_TAB_SUMMARY]: 'deepseek-flash, gemma-lite',
+    // #525 — titolo e tipo di una chat finita: un modello economico basta
+    // (legge una trascrizione corta e risponde con due campi).
+    [A.FILO_CHAT_TRIAGE]: 'deepseek-flash, gemma-lite',
     [A.FILO_TAB_SEARCH]: 'deepseek-flash, gemma-lite',
     [A.TTS]: 'kokoro',
     [A.SAFEBROWSE_JUDGE]: 'deepseek-flash',
     [A.GEOBLOCK_CLASSIFY]: 'deepseek-flash',
+    [A.CATEGORIA_SITI]: 'deepseek-flash',
+    [A.CATEGORIA_PAGINA]: 'deepseek-flash',
     [A.FEEDBACK_TITLE]: 'deepseek-flash',
+    [A.FEEDBACK_L0]: 'deepseek-flash',
+    [A.FEEDBACK_L0_IMMAGINI]: 'gemma, glm',
     [A.EDITOR_TITLE]: 'deepseek-flash, gemma-lite',
     [A.EDITOR_SUMMARY]: 'deepseek-flash, gemma-lite',
-    [A.EDITOR_CHAT]: 'deepseek, gemma',
     [A.MANAGE_SEARCH]: 'deepseek-flash, gemma-lite',
     [A.ARCHIVE_EMBED]: 'qwen-embed',
     [A.PROVIDER_TEST]: 'deepseek-flash, gemma-lite',
+    [A.FILE_NAME]: 'gemma, glm',
+    [A.BT_DISPOSITIVO]: 'deepseek-flash, gemma-lite',
+    [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
+    [A.IMAGE_GEN]: 'pittore',
   };
 
   global.SN_TEST_MODELS = { registry, models };

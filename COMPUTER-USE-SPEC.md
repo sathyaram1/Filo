@@ -69,7 +69,7 @@ Un "harness di computer use" contiene tre pezzi separabili:
 - **attuazione** — chi muove mouse e tastiera.
 
 Filo ha già il loop: la chat con azioni, la prosecuzione automatica in
-`runTurnAndContinue` (`src/pages/dashboard/dashboard.js`), il router dei
+`runTurnAndContinue` (`src/pages/dashboard/dashboard.invio.js`), il router dei
 modelli, il registro dei livelli. Adottare un harness monolitico (UI-TARS
 Desktop, UFO³, Open Interpreter) significherebbe adottare **anche il loro loop e
 il loro modello**: un secondo cervello accanto a quello di Filo, con la memoria

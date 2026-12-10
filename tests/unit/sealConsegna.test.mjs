@@ -7,14 +7,16 @@
 // il ramo alla base parcheggiando la consegna su discarded/ (#502, #495).
 // Rosso senza il fix: il punto fermo resterebbe alla base.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { argomentiConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -58,7 +60,7 @@ test('deliver status (primo passaggio) lascia il punto fermo sulla consegna', as
     const r = await new Promise((done) => {
       execFile(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'),
         'deliver', 'biglietto-di-prova', 'status',
-        '--status', 'revision_capability', '--notes', 'report', '--branch', 'worker/900',
+        '--status', 'revision_capability', '--notes', 'report', '--branch', 'worker/900', ...argomentiConsegna(casa, { base: base }),
       ], {
         env: {
           ...process.env,
@@ -73,6 +75,6 @@ test('deliver status (primo passaggio) lascia il punto fermo sulla consegna', as
       'il punto fermo deve essere la consegna, non la base: senza, il giro dopo la scarta (#507)');
   } finally {
     srv.close();
-    try { rmSync(casa, { recursive: true, force: true }); } catch (_) { /* Windows EBUSY: riprova sotto */ }
+    try { togliCartella(casa); } catch (_) { /* Windows EBUSY: riprova sotto */ }
   }
 });
