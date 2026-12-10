@@ -244,7 +244,7 @@
 
   function nuovaConversazione() {
     vista += 1;
-    riferimenti = [];
+    riferimenti = riferimentiDi(null);
     corrente = null;
     bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [] };
     history.replaceState(null, '', '#nuova');
