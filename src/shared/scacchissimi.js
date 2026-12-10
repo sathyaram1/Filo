@@ -65,11 +65,11 @@
   }
 
   // La partita da riprendere, per la carta della home (#1378.1): dallo stato che il gioco salva, contro chi e quanti
-  // turni. null senza partita, o a partita finita. `nomi`: id del modello o del motore → nome che vede chi gioca.
-  const FINITE = Object.freeze(['WHITE_WIN', 'BLACK_WIN', 'draw']);
+  // turni. null senza partita, o a partita finita. `nomi`: id del modello o del motore → nome che vede chi gioca;
+  // `finite`: le fasi di fine partita, dalle costanti del gioco.
   const TETTO_NOME = 300;
-  function riassunto(stato, nomi = {}) {
-    if (!stato || typeof stato !== 'object' || FINITE.includes(stato.phase)) return null;
+  function riassunto(stato, { nomi = {}, finite = [] } = {}) {
+    if (!stato || typeof stato !== 'object' || finite.includes(stato.phase)) return null;
     if (stato.status === 'finished' || stato.status === 'aborted') return null;
     const n = (id) => (id && typeof nomi[id] === 'string' && nomi[id].trim()) || '';
     let avversario = '';
