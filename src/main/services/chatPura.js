@@ -268,7 +268,8 @@ async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PU
   }
   const partenza = modelloDiPartenza(eff, action);
   const nomePartenza = (registro.find((m) => m.ref === partenza) || {}).nome || partenza;
-  return { ok: true, registro, catalogo: dalCatalogo, partenza: partenza ? { ref: partenza, nome: nomePartenza } : null };
+  const daChat = funzioneDiPartenza(eff, action) !== action;
+  return { ok: true, registro, catalogo: dalCatalogo, partenza: partenza ? { ref: partenza, nome: nomePartenza, daChat } : null };
 }
 
 const svc = {
