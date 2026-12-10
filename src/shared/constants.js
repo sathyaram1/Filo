@@ -115,6 +115,9 @@
     // Disposizione delle carte della home (#870): { versione, destra, tolte, sinistra, nascoste }.
     // La forma e le mosse stanno in src/shared/carteHome.js; la scrive solo src/main/services/carteHome.js.
     FILO_CARTE_HOME: 'filo_carte_home',
+    // La partita di Scacchissimi da riprendere, come la vede la carta della home (#1378.1): { avversario, turni,
+    // aggiornata } o assente. La partita vera la tiene il gioco; forma in src/shared/scacchissimi.js.
+    SCACCHISSIMI_PARTITA: 'scacchissimi_partita',
     // La barra dei siti della nuova scheda (#1803): array di voci; forma e mosse in src/shared/barraSiti.js.
     FILO_BARRA_SITI: 'filo_barra_siti',
     // Stato sessione corrente dashboard: ultima interazione, contatori, ecc.
