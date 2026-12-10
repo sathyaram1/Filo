@@ -25,7 +25,7 @@ const REGOLE = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
 const CREATE = REGOLE.slice(REGOLE.indexOf("['text', 'url', 'title', 'name', 'userAgent'"));
 
 test('le regole del database ammettono il campo della diagnosi alla create anonima', () => {
-  const ammessi = CREATE.slice(0, CREATE.indexOf(')'));
+  const ammessi = CREATE.slice(0, CREATE.indexOf(']\n'));
   assert.match(ammessi, /'diagnosi'/, 'senza, ogni feedback riparte senza versione né errori');
 });
 
