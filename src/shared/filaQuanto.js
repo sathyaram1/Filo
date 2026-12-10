@@ -13,7 +13,7 @@
     return `${l.davanti} davanti${Number.isFinite(l.giorni) ? `, circa ${numero(l.giorni)} giorni` : ', giorni -'}`;
   }
 
-  /** Una voce di quanto manca (fila.quanto del server) in parole, '' se non ha posto. PURA. */
+  /** Una voce di quanto manca (dal server) in parole, '' se non ha posto. PURA. */
   function testoVoce(v) {
     if (!v || typeof v !== 'object') return '';
     if (v.posto === 2 || v.posto === 3) return `in fila (${v.posto}): ${quantoManca(v) || 'posto non stimato'}`;
