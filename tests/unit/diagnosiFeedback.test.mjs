@@ -22,7 +22,22 @@ const SEGRETO = 'Zq8vLmN3pR5tW2xY7bK4';
 require.cache[require.resolve(join(ROOT, 'src', 'main', 'services', 'porteUscita.js'))] = {
   exports: { segretiCustoditi: async () => [{ valore: SEGRETO, tipo: 'password', password: true }] },
 };
+require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
 const D = require(join(ROOT, 'src', 'main', 'services', 'diagnosiFeedback.js'));
+
+test('gli errori passano dal filtro delle richieste ai modelli, quello che la privacy promette', async () => {
+  const M = globalThis.SN_MODEL_GATE;
+  const vero = M.filtro;
+  const visti = [];
+  M.filtro = async (testo, segreti) => { visti.push(segreti); return `filtrato dal cancello: ${testo}`; };
+  try {
+    D.azzera();
+    D.erroreDelPrincipale('un errore');
+    const d = await D.componi();
+    assert.match(d.testo, /filtrato dal cancello: Errori recenti del processo principale/);
+    assert.deepEqual(visti, [[{ valore: SEGRETO, tipo: 'password', password: true }]], 'col filtro vanno i segreti custoditi');
+  } finally { M.filtro = vero; }
+});
 
 test('versioni in testa, errori del main e della sola pagina da cui parte', async () => {
   D.azzera();
