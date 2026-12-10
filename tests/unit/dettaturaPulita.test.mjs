@@ -79,7 +79,7 @@ test('un\'esitazione sparisce, col modello e anche senza', async () => {
 });
 
 test('il testo per un campo di ricerca resta corto', async () => {
-  const campo = { type: 'search', host: 'www.google.com' };
+  const campo = { type: 'search', ricerca: true, host: 'www.google.com' };
   assert.equal(P.tipoDelCampo(campo), 'ricerca');
   const chiama = finto('Ricette di pasta al forno senza besciamella.');
   const r = await P.ripulisci({ dettato: 'Ehm, ricette di pasta al forno senza besciamella.', campo, chiama });
