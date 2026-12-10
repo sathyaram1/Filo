@@ -272,7 +272,61 @@ test('a crediti finiti la partita contro un modello continua con l’AI del gioc
   // Spenta, la sfida non richiama il fornitore a ogni mossa.
   expect((await chiamate(app)).length).toBe(prima);
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-crediti-finiti.png') });
+
+  // Comprati i crediti (qui: la chiave cambiata altrove), la sfida torna senza ricaricare il gioco.
+  await fornitoreFinto(app);
+  await expect.poll(() => gioco.evaluate(() => window.filoScacchissimi.motivoSpento('deepseek-flash'))).toBe('');
 });
+
+// #1378.1 — tornate la rete o la chiave, il gioco rilegge i modelli e la sfida si riaccende senza ricaricarlo.
+test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete tornata', async ({ app, openTab }) => {
+  const gioco = await openTab(URL_GIOCO);
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  await gioco.click('#llm-challenge-btn');
+  const spento = gioco.locator('#llm-menu__spento');
+  await expect(spento).toContainText('servono i crediti di Filo');
+  await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
+
+  await fornitoreFinto(app);
+  await expect(spento).toBeHidden();
+  const primo = gioco.locator('#llm-menu__featured [data-model="deepseek-flash"]');
+  await expect(primo).toBeEnabled();
+
+  await gioco.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(spento).toContainText('Senza rete');
+  await expect(primo).toBeDisabled();
+  await gioco.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(spento).toBeHidden();
+  await expect(primo).toBeEnabled();
+});
+
+// #1378.1 — chi non ha mai aperto i Modelli ha vuoto il campo di Scacchissimi: la chat d'aiuto risponde col modello
+// della chat. Lo stesso se il modello impostato non può partire: la regola è quella del menu della sfida.
+for (const [caso, delGioco] of [['col campo vuoto', ''], ['con un modello impostato che non può partire', 'tolto-da-filo']]) {
+  test(`contro l’AI del gioco la chat d’aiuto risponde col modello della chat, ${caso}`, async ({ app, openTab }) => {
+    test.setTimeout(90_000);
+    await fornitoreFinto(app, { delGioco });
+    const gioco = await openTab(URL_GIOCO);
+    await gioco.click('#llm-challenge-btn');
+    // Il menu propone per primo quello della chat, e la sfida resta accesa.
+    await expect(gioco.locator('#llm-menu__featured [data-model]').nth(1)).toHaveAttribute('data-model', 'deepseek');
+    await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
+    await gioco.click('#llm-back-btn');
+    await iniziaPartita(gioco, 'AI');
+    await gioco.fill('#support-chat-input', 'come si muove il ragno?');
+    await gioco.press('#support-chat-input', 'Enter');
+    await expect(gioco.locator('#support-chat-body')).toContainText('Il Ragno salta due caselle.', { timeout: 15_000 });
+    expect((await chiamate(app)).map((x) => x.modello)).toEqual(['deepseek/deepseek-v4-pro']);
+    await gioco.click('#back-to-menu-btn').catch(() => {});
+    expect(await gioco.evaluate(() => window.filoScacchissimi.motivoSpento())).toBe('');
+  });
+}
 
 test('il cancello del gioco: solo dalla sua pagina, e il modello scelto passa dalle regole di Filo', async ({ app, openTab }) => {
   await fornitoreFinto(app);
