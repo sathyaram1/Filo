@@ -195,6 +195,36 @@ test('l\'audio arriva da solo, e l\'estensione segue il file vero anche se il no
   assert.equal(statSync(join(scaricati, 'scelto.m4a')).size, 60 * 1024);
 });
 
+// #3076 — «controlla la connessione» a chi aveva la rete: il perché detto è quello vero, e l'audio non aspetta ffmpeg.
+test('il programma fermato dal computer lo dice, e l\'audio non chiede ffmpeg', async () => {
+  const prima = process.env.FILO_YTDLP_COMANDO;
+  delete process.env.FILO_YTDLP_COMANDO;
+  try {
+    const chieste = [];
+    const strumenti = () => ({ pronti: async (o) => { chieste.push(o.ffmpeg); throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' }); } });
+    const audio = await SV.salva({ url: URL_SEGNALATO, titolo: 'A', audio: true, strumenti, scegli: async (n) => dentro(n), sposta });
+    const video = await SV.salva({ url: URL_SEGNALATO, titolo: 'V', strumenti, scegli: async (n) => dentro(n), sposta });
+    assert.deepEqual(chieste, [false, true], 'ffmpeg solo per il video, che unisce video e audio');
+    assert.equal(audio.motivo, 'bloccato');
+    assert.match(video.frase, /antivirus/);
+    assert.doesNotMatch(video.frase, /connessione/);
+    const rete = await SV.salva({ url: URL_SEGNALATO, titolo: 'R', strumenti: () => ({ pronti: async () => { throw new Error('net::ERR_INTERNET_DISCONNECTED'); } }), scegli: async (n) => dentro(n), sposta });
+    assert.equal(rete.motivo, 'programma');
+    assert.match(rete.frase, /connessione/);
+  } finally {
+    process.env.FILO_YTDLP_COMANDO = prima;
+  }
+  // Un programma arrivato che il sistema non lascia partire (tolto dall'antivirus) non è la rete.
+  process.env.FILO_YTDLP_COMANDO = JSON.stringify([join(base, 'programma-tolto.exe')]);
+  try {
+    const r = await SV.salva({ url: URL_SEGNALATO, titolo: 'T', scegli: async (n) => dentro(n), sposta });
+    assert.equal(r.motivo, 'bloccato', JSON.stringify(r));
+    assert.deepEqual(lavoriRimasti(), []);
+  } finally {
+    process.env.FILO_YTDLP_COMANDO = prima;
+  }
+});
+
 test('«Riprova» su una riga fallita rifà il salvataggio dalla stessa pagina, nella stessa riga', async () => {
   ilCaso({ errore: 'Video unavailable' });
   await SV.salva({ url: URL_SEGNALATO, titolo: 'Da riprovare', scegli: async (n) => dentro(n), sposta });
