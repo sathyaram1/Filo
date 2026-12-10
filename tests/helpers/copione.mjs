@@ -70,9 +70,11 @@ export async function copione(app, passi) {
         try { onReasoning && onReasoning(pezzo); } catch (_) {}
         await aspetta(p.ogni || 120);
       }
+      const trattieni = p.trattieni || [];
+      if (trattieni.includes('pensa')) await aspetta('pensa');
       if (p.strumenti && p.strumenti.length) {
         for (const s of p.strumenti) { try { onToolCall && onToolCall({ id: s.id, name: s.name }); } catch (_) {} }
-        await aspetta(p.finoAlFermo ? 2 ** 31 - 1 : (p.dopoStrumenti || 200));
+        await aspetta(p.finoAlFermo ? 2 ** 31 - 1 : (trattieni.includes('strumenti') ? 'strumenti' : (p.dopoStrumenti || 200)));
         // Un comando secco chiude il turno (#1130): la frase va scritta insieme.
         if (p.testo) { try { onDelta && onDelta(p.testo); } catch (_) {} }
         return { ...base, text: p.testo || '', toolCalls: p.strumenti, finishReason: 'tool_calls' };
