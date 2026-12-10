@@ -226,7 +226,7 @@
     },
     bluetoothAccesi: {
       nome: 'dispositivo Bluetooth acceso',
-      valore: (v) => ({ chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' }[global.SN_CONST.sceltaAccesi(v)] || 'Filo lo collega'),
+      valore: (v) => global.SN_CONST.ACCESI_DETTI[global.SN_CONST.sceltaAccesi(v)],
       livello: 1,
     },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
