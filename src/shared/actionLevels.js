@@ -1888,6 +1888,8 @@
         if (!r || r.errore) return 2;
         // Dimenticata, ci si ricollega solo con la password (#2096).
         if (r.dimentica) return 3;
+        // #2400 — il nome nella home è solo un'etichetta di Filo: il sistema non lo vede.
+        if (r.rinomina != null) return 1;
         if (r.gia === true) return 1;
         return r.acceso === false || !!r.nome ? 2 : 1;
       },
@@ -1895,9 +1897,11 @@
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
-        if (r.elenca) return 'Leggere le reti Wi-Fi che il computer conosce';
+        const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
+        if (r.elenca) return 'Leggere le reti Wi-Fi conosciute e quelle in vista';
+        if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
-          return ['Dimenticare la rete Wi-Fi ', cit(nome), '\n\nPer ricollegarsi servirà di nuovo la password.'];
+          return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password.'];
         }
         if (r.nome) {
           return ['Collegare il computer alla rete Wi-Fi ', cit(nome), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
