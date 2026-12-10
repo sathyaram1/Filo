@@ -408,13 +408,6 @@ try {
   Dice 'stato' ([string]$esito.Status)
 } catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
 `,
-    'wifi-dimentica': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
-  $e = [FiloWlan.Wlan]::Dimentica([string]$env:FILO_SIS_RETE)
-  Dice 'codice' $e.Codice
-  Dice 'interfacce' $e.Interfacce
-  Dice 'confermato' ([int]$e.Confermato)
-} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
-`,
   },
 
   linux: {
