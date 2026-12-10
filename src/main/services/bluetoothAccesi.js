@@ -172,7 +172,7 @@ async function azione(msg) {
     const r = await comanda(richiesta(p.d, false), 'interfaccia');
     for (const x of p.altri) await comanda(richiesta(x, true), 'interfaccia');
     if (!r || !r.ok) {
-      avviso(`${nomeDi(p.d)} non si è scollegato${r && r.frase ? `: ${r.frase}` : ''}`, { errore: 'bluetooth_acceso_non_annullato', durataSec: TOAST_SEC });
+      avviso(`${nomeDi(p.d)} non si è scollegato${r && r.frase ? `: ${r.frase}` : ''}`, { icona: 'warning', durataSec: TOAST_SEC });
     }
     return { ok: !!(r && r.ok) };
   }
