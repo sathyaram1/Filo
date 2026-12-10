@@ -1637,6 +1637,12 @@ async function bluetooth(q) {
     await segnaNome(d, q.rinomina);
     return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, rinominato: q.rinomina, prima: d.mostrato || d.nome };
   }
+  if (q.accensione !== undefined) {
+    // Filo collega da sé solo l'audio (bluetoothAccesi.js): per un mouse la scelta non cambierebbe niente.
+    if (!d.accensione) return { ...fallito('accensione-non-audio', { ...q, nome: d.nome }), dispositivo: d.nome };
+    await require('./bluetoothAccesi').segnaScelta(d, q.accensione);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, accensione: q.accensione };
+  }
   if (q.dimentica) {
     const r = await computer().btDimentica({ indirizzo: d.indirizzo });
     if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome };
