@@ -81,7 +81,9 @@ test('il sì dell\'utente allarga una famiglia sola, per un compito solo', () =>
   assert.equal(P.verdetto(c, 'SALVA_LEZIONE').dentro, true);
   assert.equal(P.verdetto(c, 'NAVIGA').dentro, false, 'allargare la memoria non apre le schede');
   const dopo = P.erede(c, { richiesta: 'ok grazie' });
-  assert.equal(dopo.contaminato, true, 'il testo letto è ancora davanti al modello');
+  // Che il testo letto sia ancora davanti al modello lo dicono le fonti della chat: qui lo sono.
+  P.contamina(dopo, PAGINA);
+  assert.equal(P.dichiara(dopo, ['memoria']).ok, false, 'il messaggio dopo non dichiara più');
   assert.deepEqual(dopo.perimetro, ['promemoria'], 'si eredita quello che la richiesta di partenza aveva dichiarato');
   assert.equal(P.verdetto(dopo, 'SALVA_LEZIONE').dentro, false, 'il sì valeva per quella richiesta');
   const altro = letto(['promemoria']);
