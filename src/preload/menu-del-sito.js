@@ -276,6 +276,8 @@ function sorgenteSonda(nome) {
       radice = document.documentElement;
       ascolti.delete(window);
       ascolti.delete(document);
+      clic.delete(window);
+      clic.delete(document);
       rispondi();
     }).observe(document, { childList: true });
   } catch (e) {}
