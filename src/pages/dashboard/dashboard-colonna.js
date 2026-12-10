@@ -16,7 +16,8 @@
   // La voce tolta da una chiusura con Esc o la X torna indietro dopo: un'app riaperta nel frattempo non si richiude.
   let tornando = false;
 
-  function installa() {
+  // La home la inizializza prima delle app: una ricerca aperta da ?cerca prende la colonna già durante la sua init.
+  function init() {
     if (ascolta) return;
     ascolta = true;
     // Indietro arriva dal main come una voce di cronologia della pagina (window.js, app-command e swipe): qui la si apre
