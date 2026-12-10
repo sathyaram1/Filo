@@ -90,6 +90,7 @@ test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
+    globalThis.SN_RETI_WIFI._perProve.ripristina();
   }).catch(() => {});
   await ripristina(app).catch(() => {});
 });
