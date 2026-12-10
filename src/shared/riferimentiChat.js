@@ -5,8 +5,9 @@
 (function (global) {
   'use strict';
 
-  // Il riferimento è testo che l'utente porta lui, come uno incollato: oltre il tetto il taglio si scrive.
-  const MAX = 30000;
+  // Il riferimento è testo che l'utente porta lui, come uno incollato: oltre il tetto il taglio si scrive. Il tetto
+  // regge una conversazione della Chat pura di qualche confronto lungo (#1381.1), e sta nel registro dei trascinamenti.
+  const MAX = 90000;
   const TITOLO_MAX = 200;
 
   function forma(v) {
