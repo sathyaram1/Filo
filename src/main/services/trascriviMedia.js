@@ -148,7 +148,7 @@ async function conDecodificatore(byte, lavoro) {
       window.__parti = null;
       try { window.__c = await T.decodifica(b, ${Number(T.MAX_S)}); } catch (e) { return { errore: { code: e.code || 'MEDIA_ILLEGGIBILE', message: e.message || '' } }; }
       window.__p = T.pezzi(window.__c, T.RATE);
-      return { secondi: window.__c.length / T.RATE, pezzi: window.__p.length };
+      return { secondi: window.__c.length / T.RATE, pezzi: window.__p.length, inizi: window.__p.map((p) => p.da / T.RATE) };
     })()`), DECODIFICA_MS, 'La decodifica dell\'audio non è finita in tempo.');
     if (!info || info.errore) throw errore((info && info.errore.code) || 'MEDIA_ILLEGGIBILE', (info && info.errore.message) || 'Il file non contiene un audio che si possa leggere.');
     const pezzo = (i) => entro(wc.executeJavaScript(`SN_TRASCRIVI_MEDIA.wavDelPezzo(window.__c, SN_TRASCRIVI_MEDIA.RATE, window.__p[${Number(i)}])`), 60000, 'Un pezzo dell\'audio non si è preparato in tempo.');
