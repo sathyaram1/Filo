@@ -167,7 +167,6 @@ async function homeConTesto(app, scala) {
 }
 
 async function provaVolo(app, shell, scala) {
-  {
     const home = await homeConTesto(app, scala);
     // Il volo fermato in tre istanti: partenza, metà, arrivo.
     await home.evaluate(() => {
