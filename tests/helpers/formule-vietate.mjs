@@ -208,6 +208,7 @@ export const ESEMPI = {
     'la correzione dei rilievi è compresa nella verifica',
     'verifica e correzione: un compito solo',
     'quando l\'agente della verifica muore a metà correzione',
+    'riprendere da qui quando un lavoro si interrompe a metà correzione, invece di rifare la verifica',
   ],
   legittimi: [
     'critica del verificatore senza rilievi INTERNI da correggere',
