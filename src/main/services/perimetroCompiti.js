@@ -77,7 +77,7 @@ function delloAiuto(sender) {
   try { sito = new URL(String(sender?.tab?.url || sender?.url || '')).origin; } catch (_) {}
   const gia = perScheda.get(wc);
   if (gia && gia.sito === sito && vivi.has(gia.id)) return vivi.get(gia.id);
-  const c = ricorda(P().nuovo({ superficie: 'aiuto', richiesta: sito }));
+  const c = ricorda(P().nuovo({ superficie: 'aiuto', richiesta: sito, sempre: PERIMETRO_AIUTO }));
   perScheda.set(wc, { sito, id: c.id });
   return c;
 }
