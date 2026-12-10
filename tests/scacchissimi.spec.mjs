@@ -135,6 +135,31 @@ test('dentro il pacchetto: i caratteri a mano, i video del tutorial e le AI scri
   expect(errori).toEqual([]);
 });
 
+// #1378.1 — chi rivede il tutorial per ritrovare una regola sposta la barra: il video riparte da lì, non dall'inizio.
+test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const gioco = await openTab(URL_GIOCO);
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  await gioco.locator('#home-settings .home-settings__tutorial').click();
+  await expect(gioco.locator('#tutorial-modal')).toBeVisible();
+  const esito = await gioco.evaluate(async () => {
+    const v = document.getElementById('tutorial-video');
+    v.preload = 'metadata';
+    v.load();
+    await new Promise((ok) => { v.onloadedmetadata = ok; setTimeout(ok, 15000); });
+    const prima = Date.now();
+    v.currentTime = 60;
+    await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 8000); });
+    await new Promise((ok) => { if (v.readyState >= 2) ok(); else { v.onloadeddata = ok; setTimeout(ok, 8000); } });
+    return { durata: v.duration, posizione: v.currentTime, ms: Date.now() - prima, spostabile: v.seekable.length ? v.seekable.end(0) : 0 };
+  });
+  expect(esito.durata).toBeGreaterThan(60);
+  expect(esito.spostabile).toBeGreaterThan(60);
+  expect(esito.posizione).toBeGreaterThanOrEqual(59);
+  // Il salto si misura: dal pacchetto, senza rete, è questione di un attimo.
+  expect(esito.ms).toBeLessThan(3000);
+});
+
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
 // I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash.
