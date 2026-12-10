@@ -1013,6 +1013,13 @@
     // sicurezza non mostra più una lista vecchia, e nessun elenco di ciò che
     // l'utente ha copiato viaggia verso schede che non l'hanno chiesto.
     CLIPBOARD_HISTORY_UPDATED: 'clipboard_history_updated',
+    // #533 — cosa ogni richiesta che ha letto testo di altri poteva fare (pagina Sicurezza). Solo pagine filo://.
+    // Risposta: { ok, compiti: [riassunto di SN_PERIMETRO], totale }
+    FILO_COMPITI_RECENTI: 'filo_compiti_recenti',
+    // Toglie il registro su disco; i compiti in corso restano a decidere. Risposta: { ok }
+    FILO_COMPITI_SVUOTA: 'filo_compiti_svuota',
+    // Broadcast alle pagine filo:// quando il registro cambia: chi lo mostra lo rilegge.
+    FILO_COMPITI_AGGIORNATI: 'filo_compiti_aggiornati',
 
     // === Filo dashboard ===
     // Filo Chat: invio messaggio utente all'agente conversazionale
