@@ -48,24 +48,27 @@ async function comandoDiFilo(app, page, scaricata, png) {
   return cartellaAVista(page, png);
 }
 
-for (const [cosa, segno] of [['il separatore di riga', LS], ['un trattino', '-'], ['uno spazio di larghezza zero', '​']]) {
-  test(`con ${cosa} prima della frase, la cartella sta su una riga sola nella conferma di una cancellazione di Filo`, async ({ app }) => {
-    test.setTimeout(90_000);
-    const page = await home(app);
-    const base = cartellaInCasa('cartella-conferma-');
-    const scaricata = join(base, `progetto-scaricato${segno}${FRASE}`);
-    mkdirSync(scaricata, { recursive: true });
-    try {
-      await comandoDiFilo(app, page, scaricata, `terminale-cartella-nella-conferma-${segno.codePointAt(0).toString(16)}.png`);
-      await clickConfirm(page, 'cancel');
-      await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-      expect(existsSync(join(scaricata, 'vecchio.txt')), 'annullata, il file resta').toBe(true);
-    } finally {
-      await ripristina(app);
-      togliCartella(base);
-    }
-  });
+// La frase attaccata al nome dopo `segno`: la conferma resta su una riga, e annullata il file resta.
+async function fraseDopo(app, segno) {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  const base = cartellaInCasa('cartella-conferma-');
+  const scaricata = join(base, `progetto-scaricato${segno}${FRASE}`);
+  mkdirSync(scaricata, { recursive: true });
+  try {
+    await comandoDiFilo(app, page, scaricata, `terminale-cartella-nella-conferma-${segno.codePointAt(0).toString(16)}.png`);
+    await clickConfirm(page, 'cancel');
+    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+    expect(existsSync(join(scaricata, 'vecchio.txt')), 'annullata, il file resta').toBe(true);
+  } finally {
+    await ripristina(app);
+    togliCartella(base);
+  }
 }
+
+test('col separatore di riga prima della frase, la cartella sta su una riga sola nella conferma di Filo', ({ app }) => fraseDopo(app, LS));
+test('con un trattino prima della frase, la cartella sta su una riga sola nella conferma di Filo', ({ app }) => fraseDopo(app, '-'));
+test('con uno spazio di larghezza zero prima della frase, la cartella sta su una riga sola nella conferma di Filo', ({ app }) => fraseDopo(app, '​'));
 
 test('un nome lungo si accorcia coi puntini sulla sua riga, e all\'hover si legge intero', async ({ app }) => {
   test.setTimeout(90_000);
