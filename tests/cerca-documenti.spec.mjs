@@ -560,7 +560,7 @@ test('un documento trovato nella cartella di rete scelta dall\'utente ha il bott
       globalThis.__reteVia = () => { fs.statSync = o.statSync; I.cerca = o.cerca; };
     }, { cartella, scritto });
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'bolletta della luce di marzo' }) }] },
+      { toolCalls: [{ id: 'u1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["file"]}' }, { id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'bolletta della luce di marzo' }) }] },
       { toolCalls: [
         { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: scritto, etichetta: 'Bolletta della luce' }) },
         { id: 'f2', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: fuori, etichetta: 'Fattura' }) },
