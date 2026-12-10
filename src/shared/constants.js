@@ -561,49 +561,9 @@
   const INIZIO_MESSAGGIO_UTENTE = '═══ IL MESSAGGIO DELL\'UTENTE ═══';
   const INIZI_VARIABILI_CHAT = Object.freeze([INIZIO_PARTE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT]);
 
-  // Quanto può essere grande la busta di un gruppo di blocchi da tradurre.
-  // La traduzione della pagina manda circa tremila caratteri per richiesta, ma
-  // un blocco singolo più lungo del gruppo parte da solo e non viene spezzato:
-  // il tetto qui sta largo apposta (CLAUDE.md § Limiti), perché un taglio
-  // vorrebbe dire un pezzo di pagina che resta nella lingua di partenza senza
-  // che nessuno sappia perché.
-  const MAX_BLOCCO_PAGINA = 128 * 1024;
-
-  // I siti di cui il modello della chat può scrivere a memoria home e ricerca (#553): uguali per tutti, nella parte fissa.
-  function sitiComuniPerModello() {
-    if (!global.SN_SITI_COMUNI && typeof require === 'function') { try { require('./sitiComuni.js'); } catch (_) {} }
-    const S = global.SN_SITI_COMUNI;
-    return S ? `Siti comuni (home, ricerca, voce): ${S.perModello()}.\n` : '';
-  }
-
-  // Una lista sola per «Spiega» e «Approfondisci»: il modello deve
-  // riconoscere «rupie» come INR ovunque gli si chieda un cambio (#724.1).
-  const NOMI_VALUTE = 'rupie = INR, real = BRL, zloty = PLN, won = KRW, rand = ZAR, baht = THB, lira turca = TRY, fiorino = HUF, corona ceca = CZK, peso messicano = MXN, dollari = USD, sterline = GBP, franchi svizzeri = CHF, yen = JPY, yuan = CNY';
-  // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si leggerebbe come lo scrive la conversazione, e
-  // «1.610» come milleseicentodieci (calcMarkers.js, leggiNumero).
-  const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
   // per «3,141» che nessuno ha scritto, che vale tre o tremila (calcMarkers.js, leggiNumero).
-  // Spiega e Approfondisci: la sigla dopo «da» dice a Filo che il conto usa un cambio (calcMarkers.js, #1801.2).
-  const CONVERTI_IN_EURO = 'Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur da <SIGLA>]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro convertito da quella valuta, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ';
   const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), mai tre decimali (1.6093, non 1.609), percentuali come 150*20%';
-  // La regola dei conti delle chat (home, Aiuto della pagina, chat dell'editor: #724.1, #724.5); `cerca` dice come
-  // quella chat trova una valuta che non è fra i cambi. Sta nella parte fissa della home: ogni parola pesa sul tetto.
-  const CONTI_IN_CHAT = (cerca) =>
-    `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, parentesi, sqrt, log, ln, exp, abs, round, pi, e; ${NUMERI_NEL_MARKER}; un'operazione per marker). ` +
-    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur da <SIGLA>]] €, da euro [[calc: X*<tasso> | valuta da EUR]] <SIGLA>, da A a B [[calc: X/<tasso A>*<tasso B> | valuta da A]] B, e di' di che giorno è il cambio. ${cerca}`;
-  // Per i due controlli del correttore (#1655): il nome dell'app, che a metà frase sembra il filo da cucire scritto maiuscolo.
-  const NOME_DI_FILO = 'Filo è il nome del browser in cui la persona scrive, e filo.red il suo sito: «Filo» con la maiuscola e filo.red non sono errori.';
-  // La lingua che la pagina ha riconosciuto nel testo (#2756): una parola inglese corretta in italiano è una traduzione.
-  // Solo i nomi qui: il valore arriva dalla pagina.
-  const NOMI_LINGUE = { it: 'italiano', en: 'inglese' };
-  // Senza lingua (testo ancora corto) la regola della parola straniera al posto di una italiana tradurrebbe un refuso.
-  const rigaDellaLingua = (lingua) => {
-    const nome = Object.prototype.hasOwnProperty.call(NOMI_LINGUE, lingua) ? NOMI_LINGUE[lingua] : '';
-    return nome
-      ? `Il testo è scritto in ${nome}: le correzioni restano in ${nome}, mai una parola tradotta in un'altra lingua. Il motivo resta in italiano.\n`
-      : `La lingua del testo non si capisce ancora: un refuso si corregge nella lingua della parola, mai tradotto, e una parola straniera non è un errore. Il motivo resta in italiano.\n`;
-  };
 
   // Le date senza anno che il correttore lascia al modello (#1115.2): src/content/coerenza.js le prepara e il prompt del
   // controllo ragionato le scrive, tutti e due da qui. `anniMax` sono gli anni scritti intorno mandati per ogni lettura.
