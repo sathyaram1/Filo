@@ -39,7 +39,7 @@ cui Filo usa — o volutamente NON usa — un modello, con `from`:
   il modello di «Spiega», chi cambia «Spiega» cambia l'editor senza saperlo, e
   chi vuole cambiare l'editor non trova dove: crea uno slot nuovo.
 - **Una funzione nuova si aggiunge in tre posti nello stesso commit:**
-  `ACTIONS` + `ACTION_LABELS` + `DEFAULT_MODELS` in `constants.js`, la voce nel
+  `ACTIONS` in `constants.js` + `ACTION_LABELS` e `DEFAULT_MODELS` in `modelli.js`, la voce nel
   censimento, l'etichetta i18n in `modelChainEditor.js`. L'elenco della griglia
   delle Opzioni **viene dal censimento**, quindi non c'è una quarta lista da
   ricordare.
