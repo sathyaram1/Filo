@@ -48,6 +48,7 @@ async function computerFinto(app, { cassaCollegata = false } = {}) {
       },
       async btUscita(p) { traccia('btUscita', p); return { ok: true, uscita: 'spostata' }; },
       async btDimentica(p) { traccia('btDimentica', p); return { ok: true }; },
+      async btCerca() { return { ok: true, acceso: true, dispositivi: [] }; },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
     globalThis.SN_BLUETOOTH_ACCESI._perProve.azzera();
