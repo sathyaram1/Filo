@@ -705,4 +705,232 @@
     return isOpenWeightsEntry(e) ? '' : 'model';
   }
 
+  // Applica l'interruttore a una catena: sostituisce i proprietari con l'equivalente aperto
+  // che sa fare il mestiere di `action`, e butta via quelli che restano proprietari.
+  function applyOpenWeightsPolicy(refs, registry, action) {
+    const reg = registry || {};
+    const out = [];
+    const substituted = [];
+    const dropped = [];
+    const seen = new Set();
+    for (const ref of refs || []) {
+      if (!ref) continue;
+      let use = ref;
+      if (!isOpenWeightsRef(ref, reg)) {
+        const alt = OPEN_WEIGHTS_SUBSTITUTES[ref];
+        // Il sostituto vale solo se esiste davvero, è davvero aperto e fa il mestiere della
+        // funzione: una sostituzione verso un modello incapace sembrerebbe funzionare.
+        if (alt && reg[alt] && isOpenWeightsEntry(reg[alt]) && substituteFitsAction(reg[alt], action, alt)) {
+          substituted.push({ from: ref, to: alt });
+          use = alt;
+        } else {
+          dropped.push(ref);
+          continue;
+        }
+      }
+      if (seen.has(use)) continue;
+      seen.add(use);
+      out.push(use);
+    }
+    return { refs: out, substituted, dropped };
+  }
+
+  // Effetto dell'interruttore sull'intera configurazione, per mostrarlo PRIMA di
+  // accenderlo: quali funzioni cambiano modello e quali restano senza. PURA.
+  function openWeightsImpact(models, registry) {
+    const substituted = [];
+    const unavailable = [];
+    for (const [action, value] of Object.entries(models || {})) {
+      const refs = parseModelRefs(value);
+      if (!refs.length) continue;
+      const res = applyOpenWeightsPolicy(refs, registry, action);
+      if (!res.refs.length) {
+        unavailable.push({ action, refs });
+        continue;
+      }
+      // Cambia modello se il PRIMARIO non è più quello di prima.
+      if (res.refs[0] !== refs[0]) substituted.push({ action, from: refs[0], to: res.refs[0] });
+    }
+    return { substituted, unavailable };
+  }
+
+  // Risolve un riferimento nel nome concreto per quel provider; null se non ce l'ha e il
+  // chiamante lo salta. Un riferimento non noto vale come id raw: i vecchi settings reggono.
+  function resolveModel(ref, providerName, registry) {
+    if (!ref) return null;
+    const entry = registry && registry[ref];
+    if (entry) {
+      // Il modello è servibile solo dal SUO provider; per gli altri torna null così la catena
+      // lo salta. Il ripiego cross-provider si ottiene elencando un secondo nickname.
+      if (entry.provider && entry.model) {
+        return entry.provider === providerName ? entry.model : null;
+      }
+      // Entry «duale» { openrouter, gemini } salvate da vecchie configurazioni.
+      const id = entry[providerName];
+      return id || null;
+    }
+    if (providerName === 'openrouter') return ref;
+    return null;
+  }
+
+  // Rimappatura per id non più validi: un id obsoleto — o sbagliato per colpa nostra — si
+  // sostituisce al volo senza che l'utente debba reimpostare a mano.
+  const DEPRECATED_MODELS = {
+    // Id salvati da configurazioni che puntavano a fornitori oggi esclusi o a modelli
+    // ritirati: vanno sull'equivalente ammesso più vicino.
+    'google/gemini-flash-latest': 'deepseek/deepseek-v4-flash',
+    'google/gemini-pro-latest': 'deepseek/deepseek-v4-pro',
+    'google/gemini-2.0-flash-001': 'deepseek/deepseek-v4-flash',
+    'google/gemini-2.0-flash-lite-001': 'deepseek/deepseek-v4-flash',
+    'google/gemini-3.1-flash-lite-preview': 'deepseek/deepseek-v4-flash',
+    'anthropic/claude-3.5-haiku': 'anthropic/claude-haiku-4.5',
+  };
+
+  // Un'azione può puntare a più modelli: nickname separati da virgola, il primo primario e
+  // gli altri ripieghi in ordine. Qui si normalizza in array, rimappando i deprecati.
+  function parseModelRefs(ref) {
+    return String(ref == null ? '' : ref)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((r) => DEPRECATED_MODELS[r] || r);
+  }
+
+  // Un riferimento è un NICKNAME, oppure un id grezzo riconoscibile perché ha '/' o ':'.
+  // Serve a dire con CERTEZZA che un nickname non esiste, invece di mandarlo grezzo al router.
+  function isRawModelId(ref) {
+    return /[/:]/.test(String(ref == null ? '' : ref));
+  }
+
+  // I «fantasmi»: nickname citati da una funzione ma mai definiti, e nemmeno id grezzi.
+  function missingModelRefs(refs, registry) {
+    const reg = registry || {};
+    const out = [];
+    for (const ref of refs || []) {
+      if (!ref) continue;
+      if (reg[ref]) continue;
+      if (isRawModelId(ref)) continue;
+      out.push(ref);
+    }
+    return out;
+  }
+
+  // Nomi pronti da MOSTRARE: un nome incollato per sbaglio può essere lunghissimo e sfonda
+  // toast e finestre. Si tronca, ci si ferma ai primi pochi e si dice quanti ne restano.
+  const MODEL_REF_MAX_CHARS = 40;
+  const MODEL_REFS_MAX_SHOWN = 5;
+  function formatModelRefsForMessage(refs) {
+    const list = (refs || []).map((r) => {
+      const s = String(r == null ? '' : r).replace(/\s+/g, ' ').trim();
+      return s.length > MODEL_REF_MAX_CHARS ? `${s.slice(0, MODEL_REF_MAX_CHARS)}…` : s;
+    });
+    if (list.length <= MODEL_REFS_MAX_SHOWN) return list.join(', ');
+    return `${list.slice(0, MODEL_REFS_MAX_SHOWN).join(', ')} +${list.length - MODEL_REFS_MAX_SHOWN}`;
+  }
+
+  // Riferimenti utilizzabili nell'ordine dato, così la catena di ripiego VOLUTA fra
+  // modelli configurati resta intatta. PURA.
+  function usableModelRefs(refs, registry) {
+    const missing = new Set(missingModelRefs(refs, registry));
+    return (refs || []).filter((r) => r && !missing.has(r));
+  }
+
+  // Livelli di reasoning forzabili dall'owner (#369): 'auto' o assente lascia il
+  // comportamento del provider, gli altri chiedono uno sforzo esplicito se il modello lo sa.
+  const REASONING_LEVELS = ['auto', 'off', 'low', 'medium', 'high'];
+
+  function normalizeReasoning(v) {
+    const s = String(v == null ? '' : v).toLowerCase().trim();
+    if (!s || s === 'auto') return null; // nessun override
+    return REASONING_LEVELS.includes(s) ? s : null;
+  }
+
+  // Ordinamento degli host scelto per una voce del registry. 'auto' (o assente, o
+  // un valore ignoto) = nessuna scelta propria: vale quello globale della config.
+  const PROVIDER_SORTS = ['auto', 'throughput', 'latency', 'price'];
+
+  function normalizeProviderSort(v) {
+    const s = String(v == null ? '' : v).toLowerCase().trim();
+    if (!s || s === 'auto') return null;
+    return PROVIDER_SORTS.includes(s) ? s : null;
+  }
+
+  // Una misura del pulsante «Prova» (latenza, token al secondo) vale per la
+  // configurazione con cui è stata presa: cambiato il modello, il livello di
+  // ragionamento o l'ordinamento degli host, quei numeri parlano di altro. PURA.
+  function misuraValePer(misura, voce) {
+    if (!misura || typeof misura !== 'object') return false;
+    if (misura.ttftMs == null && misura.tokensPerSec == null) return false;
+    const v = voce || {};
+    const uguale = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
+    return uguale(misura.model, v.model)
+      && uguale(normalizeReasoning(misura.reasoning), normalizeReasoning(v.reasoning))
+      && uguale(normalizeProviderSort(misura.sort), normalizeProviderSort(v.sort));
+  }
+
+  // L'ordinamento con cui una voce chiama DAVVERO: il suo, o quello generale
+  // finché resta su «Automatico». Lo chiedono qui anche le pagine. PURA.
+  function ordinamentoEffettivo(entrySort, sceltaGenerale) {
+    // Anche la scelta generale si normalizza: scritta a mano nella config
+    // condivisa, una maiuscola la faceva sparire in silenzio.
+    return normalizeProviderSort(entrySort) || normalizeProviderSort(sceltaGenerale);
+  }
+
+  // Per una voce dei modelli PREDEFINITI: la scelta personale di chi usa Filo vince anche sull'ordinamento che
+  // l'owner ha dato a quel modello, come «solo pesi aperti» sta sopra la config condivisa. PURA.
+  function ordinamentoPerUtente(personale, entrySort, sceltaGenerale) {
+    return normalizeProviderSort(personale) || ordinamentoEffettivo(entrySort, sceltaGenerale);
+  }
+
+  // Il registro predefinito visto da chi ha una scelta personale: senza l'ordinamento delle voci. PURA.
+  function registroSenzaOrdinamento(registry) {
+    const out = {};
+    for (const [nick, e] of Object.entries(registry || {})) {
+      if (e && typeof e === 'object' && 'sort' in e) {
+        const { sort, ...resto } = e;
+        out[nick] = resto;
+      } else out[nick] = e;
+    }
+    return out;
+  }
+
+  function buildModelAttempts(refs, registry, providerOrder, apiKeys) {
+    const out = [];
+    const seen = new Set();
+    for (const ref of refs || []) {
+      // Il reasoning è una proprietà del MODELLO, non del provider: lo stesso nickname lo
+      // porta su tutti i suoi tentativi.
+      const entry = registry && registry[ref];
+      const reasoning = normalizeReasoning(entry && entry.reasoning);
+      const sort = normalizeProviderSort(entry && entry.sort);
+      for (const provider of providerOrder || []) {
+        const apiKey = apiKeys && apiKeys[provider];
+        if (!apiKey) continue;
+        const concrete = resolveModel(ref, provider, registry);
+        if (!concrete) continue;
+        const key = `${provider}::${concrete}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const attempt = { provider, apiKey, model: concrete };
+        if (reasoning) attempt.reasoning = reasoning;
+        if (sort) attempt.sort = sort;
+        if (entry && typeof entry.weights === 'string' && entry.weights.trim()) attempt.weights = entry.weights.trim().toLowerCase();
+        out.push(attempt);
+      }
+    }
+    return out;
+  }
+
+  const DEFAULT_PROVIDER = 'openrouter';
+
+  // I fornitori che una richiesta prova DAVVERO, in ordine. Conta solo per i
+  // ref legacy: ogni voce del registry porta già il proprio fornitore.
+  const PROVIDER_ORDER = [DEFAULT_PROVIDER];
+
+  // I fornitori di modelli per cui esiste una chiave. La chiave della ricerca
+  // web non serve a rispondere e non entra nel conto. PURA.
+  function modelProvidersWithKey(apiKeys) {
+    return PROVIDER_ORDER.filter((p) => (apiKeys || {})[p]);
+  }
+
   // @@SEGUE@@
