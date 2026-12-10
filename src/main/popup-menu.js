@@ -755,7 +755,7 @@ function grigliaHTML(entries) {
     // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
     const lbl = `<span class="lbl" hidden>${nome}</span>`;
     if (e.disabled) {
-      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${forme}${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
       return;
     }
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
