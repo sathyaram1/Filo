@@ -23,7 +23,8 @@ Gestione).
   (un testo, un'immagine); prendere l'indirizzo di un filmato, un audio, una pagina, un collegamento o di un'immagine è
   l'aeroplanino (`share`), anche quando una pagina lo scrive «Copia link» (le parole sono di `VERBI.share`). Il clic è
   quello di Condividi: il riquadro del sistema dove c'è, se no l'indirizzo negli appunti con l'avviso
-  (`condividiIndirizzo` in `src/content/actions.js`). Un'azione ritirata con un'erede sta in `SOSTITUITE`: nella
+  (`condividiIndirizzo` in `src/content/actions.js`, lo stesso nelle pagine di Filo; dal main, l'avviso del sito,
+  `_sbCondividi`). L'apostrofo tipografico di un'etichetta vale quello dritto. Un'azione ritirata con un'erede sta in `SOSTITUITE`: nella
   disposizione salvata l'erede prende il suo posto.
 - **«Chiedi a Filo» ha la f del logo** (#3069.7): il fumetto è solo dei feedback, e nessun menu ne ha due
   (`tests/unit/tastoDestroRigaDelNome.test.mjs`). Su un'immagine è un'icona sola: il clic allega l'immagine.
