@@ -520,6 +520,26 @@ test('dopo il pagamento aperto un attimo dopo il clic da «paga» impaginato in 
   await bordoPoiBarra(app, openTab, testServer, { ritardo: 300 });
 });
 
+// Il lucchetto o il prezzo accanto all'etichetta sono pezzi di «paga», non un altro contenuto da smistare.
+const lucchetto = '<svg width="16" height="16" viewBox="0 0 16 16" style="margin-left:6px"><rect x="3" y="7" width="10" height="8" fill="#fff"/></svg>';
+const filaConAltro = (altro) => `<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c;display:flex;align-items:center;justify-content:center"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span>${altro}</div>`;
+for (const [cosa, altro] of [['un lucchetto', lucchetto], ['il prezzo', ' 39,90 €']]) {
+  for (const ritardo of [0, 300]) {
+    test(`«paga» con l'etichetta bianca in una fila centrata e accanto ${cosa}${ritardo ? ', aperto un attimo dopo il clic' : ''}, premuto prima sull'etichetta e poi sul bordo, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
+      await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaConAltro(altro), ritardo });
+    });
+  }
+}
+
+test('col clic ascoltato dal riepilogo, «paga» con l\'etichetta bianca in una fila centrata, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await dueVolte(app, await riepilogoCheSmista(app, openTab, testServer, filaConAltro('')), 'PAGAMENTO', { primo: '#s', secondo: bordo });
+});
+
+// Un'etichetta che ascolta il clic per un suo effetto non prende il posto di «paga», anche col pagamento aperto dopo.
+test('«paga» con l\'etichetta che ascolta il clic per sé, aperto un attimo dopo il clic, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaCentrata, ritardo: 300, poi: 'document.getElementById(\'s\').addEventListener(\'click\',function(){this.dataset.n=(+this.dataset.n||0)+1;});' });
+});
+
 // #737.17 — il riepilogo che ascolta i clic e li smista lui contiene anche il totale: è un contenitore, non «paga».
 async function riepilogoCheSmista(app, openTab, testServer, pulsante = etichetta('width:240px;height:60px', '')) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
