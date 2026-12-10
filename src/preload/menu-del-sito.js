@@ -11,10 +11,11 @@ const VICINO_PX = 32;
 const ATTESA_MS = 1000;
 const DISCENDENTI = 60;
 
-// Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` (una
+// Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` e a `click` (una
 // sostituta di addEventListener che a chi la ispeziona sembra nativa, come nella guardia anti-fingerprint) e risponde
-// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «in questo
-// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì).
+// a eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì), «in questo
+// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì) e
+// «questo nodo ascolta il clic?».
 // React iscrive la sua radice a tutti gli eventi: conta solo se un elemento sul cammino ha davvero un onContextMenu.
 // Lo stesso ascoltatore messo su finestra o documento per tanti eventi (registratori di sessione, gli strumenti dei test,
 // jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo, il metodo
