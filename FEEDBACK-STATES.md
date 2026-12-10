@@ -347,8 +347,9 @@ all'owner, il freno.
   la stima (testo, perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file
   esclusi dal confronto stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di
   #2680) e prenotano finché non partono.
-- **Tetto.** Con la fila accesa il manutentore non porta un lavoro a 2 (né ne apre uno a 2) se la fila ne ha già
-  `config/routines.filaTetto` (200 alla partenza); l'owner sì.
+- **Tetto.** Con la fila accesa nessuno tranne l'owner porta un lavoro a 2 (né il manutentore ne apre uno a 2) se la
+  fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
+  per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
 - **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
   occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
   (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
