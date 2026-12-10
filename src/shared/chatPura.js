@@ -201,7 +201,8 @@
     let precedenti = [];
     if (r) {
       const { precedenti: prima, ...vecchio } = r;
-      precedenti = [...(prima || []), ...(vecchio.testo.trim() ? [{ ...vecchio, tentativo: vecchio.tentativo || `${vecchio.nato}-v` }] : [])];
+      const stato = vecchio.stato === 'attesa' ? 'interrotta' : vecchio.stato;
+      precedenti = [...(prima || []), ...(vecchio.testo.trim() ? [{ ...vecchio, stato, tentativo: vecchio.tentativo || `${vecchio.nato}-v` }] : [])];
     }
     if (precedenti.length >= MAX_TENTATIVI) return rifiuto('troppi_tentativi', { max: MAX_TENTATIVI });
     const tentativo = `${ora}-${precedenti.length}`;
