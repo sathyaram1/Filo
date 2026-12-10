@@ -659,11 +659,7 @@ service cloud.firestore {
         // riapertura sullo stesso doc. Nessun vincolo di forma extra qui: il
         // ramo non-admin sotto resta l'unico modo per gli utenti di scriverlo.
         && request.resource.data.get('reopenRequests', {}) is map
-        && livelliValidi(request.resource.data)
-        && localOnlyValido(request.resource.data)
-        && localMergesValido(request.resource.data)
-        && localApprovalValido(request.resource.data)
-        && waitsForValido(request.resource.data)
+        && formeToccateValide(request.resource.data, resource.data)
         // F4: capabilityGapId (opzionale) — id strutturale del gap di capacità
         // per il dedup auto-feedback. Stringa breve.
         && request.resource.data.get('capabilityGapId', '') is string
