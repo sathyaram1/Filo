@@ -173,11 +173,11 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
   expect(rifiutata.output.error).toContain('apre una scheda nuova');
 
   const altro = await openTab('filo://options/altro.html');
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Chiedi a Filo');
 
   expect((await chiedi(app, 'Aiuto: Alt+Shift+K')).executed).toBe(true);
   // Altro, già aperta, segue il cambio.
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+Shift+K — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+Shift+K — Chiedi a Filo');
 
   const page = await testServer.openReady(openTab, TESTO);
   await page.locator('#testo').click({ button: 'right' });
