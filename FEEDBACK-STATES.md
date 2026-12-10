@@ -371,7 +371,7 @@ all'owner, il freno.
   pacchetto prende il `filaDal` più vecchio degli originali. Un partito con un ramo nato da oltre la soglia e lavori
   fermi sui suoi file è segnalato come incagliato, niente si ferma. Per un «da giudicare», quanti verranno letti prima
   (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (hover dei pallini di
-  priorità, `ownerManutentore fila.quanto`) leggono la stessa stima.
+  priorità, `quanto` di `ownerManutentore`) leggono la stessa stima.
 
 ### 3a. Il ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md, #1680)
 
