@@ -71,7 +71,7 @@ export function stampatiDelFile(testo) {
     const nome = m[0].slice(0, -1);
     const args = argomenti(t, m.index + m[0].length);
     let scelti = [];
-    if (/^(?:test|it|describe|suite)\b/.test(nome)) scelti = [args[0]];
+    if (/^(?:t\.)?(?:test|it|describe|suite)\b/.test(nome)) scelti = [args[0]];
     else if (nome in MESSAGGIO) scelti = [args[MESSAGGIO[nome]]];
     else if (OLTRE_TRE.has(nome)) scelti = args.slice(1);
     for (const a of scelti) {
