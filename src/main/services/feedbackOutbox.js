@@ -203,6 +203,17 @@
     return parti(it.id, opts);
   }
 
+  // Campi che arrivano quando la voce è già al sicuro in coda (versione ed errori, #2117): solo su una trattenuta, che
+  // non è ancora partita. → false se la voce non c'è più o è già libera.
+  async function completa(id, campi) {
+    await load();
+    const it = queue.find((x) => x.id === String(id) && x.trattenuta);
+    if (!it || !campi || typeof campi !== 'object') return false;
+    Object.assign(it.payload, campi);
+    await persist();
+    return true;
+  }
+
   async function ritira(id) {
     await load();
     const trovata = queue.some((it) => it.id === String(id) && it.trattenuta);
