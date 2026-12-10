@@ -261,7 +261,7 @@ function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }
     if (e.type === 'click') {
       try {
         v.pulsante = pulsanteDi(percorso);
-        v.legato = ascoltaIlClic ? comePulsante(ascoltatoDa(percorso, ascoltaIlClic), v.pulsante) : null;
+        if (ascoltaIlClic) v.legato = comePulsante(ascoltatoDa(percorso, ascoltaIlClic), v.pulsante);
       } catch (_) {}
     }
     veri.push(v);
@@ -269,11 +269,19 @@ function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }
     if (e.type !== 'click' || !aperte.length) return;
     const a = aperte.find((x) => ripremuto(x, percorso));
     if (!a) return;
-    const questo = { annullato: false };
+    const questo = { annullato: false, arrivato: true };
+    // Un pezzo di «paga» che tiene il clic per sé (la «i» delle commissioni) non lo lascia arrivare a «paga» (#737.17).
+    const legato = ritrova(a.legato);
+    const arriva = () => { questo.arrivato = true; };
+    if (legato && percorso[0] !== legato) {
+      questo.arrivato = false;
+      try { legato.addEventListener('click', arriva, { once: true }); } catch (_) { questo.arrivato = true; }
+    }
     ripetuto = questo;
     setTimeout(() => {
+      try { if (legato) legato.removeEventListener('click', arriva); } catch (_) {}
       if (ripetuto === questo) ripetuto = null;
-      if (!questo.annullato) chiedi({ ripetuto: true, nome: a.nome, url: a.url });
+      if (!questo.annullato && questo.arrivato) chiedi({ ripetuto: true, nome: a.nome, url: a.url });
     }, RIPETUTO_MS);
   };
   const annulla = () => { if (ripetuto) ripetuto.annullato = true; };
