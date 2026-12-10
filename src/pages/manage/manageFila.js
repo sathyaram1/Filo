@@ -48,11 +48,11 @@
         voci = r.accesa && r.voci && typeof r.voci === 'object' ? r.voci : {};
         applica();
       } else {
-        // Senza numeri il titolo resta quello di sempre; si riprova al prossimo disegno della lista.
-        chiestaAt = -Infinity;
+        // Senza numeri il titolo resta quello di sempre; si riprova dopo un minuto, al prossimo disegno della lista.
+        chiestaAt = ora - RINNOVO_MS + RIPROVA_MS;
       }
     } catch (_) {
-      chiestaAt = -Infinity;
+      chiestaAt = ora - RINNOVO_MS + RIPROVA_MS;
     } finally {
       inVolo = false;
     }
