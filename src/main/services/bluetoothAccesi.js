@@ -93,7 +93,7 @@ function toastCollegato(d, scollegati) {
 function toastFallito(d, altri, r) {
   const id = nuovaProposta({ d, altri, fatto: false });
   avviso(frasi(d).fallito(r && r.frase), {
-    chiave: chiaveDi(d.indirizzo), durataSec: TOAST_SEC, icona: iconaToast(d), errore: 'bluetooth_acceso_non_collegato',
+    chiave: chiaveDi(d.indirizzo), durataSec: TOAST_SEC, icona: 'warning',
     azioni: [{ label: 'Riprova', verbo: 'reload', btAcceso: { id, fai: 'collega' } }],
   });
 }
