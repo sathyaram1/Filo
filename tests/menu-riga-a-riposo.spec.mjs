@@ -139,10 +139,13 @@ test('un titolo di tutti i giorni si accorcia, la durata e le dimensioni restano
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
     const r = await menu.valuta(() => {
       const riga = document.querySelector('.sn-menu:not(.sn-menu-sub) .sn-menu-nome');
-      const c = riga.querySelector('.sn-menu-nome-coda');
-      const box = riga.getBoundingClientRect();
-      const cb = c ? c.getBoundingClientRect() : null;
-      return { coda: c ? c.textContent : '', dentro: !!cb && cb.right <= box.right + 0.5 && cb.width > 0, titolo: riga.title };
+      // La coda è il testo dopo il titolo accorciato: si misura dove finisce, dentro la riga.
+      const c = riga.lastChild && riga.lastChild.nodeType === 3 ? riga.lastChild : null;
+      const range = document.createRange();
+      if (c) range.selectNodeContents(c);
+      const cb = c ? range.getBoundingClientRect() : null;
+      const destra = riga.getBoundingClientRect().left + riga.clientWidth - (parseFloat(getComputedStyle(riga).paddingRight) || 0);
+      return { coda: c ? c.textContent : '', dentro: !!cb && cb.width > 0 && cb.right <= destra + 0.5, titolo: riga.title };
     });
     await page.keyboard.press('Escape');
     return r;
