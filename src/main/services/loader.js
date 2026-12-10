@@ -8,7 +8,10 @@ const SVC = __dirname;
 
 // La politica sui modelli (#1520): constants.js la riespone, il server la incorpora col bake.
 require(path.join(SHARED, 'politicaModelli.js'));
+require(path.join(SHARED, 'modelli.js'));
 require(path.join(SHARED, 'constants.js'));
+// I prompt (#631): SN_CONST.PROMPTS li costruirebbe alla prima lettura; qui si caricano subito, un errore esce all'avvio.
+require(path.join(SHARED, 'prompts.js'));
 // #593 — la porta unica da cui passa il contenuto esterno (pagina, ricerca
 // web, percorsi di altri) prima di entrare in un prompt. Va PRIMA di chi la
 // usa: pathsSafety in lettura, i prompt di constants.js a ogni chiamata.
