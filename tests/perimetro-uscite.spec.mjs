@@ -144,17 +144,17 @@ test('l\'Aiuto sopra un sito non ha un passo per dichiarare: un\'uscita chiede, 
     const sender = { wc: t.view.webContents, tab: { id: t.id, url }, url };
     return globalThis.SN_EXECUTE_FILO_ACTION(action, { sender, assistente: true, confirmed });
   }, { url, action, confirmed });
-  const sito = (await schede(app)).find((u) => u.startsWith('http://127.0.0.1'));
-  const prima = await run(sito, { type: 'SVEGLIA', orario: '08:00', etichetta: 'Dal sito' });
-  expect(prima.executed).toBe(false);
-  expect(prima.needsConfirm).toBeTruthy();
-  expect(prima.describe).toContain('la tua richiesta non prevedeva di mettere timer');
-  const si = await run(sito, { type: 'SVEGLIA', orario: '08:00', etichetta: 'Dal sito' }, true);
-  expect(si.executed).toBe(true);
-  const dopo = await run(sito, { type: 'SVEGLIA', orario: '08:05', etichetta: 'Ancora dal sito' });
-  expect(dopo.executed, 'dopo il sì la stessa famiglia su quel sito parte').toBe(true);
-  const altra = await run(sito, { type: 'SALVA_LEZIONE', testo: 'Una riga dal sito.' });
-  expect(altra.executed, 'il sì alle sveglie non apre la memoria').toBe(false);
+  const sito = (await schede(app)).find((u) => u.includes('Vedi') || u.startsWith('http://127.0.0.1'));
+  // Da un sito passano solo aprire una pagina e la segnalazione: aprire è l'uscita che una pagina ostile vorrebbe.
+  const prima = await run(sito, { type: 'NAVIGA', url: altro });
+  expect(prima.executed, JSON.stringify(prima)).toBe(false);
+  expect(prima.needsConfirm, JSON.stringify(prima)).toBeTruthy();
+  expect(prima.describe).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
+  expect((await schede(app)).some((u) => u.startsWith(altro))).toBe(false);
+  const si = await run(sito, { type: 'NAVIGA', url: altro }, true);
+  expect(si.executed, JSON.stringify(si)).toBe(true);
+  const dopo = await run(sito, { type: 'NAVIGA', url: terzo });
+  expect(dopo.executed, `dopo il sì la stessa famiglia su quel sito parte: ${JSON.stringify(dopo)}`).toBe(true);
 });
 
 test('rilievo [3] del giro 11: un dato del diario davanti al modello non esce in una ricerca senza che tu la legga', async ({ app }) => {
