@@ -234,7 +234,7 @@
     if (v !== vista) return;
     if (!r || !r.ok) { esito(fraseRifiuto(r)); return; }
     corrente = r.conversazione;
-    riferimenti = [];
+    riferimenti = riferimentiDi(id);
     if (location.hash !== `#${id}`) history.replaceState(null, '', `#${encodeURIComponent(id)}`);
     $('domanda').value = bozzaDi(id);
     adatta();
