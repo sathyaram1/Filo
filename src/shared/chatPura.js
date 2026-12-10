@@ -169,7 +169,8 @@
         const scelto = tutti.find((x) => x.tentativo && x.tentativo === str(o.tentativo));
         if (!scelto) return rifiuto('tentativo_non_trovato');
         const precedenti = tutti.filter((x) => x !== scelto);
-        return fatto({ ...c, turni: conRisposta(c, i, ref, { ...scelto, ...(precedenti.length ? { precedenti } : {}) }) });
+        const { primaDi: _p, ...mostrato } = scelto;
+        return fatto({ ...c, turni: conRisposta(c, i, ref, { ...mostrato, ...(precedenti.length ? { precedenti } : {}) }) });
       }
       default: return rifiuto('operazione');
     }
