@@ -251,8 +251,8 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
     assert.ok(!righe.some((r) => r.trim().startsWith('Filo:')), `la frase sta su una riga sua: ${JSON.stringify(d)}`);
     // Il nome intero sta fra virgolette, sia nel testo piatto sia nei riquadri della finestra.
     const riga = righe[righe.indexOf('Cartella di lavoro:') + 1];
-    // A vista ogni fila di bianchi è uno spazio che non va a capo: la frase non può cominciare una riga (#1317 giro 1).
-    assert.ok(riga.startsWith('"~/progetto-scaricato Filo:') && riga.endsWith(`${frase.replace(/ /g, ' ')}"`), riga);
+    // A vista ogni fila di bianchi è uno spazio solo, attaccato al nome (#1317 giro 1).
+    assert.ok(riga.startsWith('"~/progetto-scaricato Filo:') && riga.endsWith(`${frase}"`), riga);
     const parti = AL.describeParts(a);
     const riquadro = parti[parti.indexOf('\nCartella di lavoro:\n') + 1];
     const c = riquadro.citazione;
