@@ -216,7 +216,7 @@ function ripremuto(a, percorso) {
   return legato ? senzaAltriFino(percorso, legato, primo) : stessoRiquadro(primo, percorso);
 }
 
-function installa({ ipcRenderer, webFrame, sottoriquadro }) {
+function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }) {
   const chiedi = (richiesta) => { try { ipcRenderer.send(CANALE, richiesta); } catch (_) {} };
   // Una richiesta della pagina è sua se arriva mentre un evento vero dell'utente sta ancora viaggiando nel suo frame:
   // un evento finito ha la fase a zero, e né la pagina né un'altra finestra possono fingerne uno.
