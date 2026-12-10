@@ -1715,7 +1715,6 @@
   // Si sceglie col tasto destro sul dispositivo nella home o chiedendolo a Filo; qui si vedono tutte, e togliendone
   // una vale di nuovo la scelta qui sopra.
   let accesiBtSalvati = null;
-  const ACCESI_DETTI = { collega: 'lo collega', chiedi: 'chiede prima', niente: 'non fa niente' };
   function disegnaAccesiBt(per) {
     const box = $('bluetoothAccesiPer');
     if (!box) return;
