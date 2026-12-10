@@ -654,6 +654,11 @@
   async function copiaNome(nome) {
     try { await navigator.clipboard.writeText(nome); } catch (_) {}
   }
+  // Il comando su una riga: il dispositivo col suo indirizzo, la rete col suo nome vero.
+  const richiestaDi = (opt, resto) => {
+    const { cosa, v } = opt._riga;
+    return cosa === 'bluetooth' ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, ...resto } : { cosa, rete: v.nome, ...resto };
+  };
   // Un comando dato dal menu di una riga: la riga mostra l'attesa, il riquadro l'errore, e l'elenco si rilegge.
   async function dallaRiga(opt, richiesta) {
     const q = opt._riga && opt._riga.questo;
