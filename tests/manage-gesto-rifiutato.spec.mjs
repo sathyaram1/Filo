@@ -98,6 +98,21 @@ test('«Rimanda in correzione» rifiutato: sotto i tasti il motivo vero e il fee
   expect(dopo[1]).toMatchObject({ status: 'todo', reviewComment: 'Niente host nuovi: tieni i dati in locale.' });
 });
 
+test('rifiuto con le note lontane dal tetto (come #3033): sotto i tasti non dice di accorciarle', async ({ app, openTab }) => {
+  await bancoDiProva(app);
+  // Le note come salvate: 17.000 caratteri, il 3% del tetto delle regole.
+  await app.evaluate(() => { globalThis.SN_FEEDBACK.getMany = async () => [{ _id: 'fb-3033', notes: 'x'.repeat(17000) }]; });
+  const page = await openTab(MANAGE);
+  await apri(page, [pratica()]);
+  await page.locator('#mgAcceptComment').fill('Niente host nuovi: tieni i dati in locale.');
+  await page.locator('#mgAcceptBtn').click();
+  const esito = page.locator('#mgActionMsg');
+  await expect(esito).toContainText("le note non c'entrano");
+  await expect(esito).toContainText('17.000');
+  await expect(esito).not.toContainText(/accorcia le note|conversazione/i);
+  await page.screenshot({ path: 'tests/.shots/3093-note-corte.png' });
+});
+
 test('ogni gesto del gestore del triage rifiutato torna col motivo, mai con un errore di programma', async ({ app }) => {
   await bancoDiProva(app);
   const gesti = [
