@@ -1449,20 +1449,9 @@
     const riga = griglia && griglia.querySelector('.sn-menu-nome');
     if (!riga) return;
     if (griglia.__snAlPassaggio) nomeAlPassaggio(griglia, riga, !!it);
-    if (it) {
-      riga.textContent = testoDelNome(it);
-      riga.title = '';
-      riga.classList.remove('sn-menu-nome-riposo');
-      // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
-      if (it.tasti) {
-        const n = document.createElement('span');
-        n.className = 'sn-menu-nome-nota';
-        n.textContent = String(it.tasti);
-        riga.appendChild(n);
-      }
-    }
+    if (it) scriviIlNome(riga, it);
     // Al passaggio la riga si richiude con l'ultimo nome: il testo a riposo lì non c'è.
-    else if (!griglia.__snAlPassaggio) { riga.textContent = griglia.__snRiposo || ''; riga.title = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
+    else if (!griglia.__snAlPassaggio) scriviARiposo(riga, griglia.__snRiposo);
     fraseDellaVoce(griglia, it && it.nota);
   }
 
