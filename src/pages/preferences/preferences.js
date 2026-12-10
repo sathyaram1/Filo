@@ -1701,7 +1701,37 @@
       if (!nomiBt.size) return;
       disegnaPreferitiBt(preferitiBtSalvati);
       disegnaNomiDatiBt(nomiDatiBtSalvati);
+      disegnaAccesiBt(accesiBtSalvati);
     }).catch(() => {});
+  }
+
+  // ── Cosa fa Filo quando un dispositivo si accende, per uno solo (#2398) ─────
+  // Si sceglie col tasto destro sul dispositivo nella home o chiedendolo a Filo; qui si vedono tutte, e togliendone
+  // una vale di nuovo la scelta qui sopra.
+  let accesiBtSalvati = null;
+  const ACCESI_DETTI = { collega: 'lo collega', chiedi: 'chiede prima', niente: 'non fa niente' };
+  function disegnaAccesiBt(per) {
+    const box = $('bluetoothAccesiPer');
+    if (!box) return;
+    accesiBtSalvati = window.SN_CONST.accesiPerDispositivo(per);
+    const indirizzi = Object.keys(accesiBtSalvati);
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. La scelti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiBt.get(ind) || ind} · ${ACCESI_DETTI[accesiBtSalvati[ind]]}`,
+      aria: (t) => `Togli la scelta di ${t}`,
+      togli: (ind) => {
+        const dopo = { ...accesiBtSalvati };
+        delete dopo[ind];
+        salvaAccesiBt(dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
+  }
+  async function salvaAccesiBt(nuovo) {
+    disegnaAccesiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothAccesiPer: nuovo } });
+    flashSaved('bluetoothAccesiHint');
   }
   async function salvaPreferitiBt(nuovo) {
     disegnaPreferitiBt(nuovo);
