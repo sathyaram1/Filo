@@ -148,23 +148,5 @@ test('nel menu App le voci riservate tornano a chi gestisce, e spariscono quando
   // E le voci di tutti restano.
   await expect(popup.getByText('Bacheca', { exact: true })).toBeVisible();
 });
-
-test('in chat /feedback torna ad aprire la posta per chi la gestisce', async ({ app, openTab }) => {
-  await fingiOwner(app, true);
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  const input = page.locator('#dashInput, #input, textarea').first();
-  await input.waitFor({ timeout: 15_000 });
-  await input.fill('/feedback');
-  await input.press('Enter');
-
-  await expect.poll(async () => {
-    return app.evaluate(async ({ BrowserWindow }) => {
-      const urls = [];
-      for (const w of BrowserWindow.getAllWindows()) {
-        for (const t of (w._filoTabs?.tabs || [])) urls.push(String(t.url || ''));
-      }
-      return urls.filter((u) => u.includes('feedback/feedback.html')).length;
-    });
-  }, { timeout: 10_000 }).toBeGreaterThan(0);
-});
+// Le due prove che aprivano la posta (dall'icona e da /feedback) sono uscite con la pagina tolta (#1051): le stesse
+// strade verso Gestione le tiene tests/gestione-nome-unico.spec.mjs.
