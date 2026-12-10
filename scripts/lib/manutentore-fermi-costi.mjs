@@ -31,7 +31,7 @@ export function rigaFermiStato(f) {
 /** `fermi`: il conto per tipo, poi ogni cosa ferma dalla più vecchia. PURA. */
 export function righeFermi(r) {
   const x = r || {};
-  const righe = [pulito(x.riga || `Fermi sull'owner: ${TRATTINO}`)];
+  const righe = [pulito(x.riga || `Fermi sull'owner: ${TRATTINO}`, RIGA_MAX)];
   const p = (x.conto && x.conto.perTipo) || {};
   for (const [t, nome] of Object.entries(NOMI_TIPO)) {
     const v = p[t];
