@@ -440,28 +440,28 @@
 
     // ── memoria ──
     SALVA_LEZIONE: {
-      via: ['memoria', 'impara'],
-      description: 'una regola breve in terza persona su come comportarti con l\'utente, che vale da subito in ogni conversazione.',
-      properties: { testo: S() }, required: ['testo'],
+      via: ['memoria', 'scrivi'],
+      description: 'una riga in terza persona, quando servirà dopo: senza argomento come comportarti, «chi» chi è, o un argomento dell\'indice o nuovo.',
+      properties: { testo: S(), argomento: S() }, required: ['testo'],
     },
     LEGGI_MEMORIA: {
       via: ['memoria', 'leggi'], risultato: true,
-      description: 'la memoria intera, quando non è nel CONTESTO.',
-      properties: {}, required: [],
+      description: 'un argomento dell\'indice; senza, tutta.',
+      properties: { argomento: S() }, required: [],
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga della memoria (testo: un pezzo di quella di adesso; nuovo: quella giusta); una riga da togliere va a dimentica.',
+      description: 'corregge una riga (testo: un suo pezzo; nuovo: quella giusta); per toglierla, dimentica.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga della memoria; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga; per_sempre la cancella, solo se l\'utente dice «per sempre».',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria di Filo.',
+      description: 'cancella tutta la memoria.',
       properties: {}, required: [],
     },
 

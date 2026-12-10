@@ -147,6 +147,16 @@
       valore: tokenOPredefiniti,
       livello: 2,
     },
+    'contestoFilo.memoria': {
+      nome: 'tetto di chi sei e delle preferenze che la chat ha sempre davanti',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.indice': {
+      nome: 'tetto dell\'indice delle memorie per argomento',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
     'contestoFilo.cache': {
       nome: 'durata della cache della chat',
       valore: (v) => (v === '1h' ? 'un\'ora' : (v === '5m' ? '5 minuti' : 'come i predefiniti')),
