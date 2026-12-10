@@ -216,10 +216,12 @@ test('le cuffie abbinate si collegano dal riquadro del Bluetooth, e una rete con
   await expect(voce(page, 'bluetooth')).toHaveText('1 collegato', { timeout: 5_000 });
   await page.keyboard.press('Escape');
 
-  await voce(page, 'rete').click();
-  await expect(opzione(page, 'Collegato a Casa')).toBeVisible();
-  const bar = opzione(page, 'Collegati a Bar <img src=x onerror=alert(1)>');
+  // #2400 — il clic sulla rete apre la sua app: il riquadro rapido è al tasto destro.
+  await voce(page, 'rete').click({ button: 'right' });
+  await expect(reteRiga(page, 'Casa')).toHaveClass(/dash-sis-attuale/);
+  const bar = reteRiga(page, 'Bar <img src=x onerror=alert(1)>');
   await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute('title', /^Collegati a «Bar <img src=x onerror=alert\(1\)>»/);
   await expect(riquadro(page).locator('img')).toHaveCount(0);
   await bar.click();
   await expect(voce(page, 'rete')).toHaveText('Bar <img src=x onerror=alert(1)>', { timeout: 5_000 });
