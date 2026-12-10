@@ -43,6 +43,7 @@ async function computerFinto(app) {
     const collegata = (nome) => { for (const r of reti) r.attiva = r.nome === nome; globalThis.__pc.rete = { online: true, tipo: 'wifi', nome }; };
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
       async radio(p) { traccia('radio', p); globalThis.__pc.wifi = { acceso: p.acceso }; return { ok: true, acceso: p.acceso }; },
+      async btElenco() { return { ok: true, acceso: true, dispositivi: [] }; },
       async wifiElenco() {
         traccia('wifiElenco');
         const acceso = globalThis.__pc.wifi.acceso;
