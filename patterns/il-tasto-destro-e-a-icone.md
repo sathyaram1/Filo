@@ -40,9 +40,11 @@ Gestione).
   chiuso accanto al nome, mai sotto; passare su un'icona non sposta le icone né quello che segue. A riposo dice la cosa
   cliccata, più tenue (#3069.2): filmato o audio titolo e durata, collegamento sito e percorso, immagine testo
   alternativo e dimensioni, selezione prime parole e quante sono (mai quella di un campo coperto), campo il suo nome,
-  pagina il titolo; nella finestra il nome dell'elemento (`di` sulla voce `{ type: 'griglia' }`, la scheda per titolo).
-  La forma sta in `dettoARiposo`, la lettura della pagina in `src/content/rigaARiposo.js`; il testo arriva dalla
-  pagina e si scrive come testo. Lungo, si accorcia coi puntini e si legge intero all'hover.
+  pagina il titolo (senza, il suo indirizzo); nella finestra il nome dell'elemento (`di` sulla voce
+  `{ type: 'griglia' }`; con `url` è il titolo di una pagina e passa dallo stesso `dettoARiposo`, così la linguetta e
+  la pagina dicono la stessa cosa). La forma sta in `dettoARiposo`, la lettura della pagina in
+  `src/content/rigaARiposo.js`; il testo arriva dalla pagina e si scrive come testo. Lungo, si accorcia il titolo e la
+  coda (durata, dimensioni, quante parole) resta (`partiDelRiposo`); l'intero si legge all'hover.
 - **Riga del nome «sempre» o «solo al passaggio»** (`menuIcone.nome`, Preferenze → Avanzate → Tasto destro, e a
   parole; #3069.3, una prova dell'owner). Al passaggio il menu a riposo non ha la riga: sopra un'icona il riquadro
   cresce verso l'alto di quanto è alta, le icone restano ferme, e si richiude poco dopo che il puntatore esce dalle
