@@ -11,24 +11,24 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>Errori e
   document.title = 'Scritti';
 </script></body></html>`;
 
+const memoria = (app) => app.evaluate(() => {
+  try { globalThis.gc && globalThis.gc(); } catch (_) {}
+  return Math.round(process.memoryUsage().heapUsed / 1048576);
+});
+
 test('r1 gli errori enormi di una pagina non restano interi nella memoria del processo principale', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
+  const prima = await memoria(app);
   const page = await testServer.openReady(openTab, PAGINA);
   await expect.poll(() => page.title(), { timeout: 30_000 }).toBe('Scritti');
-  // Quanti caratteri degli errori di quella pagina tiene il main, letti dal registro stesso.
-  const tenuti = await expect.poll(async () => app.evaluate(async ({ webContents }) => {
-    const D = globalThis.SN_FEEDBACK_DIAGNOSI;
-    const wc = webContents.getAllWebContents().find((w) => { try { return /Errori enormi|Scritti/.test(w.getTitle()); } catch (_) { return false; } });
+  await expect.poll(() => app.evaluate(async ({ webContents }) => {
+    const wc = webContents.getAllWebContents().find((w) => { try { return w.getTitle() === 'Scritti'; } catch (_) { return false; } });
     if (!wc) return -1;
-    const d = await D.componi({ wc });
-    globalThis.__conto = d.errori;
+    const d = await globalThis.SN_FEEDBACK_DIAGNOSI.componi({ wc });
     return d.errori;
-  }), { timeout: 30_000 }).toBeGreaterThan(0);
-  void tenuti;
-  global.gc && global.gc();
-  const heap = await app.evaluate(() => { try { globalThis.gc && globalThis.gc(); } catch (_) {} return process.memoryUsage(); });
-  const extra = Math.round((heap.heapUsed + heap.external) / 1024 / 1024);
-  console.log(`[verifica 2117] errori registrati: ${await app.evaluate(() => globalThis.__conto)}, memoria del main ${extra} MB (heap ${Math.round(heap.heapUsed / 1048576)} MB, rss ${Math.round(heap.rss / 1048576)} MB)`);
-  // Quindici errori da 8 MB tenuti interi sono più di 100 MB nel processo che regge tutte le schede.
-  expect(heap.heapUsed / 1048576, 'il processo principale tiene in memoria gli errori enormi interi').toBeLessThan(100);
+  }), { timeout: 30_000 }).toBeGreaterThanOrEqual(15);
+  const dopo = await memoria(app);
+  console.log(`[verifica 2117] memoria del processo principale: ${prima} MB prima, ${dopo} MB dopo quindici errori da ${MB} MB`);
+  // Partono al più 600 caratteri per errore: tenerne di più non serve a nessuno, e il processo regge tutte le schede.
+  expect(dopo - prima, 'il processo principale tiene interi in memoria gli errori enormi della pagina').toBeLessThan(30);
 });
