@@ -242,4 +242,28 @@ async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', 
   }
 }
 
-module.exports = { perLaChat, normalizza, secondi, tempo, formatoDi, argomentiTaglio, durataDa, eseguiFfmpeg, durataDi, MAX_CLIP, MAX_DURATA_S, VERTICALE };
+// L'esito di RITAGLIA_VIDEO come lo legge il modello della chat. Nell'esito non c'è testo del sito: titoli e nomi dei file
+// li ha scelti il modello, l'indirizzo passa ripulito.
+function esitiPerModello(actions) {
+  if (!Array.isArray(actions)) return '';
+  const E = globalThis.SN_ESTERNO;
+  const pulito = (s) => (E && E.perCanaleSistema ? E.perCanaleSistema(String(s || '')) : String(s || ''));
+  const blocchi = [];
+  for (const a of actions) {
+    if (!a || String(a.type || '').toUpperCase() !== 'RITAGLIA_VIDEO' || !a._output) continue;
+    const o = a._output;
+    if (o.errore) {
+      blocchi.push(`[Clip NON tagliate: ${pulito(o.frase)}${o.causa ? ` (causa tecnica: ${pulito(o.causa)})` : ''} Dillo all'utente con parole sue; non dire che le clip ci sono.]`);
+      continue;
+    }
+    const clip = (Array.isArray(o.clip) ? o.clip : []).map((c) => `- «${pulito(c.file)}», da ${c.da} a ${c.a}${c.nota ? ` (${pulito(c.nota)})` : ''}`);
+    const errori = (Array.isArray(o.errori) ? o.errori : []).map((e) => `- ${pulito(e.frase)}`);
+    blocchi.push(`[Clip salvate nella cartella Download, ${o.formato === 'originale' ? 'con l\'inquadratura del video' : 'verticali 9:16 (1080×1920)'}, `
+      + `dal video "${pulito(String(o.video || '').slice(0, 500))}" che dura ${o.durataVideo || '-'}:\n${clip.join('\n')}`
+      + `${errori.length ? `\nNon riuscite:\n${errori.join('\n')}` : ''}\n`
+      + 'L\'utente le apre dalla pagina Download, una riga per clip; da lì «Riprova» rifà quelle non riuscite.]');
+  }
+  return blocchi.join('\n\n');
+}
+
+module.exports = { perLaChat, esitiPerModello, normalizza, secondi, tempo, formatoDi, argomentiTaglio, durataDa, eseguiFfmpeg, durataDi, MAX_CLIP, MAX_DURATA_S, VERTICALE };
