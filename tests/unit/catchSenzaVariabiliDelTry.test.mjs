@@ -60,6 +60,22 @@ function tuttiIDichiarati(nodo) {
   return acc;
 }
 
+/** I nomi che un'istruzione rende visibili accanto a sé: i suoi const/let/function/class/import e i `var` che salgono. */
+function dichiaratiAQuestoLivello(s) {
+  const acc = letConst([s]);
+  if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && s.name) acc.add(s.name.text);
+  if (ts.isImportDeclaration(s)) for (const x of tuttiIDichiarati(s)) acc.add(x);
+  const vars = (n) => {
+    if (ts.isFunctionLike(n) || ts.isClassLike(n)) return;
+    if (ts.isVariableDeclarationList(n) && !(n.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))) {
+      for (const d of n.declarations) nomiDelLegame(d.name, acc);
+    }
+    ts.forEachChild(n, vars);
+  };
+  vars(s);
+  return acc;
+}
+
 /** I nomi dichiarati negli scope che contengono il try, escluso il try stesso. */
 function visibiliFuori(tryNodo) {
   const acc = new Set();
