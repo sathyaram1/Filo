@@ -74,6 +74,48 @@ test('priorita … 1 --fermo porta al server su cosa è fermo, e la risposta lo 
   assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita')[1].dati, { numero: '812', priorita: 1 }, 'senza --fermo resta «da giudicare»');
 });
 
+test('#3034: quanto manca, fila corta coi da giudicare, i fermi con l’età, gli incagliati, il partito da controllare', () => {
+  const NOW = Date.parse('2026-12-10T12:00:00Z');
+  const righe = righeFila({
+    accesa: true, tetto: 200, inFila: 2, emergenze: 0, posti: 3, fusioniAlGiorno: 2.3,
+    lavori: [
+      { numero: '30', priorita: 2, partito: true, perche: 'da controllare che serva ancora (tornato da un’approvazione)', davanti: 0, giorni: 0 },
+      { numero: '31', priorita: 2, perche: 'file occupati da #29', davanti: 1 },
+      { numero: '29', priorita: 2, partito: true, davanti: 2 },
+    ],
+    corta: { posti: 3, daGiudicare: 41 },
+    fermi: [{ numero: '12', su: 'domanda D-9', causa: 'domanda', dalMs: NOW - 3 * 86400e3 }, { numero: '13', su: 'aspetta #14', causa: 'attesa', dalMs: NOW - 5 * 3600e3 }],
+    incagliati: [{ numero: '29', ore: 16, dietro: ['31'] }],
+  }, NOW);
+  assert.deepEqual(righe, [
+    'Fila accesa: 2 lavori a 2 su un tetto di 200, 0 a 3, posti liberi 3, fusioni al giorno 2,3.',
+    'Fila corta: 3 posti liberi e nessun lavoro in fila può partire; a 1 da giudicare: 41.',
+    '- #30 (2, 0 davanti, circa 0 giorni): da controllare che serva ancora (tornato da un’approvazione)',
+    '- #31 (2, 1 davanti, giorni -): file occupati da #29',
+    '- incagliato #29: tiene i suoi file da 16 ore, fermi dietro: #31 (solo segnalato: niente si ferma).',
+    'Fermi della fila (a 1, rientrano da soli): #12 (domanda D-9, da 3 giorni); #13 (aspetta #14, da 5 ore).',
+  ]);
+  assert.match(righeFila({ accesa: true, lavori: [], corta: { posti: 2 } }).join('\n'), /da giudicare: -\./, 'un conto che non si sa è un trattino');
+});
+
+test('quanto [N]: la voce in parole e i conti; spenta lo dice; un server vecchio anche', async (t) => {
+  assert.deepEqual(righeQuanto({ ok: true, accesa: true, inFila: 9, daGiudicare: 40, fusioniAlGiorno: 3, voce: { numero: '812', posto: 2, davanti: 4, giorni: 1.3 } }), [
+    '#812 in fila (2): 4 davanti, circa 1,3 giorni.',
+    'Fila: 9 lavori, a 1 da giudicare 40, fusioni al giorno 3 (media di tre giorni).',
+  ]);
+  assert.equal(righeQuanto({ ok: true, accesa: true, inFila: 0, daGiudicare: 3, voce: { numero: '5', posto: 1, lettiPrima: 2 } })[0], '#5 a 1, da giudicare: 2 letti prima di lui.');
+  assert.match(righeQuanto({ ok: true, accesa: true, inFila: 0, daGiudicare: 3 })[0], /fusioni al giorno -/);
+  assert.deepEqual(righeQuanto({ ok: true, accesa: false }), ['Fila spenta: quanto manca non si stima.']);
+  assert.deepEqual(righeQuanto(undefined), ['Quanto manca: il server non lo dice.']);
+  const s = serverFinto(t, { stato: (b) => [200, { ok: true, ordine: [], quanto: { ok: true, accesa: true, inFila: 1, daGiudicare: 0, voce: { numero: '812', posto: 2, davanti: 0 } } }] });
+  assert.equal(await main(['quanto', '#812'], CHIAVE), 0);
+  assert.deepEqual(s.corpi[0].dati, { quanto: '812' });
+  assert.match(s.out.join('\n'), /#812 in fila \(2\): 0 davanti, giorni -\./);
+  assert.equal(await main(['quanto'], CHIAVE), 0);
+  assert.deepEqual(s.corpi[1].dati, { quanto: '' }, 'senza numero i conti');
+  assert.equal(await main(['quanto', 'abc'], CHIAVE), 1);
+});
+
 test('stato --fila chiede la fila al server anche spenta, e la mostra come anteprima', async (t) => {
   const s = serverFinto(t, { stato: (b) => [200, { ok: true, ordine: [], ...(b.dati.fila ? { fila: { accesa: false, tetto: 200, inFila: 0, emergenze: 0, posti: 3, lavori: [] } } : {}) }] });
   assert.equal(await main(['stato', '--fila'], CHIAVE), 0);
