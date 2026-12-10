@@ -172,7 +172,7 @@
     if (!m) return '';
     const host = m[1].toLowerCase();
     const file = m[2].replace(/\/+$/, '').toLowerCase() || `${host}.html`;
-    const chiave = `${host}/${file}`;
+    const chiave = PAGINA_AL_POSTO_DI[`${host}/${file}`] || `${host}/${file}`;
     if (ETICHETTE.includes(chiave)) return idDellaChiave(chiave);
     if (ETICHETTE.includes(host) || IN_PIU.includes(host)) return host;
     return ALTRO;
