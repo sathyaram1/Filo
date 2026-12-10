@@ -520,34 +520,90 @@ function audioCollegato() {
   return ultimoElenco.dispositivi.some((x) => adesso.has(x.indirizzo) && ICONE_AUDIO.has(icona(x, archivio.bt[x.indirizzo])));
 }
 
+// Una risposta della sonda: nell'archivio per l'ordine del riquadro, e a bluetoothAccesi.js per chi si è acceso (#2398).
+async function sondaUno(d) {
+  let esito = null;
+  try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; }
+  if (!esito || typeof esito.presente !== 'boolean') return;
+  const v = voceBt(d.indirizzo);
+  const prima = v.sonda && v.sonda.presente;
+  v.sonda = { presente: esito.presente, quando: Date.now() };
+  salva();
+  if (prima !== esito.presente) avvisa();
+  try { require('./bluetoothAccesi').sondato(d.indirizzo, esito.presente); } catch (_) {}
+}
+const nonCollegati = () => ultimoElenco.dispositivi.map((d) => ({ ...d, collegato: collegatoAdesso(d) }));
+
 async function giroSonda() {
   if (sondando || !sonda || !ultimoElenco) return;
-  if (!inVista() || ultimoElenco.acceso === false) { programma(RICONTROLLA_MS); return; }
+  if (ultimoElenco.acceso === false) { programma(RICONTROLLA_MS); return; }
+  if (!inVista()) { programma(await giroFuori()); return; }
   const s = await impostazioni();
   const pausa = ritmo(s);
   if (pausa == null) { programma(RICONTROLLA_MS); return; }
   await carica();
-  const d = prossimo(ultimoElenco.dispositivi, archivio.bt);
+  const d = prossimo(nonCollegati(), archivio.bt);
   if (!d) { programma(RICONTROLLA_MS); return; }
   sondando = true;
-  let esito = null;
-  try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; } finally { sondando = false; }
-  if (esito && typeof esito.presente === 'boolean') {
-    const v = voceBt(d.indirizzo);
-    const prima = v.sonda && v.sonda.presente;
-    v.sonda = { presente: esito.presente, quando: Date.now() };
-    salva();
-    if (prima !== esito.presente) avvisa();
-  }
+  try { await sondaUno(d); } finally { sondando = false; }
   programma(audioCollegato() ? Math.max(pausa, RITMI_MS.lento) : pausa);
 }
 
-// Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js).
+// #2398 — con la home chiusa, finché Filo è aperto e l'utente è al computer: ogni tanto un giro su tutti i non collegati,
+// col lettore acceso solo per il giro (`fuori.sveglia`/`riposa`). Il ritmo è bluetoothSondaggioFuori.
+const RITMI_FUORI_MS = { normale: 2 * 60 * 1000, lento: 10 * 60 * 1000 };
+let fuori = null;
+let ultimoGiroFuori = 0;
+function ritmoFuori(s) {
+  const C = globalThis.SN_CONST;
+  const v = C && typeof C.sondaggioBluetooth === 'function' ? C.sondaggioBluetooth(s && s.bluetoothSondaggioFuori) : RITMO_DI_SERIE;
+  return v === 'spento' ? null : RITMI_FUORI_MS[v] || RITMI_FUORI_MS.normale;
+}
+// → fra quanto riguardare.
+async function giroFuori(ora = Date.now()) {
+  if (!fuori || !fuori.utenteCe()) return RICONTROLLA_MS;
+  const pausa = ritmoFuori(await impostazioni());
+  if (pausa == null) return RICONTROLLA_MS;
+  if (ora - ultimoGiroFuori < pausa) return Math.min(RICONTROLLA_MS, ultimoGiroFuori + pausa - ora);
+  ultimoGiroFuori = ora;
+  sondando = true;
+  let sveglio = false;
+  try {
+    sveglio = await fuori.sveglia();
+    if (!sveglio) return RICONTROLLA_MS;
+    await carica();
+    const giro = nonCollegati().filter((d) => d.collegato !== true);
+    // Il più a lungo non sondato per primo; se la home torna in vista, il suo giro riprende da qui.
+    giro.sort((a, b) => t(archivio.bt[a.indirizzo] && archivio.bt[a.indirizzo].sonda && archivio.bt[a.indirizzo].sonda.quando)
+      - t(archivio.bt[b.indirizzo] && archivio.bt[b.indirizzo].sonda && archivio.bt[b.indirizzo].sonda.quando));
+    for (const d of giro) {
+      if (inVista() || !fuori.utenteCe()) break;
+      await sondaUno(d);
+    }
+  } finally {
+    sondando = false;
+    if (sveglio) { try { fuori.riposa(); } catch (_) {} }
+  }
+  return RICONTROLLA_MS;
+}
+
+// Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js). `fuori`: { utenteCe,
+// sveglia, riposa, leggiElenco } per il giro a home chiusa; senza, a home chiusa il giro dorme.
 let sondaVera = null;
-function usaSonda(fn, { homeInVista } = {}) {
-  if (!sondaVera) sondaVera = { fn, homeInVista };
+let primoElenco = null;
+function usaSonda(fn, { homeInVista, fuori: f } = {}) {
+  if (!sondaVera) sondaVera = { fn, homeInVista, fuori: f };
   sonda = typeof fn === 'function' ? fn : null;
   if (typeof homeInVista === 'function') inVista = homeInVista;
+  fuori = f && typeof f.utenteCe === 'function' && typeof f.sveglia === 'function' ? { riposa: () => {}, ...f } : null;
+  // Senza un elenco letto il giro non sa chi sondare: se la home non lo legge entro un minuto, lo legge il giro.
+  if (fuori && typeof fuori.leggiElenco === 'function' && !primoElenco) {
+    primoElenco = setTimeout(() => {
+      if (!ultimoElenco && fuori && fuori.utenteCe()) Promise.resolve().then(fuori.leggiElenco).catch(() => {});
+    }, 60 * 1000);
+    if (primoElenco.unref) primoElenco.unref();
+  }
+  if (ultimoElenco) riprendiGiro();
 }
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
 
