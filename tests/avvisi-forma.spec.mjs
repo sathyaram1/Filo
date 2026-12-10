@@ -167,44 +167,43 @@ async function homeConTesto(app, scala) {
 }
 
 async function provaVolo(app, shell, scala) {
-    const home = await homeConTesto(app, scala);
-    // Il volo fermato in tre istanti: partenza, metà, arrivo.
-    await home.evaluate(() => {
-      window.__volo = null;
-      new MutationObserver((muts) => {
-        for (const m of muts) for (const n of m.addedNodes) {
-          if (!(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
-          const anim = n.getAnimations()[0];
-          if (!anim) continue;
-          anim.pause();
-          const durata = anim.effect.getComputedTiming().duration;
-          const misura = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
-          const quando = (t) => { anim.currentTime = t; return misura(n); };
-          const art = [...document.querySelectorAll('#accade > .dash-carta')].find((a) => a.dataset.chiave === n.dataset.chiave);
-          window.__volo = { inizio: quando(0), arrivo: quando(durata - 1), carta: misura(art), meta: quando(durata / 2), vw: innerWidth, vh: innerHeight };
-          // Fermo a metà per la schermata; la prova lo fa ripartire.
-          window.__riprendi = () => anim.play();
-        }
-      }).observe(document.body, { childList: true });
-    });
-    await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
-    await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
-    await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
-    await home.evaluate(() => window.__riprendi());
-    const v = await home.evaluate(() => window.__volo);
-    // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
-    expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
-    expect(v.inizio.top).toBeGreaterThanOrEqual(-1);
-    expect(v.inizio.right).toBeLessThanOrEqual(v.vw + 1);
-    expect(v.inizio.bottom).toBeLessThanOrEqual(v.vh + 1);
-    expect(Math.abs(v.inizio.width - Math.min(360, v.vw * 0.8))).toBeLessThan(2);
-    // A metà non è più grande né della partenza né della carta.
-    expect(v.meta.width).toBeLessThanOrEqual(Math.max(v.inizio.width, v.carta.width) + 2);
-    expect(v.meta.height).toBeLessThanOrEqual(Math.max(v.inizio.height, v.carta.height) + 2);
-    // Arriva sopra la carta vera: nessuno scatto alla fine.
-    for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
-    await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
-    await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
+  const home = await homeConTesto(app, scala);
+  // Il volo fermato in tre istanti: partenza, arrivo e metà, dove resta per la schermata.
+  await home.evaluate(() => {
+    window.__volo = null;
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (!(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
+        const anim = n.getAnimations()[0];
+        if (!anim) continue;
+        anim.pause();
+        const durata = anim.effect.getComputedTiming().duration;
+        const misura = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+        const quando = (t) => { anim.currentTime = t; return misura(n); };
+        const art = [...document.querySelectorAll('#accade > .dash-carta')].find((a) => a.dataset.chiave === n.dataset.chiave);
+        window.__volo = { inizio: quando(0), arrivo: quando(durata - 1), carta: misura(art), meta: quando(durata / 2), vw: innerWidth, vh: innerHeight };
+        window.__riprendi = () => anim.play();
+      }
+    }).observe(document.body, { childList: true });
+  });
+  await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
+  await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
+  await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
+  await home.evaluate(() => window.__riprendi());
+  const v = await home.evaluate(() => window.__volo);
+  // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
+  expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
+  expect(v.inizio.top).toBeGreaterThanOrEqual(-1);
+  expect(v.inizio.right).toBeLessThanOrEqual(v.vw + 1);
+  expect(v.inizio.bottom).toBeLessThanOrEqual(v.vh + 1);
+  expect(Math.abs(v.inizio.width - Math.min(360, v.vw * 0.8))).toBeLessThan(2);
+  // A metà non è più grande né della partenza né della carta.
+  expect(v.meta.width).toBeLessThanOrEqual(Math.max(v.inizio.width, v.carta.width) + 2);
+  expect(v.meta.height).toBeLessThanOrEqual(Math.max(v.inizio.height, v.carta.height) + 2);
+  // Arriva sopra la carta vera: nessuno scatto alla fine.
+  for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
+  await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
+  await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
 }
 
 test('testo 150%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
