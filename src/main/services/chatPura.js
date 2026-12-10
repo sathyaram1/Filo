@@ -350,7 +350,8 @@ async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PU
 
 const svc = {
   elenco, leggi, riferimento, crea, modifica, eliminaPerSempre, ferma, chiedi, riprova, annullaRifai, modelliScegliibili,
-  giudicaModello, ammessi: modelliNuoviAmmessi, modelloDiPartenza, leggiCatalogo, quandoCambia,
+  giudicaModello, ammessi: modelliNuoviAmmessi, modelloDiPartenza, leggiCatalogo, leggiMemoria, quandoCambia, capacita,
+  prezzoAlMilione,
 };
 globalThis.SN_CHAT_PURA_SVC = svc;
 module.exports = svc;
