@@ -2216,6 +2216,7 @@
     disegnaLettere(settings.doppioTocco);
     disegnaPreferitiBt(settings.bluetoothPreferiti);
     disegnaNomiDatiBt(settings.bluetoothNomi);
+    disegnaAccesiBt(settings.bluetoothAccesiPer);
     disegnaScorciatoie(settings.scorciatoie);
 
     Bootstrap.applyTheme(settings.theme);
