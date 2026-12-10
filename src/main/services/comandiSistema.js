@@ -1831,6 +1831,10 @@ function perModello(o) {
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;
   const acceso = o.accesoPrima ? ` ${radio} era spento: acceso prima.` : '';
+  if (o.accensione !== undefined) {
+    const detto = { collega: 'lo collega da solo (se ne suona già un altro, chiede prima)', chiedi: 'chiede prima di collegarlo', niente: 'non fa niente' }[o.accensione];
+    return `${detto ? `Quando si accende, Filo ora ${detto}` : 'Quando si accende vale di nuovo la scelta per tutti i dispositivi (Preferenze)'}:\n${busta([nome])}`;
+  }
   if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato col dispositivo pronto ad abbinarsi (cerca e abbina).\n${busta([nome])}`;
   if (typeof o.preferito === 'boolean') return `${o.preferito ? 'Messo fra i preferiti (in cima all\'elenco nella home)' : 'Tolto dai preferiti'}:\n${busta([nome])}`;
   if (typeof o.rinominato === 'string') {
