@@ -26,6 +26,7 @@ function risposta(action, richiesta = '') {
     dentroPerimetro: ing.dentroPerimetro, guardiano: false,
   });
 }
+const ing = (action) => AL.ingressi(action, {});
 const azioni = (frase) => [{ type: 'CERCA_WEB', query: frase },
   { type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }];
 
