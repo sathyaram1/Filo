@@ -1,5 +1,6 @@
-// Scacchissimi (#1378): le chiamate del gioco ai modelli passano di qui verso il cancello, con politica e crediti di Filo.
-// Solo dalla pagina del gioco: un sito o un'altra pagina non spende a nome di chi gioca. Regole: SN_SCACCHISSIMI.
+// Scacchissimi (#1378): le chiamate del gioco ai modelli verso il cancello, con politica e crediti di Filo, e la partita
+// da riprendere per la home. Solo dalla pagina del gioco: un sito o un'altra pagina non spende a nome di chi gioca.
+// Regole: SN_SCACCHISSIMI.
 
 const { daFilo, soloFilo } = require('./origine');
 
