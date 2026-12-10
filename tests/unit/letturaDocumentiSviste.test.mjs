@@ -219,7 +219,7 @@ test('il separatore di record divide i movimenti anche in un file con un a capo 
     const righe = r.text.split(/\r?\n/).filter((x) => x.startsWith('2025-'));
     assert.equal(righe.length, 120, `${cosa}: ${JSON.stringify(r.text.slice(0, 160))}`);
     assert.deepEqual(righe[119].split('\t'), ['2025-03-08', 'Movimento 120', '416.50'], cosa);
-    assert.equal(r.text.split(/\r?\n/).filter((x) => !x.trim()).length, cosa === 'un a capo in fondo' ? 1 : 0, `${cosa}: niente righe vuote in mezzo`);
+    assert.equal(r.text.replace(/\r?\n$/, '').split(/\r?\n/).filter((x) => !x.trim()).length, 0, `${cosa}: niente righe vuote in mezzo`);
   }
   // In un file a righe senza separatore di record, quello di gruppo divide i campi (i codici a barre letti uno per riga).
   assert.equal(DR.interpretaServizio('01\u001d10ABC\n02\u001d10XYZ\n').text, '01\t10ABC\n02\t10XYZ\n');
