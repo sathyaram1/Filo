@@ -376,6 +376,21 @@ async function azioneTrascriviMedia(action, { sender, schedeViste }) {
   });
 }
 
+// #3076 — le clip di un video: i momenti li sceglie il modello dalla trascrizione, il taglio è di clipVideo.js.
+async function azioneRitagliaVideo(action, { sender, schedeViste }) {
+  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+  if (esito) return esito;
+  // Lo stesso fermo della lettura e della trascrizione: da un sito segnalato come pericoloso non si scarica.
+  const p = url ? PageRead.pericoloso(url, require('../porteUscita').analizzaPer(sender)) : null;
+  if (p) return { executed: false, kept: true, output: { errore: 'pericoloso', frase: `${url} è su un sito segnalato come pericoloso${p.motivo ? ` (${p.motivo})` : ''}: non l'ho scaricato.` } };
+  const aperta = url ? PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file)) : null;
+  return require('../clipVideo').perLaChat({
+    url, pezzi: action.pezzi ?? action.clip, formato: action.formato,
+    webContents: aperta && aperta.wc && !aperta.wc.isDestroyed() ? aperta.wc : null,
+    scope: require('../downloads').scopeOfWindow(winOf(sender)),
+  });
+}
+
 async function azionePulisciTab(action, { confirmed, sender, decisione, daChiedere, sospesa }) {
   // Il popup generico spiega lo stesso riordino del bottone: confermato lì, si esegue. Quando la regola
   // dice sì il riordino parte qui, come ogni azione (#530); se no il pannello chiede come dice `domanda`.
