@@ -1271,13 +1271,13 @@ test('il segnale di nata morta non perde sessioni né errori a 400 caratteri: un
   assert.deepEqual(M.righeSegnale({ id: 'sg3', tipo: 'battito', atMs: 0 }), ['- sg3 battito ']);
 });
 
-test('il ruolo dice al manutentore di leggere con l\'id lo stato vero di una sessione mai arrivata, e il limite dell\'account (#2995.1)', () => {
+test('una sessione mai arrivata resta non letta: il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
   const ruolo = RUOLO.replace(/\s+/g, ' ');
   const i = ruolo.indexOf('Una `mai_arrivata` che resta tale');
-  assert.ok(i > 0 && ruolo.indexOf('mai_arrivata') < i, 'la lettura sta accanto agli stati della dichiarazione');
-  const pezzo = ruolo.slice(i, i + 700);
-  assert.match(pezzo, /get_session/);
-  assert.match(pezzo, /altro account/);
+  assert.ok(i > 0 && ruolo.indexOf('mai_arrivata') < i, 'la regola sta accanto agli stati della dichiarazione');
+  assert.match(ruolo.slice(i, i + 400), /da qui non si legge/);
+  // Titoli e riassunti di una sessione nascono dal testo dei feedback: il manutentore è fidato perché non li riceve.
+  assert.doesNotMatch(RUOLO, /get_session|list_sessions|list_events|Claude_Code_Remote/);
   assert.match(ruolo, /`preso` vale anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto/);
 });
 
