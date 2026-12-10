@@ -35,6 +35,7 @@
 //     Con `trattieni` la voce è salvata ma non parte finché non la si rilascia (la rilettura L0, #1403); il segno
 //     non si salva, così la voce che un riavvio trova ancora trattenuta parte. `nuova` dice se la voce è nata adesso.
 //   rilascia(id, { attendiMs }) -> { tentativo? }            — la voce trattenuta parte
+//   completa(id, campi) -> Promise<boolean>                  — aggiunge campi a una voce trattenuta
 //   ritira(id) -> Promise<boolean>                           — la voce trattenuta esce dalla coda senza partire
 //   flush() -> Promise<boolean>                             — tenta tutta la coda una volta (true se svuotata)
 //   accessoCambiato()                                       — l'owner è rientrato: riprova subito tutte le voci
