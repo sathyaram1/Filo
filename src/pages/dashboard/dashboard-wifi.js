@@ -174,7 +174,8 @@
   // Una conosciuta come dal riquadro; una nuova con la password chiesta qui, e l'errore accanto alle nuove.
   async function collega(opt, questo, v, pw) {
     if (!v.nuova) { S().esegui(opt, { cosa: 'wifi', rete: v.nome }, () => S().ricaricaVista(questo)); return; }
-    if (v.protetta && pw == null) { chiediPassword(opt, questo, v); return; }
+    // Una rete aziendale o col vecchio WEP non si configura da qui: il main lo dice, con le impostazioni del sistema.
+    if (chiedePassword(v) && pw == null) { chiediPassword(opt, questo, v); return; }
     const dove = password && password.opt === opt ? password : null;
     const giro = vista;
     P().inAttesa(dove ? dove.vai : opt, true);
