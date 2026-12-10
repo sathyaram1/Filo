@@ -779,7 +779,8 @@
     const voceConv = e.target && e.target.closest && e.target.closest('.cp-voce[data-id]');
     if (voceConv && e.dataTransfer) {
       const r = elenco.find((x) => x.id === voceConv.dataset.id) || {};
-      const pronto = riferimentiPronti.get(voceConv.dataset.id);
+      const posto = riferimentiPronti.get(voceConv.dataset.id);
+      const pronto = posto && posto.riferimento;
       if (pronto && Trascino) Trascino.parte(e.dataTransfer, 'riferimento', pronto);
       e.dataTransfer.setData('text/plain', titolo(r));
       e.dataTransfer.effectAllowed = 'copy';
