@@ -50,7 +50,7 @@ async function chatCheTaglia(app, pezzi) {
         return { ...b, text: '', toolCalls: [{ id: `c${ultima}`, name: 'web', arguments: JSON.stringify({ azione: 'ritaglia', url, pezzi }) }], finishReason: 'tool_calls' };
       }
       globalThis.__esiti.push(...esiti);
-      const file = esiti.join('\n').match(/[^"\\]+\.mp4/g) || [];
+      const file = [...esiti.join('\n').matchAll(/«([^»]+\.mp4)»/g)].map((m) => m[1]);
       const testo = file.length ? `Clip pronte: ${file.join(', ')}` : 'Le clip non sono riuscite.';
       try { onDelta && onDelta(testo); } catch (_) {}
       return { ...b, text: testo, toolCalls: [], finishReason: 'stop' };
