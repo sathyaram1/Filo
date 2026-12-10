@@ -264,6 +264,10 @@ export const ESEMPI = {
     'assert.ok(!spia.test(t), `ambito ${scope}: il testo anticipa il seguito (${spia})`);',
     'expect(x, \'nessun testo letto per caso racconta il seguito\').toBe(1);',
     'assert.throws(() => f(), /x/, \'i documenti non dicono cosa succede dopo la critica\');',
+    // Composti con una variabile e lanciati a mano: si stampano lo stesso.
+    'const s = \'x\';\ntest(\'nei file di prova il seguito resta nascosto \' + s, () => {});',
+    'assert.ok(ok, \'nessun testo letto per caso racconta il seguito: \' + nome);',
+    'throw new Error(\'i documenti non dicono cosa succede dopo la critica\');',
   ],
   corpiLegittimi: [
     'assert.ok(TITOLI.some((r) => r.test(\'il seguito del giro\')));',
