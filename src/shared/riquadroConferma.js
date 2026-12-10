@@ -65,8 +65,11 @@
     const chiave = String(f.chiave || '');
     if (Object.prototype.hasOwnProperty.call(NOMI_FONTI, chiave)) return NOMI_FONTI[chiave];
     if (chiave.startsWith('sito:') && chiave.length > 5) return `la pagina ${t(chiave.slice(5), 100)}`;
-    const m = /^(?:in questo compito )?ho letto (.+)$/i.exec(t(f.motivo, 160));
-    return m ? m[1] : 'un testo scritto da altri';
+    const motivo = t(f.motivo, 160);
+    const m = /^(?:in questo compito )?ho letto (.+)$/i.exec(motivo);
+    if (m) return m[1];
+    const g = /^(?:in questo compito )?ho guardato dentro (.+)$/i.exec(motivo);
+    return g ? `il contenuto di ${g[1]}` : 'un testo scritto da altri';
   }
   // I nomi del testo di altri entrato nel compito: le fonti dalla classe 3 in su (autori che non sono l'utente né Filo).
   function letture(fonti, { spostamenti = null, manopole = null } = {}) {
