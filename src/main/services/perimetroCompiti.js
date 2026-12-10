@@ -25,6 +25,7 @@ function ricorda(c) {
 let coda = Promise.resolve();
 function salva(c) {
   if (!c || incognito()) return coda;
+  tolti.delete(c.id);
   const riga = P().riassunto(c);
   coda = coda.then(async () => {
     const lista = await Storage.getRaw(KEY, []);
