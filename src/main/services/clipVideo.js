@@ -1,0 +1,235 @@
+// Clip da un video (#3076): yt-dlp lo scarica come «Salva video come…», ffmpeg ne taglia i momenti scelti dal modello
+// (verticali 9:16 per Shorts, Reels e TikTok, o come l'originale) e ognuno diventa una voce dei Download.
+// Non sceglie i momenti e non chiama modelli. Prove: tests/unit/clipVideo.test.mjs, tests/clip-video.spec.mjs.
+
+'use strict';
+
+const path = require('node:path');
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+const Y = require('./ytdlp');
+
+const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
+
+// Tetti larghi, detti col numero: trenta momenti e venti minuti l'uno stanno oltre ogni Short, Reel o TikTok.
+const MAX_CLIP = 30;
+const MAX_DURATA_S = 20 * 60;
+
+// «1:20», «1:02:03», «80», «80.5», «[1:20]» → secondi; NaN se non è un tempo.
+function secondi(v) {
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : NaN;
+  const s = String(v ?? '').trim().replace(/^\[|\]$/g, '').replace(',', '.');
+  if (/^\d+(\.\d+)?s?$/.test(s)) return Number(s.replace(/s$/, ''));
+  const m = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})(\.\d+)?$/.exec(s);
+  if (!m) return NaN;
+  const [, h, mm, ss, fr] = m;
+  if (Number(ss) >= 60 || (h && Number(mm) >= 60)) return NaN;
+  return (Number(h) || 0) * 3600 + Number(mm) * 60 + Number(ss) + (fr ? Number(fr) : 0);
+}
+
+function tempo(s) {
+  const n = Math.max(0, Math.round(Number(s) || 0));
+  const h = Math.floor(n / 3600);
+  const m = Math.floor((n % 3600) / 60);
+  const ss = String(n % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+const formatoDi = (f) => (/^(originale|orizzontale|intero|16:9)$/i.test(String(f || '').trim()) ? 'originale' : 'verticale');
+
+// I momenti come li manda il modello → { pezzi: [{ da, a, titolo }] } o { frase } col perché, prima di scaricare niente.
+function normalizza(pezzi) {
+  const lista = Array.isArray(pezzi) ? pezzi.filter((p) => p != null) : [];
+  if (!lista.length) return { frase: 'Mancano i momenti da tagliare: per ognuno servono da e a, come i tempi della trascrizione (per esempio 1:20).' };
+  if (lista.length > MAX_CLIP) return { frase: `Sono ${lista.length} clip: ne taglio al massimo ${MAX_CLIP} per volta. Dividile in più richieste.` };
+  const out = [];
+  for (let i = 0; i < lista.length; i++) {
+    const p = typeof lista[i] === 'object' ? lista[i] : {};
+    const daGrezzo = p.da ?? p.inizio ?? p.start;
+    const aGrezzo = p.a ?? p.fine ?? p.end;
+    const da = secondi(daGrezzo);
+    const a = secondi(aGrezzo);
+    if (!Number.isFinite(da)) return { frase: `Nella clip ${i + 1} «${String(daGrezzo ?? '').slice(0, 40)}» non è un tempo: scrivilo come 1:20 o 1:02:03.` };
+    if (!Number.isFinite(a)) return { frase: `Nella clip ${i + 1} «${String(aGrezzo ?? '').slice(0, 40)}» non è un tempo: scrivilo come 1:20 o 1:02:03.` };
+    if (a <= da) return { frase: `La clip ${i + 1} finisce prima di cominciare (da ${tempo(da)} a ${tempo(a)}).` };
+    if (a - da > MAX_DURATA_S) return { frase: `La clip ${i + 1} dura ${tempo(a - da)}: una clip arriva al massimo a ${tempo(MAX_DURATA_S)}.` };
+    const titolo = String(p.titolo ?? p.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    out.push({ da, a, titolo });
+  }
+  return { pezzi: out };
+}
+
+// Verticale: il centro dell'inquadratura a 9:16, in 1080×1920; un video già più stretto si taglia in altezza.
+const VERTICALE = "crop='if(gt(iw/ih,9/16),trunc(ih*9/32)*2,iw)':'if(gt(iw/ih,9/16),ih,trunc(iw*8/9)*2)',scale=1080:1920,setsar=1";
+
+// Si ricodifica sempre: un taglio senza ricodifica parte dal fotogramma chiave prima, cioè fino a secondi prima del momento.
+function argomentiTaglio({ ingresso, uscita, da, a, formato }) {
+  return [
+    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error',
+    '-ss', da.toFixed(3), '-i', ingresso, '-t', (a - da).toFixed(3),
+    '-map', '0:v:0', '-map', '0:a:0?',
+    ...(formato === 'verticale' ? ['-vf', VERTICALE] : []),
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', uscita,
+  ];
+}
+
+function durataDa(testo) {
+  const m = /Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(String(testo || ''));
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
+}
+
+// → { codice, errore, avvio }; `fermato()` si guarda mentre gira, e ferma il programma.
+function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false } = {}) {
+  return new Promise((risolvi) => {
+    let figlio;
+    try {
+      figlio = spawn(ffmpeg, argomenti, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    } catch (e) { risolvi({ codice: -1, avvio: e, errore: '' }); return; }
+    let errore = '';
+    figlio.stderr.setEncoding('utf8');
+    figlio.stderr.on('data', (d) => { errore = (errore + d).slice(-4000); });
+    const controlla = setInterval(() => { if (fermato()) { try { figlio.kill('SIGKILL'); } catch (_) {} } }, 300);
+    figlio.on('error', (e) => { clearInterval(controlla); risolvi({ codice: -1, avvio: e, errore }); });
+    figlio.on('close', (codice) => { clearInterval(controlla); risolvi({ codice, errore }); });
+  });
+}
+
+async function durataDi(ffmpeg, file) {
+  const r = await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-i', file]);
+  return durataDa(r.errore);
+}
+
+// L'azione della chat: { url, pezzi, formato } → l'esito per il modello. Le dipendenze si cambiano nelle prove.
+async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', downloads = require('./downloads'),
+  strumenti = () => require('./strumentiVideo').strumenti(), uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
+  const SV = require('./salvaVideoStreaming');
+  const no = (frase, extra = {}) => ({ executed: false, kept: true, output: { errore: 'clip', frase, ...extra } });
+  const indirizzo = String(url || '').trim();
+  if (!/^https?:\/\//i.test(indirizzo)) return no(indirizzo ? `«${indirizzo.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
+  const n = normalizza(pezzi);
+  if (!n.pezzi) return no(n.frase);
+  if (!require('./funzioniBuild').salvaVideoInStreaming) return no('Questa versione di Filo non scarica i video in streaming, quindi non ne taglia le clip.');
+  const verso = formatoDi(formato);
+
+  let ses = null;
+  try { if (webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
+  const voci = n.pezzi.map((p, i) => {
+    const v = downloads.beginManual({ url: indirizzo, filename: SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'), totalBytes: 0, scope, webContents });
+    v.nota(t('clip_fase_scarico'));
+    return v;
+  });
+  const vive = () => voci.filter((v) => !v.cancelled());
+  const tutte = (f) => { for (const v of vive()) { try { f(v); } catch (_) {} } };
+
+  let annunciato = false;
+  const r = await SV.scaricaInLavoro({
+    url: indirizzo, audio: false, ses, paese: null, base: () => voci[0].cartella(), strumenti, uscita,
+    su: {
+      fermato: () => !vive().length,
+      paese: (p) => tutte((v) => v.paese(p)),
+      programma: (ricevuti, totale) => {
+        if (!annunciato) { annunciato = true; tutte((v) => v.nota(t('streaming_fase_programma'), { azzera: true })); }
+        tutte((v) => v.progress(ricevuti, totale));
+      },
+      tentativo: () => {
+        const avanzamento = Y.creaAvanzamento();
+        let pezziLetti = false;
+        tutte((v) => v.nota(t('clip_fase_scarico'), { azzera: true }));
+        return (ev, lavoro) => {
+          if (ev.tipo === 'post') return;
+          if (!pezziLetti) {
+            pezziLetti = true;
+            try { avanzamento.pezzi(Y.leggiPezzi(fs.readFileSync(path.join(lavoro, Y.FILE_PEZZI), 'utf8'))); } catch (_) {}
+          }
+          avanzamento.leggi(ev);
+          const s = avanzamento.stato();
+          tutte((v) => v.progress(s.ricevuti, s.totale));
+        };
+      },
+    },
+  });
+  tutte((v) => v.trasferito());
+  if (!r.uscito) {
+    if (r.annullato || !vive().length) return no('Hai annullato le clip prima che il video arrivasse.', { annullato: true });
+    if (r.dettaglio) console.warn('[Filo video] clip: video non scaricato:', r.motivo, String(r.dettaglio).slice(0, 400));
+    const frase = SV.frase(r.motivo);
+    tutte((v) => v.fail(frase, { riprovabile: false }));
+    const causa = Y.causaBreve(r.dettaglio);
+    return no(`Non ho potuto scaricare il video. ${frase}.`, causa ? { causa } : {});
+  }
+
+  try {
+    let ffmpeg = '';
+    try {
+      ffmpeg = SV.comandoDiProva() ? (process.env.FILO_FFMPEG || '') : (await strumenti().pronti()).ffmpeg;
+    } catch (e) {
+      const frase = SV.frase(e && e.motivo ? e.motivo : Y.motivoProgramma(e));
+      tutte((v) => v.fail(frase, { riprovabile: false }));
+      return no(`Il video è arrivato ma non il programma che lo taglia. ${frase}.`);
+    }
+    if (!ffmpeg) {
+      const frase = t('clip_senza_ffmpeg');
+      tutte((v) => v.fail(frase, { riprovabile: false }));
+      return no(frase);
+    }
+    const durata = await durataDi(ffmpeg, r.uscito.p);
+    const lavoro = path.dirname(r.uscito.p);
+    const fatte = [];
+    const errori = [];
+    for (let i = 0; i < n.pezzi.length; i++) {
+      const p = n.pezzi[i];
+      const v = voci[i];
+      const nome = `clip ${i + 1}${p.titolo ? ` «${p.titolo}»` : ''}`;
+      if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
+      if (durata && p.da >= durata) {
+        const frase = t('clip_oltre_la_fine', tempo(durata));
+        v.fail(frase, { riprovabile: false });
+        errori.push({ clip: i + 1, frase: `La ${nome} comincia a ${tempo(p.da)}, ma il video dura ${tempo(durata)}.` });
+        continue;
+      }
+      const a = durata ? Math.min(p.a, durata) : p.a;
+      v.nota(t('clip_fase_taglio'), { azzera: true });
+      const temporaneo = path.join(lavoro, `clip-${i + 1}.mp4`);
+      const inizio = Date.now();
+      const e = await eseguiFfmpeg(ffmpeg, argomentiTaglio({ ingresso: r.uscito.p, uscita: temporaneo, da: p.da, a, formato: verso }), { fermato: v.cancelled });
+      if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
+      let peso = 0;
+      try { peso = fs.statSync(temporaneo).size; } catch (_) {}
+      if (e.codice !== 0 || !peso) {
+        console.warn('[Filo video] clip non tagliata:', e.avvio ? `${e.avvio.code || ''} ${e.avvio.message}` : `codice ${e.codice}`, String(e.errore || '').slice(-400));
+        const motivo = e.avvio ? Y.motivoProgramma(e.avvio) : '';
+        const frase = motivo === 'bloccato' || motivo === 'spazio' ? SV.frase(motivo) : t('clip_non_tagliata');
+        v.fail(frase, { riprovabile: false });
+        errori.push({ clip: i + 1, frase: `La ${nome} non si è tagliata: ${frase}.` });
+        continue;
+      }
+      try {
+        const finale = downloads.uniquePath(v.cartella(), SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'));
+        fs.renameSync(temporaneo, finale);
+        v.progress(peso, peso);
+        v.done(finale);
+        fatte.push({
+          clip: i + 1, ...(p.titolo ? { titolo: p.titolo } : {}), file: path.basename(finale), da: tempo(p.da), a: tempo(a),
+          ...(a < p.a ? { nota: `il video finisce a ${tempo(a)}: la clip si ferma lì` } : {}),
+          secondiDiLavoro: Math.round((Date.now() - inizio) / 100) / 10,
+        });
+      } catch (err) {
+        const frase = SV.frase(Y.motivoErrore(err && err.message) === 'spazio' ? 'spazio' : 'generico');
+        v.fail(frase, { riprovabile: false });
+        errori.push({ clip: i + 1, frase: `La ${nome} non si è salvata: ${frase}.` });
+      }
+    }
+    return {
+      executed: fatte.length > 0, kept: true,
+      output: {
+        video: indirizzo, formato: verso, durataVideo: durata ? tempo(durata) : '-', clip: fatte, dove: 'nella cartella Download',
+        ...(errori.length ? { errori } : {}),
+      },
+    };
+  } finally {
+    r.pulisci();
+  }
+}
+
+module.exports = { perLaChat, normalizza, secondi, tempo, formatoDi, argomentiTaglio, durataDa, eseguiFfmpeg, durataDi, MAX_CLIP, MAX_DURATA_S, VERTICALE };
