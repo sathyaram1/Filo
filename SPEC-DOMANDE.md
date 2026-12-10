@@ -1607,7 +1607,7 @@ fase:
 |---|---|---|---|---|
 | Primo lavoro | 0–3 | 5–8 | 20–23 | 50–53 |
 | Verifica | 10–13 | 25–28 | 35–38 | 55–58 |
-| Correzione (ripresa) | 10–13 | 25–28 | 35–38 | 55–58 |
+| Correzione | 10–13 | 25–28 | 35–38 | 55–58 |
 | Controllo cieco | 15–18 | 30–33 | 40–43 | 60–63 |
 
 Dentro la casella il gradino lo dà la provenienza, al posto degli spareggi di
