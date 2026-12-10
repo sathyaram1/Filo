@@ -24,8 +24,11 @@ function ricorda(c) {
 
 let coda = Promise.resolve();
 function salva(c) {
-  if (!c || incognito()) return coda;
+  // Una richiesta che non ha letto niente di altri poteva fare tutto: il registro tiene solo quelle col perimetro.
+  if (!c || !c.contaminato) return coda;
   tolti.delete(c.id);
+  annuncia();
+  if (incognito()) return coda;
   const riga = P().riassunto(c);
   coda = coda.then(async () => {
     const lista = await Storage.getRaw(KEY, []);
@@ -34,6 +37,10 @@ function salva(c) {
     await Storage.setRaw(KEY, out);
   }).catch((e) => console.warn('[Filo] registro dei compiti non salvato:', e?.message || e));
   return coda;
+}
+
+function annuncia() {
+  try { require('./broadcast').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.FILO_COMPITI_AGGIORNATI }); } catch (_) {}
 }
 
 async function precedente(chatId) {
