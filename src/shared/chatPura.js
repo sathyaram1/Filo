@@ -215,7 +215,7 @@
     return { ok: true, tentativo, conv: { ...c, turni: conRisposta(c, i, ref, nuovo), aggiornata: ora } };
   }
 
-  // Annulla di un «Rifai»: il tentativo `tentativo` se ne va e torna il più recente dei precedenti.
+  // Annulla di un «Rifai»: il tentativo `tentativo` se ne va e torna quello che era mostrato prima.
   function scartaTentativo(conv, turnoId, ref, tentativo, ora) {
     const c = pulisci(conv);
     if (!c) return rifiuto('non_trovata');
