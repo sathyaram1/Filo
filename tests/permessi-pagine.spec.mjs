@@ -386,6 +386,9 @@ test.afterEach(async () => {
 
 const apri = (percorso) => shell.evaluate((u) => window.filoShell.tabs.open(u), origine + percorso);
 const barra = () => shell.locator('#permesso-bar');
+// Nel contenitore X non ha un gestore delle finestre: le finestre tornano vuote dopo tre secondi e l'elenco dello schermo
+// le richiede (#778.4), circa dieci secondi prima che la domanda compaia.
+const ELENCO_SCHERMO = 25_000;
 
 test('microfono e fotocamera: la cornice chiede col nome del sito, Consenti li dà alla pagina e per quel sito non si richiede', async () => {
   test.setTimeout(60_000);
