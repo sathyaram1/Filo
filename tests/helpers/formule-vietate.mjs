@@ -275,6 +275,7 @@ export const ESEMPI = {
     'expect(testo).toContain(\'si corregge con la consigliata\');',
     'assert.match(t, /a (b) c/, \'un messaggio qualunque\'); assert.ok(a / b > 1, \'un altro\');',
     'test(\'il modello non conosce il seguito del documento finché non lo chiede\', () => {});',
+    'test(\'ambito \' + scope + \' della prova\', () => {}); throw new Error(`sezione assente: ${titolo}`);',
   ],
   // Un commento su due righe si legge come una frase sola.
   commentiVietati: ['// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi'],
