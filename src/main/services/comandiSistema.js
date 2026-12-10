@@ -605,19 +605,6 @@ printf '%s\n' "$OUT" | grezzo
 dice uscita "$RC"
 dice collegato "$("$B" --is-connected "$I" 2>/dev/null)"
 `,
-    'wifi-elenco': SH_INIZIO + String.raw`D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
-[ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
-if networksetup -getairportpower "$D" 2>/dev/null | grep -q ': On$'; then dice acceso 1; else dice acceso 0; fi
-dice blocco reti
-networksetup -listpreferredwirelessnetworks "$D" 2>&1 | grezzo
-`,
-    'wifi-collega': SH_INIZIO + String.raw`D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
-[ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
-dice blocco esito
-networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
-dice blocco attuale
-networksetup -getairportnetwork "$D" 2>&1 | grezzo
-`,
     'bt-dimentica': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
 case "$I" in [0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]) ;; *) dice errore indirizzo; exit 0 ;; esac
 B=
