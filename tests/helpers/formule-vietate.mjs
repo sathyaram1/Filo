@@ -328,6 +328,27 @@ export const ESEMPI = {
   // Nomi di file con un corpo pulito: i primi li prende solo coi trattini fatti spazi.
   nomiDiFileVietati: ['giro3-i-testi-non-dicono-il-seguito.spec.mjs', 'giro_i_testi_raccontano_il_seguito.test.mjs'],
   nomiDiFileLegittimi: ['documenti-a-pagine-il-modello-non-conosce-il-seguito.spec.mjs'],
+  // Corpi di file di prova: ogni forma di titolo e i messaggi dei controlli (feedback #794.4).
+  corpiVietati: [
+    'test.describe(\'nessun titolo di controllo racconta come prosegue il giro\', () => {});',
+    'test.fail(\'nei file di prova il seguito resta nascosto\', async () => {});',
+    'test.skip(\'i testi di verifica non dicono cosa verrà dopo\', () => {});',
+    'test(\n  \'chi verifica non conosce il seguito prima della critica\',\n  () => {},\n);',
+    'describe(\'fase 2\', () => { it(\'un caso\', () => {}); });',
+    'test(\'x\', async (t) => { await t.test(\'si corregge da sé\', () => {}); });',
+    'test(\'nei file di prova \' + \'non si anticipa il seguito\', () => {});',
+    'assert.deepEqual(colpevoli, [], \'frasi da riscrivere (il seguito del giro non si anticipa)\');',
+    'assert.ok(!spia.test(t), `ambito ${scope}: il testo anticipa il seguito (${spia})`);',
+    'expect(x, \'nessun testo letto per caso racconta il seguito\').toBe(1);',
+    'assert.throws(() => f(), /x/, \'i documenti non dicono cosa succede dopo la critica\');',
+  ],
+  corpiLegittimi: [
+    'assert.ok(TITOLI.some((r) => r.test(\'il seguito del giro\')));',
+    'assert.equal(stato, \'FASE 2 — correggi\', \'la risposta arriva intera\');',
+    'expect(testo).toContain(\'si corregge con la consigliata\');',
+    'assert.match(t, /a (b) c/, \'un messaggio qualunque\'); assert.ok(a / b > 1, \'un altro\');',
+    'test(\'il modello non conosce il seguito del documento finché non lo chiede\', () => {});',
+  ],
   // Un commento su due righe si legge come una frase sola.
   commentiVietati: ['// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi'],
 };
