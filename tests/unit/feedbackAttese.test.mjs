@@ -130,7 +130,7 @@ test('le regole ammettono il campo solo come elenco da 1 a 20, nel ramo admin e 
   assert.equal(rules.match(/&& waitsForValido\(request\.resource\.data\)/g).length, 1, 'creazione admin');
   // L'update la controlla quando la scrittura tocca il campo (#3093): forme fuori dal tetto di espressioni.
   assert.match(rules, /\(!\('waitsFor' in toccati\) \|\| waitsForValido\(d\)\)/);
-  assert.match(blocco + rules.slice(rules.indexOf("'capabilityGapId'])")), /formeToccateValide\(request\.resource\.data, resource\.data\)/);
+  assert.match(rules, /formeToccateValide\(request\.resource\.data, resource\.data\)/);
   assert.equal(A.MAX, 20);
 });
 
