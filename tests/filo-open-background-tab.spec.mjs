@@ -272,11 +272,17 @@ test('#3076 — la scheda aperta dietro si legge subito col numero che scheda(ap
     return { prima: viste.length, viste };
   });
   const esito = await app.evaluate(async (_e, { url, viste }) => {
-    const apri = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url, background: true }, { schedeViste: viste });
+    const azione = { type: 'NAVIGA', url, background: true };
+    const apri = await globalThis.SN_EXECUTE_FILO_ACTION(azione, { schedeViste: viste });
+    // Il testo che il modello legge dopo l'apertura: il numero ci deve essere, o non sa come chiamarla.
+    const rq = process.mainModule.require;
+    const perModello = rq(rq('node:path').join(process.cwd(), 'src/main/services/osservazioniPerModello.js'))
+      .toolResultText({ action: azione, res: apri, rendered: { ...azione, _output: apri.output } });
     const leggi = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'LEGGI_PAGINA', scheda: apri.output && apri.output.scheda }, { schedeViste: viste });
-    return { apri: apri.output, leggi: leggi.output };
+    return { apri: apri.output, leggi: leggi.output, perModello };
   }, { url, viste: r.viste });
   expect(esito.apri.scheda).toBe(r.prima + 1);
+  expect(esito.perModello).toContain(`scheda: ${r.prima + 1}`);
   expect(esito.leggi.ok).toBe(true);
   expect(esito.leggi.testo).toContain('girasole');
 });
