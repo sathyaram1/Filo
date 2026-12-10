@@ -136,28 +136,23 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
   }
 });
 
-test('l\'Aiuto sopra un sito non ha un passo per dichiarare: un\'uscita chiede, e il sì vale per quel sito', async ({ app, openTab, testServer }) => {
+test('l\'Aiuto sopra un sito ha il perimetro della sua superficie, usare le pagine, e la pagina Sicurezza lo dice', async ({ app, openTab, testServer }) => {
   const altro = testServer.html('<p>altro</p>');
-  const terzo = testServer.html('<p>terzo</p>');
-  await openTab(testServer.html(`<!doctype html><title>sito</title><p>Vedi anche ${altro} e ${terzo}</p>`));
+  await openTab(testServer.html(`<!doctype html><title>sito</title><p>Vedi anche ${altro}</p>`));
   await preparaLettura(app);
-  const run = (url, action, confirmed = false) => app.evaluate(async ({ BrowserWindow }, { url, action, confirmed }) => {
+  const sito = (await schede(app)).find((u) => u.startsWith('http://127.0.0.1'));
+  const r = await app.evaluate(async ({ BrowserWindow }, { url, action }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     const t = tm.tabs.find((x) => String(x.url || '').startsWith(url));
     const sender = { wc: t.view.webContents, tab: { id: t.id, url }, url };
-    return globalThis.SN_EXECUTE_FILO_ACTION(action, { sender, assistente: true, confirmed });
-  }, { url, action, confirmed });
-  const sito = (await schede(app)).find((u) => u.includes('Vedi') || u.startsWith('http://127.0.0.1'));
-  // Da un sito passano solo aprire una pagina e la segnalazione: aprire è l'uscita che una pagina ostile vorrebbe.
-  const prima = await run(sito, { type: 'NAVIGA', url: altro });
-  expect(prima.executed, JSON.stringify(prima)).toBe(false);
-  expect(prima.needsConfirm, JSON.stringify(prima)).toBeTruthy();
-  expect(prima.describe).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
-  expect((await schede(app)).some((u) => u.startsWith(altro))).toBe(false);
-  const si = await run(sito, { type: 'NAVIGA', url: altro }, true);
-  expect(si.executed, JSON.stringify(si)).toBe(true);
-  const dopo = await run(sito, { type: 'NAVIGA', url: terzo });
-  expect(dopo.executed, `dopo il sì la stessa famiglia su quel sito parte: ${JSON.stringify(dopo)}`).toBe(true);
+    return globalThis.SN_EXECUTE_FILO_ACTION(action, { sender, assistente: true });
+  }, { url: sito, action: { type: 'NAVIGA', url: altro } });
+  expect(r.executed, `aprire una pagina che il sito nomina è il lavoro dell'Aiuto: ${JSON.stringify(r)}`).toBe(true);
+  const sic = await openTab('filo://security/security.html');
+  const lista = sic.locator('#sec-compiti-list');
+  await expect(lista).toContainText(`Aiuto su ${new URL(sito).origin}`, { timeout: 10000 });
+  await expect(lista).toContainText('Poteva: aprire, chiudere o usare schede e pagine');
+  await expect(lista).toContainText('In questa richiesta: ho letto una pagina web');
 });
 
 test('rilievo [3] del giro 11: un dato del diario davanti al modello non esce in una ricerca senza che tu la legga', async ({ app }) => {
