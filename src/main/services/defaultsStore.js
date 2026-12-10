@@ -678,6 +678,7 @@ async function getRoutineCaps(idToken) {
     if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
   }
   if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
+  if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
   // Spento di serie: solo un true esplicito nel documento lo accende.
   out.giroStretto = !!doc && doc.giroStretto === true;
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
