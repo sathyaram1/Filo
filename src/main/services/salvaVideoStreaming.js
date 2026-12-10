@@ -165,14 +165,15 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
   const prendi = async (forza) => {
     const prova = comandoDiProva();
     if (prova) return { comando: prova, ffmpeg: process.env.FILO_FFMPEG || '' };
-    const p = await strumenti().pronti({ forza, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
+    // L'audio scende senza unire niente: non aspetta ffmpeg, che pesa più di yt-dlp (#3076).
+    const p = await strumenti().pronti({ forza, ffmpeg: !audio, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
     return { comando: [p.ytdlp], ffmpeg: p.ffmpeg };
   };
   let programmi;
   try {
     programmi = await prendi(false);
   } catch (e) {
-    return { motivo: e && e.motivo ? e.motivo : 'programma', dettaglio: e && e.message };
+    return { motivo: e && e.motivo ? e.motivo : Y.motivoProgramma(e), dettaglio: e && e.message };
   }
   if (su.fermato()) return { annullato: true };
 
