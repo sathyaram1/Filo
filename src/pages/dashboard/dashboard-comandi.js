@@ -99,7 +99,7 @@
       ];
       if (isOwner) {
         lines.push(
-          '/feedback — apri la posta delle segnalazioni (proprietario)',
+          '/feedback — apri la Gestione (proprietario)',
           '/users — elenca chi ha un portafoglio: pseudonimo, saldo, chi l\'ha invitato (proprietario)',
           '/users INIZIO — cerca una persona dall\'inizio dello pseudonimo (proprietario)',
           '/gift NUMERO PSEUDONIMO — regala crediti a una persona, basta l\'inizio dello pseudonimo (proprietario)',
