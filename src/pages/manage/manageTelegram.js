@@ -112,9 +112,12 @@
     conti.hidden = !s.collegato;
     if (document.activeElement !== tetto) tetto.value = Number.isInteger(s.tettoGiorno) ? String(s.tettoGiorno) : '';
     const scartati = Number(s.scartati) || 0;
-    contiTesto.textContent = s.collegato
-      ? `oggi ${Number.isInteger(s.mandatiOggi) ? s.mandatiOggi : '-'}${s.raccolti ? `, ${s.raccolti} raccolti per domattina` : ''}${scartati ? ` · ${scartati} messaggi da altri account scartati, l'ultimo ${quando(s.scartatoUltimoMs)}` : ''}`
-      : '';
+    const raccolti = Number(s.raccolti) || 0;
+    contiTesto.textContent = s.collegato ? [
+      `oggi ${Number.isInteger(s.mandatiOggi) ? s.mandatiOggi : '-'}`,
+      raccolti ? `${raccolti} ${raccolti === 1 ? 'raccolto' : 'raccolti'} per domattina` : '',
+      scartati ? `${scartati === 1 ? '1 messaggio da un altro account scartato' : `${scartati} messaggi da altri account scartati`}, l'ultimo ${quando(s.scartatoUltimoMs)}` : '',
+    ].filter(Boolean).join(' · ') : '';
     const id = registro.map((v) => v.id).join(',');
     if (lista.dataset.ids !== id) {
       lista.dataset.ids = id;
