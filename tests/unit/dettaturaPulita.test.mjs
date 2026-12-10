@@ -115,3 +115,61 @@ test('le virgolette e l\'etichetta che il modello mette intorno al testo si tolg
   assert.equal(P.rispostaPulita('<dettato>Ci vediamo</dettato>'), 'Ci vediamo');
   assert.equal(P.rispostaPulita('Ha detto «sì» e poi «no»'), 'Ha detto «sì» e poi «no»');
 });
+
+// #1369.1 — i nomi che la trascrizione scrive con un suono diverso, il dizionario lungo, le frasi di soli riempitivi.
+test('un nome del dizionario scritto dalla trascrizione con un altro suono esce giusto, col resto della ripulitura', async () => {
+  for (const [dettato, giusta, nome] of [
+    ['domani chiamo shivon', 'Domani chiamo Siobhan.', 'Siobhan'],
+    ['ho scritto a smit per il contratto', 'Ho scritto a Schmidt per il contratto.', 'Schmidt'],
+    ['ci sentiamo con gioele', 'Ci sentiamo con Yoel.', 'Yoel'],
+    ['ehm domani chiamo shivon alle tre, anzi alle quattro', 'Domani chiamo Siobhan alle quattro.', 'Siobhan'],
+  ]) {
+    const r = await P.ripulisci({ dettato, campo: {}, nomi: [nome], chiama: finto(giusta) });
+    assert.deepEqual([r.fonte, r.testo], ['modello', giusta], dettato);
+  }
+  // Anche un nome che sta solo nella memoria.
+  const r = await P.ripulisci({
+    dettato: 'domani chiamo shivon', campo: {}, memoria: { profilo: 'La sorella si chiama Siobhan.' }, chiama: finto('Domani chiamo Siobhan.'),
+  });
+  assert.equal(r.testo, 'Domani chiamo Siobhan.');
+});
+
+test('un nome del dizionario che non prende il posto di una parola detta non entra', async () => {
+  const nomi = ['Siobhan', 'Bernasconi'];
+  // Aggiunto dove non è stato detto niente.
+  const aggiunto = await P.ripulisci({ dettato: 'grazie, ci sentiamo domani', campo: {}, nomi, chiama: finto('Grazie Siobhan, ci sentiamo domani.') });
+  assert.deepEqual([aggiunto.fonte, aggiunto.motivo], ['locale', 'aggiunte']);
+  // Al posto di una parola detta che non gli somiglia per niente.
+  const scambiato = await P.ripulisci({ dettato: 'ci vediamo domani', campo: {}, nomi, chiama: finto('Ci vediamo Bernasconi.') });
+  assert.equal(scambiato.fonte, 'locale');
+  // Al posto di un'esitazione.
+  const riempitivo = await P.ripulisci({ dettato: 'ciao a tutti, ehm', campo: {}, nomi: ['Ehmet'], chiama: finto('Ciao a tutti, Ehmet.') });
+  assert.equal(riempitivo.fonte, 'locale');
+});
+
+test('con un dizionario lungo al modello arrivano le parole aggiunte per ultime e le vecchie che somigliano al detto', async () => {
+  const vecchie = Array.from({ length: 1500 }, (_, i) => `parola${i}`);
+  const chiama = finto('Ciao Sathyaram');
+  await P.ripulisci({ dettato: 'ciao satya ram', campo: {}, nomi: [...Array.from({ length: 400 }, (_, i) => `voce${i}`), 'Sathyaram'], chiama });
+  assert.match(chiama.chiesto[1].content, /Sathyaram/);
+  const elenco = P.nomiDa(['Sathyaram', 'Kofi', ...vecchie, 'Siobhan'], 'ciao satya ram');
+  assert.equal(elenco.at(-2), 'Siobhan', 'l\'ultima aggiunta c\'è, nell\'ordine di aggiunta');
+  assert.equal(elenco.at(-1), 'Sathyaram', 'la vecchia che somiglia a una parola detta passa');
+  assert.ok(!elenco.includes('Kofi'), 'la vecchia che non somiglia resta fuori');
+  assert.equal(elenco.length, 1001);
+});
+
+test('una frase di soli riempitivi non scrive niente, una vera che il modello svuota entra com\'è', async () => {
+  const vuota = await P.ripulisci({ dettato: 'Ehm, cioè, tipo.', campo: {}, chiama: finto('') });
+  assert.deepEqual([vuota.fonte, vuota.testo], ['modello', '']);
+  const inglese = await P.ripulisci({ dettato: 'Um, like, you know.', campo: {}, chiama: finto(''), lang: 'en-US' });
+  assert.equal(inglese.testo, '');
+  const vera = await P.ripulisci({ dettato: 'Ehm, tipo domani.', campo: {}, chiama: finto('') });
+  assert.deepEqual([vera.fonte, vera.motivo, vera.testo], ['locale', 'vuoto', 'Tipo domani.']);
+});
+
+test('dove Filo chiede prima di mandare al modello non arriva il sito', () => {
+  const [, utente] = P.messaggi({ dettato: 'ciao', campo: { host: 'banca.example', multiriga: true, riservata: true }, nomi: [] });
+  assert.doesNotMatch(utente.content, /banca\.example|DATI_PAGINA/);
+  assert.match(utente.content, /CAMPO: area di testo libera/);
+});
