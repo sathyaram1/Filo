@@ -818,7 +818,7 @@ test('un widget incorporato di un altro sito chiede lo schermo dopo un clic al s
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('load');
   await pagina.frameLocator('#r').locator('#w').click();
-  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: 10_000 });
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: ELENCO_SCHERMO });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
