@@ -79,14 +79,13 @@
     };
   }
 
-  // Il compito del messaggio dopo nella stessa conversazione: se quello prima aveva letto, il testo letto è ancora davanti
-  // al modello. Eredita il perimetro DICHIARATO, non i sì dati nel riquadro: quelli valevano per quella richiesta.
+  // Il compito del messaggio dopo nella stessa conversazione: se quello prima aveva letto, il testo letto può essere ancora
+  // davanti al modello. Eredita il perimetro DICHIARATO, non i sì dati nel riquadro: quelli valevano per quella richiesta.
+  // Se lo è davvero lo dicono le fonti della chat (contamina, da #530): un tratto compattato le ha già tolte.
   function erede(prec, opzioni = {}) {
     const c = nuovo({ ...opzioni, chatId: opzioni.chatId || (prec && prec.chatId) || '' });
     if (!prec || !prec.contaminato) return c;
-    c.contaminato = true;
     c.perimetro = Array.isArray(prec.perimetro) ? prec.perimetro.filter((f) => DICHIARABILI.includes(f)) : [];
-    c.letto = Array.isArray(prec.letto) ? prec.letto.slice(0, 20) : [];
     c.ereditato = true;
     scrivi(c, { tipo: 'eredita', da: String(prec.id || ''), uscite: c.perimetro.slice() });
     return c;
