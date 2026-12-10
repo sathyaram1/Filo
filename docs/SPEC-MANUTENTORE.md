@@ -166,7 +166,20 @@ giorno. Si accende:
   richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
   sveglia (minimo 5 minuti), e il pacemaker la rispetta con un tetto suo,
-  separato da quello del lavoro.
+  separato da quello del lavoro;
+- **dopo una raccolta di mezz'ora** (10/12/2026, #3116): una cosa nuova ferma
+  sull'owner, un allarme della spesa a consumo, la rilettura del lunedì. Il
+  segnale aspetta mezz'ora dal più vecchio non letto, così quelli vicini fanno
+  un'accensione sola; una sessione viva li legge in `stato`.
+
+**I fermi sull'owner sono un problema suo** (#3116). Il server conta i lavori
+fermi sull'owner per tipo ed età (prima riga dello stato e del recap) e lo
+sveglia per ogni cosa nuova; lui chiede per ognuno se serve davvero l'owner, e
+se no apre il feedback che toglie quel tipo di attesa. Ogni rinuncia (uno
+strumento negato, un dato mancante) è un guasto da dire e correggere, non un
+lavoro fatto con meno. Il lunedì rilegge gli interventi dell'owner. La spesa a
+consumo (OpenRouter, Google Cloud) la raccoglie il server ogni mattina per
+servizio, con un allarme sopra il tetto dell'owner o a una crescita forte.
 
 **L'ordine non resta mai corto.** A ogni battito e sveglia l'ordine contiene
 almeno 2×N lavori che possono partire subito; quelli in attesa, fermi, che
