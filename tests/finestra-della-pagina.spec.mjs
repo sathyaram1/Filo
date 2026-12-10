@@ -458,7 +458,7 @@ async function legatoAlPulsante(app, openTab, testServer, { pulsante, barra = fa
   const apri = `w=window.open(${JSON.stringify(dest)},'pagamento')`;
   const page = await openTab(testServer.html(`<title>NEGOZIO</title>${box}${testo}
     <script>var w=null;function disegna(){document.getElementById('box').innerHTML=${JSON.stringify(pulsante)};
-      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else ${ritardo ? `setTimeout(function(){${apri}},${ritardo})` : apri};${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else ${ritardo ? `setTimeout(function(){${apri}},${ritardo})` : apri};${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();${poi}</script>`));
   return page;
 }
 
