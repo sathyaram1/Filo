@@ -8,9 +8,8 @@
   // Chiavi da SOSTITUIRE invece di fondere: il loro contratto è «questa è la lista completa,
   // chi manca è stato rimosso»: togliere un nickname dalla UI deve cancellarlo davvero.
   // `categorieElenchi` (#984): il riconoscimento di una categoria tolto per riprovarlo deve sparire davvero.
-  // `bluetoothNomi` (#2395): un nome dato a un dispositivo e poi tolto torna quello scelto da Filo; così la scelta di
-  // un dispositivo all'accensione (`bluetoothAccesiPer`, #2398) tolta torna quella per tutti.
-  const REPLACE_KEYS = new Set(['modelRegistry', 'themeTokens', 'categorieElenchi', 'bluetoothNomi', 'bluetoothAccesiPer']);
+  // `bluetoothNomi` (#2395), `wifiNomi` (#2400): un nome dato e poi tolto torna quello scelto da Filo.
+  const REPLACE_KEYS = new Set(['modelRegistry', 'themeTokens', 'categorieElenchi', 'bluetoothNomi', 'wifiNomi']);
 
   function deepMerge(target, source, path = '') {
     if (typeof target !== 'object' || target === null) return source;
