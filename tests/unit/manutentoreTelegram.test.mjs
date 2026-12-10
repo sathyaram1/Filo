@@ -118,7 +118,9 @@ async function portaDelMain(r) {
   const handlers = new Map();
   require(join(REPO, 'src', 'main', 'services', 'handlers', 'auth.js'))((type, fn) => handlers.set(type, fn), { MSG, broadcastToTabs() {}, broadcastToFiloPages() {}, broadcastLiveUpdate() {} });
   const chiama = (m) => handlers.get(MSG.MANUTENTORE_TELEGRAM)(m, { isShell: true }, 'filo://manage/manage.html');
-  return { chiama, ricevute, MSG, chiudi: () => new Promise((r) => server.close(r)) };
+  server.unref();
+  porta = { chiama, ricevute, MSG, chiudi: async () => {} };
+  return porta;
 }
 
 test('la porta del main: ogni azione va a ownerManutentore e torna con lo stato riletto', async () => {
