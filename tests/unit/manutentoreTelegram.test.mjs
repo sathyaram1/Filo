@@ -86,7 +86,12 @@ test('telegram legge stato e registro, dal più nuovo, con latenze e legami', ()
 
 // ── La porta del main (handlers/auth.js), col server HTTP locale come in manutentoreRecap.test.mjs ──
 
-async function portaDelMain(rispondi) {
+// Una porta sola per il file: auth.js legge l'indirizzo del server quando si carica.
+let porta = null;
+let rispondi = () => ({ status: 200, body: { result: { ok: true } } });
+async function portaDelMain(r) {
+  rispondi = r;
+  if (porta) { porta.ricevute.length = 0; return porta; }
   const ricevute = [];
   const server = createServer((req, res) => {
     let raw = '';
