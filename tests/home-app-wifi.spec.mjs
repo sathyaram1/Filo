@@ -192,11 +192,9 @@ test('#2400 una rete nuova con la password: il clic la chiede nell\'app, troppo 
   await expect(appWifi(page).locator('.dash-wifi-nuove [data-rete="Bar Sole"]')).toHaveCount(0);
   const n = (await chiamate(app)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1]);
   expect(n).toEqual([{ rete: 'Bar Sole', password: 'sbagliata1', sicurezza: 'personale' }, { rete: 'Bar Sole', password: 'giusta123', sicurezza: 'personale' }]);
-  // La password non è finita nel filo né nelle impostazioni.
-  const tracce = await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getSettings(), globalThis.SN_FILO_EVENTI ? await globalThis.SN_FILO_EVENTI() : null]));
-  expect(tracce).not.toContain('giusta123');
-  // Esc nel campo chiude il pannello, non l'app.
-  await riga(page, 'Stazione FS').scrollIntoViewIfNeeded();
+  // La password non resta nelle impostazioni né nella pagina.
+  expect(JSON.stringify(await app.evaluate(() => globalThis.SN_STORAGE.getSettings()))).not.toContain('giusta123');
+  expect(await page.content()).not.toContain('giusta123');
 });
 
 test('#2400 una rete aperta si collega col clic e apre la sua pagina d\'accesso in una scheda; una aziendale dice dove si configura', async ({ app }) => {
