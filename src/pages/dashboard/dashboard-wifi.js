@@ -181,8 +181,11 @@
     S().mostraErrore(erroreNuove, null);
     const r = await S().comanda({ cosa: 'wifi', rete: v.nome, ...(pw != null ? { password: pw } : {}) });
     P().inAttesa(dove ? dove.vai : opt, false);
-    // L'app chiusa (o riaperta) nel frattempo: l'esito lo dice la voce della rete, non una vista che non c'è più.
-    if (!aperta || vista !== giro) return;
+    // L'app chiusa (o riaperta) nel frattempo: riuscito lo dice la voce della rete, un rifiuto un avviso.
+    if (!aperta || vista !== giro) {
+      if (!r.ok) { try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {} }
+      return;
+    }
     if (r.ok) {
       chiudiPassword();
       S().ricaricaVista(questo);
