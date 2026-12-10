@@ -196,7 +196,7 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
 
   // «Rimetti di serie» chiesto a Filo: Alt+H torna di Filo.
   expect((await chiedi(app, 'tutte di serie')).executed).toBe(true);
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Chiedi a Filo');
 });
 
 test('la scorciatoia scelta resta dopo aver chiuso e riaperto Filo', async ({ testServer }) => {
