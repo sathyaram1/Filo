@@ -212,28 +212,14 @@
     // contiene diventano letti, e la porta delle uscite li ferma (#810).
     async function senzaSegreti(messages, action) {
       try { ricordaEsterni(messages); } catch (_) {}
-      return pavimento(await custoditiFuori(messages, action));
-    }
-    async function custoditiFuori(messages, action) {
-      const G = global.SN_GUARDIANO_STATICO;
-      if (!G || typeof G.oscuraSegreti !== 'function') return messages;
       const lista = await custoditi();
-      const fuori = G.oscuraSegreti(messages, lista);
-      if (fuori !== messages) contaTolti(action, lista, (valori) => G.oscuraSegreti(messages, valori) !== messages);
-      return fuori;
-    }
-    // Il pavimento della privacy (#1589): password, carte, codici usa e getta, chiavi e token non arrivano a nessun
-    // modello, da qualunque strada vengano, anche scritti dall'utente. Letto in un thread: il processo non si ferma (#2844).
-    function pavimento(valore) {
-      return require('./pavimentoIsolato').oscuraTutto(valore);
+      return filtro(messages, lista, () => contaTolti(action, lista, (valori) => segretiFuori(messages, valori) !== messages));
     }
 
     async function custoditi() {
       let lista = [];
       try { lista = await segreti(); } catch (_) { lista = []; }
-      return (Array.isArray(lista) ? lista : [])
-        .map((x) => (typeof x === 'string' ? { valore: x, tipo: '' } : { valore: String((x && x.valore) || ''), tipo: String((x && x.tipo) || ''), password: !!(x && x.password) }))
-        .filter((x) => x.valore);
+      return normalizza(lista);
     }
 
     // Chiamata solo quando qualcosa è sparito, cioè quasi mai: `toglie(valori)` rifà l'oscuramento per un tipo (#1474).
