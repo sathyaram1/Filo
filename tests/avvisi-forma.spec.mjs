@@ -206,8 +206,17 @@ async function provaVolo(app, shell, scala) {
     for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
     await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
     await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
-  });
+  }
 }
+
+test('testo 150%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
+  await provaVolo(app, shell, 1.5);
+});
+
+// Lo stesso volo col testo normale, che già andava: la traduzione non deve spostarlo.
+test('testo 100%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
+  await provaVolo(app, shell, 1);
+});
 
 test('testo 150%: i crediti volano sul tasto del profilo, non oltre', async ({ app }) => {
   const home = await homeConTesto(app, 1.5);
