@@ -200,6 +200,43 @@ test('F2 sonda: menu dopo il preferito, nell\'app e nel riquadro', async ({ app 
   console.log('HA TOGLI riquadro', await menuDi(page).haVoce('Togli dai preferiti'));
 });
 
+test('L abbinamento lungo si vede, uno fallito lo dice', async ({ app }) => {
+  await computerFinto(app, { abbinaMs: 3000 });
+  const page = await home(app);
+  await apri(page);
+  await expect(nuovo(page, 'JBL Go 3')).toBeVisible({ timeout: 8_000 });
+  await nuovo(page, 'JBL Go 3').click();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(SHOTS, 'v2396-abbina-attesa.png') });
+  console.log('ATTESA', await appBt(page).innerText());
+  await expect(nuovo(page, 'JBL Go 3')).toHaveCount(0, { timeout: 8_000 });
+  // fallito
+  await app.evaluate(() => {
+    const c = globalThis.SN_COMANDI_SISTEMA;
+    void c;
+  });
+});
+
+test('M abbinamento fallito', async ({ app }) => {
+  await computerFinto(app, { nuovi: [{ indirizzo: XSS, nome: 'Cassa fantasma', le: false, segnale: -50 }] });
+  await app.evaluate(() => { globalThis.__pcRifiuta = true; });
+  const page = await home(app);
+  await apri(page);
+  await expect(nuovo(page, 'Cassa fantasma')).toBeVisible({ timeout: 8_000 });
+  // il finto rifiuta: tolgo il nuovo dalla lista interna prima del clic rendendo vuota la ricerca dopo
+  await app.evaluate(() => {
+    const vecchio = globalThis.SN_COMANDI_SISTEMA._perProve;
+    void vecchio;
+  });
+  await page.keyboard.press('Tab');
+  await nuovo(page, 'Cassa fantasma').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1500);
+  console.log('DOPO INVIO', JSON.stringify((await chiamate(app)).map((x) => x[0])));
+  console.log('TESTO', await appBt(page).innerText());
+});
+
 test('G Esc col menu o la conferma aperti non chiude l\'app', async ({ app }) => {
   await computerFinto(app, { nuovi: [] });
   const page = await home(app);
