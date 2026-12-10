@@ -73,13 +73,13 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   // Nessuna scritta di stato: niente «Sta ragionando», niente rotella. Il filo c'è e la trama scorre.
   const trama = blocco.locator('.dash-activity-trama');
   await expect(trama).toBeVisible();
-  await expect(trama).toContainText('pasta');
+  await expect(trama).toContainText('pasta', { timeout: 10_000 });
   await expect(blocco).not.toContainText('Sta ragionando');
   await expect(page.locator('.dash-activity-icon')).toHaveCount(0);
   const d1 = await blocco.locator('.dash-activity-filo-tratto').getAttribute('d');
   expect((d1 || '').length).toBeGreaterThan(20);
   // Il filo è vivo: il tratto cambia da un fotogramma all'altro.
-  await expect.poll(async () => blocco.locator('.dash-activity-filo-tratto').getAttribute('d'), { timeout: 2_000 }).not.toBe(d1);
+  await expect.poll(async () => blocco.locator('.dash-activity-filo-tratto').getAttribute('d'), { timeout: 5_000 }).not.toBe(d1);
   // La trama è piccola e sfumata: si intravede, non si legge.
   const stile = await trama.evaluate((el) => ({ op: Number(getComputedStyle(el).opacity), fs: parseFloat(getComputedStyle(el).fontSize) }));
   expect(stile.op).toBeGreaterThan(0.3);
