@@ -21,7 +21,7 @@ function permissionDeniedHelp(rawError, claims, opts) {
   if (serverAdmin === true && lunghezzaNote !== null && lunghezzaNote < TETTO_NOTE_REGOLE * 0.9) {
     return [
       'Firestore ha rifiutato la modifica anche se questo account è amministratore,',
-      `e le note non c'entrano: sono ${lunghezzaNote.toLocaleString('it-IT')} caratteri su un tetto di ${TETTO_NOTE_REGOLE.toLocaleString('it-IT')}.`,
+      `e le note non c'entrano: sono ${lunghezzaNote.toLocaleString('it-IT', { useGrouping: true })} caratteri su un tetto di ${TETTO_NOTE_REGOLE.toLocaleString('it-IT', { useGrouping: true })}.`,
       '',
       'La causa è un altro campo del feedback che le regole non accettano, di solito',
       'uno scritto dal server: finché resta così, nessuna modifica a questo feedback',
