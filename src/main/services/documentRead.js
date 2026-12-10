@@ -553,32 +553,6 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
   return { ...base, ok: true, kind: 'text', ...capText(text, da), ...dettagli };
 }
 
-/**
- * Il testo di un file di testo, come lo legge chiunque in Filo (la lettura dei documenti, il nome dalla testa del file).
- * PURA. → { ok, text, codifica, codificaIndovinata, bytesPersi, caratteriTolti, separatori }
- *
- * Ultima rete: se quello che viene fuori non è testo (caratteri di controllo a raffica) non lo si dichiara letto
- * (#551, sesto giro). Un pugno di caratteri così è un documento sano con qualche byte perso: si tolgono e si contano
- * (#551, ottavo giro). I caratteri di servizio che sono contenuto si sciolgono prima, e i byte nulli di una lettura che ha
- * vinto il confronto con quella a due byte sono danno, non il segno di una tabella sbagliata (#1317).
- */
-function testoDiUnFile(buf) {
-  const letto = decodeTextDettaglio(buf);
-  const servizio = interpretaServizio(letto.text);
-  const pulito = senzaRumore(servizio.text);
-  const ok = !(pulito.persi - pulito.nulli > RUMORE_TOLLERATO
-    && quotaNonTesto(servizio.text.replace(/\u0000/g, '')) >= QUOTA_NON_TESTO);
-  return {
-    ok,
-    text: ok ? pulito.text : '',
-    codifica: letto.codifica,
-    codificaIndovinata: !!letto.indovinata,
-    bytesPersi: letto.bytesPersi,
-    caratteriTolti: pulito.persi,
-    separatori: servizio.separatori,
-  };
-}
-
 module.exports = {
   readDocument,
   // esportati per gli unit test e per chi formatta l'osservazione
@@ -590,21 +564,7 @@ module.exports = {
   risolviTollerante,
   dettaglioNonTrovato,
   kindFromExtension,
-  looksLikeText,
-  decodeText,
-  decodeTextDettaglio,
-  bomDueByte,
-  pareDueByte,
-  eUtf8Valido,
-  bilancioUtf8,
-  quotaNonTesto,
-  senzaRumore,
-  interpretaServizio,
-  testoDiUnFile,
-  anomalieLettura,
-  leggiOttoBit,
-  RUMORE_TOLLERATO,
-  QUOTA_NON_TESTO,
+  ...Codifica,
   capText,
   extractPdf,
   MAX_TEXT_CHARS,
