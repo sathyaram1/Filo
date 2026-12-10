@@ -136,14 +136,17 @@ async function acceso(indirizzo) {
 }
 
 // Da dispositiviVicini.js, a ogni sonda. Un toast ignorato non torna: si richiede solo dopo un «non c'è».
+// → la promessa della decisione, che il giro non aspetta.
 function sondato(indirizzo, presente) {
-  if (typeof presente !== 'boolean' || !indirizzo) return;
+  if (typeof presente !== 'boolean' || !indirizzo) return null;
   const prima = presenze.get(indirizzo);
   presenze.set(indirizzo, presente);
-  if (!presente) { toglie(chiaveDi(indirizzo)); return; }
-  if (prima !== false) return;
-  acceso(indirizzo).catch((e) => console.warn('[Filo] dispositivo Bluetooth acceso:', e && e.message ? e.message : e));
+  if (!presente) { toglie(chiaveDi(indirizzo)); return null; }
+  if (prima !== false) return null;
+  ultima = acceso(indirizzo).catch((e) => console.warn('[Filo] dispositivo Bluetooth acceso:', e && e.message ? e.message : e));
+  return ultima;
 }
+let ultima = null;
 
 // Da dispositiviVicini.js: collegato senza che Filo lo chiedesse (molte cuffie cercano da sole l'ultimo computer).
 // Conta come acceso e collegato: la domanda ancora aperta non serve più.
