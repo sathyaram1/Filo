@@ -271,11 +271,11 @@
   }
 
   async function rimetti(page, { prendiFuoco = false } = {}) {
-    const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id });
+    const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id, url: String(page.url || '') });
     if (r?.pages) allPages = r.pages;
     await rileggiTolte();
-    const ok = allPages.some((p) => p.id === page.id);
-    render({ fuocoSu: prendiFuoco && ok ? page.id : null });
+    const rimessa = allPages.find((p) => p.id === page.id) || allPages.find((p) => p.url === page.url);
+    render({ fuocoSu: prendiFuoco && rimessa ? rimessa.id : null });
     return r;
   }
 
