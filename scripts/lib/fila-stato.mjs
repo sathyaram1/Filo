@@ -14,16 +14,6 @@ function eta(dalMs, nowMs) {
   return ore >= 48 ? `${Math.floor((nowMs - dalMs) / GIORNO_MS)} giorni` : `${ore} ore`;
 }
 
-/** Una voce di quanto manca in parole (fila.quanto del server). PURA. */
-export function testoVoce(v) {
-  if (!v || typeof v !== 'object') return '';
-  if (v.posto === 2 || v.posto === 3) return `in fila (${v.posto}): ${quantoManca(v) || 'posto non stimato'}`;
-  if (v.posto === 1 && v.motivo === 'fermo') return `a 1, fermo${v.su ? `: ${una(v.su)}` : ''}`;
-  if (v.posto === 1) return `a 1, da giudicare: ${Number.isInteger(v.lettiPrima) ? v.lettiPrima : '-'} letti prima di lui`;
-  if (v.posto === 0) return 'a 0, nel catalogo: non si legge a giro';
-  return '';
-}
-
 /** Le righe di `quanto [N]`. PURA. */
 export function righeQuanto(q) {
   if (!q || typeof q !== 'object') return ['Quanto manca: il server non lo dice.'];
