@@ -267,11 +267,12 @@ function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }
   const suAperta = (e) => {
     annulla();
     const r = leggi(e);
-    const g = inViaggio() || (attivoAllApertura ? ultimoClic() : null);
+    const inCorso = inViaggio();
+    const g = inCorso || (attivoAllApertura ? ultimoClic() : null);
     attivoAllApertura = false;
-    const el = g && pulsanteDi(g.percorso);
+    const el = g && (inCorso || !g.pulsante ? pulsanteDi(g.percorso) : g.pulsante);
     if (!r || !el) return;
-    const legato = legatoDi(g.ev);
+    const legato = inCorso ? comePulsante(legatoDi(g.ev), el) : g.legato || null;
     const i = aperte.findIndex((x) => ripremuto(x, g.percorso));
     if (i >= 0) aperte.splice(i, 1);
     aperte.push({ pulsante: segna(el), legato: legato && segna(legato), nome: r.nome, url: r.url });
