@@ -52,6 +52,12 @@ async function leggi(id) {
   return m[id] ? L().perLettura(m[id], vivo) : null;
 }
 
+// Il riferimento di una conversazione, per trascinarla in un'altra chat col suo contenuto.
+async function riferimento(id) {
+  const m = await leggiTutte();
+  return m[id] ? L().riferimentoDi(m[id]) : null;
+}
+
 async function crea({ modelli }) {
   const id = nuovoId('cp');
   const r = await conMappa((m) => {
@@ -63,7 +69,27 @@ async function crea({ modelli }) {
   return r.conv;
 }
 
+// Un modello che entra nella conversazione passa dalle regole della lista: uno scritto a mano che non partirebbe non
+// entra, col perché. Quelli che c'erano già restano, anche se intanto non partono più: li toglie l'utente.
+async function modelliNuoviAmmessi(prima, modelli) {
+  const gia = new Set((prima || []).map((m) => m.ref));
+  for (const m of Array.isArray(modelli) ? modelli : []) {
+    const ref = String((m && m.ref) || m || '').trim();
+    if (!ref || gia.has(ref)) continue;
+    const g = await giudicaModello(ref);
+    if (!g.ok) return { ok: false, errore: 'modello_escluso', motivo: g.motivo };
+  }
+  return { ok: true };
+}
+
 async function modifica(id, op) {
+  if (op && op.op === 'modelli') {
+    const m = await leggiTutte();
+    if (m[id]) {
+      const v = await modelliNuoviAmmessi(m[id].modelli, op.modelli);
+      if (!v.ok) return v;
+    }
+  }
   const r = await conMappa((m) => {
     if (!m[id]) return { ok: false, errore: 'non_trovata' };
     const esito = L().applica(m[id], op, Date.now());
@@ -88,31 +114,41 @@ async function eliminaPerSempre(id) {
   return r;
 }
 
-// Le risposte in volo di una conversazione (o di un turno) si fermano; quello già scritto resta, segnato fermato.
-function ferma(id, turno) {
+// Le risposte in volo di una conversazione, di un suo turno o di un solo modello a quel turno si fermano; quello già
+// scritto resta, segnato fermato.
+function ferma(id, turno, ref) {
   let n = 0;
   for (const [k, ac] of inVolo) {
     if (!k.startsWith(`${id}|`) || (turno && !k.startsWith(`${id}|${turno}|`))) continue;
+    if (turno && ref && k !== chiaveVolo(id, turno, ref)) continue;
     try { ac.abort(); } catch (_) {}
     n += 1;
   }
   return n;
 }
 
-async function salvaRisposta(id, turno, ref, risposta) {
-  await conMappa((m) => {
+async function salvaRisposta(id, turno, ref, risposta, tentativo) {
+  const r = await conMappa((m) => {
     if (!m[id]) return null;
-    const esito = L().scriviRisposta(m[id], turno, ref, risposta, Date.now());
+    const esito = L().scriviRisposta(m[id], turno, ref, risposta, Date.now(), tentativo);
     if (!esito.ok) return null;
     m[id] = esito.conv;
     return { salva: true };
   });
-  cambiata(id);
+  if (r && r.salva) cambiata(id);
+}
+
+// La memoria di Filo, solo per una conversazione a cui l'utente l'ha data: come messaggio di sistema, riletta a ogni
+// domanda così vale quella di adesso.
+async function memoriaPer(conv) {
+  if (!conv || conv.memoria !== true) return [];
+  const CM = require('./chiamateModello');
+  return [{ role: 'system', content: globalThis.SN_CONST.memoriaImbustata(await CM.memoriaPerModello()) }];
 }
 
 // Una risposta di un modello: i pezzi vanno alla pagina che ha chiesto (`filo:answer`, reqId = chiave del volo), la
 // risposta finita nel magazzino, anche se la pagina intanto è stata chiusa.
-async function rispondi({ id, turno, ref, wc, handleAIRequest }) {
+async function rispondi({ id, turno, ref, tentativo, wc, handleAIRequest }) {
   const k = chiaveVolo(id, turno, ref);
   if (inVolo.has(k)) return;
   const ac = new AbortController();
@@ -125,8 +161,9 @@ async function rispondi({ id, turno, ref, wc, handleAIRequest }) {
   let risposta;
   try {
     const m = await leggiTutte();
-    const messages = m[id] ? L().messaggiPer(m[id], turno, ref) : [];
-    if (!messages.length) throw Object.assign(new Error('conversazione non trovata'), { code: 'NON_TROVATA' });
+    const conversazione = L().messaggiPer(m[id], turno, ref);
+    if (!m[id] || !conversazione.length) throw Object.assign(new Error('conversazione non trovata'), { code: 'NON_TROVATA' });
+    const messages = [...(await memoriaPer(L().pulisci(m[id]))), ...conversazione];
     const r = await handleAIRequest({
       action: globalThis.SN_CONST.ACTIONS.CHAT_PURA,
       payload: { messages },
@@ -158,7 +195,7 @@ async function rispondi({ id, turno, ref, wc, handleAIRequest }) {
   } finally {
     inVolo.delete(k);
   }
-  await salvaRisposta(id, turno, ref, risposta);
+  await salvaRisposta(id, turno, ref, risposta, tentativo);
 }
 
 async function chiedi({ id, domanda, wc, handleAIRequest }) {
@@ -172,12 +209,13 @@ async function chiedi({ id, domanda, wc, handleAIRequest }) {
   });
   if (!r.ok) return r;
   // Il volo si segna prima di annunciare: chi rilegge subito vede la risposta in attesa, non interrotta.
-  const voli = Object.keys(r.turno.risposte).map((ref) => rispondi({ id, turno: turnoId, ref, wc, handleAIRequest }));
+  const voli = Object.entries(r.turno.risposte).map(([ref, x]) => rispondi({ id, turno: turnoId, ref, tentativo: x.tentativo, wc, handleAIRequest }));
   cambiata(id);
   Promise.all(voli).catch(() => {});
   return { ok: true, turno: turnoId, conversazione: await leggi(id) };
 }
 
+// Riprova, Rifai la risposta, o la domanda a un modello aggiunto dopo: un tentativo nuovo, che il precedente non perde.
 async function riprova({ id, turno, ref, wc, handleAIRequest }) {
   if (vivo(id, turno, ref)) return { ok: true, conversazione: await leggi(id) };
   const r = await conMappa((m) => {
@@ -185,12 +223,27 @@ async function riprova({ id, turno, ref, wc, handleAIRequest }) {
     const esito = L().inAttesa(m[id], turno, ref, Date.now());
     if (!esito.ok) return esito;
     m[id] = esito.conv;
+    return { ok: true, salva: true, tentativo: esito.tentativo };
+  });
+  if (!r.ok) return r;
+  const volo = rispondi({ id, turno, ref, tentativo: r.tentativo, wc, handleAIRequest });
+  cambiata(id);
+  volo.catch(() => {});
+  return { ok: true, tentativo: r.tentativo, conversazione: await leggi(id) };
+}
+
+// L'Annulla di un «Rifai la risposta»: il tentativo nuovo si ferma e se ne va, torna quello di prima.
+async function annullaRifai({ id, turno, ref, tentativo }) {
+  ferma(id, turno, ref);
+  const r = await conMappa((m) => {
+    if (!m[id]) return { ok: false, errore: 'non_trovata' };
+    const esito = L().scartaTentativo(m[id], turno, ref, tentativo, Date.now());
+    if (!esito.ok) return esito;
+    m[id] = esito.conv;
     return { ok: true, salva: true };
   });
   if (!r.ok) return r;
-  const volo = rispondi({ id, turno, ref, wc, handleAIRequest });
   cambiata(id);
-  volo.catch(() => {});
   return { ok: true, conversazione: await leggi(id) };
 }
 
@@ -202,30 +255,67 @@ async function catalogoInCache() {
   try { return await svc.leggiCatalogo(); } catch (_) { return []; }
 }
 
-// Un modello con cui si conversa: legge e scrive testo, e non è fatto per disegnare, parlare o trascrivere.
-function perConversare(provider, model, meta) {
+// Le capacità e i prezzi si leggono come nel resto di Filo: le modalità di una voce come le legge l'editor delle
+// catene (SN_CONST.entryModalities), il giudizio per la funzione di SN_MODEL_CAPS, il prezzo dal listino delle stime.
+function capacita(provider, model, meta, action) {
   const Caps = globalThis.SN_MODEL_CAPS;
-  if (!Caps) return true;
-  const c = Caps.capabilitiesFor(provider || 'openrouter', model, meta);
-  return c.inputs.includes('text') && c.outputs.includes('text') && c.outputs.every((o) => o === 'text');
+  return Caps ? Caps.modelMatchesAction(provider || 'openrouter', model, action, meta || undefined) : { ok: true };
 }
-const modalitaDellaVoce = (v) => (v.inputs || v.outputs ? { input_modalities: v.inputs, output_modalities: v.outputs } : undefined);
-// Dollari per milione di token, dal prezzo per token del catalogo; null se non si sa.
-const perMilione = (v) => {
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 1e6 * 100) / 100 : null;
-};
+function prezzoAlMilione(pricing) {
+  const p = globalThis.SN_STIMA_COSTO.prezzoDaCatalogo(pricing);
+  const m = (v) => (Number.isFinite(v) ? Math.round(v * 1e6 * 100) / 100 : null);
+  return { ingresso: p ? m(p.prompt) : null, uscita: p ? m(p.completion) : null };
+}
 
-// La funzione di cui si usano i modelli: la propria se può partire, se no (vuota, o senza chiave) quella della chat.
-// Una regola sola per la Chat pura e per Scacchissimi (#1378), menu della sfida e chat d'aiuto (#1378.1).
-function funzioneDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) {
+async function contestoScelta(action) {
+  const { getEffectiveSettings } = require('./impostazioniEffettive');
+  const Parte = require('./modelloParte');
+  const eff = await getEffectiveSettings();
+  return { action, eff, reg: eff.modelRegistry || {}, Parte, filoPays: await Parte.pagaFiloPer(eff), conChiave: Boolean(eff.apiKeys && eff.apiKeys.openrouter) };
+}
+
+const NON_CONOSCIUTO = 'Non è un modello che Filo conosce: scrivi il nome di uno della lista, o l\'indirizzo completo di un modello del catalogo, come «produttore/modello».';
+
+// Una voce del registro che partirebbe adesso per la funzione.
+async function giudicaRegistro(ref, voce, x) {
   const C = globalThis.SN_CONST;
-  return C.canServeAction(eff, action) ? action : C.ACTIONS.FILO_CHAT;
+  const nome = String(voce.label || ref);
+  const caps = capacita(voce.provider, voce.model, C.entryModalities(voce, ref), x.action);
+  if (!caps.ok) return { ok: false, motivo: `«${nome}» non va bene qui: ${caps.reason}.` };
+  if (!C.buildModelAttempts([ref], x.reg, C.PROVIDER_ORDER, x.eff.apiKeys || {}).length) {
+    return { ok: false, motivo: `«${nome}» adesso non parte: manca la chiave del suo fornitore, nella pagina Modelli.` };
+  }
+  const v = await x.Parte.verdetto({ provider: voce.provider, model: voce.model, weights: voce.weights }, { action: x.action, eff: x.eff, filoPays: x.filoPays, hostSempre: false });
+  if (!v.ok) return { ok: false, motivo: x.Parte.frase(v, nome, x.action) };
+  return { ok: true, voce: { ref, nome, modello: String(voce.model || ''), fornitore: String(voce.provider || '') } };
+}
+
+// Un modello del catalogo del router, con le stesse regole: `meta` è la sua voce del catalogo, se si è potuto leggere.
+async function giudicaCatalogo(id, meta, x) {
+  if (!L().eDelCatalogo(id)) return { ok: false, motivo: NON_CONOSCIUTO };
+  if (!x.conChiave) return { ok: false, motivo: `«${id}» passa da OpenRouter, e qui non c'è una chiave OpenRouter: mettila nella pagina Crediti.` };
+  const caps = capacita('openrouter', id, meta, x.action);
+  if (!caps.ok) return { ok: false, motivo: `«${id}» non va bene qui: ${caps.reason}.` };
+  const v = await x.Parte.verdetto({ provider: 'openrouter', model: id }, { action: x.action, eff: x.eff, filoPays: x.filoPays, hostSempre: false });
+  if (!v.ok) return { ok: false, motivo: x.Parte.frase(v, id, x.action) };
+  const m = meta || {};
+  return { ok: true, voce: { ref: id, nome: String(m.name || id), creato: Number(m.created) || 0, prezzo: prezzoAlMilione(m.pricing) } };
+}
+
+// Il giudizio su un modello scritto a mano: { ok, voce } o { ok:false, motivo } con la frase per l'utente.
+async function giudicaModello(ref, { action = globalThis.SN_CONST.ACTIONS.CHAT_PURA } = {}) {
+  const r = String(ref || '').trim();
+  if (!r || r === L().NOME_DI_PASSAGGIO) return { ok: false, motivo: NON_CONOSCIUTO };
+  const x = await contestoScelta(action);
+  const voce = x.reg[r];
+  if (voce && typeof voce === 'object') return giudicaRegistro(r, voce, x);
+  const meta = (await catalogoInCache()).find((m) => m && m.id === r) || null;
+  return giudicaCatalogo(r, meta, x);
 }
 
 function modelloDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) {
   const C = globalThis.SN_CONST;
-  const da = funzioneDiPartenza(eff, action);
+  const da = C.funzioneDelModello(eff, action);
   const refs = C.usableModelRefs(C.parseModelRefs((eff.models || {})[da] || ''), eff.modelRegistry || {});
   return refs[0] || '';
 }
@@ -235,46 +325,32 @@ function modelloDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) 
 // registro, giudicate per la sua funzione (`action`, `catalogo: false`).
 async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PURA, catalogo = true } = {}) {
   const C = globalThis.SN_CONST;
-  const { getEffectiveSettings } = require('./impostazioniEffettive');
-  const Parte = require('./modelloParte');
-  const eff = await getEffectiveSettings();
-  const reg = eff.modelRegistry || {};
-  const filoPays = await Parte.pagaFiloPer(eff);
+  const x = await contestoScelta(action);
   const registro = [];
-  for (const [ref, voce] of Object.entries(reg)) {
+  for (const [ref, voce] of Object.entries(x.reg)) {
     if (!voce || typeof voce !== 'object' || ref === L().NOME_DI_PASSAGGIO) continue;
-    if (!perConversare(voce.provider, voce.model, modalitaDellaVoce(voce))) continue;
-    if (!C.buildModelAttempts([ref], reg, C.PROVIDER_ORDER, eff.apiKeys || {}).length) continue;
-    const v = await Parte.verdetto({ provider: voce.provider, model: voce.model, weights: voce.weights }, { action, eff, filoPays, hostSempre: false });
-    if (!v.ok) continue;
-    registro.push({ ref, nome: String(voce.label || ref), modello: String(voce.model || ''), fornitore: String(voce.provider || '') });
+    const g = await giudicaRegistro(ref, voce, x);
+    if (g.ok) registro.push(g.voce);
   }
-  const conChiave = Boolean(eff.apiKeys && eff.apiKeys.openrouter);
   const dalCatalogo = [];
-  if (conChiave && catalogo) {
+  if (x.conChiave && catalogo) {
     const nelRegistro = new Set(registro.map((m) => m.modello));
-    const tutti = (await catalogoInCache()).filter((m) => perConversare('openrouter', m.id, m));
-    for (const meta of tutti) {
-      if (!L().eDelCatalogo(meta.id) || nelRegistro.has(meta.id)) continue;
-      const v = await Parte.verdetto({ provider: 'openrouter', model: meta.id }, { action, eff, filoPays, hostSempre: false });
-      if (!v.ok) continue;
-      const p = meta.pricing || {};
-      dalCatalogo.push({
-        ref: meta.id, nome: String(meta.name || meta.id), creato: Number(meta.created) || 0,
-        prezzo: { ingresso: perMilione(p.prompt), uscita: perMilione(p.completion) },
-      });
+    for (const meta of await catalogoInCache()) {
+      if (!meta || nelRegistro.has(meta.id)) continue;
+      const g = await giudicaCatalogo(meta.id, meta, x);
+      if (g.ok) dalCatalogo.push(g.voce);
     }
     dalCatalogo.sort((a, b) => b.creato - a.creato);
   }
-  const partenza = modelloDiPartenza(eff, action);
+  const partenza = modelloDiPartenza(x.eff, action);
   const nomePartenza = (registro.find((m) => m.ref === partenza) || {}).nome || partenza;
-  const daChat = funzioneDiPartenza(eff, action) !== action;
+  const daChat = C.funzioneDelModello(x.eff, action) !== action;
   return { ok: true, registro, catalogo: dalCatalogo, partenza: partenza ? { ref: partenza, nome: nomePartenza, daChat } : null };
 }
 
 const svc = {
-  elenco, leggi, crea, modifica, eliminaPerSempre, ferma, chiedi, riprova, modelliScegliibili, modelloDiPartenza, funzioneDiPartenza,
-  leggiCatalogo, quandoCambia,
+  elenco, leggi, riferimento, crea, modifica, eliminaPerSempre, ferma, chiedi, riprova, annullaRifai, modelliScegliibili,
+  giudicaModello, modelloDiPartenza, leggiCatalogo, quandoCambia,
 };
 globalThis.SN_CHAT_PURA_SVC = svc;
 module.exports = svc;
