@@ -1,6 +1,6 @@
 // I prompt di sistema: SN_PROMPTS.crea(dipendenze) li costruisce, constants.js li espone pigri come SN_CONST.PROMPTS.
 // Non legge SN_CONST: i pezzi di constants.js che servono arrivano in `crea`. Il corpo tiene il rientro di prima, che i
-// testi su più righe portano dentro. Sentinella: tests/unit/promptsDivisi.test.mjs.
+// testi su più righe portano dentro. Sentinella: tests/unit/constantsDiviso.test.mjs.
 
 (function (global) {
   'use strict';
