@@ -823,8 +823,8 @@ module.exports = function register(on, ctx) {
     let collegamento = null;
     try {
       if (op !== 'telegram') {
-        const r = await callSecurityFunction('ownerManutentore', { op, ...(op === 'telegram.tetto' ? { tettoGiorno: Number(msg.tettoGiorno) } : {}) });
-        if (op === 'telegram.collega') collegamento = { bot: String(r?.bot || ''), codice: String(r?.codice || ''), link: String(r?.link || ''), scadeMs: Number(r?.scadeMs) || null };
+        const r = await callSecurityFunction('ownerManutentore', { op, ...(azione === 'tetto' ? { tettoGiorno: Number(msg.tettoGiorno) } : {}) });
+        if (azione === 'collega') collegamento = { bot: String(r?.bot || ''), codice: String(r?.codice || ''), link: String(r?.link || ''), scadeMs: Number(r?.scadeMs) || null };
       }
       const r = await callSecurityFunction('ownerManutentore', { op: 'telegram', limite: 200 });
       const { registro, ok: _ok, ...stato } = r || {};
