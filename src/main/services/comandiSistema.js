@@ -1402,8 +1402,10 @@ function perModello(o) {
     if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
     return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}\n${busta([nome])}`;
   }
-  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-  return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
+  // #2400 — la pagina d'accesso di una rete aperta (albergo, treno) si è aperta in una scheda: lì si entra.
+  const portale = o.portale ? ' La rete chiede di entrare da una sua pagina: Filo l\'ha aperta in una scheda, dillo all\'utente.' : '';
+  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}${portale}\n${busta([nome])}`;
+  return `Collegato alla rete Wi-Fi:${acceso}${portale}\n${busta([nome])}`;
 }
 
 function uriImpostazioni(chiave) {
