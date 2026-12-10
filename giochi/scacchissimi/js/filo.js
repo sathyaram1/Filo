@@ -1,8 +1,9 @@
 // Scacchissimi in Filo: al posto di Firebase. Le chiamate del gioco ai modelli vanno al cancello di Filo
 // (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza crediti o dopo un errore che non
-// passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è.
+// passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è. La partita salvata la
+// riassume per la carta della home (MSG.SCACCHISSIMI_PARTITA).
 
-import { LLM_SYSTEM_PROMPT, LLM_MODELS } from './constants.js';
+import { LLM_SYSTEM_PROMPT, LLM_MODELS, LOCAL_SAVE_KEY, WHITE_WIN, BLACK_WIN, DRAW } from './constants.js';
 
 const { MSG } = window.SN_MSG;
 const ACTION = window.SN_CONST.ACTIONS.SCACCHISSIMI;
