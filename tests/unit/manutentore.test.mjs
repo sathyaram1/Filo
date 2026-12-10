@@ -1220,6 +1220,67 @@ test('stato mostra le pause di ogni voce e il perché dell’ultimo giro, e un s
   assert.match(RUOLO.replace(/\s+/g, ' '), /accensione nata morta di qualunque voce/);
 });
 
+// #2995.1: la dichiarazione di una nata morta arriva al manutentore intera, sotto la pausa e sotto il segnale.
+const FIRE_2995 = Date.parse('2026-12-08T01:22:00Z');
+const ERRORE_LUNGO = `http_400: ${'la routine ha rifiutato la creazione perché '.repeat(12)}FINE-ERRORE`;
+const SESSIONI_2995 = [
+  { voce: 'riservatiA', minuti: 20, creazione: 'id', sessione: 'session_01MORTA', stato: 'mai_arrivata' },
+  { voce: 'riservatiB', minuti: 20, creazione: 'id', sessione: 'session_01LENTA', stato: 'biglietto_preso', richiestaDopoMin: 22, risposta: 'biglietto', allaDichiarazione: 'mai_arrivata' },
+  { voce: 'A', minuti: 20, creazione: 'id', sessione: 'session_01BREVE', stato: 'biglietto_preso', richiestaDopoMin: 3, risposta: 'niente:sessione_finita', bigliettoDopoMin: 3 },
+  { voce: 'B', minuti: 20, creazione: 'errore', errore: ERRORE_LUNGO, stato: 'mai_creata' },
+  { voce: 'serverA', minuti: 20, creazione: 'senza_id', stato: 'non_rintracciabile' },
+];
+
+test('stato mostra sotto la pausa per nata morta ogni sessione del giro, una per riga, con avvio lento e biglietto preso (#2995.1)', () => {
+  const fino = Date.parse('2026-12-08T02:22:00Z');
+  const pause = { riservatiA: { finoMs: fino, perche: 'dead_round', dettaglio: '', strikes: 1, nataMorta: { fireMs: FIRE_2995, minuti: 20, sessioni: SESSIONI_2995 } } };
+  const righe = M.righeStato({ ...STATO, pause, voci: {} });
+  const da = righe.indexOf('- riservatiA fino a 2026-12-08T02:22:00.000Z, perché dead_round, fallimenti di fila 1');
+  assert.ok(da > 0, righe.join('\n'));
+  assert.deepEqual(righe.slice(da + 1, da + 7), [
+    '  sessioni del giro (accese 2026-12-08T01:22:00.000Z, lette 20 min dopo): 5',
+    '  - riservatiA, sessione session_01MORTA: mai_arrivata',
+    '  - riservatiB, sessione session_01LENTA: biglietto_preso, prima richiesta 22 min dopo l\'accensione, ultima risposta biglietto, '
+      + 'alla dichiarazione era mai_arrivata: avvio lento, non una morta',
+    '  - A, sessione session_01BREVE: biglietto_preso, prima richiesta 3 min dopo l\'accensione, biglietto 3 min dopo, ultima risposta niente:sessione_finita',
+    `  - B, creazione respinta «${ERRORE_LUNGO}»: mai_creata`,
+    '  - serverA, creazione senza id della sessione: non_rintracciabile',
+  ]);
+  // Nel contesto piccolo del manutentore ci sono anche loro.
+  assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, pause, voci: {} }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /session_01LENTA: biglietto_preso/);
+  // Chi legge fuori dai riservati non ha il testo del rifiuto: la riga resta, senza testo.
+  const senzaTesto = M.righeSessioniDelGiro([{ voce: 'B', creazione: 'errore', stato: 'mai_creata' }]);
+  assert.equal(senzaTesto[1], '  - B, creazione respinta: mai_creata');
+});
+
+test('il segnale di nata morta non perde sessioni né errori a 400 caratteri: una riga per sessione (#2995.1)', () => {
+  const segnale = { id: 'sg1', tipo: 'nata_morta', atMs: FIRE_2995 + 20 * 60 * 1000,
+    dettaglio: { voce: 'riservatiA', account: 'A', strikes: 1, finoMs: 0, causa: 'non_quota', pct: 40, minuti: 20, sessioni: SESSIONI_2995 } };
+  const righe = M.righeStato({ ...STATO, segnali: [segnale] });
+  const da = righe.indexOf('Segnali non letti (1):');
+  assert.match(righe[da + 1], /^- sg1 nata_morta 2026-12-08T01:42:00.000Z \{"voce":"riservatiA".*"minuti":20\}$/);
+  assert.ok(!righe[da + 1].includes('session_01'), 'le sessioni non stanno nella riga del dettaglio');
+  assert.equal(righe[da + 2], '  sessioni del giro (lette 20 min dopo): 5');
+  for (const id of ['session_01MORTA', 'session_01LENTA', 'session_01BREVE']) assert.ok(righe.some((r) => r.includes(id)), id);
+  assert.ok(righe.some((r) => r.includes('FINE-ERRORE')), 'l\'errore della creazione respinta arriva intero');
+  // Un dettaglio oltre il tetto dice quanto resta fuori, invece di sparire.
+  const grosso = M.righeSegnale({ id: 'sg2', tipo: 'guasto', atMs: 0, dettaglio: { testo: 'x'.repeat(2000) } });
+  assert.equal(grosso.length, 1);
+  assert.match(grosso[0], /… \(altri \d+ caratteri non mostrati\)$/);
+  // Un segnale senza dettaglio resta una riga come prima.
+  assert.deepEqual(M.righeSegnale({ id: 'sg3', tipo: 'battito', atMs: 0 }), ['- sg3 battito ']);
+});
+
+test('il ruolo dice al manutentore di leggere con l\'id lo stato vero di una sessione mai arrivata, e il limite dell\'account (#2995.1)', () => {
+  const ruolo = RUOLO.replace(/\s+/g, ' ');
+  const i = ruolo.indexOf('Una `mai_arrivata` che resta tale');
+  assert.ok(i > 0 && ruolo.indexOf('mai_arrivata') < i, 'la lettura sta accanto agli stati della dichiarazione');
+  const pezzo = ruolo.slice(i, i + 700);
+  assert.match(pezzo, /get_session/);
+  assert.match(pezzo, /altro account/);
+  assert.match(ruolo, /`preso` vale anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto/);
+});
+
 test('#2770: accanto al perché di una voce lo stato dice i numeri che lo decidono, e chi tiene i posti', () => {
   const ms = (hhmm) => Date.parse(`2026-11-28T${hhmm}:00Z`);
   const conto = {
