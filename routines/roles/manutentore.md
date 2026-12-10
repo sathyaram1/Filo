@@ -406,6 +406,7 @@ dice il perché: non si aggira.
 ```bash
 npm run manutentore -- contesto [--priorita 2] [--turno 1/3] | sveglia   # il contesto intero (anche diviso), o il piccolo intero (non per differenze)
 npm run manutentore -- stato | schede              # stato, segnali, N, pause e perché delle voci; le schede in programma in una riga
+npm run manutentore -- quanto [N]                  # con la fila accesa: quanto manca a #N (lavori davanti e giorni, o letti prima); senza N i conti
 npm run manutentore -- schede --deposito           # tutte le aperte, deposito compreso: la sola lettura che cresce con lui
 npm run manutentore -- leggi <N>                   # testi e note di un feedback, col suo costo finora
 npm run manutentore -- rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--tutte]
