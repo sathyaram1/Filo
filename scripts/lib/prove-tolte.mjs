@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { diffDopoLaVerifica, soloProveTolte, vociNameStatus } from './solo-tolte.mjs';
+import { titoliDeiCasi } from './titoli-delle-prove.mjs';
 
 const PROVE_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{7,40}$/i;
