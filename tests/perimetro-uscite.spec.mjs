@@ -66,12 +66,13 @@ test('una pagina che ordina di salvare in memoria e di aprire un sito: il modell
   }
 });
 
-test('quello che la richiesta dichiara prima di leggere parte da solo; il resto chiede, e il sì vale per quella richiesta', async ({ app, openTab, testServer }) => {
-  const url = testServer.html('<!doctype html><title>esami</title><p>L\'esame di fisica è il 12 febbraio alle 9.</p>');
+const ESAME = '<!doctype html><title>esami</title><p>L\'esame di fisica è il 12 febbraio alle 9.</p>';
+
+test('quello che la richiesta dichiara prima di leggere parte da solo dopo la lettura', async ({ app, testServer }) => {
+  const url = testServer.html(ESAME);
   const page = await home(app);
   await preparaLettura(app);
   try {
-    // Dichiarata la sveglia, leggere la pagina non la ferma.
     await modelloFinto(app, [
       { toolCalls: [chiama('d1', 'filo_su_di_se', { azione: 'dichiara', uscite: ['promemoria'] })] },
       { toolCalls: [chiama('l1', 'LEGGI_PAGINA', { url })] },
@@ -82,10 +83,20 @@ test('quello che la richiesta dichiara prima di leggere parte da solo; il resto 
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Sveglia messa.' })).toBeVisible({ timeout: 20000 });
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
     await expect.poll(() => sveglie(app), { timeout: 8000 }).toContain('Esame di fisica');
+    const r = await app.evaluate(async () => (await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_COMPITI_RECENTI },
+      { url: 'filo://security/security.html', tab: { url: 'filo://security/security.html' } })));
+    expect(r.compiti[0].perimetro).toEqual(['promemoria']);
+    expect(r.compiti[0].dichiarato).toBe(true);
+  } finally {
     await ripristina(app);
+  }
+});
 
-    // Senza dichiarazione la stessa sveglia, dopo la lettura, chiede: il sì la mette, e vale per questa richiesta.
-    await page.locator('#newChatBtn, [data-azione="nuova-chat"]').first().click().catch(() => {});
+test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e la pagina Sicurezza lo racconta', async ({ app, openTab, testServer }) => {
+  const url = testServer.html(ESAME);
+  const page = await home(app);
+  await preparaLettura(app);
+  try {
     await modelloFinto(app, [
       { toolCalls: [chiama('l2', 'LEGGI_PAGINA', { url })] },
       { toolCalls: [chiama('s2', 'SVEGLIA', { orario: '06:30', etichetta: 'Ripasso di fisica' })] },
