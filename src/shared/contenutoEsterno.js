@@ -586,7 +586,7 @@
   const BIANCHI = /[\s⠀ㅤᅟᅠﾠ]+/g;
   function percorsoInFrase(percorso, { aVista = false } = {}) {
     let p = perCanaleSistema(percorso);
-    if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
+    if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
     // Le barre rovesce contano solo davanti a una virgoletta o alla chiusura: lì si raddoppiano, come nella shell e in
     // Windows; altrove (C:\Users) restano com'erano.
     else p = p.replace(/(\\*)("|$)/g, (m, barre, v) => barre + barre + (v ? '\\"' : ''));
