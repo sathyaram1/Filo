@@ -223,7 +223,7 @@ test('tasto destro: dettagli, nascondi; la voce torna dallo stesso riquadro e da
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
   await expect(voce(page, 'batteria')).toBeHidden();
 
-  await voce(page, 'rete').click();
+  await voce(page, 'rete').click({ button: 'right' });
   await expect(box.getByText('Mostra la batteria', { exact: true })).toBeVisible();
   await box.getByText('Mostra la batteria', { exact: true }).click();
   await expect(voce(page, 'batteria')).toBeVisible();
