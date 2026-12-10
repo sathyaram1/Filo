@@ -241,6 +241,7 @@
     const r = rispostaPulita({
       ...risposta, at: ora, nato: prima ? prima.nato : ora,
       ...(prima && prima.tentativo ? { tentativo: prima.tentativo } : {}),
+      ...(prima && prima.primaDi ? { primaDi: prima.primaDi } : {}),
       ...(prima && prima.precedenti ? { precedenti: prima.precedenti } : {}),
     });
     return { ok: true, conv: { ...c, turni: conRisposta(c, i, ref, r), aggiornata: ora } };
