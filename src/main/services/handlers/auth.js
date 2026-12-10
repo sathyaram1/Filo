@@ -520,7 +520,8 @@ module.exports = function register(on, ctx) {
       // Un 403 può dire «non sei admin» o «il contenuto sfora i limiti»: leggere `admins/<email>`
       // riesce solo agli admin, e il suo esito distingue i due casi invece di indovinare.
       const serverAdmin = await probeServerAdmin(claims);
-      return { ok: false, error: permissionDeniedHelp(raw, claims, { serverAdmin }) };
+      const lunghezzaNote = serverAdmin === true ? await lunghezzaNoteSalvate(msg?.id) : null;
+      return { ok: false, error: permissionDeniedHelp(raw, claims, { serverAdmin, lunghezzaNote }) };
     }
   }));
 
