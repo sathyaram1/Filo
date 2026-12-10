@@ -125,7 +125,7 @@
   border-top: 1px dashed var(--sn-border);
 }
 /* «Copia · il collegamento · C» sopra le icone (#2782): fissa, una riga, senza ritardo; a riposo dice la cosa cliccata,
-   più tenue (#3069.2). Non allarga il menu: la larghezza la dà .sn-menu-nome-misura, il resto si accorcia coi puntini. */
+   più tenue (#3069.2). Non allarga il menu: un nome che non ci sta perde oggetto e tasto, poi si accorcia coi puntini. */
 .sn-menu-nome {
   contain: inline-size;
   height: 1.3em;
