@@ -69,6 +69,44 @@ test('il menu del gioco: i modelli di Filo, quello di partenza per primo e detto
   assert.equal(S.elencoDelMenu(registro, null)[0].note, '');
   assert.deepEqual(S.elencoDelMenu(null, null), []);
   assert.deepEqual(S.elencoDelMenu([{ ref: '' }, null, { nome: 'senza ref' }], null), []);
+  // #1378.1: col campo del gioco vuoto (o che non parte) il primo è quello della chat, e lo dice.
+  assert.equal(S.elencoDelMenu(registro, { ref: 'd', daChat: true })[0].note, 'quello della chat di Filo');
+});
+
+// #1378.1 — la carta della home dice se c'è una partita da riprendere: contro chi e quanti turni, dallo stato salvato.
+test('il riassunto della partita salvata: contro chi, quanti turni; niente a partita finita', () => {
+  const finite = ['WHITE_WIN', 'BLACK_WIN', 'draw'];
+  const storia = (n) => Array.from({ length: n }, () => ({}));
+  assert.deepEqual(S.riassunto({ mode: 'AI', phase: 'play', turnHistoryStates: storia(4) }, { finite }),
+    { avversario: 'l\'AI del gioco', turni: 3 });
+  assert.deepEqual(S.riassunto({ mode: 'LLM', model: 'gemma', turnHistoryStates: storia(1) }, { nomi: { gemma: 'Gemma 4' }, finite }),
+    { avversario: 'Gemma 4', turni: 0 });
+  assert.equal(S.riassunto({ mode: 'LLM', model: 'tolto' }, { finite }).avversario, 'tolto');
+  assert.equal(S.riassunto({ mode: 'AI', engineId: 'opus/v003' }, { nomi: { 'opus/v003': 'Opus' }, finite }).avversario, 'Opus');
+  assert.equal(S.riassunto({ mode: 'AI', engineId: 'sparito/v1' }, { finite }).avversario, 'un\'AI dell\'arena');
+  assert.equal(S.riassunto({ mode: 'local' }, { finite }).avversario, 'un\'altra persona');
+  for (const phase of finite) assert.equal(S.riassunto({ mode: 'AI', phase }, { finite }), null, phase);
+  assert.equal(S.riassunto({ mode: 'AI', status: 'finished' }, { finite }), null);
+  assert.equal(S.riassunto({ mode: 'online' }, { finite }), null);
+  assert.equal(S.riassunto(null), null);
+  assert.equal(S.riassunto('rotto'), null);
+});
+
+test('il main accetta il riassunto solo nella sua forma, e l’ora cambia solo quando cambia la partita', () => {
+  assert.deepEqual(S.riassuntoValido({ avversario: ' Gemma ', turni: 3, altro: 'x' }), { ok: true, partita: { avversario: 'Gemma', turni: 3 } });
+  assert.deepEqual(S.riassuntoValido(null), { ok: true, partita: null });
+  assert.equal(S.riassuntoValido({ avversario: '', turni: 1 }).ok, false);
+  assert.equal(S.riassuntoValido('x').ok, false);
+  assert.match(S.riassuntoValido({ avversario: 'x'.repeat(S.TETTO_NOME + 1) }).errore, new RegExp(`${S.TETTO_NOME + 1} caratteri`));
+  assert.equal(S.riassuntoValido({ avversario: 'A', turni: -2 }).partita.turni, 0);
+  assert.equal(S.riassuntoValido({ avversario: 'A', turni: 1.5 }).partita.turni, 0);
+
+  const salvato = { avversario: 'A', turni: 3, aggiornata: 100 };
+  // Il gioco appena riaperto risalva la stessa partita: l'ora resta quella dell'ultima mossa.
+  assert.deepEqual(S.unisci(salvato, { avversario: 'A', turni: 3 }, 999), salvato);
+  assert.deepEqual(S.unisci(salvato, { avversario: 'A', turni: 4 }, 999), { avversario: 'A', turni: 4, aggiornata: 999 });
+  assert.deepEqual(S.unisci(null, { avversario: 'B', turni: 0 }, 5), { avversario: 'B', turni: 0, aggiornata: 5 });
+  assert.equal(S.unisci(salvato, null, 999), null);
 });
 
 test('la stima del gioco è per mossa, con le regole e lo stato della partita come contesto', () => {
