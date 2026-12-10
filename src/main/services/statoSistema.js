@@ -934,7 +934,12 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
     try {
       const V = require('./dispositiviVicini');
       if (nuovo.bluetooth && Array.isArray(nuovo.bluetooth.dispositivi)) V.collegatiLetti(nuovo.bluetooth.dispositivi).catch(() => {});
-      if (nuovo.rete) V.reteLetta(nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null).catch(() => {});
+      if (nuovo.rete) {
+        const rete = nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null;
+        V.reteLetta(rete).catch(() => {});
+        // #2400 — il posto della rete (le reti intorno) e il giorno, per l'ordine e il nome dell'app Wi-Fi.
+        require('./retiWifi').collegataLetta(rete).catch(() => {});
+      }
     } catch (_) {}
   }
   const f = JSON.stringify(nuovo);
