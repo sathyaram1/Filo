@@ -870,7 +870,7 @@
     try {
       chrome.runtime.onMessage.addListener((m) => {
         if (m && m.type === MSG.CHAT_PURA_CAMBIATA) rileggiPresto(m.id);
-        else if (m && m.type === MSG.SETTINGS_UPDATED) scegliibili = null;
+        else if (m && m.type === MSG.SETTINGS_UPDATED) { scegliibili = null; giudizi.clear(); }
       });
     } catch (_) {}
   }
