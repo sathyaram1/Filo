@@ -783,13 +783,11 @@
       e.dataTransfer.effectAllowed = 'copyMove';
       return;
     }
-    if (!n || !e.dataTransfer || !corrente && !n.closest('.cp-voce')) return;
+    if (!n || !e.dataTransfer || !corrente) return;
     let testo = '';
-    const voce = n.closest('.cp-voce[data-id]');
     const cella = n.closest('.cp-risposta[data-ref]');
     const q = n.closest('.cp-domanda');
-    if (voce) testo = titolo(elenco.find((x) => x.id === voce.dataset.id) || {});
-    else if (cella) {
+    if (cella) {
       const t = corrente.turni.find((x) => x.id === cella.dataset.turno);
       testo = (t && t.risposte[cella.dataset.ref] && t.risposte[cella.dataset.ref].testo) || '';
     } else if (q) {
