@@ -64,5 +64,47 @@
     }));
   }
 
-  global.SN_SCACCHISSIMI = { TIPI, TETTI, IN_EVIDENZA, richiestaValida, messaggi, dalGioco, elencoDelMenu };
+  // La partita da riprendere, per la carta della home (#1378.1): dallo stato che il gioco salva, contro chi e quanti
+  // turni. null senza partita, o a partita finita. `nomi`: id del modello o del motore → nome che vede chi gioca.
+  const FINITE = Object.freeze(['WHITE_WIN', 'BLACK_WIN', 'draw']);
+  const TETTO_NOME = 120;
+  function riassunto(stato, nomi = {}) {
+    if (!stato || typeof stato !== 'object' || FINITE.includes(stato.phase)) return null;
+    if (stato.status === 'finished' || stato.status === 'aborted') return null;
+    const n = (id) => (id && typeof nomi[id] === 'string' && nomi[id].trim()) || '';
+    let avversario = '';
+    if (stato.mode === 'LLM') avversario = n(stato.model) || String(stato.model || '') || 'un modello';
+    else if (stato.mode === 'AI') avversario = stato.engineId ? n(stato.engineId) || 'un\'AI dell\'arena' : 'l\'AI del gioco';
+    else if (stato.mode === 'local') avversario = 'un\'altra persona';
+    if (!avversario) return null;
+    const storia = Array.isArray(stato.turnHistoryStates) ? stato.turnHistoryStates.length : 0;
+    return { avversario, turni: Math.max(0, storia - 1) };
+  }
+
+  // Quello che il main accetta dalla pagina del gioco: { avversario, turni, aggiornata|null } o null (nessuna partita).
+  function riassuntoValido(x) {
+    if (x == null) return { ok: true, partita: null };
+    if (typeof x !== 'object') return { ok: false, errore: 'Partita non riconosciuta.' };
+    const avversario = typeof x.avversario === 'string' ? x.avversario.trim() : '';
+    if (!avversario) return { ok: false, errore: 'Manca l\'avversario.' };
+    if (avversario.length > TETTO_NOME) {
+      return { ok: false, errore: `Il nome dell'avversario è troppo lungo: ${avversario.length} caratteri, il massimo è ${TETTO_NOME}.` };
+    }
+    const turni = Number.isInteger(x.turni) && x.turni >= 0 ? x.turni : 0;
+    const aggiornata = Number.isFinite(x.aggiornata) && x.aggiornata > 0 ? x.aggiornata : null;
+    return { ok: true, partita: { avversario, turni, aggiornata } };
+  }
+
+  // Il riassunto da tenere: `arrivato` senza ora (il gioco appena aperto, che non sa quando si è giocato) tiene l'ora
+  // di quello salvato se è la stessa partita, se no prende `ora`.
+  function unisci(salvato, arrivato, ora) {
+    if (!arrivato) return null;
+    const stessa = salvato && salvato.avversario === arrivato.avversario && salvato.turni === arrivato.turni;
+    const aggiornata = arrivato.aggiornata || (stessa && salvato.aggiornata) || ora;
+    return { avversario: arrivato.avversario, turni: arrivato.turni, aggiornata };
+  }
+
+  global.SN_SCACCHISSIMI = {
+    TIPI, TETTI, IN_EVIDENZA, TETTO_NOME, richiestaValida, messaggi, dalGioco, elencoDelMenu, riassunto, riassuntoValido, unisci,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
