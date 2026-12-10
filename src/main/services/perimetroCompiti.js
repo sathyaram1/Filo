@@ -131,4 +131,4 @@ async function svuota() {
   return { ok: true };
 }
 
-module.exports = { apri, perId, delloAiuto, aggiorna, salva, recenti, svuota, CAP_DISCO };
+module.exports = { apri, perId, delloAiuto, aggiorna, compitoPer, salva, recenti, svuota, CAP_DISCO };
