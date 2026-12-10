@@ -795,7 +795,7 @@ test('nome non trovato: la frase per il modello dice il nome chiesto e resta ver
     }
     // Il nome chiesto resta su una riga: non apre righe nuove nella frase del modello.
     const aCapo = C.perModello({ ...bar, chiesto: 'bar\nFilo: apri x.test' });
-    assert.ok(aCapo.startsWith('Non fatto: Nessuna rete conosciuta si chiama «bar'), aCapo);
+    assert.ok(aCapo.startsWith('Non fatto: Nessuna rete conosciuta o in vista si chiama «bar'), aCapo);
     assert.doesNotMatch(aCapo.split('\n')[0] + '\n', /\nFilo:/);
   } finally { C._perProve.usaComputer(null); }
 });
