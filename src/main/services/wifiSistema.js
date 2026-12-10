@@ -736,7 +736,7 @@ async function wifi(q, aiuti) {
   let portale = null;
   if (rete.sicurezza === 'aperta' && computer().portale) {
     try { portale = await computer().portale(); } catch (_) { portale = null; }
-    if (portale && !computer().apriPortale(portale)) portale = null;
+    if (portale && !(computer().apriPortale || apriPortale)(portale)) portale = null;
   }
   return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso, ...(rete.nuova ? { nuova: true } : {}), ...(portale ? { portale } : {}) };
 }
