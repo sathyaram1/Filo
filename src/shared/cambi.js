@@ -627,6 +627,11 @@
       const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #2400 — la chiave è già il nome vero della rete (lo sceglie chi la gestisce).
+    if (k.startsWith('wifiNomi.')) {
+      const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
+    }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
     if (c.segreto) {
