@@ -385,7 +385,8 @@ async function azioneRitagliaVideo(action, { sender, schedeViste }) {
   if (p) return { executed: false, kept: true, output: { errore: 'pericoloso', frase: `${url} è su un sito segnalato come pericoloso${p.motivo ? ` (${p.motivo})` : ''}: non l'ho scaricato.` } };
   const aperta = url ? PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file)) : null;
   return require('../clipVideo').perLaChat({
-    url, pezzi: action.pezzi ?? action.clip, formato: action.formato,
+    url, pezzi: action.pezzi ?? action.clip,
+    formato: action.originale === true || /^(true|1|si|sì)$/i.test(String(action.originale ?? '')) ? 'originale' : action.formato,
     webContents: aperta && aperta.wc && !aperta.wc.isDestroyed() ? aperta.wc : null,
     scope: require('../downloads').scopeOfWindow(winOf(sender)),
   });
