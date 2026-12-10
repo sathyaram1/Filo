@@ -47,8 +47,15 @@
     return attesa;
   }
 
+  let send = null;
+  let MSG = null;
+  function init(deps) {
+    send = deps.send;
+    MSG = deps.MSG;
+  }
+
   // Un comando non riuscito dice perché, e se manca un permesso apre il posto dove si concede.
-  function mostraErrore(dove, r, { send, MSG }) {
+  function mostraErrore(dove, r) {
     if (!dove) return;
     dove.replaceChildren();
     dove.hidden = !r;
