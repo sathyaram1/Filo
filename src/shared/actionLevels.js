@@ -1489,7 +1489,7 @@
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
         return [sp === SPIEGAZIONE_DI_FILO ? sp : cit(sp, true), '\n\nIl comando, nel terminale:\n', cmd ? cit(cmd, true) : '(comando vuoto)',
-          ...(cwd ? ['\nCartella di lavoro:\n', cit(cwd, true)] : []), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
+          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
       },
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
