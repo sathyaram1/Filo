@@ -1878,6 +1878,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   };
   switch (cmd) {
     case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'quanto': { const r = await chiama(cred, 'fila.quanto', arg ? { numero: numeroDi(arg) } : {}); return esito(r, (x) => righeQuanto(x).join('\n')); }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
