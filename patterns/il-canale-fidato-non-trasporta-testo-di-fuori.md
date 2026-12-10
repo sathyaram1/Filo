@@ -83,7 +83,7 @@ testo composto dice che oggi è a posto; non impedisce che domani qualcuno
 rimetta insieme la stringa a mano da un'altra parte, che è esattamente com'era
 nato il problema. In `tests/unit/contenutoEsterno.test.mjs` c'è un controllo
 che cammina su `src/` e diventa rosso se qualche riga di codice, fuori da
-`constants.js`, costruisce il canale di sistema per interpolazione.
+`prompts.js`, costruisce il canale di sistema per interpolazione.
 
 Il caso (banco di prova di sicurezza, #593, gravità alta, raggiungibile senza
 chiavi). L'agente Aiuto può chiedere una ricerca sul web. I risultati — titolo,
