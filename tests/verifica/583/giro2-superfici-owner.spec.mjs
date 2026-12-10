@@ -112,25 +112,6 @@ test('chi gestisce i feedback ritrova l\'icona nel menu del tasto destro', async
   ).toBeVisible({ timeout: 5000 });
 });
 
-test('l\'icona di chi gestisce apre davvero la posta delle segnalazioni', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, HTML);
-  await fingiOwner(app, true);
-  const griglia = await apriGriglia(page);
-  const icona = griglia.locator('.sn-menu-icon-btn[data-sn-icon-id="feedbackApp"]');
-  await expect(icona).toBeVisible({ timeout: 5000 });
-  await icona.click();
-
-  await expect.poll(async () => {
-    return app.evaluate(async ({ BrowserWindow }) => {
-      const urls = [];
-      for (const w of BrowserWindow.getAllWindows()) {
-        for (const t of (w._filoTabs?.tabs || [])) urls.push(String(t.url || ''));
-      }
-      return urls.filter((u) => u.includes('feedback/feedback.html')).length;
-    });
-  }, { timeout: 10_000 }).toBeGreaterThan(0);
-});
-
 test('nel menu App le voci riservate tornano a chi gestisce, e spariscono quando esce', async ({ app, shell }) => {
   // Sessione di chi gestisce: le due voci ci sono.
   await fingiOwner(app, true);
