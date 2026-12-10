@@ -65,7 +65,7 @@ test('esplora: «solo al passaggio» da tastiera', async ({ app, openTab, testSe
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   await page.waitForTimeout(250);
   const prima = await riga(menu);
-  await page.keyboard.press('ArrowRight');
+  await menu.tastiera.press('ArrowRight');
   await page.waitForTimeout(200);
   const dopo = await riga(menu);
   const fuoco = await menu.valuta(() => (document.activeElement && document.activeElement.getAttribute('aria-label')) || String(document.activeElement && document.activeElement.className));
