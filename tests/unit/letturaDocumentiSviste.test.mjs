@@ -299,6 +299,9 @@ test('un percorso in grassetto o come indirizzo file:// apre il file, come fra v
   // La stessa pulizia vale per ciò che l'assistente chiede di aprire.
   require(join(ROOT, 'src', 'shared', 'urlNav.js'));
   assert.equal(globalThis.SN_URL_NAV.percorsoChiesto(`**${p}**`), p);
+  assert.equal(globalThis.SN_URL_NAV.percorsoChiesto(`__${p}__`), p);
+  // Un nome coi trattini bassi intorno e senza la forma di un percorso resta com'è.
+  assert.equal(globalThis.SN_URL_NAV.percorsoChiesto('__pycache__'), '__pycache__');
 });
 
 test('un nome che ha già un punto, chiesto senza estensione, apre l\'unico file che si chiama così', async () => {
