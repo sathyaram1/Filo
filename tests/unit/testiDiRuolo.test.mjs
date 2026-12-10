@@ -130,10 +130,7 @@ test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compit
     return righe.join('\n');
   };
   const superfici = [
-    ...['pieno', 'chiusura', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
-    ['lavoro server', testoLavoroServer({ clone: '/clone' })],
-    ['compito del giro locale', buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRoleInstructions('verifier'), history: [] })],
-    ['aiuto di dispatch', usageText()],
+    ...testi,
     ...nominati.map((n) => [n, readFileSync(resolve(ROOT, n), 'utf8')]),
     ...['scripts/dispatch.mjs', 'scripts/verify-local.mjs', 'scripts/routine-channel.mjs'].map((f) => [`intestazione di ${f}`, intestazione(f)]),
   ];
