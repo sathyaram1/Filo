@@ -213,6 +213,7 @@ async function eseguiAzioneFilo(action, {
       return { executed: false, kept: false, rejected: true };
     }
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
+    if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
   }
   if (!soloConferma && !confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
