@@ -182,13 +182,16 @@ for (const scala of [1, 1.5]) {
           const misura = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
           const quando = (t) => { anim.currentTime = t; return misura(n); };
           const art = [...document.querySelectorAll('#accade > .dash-carta')].find((a) => a.dataset.chiave === n.dataset.chiave);
-          window.__volo = { inizio: quando(0), meta: quando(durata / 2), arrivo: quando(durata - 1), carta: misura(art), vw: innerWidth, vh: innerHeight };
-          anim.play();
+          window.__volo = { inizio: quando(0), arrivo: quando(durata - 1), carta: misura(art), meta: quando(durata / 2), vw: innerWidth, vh: innerHeight };
+          // Fermo a metà per la schermata; la prova lo fa ripartire.
+          window.__riprendi = () => anim.play();
         }
       }).observe(document.body, { childList: true });
     });
     await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
     await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
+    await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
+    await home.evaluate(() => window.__riprendi());
     const v = await home.evaluate(() => window.__volo);
     // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
     expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
