@@ -37,14 +37,22 @@ function tempo(s) {
 
 const formatoDi = (f) => (/^(originale|orizzontale|intero|16:9)$/i.test(String(f || '').trim()) ? 'originale' : 'verticale');
 
+// «1:20-2:05 Il titolo» (o «[1:20] – [2:05]: Il titolo») → { da, a, titolo } coi tempi ancora da leggere.
+function daRiga(riga) {
+  const m = /^\s*\[?([\d:.,]+s?)\]?\s*(?:-|–|—|→|>|a)\s*\[?([\d:.,]+s?)\]?\s*[:\-–—|]?\s*([\s\S]*)$/i.exec(String(riga));
+  return m ? { da: m[1], a: m[2], titolo: m[3] } : { da: String(riga).slice(0, 40) };
+}
+
 // I momenti come li manda il modello → { pezzi: [{ da, a, titolo }] } o { frase } col perché, prima di scaricare niente.
+// Un momento è una riga «da-a titolo» o un oggetto { da, a, titolo }; più righe in una stringa sola valgono come elenco.
 function normalizza(pezzi) {
-  const lista = Array.isArray(pezzi) ? pezzi.filter((p) => p != null) : [];
-  if (!lista.length) return { frase: 'Mancano i momenti da tagliare: per ognuno servono da e a, come i tempi della trascrizione (per esempio 1:20).' };
+  const grezzi = typeof pezzi === 'string' ? pezzi.split(/[\n;]+/) : (Array.isArray(pezzi) ? pezzi : []);
+  const lista = grezzi.filter((p) => p != null && String(typeof p === 'object' ? 'x' : p).trim());
+  if (!lista.length) return { frase: 'Mancano i momenti da tagliare: per ognuno servono da e a, come i tempi della trascrizione (per esempio 1:20-2:05).' };
   if (lista.length > MAX_CLIP) return { frase: `Sono ${lista.length} clip: ne taglio al massimo ${MAX_CLIP} per volta. Dividile in più richieste.` };
   const out = [];
   for (let i = 0; i < lista.length; i++) {
-    const p = typeof lista[i] === 'object' ? lista[i] : {};
+    const p = typeof lista[i] === 'object' ? lista[i] : daRiga(lista[i]);
     const daGrezzo = p.da ?? p.inizio ?? p.start;
     const aGrezzo = p.a ?? p.fine ?? p.end;
     const da = secondi(daGrezzo);
