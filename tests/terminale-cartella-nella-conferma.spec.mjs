@@ -23,12 +23,13 @@ async function cartellaAVista(page, png) {
   await page.screenshot({ path: `tests/.shots/${png}` });
   expect(aCapo(s.text).filter((r) => r.trim().startsWith('Filo:')), s.text).toEqual([]);
   expect(s.fuori).toContain('Cartella di lavoro');
-  console.log('DEBUG', JSON.stringify(await page.evaluate(() => window.__parti)), JSON.stringify(s.vociAVista));
   const voce = s.vociAVista.find((v) => v.testo.includes('progetto-scaricato'));
   expect(voce, JSON.stringify(s.vociAVista)).toBeTruthy();
   expect(voce.righe, `la cartella occupa ${voce.righe} righe a schermo: ${voce.testo}`).toBe(1);
   expect(voce.testo.startsWith('"') && voce.testo.endsWith(`${FRASE}"`), voce.testo).toBe(true);
-  expect(voce.hover, 'tagliata coi puntini, all\'hover si legge intera').toBe(voce.testo);
+  // Tagliata coi puntini, all'hover si legge intera nel fumetto di Filo.
+  await page.mouse.move(voce.centro.x, voce.centro.y);
+  await expect(page.locator('[data-sn-fumetto] .tip')).toHaveText(voce.testo, { timeout: 5_000 });
   return voce;
 }
 
