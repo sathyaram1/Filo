@@ -95,9 +95,10 @@ test('il testo per un campo di ricerca resta corto', async () => {
 });
 
 test('il tipo di campo si riconosce dai segni della pagina', () => {
-  assert.equal(P.tipoDelCampo({ type: 'text', name: 'q' }), 'ricerca');
-  assert.equal(P.tipoDelCampo({ role: 'searchbox' }), 'ricerca');
-  assert.equal(P.tipoDelCampo({ placeholder: 'Cerca su Wikipedia' }), 'ricerca');
+  // Se è una ricerca lo dice la pagina con la regola della pulizia delle schede: qui le parole dell'etichetta non contano.
+  assert.equal(P.tipoDelCampo({ ricerca: true }), 'ricerca');
+  assert.equal(P.tipoDelCampo({ multiriga: true, etichetta: 'Cerca di essere gentile' }), 'testo');
+  assert.equal(P.tipoDelCampo({ type: 'text', name: 'q' }), 'riga');
   assert.equal(P.tipoDelCampo({ type: 'email' }), 'indirizzo');
   assert.equal(P.tipoDelCampo({ etichetta: 'Oggetto' }), 'oggetto');
   assert.equal(P.tipoDelCampo({ host: 'mail.google.com', multiriga: true }), 'mail');
