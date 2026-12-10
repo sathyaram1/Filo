@@ -159,10 +159,7 @@
     if (v.gruppo) opt.dataset.gruppo = v.gruppo;
     opt.setAttribute('aria-label', `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegata' : v.nuova ? ', nuova' : ''}${dettagli ? `, ${dettagli}` : ''}`);
     opt.title = `${collegato ? 'Collegato a' : 'Collegati a'} «${nome}»${nome !== v.nome ? `\n${v.nome}` : ''}${dettagli ? `\n${dettagli[0].toUpperCase()}${dettagli.slice(1)}` : ''}`;
-    if (collegato) {
-      opt.classList.add('dash-sis-attuale');
-      opt.setAttribute('aria-disabled', 'true');
-    }
+    if (collegato) opt.classList.add('dash-sis-attuale');
     opt._riga = { cosa: 'wifi', v, questo, collegato };
     opt._collega = () => collega(opt, questo, v);
     S().trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}, rete Wi-Fi${collegato ? ' collegata' : v.nuova ? ' nuova' : ''}`);
