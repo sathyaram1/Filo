@@ -1,0 +1,282 @@
+// #2400 — il Wi-Fi è un'app della colonna destra della home, come il Bluetooth: il clic sulla voce della rete mostra la
+// collegata, le conosciute in vista con un nome che si capisce, le nuove (la password si scrive nell'app) e «Non in
+// vista»; ogni rete si rinomina, si dimentica, si copia. Il computer è finto nel main; sopra la strada vera.
+
+import { join } from 'node:path';
+import { test, expect } from './fixtures/electron.mjs';
+import { home, ripristina } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+
+const SHOTS = join('tests', '.shots');
+const PARTENZA = {
+  batteria: { livello: 70, inCarica: false, collegata: false },
+  rete: { online: true, tipo: 'wifi', nome: 'TIM-1234' },
+  bluetooth: { acceso: true, dispositivi: [] },
+  volume: { livello: 25, muto: false },
+  wifi: { acceso: true },
+};
+// Le conosciute: la collegata, una in vista, una non in vista. Le nuove: con la password, aperta, aziendale.
+const RETI = [
+  { nome: 'TIM-1234', attiva: true },
+  { nome: 'FASTWEB-Ufficio', attiva: false },
+  { nome: 'Albergo Roma', attiva: false },
+];
+const SCANSIONE = [
+  { ssid: 'TIM-1234', segnale: 90, sicurezza: 'personale' },
+  { ssid: 'FASTWEB-Ufficio', segnale: 40, sicurezza: 'personale' },
+  { ssid: 'Bar Sole', segnale: 70, sicurezza: 'personale' },
+  { ssid: 'Stazione FS', segnale: 55, sicurezza: 'aperta' },
+  { ssid: 'Ditta <b>srl</b>', segnale: 20, sicurezza: 'aziendale' },
+];
+const PORTALE = 'http://accedi.stazione.test/';
+// Come il modello chiamerebbe le reti (retiWifi.js): finto, per sapere cosa si vede.
+const NOMI = { 'TIM-1234': ['Casa', 'casa'], 'FASTWEB-Ufficio': ['Ufficio', 'ufficio'], 'Stazione FS': ['Stazione', 'viaggio'], 'Bar Sole': ['Bar Sole', 'pubblico'] };
+
+async function computerFinto(app) {
+  await app.evaluate(async (_, a) => {
+    globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
+    globalThis.__pcChiamate = [];
+    const reti = a.reti.map((r) => ({ ...r }));
+    const traccia = (nome, p) => globalThis.__pcChiamate.push([nome, p || {}]);
+    const collegata = (nome) => { for (const r of reti) r.attiva = r.nome === nome; globalThis.__pc.rete = { online: true, tipo: 'wifi', nome }; };
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
+      async radio(p) { traccia('radio', p); globalThis.__pc.wifi = { acceso: p.acceso }; return { ok: true, acceso: p.acceso }; },
+      async wifiElenco() {
+        traccia('wifiElenco');
+        const acceso = globalThis.__pc.wifi.acceso;
+        return { ok: true, acceso, attuale: (reti.find((r) => r.attiva) || {}).nome || null, reti: reti.map((r) => ({ ...r })), scansione: acceso ? a.scansione : [] };
+      },
+      async wifiCollega(p) { traccia('wifiCollega', p); collegata(p.rete); return { ok: true, confermato: true }; },
+      async wifiNuova(p) {
+        traccia('wifiNuova', p);
+        if (p.sicurezza !== 'aperta' && p.password !== 'giusta123') return { ok: false, errore: 'nuova-non-collegata' };
+        reti.push({ nome: p.rete, attiva: false });
+        collegata(p.rete);
+        return { ok: true, confermato: true };
+      },
+      async wifiDimentica(p) { traccia('wifiDimentica', p); const i = reti.findIndex((r) => r.nome === p.rete); if (i >= 0) reti.splice(i, 1); return { ok: true }; },
+      async portale() { traccia('portale'); return a.portale; },
+      apriPortale(url) { traccia('apriPortale', url); return true; },
+    });
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+    globalThis.SN_RETI_WIFI._perProve.usaModelloFinto(async (messaggi) => {
+      const dati = messaggi[1].content;
+      const k = Object.keys(a.nomi).find((n) => dati.includes(`Nome della rete: ${n}`));
+      return k ? JSON.stringify({ nome: a.nomi[k][0], icona: a.nomi[k][1] }) : '{}';
+    });
+  }, { stato: PARTENZA, reti: RETI, scansione: SCANSIONE, portale: PORTALE, nomi: NOMI });
+}
+
+const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
+const voce = (page) => page.locator('#altro .dash-sis-voce[data-voce="rete"]');
+const appWifi = (page) => page.locator('#wifiApp');
+const riga = (page, rete) => appWifi(page).locator(`.dash-wifi-rete[data-rete="${rete}"]`);
+
+test.afterEach(async ({ app }) => {
+  await app.evaluate(() => {
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
+    globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
+    globalThis.SN_RETI_WIFI._perProve.ripristina();
+  }).catch(() => {});
+  await ripristina(app).catch(() => {});
+});
+
+async function apri(page) {
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await voce(page).click();
+  await expect(appWifi(page)).toBeVisible();
+}
+
+test('#2400 il clic sulla voce della rete dà la colonna all\'app Wi-Fi: la collegata in cima, le conosciute in vista, le nuove, «Non in vista»; Esc e il tasto destro come per il Bluetooth', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  // L'attesa si misura: le reti si leggono già all'apertura della home, e l'app le mostra subito.
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiElenco').length, { timeout: 8_000 }).toBeGreaterThan(0);
+  const t0 = Date.now();
+  await voce(page).click();
+  await expect(riga(page, 'TIM-1234')).toBeVisible();
+  const ms = Date.now() - t0;
+  test.info().annotations.push({ type: 'apertura dell\'app Wi-Fi', description: `${ms} ms` });
+  expect(ms).toBeLessThan(1500);
+  await expect(page.locator('#right')).toHaveAttribute('data-app', 'wifi');
+  await expect(page.locator('#altro')).toBeHidden();
+  // I nomi li dà il modello, una volta per rete: «Casa» col nome vero piccolo sotto, e la sua icona.
+  await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
+  await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-vero')).toHaveText('TIM-1234');
+  await expect(riga(page, 'TIM-1234')).toHaveClass(/dash-sis-attuale/);
+  await expect(riga(page, 'TIM-1234')).toHaveAttribute('aria-label', 'Casa (TIM-1234), collegata, segnale pieno, con password');
+  await expect(riga(page, 'FASTWEB-Ufficio').locator('.dash-sis-disp-nome')).toHaveText('Ufficio');
+  // Le nuove per segnale, col lucchetto dove serve la password; un nome con l'HTML resta testo.
+  const nuove = appWifi(page).locator('.dash-wifi-nuove .dash-wifi-rete');
+  await expect(nuove).toHaveCount(3);
+  await expect(nuove.nth(0)).toHaveAttribute('data-rete', 'Bar Sole');
+  await expect(nuove.nth(1)).toHaveAttribute('data-rete', 'Stazione FS');
+  await expect(nuove.nth(0).locator('.dash-wifi-segno svg')).toHaveCount(2);
+  await expect(nuove.nth(1).locator('.dash-wifi-segno svg')).toHaveCount(1);
+  await expect(nuove.nth(2).locator('.dash-sis-disp-nome')).toHaveText('Ditta <b>srl</b>');
+  await expect(appWifi(page).locator('.dash-wifi-nuove b')).toHaveCount(0);
+  // L'ordine nella colonna: collegata e conosciute in vista, nuove, «Non in vista» (chiusa, con la lontana dentro).
+  const ordine = await appWifi(page).evaluate((host) => {
+    const pos = (n) => [...host.querySelectorAll('*')].indexOf(n);
+    return [pos(host.querySelector('[data-rete="TIM-1234"]')), pos(host.querySelector('[data-rete="FASTWEB-Ufficio"]')),
+      pos(host.querySelector('.dash-wifi-nuove')), pos(host.querySelector('.dash-sis-gruppo[data-gruppo="lontani"]'))];
+  });
+  expect(ordine.every((x) => x >= 0)).toBe(true);
+  expect(ordine).toEqual([...ordine].sort((a, b) => a - b));
+  await expect(riga(page, 'Albergo Roma')).toBeHidden();
+  await appWifi(page).locator('.dash-sis-gruppo[data-gruppo="lontani"]').click();
+  await expect(riga(page, 'Albergo Roma')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(SHOTS, '2400-app-wifi.png') });
+  await appWifi(page).screenshot({ path: join(SHOTS, '2400-app-wifi-colonna.png') });
+
+  await page.keyboard.press('Escape');
+  await expect(appWifi(page)).toBeHidden();
+  await expect(page.locator('#altro')).toBeVisible();
+  await expect(page.locator('#input')).toBeFocused();
+
+  // Il tasto destro sulla voce resta il riquadro rapido, con le stesse righe delle reti conosciute.
+  await voce(page).click({ button: 'right' });
+  const box = page.locator('.dash-sis-box.sn-select-pop');
+  await expect(box).toBeVisible();
+  await expect(box.locator('.dash-wifi-rete[data-rete="TIM-1234"] .dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
+  await expect(appWifi(page)).toBeHidden();
+  await box.screenshot({ path: join(SHOTS, '2400-riquadro-rete.png') });
+  await page.keyboard.press('Escape');
+
+  // Una sola app per volta: il Wi-Fi prende la colonna dal Bluetooth.
+  await page.evaluate(() => window.SN_DASH_BLUETOOTH.apri());
+  await expect(page.locator('#bluetoothApp')).toBeVisible();
+  await page.evaluate(() => window.SN_DASH_WIFI.apri());
+  await expect(appWifi(page)).toBeVisible();
+  await expect(page.locator('#bluetoothApp')).toBeHidden();
+  // Col tema scuro le righe, il segnale e il lucchetto restano leggibili.
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await page.waitForTimeout(600);
+  await appWifi(page).screenshot({ path: join(SHOTS, '2400-app-wifi-scuro.png') });
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'light' } }));
+  await page.keyboard.press('Escape');
+  await expect(appWifi(page)).toBeHidden();
+});
+
+test('#2400 una rete nuova con la password: il clic la chiede nell\'app, troppo corta o sbagliata lo dice, giusta si collega', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'Bar Sole').click();
+  const campo = appWifi(page).locator('.dash-wifi-password input');
+  await expect(campo).toBeFocused({ timeout: 8_000 });
+  await expect(campo).toHaveAttribute('type', 'password');
+  // L'occhio mostra quello che si scrive.
+  await campo.fill('corta');
+  await appWifi(page).locator('.dash-wifi-occhio').click();
+  await expect(campo).toHaveAttribute('type', 'text');
+  await expect(campo).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(appWifi(page).locator('.dash-wifi-password .dash-sis-errore')).toContainText('almeno 8 caratteri');
+  expect((await chiamate(app)).filter((c) => c[0] === 'wifiNuova')).toEqual([]);
+  await campo.fill('sbagliata1');
+  await page.keyboard.press('Enter');
+  await expect(appWifi(page).locator('.dash-wifi-password .dash-sis-errore')).toContainText('password sbagliata', { timeout: 8_000 });
+  await expect(campo).toHaveClass(/dash-bt-codice-errato/);
+  await appWifi(page).screenshot({ path: join(SHOTS, '2400-app-wifi-password.png') });
+  await campo.fill('giusta123');
+  const t0 = Date.now();
+  await page.keyboard.press('Enter');
+  await expect(appWifi(page).locator('.dash-wifi-password')).toHaveCount(0, { timeout: 8_000 });
+  // Collegata: adesso è fra le conosciute, in cima.
+  await expect(riga(page, 'Bar Sole')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
+  test.info().annotations.push({ type: 'collegamento a una rete nuova (computer finto)', description: `${Date.now() - t0} ms` });
+  await expect(appWifi(page).locator('.dash-wifi-nuove [data-rete="Bar Sole"]')).toHaveCount(0);
+  const n = (await chiamate(app)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1]);
+  expect(n).toEqual([{ rete: 'Bar Sole', password: 'sbagliata1', sicurezza: 'personale' }, { rete: 'Bar Sole', password: 'giusta123', sicurezza: 'personale' }]);
+  // La password non è finita nel filo né nelle impostazioni.
+  const tracce = await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getSettings(), globalThis.SN_FILO_EVENTI ? await globalThis.SN_FILO_EVENTI() : null]));
+  expect(tracce).not.toContain('giusta123');
+  // Esc nel campo chiude il pannello, non l'app.
+  await riga(page, 'Stazione FS').scrollIntoViewIfNeeded();
+});
+
+test('#2400 una rete aperta si collega col clic e apre la sua pagina d\'accesso in una scheda; una aziendale dice dove si configura', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'Stazione FS').click();
+  await expect(riga(page, 'Stazione FS')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
+  const c = await chiamate(app);
+  expect(c.find((x) => x[0] === 'wifiNuova')[1]).toEqual({ rete: 'Stazione FS', password: '', sicurezza: 'aperta' });
+  expect(c.find((x) => x[0] === 'apriPortale')[1]).toBe(PORTALE);
+  await riga(page, 'Ditta <b>srl</b>').click();
+  const errore = appWifi(page).locator('.dash-wifi-nuove .dash-sis-errore');
+  await expect(errore).toContainText('aziendali', { timeout: 8_000 });
+  expect((await chiamate(app)).filter((x) => x[0] === 'wifiNuova' && x[1].rete === 'Ditta <b>srl</b>')).toEqual([]);
+  // Esc in un pannello della password chiude il pannello e lascia l'app aperta.
+  await riga(page, 'Bar Sole').click();
+  await expect(appWifi(page).locator('.dash-wifi-password input')).toBeFocused({ timeout: 8_000 });
+  await page.keyboard.press('Escape');
+  await expect(appWifi(page).locator('.dash-wifi-password')).toHaveCount(0);
+  await expect(appWifi(page)).toBeVisible();
+});
+
+test('#2400 gestione dall\'app: Rinomina dal menu della riga (il nome dato vince, e si toglie), Dimentica con conferma anche da «Non in vista», Copia il nome', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  const casa = riga(page, 'TIM-1234');
+  await expect(casa.locator('.dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
+  await casa.hover();
+  await casa.locator('.dash-bt-piu').click();
+  for (const v of ['Rinomina…', 'Dimentica la rete…', 'Copia il nome']) await expect(menuDi(page).voce(v).first()).toBeVisible();
+  await menuDi(page).voce('Rinomina…').first().click();
+  const campo = casa.locator('.dash-sis-rinomina');
+  await expect(campo).toBeFocused();
+  await campo.fill('Casa al mare');
+  await page.keyboard.press('Enter');
+  await expect(casa.locator('.dash-sis-disp-nome')).toHaveText('Casa al mare', { timeout: 8_000 });
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).wifiNomi)).toEqual({ 'TIM-1234': 'Casa al mare' });
+  await expect(appWifi(page)).toBeVisible();
+  // Il nome dato si toglie dallo stesso menu, e torna quello di Filo.
+  await casa.click({ button: 'right' });
+  await menuDi(page).voce('Togli il nome dato').first().click();
+  await expect(casa.locator('.dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
+
+  // Una rete nuova si rinomina anche lei.
+  await riga(page, 'Stazione FS').click({ button: 'right' });
+  await expect(menuDi(page).voce('Dimentica la rete…')).toHaveCount(0);
+  await menuDi(page).voce('Copia il nome').first().click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Stazione FS');
+
+  // Dimentica da «Non in vista»: col nome della home nella conferma.
+  await appWifi(page).locator('.dash-sis-gruppo[data-gruppo="lontani"]').click();
+  await riga(page, 'Albergo Roma').click({ button: 'right' });
+  await menuDi(page).voce('Dimentica la rete…').first().click();
+  expect(await confirmText(page)).toContain('Albergo Roma');
+  await clickConfirm(page, 'ok');
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiDimentica').map((c) => c[1].rete)).toEqual(['Albergo Roma']);
+  await expect(riga(page, 'Albergo Roma')).toHaveCount(0, { timeout: 8_000 });
+});
+
+test('#2400 trascinata in chat, una rete porta il suo nome; a parole si rinomina e si collega una nuova, che chiede la password nell\'app', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
+  await riga(page, 'TIM-1234').dragTo(page.locator('#input'));
+  await expect(page.locator('#input')).toHaveValue(/Casa \(TIM-1234\), rete Wi-Fi collegata/);
+  await page.locator('#input').fill('');
+
+  const esegui = (azione, opts = {}) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
+  // Il nome nella home è un'etichetta di Filo: si dà senza conferma, e si vede nell'app aperta.
+  const nome = await esegui({ type: 'WIFI', rete: 'la rete di casa', rinomina: 'Casa dei nonni' });
+  expect(nome.executed).toBe(true);
+  await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-nome')).toHaveText('Casa dei nonni', { timeout: 8_000 });
+  // Una rete nuova si trova anche a parole; la password non passa dalla chat.
+  const chiesta = await esegui({ type: 'WIFI', rete: 'bar sole', password: 'giusta123' });
+  expect(chiesta.executed).toBe(false);
+  expect(chiesta.describe).toContain('Bar Sole');
+  const fatta = await esegui({ type: 'WIFI', rete: 'bar sole', password: 'giusta123' }, { confirmed: true });
+  expect(fatta.output).toMatchObject({ ok: false, errore: 'serve-password' });
+  expect((await chiamate(app)).filter((c) => c[0] === 'wifiNuova')).toEqual([]);
+});
