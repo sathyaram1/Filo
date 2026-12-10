@@ -1,7 +1,8 @@
-// Scacchissimi (#1378): le chiamate del gioco ai modelli passano di qui verso il cancello, con politica e crediti di Filo.
-// Solo dalla pagina del gioco: un sito o un'altra pagina non spende a nome di chi gioca. Regole: SN_SCACCHISSIMI.
+// Scacchissimi (#1378): le chiamate del gioco ai modelli verso il cancello, con politica e crediti di Filo, e la partita
+// da riprendere per la home. Solo dalla pagina del gioco: un sito o un'altra pagina non spende a nome di chi gioca.
+// Regole: SN_SCACCHISSIMI.
 
-const { daFilo } = require('./origine');
+const { daFilo, soloFilo } = require('./origine');
 
 // Senza crediti né chiave, o oltre il limite di spesa: ritentare alla mossa dopo non serve, la modalità si spegne.
 const CODICI_CHE_SPENGONO = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL']);
@@ -31,13 +32,40 @@ module.exports = function register(on, ctx) {
     return { ok: true, motivo: modelli.length ? '' : conChiave ? 'modelli' : 'chiave', modelli, partenza: (m && m.partenza) || null };
   }));
 
+  // La partita da riprendere, per la carta della home (#1378.1). L'incognito ha la sua partita, che non lascia traccia:
+  // non si scrive e la sua home non vede quella dell'altro lato.
+  const K = () => globalThis.SN_CONST.STORAGE_KEYS.SCACCHISSIMI_PARTITA;
+  const inIncognito = (sender) => Boolean(ctx.ambitoDellaFinestra(sender && sender.win));
+  const leggiPartita = async () => {
+    try { return (await chrome.storage.local.get(K()))[K()] || null; } catch (_) { return null; }
+  };
+  let coda = Promise.resolve();
+  on(MSG.SCACCHISSIMI_PARTITA, soloDalGioco(async (msg, sender) => {
+    const v = S().riassuntoValido(msg && msg.partita);
+    if (!v.ok) return { ok: false, codice: 'RIFIUTATA', errore: v.errore };
+    if (inIncognito(sender)) return { ok: true };
+    const giro = coda.then(async () => {
+      const prima = await leggiPartita();
+      const dopo = S().unisci(prima, v.partita, Date.now());
+      if (JSON.stringify(prima) === JSON.stringify(dopo)) return;
+      if (dopo) await chrome.storage.local.set({ [K()]: dopo });
+      else await chrome.storage.local.remove(K());
+      ctx.annunciaAlLato(false, { type: MSG.SCACCHISSIMI_PARTITA_CAMBIATA, partita: dopo });
+    });
+    coda = giro.catch(() => {});
+    await giro;
+    return { ok: true };
+  }));
+  on(MSG.SCACCHISSIMI_PARTITA_GET, soloFilo(async (_msg, sender) => ({
+    ok: true, partita: inIncognito(sender) ? null : await leggiPartita(),
+  })));
+
   on(MSG.SCACCHISSIMI_CHIEDI, soloDalGioco(async (msg, sender, origin) => {
     const v = S().richiestaValida(msg);
     if (!v.ok) return { ok: false, codice: 'RIFIUTATA', errore: v.errore };
     const { modello } = v.richiesta;
-    // L'aiuto fuori da una sfida usa il modello della sua funzione; vuoto, quello della chat (come la Chat pura).
-    const settings = await getEffectiveSettings();
-    const proprio = String((settings.models || {})[A().SCACCHISSIMI] || '').trim();
+    // L'aiuto fuori da una sfida usa i modelli della funzione scelta dalla stessa regola del menu della sfida.
+    const di = require('../chatPura').funzioneDiPartenza(await getEffectiveSettings(), A().SCACCHISSIMI);
     const partenza = Date.now();
     try {
       const r = await handleAIRequest({
@@ -46,7 +74,7 @@ module.exports = function register(on, ctx) {
         origin,
         sender,
         intera: true,
-        ...(modello ? { modelloScelto: modello } : proprio ? {} : { modelloDi: A().FILO_CHAT }),
+        ...(modello ? { modelloScelto: modello } : di === A().SCACCHISSIMI ? {} : { modelloDi: di }),
       });
       return { ok: true, testo: String((r && r.text) || ''), modello: (r && r.model) || modello, ms: Date.now() - partenza };
     } catch (e) {

@@ -135,28 +135,100 @@ test('dentro il pacchetto: i caratteri a mano, i video del tutorial e le AI scri
   expect(errori).toEqual([]);
 });
 
+// #1378.1 — chi torna alla home con una partita a metà lo legge sulla carta, e «Riprendi» la apre dov'era.
+test('con una partita lasciata a metà la carta della home dice contro chi e «Riprendi» la riapre', async ({ app }) => {
+  test.setTimeout(90_000);
+  const casa = await home(app);
+  const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
+  await expect(carta).toBeVisible();
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Gioca');
+  await carta.locator('.dash-carta-az.principale').click();
+  const gioco = await finestraCon(app, URL_GIOCO);
+  await iniziaPartita(gioco, 'AI');
+  await piazzaUnPezzo(gioco);
+  await expect.poll(async () => (await mosse(gioco)).split('\n').filter((r) => r.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  const partita = await mosse(gioco);
+
+  // La home, già aperta, si aggiorna da sé.
+  await expect(carta).toContainText('partita contro l\'AI del gioco', { timeout: 10_000 });
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Riprendi');
+  await carta.screenshot({ path: join(SHOTS, 'scacchissimi-carta-partita.png') });
+  // Anche ricaricata: il riassunto sta nel main, non nella pagina.
+  await casa.reload();
+  await expect(casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]')).toContainText('contro l\'AI del gioco');
+
+  await app.evaluate(({ BrowserWindow }, u) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      for (const t of tm ? tm.tabs.filter((x) => String(x.url).startsWith(u)) : []) tm.closeTab(t.id);
+    }
+  }, URL_GIOCO);
+  await casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"] .dash-carta-az.principale', { hasText: 'Riprendi' }).click();
+  const ripreso = await finestraCon(app, URL_GIOCO);
+  await expect.poll(async () => (await mosse(ripreso)).startsWith(partita), { timeout: 15_000 }).toBe(true);
+});
+
+// #1378.1 — chi rivede il tutorial per ritrovare una regola sposta la barra: il video riparte da lì, non dall'inizio.
+test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const gioco = await openTab(URL_GIOCO);
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  await gioco.locator('#home-settings .home-settings__tutorial').click();
+  await expect(gioco.locator('#tutorial-modal')).toBeVisible();
+  const esito = await gioco.evaluate(async () => {
+    const v = document.getElementById('tutorial-video');
+    v.preload = 'metadata';
+    v.load();
+    await new Promise((ok) => { v.onloadedmetadata = ok; setTimeout(ok, 15000); });
+    const prima = Date.now();
+    v.currentTime = 60;
+    await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 8000); });
+    await new Promise((ok) => { if (v.readyState >= 2) ok(); else { v.onloadeddata = ok; setTimeout(ok, 8000); } });
+    return { durata: v.duration, posizione: v.currentTime, ms: Date.now() - prima, spostabile: v.seekable.length ? v.seekable.end(0) : 0 };
+  });
+  expect(esito.durata).toBeGreaterThan(60);
+  expect(esito.spostabile).toBeGreaterThan(60);
+  expect(esito.posizione).toBeGreaterThanOrEqual(59);
+  // Il salto si misura: dal pacchetto, senza rete, è questione di un attimo.
+  expect(esito.ms).toBeLessThan(3000);
+});
+
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
-// I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash.
-async function fornitoreFinto(app, { crediti = false } = {}) {
-  await app.evaluate(async () => {
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: 'deepseek-flash' },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
-    });
-  });
+// I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash
+// (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli). Con `da` le impostazioni le manda
+// quella pagina per la strada delle Preferenze, e il main le annuncia alle schede aperte.
+async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash', da = null } = {}) {
+  const registro = await app.evaluate(() => globalThis.SN_TEST_MODELS.registry);
+  const impostazioni = { useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: registro, delGioco };
+  if (da) {
+    const r = await da.evaluate((s) => {
+      const C = globalThis.SN_CONST;
+      const { delGioco: proprio, ...resto } = s;
+      const settings = { ...resto, models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio } };
+      return chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings });
+    }, impostazioni);
+    expect(r).toMatchObject({ ok: true });
+  } else {
+    await app.evaluate(async (_e, s) => {
+      const C = globalThis.SN_CONST;
+      const { delGioco: proprio, ...resto } = s;
+      await globalThis.SN_STORAGE.updateSettings({ ...resto, models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio } });
+    }, impostazioni);
+  }
   await app.evaluate((_e, finiti) => {
     globalThis.__scacchi_chiamate = [];
     const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
       // Le altre funzioni di Filo (la home con una chiave) non contano: rispondono e basta.
-      const delGioco = messages.some((m) => typeof m.content === 'string' && (/AVAILABLE:|MOVES:/.test(m.content) || m.content === 'u'));
+      const delGioco = messages.some((m) => typeof m.content === 'string' && (/AVAILABLE:|MOVES:|<rules>/.test(m.content) || m.content === 'u'));
       if (!delGioco) return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'ok', finishReason: 'stop' };
       globalThis.__scacchi_chiamate.push({ modello: attempts[0] && attempts[0].model, messaggi: messages });
       if (finiti) throw Object.assign(new Error('OpenRouter 402: Insufficient credits'), { status: 402 });
+      // La chat d'aiuto: una risposta, non una mossa.
+      if (messages.some((m) => typeof m.content === 'string' && m.content.includes('<rules>'))) {
+        return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'Il Ragno salta due caselle.', finishReason: 'stop' };
+      }
       const n = globalThis.__scacchi_chiamate.length - 1;
       const domanda = String(messages.at(-1).content);
       const pezzo = ((domanda.match(/AVAILABLE: ([^(,\n]+)/) || [])[1] || 'Torre').trim();
@@ -242,6 +314,71 @@ test('a crediti finiti la partita contro un modello continua con l’AI del gioc
   // Spenta, la sfida non richiama il fornitore a ogni mossa.
   expect((await chiamate(app)).length).toBe(prima);
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-crediti-finiti.png') });
+
+  // Comprati i crediti (qui: la chiave messa nelle Preferenze, in un'altra scheda), la sfida torna senza ricaricare il gioco.
+  await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });
+  await expect.poll(() => gioco.evaluate(() => window.filoScacchissimi.motivoSpento('deepseek-flash'))).toBe('');
+});
+
+// #1378.1 — tornate la rete o la chiave, il gioco rilegge i modelli e la sfida si riaccende senza ricaricarlo.
+test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete tornata', async ({ app, openTab }) => {
+  const gioco = await openTab(URL_GIOCO);
+  await expect(gioco.locator('#main-menu')).toBeVisible();
+  await gioco.click('#llm-challenge-btn');
+  const spento = gioco.locator('#llm-menu__spento');
+  await expect(spento).toContainText('servono i crediti di Filo');
+  await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
+
+  await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });
+  await expect(spento).toBeHidden();
+  const primo = gioco.locator('#llm-menu__featured [data-model="deepseek-flash"]');
+  await expect(primo).toBeEnabled();
+
+  await gioco.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(spento).toContainText('Senza rete');
+  await expect(primo).toBeDisabled();
+  await gioco.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(spento).toBeHidden();
+  await expect(primo).toBeEnabled();
+});
+
+// #1378.1 — chi non ha mai aperto i Modelli ha vuoto il campo di Scacchissimi: la chat d'aiuto risponde col modello
+// della chat. Lo stesso se il modello impostato non può partire: la regola è quella del menu della sfida.
+async function aiutoColModelloDellaChat(app, openTab, delGioco) {
+    await fornitoreFinto(app, { delGioco });
+    const gioco = await openTab(URL_GIOCO);
+    await gioco.click('#llm-challenge-btn');
+    // Il menu propone per primo quello della chat, e la sfida resta accesa.
+    await expect(gioco.locator('#llm-menu__featured [data-model]').nth(1)).toHaveAttribute('data-model', 'deepseek');
+    await expect(gioco.locator('#llm-menu__featured [data-model]').nth(1)).toContainText('quello della chat di Filo');
+    await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
+    await gioco.click('#llm-back-btn');
+    await gioco.click('#local-game-btn');
+    // Le fazioni le scelgono tutti e due i giocatori.
+    for (let i = 0; i < 2 && await gioco.locator('.family-picker__confirm').isVisible({ timeout: 3000 }).catch(() => false); i++) {
+      await gioco.locator('.family-picker__options button').first().click();
+      await gioco.locator('.family-picker__confirm').click();
+    }
+    await gioco.fill('#support-chat-input', 'come si muove il ragno?');
+    await gioco.press('#support-chat-input', 'Enter');
+    await expect(gioco.locator('#support-chat-body')).toContainText('Il Ragno salta due caselle.', { timeout: 15_000 });
+    expect((await chiamate(app)).map((x) => x.modello)).toEqual(['deepseek/deepseek-v4-pro']);
+    // L'aiuto riuscito non spegne la sfida ai modelli.
+    expect(await gioco.evaluate(() => window.filoScacchissimi.motivoSpento())).toBe('');
+}
+test('in una partita fra due persone la chat d’aiuto risponde col modello della chat, col campo vuoto', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoColModelloDellaChat(app, openTab, '');
+});
+test('in una partita fra due persone la chat d’aiuto risponde col modello della chat, con un modello impostato che non può partire', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoColModelloDellaChat(app, openTab, 'tolto-da-filo');
 });
 
 test('il cancello del gioco: solo dalla sua pagina, e il modello scelto passa dalle regole di Filo', async ({ app, openTab }) => {

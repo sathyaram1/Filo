@@ -27,6 +27,7 @@
     editor: null,
     mazzi: null,
     chatPura: null,
+    scacchissimi: null,
     impostazioni: null,
     // Bacheca e Deck builder in pausa (#1592): finché il main non risponde, in pausa come per chi non li vede.
     aperte: { bacheca: false, mazzi: false },
@@ -758,9 +759,25 @@
     };
   }
 
-  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri.
+  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri; la carta dice se ce
+  // n'è una (#1378.1), così chi torna sa che il clic la riprende.
   function cartaScacchissimi() {
     const apriGioco = () => apri(URL_SCACCHISSIMI);
+    const p = dati.scacchissimi;
+    if (p) {
+      const coda = Number.isFinite(p.aggiornata) ? quando(new Date(p.aggiornata).toISOString()) : '';
+      const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
+      const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
+      // Nessuna voce: riaprirebbe la stessa partita, un secondo «Riprendi».
+      return {
+        stato: `partita contro ${p.avversario}${coda ? `, ${coda}` : ''}`,
+        voci: [],
+        dettaglio: [`- partita ${dove}`],
+        principale: { etichetta: 'Riprendi', fai: apriGioco },
+        apri: apriGioco,
+        filo: `Hai una partita di Scacchissimi da riprendere, ${dove}: «Riprendi» la apre dov'eri.`,
+      };
+    }
     return {
       stato: 'scacchi con insetti e robot',
       voci: [],
@@ -1663,6 +1680,11 @@
     dati.chatPura = r && r.ok && Array.isArray(r.conversazioni) ? r.conversazioni : [];
     disegna();
   }
+  async function caricaScacchissimi() {
+    const r = await d.send({ type: MSG.SCACCHISSIMI_PARTITA_GET });
+    dati.scacchissimi = r && r.ok && r.partita ? r.partita : null;
+    disegna();
+  }
   async function caricaLavori() {
     const r = await d.send({ type: MSG.LAVORI_IN_CORSO });
     dati.lavori = r && r.ok && Array.isArray(r.lavori) ? r.lavori : [];
@@ -1715,6 +1737,7 @@
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
       else if (msg.type === MSG.FILO_LIVE_UPDATED || msg.type === MSG.EDITOR_DOCUMENTI_CAMBIATI) caricaEditor().catch(() => {});
       else if (msg.type === MSG.CHAT_PURA_CAMBIATA) ricaricaChatPuraPresto();
+      else if (msg.type === MSG.SCACCHISSIMI_PARTITA_CAMBIATA) { dati.scacchissimi = msg.partita || null; disegna(); }
       else if (msg.type === MSG.DATI_IMPORTATI) { caricaMazzi().catch(() => {}); caricaPrimoIncontro().catch(() => {}); }
       else if (msg.type === MSG.FILO_ONBOARDING_UPDATED || msg.type === MSG.FILO_READY_CHANGED) caricaPrimoIncontro().catch(() => {});
       else if (msg.type === MSG.SETTINGS_UPDATED && msg.settings) { dati.impostazioni = msg.settings; disegna(); }
@@ -1726,6 +1749,7 @@
         caricaEditor().catch(() => {});
         caricaMazzi().catch(() => {});
         caricaChatPura().catch(() => {});
+        caricaScacchissimi().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         caricaAperte().catch(() => {});
@@ -1734,7 +1758,7 @@
         disegna();
       }
     });
-    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaImpostazioni(), caricaLavori(),
+    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
       caricaAperte(true), caricaCornice()]).catch(() => {});
   }
 
