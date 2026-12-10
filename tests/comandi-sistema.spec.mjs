@@ -509,12 +509,12 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   await page.evaluate(() => document.getElementById('spazio-prova').remove());
 
   // Dalla prima voce, freccia su gira in fondo (Nascondi, poi l'ultima rete), sotto il bordo del riquadro.
-  await voce(page, 'rete').click();
+  await voce(page, 'rete').click({ button: 'right' });
   await expect(ultima).toBeAttached({ timeout: 5_000 });
   await riquadro(page).locator('.sn-select-option').first().focus();
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(300);
-  await expect(page.locator(':focus')).toHaveText('Collegati a Rete numero 40');
+  await expect(page.locator(':focus')).toHaveAttribute('data-rete', 'Rete numero 40');
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await computer(app)).rete.nome).toBe('Rete numero 40');
 });
