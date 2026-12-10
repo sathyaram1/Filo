@@ -214,7 +214,8 @@
   function verboDellEtichetta(etichetta) {
     // Un segno davanti («⏳ Aspetta», «🤝 Segna fidato») non è il verbo; «✓ Invia» sì, ed è nell'elenco.
     const t = pulita(etichetta).replace(/^[^\p{L}\p{N}✓]+/u, '');
-    const basso = t.toLowerCase();
+    // L'apostrofo tipografico («Copia l’indirizzo» delle pagine) vale quello dritto delle parole; un carattere per uno.
+    const basso = t.toLowerCase().replace(/[’‘ʼ]/g, '\'');
     for (const [p, id] of PAROLE) {
       if (!basso.startsWith(p)) continue;
       const dopo = basso.charAt(p.length);
