@@ -1230,7 +1230,7 @@ test('usageText: elenca tutti i comandi, compresa la scorta --ticket', () => {
 // da lì basta aprirlo e leggere la prima riga. Le formule stanno in
 // `tests/helpers/formule-vietate.mjs`, che questa camminata non legge — se
 // stessero qui, l'elenco sarebbe la frase che vieta (feedback #565).
-test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche quelle dei titoli', async () => {
+test('ogni riga dei file di prova passa le formule vietate, ogni titolo quelle dei titoli e ogni messaggio dei controlli quelle degli annunci', async () => {
   const { readdirSync, readFileSync: read } = await import('node:fs');
   const { join } = await import('node:path');
   const { colpeDelFile } = await import('../helpers/formule-vietate.mjs');
@@ -1245,7 +1245,7 @@ test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche 
     }
   };
   cammina(TESTS);
-  assert.deepEqual(colpevoli, [], `righe da riscrivere (il seguito del giro non si anticipa):\n  ${colpevoli.join('\n  ')}`);
+  assert.deepEqual(colpevoli, [], `righe da riscrivere:\n  ${colpevoli.join('\n  ')}`);
 });
 
 // Le istruzioni della correzione arrivano dal server DOPO la critica: se

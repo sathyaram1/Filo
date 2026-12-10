@@ -20,6 +20,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { PULIZIA_E_CORREZIONI, SPIE_DEL_RUOLO, CHI_CORREGGE_DETTO } from '../helpers/formule-vietate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUOLI = join(ROOT, 'routines', 'roles');
@@ -65,26 +66,25 @@ test('i tre ambiti della verifica condividono livelli, critica e registrazione',
 // Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: che poi
 // correggerà lui, o quanti giri restano, non deve leggerlo da nessuna parte.
 // Una pulizia collocata rispetto alle correzioni lega la critica a quello che viene dopo.
-const PULIZIA_E_CORREZIONI = /(?:prima d(?:i ogni|ella|elle)|anche dopo (?:la|le)) correzion/i;
-
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
     const t = readRoleInstructions('verifier', { scope });
-    for (const spia of [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/]) {
-      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: il testo anticipa il seguito (${spia})`);
-    }
+    SPIE_DEL_RUOLO.forEach((spia, i) => {
+      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: frase da riscrivere (spia ${i + 1} di tests/helpers/formule-vietate.mjs)`);
+    });
   }
 });
 
-// Vale anche per ciò che si incontra senza cercarlo fuori dal ruolo (documenti nominati da CLAUDE.md, compito
-// locale, aiuto, intestazioni degli strumenti), letto unito perché una frase va a capo dove capita.
+// Vale anche per ciò che si incontra senza cercarlo fuori dal ruolo (documenti nominati da CLAUDE.md o dai testi
+// di chi verifica, compito locale, aiuto, intestazioni degli strumenti), letto unito perché una frase va a capo dove capita.
 test('le formule vietate prendono le frasi che lo dicono e lasciano stare quelle legittime', async () => {
   const { svela, TITOLI, ESEMPI, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
-  for (const t of ESEMPI.titoliVietati) assert.ok(TITOLI.some((r) => r.test(t)), `titolo non preso: «${t}»`);
-  for (const t of ESEMPI.titoliLegittimi) assert.ok(!TITOLI.some((r) => r.test(t)), `titolo preso per sbaglio: «${t}»`);
-  for (const f of ESEMPI.vietati) assert.ok(svela(f).length, `non presa: «${f}»`);
-  for (const f of ESEMPI.legittimi) assert.deepEqual(svela(f), [], `presa per sbaglio: «${f}»`);
-  for (const c of ESEMPI.commentiVietati) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: «${c}»`);
+  // I messaggi dicono quale esempio, non il suo testo: si stampano a chiunque li faccia scattare (feedback #794.4).
+  ESEMPI.titoliVietati.forEach((t, i) => assert.ok(TITOLI.some((r) => r.test(t)), `titolo non preso: titoliVietati[${i}]`));
+  ESEMPI.titoliLegittimi.forEach((t, i) => assert.ok(!TITOLI.some((r) => r.test(t)), `titolo preso per sbaglio: titoliLegittimi[${i}]`));
+  ESEMPI.vietati.forEach((f, i) => assert.ok(svela(f).length, `non presa: vietati[${i}]`));
+  ESEMPI.legittimi.forEach((f, i) => assert.ok(!svela(f).length, `presa per sbaglio: legittimi[${i}]`));
+  ESEMPI.commentiVietati.forEach((c, i) => assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: commentiVietati[${i}]`));
 });
 
 test('la sentinella dei file di prova legge anche il nome del file, coi trattini fatti spazi', async () => {
@@ -94,16 +94,41 @@ test('la sentinella dei file di prova legge anche il nome del file, coi trattini
   for (const n of ESEMPI.nomiDiFileLegittimi) assert.deepEqual(colpeDelFile(n, corpo), [], `nome preso per sbaglio: ${n}`);
 });
 
-test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
+// Si stampano anche i titoli dei gruppi, delle prove segnate o saltate, quelli andati a capo e i messaggi dei controlli.
+test('la sentinella dei file di prova legge i titoli in ogni forma e i messaggi dei controlli', async () => {
+  const { colpeDelFile, ESEMPI } = await import('../helpers/formule-vietate.mjs');
+  ESEMPI.corpiVietati.forEach((c, i) => assert.ok(colpeDelFile('x.test.mjs', c).length === 1, `non preso: corpiVietati[${i}]`));
+  ESEMPI.corpiLegittimi.forEach((c, i) => assert.ok(!colpeDelFile('x.test.mjs', c).length, `preso per sbaglio: corpiLegittimi[${i}]`));
+  const aCapo = ESEMPI.corpiVietati[3];
+  assert.ok(colpeDelFile('x.test.mjs', aCapo)[0] === `x.test.mjs:2: ${aCapo.split('\'')[1]}`, 'il titolo andato a capo si legge alla sua riga');
+});
+
+// Un documento si nomina col percorso o, per quelli in cima al repo, anche senza estensione («SPEC-DOMANDE § 3.1», #794.4).
+function documentiNominati(testo) {
+  const nomi = [
+    ...(testo.match(/[\w./-]+\.(?:md|txt)\b/g) || []),
+    ...(testo.match(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b(?!\.)/g) || []).map((n) => `${n}.md`),
+  ];
+  return nomi.filter((n) => resolve(ROOT, n).startsWith(ROOT + sep) && existsSync(resolve(ROOT, n)));
+}
+
+test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
   const { svela, unisciDocumento } = await import('../helpers/formule-vietate.mjs');
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
   const { buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
-  const comune = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-  const nominati = [...new Set(['CLAUDE.md', ...(comune.match(/[\w./-]+\.(?:md|txt)\b/g) || [])])]
-    .filter((n) => resolve(ROOT, n).startsWith(ROOT + sep) && existsSync(resolve(ROOT, n)));
+  const testi = [
+    ...['pieno', 'chiusura', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
+    ['lavoro server', testoLavoroServer({ clone: '/clone' })],
+    ['compito del giro locale', buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRoleInstructions('verifier'), history: [] })],
+    ['aiuto di dispatch', usageText()],
+  ];
+  const daComune = documentiNominati(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
+  const daiTesti = testi.flatMap(([, t]) => documentiNominati(t));
+  const nominati = [...new Set(['CLAUDE.md', ...daComune, ...daiTesti])];
   for (const n of ['FEEDBACK-STATES.md', 'ROUTINE-AUTH-SPEC.md', 'SPEC-RIDISEGNO-MAX.md', 'routines/roles/_criteri-verifica.md']) {
-    assert.ok(nominati.includes(n), `${n} non risulta più fra i documenti nominati da CLAUDE.md: la lettura dei nomi si è rotta`);
+    assert.ok(daComune.includes(n), `${n} non risulta più fra i documenti nominati da CLAUDE.md: la lettura dei nomi si è rotta`);
   }
+  assert.ok(daiTesti.includes('SPEC-DOMANDE.md'), 'SPEC-DOMANDE.md non risulta più fra i documenti nominati dal testo di chi verifica: la lettura dei nomi si è rotta');
   const intestazione = (f) => {
     const righe = [];
     for (const r of readFileSync(join(ROOT, f), 'utf8').split('\n')) {
@@ -114,10 +139,7 @@ test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degl
     return righe.join('\n');
   };
   const superfici = [
-    ...['pieno', 'chiusura', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
-    ['lavoro server', testoLavoroServer({ clone: '/clone' })],
-    ['compito del giro locale', buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRoleInstructions('verifier'), history: [] })],
-    ['aiuto di dispatch', usageText()],
+    ...testi,
     ...nominati.map((n) => [n, readFileSync(resolve(ROOT, n), 'utf8')]),
     ...['scripts/dispatch.mjs', 'scripts/verify-local.mjs', 'scripts/routine-channel.mjs'].map((f) => [`intestazione di ${f}`, intestazione(f)]),
   ];
@@ -128,7 +150,7 @@ test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degl
     const presi = [...svela(unito), ...(m ? [{ indice: m.index, testo: m[0] }] : [])];
     for (const p of presi) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, p.indice - 30), p.indice + p.testo.length + 10)}»`);
   }
-  assert.deepEqual(colpevoli, [], 'frasi da riscrivere (il seguito del giro non si anticipa)');
+  assert.deepEqual(colpevoli, [], 'frasi da riscrivere');
 });
 
 test('un pezzo condiviso dentro un altro viene espanso', () => {
@@ -233,7 +255,7 @@ test('le prove dei rilievi messi da parte escono nella pulizia, non nel commit d
   for (const [nome, testo] of superfici) {
     const t = testo.replace(/\s+/g, ' ');
     assert.doesNotMatch(t, /stesso commit della correzione[^.]*messi da parte|le toglie chi corregge/i, `${nome}: rimanda la pulizia a chi corregge`);
-    assert.doesNotMatch(t, /chi corregge [èe] (la stessa|lo stesso|chi ha (scritto|registrato|verificato))|correggerai tu/i, nome);
+    assert.ok(!CHI_CORREGGE_DETTO.test(t), `${nome}: frase da riscrivere (tests/helpers/formule-vietate.mjs)`);
   }
   const [, risposta] = superfici.at(-2);
   const [, coda] = superfici.at(-1);
