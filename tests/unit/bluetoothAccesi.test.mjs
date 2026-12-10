@@ -227,18 +227,15 @@ test('la chat: «non chiedermi più della cassa» diventa la scelta della cassa,
   assert.deepEqual(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'cassa', accensione: 'predefinita' }), { cosa: 'bluetooth', nome: 'cassa', accensione: null });
   assert.ok(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'cassa', accensione: 'boh' }).errore);
   const scritte = [];
-  globalThis.SN_HANDLERS_PROVA = null;
   ambiente({ bluetoothAccesi: 'collega' });
-  const H = require('../../src/main/services/handlers');
-  const vero = H.applySettingsUpdate;
-  H.applySettingsUpdate = async (p) => { scritte.push(p); impostazioni = { ...impostazioni, ...p }; };
+  A._perProve.usaScrivi(async (p) => { scritte.push(p); impostazioni = { ...impostazioni, ...p }; });
   try {
     await A.segnaScelta({ indirizzo: 'ss' }, 'niente');
     assert.deepEqual(scritte.at(-1), { bluetoothAccesiPer: { ss: 'niente' } });
     // Uguale a quella per tutti: non resta scritta.
     await A.segnaScelta({ indirizzo: 'ss' }, 'collega');
     assert.deepEqual(scritte.at(-1), { bluetoothAccesiPer: {} });
-  } finally { H.applySettingsUpdate = vero; }
+  } finally { A._perProve.usaScrivi(null); }
   const frase = C.perModello({ ok: true, cosa: 'bluetooth', dispositivo: 'TREVI', accensione: 'niente' });
   assert.match(frase, /Quando si accende: Filo non fa niente/);
 });
