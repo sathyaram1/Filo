@@ -527,7 +527,7 @@
       const quanti = document.createElement('span');
       quanti.className = 'dash-sis-quanti';
       quanti.textContent = String(dentro.length);
-      testa.append(freccia, document.createTextNode(etichetta), quanti);
+      testa.append(freccia, document.createTextNode(etichettaGruppo(g, etichetta, cosa)), quanti);
       lista.appendChild(testa);
       const righe = dentro.map((v) => {
         const riga = voceElenco(questo, cosa, v);
