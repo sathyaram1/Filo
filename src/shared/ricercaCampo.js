@@ -1,6 +1,6 @@
 // Una casella di ricerca, non una bozza: per la pulizia delle schede non va protetta (#824). Il nome del campo da solo
 // non basta: un'area a più righe o un testo lungo sono un messaggio qualunque sia il nome, e nel dubbio è un messaggio.
-// La usa src/content/content.js; sentinella: tests/unit/ricercaCampo.test.mjs.
+// La usano la pulizia delle schede e la dettatura ripulita (#1369.1); sentinella: tests/unit/ricercaCampo.test.mjs.
 
 (function (global) {
   'use strict';
