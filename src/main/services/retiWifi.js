@@ -366,7 +366,8 @@ function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; 
 const _perProve = {
   azzera() { archivio = null; caricamento = null; ultimo = null; ultimaCollegata = null; },
   archivio: () => archivio,
-  nomina: () => nomina(),
+  // Aspetta il giro in volo (partito da una lettura) e ne fa uno nuovo.
+  nomina: async () => { await inCorso; return nomina(); },
 };
 
 const api = { elencoLetto, collegataLetta, decora, lettaPrima, segnaLetta, usaModello, _perProve };
