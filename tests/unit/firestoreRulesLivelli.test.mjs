@@ -35,8 +35,24 @@ test('livelli: ammesso negli hasOnly del triage admin e della routine, con il vi
   for (const guardia of ['isAdmin', 'isRoutine']) {
     const blocco = bloccoUpdate(guardia);
     assert.match(blocco, /'livelli'/, `${guardia}: 'livelli' deve stare nell'hasOnly`);
-    assert.match(blocco, /livelliValidi\(request\.resource\.data\)/, `${guardia}: il vincolo di forma va applicato`);
+    assert.match(blocco, /formeToccateValide\(request\.resource\.data, resource\.data\)/, `${guardia}: il vincolo di forma va applicato`);
   }
+});
+
+// #3093: controllate su tutto il documento, le forme dei campi-mappa portavano un feedback con l3, l4 e parti oltre
+// il tetto di 1.000 espressioni per richiesta, e ogni gesto dell'owner tornava 403. Si controlla ciò che si scrive.
+test('negli update le forme dei campi-mappa valgono per i campi toccati, e solo in un posto', () => {
+  const i = RULES.indexOf('function formeToccateValide(d, prima) {');
+  assert.notEqual(i, -1, 'manca formeToccateValide');
+  const corpo = RULES.slice(i, RULES.indexOf('\n    }', i)).replace(/\s+/g, ' ');
+  assert.match(corpo, /let toccati = d\.diff\(prima\)\.affectedKeys\(\);/);
+  for (const [campo, fn] of [['livelli', 'livelliValidi'], ['localOnly', 'localOnlyValido'], ['localMerges', 'localMergesValido'],
+    ['localApproval', 'localApprovalValido'], ['waitsFor', 'waitsForValido']]) {
+    assert.ok(corpo.includes(`(!('${campo}' in toccati) || ${fn}(d))`), `${campo}: la forma si controlla quando la scrittura lo tocca`);
+  }
+  const updateFeedback = RULES.slice(RULES.indexOf('match /feedback/{'), RULES.indexOf('match /feedback-public/{'));
+  assert.doesNotMatch(updateFeedback, /&& (livelliValidi|localOnlyValido|localMergesValido|localApprovalValido)\(request\.resource\.data\)\s*(\/\/[^\n]*\n\s*)*&& (?!.*create)/,
+    'un update che controlla tutto il documento riporta il feedback oltre il tetto');
 });
 
 test('livelli: la forma è una mappa con al più l3/l4, ognuna con esito/at e un testo col tetto', () => {
