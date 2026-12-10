@@ -23,7 +23,7 @@ function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
   return `(function(){
   'use strict';
-  var CHIEDI = ${n} + ':c', FALLITO = ${n} + ':f';
+  var CHIEDI = ${n} + ':c', FALLITO = ${n} + ':f', CLIC = ${n} + ':l';
   var EP = typeof EventTarget === 'function' && EventTarget.prototype;
   if (!EP || typeof EP.addEventListener !== 'function') return;
   var oAdd = EP.addEventListener, oRem = EP.removeEventListener, oLega = Function.prototype.bind;
