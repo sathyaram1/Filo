@@ -142,7 +142,7 @@
       errore = '';
       stato = r.stato || {};
       registro = (Array.isArray(r.registro) ? r.registro : []).filter((v) => v && typeof v === 'object');
-      if (r.collegamento) collegamento = Object.assign({ chiestoMs: Number(stato.oraMs) || Date.now() }, r.collegamento);
+      if (r.collegamento) collegamento = Object.assign({ chiestoMs: Date.now() }, r.collegamento);
       // Registrato l'account dopo la richiesta del codice, o scaduto il codice: non serve più.
       if (collegamento && ((Number(stato.registratoMs) || 0) >= collegamento.chiestoMs - 60 * 1000 && stato.collegato
         || (Number.isFinite(collegamento.scadeMs) && collegamento.scadeMs < Date.now()))) collegamento = null;
