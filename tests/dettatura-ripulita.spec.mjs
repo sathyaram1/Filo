@@ -31,11 +31,14 @@ async function preparaFinti(app) {
     globalThis.SN_PROVIDER_OPENROUTER.transcribe = async () => ({ text: globalThis.__trascritta, usage: { seconds: 1, costUsd: 0.00001 }, generationId: null });
     globalThis.__ripulite = [];
     globalThis.__risposta = '';
+    globalThis.__lento = false;
     // Le altre funzioni che girano intanto (la chat della home) ricevono una risposta vuota e non si contano.
     const sistema = globalThis.SN_CONST.PROMPTS.dettaturaPulitaSistema();
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
       const nostra = messages[0] && messages[0].content === sistema;
       if (nostra) globalThis.__ripulite.push({ modello: attempts[0].model, messaggi: JSON.parse(JSON.stringify(messages)) });
+      // Un fornitore lento che non ascolta nemmeno l'interruzione: non risponde mai.
+      if (nostra && globalThis.__lento) return new Promise(() => {});
       return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: nostra ? globalThis.__risposta : '', finishReason: 'stop' };
     };
   });
