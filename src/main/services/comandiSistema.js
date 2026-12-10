@@ -962,10 +962,16 @@ function parametri(comando, p, piattaforma) {
     if (typeof q.collega !== 'boolean') throw new Error('collega dev\'essere sì o no');
     fuori.INDIRIZZO = ind;
     fuori.COLLEGA = q.collega ? '1' : '0';
-  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina') {
+  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina' || comando === 'bt-uscita') {
     const ind = String(q.indirizzo || '');
     if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
     fuori.INDIRIZZO = ind;
+    // Su Mac l'uscita audio si sceglie per nome: quello vero del dispositivo, che macOS dà anche all'uscita.
+    if (comando === 'bt-uscita' && piattaforma === 'darwin' && q.nome != null) {
+      const errore = nomeValido(q.nome);
+      if (errore) throw new Error(`nome del dispositivo ${errore}`);
+      fuori.NOME = q.nome;
+    }
     // Windows cerca un LE e un classico con due chiamate diverse; altrove l'indirizzo basta.
     if (comando === 'bt-abbina' && q.le != null && piattaforma === 'win32') {
       if (typeof q.le !== 'boolean') throw new Error('le dev\'essere sì o no');
