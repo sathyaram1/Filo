@@ -73,6 +73,27 @@ test('il menu del gioco: i modelli di Filo, quello di partenza per primo e detto
   assert.equal(S.elencoDelMenu(registro, { ref: 'd', daChat: true })[0].note, 'quello della chat di Filo');
 });
 
+// #1378.1 — chi aggiunge un gioco legge l'indice dei pattern: indice, scheda e codice dicono lo stesso posto.
+test('il posto di un gioco dell’owner: indice dei pattern, scheda e codice dicono lo stesso', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { existsSync } = await import('node:fs');
+  const SCHEDA = 'patterns/un-gioco-dell-owner-entra-come-pagina-con-un-ponte-al-posto-del-suo-server.md';
+  const scheda = await readFile(join(ROOT, SCHEDA), 'utf8');
+  const riga = (await readFile(join(ROOT, 'PATTERNS.md'), 'utf8')).split('\n').find((r) => r.includes(SCHEDA));
+  assert.ok(riga, 'la scheda ha la sua riga nell’indice');
+  for (const testo of [riga, scheda]) {
+    assert.match(testo, /`giochi\/<gioco>\/`/);
+    assert.doesNotMatch(testo, /src\/pages\/<gioco>/);
+  }
+  const giochi = require(join(ROOT, 'src', 'main', 'giochi.js'));
+  assert.ok(Array.isArray(giochi.SERVITI) && giochi.SERVITI.includes('scacchissimi'));
+  assert.match(scheda, /`SERVITI` in `src\/main\/giochi\.js`|`SERVITI` \(`src\/main\/giochi\.js`\)/);
+  // Ogni file di Filo che la scheda nomina c'è davvero.
+  for (const [, percorso] of scheda.matchAll(/`((?:src|tests)\/[^`<>]+\.m?js)`/g)) {
+    assert.ok(existsSync(join(ROOT, percorso)), `la scheda nomina ${percorso}, che non c'è`);
+  }
+});
+
 // #1378.1 — la carta della home dice se c'è una partita da riprendere: contro chi e quanti turni, dallo stato salvato.
 test('il riassunto della partita salvata: contro chi, quanti turni; niente a partita finita', () => {
   const finite = ['WHITE_WIN', 'BLACK_WIN', 'draw'];
