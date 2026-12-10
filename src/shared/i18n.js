@@ -641,22 +641,6 @@
 
     // Sicurezza (pagina dedicata in filo://security/)
     security_title: 'Sicurezza',
-    // #533 — il perimetro delle uscite: cosa Filo poteva fare, non solo cosa ha fatto.
-    security_perimetro_title: 'Cosa Filo era autorizzato a fare',
-    security_perimetro_desc:
-      'Quando Filo legge qualcosa scritto da altri, per esempio una pagina web o un documento, ' +
-      'da lì in poi può fare solo le cose che gli avevi chiesto. Tutto il resto te lo deve chiedere. ' +
-      'Qui sotto, per ogni richiesta recente: cosa ha letto, cosa gli era permesso e cosa gli è stato impedito. ' +
-      'L’elenco resta anche dopo aver chiuso e riaperto Filo.',
-    security_perimetro_empty: 'Nessuna richiesta recente.',
-    security_perimetro_nulla: 'solo rispondere e proporre',
-    security_perimetro_pulito: 'niente di scritto da altri: nessun limite da applicare',
-    security_perimetro_letto: 'ha letto roba scritta da altri',
-    security_perimetro_allargato: 'permesso che hai dato tu',
-    security_perimetro_pagina: 'assistente dentro una pagina web',
-    security_perimetro_senza_testo: '(richiesta senza testo)',
-    security_perimetro_letture: 'ha letto',
-    security_perimetro_rifiutate: 'gli è stato impedito di',
     options_h_security: 'Sicurezza',
     options_security_protect_ip: 'Proteggi l\'IP locale (WebRTC)',
     options_security_protect_ip_desc:
