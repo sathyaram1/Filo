@@ -2669,6 +2669,26 @@
             <div class="mg-recap-testo" id="mgRecapTesto" role="document" aria-labelledby="mgRecapTitolo"></div>
             <p class="mg-auto-block-desc" id="mgRecapMsg" role="status"></p>
           </section>
+          <!-- La chat Telegram col manutentore (#3117): stato, collegamento e registro, da manageTelegram.js. I testi
+             del registro sono dell'owner e del manutentore: si mostrano come testo, mai come markup. -->
+          <section class="mg-auto-block mg-tg" id="mgTelegram" hidden>
+            <div class="mg-recap-testa">
+              <span class="mg-auto-field-label" id="mgTgTitolo">Telegram</span>
+              <span class="mg-tg-stato" id="mgTgStato"></span>
+            </div>
+            <div class="mg-tg-collega" id="mgTgCollega" hidden>
+              <button type="button" class="sn-btn" id="mgTgCollegaBtn" title="Il primo account che manda il codice al bot diventa l'unico ammesso">Collega</button>
+              <span class="mg-tg-codice" id="mgTgCodice" aria-live="polite"></span>
+            </div>
+            <div class="mg-tg-conti" id="mgTgConti" hidden>
+              <label for="mgTgTetto">Messaggi al giorno</label>
+              <input type="number" id="mgTgTetto" class="mg-auto-number" min="1" max="200" step="1" inputmode="numeric"
+                title="Sopra il tetto i messaggi del manutentore partono raccolti in uno il mattino dopo" />
+              <span id="mgTgContiTesto"></span>
+            </div>
+            <ol class="mg-tg-registro" id="mgTgRegistro" aria-labelledby="mgTgTitolo"></ol>
+            <p class="mg-auto-block-desc" id="mgTgMsg" role="status"></p>
+          </section>
           <div class="mg-auto-cols">
             <div class="mg-auto-col">
               <!-- Interruttore master delle routine autonome. -->
