@@ -835,13 +835,18 @@
   }
 
   // ── Aggiornamenti dal main ──────────────────────────────────────────────
+  // Più conversazioni cambiate insieme fanno una rilettura sola, che le conta tutte.
   let rilettura = null;
+  const cambiate = new Set();
   function rileggiPresto(id) {
+    riferimentoCambiato(id);
+    cambiate.add(id || '*');
     clearTimeout(rilettura);
     rilettura = setTimeout(async () => {
-      if (id) riferimentiPronti.delete(id);
+      const ids = new Set(cambiate);
+      cambiate.clear();
       await caricaElenco();
-      if (!corrente || (id && corrente.id !== id)) return;
+      if (!corrente || (!ids.has('*') && !ids.has(corrente.id))) return;
       const v = vista;
       const aperta = corrente.id;
       const r = await send({ type: MSG.CHAT_PURA_LEGGI, id: aperta });
