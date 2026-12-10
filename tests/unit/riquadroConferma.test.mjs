@@ -255,6 +255,10 @@ test('una conferma salvata torna col suo riquadro, ripulito', () => {
 test('i testi dei livelli e del terminale non chiedono più «conferma»; la parola di «Cancella tutto» è una sola', () => {
   const frasi = [...A.LIVELLI.map((l) => l.frase), A.FRASE_COSTO_4, ...Object.values(A.FRASI_TERMINALE)];
   for (const f of frasi) assert.ok(!/«conferma»/.test(f), f);
+  // Il manifesto che il modello legge per spiegare i livelli dice le stesse cose dei riquadri.
+  const voci = globalThis.SN_CAPABILITIES.CAPABILITIES.filter((c) => ['agent-actions', 'autonomy-levels', 'filo-memory'].includes(c.id));
+  assert.equal(voci.length, 3);
+  for (const c of voci) assert.doesNotMatch(`${c.desc} ${c.invoke} ${c.doesNot}`, /"conferma"|«conferma»/, c.id);
   const main = readFileSync(join(ROOT, 'src', 'main', 'cancellaTutto.js'), 'utf8').match(/const PAROLA = '([^']+)'/)[1];
   const pagina = readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.js'), 'utf8').match(/const PAROLA_CANCELLA = '([^']+)'/)[1];
   assert.equal(pagina, main);
