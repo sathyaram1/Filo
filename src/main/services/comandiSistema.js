@@ -1098,17 +1098,6 @@ function validaElencoBt(r, piattaforma) {
   return { ...r, dispositivi: valide };
 }
 
-function jsonDi(v) {
-  try { return v == null ? null : JSON.parse(String(v)); } catch (_) { return null; }
-}
-// Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}; un elemento solo, senza le parentesi.
-function elencoPs(v) {
-  if (Array.isArray(v)) return v;
-  if (v && typeof v === 'object' && Array.isArray(v.value)) return v.value;
-  if (v && typeof v === 'object') return [v];
-  return v == null ? [] : null;
-}
-
 // #2395 — classe dichiarata e date del registro di Windows, solo se hanno la forma giusta.
 function datiRegistro(d) {
   const out = {};
