@@ -903,6 +903,7 @@ const AMBIENTE = {
   'wifi-dimentica': ['RETE', 'UUID'],
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
+  'bt-uscita': ['INDIRIZZO', 'NOME'],
 };
 
 const INDIRIZZO = {
