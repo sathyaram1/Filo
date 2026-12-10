@@ -1191,6 +1191,8 @@
   }
   // #2398 — un dispositivo Bluetooth abbinato che si accende: le tre scelte, per tutti e per indirizzo, scritte solo qui.
   const ACCESI_BT = Object.freeze({ COLLEGA: 'collega', CHIEDI: 'chiedi', NIENTE: 'niente' });
+  // Come si dicono nel filo, nelle conferme e in Preferenze.
+  const ACCESI_DETTI = Object.freeze({ collega: 'Filo lo collega', chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' });
   function sceltaAccesi(v) {
     return Object.values(ACCESI_BT).includes(v) ? v : ACCESI_BT.COLLEGA;
   }
