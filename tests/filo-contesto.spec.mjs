@@ -706,37 +706,30 @@ test('un messaggio lunghissimo incollato torna intero nei turni dopo e si rilegg
   expect(esiti[1]).toContain('SEGNO-DEL-MEZZO-77');
 });
 
-// Tolto il registro grezzo, chi non ha il filo davanti (la home, il creatore di lezioni) riceve gli ultimi messaggi.
-test('il messaggio della home e il creatore di lezioni sanno di cosa si è parlato in chat oggi, anche in un\'altra scheda', async ({ app }) => {
+// Tolto il registro grezzo, chi non ha il filo davanti (la home) riceve gli ultimi messaggi.
+test('il messaggio della home sa di cosa si è parlato in chat oggi, anche in un\'altra scheda', async ({ app }) => {
   test.setTimeout(90_000);
   await primaScheda(app);
   await preparaModello(app, [{ text: 'In bocca al lupo!' }, { text: 'Ciao!' }]);
   await app.evaluate(() => {
     globalThis.__home = [];
-    globalThis.__lezioni = [];
     globalThis.__homeChiesta = false;
     const prima = globalThis.SN_PROVIDERS.completeWithFallback;
     globalThis.SN_PROVIDERS.completeWithFallback = globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => {
       const tutto = (args.messages || []).map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: args.attempts[0].model, provider: args.attempts[0].provider, usage: {}, toolCalls: [], finishReason: 'stop' };
       // Un messaggio che Filo scrive da sé prima che la prova lo chieda (l'avviso del portachiavi, dove manca) entrerebbe
-      // nel filo a un'ora qualunque: davanti al secondo turno ne sporca il compito, e le lezioni giustamente non partono.
+      // nel filo a un'ora qualunque e sporcherebbe il compito del secondo turno.
       if (tutto.includes('preparare la dashboard')) {
         if (!globalThis.__homeChiesta) return { ...base, text: '{}' };
         globalThis.__home.push(tutto);
         return { ...base, text: '{"message":"Ciao","suggestions":[]}' };
       }
-      if (tutto.includes('analizzare l\'ultima interazione')) { globalThis.__lezioni.push(tutto); return { ...base, text: 'NULLA DA IMPARARE' }; }
       return prima(args);
     };
   });
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }));
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }));
-  // La lezione del turno dell'altra scheda, qualunque delle due arrivi per ultima.
-  await expect.poll(() => app.evaluate(() => globalThis.__lezioni.filter((l) => l.includes('UTENTE: ciao')).length), { timeout: 20_000 }).toBe(1);
-  const lezione = await app.evaluate(() => globalThis.__lezioni.find((l) => l.includes('UTENTE: ciao')));
-  expect(lezione).toContain('CONVERSAZIONI RECENTI');
-  expect(lezione).toContain('esame di fisica');
   await app.evaluate(() => { globalThis.__homeChiesta = true; });
   await app.evaluate(() => globalThis.__filoHandlers.handleMessage(
     { type: globalThis.SN_MSG.MSG.FILO_GENERATE_DASHBOARD, force: true },

@@ -10,7 +10,6 @@ const Foto = require('./fotoDellaPagina');
 const Trascrizione = require('./trascrizioneYoutube');
 const { SN_CONST } = globalThis;
 const { ACTIONS, PROMPTS } = SN_CONST;
-const Storage = globalThis.SN_STORAGE;
 const History = globalThis.SN_HISTORY;
 const AICache = globalThis.SN_AI_CACHE;
 const Fx = globalThis.SN_FX;
@@ -19,7 +18,6 @@ const LlmsTxt = globalThis.SN_LLMS_TXT;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { unUsoContato } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { decisioneAutonomia } = require('./autonomiaFonti');
 const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./osservazioniPerModello');
 
 // ─── helpers (identici al background.js originale) ──────────────────────────
@@ -286,13 +284,7 @@ async function buildMessages(action, payload, { sender = null, settings = null }
   if (action === ACTIONS.FILO_DASHBOARD) {
     return [{ role: 'user', content: PROMPTS.filoDashboard(payload) }];
   }
-  if (action === ACTIONS.FILO_LESSON) {
-    return [{ role: 'user', content: PROMPTS.filoLesson(payload) }];
-  }
-  if (action === ACTIONS.FILO_COMPACT) {
-    return [{ role: 'user', content: PROMPTS.filoCompact(payload) }];
-  }
-  // I messaggi li compone src/shared/filoCompattazione.js: il tratto è già fatto di righe scritte dal codice.
+  // I messaggi li compone src/shared/filoCompattazione.js (o memorie.js, per il riordino): righe scritte dal codice.
   if (action === ACTIONS.FILO_COMPATTAZIONE) {
     return (Array.isArray(payload.daCompattare) ? payload.daCompattare : []).map((m) => ({ role: m.role, content: String(m.content || '') }));
   }
@@ -735,139 +727,63 @@ function extractJson(text) {
   return null;
 }
 
-async function lessonsBufferText() {
-  const buf = await FiloMem.getLessonsBuffer();
-  if (!buf.length) return '';
-  return buf.map((l) => `- ${l.text}`).join('\n');
+// I tetti del contesto come li vede la chat: dell'utente, poi dell'owner, poi del codice.
+async function tettiDelContesto() {
+  const settings = await getEffectiveSettings();
+  return globalThis.SN_FILO_CONTESTO.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
 }
 
-// La memoria come la vede il modello della chat: la usano il CONTESTO, memoria(leggi) (#2536.1) e «Valuta» (#1449).
-async function memoriaPerModello() {
-  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(await FiloMem.getMemory());
-  return { profilo, preferenze, espansioni, lezioni: await lessonsBufferText() };
+// La memoria come la vede il modello della chat (SPEC-CONTESTO § Le memorie): chi è l'utente e le preferenze interi, delle
+// memorie per argomento l'indice, entro il suo tetto. `intera`: anche il testo delle memorie per argomento, per
+// memoria(leggi) senza argomento (#2536.1) e per «Valuta» (#1449), che non ha lo strumento per leggerle.
+async function memoriaPerModello({ intera = false } = {}) {
+  const mem = await FiloMem.getMemory();
+  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(mem);
+  if (intera) return { profilo, preferenze, espansioni };
+  let tetto = Infinity;
+  try { tetto = (await tettiDelContesto()).indice; } catch (_) {}
+  return { profilo, preferenze, espansioni: globalThis.SN_MEMORIE.indice(mem, { tetto }).testo };
 }
 
 // Senza memoria il parere di «Valuta» parte lo stesso.
 async function memoriaPerValuta() {
   try {
-    return await memoriaPerModello();
+    return await memoriaPerModello({ intera: true });
   } catch (e) {
     console.warn('[Filo] memoria per «Valuta»:', e?.message || e);
     return {};
   }
 }
 
-// Le lezioni che Filo si scrive da solo dopo un turno passano dalla regola di SALVA_LEZIONE: se a questo livello,
-// con quello che il compito ha letto, una lezione non partirebbe da sola, l'agente non la scrive (#530).
-async function lezioniAutomaticheConsentite({ sender = null, contesto = null, fontiLette = null } = {}) {
+// Il riordino delle memorie (SPEC-CONTESTO § Le memorie): quando chi è l'utente più le preferenze, o l'indice, passano il
+// loro tetto, il modello della compattazione sposta i dettagli in memorie per argomento. Sposta righe intere, non le
+// riscrive: niente si perde. `forza`: anche sotto i tetti (chi l'ha chiesto a mano); `rilancia`: chi l'ha chiesto a mano
+// riceve l'errore (un riordino fermato dal tetto di spesa non avviene, e lo si dice: #1302). Torna { spostate, unite } o null.
+async function riordinaMemoria({ forza = false, rilancia = false } = {}) {
   try {
-    const ing = globalThis.SN_ACTION_LEVELS.ingressi({ type: 'SALVA_LEZIONE', testo: 'lezione' }, {});
-    let impostazioni = {};
-    try { impostazioni = await Storage.getSettings(); } catch (_) {}
-    if (!ing) return false;
-    const d = decisioneAutonomia(ing, { sender, contesto, fontiLette, impostazioni });
-    return globalThis.SN_AUTONOMIA.parteSenzaChiedere(d, d.stato.stato);
-  } catch (_) { return false; }
-}
-
-// Le righe che l'utente ha tolto dal quaderno: lezioni e compattatore le vedono per non riscriverle (#872).
-async function testoRigheTolte() {
-  const tolte = (await FiloMem.righeTolte()).filter((t) => t.testo);
-  return tolte.map((t) => `- ${t.testo}`).join('\n');
-}
-
-// `fonti`: gli eventi del filo di questo scambio (la domanda e la risposta), che le lezioni ricordano (#872).
-// `conversazioni`: i messaggi recenti, solo contesto; lo stato di Filo non entra (#592.5). Torna le lezioni scritte
-// ({ ts, text, fonti }), che la chat mostra con la loro × (archivioChat.annunciaLezioniImparate).
-async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '', fonti = [] }) {
-  const imparate = [];
-  try {
-    const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return imparate;
+    const M = globalThis.SN_MEMORIE;
     const memory = await FiloMem.getMemory();
-    const { profilo, preferenze } = FiloMem.renderMemoryForPrompt(memory);
-    const lezioniText = await lessonsBufferText();
-    const interazione = `UTENTE: ${userMessage || ''}\nFILO: ${filoReply || ''}`;
-    const tolte = await testoRigheTolte();
-    const r = await handleAIRequest({
-      action: ACTIONS.FILO_LESSON,
-      payload: { profilo, preferenze, lezioni: lezioniText, interazione, conversazioni, tolte },
-      origin: 'filo:lesson',
-      intera: true,
-    });
-    const text = (r?.text || '').trim();
-    const contaLezione = (esito) => { try { globalThis.SN_CONTATORI_MAIN?.attivita('lezioni', esito); } catch (_) {} };
-    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return imparate; }
-    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    let scritte = 0;
-    let scartate = 0;
-    for (const line of lines) {
-      const m = line.match(/^LEZIONE:\s*(.+)$/i);
-      if (!m) continue;
-      // Il tetto vale anche per le lezioni che Filo si scrive da solo (#592); una che ripete una riga tolta dalla persona
-      // non si scrive (#872): per i contatori è scartata.
-      const w = await FiloMem.scriviLezione(m[1], { fonti });
-      if (w.vuota) continue;
-      if (w.rifiuto) console.warn('[Filo] lezione automatica scartata:', w.rifiuto);
-      if (w.scritta) scritte += 1; else scartate += 1;
-      if (w.scritta && w.riga) imparate.push(w.riga);
-    }
-    contaLezione({ scritte, scartate });
-    if (await FiloMem.lessonsBufferShouldCompact()) {
-      maybeRunCompactor().catch((e) => console.warn('[Filo] compact failed', e));
-    }
-  } catch (e) {
-    console.warn('[Filo] lesson agent failed', e);
-  }
-  return imparate;
-}
-
-// Compatta il buffer delle lezioni nei moduli di memoria. runCompactor() la forza subito:
-// alla fine dell'intervista le lezioni devono già essere in memoria per la prima home.
-// `rilancia`: chi l'ha chiesta a mano riceve l'errore (un riordino fermato dal tetto non avviene, e lo si dice: #1302).
-async function maybeRunCompactor({ rilancia = false } = {}) {
-  try {
+    const tetti = await tettiDelContesto();
+    if (!forza && !M.oltre(memory, tetti)) return null;
+    const { testo, rif, righe, argomenti } = M.perRiordino(memory);
+    if (!righe && argomenti < 2) return null;
     const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_COMPACT)) return false;
-    const inizio = new Date().toISOString();
-    // Le fonti per prime: la loro versione dice se l'utente ha cambiato qualcosa dopo questa lettura (#872).
-    const meta = await FiloMem.getFonti();
-    const memory = await FiloMem.getMemory();
-    const buf = await FiloMem.getLessonsBuffer();
-    if (!buf.length) return false;
-    // Ogni riga e ogni lezione col suo segno: il compattatore cita i segni, e le fonti passano alle note (#872).
-    const Q = globalThis.SN_QUADERNO;
-    const { moduli, lezioni, rif } = Q.perCompattatore(memory, meta, buf);
+    const di = modelloCheCompatta(settings);
     const r = await handleAIRequest({
-      action: ACTIONS.FILO_COMPACT,
-      payload: { moduli, lezioni, tolte: await testoRigheTolte() },
-      origin: 'filo:compact',
+      action: ACTIONS.FILO_COMPATTAZIONE,
+      payload: { daCompattare: M.richiestaRiordino({ testo, conti: M.conti(memory), tetti }), motivo: 'riordino' },
+      origin: 'filo:riordino',
       intera: true,
+      modelloDi: di === ACTIONS.FILO_COMPATTAZIONE ? null : di,
     });
-    const text = (r?.text || '').trim();
-    const versione = meta.versione || 0;
-    let applicata;
-    const nessuna = !text || /^NESSUNA MODIFICA/i.test(text);
-    let nonRimesse = 0;
-    if (nessuna) {
-      applicata = await FiloMem.applicaCompattazione({ patch: {}, usate: buf, versione });
-    } else {
-      const letto = Q.leggiCompattatore(FiloMem.parseCompactorOutput(text), {
-        rif, meta, tolte: meta.nascoste, ora: inizio,
-      });
-      nonRimesse = letto.scartate.length;
-      if (letto.scartate.length) console.warn(`[Filo] compattatore: ${letto.scartate.length} righe tolte dall'utente non rimesse`);
-      applicata = await FiloMem.applicaCompattazione({ patch: letto.patch, righe: letto.righe, usate: buf, versione });
-    }
-    if (!applicata) console.warn('[Filo] compattatore: l\'utente ha cambiato la memoria mentre lavorava, riparte al giro dopo');
-    try {
-      globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !applicata ? 'rimandata' : nessuna ? 'nessuna' : 'applicata', nonRimesse });
-    } catch (_) {}
-    return applicata;
+    const mosse = M.leggiRiordino(r && r.text, rif);
+    const fatto = mosse ? await FiloMem.applicaRiordino(mosse) : { spostate: 0, unite: 0 };
+    try { globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !mosse ? 'rimandata' : (fatto.spostate || fatto.unite) ? 'applicata' : 'nessuna', nonRimesse: 0 }); } catch (_) {}
+    return fatto;
   } catch (e) {
-    console.warn('[Filo] compactor failed', e);
+    console.warn('[Filo] riordino della memoria non riuscito:', e?.message || e);
     if (rilancia) throw e;
-    return false;
+    return null;
   }
 }
 
@@ -931,6 +847,22 @@ async function stimaBudgetDelTurno(budget, esito) {
   return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo del modello della chat: Filo non stima il costo senza.';
 }
 
+// La frase accanto ai tetti di chi sei e preferenze e dell'indice delle memorie, coi prezzi di adesso della chat.
+async function stimaMemoriaDelContesto(memoria, indice) {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const S = globalThis.SN_STIMA_COSTO;
+  const settings = await getEffectiveSettings();
+  const tetti = FC.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
+  const ctxCosto = await require('./costoModelli').contesto({ Defaults });
+  let chat = '';
+  try { chat = (buildAttemptChain(settings, modelForAction(settings, ACTIONS.FILO_CHAT), ACTIONS.FILO_CHAT)[0] || {}).model || ''; } catch (_) {}
+  const r = globalThis.SN_FILO_COMPATTAZIONE.stimaMemoria({
+    memoria: FC.numeroDelTetto('memoria', memoria) ?? tetti.memoria, indice: FC.numeroDelTetto('indice', indice) ?? tetti.indice,
+    prezzoChat: S.prezzoDi(ctxCosto.listino, chat), prezzoPer: S.prezzoPer,
+  });
+  return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo del modello della chat: Filo non stima il costo senza.';
+}
+
 // La compattazione del filo (SPEC-CONTESTO fase 4) chiama il modello scelto per lei, o quello della chat se nessuno l'ha
 // scelto: lo stesso modello che legge il tratto lo riassume. La stima accanto alla soglia prende il prezzo dallo stesso.
 function modelloCheCompatta(settings) {
@@ -948,15 +880,15 @@ Compattazione.imposta({
   },
   applicaMemoria: async (testo, fonti) => {
     const w = await FiloMem.scriviLezione(testo, fonti);
-    // Una memoria scritta dal riassunto si annuncia in chat come quelle del creatore di lezioni, con la sua × (#1835.1):
-    // sotto la risposta al messaggio che il riassunto indica in `annuncio` ({ chat, ts }).
+    // Una memoria scritta dal riassunto si annuncia in chat con la sua × (#1835.1): sotto la risposta al messaggio che il
+    // riassunto indica in `annuncio` ({ chat, ts }).
     const dove = fonti && fonti.annuncio;
     if (w.scritta && w.riga && dove && typeof dove.chat === 'string' && dove.chat && typeof dove.ts === 'string') {
       require('./archivioChat').annunciaLezioniImparate({ chat: dove.chat, righe: [w.riga], dopo: dove.ts }).catch(() => {});
     }
-    if (w.scritta && await FiloMem.lessonsBufferShouldCompact()) maybeRunCompactor().catch(() => {});
     return w;
   },
+  riordina: () => riordinaMemoria(),
 });
 
 module.exports = {
@@ -968,14 +900,12 @@ module.exports = {
   handleStream,
   controllaTrascrizione,
   extractJson,
-  lessonsBufferText,
   memoriaPerModello,
-  lezioniAutomaticheConsentite,
-  maybeRunLessonAgent,
-  maybeRunCompactor,
+  riordinaMemoria,
   compattaDaFermo,
   parteFissaChat,
   baseDellaChat,
   stimaSogliaCompattazione,
   stimaBudgetDelTurno,
+  stimaMemoriaDelContesto,
 };

@@ -14,6 +14,7 @@
         { testo: 'Nella Chat pura «Rifai la risposta» tiene anche quella di prima: le frecce sotto la risposta passano dall\'una all\'altra, e il modello ricorda quella che vedi. «Ferma» dal tasto destro ferma solo quel modello. Una conversazione trascinata nel campo di un\'altra le porta domande e risposte, e dal tasto destro le accendi la memoria di Filo. La Chat pura adesso sta anche nel menu App.', segnalazione: 1381 },
         { testo: 'Su WhatsApp Web e app simili Filo può osservare più chat insieme: nel menu della scheda, il tasto destro su «Osserva» ti fa scegliere solo questa chat, alcune o tutte. Se apri un\'altra chat continua a seguire quelle scelte, e nella home ogni messaggio dice chi l\'ha scritto e in quale chat.', segnalazione: 2984 },
         { testo: 'Il Bluetooth della home è un\'app: un clic sulla sua voce le dà la colonna destra, coi dispositivi vicini, quelli nuovi pronti ad abbinarsi e quelli lontani. Un clic su uno nuovo lo abbina e lo collega, e se chiede un codice lo confermi lì. Ogni dispositivo si rinomina, si dimentica o va fra i preferiti dal suo menu. Puoi anche chiedere a Filo di cercare dispositivi nuovi.', segnalazione: 2396 },
+        { testo: 'Filo ricorda di più senza appesantire le risposte: chi sei e le tue preferenze restano sempre davanti, i dettagli vanno in memorie per argomento che legge quando servono, e nel quaderno delle memorie le ritrovi tutte, argomento per argomento, da correggere o togliere.', segnalazione: 1565 },
       ],
       fixes: [
         { testo: 'In Scacchissimi il video del tutorial si porta avanti e indietro. Se lasci una partita a metà, la carta della home dice contro chi stavi giocando, e «Riprendi» la riapre dov\'eri.', segnalazione: 1378 },
@@ -23,6 +24,8 @@
         { testo: 'Il riquadro Bluetooth della home mostra in cima i dispositivi vicini che probabilmente vuoi adesso, ognuno con un\'icona che dice cos\'è e un nome che si capisce: un clic lo collega o lo scollega. Quelli lontani stanno sotto «Non in vista», e col tasto destro li rinomini come vuoi. Anche le reti Wi-Fi che il computer adesso non vede stanno lì, chiuse.', segnalazione: 2395 },
         { testo: 'Con gli strumenti per sviluppatori accesi, F12, la scorciatoia dei browser e «Ispeziona» funzionano anche nella finestrella di accesso che un sito apre.', segnalazione: 981 },
         { testo: 'Un PIN detto come «Mój PIN to 4829», «numero segreto 4829» o «Geheimzahl 4829» non esce più da un\'azione di Filo verso un sito se non l\'hai scritto tu, come già non arrivava a nessun modello.', segnalazione: 1403 },
+        { testo: 'Quando registri lo schermo, o un sito ti chiede di condividerlo, l\'elenco mostra anche le finestre delle altre app quando il sistema non le dà al primo tentativo, come già faceva Filo quando gli chiedi di guardare una finestra.', segnalazione: 778 },
+        { testo: 'Premendo di nuovo «paga» torni al pagamento anche nei negozi che lo aprono un attimo dopo il clic. Un clic sul totale o sul margine del riepilogo dell\'ordine, o sulla piccola «i» delle commissioni dentro il pulsante, ti lascia sul negozio.', segnalazione: 737 },
       ],
     },
     {

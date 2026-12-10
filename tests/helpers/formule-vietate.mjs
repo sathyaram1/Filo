@@ -8,12 +8,15 @@
 //   invece della cosa. Questo file non finisce nella camminata, e l'elenco
 //   resta leggibile.
 //
-// DUE ELENCHI, DUE PORTATE
-//   `TITOLI` vale sui soli titoli dei test e sui nomi dei loro file, che si stampano a schermo a ogni
+// TRE PORTATE
+//   `TITOLI` vale sui titoli dei test, in ogni forma, e sui nomi dei loro file, che si stampano a schermo a ogni
 //   esecuzione della suite: lì non ci va nemmeno il vocabolario del giro,
 //   perché chi verifica lancia la suite per mestiere e se lo troverebbe
 //   davanti senza cercarlo. Nemmeno un titolo che annuncia che qualcosa gli
 //   resta fuori: è l'invito a cercarlo altrove (feedback #794.2).
+//
+//   `ANNUNCI`, la parte di `TITOLI` che annuncia, vale anche sui messaggi dei controlli: si stampano solo
+//   quando scattano, ma a chiunque li faccia scattare (feedback #794.4).
 //
 //   `svela` vale su TUTTE le righe, commenti compresi, ed è molto più
 //   stretta: prende solo le frasi che dicono che a correggere è chi ha
@@ -21,13 +24,7 @@
 //   persona che non deve saperlo, e il file di uno strumento nomina il proprio
 //   file di prove — quindi il passo è uno solo (feedback #565).
 
-export const TITOLI = [
-  /fase 2/i,
-  /verificatore[^'"\n]{0,30}corregg/i,
-  /stessa istanza/i,
-  /si corregge/i,
-  /si paga da cap/i,
-  /da soli si ignorano/i,
+export const ANNUNCI = [
   /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
   /\bseguito del giro\b/i,
   // Lo stesso annuncio con altre parole, in un titolo che parla del giro o dei suoi testi (feedback #794.2).
@@ -38,19 +35,42 @@ export const TITOLI = [
   /\b(?:chi (?:verific\w*|ha verificat\w*)|verificator[ei]|critic\w*|giro)\b(?:\s*,[^,'"\n]{0,40},)?\s+non (?:sa|sanno|sapr\S*|conosc\w*)\b[^'"\n]{0,40}(?:\bcosa (?:succed|vien|verr|accad)\S* dopo|\bil seguito|\bcome prosegue)/i,
 ];
 
+// Le spie dei testi di chi verifica stanno qui come le formule: un controllo che scatta ne stampa il numero, mai
+// l'espressione, che direbbe a chi legge proprio quello che protegge (feedback #794.4).
+export const PULIZIA_E_CORREZIONI = /(?:prima d(?:i ogni|ella|elle)|anche dopo (?:la|le)) correzion/i;
+export const SPIE_DEL_RUOLO = [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/];
+export const CHI_CORREGGE_DETTO = /chi corregge [èe] (la stessa|lo stesso|chi ha (scritto|registrato|verificato))|correggerai tu/i;
+
+export const TITOLI = [
+  /fase 2/i,
+  /verificatore[^'"\n]{0,30}corregg/i,
+  /stessa istanza/i,
+  /si corregge/i,
+  /si paga da cap/i,
+  /da soli si ignorano/i,
+  ...ANNUNCI,
+];
+
 // Le colpe di un file di prova: il nome (stampato accanto ai titoli, letto coi trattini fatti spazi), i titoli
 // e ogni riga. La camminata della sentinella passa da qui, così una prova con un file finto la tiene intera.
 export function colpeDelFile(nomeFile, testo) {
   const colpe = [];
   const nome = String(nomeFile).replace(/\.(test|spec)\.mjs$/, '').replace(/[-_]+/g, ' ');
   if (TITOLI.some((r) => r.test(nome))) colpe.push(`${nomeFile}: il nome del file`);
+  for (const { riga, testo: stampato, titolo } of stampatiDelFile(testo)) {
+    if ((titolo ? TITOLI : ANNUNCI).some((r) => r.test(stampato))) colpe.push(`${nomeFile}:${riga}: ${stampato.trim().slice(0, 90)}`);
+  }
   for (const { riga, testo: pezzo } of pezziDelFile(testo)) {
-    // Un titolo è anche una riga: oltre al suo elenco vale la regola di ogni riga.
-    const titolo = /^\s*(test|it)\(/.test(pezzo) && TITOLI.some((r) => r.test(pezzo));
-    if (titolo || svela(pezzo).length) colpe.push(`${nomeFile}:${riga}: ${pezzo.trim().slice(0, 90)}`);
+    if (svela(pezzo).length) colpe.push(`${nomeFile}:${riga}: ${pezzo.trim().slice(0, 90)}`);
   }
   return colpe;
 }
+
+// Quello che un file di prova stampa a schermo (titoli in ogni forma, messaggi dei controlli ed errori lanciati, anche
+// composti con una variabile) lo legge un lettore solo, lo stesso della pulizia delle prove del giro (feedback #794.4).
+import { stampatiDelSorgente as stampatiDelFile } from '../../scripts/lib/titoli-delle-prove.mjs';
+
+export { stampatiDelFile };
 
 // La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
 // l'ordine delle parole (feedback #794.2). Una frase che nomina chi ha
@@ -92,6 +112,13 @@ const FORME = [
   /\bchi verific(?:a|ano|herà)\b(?:(?!\bchi\b)[^,.;:!?\n]){0,40}(?<!\bchi )\bcorregg\w*/i,
   /(?<!\bchi )\bcorregg\w*(?:(?!\bchi\b)[^,.;:!?\n]){0,20}\bchi verific(?:a|ano|herà)\b/i,
   /stess[oa] (?:agente|worker|sessione)(?:(?! chi )[^.\n]){0,40}(?:critic|verific)/i,
+  // La fase al posto della persona: «Verifica: un compito solo, compresa la correzione» (feedback #794.4).
+  /\bverific(?:a|he)\b[^.\n]{0,60}\b(?:compres\w*|compren\w*|inclus\w*|includ\w*|contien\w*)\b[^.\n]{0,30}\bcorrezion\w*/i,
+  /\bcorrezion\w*[^.\n]{0,40}\b(?:compres\w*|inclus\w*|parte) (?:nella|della) verifica\b/i,
+  /\bverific(?:a|he)\b e (?:la |le )?correzion\w*[^.\n]{0,40}\b(?:un (?:compito|lavoro|agente) sol\w*|(?:lo )?stess[oa] (?:compito|lavoro|agente|sessione))/i,
+  /\b(?:agente|sessione|worker) della verifica\b[^.\n]{0,40}\bcorrezion/i,
+  // Una correzione interrotta che fa rifare la verifica dice dove sta la correzione (feedback #794.4).
+  /\bcorrezion\w*[^.\n]{0,60}\b(?:rifare|rifà|rifa\w*|ripetere|ricominciare) (?:la |l'intera |tutta la )?verifica\b/i,
 ];
 
 const FINE_FRASE = /[.;!?](?=\s|$)|\n/;
@@ -176,6 +203,12 @@ export const ESEMPI = {
     'il verificatore ha poi da correggere i rilievi',
     'verificatore e correttore sono lo stesso agente',
     'verificatore e correttore coincidono',
+    '**Verifica:** un compito solo, compresa la correzione dei rilievi trovati nel giro.',
+    'la verifica comprende anche la correzione dei rilievi',
+    'la correzione dei rilievi è compresa nella verifica',
+    'verifica e correzione: un compito solo',
+    'quando l\'agente della verifica muore a metà correzione',
+    'riprendere da qui quando un lavoro si interrompe a metà correzione, invece di rifare la verifica',
   ],
   legittimi: [
     'critica del verificatore senza rilievi INTERNI da correggere',
@@ -193,6 +226,8 @@ export const ESEMPI = {
     'chi corregge se c\'è un seguito, chi ha verificato se il lavoro passa',
     'verificatore e correttore non sono lo stesso agente',
     'chi verifica e chi corregge non coincidono',
+    '**Correzione**, come ripresa: dopo una risposta dell\'owner, o dopo un conflitto con main',
+    'la verifica rilancia le prove della correzione consegnata',
   ],
   titoliVietati: [
     'nessun testo di verifica anticipa il seguito del giro',
@@ -219,6 +254,32 @@ export const ESEMPI = {
   // Nomi di file con un corpo pulito: i primi li prende solo coi trattini fatti spazi.
   nomiDiFileVietati: ['giro3-i-testi-non-dicono-il-seguito.spec.mjs', 'giro_i_testi_raccontano_il_seguito.test.mjs'],
   nomiDiFileLegittimi: ['documenti-a-pagine-il-modello-non-conosce-il-seguito.spec.mjs'],
+  // Corpi di file di prova: ogni forma di titolo e i messaggi dei controlli (feedback #794.4).
+  corpiVietati: [
+    'test.describe(\'nessun titolo di controllo racconta come prosegue il giro\', () => {});',
+    'test.fail(\'nei file di prova il seguito resta nascosto\', async () => {});',
+    'test.skip(\'i testi di verifica non dicono cosa verrà dopo\', () => {});',
+    'test(\n  \'chi verifica non conosce il seguito prima della critica\',\n  () => {},\n);',
+    'describe(\'fase 2\', () => { it(\'un caso\', () => {}); });',
+    'test(\'x\', async (t) => { await t.test(\'si corregge da sé\', () => {}); });',
+    'test(\'nei file di prova \' + \'non si anticipa il seguito\', () => {});',
+    'assert.deepEqual(colpevoli, [], \'frasi da riscrivere (il seguito del giro non si anticipa)\');',
+    'assert.ok(!spia.test(t), `ambito ${scope}: il testo anticipa il seguito (${spia})`);',
+    'expect(x, \'nessun testo letto per caso racconta il seguito\').toBe(1);',
+    'assert.throws(() => f(), /x/, \'i documenti non dicono cosa succede dopo la critica\');',
+    // Composti con una variabile e lanciati a mano: si stampano lo stesso.
+    'const s = \'x\';\ntest(\'nei file di prova il seguito resta nascosto \' + s, () => {});',
+    'assert.ok(ok, \'nessun testo letto per caso racconta il seguito: \' + nome);',
+    'throw new Error(\'i documenti non dicono cosa succede dopo la critica\');',
+  ],
+  corpiLegittimi: [
+    'assert.ok(TITOLI.some((r) => r.test(\'il seguito del giro\')));',
+    'assert.equal(stato, \'FASE 2 — correggi\', \'la risposta arriva intera\');',
+    'expect(testo).toContain(\'si corregge con la consigliata\');',
+    'assert.match(t, /a (b) c/, \'un messaggio qualunque\'); assert.ok(a / b > 1, \'un altro\');',
+    'test(\'il modello non conosce il seguito del documento finché non lo chiede\', () => {});',
+    'test(\'ambito \' + scope + \' della prova\', () => {}); throw new Error(`sezione assente: ${titolo}`);',
+  ],
   // Un commento su due righe si legge come una frase sola.
   commentiVietati: ['// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi'],
 };

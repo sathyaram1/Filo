@@ -1,9 +1,7 @@
 // Persistenza del sistema di memoria di Filo.
 //
-// Due livelli (vedi filo-architettura.md sezione 4; lo storico delle interazioni è il filo, #866):
-//   - lessons buffer: lezioni estratte dall'agente Creatore Lezioni, in attesa
-//     di compattazione (svuotato dal Compattatore quando supera 3000 char).
-//   - moduli: PROFILO, PREFERENZE, e N espansioni dinamiche. Sempre persistenti.
+// La memoria sono moduli (SPEC-CONTESTO § Le memorie): PROFILO (chi è l'utente), PREFERENZE (lezioni comprese) e una
+// memoria per argomento per ogni altro modulo; regole in src/shared/memorie.js. Lo storico delle interazioni è il filo.
 //
 // In aggiunta gestiamo qui anche due store legati alla dashboard:
 //   - timers: countdown attivi (azione TIMER).
@@ -21,9 +19,6 @@
 
   const KEYS = global.SN_CONST.STORAGE_KEYS;
 
-  // Quando il buffer di lezioni supera questa soglia in caratteri, il
-  // Compattatore va eseguito (vedi spec sezione 4.2).
-  const LESSONS_BUFFER_TRIGGER_CHARS = 3000;
   // Cap difensivo per le notifiche.
   const NOTIFICATIONS_CAP = 100;
 
@@ -70,13 +65,14 @@
   let onMemoriaCambiata = null;
   function setOnMemoryChange(fn) { onMemoriaCambiata = typeof fn === 'function' ? fn : null; }
 
-  // ===== Lessons buffer =====
-
+  // Il buffer delle lezioni di prima della fase 6 (#1565): si legge solo per portarlo nelle preferenze (migraLezioni).
   async function getLessonsBuffer() {
-    return getRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    const b = await getRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    return Array.isArray(b) ? b : [];
   }
 
   const Q = () => global.SN_QUADERNO;
+  const M = () => global.SN_MEMORIE;
 
   // Lezioni, righe e fonti si rileggono e riscrivono intere: le scritture vanno in fila, o la lezione arrivata mentre
   // l'utente toglie una riga se la mangia (patterns/chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md).
@@ -88,31 +84,76 @@
   }
   const inFila = (fn) => (...a) => inCodaMemoria(() => fn(...a));
 
-  // `fonti`: gli eventi del filo da cui la lezione è nata (#872). Una lezione che ridice una riga tolta dall'utente,
-  // dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che dicono la lezione, quando `fonti` porta anche
-  // il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo simile.
-  async function appendLesson(lesson, { fonti = [], origine } = {}) {
-    const buf = await getLessonsBuffer();
-    const text = String(lesson || '').trim();
-    const f = Q() ? Q().unisci(fonti) : [];
-    const o = origine === undefined ? f : (Q() ? Q().unisci(origine) : []);
-    if ((o.length || origine !== undefined) && Q() && Q().tornaDaTolta(text, o, (await getFonti()).nascoste)) return buf;
-    buf.push({ ts: new Date().toISOString(), text, ...(f.length ? { fonti: f } : {}) });
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    return buf;
-  }
-
-  // La strada di ogni lezione (agente delle lezioni, chat, compattazione): tetto e caratteri, poi il buffer con le fonti.
-  // → { scritta, rifiuto, riga }; `scritta` false senza rifiuto = somiglia a una riga tolta dall'utente.
-  async function scriviLezione(testo, opzioni = {}) {
+  // La strada di ogni memoria che Filo scrive (memoria(scrivi), compattazione): tetto e caratteri, poi subito una riga
+  // nel suo modulo (`argomento`: SN_MEMORIE.moduloDi) col segno di chi l'ha scritta, che la × di «Ho imparato» usa per
+  // ritrovarla (#592.5). `fonti`: gli eventi del filo da cui nasce (#872). Una memoria che ridice una riga tolta
+  // dall'utente, dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che la dicono, quando `fonti` porta
+  // anche il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo.
+  // → { scritta, rifiuto, gia, riga: { ts, text, fonti, modulo } }; `scritta` false senza rifiuto = tolta o già detta.
+  async function scriviLezione(testo, { fonti = [], origine, argomento = '' } = {}) {
     const P = global.SN_PREF;
     const l = P ? P.lezioneDaAzione({ testo }) : { testo: String(testo || '').trim() };
     if (l.rifiuto) return { scritta: false, rifiuto: l.rifiuto, riga: null };
-    if (!l.testo) return { scritta: false, vuota: true, riga: null };
-    const prima = (await getLessonsBuffer()).length;
-    const buf = await appendLesson(l.testo, opzioni);
-    const scritta = Array.isArray(buf) && buf.length > prima;
-    return { scritta, riga: scritta ? buf[buf.length - 1] : null };
+    const text = String(l.testo || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+    if (!text) return { scritta: false, vuota: true, riga: null };
+    const f = Q() ? Q().unisci(fonti) : [];
+    const o = origine === undefined ? f : (Q() ? Q().unisci(origine) : []);
+    const meta = await getFonti();
+    if ((o.length || origine !== undefined) && Q() && Q().tornaDaTolta(text, o, meta.nascoste)) return { scritta: false, riga: null };
+    const mem = await getMemory();
+    const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
+    const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
+    if (Q() && righe.some((r) => Q().norma(r) === Q().norma(text))) return { scritta: false, gia: true, riga: null };
+    const ts = new Date().toISOString();
+    const chiave = Q() ? Q().chiaveLezione({ ts, text }) : null;
+    await setMemory({ ...mem, [modulo]: [...righe, text].join('\n') });
+    meta.righe[modulo] = [...(meta.righe[modulo] || []), {
+      testo: text, fonti: f, nata: ts, ...(chiave ? { lezioni: [chiave], pezzi: { [chiave]: { testo: text, nata: ts } } } : {}),
+    }];
+    await setFonti(meta);
+    return { scritta: true, riga: { ts, text, ...(f.length ? { fonti: f } : {}), modulo } };
+  }
+
+  // Dice la stessa cosa di una riga che l'utente ha tolto e che è ancora fra le nascoste (da qualunque tratto).
+  async function somigliaATolta(testo) {
+    if (!Q()) return false;
+    return (await getFonti()).nascoste.some((n) => typeof n.testo === 'string' && n.testo && Q().stessoSenso(testo, n.testo));
+  }
+
+  // Le lezioni di prima della fase 6 (#1565) diventano righe delle preferenze, coi loro segni: nessuna si perde, una
+  // uguale a una riga che c'è già le dà le sue fonti. Il buffer si svuota dopo, così un arresto a metà rifà la strada
+  // e le righe già scritte non si doppiano. Torna quante righe nuove.
+  async function migraLezioni() {
+    const buf = await getLessonsBuffer();
+    if (!buf.length) return 0;
+    const nuove = M() ? M().lezioniInRighe(buf) : [];
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const righe = Q().righeDi(mem.PREFERENZE);
+    const lista = (meta.righe.PREFERENZE || []).slice();
+    let n = 0;
+    for (const r of nuove) {
+      if (!righe.some((x) => Q().norma(x) === Q().norma(r.testo))) {
+        righe.push(r.testo);
+        lista.push(r);
+        n++;
+        continue;
+      }
+      const m = lista.find((x) => Q().norma(x.testo) === Q().norma(r.testo));
+      if (!m) { lista.push(r); continue; }
+      m.fonti = Q().unisci(m.fonti, r.fonti);
+      if (r.lezioni) {
+        m.lezioni = Q().unisci(m.lezioni, r.lezioni);
+        m.pezzi = { ...(m.pezzi || {}), ...r.pezzi };
+      }
+    }
+    if (nuove.length) {
+      meta.righe.PREFERENZE = lista;
+      await setMemory({ ...mem, PREFERENZE: righe.join('\n') });
+      await setFonti(meta);
+    }
+    await setRaw(KEYS.FILO_LESSONS_BUFFER, []);
+    return n;
   }
 
   // ===== Quaderno delle memorie (#872) =====
@@ -126,40 +167,19 @@
     await setRaw(KEYS.FILO_MEMORY_FONTI, meta);
   }
 
-  // Ogni cambio dell'utente (correggere, togliere, rimettere, svuotare) sale di versione: un compattatore partito prima
-  // non scrive sopra quello che l'utente ha fatto mentre il modello lavorava (applicaCompattazione).
+  // Ogni cambio dell'utente (correggere, togliere, rimettere, svuotare) sale di versione: lo legge chi ha mostrato il
+  // quaderno prima, e i contatori.
   function toccata(meta) {
     meta.versione = (Number.isFinite(meta.versione) ? meta.versione : 0) + 1;
     return meta;
   }
 
-  // Le lezioni ancora da riordinare che ridicono una riga appena tolta o corretta, dallo stesso tratto, se ne vanno con
-  // lei: il compattatore la riscriverebbe com'era.
-  async function togliLezioniSimili(testo, fonti) {
-    if (!Q() || !Array.isArray(fonti) || !fonti.length) return;
-    const buf = await getLessonsBuffer();
-    const resta = buf.filter((l) => !(l && Q().tornaDaTolta(l.text, Q().unisci(l.fonti), [{ testo, fonti }])));
-    if (resta.length !== buf.length) await setRaw(KEYS.FILO_LESSONS_BUFFER, resta);
-  }
-
   // Toglie una riga dalla memoria senza buttarla: finisce fra le nascoste del quaderno, con le sue fonti, e da lì si
   // rimette o si cancella per sempre. Il prompt non la vede più dal messaggio dopo. Torna l'id della nascosta, o null.
-  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il compattatore la riordinava.
+  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il riordino la spostava.
   async function hideLine(via, { fonti = [] } = {}) {
     const ora = new Date().toISOString();
-    if (via && via.lezione && typeof via.lezione === 'object') {
-      const buf = await getLessonsBuffer();
-      const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
-      if (i < 0) return (await hideLesson(via.lezione, { fonti }))[0] || null;
-      const [l] = buf.splice(i, 1);
-      await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-      const meta = await getFonti();
-      const n = { id: uuid(), testo: l.text, lezione: true, fonti: Q() ? Q().unisci(l.fonti) : [], nata: l.ts || null, tolta: ora };
-      meta.nascoste.push(n);
-      await setFonti(toccata(meta));
-      await togliLezioniSimili(n.testo, n.fonti);
-      return n.id;
-    }
+    if (via && via.lezione && typeof via.lezione === 'object') return (await hideLesson(via.lezione, { fonti }))[0] || null;
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
       const mem = await getMemory();
       const testo = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
@@ -181,7 +201,6 @@
       };
       meta.nascoste.push(n);
       await setFonti(toccata(meta));
-      await togliLezioniSimili(n.testo, n.fonti);
       return n.id;
     }
     return null;
@@ -199,25 +218,23 @@
     return n ? { modulo: n.modulo || 'PREFERENZE', lezione: !!n.lezione, nata: n.nata || null } : null;
   }
 
-  // Una nascosta torna dov'era: nel suo modulo, o fra le lezioni da riordinare.
+  // Una nascosta torna dov'era, nel suo modulo. Una lezione tolta prima della fase 6 torna fra le preferenze, col suo
+  // segno: la × e il «Rimetti» della chat la ritrovano (#1565).
   async function restoreHidden(id) {
     const meta = await getFonti();
     const n = meta.nascoste.find((x) => x.id === id);
     if (!n || !n.testo) return false;
     meta.nascoste = meta.nascoste.filter((x) => x !== n);
-    if (n.lezione) {
-      const buf = await getLessonsBuffer();
-      buf.push({ ts: n.nata || new Date().toISOString(), text: n.testo, ...(n.fonti.length ? { fonti: n.fonti } : {}) });
-      await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    } else {
-      const nome = n.modulo || 'PREFERENZE';
-      const mem = await getMemory();
-      const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
-      await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
-      meta.righe[nome] = [...(meta.righe[nome] || []), {
-        testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(n.lezioni ? { lezioni: n.lezioni } : {}), ...(n.pezzi ? { pezzi: n.pezzi } : {}),
-      }];
-    }
+    const nome = n.modulo || 'PREFERENZE';
+    const mem = await getMemory();
+    const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
+    await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
+    const segno = n.lezione && Q() ? Q().chiaveLezione({ ts: n.nata, text: n.testo }) : null;
+    const lezioni = segno ? Q().unisci(n.lezioni, [segno]) : n.lezioni;
+    const pezzi = segno ? { ...(n.pezzi || {}), [segno]: { testo: n.testo, nata: n.nata || null } } : n.pezzi;
+    meta.righe[nome] = [...(meta.righe[nome] || []), {
+      testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(lezioni && lezioni.length ? { lezioni } : {}), ...(pezzi ? { pezzi } : {}),
+    }];
     await setFonti(toccata(meta));
     return true;
   }
@@ -272,13 +289,13 @@
     return sue;
   }
 
-  // La × di una lezione dalla chat la toglie da ogni posto dove vive: fra quelle da riordinare e nelle righe fatte da lei,
-  // anche insieme dopo un «Rimetti» (#1835.2). La riga che l'ha unita ad altro torna a dire il resto (#1835.1); se una non
-  // sa cosa ci ha unito (di prima dei pezzi) non si tocca niente. Torna gli id delle nascoste.
+  // La × di una lezione dalla chat la toglie da ogni riga fatta da lei, anche insieme dopo un «Rimetti» (#1835.2). La
+  // riga che l'ha unita ad altro torna a dire il resto (#1835.1); se una non sa cosa ci ha unito (di prima dei pezzi)
+  // non si tocca niente. Torna gli id delle nascoste.
   async function hideLesson(lezione, { fonti = [] } = {}) {
     if (!lezione || typeof lezione.text !== 'string') return [];
-    const { daRiordinare, sue, erede: e } = await postiDellaLezione(lezione, fonti);
-    if (!daRiordinare && !sue.length) {
+    const { sue, erede: e } = await postiDellaLezione(lezione, fonti);
+    if (!sue.length) {
       const id = e ? await hideLine(e) : null;
       return id ? [id] : [];
     }
@@ -288,17 +305,13 @@
     for (const u of unite) u.resto = Q().restoSenza(u.m, chiave, lezione.text);
     if (unite.some((u) => !u.resto)) return [];
     const ids = [];
-    if (daRiordinare) {
-      const id = await hideLine({ lezione });
-      if (id) ids.push(id);
-    }
     for (const r of sue.filter((x) => x.sola)) {
       const id = await hideLine(r);
       if (id) ids.push(id);
     }
     if (!unite.length) return ids;
     const ora = new Date().toISOString();
-    const lf = Q().unisci(fonti, daRiordinare && daRiordinare.fonti);
+    const lf = Q().unisci(fonti);
     const mem = await getMemory();
     const meta = await getFonti();
     const toccati = {};
@@ -320,33 +333,26 @@
       ];
     }
     await setMemory({ ...mem, ...toccati });
-    // Tolta da quelle da riordinare, fra le nascoste c'è già: una seconda copia la rimetterebbe due volte.
-    if (daRiordinare) {
-      await setFonti(toccata(meta));
-      return ids;
-    }
     const n = { id: uuid(), testo: lezione.text, lezione: true, fonti: lf, nata: lezione.ts || null, tolta: ora, modulo: unite[0].modulo };
     meta.nascoste.push(n);
     await setFonti(toccata(meta));
-    await togliLezioniSimili(n.testo, n.fonti);
     ids.push(n.id);
     return ids;
   }
 
-  // Dove vive la lezione in memoria: fra quelle da riordinare, nelle righe fatte da lei, o (riga di prima dei segni) nella
-  // riga ritrovata dalle fonti. La × toglie da qui, e il «Rimetti» della chat chiede qui se è tornata.
+  // Dove vive la lezione in memoria: nelle righe fatte da lei o (riga di prima dei segni) nella riga ritrovata dalle
+  // fonti. La × toglie da qui, e il «Rimetti» della chat chiede qui se è tornata.
   async function postiDellaLezione(lezione, fonti = []) {
-    const daRiordinare = (await getLessonsBuffer()).find((l) => l && l.ts === lezione.ts && l.text === lezione.text) || null;
     const sue = await righeDellaLezione(lezione);
-    const e = !daRiordinare && !sue.length ? await erede(lezione.text, fonti) : null;
-    return { daRiordinare, sue, erede: e };
+    const e = !sue.length ? await erede(lezione.text, fonti) : null;
+    return { sue, erede: e };
   }
 
   // Il modello la vede ancora dal messaggio dopo (#1835.3): la riga in chat dice questo, non da quali nascoste è passata.
   async function lezioneRicordata(lezione, { fonti = [] } = {}) {
     if (!lezione || typeof lezione.text !== 'string') return false;
     const p = await postiDellaLezione(lezione, fonti);
-    return !!(p.daRiordinare || p.sue.length || p.erede);
+    return !!(p.sue.length || p.erede);
   }
 
   // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
@@ -357,25 +363,17 @@
       || (Array.isArray(n.lezioni) && n.lezioni.includes(chiave)));
   }
 
-  // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il
-  // compattatore la riporta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
+  // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il riordino
+  // la sposta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
   // `fonti`: gli eventi che il quaderno mostrava per la riga, per ritrovarla se nel frattempo è stata riordinata.
   async function editLine(via, testo, { fonti = [] } = {}) {
     const nuovo = String(testo || '').trim();
     if (!nuovo || /[\r\n]/.test(nuovo)) return false;
     const ora = new Date().toISOString();
     if (via && via.lezione && typeof via.lezione === 'object') {
-      const buf = await getLessonsBuffer();
-      const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
-      if (i < 0) {
-        const e = await erede(via.lezione.text, fonti);
-        return e ? editLine(e, nuovo) : false;
-      }
-      const vecchia = buf[i];
-      buf[i] = { ...vecchia, text: nuovo, corretta: ora };
-      await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-      await setFonti(toccata(await getFonti()));
-      return true;
+      const { sue, erede: e } = await postiDellaLezione(via.lezione, fonti);
+      const dove = sue.length === 1 ? sue[0] : (sue.length ? null : e);
+      return dove ? editLine({ modulo: dove.modulo, riga: dove.riga }, nuovo) : false;
     }
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
       const mem = await getMemory();
@@ -407,7 +405,6 @@
       }
       await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
       await setFonti(toccata(meta));
-      await togliLezioniSimili(via.riga, riga.fonti);
       return true;
     }
     return false;
@@ -425,14 +422,12 @@
         return { testo: riga, via: { modulo: nome, riga }, nata: m ? m.nata : null, fonti: m ? m.fonti : [], corretta: (m && m.corretta) || null };
       }),
     }));
-    const lezioni = (await getLessonsBuffer()).filter((l) => l && typeof l.text === 'string' && l.text.trim())
-      .map((l) => ({ testo: l.text, via: { lezione: { ts: l.ts, text: l.text } }, nata: l.ts || null, fonti: Q() ? Q().unisci(l.fonti) : [], corretta: l.corretta || null }));
     const keep = await listKeepOpen();
     const sempreAperte = Object.keys(keep).sort().map((host) => ({ host, ts: keep[host] && keep[host].ts ? keep[host].ts : null }));
     const nascoste = meta.nascoste.filter((n) => n.testo).map((n) => ({
       id: n.id, testo: n.testo, modulo: n.modulo || null, lezione: !!n.lezione, nata: n.nata || null, tolta: n.tolta || null, fonti: n.fonti,
     }));
-    return { moduli, lezioni, sempreAperte, nascoste };
+    return { moduli, sempreAperte, nascoste };
   }
 
   async function svuotaQuaderno() {
@@ -440,54 +435,22 @@
     await setFonti(toccata({ righe: {}, nascoste: [], versione }));
   }
 
-  // Quello che il compattatore deve sapere delle righe tolte: testo (se c'è ancora) e fonti.
-  async function righeTolte() {
-    return (await getFonti()).nascoste.map((n) => ({ testo: n.testo || '', fonti: n.fonti }));
-  }
-
-  // Dopo il compattatore: i moduli toccati prendono testo e righe del quaderno insieme, e dal buffer escono solo le
-  // lezioni che ha letto (quelle arrivate mentre lavorava aspettano il giro dopo). Se mentre il modello scriveva
-  // l'utente ha corretto, tolto o rimesso una riga (`versione` letta all'inizio), l'uscita non si applica: memoria e
-  // lezioni restano come le ha lasciate lui, e il giro dopo riparte da lì. Torna se l'ha applicata.
-  async function applicaCompattazione({ patch, righe, usate = [], versione }) {
+  // Le mosse del riordino (SN_MEMORIE.leggiRiordino) sulla memoria di adesso, non su quella che il modello ha letto: una
+  // memoria scritta o una riga corretta nel frattempo restano, e una mossa su una riga che non c'è più non fa niente.
+  // Torna { spostate, unite }.
+  async function applicaRiordino(mosse) {
+    if (!M() || !mosse) return { spostate: 0, unite: 0 };
+    const mem = await getMemory();
     const meta = await getFonti();
-    if (Number.isFinite(versione) && (meta.versione || 0) !== versione) return false;
-    if (patch && Object.keys(patch).length) {
-      const testi = {};
-      for (const [nome, testo] of Object.entries(patch)) {
-        const l = (righe && righe[nome]) || Q().righeDi(testo).map((t) => ({ testo: t, fonti: [], nata: null }));
-        testi[nome] = l.map((r) => r.testo).join('\n');
-        meta.righe[nome] = l;
-      }
-      await patchMemory(testi);
-      await setFonti(meta);
+    const r = M().applicaRiordino(mem, meta, mosse);
+    if (!r.spostate && !r.unite) return { spostate: 0, unite: 0 };
+    for (const [nome, lista] of Object.entries(r.righe)) {
+      if (lista.length || meta.righe[nome]) meta.righe[nome] = lista;
+      if (!lista.length && !(nome in r.memory)) delete meta.righe[nome];
     }
-    const via = new Set((Array.isArray(usate) ? usate : []).map((l) => `${l && l.ts}|${l && l.text}`));
-    const buf = await getLessonsBuffer();
-    const resta = buf.filter((l) => !via.has(`${l && l.ts}|${l && l.text}`));
-    if (resta.length !== buf.length) await setRaw(KEYS.FILO_LESSONS_BUFFER, resta);
-    return true;
-  }
-
-  async function lessonsBufferShouldCompact() {
-    const buf = await getLessonsBuffer();
-    const totalChars = buf.reduce((acc, l) => acc + (l.text?.length || 0), 0);
-    return totalChars >= LESSONS_BUFFER_TRIGGER_CHARS;
-  }
-
-  async function clearLessonsBuffer() {
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, []);
-  }
-
-  // Toglie UNA lezione, riconosciuta da data e testo: una pagina rimasta indietro
-  // non deve poter togliere la riga sbagliata. Torna se l'ha trovata (#592).
-  async function forgetLesson({ ts, text } = {}) {
-    const buf = await getLessonsBuffer();
-    const i = buf.findIndex((l) => l && l.ts === ts && l.text === text);
-    if (i < 0) return false;
-    buf.splice(i, 1);
-    await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
-    return true;
+    await setMemory(r.memory);
+    await setFonti(meta);
+    return { spostate: r.spostate, unite: r.unite };
   }
 
   // ===== Moduli =====
@@ -531,18 +494,14 @@
     return true;
   }
 
-  // La memoria come la rilegge l'utente nelle Preferenze (#592): i moduli in
-  // righe, le lezioni ancora da riordinare e i siti da tenere aperti (#823).
+  // La memoria come la rilegge l'utente nelle Preferenze (#592): i moduli in righe e i siti da tenere aperti (#823).
   async function viewForUser() {
     const mem = await getMemory();
     const moduli = Object.entries(mem || {})
       .filter(([, v]) => typeof v === 'string')
       .map(([nome, v]) => ({ nome, righe: v.split(/\r?\n/).map((r) => r.trim()).filter(Boolean) }));
-    const lezioni = (await getLessonsBuffer())
-      .filter((l) => l && typeof l.text === 'string' && l.text.trim())
-      .map((l) => ({ ts: l.ts, text: l.text }));
     const sempreAperte = Object.keys(await listKeepOpen()).sort();
-    return { moduli, lezioni, sempreAperte };
+    return { moduli, sempreAperte };
   }
 
   const fraseSempreAperta = (host) => `Tieni sempre aperto ${host}`;
@@ -551,10 +510,9 @@
   // sono, altrimenti quelle che la contengono. Ognuna porta il `via` di
   // FILO_MEMORY_FORGET, così la voce toglie esattamente quello che toglie la ×.
   async function tutteLeRighe() {
-    const { moduli, lezioni, sempreAperte } = await viewForUser();
+    const { moduli, sempreAperte } = await viewForUser();
     return [
       ...moduli.flatMap((m) => m.righe.map((riga) => ({ testo: riga, via: { modulo: m.nome, riga } }))),
-      ...lezioni.map((l) => ({ testo: l.text, via: { lezione: { ts: l.ts, text: l.text } } })),
       ...sempreAperte.map((host) => ({ testo: fraseSempreAperta(host), via: { sempreAperta: host } })),
     ];
   }
@@ -590,36 +548,7 @@
     return next;
   }
 
-  // Output del Compattatore: blocchi «NOME:\ncontenuto» separati da una riga vuota.
-  // Tollerante: quello che precede il primo header si scarta.
-  function parseCompactorOutput(text) {
-    if (!text) return {};
-    const trimmed = String(text).trim();
-    if (trimmed === 'NESSUNA MODIFICA') return {};
-    const lines = trimmed.split(/\r?\n/);
-    const out = {};
-    let currentName = null;
-    let buffer = [];
-    const flush = () => {
-      if (currentName) {
-        out[currentName] = buffer.join('\n').trim();
-      }
-      buffer = [];
-    };
-    const headerRe = /^([A-Z][A-Z0-9_]{1,40}):\s*$/;
-    for (const line of lines) {
-      const m = line.match(headerRe);
-      if (m) {
-        flush();
-        currentName = m[1];
-        continue;
-      }
-      if (currentName) buffer.push(line);
-    }
-    flush();
-    return out;
-  }
-
+  // La memoria intera, memorie per argomento comprese: per chi non ha lo strumento per leggerle (home, uscite, «Valuta»).
   function renderMemoryForPrompt(memory) {
     if (!memory || typeof memory !== 'object') return { profilo: '', preferenze: '', espansioni: '' };
     const profilo = memory.PROFILO || '';
@@ -629,7 +558,7 @@
       .filter(([_, v]) => v && String(v).trim().length);
     let espansioni = '';
     if (others.length) {
-      espansioni = 'ESPANSIONI:\n' + others.map(([k, v]) => `${k}:\n${v}`).join('\n\n');
+      espansioni = 'MEMORIE PER ARGOMENTO:\n' + others.map(([k, v]) => `${M() ? M().titolo(k) : k}:\n${v}`).join('\n\n');
     }
     return { profilo, preferenze, espansioni };
   }
@@ -1258,15 +1187,14 @@
   global.SN_FILO_MEMORY = {
     // raw log
     // lessons
-    getLessonsBuffer, appendLesson: inFila(appendLesson), scriviLezione: inFila(scriviLezione), lessonsBufferShouldCompact, clearLessonsBuffer, forgetLesson,
-    LESSONS_BUFFER_TRIGGER_CHARS,
+    scriviLezione: inFila(scriviLezione), migraLezioni: inFila(migraLezioni), somigliaATolta,
     // moduli
-    getMemory, setMemory, patchMemory, parseCompactorOutput, renderMemoryForPrompt, forgetModuleLine,
+    getMemory, setMemory, patchMemory, renderMemoryForPrompt, forgetModuleLine,
     setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
     // quaderno delle memorie (#872)
-    getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
+    getFonti, quaderno, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
     descriviRiga, descriviNascosta, lezioneGiaTolta, lezioneRicordata,
-    forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaCompattazione: inFila(applicaCompattazione),
+    forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaRiordino: inFila(applicaRiordino),
     // onboarding (#524)
     getOnboarding, setOnboarding,
     listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,

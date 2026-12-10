@@ -11,54 +11,62 @@ import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 
-// Chat, lezioni e compattatore finti: la chat risponde, il creatore di lezioni impara «vegetariano» dal messaggio che lo
-// dice, il compattatore porta la lezione fra le preferenze citandone il segno. Ogni prompt resta in __q_prompt.
-async function configura(app, { compattatore = 'PREFERENZE:\nÈ vegetariano (fonti: L1)' } = {}) {
-  await app.evaluate(async (_e, uscitaCompattatore) => {
+// Chat e riordino finti: la chat risponde, e a «sono vegetariano» scrive la memoria con memoria(scrivi), come fa il
+// modello vero dalla fase 6 (#1565); il riordino sposta quello che la prova gli mette in __q_riordino. Ogni prompt
+// della chat resta in __q_prompt.
+async function configura(app) {
+  await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: {
-        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash', [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
-      },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__q_prompt = [];
-    globalThis.__q_compattatore = uscitaCompattatore;
+    globalThis.__q_riordino = { sposta: [] };
     const rispondi = async ({ attempts, messages }) => {
       const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
-      if (joined.includes('analizzare l\'ultima interazione')) {
-        return { ...base, text: /UTENTE: [^\n]*vegetarian/i.test(joined) ? 'LEZIONE: L’utente è vegetariano.' : 'NULLA DA IMPARARE' };
-      }
-      if (joined.includes('integrare le nuove lezioni')) {
-        // Un compattatore lento, quando la prova lo trattiene: l'utente intanto lavora nel quaderno.
+      if (joined.includes('Tieni in ordine la memoria')) {
+        // Un riordino lento, quando la prova lo trattiene: l'utente intanto lavora nel quaderno.
         if (globalThis.__q_attesa) await globalThis.__q_attesa;
-        return { ...base, text: globalThis.__q_compattatore };
+        return { ...base, text: JSON.stringify(globalThis.__q_riordino) };
       }
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Cibo' }) };
       globalThis.__q_prompt.push(joined);
       // Un giro con le azioni che il modello emette, se la prova le ha messe in fila.
       const giro = (globalThis.__q_giri || []).shift();
       if (giro && giro.toolCalls) return { ...base, text: '', toolCalls: giro.toolCalls, finishReason: 'tool_calls' };
-      return { ...base, text: (giro && giro.text) || 'Ne terrò conto.' };
+      if (giro && giro.text) return { ...base, text: giro.text };
+      const ultima = messages[messages.length - 1] || {};
+      const domanda = typeof ultima.content === 'string' ? ultima.content : JSON.stringify(ultima.content);
+      if (ultima.role === 'user' && /sono vegetarian/i.test(domanda)) {
+        const args = JSON.stringify({ azione: 'scrivi', testo: 'È vegetariano' });
+        return { ...base, text: '', toolCalls: [{ id: 'm1', name: 'memoria', arguments: args }], finishReason: 'tool_calls' };
+      }
+      return { ...base, text: 'Ne terrò conto.' };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
-  }, compattatore);
+  });
 }
 
-const turno = (app, chatId, userMessage) => app.evaluate(
-  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
-  { chatId, userMessage },
-);
+// Il turno, e il sì dell'utente nel riquadro col testo esatto a ogni memoria che lascia da confermare.
+const turno = (app, chatId, userMessage) => app.evaluate(async (_e, a) => {
+  const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId });
+  for (const x of (r && r.actions) || []) {
+    if (x && x._confirm && x.type === 'SALVA_LEZIONE') {
+      await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: x, chatId: a.chatId }, { url: 'filo://newtab/' });
+    }
+  }
+  return r;
+}, { chatId, userMessage });
 const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
 // La memoria che il modello ha davanti: quella del CONTESTO e le righe arrivate dopo nei messaggi, ognuna nella sua
 // busta (#1562).
 const memoriaNelPrompt = (prompt) => [...String(prompt).matchAll(/<<<MEMORIA_FILO>>>([\s\S]*?)<<<FINE_MEMORIA_FILO>>>/g)].map((m) => m[1]).join('\n');
-const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer());
+const righeDi = (app, modulo) => app.evaluate(async (_e, m) => ((await globalThis.SN_FILO_MEMORY.quaderno()).moduli.find((x) => x.nome === m) || { righe: [] }).righe, modulo);
 // Una riga per il suo testo intero: «È vegetariano» è anche dentro «L’utente è vegetariano.».
 const esatto = (t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const riga = (page, testo) => page.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto(testo) }) });
@@ -74,20 +82,17 @@ async function finestraCon(app, prova) {
   return w;
 }
 
-test('dico in chat che sono vegetariano: dopo il compattatore il quaderno lo mostra con la data, e il clic porta il filo a quel messaggio', async ({ app, shell, openTab }) => {
+test('dico in chat che sono vegetariano: il quaderno lo mostra subito con la data, e il clic porta il filo a quel messaggio', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'Ti dico una cosa: sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).map((l) => l.text), { timeout: 10_000 }).toEqual(['L’utente è vegetariano.']);
-  const [lezione] = await lezioni(app);
-  expect(lezione.fonti.length).toBe(2);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
+  const [scritta] = await righeDi(app, 'PREFERENZE');
+  expect(scritta.fonti.length).toBe(1);
 
   const page = await openTab(QUADERNO);
-  // Prima del riordino è fra le cose imparate da poco, già col suo collegamento.
-  await expect(page.locator('.qd-gruppo', { hasText: 'Imparato da poco' }).locator(riga(page, 'L’utente è vegetariano.'))).toHaveCount(1, { timeout: 8_000 });
-  await page.evaluate((m) => chrome.runtime.sendMessage({ type: m }), 'filo_compact_memory');
-  expect((await memoria(app)).PREFERENZE).toBe('È vegetariano');
+  // Niente da riordinare prima: la memoria scritta in chat è già una riga, col suo collegamento (#1565).
   const pref = page.locator('.qd-gruppo', { hasText: 'Cosa preferisci' });
   const nota = pref.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: esatto('È vegetariano') }) });
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
@@ -109,9 +114,8 @@ test('correggo in «vegano»: al turno dopo Filo usa la correzione, e la riga ti
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(1);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
   const page = await openTab(QUADERNO);
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
   const nota = riga(page, 'È vegetariano');
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
 
@@ -130,8 +134,9 @@ test('correggo in «vegano»: al turno dopo Filo usa la correzione, e la riga ti
 
   await turno(app, 'chat-cena', 'cosa mi cucino stasera?');
   const prompt = await app.evaluate(() => globalThis.__q_prompt[globalThis.__q_prompt.length - 1]);
-  expect(prompt).toContain('È vegano');
-  expect(prompt).not.toContain('È vegetariano');
+  // La memoria del prompt porta la correzione (la richiesta di scriverla resta nel filo, ed è giusto che si veda).
+  expect(memoriaNelPrompt(prompt)).toContain('È vegano');
+  expect(memoriaNelPrompt(prompt)).not.toContain('È vegetariano');
 
   // Esc lascia com'era; un testo oltre il tetto si rifiuta dicendolo e resta nel campo.
   await corretta.locator('.qd-testo').dblclick();
@@ -151,9 +156,7 @@ test('a parole «non sono vegetariano, sono vegano»: la riga cambia e tiene le 
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(1);
-  await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' }));
-  expect((await memoria(app)).PREFERENZE).toBe('È vegetariano');
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
   const prima = await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.find((m) => m.nome === 'PREFERENZE').righe[0].fonti);
 
   await app.evaluate(() => {
@@ -179,9 +182,8 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(1);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
   const page = await openTab(QUADERNO);
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
   const nota = riga(page, 'È vegetariano');
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
 
@@ -197,20 +199,18 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   await expect(riga(page, 'È vegetariano')).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/quaderno-nascoste.png' });
 
-  // Lo stesso scambio rianalizzato e il compattatore che lo riscrive: non torna.
-  await app.evaluate(async () => {
+  // Lo stesso scambio riscritto (la compattazione di quel tratto): non torna. Una cosa nuova da un altro tratto sì.
+  const scritte = await app.evaluate(async () => {
     const F = globalThis.SN_IL_FILO;
-    const c = await F.chat('chat-cibo');
-    // Gli eventi dello scambio come li ha citati il turno: la riga «Ho imparato» appesa dopo alla risposta le dà un evento
-    // in più, che il turno non conosceva (#592.5).
+    // Il messaggio dell'utente da cui la memoria era nata (memoria(scrivi) cita quello).
     const eids = await F.transazione(async (t) => (t.chat('chat-cibo')._ids || []).map((a) => (a && a[0]) || ''));
-    await globalThis.SN_FILO_MEMORY.appendLesson('L’utente è vegetariano.', { fonti: eids });
-    void c;
+    const M = globalThis.SN_FILO_MEMORY;
+    return [
+      (await M.scriviLezione('L’utente è vegetariano.', { fonti: eids.slice(0, 1) })).scritta,
+      (await M.scriviLezione('Ama le spezie', { fonti: ['altro-tratto'] })).scritta,
+    ];
   });
-  expect(await lezioni(app)).toEqual([]);
-  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.appendLesson('Ama le spezie', { fonti: ['altro-tratto'] }); });
-  await app.evaluate(() => { globalThis.__q_compattatore = 'PREFERENZE:\nÈ vegetariano\nAma le spezie (fonti: L1)'; });
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  expect(scritte).toEqual([false, true]);
   expect((await memoria(app)).PREFERENZE).toBe('Ama le spezie');
   await expect(riga(page, 'Ama le spezie')).toHaveCount(1, { timeout: 5_000 });
   await turno(app, 'chat-cena', 'cosa mi cucino?');
@@ -222,9 +222,9 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   // Tasto destro sulla nascosta: rimetti.
   const voci = await vociMenu(page, 'È vegetariano');
   expect(voci.slice(0, 2)).toEqual(['Rimetti in memoria', 'Cancella per sempre']);
-  expect(voci[2]).toMatch(/^Vai al tuo messaggio · oggi, \d{2}:\d{2}$/);
-  expect(voci[3]).toMatch(/^Vai alla risposta di Filo · oggi, \d{2}:\d{2}$/);
-  expect(voci[4]).toBe('Copia il testo');
+  // memoria(scrivi) cita il messaggio dell'utente da cui nasce, uno solo.
+  expect(voci[2]).toBe('Vai al punto del filo');
+  expect(voci[3]).toBe('Copia il testo');
   await riga(page, 'È vegetariano').hover();
   await nascoste.locator('.qd-tasto[title="Rimetti in memoria"]').click();
   await expect(page.locator('.qd-gruppo', { hasText: 'Cosa preferisci' }).locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 5_000 });
@@ -353,32 +353,33 @@ test('ogni strada che portava alla Cronologia porta al quaderno', async ({ app, 
   }
 });
 
-test('una correzione fatta mentre il compattatore lavora resta, anche su una lezione che lui intanto riordina', async ({ app, shell, openTab }) => {
+test('una correzione fatta mentre il riordino lavora resta, anche su una riga che lui intanto sposta in un argomento', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(1);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano');
   const page = await openTab(QUADERNO);
 
-  // Il campo aperto su una lezione mentre il compattatore la porta fra le preferenze: il campo resta, e la
-  // correzione va alla riga che ne è nata.
-  const lez = riga(page, 'L’utente è vegetariano.');
-  await expect(lez).toHaveCount(1, { timeout: 8_000 });
-  await lez.locator('.qd-testo').dblclick();
+  // Il campo aperto su una riga mentre il riordino la sposta in «Cibo»: il campo resta, e la correzione va alla riga
+  // spostata, ritrovata dalle sue fonti.
+  const nota = riga(page, 'È vegetariano');
+  await expect(nota).toHaveCount(1, { timeout: 8_000 });
+  await nota.locator('.qd-testo').dblclick();
   await page.locator('.qd-campo').fill('È vegano');
+  await app.evaluate(() => { globalThis.__q_riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] }; });
   await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
-  await expect(page.locator('.qd-gruppo', { hasText: 'Cosa preferisci' })).toHaveCount(1, { timeout: 5_000 });
+  await expect(page.locator('.qd-gruppo h2', { hasText: 'Cibo' })).toHaveCount(1, { timeout: 5_000 });
   await expect(page.locator('.qd-campo')).toHaveValue('È vegano');
   await page.locator('.qd-campo').press('Enter');
   await expect(page.locator('#esito')).toContainText('Corretta');
-  expect((await memoria(app)).PREFERENZE).toBe('È vegano');
+  expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: 'È vegano' });
   await expect(riga(page, 'È vegano')).toHaveCount(1, { timeout: 5_000 });
 
-  // Una correzione salvata mentre il modello scrive: il compattatore non la riscrive com'era, e riparte al giro dopo.
+  // Una correzione salvata mentre il modello del riordino lavora: lo spostamento si fa sulla memoria di adesso.
   await app.evaluate(async () => {
-    await globalThis.SN_FILO_MEMORY.appendLesson('Ama le spezie', { fonti: ['altro-tratto'] });
-    globalThis.__q_compattatore = 'PREFERENZE:\nÈ vegano (fonti: R1)\nAma le spezie (fonti: L1)';
+    await globalThis.SN_FILO_MEMORY.scriviLezione('Ama le spezie', { fonti: ['altro-tratto'] });
+    globalThis.__q_riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] };
     globalThis.__q_attesa = new Promise((r) => { globalThis.__q_via = r; });
     globalThis.__q_fatto = globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' });
   });
@@ -387,10 +388,7 @@ test('una correzione fatta mentre il compattatore lavora resta, anche su una lez
   await page.locator('.qd-campo').press('Enter');
   await expect(riga(page, 'È vegano da tre anni')).toHaveCount(1, { timeout: 5_000 });
   await app.evaluate(async () => { globalThis.__q_attesa = null; globalThis.__q_via(); await globalThis.__q_fatto; });
-  expect((await memoria(app)).PREFERENZE).toBe('È vegano da tre anni');
-  expect((await lezioni(app)).map((l) => l.text)).toEqual(['Ama le spezie']);
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
-  await expect.poll(async () => (await lezioni(app)).length).toBe(0);
+  expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: 'È vegano da tre anni\nAma le spezie' });
 });
 
 test('una riga corretta nel testo di un\'altra diventa una riga sola, e togliendola se ne va', async ({ app, shell, openTab }) => {

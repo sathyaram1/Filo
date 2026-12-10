@@ -180,7 +180,7 @@ test.describe('l’interruttore nella pagina, con la lettura che fallisce', () =
   });
 });
 
-test.describe('fermarsi nella fase 2: chi corregge lo viene a sapere, su tutte le strade', () => {
+test.describe('fermarsi su una decisione: la porta si nomina su tutte le strade', () => {
   test('la risposta alla critica nomina la porta anche se il testo dell’owner tace o manca', async () => {
     const d = await carica('scripts/dispatch.mjs');
     for (const instructions of ['FASE 2 — adesso correggi tu. Consegna con --record-fixed.', '', undefined]) {

@@ -84,6 +84,8 @@
         contestoSoglia: 'contestoFilo.soglia',
         contestoEsito: 'contestoFilo.esito',
         contestoBudget: 'contestoFilo.budget',
+        contestoMemoria: 'contestoFilo.memoria',
+        contestoIndice: 'contestoFilo.indice',
         contestoCache: 'contestoFilo.cache',
         lunghezzaConversazioni: 'lunghezzaRisposte.conversazioni',
         lunghezzaTesti: 'lunghezzaRisposte.testi',

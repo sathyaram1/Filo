@@ -76,6 +76,7 @@ require(path.join(SHARED, 'paths.js'));
 // Va PRIMA di filoMemory, che gli passa lo stato letto dallo storage.
 require(path.join(SHARED, 'onboarding.js'));
 require(path.join(SHARED, 'quaderno.js')); // #872 — fonti delle memorie e righe tolte (logica pura), prima di filoMemory
+require(path.join(SHARED, 'memorie.js')); // #1565 — indice delle memorie per argomento e riordino (logica pura), prima di filoMemory
 require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));

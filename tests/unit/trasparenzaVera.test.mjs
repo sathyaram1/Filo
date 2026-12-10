@@ -244,6 +244,10 @@ test('a fine chat un modello le dà nome e tipo, dopo ogni scambio un altro sceg
   assert.ok(t.includes('INIZIO') && t.includes('FINE') && t.length < tetto + 100, 'la chat lunga non va più a pezzi di testa e coda');
   const migliaia = String(tetto).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   legame(true, privacy, `di una lunga l'inizio e la fine, ${migliaia} caratteri in tutto`, 'il tetto della chat mandata per il nome');
-  const lezioni = /action: ACTIONS\.FILO_LESSON,/.test(H) && H.includes('FiloState.testoConversazioni(FiloState.conversazioniRecenti(');
-  legame(lezioni, privacy, 'con i messaggi recenti, vanno anche a un modello che sceglie cosa ricordare di te', 'lo scambio letto per le memorie');
+  // Dalla fase 6 (#1565) nessun modello rilegge lo scambio dopo il turno; le righe della memoria oltre il tetto vanno a
+  // chi compatta, per il riordino.
+  const lezioni = /action: ACTIONS\.FILO_LESSON,/.test(H);
+  legame(lezioni, privacy, 'vanno anche a un modello che sceglie cosa ricordare di te', 'lo scambio letto per le memorie');
+  const riordino = /async function riordinaMemoria\([\s\S]*?action: ACTIONS\.FILO_COMPATTAZIONE,\s*payload: \{ daCompattare: M\.richiestaRiordino\(/.test(H);
+  legame(riordino, privacy, 'le loro righe vanno al modello che compatta la conversazione, che le sposta in memorie per argomento', 'il riordino delle memorie');
 });
