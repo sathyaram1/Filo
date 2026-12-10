@@ -684,6 +684,9 @@
   function vociMenu(target) {
     const n = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     if (!n || !n.closest) return [];
+    if (n.closest('#memoria') && !$('memoria').disabled) {
+      return [{ type: 'item', icon: icona('memory', 16), label: memoriaAccesa() ? 'Spegni la memoria di Filo' : 'Accendi la memoria di Filo', onClick: () => cambiaMemoria() }];
+    }
     const voce = n.closest('.cp-voce[data-id]');
     if (voce) {
       const id = voce.dataset.id;
