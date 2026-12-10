@@ -466,10 +466,13 @@
         prima = r.toString();
       }
     } catch (_) { prima = ''; }
+    const R = global.SN_RICERCA_CAMPO;
+    let ricerca = false;
+    try { ricerca = !!R && R.eRicerca(R.trattiDi(el)); } catch (_) {}
     return {
       campo: {
         type: el.tagName === 'INPUT' ? String(el.type || 'text') : '',
-        role: attr('role'), inputMode: attr('inputmode'), enterKeyHint: attr('enterkeyhint'),
+        ricerca,
         name: attr('name'), id: el.id || '',
         placeholder: attr('placeholder') || attr('aria-placeholder') || attr('data-placeholder'),
         etichetta: String(etichetta || '').trim(), titolo: document.title || '',
