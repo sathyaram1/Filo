@@ -10,7 +10,72 @@
     INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
     memoriaImbustata, injectAgentStyle,
   }) {
-  // @@AIUTANTI@@
+  // Le colonne della home nella mappa dell'assistente le scrive il catalogo delle carte (#2363), letto alla chiamata.
+  function mappaDelleColonne() {
+    if (!global.SN_CARTE_HOME && typeof require === 'function') require('./carteHome.js');
+    if (!global.SN_CARTE_HOME) throw new Error('SN_CARTE_HOME mancante: la mappa della home la scrive shared/carteHome.js');
+    return global.SN_CARTE_HOME.mappa();
+  }
+
+  // La shell già risolta delle Preferenze (resolveShell), come la chiama chi scrive i comandi.
+  const NOMI_SHELL = { powershell: 'PowerShell', cmd: 'cmd, il Prompt dei comandi di Windows', bash: 'bash', sh: 'sh' };
+
+  function filoContesto() {
+    if (!global.SN_FILO_CONTESTO && typeof require === 'function') require('./filoContesto.js');
+    return global.SN_FILO_CONTESTO;
+  }
+
+  const SEZIONE_ESTERNO_CHAT = '═══ CONTENUTO ESTERNO ═══\n';
+  // Lo stile delle risposte di ogni chat di Filo (#2388), in un posto solo. Il marcatore {{termine|spiegazione}} lo
+  // disegna src/shared/filoMarkdown.js; il tipo «pagina» ({{pagina:termine|…}}) qui non si insegna finché non ha la sua porta.
+  const STILE_SCRITTURA =
+    `Come scrivi la risposta: in prosa. Il grassetto solo per la cosa che l'utente deve trovare scorrendo, al massimo una per risposta. Nessun titolo: una risposta che ha bisogno di titoli è un documento, e un documento va in una pagina. Elenchi solo per cose davvero in sequenza (passi, opzioni); il resto in prosa. Al massimo un'immagine nel testo, quella che è la risposta.\n` +
+    `Spiegazioni al passaggio: un termine che per QUESTO utente non è ovvio lo scrivi {{termine|spiegazione}}; Filo lo mostra in corsivo, e passandoci sopra si legge la spiegazione. Così rispondi breve senza perdere chi non conosce la parola. Decidi guardando quello che sai di lui (profilo, preferenze, memorie): «algoritmo» non lo spieghi a chi ha studiato informatica, a un quattordicenne sì. La spiegazione è breve (una o due frasi), su una riga sola; può contenere un disegno SVG (<svg …>…</svg>, che Filo mostra come immagine: niente script, niente immagini prese da fuori) o un'altra spiegazione per un termine che usa. Con parsimonia: mai su parole comuni, e quasi sempre nessuna o una o due per risposta. Il corsivo per altro non c'è: *parola* esce dritta.\n`;
+  const STILE_RISPOSTE = STILE_SCRITTURA + GENERE_UTENTE;
+  // #2536.1 — senza, il modello prendeva la memoria tolta per vuota: «di te non so niente», «niente da togliere».
+  const MEMORIA_NASCOSTA_NELL_INTERVISTA = 'Finché dura, la sua MEMORIA (chi è, preferenze e memorie per argomento) non ce l\'hai davanti apposta, ma c\'è: non dirgli che è vuota o che di lui non sai niente. '
+    + 'Se ti chiede cosa ricordi o sai di lui, leggila con memoria(leggi) e rispondi da lì. Se ti chiede di togliere o correggere una cosa, memoria(dimentica) e memoria(correggi) funzionano come sempre: leggila prima con memoria(leggi), così le chiami con un pezzo esatto della riga. ';
+
+  // Quanto può essere grande la busta di un gruppo di blocchi da tradurre.
+  // La traduzione della pagina manda circa tremila caratteri per richiesta, ma
+  // un blocco singolo più lungo del gruppo parte da solo e non viene spezzato:
+  // il tetto qui sta largo apposta (CLAUDE.md § Limiti), perché un taglio
+  // vorrebbe dire un pezzo di pagina che resta nella lingua di partenza senza
+  // che nessuno sappia perché.
+  const MAX_BLOCCO_PAGINA = 128 * 1024;
+
+  // I siti di cui il modello della chat può scrivere a memoria home e ricerca (#553): uguali per tutti, nella parte fissa.
+  function sitiComuniPerModello() {
+    if (!global.SN_SITI_COMUNI && typeof require === 'function') { try { require('./sitiComuni.js'); } catch (_) {} }
+    const S = global.SN_SITI_COMUNI;
+    return S ? `Siti comuni (home, ricerca, voce): ${S.perModello()}.\n` : '';
+  }
+
+  // Una lista sola per «Spiega» e «Approfondisci»: il modello deve
+  // riconoscere «rupie» come INR ovunque gli si chieda un cambio (#724.1).
+  const NOMI_VALUTE = 'rupie = INR, real = BRL, zloty = PLN, won = KRW, rand = ZAR, baht = THB, lira turca = TRY, fiorino = HUF, corona ceca = CZK, peso messicano = MXN, dollari = USD, sterline = GBP, franchi svizzeri = CHF, yen = JPY, yuan = CNY';
+  // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si leggerebbe come lo scrive la conversazione, e
+  // «1.610» come milleseicentodieci (calcMarkers.js, leggiNumero).
+  const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
+  // Spiega e Approfondisci: la sigla dopo «da» dice a Filo che il conto usa un cambio (calcMarkers.js, #1801.2).
+  const CONVERTI_IN_EURO = 'Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur da <SIGLA>]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro convertito da quella valuta, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ';
+  // La regola dei conti delle chat (home, Aiuto della pagina, chat dell'editor: #724.1, #724.5); `cerca` dice come
+  // quella chat trova una valuta che non è fra i cambi. Sta nella parte fissa della home: ogni parola pesa sul tetto.
+  const CONTI_IN_CHAT = (cerca) =>
+    `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, parentesi, sqrt, log, ln, exp, abs, round, pi, e; ${NUMERI_NEL_MARKER}; un'operazione per marker). ` +
+    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur da <SIGLA>]] €, da euro [[calc: X*<tasso> | valuta da EUR]] <SIGLA>, da A a B [[calc: X/<tasso A>*<tasso B> | valuta da A]] B, e di' di che giorno è il cambio. ${cerca}`;
+  // Per i due controlli del correttore (#1655): il nome dell'app, che a metà frase sembra il filo da cucire scritto maiuscolo.
+  const NOME_DI_FILO = 'Filo è il nome del browser in cui la persona scrive, e filo.red il suo sito: «Filo» con la maiuscola e filo.red non sono errori.';
+  // La lingua che la pagina ha riconosciuto nel testo (#2756): una parola inglese corretta in italiano è una traduzione.
+  // Solo i nomi qui: il valore arriva dalla pagina.
+  const NOMI_LINGUE = { it: 'italiano', en: 'inglese' };
+  // Senza lingua (testo ancora corto) la regola della parola straniera al posto di una italiana tradurrebbe un refuso.
+  const rigaDellaLingua = (lingua) => {
+    const nome = Object.prototype.hasOwnProperty.call(NOMI_LINGUE, lingua) ? NOMI_LINGUE[lingua] : '';
+    return nome
+      ? `Il testo è scritto in ${nome}: le correzioni restano in ${nome}, mai una parola tradotta in un'altra lingua. Il motivo resta in italiano.\n`
+      : `La lingua del testo non si capisce ancora: un refuso si corregge nella lingua della parola, mai tradotto, e una parola straniera non è un errore. Il motivo resta in italiano.\n`;
+  };
 
   // Prompt di sistema. Tutti centralizzati qui per evitare prompt sparsi nel codice.
   const PROMPTS = {
