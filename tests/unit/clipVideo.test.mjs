@@ -60,7 +60,7 @@ test('due momenti diventano due clip verticali nei Download, col loro titolo, e 
   ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
   const r = await C.perLaChat({
     url: URL_SEGNALATO,
-    pezzi: [{ da: '0:01', a: '0:04', titolo: 'L\'inizio' }, { da: '0:06', a: '0:09', titolo: 'Il colpo di scena' }],
+    pezzi: ['0:01-0:04 L\'inizio', '0:06-0:09 Il colpo di scena'],
   });
   assert.equal(r.executed, true, JSON.stringify(r.output));
   assert.equal(r.output.formato, 'verticale');
