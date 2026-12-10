@@ -1,5 +1,5 @@
-// I dispositivi Bluetooth e le reti Wi-Fi come li vede l'utente (#2395): chi è in vista, in che ordine, con che icona
-// e che nome. Non legge il sistema e non lo comanda (statoSistema.js, comandiSistema.js): decide sui dati che riceve,
+// I dispositivi Bluetooth come li vede l'utente (#2395): chi è in vista, in che ordine, con che icona e che nome; delle
+// reti Wi-Fi solo la storia dei collegamenti (il resto in retiWifi.js). Non legge il sistema e non lo comanda (statoSistema.js, comandiSistema.js): decide sui dati che riceve,
 // ricorda storia, sondaggi e scelte del modello. Regole: tests/unit/dispositiviVicini.test.mjs.
 'use strict';
 
