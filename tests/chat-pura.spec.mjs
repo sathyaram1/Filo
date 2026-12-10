@@ -482,10 +482,7 @@ test('aperta un\'altra conversazione mentre la pagina rilegge quella di prima, l
     const S = globalThis.SN_CHAT_PURA_SVC;
     const leggi = S.leggi;
     S.leggi = async (x) => { await new Promise((r) => setTimeout(r, x === cid ? 1200 : 0)); return leggi(x); };
-    S.modifica(cid, { op: 'contesto', turno: 'nessuno' });
-    S.quandoCambia && globalThis.__cp_annuncia;
   }, id);
-  await app.evaluate((_e, cid) => { globalThis.SN_MSG && require('electron').BrowserWindow; }, id);
   // Una risposta finita annuncia la conversazione: la pagina la rilegge, e intanto l'utente apre una conversazione nuova.
   await app.evaluate(async (_e, cid) => { await globalThis.SN_CHAT_PURA_SVC.modifica(cid, { op: 'rinomina', titolo: 'Vecchia!' }); }, id);
   await page.waitForTimeout(150);
