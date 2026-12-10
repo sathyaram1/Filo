@@ -96,7 +96,15 @@ async function apri(page) {
 test('#2396 il clic sulla voce Bluetooth dà la colonna all\'app; Esc, la X, Indietro e il clic fuori tornano alla colonna di prima, col fuoco nella chat', async ({ app }) => {
   await computerFinto(app, { nuovi: [] });
   const page = await home(app);
-  await apri(page);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  // L'attesa si misura: gli abbinati sono già letti all'apertura della home, e l'app li mostra subito.
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btElenco').length, { timeout: 8_000 }).toBeGreaterThan(0);
+  const t0 = Date.now();
+  await voce(page).click();
+  await expect(appBt(page).locator('.dash-sis-disp', { hasText: 'MX Master 3' })).toBeVisible();
+  const ms = Date.now() - t0;
+  test.info().annotations.push({ type: 'apertura dell\'app Bluetooth', description: `${ms} ms` });
+  expect(ms).toBeLessThan(1500);
   // Come Cerca: la colonna è dell'app, il resto torna dopo; e l'app entra col passo comune alle app della colonna.
   await expect(page.locator('#right')).toHaveAttribute('data-app', 'bluetooth');
   await expect(page.locator('#altro')).toBeHidden();
