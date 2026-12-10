@@ -749,6 +749,7 @@ function grigliaHTML(entries) {
     const e = v.e;
     const nome = testoHTML(e.label || '');
     const detto = testoHTML(dettoDi(v));
+    const forme = ` data-forme="${testoHTML(JSON.stringify(disposizione().formeDelNome(v)))}"`;
     const verbo = v.verbo ? ` data-verbo="${testoHTML(v.verbo)}"` : '';
     const ico = iconaGriglia(v.icona, m.icona) || iconaGriglia('list', m.icona);
     // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
