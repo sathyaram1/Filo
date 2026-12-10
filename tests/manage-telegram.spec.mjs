@@ -78,7 +78,7 @@ test('collegato: il registro si legge come una chat, come testo, con latenze, az
   await expect(page.locator('#mgTgRegistro .mg-tg-voce--azione').nth(0)).toHaveText(/Ha fatto: priorità sul #812/);
   await expect(page.locator('#mgTgRegistro .mg-tg-voce--azione').nth(1)).toContainText('Fatto: Messo il #812 a 2.');
   await expect(page.locator('#mgTgRegistro .mg-tg-voce--errore')).toContainText('non partito: Forbidden: bot was blocked by the user');
-  await expect(page.locator('#mgTgContiTesto')).toContainText('oggi 3, 1 raccolti per domattina · 2 messaggi da altri account scartati');
+  await expect(page.locator('#mgTgContiTesto')).toContainText('oggi 3 · 1 raccolto per domattina · 2 messaggi da altri account scartati');
   await expect(page.locator('#mgTgTetto')).toHaveValue('20');
   mkdirSync(SHOTS, { recursive: true });
   await blocco.screenshot({ path: join(SHOTS, 'manage-telegram.png') });
