@@ -649,6 +649,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       ? { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' }
       : { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' });
   }
+  // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
+  // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
+  const compito = await PerimetroCompiti.apri({ chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal });
   // Cosa ha scritto l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui (#530).
   // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
   const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
