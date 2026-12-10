@@ -1,9 +1,8 @@
 // #603 dopo il riallineamento: dove main ha portato l'etichetta «fusione ferma» e l'ordinamento in cima, il segno
-// del lavoro convive. Una pratica ferma al cancello mostra etichetta e quadrato, in Ricevuti come in Gestione;
-// accanto, «bloccato dalla sicurezza» (pentagono) e «attacco» dei giudici (cerchio) restano distinti.
+// del lavoro convive. Una pratica ferma al cancello mostra etichetta e quadrato in Gestione (la pagina dei feedback è
+// tolta, #1051); accanto, «bloccato dalla sicurezza» (pentagono) e «attacco» dei giudici (cerchio) restano distinti.
 import { test, expect } from '../../fixtures/electron.mjs';
 
-const FEEDBACK = 'filo://feedback/feedback.html';
 const MANAGE = 'filo://manage/manage.html';
 const RICHIESTA = 'abcdefabcdefabcdefabcdef';
 
