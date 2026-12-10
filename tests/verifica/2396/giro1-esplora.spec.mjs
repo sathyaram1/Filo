@@ -173,6 +173,33 @@ test('F preferito: si toglie, e la riga lo mostra', async ({ app }) => {
   await expect(menuDi(page).voce(/Togli dai preferiti/).first()).toBeVisible();
 });
 
+test('F2 sonda: menu dopo il preferito, nell\'app e nel riquadro', async ({ app }) => {
+  await computerFinto(app, { nuovi: [] });
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'MX Master 3').click({ button: 'right' });
+  console.log('MENU1', await page.locator('.sn-menu, .sn-menu-griglia, [role="menu"]').last().innerText().catch((e) => String(e)));
+  await menuDi(page).voce('Metti fra i preferiti').first().click();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothPreferiti)).toEqual([MOUSE]);
+  await page.waitForTimeout(800);
+  await riga(page, 'MX Master 3').click({ button: 'right' });
+  await page.waitForTimeout(800);
+  console.log('MENU2', await page.locator('.sn-menu, .sn-menu-griglia, [role="menu"]').last().innerText().catch((e) => String(e)));
+  console.log('HA TOGLI app', await menuDi(page).haVoce('Togli dai preferiti'));
+  await page.screenshot({ path: join(SHOTS, 'v2396-menu-preferito.png') });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  // Il riquadro rapido, stessa riga
+  await voce(page).click({ button: 'right' });
+  await expect(page.locator('.dash-sis-box.sn-select-pop')).toBeVisible();
+  const r = page.locator('.dash-sis-box.sn-select-pop .dash-sis-disp', { hasText: 'MX Master 3' });
+  await r.click({ button: 'right' });
+  await page.waitForTimeout(800);
+  console.log('MENU3', await page.locator('.sn-menu, .sn-menu-griglia, [role="menu"]').last().innerText().catch((e) => String(e)));
+  console.log('HA TOGLI riquadro', await menuDi(page).haVoce('Togli dai preferiti'));
+});
+
 test('G Esc col menu o la conferma aperti non chiude l\'app', async ({ app }) => {
   await computerFinto(app, { nuovi: [] });
   const page = await home(app);
