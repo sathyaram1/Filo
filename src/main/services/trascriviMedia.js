@@ -302,6 +302,7 @@ async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () 
     : `Non ho potuto prendere l'audio di questo video.${motivo === 'generico' ? '' : ` ${require('./salvaVideoStreaming').frase(motivo)}.`}`;
   const e = errore('MEDIA_STREAMING', `${perche} Se la pagina ha sottotitoli o una trascrizione scritta, chiedi a Filo di leggerla.`);
   e.perche = perche;
+  e.causa = require('./ytdlp').causaBreve(r && r.dettaglio);
   throw e;
 }
 
