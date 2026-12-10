@@ -1,5 +1,5 @@
-// Costanti globali e prompt di sistema, tutto sotto globalThis.SN_CONST.
-// La politica sui modelli sta in politicaModelli.js (la pagina lo carica prima di questo file); qui le sue applicazioni.
+// Costanti globali, tutto sotto globalThis.SN_CONST. I modelli stanno in modelli.js e i prompt in prompts.js (#631):
+// qui si riespongono, i prompt pigri. La politica sui modelli sta in politicaModelli.js. Sentinella: constantsDiviso.test.
 
 (function (global) {
   'use strict';
@@ -8,13 +8,8 @@
   if (!global.SN_POLITICA_MODELLI && typeof require === 'function') require('./politicaModelli.js');
   const POLITICA = global.SN_POLITICA_MODELLI;
   if (!POLITICA) throw new Error('SN_POLITICA_MODELLI mancante: carica shared/politicaModelli.js prima di constants.js');
-
-  // Le colonne della home nella mappa dell'assistente le scrive il catalogo delle carte (#2363), letto alla chiamata.
-  function mappaDelleColonne() {
-    if (!global.SN_CARTE_HOME && typeof require === 'function') require('./carteHome.js');
-    if (!global.SN_CARTE_HOME) throw new Error('SN_CARTE_HOME mancante: la mappa della home la scrive shared/carteHome.js');
-    return global.SN_CARTE_HOME.mappa();
-  }
+  if (!global.SN_MODELLI && typeof require === 'function') require('./modelli.js');
+  if (!global.SN_MODELLI) throw new Error('SN_MODELLI mancante: carica shared/modelli.js prima di constants.js');
 
   const STORAGE_KEYS = {
     SETTINGS: 'settings',
