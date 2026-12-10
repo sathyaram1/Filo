@@ -364,11 +364,28 @@ async function impostazioni() {
 const preferitiDi = (s) => (Array.isArray(s && s.bluetoothPreferiti) ? s.bluetoothPreferiti.filter((x) => typeof x === 'string' && x) : []);
 const nomiDi = (s) => (s && s.bluetoothNomi && typeof s.bluetoothNomi === 'object' && !Array.isArray(s.bluetoothNomi) ? s.bluetoothNomi : {});
 
+// `accensione` (#2398): cosa fa Filo quando il dispositivo si accende, per il tasto destro della riga; `accensioneSua`
+// se è una scelta solo sua.
 async function decoraElenco(dispositivi, { acceso = null, ora = Date.now() } = {}) {
   await carica();
   const s = await impostazioni();
-  return decora(dispositivi, { preferiti: preferitiDi(s), nomiUtente: nomiDi(s), voci: archivio.bt, ora, radioSpenta: acceso === false });
+  const A = require('./bluetoothAccesi');
+  const sue = globalThis.SN_CONST ? globalThis.SN_CONST.accesiPerDispositivo(s && s.bluetoothAccesiPer) : {};
+  return decora(dispositivi, { preferiti: preferitiDi(s), nomiUtente: nomiDi(s), voci: archivio.bt, ora, radioSpenta: acceso === false })
+    .map((d) => {
+      const accensione = A.sceltaPer(s, d);
+      return accensione ? { ...d, accensione, ...(sue[d.indirizzo] ? { accensioneSua: true } : {}) } : d;
+    });
 }
+
+// #2398 — gli abbinati come li vede chi decide all'accensione: icona e nome della home, e collegati secondo l'ultima
+// lettura (il lettore ogni pochi secondi, l'elenco se il lettore non ha ancora parlato).
+async function statoPerAccesi() {
+  if (!ultimoElenco) return { dispositivi: [] };
+  const dispositivi = await decoraElenco(ultimoElenco.dispositivi, { acceso: ultimoElenco.acceso });
+  return { dispositivi: dispositivi.map((d) => ({ ...d, collegato: collegatoAdesso(d) })) };
+}
+const collegatoAdesso = (d) => (collegatiPrima ? collegatiPrima.has(d.indirizzo) : d.collegato === true);
 
 // Le reti conosciute: la collegata in cima, poi per probabilità; l'ordine del sistema a parità. Quelle che la scansione
 // non vede (`inVista: false`) vanno in fondo, nei «lontani»; senza il dato nessuna lo è.
