@@ -31,7 +31,7 @@ cui Filo usa — o volutamente NON usa — un modello, con `from`:
   nella configurazione condivisa (Gestione → Modelli predefiniti) o nelle
   Opzioni; una funzione senza modello si ferma e lo dice. Un default nel codice
   invecchia in silenzio: costi e prestazioni peggiori senza che nessuno se ne
-  accorga. L'unico elenco di nomi che resta in `constants.js` è il listino
+  accorga. L'unico elenco di nomi che resta in `modelli.js` è il listino
   prezzi. I test usano un registro di prova (`tests/fixtures/testModels.js`,
   caricato solo con `NODE_ENV=test`), che fa da registro "di build" per
   `defaultsStore` e da seme dello storage.
