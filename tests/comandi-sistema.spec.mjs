@@ -90,7 +90,8 @@ test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
-    globalThis.SN_RETI_WIFI._perProve.ripristina();
+    // Il modello dei nomi delle reti resta spento fino alla fine del file: ridato fra due prove, un giro rimasto in
+    // volo dalla prima prendeva le risposte finte della seconda. Lo ridà home-app-wifi.spec.mjs, che lo usa.
   }).catch(() => {});
   await ripristina(app).catch(() => {});
 });
