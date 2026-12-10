@@ -765,7 +765,7 @@
     const apriGioco = () => apri(URL_SCACCHISSIMI);
     const p = dati.scacchissimi;
     if (p) {
-      const coda = quando(new Date(p.aggiornata).toISOString());
+      const coda = Number.isFinite(p.aggiornata) ? quando(new Date(p.aggiornata).toISOString()) : '';
       const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
       const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
       return {
