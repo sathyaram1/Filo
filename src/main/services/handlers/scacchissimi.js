@@ -35,9 +35,8 @@ module.exports = function register(on, ctx) {
     const v = S().richiestaValida(msg);
     if (!v.ok) return { ok: false, codice: 'RIFIUTATA', errore: v.errore };
     const { modello } = v.richiesta;
-    // L'aiuto fuori da una sfida usa il modello della sua funzione; vuoto, quello della chat (come la Chat pura).
-    const settings = await getEffectiveSettings();
-    const proprio = String((settings.models || {})[A().SCACCHISSIMI] || '').trim();
+    // L'aiuto fuori da una sfida usa i modelli della funzione scelta dalla stessa regola del menu della sfida.
+    const di = require('../chatPura').funzioneDiPartenza(await getEffectiveSettings(), A().SCACCHISSIMI);
     const partenza = Date.now();
     try {
       const r = await handleAIRequest({
