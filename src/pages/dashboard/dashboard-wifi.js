@@ -171,6 +171,8 @@
 
   // ── Collegarsi ──
 
+  const chiedePassword = (v) => v.sicurezza === 'personale' || v.sicurezza === 'wpa3';
+
   // Una conosciuta come dal riquadro; una nuova con la password chiesta qui, e l'errore accanto alle nuove.
   async function collega(opt, questo, v, pw) {
     if (!v.nuova) { S().esegui(opt, { cosa: 'wifi', rete: v.nome }, () => S().ricaricaVista(questo)); return; }
