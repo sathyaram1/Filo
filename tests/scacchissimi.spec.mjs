@@ -318,7 +318,7 @@ test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete torna
 // #1378.1 — chi non ha mai aperto i Modelli ha vuoto il campo di Scacchissimi: la chat d'aiuto risponde col modello
 // della chat. Lo stesso se il modello impostato non può partire: la regola è quella del menu della sfida.
 for (const [caso, delGioco] of [['col campo vuoto', ''], ['con un modello impostato che non può partire', 'tolto-da-filo']]) {
-  test(`contro l’AI del gioco la chat d’aiuto risponde col modello della chat, ${caso}`, async ({ app, openTab }) => {
+  test(`in una partita fra due persone la chat d’aiuto risponde col modello della chat, ${caso}`, async ({ app, openTab }) => {
     test.setTimeout(90_000);
     await fornitoreFinto(app, { delGioco });
     const gioco = await openTab(URL_GIOCO);
@@ -327,12 +327,17 @@ for (const [caso, delGioco] of [['col campo vuoto', ''], ['con un modello impost
     await expect(gioco.locator('#llm-menu__featured [data-model]').nth(1)).toHaveAttribute('data-model', 'deepseek');
     await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
     await gioco.click('#llm-back-btn');
-    await iniziaPartita(gioco, 'AI');
+    await gioco.click('#local-game-btn');
+    // Le fazioni le scelgono tutti e due i giocatori.
+    for (let i = 0; i < 2 && await gioco.locator('.family-picker__confirm').isVisible({ timeout: 3000 }).catch(() => false); i++) {
+      await gioco.locator('.family-picker__options button').first().click();
+      await gioco.locator('.family-picker__confirm').click();
+    }
     await gioco.fill('#support-chat-input', 'come si muove il ragno?');
     await gioco.press('#support-chat-input', 'Enter');
     await expect(gioco.locator('#support-chat-body')).toContainText('Il Ragno salta due caselle.', { timeout: 15_000 });
     expect((await chiamate(app)).map((x) => x.modello)).toEqual(['deepseek/deepseek-v4-pro']);
-    await gioco.click('#back-to-menu-btn').catch(() => {});
+    // L'aiuto riuscito non spegne la sfida ai modelli.
     expect(await gioco.evaluate(() => window.filoScacchissimi.motivoSpento())).toBe('');
   });
 }
