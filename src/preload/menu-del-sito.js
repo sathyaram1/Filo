@@ -190,7 +190,7 @@ function sorgenteSonda(nome) {
       return oAdd.apply(this, arguments);
     }, oAdd, 'addEventListener');
     EP.removeEventListener = maschera(function removeEventListener(tipo, f, o) {
-      try { if (tipo === 'contextmenu') togli(this == null ? window : this, f, o); } catch (e) {}
+      try { togli(this == null ? window : this, f, o, tipo); } catch (e) {}
       return oRem.apply(this, arguments);
     }, oRem, 'removeEventListener');
     // Chi lega cosa: il gestore unico legato al suo oggetto (handleEvent.bind(this)) si legge risalendo a lui.
