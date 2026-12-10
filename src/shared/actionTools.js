@@ -391,7 +391,7 @@
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'abbinati; cerca e abbina i nuovi; accensione (collega|chiedi|niente|predefinita) quando si accende.',
+      description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
     ORDINA_DESKTOP: {
