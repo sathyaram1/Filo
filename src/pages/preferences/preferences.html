@@ -866,6 +866,16 @@
             <option data-modo="SPENTO">Non controllare (vale l'ultima volta che il computer li ha visti)</option>
           </select>
         </label>
+        <!-- #2398 — un giro accende per pochi secondi il lettore del sistema e chiama ogni dispositivo non collegato
+             (fino a 8 s l'uno): nessun costo, un po' di lavoro per il computer. Solo Windows sa chiamarli. -->
+        <label class="sn-muted solo-windows" style="display:flex;flex-direction:column;gap:4px;" title="Con la home chiusa, finché usi il computer, Filo chiama ogni tanto i dispositivi abbinati non collegati: così si accorge di quelli che accendi e li collega o chiede se collegarli. Ogni giro tiene impegnato il Bluetooth qualche secondo per dispositivo.">
+          <span>Con la home chiusa</span>
+          <select id="bluetoothSondaggioFuori" style="width:460px;max-width:100%;">
+            <option data-modo="NORMALE">Controlla ogni 2 minuti (nessun costo, cuffie accese riconosciute entro circa 2 minuti)</option>
+            <option data-modo="LENTO">Controlla ogni 10 minuti (nessun costo, entro circa 10 minuti, meno lavoro per il computer)</option>
+            <option data-modo="SPENTO">Non controllare (si accorge delle cuffie accese solo con la home aperta)</option>
+          </select>
+        </label>
       </section>
 
       <!-- #2294 — stime nel caso peggiore (un sito che scarica senza sosta): 12.000 token in ingresso e 800 in uscita a
