@@ -350,7 +350,7 @@
   async function impostaModelli(lista) {
     if (lista.length > L.MAX_MODELLI) { mostraErrore(fraseRifiuto({ errore: 'troppi_modelli', max: L.MAX_MODELLI })); return false; }
     if (!corrente) {
-      bozza = { modelli: lista };
+      bozza = { ...bozza, modelli: lista };
       disegnaTutto();
       return true;
     }
