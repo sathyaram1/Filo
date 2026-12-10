@@ -1676,7 +1676,7 @@
 
   // I preferiti Bluetooth e i nomi dati a dispositivi e reti (#2096, #2395, #2400): preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
-  Dispositivi.init({ $, MSG, righeConCrocetta: (...a) => righeConCrocetta(...a), flashSaved });
+  Dispositivi.init({ $, MSG, righeConCrocetta, flashSaved });
 
   // ── Siti dove il tasto destro apre il loro menu (#975) ───────────────────
   // Si aggiungono dal tasto destro sul sito o chiedendolo a Filo; qui si vedono tutti e si tolgono.
