@@ -95,7 +95,7 @@ async function recenti(max = 50) {
   try { disco = await Storage.getRaw(KEY, []); } catch (_) {}
   const visti = new Set();
   const out = [];
-  const tutti = [...[...vivi.values()].reverse().map((c) => P().riassunto(c)), ...(Array.isArray(disco) ? disco : [])];
+  const tutti = [...[...vivi.values()].filter((c) => !tolti.has(c.id)).map((c) => P().riassunto(c)), ...(Array.isArray(disco) ? disco : [])];
   for (const r of tutti.sort((a, b) => (b.ts || 0) - (a.ts || 0))) {
     if (!r || visti.has(r.id)) continue;
     visti.add(r.id);
