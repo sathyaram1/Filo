@@ -463,6 +463,9 @@ npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a 
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
 npm run manutentore -- transizione [--applica]     # solo l'owner, una volta: le 2 di prima scendono a 1
+npm run manutentore -- telegram                    # la chat: collegata, tetto, scartati, il messaggio aperto, il registro
+npm run manutentore -- scrivi-owner - [--opzioni "a|b"] [--evento ISO] [--risponde u-…]   # all'owner su Telegram, testo da stdin
+npm run manutentore -- telegram-fatto <u-…> -      # cosa hai fatto per un suo messaggio, da stdin: lo chiude
 ```
 
 Il costo dei lavori sta sul server, senza limite di età. Il costo di un biglietto è quello della sessione più quello
