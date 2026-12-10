@@ -218,6 +218,17 @@
       valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
       livello: 1,
     },
+    // #2398 — gli stessi tre valori con la home chiusa, e la scelta quando un dispositivo si accende.
+    bluetoothSondaggioFuori: {
+      nome: 'controllo dei dispositivi Bluetooth con la home chiusa',
+      valore: (v) => ({ lento: 'ogni 10 minuti', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'ogni 2 minuti'),
+      livello: 1,
+    },
+    bluetoothAccesi: {
+      nome: 'dispositivo Bluetooth acceso',
+      valore: (v) => ({ chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' }[global.SN_CONST.sceltaAccesi(v)] || 'Filo lo collega'),
+      livello: 1,
+    },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
