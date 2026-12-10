@@ -1353,6 +1353,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
       };
       const dopo = async (a, res) => {
+        // La dichiarazione delle uscite è conto del motore: l'esito torna al modello, il nodo del lavoro non l'aspetta.
+        if (String(a.type || '').toUpperCase() === globalThis.SN_PERIMETRO.DICHIARA) {
+          rawActions.push(a);
+          results.push({ action: a, res, rendered: { ...a, ...(res.output ? { _output: res.output } : {}) } });
+          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+          return;
+        }
         rawActions.push(a);
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
