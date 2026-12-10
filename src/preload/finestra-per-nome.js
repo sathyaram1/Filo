@@ -176,33 +176,53 @@ function nonLaPagina(n) {
 }
 const legatoDi = (ev) => nonLaPagina(ev && ev.eventPhase !== 0 ? ev.currentTarget : null);
 
-// Il più vicino al punto premuto che ascolta il clic, chiesto durante il clic: vale anche per la finestra che il sito
-// apre un attimo dopo, quando l'evento è finito (#737.17).
+// Chi ascolta il clic, chiesto durante il clic così vale anche per la finestra aperta un attimo dopo: il più esterno sul
+// cammino, salvo la pagina e i contenitori grandi, perché un pezzo di «paga» che ascolta per sé (un'animazione) non è
+// «paga». Una regola sola per la finestra aperta subito e per quella aperta dopo (#737.17).
 function ascoltatoDa(percorso, ascoltaIlClic) {
+  let trovato = null;
   for (const n of percorso) {
     if (!n || n.nodeType !== 1) continue;
-    if (n === document.body || n === document.documentElement) return null;
-    if (ascoltaIlClic(n)) return nonLaPagina(n);
+    if (n === document.body || n === document.documentElement) break;
+    try { if (troppoGrande(n)) break; } catch (_) { break; }
+    if (ascoltaIlClic(n)) trovato = n;
   }
-  return null;
+  return trovato;
 }
 
-// Chi ascolta il clic è il pulsante se contiene soltanto il pulsante premuto; se contiene altro (il totale accanto a
-// «paga») smista i clic, e lì dentro decide il pulsante premuto, come nel ripiego. Un pulsante vero premuto lì dentro
-// dice da sé dove finisce (#737.17).
+// Dentro chi ascolta, «paga» è il primo riquadro scendendo verso il punto premuto che oltre a lui contiene solo pezzi
+// sulla sua riga (la scritta, il prezzo, il lucchetto): il riepilogo col totale su un'altra riga smista i clic e basta.
+// Un pulsante vero premuto lì dentro dice da sé dove finisce (#737.17).
 function comePulsante(legato, primo) {
   if (!legato || !primo || legato === primo || !legato.contains(primo)) return legato;
-  return !vero(primo) && soloAttorno(legato, primo) ? legato : null;
+  if (vero(primo)) return null;
+  const catena = [];
+  for (let n = primo; n && n !== legato; n = n.parentElement) catena.push(n);
+  catena.push(legato);
+  for (let k = catena.length - 1; k > 0; k--) if (soloInRiga(catena[k], primo)) return catena[k];
+  return primo;
 }
 
-function soloAttorno(fuori, dentro) {
+const rettangolo = (c) => {
+  if (c.nodeType === 1) return c.getBoundingClientRect();
+  const r = document.createRange();
+  r.selectNodeContents(c);
+  return r.getBoundingClientRect();
+};
+
+// Accanto a `dentro`, fino a `fuori`, solo pezzi vicini sulla sua stessa riga e nessun altro pulsante o riquadro.
+function soloInRiga(fuori, dentro) {
+  const r = dentro.getBoundingClientRect();
   for (let n = dentro; n !== fuori; n = n.parentNode) {
     const p = n.parentNode;
     if (!p) return false;
     for (const c of p.childNodes) {
-      if (c === n) continue;
-      if (c.nodeType === 3 && c.data.trim()) return false;
-      if (c.nodeType === 1) { const r = c.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return false; }
+      if (c === n || (c.nodeType === 3 && !c.data.trim()) || (c.nodeType !== 1 && c.nodeType !== 3)) continue;
+      const q = rettangolo(c);
+      if (q.width <= 0 || q.height <= 0) continue;
+      if (c.nodeType === 1 && (altroPulsante(c) || riquadro(getComputedStyle(c)))) return false;
+      const distanza = Math.max(q.left - r.right, r.left - q.right, 0);
+      if (q.top >= r.bottom || q.bottom <= r.top || distanza > r.height) return false;
     }
   }
   return true;
