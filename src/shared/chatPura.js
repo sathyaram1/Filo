@@ -249,10 +249,12 @@
   }
 
   // Il riferimento a una conversazione trascinata in una chat (SN_RIFERIMENTI_CHAT): le domande che sono nel contesto,
-  // ognuna con le risposte che i modelli le hanno dato.
+  // ognuna con le risposte che i modelli le hanno dato. Oltre il tetto del riferimento restano le domande più recenti, e
+  // il testo dice quante prime ne mancano: un taglio in coda perderebbe proprio le ultime risposte.
   function riferimentoDi(conv) {
     const c = pulisci(conv);
     if (!c) return null;
+    const Rif = global.SN_RIFERIMENTI_CHAT;
     const blocchi = [];
     for (const t of c.turni) {
       if (t.fuori) continue;
