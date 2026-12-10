@@ -2411,7 +2411,7 @@
       const reset = p === n ? ' (clic per azzerare)' : '';
       return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" title="Priorità ${n}${reset}" aria-label="Priorità ${n}"></button>`;
     }).join('');
-    return `<span class="mg-priority" title="Priorità: ${p || '—'}">${dots}</span>`;
+    return `<span class="mg-priority" data-prio="${p || 0}" title="Priorità: ${p || '—'}">${dots}</span>`;
   }
 
   // Ri-clic sul pallino già attivo azzera la priorità. `priorityManual:true` dice al
@@ -8559,6 +8559,8 @@
     renderFsEsiti(stat);
     renderFsTrend(stat);
     renderFsAltro(stat);
+    // Il giorno per giorno (#3115): stessa finestra e stessa lista, disegnato da manageAndamento.js.
+    if (window.__mgAndamento) window.__mgAndamento.disegna({ range: fsRange(), feedbacks: fsFeedbacks || [], creatori: fsCreators.slice() });
     renderFsDrill();
     if (mgFsDrillList && scorrimento) mgFsDrillList.scrollTop = scorrimento;
     fsRiprendiFuoco(fuoco);
