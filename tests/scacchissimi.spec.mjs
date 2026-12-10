@@ -296,13 +296,7 @@ test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete torna
   await expect(spento).toContainText('servono i crediti di Filo');
   await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
 
-  await gioco.evaluate(() => { window.__diag = []; chrome.runtime.onMessage.addListener((m) => { window.__diag.push(m && m.type); }); });
-  const pref = await openTab('filo://options/options.html');
-  await fornitoreFinto(app, { da: pref });
-  await gioco.waitForTimeout(1500);
-  console.log('DIAG', JSON.stringify(await gioco.evaluate(() => ({ d: window.__diag, on: typeof chrome.runtime.onMessage }))),
-    JSON.stringify(await pref.evaluate(() => globalThis.SN_STORAGE.getSettings().then((s) => Object.keys(s.apiKeys || {})))),
-    JSON.stringify(await gioco.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SCACCHISSIMI_STATO }))).slice(0, 300));
+  await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });
   await expect(spento).toBeHidden();
   const primo = gioco.locator('#llm-menu__featured [data-model="deepseek-flash"]');
   await expect(primo).toBeEnabled();
