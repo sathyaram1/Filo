@@ -46,6 +46,11 @@ export async function copione(app, passi) {
     if (!globalThis.__origStream) globalThis.__origStream = P.streamCompleteWithFallback;
     globalThis.__messaggi = [];
     globalThis.__interrotte = 0;
+    const cancelli = new Map();
+    globalThis.__cancello = (nome) => {
+      if (!cancelli.has(nome)) { let apri; const aperto = new Promise((ok) => { apri = ok; }); cancelli.set(nome, { aperto, apri }); }
+      return cancelli.get(nome);
+    };
     let n = 0;
     P.streamCompleteWithFallback = async ({ attempts, messages, signal, onReasoning, onDelta, onToolCall }) => {
       globalThis.__messaggi.push(JSON.parse(JSON.stringify(messages)));
