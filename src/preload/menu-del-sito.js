@@ -40,8 +40,8 @@ function sorgenteSonda(nome) {
   var DOC = typeof document !== 'undefined' ? document : null;
   ${SEMBRA_NATIVA}
   function fase(o) { return (o === true || (o && typeof o === 'object' && o.capture)) ? 2 : 1; }
-  function togli(t, f, o) {
-    var m = ascolti.get(t);
+  function togli(t, f, o, tipo) {
+    var r = registro(tipo), m = r && r.get(t);
     if (!m || !m.has(f)) return;
     var b = m.get(f) & ~fase(o);
     if (b) m.set(f, b); else m.delete(f);
