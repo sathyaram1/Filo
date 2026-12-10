@@ -799,7 +799,7 @@ test('la strada vecchia per lo schermo (chromeMediaSource) non dà al sito né l
   await pagina.locator('#nota').fill('appunti della riunione');
   await pagina.locator('#v').click();
   // Chi la usa vede la stessa domanda; anche scegliendo lo schermo, al sito non arriva niente e la pagina resta (#586).
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
