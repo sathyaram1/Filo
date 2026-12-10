@@ -238,6 +238,11 @@ test.describe('utente già accolto', () => {
     await queueChat(app, { toolCalls: [{ id: 'm2', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'Pepe' }) }] },
       { text: 'L’ho tolto dalla memoria.', actions: [] });
     await scrivi(intervista, 'ah il mio gatto pepe purtroppo non c\'è più, toglilo dalla memoria');
+    // #533 — la conversazione aveva già letto testo che l'utente non ha scritto, e quella richiesta non aveva dichiarato
+    // di toccare la memoria: togliere la riga chiede un OK, col perché del perimetro.
+    await expect(intervista.locator(CONFIRM_HOST)).toBeVisible({ timeout: 30_000 });
+    expect(await confirmText(intervista)).toContain('non prevedeva di scrivere o correggere quello che Filo ricorda di te');
+    await clickConfirm(intervista, 'ok');
     const memoria = () => app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getMemory()));
     await expect.poll(memoria, { timeout: 30_000 }).not.toContain('Pepe');
     expect(await memoria(), 'il resto resta').toContain('geometra');
