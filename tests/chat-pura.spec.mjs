@@ -227,18 +227,273 @@ test('il catalogo propone i modelli appena usciti; coi crediti di Filo solo quel
   await expect(page.locator('.cp-opzione', { hasText: 'GPT Chiuso' })).toHaveCount(0);
 });
 
-test('la carta della home elenca le conversazioni e ne apre una nuova', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await configura(app);
-  await app.evaluate(async () => {
+async function finestraCon(app, prefisso) {
+  let w = null;
+  await expect.poll(() => {
+    w = app.windows().find((x) => { try { return x.url().startsWith(prefisso); } catch (_) { return false; } }) || null;
+    return Boolean(w);
+  }, { message: `nessuna finestra su ${prefisso}`, timeout: 10_000, intervals: [100] }).toBe(true);
+  await w.waitForLoadState('domcontentloaded');
+  return w;
+}
+
+// Una conversazione con una domanda e la risposta di DeepSeek, scritta dal main come dopo una domanda vera.
+async function conversazioneCon(app, titolo, domanda, risposta) {
+  return app.evaluate(async (_e, a) => {
     const S = globalThis.SN_CHAT_PURA_SVC;
     const c = await S.crea({ modelli: [{ ref: 'deepseek', nome: 'DeepSeek' }] });
-    await S.modifica(c.id, { op: 'rinomina', titolo: 'Filosofia del tempo' });
-  });
+    globalThis.__cp_testo = () => a.risposta;
+    await S.chiedi({ id: c.id, domanda: a.domanda, wc: null, handleAIRequest: require('./chiamateModello').handleAIRequest });
+    for (let i = 0; i < 100 && (await S.leggi(c.id)).turni[0].risposte.deepseek.stato !== 'ok'; i += 1) await new Promise((r) => setTimeout(r, 50));
+    globalThis.__cp_testo = null;
+    await S.modifica(c.id, { op: 'rinomina', titolo: a.titolo });
+    return c.id;
+  }, { titolo, domanda, risposta });
+}
+
+test('la carta della home elenca le conversazioni, una voce apre quella e «Nuova conversazione» una vuota', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const id = await conversazioneCon(app, 'Filosofia del tempo', 'Che cos\'è il tempo?', 'Una misura del cambiamento.');
   const home = await openTab('filo://newtab/');
   const carta = home.locator('.dash-carta', { hasText: 'Chat pura' });
   await expect(carta).toBeVisible({ timeout: 10_000 });
   await expect(carta).toContainText('Filosofia del tempo');
   await carta.scrollIntoViewIfNeeded();
   await home.screenshot({ path: 'tests/.shots/chat-pura-carta-home.png' });
+
+  await carta.locator('.dash-carta-voce', { hasText: 'Filosofia del tempo' }).click();
+  const aperta = await finestraCon(app, `${CHAT_PURA}#${id}`);
+  await expect(aperta.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await expect(aperta.locator('.cp-voce[aria-current="true"]')).toHaveText(/Filosofia del tempo/);
+  await expect(aperta.locator('.cp-domanda')).toHaveText(['Che cos\'è il tempo?']);
+  await expect(aperta.locator('.cp-risposta')).toContainText('Una misura del cambiamento.');
+
+  await carta.locator('.dash-carta-az.principale', { hasText: 'Nuova conversazione' }).click();
+  const nuova = await finestraCon(app, `${CHAT_PURA}#nuova`);
+  await expect(nuova.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await expect(nuova.locator('#nuova')).toHaveAttribute('aria-current', 'true');
+  await expect(nuova.locator('.cp-turno')).toHaveCount(0);
+  await expect(nuova.locator('.cp-voce[data-id][aria-current="true"]')).toHaveCount(0);
+});
+
+test('Ferma dal tasto destro su una risposta ferma solo quel modello; gli altri finiscono', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const reg = await registro(app);
+  await app.evaluate(() => { globalThis.__cp_attesa = new Promise((r) => { globalThis.__cp_sblocca = r; }); });
+  const page = await openTab(CHAT_PURA);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await aggiungi(page, 'gemma 4 31', reg.gemma.label);
+  await chiedi(page, 'Una domanda lenta');
+  const celle = page.locator('.cp-turno').last().locator('.cp-risposta');
+  await expect(celle.locator('.cp-rotella')).toHaveCount(2);
+  await celle.nth(1).click({ button: 'right' });
+  await menuDi(page).voce('Ferma').click();
+  await expect(celle.nth(1)).toHaveAttribute('data-stato', 'fermata', { timeout: 10_000 });
+  await expect(celle.nth(0)).toHaveAttribute('data-stato', 'attesa');
+  await app.evaluate(() => { globalThis.__cp_attesa = null; globalThis.__cp_sblocca(); });
+  await expect(celle.nth(0)).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  await expect(celle.nth(0)).toContainText(`Risposta di ${reg.deepseek.model}`);
+  await expect(celle.nth(1)).toHaveAttribute('data-stato', 'fermata');
+});
+
+test('Rifai la risposta chiama di nuovo il modello e tiene quella di prima: frecce, scelta per il contesto, Annulla', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const reg = await registro(app);
+  await app.evaluate(() => { globalThis.__cp_testo = (m, n) => `Tentativo ${n} di ${m}`; });
+  const page = await openTab(CHAT_PURA);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await chiedi(page, 'Dimmi una cosa');
+  const cella = page.locator('.cp-turno').first().locator('.cp-risposta').first();
+  await expect(cella).toContainText(`Tentativo 1 di ${reg.deepseek.model}`, { timeout: 10_000 });
+
+  // La stessa domanda allo stesso modello arriva al modello: la memoria delle risposte non la ridà uguale.
+  await cella.click({ button: 'right' });
+  await menuDi(page).voce('Rifai la risposta').click();
+  await expect(cella).toContainText(`Tentativo 2 di ${reg.deepseek.model}`, { timeout: 10_000 });
+  await expect(cella.locator('.cp-tentativi')).toContainText('2 di 2');
+  expect((await chiamate(app)).length).toBe(2);
+  await page.screenshot({ path: 'tests/.shots/chat-pura-tentativi.png' });
+
+  // La risposta di prima si rilegge, e quella mostrata è quella che il modello ricorda alla domanda dopo.
+  await cella.locator('.cp-tentativi button[title="Risposta di prima"]').click();
+  await expect(cella).toContainText(`Tentativo 1 di ${reg.deepseek.model}`);
+  await expect(cella.locator('.cp-tentativi')).toContainText('1 di 2');
+  await chiedi(page, 'E poi?');
+  await expect(page.locator('.cp-turno')).toHaveCount(2);
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(3);
+  expect((await chiamate(app)).at(-1).messages[1]).toEqual({ role: 'assistant', content: `Tentativo 1 di ${reg.deepseek.model}` });
+
+  // Un altro Rifai si annulla: torna quella di prima, e il tentativo nuovo sparisce.
+  await expect(page.locator('.cp-turno').last().locator('.cp-risposta')).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  await cella.click({ button: 'right' });
+  await menuDi(page).voce('Rifai la risposta').click();
+  await expect(cella).toContainText(`Tentativo 4 di ${reg.deepseek.model}`, { timeout: 10_000 });
+  await page.locator('#esito button', { hasText: 'Annulla' }).click();
+  await expect(cella).toContainText(`Tentativo 1 di ${reg.deepseek.model}`);
+  await expect(cella.locator('.cp-tentativi')).toContainText('di 2');
+
+  // Anche in un'altra conversazione la stessa domanda allo stesso modello parte davvero.
+  await page.locator('#nuova').click();
+  await chiedi(page, 'Dimmi una cosa');
+  await expect(page.locator('.cp-risposta').first()).toContainText(`Tentativo 5 di ${reg.deepseek.model}`, { timeout: 10_000 });
+});
+
+test('una risposta che comincia con una graffa si vede com\'è mentre arriva; un modello tolto dal registro si ferma col suo messaggio', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const reg = await registro(app);
+  await app.evaluate(() => {
+    globalThis.__cp_testo = () => '{"voto": 3} e poi le ragioni';
+    globalThis.__cp_scriviPrima = true;
+    globalThis.__cp_attesa = new Promise((r) => { globalThis.__cp_sblocca = r; });
+  });
+  const page = await openTab(CHAT_PURA);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await aggiungi(page, 'gemma 4 31', reg.gemma.label);
+  await chiedi(page, 'Dammi un voto');
+  const celle = page.locator('.cp-turno').last().locator('.cp-risposta');
+  await expect(celle.nth(0)).toHaveAttribute('data-stato', 'attesa');
+  await expect(celle.nth(0)).toContainText('{"voto": 3} e poi le ragioni', { timeout: 10_000 });
+  await app.evaluate(() => { globalThis.__cp_attesa = null; globalThis.__cp_sblocca(); globalThis.__cp_scriviPrima = false; globalThis.__cp_testo = null; });
+  await expect(celle.nth(0)).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  await expect(celle.nth(0)).toContainText('{"voto": 3} e poi le ragioni');
+
+  // Gemma esce dal registro: la sua colonna si ferma col messaggio, e nessuno risponde al suo posto.
+  await app.evaluate(async () => {
+    const reg = { ...globalThis.SN_TEST_MODELS.registry };
+    delete reg.gemma;
+    await globalThis.SN_STORAGE.updateSettings({ modelRegistry: reg });
+  });
+  const prima = (await chiamate(app)).length;
+  await chiedi(page, 'E adesso?');
+  const nuove = page.locator('.cp-turno').last().locator('.cp-risposta');
+  await expect(nuove.nth(1)).toHaveAttribute('data-stato', 'errore', { timeout: 10_000 });
+  await expect(nuove.nth(1)).toContainText('Questo modello non c\'è più');
+  await expect(nuove.nth(0)).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  const dopo = (await chiamate(app)).slice(prima);
+  expect(dopo.map((x) => x.model)).toEqual([reg.deepseek.model]);
+});
+
+test('coi crediti di Filo un indirizzo scritto fuori dalla politica non si sceglie: c\'è il perché', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app, { crediti: true });
+  const page = await openTab(CHAT_PURA);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await page.locator('#aggiungi').click();
+  await page.locator('#cerca').fill('openai/gpt-chiuso');
+  await expect(page.locator('.cp-scelte h3', { hasText: 'Indirizzo scritto' })).toBeVisible();
+  await expect(page.locator('.cp-scelte-motivo')).toContainText('crediti di Filo', { timeout: 10_000 });
+  await expect(page.locator('.cp-opzione', { hasText: 'openai/gpt-chiuso' })).toHaveCount(0);
+  await page.screenshot({ path: 'tests/.shots/chat-pura-indirizzo-escluso.png' });
+  // Nemmeno per un'altra strada: il main rifiuta il modello in una conversazione nuova e in una che c'è.
+  const esiti = await page.evaluate(async () => {
+    const { MSG } = window.SN_MSG;
+    const nuova = await chrome.runtime.sendMessage({ type: MSG.CHAT_PURA_NUOVA, modelli: [{ ref: 'openai/gpt-chiuso', nome: 'x' }] });
+    const c = await chrome.runtime.sendMessage({ type: MSG.CHAT_PURA_NUOVA });
+    const cambio = await chrome.runtime.sendMessage({ type: MSG.CHAT_PURA_MODIFICA, id: c.conversazione.id, op: 'modelli', modelli: [...c.conversazione.modelli, { ref: 'openai/gpt-chiuso', nome: 'x' }] });
+    return [nuova.errore, cambio.errore];
+  });
+  expect(esiti).toEqual(['modello_escluso', 'modello_escluso']);
+
+  // Con la tua chiave lo stesso indirizzo, fuori dal catalogo letto, si sceglie.
+  await configura(app, { crediti: false });
+  await page.locator('#cerca').fill('');
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SETTINGS_UPDATED }).catch(() => {}));
+  await page.locator('#cerca').fill('vendor/nuovissimo');
+  await expect(page.locator('.cp-opzione', { hasText: 'vendor/nuovissimo' })).toBeVisible({ timeout: 10_000 });
+});
+
+test('una conversazione trascinata nel campo porta ai modelli il suo contenuto; la memoria di Filo solo se data', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  await app.evaluate(async () => {
+    const M = globalThis.SN_FILO_MEMORY;
+    if (M && M.setMemory) await M.setMemory({ PROFILO: 'Si chiama Zorro e vive a Bologna' });
+  });
+  await conversazioneCon(app, 'Ricette', 'Come faccio il pesto?', 'Basilico, pinoli e olio.');
+  const page = await openTab(`${CHAT_PURA}#nuova`);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  const voce = page.locator('.cp-voce[data-id]', { hasText: 'Ricette' });
+  await voce.hover();
+  await page.waitForTimeout(300);
+  await voce.dragTo(page.locator('#domanda'));
+  await expect(page.locator('#riferimenti .cp-rif b')).toHaveText('Ricette');
+  await chiedi(page, 'Riassumi questa conversazione');
+  await expect(page.locator('.cp-turno .cp-domanda .cp-rif b')).toHaveText('Ricette');
+  await expect(page.locator('#riferimenti')).toBeHidden();
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
+  const domanda = (await chiamate(app)).at(-1).messages.at(-1).content;
+  expect(domanda).toContain('Riassumi questa conversazione');
+  expect(domanda).toContain('Riferimento «Ricette»');
+  expect(domanda).toContain('Come faccio il pesto?');
+  expect(domanda).toContain('Basilico, pinoli e olio.');
+  expect(JSON.stringify((await chiamate(app)).at(-1).messages)).not.toContain('Zorro');
+  await page.screenshot({ path: 'tests/.shots/chat-pura-riferimento.png' });
+
+  // La memoria di Filo: dal tasto destro sulla conversazione, spenta finché non la si dà.
+  await expect(page.locator('.cp-turno .cp-risposta').first()).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  await page.locator('.cp-voce[aria-current="true"]').click({ button: 'right' });
+  await menuDi(page).voce('Dai la memoria di Filo').click();
+  await expect(page.locator('.cp-voce[aria-current="true"] .cp-voce-memoria')).toHaveCount(1);
+  await chiedi(page, 'Come mi chiamo?');
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(3);
+  const conMemoria = (await chiamate(app)).at(-1).messages;
+  expect(conMemoria[0].role).toBe('system');
+  expect(conMemoria[0].content).toContain('Zorro');
+});
+
+test('i nomi dei modelli stanno sopra le loro colonne di risposte', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const reg = await registro(app);
+  const page = await openTab(CHAT_PURA);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await aggiungi(page, 'gemma 4 31', reg.gemma.label);
+  await page.locator('#aggiungi').click();
+  await page.locator('#cerca').fill('Qwen3 Nuovo');
+  await page.locator('.cp-opzione', { hasText: 'Qwen3 Nuovo' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cp-modello')).toHaveCount(3);
+  await chiedi(page, 'Ciao');
+  await expect(page.locator('.cp-risposta').nth(2)).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  for (let i = 0; i < 3; i += 1) {
+    const nome = await page.locator('.cp-modello').nth(i).boundingBox();
+    const colonna = await page.locator('.cp-risposta').nth(i).boundingBox();
+    expect(Math.abs(nome.x - colonna.x), `colonna ${i + 1}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(nome.width - colonna.width), `colonna ${i + 1}`).toBeLessThanOrEqual(1);
+  }
+  await page.screenshot({ path: 'tests/.shots/chat-pura-tre-colonne.png' });
+});
+
+test('aperta un\'altra conversazione mentre la pagina rilegge quella di prima, la pagina non torna indietro', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const id = await conversazioneCon(app, 'Vecchia', 'Prima domanda', 'Prima risposta');
+  const page = await openTab(`${CHAT_PURA}#${id}`);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await expect(page.locator('.cp-turno')).toHaveCount(1);
+  // La macchina carica: la rilettura della conversazione aperta risponde tardi.
+  await app.evaluate((_e, cid) => {
+    const S = globalThis.SN_CHAT_PURA_SVC;
+    const leggi = S.leggi;
+    S.leggi = async (x) => { await new Promise((r) => setTimeout(r, x === cid ? 1200 : 0)); return leggi(x); };
+    S.modifica(cid, { op: 'contesto', turno: 'nessuno' });
+    S.quandoCambia && globalThis.__cp_annuncia;
+  }, id);
+  await app.evaluate((_e, cid) => { globalThis.SN_MSG && require('electron').BrowserWindow; }, id);
+  // Una risposta finita annuncia la conversazione: la pagina la rilegge, e intanto l'utente apre una conversazione nuova.
+  await app.evaluate(async (_e, cid) => { await globalThis.SN_CHAT_PURA_SVC.modifica(cid, { op: 'rinomina', titolo: 'Vecchia!' }); }, id);
+  await page.waitForTimeout(150);
+  await page.locator('#nuova').click();
+  await expect(page.locator('#nuova')).toHaveAttribute('aria-current', 'true');
+  await page.waitForTimeout(2000);
+  await expect(page.locator('#nuova')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.cp-turno')).toHaveCount(0);
+  await chiedi(page, 'Domanda per la nuova');
+  await expect(page.locator('.cp-voce[data-id]')).toHaveCount(2, { timeout: 10_000 });
+  const vecchia = await app.evaluate(async (_e, cid) => (await globalThis.SN_CHAT_PURA_SVC.elenco()).find((x) => x.id === cid).turni, id);
+  expect(vecchia).toBe(1);
 });
