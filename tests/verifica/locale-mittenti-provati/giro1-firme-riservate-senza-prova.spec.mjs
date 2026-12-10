@@ -1,9 +1,9 @@
 // Verifica locale «mittenti provati», giro 1: chi si firma owner, sessione, routine o esploratore senza la prova
-// del mittente si vede come un utente qualunque, in Gestione e nella pagina dei feedback; con la prova resta sé stesso.
+// del mittente si vede come un utente qualunque in Gestione (la pagina dei feedback è tolta, #1051); con la prova resta
+// sé stesso.
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 const base = { status: 'unlabeled', priority: 0, text: 'testo della segnalazione', createdAt: '2026-10-01T10:00:00Z' };
 const FALSI = [
