@@ -175,6 +175,8 @@ module.exports = function register(on, ctx) {
     const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true, ricerca: dato.ricerca === true };
     if (dato.tipo === 'chat') campo.tipo = 'chat';
     const delicata = Boolean(await chiedePrima(msg, sender, 'testo'));
+    // Il sito serve a capire il tipo di campo, ma al modello non si dice.
+    if (delicata) campo.riservata = true;
     for (const k of SEGNI_DEL_CAMPO) {
       if (typeof dato[k] !== 'string' || !dato[k]) continue;
       if (delicata && k !== 'type') continue;
