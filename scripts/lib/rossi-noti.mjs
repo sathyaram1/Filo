@@ -15,6 +15,26 @@ export function specDellElenco(lista) {
   return (Array.isArray(lista) ? lista : []).map(nomeDellaVoce).filter(Boolean);
 }
 
+/** Gli spec rossi anche su main sulla macchina di chi sviluppa (la metà `specs`); [] se il file non si legge. */
+export function readKnownRed(root) {
+  try {
+    return specDellElenco(JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8')).specs);
+  } catch (_) { return []; }
+}
+
+/**
+ * Divide gli spec da lanciare fra quelli che DEVONO essere verdi e i rossi noti di questa macchina (#563): questi si
+ * lanciano e si mostrano ma non fermano la pubblicazione. finish lancia per file, quindi una voce col `caso` toglie dal
+ * blocco lo spec intero. PURA.
+ */
+export function splitKnownRed(specs, known) {
+  const set = new Set(specDellElenco(known));
+  const blocking = [];
+  const informative = [];
+  for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
+  return { blocking, informative };
+}
+
 /**
  * Cosa non va nelle voci del file, una frase per voce; [] se va tutto. La forma si controlla PRIMA dell'esistenza dello
  * spec: una voce scritta male deve dire che è la forma, non mandare a cercare uno spec cancellato. Nella metà della
