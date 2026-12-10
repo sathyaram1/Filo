@@ -121,6 +121,92 @@ test('il menu a icone è largo quanto le sue icone: margine a destra uguale a qu
   });
   expect(m.colonne).toBeGreaterThanOrEqual(3);
   expect(Math.abs(m.sinistra - m.destra)).toBeLessThanOrEqual(1);
+  // Ai lati delle icone solo il bordo del riquadro, non una striscia (#3069.1).
+  expect(m.sinistra, JSON.stringify(m)).toBeLessThanOrEqual(12);
+});
+
+test('un titolo di tutti i giorni si accorcia, la durata e le dimensioni restano visibili', async ({ openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  await page.evaluate(() => {
+    document.getElementById('lezione').title = 'Pane fatto in casa senza impastare: la ricetta facile e veloce';
+    document.getElementById('foto').alt = 'Un gatto rosso che dorme sul divano del soggiorno di casa';
+  });
+  const menu = menuDi(page);
+  const coda = async (sel) => {
+    await page.locator(sel).click({ button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    const r = await menu.valuta(() => {
+      const riga = document.querySelector('.sn-menu:not(.sn-menu-sub) .sn-menu-nome');
+      const c = riga.querySelector('.sn-menu-nome-coda');
+      const box = riga.getBoundingClientRect();
+      const cb = c ? c.getBoundingClientRect() : null;
+      return { coda: c ? c.textContent : '', dentro: !!cb && cb.right <= box.right + 0.5 && cb.width > 0, titolo: riga.title };
+    });
+    await page.keyboard.press('Escape');
+    return r;
+  };
+  const audio = await coda('#lezione');
+  expect(audio.coda).toBe(' · 1:05');
+  expect(audio.dentro).toBe(true);
+  expect(audio.titolo).toContain('la ricetta facile e veloce · 1:05');
+  const foto = await coda('#foto');
+  expect(foto.coda).toBe(' · 2 × 2');
+  expect(foto.dentro).toBe(true);
+});
+
+test('una pagina senza titolo si dice col suo indirizzo, a riposo', async ({ openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  await page.evaluate(() => { document.querySelector('title').remove(); });
+  expect(await page.title()).toBe('');
+  const menu = menuDi(page);
+  const r = await aRiposo(page, menu, '#vuoto');
+  expect(r.visibile).toBe(true);
+  expect(r.testo).toBe(new URL(page.url()).host + new URL(page.url()).pathname.replace(/\/+$/, ''));
+});
+
+// La finestra (linguetta) segue le stesse regole delle pagine: lo stesso nome a riposo e la riga «solo al passaggio».
+const nellaFinestra = (app, js) => app.evaluate(({ BrowserWindow }, js) => {
+  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+  return m ? m.webContents.executeJavaScript(js) : null;
+}, js);
+const statoFinestra = async (app) => JSON.parse(await nellaFinestra(app, `JSON.stringify((() => {
+  const n = document.querySelector('.nome'); const c = document.querySelector('.cella');
+  return { nome: n ? n.textContent : null, alta: n ? n.getBoundingClientRect().height : 0, cella: c ? c.getBoundingClientRect().top : null };
+})())`) || 'null');
+
+test('linguetta: la scheda si chiama come dentro la pagina, e «solo al passaggio» non sposta le icone', async ({ app, shell, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<!doctype html><title>(3) Notizie del giorno</title><body style="height:900px"><p id="p">x</p></body>');
+  const menu = menuDi(page);
+  expect((await aRiposo(page, menu, '#p')).testo).toBe('Notizie del giorno');
+  const id = await shell.evaluate(() => [...document.querySelectorAll('.tab')].find((t) => /Notizie/.test(t.textContent))?.getAttribute('data-id'));
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await expect.poll(async () => (await rigaDelNome(app))?.testo, { timeout: 8000 }).toBe('Notizie del giorno');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('data:text/html') && w.isVisible())?.hide());
+
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { nome: 'passaggio' } }));
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await expect.poll(async () => (await statoFinestra(app))?.cella ?? null, { timeout: 8000 }).not.toBeNull();
+  await new Promise((r) => setTimeout(r, 300));
+  const prima = await statoFinestra(app);
+  expect(prima.alta).toBe(0);
+  await rigaDelNome(app, 'Duplica');
+  const durante = await statoFinestra(app);
+  expect(durante.alta).toBeGreaterThan(0);
+  expect(durante.nome).toMatch(/^Duplica/);
+  expect(Math.abs(durante.cella - prima.cella)).toBeLessThan(0.5);
+  // Fuori dalle icone la riga si richiude, e le icone restano dove sono.
+  await nellaFinestra(app, `document.body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); 1`);
+  await expect.poll(async () => (await statoFinestra(app)).alta, { timeout: 3000 }).toBe(0);
+  expect(Math.abs((await statoFinestra(app)).cella - prima.cella)).toBeLessThan(0.5);
+});
+
+test('«Chiedi a Filo» nella barra laterale dice la sua combinazione di tasti', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<!doctype html><title>Sito</title><body style="padding:40px"><h1>Un sito</h1></body>');
+  await comandaBarra(app, 'clic');
+  const barra = await barraPage(app);
+  const icona = barra.locator('#nav .ico[data-id="help"]');
+  await expect(icona).toBeAttached({ timeout: 8000 });
+  await expect.poll(() => icona.getAttribute('data-sugg'), { timeout: 8000 }).toMatch(/^Chiedi a Filo \(.+\)$/);
 });
 
 // La stessa posizione, a meno di un frammento di pixel (la correzione dell'altezza della riga ha i decimali).
