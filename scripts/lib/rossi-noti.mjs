@@ -2,7 +2,10 @@
 // `contenitore.specs`) accettano la stessa voce, { spec, caso, perche, feedback } (#1323). Non decide cosa si salta:
 // lo fanno finish-local e suite-verdict. Regole: tests/unit/rossiNotiForma.test.mjs.
 
-const FORMA = '{ "spec": "tests/nome", "caso": "titolo del test", "perche": "…", "feedback": "#numero" }';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const FORMA ='{ "spec": "tests/nome", "caso": "titolo del test", "perche": "…", "feedback": "#numero" }';
 
 /** Il nome dello spec di una voce («tests/nome», senza estensione), o '' se la voce non ne ha uno. PURA. */
 export function nomeDellaVoce(v) {
