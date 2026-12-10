@@ -74,9 +74,11 @@ service cloud.firestore {
     // passa da nessuno dei due rami di triage. `testo` è cifrato come `notes`,
     // e il tetto è abbondante (CLAUDE.md § Limiti): 12.000 byte in chiaro
     // (non caratteri: in cirillico sarebbero il doppio), cifrati, stanno in 20.000.
+    // Ogni chiave che il server scrive deve stare qui: una sola in più e nessun client
+    // può più toccare il feedback (#3093: `fiducia` e `valeSu` lo avevano reso immobile).
     function livelloValido(l) {
       return l is map
-        && l.keys().hasOnly(['esito', 'at', 'ruolo', 'by', 'testo', 'sha'])
+        && l.keys().hasOnly(['esito', 'at', 'ruolo', 'by', 'testo', 'sha', 'fiducia', 'valeSu'])
         && l.get('esito', '') is string
         && l.get('esito', '').size() > 0
         && l.get('esito', '').size() <= 40
