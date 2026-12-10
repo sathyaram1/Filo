@@ -132,6 +132,7 @@ test('solo domande con principi non confermati: niente gesto in blocco, solo «N
   const page = await apriDomande(app, openTab);
   const box = page.locator('#mgDomandeRimedio');
   await expect(box).toContainText('Questa ha letto anche principi che non hai confermato');
+  await expect(box.locator('li')).toHaveText(['D-390Spengo il riassunto?: aveva letto D-151, che non hai confermato']);
   await expect(box).not.toContainText('solo per un guasto');
   await expect(box.locator('button[data-rimedio="si"]')).toHaveCount(0);
   await expect(box.locator('button[data-rimedio="no"]')).toHaveText('Non ora');
