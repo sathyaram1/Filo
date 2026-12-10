@@ -97,7 +97,7 @@ stessa porta passavano anche il titolo e l'indirizzo della scheda all'apertura
 dell'Aiuto e l'etichetta dell'elemento appena cliccato.
 
 Dove vive: `src/shared/contenutoEsterno.js` (la porta unica),
-`src/shared/constants.js` (le buste dei singoli prompt e
+`src/shared/prompts.js` (le buste dei singoli prompt e
 `turnoAutomaticoAiuto`), `src/main/services/handlers.js` (il turno che parte),
 `src/content/sidebar.js` (le note e la cronologia),
 `src/shared/pathsSafety.js` (i percorsi condivisi, che dal #585 avevano una
