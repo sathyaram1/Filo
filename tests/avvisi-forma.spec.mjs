@@ -153,6 +153,84 @@ test('nella home il volo aspetta finché il puntatore sta sull\'avviso', async (
   await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toHaveCount(1, { timeout: 6_000 });
 });
 
+// #1551.3 — col testo ingrandito la home ha uno zoom: le misure della finestra vanno tradotte nei px della pagina.
+async function homeConTesto(app, scala) {
+  let home = await homePage(app);
+  await home.evaluate(async (s) => {
+    const r = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({ settings: { ...((r && r.settings) || {}), textScale: s } });
+  }, scala);
+  await home.reload();
+  home = await homePage(app);
+  await expect.poll(() => home.evaluate(() => document.documentElement.style.zoom || '1')).toBe(String(scala));
+  return home;
+}
+
+for (const scala of [1, 1.5]) {
+  test(`testo ${scala * 100}%: l'avviso vola dall'angolo dentro la finestra e atterra esatto sulla sua carta`, async ({ app, shell }) => {
+    const home = await homeConTesto(app, scala);
+    // Il volo fermato in tre istanti: partenza, metà, arrivo.
+    await home.evaluate(() => {
+      window.__volo = null;
+      new MutationObserver((muts) => {
+        for (const m of muts) for (const n of m.addedNodes) {
+          if (!(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
+          const anim = n.getAnimations()[0];
+          if (!anim) continue;
+          anim.pause();
+          const durata = anim.effect.getComputedTiming().duration;
+          const misura = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+          const quando = (t) => { anim.currentTime = t; return misura(n); };
+          const art = [...document.querySelectorAll('#accade > .dash-carta')].find((a) => a.dataset.chiave === n.dataset.chiave);
+          window.__volo = { inizio: quando(0), meta: quando(durata / 2), arrivo: quando(durata - 1), carta: misura(art), vw: innerWidth, vh: innerHeight };
+          anim.play();
+        }
+      }).observe(document.body, { childList: true });
+    });
+    await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
+    await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
+    const v = await home.evaluate(() => window.__volo);
+    // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
+    expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
+    expect(v.inizio.top).toBeGreaterThanOrEqual(-1);
+    expect(v.inizio.right).toBeLessThanOrEqual(v.vw + 1);
+    expect(v.inizio.bottom).toBeLessThanOrEqual(v.vh + 1);
+    expect(Math.abs(v.inizio.width - Math.min(360, v.vw * 0.8))).toBeLessThan(2);
+    // A metà non è più grande né della partenza né della carta.
+    expect(v.meta.width).toBeLessThanOrEqual(Math.max(v.inizio.width, v.carta.width) + 2);
+    expect(v.meta.height).toBeLessThanOrEqual(Math.max(v.inizio.height, v.carta.height) + 2);
+    // Arriva sopra la carta vera: nessuno scatto alla fine.
+    for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
+    await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
+    await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
+  });
+}
+
+test('testo 150%: i crediti volano sul tasto del profilo, non oltre', async ({ app }) => {
+  const home = await homeConTesto(app, 1.5);
+  const r = await home.evaluate(() => {
+    const vis = (n) => (n && n.isConnected && n.getBoundingClientRect().width ? n : null);
+    const bersaglio = (vis(accountCtrlBtn) || vis(document.getElementById('altroPiu'))).getBoundingClientRect();
+    flyCreditsToAccount(100);
+    const monete = [...document.querySelectorAll('.dash-credit-fly > div')];
+    return {
+      bersaglio: { x: bersaglio.left + bersaglio.width / 2, y: bersaglio.top + bersaglio.height / 2 },
+      arrivi: monete.map((c) => {
+        const a = c.getAnimations()[0];
+        a.finish();
+        const q = c.getBoundingClientRect();
+        return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
+      }),
+    };
+  });
+  expect(r.arrivi.length).toBeGreaterThan(0);
+  // La moneta (22 punti, ingranditi) parte col suo angolo sul centro del tasto: il suo centro resta a mezza moneta.
+  for (const p of r.arrivi) {
+    expect(Math.abs(p.x - r.bersaglio.x)).toBeLessThanOrEqual(11 * 1.5 + 2);
+    expect(Math.abs(p.y - r.bersaglio.y)).toBeLessThanOrEqual(11 * 1.5 + 2);
+  }
+});
+
 test('con la riduzione del movimento la carta compare subito nella colonna, senza passare dall\'angolo', async ({ app, shell }) => {
   const home = await homePage(app);
   await shell.emulateMedia({ reducedMotion: 'reduce' });
