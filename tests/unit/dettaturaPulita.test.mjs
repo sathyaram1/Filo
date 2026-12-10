@@ -143,7 +143,7 @@ test('un nome del dizionario che non prende il posto di una parola detta non ent
   const scambiato = await P.ripulisci({ dettato: 'ci vediamo domani', campo: {}, nomi, chiama: finto('Ci vediamo Bernasconi.') });
   assert.equal(scambiato.fonte, 'locale');
   // Al posto di un'esitazione.
-  const riempitivo = await P.ripulisci({ dettato: 'ciao a tutti, ehm', campo: {}, nomi: ['Ehmet'], chiama: finto('Ciao a tutti, Ehmet.') });
+  const riempitivo = await P.ripulisci({ dettato: 'ciao a tutti, cioè', campo: {}, nomi: ['Yoel'], chiama: finto('Ciao a tutti, Yoel.') });
   assert.equal(riempitivo.fonte, 'locale');
 });
 
