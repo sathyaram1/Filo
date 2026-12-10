@@ -498,12 +498,12 @@
     return typeof f === 'function' ? f(18) : '';
   }
 
-  // Bluetooth e Wi-Fi (#2395): i primi, poi «Altri» e «Non in vista» chiusi. Le reti hanno solo «Non in vista».
+  // Bluetooth e Wi-Fi (#2395, #2400): i primi, poi «Altri» e «Non in vista» chiusi; fra i due, i nuovi dell'app.
   function disegnaGruppi(questo, lista, voci, cosa) {
     questo.aperti = questo.aperti || {};
     const spiega = (g) => (g === 'lontani'
       ? (cosa === 'wifi' ? 'Le reti salvate che il computer adesso non vede' : 'I dispositivi abbinati che Filo adesso non trova')
-      : 'Gli altri dispositivi in vista');
+      : cosa === 'wifi' ? 'Le altre reti salvate in vista' : 'Gli altri dispositivi in vista');
     // Senza gruppo (l'ordine non è arrivato) tutti sono «primi»: meglio un elenco lungo che uno nascosto.
     for (const v of voci.filter((x) => !x.gruppo || x.gruppo === 'primi')) lista.appendChild(voceElenco(questo, cosa, v));
     for (const [g, etichetta] of GRUPPI) {
