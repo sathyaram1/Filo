@@ -102,14 +102,16 @@ async function recenti(max = 50) {
     out.push(r);
     if (out.length >= max) break;
   }
-  return { compiti: out, totale: new Set([...vivi.keys(), ...(Array.isArray(disco) ? disco : []).map((x) => x && x.id)]).size };
+  return { compiti: out, totale: visti.size + Math.max(0, tutti.filter((r) => r && !visti.has(r.id)).length) };
 }
 
-// Togliere il registro lo vuole l'utente: non tocca i compiti in corso, che restano a decidere le azioni.
+// Togliere il registro lo vuole l'utente: i compiti in corso restano a decidere le azioni, ma escono dall'elenco
+// finché non fanno qualcosa di nuovo.
+const tolti = new Set();
 async function svuota() {
   await coda;
   await Storage.setRaw(KEY, []);
-  for (const c of vivi.values()) c._dimenticato = true;
+  for (const id of vivi.keys()) tolti.add(id);
   return { ok: true };
 }
 
