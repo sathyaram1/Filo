@@ -7,7 +7,15 @@
 
   // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
   // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
-  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows']);
+  // `fila*`: la fila (SPEC-FILA § 2.4, § 2.11, § 2.12, #3033), coi valori di partenza in SN_FB_TRANSITIONS.FILA_CONFIG.
+  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
+    'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']);
+  // Tetti larghi contro un valore scritto male, non scelte: la fila ha 200 lavori alla partenza, una soglia di 12 ore.
+  const FILA_TETTO_MAX = 100000;
+  const FILA_ESCLUSI_MAX = 500;
+  const FILA_VOCE_MAX = 300;
+  const FILA_SOGLIA_MAX_ORE = 24 * 365;
+  const filaPartenza = () => ((global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.FILA_CONFIG) || {});
   // Vuoto = si alternano, che è il comportamento senza il campo.
   const ACCOUNT = Object.freeze(['', 'A', 'B']);
   // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
@@ -36,7 +44,39 @@
       riservatiOff: d.riservatiOff === true,
       riservatiTetto: tettoDi(d.riservatiTetto, max),
       unitWindows: UNIT_WINDOWS.includes(d.unitWindows) ? d.unitWindows : UNIT_WINDOWS[0],
+      ...filaDi(d),
     };
+  }
+
+  // La fila come la legge il server: gemello di routine/fila.configDa, tenuto uguale da una prova del server
+  // (test/fila-lettura-3033.test.js). Un campo assente o storto vale la partenza.
+  function filaDi(d) {
+    const P = filaPartenza();
+    const tetto = Number(d.filaTetto);
+    const soglia = Number(d.filaSogliaIncagliatoOre);
+    return {
+      filaAccesa: d.filaAccesa === true,
+      filaTetto: Number.isInteger(tetto) && tetto >= 1 ? tetto : P.filaTetto,
+      filaEsclusi: Array.isArray(d.filaEsclusi)
+        ? vociPulite(d.filaEsclusi.filter((v) => typeof v === 'string')).filter((v) => v.length <= FILA_VOCE_MAX).slice(0, FILA_ESCLUSI_MAX)
+        : (P.filaEsclusi || []).slice(),
+      filaSogliaIncagliatoOre: Number.isFinite(soglia) && soglia > 0 ? soglia : P.filaSogliaIncagliatoOre,
+    };
+  }
+
+  const vociPulite = (lista) => [...new Set(lista.map((v) => String(v == null ? '' : v).trim().replace(/\\+/g, '/').replace(/^\.\//, '')).filter(Boolean))];
+
+  /** Un elenco di file esclusi dalla fila: percorsi del repo con le barre normali, una cartella con «/» in fondo. PURA. */
+  function esclusiValidi(raw) {
+    const lista = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(/[\n,]/) : null);
+    if (!lista) return { ok: false, testo: 'File esclusi dalla fila: ci vuole un elenco di percorsi. Non salvato.' };
+    const voci = vociPulite(lista);
+    if (voci.length > FILA_ESCLUSI_MAX) {
+      return { ok: false, testo: `File esclusi dalla fila: ${voci.length} voci, ne stanno ${FILA_ESCLUSI_MAX}. Non salvato.` };
+    }
+    const storta = voci.find((v) => v.length > FILA_VOCE_MAX || v.startsWith('/') || v.split('/').includes('..'));
+    if (storta) return { ok: false, testo: `File esclusi dalla fila: «${storta.slice(0, 60)}» non è un percorso del repo. Non salvato.` };
+    return { ok: true, voci };
   }
 
   // La routine riservati senza un tetto scritto ha solo quello comune, come il server (policy.tettoRiservatiOf).
@@ -84,7 +124,28 @@
       }
       valori.unitWindows = p.unitWindows;
     }
-    for (const chiave of ['accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff']) {
+    if (p.filaTetto != null) {
+      const scritto = String(p.filaTetto).trim();
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isInteger(n) || n < 1 || n > FILA_TETTO_MAX) {
+        return { ok: false, testo: `Tetto della fila: ci vuole un numero intero da 1 a ${FILA_TETTO_MAX}. Non salvato.` };
+      }
+      valori.filaTetto = n;
+    }
+    if (p.filaSogliaIncagliatoOre != null) {
+      const scritto = String(p.filaSogliaIncagliatoOre).trim().replace(',', '.');
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isFinite(n) || n <= 0 || n > FILA_SOGLIA_MAX_ORE) {
+        return { ok: false, testo: `Soglia del lavoro incagliato: ci vogliono delle ore, più di 0 e al più ${FILA_SOGLIA_MAX_ORE}. Non salvato.` };
+      }
+      valori.filaSogliaIncagliatoOre = n;
+    }
+    if (p.filaEsclusi != null) {
+      const e = esclusiValidi(p.filaEsclusi);
+      if (!e.ok) return e;
+      valori.filaEsclusi = e.voci;
+    }
+    for (const chiave of ['accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'filaAccesa']) {
       if (p[chiave] == null) continue;
       if (typeof p[chiave] !== 'boolean') {
         return { ok: false, testo: `${chiave}: ci vuole vero o falso. Non salvato.` };

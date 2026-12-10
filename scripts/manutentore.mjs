@@ -14,6 +14,7 @@ import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
+import { righeFila } from './lib/fila-stato.mjs';
 import { CARTELLA_PREDEFINITA, INDICE, leggiSchede, leggiNonFidati, fileProbabiliDi, validaScheda } from './schede.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
@@ -1093,7 +1094,9 @@ export function righeStato(st) {
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
-    ...(Array.isArray(s.ordine) && s.ordine.length ? righeAttese(s.attese) : []),
+    // Con la fila accesa l'ordine scritto a mano non si legge più: il perché lo dice la fila (#3033).
+    ...(Array.isArray(s.ordine) && s.ordine.length && !(s.fila && s.fila.accesa) ? righeAttese(s.attese) : []),
+    ...righeFila(s.fila),
     `Routine: ${s.routineAccese === false ? 'interruttore dell\'owner spento' : 'accese dall\'owner'}${s.routineSpente ? ', spente da te' : ''}.`,
     `Account: primo ${acc.primo || 'alternanza'}; spenti da te ${spenti.join(', ') || 'nessuno'}; esclusi dall'owner ${esclusi.join(', ') || 'nessuno'}.`,
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
@@ -1620,7 +1623,7 @@ export function righeL4(x) {
 }
 
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
-  contesto | sveglia | stato | schede | leggi <N>
+  contesto | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
@@ -1628,7 +1631,7 @@ const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   rami | incroci [N]                       [--cartella <dir delle schede>] [--giorni 30] [--senza-fetch] [--clone-server <dir>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
-  priorita <N> <0|1|2|3> | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
+  priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   (istruzioni da stdin; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V> | indicazione "<testo>"
@@ -1759,7 +1762,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     if (riga) (r.lavoroServer === true ? console.log : console.error)(riga);
   };
   switch (cmd) {
-    case 'stato': { const r = await chiama(cred, 'stato'); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
@@ -1846,8 +1849,9 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const num = numeroDi(arg);
       const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
-      const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore });
-      return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}.`);
+      const fermo = opzione(argv, '--fermo');
+      const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
+      return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}${x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`);
     }
     case 'attesa': {
       const togli = argv.includes('--togli');
