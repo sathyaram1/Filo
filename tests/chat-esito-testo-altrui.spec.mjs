@@ -189,7 +189,8 @@ test('#2648.1 i nodi di un comando e di un file mostrato, e il fumetto sul nodo,
   try {
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
     await modelloFinto(app, [
-      { text: '', toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo ciao', spiegazione: VALORE }) }] },
+      // #533 — mostrare il file viene dopo l'uscita del comando, che è una lettura: la richiesta lo dichiara prima.
+      { text: '', toolCalls: [{ id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["computer","file"]}' }, { id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo ciao', spiegazione: VALORE }) }] },
       { text: '', toolCalls: [{ id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: join(dir, nome) }) }] },
       { text: 'Ecco la ricevuta.' },
     ]);
