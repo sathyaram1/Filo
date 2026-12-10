@@ -36,22 +36,9 @@ namespace FiloWlan {
     [DllImport("wlanapi.dll")] static extern int WlanEnumInterfaces(IntPtr maniglia, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanGetProfileList(IntPtr maniglia, ref Guid interfaccia, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanGetAvailableNetworkList(IntPtr maniglia, ref Guid interfaccia, int opzioni, IntPtr riservato, out IntPtr elenco);
-    [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
     [DllImport("wlanapi.dll")] static extern int WlanQueryInterface(IntPtr maniglia, ref Guid interfaccia, int codice, IntPtr riservato, out int dimensione, out IntPtr dati, IntPtr tipo);
     [DllImport("wlanapi.dll")] static extern int WlanScan(IntPtr maniglia, ref Guid interfaccia, IntPtr ssid, IntPtr ie, IntPtr riservato);
     [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memoria);
-    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanDeleteProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato);
-    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanSetProfile(IntPtr maniglia, ref Guid interfaccia, int opzioni, string xml, string sicurezza, bool sovrascrivi, IntPtr riservato, out int motivo);
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    struct Parametri {
-      public int Modo;
-      [MarshalAs(UnmanagedType.LPWStr)] public string Profilo;
-      public IntPtr Ssid;
-      public IntPtr Bssid;
-      public int TipoBss;
-      public int Opzioni;
-    }
 
     static IntPtr Sposta(IntPtr p, int quanto) { return new IntPtr(p.ToInt64() + quanto); }
 
