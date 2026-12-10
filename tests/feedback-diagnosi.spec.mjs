@@ -137,3 +137,107 @@ test('nella Gestione la bolla della segnalazione porta versione ed errori ripieg
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/2117-gestione.png' });
 });
+
+async function newtabPage(app) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const win = app.windows().find((w) => w.url().startsWith('filo://newtab'));
+    if (win) { await win.waitForLoadState('domcontentloaded'); return win; }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('newtab non trovata');
+}
+
+const INDIRIZZO_PRIVATO = 'http://127.0.0.1:9/cartella-clinica?paziente=Rossi';
+
+// La segnalazione automatica le Preferenze la dicono anonima e senza indirizzi: degli errori, che li portano, non parte
+// niente, la versione sì. Finti sono solo la rete (Firestore) e il modello; la cifratura è vera.
+test('la segnalazione automatica parte con la versione e senza gli errori, che portano gli indirizzi delle pagine', async ({ app, shell, avvisi, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await newtabPage(app);
+  await expect(chat.locator('#input')).toBeVisible();
+
+  // Un riquadro che non si carica (succede con ogni pubblicità bloccata) lascia il suo indirizzo negli errori del main.
+  await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Pagina</title></head>
+    <body><h1>Pagina</h1><iframe src="${INDIRIZZO_PRIVATO}"></iframe></body></html>`);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FEEDBACK_DIAGNOSI.componi()).testo), { timeout: 15_000 })
+    .toContain('cartella-clinica');
+  await shell.locator('.tab').first().click();
+  await expect(chat.locator('#input')).toBeVisible();
+
+  const versioni = await app.evaluate(async () => {
+    const M = process.getBuiltinModule('module');
+    const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
+    const ga = M._cache[k].exports;
+    ga.isAdmin = () => false;
+    ga.isSignedIn = () => false;
+    ga.accessoOwnerCaduto = () => false;
+    ga.getIdToken = async () => null;
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const text = JSON.stringify({ text: 'Questo non lo so fare.', actions: [] });
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+    const AF = globalThis.SN_AUTO_FEEDBACK;
+    AF.analyzeReply = () => ({ kind: 'complaint' });
+    AF.composeProposal = () => null;
+    AF.chiaveInvio = () => 'diagnosi-2117';
+    AF.compose = () => ({ text: 'Problema riscontrato durante l\'uso di Filo', name: 'Problema segnalato automaticamente', clientId: 'auto:complaint' });
+    globalThis.__inChiaro = [];
+    globalThis.__scritte = [];
+    const Cr = globalThis.SN_FEEDBACK_CRYPTO;
+    const cifra = Cr.encryptForOwner.bind(Cr);
+    Cr.encryptForOwner = async (t, ...resto) => { globalThis.__inChiaro.push(String(t)); return cifra(t, ...resto); };
+    const rete = globalThis.fetch;
+    globalThis.fetch = async (url, opz) => {
+      const u = String(url);
+      if (u.includes('firestore.googleapis.com')) {
+        if (u.includes(':commit')) {
+          globalThis.__scritte.push(String((opz && opz.body) || ''));
+          return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }
+      return rete(url, opz);
+    };
+    return globalThis.SN_FEEDBACK_DIAGNOSI.versioni();
+  });
+
+  await chat.locator('#input').fill('fammi una cosa che non sai fare');
+  await chat.locator('#sendBtn').click();
+  const vista = await avvisi();
+  const toast = vista.locator('.shell-notif.show', { hasText: 'segnalato a chi sviluppa Filo' });
+  await expect(toast).toHaveCount(1, { timeout: 20_000 });
+  await toast.locator('.shell-notif-close').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__scritte.length), { timeout: 20_000 }).toBe(1);
+
+  const inChiaro = await app.evaluate(() => globalThis.__inChiaro);
+  expect(inChiaro, 'la segnalazione parte con la riga delle versioni').toContain(versioni);
+  expect(inChiaro.join('\n'), 'la segnalazione automatica porta l\'indirizzo di una pagina aperta').not.toContain('cartella-clinica');
+  expect(JSON.parse(await app.evaluate(() => globalThis.__scritte[0])).writes[0].update.fields.diagnosi, 'la versione parte cifrata').toBeTruthy();
+});
+
+// Un riquadro che vive nel documento di un sito (lo strato non c'era) riceve il conto degli errori ma non il loro testo:
+// il sito lo leggerebbe, e gli errori del main parlano anche delle altre schede.
+test('al riquadro dentro il documento di un sito arrivano versioni e conto, non il testo degli errori', async ({ app }) => {
+  await app.evaluate(() => console.error('[Filo] errore del main con https://altra-scheda.example/segreta'));
+  const chiedi = (mittente) => app.evaluate(
+    (_e, s) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FEEDBACK_DIAGNOSI }, s),
+    mittente,
+  );
+  const dalSito = await chiedi({ url: 'https://evil.example/pagina' });
+  expect(dalSito.ok).toBe(true);
+  expect(dalSito.versioni).toMatch(/^Filo \S+ · Electron /);
+  expect(dalSito.errori).toBeGreaterThan(0);
+  expect(dalSito.testo, 'il testo degli errori è arrivato al sito').toBe('');
+  const daFilo = await chiedi({ url: 'filo://shell/shell.html', isShell: true });
+  expect(daFilo.testo).toContain('altra-scheda.example');
+});
