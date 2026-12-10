@@ -402,8 +402,6 @@ test('coi crediti di Filo un indirizzo scritto fuori dalla politica non si scegl
 
   // Con la tua chiave lo stesso indirizzo, fuori dal catalogo letto, si sceglie.
   await configura(app, { crediti: false });
-  await page.locator('#cerca').fill('');
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SETTINGS_UPDATED }).catch(() => {}));
   await page.locator('#cerca').fill('vendor/nuovissimo');
   await expect(page.locator('.cp-opzione', { hasText: 'vendor/nuovissimo' })).toBeVisible({ timeout: 10_000 });
 });
