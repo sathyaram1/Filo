@@ -1687,7 +1687,7 @@
     SISTEMI,
     descriviSistema,
     unaRigaDiDati,
-    PROMPTS,
+    get PROMPTS() { return promptsDiSistema(); },
     FILO_CHAT_TRIAGE_CHARS,
     SAVED_PAGES_LIMIT,
     SAVED_PAGES_TOLTE_LIMIT,
