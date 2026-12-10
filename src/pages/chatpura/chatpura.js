@@ -461,9 +461,10 @@
   function disegnaTurni() {
     const box = $('turni');
     if (!corrente || !corrente.turni.length) {
+      const mem = corrente && corrente.memoria;
       box.replaceChildren(el('div', 'cp-vuoto', modelli().length > 1
-        ? 'Scrivi una domanda: ogni modello risponde nella sua colonna, senza vedere gli altri né la memoria di Filo.'
-        : 'Scrivi una domanda: il modello risponde senza vedere le altre conversazioni né la memoria di Filo.'));
+        ? `Scrivi una domanda: ogni modello risponde nella sua colonna, senza vedere gli altri${mem ? '; vede la memoria di Filo.' : ' né la memoria di Filo.'}`
+        : `Scrivi una domanda: il modello risponde senza vedere le altre conversazioni${mem ? '; vede la memoria di Filo.' : ' né la memoria di Filo.'}`));
       return;
     }
     const restaInFondo = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
