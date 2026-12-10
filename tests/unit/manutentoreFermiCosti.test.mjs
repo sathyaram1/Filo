@@ -1,0 +1,90 @@
+// #3116: i comandi `fermi`, `costi` e `interventi` del manutentore e la riga dei fermi in testa allo stato, col server
+// finto. Un numero che il server non sa si scrive col trattino, mai come zero; il motivo si dice.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import '../helpers/senzaSessione.mjs';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as M from '../../scripts/manutentore.mjs';
+import * as L from '../../scripts/lib/manutentore-fermi-costi.mjs';
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const MODULO = pathToFileURL(join(REPO, 'scripts', 'manutentore.mjs')).href;
+
+function lancia(argv, risposte = {}) {
+  const root = cartellaTemporanea('filo-manutentore-fermi-');
+  const codice = `
+    const M = await import(${JSON.stringify(MODULO)});
+    const R = ${JSON.stringify(risposte)};
+    globalThis.fetch = async (_u, init) => { const b = JSON.parse(init.body); console.log('INVIATO ' + JSON.stringify({ op: b.op, dati: b.dati })); return { status: 200, ok: true, text: async () => JSON.stringify(R[b.op] || { ok: true }) }; };
+    process.exitCode = await M.main(${JSON.stringify(argv)}, { env: { FILO_MANUTENTORE_KEY: 'k' }, root: ${JSON.stringify(root)} });`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', codice], { encoding: 'utf8', cwd: root });
+  const inviati = r.stdout.split('\n').filter((l) => l.startsWith('INVIATO ')).map((l) => JSON.parse(l.slice(8)));
+  return { status: r.status, out: r.stdout + r.stderr, inviati };
+}
+
+const FERMI = {
+  ok: true, riga: 'Fermi sull’owner: 3 (domande 1, il più vecchio da 50 h; approvazioni di fusione 1, il più vecchio da 10 h; altro 1, il più vecchio da –).',
+  conto: { totale: 3, perTipo: { domanda: { n: 1, oreMax: 50, oreMedia: 50 }, sicurezza: { n: 0, oreMax: null, oreMedia: null }, fusione: { n: 1, oreMax: 10, oreMedia: 10 }, altro: { n: 1, oreMax: null, oreMedia: null } } },
+  cose: [{ tipo: 'domanda', id: 'D-41', numero: '3093', ore: 50 }, { tipo: 'fusione', id: 'l5a', numero: '2617', ore: 10 }, { tipo: 'altro', sotto: 'fiducia', id: 'c', numero: '2921.1', ore: null }],
+};
+
+test('fermi: il conto per tipo e ogni cosa ferma col suo numero e la sua età; un tipo vuoto non compare', () => {
+  const r = lancia(['fermi'], { fermi: FERMI });
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(r.inviati, [{ op: 'fermi', dati: {} }]);
+  assert.match(r.out, /^Fermi sull’owner: 3 \(/m);
+  assert.match(r.out, /- domanda: 1, il più vecchio da 50 h/);
+  assert.doesNotMatch(r.out, /controllo di sicurezza bocciato: 0/);
+  assert.match(r.out, /- #3093 domanda, da 50 h \[D-41\]/);
+  assert.match(r.out, /- #2921\.1 altro \(da rendere fidato\), da – \[c\]/);
+});
+
+test('lo stato apre con la riga dei fermi, e dice quando il server non li sa', () => {
+  assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[0], FERMI.riga);
+  assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[0], /– \(non letti\) \(fermi_non_letti\)/);
+  assert.match(M.righeStato({})[0], /^Fermi sull'owner: – /, 'un server vecchio senza il campo: trattino, non zero');
+});
+
+test('costi: ieri, le due settimane, i servizi, il tetto e il costo misurato di un risveglio; un numero che manca è un trattino col motivo', () => {
+  const costi = {
+    ok: true, ieri: '2026-12-09', raccoltiMs: Date.parse('2026-12-10T04:20:00Z'), tetto: 25,
+    fonti: {
+      openrouter: { ieri: 2.5, ultimi7: { totale: 14, perServizio: [{ servizio: 'deepseek/deepseek-v3', importo: 14 }] }, prima7: 7 },
+      gcp: { ieri: null, ultimi7: null, prima7: null, motivo: 'esportazione_assente', valuta: '' },
+    },
+    risveglio: [{ motivo: 'segnale', n: 12, usdMedio: 1.84, usdMediana: 1.5 }],
+  };
+  const r = lancia(['costi'], { costi });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /- OpenRouter: ieri 2\.50 \$; ultimi 7 giorni 14\.00 \$, i 7 prima 7\.00 \$/);
+  assert.match(r.out, /deepseek\/deepseek-v3: 14\.00 \$ in 7 giorni/);
+  assert.match(r.out, /- Google Cloud: ieri –; ultimi 7 giorni –, i 7 prima – \(manca: nessuna esportazione della fatturazione/);
+  assert.doesNotMatch(r.out, /Google Cloud: ieri 0/);
+  assert.match(r.out, /Tetto dell'owner al giorno: 25\.00 \$/);
+  assert.match(r.out, /- segnale: 12 accensioni, media 1\.84 \$, mediana 1\.50 \$/);
+  const senza = L.righeCosti({ fonti: {}, tetto: null, risveglio: null }).join('\n');
+  assert.match(senza, /nessuno \(vale solo l'allarme sulla crescita\)/);
+  assert.match(senza, /Costo di un risveglio: – /);
+});
+
+test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa al server e un valore storto non parte', () => {
+  const interventi = {
+    ok: true, giorni: 7,
+    risposte: [{ id: 'D-50', tipo: 'da_fare', azione: 'riprendi', da: 'owner', il: Date.parse('2026-12-09T10:00:00Z'), numero: '3066' }],
+    approvazioni: [{ id: 'u1', numero: '3000', il: Date.parse('2026-12-08T10:00:00Z'), da: 'owner' }], feedback: ['3116'],
+  };
+  const r = lancia(['interventi', '--giorni', '7'], { interventi });
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(r.inviati, [{ op: 'interventi', dati: { giorni: 7 } }]);
+  assert.match(r.out, /1 risposte, 1 approvazioni di fusione, 1 feedback suoi/);
+  assert.match(r.out, /- D-50 da fare su #3066, azione riprendi, da owner, il 2026-12-09/);
+  assert.match(r.out, /Approvazioni di fusione date da lui: #3000 \(2026-12-08\)/);
+  for (const g of ['0', '40', 'sette']) {
+    const s = lancia(['interventi', '--giorni', g]);
+    assert.notEqual(s.status, 0, g);
+    assert.deepEqual(s.inviati, [], g);
+  }
+});
