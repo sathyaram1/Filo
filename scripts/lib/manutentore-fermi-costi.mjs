@@ -25,7 +25,7 @@ const MOTIVI = Object.freeze({
 /** La riga di testa dello stato: quella che il server scrive anche in cima al recap. PURA. */
 export function rigaFermiStato(f) {
   if (!f) return `Fermi sull'owner: ${TRATTINO} (il server non li dice ancora).`;
-  return f.nonLetti ? `${pulito(f.riga)} (${pulito(f.nonLetti)})` : pulito(f.riga);
+  return f.nonLetti ? `${pulito(f.riga, RIGA_MAX)} (${pulito(f.nonLetti)})` : pulito(f.riga, RIGA_MAX);
 }
 
 /** `fermi`: il conto per tipo, poi ogni cosa ferma dalla più vecchia. PURA. */
