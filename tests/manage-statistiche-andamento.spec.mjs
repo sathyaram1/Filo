@@ -210,6 +210,23 @@ test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in 
     const colori = await page.evaluate(() => ['p3', 'p2', 'p1', 'p0'].map((k) => getComputedStyle(document.querySelector(`[data-and="priorita"] .mg-and-seg[data-voce="${k}"]`)).backgroundColor));
     expect(new Set(colori).size, `tema ${tema}: ${colori.join(' ')}`).toBe(4);
     for (const c of colori) expect(c).not.toBe('rgba(0, 0, 0, 0)');
+    // In ogni grafico ogni voce della legenda ha un colore diverso dalle altre.
+    for (const g of ['priorita', 'arrivi', 'fermi']) {
+      const sw = await page.locator(`[data-and="${g}"] .mg-and-legenda .mg-and-seg`).evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+      expect(new Set(sw).size, `tema ${tema}, ${g}: ${sw.join(' ')}`).toBe(sw.length);
+    }
+    // Il pallino di una priorità in lista ha il colore della sua barra.
+    const pallino = await page.evaluate(() => {
+      const s = document.createElement('span');
+      s.className = 'mg-priority';
+      s.dataset.prio = '3';
+      s.innerHTML = '<span class="mg-dot mg-dot--on"></span>';
+      document.body.appendChild(s);
+      const c = getComputedStyle(s.firstChild).backgroundColor;
+      s.remove();
+      return c;
+    });
+    expect(pallino).toBe(colori[0]);
     await sezione.scrollIntoViewIfNeeded();
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-numeri-${tema}.png` });
     await page.locator('[data-and-pct="priorita"]').click();
