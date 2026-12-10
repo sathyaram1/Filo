@@ -459,12 +459,12 @@ test('acceso o spento dal riquadro o da fuori, l\'elenco del riquadro aperto si 
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btElenco').length).toBeGreaterThan(letture);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'rete').click();
-  await expect(opzione(page, 'Collegato a Casa')).toBeVisible({ timeout: 5_000 });
+  await voce(page, 'rete').click({ button: 'right' });
+  await expect(reteRiga(page, 'Casa')).toHaveClass(/dash-sis-attuale/, { timeout: 5_000 });
   await opzione(page, 'Spegni il Wi-Fi').click();
   await expect(opzione(page, 'Accendi il Wi-Fi')).toBeVisible({ timeout: 5_000 });
-  await expect(opzione(page, 'Collegati a Casa')).toBeVisible({ timeout: 5_000 });
-  await expect(opzione(page, 'Collegato a Casa')).toHaveCount(0);
+  await expect(reteRiga(page, 'Casa')).toBeVisible({ timeout: 5_000 });
+  await expect(reteRiga(page, 'Casa')).not.toHaveClass(/dash-sis-attuale/, { timeout: 5_000 });
 });
 
 test('con tante reti conosciute il riquadro scorre, con la rotella e con le frecce, e si arriva all\'ultima', async ({ app }) => {
