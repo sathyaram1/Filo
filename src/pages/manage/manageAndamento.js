@@ -44,7 +44,11 @@
     const t0 = performance.now();
     try {
       const r = await send({ type: GET, dal, al });
-      if (!r || r.ok === false) throw new Error((r && r.error) || 'risposta vuota');
+      if (r && r.code === 'not_admin') throw new Error('serve l\'accesso con l\'account dell\'owner');
+      if (!r || r.ok === false) {
+        console.error('[manage] giorno per giorno: fotografie non lette:', r && r.error);
+        throw new Error('il server non ha risposto');
+      }
       foto = new Map((Array.isArray(r.giorni) ? r.giorni : []).map((f) => [f.giorno, A.fotografiaDa(f)]).filter((x) => x[1]));
       lette = { dal, al };
       errore = '';
