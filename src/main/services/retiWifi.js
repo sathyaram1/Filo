@@ -367,8 +367,12 @@ async function nominaOra({ ora = Date.now() } = {}) {
 }
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
 
+let modelloVero;
 const _perProve = {
   azzera() { archivio = null; caricamento = null; ultimo = null; ultimaCollegata = null; },
+  // Un modello finto per le prove dell'app, e quello vero dopo.
+  usaModelloFinto(fn) { if (modelloVero === undefined) modelloVero = chiamaModello; chiamaModello = fn; },
+  ripristina() { if (modelloVero !== undefined) { chiamaModello = modelloVero; modelloVero = undefined; } },
   archivio: () => archivio,
   // Aspetta il giro in volo (partito da una lettura) e ne fa uno nuovo.
   nomina: async () => { await inCorso; return nomina(); },
