@@ -9,6 +9,7 @@
   const GET = MSG.FILA_QUANTO_GET || 'fila_quanto_get';
   // Il server ricalcola i da giudicare al più ogni dieci minuti: chiederlo più spesso non porta numeri nuovi.
   const RINNOVO_MS = 5 * 60 * 1000;
+  const RIPROVA_MS = 60 * 1000;
   let voci = {};
   let chiestaAt = -Infinity;
   let inVolo = false;
