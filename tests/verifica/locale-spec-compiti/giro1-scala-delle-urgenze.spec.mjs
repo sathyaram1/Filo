@@ -129,7 +129,7 @@ test('il compito è un oggetto a sé: porta modello e sforzo, il feedback no; sc
   expect(s65).toMatch(/restano in Gestione → Feedback/);
   expect(sezione('### 2.1')).toMatch(/Compiti · Compiti ricorrenti/);
   const s62 = sezione('### 6.2');
-  expect(s62).toMatch(/Verifica:\*\* un compito solo, compresa la correzione/);
-  expect(s62).toMatch(/solo come ripresa/);
+  expect(s62).toMatch(/Verifica:\*\* un compito solo per giro/);
+  expect(s62).toMatch(/Correzione\*\*, come ripresa/);
   expect(sezione('## 13. Ordine di lavoro')).toMatch(/compiti \(§ 6\)/);
 });
