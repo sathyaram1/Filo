@@ -589,6 +589,17 @@
     return scegliibili;
   }
 
+  // Il giudizio del main su un indirizzo scritto a mano, uno per indirizzo finché le impostazioni non cambiano.
+  const giudizi = new Map();
+  function giudica(ref) {
+    giudizi.set(ref, { attesa: true });
+    send({ type: MSG.CHAT_PURA_GIUDICA, modello: ref }).then((r) => {
+      giudizi.set(ref, r && typeof r.ok === 'boolean' ? r : { ok: false, motivo: 'Non sono riuscito a controllare questo modello: riprova.' });
+      if (!$('scelta').hidden && $('cerca').value.trim() === ref) disegnaScelte();
+      if (r && r.ok === false && !r.motivo) giudizi.delete(ref);
+    });
+  }
+
   function opzioneHtml(m, coda) {
     const b = el('button', 'cp-opzione');
     b.type = 'button';
