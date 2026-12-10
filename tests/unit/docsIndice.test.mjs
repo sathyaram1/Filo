@@ -15,15 +15,20 @@ function linkRelativi(testo) {
   return [...md, ...html].filter((u) => !/^[a-z]+:/i.test(u) && !u.startsWith('#')).map((u) => u.replace(/#.*$/, ''));
 }
 
-for (const doc of ['README.md', 'docs/README.md']) {
-  test(`ogni link relativo di ${doc} porta a un file che esiste`, () => {
-    const base = dirname(resolve(ROOT, doc));
-    const link = linkRelativi(leggi(doc));
-    assert.ok(link.length > 0, `${doc} ha dei link relativi da controllare`);
-    const mancanti = link.filter((u) => !existsSync(resolve(base, decodeURI(u))));
-    assert.deepEqual(mancanti, [], `${doc} punta a file che non ci sono`);
-  });
+function linkMancanti(doc) {
+  const base = dirname(resolve(ROOT, doc));
+  const link = linkRelativi(leggi(doc));
+  assert.ok(link.length > 0, `${doc} ha dei link relativi da controllare`);
+  return link.filter((u) => !existsSync(resolve(base, decodeURI(u))));
 }
+
+test('ogni link relativo del README porta a un file che esiste', () => {
+  assert.deepEqual(linkMancanti('README.md'), [], 'il README punta a file che non ci sono');
+});
+
+test('ogni link relativo dell\'indice di docs/ porta a un file che esiste', () => {
+  assert.deepEqual(linkMancanti('docs/README.md'), [], 'l\'indice di docs/ punta a file che non ci sono');
+});
 
 test('ogni documento di docs/ ha la sua riga nell\'indice', () => {
   const indice = new Set(linkRelativi(leggi('docs/README.md')));
